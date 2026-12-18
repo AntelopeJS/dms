@@ -71,7 +71,7 @@ const extendedTarget = computed(() =>
     />
     <span
       v-if="openComments"
-      class="bg-primary text-inverted text-3xs flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-semibold"
+      class="bg-primary text-inverted text-3xs rounded-pill flex shrink-0 items-center gap-1 px-1.5 py-px font-semibold"
       :aria-label="
         t('dms.mockup.open_comments', { count: openComments }, openComments)
       "
@@ -82,7 +82,7 @@ const extendedTarget = computed(() =>
     </span>
     <span
       v-if="isStale"
-      class="bg-elevated text-muted text-3xs flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-semibold"
+      class="bg-elevated text-muted text-3xs rounded-pill flex shrink-0 items-center gap-1 px-1.5 py-px font-semibold"
       :data-dms-mockup-overview-stale="page?.id"
     >
       <UIcon name="i-ph-arrows-clockwise" class="size-3" />

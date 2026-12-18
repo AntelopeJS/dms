@@ -246,7 +246,7 @@ describe("tab block on a bar that fits", () => {
 });
 
 describe("table tabs on a bar that overflows", () => {
-  async function mountTableTabs(): Promise<{
+  async function mountTableTabs(extraProps: { flat?: boolean } = {}): Promise<{
     strip: HTMLElement;
     active: vue.Ref<string>;
   }> {
@@ -262,6 +262,7 @@ describe("table tabs on a bar that overflows", () => {
           "onUpdate:modelValue": (value: string) => {
             active.value = value;
           },
+          ...extraProps,
         }),
     });
     app.component("DmsLink", { render: () => vue.h("a") });
@@ -274,6 +275,18 @@ describe("table tabs on a bar that overflows", () => {
     await settle();
     return { strip: found(host, "nav"), active };
   }
+
+  it("draws the rule under the bar", async () => {
+    const { strip } = await mountTableTabs();
+    expect(strip.classList).toContain("border-b-thin");
+    expect(strip.classList).not.toContain("border-b-0");
+  });
+
+  it("draws no rule under a flat bar (fails when the flat bar keeps its rule class beside border-b-0, which the stylesheet order then settles in the rule's favour)", async () => {
+    const { strip } = await mountTableTabs({ flat: true });
+    expect(strip.classList).toContain("border-b-0");
+    expect(strip.classList).not.toContain("border-b-thin");
+  });
 
   it("swallows the click that ends a drag", async () => {
     const { strip, active } = await mountTableTabs();

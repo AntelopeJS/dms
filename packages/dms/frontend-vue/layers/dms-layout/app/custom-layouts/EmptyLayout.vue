@@ -40,6 +40,7 @@ const mainClass = computed(() => [
 ]);
 
 const colorModePreference = useColorModePreference();
+const forcedColorModeReason = useForcedColorModeReason();
 
 function toggleColorMode(): void {
   const isDark = document.documentElement.classList.contains(DARK_CLASS);
@@ -52,6 +53,7 @@ function toggleColorMode(): void {
   <div class="bg-muted relative isolate flex flex-col" :class="stageClass">
     <EmptyLayoutBrand
       :hide-brand="props.hideBrand"
+      :toggle-disabled-reason="forcedColorModeReason"
       @toggle-color-mode="toggleColorMode"
     />
 

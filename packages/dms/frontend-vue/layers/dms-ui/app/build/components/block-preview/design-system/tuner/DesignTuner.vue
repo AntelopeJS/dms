@@ -4,12 +4,15 @@ import {
   type ComponentsDesign,
   useTunerWriter,
 } from "../../../../composables/block-preview/useComponentsDesign";
+import { choiceSettings } from "../../../../utils/designComponents";
+import { TUNER_METRIC_KEYS } from "../../../../utils/tunerMeasure";
 import {
   scopeOf,
   type TunerLevel,
   type TunerRung,
   type TunerTarget,
 } from "../../../../utils/designTuner";
+import TunerChoices from "./TunerChoices.vue";
 import TunerDefaults from "./TunerDefaults.vue";
 import TunerReach from "./TunerReach.vue";
 import TunerSizing from "./TunerSizing.vue";
@@ -51,6 +54,13 @@ const level = computed(
   (): TunerLevel | undefined => props.rungs[rung.value]?.id,
 );
 const via = computed(() => props.tuning.catalog(props.target.atom).via);
+const hasSteps = computed(() => {
+  const { settings } = props.tuning.catalog(props.target.atom);
+  return TUNER_METRIC_KEYS.some((key) => Object.hasOwn(settings, key));
+});
+const hasChoices = computed(
+  () => choiceSettings(props.tuning.catalog(props.target.atom)).length > 0,
+);
 const scope = computed(() =>
   level.value ? scopeOf(props.target, level.value) : "*",
 );
@@ -82,9 +92,10 @@ function reachTo(next: TunerLevel): void {
         emit('preview', $event === undefined ? undefined : rungs[$event]?.id)
       "
     />
-    <div class="border-default flex flex-col gap-3 border-t px-4 py-3">
+    <div class="border-default border-t-thin flex flex-col gap-3 px-4 py-3">
       <template v-if="via === 'ui'">
         <TunerSizing
+          v-if="hasSteps"
           :key="scope"
           :tuning="tuning"
           :target="target"
@@ -94,6 +105,12 @@ function reachTo(next: TunerLevel): void {
           :level="level"
           :rungs="rungs"
           @reach="reachTo"
+        />
+        <TunerChoices
+          v-if="hasChoices"
+          :tuning="tuning"
+          :target="target"
+          :writer="writer"
         />
         <TunerDefaults :tuning="tuning" :target="target" :writer="writer" />
       </template>

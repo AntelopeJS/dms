@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { MONO_BADGE } from "../../build/atoms/badge";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
@@ -60,7 +60,7 @@ const theme = tv({
       "text-dimmed group-hover:text-primary ms-auto size-4 shrink-0 -translate-x-[3px] opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100",
     description: "text-muted text-md leading-normal",
     readout:
-      "text-muted grid gap-0.5 font-mono text-xs leading-normal font-medium",
+      "text-muted grid gap-0.5 font-label text-xs leading-normal font-medium",
   },
 });
 

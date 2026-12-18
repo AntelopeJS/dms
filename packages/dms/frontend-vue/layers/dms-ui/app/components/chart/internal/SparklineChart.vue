@@ -24,7 +24,6 @@ interface Props {
 const VIEWBOX_WIDTH = 100;
 const VIEWBOX_HEIGHT = 30;
 const PADDING = 3;
-const STROKE_WIDTH = 2;
 const GRADIENT_TOP_OPACITY = 0.26;
 const GRADIENT_BOTTOM_OPACITY = 0;
 const FLAT_AREA_OPACITY = 0.12;
@@ -119,7 +118,7 @@ const dotStyle = computed(() => {
         v-if="linePath"
         :d="linePath"
         :stroke="stroke"
-        :stroke-width="STROKE_WIDTH"
+        class="stroke-(length:--dms-chart-sparkline-width)"
         fill="none"
         stroke-linecap="round"
         stroke-linejoin="round"
@@ -128,7 +127,7 @@ const dotStyle = computed(() => {
     </svg>
     <span
       v-if="dotStyle"
-      class="pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-(--ui-bg)"
+      class="rounded-pill pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 ring-2 ring-(--ui-bg)"
       :style="dotStyle"
       aria-hidden="true"
     />

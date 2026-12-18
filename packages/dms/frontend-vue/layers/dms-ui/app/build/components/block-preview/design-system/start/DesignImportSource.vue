@@ -78,7 +78,7 @@ function readPasted(): void {
     <UTextarea
       v-model="pasted"
       :rows="files.length > 0 ? 2 : 6"
-      class="w-full font-mono text-xs"
+      class="font-label w-full text-xs"
       :placeholder="t(`${K}.import_paste_${format.replace('-', '_')}`)"
       data-dms-design-import-paste
     />

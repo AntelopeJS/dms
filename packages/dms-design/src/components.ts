@@ -11,15 +11,51 @@ export const SETTING_STEPS = {
   padY: ["0", "0.5", "1", "1.5", "2", "2.5", "3", "4"],
   text: ["xs", "sm", "base", "lg", "xl"],
   radius: ["none", "xs", "sm", "md", "lg", "xl", "2xl", "full"],
+  case: ["none", "uppercase", "lowercase", "capitalize"],
+  tracking: ["tighter", "tight", "normal", "wide", "wider", "widest"],
+  weight: ["normal", "medium", "semibold"],
 } as const;
 
-/** A setting on a step: the inline and block padding, the text size and the corner radius. */
+/** A setting on a step: the inline and block padding, the text size, the corner radius, and the case, letter spacing and weight of a label. */
 export type SteppedKey = keyof typeof SETTING_STEPS;
 
-/** A setting of an atom: a step, or a default of the whole atom (its fill and its color role). */
-export type AtomSettingKey = SteppedKey | "fill" | "color";
+const SHADOW_STYLES = ["soft", "none", "hard", "diffuse", "glow"] as const;
 
-const STEPPED_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
+/** A style of the shadow of cards and controls: `soft` is the DMS default look. */
+export type ShadowStyle = (typeof SHADOW_STYLES)[number];
+
+/**
+ * The named choices of the atoms that compile to variables, not to rules. The
+ * first value of each list is the default, the look the dashboard has without
+ * the setting.
+ */
+export const SETTING_CHOICES = {
+  layout: ["flush", "floating"],
+  active: ["tinted", "solid", "outline"],
+  corners: ["rounded", "circle", "square"],
+  border: ["thin", "thick", "none"],
+  cardShadow: SHADOW_STYLES,
+  controlShadow: SHADOW_STYLES,
+  barRadius: ["default", ...SETTING_STEPS.radius],
+  legendMarker: ["square", "circle"],
+  grid: ["solid", "dashed", "none"],
+  seriesFill: ["flat", "gradient", "outlined", "hatched"],
+  donutThickness: ["regular", "thin", "thick"],
+  lineWidth: ["regular", "thin", "thick"],
+  labelFont: ["label", "data"],
+  backdrop: ["glow", "none", "wash", "aurora"],
+  primaryFill: ["solid", "gradient", "glow"],
+  translucency: ["opaque", "frosted", "glass"],
+  blur: ["none", "sm", "md", "lg", "xl"],
+} as const;
+
+/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, the border and shadows of cards and controls, the seven settings of the chart, the backdrop of the canvas, the fill of the primary button, and the translucency and the backdrop blur of the surfaces. */
+export type ChoiceKey = keyof typeof SETTING_CHOICES;
+
+/** A setting of an atom: a step, a named choice, or a default of the whole atom (its fill and its color role). */
+export type AtomSettingKey = SteppedKey | ChoiceKey | "fill" | "color";
+
+const BOX_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
 
 /** The atoms of the closed list (D14), in the order the editor shows them. */
 export const COMPONENT_ATOM_NAMES = [
@@ -27,6 +63,13 @@ export const COMPONENT_ATOM_NAMES = [
   "badge",
   "input",
   "card",
+  "label",
+  "sidebar",
+  "nav",
+  "iconWell",
+  "surface",
+  "chart",
+  "canvas",
 ] as const;
 
 /** An atom a design system tunes. */
@@ -34,7 +77,7 @@ export type ComponentAtomName = (typeof COMPONENT_ATOM_NAMES)[number];
 
 /** How an atom of the closed list compiles. */
 export interface ComponentAtom {
-  /** The Nuxt UI `ui` app config key the settings compile to. */
+  /** The Nuxt UI `ui` app config key the settings compile to; for a DMS atom, the name its marker carries. */
   readonly ui: string;
   /** The slot of the atom the setting classes go on. */
   readonly slot: string;
@@ -55,7 +98,10 @@ export interface ComponentAtom {
 /**
  * The closed list of atoms a design system tunes, each compiled to its Nuxt
  * UI `ui` key: the stepped settings per scope, and the fill and color role as
- * `defaultVariants` of the whole atom.
+ * `defaultVariants` of the whole atom. The `sidebar`, the `nav`, the `iconWell`,
+ * the `surface`, the `chart` and the `canvas` take named choices of the whole
+ * atom, which compile to variables and to no rule, as does the `button`'s
+ * `primaryFill`.
  */
 export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
   new Map<ComponentAtomName, ComponentAtom>([
@@ -64,7 +110,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "button",
         slot: "base",
-        keys: [...STEPPED_KEYS, "fill", "color"],
+        keys: [...BOX_KEYS, "fill", "color", "primaryFill"],
         fills: ["solid", "outline", "soft", "subtle", "ghost", "link"],
         scoped: true,
         square: true,
@@ -76,7 +122,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "badge",
         slot: "base",
-        keys: [...STEPPED_KEYS, "fill", "color"],
+        keys: [...BOX_KEYS, "fill", "color"],
         fills: ["solid", "outline", "soft", "subtle"],
         scoped: true,
         square: true,
@@ -88,7 +134,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "input",
         slot: "base",
-        keys: [...STEPPED_KEYS, "fill"],
+        keys: [...BOX_KEYS, "fill"],
         fills: ["outline", "soft", "subtle", "ghost", "none"],
         scoped: false,
         square: false,
@@ -102,6 +148,98 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "card",
         slot: "root",
         keys: ["radius"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "label",
+      {
+        ui: "label",
+        slot: "base",
+        keys: ["case", "tracking", "weight"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "sidebar",
+      {
+        ui: "sidebar",
+        slot: "root",
+        keys: ["layout"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "nav",
+      {
+        ui: "nav",
+        slot: "root",
+        keys: ["active"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "iconWell",
+      {
+        ui: "icon-well",
+        slot: "root",
+        keys: ["corners"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "surface",
+      {
+        ui: "surface",
+        slot: "root",
+        keys: ["border", "cardShadow", "controlShadow", "translucency", "blur"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "chart",
+      {
+        ui: "chart",
+        slot: "root",
+        keys: [
+          "barRadius",
+          "legendMarker",
+          "grid",
+          "seriesFill",
+          "donutThickness",
+          "lineWidth",
+          "labelFont",
+        ],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "canvas",
+      {
+        ui: "canvas",
+        slot: "root",
+        keys: ["backdrop"],
         fills: [],
         scoped: false,
         square: false,
@@ -131,7 +269,16 @@ export type ComponentSettings = Partial<
   Record<ComponentAtomName, Readonly<Record<string, AtomSettings>>>
 >;
 
-const WIDE_ONLY: ReadonlySet<string> = new Set(["fill", "color"]);
+const WIDE_ONLY: ReadonlySet<string> = new Set([
+  "fill",
+  "color",
+  "primaryFill",
+]);
+
+/** Whether a setting is a named choice, which compiles to variables. */
+export function isChoiceKey(key: string): key is ChoiceKey {
+  return Object.hasOwn(SETTING_CHOICES, key);
+}
 
 function settingValues(
   atom: ComponentAtom,
@@ -139,6 +286,7 @@ function settingValues(
 ): readonly string[] {
   if (key === "fill") return atom.fills;
   if (key === "color") return ROLES;
+  if (isChoiceKey(key)) return SETTING_CHOICES[key];
   return SETTING_STEPS[key];
 }
 
@@ -188,7 +336,7 @@ function atomSchema(name: ComponentAtomName) {
               code: "custom",
               path: [scope, key],
               message:
-                "the fill and the color role are defaults of the whole atom: set them under *",
+                "the fill, the color role and the primary fill are defaults of the whole atom: set them under *",
             });
         }
       }
@@ -202,6 +350,13 @@ export const componentsSchema = z.strictObject({
   badge: atomSchema("badge"),
   input: atomSchema("input"),
   card: atomSchema("card"),
+  label: atomSchema("label"),
+  sidebar: atomSchema("sidebar"),
+  nav: atomSchema("nav"),
+  iconWell: atomSchema("iconWell"),
+  surface: atomSchema("surface"),
+  chart: atomSchema("chart"),
+  canvas: atomSchema("canvas"),
 });
 
 /** The settings of design systems laid one over the other: a later one wins per atom, scope and setting. */
@@ -267,10 +422,10 @@ export function componentUi(components: ComponentSettings): ComponentUi {
 /** The attribute that keeps an element and its descendants out of the stylesheet's settings: the mockup editor's chrome. */
 export const CHROME_ATTRIBUTE = "data-dms-chrome";
 
-/** The attribute of the editor's design surfaces, inside its chrome, which only the editor's own settings rules reach. */
+/** The attribute of a design surface, which only the surfaces' settings rules reach: the editor's design boards, inside its chrome, and a mockup's page preview, which marks its document with it. The stylesheet's settings stay off a surface. */
 export const SURFACE_ATTRIBUTE = "data-dms-design-surface";
 
-/** Where a settings rule applies: the dashboard outside the editor's chrome, or the editor's design surfaces. */
+/** Where a settings rule applies: the dashboard outside the editor's chrome and the design surfaces, or the design surfaces. */
 export type SettingsPlacement = "dashboard" | "surfaces";
 
 const RADIUS_LITERALS = new Map([
@@ -279,7 +434,8 @@ const RADIUS_LITERALS = new Map([
   ["full", "calc(infinity * 1px)"],
 ]);
 
-function radiusValue(step: string): string {
+/** The CSS length of a step of the radius scale. */
+export function radiusValue(step: string): string {
   return RADIUS_LITERALS.get(step) ?? `var(--radius-${step})`;
 }
 
@@ -287,6 +443,16 @@ function cornerDeclarations(own: AtomSettings): string[] {
   return own.radius === undefined
     ? []
     : [`border-radius: ${radiusValue(own.radius)}`];
+}
+
+function typeDeclarations(own: AtomSettings): string[] {
+  const out: string[] = [];
+  if (own.case !== undefined) out.push(`text-transform: ${own.case}`);
+  if (own.tracking !== undefined)
+    out.push(`letter-spacing: var(--tracking-${own.tracking})`);
+  if (own.weight !== undefined)
+    out.push(`font-weight: var(--font-weight-${own.weight})`);
+  return out;
 }
 
 function boxDeclarations(own: AtomSettings, leading: boolean): string[] {
@@ -333,7 +499,7 @@ function scopeSelector(scope: string): string {
 function placed(selector: string, placement: SettingsPlacement): string {
   return placement === "surfaces"
     ? `[${SURFACE_ATTRIBUTE}] ${selector}`
-    : `${selector}:not([${CHROME_ATTRIBUTE}] *)`;
+    : `${selector}:not(:is([${CHROME_ATTRIBUTE}], [${SURFACE_ATTRIBUTE}]) *)`;
 }
 
 function scopeRules(
@@ -347,7 +513,7 @@ function scopeRules(
   const part = atom.part === undefined ? "" : ` ${atom.part}`;
   const labelled = atom.square ? `:not(.${ATOM_MARKERS.square})` : "";
   const parts: [string, string[]][] = [
-    [`${root}${part}`, cornerDeclarations(own)],
+    [`${root}${part}`, [...cornerDeclarations(own), ...typeDeclarations(own)]],
     [`${root}${labelled}${part}`, boxDeclarations(own, atom.leading)],
     [
       `${root}:not(.${ATOM_MARKERS.leading})${part}`,
@@ -363,10 +529,11 @@ function scopeRules(
 
 /**
  * The CSS of the settings, in the utilities layer, selecting the markers
- * every instance carries: the dashboard's outside the editor's chrome, or
- * the editor's design surfaces, which draw what the editor edits (a draft
- * among them). A scope's markers weigh more than Nuxt UI's own size classes,
- * and a narrower scope more than a wider one. Empty without stepped settings.
+ * every instance carries: the dashboard's outside the editor's chrome and
+ * the design surfaces, or the design surfaces', which draw what the editor
+ * edits (a draft among them) and a mockup's page preview. A scope's markers
+ * weigh more than Nuxt UI's own size classes, and a narrower scope more than
+ * a wider one. Empty without stepped settings.
  */
 export function componentCss(
   components: ComponentSettings,

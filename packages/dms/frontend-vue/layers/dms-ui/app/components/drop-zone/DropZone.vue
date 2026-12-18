@@ -6,7 +6,7 @@ import {
   normalizeClass,
   ref,
 } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { fileMatchesAccept } from "../../build/utils/fileAccept";
 
@@ -40,7 +40,7 @@ defineSlots<DropZoneSlots>();
 
 const theme = tv({
   slots: {
-    root: "flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-accented transition-colors has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
+    root: "flex cursor-pointer items-center justify-center rounded-lg border-thin border-dashed border-accented transition-colors has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
     input: "sr-only",
   },
   variants: {

@@ -1,8 +1,11 @@
 import type {
+  ColorMode,
   ComponentAtom,
   ComponentAtomName,
   ComponentUi,
+  DESIGN_PRESETS,
   Role,
+  SETTING_CHOICES,
   SETTING_STEPS,
 } from "@antelopejs/dms-design";
 
@@ -28,6 +31,8 @@ export interface DmsDesignBrand {
 export interface DmsDesign {
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
   readonly uiColors: Readonly<Partial<Record<Role, string>>>;
+  /** The color modes the design system supports, light before dark: one mode fixes the dashboard in it. */
+  readonly colorModes: readonly ColorMode[];
   /** The role each DMS input role follows. */
   readonly inputRoles: Readonly<Record<string, Role>>;
   /** What the design system's atom settings add to the Nuxt UI `ui` app config, by key. */
@@ -36,6 +41,9 @@ export interface DmsDesign {
   readonly atoms: Readonly<Partial<Record<ComponentAtomName, ComponentAtom>>>;
   /** The steps of each stepped setting, for the mockup editor. */
   readonly settingSteps: typeof SETTING_STEPS;
+  /** The values of each named choice, such as the layout of the sidebar, for the mockup editor. */
+  readonly settingChoices: typeof SETTING_CHOICES;
+  readonly presets: typeof DESIGN_PRESETS;
   readonly brand: DmsDesignBrand;
   /**
    * Whether this build shows the design to its author on this machine: the

@@ -53,6 +53,18 @@ it("serves each logo of design/brand/ at the URL the brand gives, and leaves dar
   expect(await answer.text()).toBe('<svg xmlns="http://www.w3.org/2000/svg"/>');
 });
 
+it("hands the dashboard the color modes of the platform design system, both when theme.json lists none; a plugin that leaves them out, or defaults a single-mode system to both, fails it", async () => {
+  design({});
+  const both = await loadDesign(await serve());
+  expect(both.colorModes).toEqual(["light", "dark"]);
+  design({}, { colorModes: ["dark"] });
+  const dark = await loadDesign(await serve());
+  expect(dark.colorModes).toEqual(["dark"]);
+  design({}, { colorModes: ["light"] });
+  const light = await loadDesign(await serve());
+  expect(light.colorModes).toEqual(["light"]);
+});
+
 it("serves no file of design/ outside brand/ and fonts/, encoded traversal and NUL included; a plugin that opens design/ fails it", async () => {
   write("design/brand/logo.svg", "<svg/>");
   design({});

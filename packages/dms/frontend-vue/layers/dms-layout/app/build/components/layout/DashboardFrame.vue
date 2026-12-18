@@ -74,6 +74,7 @@ const { vars, headerRef } = useSidePanelRoom({ fallbackTop: HEADER_HEIGHT });
 
 <template>
   <UDashboardGroup
+    class="dms-ground"
     data-dms-docks-side-panel
     :storage-key="DASHBOARD_STORAGE_KEY"
     :unit="DASHBOARD_SIZE_UNIT"

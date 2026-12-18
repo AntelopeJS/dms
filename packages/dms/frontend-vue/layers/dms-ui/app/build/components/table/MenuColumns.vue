@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends Data">
 import { injectLocal } from "@vueuse/core";
 import type { Column } from "@tanstack/vue-table";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
@@ -11,7 +11,7 @@ import { atomMarker } from "../../atoms/marker";
 
 const theme = tv({
   slots: {
-    root: "divide-default divide-y max-h-72 overflow-y-auto",
+    root: "divide-default divide-y-thin max-h-72 overflow-y-auto",
 
     list: "p-1.5",
     item: "text-default relative flex w-full cursor-default select-none items-center gap-1.5 py-1 pl-2 pr-1 text-sm",

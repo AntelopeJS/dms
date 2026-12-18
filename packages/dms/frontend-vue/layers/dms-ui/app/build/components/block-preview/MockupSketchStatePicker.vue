@@ -15,7 +15,7 @@ const { t } = useI18n();
       {{ t("dms.mockup.sketch_state") }}
     </p>
     <div
-      class="border-default flex flex-wrap gap-0.5 rounded-md border p-0.5"
+      class="border-default border-thin flex flex-wrap gap-0.5 rounded-md p-0.5"
       role="radiogroup"
       :aria-label="t('dms.mockup.sketch_state')"
     >

@@ -146,3 +146,40 @@ export function mockupWorkspace(
     hidden: hiddenRows(spec?.entities, page, tenant),
   };
 }
+
+/** The id of the one workspace a spec names in its sidebar. */
+const DECLARED_WORKSPACE_ID = "declared";
+
+/**
+ * The workspace the frame draws when the spec names one in `sidebar.workspace`
+ * and SaaS mode gives none: one tenant, fixed, so the switcher opens nothing.
+ * `tenancy`, the workspace SaaS mode draws, wins when there is one.
+ */
+export function mockupSidebarWorkspace(
+  spec:
+    | {
+        tenants?: readonly MockupTenant[];
+        entities?: readonly MockupEntityState[];
+        sidebar?: { workspace?: { name: string; plan?: string } };
+      }
+    | undefined,
+  tenant: string | undefined,
+  page: string | undefined,
+): PreviewWorkspace | undefined {
+  const tenancy = mockupWorkspace(spec, tenant, page);
+  if (tenancy) return tenancy;
+  const declared = spec?.sidebar?.workspace;
+  if (!declared) return undefined;
+  return {
+    tenants: [
+      {
+        id: DECLARED_WORKSPACE_ID,
+        name: declared.name,
+        ...(declared.plan !== undefined && { plan: declared.plan }),
+      },
+    ],
+    active: DECLARED_WORKSPACE_ID,
+    hidden: [],
+    fixed: true,
+  };
+}

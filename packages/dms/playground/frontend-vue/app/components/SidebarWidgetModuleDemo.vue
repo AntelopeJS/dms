@@ -15,7 +15,7 @@ defineProps<{
 
 <template>
   <div
-    class="border-primary/25 bg-primary/5 flex items-center gap-2.5 rounded-md border px-3 py-2"
+    class="border-primary/25 bg-primary/5 flex items-center gap-2.5 rounded-md border-thin px-3 py-2"
     :class="{ 'justify-center px-0': collapsed }"
   >
     <UIcon name="i-ph-cube" class="text-primary size-4 shrink-0" />

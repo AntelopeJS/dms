@@ -453,6 +453,8 @@ export const MOCKUP_UI_STUBS = {
   UTabs: UContainer,
   UTable: UContainer,
   DmsDisplayValue: UContainer,
+  DmsChartBlock: UContainer,
+  DmsKpiCard: UContainer,
   UColorPicker: UContainer,
   USlider: UContainer,
   USkeleton: UContainer,

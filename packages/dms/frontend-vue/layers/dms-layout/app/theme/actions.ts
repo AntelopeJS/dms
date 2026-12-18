@@ -157,15 +157,21 @@ const buttonTheme = {
       color: "primary",
       variant: "solid",
       class:
-        "bg-(--dms-accent-fill) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25",
+        "bg-(--dms-accent-fill) bg-(image:--dms-accent-fill-image) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) hover:bg-(image:--dms-accent-fill-hover-image) active:bg-(image:--dms-accent-fill-hover-image) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) disabled:bg-(image:--dms-accent-fill-image) aria-disabled:bg-(image:--dms-accent-fill-image) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25",
     },
     ...SOLID_FILL_COMPOUNDS,
 
+    { variant: BOXED_VARIANTS, class: "shadow-(--dms-control-shadow-flat)" },
+    {
+      color: "primary",
+      variant: "solid",
+      class: "shadow-(--dms-accent-fill-shadow)",
+    },
     {
       color: "neutral",
       variant: "outline",
       class:
-        "bg-default text-highlighted ring-accented shadow-(--shadow-xs) hover:bg-elevated active:bg-elevated data-[state=open]:bg-elevated",
+        "bg-default text-highlighted ring-accented shadow-(--dms-control-shadow) hover:bg-elevated active:bg-elevated data-[state=open]:bg-elevated",
     },
     {
       color: "neutral",
@@ -195,7 +201,7 @@ const buttonTheme = {
 };
 
 const kbdTheme = {
-  base: "font-mono font-semibold tracking-wide rounded-sm",
+  base: "font-label font-semibold tracking-wide rounded-sm",
   variants: {
     size: {
       sm: "h-4.25 min-w-4.25 px-1 text-3xs",
@@ -290,14 +296,14 @@ const tabsTheme = {
     trigger: "data-[state=active]:font-semibold",
 
     trailingBadge:
-      "font-mono text-2xs h-4 px-1.25 rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
+      "font-label text-2xs h-4 px-1.25 rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
   },
   variants: {
     variant: {
       pill: {
         list: "bg-(--dms-bg-muted) ring ring-inset ring-default p-0.75 gap-0.5 rounded-(--dms-radius-tab-list)",
         indicator:
-          "ring ring-accented shadow-(--shadow-sm) rounded-(--dms-radius-tab)",
+          "ring ring-accented shadow-(--dms-control-shadow-tile) rounded-(--dms-radius-tab)",
         trigger: "rounded-(--dms-radius-tab) before:rounded-(--dms-radius-tab)",
       },
     },
@@ -326,7 +332,7 @@ const tabsTheme = {
       orientation: "horizontal",
       variant: "link",
       class: {
-        list: "overflow-y-hidden border-b border-default",
+        list: "overflow-y-hidden border-b-thin border-default",
         indicator: "bottom-0",
       },
     },

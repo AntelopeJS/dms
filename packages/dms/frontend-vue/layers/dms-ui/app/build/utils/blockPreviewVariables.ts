@@ -6,11 +6,25 @@ import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
  * The value of each CSS custom property the preview sets, by scheme: a
  * design system compiled in the editor, drawn before it is written. Each
  * scheme lists every variable it sets; a scheme left out keeps the
- * stylesheet's values.
+ * stylesheet's values. `assets` and `atoms` carry what variables cannot: the
+ * fonts and logos of a design system, and the settings of its atoms.
  */
 export type PreviewVariables = Partial<
   Record<PreviewTheme, Readonly<Record<string, string>>>
-> & { assets?: PreviewSystemAssets };
+> & { assets?: PreviewSystemAssets; atoms?: PreviewAtoms };
+
+/**
+ * What a design system's atom settings compile to, for a page preview to draw
+ * them: the rules, and the default variants.
+ */
+export type PreviewAtoms = {
+  /** The rules of the atom settings, as the design compiler writes them for design surfaces: in the utilities layer, each selecting `[data-dms-design-surface]`. */
+  css: string;
+  /** By Nuxt UI `ui` key, the `variant` and `color` an instance that names none draws. */
+  ui: Readonly<
+    Record<string, { defaultVariants?: Readonly<Record<string, string>> }>
+  >;
+};
 
 /**
  * What a design system holds that variables cannot carry, as the development
@@ -76,6 +90,117 @@ export function isPreviewSystemAssets(
     Object.keys(rest).length === 0 &&
     (faces === undefined || (isString(faces) && FACES_URL.test(faces))) &&
     (logo === undefined || isSystemLogos(logo))
+  );
+}
+
+/** The most lines of rules a preview's atoms carry: far above the closed list's, at every scope. */
+export const MAX_PREVIEW_ATOM_LINES = 1024;
+
+/** The longest stylesheet the atoms carry. */
+export const MAX_PREVIEW_ATOMS_CSS_LENGTH = 262144;
+
+const ATOM_RULES_OPENING = "@layer utilities {\n";
+const ATOM_RULES_CLOSING = "\n}\n";
+
+/** What a settings rule selects on a design surface: the atom's markers, a scope's classes, one `:not()` of a marker, and the part inside. */
+const ATOM_SELECTOR =
+  /^\[data-dms-design-surface\] :is\(\.[\w-]+, \[[\w-]+~="[\w-]+"\]\)(?:\.[\w-]+)*(?::not\(\.[\w-]+\))?(?: \[[\w-]+="[\w-]+"\])?$/u;
+
+/** The properties the settings' rules declare. */
+const ATOM_PROPERTIES: ReadonlySet<string> = new Set([
+  "border-radius",
+  "text-transform",
+  "letter-spacing",
+  "font-weight",
+  "padding-inline",
+  "padding-inline-start",
+  "padding-inline-end",
+  "height",
+  "padding-block",
+  "font-size",
+  "line-height",
+]);
+
+const ATOM_RULE = /^ {2}(.+?) \{ (.+); \}$/u;
+
+function isAtomDeclaration(declaration: string): boolean {
+  const colon = declaration.indexOf(": ");
+  if (colon < 0) return false;
+  const value = declaration.slice(colon + 2);
+  return (
+    ATOM_PROPERTIES.has(declaration.slice(0, colon)) &&
+    value.length > 0 &&
+    isPreviewVariableValue(value)
+  );
+}
+
+function isAtomRule(line: string): boolean {
+  const rule = ATOM_RULE.exec(line);
+  if (!rule) return false;
+  const [, selector = "", declarations = ""] = rule;
+  return (
+    ATOM_SELECTOR.test(selector) &&
+    declarations.split("; ").every(isAtomDeclaration)
+  );
+}
+
+/** Whether `css` is rules the design compiler writes for design surfaces, and nothing else: empty, or the utilities layer holding rules that select a surface and declare what the settings declare. */
+export function isPreviewAtomsCss(css: string): boolean {
+  if (css === "") return true;
+  if (
+    css.length > MAX_PREVIEW_ATOMS_CSS_LENGTH ||
+    !css.startsWith(ATOM_RULES_OPENING) ||
+    !css.endsWith(ATOM_RULES_CLOSING)
+  )
+    return false;
+  const lines = css
+    .slice(ATOM_RULES_OPENING.length, -ATOM_RULES_CLOSING.length)
+    .split("\n");
+  return lines.length <= MAX_PREVIEW_ATOM_LINES && lines.every(isAtomRule);
+}
+
+/** The Nuxt UI `ui` keys of the atoms of the closed list a design system tunes. */
+export const PREVIEW_ATOM_UI_KEYS: ReadonlySet<string> = new Set([
+  "button",
+  "badge",
+  "input",
+  "card",
+  "label",
+  "sidebar",
+  "nav",
+]);
+
+const DEFAULT_VARIANT_KEYS: ReadonlySet<string> = new Set(["variant", "color"]);
+const DEFAULT_VARIANT_VALUE = /^[a-z][a-z\d-]{0,31}$/u;
+
+function isAtomUi(value: unknown): value is PreviewAtoms["ui"][string] {
+  if (!isRecord(value)) return false;
+  const { defaultVariants, ...rest } = value;
+  return (
+    Object.keys(rest).length === 0 &&
+    (defaultVariants === undefined ||
+      (isRecord(defaultVariants) &&
+        Object.entries(defaultVariants).every(
+          ([key, variant]) =>
+            DEFAULT_VARIANT_KEYS.has(key) &&
+            isString(variant) &&
+            DEFAULT_VARIANT_VALUE.test(variant),
+        )))
+  );
+}
+
+/** Whether `value` is the atoms a preview draws: rules a design compiler writes for design surfaces, and the default variants of the atoms of the closed list. */
+export function isPreviewAtoms(value: unknown): value is PreviewAtoms {
+  if (!isRecord(value)) return false;
+  const { css, ui, ...rest } = value;
+  return (
+    Object.keys(rest).length === 0 &&
+    isString(css) &&
+    isPreviewAtomsCss(css) &&
+    isRecord(ui) &&
+    Object.entries(ui).every(
+      ([key, atom]) => PREVIEW_ATOM_UI_KEYS.has(key) && isAtomUi(atom),
+    )
   );
 }
 
@@ -158,9 +283,10 @@ function isSchemeVariables(
 /** Whether `value` is a set of variables a `variables` message may carry, every name and value checked. */
 export function isPreviewVariables(value: unknown): value is PreviewVariables {
   if (!isRecord(value)) return false;
-  const { assets, ...schemes } = value;
+  const { assets, atoms, ...schemes } = value;
   return (
     (assets === undefined || isPreviewSystemAssets(assets)) &&
+    (atoms === undefined || isPreviewAtoms(atoms)) &&
     Object.entries(schemes).every(
       ([scheme, variables]) =>
         isPreviewTheme(scheme) && isSchemeVariables(variables),

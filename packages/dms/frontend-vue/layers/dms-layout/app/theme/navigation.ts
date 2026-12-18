@@ -10,7 +10,7 @@
 const stepperTheme = {
   slots: {
     trigger:
-      "border border-accented bg-default font-mono font-semibold text-muted transition-[background-color,border-color,box-shadow,color] duration-150",
+      "border-thin border-accented bg-default font-label font-semibold text-muted transition-[background-color,border-color,box-shadow,color] duration-150",
     icon: "shrink-0",
 
     separator: "rounded-none group-data-[disabled]:opacity-100",
@@ -150,12 +150,12 @@ const stepperTheme = {
  * the same UButton variant as the pages, so their card look is forced.
  */
 const PAGER_EDGE =
-  "bg-default! text-muted! ring! ring-inset! ring-accented! not-disabled:shadow-(--shadow-xs)! hover:bg-elevated! hover:text-highlighted! disabled:opacity-40!";
+  "bg-default! text-muted! ring! ring-inset! ring-accented! not-disabled:shadow-(--dms-control-shadow)! hover:bg-elevated! hover:text-highlighted! disabled:opacity-40!";
 
 const paginationTheme = {
   slots: {
     list: "flex-wrap gap-1",
-    item: "font-mono font-medium tabular-nums not-data-[selected=true]:text-toned data-[selected=true]:font-semibold disabled:opacity-40",
+    item: "font-label font-medium tabular-nums not-data-[selected=true]:text-toned data-[selected=true]:font-semibold disabled:opacity-40",
 
     label: "min-w-5 text-[0.96em]",
     ellipsis:
@@ -192,11 +192,14 @@ const linkTheme = {
 };
 
 /**
- * Horizontal navigation menu (`.hnav`): 32px muted items on a hover tint;
- * the active item is ink and semibold with an accent icon and a 2px accent
- * underline on the bar's bottom edge, never a filled pill. `variant="link"`
- * is the record sub-navigation: 40px items, the underline on the hairline.
- * Dropdown panels reuse the menu surface with rich two-line items.
+ * Horizontal navigation menu (`.hnav`): 32px muted items on a hover tint.
+ * The active item is semibold and reads the `--dms-nav-bar-active-*`
+ * variables, which the design system's `nav.active` fills: by default ink
+ * with an accent icon and a 2px accent underline on the bar's bottom edge,
+ * never a filled pill. `variant="link"` is the record sub-navigation, a tab
+ * strip that keeps the accent underline whatever the style: 40px items, the
+ * underline on the hairline. Dropdown panels reuse the menu surface with rich
+ * two-line items.
  */
 export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
   {
@@ -205,7 +208,8 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
       link: "h-8 gap-1.75 px-2.5 py-0 text-sm font-medium before:inset-0 before:rounded-lg",
       linkLeadingIcon: "size-4",
       linkTrailingIcon: "size-3 text-dimmed",
-      viewport: "rounded-lg bg-default ring-accented shadow-(--dms-shadow-pop)",
+      viewport:
+        "rounded-lg bg-(--dms-surface-popover) dms-surface-backdrop ring-accented shadow-(--dms-shadow-pop)",
       childList: "p-1",
       childLink: "items-start gap-2.5 p-2 before:rounded-sm",
       childLinkIcon: "mt-0.5 size-4 text-muted",
@@ -224,6 +228,17 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
   },
   {
     orientation: "horizontal",
+    variant: "pill",
+    active: true,
+    class: {
+      link: "font-semibold text-(--dms-nav-bar-active-text) before:bg-(--dms-nav-bar-active-bg) before:inset-ring before:inset-ring-(--dms-nav-bar-active-border) hover:before:bg-(--dms-nav-bar-active-bg-hover) after:absolute after:inset-x-2.5 after:-bottom-2.25 after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-(--dms-nav-bar-active-underline)",
+      linkLeadingIcon:
+        "text-(--dms-nav-bar-active-icon) group-data-[state=open]:text-(--dms-nav-bar-active-icon)",
+    },
+  },
+  {
+    orientation: "horizontal",
+    variant: "link",
     active: true,
     class: {
       link: "font-semibold text-highlighted before:bg-transparent hover:before:bg-elevated after:absolute after:inset-x-2.5 after:-bottom-2.25 after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-primary",
@@ -239,7 +254,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
       link: "h-10 px-0.5 before:hidden",
 
       linkTrailingBadge:
-        "h-4 rounded-sm bg-elevated px-1.25 font-mono text-2xs text-dimmed ring-0",
+        "h-4 rounded-sm bg-elevated px-1.25 font-label text-2xs text-dimmed ring-0",
     },
   },
   {
@@ -263,7 +278,7 @@ const dashboardSidebarTheme = {
     header: "h-(--dms-sidebar-brand-height) px-2.5",
     body: "no-scrollbar gap-3.5 px-2.5 pt-1 pb-3",
     footer:
-      "flex-col items-stretch gap-1.5 px-2.5 pt-2 pb-2.5 lg:border-t lg:border-default",
+      "flex-col items-stretch gap-1.5 px-2.5 pt-2 pb-2.5 lg:border-t-thin lg:border-default",
     toggle: "hidden",
   },
 };

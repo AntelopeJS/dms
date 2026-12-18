@@ -71,7 +71,7 @@ function toggleSource(): void {
               @click="toggleSource"
             />
             <template #fallback>
-              <USkeleton class="h-6 w-24 rounded-full" />
+              <USkeleton class="h-6 w-24 rounded-pill" />
               <USkeleton class="h-8 w-44" />
             </template>
           </DmsClientOnly>

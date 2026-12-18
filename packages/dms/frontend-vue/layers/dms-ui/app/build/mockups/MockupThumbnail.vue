@@ -47,7 +47,7 @@ const isUpdating = computed(
 <template>
   <div class="relative" data-dms-mockup-thumbnail :data-state="state">
     <div
-      class="bg-elevated/40 relative flex h-43 justify-center overflow-hidden bg-[radial-gradient(var(--ui-border)_1px,transparent_1px)] bg-[length:14px_14px] pt-4"
+      class="bg-elevated/40 relative flex h-43 justify-center overflow-hidden bg-(image:--dms-dot-grid-image) bg-[length:14px_14px] pt-4"
       aria-hidden="true"
     >
       <div

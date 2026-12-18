@@ -9,6 +9,7 @@ import {
   leadingMarker,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { pinInputTheme } from "./pin-input";
+import { LABEL_MARKER_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 
 /**
  * v2 field surface: the recessed --dms-bg-field on a 1px accented border
@@ -16,7 +17,7 @@ import { pinInputTheme } from "./pin-input";
  * disabled. Select triggers repeat it so they never differ from a text input.
  */
 const FIELD_OUTLINE = [
-  "bg-(--dms-bg-field) ring-accented shadow-(--shadow-xs)",
+  "bg-(--dms-bg-field) ring-accented shadow-(--dms-control-shadow)",
   "hover:bg-(--dms-bg-field) hover:ring-(--dms-field-border-hover)",
   "disabled:bg-(--dms-bg-muted) disabled:shadow-none disabled:hover:ring-accented",
 ].join(" ");
@@ -151,8 +152,9 @@ const SELECT_TRIGGER_SIZES = {
  */
 const SELECT_MENU_SLOTS = {
   base: FIELD_DISABLED,
-  content: "bg-default ring-accented rounded-lg shadow-(--shadow-lg)",
-  label: "font-mono font-semibold uppercase tracking-widest text-dimmed",
+  content:
+    "bg-(--dms-surface-popover) dms-surface-backdrop ring-accented rounded-lg shadow-(--shadow-lg)",
+  label: `${LABEL_MARKER_CLASS} font-label font-semibold uppercase tracking-widest text-dimmed`,
   item: "text-toned before:rounded-sm data-highlighted:not-data-disabled:before:bg-elevated",
   itemTrailingIcon: "text-primary",
 };
@@ -192,8 +194,8 @@ const inputNumberTheme = {
     size: { sm: "px-2" },
     orientation: {
       vertical: {
-        increment: `top-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-se-md border-s border-b border-accented ${STEPPER_BUTTON}`,
-        decrement: `bottom-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-ee-md border-s border-accented ${STEPPER_BUTTON}`,
+        increment: `top-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-se-md border-s-thin border-b-thin border-accented ${STEPPER_BUTTON}`,
+        decrement: `bottom-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-ee-md border-s-thin border-accented ${STEPPER_BUTTON}`,
       },
     },
   },
@@ -239,7 +241,7 @@ const inputDateTheme = {
   slots: {
     base: "tabular-nums data-disabled:opacity-50",
     segment:
-      "rounded-sm font-mono focus:bg-(--dms-accent-tint-strong) focus:text-highlighted data-[segment=literal]:text-dimmed",
+      "rounded-sm font-label focus:bg-(--dms-accent-tint-strong) focus:text-highlighted data-[segment=literal]:text-dimmed",
   },
   variants: {
     variant: {
@@ -298,7 +300,7 @@ const formFieldTheme = {
   slots: {
     label: "text-md font-semibold text-highlighted",
     description: "text-xs text-muted",
-    hint: "font-mono text-2xs font-medium text-dimmed",
+    hint: "font-label text-2xs font-medium text-dimmed",
     error: `mt-1.5 flex items-center gap-1.5 text-xs text-error empty:hidden ${FIELD_ERROR_ICON}`,
     help: "mt-1.5 text-xs text-muted",
   },
@@ -307,7 +309,7 @@ const formFieldTheme = {
 
 /** v2 slider: 6px track on the pressed tint, accent-fill range and ring. */
 const sliderTheme = {
-  slots: { thumb: "bg-default shadow-sm" },
+  slots: { thumb: "bg-default shadow-(--dms-control-shadow-tile)" },
   variants: {
     color: {
       primary: {
@@ -328,13 +330,12 @@ const sliderTheme = {
 const calendarTheme = {
   slots: {
     headingLabel: "font-semibold text-highlighted",
-    cellTrigger: "font-mono font-medium",
+    cellTrigger: "font-label font-medium",
   },
   variants: {
     color: {
       primary: {
-        headCell:
-          "font-mono text-3xs font-semibold uppercase tracking-wider text-dimmed",
+        headCell: `${LABEL_MARKER_CLASS} font-label text-3xs font-semibold uppercase tracking-wider text-dimmed`,
       },
     },
     view: {
@@ -362,7 +363,7 @@ const fileUploadTheme = {
   slots: {
     base: "bg-(--dms-bg-field) border-(--dms-border-top) rounded-lg hover:bg-elevated/40",
     label: "font-semibold text-highlighted",
-    description: "font-mono text-xs text-dimmed",
+    description: "font-label text-xs text-dimmed",
     file: "bg-default",
   },
   variants: {
@@ -411,7 +412,7 @@ export const formControlsTheme = {
     ...selectTheme,
     slots: {
       ...SELECT_MENU_SLOTS,
-      input: "border-b border-default [&_input]:h-9",
+      input: "border-b-thin border-default [&_input]:h-9",
     },
   },
   checkbox: checkboxTheme,

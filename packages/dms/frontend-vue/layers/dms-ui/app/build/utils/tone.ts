@@ -26,6 +26,17 @@ export const DMS_TONE_WELL: Record<Tone, string> = {
   info: "bg-(--dms-info-tint) text-info ring-(--dms-info-line)",
 };
 
+/** The wash of a tinted card: the tone's tint laid over the card's own surface, and its line as the border. */
+export const DMS_TONE_CARD: Record<Tone, string> = {
+  neutral: "bg-(image:--dms-wash-neutral-image) border-(--ui-border-accented)",
+  primary: "bg-(image:--dms-wash-primary-image) border-(--dms-accent-line)",
+  secondary: "bg-(image:--dms-wash-secondary-image) border-secondary/35",
+  success: "bg-(image:--dms-wash-success-image) border-(--dms-success-line)",
+  warning: "bg-(image:--dms-wash-warning-image) border-(--dms-warning-line)",
+  error: "bg-(image:--dms-wash-error-image) border-(--dms-error-line)",
+  info: "bg-(image:--dms-wash-info-image) border-(--dms-info-line)",
+};
+
 /** v2 .status: the tone text on a soft tint of it. */
 export const DMS_TONE_SOFT: Record<Tone, string> = {
   neutral: "bg-elevated text-muted",

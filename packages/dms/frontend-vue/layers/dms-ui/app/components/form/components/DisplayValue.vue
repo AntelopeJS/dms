@@ -77,7 +77,7 @@ const isNumeric = computed(() => NUMERIC_TYPE_IDS.has(props.type ?? ""));
   <div
     v-else
     class="text-default flex min-h-9 items-center py-1.5 text-sm"
-    :class="isNumeric && 'tabular-nums'"
+    :class="isNumeric && 'font-data tabular-nums'"
     :title="isString(formattedValue) ? formattedValue : undefined"
   >
     <component :is="formattedValue" v-if="isVNodeValue" />

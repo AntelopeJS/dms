@@ -4,7 +4,7 @@ import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 
 import type { Data, TableFilter, TableSharedData } from "./TableRoot.vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 import defu from "defu";
 import type { SelectItem } from "@nuxt/ui";
@@ -17,7 +17,7 @@ export interface MenuFilterProps {
 
 const theme = tv({
   slots: {
-    root: "divide-default divide-y",
+    root: "divide-default divide-y-thin",
 
     list: "px-3 py-2",
     item: "flex items-center justify-between gap-1.5 mt-1.5",

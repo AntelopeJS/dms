@@ -16,3 +16,20 @@ export function tableThemeSlot(slot: string): string[] {
   const match = new RegExp(`\\n    ${slot}:\\s*"([^"]*)"`).exec(themeSource);
   return (match?.[1] ?? "").split(" ");
 }
+
+const CLASS_CONSTANTS = new Map(
+  [...themeSource.matchAll(/\nconst (\w+) =\s*"([^"]*)";/g)].map(
+    ([, name, value]) => [name, value] as const,
+  ),
+);
+
+export function tableThemePinnedCell(side: "left" | "right"): string[] {
+  const match = new RegExp(
+    `\\n      ${side}: \\{[\\s\\S]*?rowCell: \`([^\`]*)\``,
+  ).exec(themeSource);
+  const classes = (match?.[1] ?? "").replaceAll(
+    /\$\{(\w+)\}/g,
+    (_, name: string) => CLASS_CONSTANTS.get(name) ?? "",
+  );
+  return classes.split(/\s+/).filter(Boolean);
+}

@@ -55,7 +55,7 @@ const { t } = useI18n();
        there. Phones: the text keeps its place beside the icon, the button
        drops to a line of its own. -->
   <div
-    class="border-muted flex flex-wrap items-center gap-3.5 border-t px-4.5 py-3.5 first:border-t-0"
+    class="border-muted border-t-thin flex flex-wrap items-center gap-3.5 px-4.5 py-3.5 first:border-t-0"
   >
     <USkeleton
       v-if="props.loading"
@@ -79,7 +79,7 @@ const { t } = useI18n();
         :aria-label="t('dms.a11y.loading')"
         as="span"
         aria-hidden="true"
-        class="bg-transparent bg-[linear-gradient(var(--dms-skeleton),var(--dms-skeleton))] box-decoration-clone bg-size-[100%_12px] bg-center bg-no-repeat text-transparent select-none"
+        class="bg-transparent bg-(image:--dms-skeleton-image) box-decoration-clone bg-size-[100%_12px] bg-center bg-no-repeat text-transparent select-none"
       >
         {{ placeholderText }}
       </USkeleton>

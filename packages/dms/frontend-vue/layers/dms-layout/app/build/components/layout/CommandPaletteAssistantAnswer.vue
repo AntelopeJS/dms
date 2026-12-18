@@ -35,7 +35,7 @@ onErrorCaptured((error) => {
 
 <template>
   <section
-    class="text-toned m-1.5 rounded-xl border border-(--dms-assistant-line) bg-(--dms-assistant-tint) px-4 py-3.5 text-left text-sm/relaxed"
+    class="text-toned border-thin m-1.5 rounded-xl border-(--dms-assistant-line) bg-(--dms-assistant-tint) px-4 py-3.5 text-left text-sm/relaxed"
     :aria-label="props.label"
     :aria-busy="isLoading"
     data-slot="assistantAnswer"
@@ -56,7 +56,7 @@ onErrorCaptured((error) => {
       <template #fallback>
         <div
           role="status"
-          class="relative grid gap-2.5 overflow-hidden py-1.5 after:absolute after:inset-0 after:bg-linear-100 after:from-transparent after:from-30% after:via-(--ui-assistant)/25 after:to-transparent after:to-70% motion-safe:after:animate-[dms-assistant-sweep_1.6s_ease-out_infinite]"
+          class="relative grid gap-2.5 overflow-hidden py-1.5 after:absolute after:inset-0 after:bg-(image:--dms-loading-sweep-image) motion-safe:after:animate-[dms-assistant-sweep_1.6s_ease-out_infinite]"
         >
           <span class="sr-only">
             {{ t("commandPalette.assistant.loading") }}

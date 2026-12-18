@@ -63,7 +63,7 @@ const barStyle = computed(() => ({
     <span aria-hidden="true" />
     <span
       v-if="showRank"
-      class="text-2xs grid size-6.5 place-items-center rounded-md font-mono font-bold tabular-nums"
+      class="text-2xs font-label grid size-6.5 place-items-center rounded-(--dms-icon-well-radius-sm) font-bold tabular-nums"
       :class="rankClass"
     >
       {{ rankLabel }}
@@ -80,7 +80,7 @@ const barStyle = computed(() => ({
       />
       <span
         v-else-if="item.icon"
-        class="text-muted hidden size-6.5 place-items-center rounded-md bg-(--ui-bg-elevated) @[22rem]:grid"
+        class="text-muted hidden size-6.5 place-items-center rounded-(--dms-icon-well-radius-sm) bg-(--ui-bg-elevated) @[22rem]:grid"
       >
         <UIcon :name="item.icon" class="size-3.75" :aria-hidden="true" />
       </span>
@@ -95,13 +95,13 @@ const barStyle = computed(() => ({
       </p>
       <div
         v-if="barPercent !== null"
-        class="mt-1.5 h-0.75 overflow-hidden rounded-full bg-(--ui-bg-elevated)"
+        class="rounded-pill mt-1.5 h-0.75 overflow-hidden bg-(--ui-bg-elevated)"
       >
-        <div class="h-full rounded-full" :class="barClass" :style="barStyle" />
+        <div class="rounded-pill h-full" :class="barClass" :style="barStyle" />
       </div>
     </div>
     <span
-      class="text-toned text-md justify-self-end font-mono whitespace-nowrap tabular-nums"
+      class="text-toned text-md font-label justify-self-end whitespace-nowrap tabular-nums"
     >
       {{ formattedValue }}
     </span>

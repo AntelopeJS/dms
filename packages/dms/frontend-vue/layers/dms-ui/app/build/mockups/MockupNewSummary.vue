@@ -43,7 +43,7 @@ const dataText = computed(() => {
 
 <template>
   <aside
-    class="border-default bg-elevated space-y-4 rounded-md border p-4"
+    class="border-default bg-elevated border-thin space-y-4 rounded-md p-4"
     data-dms-mockup-new-summary
   >
     <h2 class="text-highlighted text-sm font-semibold">

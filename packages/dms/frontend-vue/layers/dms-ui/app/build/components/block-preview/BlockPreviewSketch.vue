@@ -12,6 +12,7 @@ import vocabulary from "virtual:dms-design/public";
 import { PREVIEW_VARIABLES_ATTRIBUTE } from "../../composables/block-preview/previewVariables";
 import type { PreviewSketch } from "../../utils/blockPreview";
 import { designRevision } from "../../utils/designRevision";
+import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
   buildSketchDocument,
@@ -106,7 +107,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     ref="host"
     class="relative m-0"
     :class="{
-      'space-y-2 rounded-(--dms-radius-card) bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-warning)_22%,transparent)_0_6px,transparent_6px_12px)] pt-2 outline-1 -outline-offset-1 outline-(--ui-border-accented) outline-dashed':
+      'space-y-2 rounded-(--dms-radius-card) bg-(image:--dms-sketch-image) pt-2 outline-1 -outline-offset-1 outline-(--ui-border-accented) outline-dashed':
         isFramed,
     }"
     data-dms-preview-sketch
@@ -131,7 +132,8 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     </div>
     <figcaption
       v-if="isFramed"
-      class="text-muted text-2xs flex items-center gap-2 font-mono font-semibold tracking-widest uppercase"
+      class="text-muted flex items-center gap-2"
+      :class="EYEBROW_CLASS"
     >
       <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
       <template v-if="sketch.caption">
@@ -141,7 +143,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
             color="neutral"
             variant="link"
             icon="i-ph-question"
-            class="rounded-full p-0"
+            class="rounded-pill p-0"
             :aria-label="t('dms.block_preview.sketch_caption_help')"
             :aria-describedby="captionId"
             data-dms-preview-sketch-help

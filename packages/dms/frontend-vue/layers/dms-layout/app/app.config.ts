@@ -1,6 +1,7 @@
 import design from "virtual:dms-design";
 import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
+import { DMS_TW_MERGE_CONFIG } from "#dms-ui/app/entries/utils/twMergeConfig";
 import { actionsTheme } from "./theme/actions";
 import { dataTheme } from "./theme/data";
 import { designBrandingLogo, designUi, designUiColors } from "./theme/design";
@@ -9,7 +10,6 @@ import {
   NAVIGATION_MENU_HORIZONTAL_COMPOUNDS,
   navigationTheme,
 } from "./theme/navigation";
-import { DMS_SHADOWS } from "./theme/shadows";
 import { surfacesTheme } from "./theme/surfaces";
 
 const ANTELOPE_ICON = "/images/antelope-logo/icon.svg";
@@ -28,11 +28,7 @@ function dmsLogo(): DmsBrandingLogo {
 
 export default {
   ui: {
-    tv: {
-      twMergeConfig: {
-        extend: { classGroups: { shadow: [{ shadow: [...DMS_SHADOWS] }] } },
-      },
-    },
+    tv: { twMergeConfig: DMS_TW_MERGE_CONFIG },
     colors: designUiColors(design),
     icons: {
       arrowDown: "i-ph-arrow-down-light",
@@ -65,7 +61,7 @@ export default {
     },
     dashboardNavbar: {
       slots: {
-        root: "gap-2 px-3 sm:px-4",
+        root: "gap-2 px-3 sm:px-4 bg-(--dms-surface-header) dms-surface-backdrop",
         left: "gap-1",
         right: "gap-0.5",
       },
@@ -99,7 +95,7 @@ export default {
             item: "h-11 items-center gap-3 rounded-lg px-2.5 before:rounded-lg",
 
             itemLeadingIcon:
-              "size-7 rounded-lg border border-default bg-(--ui-bg) p-1.25 text-muted",
+              "size-7 rounded-lg border-thin border-default bg-(--ui-bg) p-1.25 text-muted",
           },
         },
       },
@@ -127,20 +123,23 @@ export default {
       },
       compoundVariants: [
         {
+          orientation: "vertical",
           variant: "pill",
           active: true,
-          highlight: false,
           class: {
-            link: "before:bg-primary/10 font-semibold",
+            link: "font-semibold text-(--dms-nav-active-text) before:bg-(--dms-nav-active-bg) before:inset-ring before:inset-ring-(--dms-nav-active-border)",
+            linkLeadingIcon:
+              "text-(--dms-nav-active-text) group-data-[state=open]:text-(--dms-nav-active-text)",
           },
         },
         {
+          orientation: "vertical",
           variant: "pill",
           active: true,
           highlight: true,
           disabled: false,
           class: {
-            link: "before:bg-primary/10 hover:before:bg-primary/15 font-semibold",
+            link: "hover:before:bg-(--dms-nav-active-bg-hover)",
           },
         },
 

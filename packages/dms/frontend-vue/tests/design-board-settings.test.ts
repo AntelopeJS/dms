@@ -24,7 +24,13 @@ const SCROLLER_TOP = 100;
 const FIRST_SECTION = 150;
 const SECTION_HEIGHT = 400;
 /** The sections of the simple level, in the order the settings draw them. */
-const ORDER: DesignSection[] = ["logos", "colours", "typography", "shape"];
+const ORDER: DesignSection[] = [
+  "logos",
+  "colours",
+  "typography",
+  "shape",
+  "style",
+];
 
 /** White on the primary fill in light: the Health panel reports its contrast and the primary card carries the mark. */
 const WHITE_ON_PRIMARY: DesignDocument = {
@@ -123,6 +129,7 @@ describe("the section a region of the board opens", () => {
       ["colours", "colours"],
       ["typography", "typography"],
       ["shape", "shape"],
+      ["style", "style"],
       ["brand", undefined],
       ["constructor", undefined],
     ];
@@ -164,6 +171,7 @@ describe("a click on the design system's board", () => {
       [`${BOARD} [data-dms-design-group="typography"] header`, "typography"],
       [`${BOARD} [data-dms-design-logo-drop]`, "logos"],
       [`${BOARD} [data-dms-design-group="shape"]`, "shape"],
+      [`${BOARD} [data-dms-design-group="style"]`, "style"],
       [`${BOARD} [data-dms-design-group="brand"]`, undefined],
       [BOARD, undefined],
     ];

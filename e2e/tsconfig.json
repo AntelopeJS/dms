@@ -12,6 +12,12 @@
     "sourceMap": false,
     "noEmit": true
   },
-  "include": ["*.ts", "**/*.mjs"],
-  "exclude": ["playwright-report", "test-results", "blob-report"]
+  "include": ["*.ts", "reference/**/*.ts", "**/*.mjs"],
+  "exclude": [
+    "playwright-report",
+    "playwright-report-reference",
+    "test-results",
+    "test-results-reference",
+    "blob-report"
+  ]
 }

@@ -13,6 +13,7 @@ const UpdateInputSchema = z.object({
   properties: z.object({
     mockup: ARGUMENT,
     expectedVersion: ARGUMENT,
+    preset: ARGUMENT,
     vision: ARGUMENT,
     theme: z.object({
       properties: z.object({
@@ -62,6 +63,8 @@ describe("[unit] the prompt of a design system from a logo", function () {
         "expectedVersion",
         "vision",
         "theme.roles",
+        "theme.components",
+        "preset",
         "uploads",
       ]) {
         expect(prompt).to.contain(name);

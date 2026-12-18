@@ -118,7 +118,7 @@ async function apply(): Promise<void> {
         </p>
         <div
           v-else
-          class="ring-default flex flex-col gap-4 rounded-lg p-4 ring-1"
+          class="ring-default flex flex-col gap-4 rounded-lg p-4 ring"
           :style="{ background: drawn.background }"
           :data-dms-design-seed-preview="shown"
         >
@@ -143,12 +143,12 @@ async function apply(): Promise<void> {
                 {{ t(`${K}.seed_${side}`) }}
               </span>
               <span
-                class="ring-default size-6 shrink-0 rounded-full ring-1"
+                class="ring-default rounded-pill size-6 shrink-0 ring"
                 :style="{ background: row[side][0] }"
                 :data-dms-design-seed-main="side"
               />
               <span
-                class="ring-default flex flex-1 overflow-hidden rounded ring-1"
+                class="ring-default flex flex-1 overflow-hidden rounded ring"
               >
                 <span
                   v-for="(colour, index) in row[side].slice(1)"

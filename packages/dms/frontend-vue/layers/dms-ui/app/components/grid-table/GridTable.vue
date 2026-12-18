@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, type Slot, computed, normalizeClass } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { EYEBROW_CLASS } from "../../build/utils/eyebrow";
 
@@ -24,8 +24,8 @@ const slots = defineSlots<GridTableSlots>();
 const theme = tv({
   slots: {
     root: "w-full text-md",
-    thead: `${EYEBROW_CLASS} border-b border-default text-dimmed [:where(&)_th]:text-start [:where(&)_th]:font-semibold`,
-    tbody: "divide-y divide-(--ui-border-muted)",
+    thead: `${EYEBROW_CLASS} border-b-thin border-default text-dimmed [:where(&)_th]:text-start [:where(&)_th]:font-semibold`,
+    tbody: "divide-y-thin divide-(--ui-border-muted)",
   },
 });
 

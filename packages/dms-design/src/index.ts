@@ -14,6 +14,7 @@ export {
   type ColorSpace,
   type ColorValue,
 } from "./color";
+export type { ChoiceFormulas, ChoiceVariables } from "./choices";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export {
   type AtomSettingKey,
@@ -21,6 +22,7 @@ export {
   ATOM_MARKERS,
   type AtomUi,
   CHROME_ATTRIBUTE,
+  type ChoiceKey,
   type ComponentAtom,
   COMPONENT_ATOM_NAMES,
   COMPONENT_ATOMS,
@@ -28,13 +30,31 @@ export {
   type ComponentSettings,
   type ComponentUi,
   EVERY_INSTANCE,
+  SETTING_CHOICES,
   SETTING_STEPS,
   type SettingsPlacement,
+  type ShadowStyle,
   type SteppedKey,
   SURFACE_ATTRIBUTE,
 } from "./components";
 export { parseCssColor } from "./css-color";
+export {
+  canvasColours,
+  canvasTexts,
+  fillSurfaces,
+  fillSurfaceTexts,
+  floatingSurfaceColours,
+  floatingSurfaceTexts,
+  imageStopColours,
+  surfaceColours,
+  surfaceTextsOverCanvas,
+} from "./css-image";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
+export {
+  DESIGN_PRESETS,
+  type DesignPreset,
+  designPresetDirectory,
+} from "./presets";
 export type { DmsLayer, Formulas } from "./formulas";
 export type { OnColour } from "./on-colours";
 export { DesignError, type DesignIssue } from "./design-error";
@@ -61,7 +81,12 @@ export {
   type LeadingFontFamily,
   leadingFontFamilies,
 } from "./google-fonts";
-export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
+export {
+  type ColorMode,
+  type DesignEnvelope,
+  THEME_FILE,
+  VISION_MAX_LENGTH,
+} from "./envelope";
 export { renderDesignMarkdown } from "./export/design-md";
 export { EXPORT_EXTENSION, exportDtcg, importDtcg } from "./export/dtcg";
 export { applyImport, type DesignFiles } from "./import/apply";
@@ -107,6 +132,7 @@ export {
 } from "./read-design";
 export type { PublicVariable } from "./public-variables";
 export { resolveDesign, type ResolvedToken } from "./resolve";
+export { compositeOver, type Srgb } from "./srgb";
 export { SKETCH_ALIASES } from "./sketch-aliases";
 export type { TokenLayer } from "./resolver-document";
 export type { AliasValue, LiteralValue, SourceToken } from "./token-documents";
@@ -115,6 +141,9 @@ export {
   type CubicBezierValue,
   type DimensionValue,
   type DurationValue,
+  GRADIENT_MAX_STOPS,
+  GRADIENT_MIN_STOPS,
+  type GradientStop,
   type ShadowLayer,
   STROKE_STYLES,
   type StrokeStyle,

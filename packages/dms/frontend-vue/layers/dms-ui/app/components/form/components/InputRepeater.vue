@@ -92,7 +92,7 @@ function rowTemplate(cellColumns: string[]): string {
 
 const STACKED_HIDDEN_CLASS = "@max-[30rem]:hidden";
 const STACKED_ROW_CLASSES = {
-  row: "@max-[30rem]:grid-cols-(--dms-repeater-stacked-columns) @max-[30rem]:items-start @max-[30rem]:rounded-md @max-[30rem]:border @max-[30rem]:border-default @max-[30rem]:p-2.5",
+  row: "@max-[30rem]:grid-cols-(--dms-repeater-stacked-columns) @max-[30rem]:items-start @max-[30rem]:rounded-md @max-[30rem]:border-thin @max-[30rem]:border-default @max-[30rem]:p-2.5",
 
   cells: "contents @max-[30rem]:grid @max-[30rem]:min-w-0 @max-[30rem]:gap-2.5",
   cell: "grid min-w-0 gap-1",

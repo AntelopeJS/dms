@@ -1,5 +1,6 @@
 import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import { type ColorChange, colorPatch } from "./designColorEdits";
+import { sidebarPatch, type SidebarScheme } from "./designStyle";
 import { atPath, isObject, tokensAt } from "./designTokenTree";
 import {
   type DesignDocument,
@@ -9,6 +10,9 @@ import {
   TOKEN_FILES,
   type TokenFile,
 } from "./designSystem";
+
+/** The scope key of an atom's settings that reach every instance; `EVERY_INSTANCE` of `@antelopejs/dms-design`, which the dev dashboard cannot value-import from its CommonJS build. */
+const EVERY_INSTANCE = "*";
 
 /** What a rem is in px, as the dashboard's root font size draws it. */
 export const PX_PER_REM = 16;
@@ -71,26 +75,36 @@ export function snapped(
     : value;
 }
 
-/** The presets in order of size, each with the next one up: the segments `cardRadius` draws its line along. */
-const RADIUS_SEGMENTS = [
-  ["none", "small"],
-  ["small", "medium"],
-  ["medium", "large"],
+/** The radius slider's scale, in px of `ui.radius`. */
+export const RADIUS_SCALE = { min: 0, max: 32, step: 1 } as const;
+
+/**
+ * The roundest `dms.radius-card`, in px, which the radius slider's end gives.
+ * A rounder corner cuts into a card's content: the Kanban card's, 12 px from
+ * its side and 10 px from its top, from 38 px.
+ */
+export const ROUNDEST_CARD = 32;
+
+const { none, small, medium, large } = RADIUS_PRESETS;
+const ROUNDEST = { ui: RADIUS_SCALE.max, card: ROUNDEST_CARD };
+
+/** The pairs of `ui.radius` and `dms.radius-card` in order of size, each with the next one up: the segments `cardRadius` draws its line along. */
+const CARD_SEGMENTS = [
+  [none, small],
+  [small, medium],
+  [medium, large],
+  [large, ROUNDEST],
 ] as const;
 
 /**
  * The `dms.radius-card` that goes with a `ui.radius` of `px`: straight lines
- * through the presets' pairs, and above the largest one the ratio of its card
- * to its `ui.radius`.
+ * through the presets' pairs and on to {@link ROUNDEST_CARD} at the slider's
+ * end, and that card above it.
  */
 export function cardRadius(px: number): number {
-  const { large } = RADIUS_PRESETS;
-  if (px >= large.ui) return (px * large.card) / large.ui;
-  const [from, to] =
-    RADIUS_SEGMENTS.find(([, upper]) => px <= RADIUS_PRESETS[upper].ui) ??
-    RADIUS_SEGMENTS[0];
-  const low = RADIUS_PRESETS[from];
-  const high = RADIUS_PRESETS[to];
+  if (px >= ROUNDEST.ui) return ROUNDEST.card;
+  const [low, high] =
+    CARD_SEGMENTS.find(([, upper]) => px <= upper.ui) ?? CARD_SEGMENTS[0];
   return (
     low.card + ((px - low.ui) / (high.ui - low.ui)) * (high.card - low.card)
   );
@@ -156,7 +170,13 @@ export type DesignChange =
       mode: DesignScheme;
       upload: DesignUpload | null;
     }
-  | { kind: "start"; start: string; patch: DesignPatch };
+  | { kind: "start"; start: string; patch: DesignPatch }
+  | {
+      kind: "sidebar-scheme";
+      scheme: SidebarScheme;
+      /** The `base` tokens under `dms.sidebar` the dark scheme does not set, which it removes. */
+      leftover?: readonly string[];
+    };
 
 const rem = (value: number): DesignJsonObject => ({
   $type: "dimension",
@@ -168,10 +188,16 @@ function hundredths(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** The two radii of a `ui.radius` of `px`: the DMS default's own (written as nothing) at medium, the card's from {@link cardRadius} otherwise. */
+/**
+ * The two radii of a `ui.radius` of `px`: the DMS default's own (written as nothing) at medium, the card's from {@link cardRadius} otherwise.
+ * It also clears the card atom's radius, which wins over `dms.radius-card`, so the token draws every card.
+ */
 function radiusPatch(px: number): DesignPatch {
   const isDefault = isSameValue(px, RADIUS_PRESETS.medium.ui);
   return {
+    theme: {
+      components: { card: { [EVERY_INSTANCE]: { radius: null } } },
+    },
     tokens: {
       base: tokensAt([
         ["ui.radius", isDefault ? null : rem(px / PX_PER_REM)],
@@ -248,6 +274,8 @@ export function patchOf(change: DesignChange): DesignPatch {
       return { vision: change.text };
     case "start":
       return change.patch;
+    case "sidebar-scheme":
+      return sidebarPatch(change.scheme, change.leftover);
     case "logo":
       return change.upload
         ? { uploads: [change.upload] }

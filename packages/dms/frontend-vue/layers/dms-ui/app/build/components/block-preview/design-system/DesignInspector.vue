@@ -33,6 +33,7 @@ import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
+import DesignStyle from "./DesignStyle.vue";
 import DesignNeutral from "./DesignNeutral.vue";
 import DesignPlatformConfirm from "./DesignPlatformConfirm.vue";
 import DesignPresetConfirm from "./DesignPresetConfirm.vue";
@@ -46,19 +47,19 @@ import type { DesignStart } from "../../../utils/designImport";
 /**
  * The Design system's settings, in the panel at the left of the Design system
  * tab, at two levels. Simple opens on the logo, then the seed colour, the
- * roles with the neutral last, the fonts, radius and density, and the brand
- * vision; Advanced lists every public variable. Each change is written to the
- * system at once: there is no Save. The top row is a select of the project's
- * design systems, which shows the one read with its colour, version and a ★
- * when the dashboard draws it, and a "…" menu: on a design system that keeps
- * versions, it opens or hides its history and duplicates it; when it is not
- * the ★, it makes it the platform's after a confirmation, and deletes it
- * after one, or refuses with the other mockups that use it; then it offers
- * the starting points, and a design system from a logo. The footer says what
- * was written last, or why a write failed, and exports the design system. It
- * scrolls to a section of Simple when asked: Logos, Colours (from the seed
- * colour), Typography or Shape; Advanced, which has none, gives way to Simple
- * for it. With no section it scrolls to the top.
+ * roles with the neutral last, the fonts, radius and density, the style, and
+ * the brand vision; Advanced lists every public variable. Each change is
+ * written to the system at once: there is no Save. The top row is a select of
+ * the project's design systems, which shows the one read with its colour,
+ * version and a ★ when the dashboard draws it, and a "…" menu: on a design
+ * system that keeps versions, it opens or hides its history and duplicates
+ * it; when it is not the ★, it makes it the platform's after a confirmation,
+ * and deletes it after one, or refuses with the other mockups that use it;
+ * then it offers the starting points, and a design system from a logo. The
+ * footer says what was written last, or why a write failed, and exports the
+ * design system. It scrolls to a section of Simple when asked: Logos, Colours
+ * (from the seed colour), Typography, Shape or Style; Advanced, which has
+ * none, gives way to Simple for it. With no section it scrolls to the top.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -229,7 +230,7 @@ function commitVision(): void {
     class="flex min-h-0 flex-1 flex-col"
     data-dms-design-inspector
   >
-    <header class="border-default flex flex-col gap-3 border-b px-4 py-3">
+    <header class="border-default border-b-thin flex flex-col gap-3 px-4 py-3">
       <div class="flex items-center gap-2">
         <DesignSystemSelect :design="design" :systems="systems" />
         <UPopover
@@ -455,6 +456,13 @@ function commitVision(): void {
           @preview="design.preview([$event])"
           @commit="apply"
         />
+        <DesignStyle
+          data-dms-design-section="style"
+          :document="document"
+          :disabled="isLocked"
+          @start="pickStart"
+          @change="apply"
+        />
         <section data-dms-design-vision-field>
           <h3 :class="LABEL">{{ t(`${K}.vision`) }}</h3>
           <UTextarea
@@ -469,7 +477,9 @@ function commitVision(): void {
         </section>
       </div>
     </div>
-    <footer class="border-default flex items-center gap-2 border-t px-4 py-2.5">
+    <footer
+      class="border-default border-t-thin flex items-center gap-2 px-4 py-2.5"
+    >
       <DesignWriteStatus :design="design" />
       <DesignExportMenu :design="design" />
     </footer>

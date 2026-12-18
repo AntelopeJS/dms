@@ -57,7 +57,7 @@ function onDragStart(event: DragEvent, type: string): void {
       <DmsRowButton
         v-for="block in section.blocks"
         :key="block.type"
-        class="border-default bg-default text-default cursor-grab gap-2 rounded-md border px-2 py-1.5 text-sm"
+        class="border-default bg-default text-default border-thin cursor-grab gap-2 rounded-md px-2 py-1.5 text-sm"
         :draggable="draggable"
         :title="block.meta.description"
         :data-dms-mockup-block-type="block.type"

@@ -29,7 +29,8 @@ defineOptions({
  * never in the dashboard's storage. A mockup's sidebar starts open whatever
  * the dashboard's starts as, so its pages show.
  */
-const FRAME_CLASS = "static inset-auto items-stretch overflow-visible";
+const FRAME_CLASS =
+  "dms-ground static inset-auto items-stretch overflow-visible";
 
 useSidebarState().collapsed.value = false;
 
@@ -114,7 +115,7 @@ const columnClass = computed(() => [
       :navigation="previewNavigation"
     />
     <main
-      class="bg-default relative min-w-0 flex-1"
+      class="relative min-w-0 flex-1 bg-(--dms-surface-page)"
       :class="mainClass"
       data-dms-page-content
     >

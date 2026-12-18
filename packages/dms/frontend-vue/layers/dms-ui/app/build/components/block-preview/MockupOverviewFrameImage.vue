@@ -58,7 +58,7 @@ function rectStyle(rect: PreviewRect) {
       <div
         v-for="block in blocks"
         :key="block.path"
-        class="border-default bg-muted absolute rounded-sm border"
+        class="border-default bg-muted border-thin absolute rounded-sm"
         :style="rectStyle(block.rect)"
         data-dms-mockup-overview-snapshot-block
       />

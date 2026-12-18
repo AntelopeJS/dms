@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 
 const theme = tv({
   slots: {
@@ -9,8 +9,8 @@ const theme = tv({
     icon: "shrink-0",
 
     topLevelStatusDot:
-      "absolute top-0.5 right-0.5 size-2 rounded-full bg-current ring-2 ring-default",
-    statusDot: "ml-auto size-2 shrink-0 rounded-full bg-current",
+      "absolute top-0.5 right-0.5 size-2 rounded-pill bg-current ring-2 ring-default",
+    statusDot: "ml-auto size-2 shrink-0 rounded-pill bg-current",
     chevron: "text-muted size-4 transition-transform",
     popoverContent: "p-1",
     popoverHeader:
@@ -20,7 +20,7 @@ const theme = tv({
     collapsibleContent: "mt-0.5 space-y-0.5",
 
     topLevelLock:
-      "absolute -top-0.5 -right-0.5 size-3.5 rounded-full bg-default",
+      "absolute -top-0.5 -right-0.5 size-3.5 rounded-pill bg-default",
     lock: "ml-auto size-3.5 shrink-0",
     groupLock: "size-3.5 shrink-0",
   },
@@ -34,6 +34,13 @@ const theme = tv({
     },
     isAccent: {
       true: { topLevelButton: "text-primary", link: "text-primary" },
+    },
+    isActive: {
+      true: {
+        topLevelButton:
+          "bg-(--dms-nav-active-bg) text-(--dms-nav-active-text) inset-ring inset-ring-(--dms-nav-active-border) hover:bg-(--dms-nav-active-bg-hover)",
+        link: "bg-(--dms-nav-active-bg) text-(--dms-nav-active-text) inset-ring inset-ring-(--dms-nav-active-border) hover:bg-(--dms-nav-active-bg-hover)",
+      },
     },
 
     previewState: {
@@ -67,6 +74,7 @@ const theme = tv({
 <script setup lang="ts">
 import { DmsLink } from "#dms/frontend-module";
 import { PREVIEW_LOCK_ICON } from "#dms-ui/app/entries/utils/permissionPreview";
+import type { NavigationMenuItem } from "@nuxt/ui";
 import type { DmsMenuItem } from "#dms-core/app/types/menu";
 
 export interface CollapsedMenuItemProps {
@@ -80,10 +88,17 @@ const props = withDefaults(defineProps<CollapsedMenuItemProps>(), {
   level: 0,
 });
 
+function holdsCurrent(item: NavigationMenuItem): boolean {
+  return item.active === true || (item.children ?? []).some(holdsCurrent);
+}
+
 const ui = computed(() =>
   theme({
     isTopLevel: props.isTopLevel,
     isAccent: props.item.variant === "accent",
+    isActive: props.isTopLevel
+      ? holdsCurrent(props.item)
+      : props.item.active === true,
     previewState: props.item.lockReason ? undefined : props.item.previewState,
     locked: props.item.lockReason !== undefined,
   }),

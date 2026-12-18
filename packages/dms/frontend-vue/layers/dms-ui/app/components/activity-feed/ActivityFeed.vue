@@ -230,11 +230,11 @@ const scrollArea = computed(() =>
 );
 
 const dayHeadClass = computed(
-  () => props.fillHeight && "sticky top-0 z-10 bg-(--dms-surface-card)",
+  () => props.fillHeight && "sticky top-0 z-10 bg-(--dms-surface-cover)",
 );
 
 const foldClass = computed(
-  () => props.fillHeight && "sticky bottom-0 z-10 bg-(--dms-surface-card)",
+  () => props.fillHeight && "sticky bottom-0 z-10 bg-(--dms-surface-cover)",
 );
 
 const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";
@@ -284,12 +284,12 @@ const wrapperProps = computed(() =>
               class="my-0.5 h-2.5 w-24"
             />
           </div>
-          <div class="divide-y divide-(--ui-border-muted)">
+          <div class="divide-y-thin divide-(--ui-border-muted)">
             <DmsRowSkeleton
               v-for="row in day"
               :key="row"
               class="px-4.5 py-2.5"
-              well="size-7.5 rounded-lg"
+              well="size-7.5 rounded-(--dms-icon-well-radius-sm)"
               :lines="[
                 `my-0.75 h-3 ${SKELETON_TITLE_WIDTHS[row % SKELETON_TITLE_WIDTHS.length]}`,
                 'my-0.75 h-2.5 w-1/3',
@@ -372,7 +372,7 @@ const wrapperProps = computed(() =>
         </section>
         <div
           v-if="foldedCount > 0"
-          class="dms-activity-feed__fold border-t border-(--ui-border-muted) px-4.5 pt-2 pb-1"
+          class="dms-activity-feed__fold border-t-thin border-(--ui-border-muted) px-4.5 pt-2 pb-1"
           :class="foldClass"
         >
           <UButton

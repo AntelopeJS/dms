@@ -1,4 +1,8 @@
-import { SETTING_STEPS } from "@antelopejs/dms-design";
+import {
+  DESIGN_PRESETS,
+  SETTING_CHOICES,
+  SETTING_STEPS,
+} from "@antelopejs/dms-design";
 import { describe, expect, it } from "vitest";
 import type { DmsBrandingLogo } from "../layers/dms-core/app/entries/shared/types/app-config";
 import appConfig from "../layers/dms-layout/app/app.config";
@@ -29,10 +33,13 @@ const DMS_LOGO: DmsBrandingLogo = {
 function design(overrides: Partial<DmsDesign> = {}): DmsDesign {
   return {
     uiColors: DMS_ROLES,
+    colorModes: ["light", "dark"],
     inputRoles: { assistant: "secondary" },
     ui: {},
     atoms: {},
     settingSteps: SETTING_STEPS,
+    settingChoices: SETTING_CHOICES,
+    presets: DESIGN_PRESETS,
     brand: {},
     preview: false,
     ...overrides,

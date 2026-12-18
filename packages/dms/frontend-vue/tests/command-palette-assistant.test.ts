@@ -16,6 +16,8 @@ import {
 } from "vue";
 import DashboardSearch from "../layers/dms-layout/app/components/layout/DashboardSearch.vue";
 import { PaletteStub } from "./fixtures/dashboard-search-stub";
+import { supportColorModes } from "./fixtures/dms-design";
+import { useForcedColorMode } from "../layers/dms-layout/app/composables/general/useForcedColorMode";
 import {
   registerCommandPaletteAssistant,
   unregisterCommandPaletteAssistant,
@@ -101,6 +103,8 @@ function installRuntime(): void {
     groups: ref(SOURCE_GROUPS),
   }));
   vi.stubGlobal("COMMAND_PALETTE_FUSE_OPTIONS", {});
+  vi.stubGlobal("useDmsRoute", () => ({ path: "/" }));
+  vi.stubGlobal("useForcedColorMode", useForcedColorMode);
   vi.stubGlobal("useCommandPaletteAssistant", useCommandPaletteAssistant);
   vi.stubGlobal("defineShortcuts", vi.fn());
   vi.stubGlobal("navigateDms", vi.fn());
@@ -363,4 +367,29 @@ describe("command palette assistant mode", () => {
       "commandPalette.assistant.failed",
     );
   });
+});
+
+describe("command palette theme group", () => {
+  let restoreColorModes: (() => void) | undefined;
+
+  afterEach(() => {
+    restoreColorModes?.();
+    restoreColorModes = undefined;
+  });
+
+  it("offers the theme group while the design system supports both modes (fails when the group is always off)", () => {
+    mountPalette();
+
+    expect(dialog().dataset.colorMode).toBe("true");
+  });
+
+  it.each(["dark", "light"] as const)(
+    "leaves the theme group out when the design system supports the %s mode only, which a pick there would only fight (fails when the group stays)",
+    (mode) => {
+      restoreColorModes = supportColorModes([mode]);
+      mountPalette();
+
+      expect(dialog().dataset.colorMode).toBe("false");
+    },
+  );
 });

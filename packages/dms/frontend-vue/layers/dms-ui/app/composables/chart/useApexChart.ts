@@ -11,7 +11,6 @@ import {
   buildComparisonContext,
   buildFill,
   buildStroke,
-  type ComparisonContext,
 } from "../../build/composables/chart/apexSeriesStyle";
 import { APEX_TYPE_CONFIGS } from "./apexTypeConfigs";
 import { buildAnnotations } from "./apexAnnotations";
@@ -42,7 +41,9 @@ import {
   buildMarkers,
   buildTooltip,
   readApexThemeColors,
+  type ApexThemeColors,
 } from "../../build/composables/chart/apexTheme";
+import type { ChartAtom } from "../../build/composables/chart/chartAtom";
 import {
   resolveChartColor,
   resolveChartColors,
@@ -216,17 +217,16 @@ function buildChartConfig(
 function buildBaseOptions(
   input: UseApexChartInput,
   config: (typeof APEX_TYPE_CONFIGS)[ChartType],
-  seriesColors: string[],
-  comparisonDashArray: number[] | undefined,
-  comparison: ComparisonContext,
+  ctx: ChartOptionsContext,
+  theme: ApexThemeColors,
 ) {
-  const theme = readApexThemeColors(readThemeMuted());
+  const { seriesColors } = ctx;
   return {
     chart: buildChartConfig(input, theme.muted),
     colors: seriesColors,
     dataLabels: buildDataLabels(
       (config.supportsDataLabels || input.showLabels === true) &&
-        ringFitsSliceLabels(input),
+        ringFitsSliceLabels(input, theme.atom),
       theme,
       config.isCircular,
       dataLabelOffset(input),
@@ -234,9 +234,9 @@ function buildBaseOptions(
     stroke: buildStroke(
       input,
       config,
-      comparisonDashArray,
-      comparison,
-      theme.surface,
+      ctx.comparisonStyling?.dashArray,
+      ctx.comparison,
+      theme,
     ),
     legend: buildLegend(input, config.isCircular, theme),
     tooltip: buildTooltip(input, config),
@@ -251,11 +251,11 @@ function applyOptionalSections(
   baseOptions: ApexOptions,
   input: UseApexChartInput,
   isCircular: boolean,
-  series: ChartSeries[],
-  palette: string[],
+  ctx: ChartOptionsContext,
+  atom: ChartAtom,
 ): void {
-  const plotOptions = buildPlotOptions(input);
-  applyValueBasedColorScale(plotOptions, input, series, palette);
+  const plotOptions = buildPlotOptions(input, atom);
+  applyValueBasedColorScale(plotOptions, input, ctx.series, ctx.baseColors);
   applyHeatmapThemeMode(baseOptions, input);
   if (Object.keys(plotOptions).length > 0)
     baseOptions.plotOptions = plotOptions;
@@ -362,6 +362,7 @@ function withLineLead(value: UseApexChartInput, palette: string[]): string[] {
 }
 
 interface ChartOptionsContext {
+  series: ChartSeries[];
   baseColors: string[];
   seriesColors: string[];
   comparison: ReturnType<typeof buildComparisonContext>;
@@ -389,7 +390,13 @@ function buildChartOptionsContext(
     ? applyComparisonStyle(comparison, value.comparisonStyle)
     : undefined;
 
-  return { baseColors, seriesColors, comparison, comparisonStyling };
+  return {
+    series: finalSeries,
+    baseColors,
+    seriesColors,
+    comparison,
+    comparisonStyling,
+  };
 }
 
 function buildChartOptions(
@@ -399,28 +406,17 @@ function buildChartOptions(
   buckets: DatetimeBuckets | null,
 ): RawOptionSection {
   const ctx = buildChartOptionsContext(value, cfg, finalSeries);
+  const theme = readApexThemeColors(readThemeMuted());
 
-  const baseOptions = buildBaseOptions(
-    value,
-    cfg,
-    ctx.seriesColors,
-    ctx.comparisonStyling?.dashArray,
-    ctx.comparison,
-  );
+  const baseOptions = buildBaseOptions(value, cfg, ctx, theme);
   applySeriesStroke(baseOptions, finalSeries);
   applyFillWithComparison(
     baseOptions,
-    buildFill(value, ctx.comparison),
+    buildFill(value, ctx.comparison, theme),
     ctx.comparisonStyling,
     value.comparisonStyle,
   );
-  applyOptionalSections(
-    baseOptions,
-    value,
-    cfg.isCircular,
-    finalSeries,
-    ctx.baseColors,
-  );
+  applyOptionalSections(baseOptions, value, cfg.isCircular, ctx, theme.atom);
   applyDatetimeBuckets(baseOptions, value, buckets);
   return injectRawOptions(baseOptions, value.rawOptions);
 }

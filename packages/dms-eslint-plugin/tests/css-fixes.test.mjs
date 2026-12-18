@@ -17,6 +17,8 @@ const DECLARATIONS = [
   ...TRACKING_STEPS.map(([, spacing]) => ["letter-spacing", `${spacing}em`]),
   ...RADIUS_STEPS_BY_USE.map(([, size]) => ["border-radius", `${size}px`]),
   ["border-radius", "50%"],
+  ["border-width", "1px"],
+  ["border-width", "2px"],
   ["font", "italic 450 9.5px/1.3 var(--font-mono)"],
   ["box-shadow", "0 1px 2px #000"],
   ["text-shadow", "0 1px 2px #000"],

@@ -56,6 +56,11 @@ const label = (sample: RegistryVariant): string =>
 const FILLS_CELL: ReadonlySet<AtomName> = new Set([
   "input",
   "card",
+  "sidebar",
+  "nav",
+  "iconWell",
+  "surface",
+  "chart",
   "kpi",
   "table",
   "tabs",
@@ -74,8 +79,8 @@ const cellClass = (sample: RegistryVariant) => ({
 const rowClass = (sample: RegistryVariant) => {
   if (!isSelected(sample)) return "";
   return props.isReached
-    ? "ring-1 ring-(--ui-text-muted) ring-inset"
-    : "bg-elevated/70 ring-accented ring-1 ring-inset";
+    ? "ring ring-(--ui-text-muted) ring-inset"
+    : "bg-elevated/70 ring-accented ring ring-inset";
 };
 const cellKey = (sample: RegistryVariant, state: SampleState): string =>
   `${atomKey(sample.atom, sample.variant)}:${state}`;

@@ -76,7 +76,7 @@ function remove(index: number): void {
     <div
       v-for="(action, index) in actions"
       :key="index"
-      class="border-default space-y-2 rounded-md border p-2"
+      class="border-default border-thin space-y-2 rounded-md p-2"
       data-dms-mockup-header-action
     >
       <div class="flex items-center gap-1.5">

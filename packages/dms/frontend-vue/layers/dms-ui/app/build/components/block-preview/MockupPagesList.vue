@@ -122,7 +122,7 @@ const isLast = computed(() => props.pages.length <= 1);
     >
       <div
         v-if="isSectionDropAt(index - 1)"
-        class="bg-primary h-0.5 rounded-full"
+        class="bg-primary rounded-pill h-0.5"
         data-dms-mockup-section-drop
       />
       <div
@@ -215,7 +215,7 @@ const isLast = computed(() => props.pages.length <= 1);
         >
           <div
             v-if="isPageDropAt(index, at)"
-            class="bg-primary h-0.5 rounded-full"
+            class="bg-primary rounded-pill h-0.5"
             data-dms-mockup-page-drop
           />
           <div
@@ -399,14 +399,14 @@ const isLast = computed(() => props.pages.length <= 1);
         </li>
         <li
           v-if="isPageDropAt(index, section.pages.length)"
-          class="bg-primary h-0.5 rounded-full"
+          class="bg-primary rounded-pill h-0.5"
           data-dms-mockup-page-drop
         />
       </ul>
     </section>
     <div
       v-if="isSectionDropAt(categories.length)"
-      class="bg-primary h-0.5 rounded-full"
+      class="bg-primary rounded-pill h-0.5"
       data-dms-mockup-section-drop
     />
     <div class="flex flex-wrap items-center gap-1">

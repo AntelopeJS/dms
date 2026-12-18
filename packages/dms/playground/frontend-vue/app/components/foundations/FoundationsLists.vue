@@ -428,7 +428,7 @@ const selectedWebhook = computed(() =>
             <p class="text-highlighted text-sm font-semibold">
               {{ selectedWebhook?.label }}
             </p>
-            <p class="text-muted font-mono text-xs">
+            <p class="text-muted font-label text-xs">
               {{ selectedWebhook?.sublabel }}
             </p>
           </div>

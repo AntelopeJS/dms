@@ -159,6 +159,8 @@ function installRuntime() {
   vi.stubGlobal("useCurrentUser", () => ({ user: ref({ name: "Viewer" }) }));
   vi.stubGlobal("useLogout", () => ({ logout: vi.fn() }));
   vi.stubGlobal("useColorModePreference", () => ref("light"));
+  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
+  vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
   vi.stubGlobal("useUniqueLocales", () => ({ uniqueLocales: ref([]) }));
   vi.stubGlobal("useUserLanguage", () => ({ changeLanguage: vi.fn() }));
   vi.stubGlobal("useFileReadUrls", () => ({

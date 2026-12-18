@@ -1,3 +1,4 @@
+import { fillSurfaceTexts } from "@antelopejs/dms-design/css-image";
 import dmsDefaultTokens from "@antelopejs/dms-design/dms-default/tokens/base.tokens.json";
 import { z } from "zod";
 import { isRecord } from "./blockPreviewChannel";
@@ -469,7 +470,20 @@ export function contrastRatio(
   return Math.floor(ratio * 100) / 100;
 }
 
-/** The label a solid fill of `role` draws in `scheme`, or undefined for the neutral or values that are not `#rrggbb`. */
+const PRIMARY_FILL_IMAGE = "--dms-accent-fill-image";
+
+function labelSurfaces(
+  values: DesignValues,
+  role: Exclude<DesignRole, "neutral">,
+  scheme: DesignScheme,
+  fill: string,
+): readonly string[] {
+  const image = values[scheme][PRIMARY_FILL_IMAGE];
+  if (role !== "primary" || image === undefined) return [fill];
+  return fillSurfaceTexts(fill, image) ?? [fill];
+}
+
+/** The label a solid fill of `role` draws in `scheme`, or undefined for the neutral or values that are not `#rrggbb`. The ratio is the worst the label reads at on the fill and on the stops of the gradient over it. */
 export function onFill(
   values: DesignValues,
   role: DesignRole,
@@ -479,8 +493,13 @@ export function onFill(
   const fill = values[scheme][ROLE_FILLS[role]];
   const ink = values[scheme][`--ui-on-${role}`];
   if (fill === undefined || ink === undefined) return undefined;
-  const ratio = contrastRatio(fill, ink);
-  return ratio === undefined ? undefined : { fill, ink, ratio };
+  const ratios = labelSurfaces(values, role, scheme, fill).map((surface) =>
+    contrastRatio(surface, ink),
+  );
+  const worst = ratios.every((ratio) => ratio !== undefined)
+    ? Math.min(...ratios)
+    : undefined;
+  return worst === undefined ? undefined : { fill, ink, ratio: worst };
 }
 
 /** The text steps of the design's type scale, smallest first: their name, size and line height. */

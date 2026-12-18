@@ -344,7 +344,7 @@ describe("the top bar: the count on the more button", () => {
       "warning",
     );
     expect(bubble()?.getAttribute("color")).toBe("warning");
-    expect(bubble()?.className).toContain("rounded-full");
+    expect(bubble()?.className).toContain("rounded-pill");
 
     await viewer.publish(
       "state",

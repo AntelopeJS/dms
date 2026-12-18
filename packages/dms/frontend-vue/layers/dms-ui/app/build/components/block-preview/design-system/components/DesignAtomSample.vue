@@ -5,7 +5,12 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import TableTabs from "../../../table/TableTabs.vue";
+import DesignChartSample from "./DesignChartSample.vue";
+import DesignIconWellSample from "./DesignIconWellSample.vue";
 import DesignInputSample from "./DesignInputSample.vue";
+import DesignNavSample from "./DesignNavSample.vue";
+import DesignSidebarSample from "./DesignSidebarSample.vue";
+import DesignSurfaceSample from "./DesignSurfaceSample.vue";
 import DesignTableSample from "./DesignTableSample.vue";
 
 /**
@@ -161,6 +166,20 @@ const tabs = computed(() =>
       <span class="text-muted text-xs">{{ s("card_footer") }}</span>
     </template>
   </DmsCardPanel>
+  <div
+    v-else-if="sample.atom === 'sidebar'"
+    class="bg-elevated flow-root w-full max-w-60"
+    data-dms-sidebar-sample
+  >
+    <DesignSidebarSample />
+  </div>
+  <DesignIconWellSample v-else-if="sample.atom === 'iconWell'" />
+  <DesignSurfaceSample v-else-if="sample.atom === 'surface'" />
+  <DesignNavSample
+    v-else-if="sample.atom === 'nav'"
+    :variant="sample.variant"
+  />
+  <DesignChartSample v-else-if="sample.atom === 'chart'" />
   <TableTabs
     v-else-if="sample.atom === 'tabs' && sample.variant === 'table'"
     v-model="tableTab"

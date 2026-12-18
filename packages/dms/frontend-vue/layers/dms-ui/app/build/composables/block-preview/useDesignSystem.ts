@@ -1,22 +1,13 @@
 import { computed, ref, type Ref, shallowRef, watch } from "vue";
-import type {
-  PreviewSystemAssets,
-  PreviewVariables,
-} from "../../utils/blockPreviewVariables";
 import {
-  type CompiledValues,
-  changedValues,
   DESIGN_API,
   type DesignDocument,
   type DesignExportFiles,
   type DesignRole,
   type DesignScheme,
   type DesignSnapshot,
-  type DesignValues,
-  isEmptyValues,
   parseDesignAnswer,
   parseExport,
-  parsePreview,
   parseWritten,
   refusalText,
 } from "../../utils/designSystem";
@@ -27,7 +18,6 @@ import {
   documentHolds,
   documentPatch,
   isEmptyPatch,
-  mergedPatch,
   patchOf,
   prunedPatch,
 } from "../../utils/designSystemEdits";
@@ -35,7 +25,6 @@ import { designAction, writePhrases } from "../../utils/designSystemLabels";
 import type { SummaryPhrase } from "../../utils/mockupVersions";
 import {
   type PreviewedDesign,
-  previewedAssets,
   previewedLogoUrl,
 } from "../../utils/designVersions";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
@@ -43,7 +32,6 @@ import {
   designRevision,
   designSystemRevision,
 } from "../../utils/designRevision";
-import type { DrawnDesign } from "../../utils/mockupCaptures";
 import { roleColorChange, seedChange } from "./designColorChanges";
 import {
   type DesignHistory,
@@ -52,6 +40,7 @@ import {
   useDesignHistory,
 } from "./useDesignHistory";
 import { type DesignTarget, useDesignTarget } from "./useDesignTarget";
+import { compile, useUnwrittenDesign } from "./useUnwrittenDesign";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
@@ -75,52 +64,6 @@ export interface DesignSystemOptions {
   specDesign?: () => string | undefined;
 }
 
-/** Runs `run` on what the last call produces, one at a time: calls made while one runs keep only the latest. */
-function latestOnly<T>(run: (produced: T) => Promise<void>) {
-  let next: (() => Promise<T | undefined>) | undefined;
-  let running: Promise<void> | undefined;
-  async function pump(): Promise<void> {
-    while (next) {
-      const produce = next;
-      next = undefined;
-      const produced = await produce();
-      if (produced) await run(produced);
-    }
-    running = undefined;
-  }
-  return (produce: () => Promise<T | undefined>): Promise<void> => {
-    next = produce;
-    running ??= pump();
-    return running;
-  };
-}
-
-async function compiled(
-  options: DesignSystemOptions,
-  patch: DesignPatch,
-  query: string,
-): Promise<{ values: CompiledValues; componentsCss: string } | undefined> {
-  const answer = parsePreview(
-    await options
-      .authFetch(`${DESIGN_API}/preview${query}`, {
-        method: "POST",
-        body: patch,
-      })
-      .catch(() => undefined),
-  );
-  if (!answer?.ok) return undefined;
-  const { values, increasedContrast = values, componentsCss } = answer.data;
-  return { values: { ...values, increasedContrast }, componentsCss };
-}
-
-async function compile(
-  options: DesignSystemOptions,
-  patch: DesignPatch,
-  query: string,
-): Promise<CompiledValues | undefined> {
-  return (await compiled(options, patch, query))?.values;
-}
-
 async function exportedFiles(
   options: DesignSystemOptions,
   fail: (text: string) => void,
@@ -139,119 +82,6 @@ async function exportedFiles(
 function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
   return (slot: DesignLogoSlot, scheme: DesignScheme) =>
     target.logoUrl(slot, scheme, options.logoUrl(slot, scheme));
-}
-
-/**
- * What a change being made draws, before it is written: `preview` asks the
- * dev server for the compile, the latest drag step only,
- * and `previewVariables` is what the page previews need over their
- * stylesheet to draw it, in both schemes, until `settle` says the stylesheet
- * holds the written design. `writtenDesign` is what they draw once no change
- * being made shows. `shownCss` is the rules of the atom settings the design
- * surfaces draw: the change's, else the design's. A `previewed` version of
- * the design system comes before both: it is what every one of them draws
- * while it shows, and nothing written is drawn under it.
- */
-function useUnwrittenDesign(
-  options: DesignSystemOptions,
-  snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
-  target: DesignTarget,
-  previewed: Readonly<Ref<PreviewedDesign | undefined>>,
-) {
-  const unwritten = shallowRef<CompiledValues>();
-  const unwrittenCss = shallowRef<string>();
-  const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
-  let generation = 0;
-
-  const shown = computed(
-    () => previewed.value?.values ?? unwritten.value ?? snapshot.value?.values,
-  );
-  const shownCss = computed(
-    () =>
-      previewed.value?.componentsCss ??
-      unwrittenCss.value ??
-      snapshot.value?.componentsCss ??
-      "",
-  );
-  function variablesOf(
-    values: DesignValues | undefined,
-    assets: PreviewSystemAssets | undefined,
-  ): PreviewVariables {
-    if (!drawn.value || !values) return {};
-    const changed = changedValues(drawn.value.values, values);
-    if (!assets) return isEmptyValues(changed) ? {} : changed;
-    return { ...changed, assets };
-  }
-  const previewVariables = computed(() =>
-    variablesOf(
-      shown.value,
-      previewed.value ? previewedAssets(previewed.value) : target.assets.value,
-    ),
-  );
-  const writtenDesign = computed((): DrawnDesign | undefined => {
-    const written = snapshot.value?.values;
-    if (!drawn.value || !written) return undefined;
-    return {
-      fingerprint: drawn.value.fingerprint,
-      variables: variablesOf(written, target.assets.value),
-    };
-  });
-
-  const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
-    async ({ patch, asked }) => {
-      const result = await compiled(options, patch, target.readQuery);
-      if (result && asked === generation) {
-        unwritten.value = result.values;
-        unwrittenCss.value = result.componentsCss;
-      }
-    },
-  );
-
-  function preview(changes: readonly DesignChange[]): Promise<void> {
-    const asked = generation;
-    const patch = changes
-      .map(patchOf)
-      .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
-    return previewOne(() => Promise.resolve({ patch, asked }));
-  }
-
-  return {
-    /** What the previews and the design surfaces draw: the change being made over the design written. */
-    views: { shown, shownCss, previewVariables, writtenDesign },
-    settle: () => {
-      const current = snapshot.value;
-      if (!current) return;
-      drawn.value = {
-        values: current.platformValues ?? current.values,
-        fingerprint: current.fingerprint,
-      };
-    },
-    /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
-    preview,
-    /** Drops what a change being made drew, and any preview still on its way. */
-    drop: () => {
-      generation += 1;
-      unwritten.value = undefined;
-      unwrittenCss.value = undefined;
-    },
-    /** Draws `values` as a change being made, or drops it with none. */
-    show: (
-      values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
-    ) => {
-      generation += 1;
-      unwrittenCss.value = undefined;
-      unwritten.value = values && {
-        ...values,
-        increasedContrast: values.increasedContrast ?? values,
-      };
-    },
-    loaded: (read: DesignSnapshot) => {
-      const { fingerprint } = read;
-      if (read.platformValues) {
-        drawn.value = { values: read.platformValues, fingerprint };
-      } else drawn.value ??= { values: read.values, fingerprint };
-    },
-  };
 }
 
 /** The change that writes `document` in place of the design `now` holds; with nothing held, it changes nothing. */

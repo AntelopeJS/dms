@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { Data } from "./TableRoot.vue";
 import { useTableConfigClipboard } from "../../composables/table/useTableConfigClipboard";
 
@@ -11,7 +11,7 @@ export interface MenuImportEmits {
 
 const theme = tv({
   slots: {
-    root: "divide-default divide-y",
+    root: "divide-default divide-y-thin",
     form: "flex flex-col gap-2 px-3 py-2",
     textarea: "w-full",
     actions: "text-default px-1.5 py-1",

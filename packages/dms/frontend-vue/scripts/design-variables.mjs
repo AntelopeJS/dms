@@ -9,6 +9,10 @@ const SHIPPED = new URL(
   "../../../dms-eslint-plugin/src/design-variables.json",
   import.meta.url,
 );
+const SHIPPED_IMAGES = new URL(
+  "../../../dms-eslint-plugin/src/design-image-variables.json",
+  import.meta.url,
+);
 const DECLARATION = /(--[\w-]+)\s*:/g;
 const PREFIXES = ["--tw-*", "--reka-*"];
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
@@ -137,6 +141,55 @@ export async function computeDesignVariables() {
 }
 
 /**
+ * @param {unknown} node
+ * @param {(name: string, value: string) => void} visit
+ */
+function eachDeclaration(node, visit) {
+  if (isString(node) || !node) return;
+  for (const [key, value] of Object.entries(node)) {
+    if (!isString(value)) eachDeclaration(value, visit);
+    else if (key.startsWith("--")) visit(key, value);
+  }
+}
+
+/**
+ * @returns {Promise<string[]>} The variables a design system sets to an image under some choice of the DMS default design: one declared as a gradient or a `url()`, or as another image variable, sorted.
+ */
+export async function computeImageVariables() {
+  const design = await builtDesign();
+  const source = design.dmsDefaultDesign();
+  /** @type {Map<string, string[]>} */
+  const declared = new Map();
+  for (const tree of [source.formulas, source.choiceFormulas])
+    eachDeclaration(tree, (name, value) =>
+      declared.set(name, [...(declared.get(name) ?? []), value]),
+    );
+  /** @type {Set<string>} */
+  const images = new Set();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [name, values] of declared) {
+      if (images.has(name)) continue;
+      const isImage = values.some(
+        (value) =>
+          /(?:gradient|url)\(/.test(value) ||
+          [...value.matchAll(/var\((--[\w-]+)/g)].some((match) =>
+            images.has(match[1]),
+          ),
+      );
+      if (isImage) {
+        images.add(name);
+        grew = true;
+      }
+    }
+  }
+  return [...images].sort((left, right) =>
+    left < right ? -1 : left > right ? 1 : 0,
+  );
+}
+
+/**
  * @param {readonly string[]} names
  * @returns {string} The JSON file that ships `names`.
  */
@@ -149,7 +202,11 @@ export function renderDesignVariables(names) {
  * @param {readonly string[]} computed The variables of the workspace.
  * @returns {string[]} Where the shipped list differs from the workspace, with the command that rewrites it.
  */
-export function designVariablesDrift(shipped, computed) {
+export function designVariablesDrift(
+  shipped,
+  computed,
+  file = "design-variables.json",
+) {
   const missing = computed.filter((name) => !shipped.includes(name));
   const stale = shipped.filter((name) => !computed.includes(name));
   if (missing.length === 0 && stale.length === 0) return [];
@@ -158,20 +215,33 @@ export function designVariablesDrift(shipped, computed) {
     stale.length ? `stale ${stale.join(", ")}` : "",
   ].filter(Boolean);
   return [
-    `the design variables the lint ships differ from the DMS default design, Tailwind and Nuxt UI (${parts.join("; ")}): run \`${REWRITE_COMMAND}\` to rewrite packages/dms-eslint-plugin/src/design-variables.json`,
+    `the design variables the lint ships differ from the DMS default design, Tailwind and Nuxt UI (${parts.join("; ")}): run \`${REWRITE_COMMAND}\` to rewrite packages/dms-eslint-plugin/src/${file}`,
   ];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const names = await computeDesignVariables();
-  if (process.argv.includes("--write"))
+  const images = await computeImageVariables();
+  if (process.argv.includes("--write")) {
     writeFileSync(SHIPPED, renderDesignVariables(names));
-  else {
+    writeFileSync(SHIPPED_IMAGES, renderDesignVariables(images));
+  } else {
     /** @type {unknown} */
     const shipped = JSON.parse(readFileSync(SHIPPED, "utf8"));
     if (!isNames(shipped))
       throw new Error("design-variables.json is no list of names");
     const drift = designVariablesDrift(shipped, names);
+    /** @type {unknown} */
+    const shippedImages = JSON.parse(readFileSync(SHIPPED_IMAGES, "utf8"));
+    if (!isNames(shippedImages))
+      throw new Error("design-image-variables.json is no list of names");
+    drift.push(
+      ...designVariablesDrift(
+        shippedImages,
+        images,
+        "design-image-variables.json",
+      ),
+    );
     if (drift.length) {
       console.error(drift.join("\n"));
       process.exitCode = 1;

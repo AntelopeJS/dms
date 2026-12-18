@@ -78,6 +78,19 @@ it("keeps each day's separator on top of the scrolled entries", async () => {
   expect(html).toMatch(/<div[^>]*class="[^"]*\bsticky top-0\b[^"]*"[^>]*><h3/);
 });
 
+it("covers what scrolls under a day's separator and the fold button with the cover surface, not the card's translucent one, and filters no backdrop of its own (fails when a sticky head reads --dms-surface-card, which shows the entries through it)", async () => {
+  const html = await render({ fillHeight: true, visibleItems: 3 });
+  const sticky = [
+    ...html.matchAll(/class="([^"]*\bsticky (?:top|bottom)-0\b[^"]*)"/g),
+  ].map(([, classes]) => classes ?? "");
+  expect(sticky.length).toBeGreaterThanOrEqual(2);
+  for (const classes of sticky) {
+    expect(classes).toContain("bg-(--dms-surface-cover)");
+    expect(classes).not.toContain("--dms-surface-card");
+    expect(classes).not.toContain("dms-surface-backdrop");
+  }
+});
+
 it("keeps the fold button in sight at the foot of the scrolled entries", async () => {
   const html = await render({ fillHeight: true, visibleItems: 3 });
   expect(html).toMatch(

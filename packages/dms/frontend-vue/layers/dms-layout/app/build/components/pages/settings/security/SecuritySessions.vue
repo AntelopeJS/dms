@@ -198,7 +198,7 @@ const ipBadge = monoBadge("chip", "bg-elevated text-toned text-xs font-medium");
     description="$page.settings.security.sessions.description"
   >
     <template v-if="!isLoading && !hasLoadError" #badge>
-      <span class="text-muted font-mono text-xs font-medium tabular-nums">
+      <span class="text-muted font-label text-xs font-medium tabular-nums">
         {{
           t(
             "page.settings.security.sessions_active",
@@ -326,12 +326,12 @@ const ipBadge = monoBadge("chip", "bg-elevated text-toned text-xs font-medium");
           {{ t("page.settings.security.sessions.confirm_description") }}
         </p>
         <ul
-          class="border-default mt-3.5 rounded-md border bg-(--dms-bg-muted) px-3 py-0.5"
+          class="border-default border-thin mt-3.5 rounded-md bg-(--dms-bg-muted) px-3 py-0.5"
         >
           <li
             v-for="session in sessions"
             :key="session._id"
-            class="text-toned border-muted flex items-center gap-2.5 border-t py-2 text-sm first:border-t-0"
+            class="text-toned border-muted border-t-thin flex items-center gap-2.5 py-2 text-sm first:border-t-0"
           >
             <UIcon
               :name="deviceIcon(session)"
@@ -352,7 +352,7 @@ const ipBadge = monoBadge("chip", "bg-elevated text-toned text-xs font-medium");
               </small>
             </span>
             <span
-              class="text-2xs ms-auto font-mono font-medium whitespace-nowrap"
+              class="text-2xs font-label ms-auto font-medium whitespace-nowrap"
               :class="session.isCurrent ? 'text-success' : 'text-error'"
             >
               {{

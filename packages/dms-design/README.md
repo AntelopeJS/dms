@@ -63,6 +63,7 @@ Every field is optional. Paths are relative to the folder and written plain, wit
 | `brand.logo` | The logos by slot (`default`, `collapsed`, `favicon`, `email`), each `{ "light": "brand/…", "dark": "brand/…" }`. Logos live in `brand/`. The `email` logo is a PNG or a JPEG. |
 | `vision` | A Markdown file of at most 2,000 characters, the brand vision an agent reads before it designs. |
 | `resolver` | The DTCG resolver document that lists the token files. |
+| `colorModes` | The color modes the design system supports: `["light"]`, `["dark"]` or both, both when absent. A system with one mode renders in it whatever the person picks. |
 | `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. A role's palette holds every step from 50 to 950 in light and in dark, because Nuxt UI and the DMS read each one. A missing step is an issue at `roles.<role>`. |
 | `inputRoles` | The role each DMS input role follows, such as `{ "assistant": "secondary" }`. The DMS declares its input roles. A design system only points each at one of the seven roles. |
 | `components` | The settings of the atoms the design system tunes, by atom and scope. See [Atom settings](#atom-settings). |
@@ -79,45 +80,14 @@ Every field is optional. Paths are relative to the folder and written plain, wit
 
 ### The resolver
 
-The resolver document follows the DTCG 2025.10 resolver module, `"version": "2025.10"`. Its `sets` apply under every input. Its modifiers are the two axes the DMS compiles, each with exactly these contexts:
-
-- `theme`: `light` and `dark`
-- `contrast`: `normal` and `increased`
-
-A context may hold no source (`"normal": []`). The `resolutionOrder` lists the sets and the modifiers, in order. Each item is either a reference, such as `{ "$ref": "#/sets/base" }` or `{ "$ref": "#/modifiers/theme" }`, or a set or a modifier written in place with a `type` and a `name`, such as `{ "type": "set", "name": "brand", "sources": [ … ] }`. Each item written in place has a name of its own, and nothing may reference it. A source, in a set or in a context, is one of these:
-
-- Inline tokens.
-- A token file, `{ "$ref": "base.tokens.json" }`, relative to the resolver document.
-- A set, `{ "$ref": "#/sets/base" }`. Its sources apply in its place, as if written there.
-- Any other place of the document, such as `{ "$ref": "#/$defs/brand" }` or `{ "$ref": "#/sets/base/sources/0" }`. The tokens or the source found there apply.
-
-A pointer is a JSON pointer in its URI fragment form. `#/sets/brand%20colors` names the set `brand colors`, and a key writes `/` as `~1` and `~` as `~0`. `$defs` may hold anything, and only what a reference points at in it is read. A resolver bundled into one file, each token file under `$defs`, reads like the resolver and its files.
-
-The keys beside a `$ref` override the keys of what it references, each key replaced whole. `{ "$ref": "base.tokens.json", "color": { … } }` takes `color` from the reference and every other key from the file. A group beside `$ref` replaces the file's group and does not merge with it. Beside a reference to a set or a modifier, the keys override its own keys, such as a set's `sources` or a modifier's `default`. A key that the set or the modifier does not have is refused.
-
-These references are refused where they stand:
-
-- A reference to a modifier from a set or a context, and a reference to any `resolutionOrder` item. The resolver module forbids both.
-- A reference that reaches itself, through other references or by pointing at a place that holds it.
-- A pointer to nothing.
-- A part of a file, `base.tokens.json#/color`.
-- A file outside the folder or on the network, or a file path with a percent-escape or a control character.
-
-Every set and modifier under `sets` and `modifiers` is checked with the references it holds, whether `resolutionOrder` lists it or not, and also where a reference that lists it overrides its sources or contexts.
-
-The reader has these bounds:
-
-- A design file nests at most 64 levels.
-- A chain of references holds at most 64 references, and a chain of token aliases at most 64 aliases.
-- Reading a resolver document expands at most 10,000 sources. Each reference to a set counts the sources it takes.
-
-Past a bound, the reader reports a problem instead of running out of stack or time.
+The resolver document follows the DTCG 2025.10 resolver module. Its `sets` apply under every input, and its modifiers are the two axes the DMS compiles: `theme`, with `light` and `dark`, and `contrast`, with `normal` and `increased`. A system that lists one mode in `colorModes` may leave the other out of `theme`. [The resolver](docs/resolver.md) covers the sources, the references and the bounds of the reader.
 
 ### Tokens
 
 Token files follow the DTCG 2025.10 format. Every token must reach the CSS, which sets these limits:
 
-- The types are `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`, `shadow`, `strokeStyle` (a keyword), `border` and `transition`. `typography` and `gradient` have no single CSS value and are refused.
+- The types are `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`, `shadow`, `strokeStyle` (a keyword), `border`, `transition` and `gradient`. `typography` has no single CSS value and is refused.
+- A `gradient`'s `$value` is its stops, as DTCG writes them: an array of 2 to 8 objects `{ "color", "position" }`, each a color (or an alias to one) and a position from 0 to 1 (or an alias to a `number` token), the positions never decreasing. An extra key, fewer than 2 or more than 8 stops, a position outside 0 to 1, a position smaller than the one before it, and CSS gradient text are refused. A whole `$value` may alias another gradient. It compiles to the stop list alone, each color with its percent and no shape, `#7c3aed 0%, rgb(245 158 11 / 0.4) 100%`: the CSS that uses it writes the shape, as in `linear-gradient(135deg, var(--dms-accent-gradient))`. `resolved` gives the same list with sRGB colors.
 - An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. A `$ref` inside a token (the format's JSON Pointer alias), `$extends` and `$root` are refused.
 - A name holds letters, digits, `-` and `_`. A token compiles to the CSS variable of its path, dots turned to dashes: `ui.bg-muted` becomes `--ui-bg-muted`, and `color.terracotta.500` becomes `--color-terracotta-500`, the variable Tailwind and Nuxt UI read for the `terracotta` palette.
 - An sRGB color with a `hex` must have components that round to that hex.
@@ -145,22 +115,34 @@ A variable stays public when a later design system sets its value without the fl
 
 ### Atom settings
 
-`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell`, the `surface`, the `chart` and the `canvas` are DMS atoms that compile to variables instead, as does the `primaryFill` choice of the `button`. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
 
 | Atom | Scopes | Settings |
 | --- | --- | --- |
-| `button` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`, `ghost`, `link`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
+| `button` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`, `ghost`, `link`) | `padX`, `padY`, `text`, `radius`; `fill`, `color` and `primaryFill` under `*` |
 | `badge` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
 | `input` | `*` | `padX`, `padY`, `text`, `radius`; `fill` (`outline`, `soft`, `subtle`, `ghost`, `none`) |
 | `card` | `*` | `radius` |
+| `label` | `*` | `case`, `tracking`, `weight` |
+| `sidebar` | `*` | `layout` |
+| `nav` | `*` | `active` |
+| `iconWell` | `*` | `corners` |
+| `surface` | `*` | `border`, `cardShadow`, `controlShadow`, `translucency`, `blur` |
+| `chart` | `*` | `barRadius`, `legendMarker`, `grid`, `seriesFill`, `donutThickness`, `lineWidth`, `labelFont` |
+| `canvas` | `*` | `backdrop` |
 
 Each stepped setting takes a step:
 
 - `padX` and `padY` take a Tailwind spacing step. `3` is `calc(var(--spacing) * 3)`, so it follows the density.
 - `text` takes a Tailwind text size, `xs`, `sm`, `base`, `lg` or `xl`.
 - `radius` takes `none`, a step from `xs` to `2xl` of the radius scale, or `full`.
+- `case` takes `none`, `uppercase`, `lowercase` or `capitalize`, and compiles to `text-transform`.
+- `tracking` takes `tighter`, `tight`, `normal`, `wide`, `wider` or `widest`, and compiles to `letter-spacing: var(--tracking-<step>)`.
+- `weight` takes `normal`, `medium` or `semibold`, and compiles to `font-weight: var(--font-weight-<step>)`.
 
-`fill` and `color` are the variant and the color an instance draws when it names none.
+The `label` atom is the small label of the dashboard: its eyebrow, which a DMS element marks with `dms-atom--label` or `data-dms-atom="label"`. Its defaults live in the dashboard's classes, so a design system that sets none renders the same as the DMS default.
+
+`fill` and `color` are the variant and the color an instance draws when it names none. `primaryFill` is a named choice of the button, `solid`, `gradient` or `glow`, for the fill of the primary solid button: [The primary button's fill](docs/button.md) lists the variables it compiles to, the `dms.accent-gradient` token that pins the stops, and how the compiler chooses the label's ink across the gradient.
 
 ```json
 {
@@ -170,6 +152,10 @@ Each stepped setting takes a step:
   }
 }
 ```
+
+### The named choices
+
+`sidebar`, `nav`, `iconWell`, `surface`, `chart` and `canvas` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`), `translucency` (`opaque`, `frosted`, `glass`), `blur` (`none`, `sm`, `md`, `lg`, `xl`), `backdrop` (`glow`, `none`, `wash`, `aurora`). The `button` takes one too under `*`, `primaryFill` (`solid`, `gradient`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md), [The chart](docs/chart.md), [The canvas](docs/canvas.md) and [The primary button's fill](docs/button.md) list the variables each choice compiles to and the tokens that pin them.
 
 ## Outputs
 
@@ -188,9 +174,12 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 
 - `sources`: the DMS default, which a project's `design/` lies over.
 - `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette.
-- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
+- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill, and on the gradient the button's `primaryFill` draws over it, and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
 - `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
-- `publicFormulas`: the formulas in the contract, such as `--ui-primary` and `--dms-accent-tint`.
+- `publicFormulas`: the formulas in the contract, such as `--ui-primary`, `--dms-accent-tint` and the `--dms-sidebar-*` colors.
+- `choiceFormulas`: the variables of each value of each [named choice](#the-named-choices), by atom, key and value. Every value of a key has its entry.
+
+The DMS default also holds three backdrop blurs and twenty-five gradient images as formulas, which the dashboard reads in place of a blur step or a gradient class, since the design-system lint refuses those. A `dimension` token of a blur's path pins it, and the images follow the roles and the DMS tints. See [Glass and gradients](docs/effects.md).
 
 The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
 
@@ -200,9 +189,16 @@ Each Tailwind palette holds its eleven steps at Tailwind's OKLCH values, declare
 
 The text scale has six steps. Each is a size in rem and a line height as a ratio, so both follow the interface scale. At the default scale, the steps are `3xs` 10/14 px, `2xs` 11/16, `xs` 12/16, `md` 13/20, `sm` 14/20 and `base` 16/24. `xs`, `sm` and `base` are Tailwind's, and the CSS declares only the three Tailwind lacks. The weights are `normal` 400, `medium` 500 and `semibold` 600. The radii are Nuxt UI's. `--radius-xs` to `--radius-xl` are 0.5, 1, 1.5, 2 and 3 times `--ui-radius`, declared as variables because Nuxt UI only inlines them into its classes.
 
+A design system sets the width of every border, the pill radius and two more fonts with tokens:
+
+- `border-width.thin` is the width of every border and divider, 1 px by default: `border-thin`, `border-b-thin`, `divide-y-thin`. The bare `border`, `divide-x`, `divide-y` and `ring` classes follow it through `--default-border-width` and `--default-ring-width`. `--border-width-thick`, as `border-thick`, is twice it until a `border-width.thick` token pins it.
+- `radius.pill` is the rounding of pills, chips and status dots, `calc(infinity * 1px)` by default: `rounded-pill`. A project that sets it to `0px` squares each element that takes `rounded-pill`.
+- `font.data` is the font of KPI values and amounts, and of chart labels when `chart.labelFont` is `data`, as `font-data`. It follows `font.sans` until set.
+- `font.label` is the font of small labels, IDs, counts and the eyebrow, as `font-label`. It follows `font.mono` until set.
+
 The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, because a picture is. `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`. `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
 
-`color.data.1` to `color.data.8` alias `dms.data.1` to `dms.data.8`, so `--color-data-1` to `--color-data-8` follow the theme and Tailwind names them: `bg-data-3`, `bg-data-3/12`, `text-data-3`, `fill-data-3`. `color.media-overlay` (black) and `color.on-media-overlay` (white) are the media scrims as classes, the same in both themes: `bg-media-overlay/60`, `from-media-overlay/75`, `text-on-media-overlay`. `--dms-scrim` and `--dms-scrim-strong` are the overlay at 60 % and 80 %, and `dms.on-scrim` aliases `color.on-media-overlay`, so each value has one source.
+`color.data.1` to `color.data.8` alias `dms.data.1` to `dms.data.8`, so `--color-data-1` to `--color-data-8` follow the theme and Tailwind names them: `bg-data-3`, `bg-data-3/12`, `text-data-3`, `fill-data-3`. `color.media-overlay` (black) and `color.on-media-overlay` (white) are the media scrims as classes, the same in both themes: `bg-media-overlay/60` and `text-on-media-overlay`. A scrim that fades, at the foot of a photo, is the image `--dms-media-scrim-image` (the overlay at 75 % fading to transparent toward the top), read as `bg-(image:--dms-media-scrim-image)`: the design-system lint refuses a `from-*` stop, so `from-media-overlay/75` is no scrim. `--dms-scrim` and `--dms-scrim-strong` are the overlay at 60 % and 80 %, and `dms.on-scrim` aliases `color.on-media-overlay`, so each value has one source.
 
 `color.brand.claude` (`#d97757`) and `color.brand.openai` (`#10a37f`) are third-party marks, shown in their owner's color, which no role repaints: `text-brand-claude`, `bg-brand-claude/12`. A project adds another mark as `color.brand.<name>`, flagged `public`, in the base tokens of its `design/`. They are not the application's brand, which is the `brand` of `theme.json` and the `primary` role.
 
@@ -212,6 +208,10 @@ Seven shadows are classes besides `--shadow-xs` to `--shadow-xl`:
 - `--shadow-edge` and `--shadow-edge-end` are the 2 px edge that a pinned table column casts on the rows scrolling under it, toward the end and toward the start. They are `shadow` tokens, the DMS ink at 6 % in light and black at 40 % in dark.
 
 A few fixed values stay formulas, because no DTCG token holds them exactly. `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes. The fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
+
+## Presets
+
+The package ships six design systems as starting points in `presets/`: `clean`, `editorial`, `brutalist`, `pastel`, `terminal` and `glass`. `DESIGN_PRESETS` lists their ids, `DesignPreset` types them and `designPresetDirectory(preset)` gives the folder of one, which `readDesign` reads and `compileDesign` compiles over the DMS default. [Design presets](docs/presets.md) covers what each one sets, what applying one keeps, the fonts they name and the contrast they pass.
 
 ## Import and export
 

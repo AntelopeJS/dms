@@ -378,7 +378,6 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
   <div>
     <UPopover
       v-model:open="open"
-      :portal="false"
       :content="{ align: 'start' }"
       :ui="{ content: 'z-50' }"
       @update:open="handleOpenChange"
@@ -420,7 +419,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
             variant="none"
             autofocus
             :placeholder="t('dms.form.cascader.search_placeholder')"
-            class="border-default border-b"
+            class="border-default border-b-thin"
           />
 
           <div
@@ -475,7 +474,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
             </DmsRowButton>
           </div>
 
-          <div v-else class="divide-default flex divide-x overflow-x-auto">
+          <div v-else class="divide-default divide-x-thin flex overflow-x-auto">
             <div
               v-for="(column, columnIndex) in columns"
               :key="columnIndex"
@@ -523,7 +522,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
 
           <div
             v-if="isPartial && status !== 'pending'"
-            class="border-default text-dimmed border-t px-2 py-1.5 text-xs"
+            class="border-default text-dimmed border-t-thin px-2 py-1.5 text-xs"
           >
             {{
               t("dms.form.cascader.partial_results", {

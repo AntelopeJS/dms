@@ -1,11 +1,16 @@
 import { renderAgentContext } from "./agent-context";
+import { chosenFormulas } from "./choices";
 import {
   componentCss,
   type ComponentUi,
   componentUi,
+  EVERY_INSTANCE,
   mergeComponents,
+  radiusValue,
+  type ComponentSettings,
 } from "./components";
 import {
+  AXES,
   type Axis,
   type AxisCondition,
   type AxisContext,
@@ -16,7 +21,13 @@ import {
 } from "./axes";
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
-import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
+import type { ColorMode } from "./envelope";
+import {
+  type DmsLayer,
+  mergeFormulas,
+  prepareFormulas,
+  resolveInputRoles,
+} from "./formulas";
 import { chooseInks, prepareOnColours } from "./on-colours";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
@@ -84,6 +95,13 @@ export interface CompiledDesign {
     readonly light: Readonly<Record<string, string>>;
     readonly dark: Readonly<Record<string, string>>;
   };
+  /**
+   * The color modes the design system supports, in the order light then
+   * dark: the `colorModes` of the last source that names it, both when none
+   * does. A system with one mode renders in it whatever the user's light or
+   * dark choice.
+   */
+  readonly colorModes: readonly ColorMode[];
   /** The design system as Markdown for an agent's design context. */
   readonly context: string;
   /**
@@ -99,12 +117,23 @@ export interface CompiledDesign {
    * turns into classes, as `css` declares them under the default input:
    * colors, font families and weights, text sizes with their line heights,
    * shadows other than Tailwind's own scale, which it gives as
-   * `var(--shadow-<name>)` so a class follows light and dark, and the
-   * defaults Tailwind's base styles read. Included in the stylesheet
-   * Tailwind processes, after Tailwind and Nuxt UI, it makes `bg-dms-500` or
-   * `text-md` exist, while `css` alone gives their values.
+   * `var(--shadow-<name>)` so a class follows light and dark, border widths,
+   * the pill radius `--radius-pill`, and the defaults Tailwind's base styles
+   * and its bare `border`, `divide` and `ring` read. Included in the
+   * stylesheet Tailwind processes, after Tailwind and Nuxt UI, it makes
+   * `bg-dms-500`, `text-md`, `border-thin` or `rounded-pill` exist, while
+   * `css` alone gives their values.
    */
   readonly tailwindTheme: string;
+}
+
+function supportedModes(sources: readonly DesignSource[]): ColorMode[] {
+  const named = sources.findLast(
+    (source) => source.envelope.colorModes !== undefined,
+  )?.envelope.colorModes;
+  return AXES.theme.filter(
+    (mode) => named === undefined || named.includes(mode),
+  );
 }
 
 type BlocksByPrecedence = readonly CssBlock[];
@@ -252,7 +281,23 @@ const TAILWIND_NAMESPACES = [
   "--text-",
   "--shadow-",
   "--default-",
+  "--border-width-",
 ];
+
+/**
+ * The one variable of Tailwind's radius namespace the theme names: naming
+ * `--radius-xs` to `--radius-xl` would make Tailwind inline them into the
+ * `rounded-*` classes Nuxt UI's own atoms use, in place of the variables
+ * the page declares.
+ */
+const TAILWIND_VARIABLES: ReadonlySet<string> = new Set(["--radius-pill"]);
+
+function isNamedForTailwind(variable: string): boolean {
+  return (
+    TAILWIND_VARIABLES.has(variable) ||
+    TAILWIND_NAMESPACES.some((namespace) => variable.startsWith(namespace))
+  );
+}
 
 /**
  * Tailwind's own shadow scale, which the theme leaves to Tailwind: naming
@@ -310,10 +355,7 @@ class Cascade {
     const lines = [...values]
       .filter(
         ([variable]) =>
-          !TAILWIND_SHADOW_SCALE.has(variable) &&
-          TAILWIND_NAMESPACES.some((namespace) =>
-            variable.startsWith(namespace),
-          ),
+          !TAILWIND_SHADOW_SCALE.has(variable) && isNamedForTailwind(variable),
       )
       .sort(([left], [right]) => compareNames(left, right))
       .map(
@@ -357,6 +399,18 @@ class Cascade {
 }
 
 /**
+ * The `--dms-radius-card` the card atom's radius sets, which wins over the
+ * `dms.radius-card` token: one setting draws the card frame of `.dms-card`,
+ * the card-like surfaces and Nuxt UI's `UCard`. Empty without the setting.
+ */
+function cardRadiusVariable(components: ComponentSettings): [string, string][] {
+  const radius = components.card?.[EVERY_INSTANCE]?.radius;
+  return radius === undefined
+    ? []
+    : [["--dms-radius-card", radiusValue(radius)]];
+}
+
+/**
  * Compiles design systems laid one over the other, the DMS default first and
  * a project's `design/` last, with what the DMS adds: its formulas and the
  * input roles they read. Each block holds the tokens that apply to its
@@ -372,7 +426,17 @@ export function compileDesign(
 ): CompiledDesign {
   const issues: DesignIssue[] = [];
   const inputRoles = resolveInputRoles(sources, dms.inputRoles ?? {}, issues);
-  const prepared = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
+  const components = mergeComponents(
+    sources.map((source) => source.envelope.components),
+  );
+  const prepared = prepareFormulas(
+    mergeFormulas([
+      dms.formulas ?? {},
+      chosenFormulas(dms.choiceFormulas, components),
+    ]),
+    inputRoles,
+    issues,
+  );
   const onColours = prepareOnColours(dms.onColours ?? {}, inputRoles, issues);
   checkVariableNames(sources, issues);
   const tokens = new Map<DesignInput, ResolvedToken[]>();
@@ -426,20 +490,22 @@ export function compileDesign(
         .filter((token) => token.declaredBy === undefined)
         .map((token) => [token.variable, token.css]),
     );
+  const cardRadius = cardRadiusVariable(components);
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
       block,
-      new Map([...formulasHeldBy(block, formulas), ...valuesOf(block.input)]),
+      new Map([
+        ...formulasHeldBy(block, formulas),
+        ...valuesOf(block.input),
+        ...cardRadius,
+      ]),
       new Set([
         ...variablesDeclaredIn(sources, block.name),
         ...(formulas.get(block.name)?.keys() ?? []),
       ]),
     );
   }
-  const components = mergeComponents(
-    sources.map((source) => source.envelope.components),
-  );
   return {
     css: `${cascade.css()}${componentCss(components)}`,
     uiColors: roles,
@@ -466,6 +532,7 @@ export function compileDesign(
       roles,
       inputRoles,
     }),
+    colorModes: supportedModes(sources),
     publicVariables: contract,
     tailwindTheme: cascade.tailwindTheme(),
   };

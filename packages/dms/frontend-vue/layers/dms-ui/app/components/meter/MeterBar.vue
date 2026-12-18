@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 /**
@@ -95,6 +95,14 @@ const FILL_CLASSES: Record<MeterTone, string> = {
   info: "bg-info",
 };
 
+/**
+ * The design system's series fill over a segment's colour: the first segment
+ * and the later ones draw their own image (`--dms-chart-fill-image` and
+ * `--dms-chart-secondary-fill-image`), which is `none` for a flat fill.
+ */
+const FIRST_FILL_IMAGE = "bg-(image:--dms-chart-fill-image)";
+const LATER_FILL_IMAGE = "bg-(image:--dms-chart-secondary-fill-image)";
+
 const theme = tv({
   slots: {
     root: "grid min-w-0 gap-1.5",
@@ -102,11 +110,12 @@ const theme = tv({
     label: "text-toned",
 
     hint: "text-dimmed truncate text-xs max-sm:whitespace-normal",
-    value: "text-toned ms-auto font-mono text-xs font-semibold tabular-nums",
-    track: "bg-accented flex w-full gap-0.5 overflow-hidden rounded-full",
-    fill: "block h-full shrink-0 transition-[width] duration-300",
+    value: "text-toned ms-auto font-label text-xs font-semibold tabular-nums",
+    track: "bg-accented flex w-full gap-0.5 overflow-hidden rounded-pill",
+    fill: "block h-full shrink-0 inset-ring-(length:--dms-chart-outline-width) inset-ring-(--ui-border) transition-[width] duration-300",
     legend: "text-muted flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs",
-    swatch: "me-1.5 inline-block size-2 rounded-xs align-[-1px]",
+    swatch:
+      "me-1.5 inline-block size-2 rounded-(--dms-chart-marker-radius) align-[-1px]",
   },
   variants: {
     size: {
@@ -154,6 +163,7 @@ const singleTone = computed<MeterTone>(() =>
 interface DrawnSegment {
   width: number;
   className: string;
+  imageClass: string;
   label?: string;
 }
 
@@ -165,12 +175,14 @@ const drawn = computed<DrawnSegment[]>(() => {
         width: totalPercent.value,
 
         className: `${FILL_CLASSES[singleTone.value]} rounded-[inherit]`,
+        imageClass: FIRST_FILL_IMAGE,
       },
     ];
   }
-  return segments.map((segment) => ({
+  return segments.map((segment, index) => ({
     width: percentOf(segment.value),
     className: FILL_CLASSES[segment.tone ?? "primary"],
+    imageClass: index === 0 ? FIRST_FILL_IMAGE : LATER_FILL_IMAGE,
     label: segment.label,
   }));
 });
@@ -226,7 +238,7 @@ const ui = computed(() => theme({ size: props.size, level: level.value }));
       <span
         v-for="(segment, index) in drawn"
         :key="index"
-        :class="[ui.fill(), segment.className]"
+        :class="[ui.fill(), segment.className, segment.imageClass]"
         :style="{ width: `${segment.width}%` }"
       />
     </span>

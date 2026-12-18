@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
-import { fakeDesign } from "./helpers/mockup-design-backend";
+import { fakeDesign, merged } from "./helpers/mockup-design-backend";
+import { fakeComponentsCss } from "./helpers/mockup-design-values";
 import {
   flush,
   mockupState,
@@ -283,14 +284,19 @@ describe("the start screen in the editor chrome", () => {
 
 describe("a starting point", () => {
   beforeEach(() =>
-    mount({ roles: { secondary: "rose" }, brand: { name: "Harbor" } }),
+    mount({
+      roles: { secondary: "rose" },
+      brand: { name: "Harbor" },
+      components: { nav: { "*": { active: "outline" } } },
+    }),
   );
 
-  it("previews the DMS default, then writes it in one entry: roles gone, brand kept (fails when a starting point keeps the project's roles)", async () => {
+  it("previews the DMS default by its name, then writes the answered document in one entry: roles and style gone, brand kept (fails when the client builds the document itself and keeps the components, or sends the preset's patches)", async () => {
     await pickFromInspector("dms-default");
 
-    expect(runtime.design.previews.at(-1)).toMatchObject({
-      theme: { roles: null },
+    expect(runtime.design.previews.at(-1)).toEqual({
+      action: "",
+      preset: "dms-default",
     });
     expect(boardSide()).toBe("after");
 
@@ -298,12 +304,102 @@ describe("a starting point", () => {
     await settle();
 
     expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]?.expectedVersion).toBe("v1");
     expect(runtime.design.document.theme).toEqual({
       brand: { name: "Harbor" },
     });
   });
 
-  it("offers the DMS default and the three imports, and no Blank start (fails when the list offers a start the DMS default already covers)", async () => {
+  it("previews a preset by its name, draws the document the server answered, and Apply writes it in one versioned entry named after the preset (fails when the preset's name is not sent, the board draws the design now, or Apply writes more than one request)", async () => {
+    await pickFromInspector("preset-editorial");
+
+    expect(runtime.design.previews.at(-1)).toEqual({
+      action: "",
+      preset: "editorial",
+    });
+    expect(runtime.design.writes).toEqual([]);
+    expect(
+      find("[data-dms-design-start-modal]")?.dataset.dmsDesignStartModal,
+    ).toBe("preset-editorial");
+    expect(find("[data-dms-design-start-board]")).not.toBeNull();
+
+    find("[data-dms-design-start-apply]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]).toMatchObject({
+      action:
+        "Design system mode: Start the design system from preset-editorial",
+      phrases: [{ kind: "start", values: { start: "preset-editorial" } }],
+      expectedVersion: "v1",
+    });
+    expect(runtime.design.document.theme).toEqual({
+      brand: { name: "Harbor" },
+      components: { nav: { "*": { active: "solid" } } },
+    });
+    expect(runtime.design.document.tokens.base).toHaveProperty(
+      "border-width.thin",
+    );
+  });
+
+  it("opens the after side of a dark-only preset in dark, with light disabled and the mode switch's reason, and Before back in the canvas's light (fails when the board draws the preset in a mode it does not support, or lets the person pick it)", async () => {
+    await pickFromInspector("preset-terminal");
+    const scheme = (value: string) =>
+      find(
+        `[data-dms-design-start-scheme] [role="radio"][aria-label="${K}.scheme_${value}"]`,
+      );
+    const boardScheme = () =>
+      find("[data-dms-design-start-board]")?.dataset.dmsDesignBoard;
+
+    expect(boardSide()).toBe("after");
+    expect(boardScheme()).toBe("dark");
+    expect(scheme("dark")?.getAttribute("aria-checked")).toBe("true");
+    expect(scheme("light")?.hasAttribute("disabled")).toBe(true);
+    expect(
+      find("[data-dms-design-start-scheme-reason]")?.textContent?.trim(),
+    ).toBe("dms.mockup.canvas_fixed_dark");
+
+    scheme("light")?.click();
+    await settle();
+    expect(boardScheme()).toBe("dark");
+
+    find(
+      `[data-dms-design-start-side] [role="radio"][aria-label="${K}.start_before"]`,
+    )?.click();
+    await settle();
+    expect(boardSide()).toBe("before");
+    expect(boardScheme()).toBe("light");
+    expect(scheme("light")?.hasAttribute("disabled")).toBe(false);
+    expect(find("[data-dms-design-start-scheme-reason]")).toBeNull();
+  });
+
+  it("writes nothing when the preset is cancelled (fails when a preset is written before Apply)", async () => {
+    await pickFromInspector("preset-pastel");
+    find("[data-dms-design-start-cancel]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toEqual([]);
+    expect(runtime.design.document.theme).toMatchObject({
+      components: { nav: { "*": { active: "outline" } } },
+    });
+  });
+
+  it("shows why a preset cannot be read, and Apply stays off (fails when a refused preview leaves Apply on)", async () => {
+    runtime.design.previewRefusal = {
+      code: "invalid",
+      message: "no such preset",
+    };
+    await pickFromInspector("preset-clean");
+
+    expect(find("[data-dms-design-start-problem]")?.textContent).toContain(
+      "no such preset",
+    );
+    expect(
+      find("[data-dms-design-start-apply]")?.hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("offers the DMS default, the six presets, then the three imports, and no Blank start (fails when the list offers a start the DMS default already covers or the presets come last)", async () => {
     const list = await openInspectorStarts();
 
     const starts = [
@@ -311,10 +407,75 @@ describe("a starting point", () => {
     ].map((start) => start.getAttribute("data-dms-design-start"));
     expect(starts).toEqual([
       "dms-default",
+      "preset-clean",
+      "preset-editorial",
+      "preset-brutalist",
+      "preset-pastel",
+      "preset-terminal",
+      "preset-glass",
       "import-tailwind",
       "import-figma",
       "import-tokens-studio",
     ]);
+  });
+});
+
+describe("the specimen of the start screen", () => {
+  beforeEach(() =>
+    mount({
+      roles: { secondary: "rose" },
+      brand: { name: "Harbor" },
+      components: { nav: { "*": { active: "outline" } } },
+    }),
+  );
+
+  it("draws the shell of the real components in each side's board, under the atom rules of the side shown: the after answer's on After, the written design's on Before (fails when the board has no style region, the shell's card is not one the atom rules select, or the rules stay on the design now while After shows)", async () => {
+    await pickFromInspector("preset-pastel");
+
+    const rules = () =>
+      document.head.querySelector("style[data-dms-design-surface-rules]")
+        ?.textContent;
+    const shell = () =>
+      find('[data-dms-design-start-board] [data-dms-design-group="style"]');
+    const selecting = (element: Element | null | undefined) =>
+      [
+        ...(rules() ?? "").matchAll(
+          /^\s*(\[data-dms-design-surface\][^{]+)\{/gmu,
+        ),
+      ]
+        .map((match) => match[1]?.trim() ?? "")
+        .filter((selector) => element?.matches(selector));
+    const afterRules = fakeComponentsCss(
+      merged(runtime.design.document, { action: "", preset: "pastel" }),
+    );
+    const writtenRules = fakeComponentsCss(runtime.design.document);
+    expect(afterRules).not.toBe(writtenRules);
+
+    expect(boardSide()).toBe("after");
+    const board = find("[data-dms-design-start-board]");
+    expect(board?.hasAttribute("data-dms-design-surface")).toBe(true);
+    expect(shell()?.closest("[data-dms-design-start-board]")).toBe(board);
+    expect(shell()?.querySelector("nav.dms-sidebar")).not.toBeNull();
+    expect(shell()?.querySelector("[variant=stat]")).not.toBeNull();
+    expect(shell()?.querySelector("[type=column]")).not.toBeNull();
+    expect(rules()).toBe(afterRules);
+    expect(
+      selecting(shell()?.querySelector('[data-dms-atom~="card"]')),
+    ).toEqual([
+      '[data-dms-design-surface] :is(.dms-atom--card, [data-dms-atom~="card"])',
+    ]);
+
+    find(
+      '[data-dms-design-start-side] [aria-label="dms.mockup.design_system.start_before"]',
+    )?.click();
+    await settle();
+
+    expect(boardSide()).toBe("before");
+    expect(shell()?.querySelector("nav.dms-sidebar")).not.toBeNull();
+    expect(rules()).toBe(writtenRules);
+    expect(
+      selecting(shell()?.querySelector('[data-dms-atom~="card"]')),
+    ).toEqual([]);
   });
 });
 

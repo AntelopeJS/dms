@@ -45,7 +45,7 @@ const tab = ref<PanelTab>("add");
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col" data-dms-mockup-edit-panel>
-    <div class="border-default flex border-b" role="tablist">
+    <div class="border-default border-b-thin flex" role="tablist">
       <UButton
         v-for="entry in TABS"
         :key="entry"
@@ -53,7 +53,7 @@ const tab = ref<PanelTab>("add");
         variant="ghost"
         role="tab"
         :class="[
-          '-mb-px flex-1 justify-center rounded-none border-b-2 px-2 py-2 text-sm font-normal hover:bg-transparent',
+          'border-b-thick -mb-px flex-1 justify-center rounded-none px-2 py-2 text-sm font-normal hover:bg-transparent',
           entry === tab
             ? 'border-primary text-highlighted'
             : 'text-muted hover:text-default border-transparent',

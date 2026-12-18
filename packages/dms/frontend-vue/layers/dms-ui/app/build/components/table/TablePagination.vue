@@ -3,7 +3,7 @@ import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { injectLocal, useIntersectionObserver } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { useTemplateRef, type ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
@@ -14,19 +14,19 @@ import { toneTextClass } from "../../utils/tone";
 
 const theme = tv({
   slots: {
-    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-4.5 pe-3.5 text-xs text-muted",
+    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t-thin border-default bg-(--dms-bg-muted) py-2.5 ps-4.5 pe-3.5 text-xs text-muted",
 
     lead: "flex shrink-0 items-center gap-x-4",
     info: "shrink-0",
-    count: "font-mono font-semibold tabular-nums text-default",
+    count: "font-label font-semibold tabular-nums text-default",
     pageSize: "flex items-center gap-2",
     pageSizeLabel: "text-xs font-normal text-muted",
     pageSizeContainer: "mt-0",
-    pageSizeSelect: "w-17 font-mono",
+    pageSizeSelect: "w-17 font-label",
     separator: "h-3.5 w-px bg-(--ui-border-accented)",
     actions: "ms-auto flex items-center gap-0.5",
     pageInfo: "me-1.5 tabular-nums",
-    pageNumber: "font-mono font-semibold text-default",
+    pageNumber: "font-label font-semibold text-default",
 
     navButton: "text-muted hover:text-highlighted max-sm:size-8",
     hint: "ms-auto inline-flex min-w-0 items-center gap-1.5 text-xs text-muted",
@@ -40,11 +40,11 @@ const theme = tv({
 
     summary: "inline-flex items-center gap-1.5 whitespace-nowrap",
     summarySeparator: "text-dimmed",
-    summaryValue: "font-mono font-semibold tabular-nums text-default",
+    summaryValue: "font-label font-semibold tabular-nums text-default",
     summaryPlaceholder: "h-3 w-10 rounded-sm",
     legend: "flex flex-wrap items-center gap-x-3 gap-y-1",
     legendItem: "inline-flex items-center gap-1.5",
-    legendDot: "size-2 shrink-0 rounded-full bg-current",
+    legendDot: "size-2 shrink-0 rounded-pill bg-current",
   },
 });
 

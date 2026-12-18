@@ -74,7 +74,7 @@ function message(finding: HealthFinding): string {
     computed: finding.computedRatio ?? "",
   };
   if (finding.pair !== "on-fill") {
-    return t(`${K}.contrast_${finding.pair.replace("-", "_")}`, values);
+    return t(`${K}.contrast_${finding.pair.replaceAll("-", "_")}`, values);
   }
   if (!finding.ownInk) return t(`${K}.contrast_on_fill`, values);
   return t(
@@ -104,7 +104,7 @@ function message(finding: HealthFinding): string {
         <li
           v-for="{ finding, key, place } in rows"
           :key="key"
-          class="ring-default flex gap-2.5 rounded-lg p-3 ring-1"
+          class="ring-default flex gap-2.5 rounded-lg p-3 ring"
           :data-dms-health-finding="finding.kind"
           :data-dms-health-severity="finding.severity"
           :data-dms-health-role="

@@ -61,7 +61,7 @@ export const THEME_VARIABLE =
 export const BG_CHOICES =
   "use a role such as bg-primary, or bg-default, bg-muted, bg-elevated, bg-accented or bg-inverted.";
 export const SHADOW_CHOICES =
-  "use shadow-xs, shadow-sm, shadow-md, shadow-lg, shadow-halo-sm, shadow-halo, shadow-halo-lg, shadow-halo-xl, shadow-glow, shadow-edge, shadow-edge-end, shadow-(--dms-shadow-card) or shadow-(--dms-shadow-pop).";
+  "use shadow-xs, shadow-sm, shadow-md, shadow-lg, shadow-halo-sm, shadow-halo, shadow-halo-lg, shadow-halo-xl, shadow-glow, shadow-edge, shadow-edge-end, shadow-(--dms-shadow-card), shadow-(--dms-shadow-pop), shadow-(--dms-card-shadow), shadow-(--dms-control-shadow), shadow-(--dms-control-shadow-flat) or shadow-(--dms-control-shadow-tile).";
 export const HALO = "a halo is a ring, or shadow-halo for a status halo";
 /** @param {string} step @returns {string} Why a class of 3 px or more takes the halo step `step`: `sm`, `base`, `lg` or `xl`. */
 export const HALO_CLASS = (step) =>

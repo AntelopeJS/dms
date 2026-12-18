@@ -4,12 +4,12 @@
  * 42x48 and 46x52 (the sign-in code); `xl` also widens the gap.
  */
 const PIN_FIELD =
-  "bg-(--dms-bg-field) ring-accented shadow-(--shadow-xs) hover:ring-(--dms-field-border-hover)";
+  "bg-(--dms-bg-field) ring-accented shadow-(--dms-control-shadow) hover:ring-(--dms-field-border-hover)";
 
 export const pinInputTheme = {
   slots: {
     root: "gap-1.5",
-    base: "font-mono font-semibold text-highlighted tabular-nums rounded-lg disabled:opacity-50",
+    base: "font-label font-semibold text-highlighted tabular-nums rounded-lg disabled:opacity-50",
   },
   variants: {
     variant: {

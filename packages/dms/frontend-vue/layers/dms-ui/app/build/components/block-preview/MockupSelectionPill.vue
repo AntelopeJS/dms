@@ -38,7 +38,7 @@ const text = computed(() => SELECTION_TABS[props.tab]);
   >
     <div
       role="toolbar"
-      class="bg-default ring-default text-highlighted pointer-events-auto flex items-center gap-1 rounded-full p-1 ps-3 text-sm shadow-md ring-1"
+      class="bg-default ring-default text-highlighted rounded-pill pointer-events-auto flex items-center gap-1 p-1 ps-3 text-sm shadow-md ring"
       :data-dms-selection-pill="tab"
       v-bind="{ [CANVAS_COVER_ATTRIBUTE]: '' }"
     >
@@ -55,7 +55,7 @@ const text = computed(() => SELECTION_TABS[props.tab]);
         color="neutral"
         variant="ghost"
         :icon="text.action.icon"
-        class="rounded-full"
+        class="rounded-pill"
         data-dms-selection-action
         @click="emit('action')"
       >
@@ -66,7 +66,7 @@ const text = computed(() => SELECTION_TABS[props.tab]);
         color="neutral"
         :variant="props.isIsolated ? 'soft' : 'ghost'"
         icon="i-ph-crosshair"
-        class="rounded-full"
+        class="rounded-pill"
         :aria-pressed="props.isIsolated"
         :data-dms-selection-isolate="props.isIsolated ? 'on' : 'off'"
         @click="emit('isolate')"

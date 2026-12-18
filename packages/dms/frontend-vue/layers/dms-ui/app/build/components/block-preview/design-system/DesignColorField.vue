@@ -54,7 +54,7 @@ function onPicker(open: boolean): void {
       <UButton
         color="neutral"
         variant="ghost"
-        class="ring-default size-7 shrink-0 rounded-full p-0 ring-1 hover:bg-transparent"
+        class="ring-default rounded-pill size-7 shrink-0 p-0 ring hover:bg-transparent"
         :style="{ background: colorHex(text) ?? value }"
         :disabled="disabled"
         :aria-label="pickerLabel"
@@ -73,7 +73,7 @@ function onPicker(open: boolean): void {
     <UInput
       v-model="text"
       size="sm"
-      class="w-20 font-mono"
+      class="font-label w-20"
       :disabled="disabled"
       :aria-label="label"
       :aria-invalid="text !== '' && !colorHex(text)"

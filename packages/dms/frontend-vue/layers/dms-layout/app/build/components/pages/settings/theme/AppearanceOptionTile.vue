@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 
 interface AppearanceOptionTileProps {
   /** Radio group name shared by the tiles of one choice. */
@@ -8,6 +8,7 @@ interface AppearanceOptionTileProps {
   label: string;
   hint?: string;
   icon?: string;
+  disabled?: boolean;
 }
 
 const props = defineProps<AppearanceOptionTileProps>();
@@ -15,7 +16,7 @@ const selected = defineModel<string>({ required: true });
 
 const theme = tv({
   slots: {
-    preview: "overflow-hidden rounded-md ring-1 ring-(--ui-border)",
+    preview: "overflow-hidden rounded-md ring ring-(--ui-border)",
     icon: "size-4 shrink-0",
   },
 });
@@ -25,7 +26,12 @@ const { processI18n } = useTranslation();
 </script>
 
 <template>
-  <DmsRadioRow v-model="selected" :name="props.name" :value="props.value">
+  <DmsRadioRow
+    v-model="selected"
+    :name="props.name"
+    :value="props.value"
+    :disabled="props.disabled"
+  >
     <template #media>
       <div :class="ui.preview()">
         <slot name="preview" />

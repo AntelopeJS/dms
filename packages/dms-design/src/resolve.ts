@@ -12,6 +12,9 @@ import {
   type CubicBezierValue,
   type DimensionValue,
   type DurationValue,
+  GRADIENT_POSITION_BOUND,
+  type GradientStop,
+  type RawGradientStop,
   type RawShadowLayer,
   type RawValues,
   type ShadowLayer,
@@ -46,7 +49,7 @@ type RawPart =
   | CubicBezierValue
   | RawShadowLayer;
 
-function isReference(value: string | RawPart): value is string {
+function isReference(value: string | number | RawPart): value is string {
   return typeof value === "string";
 }
 
@@ -192,6 +195,15 @@ class AliasResolver {
     return target?.type === "cubicBezier" ? target.value : undefined;
   }
 
+  private position(
+    source: SourceToken,
+    raw: string | number,
+  ): number | undefined {
+    if (!isReference(raw)) return raw;
+    const target = this.reference(source, raw, "number");
+    return target?.type === "number" ? target.value : undefined;
+  }
+
   private strokeStyle(
     source: SourceToken,
     raw: string,
@@ -247,6 +259,44 @@ class AliasResolver {
     return { type: "border", value: { color, width, style } };
   }
 
+  private gradientStop(
+    source: SourceToken,
+    raw: RawGradientStop,
+  ): GradientStop | undefined {
+    const color = this.color(source, raw.color);
+    const position = this.position(source, raw.position);
+    if (color === undefined || position === undefined) return undefined;
+    return { color, position };
+  }
+
+  private gradient(
+    source: SourceToken,
+    raw: RawValues["gradient"],
+  ): TypedValue | undefined {
+    const stops = raw.map((stop) => this.gradientStop(source, stop));
+    const resolved = stops.filter((stop) => stop !== undefined);
+    if (resolved.length < stops.length) return undefined;
+    let ordered = true;
+    resolved.forEach(({ position }, index) => {
+      if (position < 0 || position > 1) {
+        this.report(
+          source,
+          `stop ${index + 1} is at ${position}: ${GRADIENT_POSITION_BOUND}`,
+        );
+        ordered = false;
+      }
+      const before = resolved[index - 1]?.position;
+      if (before !== undefined && position < before) {
+        this.report(
+          source,
+          `stop ${index + 1} is at ${position}, before the ${before} of the stop above it: a gradient's positions never decrease`,
+        );
+        ordered = false;
+      }
+    });
+    return ordered ? { type: "gradient", value: resolved } : undefined;
+  }
+
   private transition(
     source: SourceToken,
     raw: RawValues["transition"],
@@ -290,6 +340,8 @@ class AliasResolver {
         return this.border(source, value.literal);
       case "transition":
         return this.transition(source, value.literal);
+      case "gradient":
+        return this.gradient(source, value.literal);
     }
   }
 }

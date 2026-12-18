@@ -23,6 +23,11 @@ export type RegistryFamilyId =
   | "tabs"
   | "segmented"
   | "cards"
+  | "sidebar"
+  | "nav"
+  | "iconWell"
+  | "surface"
+  | "charts"
   | "tables"
   | "kpis";
 
@@ -140,6 +145,39 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
     ],
     states: ["rest"],
     spanning: ["card:default", "card:elevated", "card:selected"],
+  },
+  {
+    id: "sidebar",
+    variants: [{ atom: "sidebar", variant: "default" }],
+    states: ["rest"],
+    spanning: ["sidebar:default"],
+  },
+  {
+    id: "nav",
+    variants: [
+      { atom: "nav", variant: "list" },
+      { atom: "nav", variant: "bar" },
+    ],
+    states: ["rest"],
+    spanning: ["nav:list", "nav:bar"],
+  },
+  {
+    id: "iconWell",
+    variants: [{ atom: "iconWell", variant: "default" }],
+    states: ["rest"],
+    spanning: ["iconWell:default"],
+  },
+  {
+    id: "surface",
+    variants: [{ atom: "surface", variant: "default" }],
+    states: ["rest"],
+    spanning: ["surface:default"],
+  },
+  {
+    id: "charts",
+    variants: [{ atom: "chart", variant: "default" }],
+    states: ["rest"],
+    spanning: ["chart:default"],
   },
   {
     id: "tables",

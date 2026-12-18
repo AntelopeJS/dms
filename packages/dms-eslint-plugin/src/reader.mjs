@@ -1,12 +1,21 @@
 import {
-  classDebt,
-  colourValueDebts,
-  debt,
-  declarationDebts,
-} from "./debt.mjs";
+  cardFrameApplyDebts,
+  cardFrameDebts,
+  cardFrameDeclarationDebts,
+} from "./card-frame.mjs";
+import { colourValueDebts } from "./colour-debt.mjs";
+import { classDebt, debt, declarationDebts } from "./debt.mjs";
 import { emailVariableMessage, isEmailFile } from "./email.mjs";
+import { followsExpression } from "./exemptions.mjs";
+import { createReporter } from "./reporter.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
+import {
+  surfaceShadowApplyDebts,
+  surfaceShadowDebts,
+  surfaceShadowDeclarationDebts,
+} from "./surface-shadow.mjs";
 import { parseStyleText } from "./declarations.mjs";
+import { isApplyNode, isDeclarationNode } from "./css-language.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
 import { variableReferences } from "./values.mjs";
 import {
@@ -24,23 +33,56 @@ import {
  * @typedef {import("./style-expressions.mjs").StyleNode} StyleNode
  * @typedef {import("./css-language.mjs").DeclarationNode} DeclarationNode
  * @typedef {import("./css-language.mjs").ApplyNode} ApplyNode
+ * @typedef {import("./css-language.mjs").StylesheetNode} StylesheetNode
  * @typedef {{ found: Debt, start: number | undefined, length: number }} Finding
- * @typedef {{ property: string, value: string, start: number | undefined }} Declared
+ * @typedef {{ property: string, value: string, start: number | undefined, block?: number }} Declared
  * @typedef {{ known: (name: string) => boolean, email: boolean }} Variables What a file's variable reads are measured against: the names it may read, or in an e-mail, none, because a mail client drops every one.
  */
 
 const TOKEN = /\S+/g;
+const CLASS_WRITERS = new Set([
+  "no-raw-border-width",
+  "no-full-radius",
+  "no-mono-outside-code",
+]);
+
+/**
+ * The rules that read a string or a rule block against the marks of a card or
+ * a control: each reads the classes of a string, and the declarations and
+ * `@apply` classes of a rule block.
+ */
+const SURFACE_READERS = [
+  {
+    classes: surfaceShadowDebts,
+    declarations: surfaceShadowDeclarationDebts,
+    applies: surfaceShadowApplyDebts,
+  },
+  {
+    classes: cardFrameDebts,
+    declarations: cardFrameDeclarationDebts,
+    applies: cardFrameApplyDebts,
+  },
+];
+
+/**
+ * The surface findings of each stylesheet's declarations and `@apply`
+ * classes, by node: a node reads the other nodes of its rule block.
+ *
+ * @type {WeakMap<object, Map<object, Finding[]>>}
+ */
+const stylesheetSurfaces = new WeakMap();
 
 /**
  * The findings of each kind of reading of a node, which every rule reads
  * instead of reading the node again.
  *
- * @type {Readonly<Record<"classes" | "colour" | "declarations", WeakMap<object, Finding[]>>>}
+ * @type {Readonly<Record<"classes" | "colour" | "declarations" | "variables", WeakMap<object, Finding[]>>>}
  */
 const findingsSharedByRules = {
   classes: new WeakMap(),
   colour: new WeakMap(),
   declarations: new WeakMap(),
+  variables: new WeakMap(),
 };
 
 /** The strings a declaration reader consumed, which the any-string colour reader leaves alone. */
@@ -89,14 +131,37 @@ function unknownVariables(text, start, variables, open = false) {
  * @param {number | undefined} base The offset of `text` in the file.
  * @param {Variables} variables
  * @param {boolean} [open] Whether an expression of the template literal continues `text`.
- * @returns {Finding[]} The class debts of `text`.
+ * @returns {Finding[]} The debts of each variable a word of `text` reads that nothing names.
  */
-function classFindings(text, base, variables, open = false) {
+function variableFindings(text, base, variables, open = false) {
+  return [...text.matchAll(TOKEN)].flatMap((match) => {
+    const index = match.index ?? 0;
+    return unknownVariables(
+      match[0],
+      base === undefined ? undefined : base + index,
+      variables,
+      open && index + match[0].length === text.length,
+    );
+  });
+}
+
+/**
+ * @param {string} text
+ * @param {number | undefined} base The offset of `text` in the file.
+ * @param {Variables} variables
+ * @param {boolean} [open] Whether an expression of the template literal continues `text`.
+ * @param {boolean} [leading] Whether an expression of the template literal precedes `text`.
+ * @returns {Finding[]} The class debts of `text`; a word an expression cuts is no class of the rules that write the class back.
+ */
+function classFindings(text, base, variables, open = false, leading = false) {
   /** @type {Finding[]} */
   const findings = [];
   const matches = [...text.matchAll(TOKEN)];
   const startOf = (/** @type {RegExpMatchArray} */ match) =>
     base === undefined ? undefined : base + (match.index ?? 0);
+  const isCut = (/** @type {RegExpMatchArray} */ match) =>
+    (leading && match.index === 0) ||
+    (open && (match.index ?? 0) + match[0].length === text.length);
   for (const { index, found } of ringHaloDebts(
     matches.map((match) => match[0]),
   ))
@@ -105,10 +170,20 @@ function classFindings(text, base, variables, open = false) {
       start: startOf(matches[index]),
       length: matches[index][0].length,
     });
+  const whole = matches.map((match) => (isCut(match) ? "" : match[0]));
+  for (const { classes } of SURFACE_READERS)
+    for (const { index, found } of classes(whole))
+      findings.push({
+        found,
+        start: startOf(matches[index]),
+        length: matches[index][0].length,
+      });
   for (const match of matches) {
     const start = startOf(match);
     const found = classDebt(match[0]);
-    if (found) findings.push({ found, start, length: match[0].length });
+    const cut = isCut(match);
+    if (found && !(cut && CLASS_WRITERS.has(found.rule)))
+      findings.push({ found, start, length: match[0].length });
     findings.push(
       ...unknownVariables(
         match[0],
@@ -119,6 +194,96 @@ function classFindings(text, base, variables, open = false) {
     );
   }
   return findings;
+}
+
+/**
+ * @param {import("eslint").SourceCode} sourceCode
+ * @param {Variables} variables
+ * @param {Spanned} node
+ * @param {string} text
+ * @returns {Finding[]} One finding for each colour literal of `text`, at the literal when `node` writes `text` as is, otherwise on `node`, once per distinct literal.
+ */
+function colourFindings(sourceCode, variables, node, text) {
+  const base = offsetOf(sourceCode, node, text);
+  const seen = new Set();
+  return colourValueDebts(text, variables.email).flatMap(
+    ({ found, index, length }) => {
+      if (base === undefined && seen.has(found.message)) return [];
+      seen.add(found.message);
+      return [
+        {
+          found,
+          start: base === undefined ? undefined : base + index,
+          length: base === undefined ? 0 : length,
+        },
+      ];
+    },
+  );
+}
+
+/**
+ * @param {readonly Declared[]} declarations
+ * @returns {{ index: number, finding: Finding }[]} The surface findings of `declarations`, read with the others of their rule block.
+ */
+function surfaceDeclarationFindings(declarations) {
+  return SURFACE_READERS.flatMap(({ declarations: debts }) =>
+    debts(declarations).map(({ index, found }) => {
+      const { start, value } = declarations[index];
+      const { offset, length } = found.within ?? {
+        offset: 0,
+        length: value.length,
+      };
+      return {
+        index,
+        finding: {
+          found,
+          start: start === undefined ? undefined : start + offset,
+          length,
+        },
+      };
+    }),
+  );
+}
+
+/**
+ * @param {readonly { text: string, start: number, block: number }[]} applies
+ * @returns {{ index: number, finding: Finding }[]} The surface findings among `applies`, read with the other classes of their rule block.
+ */
+function surfaceApplyFindings(applies) {
+  return SURFACE_READERS.flatMap(({ applies: debts }) =>
+    debts(applies).map(({ index, found }) => ({
+      index,
+      finding: {
+        found,
+        start: applies[index].start,
+        length: applies[index].text.length,
+      },
+    })),
+  );
+}
+
+/**
+ * @param {readonly import("./css-language.mjs").CssNode[]} body The declarations and `@apply` classes of a stylesheet, in order.
+ * @returns {Map<object, Finding[]>} The surface findings of each node of `body`.
+ */
+function stylesheetSurfaceFindings(body) {
+  /** @type {Map<object, Finding[]>} */
+  const byNode = new Map();
+  const declarations = body.filter(isDeclarationNode);
+  const applies = body.filter(isApplyNode);
+  const add = (/** @type {object} */ node, /** @type {Finding} */ finding) =>
+    byNode.set(node, [...(byNode.get(node) ?? []), finding]);
+  for (const { index, finding } of surfaceDeclarationFindings(declarations))
+    add(declarations[index], finding);
+  for (const { index, finding } of surfaceApplyFindings(
+    applies.map(({ token, range, block }) => ({
+      text: token,
+      start: range[0],
+      block,
+    })),
+  ))
+    add(applies[index], finding);
+  return byNode;
 }
 
 /**
@@ -143,6 +308,8 @@ function declarationFindings(declarations, variables) {
       });
     }
   }
+  for (const { finding } of surfaceDeclarationFindings(declarations))
+    findings.push(finding);
   return findings;
 }
 
@@ -151,6 +318,7 @@ function declarationFindings(declarations, variables) {
  * @param {DesignRule} rule
  * @returns {{
  *   classes: (node: Spanned, text: string, open?: boolean) => void,
+ *   variables: (node: Spanned, text: string, open?: boolean) => void,
  *   colour: (node: import("eslint").Rule.Node, text: string) => void,
  *   declarations: (node: Spanned, text: string) => void,
  *   declared: (node: Spanned, text: string, property: string) => void,
@@ -158,8 +326,8 @@ function declarationFindings(declarations, variables) {
  *   styleBinding: (container: TemplateContainer | null) => void,
  *   styleExpression: (node: StyleNode | null | undefined, property?: string) => void,
  *   styleText: (node: Spanned, text: string, base: number, scss?: boolean) => void,
- *   cssDeclaration: (node: DeclarationNode) => void,
- *   cssApply: (node: ApplyNode) => void,
+ *   cssDeclaration: (node: DeclarationNode, stylesheet: StylesheetNode) => void,
+ *   cssApply: (node: ApplyNode, stylesheet: StylesheetNode) => void,
  * }} The readers that report `rule` for the strings of a file.
  */
 export function createReader(context, rule) {
@@ -175,24 +343,20 @@ export function createReader(context, rule) {
     declaredVariables(sourceCode, sourceCode.text).has(name);
   const variables = { known, email: isEmailFile(context) };
 
+  const report = createReporter(context, rule, variables.email);
+
   /**
-   * @param {Spanned} node
-   * @param {Finding} finding
+   * @param {import("./css-language.mjs").CssNode} node
+   * @param {import("./css-language.mjs").StylesheetNode} stylesheet
+   * @returns {Finding[]} The surface findings of `node`, read with the nodes of its rule block.
    */
-  const report = (node, { found, start, length }) => {
-    if (found.rule !== rule || !node.loc) return;
-    const loc =
-      start === undefined
-        ? node.loc
-        : {
-            start: sourceCode.getLocFromIndex(start),
-            end: sourceCode.getLocFromIndex(start + length),
-          };
-    context.report({
-      loc,
-      messageId: "debt",
-      data: { message: found.message },
-    });
+  const surfacesOf = (node, stylesheet) => {
+    let byNode = stylesheetSurfaces.get(stylesheet);
+    if (!byNode) {
+      byNode = stylesheetSurfaceFindings(stylesheet.body);
+      stylesheetSurfaces.set(stylesheet, byNode);
+    }
+    return byNode.get(node) ?? [];
   };
 
   /**
@@ -207,29 +371,6 @@ export function createReader(context, rule) {
       findingsSharedByRules[kind].set(node, findings);
     }
     for (const finding of findings) report(node, finding);
-  };
-
-  /**
-   * @param {Spanned} node
-   * @param {string} text
-   * @returns {Finding[]} One finding for each colour literal of `text`, at the literal when `node` writes `text` as is, otherwise on `node`, once per distinct literal.
-   */
-  const colourFindings = (node, text) => {
-    const base = offsetOf(sourceCode, node, text);
-    const seen = new Set();
-    return colourValueDebts(text, variables.email).flatMap(
-      ({ found, index, length }) => {
-        if (base === undefined && seen.has(found.message)) return [];
-        seen.add(found.message);
-        return [
-          {
-            found,
-            start: base === undefined ? undefined : base + index,
-            length: base === undefined ? 0 : length,
-          },
-        ];
-      },
-    );
   };
 
   /**
@@ -276,20 +417,42 @@ export function createReader(context, rule) {
     classes: (node, text, open = false) => {
       if (readAsDeclarations.has(node)) return;
       check("classes", node, () =>
-        classFindings(text, offsetOf(sourceCode, node, text), variables, open),
+        classFindings(
+          text,
+          offsetOf(sourceCode, node, text),
+          variables,
+          open,
+          followsExpression(node),
+        ),
+      );
+    },
+    variables: (node, text, open = false) => {
+      if (rule !== "no-unknown-variable" || readAsDeclarations.has(node))
+        return;
+      check("variables", node, () =>
+        variableFindings(
+          text,
+          offsetOf(sourceCode, node, text),
+          variables,
+          open,
+        ),
       );
     },
     colour: (node, text) => {
       if (rule !== "no-hard-colour" || readAsDeclarations.has(node)) return;
       check("colour", node, () =>
-        isMaskValue(node) ? [] : colourFindings(node, text),
+        isMaskValue(node)
+          ? []
+          : colourFindings(sourceCode, variables, node, text),
       );
     },
     declarations,
     declared,
     literalColour: (node, text) => {
       if (rule !== "no-hard-colour") return;
-      check("colour", node, () => colourFindings(node, text));
+      check("colour", node, () =>
+        colourFindings(sourceCode, variables, node, text),
+      );
     },
     styleText: (node, text, base, scss = false) =>
       check("declarations", node, () => {
@@ -301,19 +464,22 @@ export function createReader(context, rule) {
           ...applies.flatMap(({ text: token, start }) =>
             classFindings(token, start, variables),
           ),
+          ...surfaceApplyFindings(applies).map(({ finding }) => finding),
         ];
       }),
-    cssDeclaration: (node) =>
-      check("declarations", node, () =>
-        declarationFindings(
+    cssDeclaration: (node, stylesheet) =>
+      check("declarations", node, () => [
+        ...declarationFindings(
           [{ property: node.property, value: node.value, start: node.start }],
           variables,
         ),
-      ),
-    cssApply: (node) =>
-      check("classes", node, () =>
-        classFindings(node.token, node.range[0], variables),
-      ),
+        ...surfacesOf(node, stylesheet),
+      ]),
+    cssApply: (node, stylesheet) =>
+      check("classes", node, () => [
+        ...classFindings(node.token, node.range[0], variables),
+        ...surfacesOf(node, stylesheet),
+      ]),
     styleBinding: (container) => styleExpression(container?.expression),
     styleExpression,
   };

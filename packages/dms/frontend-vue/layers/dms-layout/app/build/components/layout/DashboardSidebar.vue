@@ -71,7 +71,10 @@ const SIDEBAR_COLLAPSED_WIDTH_PX = 60;
 const SEARCH_SHORTCUT_KEYS = ["meta", "k"];
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-const SIDEBAR_UI = { body: "*:shrink-0" };
+const SIDEBAR_UI = {
+  root: "min-h-[calc(100svh-var(--dms-sidebar-inset)*2)]",
+  body: "*:shrink-0",
+};
 /** A mockup's sidebar takes its frame's height and never holds it up, so the frame shrinks with its page. */
 const MOCKUP_SIDEBAR_UI = { ...SIDEBAR_UI, root: "min-h-0" };
 
@@ -136,6 +139,19 @@ const logoSources = computed(() => {
     .flatMap((slot) => [slot?.light, slot?.dark])
     .join("|");
 });
+/**
+ * The brand's logo files by the scheme they are drawn for: the sidebar's own
+ * background decides which one shows, through `--dms-sidebar-logo-*-display`.
+ */
+const LOGO_SCHEMES = ["light", "dark"] as const;
+const logoSource = (
+  scheme: (typeof LOGO_SCHEMES)[number],
+  rail: boolean,
+): string | undefined => {
+  const logo = appConfig.branding?.logo;
+  return (rail ? logo?.collapsed : logo?.default)?.[scheme];
+};
+
 /** Whether a logo of the brand failed to load, which shows the brand's name in its place until the logos change. */
 const isLogoBroken = ref(false);
 watch(logoSources, () => {
@@ -422,7 +438,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     :ui="isMockup ? MOCKUP_SIDEBAR_UI : SIDEBAR_UI"
     collapsible
     :resizable="!isMockup && !lockedCollapsed"
-    class="bg-(--dms-bg-sidebar)"
+    class="dms-sidebar"
     :class="{
       'fixed inset-y-0 start-0 z-50 flex w-70 max-w-[85vw] shadow-xl':
         sidebarOpen,
@@ -444,23 +460,20 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         >
           {{ brandText(isRail(sidebarRail)) }}
         </span>
-        <UColorModeImage
-          v-else
-          :light="
-            isRail(sidebarRail)
-              ? appConfig.branding?.logo?.collapsed.light
-              : appConfig.branding?.logo?.default.light
-          "
-          :dark="
-            isRail(sidebarRail)
-              ? appConfig.branding?.logo?.collapsed.dark
-              : appConfig.branding?.logo?.default.dark
-          "
-          :class="isRail(sidebarRail) ? 'size-5' : 'h-8 w-auto'"
-          class="object-contain"
-          :alt="logoAlt"
-          @error="isLogoBroken = true"
-        />
+        <template v-else>
+          <img
+            v-for="scheme in LOGO_SCHEMES"
+            :key="scheme"
+            :src="logoSource(scheme, isRail(sidebarRail))"
+            :class="[
+              isRail(sidebarRail) ? 'size-5' : 'h-8 w-auto',
+              `dms-sidebar-logo-${scheme}`,
+            ]"
+            class="object-contain"
+            :alt="logoAlt"
+            @error="isLogoBroken = true"
+          />
+        </template>
       </DmsLink>
     </template>
 
@@ -487,18 +500,18 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         :tooltip="searchTooltip"
         icon="i-ph-magnifying-glass-light"
         variant="outline"
-        class="border-default text-dimmed hover:border-accented hover:text-muted text-md h-8 w-full justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)"
+        class="border-default text-dimmed hover:border-accented hover:text-muted text-md border-thin h-8 w-full justify-start rounded-md bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)"
         :ui="{
           base: 'gap-2',
           leadingIcon: 'size-3.75',
           trailing:
-            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
+            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border-thin [&>kbd]:border-b-thick [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
         }"
       />
 
       <div
         v-if="sidebarModule"
-        class="border-primary/35 bg-primary/5 flex items-center gap-2.5 rounded-md border px-2 py-1.75"
+        class="border-primary/35 bg-primary/5 border-thin flex items-center gap-2.5 rounded-md px-2 py-1.75"
         :class="{ 'justify-center': isRail(sidebarRail) }"
         :data-dms-preview-module="isMockup ? sidebarModule.id : undefined"
       >

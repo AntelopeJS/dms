@@ -1,9 +1,18 @@
-import { COMPONENT_ATOMS, SETTING_STEPS } from "@antelopejs/dms-design";
+import {
+  type ColorMode,
+  COMPONENT_ATOMS,
+  DESIGN_PRESETS,
+  SETTING_CHOICES,
+  SETTING_STEPS,
+} from "@antelopejs/dms-design";
 import type { DmsDesign } from "../../layers/dms-layout/app/theme/design";
 
-let preview = false;
+const BOTH_COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
 
-/** `virtual:dms-design` in the tests: the DMS default roles, no brand, a production build until {@link renderAsPreview}. */
+let preview = false;
+let colorModes = BOTH_COLOR_MODES;
+
+/** `virtual:dms-design` in the tests: the DMS default roles, both color modes, no brand, a production build until {@link renderAsPreview}. */
 const design = {
   uiColors: {
     primary: "dms",
@@ -14,10 +23,15 @@ const design = {
     error: "red",
     neutral: "neutral",
   },
+  get colorModes() {
+    return colorModes;
+  },
   inputRoles: { assistant: "secondary" },
   ui: {},
   atoms: Object.fromEntries(COMPONENT_ATOMS),
   settingSteps: SETTING_STEPS,
+  settingChoices: SETTING_CHOICES,
+  presets: DESIGN_PRESETS,
   brand: {},
   get preview() {
     return preview;
@@ -33,6 +47,13 @@ export function renderAsPreview(): () => void {
   preview = true;
   return () => {
     preview = false;
+  };
+}
+
+export function supportColorModes(modes: readonly ColorMode[]): () => void {
+  colorModes = modes;
+  return () => {
+    colorModes = BOTH_COLOR_MODES;
   };
 }
 

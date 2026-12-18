@@ -14,6 +14,8 @@ import type { MockupTenant } from "../../utils/mockupTenants";
  * the spec, the active one checked. dms-saas's own widget reads the signed-in
  * user's workspaces, so the mockup draws this one over `fixtures.tenants`.
  * Picking a tenant tells the embedding page, which redraws the mockup as it.
+ * A `fixed` workspace, the one a spec names in `sidebar.workspace` with no
+ * tenancy module, is drawn the same and opens nothing.
  */
 const props = defineProps<{
   workspace: PreviewWorkspace;
@@ -47,27 +49,30 @@ function select(tenant: MockupTenant): void {
 
 <template>
   <UPopover
-    v-model:open="isOpen"
+    :open="isOpen"
     v-bind="navigationAttribute"
     :content="popoverPlacement"
+    @update:open="isOpen = !workspace.fixed && $event"
   >
     <DmsRowButton
       :class="[
-        'border-default bg-elevated text-highlighted hover:border-accented relative gap-2.5 rounded-md border duration-150',
+        'border-default bg-elevated text-highlighted hover:border-accented border-thin relative gap-2.5 rounded-md duration-150',
         collapsed ? 'size-9 justify-center p-1' : 'px-2.5 py-2.25',
       ]"
       :aria-label="t('dms.mockup.workspace_title')"
+      :aria-disabled="workspace.fixed ? 'true' : undefined"
+      :tabindex="workspace.fixed ? -1 : undefined"
       data-dms-mockup-workspace-trigger
     >
       <span
-        class="from-primary-500 to-primary-600 text-md inline-flex size-6.5 shrink-0 items-center justify-center rounded-md bg-linear-to-br font-bold text-(--dms-accent-on-fill)"
+        class="text-md inline-flex size-6.5 shrink-0 items-center justify-center rounded-md bg-(image:--dms-workspace-mark-image) font-bold text-(--dms-accent-on-fill)"
       >
         {{ initialOf(current?.name ?? "") }}
       </span>
       <template v-if="!collapsed">
         <span class="flex min-w-0 flex-1 flex-col leading-tight">
           <span
-            class="text-primary text-3xs font-mono tracking-widest uppercase"
+            class="dms-atom--label text-primary text-3xs font-label tracking-widest uppercase"
           >
             {{ current?.plan ?? t("dms.mockup.workspace_caption") }}
           </span>
@@ -78,6 +83,7 @@ function select(tenant: MockupTenant): void {
           </span>
         </span>
         <UIcon
+          v-if="!workspace.fixed"
           name="i-ph-caret-up-down"
           class="text-dimmed ml-auto size-4 shrink-0"
         />
@@ -109,7 +115,7 @@ function select(tenant: MockupTenant): void {
               @click="select(tenant)"
             >
               <span
-                class="from-primary-500 to-primary-600 text-2xs inline-flex size-5.5 shrink-0 items-center justify-center rounded-sm bg-linear-to-br font-bold text-(--dms-accent-on-fill)"
+                class="text-2xs inline-flex size-5.5 shrink-0 items-center justify-center rounded-sm bg-(image:--dms-workspace-mark-image) font-bold text-(--dms-accent-on-fill)"
                 aria-hidden="true"
               >
                 {{ initialOf(tenant.name) }}

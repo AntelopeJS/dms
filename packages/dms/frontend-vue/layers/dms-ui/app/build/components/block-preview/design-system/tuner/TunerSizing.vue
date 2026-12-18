@@ -20,6 +20,7 @@ import {
   readMetrics,
   showsNoLabel,
   tunedPart,
+  TUNER_METRIC_KEYS,
   type TunerMetrics,
 } from "../../../../utils/tunerMeasure";
 import TunerChanged from "./TunerChanged.vue";
@@ -53,7 +54,6 @@ const emit = defineEmits<{ reach: [level: TunerLevel] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system.tuner";
 type MetricKey = keyof TunerMetrics;
-const METRIC_KEYS: readonly MetricKey[] = ["padX", "padY", "text", "radius"];
 
 const steps = computed(() => {
   const settings = props.tuning.catalog(props.target.atom).settings;
@@ -140,7 +140,7 @@ const isSet = (key: MetricKey): boolean => {
     scoped[key] !== undefined
   );
 };
-const hasOwn = computed(() => METRIC_KEYS.some(isSet));
+const hasOwn = computed(() => TUNER_METRIC_KEYS.some(isSet));
 
 function inheritedFrom(keys: readonly MetricKey[]): TunerRung | undefined {
   const { level, rungs = [] } = props;
@@ -159,7 +159,7 @@ const inherited = computed(() => ({
   radius: inheritedFrom(["radius"]),
 }));
 
-function reset(keys: readonly MetricKey[] = METRIC_KEYS): void {
+function reset(keys: readonly MetricKey[] = TUNER_METRIC_KEYS): void {
   const next = { ...picked.value };
   for (const key of keys) next[key] = undefined;
   picked.value = next;
@@ -195,7 +195,7 @@ watch(
 );
 watch(props.tuning.revision, () => {
   const pending: Partial<Record<MetricKey, number>> = {};
-  for (const key of METRIC_KEYS) {
+  for (const key of TUNER_METRIC_KEYS) {
     const at = picked.value[key];
     if (at !== undefined && steps.value[key][at] !== own(key))
       pending[key] = at;
@@ -232,7 +232,10 @@ watch(props.tuning.revision, () => {
             @reset="reset(['padX', 'padY'])"
           />
         </span>
-        <span class="text-dimmed font-mono tabular-nums" data-dms-tuner-spacing>
+        <span
+          class="text-dimmed font-label tabular-nums"
+          data-dms-tuner-spacing
+        >
           {{ readout }}
         </span>
       </div>

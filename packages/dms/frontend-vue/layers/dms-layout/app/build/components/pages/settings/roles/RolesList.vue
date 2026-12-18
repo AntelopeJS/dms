@@ -63,13 +63,13 @@ function coverage(count: number): number {
         color="neutral"
         size="sm"
         square
-        class="font-mono"
+        class="font-label"
       />
-      <span class="text-dimmed text-2xs ms-auto font-mono font-medium">
+      <span class="text-dimmed text-2xs font-label ms-auto font-medium">
         {{ t("page.settings.roles.editor.list_members") }}
       </span>
     </template>
-    <div class="border-muted border-b px-3 py-2">
+    <div class="border-muted border-b-thin px-3 py-2">
       <DmsSearchInput
         v-model="query"
         size="sm"
@@ -138,7 +138,7 @@ function coverage(count: number): number {
       />
       <p
         v-if="query && visibleRoles.length === 0"
-        class="border-muted text-muted border-t px-4 py-3 text-xs"
+        class="border-muted text-muted border-t-thin px-4 py-3 text-xs"
       >
         {{ t("page.settings.roles.editor.no_role_match") }}
       </p>

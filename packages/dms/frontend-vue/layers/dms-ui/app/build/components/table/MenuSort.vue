@@ -2,7 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
@@ -16,7 +16,7 @@ const theme = tv({
   slots: {
     root: "max-h-72 overflow-y-auto",
     status:
-      "border-b-default text-muted border-b px-3.5 py-2 text-xs leading-snug",
+      "border-b-default text-muted border-b-thin px-3.5 py-2 text-xs leading-snug",
     statusColumn: "text-highlighted font-medium",
     statusDefault: "text-dimmed",
     list: "p-1.5",
@@ -25,7 +25,7 @@ const theme = tv({
     trailing: "ms-auto inline-flex items-center",
     trailingIcon: "size-4 text-primary",
     trailingIconDefault: "size-4 text-dimmed",
-    footer: "border-t-default border-t p-1.5",
+    footer: "border-t-default border-t-thin p-1.5",
     reset:
       "text-default hover:bg-accented/30 flex w-full cursor-pointer select-none items-center justify-start gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm font-normal outline-none",
     resetIcon: "text-dimmed size-4 shrink-0",

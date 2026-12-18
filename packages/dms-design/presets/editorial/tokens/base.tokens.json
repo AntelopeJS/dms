@@ -1,0 +1,77 @@
+{
+  "ui": {
+    "radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.25,
+        "unit": "rem"
+      }
+    }
+  },
+  "font": {
+    "heading": {
+      "$type": "fontFamily",
+      "$value": ["Georgia", "Times New Roman", "serif"]
+    },
+    "data": {
+      "$type": "fontFamily",
+      "$value": ["Georgia", "Times New Roman", "serif"]
+    }
+  },
+  "dms": {
+    "sidebar": {
+      "bg": {
+        "$type": "color",
+        "$value": "{color.emerald.950}"
+      },
+      "surface": {
+        "$type": "color",
+        "$value": "{color.emerald.900}"
+      },
+      "field": {
+        "$type": "color",
+        "$value": "{color.emerald.900}"
+      },
+      "text-highlighted": {
+        "$type": "color",
+        "$value": "{color.emerald.50}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{color.emerald.100}"
+      },
+      "text-toned": {
+        "$type": "color",
+        "$value": "{color.emerald.200}"
+      },
+      "text-muted": {
+        "$type": "color",
+        "$value": "{color.emerald.300}"
+      },
+      "text-dimmed": {
+        "$type": "color",
+        "$value": "{color.emerald.400}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{color.emerald.900}"
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "{color.emerald.900}"
+      },
+      "active": {
+        "$type": "color",
+        "$value": "{color.orange.300}"
+      },
+      "active-fill": {
+        "$type": "color",
+        "$value": "{color.orange.300}"
+      },
+      "on-active": {
+        "$type": "color",
+        "$value": "{color.emerald.950}"
+      }
+    }
+  }
+}

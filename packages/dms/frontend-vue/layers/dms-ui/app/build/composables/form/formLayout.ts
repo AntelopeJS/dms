@@ -59,23 +59,23 @@ export const CONTAINER_LAYOUT_CLASSES: Record<
 
 export const FORM_SURFACE_CLASSES: Record<FormSurface, FormSurfaceClasses> = {
   card: {
-    head: "border-default border-b px-5 py-4.5",
+    head: "border-default border-b-thin px-5 py-4.5",
     body: "px-5",
     legend: "pb-4",
-    foot: "border-default sticky bottom-0 z-10 border-t bg-(--dms-bg-muted)/90 px-5 py-3 backdrop-blur-sm",
+    foot: "border-default sticky bottom-0 z-10 border-t-thin bg-(--dms-bg-muted)/90 px-5 py-3 backdrop-blur-(--dms-blur-chrome)",
   },
   container: {
-    head: "border-default border-b pb-4",
+    head: "border-default border-b-thin pb-4",
     body: "",
     legend: "pb-2",
-    foot: "border-default bg-default sticky bottom-[calc(var(--dms-form-foot-pb,0px)*-1)] z-10 mt-2 -mx-[var(--dms-form-foot-px,0px)] -mb-[var(--dms-form-foot-pb,0px)] border-t px-[var(--dms-form-foot-px,0px)] pt-3 pb-[var(--dms-form-foot-pb,12px)]",
+    foot: "border-default bg-default sticky bottom-[calc(var(--dms-form-foot-pb,0px)*-1)] z-10 mt-2 -mx-[var(--dms-form-foot-px,0px)] -mb-[var(--dms-form-foot-pb,0px)] border-t-thin px-[var(--dms-form-foot-px,0px)] pt-3 pb-[var(--dms-form-foot-pb,12px)]",
   },
 
   section: {
-    head: "border-default border-b px-4.5 py-4",
+    head: "border-default border-b-thin px-4.5 py-4",
     body: "",
     legend: "px-4.5 pb-4",
-    foot: "border-default sticky bottom-0 z-10 border-t bg-(--dms-bg-muted)/90 px-4.5 py-3 backdrop-blur-sm",
+    foot: "border-default sticky bottom-0 z-10 border-t-thin bg-(--dms-bg-muted)/90 px-4.5 py-3 backdrop-blur-(--dms-blur-chrome)",
   },
   sections: {
     head: "pb-5",

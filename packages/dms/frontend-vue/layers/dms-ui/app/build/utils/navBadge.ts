@@ -8,5 +8,5 @@ import { DMS_TONE_SOFT } from "./tone";
  * it sits is the caller's.
  */
 export function navBadgeClass(tone: Tone | undefined): string {
-  return `rounded-full px-1.5 font-mono text-2xs font-semibold tabular-nums ${DMS_TONE_SOFT[tone ?? "neutral"]}`;
+  return `rounded-pill px-1.5 font-label text-2xs font-semibold tabular-nums ${DMS_TONE_SOFT[tone ?? "neutral"]}`;
 }

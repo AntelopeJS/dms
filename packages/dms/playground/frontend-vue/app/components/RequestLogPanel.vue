@@ -34,11 +34,11 @@ const openPrevious = (id: string) =>
   <div class="flex flex-col gap-5">
     <dl class="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2 text-sm">
       <dt class="text-muted">Request</dt>
-      <dd class="font-mono">{{ props.rowData?.requestId }}</dd>
+      <dd class="font-label">{{ props.rowData?.requestId }}</dd>
       <dt class="text-muted">Status</dt>
-      <dd class="font-mono tabular-nums">{{ props.rowData?.status }}</dd>
+      <dd class="font-label tabular-nums">{{ props.rowData?.status }}</dd>
       <dt class="text-muted">Duration</dt>
-      <dd class="font-mono tabular-nums">{{ props.rowData?.durationMs }} ms</dd>
+      <dd class="font-label tabular-nums">{{ props.rowData?.durationMs }} ms</dd>
       <dt class="text-muted">Served</dt>
       <dd>{{ servedAt }}</dd>
     </dl>

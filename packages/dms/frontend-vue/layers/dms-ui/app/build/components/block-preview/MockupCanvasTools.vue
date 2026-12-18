@@ -17,6 +17,7 @@ interface CanvasTool {
   /** The attribute tests and the e2e journeys find the tool by. */
   marker: Record<string, string>;
   run: () => void;
+  disabledReason?: string;
 }
 
 /**
@@ -50,6 +51,7 @@ const { t } = useI18n();
 const {
   mode,
   canvasScheme,
+  fixedScheme,
   design,
   designSystems,
   editor,
@@ -106,6 +108,10 @@ function schemeTool(): CanvasTool {
     isPressed: isDark,
     marker: { "data-dms-canvas-scheme": canvasScheme.value },
     run: () => (canvasScheme.value = isDark ? "light" : "dark"),
+    disabledReason:
+      fixedScheme.value === undefined
+        ? undefined
+        : t(`dms.mockup.canvas_fixed_${fixedScheme.value}`),
   };
 }
 
@@ -197,6 +203,7 @@ function choose(next: CanvasToolName | undefined): void {
           :key="tool.id"
           :label="tool.label"
           :shortcut="tool.shortcut"
+          :disabled-reason="tool.disabledReason"
         >
           <UButton
             size="sm"
@@ -205,6 +212,7 @@ function choose(next: CanvasToolName | undefined): void {
             :icon="tool.icon"
             :aria-label="tool.label"
             :aria-pressed="tool.isPressed"
+            :disabled="tool.disabledReason !== undefined"
             v-bind="tool.marker"
             @click="tool.run"
           />
@@ -214,6 +222,7 @@ function choose(next: CanvasToolName | undefined): void {
         :design="design"
         :systems="designSystems"
         :scheme="canvasScheme"
+        :fixed="fixedScheme"
         @open="mode = 'design'"
         @scheme="canvasScheme = $event"
         @logo="workbench.designFromLogo"

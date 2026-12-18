@@ -174,7 +174,7 @@ function cycleGrid() {
 </script>
 
 <template>
-  <div class="min-h-0 flex-1 overflow-hidden rounded-lg border border-default">
+  <div class="min-h-0 flex-1 overflow-hidden rounded-lg border-thin border-default">
     <DmsFlowCanvas
       :nodes="nodes"
       :edges="edges"
@@ -201,7 +201,7 @@ function cycleGrid() {
           variant="ghost"
           color="neutral"
           icon="i-ph-selection-plus"
-          class="rounded-full"
+          class="rounded-pill"
           aria-label="Add node"
           @click="addNode"
         />
@@ -248,8 +248,8 @@ function cycleGrid() {
   gap: calc(var(--spacing) * 2);
   min-width: calc(var(--spacing) * 42);
   padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--radius-lg);
+  border: var(--dms-card-border-width) solid var(--ui-border);
+  border-radius: var(--dms-radius-card);
   background: var(--dms-surface-card);
   box-shadow: var(--shadow-md);
   font-size: var(--text-sm);
@@ -276,7 +276,7 @@ function cycleGrid() {
   align-items: center;
   gap: calc(var(--spacing) * 1);
   padding: calc(var(--spacing) * 1);
-  border: 1px solid var(--ui-border);
+  border: var(--border-width-thin) solid var(--ui-border);
   border-radius: var(--radius-md);
   background: var(--ui-bg-elevated);
   box-shadow: var(--shadow-md);

@@ -1,4 +1,5 @@
 import {
+  type ComponentUi,
   DesignError,
   dmsDefaultDesign,
   exportDtcg,
@@ -21,8 +22,8 @@ import {
   isCompiled,
   openForUpdate,
   parseTexts,
-  updatedDocument,
 } from "./design";
+import { updatedDocument } from "./design-document";
 import {
   designDirectory,
   documentTexts,
@@ -30,11 +31,17 @@ import {
   readDesignFiles,
 } from "./design-layout";
 
-/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, the public variables, and the rules of the atom settings for the mockup editor's design surfaces. */
+/** What a design would compile to, nothing written: the palette of each role, the color modes it supports, the light and dark values at each contrast, the public variables, the rules of the atom settings for the mockup editor's design surfaces, and the `ui` app config of the atoms' default variants. */
 export type DesignPreview = Pick<
   CompiledDesignValues,
-  "colors" | "values" | "increasedContrast"
-> & { publicVariables: readonly PublicVariable[]; componentsCss: string };
+  "colors" | "colorModes" | "values" | "increasedContrast"
+> & {
+  publicVariables: readonly PublicVariable[];
+  componentsCss: string;
+  ui: ComponentUi;
+};
+
+export type DesignPreviewed = DesignPreview & { document: DesignDocument };
 
 /** What the design files `texts` compile to over the DMS default, nothing written. */
 export function previewTexts(
@@ -42,15 +49,18 @@ export function previewTexts(
 ): OpResult<DesignPreview> {
   const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
-  const { colors, values, increasedContrast } = compiledValues(compiled);
+  const { colors, colorModes, values, increasedContrast } =
+    compiledValues(compiled);
   return {
     ok: true,
     data: {
       colors,
+      colorModes,
       values,
       increasedContrast,
       publicVariables: compiled.publicVariables,
       componentsCss: compiled.componentsCss,
+      ui: compiled.ui,
     },
     changes: [],
   };
@@ -67,12 +77,14 @@ export function previewDocument(
  * Compiles the project's design with `update` applied, the way
  * `updateDesign` would before it writes, and writes nothing: the
  * editor draws a change with it while it is still being made. Logos are
- * not previewed: an update with `uploads` is refused.
+ * not previewed: an update with `uploads` is refused. The answer carries the
+ * `document` the update would write, the one a write of the same update
+ * stores.
  */
 export function previewDesign(
   update: DesignUpdate,
   directory: string = designDirectory(),
-): OpResult<DesignPreview> {
+): OpResult<DesignPreviewed> {
   if (update.uploads !== undefined) {
     return invalidConfig([
       { pointer: "/uploads", message: "a preview takes no logo files" },
@@ -80,7 +92,11 @@ export function previewDesign(
   }
   const open = openForUpdate(directory, update, undefined);
   if ("ok" in open) return open;
-  return previewDocument(updatedDocument(open.document, update));
+  const document = updatedDocument(open.document, update);
+  const preview = previewDocument(document);
+  return preview.ok
+    ? { ...preview, data: { ...preview.data, document } }
+    : preview;
 }
 
 /** The project's design system as files to take elsewhere: the DTCG resolver document, absent while `design/` has no `theme.json`, and the `DESIGN.md` an agent reads. */

@@ -378,6 +378,7 @@ function useWorkbenchCanvas(
     isResizing: mockup.panels.isResizing,
     variables: previewVariables,
     scheme: studio.canvasScheme,
+    fixedScheme: studio.fixedScheme,
     openPage: mockup.openPage,
     onDrawn: activation.acknowledge,
     onPosted: activation.posted,
@@ -434,6 +435,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     catalog: mockup.catalog.byType,
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
+    land: studio.components.land,
     focusSpec: (pointer) => {
       mockup.database.close();
       mockup.panels.reveal("right");

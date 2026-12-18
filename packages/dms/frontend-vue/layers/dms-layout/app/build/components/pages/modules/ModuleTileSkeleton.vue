@@ -40,7 +40,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
       <USkeleton
         v-if="!props.isStore"
         :aria-label="t('dms.a11y.loading')"
-        class="h-5 w-16 rounded-full"
+        class="rounded-pill h-5 w-16"
       />
     </div>
 
@@ -64,7 +64,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     />
 
     <div
-      class="-mx-4 mt-auto flex items-center justify-between gap-2 border-t border-(--ui-border-muted) bg-(--dms-bg-muted) py-1.75 ps-4 pe-3"
+      class="border-t-thin -mx-4 mt-auto flex items-center justify-between gap-2 border-(--ui-border-muted) bg-(--dms-bg-muted) py-1.75 ps-4 pe-3"
     >
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-24" />
       <USkeleton

@@ -54,7 +54,7 @@ const options = computed(() => [
     :aria-description="t('dms.a11y.show_options')"
   >
     <template #item-trailing="{ item }">
-      <span class="text-dimmed text-2xs font-mono">{{ item.offset }}</span>
+      <span class="text-dimmed text-2xs font-label">{{ item.offset }}</span>
     </template>
   </USelectMenu>
 </template>

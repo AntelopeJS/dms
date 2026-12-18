@@ -11,7 +11,8 @@ export { variablesDeclaredIn } from "./variables.mjs";
  * @typedef {import("eslint").Linter.Config} Config
  */
 
-const DOCS = "https://dms.antelopejs.com/docs/building/design-system-lint";
+const DOCS =
+  "https://dms.antelopejs.com/docs/building/design-system-lint-rules";
 
 /** @type {Readonly<Record<DesignRule, string>>} */
 const RULES = {
@@ -26,11 +27,32 @@ const RULES = {
   "no-off-scale-radius": "Disallow a radius off the radius scale.",
   "no-raw-shadow": "Disallow a shadow that is not a shadow token.",
   "no-off-scale-spacing": "Disallow a spacing off the spacing scale.",
-  "no-arbitrary-layer":
-    "Disallow an arbitrary z-index or backdrop blur instead of a step.",
+  "no-arbitrary-layer": "Disallow an arbitrary z-index instead of a step.",
+  "no-raw-effect":
+    "Disallow a backdrop blur or a gradient that does not read a themed variable.",
   "no-unknown-variable":
     "Disallow a CSS variable that the design, the settings and the file do not name.",
+  "no-raw-border-width":
+    "Disallow a literal border width instead of the border width tokens.",
+  "no-full-radius":
+    "Disallow a full radius outside an avatar instead of the pill radius.",
+  "no-mono-outside-code":
+    "Disallow the code font outside code content instead of the label and data fonts.",
+  "no-raw-nav-style":
+    "Disallow a style of the sidebar or of the active menu item that does not come from the nav and sidebar variables.",
+  "no-fixed-surface-shadow":
+    "Disallow a fixed shadow step on a card or a control instead of the shadow of the design's surface atom.",
+  "no-fixed-card-frame":
+    "Disallow a fixed corner radius or border width on a card instead of the card's radius and border width variables.",
 };
+
+const FIXABLE = new Set([
+  "no-raw-border-width",
+  "no-full-radius",
+  "no-mono-outside-code",
+  "no-fixed-surface-shadow",
+  "no-fixed-card-frame",
+]);
 
 const SOURCES = ["**/*.vue", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
 const STYLESHEETS = ["**/*.css"];
@@ -70,7 +92,9 @@ function ruleModule(rule) {
       type: "problem",
       docs: { description: RULES[rule], url: `${DOCS}#${rule}` },
       schema: [],
-      messages: { debt: "{{message}}" },
+      ...(FIXABLE.has(rule) && { fixable: "code" }),
+      ...(rule === "no-mono-outside-code" && { hasSuggestions: true }),
+      messages: { debt: "{{message}}", alternative: "Use {{replacement}}." },
     },
     create: (context) => listen(context, rule),
   };
@@ -87,7 +111,14 @@ const rules = {
   "no-raw-shadow": ruleModule("no-raw-shadow"),
   "no-off-scale-spacing": ruleModule("no-off-scale-spacing"),
   "no-arbitrary-layer": ruleModule("no-arbitrary-layer"),
+  "no-raw-effect": ruleModule("no-raw-effect"),
   "no-unknown-variable": ruleModule("no-unknown-variable"),
+  "no-raw-border-width": ruleModule("no-raw-border-width"),
+  "no-full-radius": ruleModule("no-full-radius"),
+  "no-mono-outside-code": ruleModule("no-mono-outside-code"),
+  "no-raw-nav-style": ruleModule("no-raw-nav-style"),
+  "no-fixed-surface-shadow": ruleModule("no-fixed-surface-shadow"),
+  "no-fixed-card-frame": ruleModule("no-fixed-card-frame"),
 };
 
 /** @type {import("eslint").Linter.RulesRecord} */

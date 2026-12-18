@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
+import { designApplied } from "../layers/dms-ui/app/entries/utils/designRevision";
 import { fakeDesign, type FakeDesign } from "./helpers/mockup-design-backend";
+import { compiledComponents } from "./helpers/mockup-design-values";
 import type { FakeSystem } from "./helpers/mockup-design-systems";
 import {
   flush,
@@ -12,7 +14,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
+import { UColorPicker, USlider } from "./helpers/mockup-ui-stand-ins";
 
 const K = "dms.mockup.design_system";
 const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
@@ -55,7 +57,7 @@ async function mount(
     design,
     ...(named && { spec: { ...mockupSpec(), design: named } }),
   });
-  viewer = await mountViewer({ UColorPicker });
+  viewer = await mountViewer({ UColorPicker, USlider });
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
@@ -213,19 +215,31 @@ describe("making a system the platform's", () => {
   });
 });
 
+async function waitPosts(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
+  await settle();
+}
+
+const sentAssets = () =>
+  viewer.posted
+    .filter((message) => message.type === "variables")
+    .map((message) => message.variables.assets);
+
+const sentAtoms = () =>
+  viewer.posted
+    .filter((message) => message.type === "variables")
+    .map((message) => message.variables.atoms);
+
+const SQUARE_OUTLINE = {
+  button: { "*": { radius: "none", fill: "outline" } },
+};
+const squareOutlineDesign = () =>
+  fakeDesign({
+    theme: { components: SQUARE_OUTLINE },
+    tokens: { base: {}, light: {}, dark: {} },
+  });
+
 describe("what the page previews draw of a system", () => {
-  async function waitPosts(): Promise<void> {
-    await new Promise((resolve) =>
-      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
-    );
-    await settle();
-  }
-
-  const sentAssets = () =>
-    viewer.posted
-      .filter((message) => message.type === "variables")
-      .map((message) => message.variables.assets);
-
   it("sends the faces and logos of the system's own files when it is not the platform's (fails when a system's fonts and logos are left to the dashboard's stylesheet)", async () => {
     await mount("summer");
     await waitPosts();
@@ -252,6 +266,85 @@ describe("what the page previews draw of a system", () => {
     expect(sentAssets().filter(Boolean)).toEqual([]);
   });
 
+  it("sends the atom rules and default variants of the system's design when it is not the platform's, so square outline buttons draw in the frame (fails when a mockup's frame draws the platform's atoms under another system's variables)", async () => {
+    await mount("summer", squareOutlineDesign());
+    await waitPosts();
+
+    const atoms = sentAtoms().at(-1);
+    expect(atoms).toEqual(compiledComponents(SQUARE_OUTLINE));
+    expect(atoms?.css).toContain("border-radius: 0;");
+    expect(atoms?.ui.button?.defaultVariants?.variant).toBe("outline");
+  });
+
+  it("sends a starting point's atom rules while the start screen shows its After side, and the design's own again on Before, so pill buttons draw before Apply (fails when the frame draws a preset's colours over the design's atom rules)", async () => {
+    await mount("summer", squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-design-menu-open]")?.click();
+    await settle();
+    findAll("[data-dms-design-starts]")
+      .find((list) => list.closest(INSPECTOR) !== null)
+      ?.querySelector<HTMLElement>('[data-dms-design-start="preset-pastel"]')
+      ?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(
+      compiledComponents({
+        sidebar: { "*": { layout: "floating" } },
+        button: { "*": { radius: "full" } },
+        card: { "*": { radius: "xl" } },
+      }),
+    );
+
+    find(
+      `[data-dms-design-start-side] [aria-label="${K}.start_before"]`,
+    )?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(compiledComponents(SQUARE_OUTLINE));
+  });
+
+  it("sends no atoms for the platform system, which the dashboard's stylesheet draws (fails when the platform's atom rules are placed twice)", async () => {
+    await mount(undefined, squareOutlineDesign());
+    await waitPosts();
+
+    expect(sentAtoms().filter(Boolean)).toEqual([]);
+  });
+
+  it("sends the atoms again, changed, while a control of the Design system panel is dragged on a system that is not the platform's (fails when a live edit reaches the editor's surfaces but never the page frame)", async () => {
+    await mount("summer", squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+    await settle();
+    await waitPosts();
+    const before = sentAtoms().at(-1);
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = find("[data-dms-tuner-radius] input[type=range]");
+    if (!(slider instanceof HTMLInputElement)) throw new Error("no radius");
+    slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event("input"));
+    vi.runAllTimers();
+    await settle();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await waitPosts();
+
+    const after = sentAtoms().at(-1);
+    expect(after).not.toEqual(before);
+    expect(after).toEqual(
+      compiledComponents({
+        button: {
+          ...SQUARE_OUTLINE.button,
+          "neutral-outline": { radius: "full" },
+        },
+      }),
+    );
+    expect(after?.css).toContain("border-radius: calc(infinity * 1px);");
+  });
+
   it("moves the previews to the files of the system picked, over the one they drew (fails when a pick leaves the previous system's files)", async () => {
     await mount();
     await waitPosts();
@@ -263,6 +356,106 @@ describe("what the page previews draw of a system", () => {
     expect(sentAssets().at(-1)?.faces).toBe(
       "/@dms-design/systems/summer/faces.css?v=v1",
     );
+  });
+});
+
+describe("what the page previews draw of a change on the platform system", () => {
+  it("sends a starting point's atom rules on the platform system while the start screen shows its After side, and none once it shows Before or closes (fails when the ★'s frames draw a preset's atoms only after Apply)", async () => {
+    await mount(undefined, squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-design-menu-open]")?.click();
+    await settle();
+    findAll("[data-dms-design-starts]")
+      .find((list) => list.closest(INSPECTOR) !== null)
+      ?.querySelector<HTMLElement>('[data-dms-design-start="preset-pastel"]')
+      ?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(
+      compiledComponents({
+        sidebar: { "*": { layout: "floating" } },
+        button: { "*": { radius: "full" } },
+        card: { "*": { radius: "xl" } },
+      }),
+    );
+
+    find(
+      `[data-dms-design-start-side] [aria-label="${K}.start_before"]`,
+    )?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toBeUndefined();
+
+    find(
+      `[data-dms-design-start-side] [aria-label="${K}.start_after"]`,
+    )?.click();
+    await settle();
+    await waitPosts();
+    expect(sentAtoms().at(-1)).toBeDefined();
+    find("[data-dms-design-start-cancel]")?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toBeUndefined();
+    expect(designWrites()).toEqual([]);
+  });
+
+  it("sends a tuner drag's atom rules on the platform system before it is written, until the dashboard's stylesheet holds it, and none once it is undone (fails when the ★'s frames draw a live atom edit only after the stylesheet reloads)", async () => {
+    await mount(undefined, squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+    await settle();
+    await waitPosts();
+    const canvas = async (move: "undo" | "redo") => {
+      find(
+        `[data-dms-mockup-mode-view="design"] [data-dms-canvas-${move}]`,
+      )?.click();
+      await settle();
+      await waitPosts();
+    };
+    const pill = compiledComponents({
+      button: {
+        ...SQUARE_OUTLINE.button,
+        "neutral-outline": { radius: "full" },
+      },
+    });
+
+    expect(sentAtoms().filter(Boolean)).toEqual([]);
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = find("[data-dms-tuner-radius] input[type=range]");
+    if (!(slider instanceof HTMLInputElement)) throw new Error("no radius");
+    slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event("input"));
+    vi.runAllTimers();
+    await settle();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await waitPosts();
+
+    expect(designWrites()).toEqual([]);
+    expect(sentAtoms().at(-1)).toEqual(pill);
+
+    slider.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    await until(() => designWrites().length === 1);
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(pill);
+
+    await canvas("undo");
+
+    expect(sentAtoms().at(-1)).toBeUndefined();
+
+    await canvas("redo");
+    designApplied();
+    await settle();
+    await waitPosts();
+
+    expect(designWrites()).toHaveLength(3);
+    expect(sentAtoms().at(-1)).toBeUndefined();
   });
 });
 

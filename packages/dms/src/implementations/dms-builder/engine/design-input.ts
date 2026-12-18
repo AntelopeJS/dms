@@ -5,6 +5,11 @@ import type {
   MutationOpts,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
+import {
+  componentsDescription,
+  PRESET_LOOKS,
+} from "../../../utils/design-context";
+import { PRESET_IDS } from "./design-update";
 
 const DESIGN_JSON: z.ZodType<DesignJson> = z.lazy(() =>
   z.union([
@@ -104,6 +109,13 @@ const THEME_PATCH = z
       .describe(
         "The palette of each color role: a Tailwind palette (`violet`), or one the tokens declare (`brand` for `color.brand.50` to `color.brand.950`). `null` gives a role back to the DMS default.",
       ),
+    colorModes: z
+      .array(z.enum(["light", "dark"]))
+      .nullable()
+      .optional()
+      .describe(
+        'The color modes the design system supports: `["light"]`, `["dark"]` or both. A system with one mode renders in it whatever the person picks, and its resolver may leave out the other mode. `null` gives back both.',
+      ),
     inputRoles: z
       .record(z.string(), z.enum(ROLES).nullable())
       .nullable()
@@ -122,9 +134,7 @@ const THEME_PATCH = z
       .optional(),
     components: DESIGN_OBJECT.nullable()
       .optional()
-      .describe(
-        'The settings of the atoms the design system tunes, per scope: `{ "button": { "*": { "radius": "full" }, "primary-solid": { "padX": "4" } } }`. The atoms are `button`, `badge`, `input` and `card`; a scope is `*`, a color role, or a role and a fill; the settings are `padX`, `padY`, `text` and `radius` on their steps, and `fill` and `color` under `*` only. `null` removes a setting, a scope or an atom.',
-      ),
+      .describe(componentsDescription()),
   })
   .optional()
   .describe("A merge patch over `document.theme`.");
@@ -144,6 +154,13 @@ const LOGO_UPLOAD = z.strictObject({
     .describe("The file's bytes in base64, up to 512 KiB decoded."),
 });
 
+function presetDescription(): string {
+  const looks = Object.entries(PRESET_LOOKS).map(
+    ([preset, look]) => `\`${preset}\`: ${look}`,
+  );
+  return `Where the update starts from, applied before \`theme\`, \`tokens\` and \`vision\`: \`dms-default\` (no differences from the DMS default), or a preset (${looks.join("; ")}). The system's theme and tokens become the preset's, its brand (name and logos) and vision stay, and the rest of the update applies over it. Start a whole look request from the closest preset, then change only what the person asked.`;
+}
+
 /** design_update's input: what the design_update tool and the mockup editor's design routes accept. */
 export const DESIGN_UPDATE_INPUT = z.strictObject({
   action: z
@@ -151,6 +168,7 @@ export const DESIGN_UPDATE_INPUT = z.strictObject({
     .describe(
       "The user action this change carries out, in a few words, such as \"Use the client's violet for the buttons\". The backend log shows it, and the editor's history labels the change with it.",
     ),
+  preset: z.enum(PRESET_IDS).optional().describe(presetDescription()),
   theme: THEME_PATCH,
   vision: z
     .string()

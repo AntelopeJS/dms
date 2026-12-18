@@ -12,7 +12,7 @@ import { type AppWidget, useAppWidgets } from "../composables/useAppWidgets";
 
 const LAUNCHER_ICON = "i-ph-squares-four-light";
 const CHIP_CLASS =
-  "border-accented bg-default text-muted hover:bg-default active:bg-default focus-visible:bg-default focus-visible:ring-primary group-hover/widget:text-highlighted group-focus-within/widget:text-highlighted flex size-10 items-center justify-center rounded-lg border p-0 font-normal opacity-50 shadow-lg transition-all duration-200 group-focus-within/widget:scale-105 group-focus-within/widget:opacity-100 group-hover/widget:scale-105 group-hover/widget:opacity-100 focus:outline-none focus-visible:ring-2 motion-reduce:transition-none";
+  "border-accented bg-default text-muted hover:bg-default active:bg-default focus-visible:bg-default focus-visible:ring-primary group-hover/widget:text-highlighted group-focus-within/widget:text-highlighted flex size-10 items-center justify-center rounded-lg border-thin p-0 font-normal opacity-50 shadow-lg transition-all duration-200 group-focus-within/widget:scale-105 group-focus-within/widget:opacity-100 group-hover/widget:scale-105 group-hover/widget:opacity-100 focus:outline-none focus-visible:ring-2 motion-reduce:transition-none";
 const CHIP_UI = { leadingIcon: "size-5" };
 const POPOVER_CONTENT = { side: "right", align: "end", sideOffset: 8 } as const;
 const POPOVER_UI = { content: "w-80 max-w-[calc(100vw-1rem)]" };
@@ -137,13 +137,13 @@ function select(chip: DockChip, event: MouseEvent): void {
       :icon="LAUNCHER_ICON"
       :aria-label="launcherLabel"
       :title="t('widgets_dock.show')"
-      class="border-accented bg-default text-muted hover:bg-default active:bg-default focus-visible:bg-default focus-visible:ring-primary group-hover/dock:text-highlighted group-focus-within/dock:text-highlighted pointer-events-auto flex size-10 items-center justify-center rounded-lg border p-0 font-normal opacity-50 shadow-lg transition-all duration-200 group-focus-within/dock:opacity-100 group-hover/dock:opacity-100 focus:outline-none focus-visible:ring-2 motion-reduce:transition-none xl:hidden"
+      class="border-accented bg-default text-muted hover:bg-default active:bg-default focus-visible:bg-default focus-visible:ring-primary group-hover/dock:text-highlighted group-focus-within/dock:text-highlighted border-thin pointer-events-auto flex size-10 items-center justify-center rounded-lg p-0 font-normal opacity-50 shadow-lg transition-all duration-200 group-focus-within/dock:opacity-100 group-hover/dock:opacity-100 focus:outline-none focus-visible:ring-2 motion-reduce:transition-none xl:hidden"
       :ui="{ leadingIcon: 'size-5' }"
     />
     <span
       v-if="folds && launcherDotted"
       data-widget-dot="launcher"
-      class="bg-primary pointer-events-none absolute bottom-8.5 left-8.5 size-2 rounded-full ring-2 ring-(--ui-bg) xl:hidden"
+      class="bg-primary rounded-pill pointer-events-none absolute bottom-8.5 left-8.5 size-2 ring-2 ring-(--ui-bg) xl:hidden"
     />
 
     <!-- The stack's own bottom padding (not a gap) bridges it to the
@@ -181,7 +181,7 @@ function select(chip: DockChip, event: MouseEvent): void {
         <span
           v-if="chip.dotted"
           data-widget-dot="chip"
-          class="bg-primary pointer-events-none absolute -top-0.5 left-8.5 size-2 rounded-full ring-2 ring-(--ui-bg)"
+          class="bg-primary rounded-pill pointer-events-none absolute -top-0.5 left-8.5 size-2 ring-2 ring-(--ui-bg)"
         />
 
         <div
@@ -189,7 +189,7 @@ function select(chip: DockChip, event: MouseEvent): void {
           :class="openChip === chip.id && 'hidden'"
         >
           <div
-            class="dms-widget-card border-accented bg-default relative w-max max-w-[min(24rem,calc(100vw-4.5rem))] rounded-(--dms-radius-card) border shadow-[var(--shadow-lg),var(--dms-halo-accent)]"
+            class="dms-widget-card border-accented bg-default relative w-max max-w-[min(24rem,calc(100vw-4.5rem))] rounded-(--dms-radius-card) border-(length:--dms-card-border-width) shadow-[var(--shadow-lg),var(--dms-halo-accent)]"
           >
             <div v-if="chip.sketch" class="w-80">
               <BlockPreviewSketch :sketch="chip.sketch" />

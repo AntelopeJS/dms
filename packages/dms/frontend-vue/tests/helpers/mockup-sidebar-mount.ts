@@ -101,6 +101,8 @@ export function stubSidebarRuntime(
     useCurrentUser: () => ({ user: ref({ name: "Viewer" }) }),
     useLogout: () => ({ logout: vi.fn() }),
     useColorModePreference: () => ref("light"),
+    useForcedColorMode: () => ref(undefined),
+    useForcedColorModeReason: () => ref(undefined),
     useUniqueLocales: () => ({ uniqueLocales: ref([]) }),
     useUserLanguage: () => ({ changeLanguage: vi.fn() }),
     useFileReadUrls: () => ({

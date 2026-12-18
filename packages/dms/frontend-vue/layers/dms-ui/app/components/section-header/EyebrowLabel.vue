@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
-import { keepHyphenatedWords } from "../../build/utils/eyebrow";
+import { tv } from "../../build/utils/tv";
+import {
+  keepHyphenatedWords,
+  LABEL_MARKER_CLASS,
+} from "../../build/utils/eyebrow";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type EyebrowTone = "dimmed" | "muted" | "primary" | "error";
@@ -37,7 +40,7 @@ const props = withDefaults(defineProps<EyebrowProps>(), {
 defineSlots<EyebrowSlots>();
 
 const theme = tv({
-  base: "font-mono font-semibold tracking-widest uppercase",
+  base: `${LABEL_MARKER_CLASS} font-label font-semibold tracking-widest uppercase`,
   variants: {
     tone: {
       dimmed: "text-dimmed",

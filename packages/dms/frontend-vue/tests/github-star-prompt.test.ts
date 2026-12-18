@@ -176,6 +176,8 @@ beforeEach(async () => {
   });
   vi.stubGlobal("useToast", () => ({ toasts }));
   vi.stubGlobal("useColorModePreference", () => ref("system"));
+  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
+  vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
   vi.stubGlobal("open", vi.fn());
 });
 

@@ -30,8 +30,8 @@ vue.run("no-off-scale-spacing on insets", dms.rules["no-off-scale-spacing"], {
 vue.run("no-arbitrary-layer", dms.rules["no-arbitrary-layer"], {
   valid: [
     passes(
-      "a step, a variable and a blur step pass",
-      '<div class="z-10 z-50 -z-10 z-(--layer) z-[var(--layer)] backdrop-blur-sm backdrop-blur-(--b) backdrop-blur-[var(--b)] blur-[3px]" />',
+      "a step and a variable pass, and a backdrop blur is no layer: no-raw-effect reads it; a reader that kept the blur steps here would report it twice",
+      '<div class="z-10 z-50 -z-10 z-(--layer) z-[var(--layer)] backdrop-blur-sm backdrop-blur-[3px] backdrop-blur-(--b) blur-[3px]" />',
     ),
   ],
   invalid: [
@@ -41,15 +41,6 @@ vue.run("no-arbitrary-layer", dms.rules["no-arbitrary-layer"], {
       [
         "'z-[60]' is off the layer scale: use z-0, z-10, z-20, z-30, z-40 or z-50.",
         "'hover:z-[3]' is off the layer scale: use hover:z-0, hover:z-10, hover:z-20, hover:z-30, hover:z-40 or hover:z-50.",
-      ],
-    ),
-    fails(
-      "an arbitrary backdrop blur names the nearest step",
-      '<div class="backdrop-blur-[3px] backdrop-blur-[10px] backdrop-blur-[100px]" />',
-      [
-        "Use backdrop-blur-xs instead of 'backdrop-blur-[3px]': a backdrop blur comes from the blur steps.",
-        "Use backdrop-blur-sm instead of 'backdrop-blur-[10px]': a backdrop blur comes from the blur steps.",
-        "Use backdrop-blur-3xl instead of 'backdrop-blur-[100px]': a backdrop blur comes from the blur steps.",
       ],
     ),
   ],

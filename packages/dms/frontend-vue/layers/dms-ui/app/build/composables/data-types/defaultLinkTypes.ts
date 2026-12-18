@@ -59,7 +59,7 @@ interface UrlOptions {
 }
 
 const URL_IMAGE_CLASS =
-  "border-default h-16 w-auto max-w-full rounded-md border object-cover";
+  "border-default h-16 w-auto max-w-full rounded-md border-thin object-cover";
 
 const ROW_NAME_FIELDS = ["name", "label", "title"];
 

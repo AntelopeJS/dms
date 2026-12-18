@@ -1,0 +1,132 @@
+{
+  "ui": {
+    "bg": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "hex": "#000000"
+      }
+    },
+    "bg-muted": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "hex": "#000000"
+      }
+    },
+    "bg-elevated": {
+      "$type": "color",
+      "$value": "{color.zinc.900}"
+    },
+    "bg-accented": {
+      "$type": "color",
+      "$value": "{color.zinc.800}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{color.zinc.800}"
+    },
+    "border-muted": {
+      "$type": "color",
+      "$value": "{color.zinc.900}"
+    },
+    "border-accented": {
+      "$type": "color",
+      "$value": "{color.zinc.700}"
+    },
+    "text-highlighted": {
+      "$type": "color",
+      "$value": "{color.zinc.50}"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "{color.zinc.200}"
+    },
+    "text-toned": {
+      "$type": "color",
+      "$value": "{color.zinc.300}"
+    },
+    "text-muted": {
+      "$type": "color",
+      "$value": "{color.zinc.400}"
+    },
+    "text-dimmed": {
+      "$type": "color",
+      "$value": "{color.zinc.400}"
+    }
+  },
+  "dms": {
+    "surface-card": {
+      "$type": "color",
+      "$value": "{color.zinc.950}"
+    },
+    "bg-sidebar": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0118, 0.0118, 0.0157],
+        "hex": "#030304"
+      }
+    },
+    "bg-field": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "hex": "#000000"
+      }
+    },
+    "bg-muted": {
+      "$type": "color",
+      "$value": "{color.zinc.900}"
+    },
+    "neutral-tint": {
+      "$type": "color",
+      "$value": "{color.zinc.900}"
+    },
+    "skeleton": {
+      "$type": "color",
+      "$value": "{color.zinc.900}"
+    },
+    "chart-grid": {
+      "$type": "color",
+      "$value": "{color.zinc.800}"
+    },
+    "data": {
+      "1": {
+        "$type": "color",
+        "$value": "{color.lime.400}"
+      },
+      "2": {
+        "$type": "color",
+        "$value": "{color.cyan.400}"
+      },
+      "3": {
+        "$type": "color",
+        "$value": "{color.amber.400}"
+      },
+      "4": {
+        "$type": "color",
+        "$value": "{color.fuchsia.400}"
+      },
+      "5": {
+        "$type": "color",
+        "$value": "{color.emerald.400}"
+      },
+      "6": {
+        "$type": "color",
+        "$value": "{color.orange.400}"
+      },
+      "7": {
+        "$type": "color",
+        "$value": "{color.sky.400}"
+      },
+      "8": {
+        "$type": "color",
+        "$value": "{color.rose.400}"
+      }
+    }
+  }
+}

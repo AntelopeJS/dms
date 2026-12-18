@@ -8,8 +8,8 @@ import {
 
 /**
  * The DTCG token types the DMS compiles, each to one CSS value. The DTCG
- * `typography` and `gradient` types, and a `strokeStyle` written as a dash
- * array, have no CSS form here and are refused.
+ * `typography` type, and a `strokeStyle` written as a dash array, have no CSS
+ * form here and are refused.
  */
 export const TOKEN_TYPES = [
   "color",
@@ -23,12 +23,17 @@ export const TOKEN_TYPES = [
   "strokeStyle",
   "border",
   "transition",
+  "gradient",
 ] as const;
 
 /** One of {@link TOKEN_TYPES}. */
 export type TokenType = (typeof TOKEN_TYPES)[number];
 
-export const TYPES_WITHOUT_CSS = ["typography", "gradient"] as const;
+export const TYPES_WITHOUT_CSS = ["typography"] as const;
+
+export const GRADIENT_MIN_STOPS = 2;
+
+export const GRADIENT_MAX_STOPS = 8;
 
 export const ALIAS = /^\{([\w-]+(?:\.[\w-]+)*)\}$/u;
 
@@ -130,10 +135,16 @@ export interface TransitionValue {
   readonly timingFunction: CubicBezierValue;
 }
 
+/** One stop of a gradient: a colour at a position from 0 to 1 along it. */
+export interface GradientStop {
+  readonly color: ColorValue;
+  readonly position: number;
+}
+
 /**
  * The value of a resolved token of each type, with every alias replaced:
  * a font family is always a list, a font weight a number, a shadow a list of
- * layers.
+ * layers, a gradient a list of stops.
  */
 export interface TokenValues {
   readonly color: ColorValue;
@@ -147,6 +158,7 @@ export interface TokenValues {
   readonly strokeStyle: StrokeStyle;
   readonly border: BorderValue;
   readonly transition: TransitionValue;
+  readonly gradient: readonly GradientStop[];
 }
 
 /** A token type with its value. */
@@ -234,6 +246,28 @@ const shadowLayer = z.strictObject({
   inset: z.boolean().optional(),
 });
 
+export type RawGradientStop = z.output<typeof gradientStop>;
+
+const GRADIENT_BOUND = `a gradient has ${GRADIENT_MIN_STOPS} to ${GRADIENT_MAX_STOPS} stops`;
+
+export const GRADIENT_POSITION_BOUND =
+  "a gradient stop position is a number from 0 to 1";
+
+const gradientStop = z.strictObject({
+  color: alias.or(color),
+  position: alias.or(
+    z.number().min(0, GRADIENT_POSITION_BOUND).max(1, GRADIENT_POSITION_BOUND),
+  ),
+});
+
+const gradient = z
+  .array(
+    gradientStop,
+    'a gradient is an array of stops, each { "color": ..., "position": ... }: CSS gradient text is not one',
+  )
+  .min(GRADIENT_MIN_STOPS, GRADIENT_BOUND)
+  .max(GRADIENT_MAX_STOPS, GRADIENT_BOUND);
+
 const VALUE_SCHEMAS = {
   color,
   dimension,
@@ -254,6 +288,7 @@ const VALUE_SCHEMAS = {
     delay: alias.or(duration),
     timingFunction: alias.or(cubicBezier),
   }),
+  gradient,
 };
 
 export type RawValues = {

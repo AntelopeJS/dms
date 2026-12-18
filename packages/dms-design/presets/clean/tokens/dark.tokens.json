@@ -1,0 +1,38 @@
+{
+  "dms": {
+    "data": {
+      "1": {
+        "$type": "color",
+        "$value": "{color.blue.400}"
+      },
+      "2": {
+        "$type": "color",
+        "$value": "{color.orange.400}"
+      },
+      "3": {
+        "$type": "color",
+        "$value": "{color.emerald.400}"
+      },
+      "4": {
+        "$type": "color",
+        "$value": "{color.violet.400}"
+      },
+      "5": {
+        "$type": "color",
+        "$value": "{color.pink.400}"
+      },
+      "6": {
+        "$type": "color",
+        "$value": "{color.cyan.400}"
+      },
+      "7": {
+        "$type": "color",
+        "$value": "{color.yellow.400}"
+      },
+      "8": {
+        "$type": "color",
+        "$value": "{color.slate.400}"
+      }
+    }
+  }
+}

@@ -384,7 +384,7 @@ const mobileBreadcrumb = computed(
 
     <!-- Same side padding as the navbar above, so the home icon lines up
          with its buttons. -->
-    <div class="border-default border-b px-3 py-2 sm:px-4 md:hidden">
+    <div class="border-default border-b-thin px-3 py-2 sm:px-4 md:hidden">
       <UBreadcrumb
         :aria-label="t('dms.a11y.breadcrumb')"
         :items="mobileBreadcrumb"

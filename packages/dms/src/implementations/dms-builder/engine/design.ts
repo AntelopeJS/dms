@@ -48,7 +48,6 @@ import {
   readDesignFiles,
   readDocument,
   TOKEN_DIRECTORY,
-  TOKEN_FILES,
 } from "./design-layout";
 import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
 import { stageBrand, updatesLogos } from "./design-brand";
@@ -61,7 +60,7 @@ import {
   stageMigratedDesign,
   themeMigration,
 } from "./design-migration-apply";
-import { applyMergePatch, mergeTokens } from "./design-patch";
+import { patchedDocument, updatedDocument } from "./design-document";
 import { type DesignSystem, systemFolder } from "./design-systems";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
@@ -135,6 +134,7 @@ export function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   return {
     colors: { ...compiled.uiColors },
     inputRoles: { ...compiled.inputRoles },
+    colorModes: [...compiled.colorModes],
     values: {
       light: { ...compiled.resolved.light },
       dark: { ...compiled.resolved.dark },
@@ -218,27 +218,6 @@ function updateIssues(update: DesignUpdate): ValidationIssue[] {
     pointer: `/theme/${field}`,
     message: `${THEME_FILE} ${field} is the builder's to write: send the ${field === "vision" ? "text as `vision`" : "tokens as `tokens`"}`,
   }));
-}
-
-export function updatedDocument(
-  document: DesignDocument,
-  update: DesignUpdate,
-): DesignDocument {
-  const tokens = { ...document.tokens };
-  for (const file of TOKEN_FILES) {
-    const patch = update.tokens?.[file];
-    if (patch !== undefined) tokens[file] = mergeTokens(tokens[file], patch);
-  }
-  const updated: DesignDocument = {
-    theme:
-      update.theme === undefined
-        ? document.theme
-        : applyMergePatch(document.theme, update.theme),
-    tokens,
-  };
-  const vision = update.vision === undefined ? document.vision : update.vision;
-  if (vision !== null && vision !== undefined) updated.vision = vision;
-  return updated;
 }
 
 export function parseTexts(
@@ -358,7 +337,7 @@ function planUpdate(
   { files, document }: OpenDesign,
   update: DesignUpdate,
 ): PlannedUpdate | OpResult<never> {
-  const updated = updatedDocument(document, update);
+  const updated = patchedDocument(document, update);
   const brand = updatesLogos(update)
     ? stageBrand(files.directory, document.theme, updated.theme, update)
     : undefined;
@@ -479,17 +458,17 @@ export async function updateDesign(
     return invalidConfig(designIssues(requested.designIssues, directory));
   }
   const migration = requested.plan;
-  const opened =
-    migration === undefined
-      ? open
-      : {
-          files: open.files,
-          document: updatedDocument(open.document, {
-            action: update.action,
-            theme: migration.theme,
-            tokens: migration.tokens,
-          }),
-        };
+  const opened = {
+    files: open.files,
+    document: updatedDocument(open.document, {
+      action: update.action,
+      ...(update.preset !== undefined && { preset: update.preset }),
+      ...(migration !== undefined && {
+        theme: migration.theme,
+        tokens: migration.tokens,
+      }),
+    }),
+  };
   const planned = planUpdate(opened, update);
   if ("ok" in planned) return planned;
   const google = await downloadGoogleFonts(

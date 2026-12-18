@@ -44,9 +44,49 @@ it("lets Tailwind, which runs before it in the dashboard, compile the design's p
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
-  const { atoms, settingSteps, ...loaded } = await loadDesign(server);
-  expect(Object.keys(atoms)).toEqual(["button", "badge", "input", "card"]);
+  const { atoms, settingSteps, settingChoices, presets, ...loaded } =
+    await loadDesign(server);
+  expect(Object.keys(atoms)).toEqual([
+    "button",
+    "badge",
+    "input",
+    "card",
+    "label",
+    "sidebar",
+    "nav",
+    "iconWell",
+    "surface",
+    "chart",
+    "canvas",
+  ]);
   expect(settingSteps.radius).toContain("full");
+  expect(presets).toEqual([
+    "clean",
+    "editorial",
+    "brutalist",
+    "pastel",
+    "terminal",
+    "glass",
+  ]);
+  expect(settingChoices).toEqual({
+    layout: ["flush", "floating"],
+    active: ["tinted", "solid", "outline"],
+    corners: ["rounded", "circle", "square"],
+    border: ["thin", "thick", "none"],
+    cardShadow: ["soft", "none", "hard", "diffuse", "glow"],
+    controlShadow: ["soft", "none", "hard", "diffuse", "glow"],
+    translucency: ["opaque", "frosted", "glass"],
+    blur: ["none", "sm", "md", "lg", "xl"],
+    barRadius: ["default", "none", "xs", "sm", "md", "lg", "xl", "2xl", "full"],
+    legendMarker: ["square", "circle"],
+    grid: ["solid", "dashed", "none"],
+    seriesFill: ["flat", "gradient", "outlined", "hatched"],
+    donutThickness: ["regular", "thin", "thick"],
+    lineWidth: ["regular", "thin", "thick"],
+    labelFont: ["label", "data"],
+    backdrop: ["glow", "none", "wash", "aurora"],
+    primaryFill: ["solid", "gradient", "glow"],
+  });
   expect(loaded).toEqual({
     uiColors: {
       primary: "dms",
@@ -57,6 +97,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
       error: "red",
       neutral: "neutral",
     },
+    colorModes: ["light", "dark"],
     inputRoles: { assistant: "secondary" },
     ui: {},
     brand: {},
@@ -69,8 +110,61 @@ it("styles the atoms a project tunes in design/theme.json by their markers, outs
   const server = await serve();
   expect((await loadDesign(server)).ui).toEqual({});
   expect(await stylesheet(server)).toMatch(
-    /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(\[data-dms-chrome\] \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
+    /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(:is\(\[data-dms-chrome\], \[data-dms-design-surface\]\) \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
   );
+});
+
+it("draws a .dms-card from the border width and the shadow variables, which the surface settings of design/theme.json set and the default gives today's values; a stylesheet that keeps the fixed thin border or the card token, or a design whose choice never reaches the variables, fails it", async () => {
+  const card = (css: string) => /\.dms-card \{[^}]*\}/u.exec(css)?.[0] ?? "";
+  const server = await serve();
+  const fallback = await stylesheet(server);
+  expect(card(fallback)).toContain(
+    "border: var(--dms-card-border-width) solid var(--ui-border);",
+  );
+  expect(card(fallback)).toContain("box-shadow: var(--dms-card-shadow);");
+  expect(fallback).toContain(
+    "--dms-card-border-width: var(--border-width-thin);",
+  );
+  expect(fallback).toContain("--dms-card-shadow: var(--dms-shadow-card);");
+  design(
+    {},
+    {
+      components: { surface: { "*": { border: "thick", cardShadow: "hard" } } },
+    },
+  );
+  const tuned = await stylesheet(await serve());
+  expect(tuned).toContain(
+    "--dms-card-border-width: var(--border-width-thick);",
+  );
+  expect(tuned).toContain("--dms-card-shadow: var(--dms-shadow-hard);");
+  expect(tuned).not.toContain("--dms-card-shadow: var(--dms-shadow-card);");
+});
+
+it("draws the card, the sidebar and the ground behind the shell from the surface variables, and blurs the card and the sidebar through the one dms-surface-backdrop utility, which the default leaves at none; a stylesheet that paints the sidebar from its own colour, blurs with a Tailwind step or writes blur(0) fails it", async () => {
+  const rule = (css: string, selector: string) =>
+    new RegExp(`${selector.replaceAll(".", "\\.")} \\{[^}]*\\}`, "u").exec(
+      css,
+    )?.[0] ?? "";
+  const css = await stylesheet(await serve());
+  expect(rule(css, ".dms-sidebar")).toContain(
+    "background-color: var(--dms-surface-sidebar);",
+  );
+  expect(rule(css, ".dms-card")).toContain(
+    "background-color: var(--dms-surface-card);",
+  );
+  for (const selector of [".dms-sidebar", ".dms-card"]) {
+    expect(rule(css, selector), selector).toContain(
+      "backdrop-filter: var(--dms-surface-backdrop);",
+    );
+  }
+  expect(rule(css, ".dms-ground")).toContain(
+    "background-color: var(--dms-surface-ground);",
+  );
+  expect(rule(css, ".dms-ground")).toContain(
+    "background-image: var(--dms-surface-ground-layer);",
+  );
+  expect(css).toContain("--dms-surface-backdrop: none;");
+  expect(css).not.toMatch(/blur\(0/u);
 });
 
 it("exports the resolved light and dark values with the project's tokens; a plugin that exports the DMS default only fails it", async () => {

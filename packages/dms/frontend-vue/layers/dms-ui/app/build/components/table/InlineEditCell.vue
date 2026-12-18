@@ -243,8 +243,8 @@ watch(isEditing, (editing, wasEditing) => {
           : t('dms.table.inline_edit.hint')
       "
       :class="[
-        'hover:bg-elevated hover:ring-accented focus-visible:ring-primary -mx-1.5 flex min-h-7 cursor-text items-center gap-1.5 rounded-md px-1.5 outline-none hover:ring-1 hover:ring-inset focus-visible:ring-2',
-        isInvalid && 'ring-error ring-1 ring-inset',
+        'hover:bg-elevated hover:ring-accented focus-visible:ring-primary -mx-1.5 flex min-h-7 cursor-text items-center gap-1.5 rounded-md px-1.5 outline-none hover:ring hover:ring-inset focus-visible:ring-2',
+        isInvalid && 'ring-error ring ring-inset',
       ]"
       @click.stop="open"
       @dblclick.stop

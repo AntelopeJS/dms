@@ -17,13 +17,13 @@ defineProps<PreviewTopBarBadgeProps>();
   <span
     v-if="badge === 'dot'"
     data-dms-preview-top-bar-dot
-    class="bg-primary absolute top-0.5 right-0.5 size-2 rounded-full ring-2 ring-(--ui-bg-muted)"
+    class="bg-primary rounded-pill absolute top-0.5 right-0.5 size-2 ring-2 ring-(--ui-bg-muted)"
   />
   <span
     v-else
     data-dms-preview-top-bar-count
     :class="DMS_TONE_SOLID.neutral"
-    class="text-3xs absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 leading-none font-semibold ring-2 ring-(--ui-bg-muted)"
+    class="text-3xs rounded-pill absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center px-1 leading-none font-semibold ring-2 ring-(--ui-bg-muted)"
   >
     {{ formatBadgeCount(badge) }}
   </span>

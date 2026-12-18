@@ -5,6 +5,7 @@ import {
   designRungs,
   effectiveSetting,
   scopeOf,
+  tunerTarget,
   usagesAt,
   widerSource,
   type TunerTarget,
@@ -140,6 +141,27 @@ describe("the Tuner's scope label", () => {
           fill: "solid",
         }),
       ).toBe(badges);
+    },
+  );
+});
+
+describe("the Tuner on the sidebar, the nav and the chart", () => {
+  it.each(["sidebar", "nav", "chart"] as const)(
+    "offers the whole %s as its only reach, with no role or fill (fails when the atom gets the role and fill rungs of a button)",
+    (atom) => {
+      const target = tunerTarget(atom, "default", {});
+      i18n.global.locale.value = "en";
+      const rungs = designRungs({
+        target,
+        usages: [],
+        settings: {},
+        t: (key, values) => i18n.global.t(key, values ?? {}),
+        te: (key) => i18n.global.te(key),
+      });
+
+      expect(target).toMatchObject({ role: null, fill: null });
+      expect(rungs.map((rung) => rung.id)).toEqual(["atom"]);
+      expect(rungs[0]?.label).not.toContain("tuner.");
     },
   );
 });

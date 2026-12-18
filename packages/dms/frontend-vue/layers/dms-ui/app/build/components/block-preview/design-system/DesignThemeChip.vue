@@ -19,6 +19,8 @@ const props = defineProps<{
   design: DesignSystem;
   systems: DesignSystems;
   scheme: DesignScheme;
+  /** The only color mode of the design system, which fixes the canvas in it: the scheme control is disabled and says why. */
+  fixed?: DesignScheme;
 }>();
 const emit = defineEmits<{
   open: [];
@@ -50,6 +52,11 @@ const schemes = computed(() =>
     icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
     label: t(`${K}.scheme_${value}`),
   })),
+);
+const fixedReason = computed(() =>
+  props.fixed === undefined
+    ? undefined
+    : t(`dms.mockup.canvas_fixed_${props.fixed}`),
 );
 const schemeModel = computed({
   get: () => props.scheme,
@@ -114,7 +121,7 @@ async function duplicate(): Promise<void> {
           <span
             v-for="swatch in swatches"
             :key="swatch.role"
-            class="ring-default size-3 rounded-full ring-1"
+            class="ring-default rounded-pill size-3 ring"
             :style="{ background: swatch.color }"
             :data-dms-design-chip-swatch="swatch.role"
           />
@@ -143,7 +150,9 @@ async function duplicate(): Promise<void> {
           </h3>
           <DesignSystemRows :systems="systems" />
         </section>
-        <section class="border-default flex flex-col gap-0.5 border-t pt-2">
+        <section
+          class="border-default border-t-thin flex flex-col gap-0.5 pt-2"
+        >
           <DmsRowButton
             class="gap-2 rounded-md px-2 py-1.5"
             :disabled="isBusy"
@@ -200,7 +209,9 @@ async function duplicate(): Promise<void> {
             </span>
           </DmsRowButton>
         </section>
-        <section class="border-default flex flex-col gap-1.5 border-t pt-3">
+        <section
+          class="border-default border-t-thin flex flex-col gap-1.5 pt-3"
+        >
           <p class="text-muted text-xs font-medium">
             {{ t(`${K}.this_view`) }}
           </p>
@@ -209,8 +220,16 @@ async function duplicate(): Promise<void> {
             :items="schemes"
             size="sm"
             block
+            :disabled="fixed !== undefined"
             :aria-label="t(`${K}.canvas_scheme`)"
           />
+          <p
+            v-if="fixedReason"
+            class="text-muted text-xs"
+            data-dms-design-scheme-reason
+          >
+            {{ fixedReason }}
+          </p>
         </section>
         <UButton
           color="neutral"

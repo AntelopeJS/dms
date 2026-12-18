@@ -86,7 +86,7 @@ export interface DrawerRowHeader {
    * position nor buttons without one.
    */
   navigation?: RowNavigation;
-  /** Classes added to the title's (`font-mono` for a key); its size stays. */
+  /** Classes added to the title's (`font-label` for a key); its size stays. */
   titleClass?: string;
   /**
    * Wraps the title only after this separator (`"."` for a dotted key): each
@@ -98,7 +98,7 @@ export interface DrawerRowHeader {
    * whole text in its tooltip): "12 of 1,338 · helio › catalog".
    */
   subtitle?: string;
-  /** Classes added to the subtitle's (`font-mono`). */
+  /** Classes added to the subtitle's (`font-label`). */
   subtitleClass?: string;
   /** Drawn under the position line, in the title's column (pills, hints). */
   component?: Component;

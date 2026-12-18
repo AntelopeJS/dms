@@ -64,7 +64,7 @@ const columns = computed(() => [
     meta: {
       class: {
         td: "text-right",
-        th: "text-highlighted text-right font-mono font-semibold tabular-nums",
+        th: "text-highlighted text-right font-label font-semibold tabular-nums",
       },
     },
   },
@@ -85,23 +85,23 @@ const columns = computed(() => [
           thead: 'sr-only',
           tbody: 'divide-muted',
           td: 'h-auto px-0 py-1.5 pe-3 text-xs text-default first:ps-0 last:pe-0',
-          tfoot: 'border-default border-t',
+          tfoot: 'border-default border-t-thin',
           th: 'text-muted h-auto border-0 bg-transparent px-0 py-1.5 pe-3 font-sans text-xs font-normal tracking-normal normal-case first:ps-0 last:pe-0',
         }"
       >
         <template #name-cell="{ row }">
           <span class="text-highlighted block">{{ row.original.name }}</span>
-          <span class="text-dimmed text-2xs font-mono">
+          <span class="text-dimmed text-2xs font-label">
             {{ row.original.sku }}
           </span>
         </template>
         <template #quantity-cell="{ row }">
-          <span class="text-muted font-mono whitespace-nowrap">
+          <span class="text-muted font-label whitespace-nowrap">
             × {{ row.original.quantity }}
           </span>
         </template>
         <template #amount-cell="{ row }">
-          <span class="font-mono whitespace-nowrap tabular-nums">
+          <span class="font-label whitespace-nowrap tabular-nums">
             {{ money.format(row.original.quantity * row.original.unitPrice) }}
           </span>
         </template>

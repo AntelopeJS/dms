@@ -232,7 +232,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
     </UDashboardNavbar>
 
     <div
-      class="border-default pointer-events-none border-b px-3 py-2 sm:px-4 md:hidden"
+      class="border-default border-b-thin pointer-events-none px-3 py-2 sm:px-4 md:hidden"
       aria-hidden="true"
     >
       <UBreadcrumb

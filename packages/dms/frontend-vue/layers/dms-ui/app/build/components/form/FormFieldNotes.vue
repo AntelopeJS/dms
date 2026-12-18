@@ -91,7 +91,7 @@ function useDefault(): void {
       v-if="showsChange"
       class="text-muted flex flex-wrap items-center gap-1.5"
     >
-      <span class="bg-warning size-1.5 rounded-full" aria-hidden="true" />
+      <span class="bg-warning rounded-pill size-1.5" aria-hidden="true" />
       {{ t("dms.form.field_notes.changed") }}
       <template v-if="isEmptyFormValue(baseline)">
         · {{ t("dms.form.field_notes.was_empty") }}

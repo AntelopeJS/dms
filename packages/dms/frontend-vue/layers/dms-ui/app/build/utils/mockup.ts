@@ -66,7 +66,11 @@ export type {
 } from "./mockupModules";
 export { isMockupModules, providesTenancy } from "./mockupModules";
 export type { MockupModuleComponent } from "./mockupModuleComponents";
-export type { MockupSidebar, MockupSidebarWidget } from "./mockupSidebar";
+export type {
+  MockupSidebar,
+  MockupSidebarWidget,
+  MockupSidebarWorkspace,
+} from "./mockupSidebar";
 export * from "./mockupApi";
 export type {
   MockupEntityField,

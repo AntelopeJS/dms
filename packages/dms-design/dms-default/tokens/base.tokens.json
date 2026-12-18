@@ -156,6 +156,21 @@
       "$value": 600
     }
   },
+  "border-width": {
+    "$type": "dimension",
+    "$extensions": {
+      "com.antelopejs.dms": {
+        "public": true
+      }
+    },
+    "thin": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      },
+      "$description": "The width of every border and divider of the dashboard's surfaces and controls: border-thin, border-b-thin and divide-y-thin, and the bare border, divide and ring classes Nuxt UI's atoms use for their edges. border-width.thick is twice it."
+    }
+  },
   "color": {
     "$type": "color",
     "dms": {
@@ -324,7 +339,7 @@
         "components": [0.0, 0.0, 0.0],
         "hex": "#000000"
       },
-      "$description": "Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60, from-media-overlay/75. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.",
+      "$description": "Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.",
       "$extensions": {
         "com.antelopejs.dms": {
           "public": true

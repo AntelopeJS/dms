@@ -52,6 +52,7 @@ import {
 } from "../implementations/dms-builder/engine/design-export";
 import {
   type DesignPreview,
+  type DesignPreviewed,
   previewDesign,
   previewDocument,
 } from "../implementations/dms-builder/engine/design-preview";
@@ -144,6 +145,8 @@ export interface MockupDesignAnswer {
   hostedFonts: string[];
   /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
   componentsCss: DesignPreview["componentsCss"];
+  /** The `ui` app config of the design's atoms: the fill and the colour an instance that names none draws. */
+  ui: DesignPreview["ui"];
   /** What the platform system holds and compiles to, only when the system read is not the platform's: what the dashboard's stylesheet draws under it. */
   platform?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
     document?: DesignDocument;
@@ -172,7 +175,7 @@ export interface DesignOperations {
   preview(
     update: DesignUpdate,
     mockup?: string,
-  ): Promise<OpResult<DesignPreview>>;
+  ): Promise<OpResult<DesignPreviewed>>;
   usages(): Promise<CodeUsages>;
   compile(document: DesignDocument): Promise<OpResult<DesignPreview>>;
   export(mockup?: string): Promise<OpResult<DesignExport>>;
@@ -306,6 +309,7 @@ export function registerDesignRoutes(
         system: { ...system, seq: await design.history.newest(listed.name) },
         publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
         componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
+        ui: compiled?.ok ? compiled.data.ui : {},
         hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         fingerprint: await design.fingerprint(mockup),
       };
@@ -324,7 +328,7 @@ export function registerDesignRoutes(
     }
 
     @Post("preview")
-    async preview(@RawBody() body: Buffer): Promise<OpResult<DesignPreview>> {
+    async preview(@RawBody() body: Buffer): Promise<OpResult<DesignPreviewed>> {
       await this.assertOwner();
       const [update] = designUpdateArgs({
         action: PREVIEW_ACTION,

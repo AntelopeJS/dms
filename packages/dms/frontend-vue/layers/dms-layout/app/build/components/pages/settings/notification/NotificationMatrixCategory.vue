@@ -50,7 +50,7 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
 
 <template>
   <div
-    :class="[gridClass, props.first ? 'border-t-0' : 'border-t']"
+    :class="[gridClass, props.first ? 'border-t-0' : 'border-t-thin']"
     class="border-default min-h-14 bg-[color-mix(in_srgb,var(--dms-bg-muted)_55%,transparent)] py-2.5"
     role="row"
   >
@@ -107,7 +107,7 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
           <!-- The count column goes on narrow matrices: the count moves under
                the title, where a folded group still sums itself up. -->
           <p
-            class="text-dimmed text-2xs mt-0.5 hidden font-mono font-medium @max-2xl/matrix:block"
+            class="text-dimmed text-2xs font-label mt-0.5 hidden font-medium @max-2xl/matrix:block"
           >
             {{ countLabel }}
           </p>
@@ -126,13 +126,13 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
     </div>
     <div
       v-if="props.emailChannel"
-      class="text-dimmed flex justify-center font-mono text-xs font-medium"
+      class="text-dimmed font-label flex justify-center text-xs font-medium"
       role="cell"
     >
       —
     </div>
     <div class="flex justify-end" role="cell">
-      <span class="text-dimmed text-2xs font-mono font-medium">
+      <span class="text-dimmed text-2xs font-label font-medium">
         {{ countLabel }}
       </span>
     </div>

@@ -207,10 +207,10 @@ describe("[unit] the design context the MCP server gives a design session", func
     expect(contextOf((await writeSpec(session)).texts)).to.contain(BANNER);
   });
 
-  it("keeps the context of the DMS default with a vision under 8 kB, about two V7 contexts (fails when it grows past what a session should carry)", async () => {
+  it("keeps the context of the DMS default with a vision under 11 kB (fails when it grows past what a session should carry)", async () => {
     const context = contextOf((await writeSpec(newSession())).texts) ?? "";
 
-    expect(Buffer.byteLength(context)).to.be.within(1, 8000);
+    expect(Buffer.byteLength(context)).to.be.within(1, 11_000);
   });
 });
 

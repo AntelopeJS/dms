@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import {
   ATOM_CONTROLS,
+  DESIGN_IMAGE_VARIABLES,
   DESIGN_VARIABLES,
   RADIUS_STEPS_BY_USE,
   REM_PX,
@@ -11,6 +12,7 @@ import {
 import { atomComponents } from "./check-atoms.mjs";
 import {
   computeDesignVariables,
+  computeImageVariables,
   designVariablesDrift,
 } from "./design-variables.mjs";
 
@@ -155,6 +157,11 @@ export async function assertDesignSystemVocabulary() {
         ),
       }),
       ...designVariablesDrift(DESIGN_VARIABLES, await computeDesignVariables()),
+      ...designVariablesDrift(
+        DESIGN_IMAGE_VARIABLES,
+        await computeImageVariables(),
+        "design-image-variables.json",
+      ),
       ...atomControlsDrift(
         atomComponents(
           readFileSync(

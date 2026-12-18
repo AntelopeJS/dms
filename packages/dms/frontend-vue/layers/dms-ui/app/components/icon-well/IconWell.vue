@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { DMS_TONE_WELL } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
@@ -45,18 +45,39 @@ defineSlots<IconWellSlots>();
 
 const theme = tv({
   slots: {
-    root: "grid shrink-0 place-items-center ring-1 ring-inset",
+    root: "grid shrink-0 place-items-center ring ring-inset",
     icon: "shrink-0",
   },
   variants: {
     size: {
-      "2xs": { root: "size-7 rounded-md", icon: "size-3.75" },
-      xs: { root: "size-7.5 rounded-md", icon: "size-4" },
-      sm: { root: "size-8 rounded-md", icon: "size-4" },
-      md: { root: "size-8.5 rounded-md", icon: "size-4.5" },
-      lg: { root: "size-9 rounded-lg", icon: "size-4.75" },
-      xl: { root: "size-10 rounded-lg", icon: "size-4.75" },
-      "2xl": { root: "size-11 rounded-lg", icon: "size-5.5" },
+      "2xs": {
+        root: "size-7 rounded-(--dms-icon-well-radius-sm)",
+        icon: "size-3.75",
+      },
+      xs: {
+        root: "size-7.5 rounded-(--dms-icon-well-radius-sm)",
+        icon: "size-4",
+      },
+      sm: {
+        root: "size-8 rounded-(--dms-icon-well-radius-sm)",
+        icon: "size-4",
+      },
+      md: {
+        root: "size-8.5 rounded-(--dms-icon-well-radius-sm)",
+        icon: "size-4.5",
+      },
+      lg: {
+        root: "size-9 rounded-(--dms-icon-well-radius)",
+        icon: "size-4.75",
+      },
+      xl: {
+        root: "size-10 rounded-(--dms-icon-well-radius)",
+        icon: "size-4.75",
+      },
+      "2xl": {
+        root: "size-11 rounded-(--dms-icon-well-radius)",
+        icon: "size-5.5",
+      },
     },
   },
 });

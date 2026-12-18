@@ -25,6 +25,7 @@
     "dist",
     "dms-default",
     "docs",
+    "presets",
     "!dist/.tsbuildinfo"
   ],
   "main": "dist/index.js",
@@ -33,6 +34,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./css-image": {
+      "types": "./dist/css-image.d.ts",
+      "default": "./dist/css-image.js"
     },
     "./dms-default/tokens/*.json": "./dms-default/tokens/*.json",
     "./package.json": "./package.json"

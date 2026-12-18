@@ -103,7 +103,7 @@ const isAtom = computed(
         >
           {{ title }}
         </span>
-        <span class="text-dimmed text-2xs min-w-0 truncate font-mono">
+        <span class="text-dimmed text-2xs font-label min-w-0 truncate">
           {{ card.source }}
         </span>
         <span
@@ -118,7 +118,7 @@ const isAtom = computed(
     </div>
     <div class="contents" data-dms-component-card-surface>
       <div
-        class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
+        class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring transition-colors duration-300"
         :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
         data-dms-component-card-body
         data-dms-design-surface

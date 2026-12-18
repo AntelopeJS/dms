@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
+import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
@@ -27,20 +28,19 @@ const theme = tv({
       "hidden px-2.5 text-lg font-semibold tracking-tight text-highlighted lg:block",
     search: "hidden lg:block",
     group: "contents lg:grid lg:gap-px",
-    groupLabel:
-      "hidden px-2.5 pb-1.5 font-mono text-2xs font-semibold tracking-widest text-dimmed uppercase lg:block",
-    item: "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted max-lg:border max-lg:border-default",
+    groupLabel: `${EYEBROW_CLASS} hidden px-2.5 pb-1.5 text-dimmed lg:block`,
+    item: "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted max-lg:border-thin max-lg:border-default",
     itemIcon: "size-4.25 shrink-0",
     itemLabel: "min-w-0 truncate",
     trailBadge: "ms-auto hidden lg:inline",
-    trailDot: "ms-auto hidden size-1.75 shrink-0 rounded-full lg:block",
+    trailDot: "ms-auto hidden size-1.75 shrink-0 rounded-pill lg:block",
     empty: "hidden px-2.5 text-xs text-muted lg:block",
     previewLock: "ms-auto size-3.5 shrink-0",
   },
   variants: {
     active: {
       true: {
-        item: "bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary max-lg:border-primary/35",
+        item: "bg-(--dms-nav-active-bg) font-semibold text-(--dms-nav-active-text) inset-ring inset-ring-(--dms-nav-active-border) hover:bg-(--dms-nav-active-bg) hover:text-(--dms-nav-active-text) max-lg:border-primary/35",
       },
     },
     status: {

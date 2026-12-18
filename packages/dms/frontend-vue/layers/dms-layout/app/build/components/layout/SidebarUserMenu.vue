@@ -40,6 +40,8 @@ const route = useDmsRoute();
 const { user } = useCurrentUser();
 const { logout } = useLogout();
 const colorModePreference = useColorModePreference();
+const forcedColorMode = useForcedColorMode();
+const forcedColorModeReason = useForcedColorModeReason();
 const { uniqueLocales } = useUniqueLocales();
 const { changeLanguage } = useUserLanguage();
 const { open: sidebarOpen } = useSidebarState();
@@ -73,13 +75,20 @@ function pickLanguage(code: string): void {
   else if (!props.preview) void changeLanguage(code);
 }
 
+const selectedColorMode = computed(
+  () => forcedColorMode.value ?? colorModePreference.value,
+);
+
 const themeItem = computed<DropdownMenuItem>(() => ({
   label: t("page.settings.appearance.theme_title"),
+  description: forcedColorModeReason.value,
+  ui: { itemDescription: "whitespace-normal" },
   icon: THEME_ICON,
   children: COLOR_MODE_ENTRIES.map((entry) => ({
     label: t(entry.labelKey),
     type: "checkbox" as const,
-    checked: colorModePreference.value === entry.value,
+    checked: selectedColorMode.value === entry.value,
+    disabled: forcedColorMode.value !== undefined,
     onSelect: () => pickColorMode(entry.value),
   })),
 }));
@@ -195,7 +204,7 @@ const menuItems = computed(() =>
         :email="user?.email"
         :avatar-src="avatarSrc"
         avatar-size="md"
-        class="border-default border-b px-2.5 py-2.5"
+        class="border-default border-b-thin px-2.5 py-2.5"
       />
     </template>
   </UDropdownMenu>

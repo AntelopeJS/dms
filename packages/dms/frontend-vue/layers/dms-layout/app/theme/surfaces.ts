@@ -17,9 +17,9 @@ import {
   UNCOVERED_PANEL_CLASS,
 } from "#dms-ui/app/entries/components/containers/constants";
 
-/** Floating panels (menus, popovers, toasts): accented hairline and the pop shadow. */
+/** Floating panels (menus and popovers): the popover surface, an accented hairline and the pop shadow. */
 const FLOATING_SURFACE =
-  "bg-default ring-accented shadow-(--dms-shadow-pop) rounded-lg";
+  "bg-(--dms-surface-popover) dms-surface-backdrop ring-accented shadow-(--dms-shadow-pop) rounded-lg";
 
 /** Topmost overlays: the brightest border and the modal shadow. */
 const OVERLAY_SURFACE =
@@ -32,7 +32,7 @@ const OVERLAY_SURFACE =
  * `pointer-events: auto` inline on both). The panel a closing dialog
  * uncovered (a drawer under a confirm) takes clicks again at once.
  */
-const BACKDROP = `bg-(--dms-overlay) backdrop-blur-xs ${CLOSING_OVERLAY_CLASS}`;
+const BACKDROP = `bg-(--dms-overlay) backdrop-blur-(--dms-blur-veil) ${CLOSING_OVERLAY_CLASS}`;
 const CLOSING_PANEL = `data-[state=closed]:pointer-events-none! ${UNCOVERED_PANEL_CLASS}`;
 
 /** Menu rows: 30px, 13px labels, 16px icons, 6px hover box. */
@@ -90,7 +90,7 @@ const modalTheme = {
     description: "mt-1 text-md",
     body: "px-5 pt-4 pb-5 sm:px-5 sm:pt-4 sm:pb-5",
     footer:
-      "justify-end gap-2 px-5 py-3 sm:px-5 border-t border-default bg-(--dms-bg-muted)",
+      "justify-end gap-2 px-5 py-3 sm:px-5 border-t-thin border-default bg-(--dms-bg-muted)",
     close: "top-3.5 end-4",
   },
   variants: {
@@ -144,7 +144,7 @@ const drawerTheme = {
  */
 const toastTheme = {
   slots: {
-    root: "rounded-(--dms-radius-card) bg-default ring-accented shadow-(--dms-shadow-pop) p-3.5 ps-4 gap-3",
+    root: "rounded-(--dms-radius-card) bg-default ring-(length:--dms-card-border-width) ring-accented shadow-(--dms-shadow-pop) p-3.5 ps-4 gap-3",
     title: "text-md/snug font-semibold",
     description: "text-md/normal",
     icon: "size-4.5 mt-px",
@@ -255,8 +255,8 @@ const avatarTheme = {
   variants: {
     color: {
       neutral: {
-        root: "bg-linear-135 from-(--ui-color-primary-400) to-(--ui-color-secondary-400)",
-        fallback: "font-mono font-bold text-(--dms-accent-on-fill)",
+        root: "bg-(image:--dms-avatar-image)",
+        fallback: "font-label font-bold text-(--dms-accent-on-fill)",
         icon: "text-(--dms-accent-on-fill)",
       },
     },

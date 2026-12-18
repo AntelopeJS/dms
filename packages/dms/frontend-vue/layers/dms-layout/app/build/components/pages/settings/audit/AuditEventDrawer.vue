@@ -139,10 +139,10 @@ const facts = computed(() =>
         <li
           v-for="change in changes"
           :key="change.field"
-          class="border-default rounded-md border p-2 text-sm"
+          class="border-default border-thin rounded-md p-2 text-sm"
           data-audit-change
         >
-          <div class="text-highlighted font-mono text-xs" data-audit-field>
+          <div class="text-highlighted font-label text-xs" data-audit-field>
             {{ change.field }}
           </div>
           <div
@@ -153,7 +153,7 @@ const facts = computed(() =>
           >
             <span
               v-if="line.language"
-              class="text-dimmed font-mono text-xs uppercase"
+              class="text-dimmed font-label text-xs uppercase"
               data-audit-language
             >
               {{ line.language }}

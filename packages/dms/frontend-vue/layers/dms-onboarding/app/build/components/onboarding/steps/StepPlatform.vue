@@ -118,7 +118,7 @@ const detectedLabel = computed(() =>
           disabled
         >
           <template #leading>
-            <span class="text-dimmed font-mono text-xs">
+            <span class="text-dimmed font-label text-xs">
               {{ isSecure ? "https://" : "http://" }}
             </span>
           </template>

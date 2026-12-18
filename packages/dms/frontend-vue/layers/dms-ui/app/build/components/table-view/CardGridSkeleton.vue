@@ -50,7 +50,7 @@ const { t } = useI18n();
     <div
       v-for="n in cardCount"
       :key="n"
-      class="border-default @container rounded-lg border bg-(--ui-bg) p-3.5 text-xs"
+      class="border-default @container rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs"
       :style="{ minHeight: cssLength(props.cardHeight) }"
     >
       <div class="flex items-center gap-2.5">
@@ -65,7 +65,7 @@ const { t } = useI18n();
               class="inline-block h-3 w-3/5 align-middle"
             />
           </div>
-          <div class="text-2xs font-mono">
+          <div class="text-2xs font-label">
             <USkeleton
               :aria-label="t('dms.a11y.loading')"
               class="inline-block h-2 w-2/5 align-middle"
@@ -77,7 +77,7 @@ const { t } = useI18n();
         class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 max-sm:@max-[16rem]:grid-cols-1"
       >
         <div v-for="field in props.fields" :key="field" class="min-w-0">
-          <div :class="['font-mono', props.labelClass]">
+          <div :class="['font-label', props.labelClass]">
             <USkeleton
               :aria-label="t('dms.a11y.loading')"
               class="inline-block h-2 w-1/2 align-middle"

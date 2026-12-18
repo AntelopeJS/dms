@@ -65,7 +65,7 @@ function take(files: File[]): void {
     <DmsDropZone
       :accept="accept"
       :disabled="disabled || !tile.isWritable"
-      class="bg-default ring-default relative overflow-hidden rounded-lg border-0 px-3 ring-1 transition-shadow hover:border-0"
+      class="bg-default ring-default relative overflow-hidden rounded-lg border-0 px-3 ring transition-shadow hover:border-0"
       :class="[isLarge ? 'h-24' : 'h-14', { dark: tile.mode === 'dark' }]"
       :style="values[tile.mode]"
       :aria-label="t(`${K}.logo_${tile.own ? 'replace' : 'add'}`, { name })"

@@ -23,6 +23,7 @@ import { fontFamily, visionText } from "../../../utils/designSystemView";
 import DesignLogoTile from "./DesignLogoTile.vue";
 import DesignRoleCard from "./DesignRoleCard.vue";
 import DesignScaleCard from "./DesignScaleCard.vue";
+import DesignSpecimenShell from "./DesignSpecimenShell.vue";
 import DesignTypeCard from "./DesignTypeCard.vue";
 
 const RADIUS_SAMPLES = ["rounded-sm", "rounded-md", "rounded-lg", "rounded-xl"];
@@ -31,9 +32,11 @@ const SPACING_SAMPLES = [2, 4, 6, 8];
 /**
  * The design system on one board, in the canvas's scheme: its name with the
  * scheme as the subtitle and its vision, the four logos of the sidebar, the
- * colour roles, the shape and the type, the text scale across the board's
- * whole width. Each logo sits on its own scheme's background whatever the
- * canvas's, and a click on one picks the file that replaces it.
+ * colour roles and the shape, the style (the real canvas, sidebar, stat card,
+ * card with its controls and chart on fixed data, drawn by the design's atom
+ * settings), and the type with the text scale across the board's whole width.
+ * Each logo sits on its own scheme's background whatever the canvas's, and a
+ * click on one picks the file that replaces it.
  * The board carries every variable of the design in its scheme on itself,
  * so a light board in a dark editor reads light values, and a change being
  * made draws here before it is written. A role whose text reads below AA in
@@ -91,7 +94,7 @@ function onClick(event: MouseEvent): void {
 
 <template>
   <div
-    class="bg-default text-default ring-default @container flex flex-col gap-4 rounded-2xl p-6 shadow-sm ring-1"
+    class="bg-default text-default ring-default @container flex flex-col gap-4 rounded-2xl p-6 shadow-sm ring"
     :class="{ dark: scheme === 'dark' }"
     :style="variables"
     :data-dms-design-board="scheme"
@@ -173,7 +176,7 @@ function onClick(event: MouseEvent): void {
           <span
             v-for="radiusClass in RADIUS_SAMPLES"
             :key="radiusClass"
-            class="border-primary bg-primary/10 size-7 border-2 transition-[border-radius]"
+            class="border-primary bg-primary/10 border-thick size-7 transition-[border-radius]"
             :class="radiusClass"
           />
         </div>
@@ -181,13 +184,14 @@ function onClick(event: MouseEvent): void {
           <span
             v-for="step in SPACING_SAMPLES"
             :key="step"
-            class="bg-primary/60 h-2 rounded-full transition-[width]"
+            class="bg-primary/60 rounded-pill h-2 transition-[width]"
             :style="{ width: `calc(var(--spacing) * ${step})` }"
             data-dms-design-spacing-sample
           />
         </div>
       </section>
     </div>
+    <DesignSpecimenShell />
     <div class="grid gap-4 @3xl:grid-cols-3" data-dms-design-group="typography">
       <DesignTypeCard font="sans" :family="fontFamily(values, 'sans')" />
       <DesignTypeCard font="heading" :family="fontFamily(values, 'heading')" />

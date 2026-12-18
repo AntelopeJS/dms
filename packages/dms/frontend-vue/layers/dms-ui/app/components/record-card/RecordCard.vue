@@ -2,7 +2,7 @@
 import type { Slot } from "vue";
 
 import type { ButtonProps } from "@nuxt/ui";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
@@ -72,14 +72,14 @@ const theme = tv({
     root: "flex min-w-0 flex-col gap-3 p-4.5 text-start transition-colors",
     head: "flex min-w-0 items-start gap-3",
     identity: "flex min-w-0 flex-1 flex-col gap-0.5",
-    title: "truncate font-mono text-sm font-semibold text-highlighted",
-    subtitle: "truncate font-mono text-xs text-dimmed",
+    title: "truncate font-label text-sm font-semibold text-highlighted",
+    subtitle: "truncate font-label text-xs text-dimmed",
     description: "line-clamp-3 text-md leading-5 text-muted",
     footer:
-      "mt-auto flex min-w-0 items-center gap-2 border-t border-default pt-3",
+      "mt-auto flex min-w-0 items-center gap-2 border-t-thin border-default pt-3",
     tags: "flex min-w-0 flex-1 flex-wrap items-center gap-1.5",
     tag: "rounded-sm bg-elevated px-1.5 py-0.5 text-xs font-medium text-toned",
-    meta: "ms-auto shrink-0 font-mono text-xs text-dimmed",
+    meta: "ms-auto shrink-0 font-label text-xs text-dimmed",
     actions: "flex shrink-0 items-center gap-1",
   },
   variants: {

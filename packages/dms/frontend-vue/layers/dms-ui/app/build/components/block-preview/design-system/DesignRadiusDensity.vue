@@ -6,12 +6,10 @@ import {
   type DesignChange,
   RADIUS_CHOICES,
   RADIUS_PRESETS,
+  RADIUS_SCALE,
   type RadiusChoice,
 } from "../../../utils/designSystemEdits";
 import DesignPresetSlider from "./DesignPresetSlider.vue";
-
-/** The radius slider's scale, in px. */
-const RADIUS_SCALE = { min: 0, max: 12, step: 1 } as const;
 
 /** The density slider's scale, in % of normal. */
 const DENSITY_SCALE = { min: 80, max: 130, step: 2 } as const;
@@ -75,7 +73,7 @@ const densityChange = (percent: number): DesignChange => ({
     >
       <template #choice="{ choice }">
         <span
-          class="border-highlighted size-5 border-s-2 border-t-2"
+          class="border-highlighted border-s-thick border-t-thick size-5"
           :style="{ borderTopLeftRadius: CORNER[choice] }"
           aria-hidden="true"
         />
@@ -104,7 +102,7 @@ const densityChange = (percent: number): DesignChange => ({
           <span
             v-for="line in 3"
             :key="line"
-            class="h-0.5 w-6 rounded-full bg-current opacity-70"
+            class="rounded-pill h-0.5 w-6 bg-current opacity-70"
           />
         </span>
         {{ t(`dms.mockup.design_system.density_${choice}`) }}

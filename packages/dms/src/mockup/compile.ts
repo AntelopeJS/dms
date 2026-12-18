@@ -40,7 +40,11 @@ import {
   type CompositionDefinitions,
   NO_DEFINITIONS,
 } from "../utils/named-compositions";
-import { sketchVocabulary, vocabularyReader } from "./sketch-vocabulary";
+import {
+  type SketchVocabulary,
+  sketchVocabulary,
+  vocabularyReader,
+} from "./sketch-vocabulary";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
 import { tableCaptionIssues } from "./table-title";
 
@@ -164,6 +168,8 @@ export interface CompileSpecOptions {
   installed?: readonly string[];
   /** The custom components a node may draw by its `componentName`, which the spec of a person may not: each is drawn on its options, with no block type behind it. */
   moduleComponents?: ReadonlySet<string>;
+  /** The vocabulary of the project's design system its sketches read. Defaults to the one `design/` holds now, read and compiled at each call. */
+  vocabulary?: SketchVocabulary;
 }
 
 /**
@@ -194,6 +200,7 @@ export function compileSpec(
     definitions = NO_DEFINITIONS,
     installed = [],
     moduleComponents,
+    vocabulary = sketchVocabulary(),
   } = options;
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
@@ -214,7 +221,7 @@ export function compileSpec(
     catalog,
     definitions,
     used: new Set(),
-    vocabulary: sketchVocabulary(),
+    vocabulary,
     issues,
     warnings: [],
     name,
@@ -241,14 +248,7 @@ export function compileSpec(
   return {
     title: spec.title,
     categories: spec.categories,
-    ...(spec.sidebar &&
-      spec.sidebar.widgets.length > 0 && {
-        sidebar: compileSidebar(
-          spec.sidebar,
-          scope.issues,
-          vocabularyReader(scope),
-        ),
-      }),
+    ...compileSidebar(spec.sidebar, scope.issues, vocabularyReader(scope)),
     ...(spec.topBar &&
       spec.topBar.actions.length > 0 && {
         topBar: compileTopBar(spec.topBar, chrome),

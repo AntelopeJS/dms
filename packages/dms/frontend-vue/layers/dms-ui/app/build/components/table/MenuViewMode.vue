@@ -2,7 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { ModelRef, ShallowRef } from "vue";
 import type {
   KanbanGroupByOption,
@@ -16,7 +16,7 @@ import {
 
 const theme = tv({
   slots: {
-    root: "divide-default divide-y",
+    root: "divide-default divide-y-thin",
     list: "max-h-72 overflow-y-auto p-1.5",
     item: "text-default hover:bg-accented/30 relative flex w-full cursor-default select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm",
     leadingIcon:

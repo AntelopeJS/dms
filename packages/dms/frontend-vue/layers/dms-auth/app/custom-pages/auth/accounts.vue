@@ -148,7 +148,7 @@ onMounted(() => {
           >
             <USkeleton
               :aria-label="t('dms.a11y.loading')"
-              class="size-8 rounded-full"
+              class="rounded-pill size-8"
             />
             <span class="grid gap-1.5">
               <USkeleton

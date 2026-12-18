@@ -26,7 +26,11 @@ function renderGrid(count: number, minWidth?: string): Promise<string> {
 
 async function renderCards(count: number): Promise<number> {
   const html = await renderGrid(count);
-  return html.match(/rounded-lg border/g)?.length ?? 0;
+  return [...html.matchAll(/class="([^"]*)"/g)].filter(
+    ([, value]) =>
+      value?.includes("border-(length:--dms-card-border-width)") &&
+      value.includes("rounded-(--dms-radius-card)"),
+  ).length;
 }
 
 beforeEach(() => {

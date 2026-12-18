@@ -58,7 +58,7 @@ const SEARCH_UI = {
   base: "gap-2",
   leadingIcon: "size-3.75",
   trailing:
-    "[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:whitespace-nowrap [&>kbd]:ring-0",
+    "[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border-thin [&>kbd]:border-b-thick [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:whitespace-nowrap [&>kbd]:ring-0",
 } as const;
 const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
@@ -283,7 +283,7 @@ function onReselect(value: string | number): void {
         :variant="isWide ? 'outline' : 'ghost'"
         :class="
           isWide
-            ? 'border-default text-dimmed hover:border-accented hover:text-muted h-8 w-60 shrink-0 justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
+            ? 'border-default text-dimmed hover:border-accented hover:text-muted border-thin h-8 w-60 shrink-0 justify-start rounded-md bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
             : undefined
         "
         :ui="SEARCH_UI"
@@ -361,7 +361,7 @@ function onReselect(value: string | number): void {
               size="sm"
               color="primary"
               icon="i-ph-caret-down"
-              class="border-inverted/30 rounded-s-none border-s"
+              class="border-inverted/30 border-s-thin rounded-s-none"
               :aria-label="t('dms.mockup.agent_copy_prompt')"
               data-dms-mockup-build-menu
             />
@@ -385,7 +385,7 @@ function onReselect(value: string | number): void {
                   :color="healthTone ?? 'warning'"
                   variant="solid"
                   size="sm"
-                  class="rounded-full"
+                  class="rounded-pill"
                   data-dms-mockup-health-bubble
                   :data-dms-mockup-health-bubble-tone="healthTone ?? 'warning'"
                 >

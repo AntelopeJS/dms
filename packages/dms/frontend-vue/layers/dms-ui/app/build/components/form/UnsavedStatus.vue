@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<UnsavedStatusProps>(), {
     role="status"
   >
     <span
-      class="text-warning size-1.75 shrink-0 rounded-full bg-current"
+      class="text-warning rounded-pill size-1.75 shrink-0 bg-current"
       :class="props.isBand && 'shadow-halo-sm'"
       aria-hidden="true"
     />

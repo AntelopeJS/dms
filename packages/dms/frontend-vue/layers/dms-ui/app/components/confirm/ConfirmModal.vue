@@ -409,7 +409,7 @@ function handleCancel() {
       <div class="flex flex-col gap-3.5" :class="headerIcon && 'sm:ps-12'">
         <ul
           v-if="impact.length"
-          class="border-default divide-default divide-y overflow-hidden rounded-md border bg-(--dms-bg-muted)"
+          class="border-default divide-default divide-y-thin border-thin overflow-hidden rounded-md bg-(--dms-bg-muted)"
         >
           <li
             v-for="entry in impact"
@@ -424,7 +424,7 @@ function handleCancel() {
             <span class="text-default">{{ entry.label }}</span>
             <span
               v-if="entry.count !== undefined"
-              class="text-highlighted ms-auto font-mono text-xs font-semibold"
+              class="text-highlighted font-label ms-auto text-xs font-semibold"
             >
               {{ entry.count }}
             </span>
@@ -471,7 +471,7 @@ function handleCancel() {
           <template #label>
             <i18n-t keypath="dms.confirm.type_to_confirm" tag="span">
               <template #text>
-                <span class="text-highlighted font-mono font-semibold">
+                <span class="text-highlighted font-label font-semibold">
                   {{ confirmText }}
                 </span>
               </template>
@@ -480,7 +480,7 @@ function handleCancel() {
           <UInput
             ref="typedInput"
             v-model="typedText"
-            class="w-full font-mono"
+            class="font-label w-full"
             autocomplete="off"
             :disabled="isPending"
             :trailing-icon="isTypedMatch ? 'i-ph-check-circle' : undefined"

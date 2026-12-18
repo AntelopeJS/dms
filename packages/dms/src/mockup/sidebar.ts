@@ -31,15 +31,25 @@ function compileWidget(
   return state;
 }
 
-/** The spec's sidebar widgets as the viewer draws them, with their issues; `read` reads each widget drawn. */
+/** What `compileSidebar` adds to the compiled state: the sidebar, or nothing. */
+export interface CompiledSidebar {
+  sidebar?: MockupSidebarState;
+}
+
+/** The spec's sidebar as the viewer draws it, with its issues, under `sidebar`; nothing when it adds no widget and names no workspace. `read` reads each widget drawn. */
 export function compileSidebar(
-  sidebar: MockupSidebar,
+  sidebar: MockupSidebar | undefined,
   issues: MockupIssue[],
   read: SketchDrawn,
-): MockupSidebarState {
+): CompiledSidebar {
+  const sketches = sidebar?.widgets ?? [];
+  if (!sidebar || (sketches.length === 0 && !sidebar.workspace)) return {};
   return {
-    widgets: sidebar.widgets.map((widget, index) =>
-      compileWidget(widget, `/sidebar/widgets/${index}`, issues, read),
-    ),
+    sidebar: {
+      widgets: sketches.map((widget, index) =>
+        compileWidget(widget, `/sidebar/widgets/${index}`, issues, read),
+      ),
+      ...(sidebar.workspace && { workspace: sidebar.workspace }),
+    },
   };
 }

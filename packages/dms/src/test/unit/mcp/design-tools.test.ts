@@ -10,10 +10,9 @@ import {
   createDesignSystem,
   designSystemNameSchema,
 } from "../../../implementations/dms-builder/engine";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { listDesignVersions } from "../../../mockup";
+import { callTool, DesignAnswerSchema } from "../../helpers/design-tools";
 import { fixtureRoot } from "../../helpers/design-versions";
 import { expectOk } from "../builder/harness";
 import {
@@ -26,29 +25,6 @@ import {
   createMockup,
   projectPath,
 } from "../builder/helpers/design-systems-harness";
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
-
-const ValuesSchema = z.record(z.string(), z.string());
-
-const DesignAnswerSchema = z.object({
-  ok: z.literal(true),
-  data: z.object({
-    system: z.object({ name: z.string(), platform: z.boolean() }),
-    exists: z.boolean(),
-    compiled: z.object({
-      colors: z.record(z.string(), z.string()),
-      values: z.object({ light: ValuesSchema, dark: ValuesSchema }),
-      increasedContrast: z.object({ light: ValuesSchema, dark: ValuesSchema }),
-    }),
-    version: z.string(),
-  }),
-});
 
 const UpdatedAnswerSchema = z.object({
   ok: z.literal(true),
@@ -65,24 +41,6 @@ const UpdatedAnswerSchema = z.object({
 const KIOSK = designSystemNameSchema.parse("kiosk");
 
 const REM_HALF = { $type: "dimension", $value: { value: 0.5, unit: "rem" } };
-
-async function callTool(
-  name: string,
-  args: JsonValue,
-): Promise<{ text: string; isError: boolean }> {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    "design-tools",
-  );
-  const { content, isError } = ToolAnswerSchema.parse(reply).result;
-  return { text: content[0]?.text ?? "", isError: isError === true };
-}
 
 describe("[unit] the design tools through the MCP server under safe access", function () {
   this.timeout(OP_TIMEOUT);
@@ -105,6 +63,7 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     const design = DesignAnswerSchema.parse(JSON.parse(bare.text)).data;
     expect(design.exists).to.equal(false);
     expect(design.compiled.colors.primary).to.equal("dms");
+    expect(design.compiled.colorModes).to.deep.equal(["light", "dark"]);
     expect(design.compiled.values).to.deep.equal({ light: {}, dark: {} });
     expect(design.compiled.increasedContrast).to.deep.equal({
       light: {},
@@ -191,6 +150,146 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     });
     expect(stale.isError).to.equal(true);
     expect(stale.text).to.contain('"code":"stale"');
+  });
+});
+
+describe("[unit] the design tools on the sidebar and nav choices", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes the active item's style and the sidebar's layout, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
+    const written = await callTool("design_update", {
+      action: "Fill the active item and float the sidebar",
+      theme: {
+        components: {
+          nav: { "*": { active: "solid" } },
+          sidebar: { "*": { layout: "floating" } },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-nav-active-bg"]).to.match(/^#[\da-f]{6}$/);
+      expect(scheme["--dms-nav-active-text"]).to.match(/^#[\da-f]{6}$/);
+      expect(scheme["--dms-sidebar-nav-active-bg"]).to.match(/^#[\da-f]{6}$/);
+      expect(scheme["--dms-sidebar-frame"]).to.equal("1px");
+      expect(scheme["--dms-sidebar-inset"]).to.be.a("string");
+    }
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+  });
+
+  it("design_update refuses a style the nav does not list, and writes nothing (fails when the choice is stored unchecked)", async () => {
+    const refused = await callTool("design_update", {
+      action: "Ghost the active item",
+      theme: { components: { nav: { "*": { active: "ghost" } } } },
+    });
+    expect(refused.isError, refused.text).to.equal(true);
+    expect(designFileNames()).to.deep.equal([]);
+  });
+});
+
+describe("[unit] the design tools on the icon well and surface choices", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes the icon wells' corners, the border and the two shadows, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
+    const written = await callTool("design_update", {
+      action: "Square the wells and harden the surfaces",
+      theme: {
+        components: {
+          iconWell: { "*": { corners: "square" } },
+          surface: {
+            "*": { border: "thick", cardShadow: "hard", controlShadow: "glow" },
+          },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-icon-well-radius"]).to.equal("0px");
+      expect(scheme["--dms-icon-well-radius-sm"]).to.equal("0px");
+      expect(scheme["--dms-card-border-width"]).to.equal("calc(1px * 2)");
+      expect(scheme["--dms-card-shadow"]).to.match(/^4px 4px 0 0 #[\da-f]{6}$/);
+      expect(scheme["--dms-control-shadow"]).to.match(/^0 0 0 1px rgba\(/);
+      expect(scheme["--dms-control-shadow-flat"]).to.equal(
+        scheme["--dms-control-shadow"],
+      );
+    }
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+  });
+
+  it("design_update lets a shadow token reshape a style, and a card that chose it follows (fails when the token is refused over the formula, or the card keeps the formula's value)", async () => {
+    const written = await callTool("design_update", {
+      action: "Push the hard shadow to 8 px",
+      theme: { components: { surface: { "*": { cardShadow: "hard" } } } },
+      tokens: {
+        base: {
+          dms: {
+            "shadow-hard": {
+              $type: "shadow",
+              $value: {
+                color: { colorSpace: "srgb", components: [0, 0, 0] },
+                offsetX: { value: 8, unit: "px" },
+                offsetY: { value: 8, unit: "px" },
+                blur: { value: 0, unit: "px" },
+                spread: { value: 0, unit: "px" },
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-shadow-hard"]).to.equal("8px 8px 0px 0px #000000");
+      expect(scheme["--dms-card-shadow"]).to.equal("8px 8px 0px 0px #000000");
+    }
+  });
+
+  it("design_update refuses a shadow style or a border the surface does not list, and writes nothing (fails when the choice is stored unchecked)", async () => {
+    const surfaces: JsonValue[] = [
+      { cardShadow: "inset" },
+      { border: "double" },
+    ];
+    for (const surface of surfaces) {
+      const refused = await callTool("design_update", {
+        action: "Draw an unknown surface",
+        theme: { components: { surface: { "*": surface } } },
+      });
+      expect(refused.isError, refused.text).to.equal(true);
+    }
+    expect(designFileNames()).to.deep.equal([]);
   });
 });
 
@@ -325,5 +424,78 @@ describe("[unit] the versions design_update keeps of the design system", functio
         path.join(fixtureRoot(), ".antelope", "design-history", "default"),
       ),
     ).to.equal(false);
+  });
+});
+
+describe("[unit] the design tools on the chart choices", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes the chart's choices, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
+    const written = await callTool("design_update", {
+      action: "Round the bars, dash the grid and hatch the series",
+      theme: {
+        components: {
+          chart: {
+            "*": {
+              barRadius: "full",
+              grid: "dashed",
+              seriesFill: "hatched",
+              donutThickness: "thin",
+              lineWidth: "thick",
+              labelFont: "data",
+              legendMarker: "circle",
+            },
+          },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-chart-bar-radius"]).to.equal("calc(infinity * 1px)");
+      expect(scheme["--dms-chart-grid-style"]).to.equal("dashed");
+      expect(scheme["--dms-chart-series-fill"]).to.equal("hatched");
+      expect(scheme["--dms-chart-donut-thickness"]).to.equal("14");
+      expect(scheme["--dms-chart-line-width"]).to.equal("3.5px");
+      expect(scheme["--dms-chart-marker-radius"]).to.equal(
+        "calc(infinity * 1px)",
+      );
+      expect(scheme["--dms-chart-marker-shape"]).to.equal("circle");
+      expect(scheme["--dms-chart-font"]).to.be.a("string");
+    }
+    expect(changed.light["--dms-chart-secondary-fill-image"]).to.contain(
+      "repeating-linear-gradient",
+    );
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+  });
+
+  it("design_update refuses a chart value the atom does not list and a scope other than *, and writes nothing (fails when either is stored unchecked)", async () => {
+    const values: JsonValue[] = [
+      { chart: { "*": { grid: "dotted" } } },
+      { chart: { "*": { barRadius: "huge" } } },
+      { chart: { primary: { grid: "none" } } },
+    ];
+    for (const components of values) {
+      const refused = await callTool("design_update", {
+        action: "Restyle the charts",
+        theme: { components },
+      });
+      expect(refused.isError, JSON.stringify(components)).to.equal(true);
+    }
+    expect(designFileNames()).to.deep.equal([]);
   });
 });

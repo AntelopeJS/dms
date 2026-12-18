@@ -48,7 +48,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
 
 <template>
   <div
-    class="dms-canvas-toolbar border-default bg-default flex max-w-full flex-wrap items-center justify-center gap-1 rounded-3xl border px-2 py-1.5 shadow-lg"
+    class="dms-canvas-toolbar border-default bg-default border-thin flex max-w-full flex-wrap items-center justify-center gap-1 rounded-3xl px-2 py-1.5 shadow-lg"
     role="toolbar"
     :aria-label="t('dms.flow_canvas.toolbar')"
     data-dms-canvas-toolbar
@@ -64,7 +64,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
           color="neutral"
           :variant="isPointer ? 'soft' : 'ghost'"
           icon="i-ph-cursor"
-          class="rounded-full"
+          class="rounded-pill"
           :aria-label="t('dms.flow_canvas.tool_pointer')"
           :aria-pressed="isPointer"
           data-dms-canvas-tool-pointer
@@ -80,7 +80,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
           color="neutral"
           :variant="isHand ? 'soft' : 'ghost'"
           icon="i-ph-hand"
-          class="rounded-full"
+          class="rounded-pill"
           :aria-label="t('dms.flow_canvas.tool_hand')"
           :aria-pressed="isHand"
           data-dms-canvas-tool-hand
@@ -101,7 +101,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
             color="neutral"
             variant="ghost"
             icon="i-ph-arrow-counter-clockwise"
-            class="rounded-full"
+            class="rounded-pill"
             :disabled="!canUndo"
             :aria-label="t('dms.flow_canvas.undo')"
             data-dms-canvas-undo
@@ -114,7 +114,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
             color="neutral"
             variant="ghost"
             icon="i-ph-arrow-clockwise"
-            class="rounded-full"
+            class="rounded-pill"
             :disabled="!canRedo"
             :aria-label="t('dms.flow_canvas.redo')"
             data-dms-canvas-redo
@@ -148,7 +148,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
           color="neutral"
           variant="ghost"
           icon="i-ph-minus"
-          class="rounded-full"
+          class="rounded-pill"
           :aria-label="t('dms.flow_canvas.zoom_out')"
           data-dms-canvas-zoom-out
           @click="camera.step(-1)"
@@ -162,7 +162,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
           size="sm"
           color="neutral"
           variant="ghost"
-          class="dms-canvas-toolbar__level w-14 justify-center rounded-full text-xs tabular-nums"
+          class="dms-canvas-toolbar__level rounded-pill w-14 justify-center text-xs tabular-nums"
           :aria-label="t('dms.flow_canvas.zoom_reset')"
           data-dms-canvas-zoom-level
           @click="camera.reset()"
@@ -176,7 +176,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
           color="neutral"
           variant="ghost"
           icon="i-ph-plus"
-          class="rounded-full"
+          class="rounded-pill"
           :aria-label="t('dms.flow_canvas.zoom_in')"
           data-dms-canvas-zoom-in
           @click="camera.step(1)"
@@ -194,7 +194,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
         color="neutral"
         variant="ghost"
         icon="i-ph-arrows-out"
-        class="rounded-full"
+        class="rounded-pill"
         :aria-label="fitText"
         data-dms-canvas-fit
         @click="camera.fit()"

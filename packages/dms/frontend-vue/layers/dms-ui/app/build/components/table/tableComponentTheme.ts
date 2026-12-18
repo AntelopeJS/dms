@@ -1,8 +1,10 @@
 import { REORDER_HANDLE_CLASS } from "../../composables/table-view/useReorderHandles";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 
 const PANEL_MATCH_BG = "bg-(--dms-surface-card)";
+
+const COVER_BG = "bg-(--dms-surface-cover)";
 
 const HEADER_PLACEMENT = "header";
 
@@ -13,12 +15,12 @@ const ROW_HOVER_CELL_BG = "group-hover:bg-elevated";
 
 const ROW_SELECTED_BG = "data-[selected=true]:bg-primary/10";
 const ROW_SELECTED_CELL_BG =
-  "group-data-[selected=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-card))]";
+  "group-data-[selected=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-cover))]";
 
 const ROW_OPEN_BG =
   "data-[open=true]:bg-primary/10 data-[open=true]:relative data-[open=true]:[&>td:first-child]:before:absolute data-[open=true]:[&>td:first-child]:before:inset-y-0 data-[open=true]:[&>td:first-child]:before:start-0 data-[open=true]:[&>td:first-child]:before:w-0.5 data-[open=true]:[&>td:first-child]:before:bg-primary";
 const ROW_OPEN_CELL_BG =
-  "group-data-[open=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-card))]";
+  "group-data-[open=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-cover))]";
 
 const ROW_EXPANDED_BG = "data-[expanded=true]:bg-elevated";
 const ROW_EXPANDED_CELL_BG = "group-data-[expanded=true]:bg-elevated";
@@ -35,7 +37,7 @@ const theme = tv({
     caption:
       "me-auto flex min-w-0 items-center gap-2.5 text-sm leading-tight font-semibold tracking-tight text-highlighted",
     captionLabel: "truncate",
-    captionCount: "font-mono text-xs font-medium tabular-nums text-dimmed",
+    captionCount: "font-label text-xs font-medium tabular-nums text-dimmed",
     captionCountPlaceholder: "h-3 w-6 rounded-sm",
 
     scrollFrame: "relative",
@@ -47,12 +49,12 @@ const theme = tv({
     loadingBar:
       "pointer-events-none absolute inset-x-0 top-9 z-40 h-0.5 overflow-hidden",
     loadingBarIndicator:
-      "absolute inset-y-0 start-0 w-1/2 rounded-full bg-(--dms-accent-fill) animate-[carousel_1.3s_ease-in-out_infinite]",
+      "absolute inset-y-0 start-0 w-1/2 rounded-pill bg-(--dms-accent-fill) animate-[carousel_1.3s_ease-in-out_infinite]",
     skeletonRow: "pointer-events-none",
     skeletonCell: "block h-2.5 rounded-md",
 
     archiveStrip:
-      "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-warning-line) bg-(--dms-warning-tint) py-2.25 ps-4.5 pe-3.5 text-md text-highlighted",
+      "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b-thin border-(--dms-warning-line) bg-(--dms-warning-tint) py-2.25 ps-4.5 pe-3.5 text-md text-highlighted",
     archiveStripIcon: "size-4.25 shrink-0 text-warning",
     archiveStripText: "min-w-0",
     archiveStripTitle: "font-semibold",
@@ -60,7 +62,7 @@ const theme = tv({
     archiveStripAction: "ms-auto",
 
     expandedCell:
-      "border-b border-default bg-(--dms-bg-muted) p-0 whitespace-normal in-[tr:last-child]:border-b-0",
+      "border-b-thin border-default bg-(--dms-bg-muted) p-0 whitespace-normal in-[tr:last-child]:border-b-0",
 
     expandedBody:
       "sticky start-0 w-[var(--dms-table-viewport,auto)] pt-4 pb-4.5 pe-4.5 ps-4.5 sm:ps-17",
@@ -68,7 +70,7 @@ const theme = tv({
     emptyBody:
       "sticky start-0 w-[var(--dms-table-viewport,auto)] whitespace-normal",
 
-    headCell: `${HEADER_MATCH_BG} ${FIRST_HEAD_CELL_GUTTER} border-b-default text-dimmed group relative touch-none select-none overflow-hidden border-b h-9 px-3.5 py-0 ${EYEBROW_CLASS} last:pe-2.5`,
+    headCell: `${HEADER_MATCH_BG} ${FIRST_HEAD_CELL_GUTTER} border-b-default text-dimmed group relative touch-none select-none overflow-hidden border-b-thin h-9 px-3.5 py-0 ${EYEBROW_CLASS} last:pe-2.5`,
     headCellInternal: "flex w-full items-center justify-between gap-1",
     headLabel: "truncate",
     sortButton:
@@ -84,7 +86,7 @@ const theme = tv({
       "bg-primary/40 absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none opacity-0 hover:opacity-100",
 
     row: `group ${ROW_SELECTED_BG} ${ROW_EXPANDED_BG} ${ROW_OPEN_BG}`,
-    rowCell: `${FIRST_ROW_CELL_GUTTER} border-b-muted border-b h-11 px-3.5 py-0 text-md last:pe-2.5 in-[tr:last-child]:border-b-0 group-data-[expanded=true]:border-b-transparent`,
+    rowCell: `${FIRST_ROW_CELL_GUTTER} border-b-muted border-b-thin h-11 px-3.5 py-0 text-md last:pe-2.5 in-[tr:last-child]:border-b-0 group-data-[expanded=true]:border-b-transparent`,
     rowInternal: "transition-opacity duration-150",
     rowContainer: "relative",
     rowSpan: "line-clamp-1 text-ellipsis",
@@ -96,17 +98,17 @@ const theme = tv({
 
     columnActiveSortIcon: "size-3 shrink-0 text-primary",
 
-    groupCell: `${HEADER_MATCH_BG} border-b border-default p-0`,
+    groupCell: `${HEADER_MATCH_BG} border-b-thin border-default p-0`,
     groupHeader:
       "sticky start-0 flex h-9 w-[var(--dms-table-viewport,auto)] items-center gap-2 ps-4.5 pe-3.5 text-xs text-muted",
     groupToggle:
       "inline-flex min-w-0 items-center gap-2 hover:text-highlighted",
     groupCount:
-      "rounded-sm bg-elevated px-1.25 py-px font-mono text-2xs font-semibold tabular-nums text-dimmed",
+      "rounded-sm bg-elevated px-1.25 py-px font-label text-2xs font-semibold tabular-nums text-dimmed",
 
-    handleHeadCell: `${HEADER_MATCH_BG} border-b-default w-8 border-b p-0`,
+    handleHeadCell: `${HEADER_MATCH_BG} border-b-default w-8 border-b-thin p-0`,
     handleCell:
-      "border-b-muted w-8 border-b ps-2 pe-0 in-[tr:last-child]:border-b-0",
+      "border-b-muted w-8 border-b-thin ps-2 pe-0 in-[tr:last-child]:border-b-0",
     handle: REORDER_HANDLE_CLASS,
   },
   variants: {
@@ -129,7 +131,7 @@ const theme = tv({
 
     headerDivided: {
       true: {
-        header: "border-b border-default",
+        header: "border-b-thin border-default",
       },
     },
 
@@ -141,11 +143,11 @@ const theme = tv({
     pinned: {
       left: {
         headCell: `${HEADER_MATCH_BG} sticky z-10`,
-        rowCell: `${PANEL_MATCH_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
+        rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
       },
       right: {
         headCell: `${HEADER_MATCH_BG} sticky z-10`,
-        rowCell: `${PANEL_MATCH_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
+        rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
       },
     },
 

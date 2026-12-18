@@ -77,5 +77,10 @@ export function dtcgValue(typed: TypedValue): JsonValue {
         delay: length(typed.value.delay),
         timingFunction: curve(typed.value.timingFunction),
       };
+    case "gradient":
+      return typed.value.map((stop) => ({
+        color: color(stop.color),
+        position: stop.position,
+      }));
   }
 }

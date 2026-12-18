@@ -13,7 +13,7 @@ const { t } = useI18n();
 <template>
   <section
     v-if="pins.tray.value.length"
-    class="border-default bg-default/95 w-64 space-y-2 rounded-lg border p-2 shadow-md backdrop-blur"
+    class="border-default bg-default/95 border-thin w-64 space-y-2 rounded-lg p-2 shadow-md backdrop-blur-(--dms-blur-chrome)"
     :aria-label="t('dms.mockup.pin_tray')"
     data-dms-mockup-pin-tray
   >
@@ -35,7 +35,7 @@ const { t } = useI18n();
           @keydown.space.prevent="pins.toggleCard(entry.note.id)"
         >
           <span
-            class="bg-primary text-inverted text-3xs flex size-5 shrink-0 items-center justify-center rounded-full rounded-bl-none font-semibold"
+            class="bg-primary text-inverted text-3xs rounded-pill flex size-5 shrink-0 items-center justify-center rounded-bl-none font-semibold"
           >
             {{ entry.number }}
           </span>

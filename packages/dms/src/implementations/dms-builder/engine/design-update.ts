@@ -1,3 +1,4 @@
+import { DESIGN_PRESETS } from "@antelopejs/dms-design";
 import type {
   ColorMode,
   DesignJson,
@@ -9,6 +10,10 @@ import { z } from "zod";
 import { LOGO_SLOTS } from "./design-logo-files";
 
 const MAX_ACTION_LENGTH = 200;
+
+export const DMS_DEFAULT_PRESET = "dms-default";
+
+export const PRESET_IDS = [DMS_DEFAULT_PRESET, ...DESIGN_PRESETS] as const;
 
 export const COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
 
@@ -38,6 +43,7 @@ const designUpdateSchema = z.strictObject({
     .min(1, "name the user action the update carries out")
     .max(MAX_ACTION_LENGTH)
     .regex(/^[^\n\r]+$/u, "an action is one line"),
+  preset: z.enum(PRESET_IDS).optional(),
   theme: jsonObjectSchema.optional(),
   vision: z.string().nullable().optional(),
   tokens: tokenPatches.optional(),

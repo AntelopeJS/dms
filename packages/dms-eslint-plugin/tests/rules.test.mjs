@@ -42,7 +42,7 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
   invalid: [
     fails(
       "a Tailwind palette names its theme role",
-      '<div class="bg-gray-100 text-red-600/80 hover:bg-amber-50 bg-neutral-900/55 border-cyan-200 from-violet-500 bg-dms-500" />',
+      '<div class="bg-gray-100 text-red-600/80 hover:bg-amber-50 bg-neutral-900/55 border-cyan-200 bg-dms-500" />',
       [
         role("bg-(--ui-color-neutral-100)", "bg-gray-100", "neutral"),
         role(
@@ -64,18 +64,12 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
           "info",
           "border",
         ),
-        role(
-          "from-(--ui-color-secondary-500)",
-          "from-violet-500",
-          "secondary",
-          "from",
-        ),
         role("bg-(--ui-color-primary-500)", "bg-dms-500", "primary"),
       ],
     ),
     fails(
       "white and black name the theme token that draws them",
-      '<div class="bg-white text-white bg-black/50 text-black border-white/10 fill-white from-black/40 to-black/60 text-white/80" />',
+      '<div class="bg-white text-white bg-black/50 text-black border-white/10 fill-white text-white/80" />',
       [
         use("bg-default", "bg-white", "colours come from the theme"),
         use(
@@ -92,16 +86,6 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
         "'border-white/10' hard-codes a colour: use a role such as border-primary, or border-default, border-muted, border-accented or border-inverted.",
         "'fill-white' hard-codes a colour: use a role such as fill-primary, or a theme variable such as fill-(--ui-primary).",
         use(
-          "from-media-overlay/40",
-          "from-black/40",
-          "a scrim over a picture is the media overlay",
-        ),
-        use(
-          "to-media-overlay/60",
-          "to-black/60",
-          "a scrim over a picture is the media overlay",
-        ),
-        use(
           "text-inverted/80",
           "text-white/80",
           "colours come from the theme, or text-on-media-overlay/80 over a picture",
@@ -110,11 +94,10 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
     ),
     fails(
       "a literal colour in a class names the theme tokens",
-      '<div class="bg-[#f87171] bg-[#d97757]/12 bg-[linear-gradient(90deg,#fff,transparent)] shadow-[#000] [color:#fff] text-[rgb(0_0_0)]" />',
+      '<div class="bg-[#f87171] bg-[#d97757]/12 shadow-[#000] [color:#fff] text-[rgb(0_0_0)]" />',
       [
         `'bg-[#f87171]' hard-codes a colour: ${BG_CHOICES}`,
         `'bg-[#d97757]/12' hard-codes a colour: ${BG_CHOICES}`,
-        `'bg-[linear-gradient(90deg,#fff,transparent)]' hard-codes a colour: ${BG_CHOICES}`,
         "'shadow-[#000]' hard-codes a colour: use a role such as shadow-primary, or a theme variable such as shadow-(--ui-primary).",
         `'[color:#fff]' hard-codes a colour: ${THEME_VARIABLE}`,
         "'text-[rgb(0_0_0)]' hard-codes a colour: use a role such as text-primary, or text-dimmed, text-muted, text-toned, text-default, text-highlighted or text-inverted.",
@@ -127,12 +110,12 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
     ),
     fails(
       "a literal colour in a bound style, a class binding and the ui prop",
-      "<UCard :style=\"{ background: 'rgba(0, 0, 0, 0.4)' }\" :class=\"{ 'text-gray-500': muted }\" :ui=\"{ body: 'bg-[#fff]', header: 'bg-[linear-gradient(90deg,#fff,transparent)]' }\" />",
+      "<UCard :style=\"{ background: 'rgba(0, 0, 0, 0.4)' }\" :class=\"{ 'text-gray-500': muted }\" :ui=\"{ body: 'bg-[#fff]', header: 'bg-[#000]' }\" />",
       [
         hardColour("rgba(0, 0, 0, 0.4)"),
         role("text-(--ui-color-neutral-500)", "text-gray-500", "neutral"),
         `'bg-[#fff]' hard-codes a colour: ${BG_CHOICES}`,
-        `'bg-[linear-gradient(90deg,#fff,transparent)]' hard-codes a colour: ${BG_CHOICES}`,
+        `'bg-[#000]' hard-codes a colour: ${BG_CHOICES}`,
       ],
     ),
     fails(
@@ -252,12 +235,12 @@ typescript.run(
       {
         name: "a theme file and a render function",
         filename: "theme.ts",
-        code: 'export const theme = { slots: { base: "rounded-md text-[13px]" } };\nexport const label = () => h("span", { class: "text-[11px]" });',
+        code: 'export const baseTheme = { slots: { base: "rounded-md text-[13px]" } };\nexport const label = () => h("span", { class: "text-[11px]" });',
         errors: [
           {
             message: use("text-md (13 px)", "text-[13px]", TEXT),
             line: 1,
-            column: 51,
+            column: 55,
           },
           {
             message: use("text-2xs (11 px)", "text-[11px]", TEXT),
@@ -321,8 +304,8 @@ vue.run("no-off-scale-radius", dms.rules["no-off-scale-radius"], {
         use("rounded-t-xs (2.67 px)", "rounded-t-[2px]", RADIUS),
         use("sm:rounded-sm (5.33 px)", "sm:rounded-[6px]", RADIUS),
         use("rounded-ee-sm (5.33 px)", "rounded-ee-[6px]", RADIUS),
-        use("rounded-full", "rounded-[9999px]", RADIUS),
-        use("rounded-full", "rounded-[50%]", RADIUS),
+        use("rounded-pill", "rounded-[9999px]", RADIUS),
+        use("rounded-pill", "rounded-[50%]", RADIUS),
         use("rounded-none", "rounded-[0px]", RADIUS),
         use("rounded-md (8 px)", "[border-radius:7px]", RADIUS),
       ],
@@ -331,7 +314,7 @@ vue.run("no-off-scale-radius", dms.rules["no-off-scale-radius"], {
       "one radius per corner has no single step",
       '<div class="rounded-[10px_0_0_10px]" />',
       [
-        "'rounded-[10px_0_0_10px]' is off the radius scale: use rounded-xs, rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-full.",
+        "'rounded-[10px_0_0_10px]' is off the radius scale: use rounded-xs, rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-pill.",
       ],
     ),
   ],

@@ -81,7 +81,7 @@ const resolvedSize = computed(() => {
 const modalUi = computed(() => ({
   content: SIZE_CONTENT[resolvedSize.value],
   overlay: CLOSING_OVERLAY_CLASS,
-  header: "border-b border-default pb-4 shrink-0",
+  header: "border-b-thin border-default pb-4 shrink-0",
 
   body: "[--dms-form-foot-pb:1.25rem] [--dms-form-foot-px:1.25rem]",
 }));

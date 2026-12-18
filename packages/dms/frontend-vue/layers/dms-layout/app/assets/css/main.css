@@ -100,22 +100,85 @@
   );
 }
 
+/* The checkerboard behind an image that may be transparent: the design
+   system's image and tile. */
+@utility dms-checkerboard {
+  background-image: var(--dms-checkerboard-image);
+  background-size: var(--dms-checkerboard-size) var(--dms-checkerboard-size);
+}
+
+/* The backdrop blur of a surface, the step the surface atom's blur chooses:
+   `none` unless the design system blurs, so an element that carries it is
+   neither a stacking context nor a containing block until then. */
+@utility dms-surface-backdrop {
+  -webkit-backdrop-filter: var(--dms-surface-backdrop);
+  backdrop-filter: var(--dms-surface-backdrop);
+}
+
 /* Card frame around primary components (design .card: surface-card
    background, hairline border, radius-xl, soft shadow). */
 @layer components {
-  /* App canvas behind the shell: the slate background and, in dark, the
-     accent glow from the top right corner, fixed while the page scrolls. */
+  /* App canvas behind the shell: the slate background and the layer the
+     canvas atom's backdrop chooses (by default, in dark, the accent glow from
+     the top right corner), fixed while the page scrolls. */
   .dms-canvas {
     background-color: var(--ui-bg-muted);
-    background-image: var(--dms-canvas-glow);
+    background-image: var(--dms-canvas-layer);
     background-attachment: fixed;
+  }
+
+  /* What the shell draws behind its translucent surfaces: the page colour
+     while they are opaque, else the canvas, so the sidebar shows what the
+     pages show. The dashboard's shell fills the window, so the image lies
+     where the pages' fixed canvas draws it. */
+  .dms-ground {
+    background-color: var(--dms-surface-ground);
+    background-image: var(--dms-surface-ground-layer);
+  }
+
+  .dms-sidebar {
+    --ui-text-highlighted: var(--dms-sidebar-text-highlighted);
+    --ui-text: var(--dms-sidebar-text);
+    --ui-text-toned: var(--dms-sidebar-text-toned);
+    --ui-text-muted: var(--dms-sidebar-text-muted);
+    --ui-text-dimmed: var(--dms-sidebar-text-dimmed);
+    --ui-border: var(--dms-sidebar-border);
+    --ui-bg-elevated: var(--dms-sidebar-hover);
+    --ui-primary: var(--dms-sidebar-active);
+    --dms-accent-fill: var(--dms-sidebar-active-fill);
+    --dms-accent-on-fill: var(--dms-sidebar-on-active);
+    --ui-on-primary: var(--dms-sidebar-on-active);
+    --ui-bg: var(--dms-sidebar-surface);
+    --dms-bg-field: var(--dms-sidebar-field);
+    --dms-nav-active-bg: var(--dms-sidebar-nav-active-bg);
+    --dms-nav-active-bg-hover: var(--dms-sidebar-nav-active-bg-hover);
+    --dms-nav-active-text: var(--dms-sidebar-nav-active-text);
+    --dms-nav-active-border: var(--dms-sidebar-nav-active-border);
+
+    background-color: var(--dms-surface-sidebar);
+    color: var(--dms-sidebar-text);
+    margin-block: var(--dms-sidebar-inset);
+    margin-inline-start: var(--dms-sidebar-inset);
+    border-radius: var(--dms-sidebar-radius);
+    border-block-width: var(--dms-sidebar-frame);
+    border-inline-start-width: var(--dms-sidebar-frame);
+    @apply dms-surface-backdrop;
+  }
+
+  .dms-sidebar-logo-light {
+    display: var(--dms-sidebar-logo-light-display);
+  }
+
+  .dms-sidebar-logo-dark {
+    display: var(--dms-sidebar-logo-dark-display);
   }
 
   .dms-card {
     background-color: var(--dms-surface-card);
-    border: 1px solid var(--ui-border);
+    border: var(--dms-card-border-width) solid var(--ui-border);
     border-radius: var(--dms-radius-card);
-    box-shadow: var(--dms-shadow-card);
+    box-shadow: var(--dms-card-shadow);
+    @apply dms-surface-backdrop;
   }
 
   /* Floating surfaces (auth boxes, full-page panels) sit on an empty

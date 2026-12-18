@@ -1,3 +1,8 @@
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  parseDesign,
+} from "@antelopejs/dms-design";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -13,6 +18,8 @@ import {
   mergeDiff,
   patchOf,
   RADIUS_PRESETS,
+  RADIUS_SCALE,
+  ROUNDEST_CARD,
   snapped,
 } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 import {
@@ -123,17 +130,25 @@ describe("the patch that undoes a write", () => {
   });
 });
 
+/** The card atom's radius wins over `dms.radius-card`, so a radius edit gives it back (fails when a design whose card atom sets a radius keeps drawing cards from it). */
+const CLEARED_CARD_RADIUS = {
+  components: { card: { "*": { radius: null } } },
+};
+
 describe("the patch of a change", () => {
   it("gives the radius back to the DMS default at the medium value, and sets both radii otherwise (fails when medium pins a value)", () => {
     expect(patchOf({ kind: "radius", px: RADIUS_PRESETS.medium.ui })).toEqual({
+      theme: CLEARED_CARD_RADIUS,
       tokens: { base: { ui: { radius: null }, dms: { "radius-card": null } } },
     });
     expect(patchOf({ kind: "radius", px: 8 })).toEqual({
+      theme: CLEARED_CARD_RADIUS,
       tokens: {
         base: { ui: { radius: rem(0.5) }, dms: { "radius-card": rem(1.25) } },
       },
     });
     expect(patchOf({ kind: "radius", px: 0 })).toEqual({
+      theme: CLEARED_CARD_RADIUS,
       tokens: {
         base: { ui: { radius: rem(0) }, dms: { "radius-card": rem(0) } },
       },
@@ -352,10 +367,21 @@ describe("the card radius that goes with a radius", () => {
     }
   });
 
-  it("is a straight line between two presets and keeps Large's ratio above it (fails when it stays at 20 px or bends)", () => {
+  it("is a straight line between two presets (fails when it bends)", () => {
     expect(cardRadius(1.5)).toBeCloseTo(4, 6);
-    expect(cardRadius(10)).toBeCloseTo(25, 6);
-    expect(cardRadius(12)).toBeCloseTo(30, 6);
+  });
+
+  it("runs straight from Large's card to the roundest card at the slider's end, growing with every pixel, and holds it above (fails when the card keeps Large's ratio to 80 px, whose corner cuts into a card's heading)", () => {
+    const { large } = RADIUS_PRESETS;
+    expect(cardRadius(RADIUS_SCALE.max)).toBe(ROUNDEST_CARD);
+    expect(cardRadius(20)).toBeCloseTo(
+      large.card + (ROUNDEST_CARD - large.card) / 2,
+      6,
+    );
+    expect(cardRadius(RADIUS_SCALE.max + 8)).toBe(ROUNDEST_CARD);
+    for (let px = large.ui + 1; px <= RADIUS_SCALE.max; px += 1) {
+      expect(cardRadius(px)).toBeGreaterThan(cardRadius(px - 1));
+    }
   });
 });
 
@@ -412,5 +438,100 @@ describe("what the inspector reads of the design", () => {
       dark: {},
     };
     expect(fontFamily(values, "sans")).toBe("IBM Plex Sans");
+  });
+});
+
+describe("the patch of a sidebar or nav choice", () => {
+  const themeOf = (patch: DesignPatch): string =>
+    JSON.stringify(patch.theme ?? {});
+  const compiledWith = (theme: string) => {
+    const source = parseDesign((file) =>
+      file === "theme.json" ? theme : undefined,
+    );
+    if (!source) throw new Error("the theme does not parse");
+    const dms = dmsDefaultDesign();
+    return compileDesign([...dms.sources, source], dms).resolved.light;
+  };
+
+  it("writes the choice under the atom's wide scope, and the design system compiles it to the variables it names (fails when the key lands under a role scope or the compiler never sees it)", () => {
+    const solid = patchOf({
+      kind: "atom",
+      atom: "nav",
+      scope: "*",
+      key: "active",
+      value: "solid",
+    });
+    const floating = patchOf({
+      kind: "atom",
+      atom: "sidebar",
+      scope: "*",
+      key: "layout",
+      value: "floating",
+    });
+
+    expect(solid.theme).toEqual({
+      components: { nav: { "*": { active: "solid" } } },
+    });
+    expect(floating.theme).toEqual({
+      components: { sidebar: { "*": { layout: "floating" } } },
+    });
+    expect(compiledWith(themeOf(solid))["--dms-nav-active-text"]).not.toBe(
+      compiledWith("{}")["--dms-nav-active-text"],
+    );
+    expect(compiledWith(themeOf(floating))["--dms-sidebar-frame"]).not.toBe(
+      compiledWith("{}")["--dms-sidebar-frame"],
+    );
+  });
+
+  it("is refused by the design system's schema for a value the atom does not list (fails when the editor can write a style the compiler refuses)", () => {
+    const ghost = patchOf({
+      kind: "atom",
+      atom: "nav",
+      scope: "*",
+      key: "active",
+      value: "ghost",
+    });
+
+    expect(() => compiledWith(themeOf(ghost))).toThrow();
+  });
+
+  it.each([
+    ["barRadius", "full", "--dms-chart-bar-radius"],
+    ["legendMarker", "circle", "--dms-chart-marker-radius"],
+    ["grid", "dashed", "--dms-chart-grid-style"],
+    ["seriesFill", "hatched", "--dms-chart-series-fill"],
+    ["donutThickness", "thin", "--dms-chart-donut-thickness"],
+    ["lineWidth", "thick", "--dms-chart-line-width"],
+    ["labelFont", "data", "--dms-chart-font"],
+  ] as const)(
+    "writes the chart's %s under the atom's wide scope, and the design system compiles it to %s (fails when the key lands under a role scope or the compiler never sees it)",
+    (key, value, variable) => {
+      const patch = patchOf({
+        kind: "atom",
+        atom: "chart",
+        scope: "*",
+        key,
+        value,
+      });
+
+      expect(patch.theme).toEqual({
+        components: { chart: { "*": { [key]: value } } },
+      });
+      expect(compiledWith(themeOf(patch))[variable]).not.toBe(
+        compiledWith("{}")[variable],
+      );
+    },
+  );
+
+  it("is refused by the design system's schema for a chart value the atom does not list (fails when the editor can write a chart style the compiler refuses)", () => {
+    const ghost = patchOf({
+      kind: "atom",
+      atom: "chart",
+      scope: "*",
+      key: "grid",
+      value: "dotted",
+    });
+
+    expect(() => compiledWith(themeOf(ghost))).toThrow();
   });
 });

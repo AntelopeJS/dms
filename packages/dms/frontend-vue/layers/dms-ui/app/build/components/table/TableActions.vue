@@ -2,7 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal, useFocusWithin } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { nextTick, type ShallowRef } from "vue";
 
 import TableMenu from "./TableMenu.vue";
@@ -59,22 +59,22 @@ const theme = tv({
 
     quickFilterGroup: "inline-flex",
     quickFilter: "max-sm:h-8",
-    quickFilterClear: "rounded-s-none border-s border-default max-sm:h-8",
+    quickFilterClear: "rounded-s-none border-s-thin border-default max-sm:h-8",
 
     trigger:
       "text-muted hover:bg-elevated hover:text-highlighted max-sm:size-8",
     triggerIndicatorHost: "relative inline-flex",
     triggerIndicator:
-      "pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-(--dms-accent-fill) ring-2 ring-(--ui-bg)",
+      "pointer-events-none absolute top-1 right-1 size-1.5 rounded-pill bg-(--dms-accent-fill) ring-2 ring-(--ui-bg)",
 
     separator: "mx-1 h-4.5 w-px bg-(--ui-border) max-sm:hidden",
 
     displaySwitch:
-      "inline-flex h-7 items-center gap-0.5 rounded-md border border-default bg-(--dms-bg-muted) p-0.5 max-sm:h-8",
+      "inline-flex h-7 items-center gap-0.5 rounded-md border-thin border-default bg-(--dms-bg-muted) p-0.5 max-sm:h-8",
     displaySwitchItem:
       "inline-flex h-full items-center rounded-sm px-1.75 font-normal text-muted transition-colors hover:bg-transparent hover:text-highlighted [&>svg]:size-3.75",
     groupBy:
-      "inline-flex h-7 items-center gap-1.5 rounded-full border border-accented px-2.75 font-mono text-xs font-normal text-muted hover:bg-transparent hover:text-highlighted max-sm:h-8",
+      "inline-flex h-7 items-center gap-1.5 rounded-pill border-thin border-accented px-2.75 font-label text-xs font-normal text-muted hover:bg-transparent hover:text-highlighted max-sm:h-8",
     groupByValue: "font-semibold text-default",
 
     archiveToggle: "max-sm:h-8",
@@ -99,7 +99,7 @@ const theme = tv({
     displayActive: {
       true: {
         displaySwitchItem:
-          "bg-(--ui-bg) text-highlighted shadow-sm ring-1 ring-(--ui-border-accented) hover:bg-(--ui-bg)",
+          "bg-(--ui-bg) text-highlighted shadow-(--dms-control-shadow-tile) ring ring-(--ui-border-accented) hover:bg-(--ui-bg)",
       },
     },
     archiveOn: {

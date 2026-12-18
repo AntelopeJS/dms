@@ -39,10 +39,10 @@ export interface RenderableColumn {
 export const NUMERIC_TYPE_IDS = new Set(["number", "price", "percentage"]);
 const DATE_TYPE_IDS = new Set(["date"]);
 const NUMERIC_CELL_CLASS =
-  "block text-right font-mono tabular-nums text-highlighted";
-const DETAIL_NUMERIC_CELL_CLASS = "block text-right tabular-nums";
+  "block text-right font-label tabular-nums text-highlighted";
+const DETAIL_NUMERIC_CELL_CLASS = "block text-right font-data tabular-nums";
 const NUMERIC_EMPTY_CELL_CLASS = "block text-right text-dimmed";
-const DATE_CELL_CLASS = "font-mono text-xs text-muted tabular-nums";
+const DATE_CELL_CLASS = "font-label text-xs text-muted tabular-nums";
 /** What an empty grid cell reads, unless its column names a `fallback`. */
 export const DEFAULT_FALLBACK = "-";
 /** What an empty value reads where a record is read (the detail surface). */

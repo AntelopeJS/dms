@@ -549,7 +549,7 @@ const streetPlaceholder = computed(() => {
       />
       <div
         v-if="autocompleteEnabled && showSuggestions && suggestions.length"
-        class="border-default bg-default ring-default absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-auto rounded-md border shadow-lg ring"
+        class="border-default bg-default ring-default border-thin absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-auto rounded-md shadow-lg ring"
       >
         <DmsRowButton
           v-for="suggestion in suggestions"

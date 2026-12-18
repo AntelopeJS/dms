@@ -1,5 +1,6 @@
 /** A section of the Design system's settings, in the order the board's regions open them. */
-export type DesignSection = "logos" | "colours" | "typography" | "shape";
+export type DesignSection =
+  "logos" | "colours" | "typography" | "shape" | "style";
 
 /**
  * The section each region of the board opens, by the `data-dms-design-group`
@@ -11,6 +12,7 @@ const SECTION_OF_REGION: ReadonlyMap<string, DesignSection> = new Map([
   ["colours", "colours"],
   ["shape", "shape"],
   ["typography", "typography"],
+  ["style", "style"],
 ]);
 
 /** What keeps a click of its own, on the board: its Health mark, its controls and links. */

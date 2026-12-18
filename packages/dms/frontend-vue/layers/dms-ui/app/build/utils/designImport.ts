@@ -1,5 +1,9 @@
+import type { DesignPreset } from "@antelopejs/dms-design";
+import design from "virtual:dms-design";
 import { z } from "zod";
+import type { PreviewAtoms } from "./blockPreviewVariables";
 import {
+  colorModesSchema,
   type DesignAnswer,
   type DesignDocument,
   designDocumentSchema,
@@ -7,6 +11,7 @@ import {
   designRefusalSchema,
   type DesignRole,
   DESIGN_ROLES,
+  type DesignScheme,
   designValuesSchema,
   type DesignValues,
 } from "./designSystem";
@@ -17,30 +22,33 @@ export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 /** The most characters an import reads, all files together. */
 export const MAX_IMPORT_CHARACTERS = 16_000_000;
 
-/** Where a design system can start from: the DMS default, or another tool's theme. */
 export type DesignStart =
-  { kind: "dms-default" } | { kind: "import"; format: ImportFormat };
+  | { kind: "dms-default" }
+  | { kind: "preset"; preset: DesignPreset }
+  | { kind: "import"; format: ImportFormat };
 
 export const DESIGN_STARTS: readonly DesignStart[] = [
   { kind: "dms-default" },
+  ...design.presets.map((preset) => ({ kind: "preset" as const, preset })),
   ...IMPORT_FORMATS.map((format) => ({ kind: "import" as const, format })),
 ];
 
 /** A name for `start`, the same in the history, the markup and the labels. */
 export function startId(start: DesignStart): string {
-  return start.kind === "import" ? `import-${start.format}` : start.kind;
+  switch (start.kind) {
+    case "import":
+      return `import-${start.format}`;
+    case "preset":
+      return `preset-${start.preset}`;
+    case "dms-default":
+      return start.kind;
+  }
 }
 
-/** The DMS default made from `current`: its brand, vision and input roles kept, its roles and tokens removed. */
-export function dmsDefaultDocument(current: DesignDocument): DesignDocument {
-  const document: DesignDocument = {
-    theme: Object.fromEntries(
-      Object.entries(current.theme).filter(([key]) => key !== "roles"),
-    ),
-    tokens: { base: {}, light: {}, dark: {} },
-  };
-  if (current.vision !== undefined) document.vision = current.vision;
-  return document;
+export function presetOf(
+  start: Exclude<DesignStart, { kind: "import" }>,
+): "dms-default" | DesignPreset {
+  return start.kind === "preset" ? start.preset : start.kind;
 }
 
 const value = z.object({
@@ -104,6 +112,7 @@ const importSchema = z.object({
       colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
       values: designValuesSchema,
       increasedContrast: designValuesSchema.optional(),
+      colorModes: colorModesSchema,
     }),
     targets: z.record(z.string(), z.array(z.string())),
   }),
@@ -128,6 +137,10 @@ export interface DesignAfter {
   /** Its values in each scheme, and at increased contrast when the route compiles them. */
   values: DesignValues & { increasedContrast?: DesignValues };
   colors: Partial<Record<DesignRole, string>>;
+  /** The color modes it supports, light before dark. */
+  colorModes: readonly DesignScheme[];
+  /** The rules and default variants of its atom settings, when the route compiled them. */
+  atoms?: PreviewAtoms;
 }
 
 /** `values` with the values at increased contrast, when the route compiled them. */
@@ -147,15 +160,29 @@ export function importAfter({
     document,
     values: withIncreased(compiled.values, compiled.increasedContrast),
     colors: compiled.colors,
+    colorModes: compiled.colorModes,
   };
 }
 
 /** `document` as a preview answer compiles it, as the after side draws it. */
 export function previewAfter(
   document: DesignDocument,
-  { values, increasedContrast, colors = {} }: DesignPreview,
+  {
+    values,
+    increasedContrast,
+    colors = {},
+    colorModes,
+    componentsCss,
+    ui,
+  }: DesignPreview,
 ): DesignAfter {
-  return { document, values: withIncreased(values, increasedContrast), colors };
+  return {
+    document,
+    values: withIncreased(values, increasedContrast),
+    colors,
+    colorModes,
+    atoms: { css: componentsCss, ui },
+  };
 }
 
 /** What the person made of a row: `none`, `role:<role>`, `token:<path>`, or the palette step the import proposed, `palette:<palette>.<step>`. */

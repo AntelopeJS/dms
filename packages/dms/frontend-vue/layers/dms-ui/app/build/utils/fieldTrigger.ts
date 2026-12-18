@@ -1,7 +1,7 @@
 /** Classes of the trigger button itself. */
 export const FIELD_TRIGGER_CLASS = [
   "h-8 gap-2 px-2.5 text-base/5 md:text-md font-normal text-highlighted",
-  "bg-(--dms-bg-field) ring-accented shadow-(--shadow-xs)",
+  "bg-(--dms-bg-field) ring-accented shadow-(--dms-control-shadow)",
   "hover:bg-(--dms-bg-field) hover:ring-(--dms-field-border-hover)",
   "active:bg-(--dms-bg-field) active:scale-100",
   "focus-visible:outline-3 focus-visible:outline-(--dms-accent-tint-strong) focus-visible:ring-primary",
@@ -38,4 +38,4 @@ export const FIELD_SURFACE_INVALID_CLASS =
  * A field whose control has no border of its own (a tree, an inline
  * calendar): an error ring around it.
  */
-export const FIELD_RING_INVALID_CLASS = "rounded-lg ring-1 ring-error";
+export const FIELD_RING_INVALID_CLASS = "rounded-lg ring ring-error";

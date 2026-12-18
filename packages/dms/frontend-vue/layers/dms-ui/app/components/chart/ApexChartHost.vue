@@ -25,6 +25,14 @@ import {
 import type { VueApexChartsComponentMethods } from "vue3-apexcharts";
 import type { RawOptionSection } from "../../build/composables/chart/apexRawOptions";
 import { ensureApexLocale } from "../../composables/chart/apexLocales";
+import {
+  barRadiusToRedraw,
+  liveCorner,
+  requestedRadius,
+  roundedKindOf,
+  withBearableRadius,
+  type RadiusFitState,
+} from "../../build/composables/chart/apexBarRadius";
 
 interface Props {
   apexType: string;
@@ -46,8 +54,21 @@ interface ApexCore {
    * read `chart.redrawOnWindowResize`, which only opts out of window resizes.
    */
   _windowResize: () => void;
-  /** Apex's state: `animationEnded` is false while the chart is animating. */
-  w: { globals: { animationEnded: boolean } };
+  /** Redraws the chart from its live configuration, as Apex's own updates end by doing. */
+  update: () => Promise<ApexCore>;
+  /**
+   * Apex's state: `animationEnded` is false while the chart is animating, and
+   * the laid-out sizes of its bars and cells and the radius they were drawn
+   * with are known once it has drawn. `resized` and `dataChanged` are what
+   * its own resize redraw sets for a redraw that animates nothing.
+   */
+  w: RadiusFitState & {
+    globals: {
+      animationEnded: boolean;
+      resized: boolean;
+      dataChanged: boolean;
+    };
+  };
 }
 
 interface ApexChartInstance {
@@ -77,6 +98,10 @@ const ApexChart = defineAsyncComponent<Component>(async () => {
 const hostRef = ref<HTMLElement | null>(null);
 const chartRef = ref<ApexChartInstance | null>(null);
 let hostResizes: ResizeObserver | undefined;
+/** Size in px of one bar or heatmap cell in the layout Apex drew last, which its radius is cut to. */
+let drawnCornerSize: number | undefined;
+/** The size and requested radius the radius was last cut for. */
+let fittedFor: { size: number; requested: number } | undefined;
 
 onMounted(() => {
   void ensureApexLocale(locale.value).catch(() => undefined);
@@ -170,7 +195,11 @@ const apexSeries = computed(() => rawApexInput(props.series ?? []));
 function apexOptions(options: Props["options"]): ApexInput {
   const chart = isObject(options.chart) ? options.chart : {};
   return rawApexInput({
-    ...options,
+    ...withBearableRadius(
+      options,
+      roundedKindOf(props.apexType),
+      drawnCornerSize,
+    ),
     chart: { ...chart, redrawOnParentResize: false },
   });
 }
@@ -218,7 +247,46 @@ watch(
 );
 
 function onDrawn() {
+  fitCornerRadius();
   emit("drawn");
+}
+
+/**
+ * Apex does not clamp a corner radius to the shape it rounds, so once it has
+ * laid the bars or heatmap cells out the radius is cut to half the bar, or to
+ * half the cell's shorter side, and the chart redrawn when that is not what it
+ * drew (a design system's pill radius, a narrow column, a short cell). The
+ * redraw fires `updated` again and stops there: it draws what it was told.
+ * A pair of size and requested radius is cut once. With `responsive` options
+ * Apex rebuilds its configuration from the initial one, the requested radius
+ * included, on every redraw, and a cut that is redone on each of them would
+ * never end.
+ *
+ * It sets the radius on Apex's live configuration and redraws from it:
+ * Apex 4.7's `updateOptions` merges options of this size and then skips the
+ * redraw as "identical" to the update it has just recorded. The redraw is
+ * flagged as Apex flags its own resize redraw, so it paints the final paths
+ * and leaves `animationEnded` true: a redraw that still animates but is told
+ * not to never reports its end, and the host's resize redraw waits for it.
+ */
+function fitCornerRadius(): void {
+  const chart = chartRef.value?.chart;
+  const kind = roundedKindOf(props.apexType);
+  const requested =
+    kind === undefined ? undefined : requestedRadius(props.options, kind);
+  if (!chart || kind === undefined || requested === undefined) return;
+  const corner = liveCorner(kind, chart.w);
+  if (!corner) return;
+  const { size } = corner;
+  drawnCornerSize = size;
+  if (fittedFor?.size === size && fittedFor.requested === requested) return;
+  const radius = barRadiusToRedraw(requested, corner.drawn, size);
+  if (radius === undefined) return;
+  fittedFor = { size, requested };
+  corner.set(radius);
+  chart.w.globals.resized = true;
+  chart.w.globals.dataChanged = false;
+  void chart.update().catch(() => undefined);
 }
 
 function isDrawnAtStaleWidth(host: HTMLElement): boolean {
@@ -272,12 +340,13 @@ function redrawIfResizedWhileIdle() {
 
 <style>
 /* Apex renders its tooltip and legend as plain DOM: they are restyled here
-   as the v2 menu surface (mono eyebrow title, mono values, square keys).
+   as the v2 menu surface (mono eyebrow title, mono values, keys rounded by
+   the design system's chart marker radius).
    The doubled class outranks Apex's injected light-theme rules. */
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip {
   min-width: calc(var(--spacing) * 37.5);
   padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
-  border: 1px solid var(--ui-border-accented);
+  border: var(--border-width-thin) solid var(--ui-border-accented);
   border-radius: calc(var(--ui-radius) * 1.5);
   background: var(--ui-bg);
   box-shadow: var(--shadow-lg);
@@ -290,7 +359,7 @@ function redrawIfResizedWhileIdle() {
   border: 0;
   background: transparent;
   color: var(--ui-text-dimmed);
-  font-family: var(--font-mono) !important;
+  font-family: var(--dms-chart-font) !important;
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-widest);
@@ -320,7 +389,7 @@ function redrawIfResizedWhileIdle() {
   .apexcharts-tooltip-text-y-value {
   margin-left: 0;
   color: var(--ui-text-highlighted);
-  font-family: var(--font-mono) !important;
+  font-family: var(--dms-chart-font) !important;
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -330,7 +399,7 @@ function redrawIfResizedWhileIdle() {
   height: calc(var(--spacing) * 2);
   margin: 0;
   flex: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--dms-chart-marker-radius);
   background: currentColor;
 }
 .dms-apex
@@ -349,6 +418,6 @@ function redrawIfResizedWhileIdle() {
 .dms-apex .apexcharts-legend-marker {
   margin-right: calc(var(--spacing) * 1.5);
   overflow: hidden;
-  border-radius: var(--radius-xs);
+  border-radius: var(--dms-chart-marker-radius);
 }
 </style>

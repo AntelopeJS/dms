@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
     below it. The editor's area holds no size of its own (`contain-size`): a
     long text scrolls in it instead of growing the root. -->
   <div
-    class="border-accented rounded-md border focus-within:ring-2"
+    class="border-accented border-thin rounded-md focus-within:ring-2"
     :class="[
       isInvalid
         ? 'border-error focus-within:ring-error/25'
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
       "
     />
     <div
-      class="border-default text-dimmed text-2xs flex items-center gap-3 border-t bg-(--dms-bg-muted) px-3 py-1 font-mono"
+      class="border-default text-dimmed text-2xs border-t-thin font-label flex items-center gap-3 bg-(--dms-bg-muted) px-3 py-1"
     >
       <span
         v-if="isReady && (props.completions?.length || props.completionsUrl)"

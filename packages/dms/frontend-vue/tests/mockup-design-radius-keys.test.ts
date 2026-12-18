@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "reka-ui";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
+import { fakeDesign } from "./helpers/mockup-design-backend";
+import { designModeDriver } from "./helpers/mockup-design-mode";
+import {
+  mockupState,
+  mountViewer,
+  stubMockupRuntime,
+  type MockupRuntime,
+  type MountedViewer,
+} from "./helpers/mockup-runtime";
+
+/**
+ * Nuxt UI's slider as its `Slider.vue` wires reka-ui's: one number in and
+ * out, and `change` on reka's value commit with an event that carries no
+ * value. reka commits a key before it moves the model, and a drag after.
+ */
+const USlider = defineComponent({
+  name: "USlider",
+  inheritAttrs: false,
+  props: {
+    modelValue: { type: Number, required: true },
+    min: { type: Number, required: true },
+    max: { type: Number, required: true },
+    step: { type: Number, required: true },
+    disabled: { type: Boolean, default: false },
+  },
+  emits: ["update:modelValue", "change"],
+  setup(props, { emit, attrs }) {
+    return () =>
+      h(
+        SliderRoot,
+        {
+          modelValue: [props.modelValue],
+          min: props.min,
+          max: props.max,
+          step: props.step,
+          disabled: props.disabled,
+          "onUpdate:modelValue": (value: number[] | undefined) =>
+            emit("update:modelValue", value?.[0]),
+          onValueCommit: () => emit("change", new Event("change")),
+        },
+        () => [
+          h(SliderTrack, () => h(SliderRange)),
+          h(SliderThumb, { "aria-label": attrs["aria-label"] }),
+        ],
+      );
+  },
+});
+
+let runtime: MockupRuntime;
+let viewer: MountedViewer;
+
+const { find, settle, openDesign } = designModeDriver(() => viewer.host);
+
+const rem = (value: number) => ({
+  $type: "dimension",
+  $value: { value, unit: "rem" },
+});
+
+/** The track's width in px: the radius slider's 32 steps, 10 px each. */
+const TRACK_PX = 320;
+
+/** Presses the radius slider's track at `x` px and lets go, as a pointer does; jsdom lays nothing out, so the track is given its width. */
+async function drag(x: number): Promise<void> {
+  const track = find('[data-dms-design-slider="radius"] [data-orientation]');
+  if (!track) throw new Error("no radius track");
+  const captured = new Set<number>();
+  Object.assign(track, {
+    getBoundingClientRect: () => new DOMRect(0, 0, TRACK_PX, 8),
+    setPointerCapture: (id: number) => captured.add(id),
+    hasPointerCapture: (id: number) => captured.has(id),
+    releasePointerCapture: (id: number) => captured.delete(id),
+  });
+  const at = { clientX: x, pointerId: 1, bubbles: true };
+  track.dispatchEvent(new PointerEvent("pointerdown", at));
+  await settle();
+  track.dispatchEvent(new PointerEvent("pointerup", at));
+  await settle();
+}
+
+async function press(key: string): Promise<void> {
+  const thumb = find('[data-dms-design-slider="radius"] [role="slider"]');
+  if (!thumb) throw new Error("no radius thumb");
+  thumb.focus();
+  thumb.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  await settle();
+}
+
+const readout = () =>
+  find('[data-dms-design-readout="radius"]')?.textContent?.replace(/\s+/g, " ");
+
+async function mount(document = fakeDesign().document): Promise<void> {
+  const design = fakeDesign(document);
+  design.systems = [{ name: "default", platform: true, seq: 1 }];
+  runtime = stubMockupRuntime({ design });
+  viewer = await mountViewer({ USlider });
+  await viewer.publish("state", mockupState());
+  await viewer.say({ type: "ready" });
+  await settle();
+  await openDesign();
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
+
+afterEach(() => {
+  viewer.unmount();
+  vi.unstubAllGlobals();
+});
+
+describe("a key on the corner radius slider", () => {
+  beforeEach(() => mount());
+
+  it("writes the value End moves the slider to, once, and names it in the history entry (fails when the commit reads the value from before the key moved it)", async () => {
+    await press("End");
+
+    expect(readout()).toContain("32 px");
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]).toMatchObject({
+      action: "Design system mode: Set the corner radius to 32 px",
+      phrases: [{ kind: "radius", values: { from: 5, to: 32 } }],
+    });
+    expect(runtime.design.document.tokens.base).toMatchObject({
+      ui: { radius: rem(2) },
+      dms: { "radius-card": rem(2) },
+    });
+  });
+
+  it.each([
+    ["Home", 0],
+    ["ArrowRight", 6],
+    ["ArrowLeft", 4],
+    ["PageUp", 15],
+  ])(
+    "writes the value %s moves the slider to (fails when a key other than End commits the old value)",
+    async (key, px) => {
+      await press(key);
+
+      expect(readout()).toContain(`${px} px`);
+      expect(runtime.design.writes.at(-1)?.phrases).toEqual([
+        { kind: "radius", values: { from: 5, to: px } },
+      ]);
+      expect(runtime.design.document.tokens.base).toMatchObject({
+        ui: { radius: rem(px / 16) },
+      });
+    },
+  );
+});
+
+describe("a drag of the corner radius slider", () => {
+  beforeEach(() =>
+    mount({
+      theme: {},
+      tokens: { base: { ui: { radius: rem(0.5) } }, light: {}, dark: {} },
+    }),
+  );
+
+  it("lets go less than one step from Medium and writes Medium, which lights up (fails when a drag commits the step it let go on)", async () => {
+    await drag(50);
+
+    expect(
+      find('[data-dms-design-radius="medium"]')?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]?.phrases).toEqual([
+      { kind: "radius", values: { from: 8, to: 5 } },
+    ]);
+    expect(runtime.design.document.tokens.base).not.toHaveProperty("ui.radius");
+  });
+});

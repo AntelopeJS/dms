@@ -2,10 +2,13 @@
 interface Props {
   /** Draw the glow only, without the theme toggle and the logo. */
   hideBrand?: boolean;
+  /** Why the theme toggle cannot be used: it is drawn disabled and says so as its title. */
+  toggleDisabledReason?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   hideBrand: false,
+  toggleDisabledReason: undefined,
 });
 
 const emit = defineEmits<{
@@ -21,7 +24,7 @@ const { t } = useI18n();
     <!-- v2 .au-stage: in dark only, a cyan glow centred behind the card. -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute top-37.5 left-1/2 -z-10 h-140 w-180 max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow)"
+      class="pointer-events-none absolute top-37.5 left-1/2 -z-10 h-140 w-180 max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow-image)"
     />
 
     <template v-if="!props.hideBrand">
@@ -30,7 +33,8 @@ const { t } = useI18n();
         color="neutral"
         square
         class="text-muted hover:text-highlighted absolute top-3.5 right-4 z-10"
-        :title="t('empty_layout.theme_toggle')"
+        :disabled="props.toggleDisabledReason !== undefined"
+        :title="props.toggleDisabledReason ?? t('empty_layout.theme_toggle')"
         :aria-label="t('empty_layout.theme_toggle')"
         @click="emit('toggleColorMode')"
       >

@@ -59,8 +59,9 @@ export interface LogoUpload {
 export interface DesignDocument {
   /**
    * `theme.json` without the two paths the builder writes, `vision` and
-   * `resolver`: `brand` (the name, and the logos in `brand/`), `roles`,
-   * `inputRoles` and `$extensions`.
+   * `resolver`: `brand` (the name, and the logos in `brand/`),
+   * `colorModes` (`["light"]`, `["dark"]` or both, both when absent),
+   * `roles`, `inputRoles` and `$extensions`.
    */
   theme: DesignJsonObject;
   /** The text of `vision.md`, the brand vision an agent reads before it designs. */
@@ -75,6 +76,12 @@ export interface CompiledDesignValues {
   colors: Partial<Record<DesignRole, string>>;
   /** The role each DMS input role follows, such as `assistant`. */
   inputRoles: Record<string, DesignRole>;
+  /**
+   * The color modes the design system supports, light before dark: both
+   * unless its `theme.json` lists one. A system with one mode renders in it
+   * whatever the person picks.
+   */
+  colorModes: ColorMode[];
   /** The CSS value of every variable the design system declares, in each mode, at normal contrast. */
   values: Record<ColorMode, Record<string, string>>;
   /** The same values at increased contrast, in each mode. */
@@ -156,6 +163,18 @@ export interface DesignUpdate {
    * shows it, and the editor labels its history entry with it.
    */
   action: string;
+  /**
+   * Where the update starts from: `"dms-default"`, or a preset
+   * `@antelopejs/dms-design` ships (`"clean"`, `"editorial"`, `"brutalist"`,
+   * `"pastel"`, `"terminal"` or `"glass"`). It applies first: the system's `theme` and
+   * `tokens` become the preset's, except `theme.brand` (the name and the logos)
+   * and the vision, which stay; the update's own `theme`, `tokens`, `vision` and
+   * `uploads` apply over the result, as `migrateThemeLayer` describes for its
+   * own step. `"dms-default"` leaves a system with no differences: its theme
+   * holds only its brand, and its tokens are all empty. Refused with
+   * `invalid_config` for any other value.
+   */
+  preset?: string;
   /** Merged into `theme.json`. `vision` and `resolver` are the builder's to write. */
   theme?: DesignJsonObject;
   /** The text of `vision.md`; `null` removes the vision. */

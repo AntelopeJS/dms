@@ -5,6 +5,7 @@ import {
   ROLES,
   type Role,
 } from "./axes";
+import type { ChoiceFormulas } from "./choices";
 import type { CssBlock } from "./compile";
 import type { DesignIssue } from "./design-error";
 import { THEME_FILE } from "./envelope";
@@ -36,6 +37,14 @@ export interface DmsLayer {
    * `$extensions` `com.antelopejs.dms` `public`.
    */
   readonly publicFormulas?: Readonly<Record<string, string>>;
+  /**
+   * The variables each named choice of an atom compiles to (`sidebar` layout,
+   * `nav` active, `chart` settings, `canvas` backdrop). The compiler adds the
+   * variables of the chosen value, else the first one, to the formulas, so they
+   * flow through the CSS and the resolved values as the formulas do. Without
+   * it, a choice compiles to nothing.
+   */
+  readonly choiceFormulas?: ChoiceFormulas;
   /**
    * The variables that hold text on a fill, each with its fill and the inks
    * to try, which the compiler chooses per scheme and contrast.
@@ -142,6 +151,17 @@ export function formulaValue(
   return withInputRoles(formula, inputRoles, (message) =>
     issues.push({ path, message }),
   );
+}
+
+/** Formulas laid one over the other: a later layer wins per block and variable. */
+export function mergeFormulas(layers: readonly Formulas[]): Formulas {
+  const merged = new Map<string, Readonly<Record<string, string>>>();
+  for (const layer of layers) {
+    for (const [block, declarations] of Object.entries(layer)) {
+      merged.set(block, { ...merged.get(block), ...declarations });
+    }
+  }
+  return Object.fromEntries(merged);
 }
 
 export function prepareFormulas(

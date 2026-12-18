@@ -109,6 +109,8 @@ export interface PreviewWorkspace {
   tenants: MockupTenant[];
   active: string;
   hidden: PreviewHiddenRows[];
+  /** The spec names the workspace itself, with no tenancy module: the switcher draws it and opens nothing. */
+  fixed?: true;
 }
 
 function isHiddenRows(value: unknown): value is PreviewHiddenRows {
@@ -128,6 +130,7 @@ export function isPreviewWorkspace(value: unknown): value is PreviewWorkspace {
     isRecord(value) &&
     isMockupTenants(value.tenants) &&
     isString(value.active) &&
+    (value.fixed === undefined || value.fixed === true) &&
     Array.isArray(value.hidden) &&
     value.hidden.every(isHiddenRows)
   );

@@ -48,7 +48,7 @@ function pick(name: string): void {
       >
         {{ system.name }}
       </span>
-      <span class="text-muted font-mono text-xs">v{{ system.seq }}</span>
+      <span class="text-muted font-label text-xs">v{{ system.seq }}</span>
       <UBadge
         v-if="system.platform"
         size="sm"

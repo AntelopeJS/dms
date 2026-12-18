@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import type { ButtonProps } from "@nuxt/ui";
 import type { IconWellSize } from "../icon-well/IconWell.vue";
 import { boundButtons } from "../../build/utils/boundOptions";
@@ -97,7 +97,7 @@ const theme = tv({
     },
     hatched: {
       true: {
-        root: "bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-text-highlighted)_5%,transparent)_0_1px,transparent_1px_10px)]",
+        root: "bg-(image:--dms-hatch-image)",
       },
     },
   },

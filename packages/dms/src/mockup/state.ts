@@ -12,6 +12,7 @@ import type {
   MockupNode,
   MockupPageLayout,
   MockupPageOptions,
+  MockupSidebarWorkspace,
   MockupTenant,
 } from "./model";
 
@@ -296,6 +297,8 @@ export interface MockupSidebarWidgetState {
 /** The sidebar widgets as the viewer draws them, in order. */
 export interface MockupSidebarState {
   widgets: MockupSidebarWidgetState[];
+  /** The workspace the sidebar header names, as the spec writes it; absent when it names none. */
+  workspace?: MockupSidebarWorkspace;
 }
 
 /** A sketch a click opens in a popover, as the viewer draws it: its markup checked, its height set. */

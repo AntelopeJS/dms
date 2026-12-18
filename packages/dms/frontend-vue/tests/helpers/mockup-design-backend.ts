@@ -10,6 +10,7 @@ import {
   FAKE_SEED_ANCHOR,
   STEPS,
   fakeComponentsCss,
+  fakeComponentUi,
   fakeValues,
   group,
   lighter,
@@ -21,7 +22,13 @@ import {
   importAnswer,
   importBody,
 } from "./mockup-design-import";
-export { FAKE_SEED_ANCHOR, fakeComponentsCss, fakeValues, rolesOf };
+export {
+  FAKE_SEED_ANCHOR,
+  fakeComponentsCss,
+  fakeComponentUi,
+  fakeValues,
+  rolesOf,
+};
 import {
   type FakeSystem,
   type FakeUses,
@@ -64,7 +71,68 @@ export const writeBody = z.object({
     )
     .optional(),
   derive: z.string().optional(),
+  preset: z.string().optional(),
 });
+
+const FAKE_PRESETS = new Map<string, Pick<DesignDocument, "theme" | "tokens">>([
+  ["dms-default", { theme: {}, tokens: { base: {}, light: {}, dark: {} } }],
+  [
+    "editorial",
+    {
+      theme: { components: { nav: { "*": { active: "solid" } } } },
+      tokens: {
+        base: {
+          "border-width": {
+            thin: { $type: "dimension", $value: { value: 2, unit: "px" } },
+          },
+        },
+        light: {},
+        dark: {},
+      },
+    },
+  ],
+  [
+    "pastel",
+    {
+      theme: {
+        components: {
+          sidebar: { "*": { layout: "floating" } },
+          button: { "*": { radius: "full" } },
+          card: { "*": { radius: "xl" } },
+        },
+      },
+      tokens: { base: {}, light: {}, dark: {} },
+    },
+  ],
+  [
+    "terminal",
+    {
+      theme: { colorModes: ["dark"] },
+      tokens: { base: {}, light: {}, dark: {} },
+    },
+  ],
+]);
+
+/** The color modes `document` supports, as the routes compile them: both unless its theme lists one. */
+const compiledModes = (document: DesignDocument) =>
+  z
+    .array(z.enum(["light", "dark"]))
+    .catch(["light", "dark"])
+    .parse(document.theme.colorModes);
+
+function presetDocument(
+  document: DesignDocument,
+  preset: string,
+): DesignDocument {
+  const own = FAKE_PRESETS.get(preset);
+  if (own === undefined) throw new Error(`no preset ${preset}`);
+  const { brand } = document.theme;
+  return {
+    ...(document.vision !== undefined && { vision: document.vision }),
+    theme: mergeGroup(brand === undefined ? {} : { brand }, own.theme),
+    tokens: own.tokens,
+  };
+}
 
 /** One write, preview or palette request the editor sent the design routes, its body as parsed. */
 export type DesignWrite = z.infer<typeof writeBody>;
@@ -89,6 +157,7 @@ export interface FakeDesign {
   blockedBy: string[] | undefined;
   document: DesignDocument;
   platform: DesignDocument;
+  colorModes?: readonly ("light" | "dark")[];
   version: number;
   system?: FakeSystem;
   writes: DesignWrite[];
@@ -96,6 +165,10 @@ export interface FakeDesign {
   previews: DesignWrite[];
   /** What the next writes answer instead of merging, as the builder refuses a change. */
   refusal?: { code: string; detail: string };
+  /** Why the design cannot be edited, when it cannot: the reads then answer `editable: false`. */
+  locked?: string;
+  /** What the next previews answer instead of compiling, as the routes refuse a preset or a patch. */
+  previewRefusal?: { code: string; message: string };
   imports: ImportRead[];
   answer: (url: string, init?: { method?: string; body?: unknown }) => object;
 }
@@ -136,19 +209,20 @@ export function merged(
   document: DesignDocument,
   body: DesignWrite,
 ): DesignDocument {
-  const { vision, ...rest } = document;
+  const under =
+    body.preset === undefined
+      ? document
+      : presetDocument(document, body.preset);
+  const { vision, ...rest } = under;
   const written = body.vision === undefined ? vision : body.vision;
   return {
     ...rest,
     ...(written !== null && written !== undefined && { vision: written }),
-    theme: mergeGroup(
-      mergeGroup(document.theme, body.theme),
-      uploadedLogos(body),
-    ),
+    theme: mergeGroup(mergeGroup(under.theme, body.theme), uploadedLogos(body)),
     tokens: {
-      base: mergeGroup(document.tokens.base, body.tokens?.base),
-      light: mergeGroup(document.tokens.light, body.tokens?.light),
-      dark: mergeGroup(document.tokens.dark, body.tokens?.dark),
+      base: mergeGroup(under.tokens.base, body.tokens?.base),
+      light: mergeGroup(under.tokens.light, body.tokens?.light),
+      dark: mergeGroup(under.tokens.dark, body.tokens?.dark),
     },
   };
 }
@@ -165,12 +239,14 @@ export function snapshotAnswer(design: FakeDesign) {
       design: {
         exists: true,
         version: `v${design.version}`,
-        editable: true,
+        editable: design.locked === undefined,
+        ...(design.locked !== undefined && { reason: design.locked }),
         document: design.document,
         compiled: {
           colors: Object.fromEntries(rolesOf(design.document)),
           values: fakeValues(design.document),
           increasedContrast: fakeValues(design.document),
+          colorModes: design.colorModes ?? ["light", "dark"],
         },
       },
       ...(isOffPlatform && {
@@ -189,6 +265,7 @@ export function snapshotAnswer(design: FakeDesign) {
       ],
       hostedFonts: ["Inter"],
       componentsCss: fakeComponentsCss(design.document),
+      ui: fakeComponentUi(design.document),
       fingerprint: fakeFingerprint(design.version),
     },
   };
@@ -259,6 +336,9 @@ export function fakeDesign(
       }
       if (url === `${DESIGN_API}/preview`) {
         design.previews.push(body);
+        if (design.previewRefusal !== undefined) {
+          return { ok: false, error: design.previewRefusal };
+        }
         const previewed = merged(design.document, body);
         const values = fakeValues(previewed);
         return {
@@ -266,7 +346,10 @@ export function fakeDesign(
           data: {
             values,
             increasedContrast: values,
+            colorModes: compiledModes(previewed),
             componentsCss: fakeComponentsCss(previewed),
+            ui: fakeComponentUi(previewed),
+            document: previewed,
           },
         };
       }

@@ -156,7 +156,7 @@ const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";
       </span>
       <USkeleton
         :aria-label="t('dms.a11y.loading')"
-        class="w-full rounded-full"
+        class="rounded-pill w-full"
         :class="skeletonTrackClass"
       />
       <span v-if="skeletonHasLegend" class="flex h-4 items-center">

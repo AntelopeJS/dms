@@ -1,0 +1,53 @@
+{
+  "resolver": "tokens/design.resolver.json",
+  "roles": {
+    "primary": "violet",
+    "secondary": "pink"
+  },
+  "components": {
+    "card": {
+      "*": {
+        "radius": "xl"
+      }
+    },
+    "button": {
+      "*": {
+        "radius": "full"
+      }
+    },
+    "badge": {
+      "*": {
+        "radius": "full"
+      }
+    },
+    "sidebar": {
+      "*": {
+        "layout": "floating"
+      }
+    },
+    "nav": {
+      "*": {
+        "active": "tinted"
+      }
+    },
+    "chart": {
+      "*": {
+        "barRadius": "full",
+        "legendMarker": "circle",
+        "seriesFill": "gradient"
+      }
+    },
+    "iconWell": {
+      "*": {
+        "corners": "circle"
+      }
+    },
+    "surface": {
+      "*": {
+        "border": "none",
+        "cardShadow": "diffuse",
+        "controlShadow": "diffuse"
+      }
+    }
+  }
+}

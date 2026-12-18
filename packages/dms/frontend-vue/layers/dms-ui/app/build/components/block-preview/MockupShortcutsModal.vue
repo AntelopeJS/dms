@@ -47,7 +47,7 @@ const canvasGroups = [
           >
             {{ t(`dms.mockup.shortcut_group_${group}`) }}
           </h3>
-          <dl class="divide-default divide-y">
+          <dl class="divide-default divide-y-thin">
             <div
               v-for="id in ids"
               :key="id"
@@ -82,7 +82,7 @@ const canvasGroups = [
           >
             {{ t(`dms.mockup.shortcut_group_${group}`) }}
           </h3>
-          <dl class="divide-default divide-y">
+          <dl class="divide-default divide-y-thin">
             <div
               v-for="item in keys"
               :key="item.id"

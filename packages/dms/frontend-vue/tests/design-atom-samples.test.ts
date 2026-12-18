@@ -52,6 +52,13 @@ const DmsGridTable: FunctionalComponent = (_props, { slots }) =>
   ]);
 const DmsEmptyState: FunctionalComponent = () => h("p", { "data-empty": "" });
 const USkeleton: FunctionalComponent = () => h("i", { "data-skeleton": "" });
+const DmsIconWell: FunctionalComponent<{ size?: string }> = (
+  props,
+  { attrs },
+) => h("span", { "data-icon-well": props.size, ...attrs });
+DmsIconWell.props = ["size"];
+const UInput: FunctionalComponent = (_props, { attrs }) =>
+  h("input", { "data-input": "", ...attrs });
 
 let app: App | undefined;
 let host: HTMLElement;
@@ -86,6 +93,8 @@ async function mount(render: () => ReturnType<typeof h>): Promise<void> {
   app.component("DmsGridTable", DmsGridTable);
   app.component("DmsEmptyState", DmsEmptyState);
   app.component("USkeleton", USkeleton);
+  app.component("DmsIconWell", DmsIconWell);
+  app.component("UInput", UInput);
   app.mount(host);
   await nextTick();
 }
@@ -354,5 +363,98 @@ describe("the tab, segmented, card and table samples", () => {
       ).classList.contains("col-span-full");
     expect(spans("badge:primary-soft")).toBe(true);
     expect(spans("badge:primary-default")).toBe(false);
+  });
+});
+
+describe("the sidebar and nav cards", () => {
+  it("draw one panel of the sidebar atom and one menu item of each place, so a tuned choice is seen where it lands (fails when the nav card lacks its list or its bar)", () => {
+    expect(family("sidebar").variants).toEqual([
+      { atom: "sidebar", variant: "default" },
+    ]);
+    expect(family("nav").variants.map((entry) => entry.variant)).toEqual([
+      "list",
+      "bar",
+    ]);
+    expect(family("sidebar").spanning).toEqual(["sidebar:default"]);
+    expect(family("nav").spanning).toEqual(["nav:list", "nav:bar"]);
+  });
+
+  it("draws the sidebar in the dms-sidebar class with three rows, the active one reading the nav's active variables (fails when a second row is current, or the active row names its own colour instead of the variables the style of the active item sets)", async () => {
+    await mount(() => sample("sidebar", "default"));
+
+    const panel = defined(host.querySelector(".dms-sidebar"));
+    expect(
+      panel.querySelectorAll("[data-dms-sidebar-sample-row]"),
+    ).toHaveLength(3);
+    expect(panel.querySelectorAll("[aria-current]")).toHaveLength(1);
+    const active = defined(panel.querySelector("[aria-current]"));
+    expect(active.className).toContain("bg-(--dms-nav-active-bg)");
+    expect(active.className).toContain("text-(--dms-nav-active-text)");
+    expect(active.className).toContain("ring-(--dms-nav-active-border)");
+  });
+
+  it("draws the nav as a list on the page's active variables and a bar on the bar's, one item active in each (fails when the bar reads the list's variables or either has two active items)", async () => {
+    await mount(() => h("div", [sample("nav", "list"), sample("nav", "bar")]));
+
+    const list = defined(host.querySelector('[data-dms-nav-sample="list"]'));
+    const bar = defined(host.querySelector('[data-dms-nav-sample="bar"]'));
+    expect(list.querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(bar.querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(defined(list.querySelector("[aria-current]")).className).toContain(
+      "bg-(--dms-nav-active-bg)",
+    );
+    const barActive = defined(bar.querySelector("[aria-current]")).className;
+    expect(barActive).toContain("bg-(--dms-nav-bar-active-bg)");
+    expect(barActive).toContain("border-(--dms-nav-bar-active-underline)");
+    expect(barActive).not.toContain("--dms-nav-active-");
+  });
+});
+
+describe("the icon well and surface cards", () => {
+  it("draw one sample each, across the row, since each shows what one setting reaches (fails when a card lacks its family or draws a tile beside another)", () => {
+    expect(family("iconWell").variants).toEqual([
+      { atom: "iconWell", variant: "default" },
+    ]);
+    expect(family("surface").variants).toEqual([
+      { atom: "surface", variant: "default" },
+    ]);
+    expect(family("iconWell").spanning).toEqual(["iconWell:default"]);
+    expect(family("surface").spanning).toEqual(["surface:default"]);
+  });
+
+  it("draws a large well, a small well and a rank tile on the small radius, so the corners setting reaches both sizes and the tile (fails when the tile keeps a step of the radius scale or a well is missing)", async () => {
+    await mount(() => sample("iconWell", "default"));
+
+    const wells = [...host.querySelectorAll("[data-icon-well]")];
+    expect(wells.map((well) => well.getAttribute("data-icon-well"))).toEqual([
+      "xl",
+      "sm",
+    ]);
+    const rank = defined(
+      host.querySelector("[data-dms-icon-well-sample-rank]"),
+    );
+    expect(rank.className).toContain("rounded-(--dms-icon-well-radius-sm)");
+    expect(rank.className).not.toMatch(/(?:^|\s)rounded-(?:md|lg)(?:\s|$)/);
+  });
+
+  it("draws a card, an outline and a solid button, an input and a pill tab, so the border and each shadow lands on something (fails when the sample lacks the control a shadow reads)", async () => {
+    await mount(() => sample("surface", "default"));
+
+    const surface = defined(host.querySelector("[data-dms-surface-sample]"));
+    expect(surface.querySelectorAll("[data-card]")).toHaveLength(1);
+    expect(
+      [...surface.querySelectorAll("button")].map((button) => [
+        button.getAttribute("color"),
+        button.getAttribute("variant"),
+      ]),
+    ).toEqual([
+      ["neutral", "outline"],
+      ["primary", null],
+    ]);
+    expect(surface.querySelectorAll("[data-input]")).toHaveLength(1);
+    expect(
+      defined(surface.querySelector("[data-utabs]")).getAttribute("variant"),
+    ).toBe("pill");
+    expect(surface.hasAttribute("inert")).toBe(true);
   });
 });

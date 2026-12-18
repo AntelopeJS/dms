@@ -24,6 +24,7 @@ function mountDashboardSearch(): () => void {
   vi.stubGlobal("navigateDms", navigateDms);
   vi.stubGlobal("useDmsAppConfig", () => ({ ui: { icons: {} } }));
   vi.stubGlobal("useCommandPaletteGroups", () => ({ groups: ref([]) }));
+  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
   vi.stubGlobal("useCommandPaletteAssistant", useCommandPaletteAssistant);
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (value: string) => value,

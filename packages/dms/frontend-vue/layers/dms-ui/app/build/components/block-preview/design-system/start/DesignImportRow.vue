@@ -21,9 +21,9 @@ const CONFIDENCE_COLOR = {
 </script>
 
 <template>
-  <tr class="border-default border-b" :data-dms-design-import-row="row.id">
+  <tr class="border-default border-b-thin" :data-dms-design-import-row="row.id">
     <td
-      class="text-default w-[34%] truncate py-1.5 pe-2 font-mono"
+      class="text-default font-label w-[34%] truncate py-1.5 pe-2"
       :title="row.id"
     >
       {{ row.id }}
@@ -34,12 +34,12 @@ const CONFIDENCE_COLOR = {
           <span
             v-for="scheme in ['light', 'dark'] as const"
             :key="scheme"
-            class="ring-default size-3.5 shrink-0 rounded ring-1"
+            class="ring-default size-3.5 shrink-0 rounded ring"
             :style="{ background: rowValue(row, scheme) ?? 'transparent' }"
             :title="`${scheme} ${rowValue(row, scheme) ?? '—'}`"
           />
         </template>
-        <span class="text-muted truncate font-mono">
+        <span class="text-muted font-label truncate">
           {{ rowValue(row, "light") ?? rowValue(row, "dark") }}
         </span>
       </span>

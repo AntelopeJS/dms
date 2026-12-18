@@ -28,7 +28,7 @@ const { t } = useI18n();
         <li
           v-for="block in blocks"
           :key="block.pointer"
-          class="font-mono text-xs"
+          class="font-label text-xs"
           data-dms-mockup-sync-lost-block
         >
           {{ localBlockLabel(block) }}

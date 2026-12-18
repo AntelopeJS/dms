@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import DmsStepIndicator from "#dms-onboarding/app/build/components/onboarding/StepIndicator.vue";
 
 const ONBOARDING_STEPS = ["Platform", "Administrator", "Ready"];
@@ -229,7 +230,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div class="grid grid-cols-1 content-start gap-4">
           <span
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
           >
             Horizontal · sm (onboarding)
           </span>
@@ -242,7 +243,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             disabled
           />
           <span
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
           >
             DmsStepIndicator (onboarding page) · internal
           </span>
@@ -256,14 +257,14 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             steps-label="Setup progress"
           />
           <span
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
           >
             Horizontal · md · lg
           </span>
           <UStepper :items="onboardingItems(1)" :model-value="1" />
           <UStepper :items="onboardingItems(1)" :model-value="1" size="lg" />
           <span
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
           >
             Dot style · xs
           </span>
@@ -271,7 +272,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
         </div>
         <div class="grid grid-cols-1 content-start gap-4">
           <span
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
           >
             Vertical · md (security setup)
           </span>
@@ -281,7 +282,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             orientation="vertical"
           />
           <span
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
           >
             Vertical · dot style
           </span>
@@ -302,7 +303,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
         class="grid grid-cols-1 items-center gap-x-4 gap-y-2 sm:grid-cols-[90px_minmax(0,1fr)] sm:gap-y-5"
       >
         <span
-          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+          class="text-dimmed" :class="EYEBROW_CLASS"
           >Solid</span
         >
         <UPagination
@@ -313,7 +314,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           show-edges
         />
         <span
-          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+          class="text-dimmed" :class="EYEBROW_CLASS"
           >Outline</span
         >
         <UPagination
@@ -325,7 +326,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           :ui="{ first: 'hidden', last: 'hidden' }"
         />
         <span
-          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+          class="text-dimmed" :class="EYEBROW_CLASS"
           >Sizes</span
         >
         <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -357,7 +358,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           <span
             v-for="variant in ['outline', 'soft', 'ghost']"
             :key="variant"
-            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+            class="text-dimmed" :class="EYEBROW_CLASS"
             >{{ variant }}</span
           >
           <span class="text-muted self-center text-xs">UInput</span>
@@ -430,7 +431,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
       <div class="grid grid-cols-1 gap-3">
         <span
-          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+          class="text-dimmed" :class="EYEBROW_CLASS"
         >
           UPinInput · sm · md · lg · xl
         </span>
@@ -444,7 +445,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           />
         </div>
         <span
-          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
+          class="text-dimmed" :class="EYEBROW_CLASS"
         >
           UPinInput · otp · xl (the sign-in code look)
         </span>
@@ -513,7 +514,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
               <span class="text-muted text-xs font-normal">{{
                 item.text
               }}</span>
-              <span class="text-toned mt-1.5 font-mono text-xs font-semibold">{{
+              <span class="text-toned mt-1.5 font-label text-xs font-semibold">{{
                 item.price
               }}</span>
             </span>
@@ -550,13 +551,13 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
         Horizontal navigation
       </h2>
       <div
-        class="flex h-12 items-center rounded-(--dms-radius-card) max-sm:overflow-x-auto max-sm:overflow-y-hidden border border-default bg-(--dms-bg-muted) px-3"
+        class="flex h-12 items-center rounded-(--dms-radius-card) max-sm:overflow-x-auto max-sm:overflow-y-hidden border-(length:--dms-card-border-width) border-default bg-(--dms-bg-muted) px-3"
       >
         <span class="text-highlighted me-3.5 text-sm font-semibold">Acme</span>
         <UNavigationMenu :items="portalItems" orientation="horizontal" />
       </div>
       <div
-        class="border-default border-b max-sm:overflow-x-auto max-sm:overflow-y-hidden"
+        class="border-default border-b-thin max-sm:overflow-x-auto max-sm:overflow-y-hidden"
       >
         <UNavigationMenu
           :items="recordItems"
@@ -573,7 +574,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </h2>
       <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div
-          class="rounded-lg border border-accented bg-(--dms-bg-field) p-1.5"
+          class="rounded-lg border-thin border-accented bg-(--dms-bg-field) p-1.5"
         >
           <UTree v-model="treeSelected" :items="treeItems" />
         </div>

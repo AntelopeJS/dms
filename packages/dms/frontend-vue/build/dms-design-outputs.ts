@@ -5,11 +5,13 @@ import {
   compileDesign,
   type CompiledDesign,
   type DesignEnvelope,
+  DESIGN_PRESETS,
   DesignError,
   type DesignIssue,
   dmsDefaultDesign,
   type DmsDefaultDesign,
   readDesign,
+  SETTING_CHOICES,
   SETTING_STEPS,
   SKETCH_ALIASES,
   THEME_FILE,
@@ -176,10 +178,13 @@ function designModule(
   ]);
   const design = objectCode([
     ["uiColors", JSON.stringify(compiled.uiColors)],
+    ["colorModes", JSON.stringify(compiled.colorModes)],
     ["inputRoles", JSON.stringify(compiled.inputRoles)],
     ["ui", JSON.stringify(compiled.ui)],
     ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
     ["settingSteps", JSON.stringify(SETTING_STEPS)],
+    ["settingChoices", JSON.stringify(SETTING_CHOICES)],
+    ["presets", JSON.stringify(DESIGN_PRESETS)],
     ["brand", brandCode],
     ["preview", JSON.stringify(mode.preview)],
   ]);
