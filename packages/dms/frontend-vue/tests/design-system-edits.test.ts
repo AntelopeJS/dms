@@ -18,6 +18,8 @@ import {
   mergeDiff,
   patchOf,
   RADIUS_PRESETS,
+  RADIUS_SCALE,
+  ROUNDEST_CARD,
   snapped,
 } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 import {
@@ -365,17 +367,19 @@ describe("the card radius that goes with a radius", () => {
     }
   });
 
-  it("is a straight line between two presets and keeps Large's ratio above it (fails when it stays at 20 px or bends)", () => {
+  it("is a straight line between two presets (fails when it bends)", () => {
     expect(cardRadius(1.5)).toBeCloseTo(4, 6);
-    expect(cardRadius(10)).toBeCloseTo(25, 6);
-    expect(cardRadius(12)).toBeCloseTo(30, 6);
   });
 
-  it("keeps Large's ratio to the slider's end at 32 px, and grows with every pixel past Large (fails when the card stops at the old 12 px end or falls back to a fixed value)", () => {
+  it("runs straight from Large's card to the roundest card at the slider's end, growing with every pixel, and holds it above (fails when the card keeps Large's ratio to 80 px, whose corner cuts into a card's heading)", () => {
     const { large } = RADIUS_PRESETS;
-    expect(cardRadius(32)).toBeCloseTo((32 * large.card) / large.ui, 6);
-    expect(cardRadius(32)).toBeCloseTo(80, 6);
-    for (let px = large.ui + 1; px <= 32; px += 1) {
+    expect(cardRadius(RADIUS_SCALE.max)).toBe(ROUNDEST_CARD);
+    expect(cardRadius(20)).toBeCloseTo(
+      large.card + (ROUNDEST_CARD - large.card) / 2,
+      6,
+    );
+    expect(cardRadius(RADIUS_SCALE.max + 8)).toBe(ROUNDEST_CARD);
+    for (let px = large.ui + 1; px <= RADIUS_SCALE.max; px += 1) {
       expect(cardRadius(px)).toBeGreaterThan(cardRadius(px - 1));
     }
   });

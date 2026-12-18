@@ -87,6 +87,10 @@ const previewedDocument = z.object({
   }),
 });
 
+const previewedModes = z.object({
+  data: z.object({ colorModes: z.array(z.enum(["light", "dark"])) }),
+});
+
 const readDocument = z.object({
   data: z.object({ design: z.object({ document: documentSchema }) }),
 });
@@ -498,6 +502,19 @@ describe("[unit] mockup design routes starting from a preset", function () {
       .to.deep.include({ colorModes: ["dark"] })
       .and.to.have.nested.property("roles.primary", "violet");
     expect(previewed.values.light["--ui-radius"]).to.equal("0.5rem");
+  });
+
+  it("answers the color modes the previewed design supports, dark alone for a dark-only preset and both for the DMS default (fails when the preview leaves them out, and the start screen draws a dark-only preset in light)", async () => {
+    const { owner } = served();
+    const terminal = previewedModes.parse(
+      (await owner.post(PREVIEW, { preset: "terminal" })).data,
+    );
+    const dmsDefault = previewedModes.parse(
+      (await owner.post(PREVIEW, { preset: "dms-default" })).data,
+    );
+
+    expect(terminal.data.colorModes).to.deep.equal(["dark"]);
+    expect(dmsDefault.data.colorModes).to.deep.equal(["light", "dark"]);
   });
 
   it("refuses a preset the DMS does not ship, in a preview and in a write, and writes nothing", async () => {
