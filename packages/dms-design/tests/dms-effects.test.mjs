@@ -33,6 +33,10 @@ await test("each image is declared in the light and the dark blocks, not in the 
     assert.ok(dark.has(variable), `${variable} in dark`);
     for (const mode of /** @type {const} */ (["light", "dark"])) {
       const resolved = compiled.resolved[mode][variable] ?? "";
+      if (variable === "--dms-stage-glow-image" && mode === "light") {
+        assert.equal(resolved, "none", `${variable} ${mode}`);
+        continue;
+      }
       assert.match(resolved, /gradient\(/u, `${variable} ${mode}`);
       assert.doesNotMatch(resolved, /var\(/u, `${variable} ${mode}`);
     }

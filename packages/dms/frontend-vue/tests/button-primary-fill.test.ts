@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actionsTheme } from "../layers/dms-layout/app/theme/actions";
-import { tv } from "../layers/dms-ui/app/build/utils/tv";
+import { tv } from "../layers/dms-ui/app/entries/utils/tv";
 
 const buttonClasses = (props: { color: string; variant: string }) =>
   tv(actionsTheme.button)({ size: "md", ...props })

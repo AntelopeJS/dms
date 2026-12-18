@@ -120,7 +120,7 @@ const FORMULAS: Formulas = {
       "color-mix(in srgb, var(--ui-color-primary-500) 8%, transparent), transparent 70%",
     "--dms-canvas-gradient-2":
       "color-mix(in srgb, var(--ui-color-secondary-500) 6%, transparent), transparent 70%",
-    "--dms-stage-glow": "none",
+    "--dms-stage-glow-image": "none",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-600) 55%, transparent)",
     "--dms-halo-accent":
@@ -185,7 +185,7 @@ const FORMULAS: Formulas = {
       "color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%",
     "--dms-canvas-gradient-2":
       "color-mix(in srgb, var(--ui-color-secondary-400) 5.5%, transparent), transparent 70%",
-    "--dms-stage-glow":
+    "--dms-stage-glow-image":
       "radial-gradient(closest-side, color-mix(in srgb, var(--ui-color-primary-400) 10%, transparent), transparent)",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-400) 60%, transparent)",

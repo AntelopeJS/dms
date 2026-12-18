@@ -505,7 +505,7 @@
   "--dms-skeleton-image",
   "--dms-sketch-image",
   "--dms-sparkline",
-  "--dms-stage-glow",
+  "--dms-stage-glow-image",
   "--dms-success-line",
   "--dms-success-tint",
   "--dms-surface-backdrop",

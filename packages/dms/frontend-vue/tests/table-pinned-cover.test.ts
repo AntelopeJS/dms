@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { theme } from "../layers/dms-ui/app/build/components/table/tableComponentTheme";
+import { tableThemePinnedCell } from "./helpers/tableThemeSlot";
 
-describe.each(["left", "right"] as const)("a cell pinned %s", (pinned) => {
-  const classes = theme({ pinned }).rowCell().split(/\s+/u);
+describe.each(["left", "right"] as const)("a cell pinned %s", (side) => {
+  const classes = tableThemePinnedCell(side);
+
+  it("is read whole: its classes hold the sticky layer and the tints of a selected, an open and an expanded row (fails when the helper reads no classes, which would pass every check below)", () => {
+    expect(classes).toContain("sticky");
+    expect(classes).toContain("group-data-[expanded=true]:bg-elevated");
+    expect(classes.filter((name) => name.includes("color-mix"))).toHaveLength(
+      2,
+    );
+  });
 
   it("covers what scrolls under it with the cover surface (fails when it reads --dms-surface-card, which a translucent card lets the cells beneath show through)", () => {
     expect(classes).toContain("bg-(--dms-surface-cover)");
@@ -14,8 +22,8 @@ describe.each(["left", "right"] as const)("a cell pinned %s", (pinned) => {
   });
 
   it("mixes the selected and the open tint over the cover, so a tinted pinned cell stays opaque (fails when the tint mixes over the card)", () => {
-    const mixes = classes.filter((name) => name.includes("color-mix"));
-    expect(mixes).toHaveLength(2);
-    for (const mix of mixes) expect(mix).toContain("var(--dms-surface-cover)");
+    for (const mix of classes.filter((name) => name.includes("color-mix"))) {
+      expect(mix).toContain("var(--dms-surface-cover)");
+    }
   });
 });
