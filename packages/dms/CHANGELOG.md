@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.31.9
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.8...v0.31.9)
+
+### 🚀 Enhancements
+
+- Design systems that restyle shape, type, shell and charts, with… ([#1895](https://github.com/AntelopeJS/dms/pull/1895))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1874](https://github.com/AntelopeJS/dms/pull/1874))
+- **deps:** Update the AntelopeJS module locks ([#1896](https://github.com/AntelopeJS/dms/pull/1896))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1873](https://github.com/AntelopeJS/dms/pull/1873))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.8
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.7...v0.31.8)
