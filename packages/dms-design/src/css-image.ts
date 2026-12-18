@@ -109,8 +109,12 @@ interface Point {
 }
 
 const SEGMENT_STEPS = 32;
+const CANVAS_SEGMENT_STEPS = 8;
 
-function betweenStops(layer: GradientLayer): Srgb[] {
+function betweenStops(
+  layer: GradientLayer,
+  segmentSteps: number = SEGMENT_STEPS,
+): Srgb[] {
   const points = layer.stops.flatMap(({ colour, positions }): Point[] =>
     positions.length === 0
       ? [{ colour, at: undefined }]
@@ -122,9 +126,9 @@ function betweenStops(layer: GradientLayer): Srgb[] {
     if (from === undefined || to === undefined) continue;
     if (from.colour === to.colour) continue;
     if (from.at !== undefined && from.at === to.at) continue;
-    for (let step = 1; step < SEGMENT_STEPS; step += 1) {
+    for (let step = 1; step < segmentSteps; step += 1) {
       shown.push(
-        interpolate(from.colour, to.colour, step / SEGMENT_STEPS, layer.how),
+        interpolate(from.colour, to.colour, step / segmentSteps, layer.how),
       );
     }
   }
@@ -172,9 +176,12 @@ export function fillSurfaceTexts(
 
 /**
  * The colours the canvas can show: `ground`, the colour it is painted in, and
- * every combination of one stop or none from each layer of `layer`, each stop
+ * every combination of one colour or none from each layer of `layer`, each
  * composited over what lies under it in paint order, the last layer first and
- * the first layer on top. Two layers of eight stops make 81 colours at most.
+ * the first layer on top. A layer's colours are its stops and, like
+ * {@link fillSurfaces}, the colours it shows between them as CSS interpolates
+ * them, sampled seven times a segment, so a surface over the canvas meets the
+ * dip between two stops. Two layers of eight stops make 3,364 colours at most.
  * `layer` is an evaluated CSS image, such as the resolved
  * `--dms-canvas-layer`. `undefined` when {@link imageStopColours} cannot read
  * it.
@@ -183,13 +190,17 @@ export function canvasColours(
   ground: Srgb,
   layer: string,
 ): readonly Srgb[] | undefined {
-  const layers = imageStopColours(layer);
+  const layers = readImage(layer);
   if (layers === undefined) return undefined;
   let shown: readonly Srgb[] = [ground];
-  for (const stops of [...layers].reverse()) {
+  for (const { stops, ...gradient } of [...layers].reverse()) {
+    const colours = [
+      ...stops.map(({ colour }) => colour),
+      ...betweenStops({ stops, ...gradient }, CANVAS_SEGMENT_STEPS),
+    ];
     shown = shown.flatMap((under) => [
       under,
-      ...stops.map((stop) => compositeOver(stop, under)),
+      ...colours.map((colour) => compositeOver(colour, under)),
     ]);
   }
   return shown;

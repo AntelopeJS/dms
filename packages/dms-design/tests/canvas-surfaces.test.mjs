@@ -42,15 +42,13 @@ const hexes = (colours) =>
 const TWO_LAYERS =
   "linear-gradient(to bottom, rgba(255, 0, 0, 0.5) 0%, rgba(255, 0, 0, 0) 100%), linear-gradient(to bottom, #0000ff 0%, rgba(0, 0, 255, 0) 100%)";
 
-await test("the canvas shows its colour, and each combination of one stop or none per layer composited in paint order, the last layer under the first; a reader that composites the first layer at the bottom, or leaves a combination out, fails it", () => {
+await test("the canvas shows its colour, and each combination of one colour or none per layer, a stop or one between two stops, composited in paint order, the last layer under the first; a reader that composites the first layer at the bottom, or leaves a combination out, fails it", () => {
   const shown = canvasColours(colour("#000000"), TWO_LAYERS);
-  assert.equal(shown?.length, 9);
-  assert.deepEqual([...new Set(hexes(shown))].sort(), [
-    "#000000",
-    "#0000ff",
-    "#800000",
-    "#800080",
-  ]);
+  assert.equal(shown?.length, 100);
+  for (const stopsOnly of ["#000000", "#0000ff", "#800000", "#800080"]) {
+    assert.ok(hexes(shown)?.includes(stopsOnly), stopsOnly);
+  }
+  assert.ok(hexes(shown)?.includes("#000080"), "half of the blue fade");
   assert.deepEqual(hexes(canvasColours(colour("#123456"), "none")), [
     "#123456",
   ]);
@@ -72,6 +70,19 @@ await test("a surface shows itself when it is opaque and else the surface over e
   ]);
 });
 
+await test("a canvas colour between two stops that no stop shows is measured: black reads at 5.25 on the red stop and 15.3 on the lime one, and under 4.5 a little way between; a canvas that lists the stops only reports every colour as readable", () => {
+  const shown = hexes(
+    canvasColours(
+      colour("#ffffff"),
+      "linear-gradient(to bottom, #ff0000 0%, #00ff00 100%)",
+    ),
+  );
+  const worst = (/** @type {readonly string[] | undefined} */ colours) =>
+    Math.min(...(colours ?? []).map((on) => wcagContrast("#000000", on)));
+  assert.ok(worst(shown?.slice(0, 3)) >= 4.5);
+  assert.ok(worst(shown) < 4.5);
+});
+
 const VALUES = {
   "--ui-bg-muted": "#10151a",
   "--dms-canvas-layer":
@@ -82,11 +93,29 @@ const VALUES = {
 };
 
 await test("the resolved values give the canvas and a surface over it as #rrggbb, a plain alias followed, an opaque surface as itself and nothing for a value that cannot be read; a reader of --ui-bg only, or of the surface without the canvas, fails it", () => {
-  assert.deepEqual(canvasTexts(VALUES), ["#10151a", "#ffffff", "#10151a"]);
+  assert.deepEqual(canvasTexts(VALUES), [
+    "#10151a",
+    "#ffffff",
+    "#10151a",
+    "#e1e2e2",
+    "#c3c5c6",
+    "#a5a7a9",
+    "#888a8d",
+    "#6a6d70",
+    "#4c5053",
+    "#2e3237",
+  ]);
   assert.deepEqual(surfaceTextsOverCanvas(VALUES, "--dms-surface-card"), [
     "#10151a",
     "#707376",
     "#10151a",
+    "#64676a",
+    "#585b5f",
+    "#4c5053",
+    "#404448",
+    "#34383c",
+    "#282c31",
+    "#1c2125",
   ]);
   assert.deepEqual(
     surfaceTextsOverCanvas(VALUES, "--dms-surface-sidebar"),

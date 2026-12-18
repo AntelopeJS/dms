@@ -121,14 +121,17 @@ describe("the Health panel's contrast over the canvas", () => {
     expect(health("opaque", "choice", 0.02).contrast).toEqual([]);
   });
 
-  it("reports the text that sits directly on the canvas, under an opaque card too: page titles and a header with no fill are drawn on the bright stop, so the finding's surface is the stop's colour and not the page's or the card's (fails when only the page, the card and the header are measured)", () => {
+  it("reports the text that sits directly on the canvas, under an opaque card too: page titles and a header with no fill are drawn on the bright stop, so the finding's surface is a colour of the amber fade, the stop itself for the dimmed text and a darker one between the stops for the muted text of the dark scheme, which reads worse there than on the stop, and not the page's or the card's (fails when only the page, the card and the header are measured, or when the colours between the stops are left out)", () => {
     const { contrast } = health("opaque", "none");
     const dimmed = find(contrast, "dimmed-text", "light");
     const muted = find(contrast, "muted-text", "dark");
 
     expect(dimmed?.surface).toBe(AMBER);
     expect(dimmed?.ratio).toBeLessThan(4.5);
-    expect(muted?.surface).toBe(AMBER);
+    expect(muted?.surface).toBe("#e6950b");
+    expect(muted && contrastRatio(muted.text, muted.surface)).toBeLessThan(
+      contrastRatio(muted?.text ?? "", AMBER),
+    );
   });
 
   it("reports a muted text, a role's text and the sidebar's text that break AA on a glass card or sidebar over the bright stop, naming the worst ratio and the surface colour that gives it, the header drawing no fill so that the card is the one measured (fails when only --ui-bg is measured, or the card's own colour without the canvas under it)", () => {
