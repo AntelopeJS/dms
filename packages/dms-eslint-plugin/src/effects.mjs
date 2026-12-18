@@ -17,8 +17,7 @@ const GRADIENT_IMAGE =
 const GRADIENT_STOP = /^(?:from|via|to)-.+$/s;
 const THEMED_BLUR =
   /^(?:\((?:length:)?(--dms-blur-[\w-]+)\)|\[var\((--dms-blur-[\w-]+)\)\])$/;
-const THEMED_FILTER =
-  /^(?:blur\(var\((--dms-blur-[\w-]+)\)\)|var\((--dms-blur-[\w-]+)\))$/;
+const THEMED_BLUR_ARGUMENT = /^var\(--dms-blur-[\w-]+\)$/;
 const BLUR_PROPERTY = /^\[(?:-webkit-)?backdrop-filter:(.*)\]$/s;
 const IMAGE_PROPERTY =
   /^\[(?:background(?:-image)?|border-image(?:-source)?|list-style-image):(.*gradient\(.*)\]$/s;
@@ -61,7 +60,7 @@ export function effectClassDebt(token, { utility }) {
   if (filter) {
     const [, value, variable] = filter;
     return variable !== undefined
-      ? THEMED_FILTER.test(`var(${variable})`)
+      ? /^--dms-blur-[\w-]+$/.test(variable)
         ? undefined
         : blurDebt(token)
       : filterDebt(token, value ?? "");
@@ -82,11 +81,30 @@ export function effectClassDebt(token, { utility }) {
 
 /**
  * @param {string} token
- * @param {string} value The value of a backdrop filter, as written in the class.
+ * @param {string} value The value of a backdrop filter, as written in the class, where `_` stands for a space.
  * @returns {Debt | undefined} The debt of a backdrop filter that blurs with anything but a themed blur.
  */
 function filterDebt(token, value) {
-  return /\bblur\(/.test(value) && !THEMED_FILTER.test(value.trim())
-    ? blurDebt(token)
-    : undefined;
+  const text = value.replaceAll("_", " ");
+  for (const call of text.matchAll(/(?<![\w-])blur\(/g)) {
+    const start = call.index + call[0].length;
+    if (!THEMED_BLUR_ARGUMENT.test(argumentAt(text, start).trim()))
+      return blurDebt(token);
+  }
+  return undefined;
+}
+
+/**
+ * @param {string} text
+ * @param {number} start The index just after an opening parenthesis.
+ * @returns {string} The text up to the parenthesis that closes it, or to the end.
+ */
+function argumentAt(text, start) {
+  let depth = 1;
+  for (let index = start; index < text.length; index += 1) {
+    if (text[index] === "(") depth += 1;
+    else if (text[index] === ")" && --depth === 0)
+      return text.slice(start, index);
+  }
+  return text.slice(start);
 }

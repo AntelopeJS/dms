@@ -66,6 +66,10 @@ vue.run("no-raw-effect in a class", rule, {
       '<div class="backdrop-filter-[blur(var(--dms-blur-veil))] backdrop-filter-(--dms-blur-chrome) backdrop-filter-none bg-[image:var(--dms-wash-info-image)] [background:var(--dms-wash-warning-image)] [border-image:var(--dms-wash-info-image)]" />',
     ),
     passes(
+      "a filter list that joins a themed blur with an underscore passes; a reader that stops at the first function or reads only a bare blur( refuses it",
+      '<div class="[backdrop-filter:saturate(1.5)_blur(var(--dms-blur-chrome))] backdrop-filter-[saturate(150%)_blur(var(--dms-blur-veil))]" />',
+    ),
+    passes(
       "classes that only start like a stop pass; a reader that matches by prefix without the hyphen reports them",
       '<div class="top-0 tracking-wide translate-x-1 tooltip viaduct fromage" />',
     ),
@@ -113,6 +117,14 @@ vue.run("no-raw-effect in a class", rule, {
         blur("backdrop-filter-(--blur)"),
         blur("backdrop-filter-(filter:--dms-radius-card)"),
         blur("hover:backdrop-filter-[blur(4px)]"),
+      ],
+    ),
+    reports(
+      "a blur joined to another filter function with an underscore is refused, in the utility and the property; a reader that matches only a blur( after a word boundary or a space lets it through",
+      '<div class="backdrop-filter-[saturate(150%)_blur(4px)] [backdrop-filter:saturate(1.5)_blur(4px)]" />',
+      [
+        blur("backdrop-filter-[saturate(150%)_blur(4px)]"),
+        blur("[backdrop-filter:saturate(1.5)_blur(4px)]"),
       ],
     ),
     reports(
