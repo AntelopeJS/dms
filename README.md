@@ -203,7 +203,7 @@ The columns come from the data controller. The field also brings 14 API routes w
 
 ## 42 blocks, ready to use
 
-<img data-illustration src="./docs/media/readme/blocks.svg" width="100%" alt="43 DMS building blocks appear one by one on a grid while a counter climbs to 43. Caption: 43 blocks. One line of TypeScript each.">
+<img data-illustration src="./docs/media/readme/blocks.svg" width="100%" alt="44 DMS building blocks appear one by one on a grid while a counter climbs to 44. Caption: 44 blocks. One line of TypeScript each.">
 
 Tables, forms, KPI cards, activity feeds and 13 chart types. Each one is a line of TypeScript.
 

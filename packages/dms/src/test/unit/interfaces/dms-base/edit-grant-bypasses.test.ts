@@ -5,6 +5,7 @@ import * as pageImpl from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
@@ -32,13 +33,19 @@ const PAGE_EDIT_PERMISSION = `${PAGE_PERMISSION}.edit`;
 const GRID_PERMISSION = `${PAGE_PERMISSION}.grid`;
 const TABLE_PERMISSION = `${PAGE_PERMISSION}.table`;
 const MOUNTED_PERMISSION = `${PAGE_PERMISSION}.mounted`;
-const ROWS_PERMISSION = `${PAGE_PERMISSION}.rows`;
+const PLANNER_PERMISSION = `${PAGE_PERMISSION}.planner`;
+const RENAMED_AGENDA_PERMISSION = `${PAGE_PERMISSION}.renamedAgenda`;
 const RENAMED_GRID_PERMISSION = `${PAGE_PERMISSION}.renamedGrid`;
 const CHAINED_GRID_PERMISSION = `${PAGE_PERMISSION}.chainedGrid`;
 const METHOD_CHAINED_GRID_PERMISSION = `${PAGE_PERMISSION}.methodChainedGrid`;
 const EDIT = "edit";
 const LIST = "list";
 const MODULE_TITLE = "Set by the module";
+
+const AGENDA_OPTIONS = {
+  fetchUrl: "/api/edit-grant-bypasses/events",
+  saveUrl: "/api/edit-grant-bypasses/events/save",
+};
 
 const MATRIX_OPTIONS = {
   fetchUrl: "/api/edit-grant-bypasses/stock",
@@ -53,7 +60,7 @@ const MATRIX_OPTIONS = {
   },
 } satisfies Parameters<typeof Matrix>[0];
 
-const mountedMatrix = Matrix(MATRIX_OPTIONS);
+const mountedAgenda = FullAgenda(AGENDA_OPTIONS);
 
 function isComponentFilter<T>(value: unknown): value is ComponentFilter<T> {
   return typeof value === "function";
@@ -94,7 +101,7 @@ class TargetsPage extends PageController(
       {
         id: "schedule",
         label: "Schedule",
-        target: { type: "modal", component: Matrix(MATRIX_OPTIONS) },
+        target: { type: "modal", component: FullAgenda(AGENDA_OPTIONS) },
       },
       {
         id: "stock",
@@ -109,7 +116,7 @@ class TargetsPage extends PageController(
       {
         id: "mounted",
         label: "Mounted",
-        target: { type: "modal", component: mountedMatrix },
+        target: { type: "modal", component: mountedAgenda },
       },
     ],
   }),
@@ -121,7 +128,7 @@ class TargetsPage extends PageController(
         {
           id: "plan",
           label: "Plan",
-          target: { type: "drawer", component: Matrix(MATRIX_OPTIONS) },
+          target: { type: "drawer", component: FullAgenda(AGENDA_OPTIONS) },
         },
       ],
     },
@@ -134,26 +141,27 @@ class TargetsPage extends PageController(
       {
         id: "month",
         label: "Month",
-        target: { type: "modal", component: Matrix(MATRIX_OPTIONS) },
+        target: { type: "modal", component: FullAgenda(AGENDA_OPTIONS) },
       },
     ],
   });
 
-  static mounted = mountedMatrix;
+  static mounted = mountedAgenda;
 
-  static rows = TableView.fromSource({
-    fetchUrl: MATRIX_OPTIONS.fetchUrl,
-    columns: MATRIX_OPTIONS.columns,
-    rowActions: {
-      custom: [
-        {
-          id: "stock",
-          label: "Stock",
-          target: { type: "drawer", component: Matrix(MATRIX_OPTIONS) },
-        },
-      ],
-    },
+  static planner = FullAgenda({
+    ...AGENDA_OPTIONS,
+    toolbarActions: [
+      {
+        id: "stock",
+        label: "Stock",
+        target: { type: "drawer", component: Matrix(MATRIX_OPTIONS) },
+      },
+    ],
   });
+
+  static renamedAgenda = FullAgenda(AGENDA_OPTIONS).onFilter(
+    (_permissions, options) => ({ ...options, title: MODULE_TITLE }),
+  );
 
   static renamedGrid = Matrix(MATRIX_OPTIONS).onFilter(
     (_permissions, options) => ({
@@ -177,6 +185,7 @@ class TargetsPage extends PageController(
 
 const Saving = z.object({
   saveUrl: z.string().optional(),
+  title: z.string().optional(),
   searchPlaceholder: z.string().optional(),
 });
 
@@ -207,11 +216,13 @@ const ServedLayout = z.object({
     .transform((components) => new Map(Object.entries(components))),
 });
 
-const OpeningRowAction = z.object({
+const OpeningGrid = z.object({
   rowActions: z.object({ custom: z.array(Opened) }),
 });
 
 const OpeningTable = z.object({ customButtons: z.array(Opened) });
+
+const OpeningAgenda = z.object({ toolbarActions: z.array(Opened) });
 
 async function servedLayout(permissions: string[]) {
   const slug = GetMetadata(TargetsPage, PageMetadata).pageInfo?.fullSlug ?? "";
@@ -266,7 +277,7 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
   before(registerTargetsPage);
   after(unregisterTargetsPage);
 
-  it("serves a role that holds only the page a Matrix in a header modal without saveUrl (fails when a header target's block is served as declared)", async () => {
+  it("serves a role that holds only the page a FullAgenda in a header modal without saveUrl (fails when a header target's block is served as declared)", async () => {
     const layout = await servedLayout([PAGE_PERMISSION]);
 
     expect(headerTarget(layout, "schedule").options).to.not.have.property(
@@ -292,7 +303,7 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     ]);
 
     expect(headerTarget(layout, "schedule").options.saveUrl).to.equal(
-      MATRIX_OPTIONS.saveUrl,
+      AGENDA_OPTIONS.saveUrl,
     );
     expect(headerTarget(layout, "mounted").options).to.not.have.property(
       "saveUrl",
@@ -303,20 +314,19 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     const layout = await servedLayout([
       PAGE_PERMISSION,
       MOUNTED_PERMISSION,
-      `${MOUNTED_PERMISSION}.${LIST}`,
       `${MOUNTED_PERMISSION}.${EDIT}`,
     ]);
 
     expect(headerTarget(layout, "mounted").options.saveUrl).to.equal(
-      MATRIX_OPTIONS.saveUrl,
+      AGENDA_OPTIONS.saveUrl,
     );
   });
 
-  it("serves a role without the Matrix's edit action the Matrix of its row action without saveUrl, and one holding it with saveUrl (fails when a row action's target is served as declared)", async () => {
+  it("serves a role without the Matrix's edit action the FullAgenda of its row action without saveUrl, and one holding it with saveUrl (fails when a row action's target is served as declared)", async () => {
     const readOnly = componentOptions(
       await servedLayout([GRID_PERMISSION, `${GRID_PERMISSION}.${LIST}`]),
       "grid",
-      OpeningRowAction,
+      OpeningGrid,
     );
     const editor = componentOptions(
       await servedLayout([
@@ -325,7 +335,7 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
         `${GRID_PERMISSION}.${EDIT}`,
       ]),
       "grid",
-      OpeningRowAction,
+      OpeningGrid,
     );
 
     expect(
@@ -333,10 +343,10 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     ).to.not.have.property("saveUrl");
     expect(
       editor.rowActions.custom[0]?.target.component.options.saveUrl,
-    ).to.equal(MATRIX_OPTIONS.saveUrl);
+    ).to.equal(AGENDA_OPTIONS.saveUrl);
   });
 
-  it("serves a role holding a source table but no edit the Matrix of its custom button without saveUrl (fails when a custom button's target is served as declared)", async () => {
+  it("serves a role holding a source table but no edit the FullAgenda of its custom button without saveUrl (fails when a custom button's target is served as declared)", async () => {
     const served = componentOptions(
       await servedLayout([TABLE_PERMISSION, `${TABLE_PERMISSION}.${LIST}`]),
       "table",
@@ -348,15 +358,15 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     ).to.not.have.property("saveUrl");
   });
 
-  it("serves a role holding a source table but no edit the Matrix of its row action without saveUrl (fails when a table's row action target is served as declared)", async () => {
+  it("serves a role without the FullAgenda's edit action the Matrix of its toolbar action without saveUrl (fails when an agenda action's target is served as declared)", async () => {
     const served = componentOptions(
-      await servedLayout([ROWS_PERMISSION, `${ROWS_PERMISSION}.${LIST}`]),
-      "rows",
-      OpeningRowAction,
+      await servedLayout([PLANNER_PERMISSION]),
+      "planner",
+      OpeningAgenda,
     );
 
     expect(
-      served.rowActions.custom[0]?.target.component.options,
+      served.toolbarActions[0]?.target.component.options,
     ).to.not.have.property("saveUrl");
   });
 });
@@ -364,6 +374,17 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
 describe("[unit] interfaces/dms-base — edit grant under a module's onFilter", () => {
   before(registerTargetsPage);
   after(unregisterTargetsPage);
+
+  it("runs a module's onFilter on a FullAgenda after its edit grant (fails when the module's filter replaces the grant)", async () => {
+    const served = componentOptions(
+      await servedLayout([RENAMED_AGENDA_PERMISSION]),
+      "renamedAgenda",
+      Saving,
+    );
+
+    expect(served).to.not.have.property("saveUrl");
+    expect(served.title).to.equal(MODULE_TITLE);
+  });
 
   it("runs a module's onFilter on a Matrix after its edit grant (fails when the module's filter replaces the grant)", async () => {
     const served = componentOptions(

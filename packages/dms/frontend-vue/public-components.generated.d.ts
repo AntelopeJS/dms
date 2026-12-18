@@ -55,6 +55,7 @@ declare module "vue" {
     DmsFlowCanvas: (typeof import("./layers/dms-ui/app/components/flow-canvas/FlowCanvas.vue"))["default"];
     DmsFormBlock: (typeof import("./layers/dms-ui/app/components/form/FormBlock.vue"))["default"];
     DmsFormRequiredLegend: (typeof import("./layers/dms-ui/app/components/form/FormRequiredLegend.vue"))["default"];
+    DmsFullAgendaBlock: (typeof import("./layers/dms-ui/app/components/blocks/FullAgendaBlock.vue"))["default"];
     DmsGridBlock: (typeof import("./layers/dms-ui/app/components/grid/GridBlock.vue"))["default"];
     DmsGridRow: (typeof import("./layers/dms-ui/app/components/grid/GridRow.vue"))["default"];
     DmsGridTable: (typeof import("./layers/dms-ui/app/components/grid-table/GridTable.vue"))["default"];

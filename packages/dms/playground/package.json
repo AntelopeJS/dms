@@ -7,7 +7,7 @@
   "packageManager": "pnpm@10.34.9",
   "scripts": {
     "build": "rimraf dist && tsc",
-    "test": "pnpm build && node --test dist/prototype-keys.test.js dist/form/demo-forms.test.js checks/client-lint.test.mjs && node --import ./checks/resolve-ts.mjs --test checks/docs-fixtures.test.mjs",
+    "test": "pnpm build && node --test dist/prototype-keys.test.js dist/form/demo-forms.test.js dist/agenda/bookings/rules.test.js dist/agenda/reset-grant.test.js checks/client-lint.test.mjs && node --import ./checks/resolve-ts.mjs --test checks/docs-fixtures.test.mjs",
     "knip": "knip",
     "lint:client": "cd frontend-vue && ../node_modules/.bin/eslint --config ../checks/client-lint.config.mjs --max-warnings 0 .",
     "dev": "ajs project run -w",
