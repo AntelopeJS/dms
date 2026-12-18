@@ -71,9 +71,13 @@ await test("a field's settings style its <input>, and its inline padding keeps t
 
 await test("a card's radius reaches every card frame of the DMS by its attribute and UCard by its class (fails when a DMS card frame keeps its corner)", () => {
   const { css } = compiled({ card: { "*": { radius: "none" } } });
-  assert.deepEqual(rules(css), [
-    ':is(.dms-atom--card, [data-dms-atom~="card"]):not(:is([data-dms-chrome], [data-dms-design-surface]) *) { border-radius: 0; }',
-  ]);
+  assert.match(css, /--dms-radius-card: 0;/u);
+  assert.deepEqual(
+    rules(css).filter((line) => line !== ":root {"),
+    [
+      ':is(.dms-atom--card, [data-dms-atom~="card"]):not(:is([data-dms-chrome], [data-dms-design-surface]) *) { border-radius: 0; }',
+    ],
+  );
 });
 
 await test("the fill and the color role are defaults of the whole atom (fails when they compile to rules or are accepted on a variant)", () => {
