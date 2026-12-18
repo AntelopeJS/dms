@@ -128,17 +128,25 @@ describe("the patch that undoes a write", () => {
   });
 });
 
+/** The card atom's radius wins over `dms.radius-card`, so a radius edit gives it back (fails when a design whose card atom sets a radius keeps drawing cards from it). */
+const CLEARED_CARD_RADIUS = {
+  components: { card: { "*": { radius: null } } },
+};
+
 describe("the patch of a change", () => {
   it("gives the radius back to the DMS default at the medium value, and sets both radii otherwise (fails when medium pins a value)", () => {
     expect(patchOf({ kind: "radius", px: RADIUS_PRESETS.medium.ui })).toEqual({
+      theme: CLEARED_CARD_RADIUS,
       tokens: { base: { ui: { radius: null }, dms: { "radius-card": null } } },
     });
     expect(patchOf({ kind: "radius", px: 8 })).toEqual({
+      theme: CLEARED_CARD_RADIUS,
       tokens: {
         base: { ui: { radius: rem(0.5) }, dms: { "radius-card": rem(1.25) } },
       },
     });
     expect(patchOf({ kind: "radius", px: 0 })).toEqual({
+      theme: CLEARED_CARD_RADIUS,
       tokens: {
         base: { ui: { radius: rem(0) }, dms: { "radius-card": rem(0) } },
       },

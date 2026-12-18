@@ -1,4 +1,8 @@
-import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
+import {
+  type AtomSettingKey,
+  type ComponentAtomName,
+  EVERY_INSTANCE,
+} from "@antelopejs/dms-design";
 import { type ColorChange, colorPatch } from "./designColorEdits";
 import { sidebarPatch, type SidebarScheme } from "./designStyle";
 import { atPath, isObject, tokensAt } from "./designTokenTree";
@@ -175,10 +179,16 @@ function hundredths(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** The two radii of a `ui.radius` of `px`: the DMS default's own (written as nothing) at medium, the card's from {@link cardRadius} otherwise. */
+/**
+ * The two radii of a `ui.radius` of `px`: the DMS default's own (written as nothing) at medium, the card's from {@link cardRadius} otherwise.
+ * It also clears the card atom's radius, which wins over `dms.radius-card`, so the token draws every card.
+ */
 function radiusPatch(px: number): DesignPatch {
   const isDefault = isSameValue(px, RADIUS_PRESETS.medium.ui);
   return {
+    theme: {
+      components: { card: { [EVERY_INSTANCE]: { radius: null } } },
+    },
     tokens: {
       base: tokensAt([
         ["ui.radius", isDefault ? null : rem(px / PX_PER_REM)],
