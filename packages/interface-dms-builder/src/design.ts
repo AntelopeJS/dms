@@ -166,7 +166,7 @@ export interface DesignUpdate {
   /**
    * Where the update starts from: `"dms-default"`, or a preset
    * `@antelopejs/dms-design` ships (`"clean"`, `"editorial"`, `"brutalist"`,
-   * `"pastel"` or `"terminal"`). It applies first: the system's `theme` and
+   * `"pastel"`, `"terminal"` or `"glass"`). It applies first: the system's `theme` and
    * `tokens` become the preset's, except `theme.brand` (the name and the logos)
    * and the vision, which stay; the update's own `theme`, `tokens`, `vision` and
    * `uploads` apply over the result, as `migrateThemeLayer` describes for its

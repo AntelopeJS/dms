@@ -20,6 +20,8 @@ export const PRESET_LOOKS: Record<DesignPreset, string> = {
     "a lavender canvas, 24 px corners, pill buttons and bars, a floating sidebar",
   terminal:
     "dark only, monospace everywhere, square corners, a solid lime active item, hatched secondary series, wide-spaced labels",
+  glass:
+    "dark only, blurred translucent cards over a violet and amber aurora, a glowing gradient button",
 };
 
 const SETTING_VALUES = new Map<string, readonly string[]>([

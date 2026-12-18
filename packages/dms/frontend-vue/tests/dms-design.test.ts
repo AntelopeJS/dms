@@ -66,6 +66,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
     "brutalist",
     "pastel",
     "terminal",
+    "glass",
   ]);
   expect(settingChoices).toEqual({
     layout: ["flush", "floating"],

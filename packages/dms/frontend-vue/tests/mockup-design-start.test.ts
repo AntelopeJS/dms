@@ -367,7 +367,7 @@ describe("a starting point", () => {
     ).toBe(true);
   });
 
-  it("offers the DMS default, the five presets, then the three imports, and no Blank start (fails when the list offers a start the DMS default already covers or the presets come last)", async () => {
+  it("offers the DMS default, the six presets, then the three imports, and no Blank start (fails when the list offers a start the DMS default already covers or the presets come last)", async () => {
     const list = await openInspectorStarts();
 
     const starts = [
@@ -380,6 +380,7 @@ describe("a starting point", () => {
       "preset-brutalist",
       "preset-pastel",
       "preset-terminal",
+      "preset-glass",
       "import-tailwind",
       "import-figma",
       "import-tokens-studio",
