@@ -16,6 +16,7 @@ import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { browserRuntime } from "./helpers/api-data-runtime";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { TREE } from "./helpers/role-permission-tree-fixture";
+import { CheckboxStub } from "./helpers/roles-page";
 
 Object.assign(globalThis, {
   computed,
@@ -37,23 +38,6 @@ const stub = (tag: string) =>
       () =>
         h(tag, { type: "button" }, slots.default?.()),
   });
-
-const CheckboxStub = defineComponent({
-  props: { modelValue: [Boolean, String], disabled: Boolean },
-  emits: ["update:modelValue"],
-  setup:
-    (props, { emit }) =>
-    () =>
-      h("button", {
-        type: "button",
-        role: "checkbox",
-        "aria-checked": String(props.modelValue),
-        onClick: (event: Event) => {
-          event.stopPropagation();
-          emit("update:modelValue", props.modelValue !== true);
-        },
-      }),
-});
 
 let RolePermissionTree: Component;
 let RoleEditor: Component;
