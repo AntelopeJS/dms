@@ -511,6 +511,7 @@
   "--dms-surface-ground",
   "--dms-surface-ground-layer",
   "--dms-surface-header",
+  "--dms-surface-page",
   "--dms-surface-popover",
   "--dms-surface-sidebar",
   "--dms-veil-hidden-image",

@@ -115,7 +115,7 @@ const columnClass = computed(() => [
       :navigation="previewNavigation"
     />
     <main
-      class="dms-ground relative min-w-0 flex-1"
+      class="relative min-w-0 flex-1 bg-(--dms-surface-page)"
       :class="mainClass"
       data-dms-page-content
     >

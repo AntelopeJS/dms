@@ -58,16 +58,18 @@ const mixed = (colour: string, share: number) =>
 
 /**
  * Today's surfaces: the card and the floating panels are the page colour, the
- * sidebar its own colour, and the header draws no fill. The ground behind the
- * shell is the page colour with no image, which the body paints already.
+ * sidebar its own colour, and the header draws no fill. The shell draws no
+ * ground behind them, since the body paints the page colour already, and the
+ * page of a mockup's frame is the page colour.
  */
 const OPAQUE = {
   "--dms-surface-card": "var(--ui-bg)",
   "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
   "--dms-surface-header": "transparent",
   "--dms-surface-popover": "var(--ui-bg)",
-  "--dms-surface-ground": "var(--ui-bg)",
+  "--dms-surface-ground": "transparent",
   "--dms-surface-ground-layer": "none",
+  "--dms-surface-page": "var(--ui-bg)",
 } as const;
 
 /**
@@ -75,7 +77,8 @@ const OPAQUE = {
  * `share` percent of their colour and let the rest of what lies behind them
  * through. The header carries a title and a few actions on a hairline, so it
  * keeps `headerShare`, less than a card. What lies behind the sidebar is the
- * canvas, drawn by the shell as the pages draw it.
+ * canvas, drawn by the shell as the pages draw it, so a mockup's page, which
+ * is the page colour otherwise, leaves it clear.
  */
 const translucent = (share: number, headerShare: number) =>
   ({
@@ -85,6 +88,7 @@ const translucent = (share: number, headerShare: number) =>
     "--dms-surface-popover": mixed("var(--ui-bg)", share),
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
+    "--dms-surface-page": "transparent",
   }) as const;
 
 /**

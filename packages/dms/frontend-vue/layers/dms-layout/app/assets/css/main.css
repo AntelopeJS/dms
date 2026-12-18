@@ -122,11 +122,11 @@
 
   /* What the shell draws behind its translucent surfaces: the page colour
      while they are opaque, else the canvas, so the sidebar shows what the
-     pages show. */
+     pages show. The dashboard's shell fills the window, so the image lies
+     where the pages' fixed canvas draws it. */
   .dms-ground {
     background-color: var(--dms-surface-ground);
     background-image: var(--dms-surface-ground-layer);
-    background-attachment: fixed;
   }
 
   .dms-sidebar {

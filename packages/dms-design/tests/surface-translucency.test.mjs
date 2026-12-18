@@ -40,8 +40,9 @@ const TRANSLUCENCY = {
     "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
     "--dms-surface-header": "transparent",
     "--dms-surface-popover": "var(--ui-bg)",
-    "--dms-surface-ground": "var(--ui-bg)",
+    "--dms-surface-ground": "transparent",
     "--dms-surface-ground-layer": "none",
+    "--dms-surface-page": "var(--ui-bg)",
   },
   frosted: {
     "--dms-surface-card": mixed("var(--ui-bg)", 80),
@@ -50,6 +51,7 @@ const TRANSLUCENCY = {
     "--dms-surface-popover": mixed("var(--ui-bg)", 80),
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
+    "--dms-surface-page": "transparent",
   },
   glass: {
     "--dms-surface-card": mixed("var(--ui-bg)", 60),
@@ -58,6 +60,7 @@ const TRANSLUCENCY = {
     "--dms-surface-popover": mixed("var(--ui-bg)", 60),
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
+    "--dms-surface-page": "transparent",
   },
 };
 
@@ -84,7 +87,7 @@ const cssValues = ({ css }, selector, names) => {
   return names.map((name) => block.get(name));
 };
 
-await test("each translucency writes its six formulas, the same text in light and dark, as the table says; a card that keeps another share, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
+await test("each translucency writes its seven formulas, the same text in light and dark, as the table says; a card that keeps another share, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
   const names = Object.keys(TRANSLUCENCY.opaque);
   assert.deepEqual(Object.keys(TRANSLUCENCY.glass), names);
   for (const [value, table] of Object.entries(TRANSLUCENCY)) {
@@ -125,7 +128,7 @@ await test("each blur step writes its backdrop filter, none being none and never
   assert.doesNotMatch(compiled.css, /blur\(0/u);
 });
 
-await test("the default compiles to today's surfaces: the card the page colour, the sidebar its own colour, the header no fill, the popovers the page colour, the ground the page colour with no image and no backdrop blur, in every value set; a default that is translucent or blurs fails it", () => {
+await test("the default compiles to today's surfaces: the card the page colour, the sidebar its own colour, the header no fill, the popovers the page colour, no ground drawn behind the shell, the mockup's page the page colour and no backdrop blur, in every value set; a default that is translucent or blurs fails it", () => {
   for (const [name, values] of valueSets(compiled)) {
     assert.equal(
       values["--dms-surface-card"],
@@ -142,12 +145,17 @@ await test("the default compiles to today's surfaces: the card the page colour, 
       values["--dms-sidebar-bg"],
       `sidebar ${name}`,
     );
-    assert.equal(
-      values["--dms-surface-ground"],
-      values["--ui-bg"],
+    assert.match(
+      values["--dms-surface-ground"] ?? "",
+      /^(?:transparent|rgba\(0, 0, 0, 0\))$/u,
       `ground ${name}`,
     );
     assert.equal(values["--dms-surface-ground-layer"], "none", name);
+    assert.equal(
+      values["--dms-surface-page"],
+      values["--ui-bg"],
+      `page ${name}`,
+    );
     assert.equal(values["--dms-surface-backdrop"], "none", name);
     assert.match(
       values["--dms-surface-header"] ?? "",
@@ -165,7 +173,7 @@ await test("the default compiles to today's surfaces: the card the page colour, 
   );
 });
 
-await test("a translucent surface resolves to its page colour at the share's alpha, the card at 0.6 in glass and the header at 0.25, and the ground to the canvas colour and layer, in every value set; a share read off another colour, or a ground that stays the page colour, fails it", () => {
+await test("a translucent surface resolves to its page colour at the share's alpha, the card at 0.6 in glass and the header at 0.25, and the ground to the canvas colour and layer, in every value set; a share read off another colour, or a ground that stays clear, fails it", () => {
   const glass = compiledWith({
     surface: { "*": { translucency: "glass" } },
     canvas: { "*": { backdrop: "aurora" } },
