@@ -363,6 +363,29 @@ await test("a translucent stop is read over the fill, not on its own: a stop of 
   assert.equal(clear.resolved.light["--dms-accent-on-fill"], "#03171b");
 });
 
+await test("an ink that reads at both stops of the gradient but dips between them is not written: on red to green the dark ink reads above 4.5:1 on each stop and below it a little way between, so the compiler falls back to black, the better worst ratio, which stays under 4.5:1; a compiler that reads the stops only keeps the dark ink", () => {
+  const redToGreen = {
+    dms: {
+      "accent-gradient": {
+        $type: "gradient",
+        $value: [
+          { color: srgb("#ff0000"), position: 0 },
+          { color: srgb("#00ff00"), position: 1 },
+        ],
+      },
+    },
+  };
+  const result = withFill("gradient", redToGreen);
+  for (const scheme of /** @type {const} */ (["light", "dark"])) {
+    assert.equal(result.resolved[scheme]["--dms-accent-on-fill"], "#000000");
+  }
+  const solid = withFill("solid", redToGreen).resolved.light;
+  const dark = solid["--dms-accent-on-fill"] ?? "";
+  assert.notEqual(dark, "#000000");
+  assert.ok(wcagContrast(dark, "#ff0000") >= 4.5, "reads on the red stop");
+  assert.ok(wcagContrast(dark, "#00ff00") >= 4.5, "reads on the green stop");
+});
+
 await test("an image whose stop colours cannot be read is an issue that names the on-colour's variable, the image and the blocks, and asks for a token of the variable, which then wins; a compiler that skips the stop, or throws something other than a DesignError, fails it", () => {
   const dms = dmsDefaultDesign();
   const unreadable = {

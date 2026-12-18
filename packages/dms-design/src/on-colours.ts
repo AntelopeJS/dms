@@ -9,10 +9,12 @@ import { compositeOver, contrastRatio, parseSrgb, type Srgb } from "./srgb";
 /**
  * Text on a fill, such as a solid button's label: the compiler writes, in
  * light and dark at each contrast, the first of `inks` that reads at 4.5:1 or
- * more on `fill`, else black or white, whichever reads better, which always
- * reaches 4.5:1. With an `image` that is not `none`, the ink reads at 4.5:1 on
- * the fill and on every stop colour of the image composited over it, the worst
- * case. A fill that is translucent sits on the card surface over the canvas
+ * more on `fill`, else black or white, whichever has the better worst ratio.
+ * That one is written even when it stays under 4.5:1, as it can where the
+ * surfaces range from light to dark, and the Health panel reports it. With an
+ * `image` that is not `none`, the ink reads at 4.5:1 on the fill, on every
+ * stop colour of the image composited over it and on the colours between the
+ * stops as CSS interpolates them, the worst case. A fill that is translucent sits on the card surface over the canvas
  * (`--dms-surface-card` over `--ui-bg-muted` and `--dms-canvas-layer`), so the
  * ink reads on the fill composited over each colour that shows there. A token
  * of the variable is a design system's own ink and wins.

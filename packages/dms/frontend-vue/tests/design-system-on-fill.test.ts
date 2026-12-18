@@ -38,4 +38,16 @@ describe("the label of a solid fill in the Health panel", () => {
       )?.ratio,
     ).toBe(onFill_(solid, "primary"));
   });
+
+  it("measures the primary label on the colors between the stops too: black reads at 5.25 on the red stop of a red to green gradient and at 3.94 a little way between, which the panel reports (fails when only the stops are measured)", () => {
+    const light = {
+      "--dms-accent-fill": "#ffffff",
+      "--ui-on-primary": "#000000",
+      "--dms-accent-fill-image":
+        "linear-gradient(135deg, #ff0000 0%, #00ff00 100%)",
+    };
+    const ratio = onFill({ light, dark: {} }, "primary", "light")?.ratio;
+    expect(ratio).toBeGreaterThan(3.9);
+    expect(ratio).toBeLessThan(4);
+  });
 });

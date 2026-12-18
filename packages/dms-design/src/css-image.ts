@@ -1,5 +1,11 @@
 import { topLevelArguments, topLevelWords } from "./css-split";
 import {
+  DEFAULT_INTERPOLATION,
+  type Interpolation,
+  interpolate,
+  interpolationOf,
+} from "./gradient-interpolation";
+import {
   compositeOver,
   formatSrgb,
   luminance,
@@ -25,28 +31,58 @@ function isGeometry(argument: string): boolean {
   return GEOMETRY_WORD.test(first) || isPosition(first);
 }
 
-function readStop(argument: string): Srgb | typeof HINT | undefined {
+/** A colour stop and the positions it is written with, none, one or two. */
+interface GradientStop {
+  readonly colour: Srgb;
+  readonly positions: readonly string[];
+}
+
+/** A gradient layer: its stops in the order written and the interpolation CSS draws them with. */
+interface GradientLayer {
+  readonly stops: readonly GradientStop[];
+  readonly how: Interpolation;
+}
+
+function readStop(argument: string): GradientStop | typeof HINT | undefined {
   const [first, ...positions] = topLevelWords(argument);
   if (first === undefined) return undefined;
   if (positions.length === 0 && isPosition(first)) return HINT;
-  const color = parseSrgb(first);
-  if (color === undefined) return undefined;
+  const colour = parseSrgb(first);
+  if (colour === undefined) return undefined;
   return positions.length <= 2 && positions.every(isPosition)
-    ? color
+    ? { colour, positions }
     : undefined;
 }
 
-function layerColours(layer: string): Srgb[] | undefined {
+function readLayer(layer: string): GradientLayer | undefined {
   const inner = GRADIENT.exec(layer)?.[1];
   if (inner === undefined) return undefined;
-  const colours: Srgb[] = [];
+  const stops: GradientStop[] = [];
+  let how = DEFAULT_INTERPOLATION;
   for (const [index, argument] of topLevelArguments(inner).entries()) {
-    if (index === 0 && isGeometry(argument)) continue;
+    if (index === 0 && isGeometry(argument)) {
+      const named = interpolationOf(argument);
+      if (named === undefined) return undefined;
+      how = named;
+      continue;
+    }
     const stop = readStop(argument);
     if (stop === undefined) return undefined;
-    if (stop !== HINT) colours.push(stop);
+    if (stop !== HINT) stops.push(stop);
   }
-  return colours;
+  return { stops, how };
+}
+
+function readImage(image: string): readonly GradientLayer[] | undefined {
+  const text = image.trim();
+  if (/^none$/iu.test(text)) return [];
+  const layers: GradientLayer[] = [];
+  for (const layer of topLevelArguments(text)) {
+    const read = readLayer(layer);
+    if (read === undefined) return undefined;
+    layers.push(read);
+  }
+  return layers;
 }
 
 /**
@@ -63,31 +99,72 @@ function layerColours(layer: string): Srgb[] | undefined {
 export function imageStopColours(
   image: string,
 ): readonly (readonly Srgb[])[] | undefined {
-  const text = image.trim();
-  if (/^none$/iu.test(text)) return [];
-  const layers: Srgb[][] = [];
-  for (const layer of topLevelArguments(text)) {
-    const colours = layerColours(layer);
-    if (colours === undefined) return undefined;
-    layers.push(colours);
+  return readImage(image)?.map((layer) =>
+    layer.stops.map(({ colour }) => colour),
+  );
+}
+
+/** A colour at a written position, or none. */
+interface Point {
+  readonly colour: Srgb;
+  readonly at: string | undefined;
+}
+
+/** How many steps a segment between two stops is sampled in. */
+const SEGMENT_STEPS = 32;
+
+/**
+ * The colours a layer shows between its stops, as CSS interpolates them:
+ * premultiplied by alpha, in the layer's own space, `SEGMENT_STEPS` steps to a
+ * segment, the stops themselves left out. A hard stop, two stops at the same
+ * written position, shows nothing between, and neither does a stop written
+ * with two positions. A transition hint only moves where a colour lies, never
+ * which colours there are.
+ */
+function betweenStops(layer: GradientLayer): Srgb[] {
+  const points = layer.stops.flatMap(({ colour, positions }): Point[] =>
+    positions.length === 0
+      ? [{ colour, at: undefined }]
+      : positions.map((at) => ({ colour, at: at.toLowerCase() })),
+  );
+  const shown: Srgb[] = [];
+  for (let index = 1; index < points.length; index += 1) {
+    const [from, to] = [points[index - 1], points[index]];
+    if (from === undefined || to === undefined) continue;
+    if (from.colour === to.colour) continue;
+    if (from.at !== undefined && from.at === to.at) continue;
+    for (let step = 1; step < SEGMENT_STEPS; step += 1) {
+      shown.push(
+        interpolate(from.colour, to.colour, step / SEGMENT_STEPS, layer.how),
+      );
+    }
   }
-  return layers;
+  return shown;
 }
 
 /**
  * The colours text on `fill` can sit on when `image` is drawn over it: the
  * fill, then every stop colour of every gradient of the image composited
- * source over onto the fill, whatever its position. `undefined` when
- * {@link imageStopColours} cannot read the image.
+ * source over onto the fill, whatever its position, then the colours each
+ * gradient shows between its stops, as CSS interpolates them (premultiplied
+ * sRGB unless the gradient names `srgb-linear`, `oklab` or `oklch`), likewise
+ * composited. A contrast that reads at both stops can dip between them. A
+ * layer is composited on the fill alone, not over the layers beneath it.
+ * `undefined` when {@link imageStopColours} cannot read the image, or the
+ * image names another interpolation space.
  */
 export function fillSurfaces(
   fill: Srgb,
   image: string,
 ): readonly Srgb[] | undefined {
-  const layers = imageStopColours(image);
-  return layers === undefined
-    ? undefined
-    : [fill, ...layers.flat().map((stop) => compositeOver(stop, fill))];
+  const layers = readImage(image);
+  if (layers === undefined) return undefined;
+  const onFill = (colour: Srgb): Srgb => compositeOver(colour, fill);
+  return [
+    fill,
+    ...layers.flatMap(({ stops }) => stops.map(({ colour }) => onFill(colour))),
+    ...layers.flatMap((layer) => betweenStops(layer).map(onFill)),
+  ];
 }
 
 /**

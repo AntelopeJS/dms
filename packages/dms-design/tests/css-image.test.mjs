@@ -6,6 +6,7 @@ import {
   fillSurfaceTexts,
   imageStopColours,
 } from "../dist/index.js";
+import { wcagContrast } from "./helpers/contrast.mjs";
 
 /** @param {string} hex */
 const opaque = (hex) => ({
@@ -111,7 +112,7 @@ await test("the surfaces of a fill are the fill and each stop composited over it
     fillSurfaceTexts(
       "#ffffff",
       "linear-gradient(135deg, #000000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%)",
-    ),
+    )?.slice(0, 4),
     ["#ffffff", "#000000", "#808080", "#ffffff"],
   );
   assert.equal(
@@ -119,4 +120,73 @@ await test("the surfaces of a fill are the fill and each stop composited over it
     undefined,
   );
   assert.equal(fillSurfaceTexts("not a colour", "none"), undefined);
+});
+
+const RED_TO_GREEN = "linear-gradient(135deg, #ff0000 0%, #00ff00 100%)";
+
+/**
+ * @param {readonly string[] | undefined} surfaces
+ * @param {string} ink
+ */
+const worstOn = (surfaces, ink) =>
+  Math.min(...(surfaces ?? []).map((surface) => wcagContrast(ink, surface)));
+
+await test("the surfaces of a fill also hold the colours between the stops, as CSS interpolates them: black reads at 5.25 on the red stop and 15.3 on the green one, and at 3.94 a little way between; a helper that lists the stops only reports the ink as reading at 5.25", () => {
+  const surfaces = fillSurfaceTexts("#ffffff", RED_TO_GREEN);
+  assert.ok(surfaces && surfaces.length > 3);
+  assert.deepEqual(surfaces?.slice(0, 3), ["#ffffff", "#ff0000", "#00ff00"]);
+  assert.ok(Math.abs(worstOn(surfaces?.slice(1, 3), "#000000") - 5.25) < 0.01);
+  assert.ok(Math.abs(worstOn(surfaces?.slice(1), "#000000") - 3.94) < 0.02);
+});
+
+await test("a gradient is interpolated in the space it names and in premultiplied sRGB when it names none: the middle of red to green is #808000 in sRGB, #bcbc00 in linear light, and a hue path or an oklab or oklch space changes it; an interpolation that is always sRGB fails it, and a space the DMS does not evaluate is undefined, not a guess", () => {
+  const middle = (/** @type {string} */ image) =>
+    fillSurfaceTexts("#ffffff", image)?.[3 + 15];
+  assert.equal(middle("linear-gradient(#ff0000, #00ff00)"), "#808000");
+  assert.equal(middle("linear-gradient(in srgb, #ff0000, #00ff00)"), "#808000");
+  assert.equal(
+    middle("linear-gradient(to right in srgb-linear, #ff0000, #00ff00)"),
+    "#bcbc00",
+  );
+  assert.equal(
+    middle("linear-gradient(in oklab, #ff0000, #00ff00)"),
+    "#d0a800",
+  );
+  assert.notEqual(
+    middle("linear-gradient(in oklch, #ff0000, #00ff00)"),
+    middle("linear-gradient(in oklch longer hue, #ff0000, #00ff00)"),
+  );
+  for (const space of ["lab", "display-p3", "hsl", "xyz"]) {
+    assert.equal(
+      fillSurfaces(
+        opaque("#ffffff"),
+        `linear-gradient(in ${space}, #ff0000, #00ff00)`,
+      ),
+      undefined,
+      space,
+    );
+  }
+});
+
+await test("a transparent stop fades the colour without shifting it, and a hard stop shows nothing between its two sides: the surfaces of white to transparent over white are white all along, and those of a hard black to white stop are black and white only; a sampler that interpolates a transparent stop as black, or fills a hard stop with grey, fails it", () => {
+  const faded = fillSurfaceTexts(
+    "#ffffff",
+    "linear-gradient(#ffffff, transparent)",
+  );
+  assert.deepEqual([...new Set(faded)], ["#ffffff"]);
+  for (const image of [
+    "linear-gradient(#000000 0%, #000000 50%, #ffffff 50%, #ffffff 100%)",
+    "linear-gradient(#000000 0% 50%, #ffffff 50% 100%)",
+  ]) {
+    assert.deepEqual(
+      [...new Set(fillSurfaceTexts("#808080", image))].sort(),
+      ["#000000", "#808080", "#ffffff"],
+      image,
+    );
+  }
+  assert.ok(
+    new Set(
+      fillSurfaceTexts("#808080", "linear-gradient(#000000 0%, #ffffff 100%)"),
+    ).size > 3,
+  );
 });
