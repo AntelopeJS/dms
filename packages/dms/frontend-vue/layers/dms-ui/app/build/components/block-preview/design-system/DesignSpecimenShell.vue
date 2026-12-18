@@ -39,7 +39,6 @@ const columns = computed(() => [
     <section
       class="dms-canvas overflow-hidden rounded-xl bg-scroll"
       data-dms-design-group="style"
-      data-dms-design-shell
     >
       <div class="flex flex-col @2xl:flex-row" inert>
         <DesignSidebarSample class="shrink-0 @2xl:w-48" />
