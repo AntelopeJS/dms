@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Apex does not clamp a bar's corner radius to the bar. The host cuts it to
- * half the bar once Apex has laid the bars out, redraws only when that moves
- * the radius by more than half a pixel, and so converges.
+ * half the bar once Apex has laid the bars out, redraws whenever the radius
+ * drawn is not that one, and cuts a layout's size once, and so converges.
  *
  * @packageDocumentation
  */
@@ -40,12 +40,12 @@ describe("the radius a bar can bear", () => {
     },
   );
 
-  it("redraws only past half a pixel (fails when every layout redraws, which never converges)", () => {
+  it("redraws until the radius drawn is the one the bar bears, and then stops (fails when a radius cut for another bar size stays, or a fitted radius redraws again)", () => {
     expect(barRadiusToRedraw(4, 4, 40)).toBeUndefined();
-    expect(barRadiusToRedraw(4, 3.6, 40)).toBeUndefined();
-    expect(barRadiusToRedraw(4, 3.4, 40)).toBe(4);
+    expect(barRadiusToRedraw(4, 3.9, 40)).toBe(4);
     expect(barRadiusToRedraw(1000, 1000, 40)).toBe(20);
     expect(barRadiusToRedraw(1000, 20, 40)).toBeUndefined();
+    expect(barRadiusToRedraw(1000, 15.075, 29.95)).toBe(14.975);
   });
 
   it("reads the radius of its own kind, and none when the options ask for none (fails when a missing radius reads as 0, or one kind reads the other's)", () => {
@@ -378,6 +378,26 @@ describe("the host's resize redraw after the radius fit, animations on", () => {
       () => expect(updated.mock.calls.length).toBeGreaterThan(redrawsBefore),
       { timeout: 3000 },
     );
+  });
+
+  it("cuts the radius again when its host narrows the bars by less than a pixel (fails when the pill radius cut for the wider bars stays, which draws each top lopsided)", async () => {
+    const chart = await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
+    const wideRadius = chart.w.config.plotOptions.bar.borderRadius;
+    const redrawsBefore = updated.mock.calls.length;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      HOST_WIDTH - 2,
+    );
+    drawnWidth = STALE_WIDTH;
+    for (const observer of observers) observer.deliver();
+    await vi.waitFor(
+      () => expect(updated.mock.calls.length).toBeGreaterThan(redrawsBefore),
+      { timeout: 3000 },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const narrowHalf = chart.w.globals.barWidth / 2;
+    expect(wideRadius - narrowHalf).toBeGreaterThan(0);
+    expect(wideRadius - narrowHalf).toBeLessThan(0.5);
+    expect(chart.w.config.plotOptions.bar.borderRadius).toBe(narrowHalf);
   });
 });
 
