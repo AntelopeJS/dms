@@ -1,4 +1,5 @@
 import {
+  canvasTexts,
   floatingSurfaceTexts,
   surfaceTextsOverCanvas,
 } from "@antelopejs/dms-design/css-image";
@@ -165,13 +166,14 @@ const HEADER_SURFACE = "--dms-surface-header";
 const POPOVER_SURFACE = "--dms-surface-popover";
 const SIDEBAR_SURFACE = "--dms-surface-sidebar";
 
-/** A header that draws no fill: its text sits on the canvas itself, which the Health panel does not measure. */
+/** A header that draws no fill: its text sits on the canvas, which every text is measured on already. */
 const NO_FILL = /^(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/i;
 
 /**
- * The colours the page's text is measured on: the page, the card over every
- * colour the canvas can show, and the header over them when the design gives
- * it a fill.
+ * The colours the page's text is measured on: the page, the canvas itself, in
+ * every colour its layer shows, where the page titles and a header with no
+ * fill sit, the card over every colour the canvas can show, and the header
+ * over them when the design gives it a fill.
  */
 function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
   const page = resolvedColour(variables, "--ui-bg");
@@ -180,6 +182,7 @@ function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
   return [
     ...new Set([
       page,
+      ...(canvasTexts(variables) ?? []),
       ...(surfaceTextsOverCanvas(variables, CARD_SURFACE) ?? []),
       ...(header === undefined || NO_FILL.test(header)
         ? []
@@ -388,7 +391,8 @@ const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
  * of the text the design draws in light and dark (each role's solid label
  * on its fill, as compiled at normal and at increased contrast, a label the
  * project sets itself included; each role's text, the muted and the dimmed
- * text on the background, as the board draws them; the sidebar's text, muted
+ * text on the background, on the canvas in every colour its layer shows, on
+ * the card and the header and on a menu or popover over any content; the sidebar's text, muted
  * text, dimmed text and active item on the sidebar's background), why the design system
  * does not load, and the spec's issues and warnings, which carry the
  * sketches' vocabulary findings.

@@ -113,6 +113,15 @@ function dms(
   };
 }
 
+/** The values with the canvas the page's own colour, so that a text is measured on the page alone. */
+function onPage(values: CompiledValues): CompiledValues {
+  return {
+    light: { ...values.light, "--ui-bg-muted": values.light["--ui-bg"] ?? "" },
+    dark: { ...values.dark, "--ui-bg-muted": values.dark["--ui-bg"] ?? "" },
+    increasedContrast: values.increasedContrast,
+  };
+}
+
 function input(overrides: Partial<HealthInput> = {}): HealthInput {
   const values = overrides.values ?? dms();
   return {
@@ -187,7 +196,7 @@ describe("the design system's health", () => {
 
   it("reports a text just under AA, which reads 4.49 and not 4.5 (fails when the ratio is rounded to the nearest before the AA check)", () => {
     const findings = designHealth(
-      input({ values: dms({ "--ui-text-muted": "#647d67" }) }),
+      input({ values: onPage(dms({ "--ui-text-muted": "#647d67" })) }),
     );
 
     expect(summary(findings)).toContain(
@@ -197,7 +206,7 @@ describe("the design system's health", () => {
 
   it("reports a pair at 4.497:1, shown 4.49 where rounding would show 4.5 and pass it (fails when the ratio is rounded to the nearest)", () => {
     const findings = designHealth(
-      input({ values: dms({ "--ui-text-dimmed": "#5e7f5d" }) }),
+      input({ values: onPage(dms({ "--ui-text-dimmed": "#5e7f5d" })) }),
     );
 
     expect(summary(findings)).toContain(
@@ -227,7 +236,7 @@ describe("the design system's health", () => {
     const findings = designHealth(input({ values }));
 
     expect(summary(findings)).toEqual([
-      "warning role-text secondary light 4.27",
+      "warning role-text secondary light 3.94",
     ]);
   });
 
@@ -258,7 +267,7 @@ describe("the design system's health", () => {
     expect(summary(findings)).toEqual([
       "error design-problem",
       "error spec-issue",
-      "error dimmed-text neutral light 1.54",
+      "error dimmed-text neutral light 1.42",
       "warning spec-warning",
     ]);
   });

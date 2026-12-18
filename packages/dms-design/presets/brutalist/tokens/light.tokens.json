@@ -4,6 +4,10 @@
       "$type": "color",
       "$value": "{color.zinc.100}"
     },
+    "secondary": {
+      "$type": "color",
+      "$value": "{color.pink.700}"
+    },
     "bg-elevated": {
       "$type": "color",
       "$value": "{color.zinc.100}"

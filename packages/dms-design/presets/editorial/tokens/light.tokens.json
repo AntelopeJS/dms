@@ -78,7 +78,7 @@
     },
     "secondary": {
       "$type": "color",
-      "$value": "{color.orange.700}"
+      "$value": "{color.orange.800}"
     }
   },
   "dms": {

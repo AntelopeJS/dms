@@ -147,7 +147,7 @@
             "color": {
               "colorSpace": "srgb",
               "components": [0.4392, 0.0314, 0.9059],
-              "alpha": 0.5
+              "alpha": 0.4
             },
             "position": 0
           },
@@ -168,7 +168,7 @@
             "color": {
               "colorSpace": "srgb",
               "components": [0.7333, 0.302, 0.0],
-              "alpha": 0.34
+              "alpha": 0.25
             },
             "position": 0
           },

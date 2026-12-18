@@ -7,6 +7,7 @@ import {
   readDesign,
 } from "@antelopejs/dms-design";
 import {
+  canvasTexts,
   floatingSurfaceTexts,
   surfaceTextsOverCanvas,
 } from "@antelopejs/dms-design/css-image";
@@ -26,6 +27,9 @@ import { contrastRatio } from "../layers/dms-ui/app/entries/utils/designSystemVi
 const dmsDefault = dmsDefaultDesign();
 
 const DATA_CONTRAST = 3;
+
+/** The canvas itself, where page titles and a header with no fill sit, in every colour its layer shows. */
+const CANVAS = "the canvas";
 const DATA_COLOURS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 const SURFACES = [
@@ -34,6 +38,7 @@ const SURFACES = [
   "--dms-surface-header",
   "--ui-bg-muted",
   "--dms-bg-muted",
+  CANVAS,
 ] as const;
 const SIDEBAR_SURFACES = ["--dms-sidebar-bg", "--dms-surface-sidebar"] as const;
 const TEXTS = [
@@ -65,7 +70,9 @@ function shown(
   variables: Readonly<Record<string, string>>,
   surface: string,
 ): readonly string[] | undefined {
-  return surfaceTextsOverCanvas(variables, surface);
+  return surface === CANVAS
+    ? canvasTexts(variables)
+    : surfaceTextsOverCanvas(variables, surface);
 }
 
 function contrastFindings(

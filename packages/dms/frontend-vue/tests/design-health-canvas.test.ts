@@ -25,29 +25,39 @@ const colour = (hex: string, alpha = 1) => ({
   alpha,
 });
 
-const fade = (hex: string) => ({
+const fade = (hex: string, strength: number) => ({
   $type: "gradient",
   $value: [
-    { color: colour(hex), position: 0 },
+    { color: colour(hex, strength), position: 0 },
     { color: colour(hex, 0), position: 0.7 },
   ],
 });
 
+/** What a header token pins: no fill, or a dark one over a light page. */
+const HEADERS = {
+  none: colour("#000000", 0),
+  dark: colour("#101820"),
+};
+
 /**
- * An aurora of one bright stop in both corners, drawn under cards of the given
- * translucency. A header with no fill leaves the card alone to be measured
- * over the canvas.
+ * An aurora of one stop at `strength` in both corners, drawn under cards of
+ * the given translucency. A header with no fill leaves the canvas, and the
+ * card over it, to be measured.
  */
 function aurora(
   translucency: "opaque" | "glass",
-  headerFill: "choice" | "none",
+  headerFill: "choice" | keyof typeof HEADERS,
+  strength: number,
 ): DesignSource {
   const dmsTokens = {
-    canvas: { "gradient-1": fade(AMBER), "gradient-2": fade(AMBER) },
+    canvas: {
+      "gradient-1": fade(AMBER, strength),
+      "gradient-2": fade(AMBER, strength),
+    },
     surface:
-      headerFill === "none"
-        ? { header: { $type: "color", $value: colour("#000000", 0) } }
-        : undefined,
+      headerFill === "choice"
+        ? undefined
+        : { header: { $type: "color", $value: HEADERS[headerFill] } },
   };
   const files = new Map(
     Object.entries({
@@ -75,14 +85,18 @@ function aurora(
 
 function health(
   translucency: "opaque" | "glass",
-  headerFill: "choice" | "none" = "choice",
+  headerFill: "choice" | keyof typeof HEADERS = "choice",
+  strength = 1,
 ) {
   const compiled = compileDesign(
-    [...dmsDefault.sources, aurora(translucency, headerFill)],
+    [...dmsDefault.sources, aurora(translucency, headerFill, strength)],
     dmsDefault,
   );
   const findings = designHealth({
-    values: { ...compiled.resolved, increasedContrast: compiled.increasedContrast },
+    values: {
+      ...compiled.resolved,
+      increasedContrast: compiled.increasedContrast,
+    },
     canvasValues: compiled.resolved,
     ownInks: new Set(),
     computedInks: undefined,
@@ -104,11 +118,23 @@ const find = (
   pair: ContrastFinding["pair"],
   scheme: "light" | "dark",
 ) =>
-  findings.find((finding) => finding.pair === pair && finding.scheme === scheme);
+  findings.find(
+    (finding) => finding.pair === pair && finding.scheme === scheme,
+  );
 
 describe("the Health panel's contrast over the canvas", () => {
-  it("reports no text on an opaque card over an aurora whose stop is bright, since an opaque card hides the canvas (fails when the canvas is measured under an opaque card)", () => {
-    expect(health("opaque").contrast).toEqual([]);
+  it("reports nothing for an opaque design under a faint aurora, whose stops leave the page, the card and the canvas at AA (fails when a faint canvas is reported)", () => {
+    expect(health("opaque", "choice", 0.02).contrast).toEqual([]);
+  });
+
+  it("reports the text that sits directly on the canvas, under an opaque card too: page titles and a header with no fill are drawn on the bright stop, so the finding's surface is the stop's colour and not the page's or the card's (fails when only the page, the card and the header are measured)", () => {
+    const { contrast } = health("opaque", "none");
+    const dimmed = find(contrast, "dimmed-text", "light");
+    const muted = find(contrast, "muted-text", "dark");
+
+    expect(dimmed?.surface).toBe(AMBER);
+    expect(dimmed?.ratio).toBeLessThan(4.5);
+    expect(muted?.surface).toBe(AMBER);
   });
 
   it("reports a muted text, a role's text and the sidebar's text that break AA on a glass card or sidebar over the bright stop, naming the worst ratio and the surface colour that gives it, the header drawing no fill so that the card is the one measured (fails when only --ui-bg is measured, or the card's own colour without the canvas under it)", () => {
@@ -125,15 +151,26 @@ describe("the Health panel's contrast over the canvas", () => {
       dimmed?.ratio,
     );
     expect(sidebar?.ratio).toBeLessThan(4.5);
-    expect(sidebar?.surface).not.toBe(resolvedColour(light, "--dms-sidebar-bg"));
+    expect(sidebar?.surface).not.toBe(
+      resolvedColour(light, "--dms-sidebar-bg"),
+    );
     expect(find(contrast, "role-text", "dark")?.severity).toBe("error");
   });
 
-  it("measures a header that draws a fill over the canvas too, which a header with none leaves out: the muted text breaks AA on the glass header only (fails when the header's surface is skipped)", () => {
-    const filled = find(health("glass").contrast, "muted-text", "light");
-    const bare = find(health("glass", "none").contrast, "muted-text", "light");
+  it("measures a header that a token fills over the canvas too, which a header with none leaves to the canvas: the muted text breaks AA on a dark header in the light scheme only (fails when the header's surface is skipped)", () => {
+    const dark = find(
+      health("opaque", "dark", 0.02).contrast,
+      "muted-text",
+      "light",
+    );
+    const bare = find(
+      health("opaque", "none", 0.02).contrast,
+      "muted-text",
+      "light",
+    );
 
-    expect(filled?.ratio).toBeLessThan(4.5);
+    expect(dark?.surface).toBe("#101820");
+    expect(dark?.ratio).toBeLessThan(4.5);
     expect(bare).toBeUndefined();
   });
 

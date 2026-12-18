@@ -62,7 +62,7 @@ A preset names only fonts that need no download. Its stacks name Geist and Geist
 Every preset reads at AA, 4.5:1, in each mode it supports, at normal and at increased contrast:
 
 - The Health panel's contrast findings are empty: each role's label on its fill, each role's text, the sidebar's text, muted text, dimmed text and active item.
-- Each text step reads at 4.5:1 on the page, the card, the canvas and the bands of a card. A translucent card or header is measured on its worst case over the canvas, as [contrast against the canvas](canvas.md#contrast-against-the-canvas) describes, so `glass` keeps its aurora soft: at most about half of the violet and a third of the amber.
+- Each text step reads at 4.5:1 on the page, the card, the canvas, in every colour its layer shows, and the bands of a card. A translucent card or header is measured on its worst case over the canvas, as [contrast against the canvas](canvas.md#contrast-against-the-canvas) describes, so `glass` keeps its aurora soft: at most about two fifths of the violet and a quarter of the amber. Role text, such as the breadcrumb of the header, is measured there too, so `editorial` and `brutalist` take a darker secondary text in light.
 - Each `dms.data` color is at least 3:1 on the page and on the card.
 
 A preset's resolver declares no `contrast` modifier, so a text or border token a preset sets keeps its value at increased contrast. The tokens it leaves alone still take the DMS default's higher-contrast steps.
