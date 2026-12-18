@@ -6,8 +6,6 @@ import {
 import type { RawOptionSection } from "./apexRawOptions";
 
 const HALF = 2;
-/** A drawn radius this close to the one a shape can bear is left alone, so a redraw converges. */
-const RADIUS_TOLERANCE_PX = 0.5;
 
 /** The chart types whose shapes have a corner radius the design system sets: bars and heatmap cells. */
 export type RoundedKind = "bar" | "heatmap";
@@ -120,8 +118,9 @@ export function bearableBarRadius(requested: number, size: number): number {
 
 /**
  * The radius to redraw the shapes with once Apex has laid them out, or
- * undefined when the radius drawn is already within half a pixel of what a
- * shape can bear.
+ * undefined when the radius drawn is the one a shape of this size bears. The
+ * radius depends on the last layout alone: one cut for a layout a resize
+ * replaced is cut again, however small the resize.
  */
 export function barRadiusToRedraw(
   requested: number,
@@ -129,9 +128,7 @@ export function barRadiusToRedraw(
   size: number,
 ): number | undefined {
   const bearable = bearableBarRadius(requested, size);
-  return Math.abs(bearable - drawn) > RADIUS_TOLERANCE_PX
-    ? bearable
-    : undefined;
+  return bearable === drawn ? undefined : bearable;
 }
 
 /**
