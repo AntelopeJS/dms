@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.0.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.3...dms-eslint-plugin-v0.0.4)
+
+### 🚀 Enhancements
+
+- Design systems that restyle shape, type, shell and charts, with… ([#1895](https://github.com/AntelopeJS/dms/pull/1895))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.11.9 and run dependency:ranges with --registry ([#1846](https://github.com/AntelopeJS/dms/pull/1846))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.3
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.2...dms-eslint-plugin-v0.0.3)
