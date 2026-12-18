@@ -14,6 +14,7 @@ import { type MockupName, parseMockupName } from "./model";
 import {
   parseSpecObject,
   readSpecFile,
+  specFileText,
   specTooLarge,
   withSpecLock,
 } from "./source";
@@ -146,14 +147,26 @@ async function freeCopyName(
 /**
  * The spec of a copy: the same pages, no longer built. The pages it built
  * belong to the mockup it was copied from, so the copy starts as a draft.
+ * A spec past {@link specTooLarge} answers why instead.
  */
-function copiedSpecText(text: string): string {
+function copiedSpecText(
+  text: string,
+): { kind: "text"; text: string } | { kind: "too_large"; reason: string } {
   const spec = parseSpecObject(text);
-  if (!spec || !Object.hasOwn(spec, "built")) return text;
+  if (!spec) return { kind: "text", text };
   const unbuilt = Object.fromEntries(
     Object.entries(spec).filter(([key]) => key !== "built"),
   );
-  return `${JSON.stringify(unbuilt, null, JSON_INDENT)}\n`;
+  const tooLarge = specTooLarge(unbuilt);
+  if (tooLarge) return { kind: "too_large", reason: tooLarge };
+  if (!Object.hasOwn(spec, "built")) return { kind: "text", text };
+  return {
+    kind: "text",
+    text: specFileText(
+      unbuilt,
+      `${JSON.stringify(unbuilt, null, JSON_INDENT)}\n`,
+    ),
+  };
 }
 
 /**
@@ -171,8 +184,8 @@ export async function duplicateMockup(
   if (read.kind === "refused")
     return { kind: "unwritable", reason: read.reason };
   const copied = copiedSpecText(read.text);
-  const tooLarge = specTooLarge(copied);
-  if (tooLarge) return { kind: "unwritable", reason: tooLarge };
+  if (copied.kind === "too_large")
+    return { kind: "unwritable", reason: copied.reason };
   const copy = target ?? (await freeCopyName(mockupsDir, name));
   if (!copy) return { kind: "no_free_name" };
   const destination = mockupDirectory(mockupsDir, copy);
@@ -189,7 +202,7 @@ export async function duplicateMockup(
           (file) => source === join(mockupDirectory(mockupsDir, name), file),
         ),
     });
-    await writeFile(join(staging, SPEC_FILE), copied, "utf8");
+    await writeFile(join(staging, SPEC_FILE), copied.text, "utf8");
     await rename(staging, destination);
   } catch (error) {
     await rm(staging, { recursive: true, force: true });

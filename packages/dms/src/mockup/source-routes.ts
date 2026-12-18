@@ -26,6 +26,7 @@ import type { PresenceBoard } from "./presence-board";
 import { viewerIdSchema } from "./presence";
 import {
   digestOf,
+  MAX_SPEC_BYTES,
   parseSpecObject,
   readSpecSource,
   readSpecFile,
@@ -39,6 +40,14 @@ const HTTP_NOT_MODIFIED = 304;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
+
+/**
+ * The most a write body may weigh: a spec at {@link MAX_SPEC_BYTES} as the
+ * editor sends it, compact, plus 1 MiB for the digest and the viewer, so a
+ * spec past the cap is refused with its size. `@antelopejs/interface-api`
+ * reads 1 MiB without it.
+ */
+const MAX_WRITE_BODY_BYTES = MAX_SPEC_BYTES + 1024 * 1024;
 
 const writeBodySchema = z
   .object({
@@ -160,7 +169,7 @@ export function registerSpecRoutes(
     @Put(":name/spec")
     async write(
       @Parameter("name") rawName: string,
-      @JSONBody() body: unknown,
+      @JSONBody(MAX_WRITE_BODY_BYTES) body: unknown,
     ): Promise<SpecWriteResult> {
       const owner = await this.owner();
       const name = nameOf(rawName);

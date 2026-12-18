@@ -15,15 +15,18 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { saveSpec } from "../../../mcp/tools";
-import { parseMockupName } from "../../../mockup";
+import { type Json, parseMockupName } from "../../../mockup";
 import { readRegularFile } from "../../../utils";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
 const SPEC_LIMIT = 8 * 1024 * 1024;
+const FILE_LIMIT = 2 * SPEC_LIMIT;
 const ANSWER_MS = 5000;
 const HANG_MS = 2000;
-const ROWS = 90_000;
+const ROWS = 100_000;
+const INDENTED_ROWS = 75_000;
+const FLAT_VALUES = 3_000_000;
 const ANSWERED = { timeout: ANSWER_MS, validateStatus: () => true };
 
 const listSchema = z.object({
@@ -77,6 +80,22 @@ const grownSpec = (rows: number) => ({
 });
 const SMALL = { version: 1, title: "Fixed", pages: [] };
 
+/** A spec that compiles and whose fixture row holds `values` numbers: its indented layout is far larger than its compact JSON. */
+const flatSpec = (values: number) => ({
+  ...grownSpec(1),
+  pages: [
+    {
+      ...grownSpec(1).pages[0],
+      fixtures: { rows: [{ id: 0, values: Array<number>(values).fill(0) }] },
+    },
+  ],
+});
+
+const bytes = (text: string) => Buffer.byteLength(text, "utf8");
+const compactBytes = (spec: Json) => bytes(JSON.stringify(spec));
+const indentedBytes = (spec: Json) =>
+  bytes(`${JSON.stringify(spec, null, 2)}\n`);
+
 describe("[unit] a spec past the size cap", () => {
   const served = serveMockupRoutes(
     JSON.stringify({ version: 1, title: "Desk", pages: [] }),
@@ -94,13 +113,14 @@ describe("[unit] a spec past the size cap", () => {
     const head = JSON.stringify({ version: 1, title: name, pages: [] });
     await mkdir(join(mockups, name), { recursive: true });
     const path = join(mockups, name, "spec.json");
-    await writeFile(path, head + " ".repeat(SPEC_LIMIT + 1 - head.length));
+    await writeFile(path, head + " ".repeat(FILE_LIMIT + 1 - head.length));
     return path;
   }
 
   it("is refused when the AI writes it, with its size and the cap, and leaves no file (fails when the write lands and locks the mockup)", async () => {
     const name = parseMockupName("grown");
     if (!name) throw new Error("no name");
+    expect(compactBytes(grownSpec(ROWS))).to.be.above(SPEC_LIMIT);
     const answer = toolSchema.parse(
       await saveSpec(mockups, name, grownSpec(ROWS), { summary: "rows" }),
     );
@@ -116,15 +136,22 @@ describe("[unit] a spec past the size cap", () => {
     );
   });
 
-  it("is refused when the editor writes it, and the spec stays as it was (fails when PUT lands it)", async () => {
+  it("is refused when the editor writes it, with its size and the cap, and the spec stays as it was (fails when PUT lands it or the request body limit refuses it first)", async () => {
     const before = JSON.stringify(SMALL);
     await writeFile(join(mockups, "desk", "spec.json"), before);
-    const { status } = await owner.put(
+    const put = await owner.put(
       `${MOCKUP_API}/desk/spec`,
       { spec: grownSpec(ROWS) },
       ANSWERED,
     );
-    expect(status).to.be.at.least(400);
+    expect(put.status).to.equal(200);
+    const written = writeSchema.parse(put.data);
+    expect(written.ok).to.equal(false);
+    expect(written.errors[0]?.message).to.match(
+      new RegExp(
+        `spec.json would be \\d+ bytes, more than the ${SPEC_LIMIT} bytes`,
+      ),
+    );
     expect(await readFile(join(mockups, "desk", "spec.json"), "utf8")).to.equal(
       before,
     );
@@ -135,7 +162,7 @@ describe("[unit] a spec past the size cap", () => {
     const listed = listSchema
       .parse((await owner.get(MOCKUP_API, ANSWERED)).data)
       .results.find(({ name }) => name === "pastcap");
-    expect(listed?.unreadable).to.contain(`larger than ${SPEC_LIMIT} bytes`);
+    expect(listed?.unreadable).to.contain(`larger than ${FILE_LIMIT} bytes`);
 
     const spec = await owner.get(`${MOCKUP_API}/pastcap/spec`, ANSWERED);
     expect(spec.status).to.equal(422);
@@ -196,6 +223,82 @@ describe("[unit] a spec past the size cap", () => {
     } finally {
       await rm(join(mockups, "shared"), { recursive: true });
     }
+  });
+});
+
+describe("[unit] a spec whose indentation passes the size cap", () => {
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, title: "Desk", pages: [] }),
+  );
+  let owner: AxiosInstance;
+  let mockups: string;
+
+  before(() => {
+    const { owner: client, dir } = served();
+    owner = client;
+    mockups = join(dir, "mockups");
+  });
+
+  it("is written indented when its compact JSON is under the cap, reads back and copies (fails when the cap counts the indentation)", async () => {
+    const spec = grownSpec(INDENTED_ROWS);
+    expect(compactBytes(spec)).to.be.below(SPEC_LIMIT);
+    expect(indentedBytes(spec)).to.be.above(SPEC_LIMIT);
+    const name = parseMockupName("indented");
+    if (!name) throw new Error("no name");
+    const answer = toolSchema.parse(
+      await saveSpec(mockups, name, spec, { summary: "rows" }),
+    );
+    expect(writeSchema.parse(JSON.parse(answer.content[0].text)).ok).to.equal(
+      true,
+    );
+    const path = join(mockups, "indented", "spec.json");
+    expect((await stat(path)).size).to.equal(indentedBytes(spec));
+
+    const read = await owner.get(`${MOCKUP_API}/indented/spec`, ANSWERED);
+    expect(read.status).to.equal(200);
+    const listed = listSchema
+      .parse((await owner.get(MOCKUP_API, ANSWERED)).data)
+      .results.find((row) => row.name === "indented");
+    expect(listed?.unreadable).to.equal(undefined);
+
+    const copy = await owner.post(
+      `${MOCKUP_API}/indented/duplicate`,
+      { name: "indented-copy" },
+      ANSWERED,
+    );
+    expect(copy.status).to.equal(200);
+    await rm(join(mockups, "indented"), { recursive: true });
+    await rm(join(mockups, "indented-copy"), { recursive: true });
+  });
+
+  it("is written compact when its indented layout would not read back, and reads (fails when the layout is written past the read ceiling)", async () => {
+    const spec = flatSpec(FLAT_VALUES);
+    expect(compactBytes(spec)).to.be.below(SPEC_LIMIT);
+    expect(indentedBytes(spec)).to.be.above(FILE_LIMIT);
+    const name = parseMockupName("flat");
+    if (!name) throw new Error("no name");
+    const answer = toolSchema.parse(
+      await saveSpec(mockups, name, spec, { summary: "values" }),
+    );
+    expect(writeSchema.parse(JSON.parse(answer.content[0].text)).ok).to.equal(
+      true,
+    );
+    const path = join(mockups, "flat", "spec.json");
+    expect((await stat(path)).size).to.equal(compactBytes(spec) + 1);
+    const read = await owner.get(`${MOCKUP_API}/flat/spec`, ANSWERED);
+    expect(read.status).to.equal(200);
+    await rm(join(mockups, "flat"), { recursive: true });
+  });
+
+  it("is written by the editor when its compact JSON is under the cap, past the 1 MiB a request body holds by default (fails when the route keeps that default)", async () => {
+    const spec = grownSpec(INDENTED_ROWS);
+    expect(compactBytes(spec)).to.be.above(1024 * 1024);
+    const put = await owner.put(`${MOCKUP_API}/desk/spec`, { spec }, ANSWERED);
+    expect(put.status).to.equal(200);
+    expect(writeSchema.parse(put.data).ok).to.equal(true);
+    expect((await stat(join(mockups, "desk", "spec.json"))).size).to.equal(
+      indentedBytes(spec),
+    );
   });
 });
 
