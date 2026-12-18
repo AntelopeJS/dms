@@ -113,7 +113,7 @@ describe("the logos of the Design system mode", () => {
       findAll("[data-dms-design-board] [data-dms-design-group]").map((group) =>
         group.getAttribute("data-dms-design-group"),
       ),
-    ).toEqual(["brand", "logos", "colours", "shape", "typography", "style"]);
+    ).toEqual(["brand", "logos", "colours", "shape", "style", "typography"]);
     expect(keysOf(BOARD)).toEqual([
       "default.light",
       "default.dark",

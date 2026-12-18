@@ -18,8 +18,8 @@ const BOARD_GROUPS = [
   "logos",
   "colours",
   "shape",
-  "typography",
   "style",
+  "typography",
 ];
 
 let runtime: MockupRuntime;
