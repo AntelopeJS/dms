@@ -59,7 +59,7 @@ await test("each preset's theme.json holds only the fields design_update writes,
   }
 });
 
-await test("terminal supports only dark and the other four both modes; a terminal that still lists light would draw its dark-only look under a light mode", () => {
+await test("terminal and glass support only dark and the other four both modes; a dark-only preset that still lists light would draw its look under a light mode", () => {
   assert.deepEqual(
     Object.fromEntries(
       DESIGN_PRESETS.map((preset) => [
@@ -73,6 +73,7 @@ await test("terminal supports only dark and the other four both modes; a termina
       brutalist: ["light", "dark"],
       pastel: ["light", "dark"],
       terminal: ["dark"],
+      glass: ["dark"],
     },
   );
 });
@@ -129,6 +130,11 @@ const SIGNATURES = [
   ["terminal", "dark", "--font-data", /^"Geist Mono"/u],
   ["terminal", "dark", "--font-label", /^"Geist Mono"/u],
   ["terminal", "dark", "--dms-chart-series-fill", /^hatched$/u],
+  ["glass", "dark", "--dms-surface-backdrop", /^blur\(16px\)$/u],
+  ["glass", "dark", "--dms-surface-card", /^rgba\(\d+, \d+, \d+, 0\.6\)$/u],
+  ["glass", "dark", "--dms-canvas-layer", /^radial-gradient.*radial-gradient/u],
+  ["glass", "dark", "--dms-accent-fill-image", /^linear-gradient\(135deg/u],
+  ["glass", "dark", "--dms-chart-series-fill", /^gradient$/u],
 ];
 
 await test("each look's distinguishing choice reaches the compiled variables; a token or a component setting written under a name the compiler does not read leaves the look as the default", () => {

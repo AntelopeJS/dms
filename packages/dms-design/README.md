@@ -211,7 +211,7 @@ A few fixed values stay formulas, because no DTCG token holds them exactly. `--u
 
 ## Presets
 
-The package ships five design systems as starting points in `presets/`: `clean`, `editorial`, `brutalist`, `pastel` and `terminal`. `DESIGN_PRESETS` lists their ids, `DesignPreset` types them and `designPresetDirectory(preset)` gives the folder of one, which `readDesign` reads and `compileDesign` compiles over the DMS default. [Design presets](docs/presets.md) covers what each one sets, what applying one keeps, the fonts they name and the contrast they pass.
+The package ships six design systems as starting points in `presets/`: `clean`, `editorial`, `brutalist`, `pastel`, `terminal` and `glass`. `DESIGN_PRESETS` lists their ids, `DesignPreset` types them and `designPresetDirectory(preset)` gives the folder of one, which `readDesign` reads and `compileDesign` compiles over the DMS default. [Design presets](docs/presets.md) covers what each one sets, what applying one keeps, the fonts they name and the contrast they pass.
 
 ## Import and export
 
