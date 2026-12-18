@@ -54,8 +54,13 @@ describe("the shadow of a UButton", () => {
     expect(shadowClasses(classes)).toEqual([RAISED]);
   });
 
+  it("gives a primary solid button the shadow of its fill alone, which the primaryFill choice builds on the flat control shadow (fails when the flat class, merged after, drops the fill's glow, or the boxed raised shadow lands on it)", async () => {
+    expect(
+      shadowClasses(await button({ color: "primary", variant: "solid" })),
+    ).toEqual(["shadow-(--dms-accent-fill-shadow)"]);
+  });
+
   it.each([
-    { color: "primary", variant: "solid" },
     { color: "neutral", variant: "solid" },
     { color: "neutral", variant: "soft" },
     { color: "neutral", variant: "subtle" },

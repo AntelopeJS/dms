@@ -129,9 +129,11 @@ describe("the Health panel's contrast over the canvas", () => {
     expect(dimmed?.surface).toBe(AMBER);
     expect(dimmed?.ratio).toBeLessThan(4.5);
     expect(muted?.surface).toBe("#e6950b");
-    expect(muted && contrastRatio(muted.text, muted.surface)).toBeLessThan(
-      contrastRatio(muted?.text ?? "", AMBER),
-    );
+    const between = muted && contrastRatio(muted.text, muted.surface);
+    const onStop = contrastRatio(muted?.text ?? "", AMBER);
+    expect(between).toBeDefined();
+    expect(onStop).toBeDefined();
+    expect(between ?? Infinity).toBeLessThan(onStop ?? 0);
   });
 
   it("reports a muted text, a role's text and the sidebar's text that break AA on a glass card or sidebar over the bright stop, naming the worst ratio and the surface colour that gives it, the header drawing no fill so that the card is the one measured (fails when only --ui-bg is measured, or the card's own colour without the canvas under it)", () => {
