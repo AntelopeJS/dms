@@ -31,8 +31,8 @@ const COPIES = [
     ],
   },
   {
-    source: "full-agenda-resources.ts",
-    copy: "types/full-agenda-resources.generated.ts",
+    source: "calendar-resources.ts",
+    copy: "types/calendar-resources.generated.ts",
     replace: [
       [
         'from "./types/composed-text"',
@@ -41,10 +41,10 @@ const COPIES = [
     ],
   },
   {
-    source: "full-agenda-form.ts",
-    copy: "types/full-agenda-form.generated.ts",
+    source: "calendar-form.ts",
+    copy: "types/calendar-form.generated.ts",
     replace: [
-      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
+      ['from "./calendar-types"', 'from "./calendar.generated"'],
       [
         'from "./types/composed-text"',
         'from "#dms-core/app/types/composed-text"',
@@ -52,26 +52,23 @@ const COPIES = [
     ],
   },
   {
-    source: "full-agenda-types.ts",
-    copy: "types/full-agenda.generated.ts",
+    source: "calendar-types.ts",
+    copy: "types/calendar.generated.ts",
     replace: [
       ['from "./block-save"', 'from "./block-save.generated"'],
       ['from "./form-types"', 'from "../composables/form/types/field"'],
+      ['} from "./calendar-form";', '} from "./calendar-form.generated";'],
       [
-        '} from "./full-agenda-form";',
-        '} from "./full-agenda-form.generated";',
+        'export * from "./calendar-form";',
+        'export * from "./calendar-form.generated";',
       ],
       [
-        'export * from "./full-agenda-form";',
-        'export * from "./full-agenda-form.generated";',
+        '} from "./calendar-resources";',
+        '} from "./calendar-resources.generated";',
       ],
       [
-        '} from "./full-agenda-resources";',
-        '} from "./full-agenda-resources.generated";',
-      ],
-      [
-        'export * from "./full-agenda-resources";',
-        'export * from "./full-agenda-resources.generated";',
+        'export * from "./calendar-resources";',
+        'export * from "./calendar-resources.generated";',
       ],
       [
         'import type { ActionTargetSerialized } from "./types/action-target";',
@@ -86,11 +83,11 @@ const COPIES = [
     ],
   },
   {
-    source: "full-agenda-save.ts",
-    copy: "types/full-agenda-save.generated.ts",
+    source: "calendar-save.ts",
+    copy: "types/calendar-save.generated.ts",
     replace: [
       ['from "./block-save"', 'from "./block-save.generated"'],
-      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
+      ['from "./calendar-types"', 'from "./calendar.generated"'],
     ],
   },
   {

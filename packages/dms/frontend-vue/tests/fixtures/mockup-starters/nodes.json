@@ -1,6 +1,7 @@
 {
 "ActivityFeed":{"node":{"id":"activity-feed","type":"ActivityFeed","options":{"card":true,"groupByDay":true}},"fixtures":{}},
 "Banner":{"node":{"id":"banner","type":"Banner","options":{"tone":"info","size":"md"}},"fixtures":{}},
+"Calendar":{"node":{"id":"calendar","type":"Calendar"},"fixtures":{}},
 "Card":{"node":{"id":"card","type":"Card","options":{"padded":true,"variant":"default"}},"fixtures":{}},
 "ChartArea":{"node":{"id":"chart-area","type":"ChartArea","options":{"showTooltip":true,"showLegend":true,"showGrid":true,"smooth":true}},"fixtures":{}},
 "ChartBar":{"node":{"id":"chart-bar","type":"ChartBar","options":{"showTooltip":true,"showLegend":true,"showGrid":true,"smooth":true,"roundedCorners":true}},"fixtures":{}},
@@ -21,7 +22,6 @@
 "EmptyState":{"node":{"id":"empty-state","type":"EmptyState","options":{"variant":"no-data","size":"md","card":true,"title":"Nothing here yet"}},"fixtures":{}},
 "FieldRow":{"node":{"id":"field-row","type":"FieldRow"},"fixtures":{}},
 "Form":{"node":{"id":"form","type":"Form","options":{"title":"Form","fields":[{"id":"name","label":"Name","type":"string","component":{"componentName":"dms-input-text","options":{},"children":[]}}],"sections":[{"id":"contact","label":"Contact","fields":[{"id":"email","label":"Email","type":"string","component":{"componentName":"dms-input-text","options":{},"children":[]}}]}]}},"fixtures":{}},
-"FullAgenda":{"node":{"id":"full-agenda","type":"FullAgenda"},"fixtures":{}},
 "Grid":{"node":{"id":"grid","type":"Grid","options":{"gap":"1rem","minColumnWidth":"240px"}},"fixtures":{}},
 "GridRow":{"node":{"id":"grid-row","type":"GridRow"},"fixtures":{}},
 "Guard":{"node":{"id":"guard","type":"Guard","options":{"when":"empty","fetchUrl":"Data source"}},"fixtures":{}},

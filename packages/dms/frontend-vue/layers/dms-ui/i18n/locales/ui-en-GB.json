@@ -557,7 +557,7 @@
           "description": "Switch the page between Live and Pause"
         }
       },
-      "agenda": {
+      "calendar": {
         "t": {
           "description": "Go to today"
         },
@@ -584,15 +584,15 @@
         },
         "n": {
           "description": "New event",
-          "condition": "The agenda can create events"
+          "condition": "The calendar can create events"
         },
         "delete": {
           "description": "Delete the event that has the focus",
           "condition": "An event has the focus and can be deleted"
         },
         "meta_s": {
-          "description": "Save the changes an agenda keeps",
-          "condition": "The agenda saves when the user asks (saveMode staged)"
+          "description": "Save the changes a calendar keeps",
+          "condition": "The calendar saves when the user asks (saveMode staged)"
         },
         "shift_letter": {
           "description": "Run the event action set to that letter",
@@ -2204,7 +2204,7 @@
     "drawer": {
       "resize": "Resize the drawer"
     },
-    "agenda": {
+    "calendar": {
       "action_edit": "Edit events",
       "views": {
         "day": "Day",
@@ -2230,19 +2230,19 @@
         "sidebar": "Show or hide the sidebar",
         "loading": "Loading events",
         "empty": "No events in this period",
-        "stale_error": "The agenda could not be refreshed: what it shows may be out of date.",
+        "stale_error": "The calendar could not be refreshed: what it shows may be out of date.",
         "window_failed_week": "This week could not be read.",
         "window_failed_day": "This day could not be read.",
         "window_failed": "This period could not be read.",
         "retry": "Retry"
       },
       "sidebar": {
-        "label": "Agenda sidebar",
+        "label": "Calendar sidebar",
         "close": "Close the sidebar",
         "fold": "Fold the sidebar",
         "mini_calendar": "Calendar",
-        "calendars": "Calendars",
-        "calendar_count": "{name}, {count} event | {name}, {count} events",
+        "categories": "Categories",
+        "category_count": "{name}, {count} event | {name}, {count} events",
         "resources": "Resources",
         "upcoming": "Upcoming",
         "upcoming_empty": "Nothing coming up"
@@ -2257,7 +2257,7 @@
         "apply": "Apply",
         "delete": "Delete",
         "delete_title": "Delete this event?",
-        "delete_description": "“{title}” will be removed from the agenda.",
+        "delete_description": "“{title}” will be removed from the calendar.",
         "recurring": "Repeats",
         "recurring_title": "Recurring event",
         "recurring_update": "Change this occurrence only, or every occurrence of the series?",
@@ -2273,7 +2273,7 @@
       },
       "form": {
         "title": "Title",
-        "calendarId": "Calendar",
+        "categoryId": "Category",
         "resourceIds": "Resources",
         "allDay": "All day",
         "start": "Start",
@@ -2336,7 +2336,7 @@
       },
       "a11y": {
         "event": "{title}, {when}",
-        "event_calendar": "{title}, {when}, calendar {calendar}",
+        "event_category": "{title}, {when}, category {category}",
         "timed": "{day} {start} to {end}",
         "timed_days": "{from} {start} to {to} {end}",
         "all_day": "{day}, all day",

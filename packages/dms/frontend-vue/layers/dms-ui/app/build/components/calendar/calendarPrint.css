@@ -1,0 +1,58 @@
+@media print {
+  body:has([data-calendar-printable])
+    *:not(:has([data-calendar-printable])):not([data-calendar-printable]):not(
+      [data-calendar-printable] *
+    ) {
+    display: none !important;
+  }
+
+  body:has([data-calendar-printable]) :has([data-calendar-printable]) {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+  }
+
+  [data-calendar-printable] {
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0;
+    box-shadow: none;
+    zoom: 0.9;
+  }
+
+  [data-calendar-printable] [data-calendar-view],
+  [data-calendar-printable] [data-calendar-time-grid],
+  [data-calendar-printable] [data-calendar-time-grid] > div {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  [data-calendar-printable]
+    button:not([data-calendar-occurrence]):not(
+      [data-calendar-period-picker]
+    ):not([data-calendar-legend] *),
+  [data-calendar-printable] input,
+  [data-calendar-printable] [data-calendar-sidebar],
+  [data-calendar-printable] [data-calendar-strip],
+  [data-calendar-printable] [role="progressbar"] {
+    display: none !important;
+  }
+
+  [data-calendar-printable] * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

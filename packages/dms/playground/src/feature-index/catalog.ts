@@ -1,4 +1,4 @@
-import { AGENDA_FEATURES } from "./agenda";
+import { CALENDAR_FEATURES } from "./calendar";
 import { BLOCKS_FEATURES } from "./blocks";
 import { FORM_FEATURES } from "./form";
 import { FRONTEND_FEATURES } from "./frontend";
@@ -11,7 +11,7 @@ import type { PlaygroundFeature } from "./types";
 export const PLAYGROUND_FEATURES: PlaygroundFeature[] = [
   ...BLOCKS_FEATURES,
   ...TABLE_VIEW_FEATURES,
-  ...AGENDA_FEATURES,
+  ...CALENDAR_FEATURES,
   ...MATRIX_FEATURES,
   ...FORM_FEATURES,
   ...PAGES_FEATURES,

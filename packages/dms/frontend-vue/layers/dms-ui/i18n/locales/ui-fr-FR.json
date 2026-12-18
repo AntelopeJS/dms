@@ -557,7 +557,7 @@
           "description": "Basculer la page entre Direct et Pause"
         }
       },
-      "agenda": {
+      "calendar": {
         "t": {
           "description": "Aller à aujourd’hui"
         },
@@ -584,15 +584,15 @@
         },
         "n": {
           "description": "Nouvel événement",
-          "condition": "L’agenda peut créer des événements"
+          "condition": "Le calendrier peut créer des événements"
         },
         "delete": {
           "description": "Supprimer l’événement qui a le focus",
           "condition": "Un événement a le focus et peut être supprimé"
         },
         "meta_s": {
-          "description": "Enregistrer les modifications qu’un agenda garde",
-          "condition": "L’agenda enregistre à la demande de l’utilisateur (saveMode staged)"
+          "description": "Enregistrer les modifications qu’un calendrier garde",
+          "condition": "Le calendrier enregistre à la demande de l’utilisateur (saveMode staged)"
         },
         "shift_letter": {
           "description": "Lancer l’action d’événement réglée sur cette lettre",
@@ -2204,7 +2204,7 @@
     "drawer": {
       "resize": "Redimensionner le tiroir"
     },
-    "agenda": {
+    "calendar": {
       "action_edit": "Modifier les événements",
       "views": {
         "day": "Jour",
@@ -2230,19 +2230,19 @@
         "sidebar": "Afficher ou masquer le panneau latéral",
         "loading": "Chargement des événements",
         "empty": "Aucun événement sur cette période",
-        "stale_error": "L’agenda n’a pas pu être actualisé : ce qu’il affiche n’est peut-être plus à jour.",
+        "stale_error": "Le calendrier n’a pas pu être actualisé : ce qu’il affiche n’est peut-être plus à jour.",
         "window_failed_week": "Cette semaine n’a pas pu être lue.",
         "window_failed_day": "Ce jour n’a pas pu être lu.",
         "window_failed": "Cette période n’a pas pu être lue.",
         "retry": "Réessayer"
       },
       "sidebar": {
-        "label": "Panneau latéral de l’agenda",
+        "label": "Panneau latéral du calendrier",
         "close": "Fermer le panneau",
         "fold": "Replier le panneau",
         "mini_calendar": "Calendrier",
-        "calendars": "Calendriers",
-        "calendar_count": "{name}, {count} événement | {name}, {count} événements",
+        "categories": "Catégories",
+        "category_count": "{name}, {count} événement | {name}, {count} événements",
         "resources": "Ressources",
         "upcoming": "À venir",
         "upcoming_empty": "Rien de prévu"
@@ -2257,7 +2257,7 @@
         "apply": "Appliquer",
         "delete": "Supprimer",
         "delete_title": "Supprimer cet événement ?",
-        "delete_description": "« {title} » sera retiré de l’agenda.",
+        "delete_description": "« {title} » sera retiré du calendrier.",
         "recurring": "Récurrent",
         "recurring_title": "Événement récurrent",
         "recurring_update": "Modifier cette occurrence seulement, ou toutes les occurrences de la série ?",
@@ -2273,7 +2273,7 @@
       },
       "form": {
         "title": "Titre",
-        "calendarId": "Calendrier",
+        "categoryId": "Catégorie",
         "resourceIds": "Ressources",
         "allDay": "Toute la journée",
         "start": "Début",
@@ -2336,7 +2336,7 @@
       },
       "a11y": {
         "event": "{title}, {when}",
-        "event_calendar": "{title}, {when}, calendrier {calendar}",
+        "event_category": "{title}, {when}, catégorie {category}",
         "timed": "{day} de {start} à {end}",
         "timed_days": "du {from} {start} au {to} {end}",
         "all_day": "{day}, toute la journée",

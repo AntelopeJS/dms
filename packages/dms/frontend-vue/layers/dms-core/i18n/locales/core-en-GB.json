@@ -452,7 +452,7 @@
       "tab": "🗂️ Tab",
       "global": "🌐 Global",
       "livetoggle": "📡 Live toggle",
-      "agenda": "📅 Agenda",
+      "calendar": "📅 Calendar",
       "matrix": "🧮 Matrix"
     },
     "chart": {
@@ -928,7 +928,7 @@
         "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
         "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
       },
-      "agenda": {
+      "calendar": {
         "not_a_save_request": "This is not a save request.",
         "day_invalid": "\"{name}\" must be a day such as 2026-12-08, not \"{text}\".",
         "time_zone_invalid": "\"tz\" must be an IANA time zone such as Europe/Brussels, not \"{text}\"."

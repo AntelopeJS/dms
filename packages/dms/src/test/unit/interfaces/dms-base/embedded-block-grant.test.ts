@@ -31,7 +31,7 @@ import {
 } from "../../../../pages/permissions";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
+import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import {
@@ -65,7 +65,7 @@ const PAGE_PERMISSION = `pages.${PAGE_ID}`;
 const ROOMS_TABLE = "embedded-block-grant-rooms";
 const ROOMS_LOCATION = "/api/embedded-block-grant/rooms";
 
-const AGENDA_OPTIONS = {
+const CALENDAR_OPTIONS = {
   fetchUrl: "/api/embedded-block-grant/events",
   saveUrl: "/api/embedded-block-grant/events/save",
 };
@@ -127,11 +127,11 @@ const roomTable = (suffix: string) =>
 
 const plannerRooms = roomTable("planner");
 const calendarRooms = roomTable("calendar");
-const headerAgenda = FullAgenda(AGENDA_OPTIONS);
-const tableAgenda = FullAgenda(AGENDA_OPTIONS);
+const headerCalendar = Calendar(CALENDAR_OPTIONS);
+const tableCalendar = Calendar(CALENDAR_OPTIONS);
 const sheetMatrix = Matrix(MATRIX_OPTIONS);
-const rowsAgenda = FullAgenda(AGENDA_OPTIONS);
-const disposedAgenda = FullAgenda(AGENDA_OPTIONS);
+const rowsCalendar = Calendar(CALENDAR_OPTIONS);
+const disposedCalendar = Calendar(CALENDAR_OPTIONS);
 
 class HostsPage extends PageController(
   PAGE_ID,
@@ -149,7 +149,7 @@ class HostsPage extends PageController(
               custom: [
                 {
                   label: "Plan",
-                  target: { type: "drawer", component: headerAgenda },
+                  target: { type: "drawer", component: headerCalendar },
                 },
               ],
             },
@@ -159,8 +159,8 @@ class HostsPage extends PageController(
     ],
   }),
 ) {
-  static planner = FullAgenda({
-    ...AGENDA_OPTIONS,
+  static planner = Calendar({
+    ...CALENDAR_OPTIONS,
     toolbarActions: [
       {
         id: "rooms",
@@ -170,8 +170,8 @@ class HostsPage extends PageController(
     ],
   });
 
-  static calendar = FullAgenda({
-    ...AGENDA_OPTIONS,
+  static calendar = Calendar({
+    ...CALENDAR_OPTIONS,
     eventActions: [
       {
         id: "rooms",
@@ -185,7 +185,7 @@ class HostsPage extends PageController(
     ...SOURCE_OPTIONS,
     rowActions: {
       custom: [
-        { label: "Plan", target: { type: "drawer", component: tableAgenda } },
+        { label: "Plan", target: { type: "drawer", component: tableCalendar } },
       ],
     },
   });
@@ -205,7 +205,7 @@ class HostsPage extends PageController(
     realtime: false,
     rowActions: {
       custom: [
-        { label: "Plan", target: { type: "drawer", component: rowsAgenda } },
+        { label: "Plan", target: { type: "drawer", component: rowsCalendar } },
       ],
     },
   });
@@ -221,7 +221,7 @@ class DisposedPage extends PageController("embedded-block-disposed", {
       {
         id: "plan",
         label: "Plan",
-        target: { type: "modal", component: disposedAgenda },
+        target: { type: "modal", component: disposedCalendar },
       },
     ],
   });
@@ -285,7 +285,7 @@ interface EmbeddedCase {
 
 const CASES: EmbeddedCase[] = [
   {
-    name: "a TableView an agenda's toolbar drawer opens",
+    name: "a TableView a calendar's toolbar drawer opens",
     host: `${PAGE_PERMISSION}.planner`,
     action: defined(plannerRooms.getAction("add")),
     label: "$dms.table.action_add",
@@ -294,7 +294,7 @@ const CASES: EmbeddedCase[] = [
     offers: adds,
   },
   {
-    name: "a TableView an agenda's event action opens",
+    name: "a TableView a calendar's event action opens",
     host: `${PAGE_PERMISSION}.calendar`,
     action: defined(calendarRooms.getAction("add")),
     label: "$dms.table.action_add",
@@ -303,10 +303,10 @@ const CASES: EmbeddedCase[] = [
     offers: adds,
   },
   {
-    name: "a FullAgenda a source table's row action opens",
+    name: "a Calendar a source table's row action opens",
     host: `${PAGE_PERMISSION}.table`,
-    action: tableAgenda.editAction,
-    label: "$dms.agenda.action_edit",
+    action: tableCalendar.editAction,
+    label: "$dms.calendar.action_edit",
     served: (layout) =>
       opened(component(layout, "table", OpeningRowAction).rowActions.custom),
     offers: saves,
@@ -321,19 +321,19 @@ const CASES: EmbeddedCase[] = [
     offers: saves,
   },
   {
-    name: "a FullAgenda a controller table's row action opens",
+    name: "a Calendar a controller table's row action opens",
     host: `${PAGE_PERMISSION}.rows`,
-    action: rowsAgenda.editAction,
-    label: "$dms.agenda.action_edit",
+    action: rowsCalendar.editAction,
+    label: "$dms.calendar.action_edit",
     served: (layout) =>
       opened(component(layout, "rows", OpeningRowAction).rowActions.custom),
     offers: saves,
   },
   {
-    name: "a FullAgenda a row action opens, of the TableView a header drawer opens",
+    name: "a Calendar a row action opens, of the TableView a header drawer opens",
     host: PAGE_PERMISSION,
-    action: headerAgenda.editAction,
-    label: "$dms.agenda.action_edit",
+    action: headerCalendar.editAction,
+    label: "$dms.calendar.action_edit",
     served: (layout) =>
       opened(
         OpeningRowAction.parse(opened(layout.layout.options.headerActions))
@@ -474,11 +474,11 @@ describe("[unit] interfaces/dms-base — embedded block grant", () => {
     });
   }
 
-  it("keeps the label of an agenda's edit that the TableView its toolbar drawer opens shares, with that TableView's dependencies (fails when the opened block's registration overwrites the host's action, or drops what it needs)", async () => {
+  it("keeps the label of a calendar's edit that the TableView its toolbar drawer opens shares, with that TableView's dependencies (fails when the opened block's registration overwrites the host's action, or drops what it needs)", async () => {
     const tree = await loadRoleEditorTree();
     const edit = findNode(tree, `${PAGE_PERMISSION}.planner.edit`);
 
-    expect(edit?.label).to.equal("$dms.agenda.action_edit");
+    expect(edit?.label).to.equal("$dms.calendar.action_edit");
     expect(edit?.dependencies).to.have.members(
       defined(plannerRooms.getAction("edit")?.toPermission()?.dependencies),
     );
@@ -486,11 +486,11 @@ describe("[unit] interfaces/dms-base — embedded block grant", () => {
 
   it("releases the position and the grants of a block a component's action opens when its page goes away (fails when the page's teardown leaves either behind)", async () => {
     const permission = "pages.embedded-block-disposed.table.edit";
-    expect(disposedAgenda.editAction.permissionId).to.equal(permission);
+    expect(disposedCalendar.editAction.permissionId).to.equal(permission);
 
     GetMetadata(DisposedPage, PageMetadata).Dispose();
 
-    expect(disposedAgenda.editAction.permissionId).to.equal(undefined);
+    expect(disposedCalendar.editAction.permissionId).to.equal(undefined);
     expect(await permissionsInterface.GetPermission(permission)).to.equal(
       undefined,
     );

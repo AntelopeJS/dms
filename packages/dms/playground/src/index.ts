@@ -8,7 +8,7 @@ import "./flow-canvas";
 import "./drawer-modal";
 import "./form";
 import "./table-view";
-import "./agenda";
+import "./calendar";
 import "./matrix";
 import "./tabs";
 import "./grid";

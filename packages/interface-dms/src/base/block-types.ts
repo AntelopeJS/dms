@@ -14,6 +14,7 @@
  */
 import "./activity-feed";
 import "./banner";
+import "./calendar";
 import "./card";
 import "./internal/chart-schemas";
 import "./chart-card";
@@ -21,7 +22,6 @@ import "./code-block";
 import "./composition";
 import "./empty-state";
 import "./form-block-schema";
-import "./full-agenda";
 import "./grid";
 import "./guard";
 import "./key-value-list";

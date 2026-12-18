@@ -17,6 +17,7 @@ declare module "vue" {
     DmsBannerBlock: (typeof import("./layers/dms-ui/app/components/blocks/BannerBlock.vue"))["default"];
     DmsBlockPreview: (typeof import("./layers/dms-ui/app/components/block-preview/BlockPreview.vue"))["default"];
     DmsBooleanCard: (typeof import("./layers/dms-ui/app/components/form/components/BooleanCard.vue"))["default"];
+    DmsCalendarBlock: (typeof import("./layers/dms-ui/app/components/blocks/CalendarBlock.vue"))["default"];
     DmsCanvasMinimap: (typeof import("./layers/dms-ui/app/components/flow-canvas/CanvasMinimap.vue"))["default"];
     DmsCanvasToolbar: (typeof import("./layers/dms-ui/app/components/flow-canvas/CanvasToolbar.vue"))["default"];
     DmsCardBlock: (typeof import("./layers/dms-ui/app/components/blocks/CardBlock.vue"))["default"];
@@ -55,7 +56,6 @@ declare module "vue" {
     DmsFlowCanvas: (typeof import("./layers/dms-ui/app/components/flow-canvas/FlowCanvas.vue"))["default"];
     DmsFormBlock: (typeof import("./layers/dms-ui/app/components/form/FormBlock.vue"))["default"];
     DmsFormRequiredLegend: (typeof import("./layers/dms-ui/app/components/form/FormRequiredLegend.vue"))["default"];
-    DmsFullAgendaBlock: (typeof import("./layers/dms-ui/app/components/blocks/FullAgendaBlock.vue"))["default"];
     DmsGridBlock: (typeof import("./layers/dms-ui/app/components/grid/GridBlock.vue"))["default"];
     DmsGridRow: (typeof import("./layers/dms-ui/app/components/grid/GridRow.vue"))["default"];
     DmsGridTable: (typeof import("./layers/dms-ui/app/components/grid-table/GridTable.vue"))["default"];

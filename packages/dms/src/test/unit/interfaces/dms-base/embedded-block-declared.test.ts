@@ -21,7 +21,7 @@ import {
   type RoleEditorPermissionNode,
 } from "../../../../pages/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
+import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import {
   TableView,
@@ -52,8 +52,8 @@ const SOURCE_OPTIONS = {
   },
 };
 
-const agenda = () =>
-  FullAgenda({
+const calendar = () =>
+  Calendar({
     fetchUrl: "/api/embedded-block-declared/events",
     saveUrl: "/api/embedded-block-declared/events/save",
   });
@@ -76,7 +76,7 @@ class RowAPI extends DataController(
   declare model: RowModel;
 }
 
-const undrawnCardAgenda = agenda();
+const undrawnCardCalendar = calendar();
 
 class DeclaredPage extends PageController("embedded-block-declared", {
   displayName: "Embedded block declared",
@@ -84,7 +84,7 @@ class DeclaredPage extends PageController("embedded-block-declared", {
 }) {
   static uncarded = TableView.fromSource({
     ...SOURCE_OPTIONS,
-    card: { component: undrawnCardAgenda },
+    card: { component: undrawnCardCalendar },
   });
 }
 
@@ -97,7 +97,7 @@ interface EditableBlock {
 }
 
 const BLOCKS: EditableBlock[] = [
-  { name: "FullAgenda", label: "$dms.agenda.action_edit", build: agenda },
+  { name: "Calendar", label: "$dms.calendar.action_edit", build: calendar },
   {
     name: "Matrix",
     label: "$dms.matrix.action_edit",
@@ -274,6 +274,6 @@ describe("[unit] interfaces/dms-base — blocks a table view declares", () => {
     expect(
       findNode(await loadRoleEditorTree(), `${PAGE_PERMISSION}.uncarded.edit`),
     ).to.equal(undefined);
-    expect(undrawnCardAgenda.editAction.permissionId).to.equal(undefined);
+    expect(undrawnCardCalendar.editAction.permissionId).to.equal(undefined);
   });
 });
