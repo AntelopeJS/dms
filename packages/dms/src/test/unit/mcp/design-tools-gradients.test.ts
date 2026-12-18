@@ -152,8 +152,9 @@ describe("[unit] the design tools on the primary button fill", function () {
       expect(scheme["--dms-accent-fill-image"]).to.equal(
         "linear-gradient(135deg, #7c3aed 0%, rgba(255, 255, 255, 0) 100%)",
       );
-      expect(scheme["--dms-accent-fill-glow"]).to.be.a("string");
-      expect(scheme["--dms-accent-fill-glow"]).to.not.equal("0 0 #0000");
+      expect(scheme["--dms-accent-fill-shadow"]).to.match(
+        /^0 0 #0000, 0 0 0 1px #[\da-f]{6}, /u,
+      );
       expect(scheme["--dms-accent-on-fill"]).to.match(/^#[\da-f]{6}$/);
     }
     expect(designFileNames()).to.deep.equal(["theme.json", "tokens"]);

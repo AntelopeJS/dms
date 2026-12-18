@@ -12,13 +12,13 @@ mode: reference
 
 A choice compiles to CSS variables, never to a rule. The button's classes read the two variables, and a token of either wins over the choice:
 
-| `primaryFill` | `--dms-accent-fill-image` | `--dms-accent-fill-glow` |
+| `primaryFill` | `--dms-accent-fill-image` | `--dms-accent-fill-shadow` |
 | --- | --- | --- |
-| `solid` | `none` | `0 0 #0000` |
-| `gradient` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `0 0 #0000` |
-| `glow` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `var(--dms-glow-accent)` |
+| `solid` | `none` | `var(--dms-control-shadow-flat)` |
+| `gradient` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `var(--dms-control-shadow-flat)` |
+| `glow` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `var(--dms-control-shadow-flat), var(--dms-glow-accent)` |
 
-`--dms-accent-fill-glow` is `0 0 #0000` and never `none`, since Tailwind composes the shadows of an element into one list and `none` would cancel the others of the button. The button draws the image over its `--dms-accent-fill` color, and the glow as a shadow, so `solid` renders as the button did before the choice existed.
+`--dms-accent-fill-shadow` holds the whole shadow of the primary solid button, since an element has one `box-shadow` and the class that sets it last wins. It starts with the design system's flat control shadow, which every boxed button draws (none by default, a hard offset under `controlShadow: hard`), so `solid` renders as the button did before the choice existed, under every preset. `glow` adds the accent glow after it. The button draws the image over its `--dms-accent-fill` color.
 
 ## The accent gradient
 
@@ -38,7 +38,7 @@ A choice compiles to CSS variables, never to a rule. The button's classes read t
 }
 ```
 
-`--dms-accent-gradient` is in the contract the DMS gives agents and sketches. A sketch draws it as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image` and `--dms-accent-fill-glow` are not.
+`--dms-accent-gradient` is in the contract the DMS gives agents and sketches. A sketch draws it as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image` and `--dms-accent-fill-shadow` are not.
 
 ```json
 {

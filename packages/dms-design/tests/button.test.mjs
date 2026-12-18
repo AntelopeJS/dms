@@ -22,16 +22,16 @@ const compiledWith = (components = {}, base = {}) =>
 
 const compiled = compiledWith();
 
-const NO_GLOW = "0 0 #0000";
+const FLAT = "var(--dms-control-shadow-flat)";
 const IMAGE = "linear-gradient(135deg, var(--dms-accent-gradient))";
 
 const FILLS = {
-  solid: ["none", NO_GLOW],
-  gradient: [IMAGE, NO_GLOW],
-  glow: [IMAGE, "var(--dms-glow-accent)"],
+  solid: ["none", FLAT],
+  gradient: [IMAGE, FLAT],
+  glow: [IMAGE, `${FLAT}, var(--dms-glow-accent)`],
 };
 
-const FILL_VARIABLES = ["--dms-accent-fill-image", "--dms-accent-fill-glow"];
+const FILL_VARIABLES = ["--dms-accent-fill-image", "--dms-accent-fill-shadow"];
 
 /** @param {import("../dist/index.js").CompiledDesign} result */
 const valueSets = ({ resolved, increasedContrast }) =>
@@ -42,7 +42,7 @@ const valueSets = ({ resolved, increasedContrast }) =>
     ["dark at increased contrast", increasedContrast.dark],
   ]);
 
-await test("the default compile gives today's primary button: no image and no glow, in the light and the dark blocks and the same as naming solid; a default that picks gradient, or that writes no variable, fails it", () => {
+await test("the default compile gives today's primary button: no image and the flat control shadow, in the light and the dark blocks and the same as naming solid; a default that picks gradient, or that writes no variable, fails it", () => {
   for (const selector of [":root", ".dark"]) {
     const values = blockOf(compiled.css, selector);
     assert.deepEqual(
@@ -57,11 +57,15 @@ await test("the default compile gives today's primary button: no image and no gl
   );
   for (const [name, values] of valueSets(compiled)) {
     assert.equal(values["--dms-accent-fill-image"], "none", name);
-    assert.equal(values["--dms-accent-fill-glow"], NO_GLOW, name);
+    assert.equal(
+      values["--dms-accent-fill-shadow"],
+      values["--dms-control-shadow-flat"],
+      name,
+    );
   }
 });
 
-await test("primaryFill gives the image and the glow of each value: the glow is a shadow that draws nothing, never none, which would cancel the button's other shadows in Tailwind's list; a table that writes none for solid fails it", () => {
+await test("primaryFill gives the image and the whole shadow of each value: solid and gradient the flat control shadow, glow that shadow and the accent glow after it, so a brutalist button keeps its hard shadow and a glow adds to it; a table that writes the glow alone, or none for solid, fails it", () => {
   for (const [value, expected] of Object.entries(FILLS)) {
     const result = compiledWith({ button: { "*": { primaryFill: value } } });
     for (const selector of [":root", ".dark"]) {
@@ -80,8 +84,28 @@ await test("primaryFill gives the image and the glow of each value: the glow is 
       /var\(/u,
       name,
     );
-    assert.doesNotMatch(values["--dms-accent-fill-glow"] ?? "", /var\(/u, name);
-    assert.notEqual(values["--dms-accent-fill-glow"], NO_GLOW, name);
+    const shadow = values["--dms-accent-fill-shadow"] ?? "";
+    assert.doesNotMatch(shadow, /var\(/u, name);
+    assert.ok(
+      shadow.startsWith(values["--dms-control-shadow-flat"] ?? "?"),
+      name,
+    );
+    assert.ok(
+      shadow.endsWith(values["--dms-glow-accent"] ?? "?"),
+      `${name}: ${shadow}`,
+    );
+  }
+  const hard = compiledWith({
+    button: { "*": { primaryFill: "glow" } },
+    surface: { "*": { controlShadow: "hard" } },
+  });
+  for (const [name, values] of valueSets(hard)) {
+    assert.ok(
+      (values["--dms-accent-fill-shadow"] ?? "").startsWith(
+        values["--dms-shadow-hard"] ?? "?",
+      ),
+      name,
+    );
   }
 });
 
@@ -132,11 +156,11 @@ await test("a gradient token of dms.accent-gradient pins the stops, in the CSS a
   }
 });
 
-await test("the accent gradient is in the contract the DMS gives agents and sketches, with a description that says how to draw it, and the image and glow variables stay internal; a contract that leaves it out, or makes the image public, fails it", () => {
+await test("the accent gradient is in the contract the DMS gives agents and sketches, with a description that says how to draw it, and the image and shadow variables stay internal; a contract that leaves it out, or makes the image public, fails it", () => {
   const names = compiled.publicVariables.map(({ name }) => name);
   assert.ok(names.includes("--dms-accent-gradient"));
   assert.ok(!names.includes("--dms-accent-fill-image"));
-  assert.ok(!names.includes("--dms-accent-fill-glow"));
+  assert.ok(!names.includes("--dms-accent-fill-shadow"));
   const gradient = compiled.publicVariables.find(
     ({ name }) => name === "--dms-accent-gradient",
   );
@@ -202,6 +226,6 @@ await test("compileDesign without the DMS layer declares none of the button's fi
   ]);
   assert.doesNotMatch(
     bare.css,
-    /--dms-accent-(fill-image|fill-glow|gradient)/u,
+    /--dms-accent-(fill-image|fill-shadow|gradient)/u,
   );
 });
