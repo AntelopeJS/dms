@@ -56,3 +56,4 @@ export declare const EMAIL_SHADOW_STEPS: Readonly<
 export declare const NAMED_COLOURS: readonly string[];
 /** The CSS variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, and the `--tw-*` prefix; a trailing `*` matches a prefix. */
 export declare const DESIGN_VARIABLES: readonly string[];
+export declare const DESIGN_IMAGE_VARIABLES: readonly string[];

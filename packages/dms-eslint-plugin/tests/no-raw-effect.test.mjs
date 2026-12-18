@@ -65,6 +65,10 @@ vue.run("no-raw-effect in a class", rule, {
       '<div class="bg-(image:--dms-wash-primary-image) hover:bg-(image:--dms-row-current-image) after:bg-(image:--dms-loading-sweep-image)" />',
     ),
     passes(
+      "the images a design system sets without a name ending in -image pass, as a class and as an arbitrary declaration, next to a themed blur; a reader that takes an image from the suffix of its name reports them",
+      '<div class="bg-(image:--dms-canvas-layer) bg-[image:var(--dms-canvas-glow)] [background:var(--dms-surface-ground-layer)] [background-image:var(--dms-canvas-layer)] backdrop-blur-(--dms-blur-veil)" />',
+    ),
+    passes(
       "a background colour, a size, a position, a repeat and an opacity pass; a reader that matches every bg- class reports them",
       '<div class="bg-default bg-(--ui-bg) bg-primary/10 bg-[length:14px_14px] bg-size-[100%_12px] bg-center bg-no-repeat bg-none" />',
     ),
@@ -283,6 +287,11 @@ css.run("no-raw-effect in a stylesheet", rule, {
       name: "a themed @apply passes, and a declaration is no class",
       filename: "main.css",
       code: ".a { @apply backdrop-blur-(--dms-blur-veil) bg-(image:--dms-wash-info-image); backdrop-filter: blur(4px); }\n",
+    },
+    {
+      name: "an @apply of the themed canvas images passes, and a declaration that reads one is no class",
+      filename: "main.css",
+      code: ".a { @apply bg-(image:--dms-canvas-layer) bg-(image:--dms-surface-ground-layer); background-image: var(--dms-canvas-glow); }\n",
     },
   ],
   invalid: [

@@ -1,4 +1,7 @@
-import { DESIGN_VARIABLES } from "./design-variables.mjs";
+import {
+  DESIGN_IMAGE_VARIABLES,
+  DESIGN_VARIABLES,
+} from "./design-variables.mjs";
 import { either } from "./values.mjs";
 
 /**
@@ -11,7 +14,7 @@ const FILTER_CLASS =
   /^backdrop-filter-(?:\[(.*)\]|\((?:[a-z-]+:)?(--[\w-]+)\))$/s;
 const IMAGE_VARIABLE_CLASS =
   /^bg-(?:\(image:(--[\w-]+)\)|\[image:var\((--[\w-]+)\)\])$/s;
-const THEMED_IMAGE = /^--dms-[\w-]+-image$/;
+const THEMED_IMAGES = new Set(DESIGN_IMAGE_VARIABLES);
 const GRADIENT_IMAGE =
   /^(?:bg-(?:linear|radial|conic)(?:-.*)?|bg-gradient-to-.+|bg-\[[^\]]*gradient\(.*)$/s;
 const GRADIENT_STOP = /^(?:from|via|to)-.+$/s;
@@ -22,7 +25,7 @@ const BLUR_PROPERTY = /^\[(?:-webkit-)?backdrop-filter:(.*)\]$/s;
 const IMAGE_PROPERTY =
   /^\[(?:background(?:-image)?|border-image(?:-source)?|list-style-image):(.*gradient\(.*)\]$/s;
 const BLURS = DESIGN_VARIABLES.filter((name) => name.startsWith("--dms-blur-"));
-const IMAGES = DESIGN_VARIABLES.filter((name) => THEMED_IMAGE.test(name));
+const IMAGES = DESIGN_IMAGE_VARIABLES;
 
 /**
  * @param {string} token
@@ -50,7 +53,7 @@ function gradientDebt(token, what) {
 /**
  * @param {string} token
  * @param {ClassParts} parts
- * @returns {Debt | undefined} The debt of a class that blurs the backdrop or draws a gradient without a themed variable: `backdrop-blur`, `backdrop-blur-<step>` and `backdrop-blur-[...]`, and `backdrop-filter-[...blur(...)...]`; `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]`, `from-*`, `via-*` and `to-*`; the arbitrary properties `[backdrop-filter:blur(...)]`, and `[background:...gradient(...)]` or `[border-image:...gradient(...)]`; `bg-(image:--x)` of a variable that is no `--dms-*-image`. `backdrop-blur-(--dms-blur-*)`, `backdrop-filter-(--dms-surface-backdrop)` and `bg-(image:--dms-*-image)` pass.
+ * @returns {Debt | undefined} The debt of a class that blurs the backdrop or draws a gradient without a themed variable: `backdrop-blur`, `backdrop-blur-<step>` and `backdrop-blur-[...]`, and `backdrop-filter-[...blur(...)...]`; `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]`, `from-*`, `via-*` and `to-*`; the arbitrary properties `[backdrop-filter:blur(...)]`, and `[background:...gradient(...)]` or `[border-image:...gradient(...)]`; `bg-(image:--x)` of a variable the design system sets to no image. `backdrop-blur-(--dms-blur-*)`, `backdrop-filter-(--dms-surface-backdrop)` and `bg-(image:--x)` of a variable it sets to an image pass.
  */
 export function effectClassDebt(token, { utility }) {
   const blur = BLUR_CLASS.exec(utility);
@@ -68,7 +71,7 @@ export function effectClassDebt(token, { utility }) {
   if (GRADIENT_STOP.test(utility))
     return gradientDebt(token, "sets a gradient stop");
   const image = IMAGE_VARIABLE_CLASS.exec(utility);
-  if (image && !THEMED_IMAGE.test(image[1] ?? image[2] ?? ""))
+  if (image && !THEMED_IMAGES.has(image[1] ?? image[2] ?? ""))
     return gradientDebt(token, "reads a variable that is no themed image");
   const property = BLUR_PROPERTY.exec(utility);
   if (property) return filterDebt(token, property[1] ?? "");

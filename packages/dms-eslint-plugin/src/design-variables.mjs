@@ -34,3 +34,26 @@ if (!isNames(shipped))
  * @type {readonly string[]}
  */
 export const DESIGN_VARIABLES = shipped;
+
+/** @type {unknown} */
+const shippedImages = JSON.parse(
+  readFileSync(
+    new URL("./design-image-variables.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+if (!isNames(shippedImages))
+  throw new Error(
+    "design-image-variables.json must be a list of variable names",
+  );
+
+/**
+ * The variables of `DESIGN_VARIABLES` a design system sets to an image: a
+ * gradient or a `url()`, or another image variable, under any choice of the
+ * DMS default design, read from `design-image-variables.json`. Rewrite the
+ * file with `pnpm --dir packages/dms/frontend-vue run design-variables`.
+ *
+ * @type {readonly string[]}
+ */
+export const DESIGN_IMAGE_VARIABLES = shippedImages;

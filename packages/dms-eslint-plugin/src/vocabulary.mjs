@@ -1,4 +1,7 @@
-export { DESIGN_VARIABLES } from "./design-variables.mjs";
+export {
+  DESIGN_IMAGE_VARIABLES,
+  DESIGN_VARIABLES,
+} from "./design-variables.mjs";
 
 /**
  * @typedef {readonly [name: string, value: number]} Step
