@@ -100,6 +100,13 @@
   );
 }
 
+/* The checkerboard behind an image that may be transparent: the design
+   system's image and tile. */
+@utility dms-checkerboard {
+  background-image: var(--dms-checkerboard-image);
+  background-size: var(--dms-checkerboard-size) var(--dms-checkerboard-size);
+}
+
 /* The backdrop blur of a surface, the step the surface atom's blur chooses:
    `none` unless the design system blurs, so an element that carries it is
    neither a stacking context nor a containing block until then. */

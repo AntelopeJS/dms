@@ -24,7 +24,7 @@ const blur = (token) => ({
  */
 const gradient = (token, what) => ({
   message: new RegExp(
-    `^'${escaped(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-[\\w-]+-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.$`,
+    `^'${escaped(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-[\\w-]+-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.${token.includes("conic") ? " A transparency checkerboard is bg-\\(image:--dms-checkerboard-image\\) with bg-size-\\(--dms-checkerboard-size\\), or the dms-checkerboard class\\." : ""}$`,
     "u",
   ),
 });
@@ -67,6 +67,10 @@ vue.run("no-raw-effect in a class", rule, {
     passes(
       "the images a design system sets without a name ending in -image pass, as a class and as an arbitrary declaration, next to a themed blur; a reader that takes an image from the suffix of its name reports them",
       '<div class="bg-(image:--dms-canvas-layer) bg-[image:var(--dms-canvas-glow)] [background:var(--dms-surface-ground-layer)] [background-image:var(--dms-canvas-layer)] backdrop-blur-(--dms-blur-veil)" />',
+    ),
+    passes(
+      "the themed checkerboard passes as a class with its themed tile, and as a declaration; a reader that refuses a conic image or an arbitrary size variable reports it",
+      '<div class="bg-(image:--dms-checkerboard-image) bg-size-(--dms-checkerboard-size) dms-checkerboard [background-image:var(--dms-checkerboard-image)]" />',
     ),
     passes(
       "a background colour, a size, a position, a repeat and an opacity pass; a reader that matches every bg- class reports them",
