@@ -29,6 +29,7 @@ import {
   GetCategoryPermissionIds,
   GetMenuEntryPermissionIds,
   GetMenuOrder,
+  GetPageComponentPermissionIds,
   notifyMenuAccessChanged,
 } from "../../../implementations/dms/page";
 import { haveSameMembers } from "../../../utils";
@@ -51,6 +52,7 @@ import {
 import {
   collectPermissionIds,
   mapRoleEditorTree,
+  markStandaloneBlocks,
   orderRoleEditorTree,
   replaceRoleReference,
   type RoleEditorCapabilities,
@@ -119,7 +121,10 @@ export async function loadRoleEditorTree(): Promise<
     ),
     GetMenuOrder(),
   );
-  return applyPermissionWarnings(tree, resolvePermissionWarnings());
+  return applyPermissionWarnings(
+    markStandaloneBlocks(tree, GetPageComponentPermissionIds()),
+    resolvePermissionWarnings(),
+  );
 }
 
 /**
