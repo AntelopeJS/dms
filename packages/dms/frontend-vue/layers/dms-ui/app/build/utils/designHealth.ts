@@ -166,7 +166,7 @@ const HEADER_SURFACE = "--dms-surface-header";
 const POPOVER_SURFACE = "--dms-surface-popover";
 const SIDEBAR_SURFACE = "--dms-surface-sidebar";
 
-const NO_FILL = /^(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/i;
+const TRANSPARENT = /^(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/i;
 
 function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
   const page = resolvedColour(variables, "--ui-bg");
@@ -177,7 +177,7 @@ function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
       page,
       ...(canvasTexts(variables) ?? []),
       ...(surfaceTextsOverCanvas(variables, CARD_SURFACE) ?? []),
-      ...(header === undefined || NO_FILL.test(header)
+      ...(header === undefined || TRANSPARENT.test(header)
         ? []
         : (surfaceTextsOverCanvas(variables, HEADER_SURFACE) ?? [])),
     ]),

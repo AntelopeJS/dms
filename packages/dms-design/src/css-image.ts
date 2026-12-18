@@ -19,7 +19,7 @@ const GEOMETRY_WORD =
 const LENGTH = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[a-z]+|%)?$/iu;
 const CALC = /^calc\(.*\)$/isu;
 
-const HINT = "hint";
+const TRANSITION_HINT = "hint";
 
 function isPosition(word: string): boolean {
   return LENGTH.test(word) || CALC.test(word);
@@ -40,10 +40,12 @@ interface GradientLayer {
   readonly how: Interpolation;
 }
 
-function readStop(argument: string): GradientStop | typeof HINT | undefined {
+function readStop(
+  argument: string,
+): GradientStop | typeof TRANSITION_HINT | undefined {
   const [first, ...positions] = topLevelWords(argument);
   if (first === undefined) return undefined;
-  if (positions.length === 0 && isPosition(first)) return HINT;
+  if (positions.length === 0 && isPosition(first)) return TRANSITION_HINT;
   const colour = parseSrgb(first);
   if (colour === undefined) return undefined;
   return positions.length <= 2 && positions.every(isPosition)
@@ -65,7 +67,7 @@ function readLayer(layer: string): GradientLayer | undefined {
     }
     const stop = readStop(argument);
     if (stop === undefined) return undefined;
-    if (stop !== HINT) stops.push(stop);
+    if (stop !== TRANSITION_HINT) stops.push(stop);
   }
   return { stops, how };
 }
