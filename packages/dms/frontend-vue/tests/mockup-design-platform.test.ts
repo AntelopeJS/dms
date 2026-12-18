@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
+import { designApplied } from "../layers/dms-ui/app/entries/utils/designRevision";
 import { fakeDesign, type FakeDesign } from "./helpers/mockup-design-backend";
 import { compiledComponents } from "./helpers/mockup-design-values";
 import type { FakeSystem } from "./helpers/mockup-design-systems";
@@ -354,6 +355,105 @@ describe("what the page previews draw of a system", () => {
     expect(sentAssets().at(-1)?.faces).toBe(
       "/@dms-design/systems/summer/faces.css?v=v1",
     );
+  });
+});
+
+describe("what the page previews draw of a change on the platform system", () => {
+  it("sends a starting point's atom rules on the platform system while the start screen shows its After side, and none once it shows Before or closes (fails when the ★'s frames draw a preset's atoms only after Apply)", async () => {
+    await mount(undefined, squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-design-menu-open]")?.click();
+    await settle();
+    findAll("[data-dms-design-starts]")
+      .find((list) => list.closest(INSPECTOR) !== null)
+      ?.querySelector<HTMLElement>('[data-dms-design-start="preset-pastel"]')
+      ?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(
+      compiledComponents({
+        sidebar: { "*": { layout: "floating" } },
+        button: { "*": { radius: "full" } },
+      }),
+    );
+
+    find(
+      `[data-dms-design-start-side] [aria-label="${K}.start_before"]`,
+    )?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toBeUndefined();
+
+    find(
+      `[data-dms-design-start-side] [aria-label="${K}.start_after"]`,
+    )?.click();
+    await settle();
+    await waitPosts();
+    expect(sentAtoms().at(-1)).toBeDefined();
+    find("[data-dms-design-start-cancel]")?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toBeUndefined();
+    expect(designWrites()).toEqual([]);
+  });
+
+  it("sends a tuner drag's atom rules on the platform system before it is written, until the dashboard's stylesheet holds it, and none once it is undone (fails when the ★'s frames draw a live atom edit only after the stylesheet reloads)", async () => {
+    await mount(undefined, squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+    await settle();
+    await waitPosts();
+    const canvas = async (move: "undo" | "redo") => {
+      find(
+        `[data-dms-mockup-mode-view="design"] [data-dms-canvas-${move}]`,
+      )?.click();
+      await settle();
+      await waitPosts();
+    };
+    const pill = compiledComponents({
+      button: {
+        ...SQUARE_OUTLINE.button,
+        "neutral-outline": { radius: "full" },
+      },
+    });
+
+    expect(sentAtoms().filter(Boolean)).toEqual([]);
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = find("[data-dms-tuner-radius] input[type=range]");
+    if (!(slider instanceof HTMLInputElement)) throw new Error("no radius");
+    slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event("input"));
+    vi.runAllTimers();
+    await settle();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await waitPosts();
+
+    expect(designWrites()).toEqual([]);
+    expect(sentAtoms().at(-1)).toEqual(pill);
+
+    slider.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    await until(() => designWrites().length === 1);
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(pill);
+
+    await canvas("undo");
+
+    expect(sentAtoms().at(-1)).toBeUndefined();
+
+    await canvas("redo");
+    designApplied();
+    await settle();
+    await waitPosts();
+
+    expect(designWrites()).toHaveLength(3);
+    expect(sentAtoms().at(-1)).toBeUndefined();
   });
 });
 
