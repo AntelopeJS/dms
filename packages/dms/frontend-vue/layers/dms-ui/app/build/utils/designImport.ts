@@ -3,6 +3,7 @@ import design from "virtual:dms-design";
 import { z } from "zod";
 import type { PreviewAtoms } from "./blockPreviewVariables";
 import {
+  colorModesSchema,
   type DesignAnswer,
   type DesignDocument,
   designDocumentSchema,
@@ -10,6 +11,7 @@ import {
   designRefusalSchema,
   type DesignRole,
   DESIGN_ROLES,
+  type DesignScheme,
   designValuesSchema,
   type DesignValues,
 } from "./designSystem";
@@ -110,6 +112,7 @@ const importSchema = z.object({
       colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
       values: designValuesSchema,
       increasedContrast: designValuesSchema.optional(),
+      colorModes: colorModesSchema,
     }),
     targets: z.record(z.string(), z.array(z.string())),
   }),
@@ -134,6 +137,8 @@ export interface DesignAfter {
   /** Its values in each scheme, and at increased contrast when the route compiles them. */
   values: DesignValues & { increasedContrast?: DesignValues };
   colors: Partial<Record<DesignRole, string>>;
+  /** The color modes it supports, light before dark. */
+  colorModes: readonly DesignScheme[];
   /** The rules and default variants of its atom settings, when the route compiled them. */
   atoms?: PreviewAtoms;
 }
@@ -155,18 +160,27 @@ export function importAfter({
     document,
     values: withIncreased(compiled.values, compiled.increasedContrast),
     colors: compiled.colors,
+    colorModes: compiled.colorModes,
   };
 }
 
 /** `document` as a preview answer compiles it, as the after side draws it. */
 export function previewAfter(
   document: DesignDocument,
-  { values, increasedContrast, colors = {}, componentsCss, ui }: DesignPreview,
+  {
+    values,
+    increasedContrast,
+    colors = {},
+    colorModes,
+    componentsCss,
+    ui,
+  }: DesignPreview,
 ): DesignAfter {
   return {
     document,
     values: withIncreased(values, increasedContrast),
     colors,
+    colorModes,
     atoms: { css: componentsCss, ui },
   };
 }
