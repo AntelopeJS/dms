@@ -12,6 +12,16 @@ import {
 } from "./helpers/mockup-runtime";
 import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
+/** The regions of the design system's board, in the order it draws them. */
+const BOARD_GROUPS = [
+  "brand",
+  "logos",
+  "colours",
+  "shape",
+  "typography",
+  "style",
+];
+
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
@@ -98,13 +108,7 @@ describe("the Design system mode", () => {
     const groups = findAll("[data-dms-design-group]").map((group) =>
       group.getAttribute("data-dms-design-group"),
     );
-    expect(groups).toEqual([
-      "brand",
-      "logos",
-      "colours",
-      "shape",
-      "typography",
-    ]);
+    expect(groups).toEqual(BOARD_GROUPS);
     expect(find("[data-dms-design-sample]")).toBeNull();
     expect(
       find('[data-dms-design-type-card="scale"]')?.classList.contains(

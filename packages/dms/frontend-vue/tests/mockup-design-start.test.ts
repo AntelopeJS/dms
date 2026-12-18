@@ -415,7 +415,7 @@ describe("the specimen of the start screen", () => {
         .map((match) => match[1]?.trim() ?? "")
         .filter((selector) => element?.matches(selector));
     const afterRules = fakeComponentsCss(
-      merged(runtime.design.document, { preset: "pastel" }),
+      merged(runtime.design.document, { action: "", preset: "pastel" }),
     );
     const writtenRules = fakeComponentsCss(runtime.design.document);
     expect(afterRules).not.toBe(writtenRules);
