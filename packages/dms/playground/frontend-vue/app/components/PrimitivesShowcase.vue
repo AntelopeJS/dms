@@ -551,7 +551,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
         Horizontal navigation
       </h2>
       <div
-        class="flex h-12 items-center rounded-(--dms-radius-card) max-sm:overflow-x-auto max-sm:overflow-y-hidden border-thin border-default bg-(--dms-bg-muted) px-3"
+        class="flex h-12 items-center rounded-(--dms-radius-card) max-sm:overflow-x-auto max-sm:overflow-y-hidden border-(length:--dms-card-border-width) border-default bg-(--dms-bg-muted) px-3"
       >
         <span class="text-highlighted me-3.5 text-sm font-semibold">Acme</span>
         <UNavigationMenu :items="portalItems" orientation="horizontal" />

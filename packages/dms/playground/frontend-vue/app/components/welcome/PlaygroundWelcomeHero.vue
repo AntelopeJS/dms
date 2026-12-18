@@ -223,7 +223,7 @@ onMounted(async () => {
           class="grid justify-items-center gap-2"
         >
           <div
-            class="border-default bg-default flex w-full items-center gap-3 rounded-lg border-thin px-3.5 py-3"
+            class="border-default bg-default flex w-full items-center gap-3 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) px-3.5 py-3"
             :class="{ 'ring-primary/40 ring': index === 1 }"
           >
             <DmsIconWell

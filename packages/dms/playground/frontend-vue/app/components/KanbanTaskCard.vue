@@ -89,7 +89,7 @@ const price = computed(() => {
 
 <template>
   <div
-    class="border-default bg-(--dms-surface-card) hover:border-primary group cursor-pointer rounded-lg border-thin p-3 transition-colors"
+    class="border-default bg-(--dms-surface-card) hover:border-primary group cursor-pointer rounded-(--dms-radius-card) border-(length:--dms-card-border-width) p-3 transition-colors"
     :class="{ 'border-primary ring-primary ring': selected }"
     @click="open()"
   >

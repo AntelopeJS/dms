@@ -248,8 +248,8 @@ function cycleGrid() {
   gap: calc(var(--spacing) * 2);
   min-width: calc(var(--spacing) * 42);
   padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5);
-  border: var(--border-width-thin) solid var(--ui-border);
-  border-radius: var(--radius-lg);
+  border: var(--dms-card-border-width) solid var(--ui-border);
+  border-radius: var(--dms-radius-card);
   background: var(--dms-surface-card);
   box-shadow: var(--shadow-md);
   font-size: var(--text-sm);

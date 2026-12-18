@@ -66,7 +66,7 @@ const theme = tv({
       },
 
       true: {
-        root: "rounded-(--dms-radius-card) border-thin border-dashed border-(--ui-border-accented)",
+        root: "rounded-(--dms-radius-card) border-(length:--dms-card-border-width) border-dashed border-(--ui-border-accented)",
         footer: "py-1.75",
       },
     },

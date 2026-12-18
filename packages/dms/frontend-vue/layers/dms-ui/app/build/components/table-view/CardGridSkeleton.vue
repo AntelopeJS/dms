@@ -50,7 +50,7 @@ const { t } = useI18n();
     <div
       v-for="n in cardCount"
       :key="n"
-      class="border-default border-thin @container rounded-lg bg-(--ui-bg) p-3.5 text-xs"
+      class="border-default @container rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs"
       :style="{ minHeight: cssLength(props.cardHeight) }"
     >
       <div class="flex items-center gap-2.5">

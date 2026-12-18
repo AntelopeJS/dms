@@ -134,7 +134,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 
     <div
       v-if="props.hosting"
-      class="eco-accent eco-hosting mt-6 flex items-center gap-3.5 rounded-(--dms-radius-card) border-thin px-4 py-3.5 max-sm:flex-wrap max-sm:items-start"
+      class="eco-accent eco-hosting mt-6 flex items-center gap-3.5 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) px-4 py-3.5 max-sm:flex-wrap max-sm:items-start"
       :style="accentStyle(props.hosting.accent)"
     >
       <span class="eco-well grid size-10 shrink-0 place-items-center">
