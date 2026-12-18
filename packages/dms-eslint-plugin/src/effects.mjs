@@ -18,6 +18,9 @@ const THEMED_IMAGES = new Set(DESIGN_IMAGE_VARIABLES);
 const GRADIENT_IMAGE =
   /^(?:bg-(?:linear|radial|conic)(?:-.*)?|bg-gradient-to-.+|bg-\[[^\]]*gradient\(.*)$/s;
 const GRADIENT_STOP = /^(?:from|via|to)-.+$/s;
+const CHECKERBOARD_HINT = /conic/;
+const CHECKERBOARD_NOTE =
+  " A transparency checkerboard is bg-(image:--dms-checkerboard-image) with bg-size-(--dms-checkerboard-size), or the dms-checkerboard class.";
 const THEMED_BLUR =
   /^(?:\((?:length:)?(--dms-blur-[\w-]+)\)|\[var\((--dms-blur-[\w-]+)\)\])$/;
 const THEMED_BLUR_ARGUMENT = /^var\(--dms-blur-[\w-]+\)$/;
@@ -46,7 +49,7 @@ function blurDebt(token) {
 function gradientDebt(token, what) {
   return {
     rule: "no-raw-effect",
-    message: `'${token}' ${what}: a gradient comes from a themed image, bg-(image:--dms-<purpose>-image), which the design system sets: ${either(IMAGES)}. Add a purpose to the design system when none fits.`,
+    message: `'${token}' ${what}: a gradient comes from a themed image, bg-(image:--dms-<purpose>-image), which the design system sets: ${either(IMAGES)}. Add a purpose to the design system when none fits.${CHECKERBOARD_HINT.test(token) ? CHECKERBOARD_NOTE : ""}`,
   };
 }
 

@@ -76,6 +76,8 @@ const IMAGES = {
     "repeating-linear-gradient(90deg, var(--dms-chart-2) 0 4px, transparent 4px 7px)",
   "--dms-dot-grid-image":
     "radial-gradient(var(--ui-border) 1px, transparent 1px)",
+  "--dms-checkerboard-image":
+    "conic-gradient(var(--ui-bg-muted) 90deg, transparent 90deg 180deg, var(--ui-bg-muted) 180deg 270deg, transparent 270deg)",
   "--dms-skeleton-image":
     "linear-gradient(var(--dms-skeleton), var(--dms-skeleton))",
   "--dms-media-scrim-image": linear(
@@ -105,7 +107,7 @@ function loadingSweep(step: number) {
  * variable, such as `dms.blur-veil`.
  */
 export const DMS_EFFECT_FORMULAS: Formulas = {
-  base: BLURS,
+  base: { ...BLURS, "--dms-checkerboard-size": "20px" },
   light: { ...IMAGES, ...loadingSweep(500) },
   dark: { ...IMAGES, ...loadingSweep(400) },
 };

@@ -413,6 +413,8 @@
   "--dms-chart-secondary-fill-image",
   "--dms-chart-series-fill",
   "--dms-chart-sparkline-width",
+  "--dms-checkerboard-image",
+  "--dms-checkerboard-size",
   "--dms-comparison-key-image",
   "--dms-control-shadow",
   "--dms-control-shadow-flat",
