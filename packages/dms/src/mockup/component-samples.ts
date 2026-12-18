@@ -21,6 +21,7 @@ import {
   type ReusableComponent,
 } from "./module-components";
 import { parseSpec } from "./parse-spec";
+import { type SketchVocabulary, sketchVocabulary } from "./sketch-vocabulary";
 
 interface SampleTab {
   /** The tab's id on its card: {@link DEFAULT_SAMPLE_ID} for the card's own sample, the variant's `id` for each other tab. */
@@ -212,6 +213,7 @@ interface Refused {
 function compileOnePage(
   spec: string,
   pageId: string,
+  vocabulary: SketchVocabulary,
   moduleComponents?: ReadonlySet<string>,
 ): DrawnPage | Refused {
   const read = parseSpec(spec);
@@ -221,6 +223,7 @@ function compileOnePage(
     };
   }
   const compiled = compileSpec(SAMPLES_MOCKUP, read.spec, {
+    vocabulary,
     ...(moduleComponents && { moduleComponents }),
   });
   const page = compiled.pages.find(({ id }) => id === pageId);
@@ -240,9 +243,14 @@ function sampleOf(
   descriptor: BlockTypeDescriptor,
   tab: Tab,
   pageId: string,
+  vocabulary: SketchVocabulary,
 ): ComponentSample | undefined {
   const { type } = descriptor;
-  const drawn = compileOnePage(specOf(descriptor, tab, pageId), pageId);
+  const drawn = compileOnePage(
+    specOf(descriptor, tab, pageId),
+    pageId,
+    vocabulary,
+  );
   if ("reasons" in drawn) return leaveOut(type, tab.id, drawn.reasons);
   return {
     kind: "block",
@@ -279,9 +287,10 @@ function compileSamples(
       tabsOf(descriptor).map((tab) => ({ descriptor, tab })),
     );
   const ids = pageIdsOf(tabs.map(({ descriptor }) => descriptor.type));
+  const vocabulary = sketchVocabulary();
   return tabs.flatMap(({ descriptor, tab }, index) => {
     try {
-      const sample = sampleOf(descriptor, tab, ids[index]);
+      const sample = sampleOf(descriptor, tab, ids[index], vocabulary);
       return sample ? [sample] : [];
     } catch (error) {
       leaveOut(descriptor.type, tab.id, [
@@ -353,6 +362,7 @@ function leaveComponentOut(
 function componentSampleOf(
   reusable: ReusableComponent,
   pageId: string,
+  vocabulary: SketchVocabulary,
 ): ModuleComponentSample | undefined {
   const { componentName } = reusable.entry;
   const options = componentOptionsOf(reusable);
@@ -367,6 +377,7 @@ function componentSampleOf(
   const drawn = compileOnePage(
     componentSpecOf(reusable, options.data, pageId),
     pageId,
+    vocabulary,
     new Set([componentName]),
   );
   if ("reasons" in drawn)
@@ -392,9 +403,10 @@ export function moduleComponentSamples(
   const ids = pageIdsOf(
     components.map(({ entry }) => `component ${entry.componentName}`),
   );
+  const vocabulary = sketchVocabulary();
   return components.flatMap((reusable, index) => {
     try {
-      const sample = componentSampleOf(reusable, ids[index]);
+      const sample = componentSampleOf(reusable, ids[index], vocabulary);
       return sample ? [sample] : [];
     } catch (error) {
       leaveComponentOut(reusable.entry.componentName, [
