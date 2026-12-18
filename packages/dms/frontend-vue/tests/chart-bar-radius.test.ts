@@ -379,6 +379,26 @@ describe("the host's resize redraw after the radius fit, animations on", () => {
       { timeout: 3000 },
     );
   });
+
+  it("cuts the radius again when its host narrows the bars by less than a pixel (fails when the pill radius cut for the wider bars stays, which draws each top lopsided)", async () => {
+    const chart = await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
+    const wideRadius = chart.w.config.plotOptions.bar.borderRadius;
+    const redrawsBefore = updated.mock.calls.length;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      HOST_WIDTH - 2,
+    );
+    drawnWidth = STALE_WIDTH;
+    for (const observer of observers) observer.deliver();
+    await vi.waitFor(
+      () => expect(updated.mock.calls.length).toBeGreaterThan(redrawsBefore),
+      { timeout: 3000 },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const narrowHalf = chart.w.globals.barWidth / 2;
+    expect(wideRadius - narrowHalf).toBeGreaterThan(0);
+    expect(wideRadius - narrowHalf).toBeLessThan(0.5);
+    expect(chart.w.config.plotOptions.bar.borderRadius).toBe(narrowHalf);
+  });
 });
 
 const REDRAW_CEILING = 5;
