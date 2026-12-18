@@ -76,8 +76,10 @@ Three styles draw a shadow of their own. They are DMS formulas in the `light` an
 | `--dms-surface-card` | cards, the lists and panels that match a card | `var(--ui-bg)` | `--ui-bg` at 80% | `--ui-bg` at 60% |
 | `--dms-surface-sidebar` | the sidebar | `var(--dms-sidebar-bg)` | `--dms-sidebar-bg` at 80% | `--dms-sidebar-bg` at 60% |
 | `--dms-surface-header` | the navbar of the dashboard | `transparent` | `--ui-bg` at 40% | `--ui-bg` at 25% |
-| `--dms-surface-popover` | menus, popovers, select menus and the dropdown of the navigation | `var(--ui-bg)` | `--ui-bg` at 80% | `--ui-bg` at 60% |
+| `--dms-surface-popover` | menus, popovers, select menus and the dropdown of the navigation | `var(--ui-bg)` | `--ui-bg` at 98% | `--ui-bg` at 97% |
 | `--dms-surface-cover` | what hides the content that scrolls or runs under it: a pinned table column, a sticky heading of a feed, a node of a flow | `var(--dms-surface-card)` | `var(--ui-bg)` | `var(--ui-bg)` |
+
+A floating panel keeps more of its colour than a card because it opens over content of any colour, not over the canvas: its text must keep AA over black, over white and over every colour between, as [contrast over content](canvas.md#contrast-over-any-content) describes. The DMS default's dimmed text, the weakest of its texts, needs 96% or more for that, so `frosted` and `glass` keep 98% and 97%.
 
 The header draws no fill by default, and it holds a title and a few actions on a hairline, so it keeps less of its colour than a card: at 40% and 25% it reads as a pane of the canvas, where a card's 80% and 60% read as a sheet over it. Modals, drawers and toasts stay opaque. They sit over page content of any colour, which no contrast check can measure.
 
@@ -99,7 +101,7 @@ A translucent surface shows what lies behind it, so the shell draws the canvas b
 
 The first step is `none`, never `blur(0)`. An element with any other backdrop filter becomes a stacking context and the containing block of its fixed descendants, which moves pixels, so the dashboard reads the variable through one `dms-surface-backdrop` utility and a design system that blurs nothing leaves every element as it was.
 
-A token of a variable's path pins it, and the colour tokens `dms.surface.card`, `dms.surface.sidebar`, `dms.surface.header` and `dms.surface.popover` win over the choice. The compiler and the Health panel measure a translucent surface on the worst case of it over the canvas, as [contrast against the canvas](canvas.md#contrast-against-the-canvas) describes.
+A token of a variable's path pins it, and the colour tokens `dms.surface.card`, `dms.surface.sidebar`, `dms.surface.header` and `dms.surface.popover` win over the choice. The compiler and the Health panel measure a translucent card, sidebar and header on the worst case of them over the canvas, as [contrast against the canvas](canvas.md#contrast-against-the-canvas) describes. The Health panel measures a translucent popover over content of any colour, which [contrast over any content](canvas.md#contrast-over-any-content) describes.
 
 ```json
 {

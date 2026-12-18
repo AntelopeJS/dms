@@ -5,6 +5,8 @@ import {
   canvasTexts,
   compileDesign,
   dmsDefaultDesign,
+  floatingSurfaceColours,
+  floatingSurfaceTexts,
   surfaceColours,
   surfaceTextsOverCanvas,
 } from "../dist/index.js";
@@ -111,6 +113,79 @@ await test("the resolved values give the canvas and a surface over it as #rrggbb
     surfaceTextsOverCanvas(VALUES, "--dms-surface-missing"),
     undefined,
   );
+});
+
+await test("a surface that floats over any content shows itself when opaque, else its composite over black and over white, and a text between those two in luminance also meets the composite that matches it; a reader that keeps the two ends only, or measures the surface on its own colour, fails it", () => {
+  const half = colour("#ffffff", 0.5);
+  assert.deepEqual(
+    hexes(floatingSurfaceColours(colour("#112233"), colour("#ffffff"))),
+    ["#112233"],
+  );
+  assert.deepEqual(hexes(floatingSurfaceColours(half, colour("#000000"))), [
+    "#808080",
+    "#ffffff",
+  ]);
+  const middle = floatingSurfaceColours(half, colour("#bbbbbb"));
+  assert.equal(middle.length, 3);
+  assert.deepEqual(hexes(middle.slice(0, 1).concat(middle.slice(2))), [
+    "#808080",
+    "#ffffff",
+  ]);
+  assert.ok(
+    wcagContrast("#bbbbbb", hexes(middle.slice(1, 2))[0] ?? "") < 1.01,
+    "the backdrop that matches the text reads at 1:1 behind it",
+  );
+  const tinted = floatingSurfaceColours(
+    colour("#203a6a", 0.9),
+    colour("#384058"),
+  );
+  assert.equal(tinted.length, 3);
+  assert.ok(
+    wcagContrast("#384058", hexes(tinted.slice(1, 2))[0] ?? "") < 1.01,
+    "a tinted surface matches too",
+  );
+});
+
+const FLOATING = {
+  "--dms-surface-popover": "rgba(16, 21, 26, 0.9)",
+  "--dms-surface-alias": "var(--dms-surface-popover)",
+  "--dms-surface-opaque": "#112233",
+  "--ui-text-dimmed": "#20262c",
+  "--ui-text-highlighted": "#ffffff",
+};
+
+await test("the resolved values give a floating surface behind a text as #rrggbb, an alias followed and an opaque surface as itself, and nothing when either cannot be read; a reader that ignores the text, or one that needs the canvas, fails it", () => {
+  const popover = floatingSurfaceTexts(
+    FLOATING,
+    "--dms-surface-popover",
+    "--ui-text-dimmed",
+  );
+  assert.equal(popover?.length, 3);
+  assert.deepEqual(
+    floatingSurfaceTexts(FLOATING, "--dms-surface-alias", "--ui-text-dimmed"),
+    popover,
+  );
+  assert.equal(
+    floatingSurfaceTexts(
+      FLOATING,
+      "--dms-surface-popover",
+      "--ui-text-highlighted",
+    )?.length,
+    2,
+  );
+  assert.deepEqual(
+    floatingSurfaceTexts(FLOATING, "--dms-surface-opaque", "--ui-text-dimmed"),
+    ["#112233"],
+  );
+  for (const [surface, text] of [
+    ["--dms-surface-missing", "--ui-text-dimmed"],
+    ["--dms-surface-popover", "--ui-text-missing"],
+  ]) {
+    assert.equal(
+      floatingSurfaceTexts(FLOATING, surface ?? "", text ?? ""),
+      undefined,
+    );
+  }
 });
 
 /**

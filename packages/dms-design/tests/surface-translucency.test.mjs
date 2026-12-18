@@ -3,8 +3,10 @@ import test from "node:test";
 import {
   compileDesign,
   dmsDefaultDesign,
+  floatingSurfaceTexts,
   SETTING_CHOICES,
 } from "../dist/index.js";
+import { wcagContrast } from "./helpers/contrast.mjs";
 import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
 
 const dms = dmsDefaultDesign();
@@ -49,7 +51,7 @@ const TRANSLUCENCY = {
     "--dms-surface-card": mixed("var(--ui-bg)", 80),
     "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", 80),
     "--dms-surface-header": mixed("var(--ui-bg)", 40),
-    "--dms-surface-popover": mixed("var(--ui-bg)", 80),
+    "--dms-surface-popover": mixed("var(--ui-bg)", 98),
     "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
@@ -59,7 +61,7 @@ const TRANSLUCENCY = {
     "--dms-surface-card": mixed("var(--ui-bg)", 60),
     "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", 60),
     "--dms-surface-header": mixed("var(--ui-bg)", 25),
-    "--dms-surface-popover": mixed("var(--ui-bg)", 60),
+    "--dms-surface-popover": mixed("var(--ui-bg)", 97),
     "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
@@ -90,7 +92,7 @@ const cssValues = ({ css }, selector, names) => {
   return names.map((name) => block.get(name));
 };
 
-await test("each translucency writes its eight formulas, the same text in light and dark, as the table says; a card that keeps another share, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
+await test("each translucency writes its eight formulas, the same text in light and dark, as the table says; a card that keeps another share, a popover that keeps the card's, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
   const names = Object.keys(TRANSLUCENCY.opaque);
   assert.deepEqual(Object.keys(TRANSLUCENCY.glass), names);
   for (const [value, table] of Object.entries(TRANSLUCENCY)) {
@@ -176,7 +178,7 @@ await test("the default compiles to today's surfaces: the card the page colour, 
   );
 });
 
-await test("a translucent surface resolves to its page colour at the share's alpha, the card at 0.6 in glass and the header at 0.25, and the ground to the canvas colour and layer, in every value set; a share read off another colour, or a ground that stays clear, fails it", () => {
+await test("a translucent surface resolves to its page colour at the share's alpha, the card at 0.6 in glass, the header at 0.25 and the popover at 0.97, and the ground to the canvas colour and layer, in every value set; a share read off another colour, or a ground that stays clear, fails it", () => {
   const glass = compiledWith({
     surface: { "*": { translucency: "glass" } },
     canvas: { "*": { backdrop: "aurora" } },
@@ -199,7 +201,7 @@ await test("a translucent surface resolves to its page colour at the share's alp
     );
     assert.equal(
       values["--dms-surface-popover"],
-      withAlpha(page, "0.6"),
+      withAlpha(page, "0.97"),
       `popover ${name}`,
     );
     assert.equal(
@@ -271,6 +273,65 @@ await test("a cover, what hides the content that scrolls under a pinned column o
   );
   for (const [name, values] of valueSets(pinned)) {
     assert.equal(values["--dms-surface-cover"], "#102030", name);
+  }
+});
+
+const TEXT_VARIABLES = [
+  "--ui-text-highlighted",
+  "--ui-text",
+  "--ui-text-toned",
+  "--ui-text-muted",
+  "--ui-text-dimmed",
+  "--ui-primary",
+  "--ui-secondary",
+  "--ui-success",
+  "--ui-warning",
+  "--ui-error",
+  "--ui-info",
+];
+
+await test("a frosted or glass popover keeps every text of the DMS default at 4.5:1 or more over content of any colour, in light and dark and at increased contrast, since it keeps more of its colour than a card; a share that lets a dimmed text meet a backdrop that nearly matches it fails it", () => {
+  for (const value of ["frosted", "glass"]) {
+    const result = compiledWith({ surface: { "*": { translucency: value } } });
+    for (const [name, values] of valueSets(result)) {
+      for (const text of TEXT_VARIABLES) {
+        const backdrops = floatingSurfaceTexts(
+          values,
+          "--dms-surface-popover",
+          text,
+        );
+        assert.ok(
+          backdrops && backdrops.length > 0,
+          `${value} ${name} ${text}`,
+        );
+        for (const backdrop of backdrops ?? []) {
+          const ratio = wcagContrast(values[text] ?? "", backdrop);
+          assert.ok(
+            ratio >= 4.5,
+            `${value} ${name} ${text} ${values[text]} on ${backdrop}: ${ratio}`,
+          );
+        }
+      }
+    }
+  }
+});
+
+await test("the popover keeps a stronger share than the card in frosted and glass, 98 and 97 percent against 80 and 60, so it stays translucent but near opaque; a popover that follows the card's share fails it", () => {
+  for (const [value, card, popover] of [
+    ["frosted", 0.8, 0.98],
+    ["glass", 0.6, 0.97],
+  ]) {
+    const result = compiledWith({ surface: { "*": { translucency: value } } });
+    for (const [name, values] of valueSets(result)) {
+      assert.ok(
+        String(values["--dms-surface-card"]).endsWith(`, ${card})`),
+        `${value} card ${name}`,
+      );
+      assert.ok(
+        String(values["--dms-surface-popover"]).endsWith(`, ${popover})`),
+        `${value} popover ${name}`,
+      );
+    }
   }
 });
 

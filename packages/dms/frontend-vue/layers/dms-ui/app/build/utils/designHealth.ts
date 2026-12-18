@@ -1,4 +1,7 @@
-import { surfaceTextsOverCanvas } from "@antelopejs/dms-design/css-image";
+import {
+  floatingSurfaceTexts,
+  surfaceTextsOverCanvas,
+} from "@antelopejs/dms-design/css-image";
 import {
   type CompiledValues,
   DESIGN_SCHEMES,
@@ -21,7 +24,8 @@ const ERROR_CONTRAST = 3;
  * role's text on the background, the muted or dimmed text on it, or the text
  * of the sidebar (its items, its muted headings, its dimmed hints, its active
  * item) on the sidebar's own background. A translucent card, header or sidebar
- * is measured on its worst case over the canvas, the finding's surface being
+ * is measured on its worst case over the canvas, a translucent menu or popover
+ * on its worst case over content of any colour, the finding's surface being
  * the colour that gives the worst ratio.
  */
 export type ContrastPair =
@@ -158,6 +162,7 @@ const TEXT_PROBES: readonly TextProbe[] = [
 
 const CARD_SURFACE = "--dms-surface-card";
 const HEADER_SURFACE = "--dms-surface-header";
+const POPOVER_SURFACE = "--dms-surface-popover";
 const SIDEBAR_SURFACE = "--dms-surface-sidebar";
 
 /** A header that draws no fill: its text sits on the canvas itself, which the Health panel does not measure. */
@@ -183,6 +188,18 @@ function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
   ];
 }
 
+/**
+ * What a menu or a popover shows behind `text` over content of any colour,
+ * which depends on the text: a text between the surface over black and over
+ * white can meet a backdrop that matches it.
+ */
+function floatingSurfaces(
+  variables: Readonly<Record<string, string>>,
+  text: string,
+): readonly string[] {
+  return floatingSurfaceTexts(variables, POPOVER_SURFACE, text) ?? [];
+}
+
 /** The ratio of `text` on the surface it reads worst on, and that surface, or undefined for a text or a surface that is not `#rrggbb`. */
 function worstOn(
   text: string,
@@ -205,7 +222,13 @@ function textFindings(
   const surfaces = textSurfaces(variables);
   return TEXT_PROBES.flatMap((probe): ContrastFinding[] => {
     const text = resolvedColour(variables, probe.text);
-    const worst = text === undefined ? undefined : worstOn(text, surfaces);
+    const worst =
+      text === undefined
+        ? undefined
+        : worstOn(text, [
+            ...surfaces,
+            ...floatingSurfaces(variables, probe.text),
+          ]);
     const severity = worst === undefined ? undefined : severityOf(worst.ratio);
     if (text === undefined || worst === undefined || !severity) return [];
     return [

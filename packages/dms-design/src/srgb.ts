@@ -307,7 +307,8 @@ export function compositeOver(top: Srgb, bottom: Srgb): Srgb {
   return { rgb: [channel(0), channel(1), channel(2)], alpha };
 }
 
-function luminance({ rgb }: Srgb): number {
+/** The relative luminance of `color` as WCAG 2 defines it, its alpha ignored and a channel out of the gamut clipped. */
+export function luminance({ rgb }: Srgb): number {
   const [red, green, blue] = each(rgb, (value) =>
     srgbToLinear(Math.min(1, Math.max(0, value))),
   );

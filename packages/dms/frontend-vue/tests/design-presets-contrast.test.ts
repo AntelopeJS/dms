@@ -6,7 +6,10 @@ import {
   dmsDefaultDesign,
   readDesign,
 } from "@antelopejs/dms-design";
-import { surfaceTextsOverCanvas } from "@antelopejs/dms-design/css-image";
+import {
+  floatingSurfaceTexts,
+  surfaceTextsOverCanvas,
+} from "@antelopejs/dms-design/css-image";
 import { describe, expect, it } from "vitest";
 import {
   AA_CONTRAST,
@@ -39,6 +42,15 @@ const TEXTS = [
   "--ui-text-toned",
   "--ui-text-muted",
   "--ui-text-dimmed",
+] as const;
+
+const ROLE_TEXTS = [
+  "--ui-primary",
+  "--ui-secondary",
+  "--ui-success",
+  "--ui-warning",
+  "--ui-error",
+  "--ui-info",
 ] as const;
 
 function compilePreset(id: DesignPreset) {
@@ -140,6 +152,35 @@ describe.each(DESIGN_PRESETS)("the %s preset", (id) => {
             }),
           ),
         );
+      }),
+    );
+
+    expect(weak).toEqual([]);
+  });
+
+  it("reads every text step and role text at 4.5:1 or more on a menu or a popover over content of any colour, which for a translucent one is its composite over black, over white and the backdrop that matches the text, at normal and at increased contrast (fails when a translucent popover is measured on the canvas only, or keeps so little of its colour that a text meets a backdrop that nearly matches it)", () => {
+    const weak = colorModes.flatMap((mode) =>
+      [compiled.resolved, compiled.increasedContrast].flatMap((values, at) => {
+        const variables = values[mode];
+        return [...TEXTS, ...ROLE_TEXTS].flatMap((text) => {
+          const backdrops = floatingSurfaceTexts(
+            variables,
+            "--dms-surface-popover",
+            text,
+          );
+          const ink = resolvedColour(variables, text);
+          if (backdrops === undefined || ink === undefined) {
+            return [`${mode} ${text} cannot be read`];
+          }
+          return backdrops.flatMap((backdrop) => {
+            const ratio = contrastRatio(ink, backdrop);
+            return ratio !== undefined && ratio >= AA_CONTRAST
+              ? []
+              : [
+                  `${mode}${at === 0 ? "" : " increased"} ${text} ${ink} on the popover ${backdrop}: ${ratio}`,
+                ];
+          });
+        });
       }),
     );
 

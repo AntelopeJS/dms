@@ -76,21 +76,27 @@ const OPAQUE = {
 } as const;
 
 /**
- * A translucent look: the card, the sidebar and the floating panels keep
- * `share` percent of their colour and let the rest of what lies behind them
- * through. The header carries a title and a few actions on a hairline, so it
- * keeps `headerShare`, less than a card. What lies behind the sidebar is the
- * canvas, drawn by the shell as the pages draw it, so a mockup's page, which
- * is the page colour otherwise, leaves it clear. A cover, a pinned table
- * column or a sticky heading, hides what scrolls or runs under it, so it is
- * the page colour whole.
+ * A translucent look: the card and the sidebar keep `share` percent of their
+ * colour and let the rest of what lies behind them through. The header carries
+ * a title and a few actions on a hairline, so it keeps `headerShare`, less than
+ * a card. A floating panel keeps `popoverShare`, more than a card: it opens
+ * over any content, which the canvas does not bound, and text on it must keep
+ * AA over black, over white and over every colour in between, so it lets
+ * through only a little. What lies behind the sidebar is the canvas, drawn by
+ * the shell as the pages draw it, so a mockup's page, which is the page colour
+ * otherwise, leaves it clear. A cover, a pinned table column or a sticky
+ * heading, hides what scrolls or runs under it, so it is the page colour whole.
  */
-const translucent = (share: number, headerShare: number) =>
+const translucent = (
+  share: number,
+  headerShare: number,
+  popoverShare: number,
+) =>
   ({
     "--dms-surface-card": mixed("var(--ui-bg)", share),
     "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", share),
     "--dms-surface-header": mixed("var(--ui-bg)", headerShare),
-    "--dms-surface-popover": mixed("var(--ui-bg)", share),
+    "--dms-surface-popover": mixed("var(--ui-bg)", popoverShare),
     "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
@@ -139,8 +145,8 @@ export const SURFACE_CHOICES = {
     controlShadow: CONTROL_SHADOWS,
     translucency: {
       opaque: OPAQUE,
-      frosted: translucent(80, 40),
-      glass: translucent(60, 25),
+      frosted: translucent(80, 40, 98),
+      glass: translucent(60, 25, 97),
     },
     blur: {
       none: backdrop("none"),

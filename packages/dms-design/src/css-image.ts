@@ -1,5 +1,11 @@
 import { topLevelArguments, topLevelWords } from "./css-split";
-import { compositeOver, formatSrgb, parseSrgb, type Srgb } from "./srgb";
+import {
+  compositeOver,
+  formatSrgb,
+  luminance,
+  parseSrgb,
+  type Srgb,
+} from "./srgb";
 
 const GRADIENT = /^(?:repeating-)?(?:linear|radial|conic)-gradient\((.*)\)$/isu;
 const GEOMETRY_WORD =
@@ -137,6 +143,47 @@ export function surfaceColours(
     : canvas.map((under) => compositeOver(surface, under));
 }
 
+const BLACK: Srgb = { rgb: [0, 0, 0], alpha: 1 };
+const WHITE: Srgb = { rgb: [1, 1, 1], alpha: 1 };
+const MATCH_STEPS = 24;
+
+/**
+ * The colours a surface that floats over content of any colour can show behind
+ * `text`, the worst case of a menu or a popover, which the canvas does not
+ * bound. A translucent surface over any content lies between its composite
+ * over black and over white, so a text whose luminance falls between those two
+ * can meet content that makes the backdrop match it, at a contrast of 1:1. The
+ * list is the two composites and, when `text` falls between them, that
+ * matching composite: the surface over the grey that gives the text's own
+ * luminance. An opaque surface is itself.
+ */
+export function floatingSurfaceColours(
+  surface: Srgb,
+  text: Srgb,
+): readonly Srgb[] {
+  if (surface.alpha >= 1) return [surface];
+  const dark = compositeOver(surface, BLACK);
+  const light = compositeOver(surface, WHITE);
+  const target = luminance(text);
+  if (target <= luminance(dark) || target >= luminance(light)) {
+    return [dark, light];
+  }
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < MATCH_STEPS; step += 1) {
+    const grey = (low + high) / 2;
+    const shown = compositeOver(surface, { rgb: [grey, grey, grey], alpha: 1 });
+    if (luminance(shown) < target) low = grey;
+    else high = grey;
+  }
+  const grey = (low + high) / 2;
+  return [
+    dark,
+    compositeOver(surface, { rgb: [grey, grey, grey], alpha: 1 }),
+    light,
+  ];
+}
+
 const ALIAS = /^var\(\s*(--[\w-]+)\s*\)$/u;
 const MAX_ALIASES = 8;
 
@@ -202,4 +249,22 @@ export function surfaceTextsOverCanvas(
   }
   const canvas = canvasColours(ground, layer);
   return canvas && surfaceColours(colour, canvas).map(formatSrgb);
+}
+
+/**
+ * The colours the variable `surface` shows behind `text` when it floats over
+ * content of any colour ({@link floatingSurfaceColours}), each as `#rrggbb`,
+ * the surface itself when it is opaque. `surface` and `text` are variables of
+ * `values`, the resolved values of a design. `undefined` when either cannot be
+ * read as a colour.
+ */
+export function floatingSurfaceTexts(
+  values: Readonly<Record<string, string>>,
+  surface: string,
+  text: string,
+): readonly string[] | undefined {
+  const colour = colourOf(values, surface);
+  const ink = colourOf(values, text);
+  if (colour === undefined || ink === undefined) return undefined;
+  return floatingSurfaceColours(colour, ink).map(formatSrgb);
 }

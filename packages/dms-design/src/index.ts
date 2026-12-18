@@ -43,6 +43,8 @@ export {
   canvasTexts,
   fillSurfaces,
   fillSurfaceTexts,
+  floatingSurfaceColours,
+  floatingSurfaceTexts,
   imageStopColours,
   surfaceColours,
   surfaceTextsOverCanvas,
