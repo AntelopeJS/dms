@@ -11,10 +11,9 @@ import {
 } from "./helpers/roles-page";
 
 const PAGE = "pages.roster";
-const BLOCK = `${PAGE}.grid`;
+const BLOCK = `${PAGE}.calendar`;
 const EDIT = `${BLOCK}.edit`;
 
-/** A page holding a block with a single action, as `editor-tree` serves it. */
 const TREE = [
   {
     id: "pages",
@@ -26,9 +25,9 @@ const TREE = [
         children: [
           {
             id: BLOCK,
-            label: "Grid",
+            label: "Calendar",
             standalone: true,
-            children: [{ id: EDIT, label: "Edit" }],
+            children: [{ id: EDIT, label: "Edit events" }],
           },
         ],
       },
@@ -36,7 +35,6 @@ const TREE = [
   },
 ];
 
-/** The permissions the server holds for the role. */
 let stored: string[] = [];
 type FetchOptions = { method?: string; body?: { permissions: string[] } };
 const authFetch = vi.fn(async (url: string, options?: FetchOptions) => {

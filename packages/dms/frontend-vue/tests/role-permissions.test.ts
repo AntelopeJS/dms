@@ -126,29 +126,29 @@ describe("table actions depending on the list", () => {
 });
 
 describe("blocks granted without their actions", () => {
-  const GRID = "pages.roster.grid";
-  const TABLE = "pages.roster.table";
+  const CALENDAR = "pages.roster.calendar";
+  const BOARD = "pages.roster.board";
   const blockIndex = buildPermissionIndex([
     {
       id: "pages.roster",
       label: "Roster",
       children: [
         {
-          id: GRID,
-          label: "Grid",
+          id: CALENDAR,
+          label: "Calendar",
           standalone: true,
-          children: [{ id: `${GRID}.edit`, label: "Edit" }],
+          children: [{ id: `${CALENDAR}.edit`, label: "Edit events" }],
         },
         {
-          id: TABLE,
-          label: "Table",
+          id: BOARD,
+          label: "Board",
           standalone: true,
           children: [
-            { id: `${TABLE}.list`, label: "List" },
+            { id: `${BOARD}.edit`, label: "Edit cards" },
             {
-              id: `${TABLE}.export`,
+              id: `${BOARD}.export`,
               label: "Export",
-              dependencies: [`${TABLE}.list`],
+              dependencies: [`${BOARD}.edit`],
             },
           ],
         },
@@ -157,24 +157,24 @@ describe("blocks granted without their actions", () => {
   ]);
 
   it("keeps a block once its only action is unticked", () => {
-    const granted = grantPermission(blockIndex, new Set(), GRID, anyone);
+    const granted = grantPermission(blockIndex, new Set(), CALENDAR, anyone);
     const revoked = revokePermission(
       blockIndex,
       granted.selection,
-      `${GRID}.edit`,
+      `${CALENDAR}.edit`,
     );
-    expect(sorted(revoked)).toEqual(["pages.roster", GRID]);
-    expect(checkboxState(blockIndex, GRID, revoked)).toBe(true);
+    expect(sorted(revoked)).toEqual(["pages.roster", CALENDAR]);
+    expect(checkboxState(blockIndex, CALENDAR, revoked)).toBe(true);
   });
 
   it("keeps a block once its last actions go, the one unticked and what depended on it", () => {
-    const granted = grantPermission(blockIndex, new Set(), TABLE, anyone);
+    const granted = grantPermission(blockIndex, new Set(), BOARD, anyone);
     const revoked = revokePermission(
       blockIndex,
       granted.selection,
-      `${TABLE}.list`,
+      `${BOARD}.edit`,
     );
-    expect(sorted(revoked)).toEqual(["pages.roster", TABLE]);
+    expect(sorted(revoked)).toEqual(["pages.roster", BOARD]);
   });
 });
 

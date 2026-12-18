@@ -139,7 +139,7 @@ function registerMapRoleEditorTreeCases(): void {
 
 function registerStandaloneNodeCases(): void {
   describe("markStandaloneBlocks", () => {
-    it("marks a component over its actions only, not one holding components or a page", () => {
+    it("marks a component over its actions only, not one with a list, holding components, or a page", () => {
       const node = (id: string, children?: RoleEditorPermissionNode[]) => ({
         id,
         label: id,
@@ -148,6 +148,10 @@ function registerStandaloneNodeCases(): void {
       const tree = [
         node("pages.roster", [
           node("pages.roster.grid", [node("pages.roster.grid.edit")]),
+          node("pages.roster.table", [
+            node("pages.roster.table.list"),
+            node("pages.roster.table.edit"),
+          ]),
           node("pages.roster.row", [
             node("pages.roster.row.chart", [
               node("pages.roster.row.chart.export"),
@@ -158,6 +162,7 @@ function registerStandaloneNodeCases(): void {
       ];
       const componentIds = new Set([
         "pages.roster.grid",
+        "pages.roster.table",
         "pages.roster.row",
         "pages.roster.row.chart",
       ]);

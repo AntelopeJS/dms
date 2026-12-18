@@ -10,8 +10,8 @@ export interface RolePermissionNode {
   /** What granting it really allows, beyond its label (an i18n key). */
   warning?: string;
   /**
-   * Granted for itself rather than for the permissions below it: a block,
-   * which shows without its actions. Unticking all of them leaves it ticked.
+   * Granted for itself rather than for the permissions below it: a block
+   * that shows without its actions. Unticking all of them leaves it ticked.
    */
   standalone?: boolean;
   children?: RolePermissionNode[];
