@@ -87,20 +87,38 @@ export function parseSpecObject(text: string): JsonObject | undefined {
   }
 }
 
-/** The largest spec read or written, in bytes. */
+/** The largest spec written, in bytes of its JSON without indentation or line breaks. */
 export const MAX_SPEC_BYTES = 8 * 1024 * 1024;
 
-/** Why a spec of `text` is not written, when it is larger than {@link MAX_SPEC_BYTES}. */
-export function specTooLarge(text: string): string | undefined {
-  const bytes = Buffer.byteLength(text, "utf8");
+/**
+ * The largest `spec.json` read, in bytes: twice {@link MAX_SPEC_BYTES}, room
+ * for the indented layout of a spec that passes it. A layout past it is
+ * written as compact JSON, see {@link specFileText}.
+ */
+export const MAX_SPEC_FILE_BYTES = 2 * MAX_SPEC_BYTES;
+
+/** Why `spec` is not written, when its compact JSON is larger than {@link MAX_SPEC_BYTES}. */
+export function specTooLarge(spec: Json | MockupSpec): string | undefined {
+  const bytes = Buffer.byteLength(JSON.stringify(spec), "utf8");
   return bytes > MAX_SPEC_BYTES
-    ? `spec.json would be ${bytes} bytes, more than the ${MAX_SPEC_BYTES} bytes a spec can hold: move rows out of the fixtures or split the mockup`
+    ? `spec.json would be ${bytes} bytes, more than the ${MAX_SPEC_BYTES} bytes a spec can hold, indentation aside: move rows out of the fixtures or split the mockup`
     : undefined;
 }
 
 /**
+ * What `spec.json` holds for `spec` laid out as `text`: `text`, or the compact
+ * JSON of `spec` when `text` passes {@link MAX_SPEC_FILE_BYTES}, so a spec
+ * that {@link specTooLarge} accepts always reads back.
+ */
+export function specFileText(spec: Json | MockupSpec, text: string): string {
+  return Buffer.byteLength(text, "utf8") > MAX_SPEC_FILE_BYTES
+    ? `${JSON.stringify(spec)}${LF}`
+    : text;
+}
+
+/**
  * `spec.json` of mockup `name` as {@link readRegularFile} reads it: a regular
- * file of at most {@link MAX_SPEC_BYTES} that lies, once links resolve, under
+ * file of at most {@link MAX_SPEC_FILE_BYTES} that lies, once links resolve, under
  * `mockups/` or under the mockup's own folder, wherever that folder leads.
  * A refusal names the file and why.
  */
@@ -112,7 +130,7 @@ export async function readSpecFile(
   const read = await readRegularFile(
     join(folder, SPEC_FILE),
     [mockupsDir, folder],
-    MAX_SPEC_BYTES,
+    MAX_SPEC_FILE_BYTES,
   );
   return read.kind === "refused"
     ? { kind: "refused", reason: `mockups/${name}/${SPEC_FILE} ${read.reason}` }
@@ -172,7 +190,8 @@ export type SpecWriter = (
  * stamp's id added as the last key of the node its pointer names. The file
  * keeps its layout: one line when it was one line, else the indentation of
  * its first indented line; CRLF line endings when it had any; a final line
- * ending when it had one. Everything else is written as `JSON.stringify`
+ * ending when it had one. A layout past {@link MAX_SPEC_FILE_BYTES} is written
+ * as compact JSON instead, see {@link specFileText}. Everything else is written as `JSON.stringify`
  * writes the parsed file: keys keep their order, except that keys which are
  * whole numbers, such as `"2024"`, move first in their object, and spacing
  * within a line, number spellings and string escapes take its form. It does
@@ -245,17 +264,20 @@ export async function withSpecLock<Result>(
   }
 }
 
+/** Writes `spec`, laid out as `text` when that reads back, and answers the digest of what was written. */
 async function persist(
   mockupsDir: string,
   name: MockupName,
+  spec: Json | MockupSpec,
   text: string,
 ): Promise<SpecDigest> {
-  const tooLarge = specTooLarge(text);
+  const tooLarge = specTooLarge(spec);
   if (tooLarge) throw new Error(`mockups/${name}/${SPEC_FILE}: ${tooLarge}`);
+  const written = specFileText(spec, text);
   const directory = mockupDirectory(mockupsDir, name);
   await mkdir(directory, { recursive: true });
-  await writeAtomically(join(directory, SPEC_FILE), text);
-  return digestOf(text);
+  await writeAtomically(join(directory, SPEC_FILE), written);
+  return digestOf(written);
 }
 
 /** `spec` as JSON text laid out as `text` is: see {@link SpecStamper}. */
@@ -412,8 +434,7 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
         warnings,
       };
     }
-    const text = `${JSON.stringify(spec, null, JSON_INDENT)}${LF}`;
-    const tooLarge = specTooLarge(text);
+    const tooLarge = specTooLarge(spec);
     if (tooLarge) {
       return {
         ok: false,
@@ -433,7 +454,8 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
         recordDiskText(mockupsDir, name, previous.text),
       );
     }
-    const digest = await persist(mockupsDir, name, text);
+    const text = `${JSON.stringify(spec, null, JSON_INDENT)}${LF}`;
+    const digest = await persist(mockupsDir, name, spec, text);
     await keepingHistory(name, () =>
       recordWithUses(
         mockupsDir,
@@ -458,7 +480,7 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
       }
       object[key] = value;
     }
-    await persist(mockupsDir, name, laidOutAs(text, spec));
+    await persist(mockupsDir, name, spec, laidOutAs(text, spec));
     await keepingHistory(name, () =>
       amendNewest(mockupsDir, name, before, spec),
     );
