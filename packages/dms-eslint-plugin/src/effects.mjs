@@ -7,19 +7,23 @@ import { either } from "./values.mjs";
  */
 
 const BLUR_CLASS = /^backdrop-blur(?:-(.*))?$/s;
+const FILTER_CLASS =
+  /^backdrop-filter-(?:\[(.*)\]|\((?:[a-z-]+:)?(--[\w-]+)\))$/s;
+const IMAGE_VARIABLE_CLASS =
+  /^bg-(?:\(image:(--[\w-]+)\)|\[image:var\((--[\w-]+)\)\])$/s;
+const THEMED_IMAGE = /^--dms-[\w-]+-image$/;
 const GRADIENT_IMAGE =
   /^(?:bg-(?:linear|radial|conic)(?:-.*)?|bg-gradient-to-.+|bg-\[[^\]]*gradient\(.*)$/s;
 const GRADIENT_STOP = /^(?:from|via|to)-.+$/s;
 const THEMED_BLUR =
-  /^(?:\((?:length:)?(--dms-[\w-]+)\)|\[var\((--dms-[\w-]+)\)\])$/;
+  /^(?:\((?:length:)?(--dms-blur-[\w-]+)\)|\[var\((--dms-blur-[\w-]+)\)\])$/;
 const THEMED_FILTER =
-  /^(?:blur\(var\((--dms-[\w-]+)\)\)|var\((--dms-[\w-]+)\))$/;
+  /^(?:blur\(var\((--dms-blur-[\w-]+)\)\)|var\((--dms-blur-[\w-]+)\))$/;
 const BLUR_PROPERTY = /^\[(?:-webkit-)?backdrop-filter:(.*)\]$/s;
-const IMAGE_PROPERTY = /^\[background(?:-image)?:(.*gradient\(.*)\]$/s;
+const IMAGE_PROPERTY =
+  /^\[(?:background(?:-image)?|border-image(?:-source)?|list-style-image):(.*gradient\(.*)\]$/s;
 const BLURS = DESIGN_VARIABLES.filter((name) => name.startsWith("--dms-blur-"));
-const IMAGES = DESIGN_VARIABLES.filter((name) =>
-  /^--dms-[\w-]+-image$/.test(name),
-);
+const IMAGES = DESIGN_VARIABLES.filter((name) => THEMED_IMAGE.test(name));
 
 /**
  * @param {string} token
@@ -47,24 +51,42 @@ function gradientDebt(token, what) {
 /**
  * @param {string} token
  * @param {ClassParts} parts
- * @returns {Debt | undefined} The debt of a class that blurs the backdrop or draws a gradient without a themed variable: `backdrop-blur`, `backdrop-blur-<step>` and `backdrop-blur-[...]`; `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]`, `from-*`, `via-*` and `to-*`; the arbitrary properties `[backdrop-filter:blur(...)]` and `[background:...gradient(...)]`. `backdrop-blur-(--dms-*)` and `bg-(image:--dms-*)` pass.
+ * @returns {Debt | undefined} The debt of a class that blurs the backdrop or draws a gradient without a themed variable: `backdrop-blur`, `backdrop-blur-<step>` and `backdrop-blur-[...]`, and `backdrop-filter-[...blur(...)...]`; `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]`, `from-*`, `via-*` and `to-*`; the arbitrary properties `[backdrop-filter:blur(...)]`, and `[background:...gradient(...)]` or `[border-image:...gradient(...)]`; `bg-(image:--x)` of a variable that is no `--dms-*-image`. `backdrop-blur-(--dms-blur-*)` and `bg-(image:--dms-*-image)` pass.
  */
 export function effectClassDebt(token, { utility }) {
   const blur = BLUR_CLASS.exec(utility);
   if (blur)
     return THEMED_BLUR.test(blur[1] ?? "") ? undefined : blurDebt(token);
+  const filter = FILTER_CLASS.exec(utility);
+  if (filter) {
+    const [, value, variable] = filter;
+    return variable !== undefined
+      ? THEMED_FILTER.test(`var(${variable})`)
+        ? undefined
+        : blurDebt(token)
+      : filterDebt(token, value ?? "");
+  }
   if (GRADIENT_IMAGE.test(utility))
     return gradientDebt(token, "draws a gradient");
   if (GRADIENT_STOP.test(utility))
     return gradientDebt(token, "sets a gradient stop");
+  const image = IMAGE_VARIABLE_CLASS.exec(utility);
+  if (image && !THEMED_IMAGE.test(image[1] ?? image[2] ?? ""))
+    return gradientDebt(token, "reads a variable that is no themed image");
   const property = BLUR_PROPERTY.exec(utility);
-  if (
-    property &&
-    /\bblur\(/.test(property[1]) &&
-    !THEMED_FILTER.test(property[1].trim())
-  )
-    return blurDebt(token);
+  if (property) return filterDebt(token, property[1] ?? "");
   if (IMAGE_PROPERTY.test(utility))
     return gradientDebt(token, "draws a gradient");
   return undefined;
+}
+
+/**
+ * @param {string} token
+ * @param {string} value The value of a backdrop filter, as written in the class.
+ * @returns {Debt | undefined} The debt of a backdrop filter that blurs with anything but a themed blur.
+ */
+function filterDebt(token, value) {
+  return /\bblur\(/.test(value) && !THEMED_FILTER.test(value.trim())
+    ? blurDebt(token)
+    : undefined;
 }

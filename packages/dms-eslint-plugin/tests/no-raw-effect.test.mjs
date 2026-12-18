@@ -62,6 +62,10 @@ vue.run("no-raw-effect in a class", rule, {
       '<div class="[mask-image:linear-gradient(to_bottom,black,transparent)] blur-[3px] backdrop-saturate-150 [background:var(--dms-wash-warning-image)] [backdrop-filter:blur(var(--dms-blur-veil))]" />',
     ),
     passes(
+      "the backdrop-filter utility passes with a themed blur, a themed variable or none, and a background image reads a themed image in each way Tailwind writes it; a reader that refuses every backdrop-filter or every bg-(image:) reports them",
+      '<div class="backdrop-filter-[blur(var(--dms-blur-veil))] backdrop-filter-(--dms-blur-chrome) backdrop-filter-none bg-[image:var(--dms-wash-info-image)] [background:var(--dms-wash-warning-image)] [border-image:var(--dms-wash-info-image)]" />',
+    ),
+    passes(
       "classes that only start like a stop pass; a reader that matches by prefix without the hyphen reports them",
       '<div class="top-0 tracking-wide translate-x-1 tooltip viaduct fromage" />',
     ),
@@ -98,6 +102,67 @@ vue.run("no-raw-effect in a class", rule, {
         blur("[backdrop-filter:blur(8px)]"),
         blur("[-webkit-backdrop-filter:blur(8px)]"),
         blur("[backdrop-filter:blur(8px)_var(--dms-blur-veil)]"),
+      ],
+    ),
+    reports(
+      "the backdrop-filter utility blurs like backdrop-blur and is refused with a blur of its own, a variable of no theme or a themed variable next to a literal; a reader that checks backdrop-blur and the arbitrary property only lets it through",
+      '<div class="backdrop-filter-[blur(12px)] backdrop-filter-[blur(8px)_var(--dms-blur-veil)] backdrop-filter-(--blur) backdrop-filter-(filter:--dms-radius-card) hover:backdrop-filter-[blur(4px)]" />',
+      [
+        blur("backdrop-filter-[blur(12px)]"),
+        blur("backdrop-filter-[blur(8px)_var(--dms-blur-veil)]"),
+        blur("backdrop-filter-(--blur)"),
+        blur("backdrop-filter-(filter:--dms-radius-card)"),
+        blur("hover:backdrop-filter-[blur(4px)]"),
+      ],
+    ),
+    reports(
+      "a blur that reads a variable of the design system that is no blur is refused, in the class, the arbitrary value and the property; a reader that accepts any --dms-* variable passes a radius as a blur",
+      '<div class="backdrop-blur-(--dms-radius-card) backdrop-blur-(length:--dms-surface-card) backdrop-blur-[var(--dms-radius-card)] [backdrop-filter:blur(var(--dms-radius-card))]" />',
+      [
+        blur("backdrop-blur-(--dms-radius-card)"),
+        blur("backdrop-blur-(length:--dms-surface-card)"),
+        blur("backdrop-blur-[var(--dms-radius-card)]"),
+        blur("[backdrop-filter:blur(var(--dms-radius-card))]"),
+      ],
+    ),
+    reports(
+      "a background image that reads a variable that is no themed image is refused, whatever its prefix; a reader that accepts any --dms-* variable passes a radius as an image",
+      '<div class="bg-(image:--dms-radius-card) bg-(image:--ui-bg) bg-[image:var(--dms-blur-veil)] hover:bg-(image:--dms-image)" />',
+      [
+        gradient(
+          "bg-(image:--dms-radius-card)",
+          "reads a variable that is no themed image",
+        ),
+        gradient(
+          "bg-(image:--ui-bg)",
+          "reads a variable that is no themed image",
+        ),
+        gradient(
+          "bg-[image:var(--dms-blur-veil)]",
+          "reads a variable that is no themed image",
+        ),
+        gradient(
+          "hover:bg-(image:--dms-image)",
+          "reads a variable that is no themed image",
+        ),
+      ],
+    ),
+    reports(
+      "an arbitrary border image or list marker with a gradient is refused like a background; a reader that tests only background and background-image lets it through",
+      '<div class="[border-image:linear-gradient(red,blue)_1] [border-image-source:radial-gradient(red,blue)] [list-style-image:conic-gradient(red,blue)]" />',
+      [
+        gradient(
+          "[border-image:linear-gradient(red,blue)_1]",
+          "draws a gradient",
+        ),
+        gradient(
+          "[border-image-source:radial-gradient(red,blue)]",
+          "draws a gradient",
+        ),
+        gradient(
+          "[list-style-image:conic-gradient(red,blue)]",
+          "draws a gradient",
+        ),
       ],
     ),
     reports(
