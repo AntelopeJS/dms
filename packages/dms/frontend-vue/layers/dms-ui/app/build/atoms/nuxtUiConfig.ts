@@ -132,7 +132,7 @@ export const CARD_UI = {
   variants: {
     variant: {
       outline: {
-        root: "rounded-(--dms-radius-card) bg-(--dms-surface-card) ring ring-default shadow-(--dms-card-shadow)",
+        root: "rounded-(--dms-radius-card) bg-(--dms-surface-card) ring-(length:--dms-card-border-width) ring-default shadow-(--dms-card-shadow)",
       },
     },
   },

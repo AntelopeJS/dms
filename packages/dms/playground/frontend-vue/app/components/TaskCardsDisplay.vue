@@ -157,7 +157,7 @@ const openItem = (item: DisplayRow) => {
       <article
         v-for="item in context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 @container relative rounded-lg border-thin bg-(--ui-bg) p-3.5 text-xs transition-colors"
+        class="group border-default hover:border-primary/35 @container relative rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs transition-colors"
         :class="{
           'border-primary ring-primary ring': context.selection.isSelected(
             rowId(item),

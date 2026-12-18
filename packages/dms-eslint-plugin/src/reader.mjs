@@ -1,3 +1,8 @@
+import {
+  cardFrameApplyDebts,
+  cardFrameDebts,
+  cardFrameDeclarationDebts,
+} from "./card-frame.mjs";
 import { colourValueDebts } from "./colour-debt.mjs";
 import { classDebt, debt, declarationDebts } from "./debt.mjs";
 import { emailVariableMessage, isEmailFile } from "./email.mjs";
@@ -42,12 +47,30 @@ const CLASS_WRITERS = new Set([
 ]);
 
 /**
- * The surface shadow findings of each stylesheet's declarations and `@apply`
+ * The rules that read a string or a rule block against the marks of a card or
+ * a control: each reads the classes of a string, and the declarations and
+ * `@apply` classes of a rule block.
+ */
+const SURFACE_READERS = [
+  {
+    classes: surfaceShadowDebts,
+    declarations: surfaceShadowDeclarationDebts,
+    applies: surfaceShadowApplyDebts,
+  },
+  {
+    classes: cardFrameDebts,
+    declarations: cardFrameDeclarationDebts,
+    applies: cardFrameApplyDebts,
+  },
+];
+
+/**
+ * The surface findings of each stylesheet's declarations and `@apply`
  * classes, by node: a node reads the other nodes of its rule block.
  *
  * @type {WeakMap<object, Map<object, Finding[]>>}
  */
-const stylesheetShadows = new WeakMap();
+const stylesheetSurfaces = new WeakMap();
 
 /**
  * The findings of each kind of reading of a node, which every rule reads
@@ -147,14 +170,14 @@ function classFindings(text, base, variables, open = false, leading = false) {
       start: startOf(matches[index]),
       length: matches[index][0].length,
     });
-  for (const { index, found } of surfaceShadowDebts(
-    matches.map((match) => (isCut(match) ? "" : match[0])),
-  ))
-    findings.push({
-      found,
-      start: startOf(matches[index]),
-      length: matches[index][0].length,
-    });
+  const whole = matches.map((match) => (isCut(match) ? "" : match[0]));
+  for (const { classes } of SURFACE_READERS)
+    for (const { index, found } of classes(whole))
+      findings.push({
+        found,
+        start: startOf(matches[index]),
+        length: matches[index][0].length,
+      });
   for (const match of matches) {
     const start = startOf(match);
     const found = classDebt(match[0]);
@@ -200,55 +223,59 @@ function colourFindings(sourceCode, variables, node, text) {
 
 /**
  * @param {readonly Declared[]} declarations
- * @returns {{ index: number, finding: Finding }[]} The fixed surface shadows of `declarations`, read with the others of their rule block.
+ * @returns {{ index: number, finding: Finding }[]} The surface findings of `declarations`, read with the others of their rule block.
  */
-function shadowDeclarationFindings(declarations) {
-  return surfaceShadowDeclarationDebts(declarations).map(({ index, found }) => {
-    const { start, value } = declarations[index];
-    const { offset, length } = found.within ?? {
-      offset: 0,
-      length: value.length,
-    };
-    return {
-      index,
-      finding: {
-        found,
-        start: start === undefined ? undefined : start + offset,
-        length,
-      },
-    };
-  });
+function surfaceDeclarationFindings(declarations) {
+  return SURFACE_READERS.flatMap(({ declarations: debts }) =>
+    debts(declarations).map(({ index, found }) => {
+      const { start, value } = declarations[index];
+      const { offset, length } = found.within ?? {
+        offset: 0,
+        length: value.length,
+      };
+      return {
+        index,
+        finding: {
+          found,
+          start: start === undefined ? undefined : start + offset,
+          length,
+        },
+      };
+    }),
+  );
 }
 
 /**
  * @param {readonly { text: string, start: number, block: number }[]} applies
- * @returns {{ index: number, finding: Finding }[]} The fixed surface shadows among `applies`, read with the other classes of their rule block.
+ * @returns {{ index: number, finding: Finding }[]} The surface findings among `applies`, read with the other classes of their rule block.
  */
-function shadowApplyFindings(applies) {
-  return surfaceShadowApplyDebts(applies).map(({ index, found }) => ({
-    index,
-    finding: {
-      found,
-      start: applies[index].start,
-      length: applies[index].text.length,
-    },
-  }));
+function surfaceApplyFindings(applies) {
+  return SURFACE_READERS.flatMap(({ applies: debts }) =>
+    debts(applies).map(({ index, found }) => ({
+      index,
+      finding: {
+        found,
+        start: applies[index].start,
+        length: applies[index].text.length,
+      },
+    })),
+  );
 }
 
 /**
  * @param {readonly import("./css-language.mjs").CssNode[]} body The declarations and `@apply` classes of a stylesheet, in order.
- * @returns {Map<object, Finding[]>} The surface shadow findings of each node of `body`.
+ * @returns {Map<object, Finding[]>} The surface findings of each node of `body`.
  */
-function stylesheetShadowFindings(body) {
+function stylesheetSurfaceFindings(body) {
   /** @type {Map<object, Finding[]>} */
   const byNode = new Map();
   const declarations = body.filter(isDeclarationNode);
   const applies = body.filter(isApplyNode);
   const add = (/** @type {object} */ node, /** @type {Finding} */ finding) =>
     byNode.set(node, [...(byNode.get(node) ?? []), finding]);
-  for (const { index, finding } of shadowDeclarationFindings(declarations))
+  for (const { index, finding } of surfaceDeclarationFindings(declarations))
     add(declarations[index], finding);
-  for (const { index, finding } of shadowApplyFindings(
+  for (const { index, finding } of surfaceApplyFindings(
     applies.map(({ token, range, block }) => ({
       text: token,
       start: range[0],
@@ -281,7 +308,7 @@ function declarationFindings(declarations, variables) {
       });
     }
   }
-  for (const { finding } of shadowDeclarationFindings(declarations))
+  for (const { finding } of surfaceDeclarationFindings(declarations))
     findings.push(finding);
   return findings;
 }
@@ -321,13 +348,13 @@ export function createReader(context, rule) {
   /**
    * @param {import("./css-language.mjs").CssNode} node
    * @param {import("./css-language.mjs").StylesheetNode} stylesheet
-   * @returns {Finding[]} The fixed surface shadows of `node`, read with the nodes of its rule block.
+   * @returns {Finding[]} The surface findings of `node`, read with the nodes of its rule block.
    */
-  const shadowsOf = (node, stylesheet) => {
-    let byNode = stylesheetShadows.get(stylesheet);
+  const surfacesOf = (node, stylesheet) => {
+    let byNode = stylesheetSurfaces.get(stylesheet);
     if (!byNode) {
-      byNode = stylesheetShadowFindings(stylesheet.body);
-      stylesheetShadows.set(stylesheet, byNode);
+      byNode = stylesheetSurfaceFindings(stylesheet.body);
+      stylesheetSurfaces.set(stylesheet, byNode);
     }
     return byNode.get(node) ?? [];
   };
@@ -437,7 +464,7 @@ export function createReader(context, rule) {
           ...applies.flatMap(({ text: token, start }) =>
             classFindings(token, start, variables),
           ),
-          ...shadowApplyFindings(applies).map(({ finding }) => finding),
+          ...surfaceApplyFindings(applies).map(({ finding }) => finding),
         ];
       }),
     cssDeclaration: (node, stylesheet) =>
@@ -446,12 +473,12 @@ export function createReader(context, rule) {
           [{ property: node.property, value: node.value, start: node.start }],
           variables,
         ),
-        ...shadowsOf(node, stylesheet),
+        ...surfacesOf(node, stylesheet),
       ]),
     cssApply: (node, stylesheet) =>
       check("classes", node, () => [
         ...classFindings(node.token, node.range[0], variables),
-        ...shadowsOf(node, stylesheet),
+        ...surfacesOf(node, stylesheet),
       ]),
     styleBinding: (container) => styleExpression(container?.expression),
     styleExpression,

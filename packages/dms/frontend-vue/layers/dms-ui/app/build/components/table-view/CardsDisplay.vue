@@ -214,7 +214,7 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
       <article
         v-for="(item, index) in props.context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 border-thin @container cursor-pointer rounded-lg bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
+        class="group border-default hover:border-primary/35 @container cursor-pointer rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
         :class="{
           'border-primary ring-primary ring':
             props.context.selection.isSelected(rowId(item)),

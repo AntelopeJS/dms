@@ -182,7 +182,7 @@ async function remove(mockup: MockupSummary): Promise<void> {
     >
       <li class="flex flex-col gap-2">
         <DmsRowButton
-          class="border-accented text-muted hover:border-primary hover:text-highlighted border-thin min-h-70 flex-1 flex-col justify-center rounded-[var(--dms-radius-card)] border-dashed p-6 text-center hover:bg-transparent"
+          class="border-accented text-muted hover:border-primary hover:text-highlighted min-h-70 flex-1 flex-col justify-center rounded-[var(--dms-radius-card)] border-(length:--dms-card-border-width) border-dashed p-6 text-center hover:bg-transparent"
           data-dms-mockup-new
           @click="newMockup"
         >

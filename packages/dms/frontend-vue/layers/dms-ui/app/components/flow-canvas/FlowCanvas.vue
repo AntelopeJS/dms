@@ -511,8 +511,8 @@ defineExpose(flow);
 
 .dms-flow-canvas .vue-flow__minimap {
   background: var(--dms-surface-card);
-  border: var(--border-width-thin) solid var(--ui-border);
-  border-radius: var(--radius-md);
+  border: var(--dms-card-border-width) solid var(--ui-border);
+  border-radius: var(--dms-radius-card);
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }

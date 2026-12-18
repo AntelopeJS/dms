@@ -41,6 +41,8 @@ const RULES = {
     "Disallow a style of the sidebar or of the active menu item that does not come from the nav and sidebar variables.",
   "no-fixed-surface-shadow":
     "Disallow a fixed shadow step on a card or a control instead of the shadow of the design's surface atom.",
+  "no-fixed-card-frame":
+    "Disallow a fixed corner radius or border width on a card instead of the card's radius and border width variables.",
 };
 
 const FIXABLE = new Set([
@@ -48,6 +50,7 @@ const FIXABLE = new Set([
   "no-full-radius",
   "no-mono-outside-code",
   "no-fixed-surface-shadow",
+  "no-fixed-card-frame",
 ]);
 
 const SOURCES = ["**/*.vue", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
@@ -113,6 +116,7 @@ const rules = {
   "no-mono-outside-code": ruleModule("no-mono-outside-code"),
   "no-raw-nav-style": ruleModule("no-raw-nav-style"),
   "no-fixed-surface-shadow": ruleModule("no-fixed-surface-shadow"),
+  "no-fixed-card-frame": ruleModule("no-fixed-card-frame"),
 };
 
 /** @type {import("eslint").Linter.RulesRecord} */

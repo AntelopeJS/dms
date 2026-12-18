@@ -423,7 +423,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
       <div
         v-for="col in boardColumns"
         :key="col.value"
-        class="border-default border-thin flex w-60 shrink-0 flex-col rounded-lg bg-(--dms-bg-muted)/70"
+        class="border-default flex w-60 shrink-0 flex-col rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-bg-muted)/70"
       >
         <div
           class="border-default border-b-thin flex h-10 items-center gap-2 ps-3 pe-2"
@@ -463,7 +463,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             <div
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default border-thin grid gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-(--dms-card-shadow)"
+              class="border-default grid gap-2 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-(--dms-card-shadow)"
             >
               <div class="-mb-0.5 flex min-h-5 items-center">
                 <USkeleton
@@ -518,7 +518,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                      rather than overflowing the card. -->
                 <div
                   v-else
-                  class="border-default group hover:border-primary/35 border-thin grid cursor-pointer gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-(--dms-card-shadow) transition-colors"
+                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-(--dms-card-shadow) transition-colors"
                   @click="emit('card-click', element)"
                 >
                   <div
@@ -597,9 +597,11 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
    v2 drop target: a dashed, accent-tinted slot where the card will land. */
 .dms-kanban-ghost {
   min-height: calc(var(--spacing) * 14.5);
-  border: calc(var(--border-width-thin) * 1.5) dashed
-    color-mix(in srgb, var(--ui-primary) 35%, transparent);
-  border-radius: var(--radius-md);
+  border: calc(
+      max(var(--dms-card-border-width), var(--border-width-thin)) * 1.5
+    )
+    dashed color-mix(in srgb, var(--ui-primary) 35%, transparent);
+  border-radius: var(--dms-radius-card);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);
 }
 .dms-kanban-ghost > * {

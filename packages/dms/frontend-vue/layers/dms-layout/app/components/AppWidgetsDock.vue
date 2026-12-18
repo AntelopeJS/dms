@@ -189,7 +189,7 @@ function select(chip: DockChip, event: MouseEvent): void {
           :class="openChip === chip.id && 'hidden'"
         >
           <div
-            class="dms-widget-card border-accented bg-default border-thin relative w-max max-w-[min(24rem,calc(100vw-4.5rem))] rounded-(--dms-radius-card) shadow-[var(--shadow-lg),var(--dms-halo-accent)]"
+            class="dms-widget-card border-accented bg-default relative w-max max-w-[min(24rem,calc(100vw-4.5rem))] rounded-(--dms-radius-card) border-(length:--dms-card-border-width) shadow-[var(--shadow-lg),var(--dms-halo-accent)]"
           >
             <div v-if="chip.sketch" class="w-80">
               <BlockPreviewSketch :sketch="chip.sketch" />
