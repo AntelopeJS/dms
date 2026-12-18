@@ -125,7 +125,7 @@ function debtOf(fixed, verdict, write, fixWith) {
  * @param {ClassParts} parts
  * @returns {Surface | undefined} The surface an unconditional class marks.
  */
-function surfaceOfClass({ prefix, negative, utility }) {
+export function surfaceOfClass({ prefix, negative, utility }) {
   if (negative || (prefix !== "" && prefix !== "!")) return undefined;
   return SURFACE_OF_CLASS.get(utility);
 }
@@ -174,7 +174,7 @@ export function surfaceShadowDebts(tokens) {
  * @param {Declared} declared
  * @returns {Surface[]} The surfaces a declaration marks: a background that reads the card surface or the field background, a border that reads the accented border.
  */
-function surfacesOfDeclaration({ property, value }) {
+export function surfacesOfDeclaration({ property, value }) {
   const name = kebabProperty(property);
   return SURFACES.flatMap(({ surface, declarations }) =>
     declarations.some(
@@ -192,7 +192,7 @@ function surfacesOfDeclaration({ property, value }) {
  * @param {readonly Item[]} items
  * @returns {number[][]} The indices of `items`, one list for each rule block.
  */
-function blocksOf(items) {
+export function blocksOf(items) {
   /** @type {Map<number | undefined, number[]>} */
   const blocks = new Map();
   items.forEach(({ block }, index) => {

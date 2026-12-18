@@ -14,7 +14,8 @@ export type DesignSystemRule =
   | "no-full-radius"
   | "no-mono-outside-code"
   | "no-raw-nav-style"
-  | "no-fixed-surface-shadow";
+  | "no-fixed-surface-shadow"
+  | "no-fixed-card-frame";
 
 /**
  * One flat config object of `configs.recommended`: every design-system rule

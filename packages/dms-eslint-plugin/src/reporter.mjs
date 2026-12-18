@@ -20,7 +20,9 @@ function isExempt(rule, email, filename, node) {
   if (rule === "no-full-radius") return email || isAvatar(filename, node);
   if (rule === "no-mono-outside-code") return email || isCodeContent(node);
   return (
-    (rule === "no-raw-border-width" || rule === "no-fixed-surface-shadow") &&
+    (rule === "no-raw-border-width" ||
+      rule === "no-fixed-surface-shadow" ||
+      rule === "no-fixed-card-frame") &&
     email
   );
 }
