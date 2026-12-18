@@ -189,7 +189,6 @@ await test("the resolved values give a floating surface behind a text as #rrggbb
 });
 
 /**
- * The colour of `rgba(r, g, b, a)` or `#rrggbb` text as [r, g, b, a], channels 0 to 255.
  * @param {string} text
  */
 const channels = (text) => {
@@ -203,7 +202,6 @@ const channels = (text) => {
 };
 
 /**
- * Source over, unrounded, in gamma-encoded sRGB.
  * @param {number[]} top
  * @param {number[]} bottom
  */
@@ -230,7 +228,6 @@ const hex = (colour) =>
 const dms = dmsDefaultDesign();
 
 /**
- * A translucent accent fill on a glass card over an aurora whose first stop is white.
  * @param {string} translucency
  */
 const compiledWith = (translucency) =>
@@ -271,7 +268,6 @@ const compiledWith = (translucency) =>
   );
 
 /**
- * What a label on the fill sits on: the fill over the card over each colour the canvas shows, as the test composites them.
  * @param {Readonly<Record<string, string>>} values
  */
 const shownFills = (values) => {

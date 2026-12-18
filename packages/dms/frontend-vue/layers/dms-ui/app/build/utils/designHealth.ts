@@ -166,15 +166,8 @@ const HEADER_SURFACE = "--dms-surface-header";
 const POPOVER_SURFACE = "--dms-surface-popover";
 const SIDEBAR_SURFACE = "--dms-surface-sidebar";
 
-/** A header that draws no fill: its text sits on the canvas, which every text is measured on already. */
 const NO_FILL = /^(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/i;
 
-/**
- * The colours the page's text is measured on: the page, the canvas itself, in
- * every colour its layer shows, where the page titles and a header with no
- * fill sit, the card over every colour the canvas can show, and the header
- * over them when the design gives it a fill.
- */
 function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
   const page = resolvedColour(variables, "--ui-bg");
   if (page === undefined) return [];
@@ -191,11 +184,6 @@ function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
   ];
 }
 
-/**
- * What a menu or a popover shows behind `text` over content of any colour,
- * which depends on the text: a text between the surface over black and over
- * white can meet a backdrop that matches it.
- */
 function floatingSurfaces(
   variables: Readonly<Record<string, string>>,
   text: string,
@@ -203,7 +191,6 @@ function floatingSurfaces(
   return floatingSurfaceTexts(variables, POPOVER_SURFACE, text) ?? [];
 }
 
-/** The ratio of `text` on the surface it reads worst on, and that surface, or undefined for a text or a surface that is not `#rrggbb`. */
 function worstOn(
   text: string,
   surfaces: readonly string[],
@@ -299,7 +286,6 @@ const SIDEBAR_PROBES: readonly SidebarProbe[] = [
   },
 ];
 
-/** What the sidebar's own background reads as: its surface over every colour the canvas can show, else its colour. */
 function sidebarColours(variables: Readonly<Record<string, string>>): string[] {
   const shown = surfaceTextsOverCanvas(variables, SIDEBAR_SURFACE);
   if (shown !== undefined) return [...new Set(shown)];
@@ -392,10 +378,10 @@ const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
  * on its fill, as compiled at normal and at increased contrast, a label the
  * project sets itself included; each role's text, the muted and the dimmed
  * text on the background, on the canvas in every colour its layer shows, on
- * the card and the header and on a menu or popover over any content; the sidebar's text, muted
- * text, dimmed text and active item on the sidebar's background), why the design system
- * does not load, and the spec's issues and warnings, which carry the
- * sketches' vocabulary findings.
+ * the card and the header and on a menu or popover over any content; the
+ * sidebar's text, muted text, dimmed text and active item on the sidebar's
+ * background), why the design system does not load, and the spec's issues
+ * and warnings, which carry the sketches' vocabulary findings.
  */
 export function designHealth(input: HealthInput): HealthFinding[] {
   const { values, canvasValues } = input;

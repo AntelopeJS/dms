@@ -470,13 +470,8 @@ export function contrastRatio(
   return Math.floor(ratio * 100) / 100;
 }
 
-/** The image the primary solid button draws over its fill, which its ink reads across as well as on the fill. */
 const PRIMARY_FILL_IMAGE = "--dms-accent-fill-image";
 
-/**
- * The colours the label of `role` sits on: its fill and, for the primary, each
- * stop of the gradient the button draws over it, composited over the fill.
- */
 function labelSurfaces(
   values: DesignValues,
   role: Exclude<DesignRole, "neutral">,

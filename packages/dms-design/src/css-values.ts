@@ -116,11 +116,6 @@ function shadow(layers: readonly ShadowLayer[], colorText: ColorText): string {
     .join(", ");
 }
 
-/**
- * The percent a gradient position 0 to 1 is, as the shortest exact text:
- * the digits of the number moved two places, never a product that rounds
- * (0.07 gives `7`, not 7.000000000000001).
- */
 function percentText(position: number): string {
   const [mantissa = "0", exponent = "0"] = String(position).split("e");
   const [whole = "0", fraction = ""] = mantissa.split(".");
@@ -138,7 +133,6 @@ function percentText(position: number): string {
   return kept === "" ? trimmed : `${trimmed}.${kept}`;
 }
 
-/** The stops of a gradient as CSS: each colour and its percent, which the place that draws the gradient puts after its shape. */
 function gradient(
   stops: readonly GradientStop[],
   colorText: ColorText,

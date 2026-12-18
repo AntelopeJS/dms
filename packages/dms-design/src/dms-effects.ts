@@ -1,13 +1,11 @@
 import type { Formulas } from "./formulas";
 
-/** The backdrop blur of what a veil, a floating chip or bar, and a badge covers: the steps `xs`, `sm` and `md` of Tailwind. */
 const BLURS = {
   "--dms-blur-veil": "4px",
   "--dms-blur-chrome": "8px",
   "--dms-blur-badge": "12px",
 } as const satisfies Readonly<Record<string, string>>;
 
-/** The tones a card is washed in, each with its colour. The secondary tone mixes in oklab, as Tailwind mixes `secondary/10`. */
 const TONES = {
   neutral: "var(--ui-bg-elevated)",
   primary: "var(--dms-accent-tint)",
@@ -18,19 +16,12 @@ const TONES = {
   info: "var(--dms-info-tint)",
 } as const satisfies Readonly<Record<string, string>>;
 
-/** The status roles a notice banner fades from, as the roles of Nuxt UI name them. */
 const NOTICE_ROLES = ["warning", "info", "primary", "success", "error"];
 
-/**
- * @param angle What Tailwind's `bg-linear-*` writes: `to bottom`, `100deg`.
- * @param stops The colour stops, each with its position.
- * @returns A linear gradient interpolated in oklab, as Tailwind v4 writes it.
- */
 function linear(angle: string, ...stops: string[]): string {
   return `linear-gradient(${angle} in oklab, ${stops.join(", ")})`;
 }
 
-/** The images read through `var(--ui-*)` and `var(--dms-*)`, so each mode paints its own colours. */
 const IMAGES = {
   ...Object.fromEntries(
     Object.entries(TONES).map(([tone, colour]) => [
@@ -94,10 +85,6 @@ const IMAGES = {
   ),
 } as const satisfies Readonly<Record<string, string>>;
 
-/**
- * @param step The step of the assistant's palette that Nuxt UI's `--ui-assistant` reads in the scheme: 500 in light, 400 in dark.
- * @returns The sweep of the assistant's loading answer, its colour at a quarter strength between two transparent ends.
- */
 function loadingSweep(step: number) {
   return {
     "--dms-loading-sweep-image": linear(

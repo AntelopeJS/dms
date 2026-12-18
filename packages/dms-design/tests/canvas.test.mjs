@@ -28,7 +28,6 @@ const compiledWith = (components = {}, base = {}) =>
 
 const compiled = compiledWith();
 
-/** The dark glow the dashboard drew before the canvas atom: the one value the default must still compile to. */
 const TODAY_DARK_GLOW =
   "radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%)";
 
@@ -63,7 +62,6 @@ const valueSets = ({ resolved, increasedContrast }) =>
 const blockValues = (result, selector) => blockOf(result.css, selector);
 
 /**
- * The gradient functions at the top level of an image: its layers.
  * @param {string} image
  */
 const layersOf = (image) => image.match(/(?<![\w-])[\w-]*gradient\(/gu) ?? [];

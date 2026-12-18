@@ -22,7 +22,6 @@ const colour = (hex: string, alpha = 1) => ({
   alpha,
 });
 
-/** A design that gives the menus and popovers the colour `popover`, or the translucency's own when none is given. */
 function design(
   translucency: "opaque" | "frosted" | "glass",
   popover?: ReturnType<typeof colour>,

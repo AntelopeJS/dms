@@ -19,7 +19,6 @@ const GEOMETRY_WORD =
 const LENGTH = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[a-z]+|%)?$/iu;
 const CALC = /^calc\(.*\)$/isu;
 
-/** A transition hint between two stops: a position with no colour. */
 const HINT = "hint";
 
 function isPosition(word: string): boolean {
@@ -31,13 +30,11 @@ function isGeometry(argument: string): boolean {
   return GEOMETRY_WORD.test(first) || isPosition(first);
 }
 
-/** A colour stop and the positions it is written with, none, one or two. */
 interface GradientStop {
   readonly colour: Srgb;
   readonly positions: readonly string[];
 }
 
-/** A gradient layer: its stops in the order written and the interpolation CSS draws them with. */
 interface GradientLayer {
   readonly stops: readonly GradientStop[];
   readonly how: Interpolation;
@@ -92,9 +89,9 @@ function readImage(image: string): readonly GradientLayer[] | undefined {
  * top-level `linear-`, `radial-` or `conic-gradient()` functions, `repeating-`
  * ones included, separated by commas. A gradient's first argument, its
  * direction or its size and position, is skipped, as is a transition hint
- * between two stops; a stop
- * is a colour followed by up to two positions. `undefined` when a layer is
- * not a gradient or a stop's colour cannot be read.
+ * between two stops; a stop is a colour followed by up to two positions.
+ * `undefined` when a layer is not a gradient or a stop's colour cannot be
+ * read.
  */
 export function imageStopColours(
   image: string,
@@ -104,23 +101,13 @@ export function imageStopColours(
   );
 }
 
-/** A colour at a written position, or none. */
 interface Point {
   readonly colour: Srgb;
   readonly at: string | undefined;
 }
 
-/** How many steps a segment between two stops is sampled in. */
 const SEGMENT_STEPS = 32;
 
-/**
- * The colours a layer shows between its stops, as CSS interpolates them:
- * premultiplied by alpha, in the layer's own space, `SEGMENT_STEPS` steps to a
- * segment, the stops themselves left out. A hard stop, two stops at the same
- * written position, shows nothing between, and neither does a stop written
- * with two positions. A transition hint only moves where a colour lies, never
- * which colours there are.
- */
 function betweenStops(layer: GradientLayer): Srgb[] {
   const points = layer.stops.flatMap(({ colour, positions }): Point[] =>
     positions.length === 0
@@ -283,7 +270,6 @@ function colourOf(
   return value === undefined ? undefined : parseSrgb(value);
 }
 
-/** The variables the canvas is drawn from: its colour and its image. */
 const CANVAS_GROUND = "--ui-bg-muted";
 const CANVAS_LAYER = "--dms-canvas-layer";
 

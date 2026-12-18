@@ -56,14 +56,6 @@ const cardShadow = (style: ShadowStyle) =>
 const mixed = (colour: string, share: number) =>
   `color-mix(in srgb, ${colour} ${share}%, transparent)`;
 
-/**
- * Today's surfaces: the card and the floating panels are the page colour, the
- * sidebar its own colour, and the header draws no fill. The shell draws no
- * ground behind them, since the body paints the page colour already, and the
- * page of a mockup's frame is the page colour. What covers the content that
- * scrolls under it, a pinned table column or a sticky heading, is the card
- * itself, so a token that pins the card pins it too.
- */
 const OPAQUE = {
   "--dms-surface-card": "var(--ui-bg)",
   "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
@@ -75,18 +67,6 @@ const OPAQUE = {
   "--dms-surface-page": "var(--ui-bg)",
 } as const;
 
-/**
- * A translucent look: the card and the sidebar keep `share` percent of their
- * colour and let the rest of what lies behind them through. The header carries
- * a title and a few actions on a hairline, so it keeps `headerShare`, less than
- * a card. A floating panel keeps `popoverShare`, more than a card: it opens
- * over any content, which the canvas does not bound, and text on it must keep
- * AA over black, over white and over every colour in between, so it lets
- * through only a little. What lies behind the sidebar is the canvas, drawn by
- * the shell as the pages draw it, so a mockup's page, which is the page colour
- * otherwise, leaves it clear. A cover, a pinned table column or a sticky
- * heading, hides what scrolls or runs under it, so it is the page colour whole.
- */
 const translucent = (
   share: number,
   headerShare: number,
@@ -103,12 +83,6 @@ const translucent = (
     "--dms-surface-page": "transparent",
   }) as const;
 
-/**
- * A backdrop blur: Tailwind's `sm` to `xl` blur lengths written out, since
- * Tailwind emits a `--blur-*` theme variable only when a class uses it. The
- * first step is `none`, never `blur(0)`: any other backdrop filter makes its
- * element a stacking context and a containing block, which moves pixels.
- */
 const backdrop = (filter: string) =>
   ({ "--dms-surface-backdrop": filter }) as const;
 

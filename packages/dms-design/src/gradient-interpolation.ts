@@ -92,10 +92,8 @@ function oklabToLinear([lightness, a, b]: Vector): Vector {
   ];
 }
 
-/** Below this chroma an oklch colour has no hue of its own, as CSS reads it: the other stop's hue stands in. */
 const POWERLESS = 1e-4;
 
-/** The coordinates `color` interpolates as in `space`, a hue as `undefined` when the colour has none. */
 function coordinates(
   { rgb }: Srgb,
   space: Space,
@@ -131,7 +129,6 @@ function fromCoordinates([first, second, third]: Vector, space: Space): Vector {
   return [fromLinear(red), fromLinear(green), fromLinear(blue)];
 }
 
-/** The hues to interpolate between, the second moved by a turn where the method asks, CSS Color 4 §12.4. */
 function fixedHues(
   start: number,
   end: number,

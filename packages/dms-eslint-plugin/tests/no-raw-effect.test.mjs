@@ -8,7 +8,7 @@ const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
 
 /**
  * @param {string} token
- * @returns {{ message: RegExp }} The report of a backdrop blur: the class, then the three themed blurs it offers.
+ * @returns {{ message: RegExp }}
  */
 const blur = (token) => ({
   message: new RegExp(
@@ -20,7 +20,7 @@ const blur = (token) => ({
 /**
  * @param {string} token
  * @param {string} what
- * @returns {{ message: RegExp }} The report of a gradient: the class, what it does, then the themed images it offers.
+ * @returns {{ message: RegExp }}
  */
 const gradient = (token, what) => ({
   message: new RegExp(
@@ -29,14 +29,14 @@ const gradient = (token, what) => ({
   ),
 });
 
-/** @param {string} text @returns {string} `text` as a pattern. */
+/** @param {string} text @returns {string} */
 const escaped = (text) => text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&");
 
 /**
  * @param {string} name
  * @param {string} html
  * @param {{ message: RegExp }[]} errors
- * @returns {import("eslint").RuleTester.InvalidTestCase} A template that reports `errors` in order.
+ * @returns {import("eslint").RuleTester.InvalidTestCase}
  */
 const reports = (name, html, errors) => ({
   ...fails(name, html, []),

@@ -28,7 +28,6 @@ const dmsDefault = dmsDefaultDesign();
 
 const DATA_CONTRAST = 3;
 
-/** The canvas itself, where page titles and a header with no fill sit, in every colour its layer shows. */
 const CANVAS = "the canvas";
 const DATA_COLOURS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -65,7 +64,6 @@ function compilePreset(id: DesignPreset) {
   return compileDesign([...dmsDefault.sources, preset], dmsDefault);
 }
 
-/** The colours a surface shows in `variables`: itself when opaque, else its worst case over the canvas, or undefined when it cannot be read. */
 function shown(
   variables: Readonly<Record<string, string>>,
   surface: string,

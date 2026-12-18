@@ -33,17 +33,11 @@ const fade = (hex: string, strength: number) => ({
   ],
 });
 
-/** What a header token pins: no fill, or a dark one over a light page. */
 const HEADERS = {
   none: colour("#000000", 0),
   dark: colour("#101820"),
 };
 
-/**
- * An aurora of one stop at `strength` in both corners, drawn under cards of
- * the given translucency. A header with no fill leaves the canvas, and the
- * card over it, to be measured.
- */
 function aurora(
   translucency: "opaque" | "glass",
   headerFill: "choice" | keyof typeof HEADERS,

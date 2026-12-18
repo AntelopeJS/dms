@@ -14,10 +14,11 @@ import { compositeOver, contrastRatio, parseSrgb, type Srgb } from "./srgb";
  * surfaces range from light to dark, and the Health panel reports it. With an
  * `image` that is not `none`, the ink reads at 4.5:1 on the fill, on every
  * stop colour of the image composited over it and on the colours between the
- * stops as CSS interpolates them, the worst case. A fill that is translucent sits on the card surface over the canvas
- * (`--dms-surface-card` over `--ui-bg-muted` and `--dms-canvas-layer`), so the
- * ink reads on the fill composited over each colour that shows there. A token
- * of the variable is a design system's own ink and wins.
+ * stops as CSS interpolates them, the worst case. A fill that is translucent
+ * sits on the card surface over the canvas (`--dms-surface-card` over
+ * `--ui-bg-muted` and `--dms-canvas-layer`), so the ink reads on the fill
+ * composited over each colour that shows there. A token of the variable is a
+ * design system's own ink and wins.
  */
 export interface OnColour {
   /** The fill the text sits on, a CSS value such as `var(--ui-color-success-500)`. */
@@ -81,12 +82,6 @@ function opaque(expression: string, values: ValueReader): Srgb | undefined {
   return color?.alpha === 1 ? color : undefined;
 }
 
-/**
- * The colours a translucent fill sits on: the card surface where a button is,
- * composited over every colour the canvas can show. `undefined` when the card
- * surface, the canvas colour or its layer cannot be read, so a design without
- * the DMS layer reads none.
- */
 function backdrops(values: ValueReader): readonly Srgb[] | undefined {
   const ground = opaque("var(--ui-bg-muted)", values);
   const layer = evaluate("var(--dms-canvas-layer)", values);
@@ -98,11 +93,6 @@ function backdrops(values: ValueReader): readonly Srgb[] | undefined {
   return canvas && surfaceColours(card, canvas);
 }
 
-/**
- * The opaque colours a fill shows as: itself when it is opaque, else itself
- * composited over each of the {@link backdrops}. `undefined` when it is
- * translucent and nothing can be read behind it.
- */
 function shownFills(
   fill: string,
   values: ValueReader,
@@ -113,11 +103,6 @@ function shownFills(
   return backdrops(values)?.map((under) => compositeOver(color, under));
 }
 
-/**
- * The colours an ink must read on: the opaque fill, and, when the image
- * evaluates to something other than `none`, each stop of it composited over
- * the fill. `undefined` when the image cannot be evaluated or read.
- */
 function surfaces(
   fills: readonly Srgb[],
   image: string | undefined,

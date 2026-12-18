@@ -92,7 +92,6 @@ const DECLARED = {
   dark: { "--ui-secondary": "var(--ui-color-secondary-400)" },
 };
 
-/** The values a sidebar background sets: the compiler draws the sidebar's surface from it, so a test that sets one sets the other. */
 function withSidebarSurface(
   values: Record<string, string>,
 ): Record<string, string> {
@@ -113,7 +112,6 @@ function dms(
   };
 }
 
-/** The values with the canvas the page's own colour, so that a text is measured on the page alone. */
 function onPage(values: CompiledValues): CompiledValues {
   return {
     light: { ...values.light, "--ui-bg-muted": values.light["--ui-bg"] ?? "" },

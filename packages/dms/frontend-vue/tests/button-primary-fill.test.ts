@@ -6,12 +6,10 @@ import { DMS_TW_MERGE_CONFIG } from "../layers/dms-ui/app/entries/utils/twMergeC
 
 const merge = extendTailwindMerge(DMS_TW_MERGE_CONFIG);
 
-/** A condition of a compound, one value or a list, as a list. */
 const Condition = z
   .union([z.string().transform((value) => [value]), z.array(z.string())])
   .optional();
 
-/** The compounds that set classes for a colour, a variant and a size, which a marker compound, setting its classes by slot, is not. */
 const Compound = z.object({
   color: Condition,
   variant: Condition,
@@ -25,7 +23,6 @@ const Compound = z.object({
 const isOneOf = (condition: string[] | undefined, value: string) =>
   condition === undefined || condition.includes(value);
 
-/** The classes a button of the DMS draws, as tailwind-variants resolves them: the base, then each compound that matches, in order, merged. */
 const buttonClasses = (props: { color: string; variant: string }) =>
   merge(
     actionsTheme.button.slots.base,

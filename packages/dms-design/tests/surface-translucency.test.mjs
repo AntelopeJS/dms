@@ -35,7 +35,6 @@ const valueSets = ({ resolved, increasedContrast }) =>
 const mixed = (/** @type {string} */ colour, /** @type {number} */ share) =>
   `color-mix(in srgb, ${colour} ${share}%, transparent)`;
 
-/** The formulas of each translucency, the same text in light and in dark. */
 const TRANSLUCENCY = {
   opaque: {
     "--dms-surface-card": "var(--ui-bg)",

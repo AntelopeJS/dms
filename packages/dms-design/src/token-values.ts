@@ -31,10 +31,8 @@ export type TokenType = (typeof TOKEN_TYPES)[number];
 
 export const TYPES_WITHOUT_CSS = ["typography"] as const;
 
-/** The fewest stops a gradient holds. */
 export const GRADIENT_MIN_STOPS = 2;
 
-/** The most stops a gradient holds: a bound, so a design system cannot make an unbounded CSS value. */
 export const GRADIENT_MAX_STOPS = 8;
 
 export const ALIAS = /^\{([\w-]+(?:\.[\w-]+)*)\}$/u;
@@ -252,7 +250,6 @@ export type RawGradientStop = z.output<typeof gradientStop>;
 
 const GRADIENT_BOUND = `a gradient has ${GRADIENT_MIN_STOPS} to ${GRADIENT_MAX_STOPS} stops`;
 
-/** The message of a gradient position outside 0 to 1, or an alias that resolves outside it. */
 export const GRADIENT_POSITION_BOUND =
   "a gradient stop position is a number from 0 to 1";
 
