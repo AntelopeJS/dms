@@ -152,10 +152,6 @@ await test("a gradient is interpolated in the space it names and in premultiplie
     middle("linear-gradient(in oklab, #ff0000, #00ff00)"),
     "#d0a800",
   );
-  assert.notEqual(
-    middle("linear-gradient(in oklch, #ff0000, #00ff00)"),
-    middle("linear-gradient(in oklch longer hue, #ff0000, #00ff00)"),
-  );
   for (const space of ["lab", "display-p3", "hsl", "xyz"]) {
     assert.equal(
       fillSurfaces(
@@ -166,6 +162,43 @@ await test("a gradient is interpolated in the space it names and in premultiplie
       space,
     );
   }
+});
+
+/** @param {string} hex @returns {number} The oklch hue of an sRGB colour, in degrees. */
+const oklchHue = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((index) => {
+    const channel = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const c = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return ((Math.atan2(c, a) * 180) / Math.PI + 360) % 360;
+};
+
+await test("each hue method of an oklch gradient goes the way it names: red (29 degrees) to lime (142) is 86 degrees halfway by the shorter or the increasing path and 266 by the longer or the decreasing one, and lime to red reverses increasing and decreasing; the tolerance covers the clipping of the out-of-gamut middle to sRGB, so swapping shorter and longer, or increasing and decreasing, or ignoring the method, fails it", () => {
+  const halfway = (/** @type {string} */ method, /** @type {string} */ ends) =>
+    oklchHue(
+      fillSurfaceTexts(
+        "#ffffff",
+        `linear-gradient(in oklch${method}, ${ends})`,
+      )?.[3 + 15] ?? "#000000",
+    );
+  const near = (/** @type {number} */ hue, /** @type {number} */ target) =>
+    Math.abs(((hue - target + 540) % 360) - 180) < 25;
+  const redToLime = "#ff0000, #00ff00";
+  const limeToRed = "#00ff00, #ff0000";
+  assert.ok(near(halfway("", redToLime), 86));
+  assert.ok(near(halfway(" shorter hue", redToLime), 86));
+  assert.ok(near(halfway(" longer hue", redToLime), 266));
+  assert.ok(near(halfway(" increasing hue", redToLime), 86));
+  assert.ok(near(halfway(" decreasing hue", redToLime), 266));
+  assert.ok(near(halfway(" increasing hue", limeToRed), 266));
+  assert.ok(near(halfway(" decreasing hue", limeToRed), 86));
 });
 
 await test("a transparent stop fades the colour without shifting it, and a hard stop shows nothing between its two sides: the surfaces of white to transparent over white are white all along, and those of a hard black to white stop are black and white only; a sampler that interpolates a transparent stop as black, or fills a hard stop with grey, fails it", () => {
