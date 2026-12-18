@@ -98,6 +98,7 @@ const FAKE_PRESETS = new Map<string, Pick<DesignDocument, "theme" | "tokens">>([
         components: {
           sidebar: { "*": { layout: "floating" } },
           button: { "*": { radius: "full" } },
+          card: { "*": { radius: "xl" } },
         },
       },
       tokens: { base: {}, light: {}, dark: {} },

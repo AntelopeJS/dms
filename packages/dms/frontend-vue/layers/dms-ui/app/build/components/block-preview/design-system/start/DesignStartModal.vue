@@ -235,7 +235,7 @@ const summary = computed(() => {
             />
           </div>
           <div
-            class="bg-muted ring-default min-h-0 flex-1 overflow-hidden rounded-lg p-3 ring"
+            class="bg-muted ring-default min-h-0 flex-1 overflow-y-auto rounded-lg p-3 ring"
             data-dms-design-start-preview
           >
             <div class="w-240 origin-top-left" :style="{ zoom: 0.55 }">
