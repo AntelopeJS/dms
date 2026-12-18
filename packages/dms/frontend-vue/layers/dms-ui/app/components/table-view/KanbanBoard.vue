@@ -423,7 +423,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
       <div
         v-for="col in boardColumns"
         :key="col.value"
-        class="border-default border-thin flex w-60 shrink-0 flex-col rounded-lg bg-(--dms-bg-muted)/70"
+        class="border-default flex w-60 shrink-0 flex-col rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-bg-muted)/70"
       >
         <div
           class="border-default border-b-thin flex h-10 items-center gap-2 ps-3 pe-2"
@@ -597,7 +597,10 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
    v2 drop target: a dashed, accent-tinted slot where the card will land. */
 .dms-kanban-ghost {
   min-height: calc(var(--spacing) * 14.5);
-  border: calc(var(--dms-card-border-width) * 1.5) dashed
+  border: calc(
+      max(var(--dms-card-border-width), var(--border-width-thin)) * 1.5
+    )
+    dashed
     color-mix(in srgb, var(--ui-primary) 35%, transparent);
   border-radius: var(--dms-radius-card);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);

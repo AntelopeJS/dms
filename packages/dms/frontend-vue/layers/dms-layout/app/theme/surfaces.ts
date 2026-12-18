@@ -144,7 +144,7 @@ const drawerTheme = {
  */
 const toastTheme = {
   slots: {
-    root: "rounded-(--dms-radius-card) bg-default ring-accented shadow-(--dms-shadow-pop) p-3.5 ps-4 gap-3",
+    root: "rounded-(--dms-radius-card) bg-default ring-(length:--dms-card-border-width) ring-accented shadow-(--dms-shadow-pop) p-3.5 ps-4 gap-3",
     title: "text-md/snug font-semibold",
     description: "text-md/normal",
     icon: "size-4.5 mt-px",
