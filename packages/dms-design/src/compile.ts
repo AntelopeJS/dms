@@ -4,7 +4,10 @@ import {
   componentCss,
   type ComponentUi,
   componentUi,
+  EVERY_INSTANCE,
   mergeComponents,
+  radiusValue,
+  type ComponentSettings,
 } from "./components";
 import {
   AXES,
@@ -396,6 +399,18 @@ class Cascade {
 }
 
 /**
+ * The `--dms-radius-card` the card atom's radius sets, which wins over the
+ * `dms.radius-card` token: one setting draws the card frame of `.dms-card`,
+ * the card-like surfaces and Nuxt UI's `UCard`. Empty without the setting.
+ */
+function cardRadiusVariable(components: ComponentSettings): [string, string][] {
+  const radius = components.card?.[EVERY_INSTANCE]?.radius;
+  return radius === undefined
+    ? []
+    : [["--dms-radius-card", radiusValue(radius)]];
+}
+
+/**
  * Compiles design systems laid one over the other, the DMS default first and
  * a project's `design/` last, with what the DMS adds: its formulas and the
  * input roles they read. Each block holds the tokens that apply to its
@@ -475,11 +490,16 @@ export function compileDesign(
         .filter((token) => token.declaredBy === undefined)
         .map((token) => [token.variable, token.css]),
     );
+  const cardRadius = cardRadiusVariable(components);
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
       block,
-      new Map([...formulasHeldBy(block, formulas), ...valuesOf(block.input)]),
+      new Map([
+        ...formulasHeldBy(block, formulas),
+        ...valuesOf(block.input),
+        ...cardRadius,
+      ]),
       new Set([
         ...variablesDeclaredIn(sources, block.name),
         ...(formulas.get(block.name)?.keys() ?? []),
