@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.0.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.2...dms-design-v0.0.3)
+
+### 🚀 Enhancements
+
+- Design systems that restyle shape, type, shell and charts, with… ([#1895](https://github.com/AntelopeJS/dms/pull/1895))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.11.9 and run dependency:ranges with --registry ([#1846](https://github.com/AntelopeJS/dms/pull/1846))
+
+### 🏡 Chore
+
+- **deps:** Move tooling-configs to stable ~0.11.1 and unblock the bot PRs ([#1718](https://github.com/AntelopeJS/dms/pull/1718))
+- **knip:** Check the Vue layer and the playground, and fail on findings ([#1731](https://github.com/AntelopeJS/dms/pull/1731))
+- **deps:** Update node.js types ([#1803](https://github.com/AntelopeJS/dms/pull/1803))
+
+### ✅ Tests
+
+- **e2e:** Read the e2e performance limits from guardrails.budgets.json ([#1715](https://github.com/AntelopeJS/dms/pull/1715))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.1...dms-design-v0.0.2)
