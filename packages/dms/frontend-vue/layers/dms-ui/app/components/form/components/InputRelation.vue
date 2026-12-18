@@ -641,7 +641,6 @@ const addFormOptions = computed(() => {
     :items="displayItems"
     :loading="status === 'pending'"
     value-key="value"
-    :portal="false"
     :ignore-filter="true"
     :ui="{ content: 'z-50' }"
     :aria-description="t('dms.a11y.show_options')"

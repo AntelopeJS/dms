@@ -57,7 +57,11 @@ function everySetting(atom: ComponentAtom): DesignJsonObject[] {
         Object.fromEntries(
           atom.keys
             .filter(
-              (key) => scope === "*" || (key !== "fill" && key !== "color"),
+              (key) =>
+                scope === "*" ||
+                (key !== "fill" &&
+                  key !== "color" &&
+                  !Object.hasOwn(SETTING_CHOICES, key)),
             )
             .map((key) => {
               const values = settingValues(atom, key);

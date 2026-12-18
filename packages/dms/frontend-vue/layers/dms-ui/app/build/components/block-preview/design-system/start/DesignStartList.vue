@@ -23,6 +23,7 @@ const ICONS = new Map([
   ["preset-brutalist", "i-ph-square"],
   ["preset-pastel", "i-ph-flower"],
   ["preset-terminal", "i-ph-terminal-window"],
+  ["preset-glass", "i-ph-drop"],
   ["import-tailwind", "i-ph-file-css"],
   ["import-figma", "i-ph-figma-logo"],
   ["import-tokens-studio", "i-ph-brackets-curly"],

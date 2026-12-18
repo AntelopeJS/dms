@@ -17,9 +17,9 @@ import {
   UNCOVERED_PANEL_CLASS,
 } from "#dms-ui/app/entries/components/containers/constants";
 
-/** Floating panels (menus, popovers, toasts): accented hairline and the pop shadow. */
+/** Floating panels (menus and popovers): the popover surface, an accented hairline and the pop shadow. */
 const FLOATING_SURFACE =
-  "bg-default ring-accented shadow-(--dms-shadow-pop) rounded-lg";
+  "bg-(--dms-surface-popover) dms-surface-backdrop ring-accented shadow-(--dms-shadow-pop) rounded-lg";
 
 /** Topmost overlays: the brightest border and the modal shadow. */
 const OVERLAY_SURFACE =
@@ -32,7 +32,7 @@ const OVERLAY_SURFACE =
  * `pointer-events: auto` inline on both). The panel a closing dialog
  * uncovered (a drawer under a confirm) takes clicks again at once.
  */
-const BACKDROP = `bg-(--dms-overlay) backdrop-blur-xs ${CLOSING_OVERLAY_CLASS}`;
+const BACKDROP = `bg-(--dms-overlay) backdrop-blur-(--dms-blur-veil) ${CLOSING_OVERLAY_CLASS}`;
 const CLOSING_PANEL = `data-[state=closed]:pointer-events-none! ${UNCOVERED_PANEL_CLASS}`;
 
 /** Menu rows: 30px, 13px labels, 16px icons, 6px hover box. */
@@ -255,7 +255,7 @@ const avatarTheme = {
   variants: {
     color: {
       neutral: {
-        root: "bg-linear-135 from-(--ui-color-primary-400) to-(--ui-color-secondary-400)",
+        root: "bg-(image:--dms-avatar-image)",
         fallback: "font-label font-bold text-(--dms-accent-on-fill)",
         icon: "text-(--dms-accent-on-fill)",
       },

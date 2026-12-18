@@ -179,6 +179,12 @@ function readTyped(token: FoundToken, name: string): Reading {
         ? { kind: "invalid", reason: "a shadow the DMS cannot read" }
         : { value: { type: "shadow", value: layers } };
     }
+    case "gradient":
+      return {
+        kind: "type",
+        reason:
+          "a gradient: an import does not read stops, so write a gradient token by hand",
+      };
     case "string":
     case "boolean":
       return {

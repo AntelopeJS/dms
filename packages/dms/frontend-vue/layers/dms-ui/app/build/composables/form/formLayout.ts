@@ -62,7 +62,7 @@ export const FORM_SURFACE_CLASSES: Record<FormSurface, FormSurfaceClasses> = {
     head: "border-default border-b-thin px-5 py-4.5",
     body: "px-5",
     legend: "pb-4",
-    foot: "border-default sticky bottom-0 z-10 border-t-thin bg-(--dms-bg-muted)/90 px-5 py-3 backdrop-blur-sm",
+    foot: "border-default sticky bottom-0 z-10 border-t-thin bg-(--dms-bg-muted)/90 px-5 py-3 backdrop-blur-(--dms-blur-chrome)",
   },
   container: {
     head: "border-default border-b-thin pb-4",
@@ -75,7 +75,7 @@ export const FORM_SURFACE_CLASSES: Record<FormSurface, FormSurfaceClasses> = {
     head: "border-default border-b-thin px-4.5 py-4",
     body: "",
     legend: "px-4.5 pb-4",
-    foot: "border-default sticky bottom-0 z-10 border-t-thin bg-(--dms-bg-muted)/90 px-4.5 py-3 backdrop-blur-sm",
+    foot: "border-default sticky bottom-0 z-10 border-t-thin bg-(--dms-bg-muted)/90 px-4.5 py-3 backdrop-blur-(--dms-blur-chrome)",
   },
   sections: {
     head: "pb-5",

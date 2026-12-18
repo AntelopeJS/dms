@@ -13,7 +13,7 @@ import { tv } from "../../utils/tv";
 
 const theme = tv({
   slots: {
-    base: "flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-2 border-b-thin border-(--dms-accent-line) bg-linear-to-r from-(--dms-accent-tint-strong) to-(--dms-accent-tint) to-60% py-1.5 ps-4.5 pe-3.5 text-md",
+    base: "flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-2 border-b-thin border-(--dms-accent-line) bg-(image:--dms-selection-bar-image) py-1.5 ps-4.5 pe-3.5 text-md",
     count: "inline-flex items-center gap-2.5 font-semibold text-highlighted",
     countNumber: "font-label tabular-nums text-primary",
 
@@ -25,7 +25,7 @@ const theme = tv({
   variants: {
     archived: {
       true: {
-        base: "border-(--dms-warning-line) from-(--dms-warning-tint) to-transparent to-70%",
+        base: "border-(--dms-warning-line) bg-(image:--dms-selection-bar-archived-image)",
         countNumber: "text-warning",
       },
     },

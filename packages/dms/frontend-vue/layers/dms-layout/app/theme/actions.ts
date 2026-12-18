@@ -157,11 +157,16 @@ const buttonTheme = {
       color: "primary",
       variant: "solid",
       class:
-        "bg-(--dms-accent-fill) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25",
+        "bg-(--dms-accent-fill) bg-(image:--dms-accent-fill-image) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) hover:bg-(image:--dms-accent-fill-hover-image) active:bg-(image:--dms-accent-fill-hover-image) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) disabled:bg-(image:--dms-accent-fill-image) aria-disabled:bg-(image:--dms-accent-fill-image) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25",
     },
     ...SOLID_FILL_COMPOUNDS,
 
     { variant: BOXED_VARIANTS, class: "shadow-(--dms-control-shadow-flat)" },
+    {
+      color: "primary",
+      variant: "solid",
+      class: "shadow-(--dms-accent-fill-shadow)",
+    },
     {
       color: "neutral",
       variant: "outline",

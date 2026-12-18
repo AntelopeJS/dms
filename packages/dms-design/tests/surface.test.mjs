@@ -450,13 +450,15 @@ await test("iconWell and surface are atoms of the closed list tuned as a whole: 
   );
 });
 
-await test("the closed list names the icon well with its corners and the surface with its border and two shadows, and the DMS default has a variable set for every value of every choice, each declaring the same variables, with the first value of each list today's look; a value that lacks a variable, so the choice leaves the other value's behind, fails it", () => {
+await test("the closed list names the icon well with its corners and the surface with its border, two shadows, its translucency and its blur, and the DMS default has a variable set for every value of every choice, each declaring the same variables, with the first value of each list today's look; a value that lacks a variable, so the choice leaves the other value's behind, fails it", () => {
   const { iconWell, surface } = dms.choiceFormulas;
   assert.deepEqual(COMPONENT_ATOMS.get("iconWell")?.keys, ["corners"]);
   assert.deepEqual(COMPONENT_ATOMS.get("surface")?.keys, [
     "border",
     "cardShadow",
     "controlShadow",
+    "translucency",
+    "blur",
   ]);
   assert.equal(COMPONENT_ATOMS.get("iconWell")?.ui, "icon-well");
   assert.equal(COMPONENT_ATOMS.get("surface")?.ui, "surface");
@@ -472,11 +474,19 @@ await test("the closed list names the icon well with its corners and the surface
     "glow",
   ]);
   assert.deepEqual(SETTING_CHOICES.controlShadow, SETTING_CHOICES.cardShadow);
+  assert.deepEqual(SETTING_CHOICES.translucency, [
+    "opaque",
+    "frosted",
+    "glass",
+  ]);
+  assert.deepEqual(SETTING_CHOICES.blur, ["none", "sm", "md", "lg", "xl"]);
   for (const [key, table] of /** @type {const} */ ([
     ["corners", iconWell.corners],
     ["border", surface.border],
     ["cardShadow", surface.cardShadow],
     ["controlShadow", surface.controlShadow],
+    ["translucency", surface.translucency],
+    ["blur", surface.blur],
   ])) {
     assert.deepEqual(Object.keys(table), [...SETTING_CHOICES[key]]);
     const [first, ...rest] = Object.values(table).map((variables) =>

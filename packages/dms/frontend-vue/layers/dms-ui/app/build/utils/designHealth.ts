@@ -1,4 +1,9 @@
 import {
+  canvasTexts,
+  floatingSurfaceTexts,
+  surfaceTextsOverCanvas,
+} from "@antelopejs/dms-design/css-image";
+import {
   type CompiledValues,
   DESIGN_SCHEMES,
   type DesignRole,
@@ -19,7 +24,10 @@ const ERROR_CONTRAST = 3;
  * The text a contrast finding measures: a role's solid label on its fill, a
  * role's text on the background, the muted or dimmed text on it, or the text
  * of the sidebar (its items, its muted headings, its dimmed hints, its active
- * item) on the sidebar's own background.
+ * item) on the sidebar's own background. A translucent card, header or sidebar
+ * is measured on its worst case over the canvas, a translucent menu or popover
+ * on its worst case over content of any colour, the finding's surface being
+ * the colour that gives the worst ratio.
  */
 export type ContrastPair =
   | "on-fill"
@@ -153,18 +161,66 @@ const TEXT_PROBES: readonly TextProbe[] = [
   { pair: "dimmed-text", role: "neutral", text: "--ui-text-dimmed" },
 ];
 
+const CARD_SURFACE = "--dms-surface-card";
+const HEADER_SURFACE = "--dms-surface-header";
+const POPOVER_SURFACE = "--dms-surface-popover";
+const SIDEBAR_SURFACE = "--dms-surface-sidebar";
+
+const TRANSPARENT = /^(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/i;
+
+function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
+  const page = resolvedColour(variables, "--ui-bg");
+  if (page === undefined) return [];
+  const header = variables[HEADER_SURFACE]?.trim();
+  return [
+    ...new Set([
+      page,
+      ...(canvasTexts(variables) ?? []),
+      ...(surfaceTextsOverCanvas(variables, CARD_SURFACE) ?? []),
+      ...(header === undefined || TRANSPARENT.test(header)
+        ? []
+        : (surfaceTextsOverCanvas(variables, HEADER_SURFACE) ?? [])),
+    ]),
+  ];
+}
+
+function floatingSurfaces(
+  variables: Readonly<Record<string, string>>,
+  text: string,
+): readonly string[] {
+  return floatingSurfaceTexts(variables, POPOVER_SURFACE, text) ?? [];
+}
+
+function worstOn(
+  text: string,
+  surfaces: readonly string[],
+): { ratio: number; surface: string } | undefined {
+  let worst: { ratio: number; surface: string } | undefined;
+  for (const surface of surfaces) {
+    const ratio = contrastRatio(text, surface);
+    if (ratio === undefined) return undefined;
+    if (worst === undefined || ratio < worst.ratio) worst = { ratio, surface };
+  }
+  return worst;
+}
+
 function textFindings(
   canvasValues: DesignValues,
   scheme: DesignScheme,
 ): ContrastFinding[] {
   const variables = canvasValues[scheme];
-  const surface = resolvedColour(variables, "--ui-bg");
-  if (surface === undefined) return [];
+  const surfaces = textSurfaces(variables);
   return TEXT_PROBES.flatMap((probe): ContrastFinding[] => {
     const text = resolvedColour(variables, probe.text);
-    const ratio = text === undefined ? undefined : contrastRatio(text, surface);
-    const severity = ratio === undefined ? undefined : severityOf(ratio);
-    if (text === undefined || ratio === undefined || !severity) return [];
+    const worst =
+      text === undefined
+        ? undefined
+        : worstOn(text, [
+            ...surfaces,
+            ...floatingSurfaces(variables, probe.text),
+          ]);
+    const severity = worst === undefined ? undefined : severityOf(worst.ratio);
+    if (text === undefined || worst === undefined || !severity) return [];
     return [
       {
         kind: "contrast",
@@ -173,9 +229,9 @@ function textFindings(
         role: probe.role,
         scheme,
         contrast: "normal",
-        ratio,
+        ratio: worst.ratio,
         text,
-        surface,
+        surface: worst.surface,
         ownInk: false,
       },
     ];
@@ -230,20 +286,31 @@ const SIDEBAR_PROBES: readonly SidebarProbe[] = [
   },
 ];
 
+function sidebarColours(variables: Readonly<Record<string, string>>): string[] {
+  const shown = surfaceTextsOverCanvas(variables, SIDEBAR_SURFACE);
+  if (shown !== undefined) return [...new Set(shown)];
+  const own = resolvedColour(variables, SIDEBAR_BG);
+  return own === undefined ? [] : [own];
+}
+
 function sidebarFindings(
   canvasValues: DesignValues,
   scheme: DesignScheme,
 ): ContrastFinding[] {
   const variables = canvasValues[scheme];
   return SIDEBAR_PROBES.flatMap((probe): ContrastFinding[] => {
-    const surface = probe.onFirstOpaque
-      .map((name) => resolvedColour(variables, name))
-      .find((colour) => colour !== undefined);
-    if (surface === undefined) return [];
+    const surfaces = probe.onFirstOpaque
+      .map((name) => {
+        if (name === SIDEBAR_BG) return sidebarColours(variables);
+        const colour = resolvedColour(variables, name);
+        return colour === undefined ? [] : [colour];
+      })
+      .find((colours) => colours.length > 0);
+    if (surfaces === undefined) return [];
     const text = resolvedColour(variables, probe.text);
-    const ratio = text === undefined ? undefined : contrastRatio(text, surface);
-    const severity = ratio === undefined ? undefined : severityOf(ratio);
-    if (text === undefined || ratio === undefined || !severity) return [];
+    const worst = text === undefined ? undefined : worstOn(text, surfaces);
+    const severity = worst === undefined ? undefined : severityOf(worst.ratio);
+    if (text === undefined || worst === undefined || !severity) return [];
     return [
       {
         kind: "contrast",
@@ -253,9 +320,9 @@ function sidebarFindings(
         atom: probe.atom,
         scheme,
         contrast: "normal",
-        ratio,
+        ratio: worst.ratio,
         text,
-        surface,
+        surface: worst.surface,
         ownInk: false,
       },
     ];
@@ -310,10 +377,11 @@ const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
  * of the text the design draws in light and dark (each role's solid label
  * on its fill, as compiled at normal and at increased contrast, a label the
  * project sets itself included; each role's text, the muted and the dimmed
- * text on the background, as the board draws them; the sidebar's text, muted
- * text, dimmed text and active item on the sidebar's background), why the design system
- * does not load, and the spec's issues and warnings, which carry the
- * sketches' vocabulary findings.
+ * text on the background, on the canvas in every colour its layer shows, on
+ * the card and the header and on a menu or popover over any content; the
+ * sidebar's text, muted text, dimmed text and active item on the sidebar's
+ * background), why the design system does not load, and the spec's issues
+ * and warnings, which carry the sketches' vocabulary findings.
  */
 export function designHealth(input: HealthInput): HealthFinding[] {
   const { values, canvasValues } = input;

@@ -1,6 +1,7 @@
 import type { Role } from "./axes";
 import type { ColorValue } from "./color";
 import { cssValue } from "./css-values";
+import { topLevelArguments } from "./css-split";
 import { compareNames } from "./natural-order";
 import type { ResolvedToken } from "./resolve";
 import { paletteStep, STEPS } from "./role-palettes";
@@ -10,6 +11,9 @@ const REFERENCE = /var\(\s*(--[\w-]+)\s*(?:,\s*([^(),]*?)\s*)?\)/gu;
 const COLOR_KEYWORD = /^(?:black|white|transparent)$/iu;
 const COLOR_MIX = "color-mix(";
 const IN_SRGB = /^in\s+srgb$/iu;
+const COLOR_KEYWORD_TRANSPARENT =
+  /^transparent(?:\s+\d+(?:\.\d+)?%)?$|^\d+(?:\.\d+)?%\s+transparent$/iu;
+const IN_OKLAB = /^in\s+oklab$/iu;
 const TRAILING_PERCENT = /^(.*\S)\s+(\d+(?:\.\d+)?)%$/su;
 const LEADING_PERCENT = /^(\d+(?:\.\d+)?)%\s+(\S.*)$/su;
 
@@ -25,22 +29,6 @@ function closingParenthesis(text: string, from: number): number | undefined {
     if (depth === 0) return index;
   }
   return undefined;
-}
-
-function topLevelArguments(text: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    if (text[index] === "(") depth += 1;
-    if (text[index] === ")") depth -= 1;
-    if (text[index] === "," && depth === 0) {
-      parts.push(text.slice(start, index).trim());
-      start = index + 1;
-    }
-  }
-  parts.push(text.slice(start).trim());
-  return parts;
 }
 
 function mixPart(text: string): MixPart | undefined {
@@ -71,11 +59,15 @@ function withColorMixes(text: string): string | undefined {
     const [space, first, second, ...rest] = topLevelArguments(
       result.slice(open, close),
     );
-    if (space === undefined || !IN_SRGB.test(space) || rest.length > 0) {
-      return undefined;
-    }
+    if (space === undefined || rest.length > 0) return undefined;
     const firstPart = mixPart(first ?? "");
     const secondPart = mixPart(second ?? "");
+    const clearEnd = [first, second].some((part) =>
+      COLOR_KEYWORD_TRANSPARENT.test(part ?? ""),
+    );
+    if (!IN_SRGB.test(space) && !(IN_OKLAB.test(space) && clearEnd)) {
+      return undefined;
+    }
     const mixed =
       firstPart && secondPart ? mixSrgb(firstPart, secondPart) : undefined;
     if (mixed === undefined) return undefined;

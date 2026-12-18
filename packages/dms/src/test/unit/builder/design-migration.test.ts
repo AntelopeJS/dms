@@ -86,7 +86,7 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
   beforeEach(() => createDesignFixture());
   afterEach(() => destroyDesignFixture());
 
-  it("moves the console's palette, roles, assistant formulas and logos, 11 of 11 palette values identical", async () => {
+  it("moves the console's palette, roles and logos, 11 of 11 palette values identical, and drops its assistant formulas, which read the secondary the DMS default already gives the assistant, since the default holds an assistant formula V9 lacked (fails when a layer covering some assistant formulas pins the role)", async () => {
     const result = await migrated(fixture("console"));
     const report = reportOf(result);
     expect(result.pending?.moved).to.deep.equal(report.moved);
@@ -95,9 +95,10 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
     expect(values).to.include({ checked: 11, same: 11 });
     const moved = (prefix: string) =>
       report.moved.filter(({ to }) => to.startsWith(prefix));
-    expect(moved("theme.json inputRoles.assistant = secondary")).to.have.length(
-      6,
-    );
+    expect(
+      moved("dropped: the DMS formula reads secondary for assistant already"),
+    ).to.have.length(6);
+    expect(moved("theme.json inputRoles.")).to.deep.equal([]);
     expect(moved("theme.json roles.")).to.have.length(3);
     expect(moved("theme.json brand.logo.")).to.have.length(5);
     expect(whats(report.kept)).to.deep.equal([
@@ -116,8 +117,8 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
     const theme = readDesignJson("theme.json");
     expect(theme).to.deep.include({
       roles: { primary: "cloud", secondary: "dms", neutral: "neutral" },
-      inputRoles: { assistant: "secondary" },
     });
+    expect(theme).to.not.have.property("inputRoles");
     expect(theme).to.have.nested.property("brand.logo.alt", "Console");
   });
 

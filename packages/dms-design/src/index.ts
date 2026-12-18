@@ -38,6 +38,17 @@ export {
   SURFACE_ATTRIBUTE,
 } from "./components";
 export { parseCssColor } from "./css-color";
+export {
+  canvasColours,
+  canvasTexts,
+  fillSurfaces,
+  fillSurfaceTexts,
+  floatingSurfaceColours,
+  floatingSurfaceTexts,
+  imageStopColours,
+  surfaceColours,
+  surfaceTextsOverCanvas,
+} from "./css-image";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export {
   DESIGN_PRESETS,
@@ -121,6 +132,7 @@ export {
 } from "./read-design";
 export type { PublicVariable } from "./public-variables";
 export { resolveDesign, type ResolvedToken } from "./resolve";
+export { compositeOver, type Srgb } from "./srgb";
 export { SKETCH_ALIASES } from "./sketch-aliases";
 export type { TokenLayer } from "./resolver-document";
 export type { AliasValue, LiteralValue, SourceToken } from "./token-documents";
@@ -129,6 +141,9 @@ export {
   type CubicBezierValue,
   type DimensionValue,
   type DurationValue,
+  GRADIENT_MAX_STOPS,
+  GRADIENT_MIN_STOPS,
+  type GradientStop,
   type ShadowLayer,
   STROKE_STYLES,
   type StrokeStyle,

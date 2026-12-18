@@ -109,7 +109,7 @@ const emptyTheme = {
     },
     variant: {
       outline: {
-        root: "bg-(--dms-surface-card) ring-(length:--dms-card-border-width) ring-default shadow-(--dms-card-shadow)",
+        root: "bg-(--dms-surface-card) dms-surface-backdrop ring-(length:--dms-card-border-width) ring-default shadow-(--dms-card-shadow)",
       },
       soft: { root: "bg-(--dms-bg-muted)", description: "text-muted" },
       subtle: {

@@ -97,8 +97,10 @@ async function mountRelation(options: MountOptions = {}) {
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
   const drawer = shallowRef<DrawerOptions>();
   const open = vi.fn((options: DrawerOptions) => {
-    expect(host.querySelector('[role="listbox"]')).toBeNull();
-    expect(host.textContent).not.toContain(t("dms.form.relation.add_new"));
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.body.textContent).not.toContain(
+      t("dms.form.relation.add_new"),
+    );
     expect(document.activeElement).toBe(
       host.querySelector('[aria-haspopup="listbox"]'),
     );
@@ -195,17 +197,17 @@ async function openMenu() {
   );
   trigger.click();
   await vi.waitFor(() =>
-    expect(host.querySelector('[role="listbox"]')).not.toBeNull(),
+    expect(document.body.querySelector('[role="listbox"]')).not.toBeNull(),
   );
 }
 
 it("rejects a relation add action selected as a value or opened before its menu releases focus", async () => {
   const { selected, updates, open } = await mountRelation();
   await openMenu();
-  const options = [...host.querySelectorAll('[role="option"]')];
+  const options = [...document.body.querySelectorAll('[role="option"]')];
   expect(options.map((option) => option.textContent)).toEqual(["Ann", "Bob"]);
   const add = defined(
-    [...host.querySelectorAll("button")].find((entry) =>
+    [...document.body.querySelectorAll("button")].find((entry) =>
       entry.textContent?.includes(t("dms.form.relation.add_new")),
     ),
   );
@@ -233,7 +235,9 @@ it("rejects a relation add action selected as a value or opened before its menu 
 it("rejects forwarding a repeated relation pick before its deselection", async () => {
   const { selected, updates } = await mountRelation();
   await openMenu();
-  const option = defined(host.querySelector<HTMLElement>('[role="option"]'));
+  const option = defined(
+    document.body.querySelector<HTMLElement>('[role="option"]'),
+  );
   option.dispatchEvent(
     new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
   );
@@ -266,7 +270,9 @@ it("leaves the fixed filter out of a table filter's picker", async () => {
 it("offers a member no relation add whose table declares no add permission", async () => {
   await mountRelation({ hasPermission: (id) => id !== "*" });
   await openMenu();
-  expect(host.textContent).not.toContain(t("dms.form.relation.add_new"));
+  expect(document.body.textContent).not.toContain(
+    t("dms.form.relation.add_new"),
+  );
 });
 
 it("names the trigger of a labelled relation field by its label and keeps 'Show options' as a description; fails on an aria-label that hides the label", async () => {

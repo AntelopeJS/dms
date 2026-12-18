@@ -7,6 +7,7 @@ export const DESIGN_PRESETS = [
   "brutalist",
   "pastel",
   "terminal",
+  "glass",
 ] as const;
 
 export type DesignPreset = (typeof DESIGN_PRESETS)[number];

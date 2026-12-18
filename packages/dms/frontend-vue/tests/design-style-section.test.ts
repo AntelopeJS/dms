@@ -114,7 +114,14 @@ describe("the Style section of the Simple level", () => {
       findAll("[data-dms-design-style-preset]").map((button) =>
         button.getAttribute("data-dms-design-style-preset"),
       ),
-    ).toEqual(["clean", "editorial", "brutalist", "pastel", "terminal"]);
+    ).toEqual([
+      "clean",
+      "editorial",
+      "brutalist",
+      "pastel",
+      "terminal",
+      "glass",
+    ]);
     expect(
       findAll("[data-dms-design-style]").map((row) =>
         row.getAttribute("data-dms-design-style"),
@@ -147,7 +154,9 @@ describe("the Style section of the Simple level", () => {
 
     expect(ROWS.map(checkedAt)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
+});
 
+describe("the values the Style section's controls show", () => {
   it("shows the value the design holds on each control (fails when a control keeps showing the default over a stored value)", async () => {
     const document = dark();
     await mount({
@@ -223,7 +232,7 @@ describe("the Style section of the Simple level", () => {
       ...ROWS.flatMap(segments),
     ];
 
-    expect(buttons).toHaveLength(5 + 3 + 2 + 2 + 3 + 5 + 3 + 4);
+    expect(buttons).toHaveLength(6 + 3 + 2 + 2 + 3 + 5 + 3 + 4);
     expect(buttons.every((button) => button.hasAttribute("disabled"))).toBe(
       true,
     );

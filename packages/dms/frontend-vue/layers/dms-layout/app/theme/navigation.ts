@@ -208,7 +208,8 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
       link: "h-8 gap-1.75 px-2.5 py-0 text-sm font-medium before:inset-0 before:rounded-lg",
       linkLeadingIcon: "size-4",
       linkTrailingIcon: "size-3 text-dimmed",
-      viewport: "rounded-lg bg-default ring-accented shadow-(--dms-shadow-pop)",
+      viewport:
+        "rounded-lg bg-(--dms-surface-popover) dms-surface-backdrop ring-accented shadow-(--dms-shadow-pop)",
       childList: "p-1",
       childLink: "items-start gap-2.5 p-2 before:rounded-sm",
       childLinkIcon: "mt-0.5 size-4 text-muted",

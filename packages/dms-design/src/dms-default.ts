@@ -1,7 +1,10 @@
 import { join } from "node:path";
 import type { Role } from "./axes";
 import type { ChoiceFormulas } from "./choices";
+import { BUTTON_CHOICES } from "./dms-button";
+import { CANVAS_CHOICES } from "./dms-canvas";
 import { CHART_CHOICES } from "./dms-chart";
+import { DMS_EFFECT_FORMULAS } from "./dms-effects";
 import {
   SIDEBAR_DESCRIPTIONS,
   SIDEBAR_NAV_CHOICES,
@@ -38,10 +41,13 @@ export interface DmsDefaultDesign extends DmsLayer {
   readonly publicFormulas: Readonly<Record<string, string>>;
   /**
    * The variables of the named choices of the `sidebar`, `nav`, `iconWell`,
-   * `surface` and `chart` atoms: the sidebar's layout (`flush`, `floating`),
-   * the style of the active menu item (`tinted`, `solid`, `outline`), the
-   * corners of the icon wells (`rounded`, `circle`, `square`), the border and
-   * the shadows of cards and controls, and the seven settings of the chart.
+   * `surface`, `chart`, `canvas` and `button` atoms: the sidebar's layout
+   * (`flush`, `floating`), the style of the active menu item (`tinted`,
+   * `solid`, `outline`), the corners of the icon wells (`rounded`, `circle`,
+   * `square`), the border, the shadows, the translucency and the backdrop blur
+   * of the surfaces, the seven settings of the chart, the backdrop of the
+   * canvas (`glow`, `none`, `wash`, `aurora`) and the fill of the primary
+   * button (`solid`, `gradient`, `glow`).
    * The compiler adds those of the chosen value to the formulas.
    */
   readonly choiceFormulas: ChoiceFormulas;
@@ -67,6 +73,7 @@ const FORMULAS: Formulas = {
     "--shadow-halo-xl":
       "0 0 0 8px color-mix(in srgb, currentColor 15%, transparent)",
     "--shadow-glow": "0 0 6px currentColor",
+    ...DMS_EFFECT_FORMULAS.base,
   },
   light: {
     "--dms-success-tint":
@@ -91,6 +98,8 @@ const FORMULAS: Formulas = {
     "--dms-accent-fill": "var(--ui-color-primary-400)",
     "--dms-accent-fill-hover":
       "color-mix(in srgb, var(--ui-color-primary-400) 75%, var(--ui-color-primary-200))",
+    "--dms-accent-gradient":
+      "var(--dms-accent-fill) 0%, var(--ui-color-secondary-400) 100%",
     "--ui-on-primary": "var(--dms-accent-on-fill)",
     "--ui-secondary": "var(--ui-color-secondary-600)",
     "--ui-success": "var(--ui-color-success-800)",
@@ -106,9 +115,12 @@ const FORMULAS: Formulas = {
     "--dms-radius-tab-list": "calc(var(--ui-radius) * 1.875)",
     "--dms-radius-tab": "calc(var(--ui-radius) * 1.3125)",
     "--dms-radius-tab-badge": "calc(var(--ui-radius) * 0.75)",
-    "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow": "none",
-    "--dms-stage-glow": "none",
+    "--dms-canvas-gradient-1":
+      "color-mix(in srgb, var(--ui-color-primary-500) 8%, transparent), transparent 70%",
+    "--dms-canvas-gradient-2":
+      "color-mix(in srgb, var(--ui-color-secondary-500) 6%, transparent), transparent 70%",
+    "--dms-stage-glow-image": "none",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-600) 55%, transparent)",
     "--dms-halo-accent":
@@ -141,6 +153,7 @@ const FORMULAS: Formulas = {
     "--dms-sparkline": "var(--ui-color-primary-600)",
     ...SIDEBAR_SCHEME,
     ...STYLE_SHADOW_FORMULAS.light,
+    ...DMS_EFFECT_FORMULAS.light,
   },
   dark: {
     "--dms-success-tint":
@@ -166,10 +179,13 @@ const FORMULAS: Formulas = {
     "--ui-error": "var(--ui-color-error-400)",
     "--ui-info": "var(--ui-color-info-400)",
     "--dms-accent-fill-hover": "var(--ui-color-primary-300)",
-    "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow":
-      "radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%)",
-    "--dms-stage-glow":
+      "radial-gradient(900px 600px at 85% -10%, var(--dms-canvas-gradient-1))",
+    "--dms-canvas-gradient-1":
+      "color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%",
+    "--dms-canvas-gradient-2":
+      "color-mix(in srgb, var(--ui-color-secondary-400) 5.5%, transparent), transparent 70%",
+    "--dms-stage-glow-image":
       "radial-gradient(closest-side, color-mix(in srgb, var(--ui-color-primary-400) 10%, transparent), transparent)",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-400) 60%, transparent)",
@@ -200,6 +216,7 @@ const FORMULAS: Formulas = {
     "--dms-sparkline": "var(--ui-color-primary-400)",
     ...SIDEBAR_SCHEME,
     ...STYLE_SHADOW_FORMULAS.dark,
+    ...DMS_EFFECT_FORMULAS.dark,
   },
   "light-increased-contrast": {
     "--dms-success-line":
@@ -255,6 +272,7 @@ const ON_COLOURS = {
   "--dms-sidebar-logo-light-display": sidebarLogo("light"),
   "--dms-accent-on-fill": {
     fill: "var(--dms-accent-fill)",
+    image: "var(--dms-accent-fill-image)",
     inks: [
       "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
       "var(--ui-color-primary-50)",
@@ -298,6 +316,8 @@ const PUBLIC_FORMULAS = {
   "--dms-accent-fill":
     "The fill of primary solid buttons and checked controls.",
   "--dms-accent-fill-hover": "The accent fill under the pointer.",
+  "--dms-accent-gradient":
+    "The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape. CSS you write can wrap the stops: linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.",
   "--dms-accent-on-fill": "Text and icons on the accent fill.",
   "--ui-on-primary":
     "Text and icons on a primary solid fill, the accent fill: --dms-accent-on-fill.",
@@ -341,6 +361,8 @@ const CHOICE_FORMULAS = {
   ...SIDEBAR_NAV_CHOICES,
   ...SURFACE_CHOICES,
   chart: CHART_CHOICES,
+  canvas: CANVAS_CHOICES,
+  button: BUTTON_CHOICES,
 } as const satisfies ChoiceFormulas;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<

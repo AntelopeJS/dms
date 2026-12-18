@@ -4,7 +4,7 @@ const { t } = useI18n();
 
 <template>
   <div
-    class="bg-muted/80 absolute inset-0 z-40 flex items-center justify-center gap-2 backdrop-blur-sm"
+    class="bg-muted/80 absolute inset-0 z-40 flex items-center justify-center gap-2 backdrop-blur-(--dms-blur-chrome)"
     role="status"
     data-dms-mockup-reconnecting
   >

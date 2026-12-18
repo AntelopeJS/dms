@@ -29,7 +29,9 @@ export type ChoiceFormulas = {
   readonly sidebar: ChoicesOf<"layout">;
   readonly nav: ChoicesOf<"active">;
   readonly iconWell: ChoicesOf<"corners">;
-  readonly surface: ChoicesOf<"border" | "cardShadow" | "controlShadow">;
+  readonly surface: ChoicesOf<
+    "border" | "cardShadow" | "controlShadow" | "translucency" | "blur"
+  >;
   readonly chart: ChoicesOf<
     | "barRadius"
     | "legendMarker"
@@ -39,6 +41,8 @@ export type ChoiceFormulas = {
     | "lineWidth"
     | "labelFont"
   >;
+  readonly canvas: ChoicesOf<"backdrop">;
+  readonly button: ChoicesOf<"primaryFill">;
 };
 
 type ChoiceTable = Readonly<

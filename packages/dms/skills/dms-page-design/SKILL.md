@@ -30,7 +30,7 @@ A colour, font, corner radius or shadow the user asks for is a token of the desi
 use (`design/` for `default`, `design-systems/<name>/` for another), with or without a mockup.
 A look or style wish (a whole look, round buttons, a floating sidebar, a solid active item, thicker
 borders, hatched chart series) goes to the design system too, as an atom setting or a token, and
-a whole look starts from a preset (`clean`, `editorial`, `brutalist`, `pastel` or `terminal`).
+a whole look starts from a preset (`clean`, `editorial`, `brutalist`, `pastel`, `terminal` or `glass`).
 Change it with the `design_*` tools as `dms-builder-mcp` _Design system_ says, or in that
 folder as `dms-pages` _Design values_ says when the builder MCP does not answer. Spacing has no token: the space between blocks is the
 `gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`, each a CSS length such as

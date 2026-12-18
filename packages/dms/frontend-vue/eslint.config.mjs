@@ -26,6 +26,9 @@ const DMS_TV_PATH = {
     "tailwind-variants' own tv() merges with tailwind-merge's default config, which files border-thin as a color utility and keeps rounded-md beside rounded-pill. Import tv from the DMS: #dms-ui/app/entries/utils/tv, or layers/dms-ui/app/build/utils/tv inside the dms-ui layer.",
 };
 
+const PORTAL_MESSAGE =
+  "A menu, a popover or a select list opens through the page's portal. A card that blurs its backdrop is the containing block of whatever is fixed inside it, so a list that stays in the card is cut by its overflow and covered by the next card.";
+
 export default antelopeNuxtConfig()
   .append(
     dms.configs.recommended,
@@ -67,6 +70,19 @@ export default antelopeNuxtConfig()
       files: ["layers/**/*.{ts,vue}"],
       plugins: { "dms-layers": dmsLayers },
       rules: { "dms-layers/no-public-component-import": "error" },
+    },
+    {
+      files: ["layers/**/*.vue"],
+      rules: {
+        "vue/no-restricted-static-attribute": [
+          "error",
+          { key: "portal", message: PORTAL_MESSAGE },
+        ],
+        "vue/no-restricted-v-bind": [
+          "error",
+          { argument: "portal", message: PORTAL_MESSAGE },
+        ],
+      },
     },
     {
       files: ["layers/dms-ui/app/build/utils/tv.ts"],

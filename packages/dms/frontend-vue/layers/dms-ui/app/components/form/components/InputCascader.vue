@@ -378,7 +378,6 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
   <div>
     <UPopover
       v-model:open="open"
-      :portal="false"
       :content="{ align: 'start' }"
       :ui="{ content: 'z-50' }"
       @update:open="handleOpenChange"

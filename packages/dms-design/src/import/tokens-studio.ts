@@ -427,7 +427,9 @@ export function importTokensStudio(text: string): ImportProposal {
         source,
         each.set,
         "type",
-        `a Tokens Studio ${each.token.type ?? "untyped"} token: a composite the DMS keeps as separate tokens`,
+        each.token.type === "gradient"
+          ? "a Tokens Studio gradient token: an import does not read stops, so write a gradient token by hand"
+          : `a Tokens Studio ${each.token.type ?? "untyped"} token: a composite the DMS keeps as separate tokens`,
       );
       continue;
     }

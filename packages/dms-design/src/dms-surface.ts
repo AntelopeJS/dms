@@ -53,6 +53,39 @@ const CARD_SHADOWS = {
 const cardShadow = (style: ShadowStyle) =>
   ({ "--dms-card-shadow": CARD_SHADOWS[style] }) as const;
 
+const mixed = (colour: string, share: number) =>
+  `color-mix(in srgb, ${colour} ${share}%, transparent)`;
+
+const OPAQUE = {
+  "--dms-surface-card": "var(--ui-bg)",
+  "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
+  "--dms-surface-header": "transparent",
+  "--dms-surface-popover": "var(--ui-bg)",
+  "--dms-surface-cover": "var(--dms-surface-card)",
+  "--dms-surface-ground": "transparent",
+  "--dms-surface-ground-layer": "none",
+  "--dms-surface-page": "var(--ui-bg)",
+} as const;
+
+const translucent = (
+  share: number,
+  headerShare: number,
+  popoverShare: number,
+) =>
+  ({
+    "--dms-surface-card": mixed("var(--ui-bg)", share),
+    "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", share),
+    "--dms-surface-header": mixed("var(--ui-bg)", headerShare),
+    "--dms-surface-popover": mixed("var(--ui-bg)", popoverShare),
+    "--dms-surface-cover": "var(--ui-bg)",
+    "--dms-surface-ground": "var(--ui-bg-muted)",
+    "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
+    "--dms-surface-page": "transparent",
+  }) as const;
+
+const backdrop = (filter: string) =>
+  ({ "--dms-surface-backdrop": filter }) as const;
+
 export const SURFACE_CHOICES = {
   iconWell: {
     corners: {
@@ -84,5 +117,17 @@ export const SURFACE_CHOICES = {
       glow: cardShadow("glow"),
     },
     controlShadow: CONTROL_SHADOWS,
+    translucency: {
+      opaque: OPAQUE,
+      frosted: translucent(80, 40, 98),
+      glass: translucent(60, 25, 97),
+    },
+    blur: {
+      none: backdrop("none"),
+      sm: backdrop("blur(8px)"),
+      md: backdrop("blur(12px)"),
+      lg: backdrop("blur(16px)"),
+      xl: backdrop("blur(24px)"),
+    },
   },
 } as const satisfies Pick<ChoiceFormulas, "iconWell" | "surface">;

@@ -339,7 +339,7 @@
         "components": [0.0, 0.0, 0.0],
         "hex": "#000000"
       },
-      "$description": "Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60, from-media-overlay/75. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.",
+      "$description": "Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.",
       "$extensions": {
         "com.antelopejs.dms": {
           "public": true

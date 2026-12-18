@@ -175,7 +175,7 @@ const theme = tv({
     },
     current: {
       true: {
-        root: "bg-linear-90 from-(--dms-accent-tint) to-transparent to-60% relative before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-(--dms-accent)",
+        root: "bg-(image:--dms-row-current-image) relative before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-(--dms-accent)",
       },
     },
 

@@ -107,7 +107,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     ref="host"
     class="relative m-0"
     :class="{
-      'space-y-2 rounded-(--dms-radius-card) bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-warning)_22%,transparent)_0_6px,transparent_6px_12px)] pt-2 outline-1 -outline-offset-1 outline-(--ui-border-accented) outline-dashed':
+      'space-y-2 rounded-(--dms-radius-card) bg-(image:--dms-sketch-image) pt-2 outline-1 -outline-offset-1 outline-(--ui-border-accented) outline-dashed':
         isFramed,
     }"
     data-dms-preview-sketch

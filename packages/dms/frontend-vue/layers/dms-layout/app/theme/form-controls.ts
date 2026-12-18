@@ -152,7 +152,8 @@ const SELECT_TRIGGER_SIZES = {
  */
 const SELECT_MENU_SLOTS = {
   base: FIELD_DISABLED,
-  content: "bg-default ring-accented rounded-lg shadow-(--shadow-lg)",
+  content:
+    "bg-(--dms-surface-popover) dms-surface-backdrop ring-accented rounded-lg shadow-(--shadow-lg)",
   label: `${LABEL_MARKER_CLASS} font-label font-semibold uppercase tracking-widest text-dimmed`,
   item: "text-toned before:rounded-sm data-highlighted:not-data-disabled:before:bg-elevated",
   itemTrailingIcon: "text-primary",

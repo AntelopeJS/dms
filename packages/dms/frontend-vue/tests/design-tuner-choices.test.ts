@@ -201,7 +201,7 @@ describe("the Tuner's choices of the icon well and the surface", () => {
       }),
     );
 
-  it("offers the icon well's corners and the surface's border and two shadows, one radio group each, with every value the closed list names in its order (fails when a value or a group is missing, or the shadows share one group)", async () => {
+  it("offers the icon well's corners and the surface's border, two shadows, translucency and blur, one radio group each, with every value the closed list names in its order (fails when a value or a group is missing, or the shadows share one group)", async () => {
     await mount("iconWell");
     expect(groups()).toEqual([
       { key: "corners", values: [...SETTING_CHOICES.corners] },
@@ -214,8 +214,10 @@ describe("the Tuner's choices of the icon well and the surface", () => {
       { key: "border", values: [...SETTING_CHOICES.border] },
       { key: "cardShadow", values: [...SETTING_CHOICES.cardShadow] },
       { key: "controlShadow", values: [...SETTING_CHOICES.controlShadow] },
+      { key: "translucency", values: [...SETTING_CHOICES.translucency] },
+      { key: "blur", values: [...SETTING_CHOICES.blur] },
     ]);
-    expect(checked().filter((state) => state === "true")).toHaveLength(3);
+    expect(checked().filter((state) => state === "true")).toHaveLength(5);
   });
 
   it("writes a picked shadow to the whole atom under its own key, the card's apart from the controls' (fails when the card's shadow is written under the control's key)", async () => {
@@ -253,6 +255,8 @@ describe("the Tuner's choices of the icon well and the surface", () => {
       "border",
       "cardShadow",
       "controlShadow",
+      "translucency",
+      "blur",
     ]);
     for (const atom of ["iconWell", "surface"] as const) {
       const [rung, ...others] = designRungs({

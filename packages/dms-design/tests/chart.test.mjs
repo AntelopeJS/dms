@@ -442,7 +442,7 @@ await test("chart is an atom of the closed list tuned as a whole: an unknown val
   );
 });
 
-await test("the closed list names the chart last, with its seven keys, tuned as a whole, and the DMS default has a variable set for every value of every key, each declaring the same variables; a value that lacks a variable, so the choice leaves the other value's behind, fails it", () => {
+await test("the closed list names the chart before the canvas, with its seven keys, tuned as a whole, and the DMS default has a variable set for every value of every key, each declaring the same variables; a value that lacks a variable, so the choice leaves the other value's behind, fails it", () => {
   const { chart } = dms.choiceFormulas;
   const atom = COMPONENT_ATOMS.get("chart");
   assert.deepEqual(atom?.keys, [
@@ -456,7 +456,7 @@ await test("the closed list names the chart last, with its seven keys, tuned as 
   ]);
   assert.equal(atom?.scoped, false);
   assert.deepEqual(atom?.fills, []);
-  assert.equal([...COMPONENT_ATOMS.keys()].at(-1), "chart");
+  assert.deepEqual([...COMPONENT_ATOMS.keys()].slice(-2), ["chart", "canvas"]);
   assert.deepEqual(Object.keys(chart), atom?.keys);
   for (const [key, table] of /** @type {const} */ ([
     ["barRadius", chart.barRadius],

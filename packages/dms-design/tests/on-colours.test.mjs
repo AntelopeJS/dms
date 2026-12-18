@@ -228,17 +228,192 @@ await test("a role palette that lacks a step from 50 to 950 is an issue that nam
   );
 });
 
-await test("an on-colour whose fill has no opaque value is an issue that says to declare the ink; a compiler that writes an ink it could not check fails it", () => {
+await test("an on-colour whose translucent fill has no card surface or canvas to be read on is an issue that says to declare the ink, and a token of the ink wins; a compiler that writes an ink it could not check fails it", () => {
   const dms = dmsDefaultDesign();
   const veiled = tokensDesign({
     base: {
       dms: { "accent-fill": { $type: "color", $value: srgb("#336699", 0.5) } },
     },
   });
+  const { "--dms-surface-card": _card, ...publicFormulas } = dms.publicFormulas;
+  const bare = { ...dms, choiceFormulas: undefined, publicFormulas };
   assert.deepEqual(
-    issuesOf(() => compileDesign([...dms.sources, veiled], dms)).map(
+    issuesOf(() => compileDesign([...dms.sources, veiled], bare)).map(
       ({ path }) => path,
     ),
     ["onColours.--dms-accent-on-fill"],
+  );
+  const own = tokensDesign({
+    base: {
+      dms: { "accent-on-fill": { $type: "color", $value: srgb("#ffffff") } },
+    },
+  });
+  assert.equal(
+    compileDesign([...dms.sources, veiled, own], bare).resolved.light[
+      "--dms-accent-on-fill"
+    ],
+    "#ffffff",
+  );
+});
+
+await test("a translucent fill is read on the card surface, whatever the DMS default draws behind it: the DMS default compiles it with no issue and an ink that reads on the fill over the page; a compiler that keeps the issue for every translucent fill fails it", () => {
+  const dms = dmsDefaultDesign();
+  const veiled = tokensDesign({
+    base: {
+      dms: { "accent-fill": { $type: "color", $value: srgb("#336699", 0.5) } },
+    },
+  });
+  const { resolved } = compileDesign([...dms.sources, veiled], dms);
+  assert.equal(resolved.dark["--dms-accent-on-fill"], "#e6fbfc");
+  assert.equal(resolved.light["--dms-accent-on-fill"], "#03171b");
+});
+
+const hexes = (/** @type {string} */ text) =>
+  text.match(/#[0-9a-f]{6}/gu) ?? [];
+
+/**
+ * @param {string} primaryFill
+ * @param {object} [base]
+ * @param {object} [roles]
+ */
+const withFill = (primaryFill, base = {}, roles = {}) => {
+  const dms = dmsDefaultDesign();
+  return compileDesign(
+    [
+      ...dms.sources,
+      tokensDesign({
+        theme: { roles, components: { button: { "*": { primaryFill } } } },
+        base,
+      }),
+    ],
+    dms,
+  );
+};
+
+await test("under a gradient fill the ink reads at 4.5:1 on the fill and on every stop of the image: the DMS default keeps its ink where the accent gradient is violet, and still reads on each surface; an ink chosen on the fill alone is the same here, so this fails only a compiler that mixes the surfaces up", () => {
+  const solid = withFill("solid");
+  const gradient = withFill("gradient");
+  for (const scheme of /** @type {const} */ (["light", "dark"])) {
+    const values = gradient.resolved[scheme];
+    assert.equal(
+      values["--dms-accent-on-fill"],
+      solid.resolved[scheme]["--dms-accent-on-fill"],
+    );
+    for (const surface of [
+      values["--dms-accent-fill"] ?? "",
+      ...hexes(values["--dms-accent-fill-image"] ?? ""),
+    ]) {
+      assert.ok(
+        wcagContrast(values["--dms-accent-on-fill"] ?? "", surface) >= 4.5,
+        `${scheme} ${surface}`,
+      );
+    }
+  }
+});
+
+await test("a gradient that ends on a dark colour moves the ink off the one the fill alone reads on: the pale accent keeps its dark ink as a solid and takes the ink that reads better across the gradient, black or white, under gradient and glow; a compiler that chooses on the fill only fails it", () => {
+  const dusk = { color: { dusk: midnight() } };
+  const roles = { secondary: "dusk" };
+  const solid = withFill("solid", dusk, roles);
+  const worst = (
+    /** @type {import("../dist/index.js").CompiledDesign} */ result,
+    /** @type {string} */ ink,
+  ) =>
+    Math.min(
+      ...[
+        result.resolved.light["--dms-accent-fill"] ?? "",
+        ...hexes(result.resolved.light["--dms-accent-fill-image"] ?? ""),
+      ].map((surface) => wcagContrast(ink, surface)),
+    );
+  assert.equal(solid.resolved.light["--dms-accent-on-fill"], "#03171b");
+  for (const fill of ["gradient", "glow"]) {
+    const result = withFill(fill, dusk, roles);
+    const ink = result.resolved.light["--dms-accent-on-fill"] ?? "";
+    assert.ok(["#000000", "#ffffff"].includes(ink), `${fill} ${ink}`);
+    assert.ok(
+      worst(result, ink) > worst(result, "#03171b"),
+      `${fill} reads better than the solid ink across the gradient`,
+    );
+    assert.equal(
+      result.resolved.light["--ui-on-primary"],
+      result.resolved.light["--dms-accent-on-fill"],
+    );
+  }
+});
+
+await test("a translucent stop is read over the fill, not on its own: a stop of black at 90 percent darkens the pale accent to #081617, so the dark ink is dropped for white, while the same stop at 0 percent changes nothing; a compiler that reads the stop's colour without its alpha, or ignores the image, fails it", () => {
+  const stops = (/** @type {number} */ alpha) => ({
+    dms: {
+      "accent-gradient": {
+        $type: "gradient",
+        $value: [
+          { color: srgb("#4dd9e6"), position: 0 },
+          { color: srgb("#000000", alpha), position: 1 },
+        ],
+      },
+    },
+  });
+  const dark = withFill("gradient", stops(0.9));
+  assert.equal(dark.resolved.light["--dms-accent-on-fill"], "#ffffff");
+  assert.equal(
+    withFill("solid", stops(0.9)).resolved.light["--dms-accent-on-fill"],
+    "#03171b",
+  );
+  const clear = withFill("gradient", stops(0));
+  assert.equal(clear.resolved.light["--dms-accent-on-fill"], "#03171b");
+});
+
+await test("an ink that reads at both stops of the gradient but dips between them is not written: on red to green the dark ink reads above 4.5:1 on each stop and below it a little way between, so the compiler falls back to black, the better worst ratio, which stays under 4.5:1; a compiler that reads the stops only keeps the dark ink", () => {
+  const redToGreen = {
+    dms: {
+      "accent-gradient": {
+        $type: "gradient",
+        $value: [
+          { color: srgb("#ff0000"), position: 0 },
+          { color: srgb("#00ff00"), position: 1 },
+        ],
+      },
+    },
+  };
+  const result = withFill("gradient", redToGreen);
+  for (const scheme of /** @type {const} */ (["light", "dark"])) {
+    assert.equal(result.resolved[scheme]["--dms-accent-on-fill"], "#000000");
+  }
+  const solid = withFill("solid", redToGreen).resolved.light;
+  const dark = solid["--dms-accent-on-fill"] ?? "";
+  assert.notEqual(dark, "#000000");
+  assert.ok(wcagContrast(dark, "#ff0000") >= 4.5, "reads on the red stop");
+  assert.ok(wcagContrast(dark, "#00ff00") >= 4.5, "reads on the green stop");
+});
+
+await test("an image whose stop colours cannot be read is an issue that names the on-colour's variable, the image and the blocks, and asks for a token of the variable, which then wins; a compiler that skips the stop, or throws something other than a DesignError, fails it", () => {
+  const dms = dmsDefaultDesign();
+  const unreadable = {
+    ...dms,
+    onColours: {
+      ...dms.onColours,
+      "--dms-accent-on-fill": {
+        ...dms.onColours["--dms-accent-on-fill"],
+        image: "url(https://example.com/x.png)",
+      },
+    },
+  };
+  const issues = issuesOf(() => compileDesign(dms.sources, unreadable));
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0]?.path, "onColours.--dms-accent-on-fill");
+  assert.match(
+    issues[0]?.message ?? "",
+    /its image, url\(https:\/\/example\.com\/x\.png\), has no gradient with readable stop colors in light, dark, light-increased-contrast, dark-increased-contrast, so no ink can be chosen by contrast: declare a token of --dms-accent-on-fill/u,
+  );
+  const own = tokensDesign({
+    base: {
+      dms: { "accent-on-fill": { $type: "color", $value: srgb("#ffffff") } },
+    },
+  });
+  assert.equal(
+    compileDesign([...dms.sources, own], unreadable).resolved.light[
+      "--dms-accent-on-fill"
+    ],
+    "#ffffff",
   );
 });
