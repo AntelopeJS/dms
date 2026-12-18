@@ -317,7 +317,7 @@ const PUBLIC_FORMULAS = {
     "The fill of primary solid buttons and checked controls.",
   "--dms-accent-fill-hover": "The accent fill under the pointer.",
   "--dms-accent-gradient":
-    "The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape. A class reads the whole image, bg-(image:--dms-accent-fill-image), which is none unless primaryFill is gradient or glow, and CSS you write can wrap the stops: linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.",
+    "The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape. CSS you write can wrap the stops: linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.",
   "--dms-accent-on-fill": "Text and icons on the accent fill.",
   "--ui-on-primary":
     "Text and icons on a primary solid fill, the accent fill: --dms-accent-on-fill.",
