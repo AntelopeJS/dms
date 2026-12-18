@@ -131,12 +131,12 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
       :legend="shell.legend.value"
       :inert="outsideSheet || undefined"
       layout="inline"
-      class="border-default border-b"
+      class="border-default border-b-thin"
     />
     <div
       v-if="showSidebarButton"
       :class="[
-        'border-default flex items-center gap-2 border-b px-2 py-1',
+        'border-default border-b-thin flex items-center gap-2 px-2 py-1',
         sidebarRight && 'flex-row-reverse',
       ]"
       data-agenda-strip
@@ -173,7 +173,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
         />
         <div
           v-if="hasStaleError"
-          class="border-default relative z-30 flex items-center gap-2 border-b bg-(--dms-error-tint) px-4 py-1.5 text-xs"
+          class="border-default border-b-thin relative z-30 flex items-center gap-2 bg-(--dms-error-tint) px-4 py-1.5 text-xs"
           role="alert"
           data-agenda-stale-error
         >
@@ -208,7 +208,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
           />
           <p
             v-if="isEmpty"
-            class="bg-default/90 text-muted border-default pointer-events-none absolute start-1/2 top-3 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm rtl:translate-x-1/2"
+            class="bg-default/90 text-muted border-default rounded-pill border-thin pointer-events-none absolute start-1/2 top-3 z-10 -translate-x-1/2 px-3 py-1 text-xs shadow-sm rtl:translate-x-1/2"
             role="status"
             data-agenda-empty
           >

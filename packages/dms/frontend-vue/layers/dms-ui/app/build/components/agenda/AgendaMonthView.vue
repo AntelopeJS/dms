@@ -160,7 +160,7 @@ onBeforeUnmount(() => unregister?.());
     data-agenda-month
   >
     <div
-      class="grid border-b border-(--ui-border)"
+      class="border-b-thin grid border-(--ui-border)"
       :style="{ gridTemplateColumns: template }"
       role="row"
     >

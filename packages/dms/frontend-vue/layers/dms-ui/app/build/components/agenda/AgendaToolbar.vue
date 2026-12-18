@@ -98,7 +98,7 @@ const setFacet = (
 </script>
 
 <template>
-  <div class="border-default border-b" data-agenda-toolbar>
+  <div class="border-default border-b-thin" data-agenda-toolbar>
     <div
       v-if="hasHeader"
       :inert="props.sheetOpen || undefined"

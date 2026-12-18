@@ -76,7 +76,7 @@ const dayDate = (key: string, isToday: boolean) =>
       :aria-label="ctx.format.day(entry.day.key, 'long')"
     >
       <h3
-        class="border-default bg-elevated sticky top-0 z-10 flex items-baseline gap-2 border-b px-3 py-1.5 text-sm"
+        class="border-default bg-elevated border-b-thin sticky top-0 z-10 flex items-baseline gap-2 px-3 py-1.5 text-sm"
       >
         <span
           class="font-semibold capitalize"
@@ -92,7 +92,7 @@ const dayDate = (key: string, isToday: boolean) =>
         <li
           v-for="row in entry.rows"
           :key="row.key"
-          class="border-default border-b last:border-b-0"
+          class="border-default border-b-thin last:border-b-0"
         >
           <DmsRowButton
             class="hover:bg-elevated/60 @container items-start px-3 py-2"
@@ -114,10 +114,10 @@ const dayDate = (key: string, isToday: boolean) =>
             </span>
             <span
               aria-hidden="true"
-              class="mt-1.5 size-2.5 shrink-0 rounded-full"
+              class="rounded-pill mt-1.5 size-2.5 shrink-0"
               :class="
                 row.occurrence.event.status === 'tentative'
-                  ? 'border-2 bg-transparent'
+                  ? 'border-thick bg-transparent'
                   : ''
               "
               :style="

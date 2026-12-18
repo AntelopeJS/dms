@@ -57,7 +57,7 @@ function itemStyle(item: AgendaGridItem) {
 
 <template>
   <div
-    class="relative min-w-0 border-e border-(--ui-border)"
+    class="border-e-thin relative min-w-0 border-(--ui-border)"
     role="gridcell"
     :aria-label="label"
     :data-agenda-day="props.layout.day.key"

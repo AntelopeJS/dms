@@ -69,7 +69,7 @@ const style = computed(() => ({
     data-agenda-ghost
   >
     <div
-      class="flex size-full min-w-0 flex-col overflow-hidden rounded-md border-2 border-dashed border-(--agenda-bar) bg-(--agenda-tint) px-1.5 py-0.5 text-xs leading-tight text-(--agenda-ink) shadow-md"
+      class="border-thick flex size-full min-w-0 flex-col overflow-hidden rounded-md border-dashed border-(--agenda-bar) bg-(--agenda-tint) px-1.5 py-0.5 text-xs leading-tight text-(--agenda-ink) shadow-md"
     >
       <span class="min-w-0 truncate font-medium">{{ title }}</span>
       <span v-if="when" class="truncate tabular-nums opacity-80">

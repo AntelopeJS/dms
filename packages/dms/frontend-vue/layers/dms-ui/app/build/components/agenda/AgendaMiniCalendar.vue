@@ -80,7 +80,7 @@ const pick = (day: AgendaCalendarPick) => {
           {{ day.day }}
           <span
             v-if="busyDays.has(keyOf(day))"
-            class="bg-primary absolute bottom-0.5 size-1 rounded-full"
+            class="bg-primary rounded-pill absolute bottom-0.5 size-1"
             aria-hidden="true"
           />
         </span>

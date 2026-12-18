@@ -46,13 +46,13 @@ const dayRowCorner = computed(() =>
 <template>
   <div
     v-if="hasResources"
-    class="grid border-b border-(--ui-border)"
+    class="border-b-thin grid border-(--ui-border)"
     :style="{ gridTemplateColumns: props.template }"
     role="row"
     data-agenda-resource-row
   >
     <div
-      class="text-dimmed text-3xs sticky start-0 z-20 flex items-end justify-center border-e border-(--ui-border) bg-(--ui-bg) pb-1 font-medium"
+      class="text-dimmed text-3xs border-e-thin sticky start-0 z-20 flex items-end justify-center border-(--ui-border) bg-(--ui-bg) pb-1 font-medium"
       :style="{ width: `${GRID_GUTTER_WIDTH}px` }"
       role="columnheader"
     >
@@ -61,7 +61,7 @@ const dayRowCorner = computed(() =>
     <div
       v-for="cell in props.resourceCells"
       :key="cell.resource.id"
-      class="flex min-w-0 flex-col items-center justify-center border-e border-(--ui-border) px-2 py-1.5 text-center"
+      class="border-e-thin flex min-w-0 flex-col items-center justify-center border-(--ui-border) px-2 py-1.5 text-center"
       :style="{ gridColumn: `${cell.first + 2} / span ${cell.span}` }"
       role="columnheader"
       :data-agenda-resource-header="cell.resource.id"
@@ -79,12 +79,12 @@ const dayRowCorner = computed(() =>
   </div>
   <div
     v-if="showsDays"
-    class="grid border-b border-(--ui-border)"
+    class="border-b-thin grid border-(--ui-border)"
     :style="{ gridTemplateColumns: props.template }"
     role="row"
   >
     <div
-      class="text-dimmed text-3xs sticky start-0 z-20 flex items-end justify-center border-e border-(--ui-border) bg-(--ui-bg) pb-1 font-medium"
+      class="text-dimmed text-3xs border-e-thin sticky start-0 z-20 flex items-end justify-center border-(--ui-border) bg-(--ui-bg) pb-1 font-medium"
       :style="{ width: `${GRID_GUTTER_WIDTH}px` }"
       role="columnheader"
     >
@@ -93,7 +93,7 @@ const dayRowCorner = computed(() =>
     <div
       v-for="column in props.columns"
       :key="column.key"
-      class="flex min-w-0 items-center justify-center border-e border-(--ui-border) px-1 py-1"
+      class="border-e-thin flex min-w-0 items-center justify-center border-(--ui-border) px-1 py-1"
       role="columnheader"
       :data-agenda-day-header="column.day.key"
     >
@@ -110,7 +110,7 @@ const dayRowCorner = computed(() =>
           {{ ctx.format.day(column.day.key, "weekdayShort") }}
         </span>
         <span
-          class="flex size-6 items-center justify-center rounded-full font-semibold tabular-nums"
+          class="rounded-pill flex size-6 items-center justify-center font-semibold tabular-nums"
           :class="
             column.day.isToday ? 'bg-primary text-inverted' : 'text-highlighted'
           "
@@ -127,7 +127,7 @@ const dayRowCorner = computed(() =>
           {{ ctx.format.day(column.day.key, "weekdayShort") }}
         </span>
         <span
-          class="flex size-6 items-center justify-center rounded-full font-semibold tabular-nums"
+          class="rounded-pill flex size-6 items-center justify-center font-semibold tabular-nums"
           :class="
             column.day.isToday ? 'bg-primary text-inverted' : 'text-highlighted'
           "

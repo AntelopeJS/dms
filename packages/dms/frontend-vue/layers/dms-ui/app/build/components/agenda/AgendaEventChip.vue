@@ -145,7 +145,7 @@ const rootClasses = computed(() => [
   props.stacked ? "shadow-md ring-1 ring-(--ui-bg)" : "",
   ...chipClasses(props.occurrence, props.layout),
   hasEdgeBar.value && !props.continuesBefore
-    ? "border-s-3 border-(--agenda-bar)"
+    ? "border-s-[calc(var(--border-width-thin)*3)] border-(--agenda-bar)"
     : "",
   props.continuesBefore
     ? isVertical.value
@@ -253,7 +253,7 @@ function onKeydown(key: KeyboardEvent): void {
     >
       <template v-if="props.layout === 'dot'">
         <span
-          class="size-2 shrink-0 rounded-full bg-(--agenda-bar)"
+          class="rounded-pill size-2 shrink-0 bg-(--agenda-bar)"
           aria-hidden="true"
         />
         <span
@@ -373,7 +373,7 @@ function onKeydown(key: KeyboardEvent): void {
           class="absolute opacity-0 group-hover/chip:opacity-100"
           :class="
             isVertical
-              ? 'inset-x-2 bottom-0 h-1.5 cursor-ns-resize after:absolute after:inset-x-1/3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-current'
+              ? 'after:rounded-pill inset-x-2 bottom-0 h-1.5 cursor-ns-resize after:absolute after:inset-x-1/3 after:bottom-0.5 after:h-0.5 after:bg-current'
               : 'inset-y-0 end-0 w-1.5 cursor-ew-resize'
           "
           data-agenda-resize="end"

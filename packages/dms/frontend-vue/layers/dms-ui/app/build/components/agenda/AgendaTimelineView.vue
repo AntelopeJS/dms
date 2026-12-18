@@ -189,7 +189,7 @@ watch(
           <div
             v-for="row in state.rows.value"
             :key="row.key"
-            class="absolute inset-x-0 flex border-b border-(--ui-border)"
+            class="border-b-thin absolute inset-x-0 flex border-(--ui-border)"
             :class="row.kind === 'group' && 'bg-elevated/60'"
             :style="{ top: `${row.top}px`, height: `${row.height}px` }"
             role="row"
@@ -199,7 +199,7 @@ watch(
             :data-agenda-group="row.kind === 'group' ? row.group.id : undefined"
           >
             <div
-              class="sticky start-0 z-10 shrink-0 border-e border-(--ui-border)"
+              class="border-e-thin sticky start-0 z-10 shrink-0 border-(--ui-border)"
               :class="row.kind === 'group' ? 'bg-elevated' : 'bg-default'"
               :style="{ width: `${state.resourceWidth.value}px` }"
               role="rowheader"

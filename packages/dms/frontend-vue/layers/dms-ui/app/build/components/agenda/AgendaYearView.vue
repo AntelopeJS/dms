@@ -118,7 +118,7 @@ onBeforeUnmount(() => unregister?.());
           <td
             v-for="cell in month.cells"
             :key="cell.key"
-            class="border-s border-(--ui-border-muted) p-0"
+            class="border-s-thin border-(--ui-border-muted) p-0"
           >
             <DmsRowButton
               v-if="cell.day"
@@ -143,7 +143,7 @@ onBeforeUnmount(() => unregister?.());
               <span
                 v-if="cell.occurrences.length > 1"
                 aria-hidden="true"
-                class="absolute end-0.5 top-0.5 size-1 rounded-full bg-current"
+                class="rounded-pill absolute end-0.5 top-0.5 size-1 bg-current"
               />
             </DmsRowButton>
             <span

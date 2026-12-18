@@ -81,7 +81,7 @@ function onClick(day: AgendaDay, isDouble: boolean): void {
 
 <template>
   <div
-    class="grid min-h-0 border-b border-(--ui-border)"
+    class="border-b-thin grid min-h-0 border-(--ui-border)"
     :style="{
       gridTemplateColumns: props.template,
       gridTemplateRows: `${NUMBER_ROW} repeat(${limit}, ${props.lanePx}px) minmax(0, 1fr)`,
@@ -95,7 +95,7 @@ function onClick(day: AgendaDay, isDouble: boolean): void {
         variant="ghost"
         size="xs"
         tabindex="-1"
-        class="text-3xs justify-center rounded-none border-e border-(--ui-border) pt-1.5 font-medium tabular-nums"
+        class="text-3xs border-e-thin justify-center rounded-none border-(--ui-border) pt-1.5 font-medium tabular-nums"
         :style="{ gridColumn: 1, gridRow: '1 / -1' }"
         :aria-label="t('dms.agenda.month.open_week', { week: props.week.week })"
         :label="t('dms.agenda.grid.week_short', { week: props.week.week })"
@@ -110,7 +110,7 @@ function onClick(day: AgendaDay, isDouble: boolean): void {
       :aria-label="dayLabel(day, index)"
     >
       <div
-        class="min-w-0 border-e border-(--ui-border)"
+        class="border-e-thin min-w-0 border-(--ui-border)"
         :class="!day.inMonth && 'bg-(--ui-bg-muted)/60'"
         :style="{ gridColumn: index + offset, gridRow: '1 / -1' }"
         :data-agenda-day="day.key"
@@ -126,7 +126,7 @@ function onClick(day: AgendaDay, isDouble: boolean): void {
             color="neutral"
             :variant="day.isToday ? 'solid' : 'ghost'"
             size="xs"
-            class="size-6 shrink-0 justify-center rounded-full p-0 font-semibold tabular-nums"
+            class="rounded-pill size-6 shrink-0 justify-center p-0 font-semibold tabular-nums"
             :class="!day.inMonth && 'text-dimmed'"
             :label="String(day.dayOfMonth)"
             :aria-label="ctx.format.day(day.key, 'long')"

@@ -109,12 +109,12 @@ const statusLabel = computed(() =>
       <div class="flex flex-wrap items-center gap-1.5">
         <span
           v-if="calendar"
-          class="text-default inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
+          class="text-default rounded-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium"
           :style="{ backgroundColor: props.occurrence.paint.background }"
           data-agenda-details-calendar
         >
           <span
-            class="size-2 rounded-full"
+            class="rounded-pill size-2"
             :style="{ backgroundColor: props.occurrence.paint.bar }"
             aria-hidden="true"
           />
@@ -210,7 +210,7 @@ const statusLabel = computed(() =>
         props.details.canEdit.value ||
         props.details.canDelete.value
       "
-      class="border-default flex flex-wrap items-center gap-2 border-t pt-3"
+      class="border-default border-t-thin flex flex-wrap items-center gap-2 pt-3"
     >
       <UButton
         v-for="action in actions"

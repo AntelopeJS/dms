@@ -67,7 +67,7 @@ const foldLabel = computed(() =>
       {{ label }}
     </span>
     <span
-      class="bg-elevated text-muted shrink-0 rounded-full px-1.5 text-xs tabular-nums"
+      class="bg-elevated text-muted rounded-pill shrink-0 px-1.5 text-xs tabular-nums"
       data-agenda-group-count
     >
       {{ props.count }}

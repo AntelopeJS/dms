@@ -53,7 +53,7 @@ const formKey = computed(() => details.occurrence.value?.key ?? "new");
   >
     <div
       v-if="hasHeader"
-      class="border-default flex items-start gap-2 border-b px-4 py-3"
+      class="border-default border-b-thin flex items-start gap-2 px-4 py-3"
     >
       <h3
         class="text-highlighted min-w-0 flex-1 text-base font-semibold break-words"

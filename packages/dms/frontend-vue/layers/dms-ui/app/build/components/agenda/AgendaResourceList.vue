@@ -46,9 +46,9 @@ const isRadio = computed(() => ctx.view.value.resourcesAtOnce === 1);
         @click="ctx.toggleResource(resource.id)"
       >
         <span
-          class="grid size-3.5 shrink-0 place-items-center border-2 border-(--ui-primary)"
+          class="border-thick grid size-3.5 shrink-0 place-items-center border-(--ui-primary)"
           :class="[
-            isRadio ? 'rounded-full' : 'rounded-sm',
+            isRadio ? 'rounded-pill' : 'rounded-sm',
             ctx.isResourceShown(resource.id) && 'bg-(--ui-primary)',
           ]"
           aria-hidden="true"

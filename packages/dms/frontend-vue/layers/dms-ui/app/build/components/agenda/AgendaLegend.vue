@@ -83,7 +83,7 @@ const isInline = computed(() => props.layout === "inline");
       @click="props.legend.toggles && ctx.toggleCalendar(calendar.id)"
     >
       <span
-        class="grid size-3.5 shrink-0 place-items-center rounded-sm border-2"
+        class="border-thick grid size-3.5 shrink-0 place-items-center rounded-sm"
         :style="swatchStyle(calendar)"
         aria-hidden="true"
       >
@@ -103,7 +103,7 @@ const isInline = computed(() => props.layout === "inline");
       </span>
       <span
         v-if="props.legend.counts"
-        class="text-dimmed font-mono text-xs tabular-nums"
+        class="text-dimmed font-label text-xs tabular-nums"
       >
         {{ countOf(calendar) }}
       </span>

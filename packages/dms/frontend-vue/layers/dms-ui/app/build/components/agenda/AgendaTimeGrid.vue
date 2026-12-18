@@ -147,7 +147,7 @@ watch(() => [metrics.value.hourHeight, metrics.value.dayStart], scrollToStart, {
           @dblclick="onClick($event, true)"
         >
           <div
-            class="sticky start-0 z-20 border-e border-(--ui-border) bg-(--ui-bg)"
+            class="border-e-thin sticky start-0 z-20 border-(--ui-border) bg-(--ui-bg)"
             :style="{
               gridColumn: 1,
               gridRow: 1,
@@ -176,7 +176,7 @@ watch(() => [metrics.value.hourHeight, metrics.value.dayStart], scrollToStart, {
             <span
               v-for="line in slotLines"
               :key="line.key"
-              class="absolute inset-x-0 border-t border-dashed border-(--ui-border-accented)"
+              class="border-t-thin absolute inset-x-0 border-dashed border-(--ui-border-accented)"
               :style="{ top: `${line.top}px` }"
               :data-agenda-slot-line="line.key"
             />

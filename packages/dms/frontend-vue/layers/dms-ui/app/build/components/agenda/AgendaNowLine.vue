@@ -49,7 +49,7 @@ const top = computed(() => {
     data-agenda-now
   >
     <span
-      class="bg-error absolute start-0 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full rtl:translate-x-1/2"
+      class="bg-error rounded-pill absolute start-0 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2"
     />
   </div>
 </template>

@@ -61,11 +61,11 @@ const asideClass = computed(() => {
   if (!isOverlay.value)
     return [
       "border-default",
-      isRight.value ? "order-last border-s" : "border-e",
+      isRight.value ? "order-last border-s-thin" : "border-e-thin",
     ];
   return [
     "border-default absolute inset-y-0 z-40 max-w-[85%] shadow-xl",
-    isRight.value ? "end-0 border-s" : "start-0 border-e",
+    isRight.value ? "end-0 border-s-thin" : "start-0 border-e-thin",
     props.dragging && "pointer-events-none opacity-0",
   ];
 });
@@ -112,7 +112,7 @@ function trapTab(event: KeyboardEvent): void {
 <template>
   <div
     v-if="isOverlay && !props.dragging"
-    class="bg-default/60 absolute inset-0 z-30 backdrop-blur-xs"
+    class="bg-default/60 absolute inset-0 z-30 backdrop-blur-(--dms-blur-veil)"
     data-agenda-sidebar-backdrop
     @click="emit('close')"
   />

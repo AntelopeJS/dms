@@ -35,7 +35,7 @@ const whenOf = (occurrence: AgendaOccurrence) => {
           @click="ctx.open(occurrence)"
         >
           <span
-            class="mt-1 size-2 shrink-0 rounded-full"
+            class="rounded-pill mt-1 size-2 shrink-0"
             :style="{ backgroundColor: occurrence.paint.bar }"
             aria-hidden="true"
           />

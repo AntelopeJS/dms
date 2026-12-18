@@ -98,7 +98,7 @@ function onClick(click: MouseEvent, isDouble: boolean): void {
 <template>
   <div
     ref="rowEl"
-    class="relative grid border-b border-(--ui-border)"
+    class="border-b-thin relative grid border-(--ui-border)"
     :class="lanes > VISIBLE_LANES && 'overflow-y-auto'"
     :style="{
       gridTemplateColumns: props.template,
@@ -112,7 +112,7 @@ function onClick(click: MouseEvent, isDouble: boolean): void {
     @dblclick="onClick($event, true)"
   >
     <div
-      class="text-dimmed text-3xs sticky start-0 z-20 flex items-center justify-end overflow-hidden border-e border-(--ui-border) bg-(--ui-bg) pe-1.5 font-medium tracking-tight whitespace-nowrap uppercase"
+      class="text-dimmed text-3xs border-e-thin sticky start-0 z-20 flex items-center justify-end overflow-hidden border-(--ui-border) bg-(--ui-bg) pe-1.5 font-medium tracking-tight whitespace-nowrap uppercase"
       :style="{
         gridColumn: 1,
         gridRow: `1 / span ${lanes}`,
@@ -125,7 +125,7 @@ function onClick(click: MouseEvent, isDouble: boolean): void {
     <div
       v-for="(column, index) in props.columns"
       :key="column.key"
-      class="border-e border-(--ui-border)"
+      class="border-e-thin border-(--ui-border)"
       :style="{ gridColumn: index + 2, gridRow: `1 / span ${lanes}` }"
       role="gridcell"
       :aria-label="`${t('dms.agenda.grid.all_day')}, ${ctx.format.day(column.day.key, 'long')}`"

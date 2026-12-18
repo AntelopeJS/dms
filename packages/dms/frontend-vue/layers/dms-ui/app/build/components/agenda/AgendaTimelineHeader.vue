@@ -34,12 +34,12 @@ const todayOf = (index: number) => dayOf(index)?.isToday ?? false;
 
 <template>
   <div
-    class="flex border-b border-(--ui-border)"
+    class="border-b-thin flex border-(--ui-border)"
     role="row"
     data-agenda-timeline-header
   >
     <div
-      class="text-dimmed sticky start-0 z-40 flex shrink-0 items-end border-e border-(--ui-border) bg-(--ui-bg) px-2 pb-1 text-xs font-medium"
+      class="text-dimmed border-e-thin sticky start-0 z-40 flex shrink-0 items-end border-(--ui-border) bg-(--ui-bg) px-2 pb-1 text-xs font-medium"
       :style="{ width: `${props.resourceWidth}px` }"
       role="columnheader"
     >
@@ -48,13 +48,13 @@ const todayOf = (index: number) => dayOf(index)?.isToday ?? false;
     <div class="min-w-0 flex-1">
       <div
         v-if="showsDayLevel"
-        class="grid border-b border-(--ui-border)"
+        class="border-b-thin grid border-(--ui-border)"
         :style="{ gridTemplateColumns: template }"
       >
         <div
           v-for="cell in props.dayCells"
           :key="cell.day"
-          class="flex min-w-0 items-center justify-center border-e border-(--ui-border) px-1 py-1"
+          class="border-e-thin flex min-w-0 items-center justify-center border-(--ui-border) px-1 py-1"
           :style="{ gridColumn: `${cell.first + 1} / span ${cell.count}` }"
           role="columnheader"
           :data-agenda-day-header="cell.day"
@@ -71,7 +71,7 @@ const todayOf = (index: number) => dayOf(index)?.isToday ?? false;
               {{ ctx.format.day(cell.day, "weekdayShort") }}
             </span>
             <span
-              class="flex size-6 items-center justify-center rounded-full font-semibold tabular-nums"
+              class="rounded-pill flex size-6 items-center justify-center font-semibold tabular-nums"
               :class="
                 todayOf(cell.dayIndex)
                   ? 'bg-primary text-inverted'
@@ -87,7 +87,7 @@ const todayOf = (index: number) => dayOf(index)?.isToday ?? false;
         <div
           v-for="column in props.columns"
           :key="column.index"
-          class="text-muted flex min-w-0 items-center justify-center truncate border-e border-(--ui-border) px-1 py-1.5 text-xs tabular-nums"
+          class="text-muted border-e-thin flex min-w-0 items-center justify-center truncate border-(--ui-border) px-1 py-1.5 text-xs tabular-nums"
           :class="todayOf(column.dayIndex) && 'text-highlighted font-semibold'"
           role="columnheader"
           :data-agenda-column-header="column.index"
