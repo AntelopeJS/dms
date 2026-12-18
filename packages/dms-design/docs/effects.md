@@ -45,6 +45,7 @@ A surface that needs no blur sets none. A veil that draws no blur in one state, 
 | `--dms-sketch-image` | The warning hatch behind a framed sketch in the mockup viewer |
 | `--dms-comparison-key-image` | The dashed key of the comparison period in the period selector |
 | `--dms-dot-grid-image` | The dots behind a mockup's thumbnail |
+| `--dms-checkerboard-image` | The checkerboard behind an image that may be transparent: `--ui-bg-muted` and transparent squares, a conic gradient that follows the color mode. `--dms-checkerboard-size` (20px) is its tile, two squares by two, so the `dms-checkerboard` class draws both and `bg-(image:--dms-checkerboard-image) bg-size-(--dms-checkerboard-size)` is the same by hand |
 | `--dms-skeleton-image` | The line of a skeleton that stands for text |
 
 The chart atom's `--dms-chart-fill-image` and `--dms-chart-secondary-fill-image` are images too, set by its `seriesFill` choice, in [the chart](chart.md).

@@ -6,6 +6,7 @@
   "--dms-canvas-layer",
   "--dms-chart-fill-image",
   "--dms-chart-secondary-fill-image",
+  "--dms-checkerboard-image",
   "--dms-comparison-key-image",
   "--dms-dot-grid-image",
   "--dms-hatch-image",
