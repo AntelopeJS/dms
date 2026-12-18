@@ -73,6 +73,24 @@ await test("the loading sweep reads the assistant's palette at the step Nuxt UI'
   );
 });
 
+await test("the scrim of a photo fades the media overlay, black in light and in dark since a picture is, from 75% at the foot to transparent at the top, interpolated in oklab as Tailwind's from-black/75 to-transparent wrote it; a scrim that reads the page colour, fades toward the foot, or differs between the modes, fails it", () => {
+  assert.equal(
+    light.get("--dms-media-scrim-image"),
+    "linear-gradient(to top in oklab, color-mix(in oklab, var(--color-media-overlay) 75%, transparent) 0%, transparent 100%)",
+  );
+  assert.equal(
+    dark.get("--dms-media-scrim-image"),
+    light.get("--dms-media-scrim-image"),
+  );
+  for (const mode of /** @type {const} */ (["light", "dark"])) {
+    assert.equal(
+      compiled.resolved[mode]["--dms-media-scrim-image"],
+      "linear-gradient(to top in oklab, rgba(0, 0, 0, 0.75) 0%, transparent 100%)",
+      mode,
+    );
+  }
+});
+
 await test("a token named after a blur or an image replaces its formula, so a design system pins the glass and the gradient it wants; a compile that keeps the formula beside the token fails it", () => {
   const project = tokensDesign({
     base: {

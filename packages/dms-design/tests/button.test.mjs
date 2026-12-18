@@ -195,7 +195,7 @@ await test("a gradient token of dms.accent-gradient pins the stops, in the CSS a
   }
 });
 
-await test("the accent gradient is in the contract the DMS gives agents and sketches, with a description that says how to draw it, and the image and shadow variables stay internal; a contract that leaves it out, or makes the image public, fails it", () => {
+await test("the accent gradient is in the contract the DMS gives agents and sketches, with a description that says a class reads the whole image and CSS may wrap the stops, and the image and shadow variables stay internal; a contract that leaves it out, or makes the image public, fails it", () => {
   const names = compiled.publicVariables.map(({ name }) => name);
   assert.ok(names.includes("--dms-accent-gradient"));
   assert.ok(!names.includes("--dms-accent-fill-image"));
@@ -205,7 +205,11 @@ await test("the accent gradient is in the contract the DMS gives agents and sket
   );
   assert.match(
     gradient?.description ?? "",
-    /linear-gradient\(135deg, var\(--dms-accent-gradient\)\)/u,
+    /bg-\(image:--dms-accent-fill-image\)/u,
+  );
+  assert.match(
+    gradient?.description ?? "",
+    /CSS you write can wrap the stops: linear-gradient\(135deg, var\(--dms-accent-gradient\)\)/u,
   );
 });
 

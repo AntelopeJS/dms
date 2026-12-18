@@ -87,6 +87,11 @@ const IMAGES = {
     "radial-gradient(var(--ui-border) 1px, transparent 1px)",
   "--dms-skeleton-image":
     "linear-gradient(var(--dms-skeleton), var(--dms-skeleton))",
+  "--dms-media-scrim-image": linear(
+    "to top",
+    "color-mix(in oklab, var(--color-media-overlay) 75%, transparent) 0%",
+    "transparent 100%",
+  ),
 } as const satisfies Readonly<Record<string, string>>;
 
 /**

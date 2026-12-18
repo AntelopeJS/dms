@@ -40,7 +40,7 @@ A choice compiles to CSS variables, never to a rule. The button's classes read t
 }
 ```
 
-`--dms-accent-gradient` is in the contract the DMS gives agents and sketches. A sketch draws it as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image`, `--dms-accent-fill-hover-image` and `--dms-accent-fill-shadow` are not.
+`--dms-accent-gradient` is in the contract the DMS gives agents and sketches, as a stop list with no shape. A class reads the whole image, `bg-(image:--dms-accent-fill-image)`, since the design-system lint refuses a gradient class and a stop; the CSS of a sketch can wrap the stops itself, as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image`, `--dms-accent-fill-hover-image` and `--dms-accent-fill-shadow` are not.
 
 ```json
 {

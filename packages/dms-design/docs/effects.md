@@ -33,6 +33,7 @@ A surface that needs no blur sets none. A veil that draws no blur in one state, 
 | `--dms-workspace-mark-image` | The mark of a workspace in the mockup viewer: the primary 500 to the primary 600, to the bottom right |
 | `--dms-avatar-image` | The avatar of a user without a picture: the primary 400 to the secondary 400, at 135 deg |
 | `--dms-loading-sweep-image` | The sweep that crosses the assistant's loading answer, in the assistant's role |
+| `--dms-media-scrim-image` | The scrim at the foot of a photo or a video that a caption sits on: `--color-media-overlay` at 75 % fading to transparent toward the top, to the top, the same in light and dark since a picture is |
 
 ### Patterns
 

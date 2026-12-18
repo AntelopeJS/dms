@@ -441,6 +441,7 @@
   "--dms-info-line",
   "--dms-info-tint",
   "--dms-loading-sweep-image",
+  "--dms-media-scrim-image",
   "--dms-nav-active-bg",
   "--dms-nav-active-bg-hover",
   "--dms-nav-active-border",
