@@ -60,13 +60,16 @@ const mixed = (colour: string, share: number) =>
  * Today's surfaces: the card and the floating panels are the page colour, the
  * sidebar its own colour, and the header draws no fill. The shell draws no
  * ground behind them, since the body paints the page colour already, and the
- * page of a mockup's frame is the page colour.
+ * page of a mockup's frame is the page colour. What covers the content that
+ * scrolls under it, a pinned table column or a sticky heading, is the card
+ * itself, so a token that pins the card pins it too.
  */
 const OPAQUE = {
   "--dms-surface-card": "var(--ui-bg)",
   "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
   "--dms-surface-header": "transparent",
   "--dms-surface-popover": "var(--ui-bg)",
+  "--dms-surface-cover": "var(--dms-surface-card)",
   "--dms-surface-ground": "transparent",
   "--dms-surface-ground-layer": "none",
   "--dms-surface-page": "var(--ui-bg)",
@@ -78,7 +81,9 @@ const OPAQUE = {
  * through. The header carries a title and a few actions on a hairline, so it
  * keeps `headerShare`, less than a card. What lies behind the sidebar is the
  * canvas, drawn by the shell as the pages draw it, so a mockup's page, which
- * is the page colour otherwise, leaves it clear.
+ * is the page colour otherwise, leaves it clear. A cover, a pinned table
+ * column or a sticky heading, hides what scrolls or runs under it, so it is
+ * the page colour whole.
  */
 const translucent = (share: number, headerShare: number) =>
   ({
@@ -86,6 +91,7 @@ const translucent = (share: number, headerShare: number) =>
     "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", share),
     "--dms-surface-header": mixed("var(--ui-bg)", headerShare),
     "--dms-surface-popover": mixed("var(--ui-bg)", share),
+    "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
     "--dms-surface-page": "transparent",

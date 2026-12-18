@@ -509,6 +509,7 @@
   "--dms-success-tint",
   "--dms-surface-backdrop",
   "--dms-surface-card",
+  "--dms-surface-cover",
   "--dms-surface-ground",
   "--dms-surface-ground-layer",
   "--dms-surface-header",

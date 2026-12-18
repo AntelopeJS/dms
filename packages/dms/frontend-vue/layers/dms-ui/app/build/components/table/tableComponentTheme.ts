@@ -4,6 +4,8 @@ import { EYEBROW_CLASS } from "../../utils/eyebrow";
 
 const PANEL_MATCH_BG = "bg-(--dms-surface-card)";
 
+const COVER_BG = "bg-(--dms-surface-cover)";
+
 const HEADER_PLACEMENT = "header";
 
 const HEADER_MATCH_BG = "bg-(--dms-bg-muted)";
@@ -13,12 +15,12 @@ const ROW_HOVER_CELL_BG = "group-hover:bg-elevated";
 
 const ROW_SELECTED_BG = "data-[selected=true]:bg-primary/10";
 const ROW_SELECTED_CELL_BG =
-  "group-data-[selected=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-card))]";
+  "group-data-[selected=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-cover))]";
 
 const ROW_OPEN_BG =
   "data-[open=true]:bg-primary/10 data-[open=true]:relative data-[open=true]:[&>td:first-child]:before:absolute data-[open=true]:[&>td:first-child]:before:inset-y-0 data-[open=true]:[&>td:first-child]:before:start-0 data-[open=true]:[&>td:first-child]:before:w-0.5 data-[open=true]:[&>td:first-child]:before:bg-primary";
 const ROW_OPEN_CELL_BG =
-  "group-data-[open=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-card))]";
+  "group-data-[open=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-cover))]";
 
 const ROW_EXPANDED_BG = "data-[expanded=true]:bg-elevated";
 const ROW_EXPANDED_CELL_BG = "group-data-[expanded=true]:bg-elevated";
@@ -141,11 +143,11 @@ const theme = tv({
     pinned: {
       left: {
         headCell: `${HEADER_MATCH_BG} sticky z-10`,
-        rowCell: `${PANEL_MATCH_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated dms-surface-backdrop sticky z-10`,
+        rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
       },
       right: {
         headCell: `${HEADER_MATCH_BG} sticky z-10`,
-        rowCell: `${PANEL_MATCH_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated dms-surface-backdrop sticky z-10`,
+        rowCell: `${COVER_BG} ${ROW_SELECTED_CELL_BG} ${ROW_EXPANDED_CELL_BG} ${ROW_OPEN_CELL_BG} group-data-[presence=true]:bg-elevated sticky z-10`,
       },
     },
 

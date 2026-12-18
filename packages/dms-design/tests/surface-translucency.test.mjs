@@ -40,6 +40,7 @@ const TRANSLUCENCY = {
     "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
     "--dms-surface-header": "transparent",
     "--dms-surface-popover": "var(--ui-bg)",
+    "--dms-surface-cover": "var(--dms-surface-card)",
     "--dms-surface-ground": "transparent",
     "--dms-surface-ground-layer": "none",
     "--dms-surface-page": "var(--ui-bg)",
@@ -49,6 +50,7 @@ const TRANSLUCENCY = {
     "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", 80),
     "--dms-surface-header": mixed("var(--ui-bg)", 40),
     "--dms-surface-popover": mixed("var(--ui-bg)", 80),
+    "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
     "--dms-surface-page": "transparent",
@@ -58,6 +60,7 @@ const TRANSLUCENCY = {
     "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", 60),
     "--dms-surface-header": mixed("var(--ui-bg)", 25),
     "--dms-surface-popover": mixed("var(--ui-bg)", 60),
+    "--dms-surface-cover": "var(--ui-bg)",
     "--dms-surface-ground": "var(--ui-bg-muted)",
     "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
     "--dms-surface-page": "transparent",
@@ -87,7 +90,7 @@ const cssValues = ({ css }, selector, names) => {
   return names.map((name) => block.get(name));
 };
 
-await test("each translucency writes its seven formulas, the same text in light and dark, as the table says; a card that keeps another share, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
+await test("each translucency writes its eight formulas, the same text in light and dark, as the table says; a card that keeps another share, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
   const names = Object.keys(TRANSLUCENCY.opaque);
   assert.deepEqual(Object.keys(TRANSLUCENCY.glass), names);
   for (const [value, table] of Object.entries(TRANSLUCENCY)) {
@@ -232,6 +235,42 @@ await test("a translucent surface resolves to its page colour at the share's alp
       withAlpha(values["--ui-bg"] ?? "", "0.4"),
       `frosted header ${name}`,
     );
+  }
+});
+
+await test("a cover, what hides the content that scrolls under a pinned column or a sticky heading, is the card while the surfaces are opaque, so a token that pins the card pins it too, and the page colour whole, never translucent, in frosted and glass; a cover that follows the translucent card, or one that ignores the card's token while opaque, fails it", () => {
+  for (const [name, values] of valueSets(compiled)) {
+    assert.equal(
+      values["--dms-surface-cover"],
+      values["--dms-surface-card"],
+      `opaque ${name}`,
+    );
+  }
+  for (const value of ["frosted", "glass"]) {
+    const result = compiledWith({ surface: { "*": { translucency: value } } });
+    for (const [name, values] of valueSets(result)) {
+      assert.match(
+        values["--dms-surface-cover"] ?? "",
+        /^#[\da-f]{6}$/u,
+        `${value} ${name}`,
+      );
+      assert.equal(
+        values["--dms-surface-cover"],
+        values["--ui-bg"],
+        `${value} ${name}`,
+      );
+    }
+  }
+  const pinned = compiledWith(
+    {},
+    {
+      dms: {
+        surface: { card: { $type: "color", $value: srgb("#102030") } },
+      },
+    },
+  );
+  for (const [name, values] of valueSets(pinned)) {
+    assert.equal(values["--dms-surface-cover"], "#102030", name);
   }
 });
 

@@ -479,7 +479,7 @@ defineExpose(flow);
   width: calc(var(--spacing) * 2.25);
   height: calc(var(--spacing) * 2.25);
   background: var(--ui-color-primary-500);
-  border: var(--border-width-thick) solid var(--dms-surface-card);
+  border: var(--border-width-thick) solid var(--dms-surface-cover);
   border-radius: var(--radius-pill);
 }
 
@@ -510,7 +510,7 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas .vue-flow__minimap {
-  background: var(--dms-surface-card);
+  background: var(--dms-surface-cover);
   border: var(--dms-card-border-width) solid var(--ui-border);
   border-radius: var(--dms-radius-card);
   box-shadow: var(--shadow-md);
@@ -574,7 +574,7 @@ defineExpose(flow);
   transform: translate(-50%, -50%);
   border: var(--border-width-thin) solid var(--ui-border);
   border-radius: var(--radius-pill);
-  background: var(--dms-surface-card);
+  background: var(--dms-surface-cover);
   color: var(--ui-text-muted);
   box-shadow: var(--shadow-md);
   cursor: pointer;

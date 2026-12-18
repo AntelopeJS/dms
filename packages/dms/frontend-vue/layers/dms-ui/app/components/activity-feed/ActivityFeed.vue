@@ -230,11 +230,11 @@ const scrollArea = computed(() =>
 );
 
 const dayHeadClass = computed(
-  () => props.fillHeight && "sticky top-0 z-10 bg-(--dms-surface-card) dms-surface-backdrop",
+  () => props.fillHeight && "sticky top-0 z-10 bg-(--dms-surface-cover)",
 );
 
 const foldClass = computed(
-  () => props.fillHeight && "sticky bottom-0 z-10 bg-(--dms-surface-card) dms-surface-backdrop",
+  () => props.fillHeight && "sticky bottom-0 z-10 bg-(--dms-surface-cover)",
 );
 
 const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";

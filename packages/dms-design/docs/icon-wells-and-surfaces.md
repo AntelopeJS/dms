@@ -77,10 +77,13 @@ Three styles draw a shadow of their own. They are DMS formulas in the `light` an
 | `--dms-surface-sidebar` | the sidebar | `var(--dms-sidebar-bg)` | `--dms-sidebar-bg` at 80% | `--dms-sidebar-bg` at 60% |
 | `--dms-surface-header` | the navbar of the dashboard | `transparent` | `--ui-bg` at 40% | `--ui-bg` at 25% |
 | `--dms-surface-popover` | menus, popovers, select menus and the dropdown of the navigation | `var(--ui-bg)` | `--ui-bg` at 80% | `--ui-bg` at 60% |
+| `--dms-surface-cover` | what hides the content that scrolls or runs under it: a pinned table column, a sticky heading of a feed, a node of a flow | `var(--dms-surface-card)` | `var(--ui-bg)` | `var(--ui-bg)` |
 
 The header draws no fill by default, and it holds a title and a few actions on a hairline, so it keeps less of its colour than a card: at 40% and 25% it reads as a pane of the canvas, where a card's 80% and 60% read as a sheet over it. Modals, drawers and toasts stay opaque. They sit over page content of any colour, which no contrast check can measure.
 
-`--dms-surface-card` was already the surface of cards and in the contract the DMS gives agents. The other three are not in it, as the outputs of the other choices are not.
+`--dms-surface-card` was already the surface of cards and in the contract the DMS gives agents. The others are not in it, as the outputs of the other choices are not.
+
+A cover must hide what is behind it, so it is never translucent: the card itself while the surfaces are opaque, which keeps a token that pins the card pinning the covers, and the page colour whole with `frosted` or `glass`. A pinned cell paints it without a backdrop blur of its own, since a table would otherwise filter one layer per pinned cell.
 
 A translucent surface shows what lies behind it, so the shell draws the canvas behind the sidebar as the pages draw it. Three variables hold that ground, which the shell reads: `--dms-surface-ground`, the colour, and `--dms-surface-ground-layer`, the image. While the surfaces are opaque they are `transparent` and `none`, so the shell draws nothing and the body's page colour shows, and no pixel moves. With `frosted` or `glass` they are `var(--ui-bg-muted)` and `var(--dms-canvas-layer)`, the colour and the layer of [the canvas](canvas.md). A third, `--dms-surface-page`, is the background of the page in a mockup's frame, which draws no canvas of its own: `var(--ui-bg)` while the surfaces are opaque, `transparent` otherwise, so the ground shows through.
 
