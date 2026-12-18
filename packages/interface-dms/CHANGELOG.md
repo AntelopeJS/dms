@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.21.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.2...interface-v0.21.3)
+
+### 🚀 Enhancements
+
+- Design systems that restyle shape, type, shell and charts, with… ([#1895](https://github.com/AntelopeJS/dms/pull/1895))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1873](https://github.com/AntelopeJS/dms/pull/1873))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.1...interface-v0.21.2)
