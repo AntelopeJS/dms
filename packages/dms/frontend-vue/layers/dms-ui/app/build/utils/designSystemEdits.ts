@@ -1,8 +1,4 @@
-import {
-  type AtomSettingKey,
-  type ComponentAtomName,
-  EVERY_INSTANCE,
-} from "@antelopejs/dms-design";
+import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import { type ColorChange, colorPatch } from "./designColorEdits";
 import { sidebarPatch, type SidebarScheme } from "./designStyle";
 import { atPath, isObject, tokensAt } from "./designTokenTree";
@@ -14,6 +10,9 @@ import {
   TOKEN_FILES,
   type TokenFile,
 } from "./designSystem";
+
+/** The scope key of an atom's settings that reach every instance; `EVERY_INSTANCE` of `@antelopejs/dms-design`, which the dev dashboard cannot value-import from its CommonJS build. */
+const EVERY_INSTANCE = "*";
 
 /** What a rem is in px, as the dashboard's root font size draws it. */
 export const PX_PER_REM = 16;
