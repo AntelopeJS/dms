@@ -24,7 +24,7 @@ const SPEC_LIMIT = 8 * 1024 * 1024;
 const FILE_LIMIT = 2 * SPEC_LIMIT;
 const ANSWER_MS = 5000;
 const HANG_MS = 2000;
-const ROWS = 120_000;
+const ROWS = 100_000;
 const INDENTED_ROWS = 75_000;
 const FLAT_VALUES = 3_000_000;
 const ANSWERED = { timeout: ANSWER_MS, validateStatus: () => true };
@@ -136,15 +136,22 @@ describe("[unit] a spec past the size cap", () => {
     );
   });
 
-  it("is refused when the editor writes it, and the spec stays as it was (fails when PUT lands it)", async () => {
+  it("is refused when the editor writes it, with its size and the cap, and the spec stays as it was (fails when PUT lands it or the request body limit refuses it first)", async () => {
     const before = JSON.stringify(SMALL);
     await writeFile(join(mockups, "desk", "spec.json"), before);
-    const { status } = await owner.put(
+    const put = await owner.put(
       `${MOCKUP_API}/desk/spec`,
       { spec: grownSpec(ROWS) },
       ANSWERED,
     );
-    expect(status).to.be.at.least(400);
+    expect(put.status).to.equal(200);
+    const written = writeSchema.parse(put.data);
+    expect(written.ok).to.equal(false);
+    expect(written.errors[0]?.message).to.match(
+      new RegExp(
+        `spec.json would be \\d+ bytes, more than the ${SPEC_LIMIT} bytes`,
+      ),
+    );
     expect(await readFile(join(mockups, "desk", "spec.json"), "utf8")).to.equal(
       before,
     );
@@ -281,6 +288,17 @@ describe("[unit] a spec whose indentation passes the size cap", () => {
     const read = await owner.get(`${MOCKUP_API}/flat/spec`, ANSWERED);
     expect(read.status).to.equal(200);
     await rm(join(mockups, "flat"), { recursive: true });
+  });
+
+  it("is written by the editor when its compact JSON is under the cap, past the 1 MiB a request body holds by default (fails when the route keeps that default)", async () => {
+    const spec = grownSpec(INDENTED_ROWS);
+    expect(compactBytes(spec)).to.be.above(1024 * 1024);
+    const put = await owner.put(`${MOCKUP_API}/desk/spec`, { spec }, ANSWERED);
+    expect(put.status).to.equal(200);
+    expect(writeSchema.parse(put.data).ok).to.equal(true);
+    expect((await stat(join(mockups, "desk", "spec.json"))).size).to.equal(
+      indentedBytes(spec),
+    );
   });
 });
 
