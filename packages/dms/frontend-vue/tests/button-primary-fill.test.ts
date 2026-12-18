@@ -32,3 +32,32 @@ describe("the shadow of a button", () => {
     ).toEqual(["shadow-(--dms-control-shadow-flat)"]);
   });
 });
+
+describe("the pointer on the primary solid button", () => {
+  const primary = buttonClasses({ color: "primary", variant: "solid" });
+
+  it.each(["hover", "active"])(
+    "%s shows the hover image over the fill, so a gradient, which hides the fill colour, still changes under the pointer (fails when only the fill colour changes)",
+    (state) => {
+      expect(primary).toContain(
+        `${state}:bg-(image:--dms-accent-fill-hover-image)`,
+      );
+      expect(primary).toContain(`${state}:bg-(--dms-accent-fill-hover)`);
+    },
+  );
+
+  it.each(["disabled", "aria-disabled"])(
+    "%s keeps the fill's own image, so a disabled gradient button does not lighten under the pointer (fails when the hover image is not reset)",
+    (state) => {
+      expect(primary).toContain(`${state}:bg-(image:--dms-accent-fill-image)`);
+    },
+  );
+
+  it("sets no hover image on a secondary solid button, which has no image to lighten (fails when the hover image leaks to every solid button)", () => {
+    expect(
+      buttonClasses({ color: "secondary", variant: "solid" }).filter((name) =>
+        name.includes("fill-hover-image"),
+      ),
+    ).toEqual([]);
+  });
+});

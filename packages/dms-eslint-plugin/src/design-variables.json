@@ -367,6 +367,7 @@
   "--dms-accent",
   "--dms-accent-fill",
   "--dms-accent-fill-hover",
+  "--dms-accent-fill-hover-image",
   "--dms-accent-fill-image",
   "--dms-accent-fill-shadow",
   "--dms-accent-gradient",

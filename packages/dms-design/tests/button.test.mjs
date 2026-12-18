@@ -4,6 +4,7 @@ import {
   COMPONENT_ATOMS,
   compileDesign,
   dmsDefaultDesign,
+  imageStopColours,
   SETTING_CHOICES,
 } from "../dist/index.js";
 import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
@@ -24,14 +25,21 @@ const compiled = compiledWith();
 
 const FLAT = "var(--dms-control-shadow-flat)";
 const IMAGE = "linear-gradient(135deg, var(--dms-accent-gradient))";
+const VEIL =
+  "color-mix(in oklab, var(--color-on-media-overlay) 18%, transparent)";
+const VEILED = `linear-gradient(${VEIL}, ${VEIL}), var(--dms-accent-fill-image)`;
 
 const FILLS = {
-  solid: ["none", FLAT],
-  gradient: [IMAGE, FLAT],
-  glow: [IMAGE, `${FLAT}, var(--dms-glow-accent)`],
+  solid: ["none", "var(--dms-accent-fill-image)", FLAT],
+  gradient: [IMAGE, VEILED, FLAT],
+  glow: [IMAGE, VEILED, `${FLAT}, var(--dms-glow-accent)`],
 };
 
-const FILL_VARIABLES = ["--dms-accent-fill-image", "--dms-accent-fill-shadow"];
+const FILL_VARIABLES = [
+  "--dms-accent-fill-image",
+  "--dms-accent-fill-hover-image",
+  "--dms-accent-fill-shadow",
+];
 
 /** @param {import("../dist/index.js").CompiledDesign} result */
 const valueSets = ({ resolved, increasedContrast }) =>
@@ -42,7 +50,7 @@ const valueSets = ({ resolved, increasedContrast }) =>
     ["dark at increased contrast", increasedContrast.dark],
   ]);
 
-await test("the default compile gives today's primary button: no image and the flat control shadow, in the light and the dark blocks and the same as naming solid; a default that picks gradient, or that writes no variable, fails it", () => {
+await test("the default compile gives today's primary button: no image, none under the pointer and the flat control shadow, in the light and the dark blocks and the same as naming solid; a default that picks gradient, or that writes no variable, fails it", () => {
   for (const selector of [":root", ".dark"]) {
     const values = blockOf(compiled.css, selector);
     assert.deepEqual(
@@ -57,6 +65,7 @@ await test("the default compile gives today's primary button: no image and the f
   );
   for (const [name, values] of valueSets(compiled)) {
     assert.equal(values["--dms-accent-fill-image"], "none", name);
+    assert.equal(values["--dms-accent-fill-hover-image"], "none", name);
     assert.equal(
       values["--dms-accent-fill-shadow"],
       values["--dms-control-shadow-flat"],
@@ -106,6 +115,36 @@ await test("primaryFill gives the image and the whole shadow of each value: soli
       ),
       name,
     );
+  }
+});
+
+await test("the hover image of a gradient or glow button is the gradient under a light white veil, a layer of one colour with the same alpha at both ends, and the hover image of solid is none; a table that gives solid a veil, or a veil that is not translucent white, fails it", () => {
+  for (const value of ["gradient", "glow"]) {
+    const result = compiledWith({ button: { "*": { primaryFill: value } } });
+    for (const [name, values] of valueSets(result)) {
+      const layers = imageStopColours(
+        values["--dms-accent-fill-hover-image"] ?? "",
+      );
+      assert.equal(layers?.length, 2, `${value} ${name}`);
+      const [veil = [], gradient = []] = layers ?? [];
+      assert.equal(veil.length, 2, `${value} ${name}`);
+      for (const stop of veil) {
+        for (const channel of stop.rgb) {
+          assert.ok(Math.abs(channel - 1) < 0.01, `${value} ${name}`);
+        }
+        assert.ok(stop.alpha > 0.1 && stop.alpha < 0.3, `${value} ${name}`);
+      }
+      assert.deepEqual(
+        veil[0],
+        veil[1],
+        `${value} ${name}: one colour at both ends`,
+      );
+      assert.deepEqual(
+        gradient,
+        imageStopColours(values["--dms-accent-fill-image"] ?? "")?.[0],
+        `${value} ${name}: the veil lies over the fill's own gradient`,
+      );
+    }
   }
 });
 

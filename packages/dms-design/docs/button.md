@@ -10,15 +10,17 @@ mode: reference
 | --- | --- |
 | `primaryFill` | `solid`, `gradient`, `glow` |
 
-A choice compiles to CSS variables, never to a rule. The button's classes read the two variables, and a token of either wins over the choice:
+A choice compiles to CSS variables, never to a rule. The button's classes read the three variables, and a token of any of them wins over the choice:
 
-| `primaryFill` | `--dms-accent-fill-image` | `--dms-accent-fill-shadow` |
-| --- | --- | --- |
-| `solid` | `none` | `var(--dms-control-shadow-flat)` |
-| `gradient` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `var(--dms-control-shadow-flat)` |
-| `glow` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `var(--dms-control-shadow-flat), var(--dms-glow-accent)` |
+| `primaryFill` | `--dms-accent-fill-image` | `--dms-accent-fill-hover-image` | `--dms-accent-fill-shadow` |
+| --- | --- | --- | --- |
+| `solid` | `none` | `var(--dms-accent-fill-image)` | `var(--dms-control-shadow-flat)` |
+| `gradient` | `linear-gradient(135deg, var(--dms-accent-gradient))` | the gradient under a veil | `var(--dms-control-shadow-flat)` |
+| `glow` | `linear-gradient(135deg, var(--dms-accent-gradient))` | the gradient under a veil | `var(--dms-control-shadow-flat), var(--dms-glow-accent)` |
 
 `--dms-accent-fill-shadow` holds the whole shadow of the primary solid button, since an element has one `box-shadow` and the class that sets it last wins. It starts with the design system's flat control shadow, which every boxed button draws (none by default, a hard offset under `controlShadow: hard`), so `solid` renders as the button did before the choice existed, under every preset. `glow` adds the accent glow after it. The button draws the image over its `--dms-accent-fill` color.
+
+`--dms-accent-fill-hover-image` is the image under the pointer and while the button is pressed. A gradient hides the fill color, so the color the flat button lightens under the pointer would change nothing under it. The veil is a second image layer over the gradient, one layer of `--color-on-media-overlay` at 18 percent, so the gradient reads lighter as the flat fill does. `solid` has no layer to lighten: its hover image is the image itself, `none` unless a token pins the image, and the button changes under the pointer by its fill color as before. A disabled button keeps its image.
 
 ## The accent gradient
 
@@ -38,7 +40,7 @@ A choice compiles to CSS variables, never to a rule. The button's classes read t
 }
 ```
 
-`--dms-accent-gradient` is in the contract the DMS gives agents and sketches. A sketch draws it as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image` and `--dms-accent-fill-shadow` are not.
+`--dms-accent-gradient` is in the contract the DMS gives agents and sketches. A sketch draws it as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image`, `--dms-accent-fill-hover-image` and `--dms-accent-fill-shadow` are not.
 
 ```json
 {
