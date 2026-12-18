@@ -176,3 +176,16 @@ describe("a relation filter chip", () => {
     expect(authFetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the frame of a filter chip", () => {
+  it("is the card's corners and border width, which the design themes (fails when the chip keeps rounded-md and border-thin)", async () => {
+    const container = await mount([
+      { accessorKey: "customer", mode: "is", value: "cust-060" },
+    ]);
+    const classes = defined(container.querySelector("li")).className.split(" ");
+    expect(classes).toContain("rounded-(--dms-radius-card)");
+    expect(classes).toContain("border-(length:--dms-card-border-width)");
+    expect(classes).not.toContain("rounded-md");
+    expect(classes).not.toContain("border-thin");
+  });
+});

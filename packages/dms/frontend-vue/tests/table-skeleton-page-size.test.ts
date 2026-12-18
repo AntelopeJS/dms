@@ -28,7 +28,8 @@ async function renderCards(count: number): Promise<number> {
   const html = await renderGrid(count);
   return [...html.matchAll(/class="([^"]*)"/g)].filter(
     ([, value]) =>
-      value?.includes("border-thin") && value.includes("rounded-lg"),
+      value?.includes("border-(length:--dms-card-border-width)") &&
+      value.includes("rounded-(--dms-radius-card)"),
   ).length;
 }
 
