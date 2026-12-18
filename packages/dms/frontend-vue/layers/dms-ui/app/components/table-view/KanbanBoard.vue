@@ -600,8 +600,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
   border: calc(
       max(var(--dms-card-border-width), var(--border-width-thin)) * 1.5
     )
-    dashed
-    color-mix(in srgb, var(--ui-primary) 35%, transparent);
+    dashed color-mix(in srgb, var(--ui-primary) 35%, transparent);
   border-radius: var(--dms-radius-card);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);
 }

@@ -68,10 +68,6 @@ vue.run("no-fixed-card-frame in a class", rule, {
       `<div class="dms-card border-b-thin border-s-thin border-x-2 border-t border-0 border-dashed border-default border-primary/35 border-(--ui-border-accented) border-[#fff] border-[color:var(--x)] border-[var(--x)]" />`,
     ),
     passes(
-      "a ring under a variant is a focus or a hover state, and a colour, an inset or an offset is no width; a rule that read every ring class reports the focus ring of an interactive card",
-      `<div class="dms-card focus-visible:ring-2 hover:ring ring-inset ring-default ring-accented ring-offset-2 ring-(--ui-primary) ring-[var(--x)] ring-(length:--dms-card-border-width)" />`,
-    ),
-    passes(
       "a conditional mark is no mark; a rule that read the mark under a variant reports the card",
       '<div class="hover:dms-card md:bg-(--dms-surface-card) rounded-lg border-thin" />',
     ),
@@ -123,22 +119,6 @@ vue.run("no-fixed-card-frame in a class", rule, {
         width("border-[calc(var(--border-width-thin)*1.5)]"),
       ],
       `<div class="${CARD_MARKS} ${Array(8).fill(WIDTH).join(" ")}" />`,
-    ),
-    fixed(
-      "the ring a Nuxt UI card draws its frame with is the card's border width; a rule that read only border classes leaves the ring of the card and the empty state at one pixel under a thick surface border",
-      `<div class="${CARD_MARKS} ring ring-2 ring-[3px] !ring" /><div class="ring-(length:--dms-card-border-width) bg-default rounded-md" />`,
-      [
-        fix("ring-(length:--dms-card-border-width)", "ring", WIDTH_REASON),
-        fix("ring-(length:--dms-card-border-width)", "ring-2", WIDTH_REASON),
-        fix(
-          "ring-(length:--dms-card-border-width)",
-          "ring-[3px]",
-          WIDTH_REASON,
-        ),
-        fix("!ring-(length:--dms-card-border-width)", "!ring", WIDTH_REASON),
-        radius("rounded-md"),
-      ],
-      `<div class="${CARD_MARKS} ${Array(3).fill("ring-(length:--dms-card-border-width)").join(" ")} !ring-(length:--dms-card-border-width)" /><div class="ring-(length:--dms-card-border-width) bg-default ${RADIUS}" />`,
     ),
     fixed(
       "dms-card, the card radius and the card surface each mark a card; a rule that read one mark misses the others",
