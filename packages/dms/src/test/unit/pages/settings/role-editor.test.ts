@@ -5,6 +5,7 @@ import {
   collectPermissionIds,
   countKnownPermissions,
   mapRoleEditorTree,
+  markStandaloneBlocks,
   orderRoleEditorTree,
   replaceRoleReference,
   type RoleEditorPermissionNode,
@@ -132,6 +133,43 @@ function registerMapRoleEditorTreeCases(): void {
         "settings.workspace.roles.table.list",
         "media.upload",
       ]);
+    });
+  });
+}
+
+function registerStandaloneNodeCases(): void {
+  describe("markStandaloneBlocks", () => {
+    it("marks a component over its actions only, not one holding components or a page", () => {
+      const node = (id: string, children?: RoleEditorPermissionNode[]) => ({
+        id,
+        label: id,
+        children,
+      });
+      const tree = [
+        node("pages.roster", [
+          node("pages.roster.grid", [node("pages.roster.grid.edit")]),
+          node("pages.roster.row", [
+            node("pages.roster.row.chart", [
+              node("pages.roster.row.chart.export"),
+            ]),
+          ]),
+        ]),
+        node("reports", [node("reports.view")]),
+      ];
+      const componentIds = new Set([
+        "pages.roster.grid",
+        "pages.roster.row",
+        "pages.roster.row.chart",
+      ]);
+      const standaloneIds = (nodes: RoleEditorPermissionNode[]): string[] =>
+        nodes.flatMap((entry) => [
+          ...(entry.standalone ? [entry.id] : []),
+          ...standaloneIds(entry.children ?? []),
+        ]);
+
+      expect(
+        standaloneIds(markStandaloneBlocks(tree, componentIds)),
+      ).to.deep.equal(["pages.roster.grid", "pages.roster.row.chart"]);
     });
   });
 }
@@ -323,6 +361,7 @@ function registerRoleSummaryCases(): void {
 
 describe("[unit] pages/settings/users/role-editor", () => {
   registerMapRoleEditorTreeCases();
+  registerStandaloneNodeCases();
   registerOrderRoleEditorTreeCases();
   registerRoleSummaryCases();
 });

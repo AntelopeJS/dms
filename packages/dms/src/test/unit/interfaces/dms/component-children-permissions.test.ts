@@ -131,6 +131,14 @@ function registerChildRegistrationCases(): void {
     ]);
   });
 
+  it("serves standalone the child over its actions, not the children holding children", async () => {
+    const standaloneIds = flattenPermissionNodes(await loadRoleEditorTree())
+      .filter((node) => node.id.startsWith(PAGE_PERMISSION) && node.standalone)
+      .map((node) => node.id);
+
+    expect(standaloneIds).to.deep.equal([TABLE_PERMISSION]);
+  });
+
   it("registers a child that carries actions, and its actions", async () => {
     expect(
       (await permissionsInterface.GetPermission(TABLE_PERMISSION))?.title,
