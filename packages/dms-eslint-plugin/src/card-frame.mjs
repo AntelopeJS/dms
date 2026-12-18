@@ -37,6 +37,8 @@ const WIDTH_TOKEN = /^var\(\s*--border-width-/;
 const CORNERS = /^rounded(?:-(?:xs|sm|md|lg|xl|2xl|3xl|4xl|(\[.+\]|\(.+\))))?$/;
 /** Every side at once; a side (`border-b-thin`) is a divider, and a style, a color or `border-0` is no width a design sets. */
 const SIDES = /^border(?:-(thin|thick|\d+(?:\.\d+)?|\[.+\]|\(length:.+\)))?$/;
+/** The width of a ring, the line a card drawn by a Nuxt UI component takes for its border; a colour, `ring-inset` and an offset are no width. */
+const RING = /^ring(?:-(\d+|\[.+\]|\(length:.+\)))?$/;
 
 const PILL_CLASS = /^rounded-(?:pill|full)$/;
 
@@ -50,7 +52,8 @@ function isCardString(read) {
     return (
       utility === "dms-card" ||
       (utility.startsWith("rounded") && READS_RADIUS.test(utility)) ||
-      (utility.startsWith("border") && READS_WIDTH.test(utility))
+      ((utility.startsWith("border") || utility.startsWith("ring")) &&
+        READS_WIDTH.test(utility))
     );
   });
   if (strong) return true;
@@ -100,7 +103,23 @@ function isFixedWidthValue(written) {
  * @returns {boolean} Whether the class sets the border width of every side to a width the design does not own.
  */
 function isFixedWidthClass(utility) {
-  const match = SIDES.exec(utility);
+  return isFixedWidthMatch(SIDES.exec(utility));
+}
+
+/**
+ * @param {ClassParts} parts
+ * @returns {boolean} Whether the class sets, in every state, the width of a ring to a width the design does not own; a ring under a variant is a focus or a hover state, no frame.
+ */
+function isFixedRingClass({ prefix, utility }) {
+  if (prefix !== "" && prefix !== "!") return false;
+  return isFixedWidthMatch(RING.exec(utility));
+}
+
+/**
+ * @param {RegExpExecArray | null} match A match of {@link SIDES} or {@link RING}, its width in its first group.
+ * @returns {boolean} Whether the width it writes is one the design does not own: the default one, a step, a number or a fixed value.
+ */
+function isFixedWidthMatch(match) {
   if (!match) return false;
   const [, written] = match;
   if (written === undefined || written === "thin" || written === "thick")
@@ -114,8 +133,17 @@ function isFixedWidthClass(utility) {
  * @param {Read} read
  * @returns {Debt | undefined} The debt of a class that fixes the radius or the border width of a card, with the card's variable as its fix.
  */
-function classDebt({ token, parts: { prefix, negative, utility, suffix } }) {
+function classDebt({ token, parts }) {
+  const { prefix, negative, utility, suffix } = parts;
   if (negative) return undefined;
+  if (isFixedRingClass(parts)) {
+    const replacement = `${prefix}ring-(length:${WIDTH})${suffix}`;
+    return {
+      rule: RULE,
+      message: `Use ${replacement} instead of '${token}': ${WIDTH_REASON}.`,
+      replacement,
+    };
+  }
   if (isFixedRadiusClass(utility)) {
     const replacement = `${prefix}rounded-(${RADIUS})${suffix}`;
     return {

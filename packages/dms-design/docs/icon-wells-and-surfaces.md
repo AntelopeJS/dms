@@ -31,7 +31,7 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 | `thick` | `var(--border-width-thick)` |
 | `none` | `0px` |
 
-A card reads the width as `border-(length:--dms-card-border-width)` and its corners as `rounded-(--dms-radius-card)`: the cards of a grid and of the kanban board, the filter chips of a table, the dashed tile that adds a module and the tiles of a list. A card that wrote `border-thin` or `rounded-lg` would keep its corners and its line under every design, so the `no-fixed-card-frame` rule of `@antelopejs/dms-eslint-plugin` reports it.
+A card reads the width as `border-(length:--dms-card-border-width)`, or `ring-(length:--dms-card-border-width)` when a ring draws its frame as on `UCard`, `UEmpty` and the toast, and its corners as `rounded-(--dms-radius-card)`: the cards of a grid and of the kanban board with its lanes, the filter chips of a table, the dashed tile that adds a module and the tiles of a list. A card that wrote `border-thin` or `rounded-lg` would keep its corners and its line under every design, so the `no-fixed-card-frame` rule of `@antelopejs/dms-eslint-plugin` reports it.
 
 `surface.cardShadow` sets the shadow of a card, `--dms-card-shadow`:
 
