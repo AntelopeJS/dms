@@ -154,12 +154,12 @@ function copiedSpecText(
 ): { kind: "text"; text: string } | { kind: "too_large"; reason: string } {
   const spec = parseSpecObject(text);
   if (!spec) return { kind: "text", text };
-  const tooLarge = specTooLarge(spec);
-  if (tooLarge) return { kind: "too_large", reason: tooLarge };
-  if (!Object.hasOwn(spec, "built")) return { kind: "text", text };
   const unbuilt = Object.fromEntries(
     Object.entries(spec).filter(([key]) => key !== "built"),
   );
+  const tooLarge = specTooLarge(unbuilt);
+  if (tooLarge) return { kind: "too_large", reason: tooLarge };
+  if (!Object.hasOwn(spec, "built")) return { kind: "text", text };
   return {
     kind: "text",
     text: specFileText(

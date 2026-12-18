@@ -190,7 +190,8 @@ export type SpecWriter = (
  * stamp's id added as the last key of the node its pointer names. The file
  * keeps its layout: one line when it was one line, else the indentation of
  * its first indented line; CRLF line endings when it had any; a final line
- * ending when it had one. Everything else is written as `JSON.stringify`
+ * ending when it had one. A layout past {@link MAX_SPEC_FILE_BYTES} is written
+ * as compact JSON instead, see {@link specFileText}. Everything else is written as `JSON.stringify`
  * writes the parsed file: keys keep their order, except that keys which are
  * whole numbers, such as `"2024"`, move first in their object, and spacing
  * within a line, number spellings and string escapes take its form. It does
