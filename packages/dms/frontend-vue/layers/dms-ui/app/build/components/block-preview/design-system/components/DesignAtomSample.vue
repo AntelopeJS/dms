@@ -166,7 +166,13 @@ const tabs = computed(() =>
       <span class="text-muted text-xs">{{ s("card_footer") }}</span>
     </template>
   </DmsCardPanel>
-  <DesignSidebarSample v-else-if="sample.atom === 'sidebar'" />
+  <div
+    v-else-if="sample.atom === 'sidebar'"
+    class="bg-elevated flow-root w-full max-w-60"
+    data-dms-sidebar-sample
+  >
+    <DesignSidebarSample />
+  </div>
   <DesignIconWellSample v-else-if="sample.atom === 'iconWell'" />
   <DesignSurfaceSample v-else-if="sample.atom === 'surface'" />
   <DesignNavSample

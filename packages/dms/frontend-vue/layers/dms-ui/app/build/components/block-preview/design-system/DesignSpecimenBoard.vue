@@ -23,6 +23,7 @@ import { fontFamily, visionText } from "../../../utils/designSystemView";
 import DesignLogoTile from "./DesignLogoTile.vue";
 import DesignRoleCard from "./DesignRoleCard.vue";
 import DesignScaleCard from "./DesignScaleCard.vue";
+import DesignSpecimenShell from "./DesignSpecimenShell.vue";
 import DesignTypeCard from "./DesignTypeCard.vue";
 
 const RADIUS_SAMPLES = ["rounded-sm", "rounded-md", "rounded-lg", "rounded-xl"];
@@ -32,8 +33,10 @@ const SPACING_SAMPLES = [2, 4, 6, 8];
  * The design system on one board, in the canvas's scheme: its name with the
  * scheme as the subtitle and its vision, the four logos of the sidebar, the
  * colour roles, the shape and the type, the text scale across the board's
- * whole width. Each logo sits on its own scheme's background whatever the
- * canvas's, and a click on one picks the file that replaces it.
+ * whole width, and the style: the real canvas, sidebar, stat card, card with
+ * its controls and chart on fixed data, drawn by the design's atom settings.
+ * Each logo sits on its own scheme's background whatever the canvas's, and a
+ * click on one picks the file that replaces it.
  * The board carries every variable of the design in its scheme on itself,
  * so a light board in a dark editor reads light values, and a change being
  * made draws here before it is written. A role whose text reads below AA in
@@ -194,5 +197,6 @@ function onClick(event: MouseEvent): void {
       <DesignTypeCard font="mono" :family="fontFamily(values, 'mono')" />
       <DesignScaleCard class="col-span-full" :values="values" />
     </div>
+    <DesignSpecimenShell />
   </div>
 </template>

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
-import { fakeDesign } from "./helpers/mockup-design-backend";
+import { fakeDesign, merged } from "./helpers/mockup-design-backend";
+import { fakeComponentsCss } from "./helpers/mockup-design-values";
 import {
   flush,
   mockupState,
@@ -385,6 +386,65 @@ describe("a starting point", () => {
       "import-figma",
       "import-tokens-studio",
     ]);
+  });
+});
+
+describe("the specimen of the start screen", () => {
+  beforeEach(() =>
+    mount({
+      roles: { secondary: "rose" },
+      brand: { name: "Harbor" },
+      components: { nav: { "*": { active: "outline" } } },
+    }),
+  );
+
+  it("draws the shell of the real components in each side's board, under the atom rules of the side shown: the after answer's on After, the written design's on Before (fails when the board has no style region, the shell's card is not one the atom rules select, or the rules stay on the design now while After shows)", async () => {
+    await pickFromInspector("preset-pastel");
+
+    const rules = () =>
+      document.head.querySelector("style[data-dms-design-surface-rules]")
+        ?.textContent;
+    const shell = () =>
+      find('[data-dms-design-start-board] [data-dms-design-group="style"]');
+    const selecting = (element: Element | null | undefined) =>
+      [
+        ...(rules() ?? "").matchAll(
+          /^\s*(\[data-dms-design-surface\][^{]+)\{/gmu,
+        ),
+      ]
+        .map((match) => match[1]?.trim() ?? "")
+        .filter((selector) => element?.matches(selector));
+    const afterRules = fakeComponentsCss(
+      merged(runtime.design.document, { preset: "pastel" }),
+    );
+    const writtenRules = fakeComponentsCss(runtime.design.document);
+    expect(afterRules).not.toBe(writtenRules);
+
+    expect(boardSide()).toBe("after");
+    const board = find("[data-dms-design-start-board]");
+    expect(board?.hasAttribute("data-dms-design-surface")).toBe(true);
+    expect(shell()?.closest("[data-dms-design-start-board]")).toBe(board);
+    expect(shell()?.querySelector("nav.dms-sidebar")).not.toBeNull();
+    expect(shell()?.querySelector("[variant=stat]")).not.toBeNull();
+    expect(shell()?.querySelector("[type=column]")).not.toBeNull();
+    expect(rules()).toBe(afterRules);
+    expect(
+      selecting(shell()?.querySelector('[data-dms-atom~="card"]')),
+    ).toEqual([
+      '[data-dms-design-surface] :is(.dms-atom--card, [data-dms-atom~="card"])',
+    ]);
+
+    find(
+      '[data-dms-design-start-side] [aria-label="dms.mockup.design_system.start_before"]',
+    )?.click();
+    await settle();
+
+    expect(boardSide()).toBe("before");
+    expect(shell()?.querySelector("nav.dms-sidebar")).not.toBeNull();
+    expect(rules()).toBe(writtenRules);
+    expect(
+      selecting(shell()?.querySelector('[data-dms-atom~="card"]')),
+    ).toEqual([]);
   });
 });
 

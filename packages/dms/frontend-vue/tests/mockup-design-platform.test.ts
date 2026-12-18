@@ -292,6 +292,7 @@ describe("what the page previews draw of a system", () => {
       compiledComponents({
         sidebar: { "*": { layout: "floating" } },
         button: { "*": { radius: "full" } },
+        card: { "*": { radius: "xl" } },
       }),
     );
 
@@ -375,6 +376,7 @@ describe("what the page previews draw of a change on the platform system", () =>
       compiledComponents({
         sidebar: { "*": { layout: "floating" } },
         button: { "*": { radius: "full" } },
+        card: { "*": { radius: "xl" } },
       }),
     );
 

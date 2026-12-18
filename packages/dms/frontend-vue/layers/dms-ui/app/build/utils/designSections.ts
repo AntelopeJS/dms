@@ -12,6 +12,7 @@ const SECTION_OF_REGION: ReadonlyMap<string, DesignSection> = new Map([
   ["colours", "colours"],
   ["shape", "shape"],
   ["typography", "typography"],
+  ["style", "style"],
 ]);
 
 /** What keeps a click of its own, on the board: its Health mark, its controls and links. */
