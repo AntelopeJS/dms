@@ -342,6 +342,37 @@ describe("a starting point", () => {
     );
   });
 
+  it("opens the after side of a dark-only preset in dark, with light disabled and the mode switch's reason, and Before back in the canvas's light (fails when the board draws the preset in a mode it does not support, or lets the person pick it)", async () => {
+    await pickFromInspector("preset-terminal");
+    const scheme = (value: string) =>
+      find(
+        `[data-dms-design-start-scheme] [role="radio"][aria-label="${K}.scheme_${value}"]`,
+      );
+    const boardScheme = () =>
+      find("[data-dms-design-start-board]")?.dataset.dmsDesignBoard;
+
+    expect(boardSide()).toBe("after");
+    expect(boardScheme()).toBe("dark");
+    expect(scheme("dark")?.getAttribute("aria-checked")).toBe("true");
+    expect(scheme("light")?.hasAttribute("disabled")).toBe(true);
+    expect(
+      find("[data-dms-design-start-scheme-reason]")?.textContent?.trim(),
+    ).toBe("dms.mockup.canvas_fixed_dark");
+
+    scheme("light")?.click();
+    await settle();
+    expect(boardScheme()).toBe("dark");
+
+    find(
+      `[data-dms-design-start-side] [role="radio"][aria-label="${K}.start_before"]`,
+    )?.click();
+    await settle();
+    expect(boardSide()).toBe("before");
+    expect(boardScheme()).toBe("light");
+    expect(scheme("light")?.hasAttribute("disabled")).toBe(false);
+    expect(find("[data-dms-design-start-scheme-reason]")).toBeNull();
+  });
+
   it("writes nothing when the preset is cancelled (fails when a preset is written before Apply)", async () => {
     await pickFromInspector("preset-pastel");
     find("[data-dms-design-start-cancel]")?.click();

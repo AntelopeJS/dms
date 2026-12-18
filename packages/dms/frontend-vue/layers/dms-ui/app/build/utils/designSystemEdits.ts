@@ -76,26 +76,36 @@ export function snapped(
     : value;
 }
 
-/** The presets in order of size, each with the next one up: the segments `cardRadius` draws its line along. */
-const RADIUS_SEGMENTS = [
-  ["none", "small"],
-  ["small", "medium"],
-  ["medium", "large"],
+/** The radius slider's scale, in px of `ui.radius`. */
+export const RADIUS_SCALE = { min: 0, max: 32, step: 1 } as const;
+
+/**
+ * The roundest `dms.radius-card`, in px, which the radius slider's end gives.
+ * A rounder corner cuts into a card's content: the Kanban card's, 12 px from
+ * its side and 10 px from its top, from 38 px.
+ */
+export const ROUNDEST_CARD = 32;
+
+const { none, small, medium, large } = RADIUS_PRESETS;
+const ROUNDEST = { ui: RADIUS_SCALE.max, card: ROUNDEST_CARD };
+
+/** The pairs of `ui.radius` and `dms.radius-card` in order of size, each with the next one up: the segments `cardRadius` draws its line along. */
+const CARD_SEGMENTS = [
+  [none, small],
+  [small, medium],
+  [medium, large],
+  [large, ROUNDEST],
 ] as const;
 
 /**
  * The `dms.radius-card` that goes with a `ui.radius` of `px`: straight lines
- * through the presets' pairs, and above the largest one the ratio of its card
- * to its `ui.radius`.
+ * through the presets' pairs and on to {@link ROUNDEST_CARD} at the slider's
+ * end, and that card above it.
  */
 export function cardRadius(px: number): number {
-  const { large } = RADIUS_PRESETS;
-  if (px >= large.ui) return (px * large.card) / large.ui;
-  const [from, to] =
-    RADIUS_SEGMENTS.find(([, upper]) => px <= RADIUS_PRESETS[upper].ui) ??
-    RADIUS_SEGMENTS[0];
-  const low = RADIUS_PRESETS[from];
-  const high = RADIUS_PRESETS[to];
+  if (px >= ROUNDEST.ui) return ROUNDEST.card;
+  const [low, high] =
+    CARD_SEGMENTS.find(([, upper]) => px <= upper.ui) ?? CARD_SEGMENTS[0];
   return (
     low.card + ((px - low.ui) / (high.ui - low.ui)) * (high.card - low.card)
   );

@@ -31,10 +31,10 @@ import {
   readDesignFiles,
 } from "./design-layout";
 
-/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, the public variables, the rules of the atom settings for the mockup editor's design surfaces, and the `ui` app config of the atoms' default variants. */
+/** What a design would compile to, nothing written: the palette of each role, the color modes it supports, the light and dark values at each contrast, the public variables, the rules of the atom settings for the mockup editor's design surfaces, and the `ui` app config of the atoms' default variants. */
 export type DesignPreview = Pick<
   CompiledDesignValues,
-  "colors" | "values" | "increasedContrast"
+  "colors" | "colorModes" | "values" | "increasedContrast"
 > & {
   publicVariables: readonly PublicVariable[];
   componentsCss: string;
@@ -49,11 +49,13 @@ export function previewTexts(
 ): OpResult<DesignPreview> {
   const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
-  const { colors, values, increasedContrast } = compiledValues(compiled);
+  const { colors, colorModes, values, increasedContrast } =
+    compiledValues(compiled);
   return {
     ok: true,
     data: {
       colors,
+      colorModes,
       values,
       increasedContrast,
       publicVariables: compiled.publicVariables,

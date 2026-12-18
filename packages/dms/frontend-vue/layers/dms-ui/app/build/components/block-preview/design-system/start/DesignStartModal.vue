@@ -17,6 +17,7 @@ import {
   densityChoice,
   radiusChoice,
 } from "../../../../utils/designSystemView";
+import { onlyColorMode } from "../../../../utils/colorModes";
 import { selfContained } from "../../../../utils/schemeDeclarations";
 import DesignSpecimenBoard from "../DesignSpecimenBoard.vue";
 import DesignImportSource from "./DesignImportSource.vue";
@@ -28,7 +29,8 @@ import DesignImportTable from "./DesignImportTable.vue";
  * its place and the import's confidence, places the person can change, the
  * values it found no place for and those it left out with why, and warnings
  * of what would look wrong. The board draws the design before and after, in
- * light or dark; while it draws after, so do the page previews. Apply writes
+ * light or dark, or in the one mode the side it draws supports; while it
+ * draws after, so do the page previews. Apply writes
  * it as one entry of the design history, undone in one step.
  */
 const props = defineProps<{
@@ -60,11 +62,26 @@ const sides = computed(() =>
     label: t(`${K}.start_${value}`),
   })),
 );
+/** The only color mode of the side the board draws, which fixes the board in it. */
+const fixedScheme = computed(() => {
+  const modes =
+    side.value === "before"
+      ? snapshot.value?.colorModes
+      : after.value?.colorModes;
+  return modes && onlyColorMode(modes);
+});
+const fixedReason = computed(() =>
+  fixedScheme.value === undefined
+    ? undefined
+    : t(`dms.mockup.canvas_fixed_${fixedScheme.value}`),
+);
+const shownScheme = computed(() => fixedScheme.value ?? boardScheme.value);
 const schemes = computed(() =>
   DESIGN_SCHEMES.map((value) => ({
     value,
     icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
     label: t(`${K}.scheme_${value}`),
+    disabled: fixedScheme.value !== undefined && value !== fixedScheme.value,
   })),
 );
 const sideModel = computed({
@@ -73,7 +90,7 @@ const sideModel = computed({
     (side.value = value === "before" ? "before" : "after"),
 });
 const schemeModel = computed({
-  get: () => boardScheme.value,
+  get: () => shownScheme.value,
   set: (value: string | number | undefined) =>
     (boardScheme.value = value === "dark" ? "dark" : "light"),
 });
@@ -201,11 +218,18 @@ const summary = computed(() => {
               :aria-label="t(`${K}.start_side`)"
               data-dms-design-start-side
             />
+            <p
+              v-if="fixedReason"
+              class="text-muted ms-auto text-xs"
+              data-dms-design-start-scheme-reason
+            >
+              {{ fixedReason }}
+            </p>
             <DmsSegmentedControl
               v-model="schemeModel"
               :items="schemes"
               size="xs"
-              class="ms-auto"
+              :class="{ 'ms-auto': !fixedReason }"
               :aria-label="t(`${K}.canvas_scheme`)"
               data-dms-design-start-scheme
             />
@@ -219,7 +243,7 @@ const summary = computed(() => {
                 v-if="board && drawn"
                 :values="board.values"
                 :drawn="drawn"
-                :scheme="boardScheme"
+                :scheme="shownScheme"
                 :name="brandName(board.document) ?? t(`${K}.name`)"
                 :vision="board.document?.vision"
                 :roles="board.colors"

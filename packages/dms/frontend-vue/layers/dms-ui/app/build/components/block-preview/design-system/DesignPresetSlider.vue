@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Choice extends string">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { isSameValue, snapped } from "../../../utils/designSystemEdits";
 
 const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
@@ -10,7 +10,9 @@ const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
  * a drag included. A preset gives the slider its value at once and
  * commits it. Dragging the slider previews each value without committing it,
  * and letting go commits the value let go on, snapped to the preset less than
- * one step from it, which lights that preset up.
+ * one step from it, which lights that preset up. A key that moves the slider
+ * commits the value it moves to, unsnapped: a preset off the slider's steps
+ * would hold the key back.
  */
 const props = defineProps<{
   /** The setting's name, which the group and the slider carry. */
@@ -75,8 +77,16 @@ function slid(value: number | number[] | undefined): void {
   emit("preview", next);
 }
 
-function released(): void {
-  shown.value = snapped(shown.value, marks.value, props.scale.step);
+/** Whether a pointer moves the slider, whose commit snaps to a preset beside it. */
+let isDragged = false;
+
+/** The slider signals a key's commit before the value the key moves to, and a drag's after the value let go on: the commit waits for both. */
+async function released(): Promise<void> {
+  await nextTick();
+  if (isDragged) {
+    shown.value = snapped(shown.value, marks.value, props.scale.step);
+  }
+  isDragged = false;
   emit("commit", shown.value);
 }
 
@@ -118,7 +128,11 @@ function pick(value: number): void {
         <slot name="choice" :choice="choice" />
       </UButton>
     </div>
-    <div class="relative isolate mt-3" :data-dms-design-slider="name">
+    <div
+      class="relative isolate mt-3"
+      :data-dms-design-slider="name"
+      @pointerdown="isDragged = true"
+    >
       <USlider
         :model-value="onScale"
         :min="scale.min"

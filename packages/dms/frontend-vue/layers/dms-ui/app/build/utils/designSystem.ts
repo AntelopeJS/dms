@@ -63,7 +63,8 @@ const values = z.record(z.string(), z.string());
 export const designValuesSchema = z.object({ light: values, dark: values });
 const schemeValues = designValuesSchema;
 const roleColors = z.partialRecord(z.enum(DESIGN_ROLES), z.string());
-const colorModes = z
+/** The color modes a design supports, as the design routes answer them: both unless its `theme.json` lists one. */
+export const colorModesSchema = z
   .array(z.enum(["light", "dark"]))
   .default(["light", "dark"]);
 
@@ -116,7 +117,7 @@ const answerSchema = z.object({
         colors: roleColors,
         values: schemeValues,
         increasedContrast: schemeValues,
-        colorModes,
+        colorModes: colorModesSchema,
       }),
     }),
     publicVariables: z.array(publicVariable),
@@ -157,6 +158,7 @@ export const designPreviewSchema = z.object({
   values: schemeValues,
   increasedContrast: schemeValues.optional(),
   colors: roleColors.optional(),
+  colorModes: colorModesSchema,
   componentsCss: z.string(),
   ui: atomUiSchema,
   document: designDocumentSchema.optional(),
@@ -341,6 +343,8 @@ export interface DesignPreview {
   /** The same values at increased contrast, when the route compiles them. */
   increasedContrast?: DesignValues;
   colors?: Partial<Record<DesignRole, string>>;
+  /** The color modes the design supports, light before dark. */
+  colorModes: readonly DesignScheme[];
   /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: string;
   /** What the design's atom settings add to the Nuxt UI `ui` app config, by key. */

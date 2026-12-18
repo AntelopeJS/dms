@@ -104,7 +104,21 @@ const FAKE_PRESETS = new Map<string, Pick<DesignDocument, "theme" | "tokens">>([
       tokens: { base: {}, light: {}, dark: {} },
     },
   ],
+  [
+    "terminal",
+    {
+      theme: { colorModes: ["dark"] },
+      tokens: { base: {}, light: {}, dark: {} },
+    },
+  ],
 ]);
+
+/** The color modes `document` supports, as the routes compile them: both unless its theme lists one. */
+const compiledModes = (document: DesignDocument) =>
+  z
+    .array(z.enum(["light", "dark"]))
+    .catch(["light", "dark"])
+    .parse(document.theme.colorModes);
 
 function presetDocument(
   document: DesignDocument,
@@ -332,6 +346,7 @@ export function fakeDesign(
           data: {
             values,
             increasedContrast: values,
+            colorModes: compiledModes(previewed),
             componentsCss: fakeComponentsCss(previewed),
             ui: fakeComponentUi(previewed),
             document: previewed,
