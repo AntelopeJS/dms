@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.31.12
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.11...v0.31.12)
+
+### 🩹 Fixes
+
+- **dms:** Do not count an event-loop stall against the auth's database deadline ([#1910](https://github.com/AntelopeJS/dms/pull/1910))
+
+### ✅ Tests
+
+- **mockup:** Wait for the history writer before removing the mockup folder ([#1909](https://github.com/AntelopeJS/dms/pull/1909))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.11
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.10...v0.31.11)
