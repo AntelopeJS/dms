@@ -7,7 +7,7 @@ import {
   isCalendarConflict,
   readCalendarQuery,
   readCalendarSaveRequest,
-} from "../dist/base/calendar.js";
+} from "../dist/base/calendar-route.js";
 
 const BAD_REQUEST = 400;
 const ZONE = "Europe/Brussels";
@@ -67,9 +67,9 @@ const review = {
 
 const options = { id: "split", timeZone: ZONE };
 
-await test("reads every part of the query a calendar sends (fails a reader that drops the zone, the view, a facet or the search)", () => {
+await test("reads every part of the query a calendar sends (fails a reader that drops the zone, the view, a quick filter or the search)", () => {
   const query = read(
-    "from=2026-12-07&to=2026-12-13&view=week&tz=America%2FNew_York&q=%20Design%20&facet_room=a,b&facet_kind=",
+    "from=2026-12-07&to=2026-12-13&view=week&tz=America%2FNew_York&q=%20Design%20&quickFilter_room=a,b&quickFilter_kind=",
   );
 
   assert.deepEqual(query, {
@@ -78,15 +78,15 @@ await test("reads every part of the query a calendar sends (fails a reader that 
     view: "week",
     timeZone: "America/New_York",
     search: "Design",
-    facets: { room: ["a", "b"] },
+    quickFilters: { room: ["a", "b"] },
   });
 });
 
-await test("reads a query of the days alone as no view, no zone, no search and no facet (fails a reader that invents a default)", () => {
+await test("reads a query of the days alone as no view, no zone, no search and no quick filter (fails a reader that invents a default)", () => {
   assert.deepEqual(read({ from: "2026-12-07", to: "2026-12-07", q: "  " }), {
     from: "2026-12-07",
     to: "2026-12-07",
-    facets: {},
+    quickFilters: {},
   });
 });
 

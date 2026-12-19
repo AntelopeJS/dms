@@ -1,12 +1,12 @@
-import type { BlockSample } from "./block-registry";
+import type { BlockSample } from "../block-registry";
 
 /** What the Components tab draws a Calendar with: recurring events, so any day shows some. */
 export const CALENDAR_SAMPLE: BlockSample = {
   options: {
-    fetchUrl: "fixture:events",
+    source: { fetchUrl: "fixture:events" },
     views: ["week", "list"],
-    initialView: "week",
-    weekStartsOn: 1,
+    defaultView: "week",
+    time: { weekStartsOn: 1 },
     categories: [
       { id: "work", label: "Work", color: "primary" },
       { id: "team", label: "Team", color: "success" },

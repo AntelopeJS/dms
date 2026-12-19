@@ -4,7 +4,10 @@ import { CalendarSchema } from "../dist/base/calendar.js";
 
 /** @param {unknown[]} fields */
 const parseFields = (fields) =>
-  CalendarSchema.safeParse({ fetchUrl: "/calendar/events", fields });
+  CalendarSchema.safeParse({
+    source: { fetchUrl: "/calendar/events" },
+    editing: { fields },
+  });
 
 await test("a start or end field that is not a datetime is refused, naming the field", () => {
   for (const id of ["start", "end"]) {

@@ -1,5 +1,5 @@
-import type { CalendarRecurrence } from "../calendar-types";
-import { addDays, weekdayOf } from "../calendar-time";
+import type { CalendarRecurrence } from "../calendar";
+import { addDays, weekdayOf } from "./calendar-time";
 
 const DAYS_PER_WEEK = 7;
 const MONTHS_PER_YEAR = 12;
