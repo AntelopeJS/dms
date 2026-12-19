@@ -14,7 +14,9 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 /**
  * The toolbar of the calendar: title, Today, ‹ ›, the period (a calendar to
  * jump to a day with `datePicker`), the views, search, quickFilters, the create
- * button, toolbar actions, refresh, print, ICS export and the sidebar button.
+ * button (a "Read-only" pill in its place when the calendar has no
+ * `source.saveUrl`), custom buttons, refresh, print, ICS export and the
+ * sidebar button.
  * It wraps onto more lines in a narrow container.
  */
 interface CalendarToolbarProps {
@@ -53,6 +55,7 @@ const description = computed(() =>
     : "",
 );
 const canCreate = computed(() => ctx.options.value.canCreate);
+const readOnly = computed(() => !ctx.options.value.editable);
 const createLabel = useCalendarCreateLabel(ctx);
 const customButtons = computed(() => ctx.options.value.customButtons);
 const quickFilters = computed(() => raw.value.quickFilters ?? []);
@@ -60,7 +63,8 @@ const hasHeader = computed(
   () =>
     Boolean(title.value || description.value) ||
     customButtons.value.length > 0 ||
-    canCreate.value,
+    canCreate.value ||
+    readOnly.value,
 );
 
 const period = computed(() => ctx.format.title.value);
@@ -158,6 +162,17 @@ const setQuickFilter = (
           size="sm"
           @click="ctx.runCustomButton(action)"
         />
+        <UBadge
+          v-if="readOnly"
+          color="neutral"
+          variant="subtle"
+          size="md"
+          icon="i-ph-lock-simple"
+          class="rounded-pill"
+          data-calendar-read-only
+        >
+          {{ t("dms.calendar.toolbar.read_only") }}
+        </UBadge>
         <UButton
           v-if="canCreate"
           icon="i-ph-plus"

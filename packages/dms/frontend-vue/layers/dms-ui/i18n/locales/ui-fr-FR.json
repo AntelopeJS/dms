@@ -2230,12 +2230,25 @@
         "print": "Imprimer cette période",
         "sidebar": "Afficher ou masquer le panneau latéral",
         "loading": "Chargement des événements",
-        "empty": "Aucun événement sur cette période",
+        "read_only": "Lecture seule",
         "stale_error": "Le calendrier n’a pas pu être actualisé : ce qu’il affiche n’est peut-être plus à jour.",
         "window_failed_week": "Cette semaine n’a pas pu être lue.",
         "window_failed_day": "Ce jour n’a pas pu être lu.",
         "window_failed": "Cette période n’a pas pu être lue.",
         "retry": "Réessayer"
+      },
+      "empty": {
+        "week": "Aucun événement cette semaine",
+        "month": "Aucun événement ce mois-ci",
+        "day": "Aucun événement aujourd’hui",
+        "other_day": "Aucun événement ce jour-là",
+        "days": "Aucun événement sur ces jours",
+        "list": "Aucun événement dans cette liste",
+        "year": "Aucun événement cette année",
+        "hint_click": "Cliquez sur un créneau pour en ajouter un.",
+        "hint_double_click": "Double-cliquez sur un créneau pour en ajouter un.",
+        "hint_drag": "Faites glisser sur un créneau pour en ajouter un.",
+        "hint_button": "Utilisez « {label} » pour en ajouter un."
       },
       "sidebar": {
         "label": "Panneau latéral du calendrier",
@@ -2322,8 +2335,7 @@
         "today": "Aujourd’hui",
         "all_day": "Toute la journée",
         "from": "À partir de {time}",
-        "until": "Jusqu’à {time}",
-        "empty": "Aucun événement sur cette période"
+        "until": "Jusqu’à {time}"
       },
       "drag": {
         "started": "Déplacement de {title}. Échap annule.",

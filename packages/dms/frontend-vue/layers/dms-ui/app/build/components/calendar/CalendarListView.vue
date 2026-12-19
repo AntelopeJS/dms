@@ -15,10 +15,6 @@ const days = computed(() =>
   buildCalendarList(ctx.range.value.days, ctx.occurrences.value),
 );
 
-const isEmpty = computed(
-  () => !days.value.length && ctx.hasData.value && !ctx.loading.value,
-);
-
 function timeOf(row: CalendarListRow): string {
   const { occurrence } = row;
   const parts: Record<CalendarListRow["part"], () => string> = {
@@ -66,9 +62,6 @@ const dayDate = (key: string, isToday: boolean) =>
     class="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain"
     :aria-label="t('dms.calendar.list.label')"
   >
-    <p v-if="isEmpty" class="text-muted px-4 py-10 text-center text-sm">
-      {{ t("dms.calendar.list.empty") }}
-    </p>
     <section
       v-for="entry in days"
       :key="entry.day.key"
