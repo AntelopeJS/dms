@@ -54,8 +54,10 @@ const SOURCE_OPTIONS = {
 
 const calendar = () =>
   Calendar({
-    fetchUrl: "/api/embedded-block-declared/events",
-    saveUrl: "/api/embedded-block-declared/events/save",
+    source: {
+      fetchUrl: "/api/embedded-block-declared/events",
+      saveUrl: "/api/embedded-block-declared/events/save",
+    },
   });
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)

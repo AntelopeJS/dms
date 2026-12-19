@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar-types";
+import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
 import { addDays, currentWeek, zonedInstant } from "../time";
 import { BOOKING_ROOMS, seedRoomBookings } from "./data";
 import { firstFreeHour, refuseBooking } from "./rules";

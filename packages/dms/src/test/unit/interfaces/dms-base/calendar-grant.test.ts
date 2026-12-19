@@ -30,8 +30,10 @@ const EDIT_PERMISSION = `${CALENDAR_PERMISSION}.edit`;
 const HTTP_FORBIDDEN = 403;
 
 const CALENDAR_OPTIONS = {
-  fetchUrl: "/api/calendar-grant",
-  saveUrl: "/api/calendar-grant/save",
+  source: {
+    fetchUrl: "/api/calendar-grant",
+    saveUrl: "/api/calendar-grant/save",
+  },
 };
 
 class CalendarPage extends PageController(PAGE_ID, {
@@ -42,8 +44,12 @@ class CalendarPage extends PageController(PAGE_ID, {
 }
 
 const ServedCalendar = z.object({
-  saveUrl: z.string().optional(),
-  fetchUrl: z.string().optional(),
+  source: z
+    .object({
+      saveUrl: z.string().optional(),
+      fetchUrl: z.string().optional(),
+    })
+    .optional(),
 });
 
 async function servedCalendar(permissions: string[]) {
@@ -74,11 +80,11 @@ describe("[unit] interfaces/dms-base — Calendar grant", () => {
     if (pageInfo) pageInterface.internal.RegisterPage.unregister(pageInfo);
   });
 
-  it("serves a role that holds the page and the calendar but not its edit action a read-only calendar (fails when saveUrl is served without checking the grant)", async () => {
+  it("serves a role that holds the page and the calendar but not its edit action a read-only calendar (fails when source.saveUrl is served without checking the grant, or the filter drops the whole source)", async () => {
     const served = await servedCalendar([PAGE_PERMISSION, CALENDAR_PERMISSION]);
 
-    expect(served).to.not.have.property("saveUrl");
-    expect(served.fetchUrl).to.equal(CALENDAR_OPTIONS.fetchUrl);
+    expect(served.source).to.not.have.property("saveUrl");
+    expect(served.source?.fetchUrl).to.equal(CALENDAR_OPTIONS.source.fetchUrl);
   });
 
   it("serves the save route to a role holding the edit action (fails when the filter always withholds it)", async () => {
@@ -88,8 +94,8 @@ describe("[unit] interfaces/dms-base — Calendar grant", () => {
       EDIT_PERMISSION,
     ]);
 
-    expect(served.saveUrl).to.equal(CALENDAR_OPTIONS.saveUrl);
-    expect(served.fetchUrl).to.equal(CALENDAR_OPTIONS.fetchUrl);
+    expect(served.source?.saveUrl).to.equal(CALENDAR_OPTIONS.source.saveUrl);
+    expect(served.source?.fetchUrl).to.equal(CALENDAR_OPTIONS.source.fetchUrl);
   });
 
   it("registers the edit action under the calendar's permission with no dependency (fails when the action sits elsewhere or depends on a list action the calendar lacks)", async () => {

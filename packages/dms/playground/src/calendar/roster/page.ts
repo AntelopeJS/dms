@@ -53,33 +53,31 @@ export class PageCalendarRoster extends PageController(
   static calendar = Calendar({
     title: "Staff roster",
     description: "A row per person, a column per day",
-    fetchUrl: `${CALENDAR_ROSTER_API}/events`,
-    saveUrl: `${CALENDAR_ROSTER_API}/save`,
+    source: {
+      fetchUrl: `${CALENDAR_ROSTER_API}/events`,
+      saveUrl: `${CALENDAR_ROSTER_API}/save`,
+    },
     categories: ENTRY_CATEGORIES,
     views: [
       {
         id: "weeks",
         type: "timeline",
         scale: "day",
-        duration: THREE_WEEKS,
+        days: THREE_WEEKS,
         label: "3 weeks",
       },
       {
         id: "week",
         type: "timeline",
         scale: "day",
-        duration: ONE_WEEK,
+        days: ONE_WEEK,
         label: "Week",
       },
     ],
-    initialView: "weeks",
-    weekStartsOn: MONDAY,
-    timeZone: DEMO_TIME_ZONE,
+    defaultView: "weeks",
+    time: { weekStartsOn: MONDAY, zone: DEMO_TIME_ZONE },
     sidebar: false,
-    legend: { toggles: true, counts: false, title: "Entry types" },
-    details: { container: "popover" },
-    create: false,
-    eventContent: { time: false, subtitle: true },
+    editing: { create: false, details: { container: "popover" } },
     height: "40rem",
   });
 }

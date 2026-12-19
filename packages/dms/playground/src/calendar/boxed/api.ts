@@ -10,14 +10,14 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import type {
   CalendarData,
   CalendarEvent,
-} from "@antelopejs/interface-dms/base/calendar-types";
-import type { CalendarSaveResponse } from "@antelopejs/interface-dms/base/calendar-save";
-import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventInRange, eventsFor } from "../query";
+  CalendarSaveResponse,
+} from "@antelopejs/interface-dms/base/calendar";
 import {
   readCalendarQuery,
   readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar";
+} from "@antelopejs/interface-dms/base/calendar-route";
+import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
+import { eventInRange, eventsFor } from "../query";
 import { type CalendarRefusal, actionId, missing } from "../save";
 import { CalendarStore } from "../store";
 import {
@@ -29,11 +29,7 @@ import {
   zonedInstant,
 } from "../time";
 import { BOXED_LOCATIONS, markedDone, seedBoxed } from "./data";
-import {
-  CALENDAR_BOXED_API,
-  BOXED_FACET_FIELDS,
-  PageCalendarBoxed,
-} from "./page";
+import { CALENDAR_BOXED_API, PageCalendarBoxed } from "./page";
 
 const DAYS_PER_WEEK = 7;
 const SUNDAY = 0;
@@ -96,7 +92,7 @@ export class CalendarBoxedController extends Controller(CALENDAR_BOXED_API) {
   list(@Context() ctx: RequestContext): CalendarData {
     const query = readCalendarQuery(ctx.url.searchParams);
     return {
-      events: store.answer(eventsFor(store.events, query, BOXED_FACET_FIELDS)),
+      events: store.answer(eventsFor(store.events, query)),
     };
   }
 

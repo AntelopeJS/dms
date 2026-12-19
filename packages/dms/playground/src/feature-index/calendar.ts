@@ -31,22 +31,22 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Events dragged and resized, saved at once, with an undo",
-    "saveUrl, undoSeconds",
+    "source.saveUrl, saving.undoSeconds",
     PAGES.team,
   ),
   feature(
     "A click on an empty slot creates an event",
-    'create: { trigger: "click" }',
+    'editing.create: { trigger: "click" }',
     PAGES.team,
   ),
   feature(
     "Event details in a drawer",
-    'details: { container: "drawer" }',
+    'editing.details: { container: "drawer" }',
     PAGES.team,
   ),
   feature(
     "A recurring event, an occurrence or the series edited",
-    'events[].recurrence, recurringEdit: "ask"',
+    'events[].recurrence, recurrence: { edit: "ask" }',
     PAGES.team,
   ),
   feature(
@@ -55,8 +55,8 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     PAGES.team,
   ),
   feature(
-    "Sidebar: mini calendar, legend with toggles and counts, tip",
-    "sidebar: { sections, tip }, legend: { toggles, counts }",
+    "Sidebar: mini calendar, legend with toggles and counts, upcoming events",
+    "sidebar: { sections }, categories",
     PAGES.team,
   ),
   feature(
@@ -66,7 +66,7 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Conflicts detected on events changed meanwhile",
-    'conflicts: "detect", CalendarChange.revision, conflicts[{ current }], overwrite',
+    'saving: { conflicts: "detect" }, CalendarChange.revision, conflicts[{ current }], overwrite',
     PAGES.team,
   ),
   feature(
@@ -76,12 +76,12 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Other tabs read the events again after a save",
-    "realtimeTopic + PublishMessage in the save route",
+    "source.realtimeTopic + PublishMessage in the save route",
     PAGES.team,
   ),
   feature(
     "A calendar in a fixed time zone",
-    'timeZone: "Europe/Brussels"',
+    'time: { zone: "Europe/Brussels" }',
     PAGES.team,
   ),
   feature(
@@ -91,27 +91,23 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Details in a drawer, the form at once",
-    "details: { editDirectly: true }",
+    "editing.details: { editDirectly: true }",
     PAGES.boxed,
   ),
   feature(
-    "Toolbar facets filtered on the server",
-    "facets [{ id, field, options }] (facet_<id>=a,b)",
+    "Toolbar quick filters filtered on the server",
+    "quickFilters [{ field, label, options }] (quickFilter_<field>=a,b)",
     PAGES.boxed,
   ),
   feature(
     "Actions on an event and in the toolbar",
-    "eventActions [{ target, visibleWhen, permission }], toolbarActions",
+    "eventActions [{ target, visibleWhen, permission }], customButtons",
     PAGES.boxed,
   ),
-  feature(
-    "Stacked overlaps, week numbers, tooltips",
-    'overlap: "stack", weekNumbers, tooltips',
-    PAGES.boxed,
-  ),
+  feature("Week numbers", "time: { weekNumbers: true }", PAGES.boxed),
   feature(
     "A view of three days, a week without Sunday",
-    'views: [{ type: "days", duration: 3 }], hiddenDays: [0]',
+    'views: [{ type: "days", days: 3 }], time: { hiddenDays: [0] }',
     PAGES.boxed,
   ),
   feature(
@@ -127,22 +123,22 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   feature("A calendar without a toolbar", "toolbar: false", PAGES.embedded),
   feature(
     "A read-only calendar from a route",
-    "Calendar({ fetchUrl }) without saveUrl",
+    "Calendar({ source: { fetchUrl } }) without source.saveUrl",
     PAGES.embedded,
   ),
   feature(
     "A timeline by slot: a row per person, a column per slot of the day",
-    'views: [{ type: "timeline", scale: "slot", duration: 7 }], slots',
+    'views: [{ type: "timeline", scale: "slot", days: 7 }], resources: { slots }',
     PAGES.planning,
   ),
   feature(
     "A task that outlasts the day runs on into the next day's first slots",
-    "slots, events[].start / end across two days",
+    "resources.slots, events[].start / end across two days",
     PAGES.planning,
   ),
   feature(
     "People in groups by trade, declared in the options",
-    "resources [{ id, label, description, group }], resourceGroups",
+    "resources: { items: [{ id, label, description, group }], groups }",
     PAGES.planning,
   ),
   feature(
@@ -162,12 +158,12 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "The form assigns a task to people",
-    'fields: [{ id: "resourceIds" }]',
+    'editing.fields: [{ id: "resourceIds" }]',
     PAGES.planning,
   ),
   feature(
     "A timeline by day over three weeks, opening on the current weeks",
-    'views: [{ type: "timeline", scale: "day", duration: 21 }]',
+    'views: [{ type: "timeline", scale: "day", days: 21 }]',
     PAGES.roster,
   ),
   feature(
@@ -177,22 +173,22 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "A store whose rows are read-only",
-    "resources[{ editable: false }]",
+    "resources.items[{ editable: false }]",
     PAGES.roster,
   ),
   feature(
     "Shifts titled by their hours, absences over several days",
-    "timed events, allDay events with start and end days, eventContent.time: false",
+    "timed events, allDay events with start and end days",
     PAGES.roster,
   ),
   feature(
     "A legend above the views, no sidebar",
-    "sidebar: false, legend: { toggles: true }",
+    "sidebar: false, categories",
     PAGES.roster,
   ),
   feature(
     "A read-only calendar with its details in a popover",
-    'create: false, details: { container: "popover" }',
+    'editing: { create: false, details: { container: "popover" } }',
     PAGES.roster,
   ),
   feature(
@@ -202,17 +198,17 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Changes kept until the user saves, with a save bar, Ctrl+S and an undo",
-    'saveMode: "staged", undoSeconds',
+    'saving: { mode: "staged", undoSeconds }',
     PAGES.leave,
   ),
   feature(
     "A review of each change, before and after, before it is saved",
-    "review: true",
+    "saving: { review: true }",
     PAGES.leave,
   ),
   feature(
     "A leave drafted by dragging across empty days",
-    'create: { trigger: "drag" }',
+    'editing.create: { trigger: "drag" }',
     PAGES.leave,
   ),
   feature(
@@ -222,7 +218,7 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "A link proposes a slot: the form of a new event opens on it, filled in",
-    "propose: { param, url }, CalendarProposal, toolbarActions linking to ?plan=next",
+    "propose: { param, url }, CalendarProposal, customButtons linking to ?plan=next",
     PAGES.bookings,
   ),
   feature(
@@ -232,7 +228,7 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "A field picks a record of another source, searched as you type",
-    'fields: [{ kind: "relation", relation: { searchUrl, keyMapping } }]',
+    'editing.fields: [{ kind: "relation", relation: { searchUrl, keyMapping } }]',
     PAGES.bookings,
   ),
   feature(

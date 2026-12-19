@@ -37,7 +37,9 @@ class OtherCalendarPage extends PageController(OTHER_PAGE_ID, {
   displayName: "Calendar action grant, other",
   category: pagesCategory,
 }) {
-  static calendar = Calendar({ fetchUrl: "/api/calendar-action-grant/other" });
+  static calendar = Calendar({
+    source: { fetchUrl: "/api/calendar-action-grant/other" },
+  });
 }
 
 class CalendarPage extends PageController(PAGE_ID, {
@@ -45,7 +47,7 @@ class CalendarPage extends PageController(PAGE_ID, {
   category: pagesCategory,
 }) {
   static calendar = Calendar({
-    fetchUrl: "/api/calendar-action-grant",
+    source: { fetchUrl: "/api/calendar-action-grant" },
     eventActions: [
       {
         id: "done",
@@ -61,7 +63,7 @@ class CalendarPage extends PageController(PAGE_ID, {
         target: API_TARGET,
       },
     ],
-    toolbarActions: [
+    customButtons: [
       {
         id: "recap",
         label: "Recap",
@@ -76,7 +78,7 @@ class CalendarPage extends PageController(PAGE_ID, {
 const ServedAction = z.object({ id: z.string() }).passthrough();
 const ServedCalendar = z.object({
   eventActions: z.array(ServedAction).optional(),
-  toolbarActions: z.array(ServedAction).optional(),
+  customButtons: z.array(ServedAction).optional(),
 });
 
 async function servedCalendar(permissions: string[]) {
@@ -117,7 +119,7 @@ describe("[unit] interfaces/dms-base — Calendar action grant", () => {
     const served = await servedCalendar([PAGE_PERMISSION, CALENDAR_PERMISSION]);
 
     expect(ids(served.eventActions)).to.deep.equal(["open"]);
-    expect(ids(served.toolbarActions)).to.deep.equal(["print"]);
+    expect(ids(served.customButtons)).to.deep.equal(["print"]);
   });
 
   it("serves every action to a role holding edit and the other calendar's edit (fails when the filter always drops gated actions)", async () => {
@@ -133,7 +135,7 @@ describe("[unit] interfaces/dms-base — Calendar action grant", () => {
       "open",
       "borrowed",
     ]);
-    expect(ids(served.toolbarActions)).to.deep.equal(["recap", "print"]);
+    expect(ids(served.customButtons)).to.deep.equal(["recap", "print"]);
   });
 
   it("serves an action gated by another calendar's Action only to a role holding that one (fails when an Action gate resolves against the calendar instead of its own component)", async () => {
@@ -162,7 +164,7 @@ describe("[unit] interfaces/dms-base — Calendar action grant", () => {
 
     for (const action of [
       ...(served.eventActions ?? []),
-      ...(served.toolbarActions ?? []),
+      ...(served.customButtons ?? []),
     ]) {
       expect(action).to.not.have.property("permission");
       expect(action).to.not.have.property("permissionId");

@@ -1,16 +1,11 @@
-import type { CalendarQuery } from "@antelopejs/interface-dms/base/calendar";
-import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar-types";
+import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
+import type { CalendarQuery } from "@antelopejs/interface-dms/base/calendar-route";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 import { z } from "zod";
 import { own } from "./own";
 import { addDays, dayOf, eventDays } from "./time";
 
 const SCALAR_VALUE = z.union([z.string(), z.number(), z.boolean()]);
-
-/** The event field each facet of a page filters on, by facet id. */
-export interface FacetFields {
-  [facetId: string]: string;
-}
 
 /**
  * Whether an event shows in the days asked for, days of the zone the calendar
@@ -61,17 +56,12 @@ function searchableTexts(event: CalendarEvent): string[] {
   ];
 }
 
-function eventMatches(
-  event: CalendarEvent,
-  query: CalendarQuery,
-  facetFields: FacetFields,
-): boolean {
-  const facetsPass = Object.entries(query.facets).every(([id, picked]) => {
-    const field = own(facetFields, id);
-    if (!field) return true;
-    return eventField(event, field).some((value) => picked.includes(value));
-  });
-  if (!facetsPass) return false;
+function eventMatches(event: CalendarEvent, query: CalendarQuery): boolean {
+  const quickFiltersPass = Object.entries(query.quickFilters).every(
+    ([field, picked]) =>
+      eventField(event, field).some((value) => picked.includes(value)),
+  );
+  if (!quickFiltersPass) return false;
   const search = query.search?.toLowerCase();
   if (!search) return true;
   return searchableTexts(event).some((text) =>
@@ -83,10 +73,8 @@ function eventMatches(
 export function eventsFor(
   events: CalendarEvent[],
   query: CalendarQuery,
-  facetFields: FacetFields = {},
 ): CalendarEvent[] {
   return events.filter(
-    (event) =>
-      eventInRange(event, query) && eventMatches(event, query, facetFields),
+    (event) => eventInRange(event, query) && eventMatches(event, query),
   );
 }

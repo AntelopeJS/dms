@@ -55,11 +55,11 @@ export class PageCalendarBookings extends PageController(
   static guide = demoGuide([
     {
       label: "Press First free hour",
-      text: "toolbarActions links to this page with ?plan=next, and propose reads the proposal route with it. The form opens on the first free hour of an open room, the room and the host filled in. When no room is free the route answers a 404 and its message shows.",
+      text: "customButtons links to this page with ?plan=next, and propose reads the proposal route with it. The form opens on the first free hour of an open room, the room and the host filled in. When no room is free the route answers a 404 and its message shows.",
     },
     {
       label: "Pick a guest",
-      text: 'fields: a relation field searches the guests route as you type. Grace Hopper is on hold: the route refuses her under the field. Leaving the room empty is refused under "Room".',
+      text: 'editing.fields: a relation field searches the guests route as you type. Grace Hopper is on hold: the route refuses her under the field. Leaving the room empty is refused under "Room".',
     },
     {
       label: "Check a guest in",
@@ -69,43 +69,49 @@ export class PageCalendarBookings extends PageController(
 
   static calendar = Calendar({
     title: "Room bookings",
-    fetchUrl: `${CALENDAR_BOOKINGS_API}/events`,
-    saveUrl: `${CALENDAR_BOOKINGS_API}/save`,
-    realtimeTopic: CALENDAR_BOOKINGS_TOPIC,
+    source: {
+      fetchUrl: `${CALENDAR_BOOKINGS_API}/events`,
+      saveUrl: `${CALENDAR_BOOKINGS_API}/save`,
+      realtimeTopic: CALENDAR_BOOKINGS_TOPIC,
+    },
     categories: BOOKING_HOSTS,
-    resources: BOOKING_ROOMS,
+    resources: { items: BOOKING_ROOMS },
     views: [
       { id: "rooms", type: "resources", label: "Rooms" },
       "week",
       "day",
       "list",
     ],
-    initialView: "rooms",
-    weekStartsOn: 1,
-    hiddenDays: [SUNDAY, SATURDAY],
-    timeZone: DEMO_TIME_ZONE,
-    dayStart: BOOKINGS_DAY_START,
-    dayEnd: BOOKINGS_DAY_END,
-    create: { trigger: "click", buttonLabel: "New booking" },
-    details: { container: "drawer", size: "md" },
-    fields: [
-      { id: "title", label: "Title", required: true },
-      {
-        id: "guestId",
-        label: "Guest",
-        kind: "relation",
-        placeholder: "Find a guest",
-        relation: {
-          searchUrl: `${CALENDAR_BOOKINGS_API}/guests`,
-          keyMapping: { label: "name", value: "id" },
+    defaultView: "rooms",
+    time: {
+      weekStartsOn: 1,
+      hiddenDays: [SUNDAY, SATURDAY],
+      zone: DEMO_TIME_ZONE,
+      dayStart: BOOKINGS_DAY_START,
+      dayEnd: BOOKINGS_DAY_END,
+    },
+    editing: {
+      create: { trigger: "click", buttonLabel: "New booking" },
+      details: { container: "drawer" },
+      fields: [
+        { id: "title", label: "Title", required: true },
+        {
+          id: "guestId",
+          label: "Guest",
+          kind: "relation",
+          placeholder: "Find a guest",
+          relation: {
+            searchUrl: `${CALENDAR_BOOKINGS_API}/guests`,
+            keyMapping: { label: "name", value: "id" },
+          },
         },
-      },
-      { id: "categoryId", label: "Host" },
-      { id: "resourceIds", label: "Room" },
-      { id: "start", label: "Start" },
-      { id: "end", label: "End" },
-      { id: "notes", label: "Notes", kind: "longText" },
-    ],
+        { id: "categoryId", label: "Host" },
+        { id: "resourceIds", label: "Room" },
+        { id: "start", label: "Start" },
+        { id: "end", label: "End" },
+        { id: "notes", label: "Notes", kind: "longText" },
+      ],
+    },
     eventActions: [
       {
         id: "check-in",
@@ -123,7 +129,7 @@ export class PageCalendarBookings extends PageController(
         },
       },
     ],
-    toolbarActions: [
+    customButtons: [
       {
         id: "first-free-hour",
         label: "First free hour",

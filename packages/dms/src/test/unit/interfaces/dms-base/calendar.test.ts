@@ -20,12 +20,17 @@ interface RawBlockOptions {
 const FULL_OPTIONS: CalendarProps = {
   title: "Team calendar",
   description: { key: "calendar.description" },
-  fetchUrl: "/api/team/events?site={{params.site}}",
-  realtimeTopic: ["team-calendar"],
-  saveUrl: "/api/team/save",
-  saveMode: "staged",
-  review: true,
-  conflicts: "detect",
+  source: {
+    fetchUrl: "/api/team/events?site={{params.site}}",
+    saveUrl: "/api/team/save",
+    realtimeTopic: ["team-calendar"],
+  },
+  saving: {
+    mode: "staged",
+    review: true,
+    conflicts: "detect",
+    undoSeconds: 10,
+  },
   categories: [
     { id: "design", label: "Design", color: "oklch(0.62 0.15 258)" },
     {
@@ -41,60 +46,63 @@ const FULL_OPTIONS: CalendarProps = {
     "week",
     "month",
     "year",
-    { id: "three", type: "days", duration: 3, label: "3 days" },
+    { id: "three", type: "days", days: 3, label: "3 days" },
     {
       id: "work",
       type: "list",
-      duration: 14,
+      days: 14,
+      hiddenDays: [0, 6],
+    },
+    {
+      id: "hours",
+      type: "week",
       hiddenDays: [0, 6],
       dayStart: "08:00",
       dayEnd: "18:00",
-      slotMinutes: 15,
     },
   ],
-  initialView: "work",
-  weekStartsOn: 1,
-  timeZone: "Europe/Brussels",
-  hiddenDays: [0],
-  dayStart: "07:00",
-  dayEnd: "24:00",
-  slotMinutes: 30,
-  hourHeight: 56,
-  scrollTime: "08:00",
-  weekNumbers: true,
-  overlap: "stack",
-  tooltips: true,
+  defaultView: "work",
+  time: {
+    weekStartsOn: 1,
+    zone: "Europe/Brussels",
+    hiddenDays: [0],
+    dayStart: "07:00",
+    dayEnd: "24:00",
+    weekNumbers: true,
+  },
   height: "fill",
-  create: { trigger: "doubleClick", buttonLabel: "New meeting" },
-  details: { container: "popover", editDirectly: true, size: "md" },
-  fields: [
-    { id: "title", label: "Subject", required: true },
-    { id: "categoryId", kind: "select" },
-    { id: "allDay", kind: "boolean" },
-    { id: "start", kind: "datetime" },
-    { id: "end" },
-    { id: "client", label: "Client", kind: "text", placeholder: "Name" },
-    {
-      id: "place",
-      label: "Place",
-      kind: "select",
-      options: [{ value: "Liège", label: "Liège", icon: "i-ph-map-pin" }],
-    },
-    { id: "notes", kind: "longText" },
-    { id: "description", kind: "richText" },
-    {
-      id: "guestId",
-      label: "Guest",
-      kind: "relation",
-      relation: {
-        searchUrl: "/api/team/guests",
-        keyMapping: { label: "name", value: "id" },
+  editing: {
+    create: { trigger: "doubleClick", buttonLabel: "New meeting" },
+    details: { container: "popover", editDirectly: true },
+    fields: [
+      { id: "title", label: "Subject", required: true },
+      { id: "categoryId", kind: "select" },
+      { id: "allDay", kind: "boolean" },
+      { id: "start", kind: "datetime" },
+      { id: "end" },
+      { id: "client", label: "Client", kind: "text", placeholder: "Name" },
+      {
+        id: "place",
+        label: "Place",
+        kind: "select",
+        options: [{ value: "Liège", label: "Liège", icon: "i-ph-map-pin" }],
       },
-      required: true,
-      placeholder: "Find a guest",
-    },
-  ],
-  recurringEdit: "ask",
+      { id: "notes", kind: "longText" },
+      { id: "description", kind: "richText" },
+      {
+        id: "guestId",
+        label: "Guest",
+        kind: "relation",
+        relation: {
+          searchUrl: "/api/team/guests",
+          keyMapping: { label: "name", value: "id" },
+        },
+        required: true,
+        placeholder: "Find a guest",
+      },
+    ],
+  },
+  recurrence: { edit: "ask" },
   eventActions: [
     {
       id: "done",
@@ -111,7 +119,7 @@ const FULL_OPTIONS: CalendarProps = {
       },
     },
   ],
-  toolbarActions: [
+  customButtons: [
     {
       id: "recap",
       label: "Send the summary",
@@ -124,22 +132,18 @@ const FULL_OPTIONS: CalendarProps = {
       },
     },
   ],
-  facets: [
+  quickFilters: [
     {
-      id: "place",
-      label: "Place",
       field: "location",
+      label: "Place",
       options: [{ value: "Liège", label: "Liège" }],
       multiple: true,
     },
   ],
   sidebar: {
     position: "right",
-    width: 240,
-    sections: ["miniCalendar", "categories", "upcoming", "tip"],
-    tip: "Drag an event to move it.",
+    sections: ["miniCalendar", "categories", "resources", "upcoming"],
   },
-  legend: { title: "Teams", toggles: true, counts: false },
   search: true,
   toolbar: {
     title: true,
@@ -151,60 +155,34 @@ const FULL_OPTIONS: CalendarProps = {
     exportIcs: true,
     print: true,
   },
-  eventContent: {
-    time: true,
-    subtitle: true,
-    location: true,
-    icon: true,
-    badges: true,
-    avatar: false,
-    description: true,
+  resources: {
+    items: [{ id: "room", label: "Room" }],
+    groups: [{ id: "site", label: "Site" }],
+    slots: [{ id: "am", label: "Morning", start: "08:00", end: "12:00" }],
   },
-  undoSeconds: 10,
   propose: { param: "plan", url: "/api/team/proposal" },
 };
 
 const OPTIONS = [
   "categories",
-  "conflicts",
-  "create",
-  "dayEnd",
-  "dayStart",
+  "customButtons",
+  "defaultView",
   "description",
-  "details",
+  "editing",
   "eventActions",
-  "eventContent",
-  "facets",
-  "fetchUrl",
-  "fields",
   "height",
-  "hiddenDays",
-  "hourHeight",
-  "initialView",
-  "legend",
-  "overlap",
   "propose",
-  "realtimeTopic",
-  "recurringEdit",
-  "resourceGroups",
+  "quickFilters",
+  "recurrence",
   "resources",
-  "review",
-  "saveMode",
-  "saveUrl",
-  "scrollTime",
+  "saving",
   "search",
   "sidebar",
-  "slotMinutes",
-  "slots",
-  "timeZone",
+  "source",
+  "time",
   "title",
   "toolbar",
-  "toolbarActions",
-  "tooltips",
-  "undoSeconds",
   "views",
-  "weekNumbers",
-  "weekStartsOn",
 ];
 
 const WITHOUT_KNOB = [
@@ -258,9 +236,8 @@ describe("[unit] interfaces/dms-base — Calendar", () => {
 
   it("hands every option through as written", () => {
     const {
-      realtimeTopic: _topic,
       eventActions: _event,
-      toolbarActions: _toolbar,
+      customButtons: _buttons,
       ...options
     } = FULL_OPTIONS;
     const serialized = Calendar(FULL_OPTIONS).serializeSync();
@@ -268,8 +245,8 @@ describe("[unit] interfaces/dms-base — Calendar", () => {
     expect(serialized.options?.eventActions).to.deep.equal(
       FULL_OPTIONS.eventActions,
     );
-    expect(serialized.options?.toolbarActions).to.deep.equal(
-      FULL_OPTIONS.toolbarActions,
+    expect(serialized.options?.customButtons).to.deep.equal(
+      FULL_OPTIONS.customButtons,
     );
   });
 
@@ -286,7 +263,7 @@ describe("[unit] interfaces/dms-base — Calendar", () => {
           },
         },
       ],
-      toolbarActions: [
+      customButtons: [
         {
           id: "week",
           label: "Template week",
@@ -298,7 +275,7 @@ describe("[unit] interfaces/dms-base — Calendar", () => {
       ],
     }).serializeSync();
     const [open] = serialized.options?.eventActions ?? [];
-    const [week] = serialized.options?.toolbarActions ?? [];
+    const [week] = serialized.options?.customButtons ?? [];
     const drawer = open?.target.type === "drawer" ? open.target : undefined;
     const modal = week?.target.type === "modal" ? week.target : undefined;
     expect(drawer?.component.componentName).to.be.a("string");
@@ -344,12 +321,11 @@ describe("[unit] interfaces/dms-base — Calendar catalog", () => {
 
   it("describes its enums and its boolean", () => {
     const block = GetBlockType("Calendar");
-    expect(block?.config.conflicts?.enum).to.deep.equal([
+    expect(block?.config.saving?.properties?.conflicts?.enum).to.deep.equal([
       "overwrite",
       "detect",
     ]);
-    expect(block?.config.overlap?.enum).to.deep.equal(["columns", "stack"]);
-    expect(block?.config.recurringEdit?.enum).to.deep.equal([
+    expect(block?.config.recurrence?.properties?.edit?.enum).to.deep.equal([
       "ask",
       "occurrence",
       "series",
@@ -377,9 +353,8 @@ describe("[unit] interfaces/dms-base — Calendar validation", () => {
   });
 
   it("accepts a part switched off as `false`", () => {
-    expect(
-      valid({ sidebar: false, toolbar: false, legend: false, create: false }),
-    ).to.equal(true);
+    expect(valid({ sidebar: false, toolbar: false })).to.equal(true);
+    expect(valid({ editing: { create: false } })).to.equal(true);
   });
 
   it("accepts every colour form of a category", () => {
@@ -408,12 +383,14 @@ describe("[unit] interfaces/dms-base — Calendar validation", () => {
   });
 
   it("refuses values outside its enums", () => {
-    expect(valid({ conflicts: "merge" })).to.equal(false);
-    expect(valid({ overlap: "grid" })).to.equal(false);
-    expect(valid({ recurringEdit: "never" })).to.equal(false);
-    expect(valid({ create: { trigger: "hover" } })).to.equal(false);
-    expect(valid({ details: { container: "sheet" } })).to.equal(false);
-    expect(valid({ details: { size: "xl" } })).to.equal(false);
+    expect(valid({ saving: { conflicts: "merge" } })).to.equal(false);
+    expect(valid({ recurrence: { edit: "never" } })).to.equal(false);
+    expect(valid({ editing: { create: { trigger: "hover" } } })).to.equal(
+      false,
+    );
+    expect(valid({ editing: { details: { container: "sheet" } } })).to.equal(
+      false,
+    );
     expect(valid({ sidebar: { position: "top" } })).to.equal(false);
   });
 
@@ -423,52 +400,45 @@ describe("[unit] interfaces/dms-base — Calendar validation", () => {
     expect(valid({ views: ["week", "month", "day", "list"] })).to.equal(true);
     expect(valid({ sidebar: { sections: ["unscheduled"] } })).to.equal(false);
     expect(valid({ sidebar: { sections: ["notices"] } })).to.equal(false);
+    expect(valid({ sidebar: { sections: ["tip"] } })).to.equal(false);
   });
 });
 
 describe("[unit] interfaces/dms-base — Calendar ranges and shapes", () => {
   it("refuses values outside its ranges", () => {
-    expect(valid({ weekStartsOn: 3 })).to.equal(false);
-    expect(valid({ hiddenDays: [7] })).to.equal(false);
-    expect(valid({ dayStart: "7h" })).to.equal(false);
-    expect(valid({ dayEnd: "25:00" })).to.equal(false);
-    expect(valid({ dayEnd: "24:30" })).to.equal(false);
-    expect(valid({ dayEnd: "24:00" })).to.equal(true);
-    expect(valid({ scrollTime: "8am" })).to.equal(false);
-    expect(valid({ slotMinutes: 2 })).to.equal(false);
-    expect(valid({ hourHeight: 8 })).to.equal(false);
-    expect(valid({ undoSeconds: -1 })).to.equal(false);
-    expect(valid({ undoSeconds: 0 })).to.equal(true);
-    expect(valid({ views: [{ type: "days", duration: 0 }] })).to.equal(false);
-    expect(valid({ views: [{ type: "list", slotMinutes: 1 }] })).to.equal(
-      false,
-    );
+    expect(valid({ time: { weekStartsOn: 3 } })).to.equal(false);
+    expect(valid({ time: { hiddenDays: [7] } })).to.equal(false);
+    expect(valid({ time: { dayStart: "7h" } })).to.equal(false);
+    expect(valid({ time: { dayEnd: "25:00" } })).to.equal(false);
+    expect(valid({ time: { dayEnd: "24:30" } })).to.equal(false);
+    expect(valid({ time: { dayEnd: "24:00" } })).to.equal(true);
+    expect(valid({ saving: { undoSeconds: -1 } })).to.equal(false);
+    expect(valid({ saving: { undoSeconds: 0 } })).to.equal(true);
+    expect(valid({ views: [{ type: "days", days: 0 }] })).to.equal(false);
     expect(valid({ views: [{ type: "week", hiddenDays: [9] }] })).to.equal(
       false,
     );
   });
 
   it("refuses a time zone that is not an IANA one", () => {
-    expect(valid({ timeZone: "Brussels" })).to.equal(false);
-    expect(valid({ timeZone: "Europe/Brussels" })).to.equal(true);
+    expect(valid({ time: { zone: "Brussels" } })).to.equal(false);
+    expect(valid({ time: { zone: "Europe/Brussels" } })).to.equal(true);
   });
 
   it("refuses a text that is neither a string nor a composed text", () => {
     expect(valid({ title: 42 })).to.equal(false);
     expect(valid({ title: { key: "" } })).to.equal(false);
     expect(valid({ title: { key: "calendar.title" } })).to.equal(true);
-    expect(valid({ legend: { title: 3 } })).to.equal(false);
-    expect(valid({ sidebar: { tip: [] } })).to.equal(false);
     expect(valid({ categories: [{ id: "a", label: 1 }] })).to.equal(false);
   });
 
   it("refuses an option of the wrong type", () => {
-    expect(valid({ fetchUrl: 12 })).to.equal(false);
-    expect(valid({ saveUrl: true })).to.equal(false);
+    expect(valid({ source: { fetchUrl: 12 } })).to.equal(false);
+    expect(valid({ source: { saveUrl: true } })).to.equal(false);
     expect(valid({ search: "yes" })).to.equal(false);
-    expect(valid({ weekNumbers: 1 })).to.equal(false);
+    expect(valid({ time: { weekNumbers: 1 } })).to.equal(false);
     expect(valid({ height: "" })).to.equal(false);
-    expect(valid({ realtimeTopic: 3 })).to.equal(false);
+    expect(valid({ source: { realtimeTopic: 3 } })).to.equal(false);
     expect(valid({ categories: "design" })).to.equal(false);
     expect(valid({ views: "week" })).to.equal(false);
   });
@@ -481,29 +451,24 @@ describe("[unit] interfaces/dms-base — Calendar objects", () => {
     expect(
       valid({ categories: [{ id: "a", label: "A", editable: "no" }] }),
     ).to.equal(false);
-    expect(valid({ fields: [{ label: "Subject" }] })).to.equal(false);
-    expect(valid({ fields: [{ id: "title", required: "yes" }] })).to.equal(
+    const fields = (list: JsonValue) => valid({ editing: { fields: list } });
+    expect(fields([{ label: "Subject" }])).to.equal(false);
+    expect(fields([{ id: "title", required: "yes" }])).to.equal(false);
+    expect(fields([{ id: "place", options: [{ label: "Liège" }] }])).to.equal(
       false,
     );
     expect(
-      valid({ fields: [{ id: "place", options: [{ label: "Liège" }] }] }),
+      valid({ quickFilters: [{ label: "P", field: "location" }] }),
     ).to.equal(false);
     expect(
-      valid({ facets: [{ id: "p", label: "P", field: "location" }] }),
-    ).to.equal(false);
-    expect(
-      valid({
-        facets: [{ id: "p", label: "P", field: "", options: [] }],
-      }),
+      valid({ quickFilters: [{ label: "P", field: "", options: [] }] }),
     ).to.equal(false);
     expect(valid({ views: [{ label: "Week" }] })).to.equal(false);
   });
 
   it("refuses an action without its target, and a condition without its values", () => {
     expect(valid({ eventActions: [{ id: "a", label: "A" }] })).to.equal(false);
-    expect(valid({ toolbarActions: [{ id: "a", label: "A" }] })).to.equal(
-      false,
-    );
+    expect(valid({ customButtons: [{ id: "a", label: "A" }] })).to.equal(false);
     const target = { type: "page", url: "/x" };
     expect(
       valid({
@@ -519,8 +484,6 @@ describe("[unit] interfaces/dms-base — Calendar objects", () => {
 
   it("refuses a toggle of a part that is not a boolean", () => {
     expect(valid({ toolbar: { today: "yes" } })).to.equal(false);
-    expect(valid({ eventContent: { avatar: 1 } })).to.equal(false);
-    expect(valid({ legend: { counts: "no" } })).to.equal(false);
-    expect(valid({ create: { buttonLabel: 4 } })).to.equal(false);
+    expect(valid({ editing: { create: { buttonLabel: 4 } } })).to.equal(false);
   });
 });

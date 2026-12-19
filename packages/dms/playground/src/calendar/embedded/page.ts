@@ -15,13 +15,13 @@ export const CALENDAR_EMBEDDED_API = `${CALENDAR_API}/embedded`;
 const UPCOMING_DAYS = 14;
 
 const BOOKINGS = {
-  fetchUrl: `${CALENDAR_EMBEDDED_API}/events`,
-  saveUrl: `${CALENDAR_EMBEDDED_API}/save`,
   categories: TEAM_CATEGORIES,
-  weekStartsOn: 1 as const,
-  timeZone: DEMO_TIME_ZONE,
-  dayStart: "08:00",
-  dayEnd: "19:00",
+  time: {
+    weekStartsOn: 1 as const,
+    zone: DEMO_TIME_ZONE,
+    dayStart: "08:00",
+    dayEnd: "19:00",
+  },
   fields: [
     { id: "title", label: "Title", required: true },
     { id: "categoryId", label: "Team" },
@@ -38,11 +38,16 @@ const BOOKINGS = {
 };
 
 export const bookingsCalendar = Calendar({
-  ...BOOKINGS,
+  categories: BOOKINGS.categories,
+  time: BOOKINGS.time,
+  source: {
+    fetchUrl: `${CALENDAR_EMBEDDED_API}/events`,
+    saveUrl: `${CALENDAR_EMBEDDED_API}/save`,
+  },
   title: "Bookings",
   views: ["week", "day", "list"],
   sidebar: { sections: ["miniCalendar", "categories"] },
-  details: { container: "drawer" },
+  editing: { fields: BOOKINGS.fields, details: { container: "drawer" } },
   height: "34rem",
 });
 
@@ -51,27 +56,33 @@ export const bookingsCalendar = Calendar({
  * takes the page's position, so they save under the page's `edit` grant.
  */
 const HEADER_BOOKINGS = {
-  ...BOOKINGS,
-  saveUrl: `${CALENDAR_EMBEDDED_API}/header-save`,
+  categories: BOOKINGS.categories,
+  time: BOOKINGS.time,
+  source: {
+    fetchUrl: `${CALENDAR_EMBEDDED_API}/events`,
+    saveUrl: `${CALENDAR_EMBEDDED_API}/header-save`,
+  },
+  editing: {
+    fields: BOOKINGS.fields,
+    details: { container: "popover" as const },
+  },
 };
 
 export const roomScheduleModal = Calendar({
   ...HEADER_BOOKINGS,
   views: ["week", "day"],
   sidebar: false,
-  details: { container: "popover" },
   height: "fill",
 });
 
 const bookingsDrawer = Calendar({
   ...HEADER_BOOKINGS,
   views: [
-    { id: "next", type: "list", duration: UPCOMING_DAYS, label: "Upcoming" },
+    { id: "next", type: "list", days: UPCOMING_DAYS, label: "Upcoming" },
     "day",
   ],
   sidebar: false,
   toolbar: { title: false, refresh: true },
-  details: { container: "popover" },
   height: "fill",
 });
 
@@ -140,7 +151,7 @@ export class PageCalendarEmbedded extends PageController(
     },
     {
       label: "Read the on-call turns",
-      text: "A fetchUrl and no saveUrl make a read-only calendar: nothing is dragged and nothing is created. toolbar: false hides the toolbar, and the month view is its only view. It sets no timeZone, so it draws in your own zone, unlike the Brussels calendars above.",
+      text: "A source.fetchUrl and no source.saveUrl make a read-only calendar: nothing is dragged and nothing is created. toolbar: false hides the toolbar, and the month view is its only view. It sets no time.zone, so it draws in your own zone, unlike the Brussels calendars above.",
     },
   ]);
 
@@ -174,9 +185,9 @@ export class PageCalendarEmbedded extends PageController(
 
   static onCall = Calendar({
     title: "IT on call",
-    fetchUrl: `${CALENDAR_EMBEDDED_API}/on-call`,
+    source: { fetchUrl: `${CALENDAR_EMBEDDED_API}/on-call` },
     views: ["month"],
-    weekStartsOn: 1,
+    time: { weekStartsOn: 1 },
     toolbar: false,
     height: "26rem",
   });

@@ -7,14 +7,16 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import type { CalendarData } from "@antelopejs/interface-dms/base/calendar-types";
-import type { CalendarSaveResponse } from "@antelopejs/interface-dms/base/calendar-save";
-import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventsFor } from "../query";
+import type {
+  CalendarData,
+  CalendarSaveResponse,
+} from "@antelopejs/interface-dms/base/calendar";
 import {
   readCalendarQuery,
   readCalendarSaveRequest,
-} from "@antelopejs/interface-dms/base/calendar";
+} from "@antelopejs/interface-dms/base/calendar-route";
+import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
+import { eventsFor } from "../query";
 import { CalendarStore } from "../store";
 import { CALENDAR_PLANNING_API, PageCalendarPlanning } from "./page";
 import { completeTask, refuseTask, seedPlanning } from "./tasks";

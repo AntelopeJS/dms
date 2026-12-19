@@ -66,8 +66,10 @@ const ROOMS_TABLE = "embedded-block-grant-rooms";
 const ROOMS_LOCATION = "/api/embedded-block-grant/rooms";
 
 const CALENDAR_OPTIONS = {
-  fetchUrl: "/api/embedded-block-grant/events",
-  saveUrl: "/api/embedded-block-grant/events/save",
+  source: {
+    fetchUrl: "/api/embedded-block-grant/events",
+    saveUrl: "/api/embedded-block-grant/events/save",
+  },
 };
 
 const MATRIX_OPTIONS = {
@@ -161,7 +163,7 @@ class HostsPage extends PageController(
 ) {
   static planner = Calendar({
     ...CALENDAR_OPTIONS,
-    toolbarActions: [
+    customButtons: [
       {
         id: "rooms",
         label: "Rooms",
@@ -249,7 +251,7 @@ const OpeningRowAction = z.object({
   rowActions: z.object({ custom: z.array(Opening) }),
 });
 const OpeningButton = z.object({ customButtons: z.array(Opening) });
-const OpeningToolbarAction = z.object({ toolbarActions: z.array(Opening) });
+const OpeningCustomButton = z.object({ customButtons: z.array(Opening) });
 const OpeningEventAction = z.object({ eventActions: z.array(Opening) });
 const Adding = z.object({ rowActions: z.object({ add: z.unknown() }) });
 
@@ -266,7 +268,12 @@ function component<Schema extends z.ZodType>(
   return schema.parse(served.options);
 }
 
-const saves = (options: Options) => options.saveUrl !== undefined;
+const SourceSaving = z.object({
+  source: z.object({ saveUrl: z.string().optional() }).optional(),
+});
+const saves = (options: Options) =>
+  options.saveUrl !== undefined ||
+  SourceSaving.parse(options).source?.saveUrl !== undefined;
 const adds = (options: Options) =>
   Adding.parse(options).rowActions.add === true;
 
@@ -285,12 +292,12 @@ interface EmbeddedCase {
 
 const CASES: EmbeddedCase[] = [
   {
-    name: "a TableView a calendar's toolbar drawer opens",
+    name: "a TableView a calendar's custom button drawer opens",
     host: `${PAGE_PERMISSION}.planner`,
     action: defined(plannerRooms.getAction("add")),
     label: "$dms.table.action_add",
     served: (layout) =>
-      opened(component(layout, "planner", OpeningToolbarAction).toolbarActions),
+      opened(component(layout, "planner", OpeningCustomButton).customButtons),
     offers: adds,
   },
   {

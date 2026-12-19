@@ -15,8 +15,6 @@ export const CALENDAR_TEAM_TOPIC = "playground:calendar-team";
 export const TEAM_DAY_START = "07:00";
 export const TEAM_DAY_END = "21:00";
 
-const HOUR_HEIGHT = 56;
-
 @RegisterPage()
 export class PageCalendarTeam extends PageController(
   CALENDAR_TEAM_SLUG,
@@ -57,39 +55,44 @@ export class PageCalendarTeam extends PageController(
 
   static calendar = Calendar({
     title: "Team calendar",
-    fetchUrl: `${CALENDAR_TEAM_API}/events`,
-    saveUrl: `${CALENDAR_TEAM_API}/save`,
-    realtimeTopic: CALENDAR_TEAM_TOPIC,
-    conflicts: "detect",
+    source: {
+      fetchUrl: `${CALENDAR_TEAM_API}/events`,
+      saveUrl: `${CALENDAR_TEAM_API}/save`,
+      realtimeTopic: CALENDAR_TEAM_TOPIC,
+    },
+    saving: { conflicts: "detect" },
     categories: TEAM_CATEGORIES,
     views: ["month", "week", "day", "list"],
-    initialView: "week",
-    weekStartsOn: 1,
-    timeZone: DEMO_TIME_ZONE,
-    dayStart: TEAM_DAY_START,
-    dayEnd: TEAM_DAY_END,
-    hourHeight: HOUR_HEIGHT,
-    scrollTime: "08:00",
-    create: { trigger: "click", buttonLabel: "New meeting" },
-    details: { container: "drawer", size: "md" },
-    fields: [
-      { id: "title", label: "Title", required: true },
-      { id: "categoryId", label: "Category" },
-      { id: "allDay", label: "All day" },
-      { id: "start", label: "Start" },
-      { id: "end", label: "End" },
-      { id: "location", label: "Location", placeholder: "Room or video call" },
-      { id: "description", label: "Description", kind: "richText" },
-    ],
-    recurringEdit: "ask",
+    defaultView: "week",
+    time: {
+      weekStartsOn: 1,
+      zone: DEMO_TIME_ZONE,
+      dayStart: TEAM_DAY_START,
+      dayEnd: TEAM_DAY_END,
+    },
+    editing: {
+      create: { trigger: "click", buttonLabel: "New meeting" },
+      details: { container: "drawer" },
+      fields: [
+        { id: "title", label: "Title", required: true },
+        { id: "categoryId", label: "Category" },
+        { id: "allDay", label: "All day" },
+        { id: "start", label: "Start" },
+        { id: "end", label: "End" },
+        {
+          id: "location",
+          label: "Location",
+          placeholder: "Room or video call",
+        },
+        { id: "description", label: "Description", kind: "richText" },
+      ],
+    },
+    recurrence: { edit: "ask" },
     sidebar: {
       position: "left",
-      sections: ["miniCalendar", "categories", "upcoming", "tip"],
-      tip: "Drag a meeting to move it. Click an empty slot to create one.",
+      sections: ["miniCalendar", "categories", "upcoming"],
     },
-    legend: { title: "Teams", toggles: true, counts: true },
     search: true,
     toolbar: { datePicker: true, exportIcs: true, refresh: true },
-    eventContent: { avatar: true, location: true },
   });
 }

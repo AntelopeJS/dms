@@ -48,35 +48,32 @@ export class PageCalendarLeave extends PageController(
 
   static calendar = Calendar({
     title: "Team leave",
-    fetchUrl: `${CALENDAR_LEAVE_API}/events`,
-    saveUrl: `${CALENDAR_LEAVE_API}/save`,
-    saveMode: "staged",
-    review: true,
+    source: {
+      fetchUrl: `${CALENDAR_LEAVE_API}/events`,
+      saveUrl: `${CALENDAR_LEAVE_API}/save`,
+    },
+    saving: { mode: "staged", review: true },
     categories: LEAVE_CATEGORIES,
     views: ["year", "month", "list"],
-    weekStartsOn: 1,
-    timeZone: DEMO_TIME_ZONE,
-    create: { trigger: "drag", buttonLabel: "New leave" },
-    details: { container: "drawer", size: "md" },
-    fields: [
-      {
-        id: "title",
-        label: "Person",
-        kind: "select",
-        options: LEAVE_PEOPLE_OPTIONS,
-        required: true,
-      },
-      { id: "categoryId", label: "Kind of leave" },
-      { id: "start", label: "First day" },
-      { id: "end", label: "Last day" },
-      { id: "description", label: "Note", kind: "longText" },
-    ],
-    sidebar: {
-      position: "left",
-      sections: ["categories", "tip"],
-      tip: "Drag across days to draft a leave. Drag a leave to move it.",
+    time: { weekStartsOn: 1, zone: DEMO_TIME_ZONE },
+    editing: {
+      create: { trigger: "drag", buttonLabel: "New leave" },
+      details: { container: "drawer" },
+      fields: [
+        {
+          id: "title",
+          label: "Person",
+          kind: "select",
+          options: LEAVE_PEOPLE_OPTIONS,
+          required: true,
+        },
+        { id: "categoryId", label: "Kind of leave" },
+        { id: "start", label: "First day" },
+        { id: "end", label: "Last day" },
+        { id: "description", label: "Note", kind: "longText" },
+      ],
     },
-    legend: { title: "Kinds of leave", toggles: true, counts: true },
+    sidebar: { position: "left", sections: ["categories"] },
     toolbar: { datePicker: true, refresh: true },
   });
 }

@@ -26,6 +26,7 @@ import * as pageImpl from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as realtimeImpl from "../../../../implementations/dms/realtime";
 import { Banner } from "@antelopejs/interface-dms/base/banner";
+import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { ChartLine } from "@antelopejs/interface-dms/base/chart";
 import { ChartCard } from "@antelopejs/interface-dms/base/chart-card";
 import { KpiCard } from "@antelopejs/interface-dms/base/kpi-card";
@@ -63,6 +64,7 @@ const OTHER_TOPIC = "page-topics:other";
 const BANNER_TOPIC = "page-topics:banner";
 const KPI_TOPIC = "page-topics:kpi";
 const GUARD_TOPIC = "page-topics:guard";
+const CALENDAR_TOPIC = "page-topics:calendar";
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
 class Row extends Table {
@@ -295,6 +297,25 @@ function registerPlacedTopicCases(): void {
     RunWithModuleContext(owner, () => guard.onPageCreated?.(meta));
     try {
       expect(topicsOf(SharedPage)).to.deep.equal([GUARD_TOPIC]);
+    } finally {
+      destroyModule(owner);
+    }
+  });
+
+  it("registers the topics a calendar refetches on, read from its source (fails when only a topic at the top level of the options is read)", () => {
+    const owner = moduleContext("page-topics-calendar");
+    const meta = GetMetadata(SharedPage, PageMetadata);
+    const calendars = [
+      Calendar({
+        source: { fetchUrl: "/api/events", realtimeTopic: CALENDAR_TOPIC },
+      }),
+      Calendar({ source: { fetchUrl: "/api/quiet-events" } }),
+    ];
+    RunWithModuleContext(owner, () => {
+      for (const calendar of calendars) calendar.onPageCreated?.(meta);
+    });
+    try {
+      expect(topicsOf(SharedPage)).to.deep.equal([CALENDAR_TOPIC]);
     } finally {
       destroyModule(owner);
     }

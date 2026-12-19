@@ -2,7 +2,7 @@ import type {
   CalendarCategory,
   CalendarEvent,
   CalendarResource,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 import { addDays, currentWeek, zonedInstant } from "../time";
 
 /** The hosts, one category each. */

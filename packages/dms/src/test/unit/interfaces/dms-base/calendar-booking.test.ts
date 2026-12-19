@@ -11,11 +11,11 @@ const valid = (options: RawBlockOptions) =>
   ValidateBlockOptions("Calendar", options).valid;
 
 describe("[unit] interfaces/dms-base — Calendar relation field", () => {
-  const relationField = (relation: JsonValue | undefined) => ({
-    fields: [
+  const fieldsOf = (fields: JsonValue) => ({ editing: { fields } });
+  const relationField = (relation: JsonValue | undefined) =>
+    fieldsOf([
       { id: "guestId", kind: "relation", ...(relation && { relation }) },
-    ],
-  });
+    ]);
 
   it("accepts a relation field that names its route, with or without the keys of a result", () => {
     expect(valid(relationField({ searchUrl: "/api/guests" }))).to.equal(true);
@@ -30,9 +30,7 @@ describe("[unit] interfaces/dms-base — Calendar relation field", () => {
   });
 
   it("refuses a field kind that is neither a value kind nor a relation", () => {
-    expect(valid({ fields: [{ id: "count", kind: "number" }] })).to.equal(
-      false,
-    );
+    expect(valid(fieldsOf([{ id: "count", kind: "number" }]))).to.equal(false);
   });
 
   it("refuses a relation field that names no route: a picker with nowhere to search", () => {
@@ -44,11 +42,11 @@ describe("[unit] interfaces/dms-base — Calendar relation field", () => {
   it("refuses a relation field named after a built-in field: its record is kept in the data of the event, not in its title or its start", () => {
     for (const id of ["title", "categoryId", "resourceIds", "start"]) {
       expect(
-        valid({
-          fields: [
+        valid(
+          fieldsOf([
             { id, kind: "relation", relation: { searchUrl: "/api/guests" } },
-          ],
-        }),
+          ]),
+        ),
         id,
       ).to.equal(false);
     }

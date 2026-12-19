@@ -43,8 +43,10 @@ const LIST = "list";
 const MODULE_TITLE = "Set by the module";
 
 const CALENDAR_OPTIONS = {
-  fetchUrl: "/api/edit-grant-bypasses/events",
-  saveUrl: "/api/edit-grant-bypasses/events/save",
+  source: {
+    fetchUrl: "/api/edit-grant-bypasses/events",
+    saveUrl: "/api/edit-grant-bypasses/events/save",
+  },
 };
 
 const MATRIX_OPTIONS = {
@@ -150,7 +152,7 @@ class TargetsPage extends PageController(
 
   static planner = Calendar({
     ...CALENDAR_OPTIONS,
-    toolbarActions: [
+    customButtons: [
       {
         id: "stock",
         label: "Stock",
@@ -185,6 +187,7 @@ class TargetsPage extends PageController(
 
 const Saving = z.object({
   saveUrl: z.string().optional(),
+  source: z.object({ saveUrl: z.string().optional() }).optional(),
   title: z.string().optional(),
   searchPlaceholder: z.string().optional(),
 });
@@ -222,7 +225,7 @@ const OpeningGrid = z.object({
 
 const OpeningTable = z.object({ customButtons: z.array(Opened) });
 
-const OpeningCalendar = z.object({ toolbarActions: z.array(Opened) });
+const OpeningCalendar = z.object({ customButtons: z.array(Opened) });
 
 async function servedLayout(permissions: string[]) {
   const slug = GetMetadata(TargetsPage, PageMetadata).pageInfo?.fullSlug ?? "";
@@ -277,12 +280,12 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
   before(registerTargetsPage);
   after(unregisterTargetsPage);
 
-  it("serves a role that holds only the page a Calendar in a header modal without saveUrl (fails when a header target's block is served as declared)", async () => {
+  it("serves a role that holds only the page a Calendar in a header modal without source.saveUrl (fails when a header target's block is served as declared)", async () => {
     const layout = await servedLayout([PAGE_PERMISSION]);
 
-    expect(headerTarget(layout, "schedule").options).to.not.have.property(
-      "saveUrl",
-    );
+    expect(
+      headerTarget(layout, "schedule").options.source,
+    ).to.not.have.property("saveUrl");
   });
 
   it("serves a role that holds only the page a Matrix nested in a header drawer's block without saveUrl (fails when the filter skips the children of a target's block)", async () => {
@@ -302,10 +305,10 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
       `${PAGE_PERMISSION}.${LIST}`,
     ]);
 
-    expect(headerTarget(layout, "schedule").options.saveUrl).to.equal(
-      CALENDAR_OPTIONS.saveUrl,
+    expect(headerTarget(layout, "schedule").options.source?.saveUrl).to.equal(
+      CALENDAR_OPTIONS.source.saveUrl,
     );
-    expect(headerTarget(layout, "mounted").options).to.not.have.property(
+    expect(headerTarget(layout, "mounted").options.source).to.not.have.property(
       "saveUrl",
     );
   });
@@ -317,12 +320,12 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
       `${MOUNTED_PERMISSION}.${EDIT}`,
     ]);
 
-    expect(headerTarget(layout, "mounted").options.saveUrl).to.equal(
-      CALENDAR_OPTIONS.saveUrl,
+    expect(headerTarget(layout, "mounted").options.source?.saveUrl).to.equal(
+      CALENDAR_OPTIONS.source.saveUrl,
     );
   });
 
-  it("serves a role without the Matrix's edit action the Calendar of its row action without saveUrl, and one holding it with saveUrl (fails when a row action's target is served as declared)", async () => {
+  it("serves a role without the Matrix's edit action the Calendar of its row action without source.saveUrl, and one holding it with it (fails when a row action's target is served as declared)", async () => {
     const readOnly = componentOptions(
       await servedLayout([GRID_PERMISSION, `${GRID_PERMISSION}.${LIST}`]),
       "grid",
@@ -339,14 +342,14 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     );
 
     expect(
-      readOnly.rowActions.custom[0]?.target.component.options,
+      readOnly.rowActions.custom[0]?.target.component.options.source,
     ).to.not.have.property("saveUrl");
     expect(
-      editor.rowActions.custom[0]?.target.component.options.saveUrl,
-    ).to.equal(CALENDAR_OPTIONS.saveUrl);
+      editor.rowActions.custom[0]?.target.component.options.source?.saveUrl,
+    ).to.equal(CALENDAR_OPTIONS.source.saveUrl);
   });
 
-  it("serves a role holding a source table but no edit the Calendar of its custom button without saveUrl (fails when a custom button's target is served as declared)", async () => {
+  it("serves a role holding a source table but no edit the Calendar of its custom button without source.saveUrl (fails when a custom button's target is served as declared)", async () => {
     const served = componentOptions(
       await servedLayout([TABLE_PERMISSION, `${TABLE_PERMISSION}.${LIST}`]),
       "table",
@@ -354,11 +357,11 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     );
 
     expect(
-      served.customButtons[0]?.target.component.options,
+      served.customButtons[0]?.target.component.options.source,
     ).to.not.have.property("saveUrl");
   });
 
-  it("serves a role without the Calendar's edit action the Matrix of its toolbar action without saveUrl (fails when a calendar action's target is served as declared)", async () => {
+  it("serves a role without the Calendar's edit action the Matrix of its custom button without saveUrl (fails when a calendar action's target is served as declared)", async () => {
     const served = componentOptions(
       await servedLayout([PLANNER_PERMISSION]),
       "planner",
@@ -366,7 +369,7 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
     );
 
     expect(
-      served.toolbarActions[0]?.target.component.options,
+      served.customButtons[0]?.target.component.options,
     ).to.not.have.property("saveUrl");
   });
 });
@@ -382,7 +385,7 @@ describe("[unit] interfaces/dms-base — edit grant under a module's onFilter", 
       Saving,
     );
 
-    expect(served).to.not.have.property("saveUrl");
+    expect(served.source).to.not.have.property("saveUrl");
     expect(served.title).to.equal(MODULE_TITLE);
   });
 

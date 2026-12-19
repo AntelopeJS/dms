@@ -2,7 +2,7 @@ import type {
   CalendarCategory,
   CalendarEvent,
   CalendarFieldOption,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 import { addDays, currentYear } from "../time";
 
 /** The team, in the order the form lists them. */

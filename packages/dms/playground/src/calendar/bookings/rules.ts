@@ -1,7 +1,7 @@
 import type {
   CalendarEvent,
   CalendarProposal,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 import type { CalendarRefusal } from "../save";
 import {
   addDays,
