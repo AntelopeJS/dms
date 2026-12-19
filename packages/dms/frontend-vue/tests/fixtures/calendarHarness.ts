@@ -39,8 +39,6 @@ import type {
 
 const { default: CalendarBlock } =
   await import("../../layers/dms-ui/app/components/blocks/CalendarBlock.vue");
-const { default: RecurringPrompt } =
-  await import("../../layers/dms-ui/app/build/components/calendar/CalendarRecurringPrompt.vue");
 const { default: SaveBar } =
   await import("../../layers/dms-ui/app/components/save-bar/SaveBar.vue");
 const { formatDuration, readTimeSpan } =
@@ -188,7 +186,7 @@ class FixedWidthObserver {
 const words = (key: string, params: Record<string, string | number> = {}) =>
   Object.keys(params).length === 0 ? key : `${key} ${JSON.stringify(params)}`;
 
-/** The container that answers at once: the question of a recurring change's scope. Every other one stays open until it is closed. */
+/** The question of a recurring change's scope is the one container that answers at once, and the only one whose body is given a `kind`. Every other one stays open until it is closed. */
 function recordingOverlay() {
   return {
     create: (
@@ -209,7 +207,7 @@ function recordingOverlay() {
           overlay.opened.push({ kind, props: setup.props, patches });
           if (kind === "drawer") overlay.drawers += 1;
           else overlay.modals += 1;
-          if (setup.props.component === RecurringPrompt)
+          if (setup.props.componentOptions?.kind !== undefined)
             return overlay.scopeAnswer;
           return closed.promise;
         },
