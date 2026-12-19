@@ -13,24 +13,24 @@ import CalendarResourceList from "./CalendarResourceList.vue";
 import CalendarUpcoming from "./CalendarUpcoming.vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import { isResourceView } from "../../composables/calendar/calendarRange";
-import type {
-  ResolvedCalendarLegend,
-  ResolvedCalendarSidebar,
+import {
+  CALENDAR_SIDEBAR_WIDTH,
+  type ResolvedCalendarSidebar,
 } from "../../composables/calendar/calendarShell";
 import type { CalendarSidebarSection } from "../../../types/calendar.generated";
 
 /**
  * The column beside the views (left or right), its sections in order: mini
  * calendar, categories legend, resources (in a `resources` or `timeline` view),
- * upcoming. In a compact container it is a
- * modal sheet over the calendar (focus kept inside, given back on closing),
+ * upcoming. In a compact container it is a modal sheet over the calendar (focus kept inside, given back on closing),
  * closed by its X, Esc, a click beside it, or once a day is picked or an
  * event opened; it fades out of the way while an event is dragged.
  */
 interface CalendarSidebarProps {
   sidebar: ResolvedCalendarSidebar;
   sections: CalendarSidebarSection[];
-  legend: ResolvedCalendarLegend | null;
+  /** The legend sits in the `categories` section. */
+  hasLegend: boolean;
   mode: "column" | "overlay";
   /** A drag is under way: the sheet lets the pointer reach the views. */
   dragging?: boolean;
@@ -51,7 +51,7 @@ const showsResources = computed(
   () => isResourceView(ctx.view.value.type) && ctx.resources.value.length > 0,
 );
 const isRight = computed(() => props.sidebar.position === "right");
-const width = computed(() => `${props.sidebar.width}px`);
+const width = `${CALENDAR_SIDEBAR_WIDTH}px`;
 const asideClass = computed(() => {
   if (!isOverlay.value)
     return [
@@ -148,8 +148,7 @@ function trapTab(event: KeyboardEvent): void {
         @picked="isOverlay && emit('close')"
       />
       <CalendarLegend
-        v-else-if="section === 'categories' && props.legend"
-        :legend="props.legend"
+        v-else-if="section === 'categories' && props.hasLegend"
         layout="list"
       />
       <CalendarResourceList

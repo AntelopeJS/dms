@@ -86,9 +86,7 @@ const sidebarMode = computed(() =>
 const showSidebar = computed(
   () => layout.value.sidebar === "column" || layout.value.sidebar === "overlay",
 );
-const legendAbove = computed(
-  () => shell.legend.value !== null && !shell.legend.value.inSidebar,
-);
+const legendAbove = computed(() => shell.legend.value === "above");
 const showSidebarButton = computed(
   () =>
     !shell.toolbar.value &&
@@ -127,8 +125,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
       @export-ics="ctx.exportIcs()"
     />
     <CalendarLegend
-      v-if="shell.legend.value && legendAbove"
-      :legend="shell.legend.value"
+      v-if="legendAbove"
       :inert="outsideSheet || undefined"
       layout="inline"
       class="border-default border-b-thin"
@@ -157,7 +154,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
         v-if="showSidebar && shell.sidebar.value"
         :sidebar="shell.sidebar.value"
         :sections="shell.sections.value"
-        :legend="shell.legend.value"
+        :has-legend="shell.legend.value === 'sidebar'"
         :mode="sidebarMode"
         :dragging="ctx.drag.active.value"
         @close="shell.overlayOpen.value = false"

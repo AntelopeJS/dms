@@ -1,4 +1,3 @@
-import type { BlockText } from "#dms-core/app/types/composed-text";
 import type {
   CalendarDetailsContainer,
   CalendarSidebar,
@@ -32,11 +31,11 @@ export function resolveToolbar(
 /** The sidebar with its defaults applied. */
 export interface ResolvedCalendarSidebar {
   position: "left" | "right";
-  width: number;
   sections: CalendarSidebarSection[];
 }
 
-const CALENDAR_SIDEBAR_WIDTH = 264;
+/** Pixels of the sidebar column. */
+export const CALENDAR_SIDEBAR_WIDTH = 264;
 const DEFAULT_SIDEBAR_SECTIONS: CalendarSidebarSection[] = [
   "miniCalendar",
   "categories",
@@ -50,35 +49,23 @@ export function resolveSidebar(
   const given: CalendarSidebar = sidebar ?? {};
   return {
     position: given.position ?? "left",
-    width: CALENDAR_SIDEBAR_WIDTH,
     sections: given.sections ?? DEFAULT_SIDEBAR_SECTIONS,
   };
 }
 
-/** The legend with its defaults applied. */
-export interface ResolvedCalendarLegend {
-  /** In the sidebar's `categories` section, else above the views. */
-  inSidebar: boolean;
-  toggles: boolean;
-  counts: boolean;
-  title?: BlockText;
-}
+/** Where the legend of the categories sits. */
+export type CalendarLegendPlacement = "sidebar" | "above";
 
 /**
- * The legend, `null` without a category. It sits in the sidebar when the
- * sidebar lists the categories, else above the views, with its toggles and
- * counts on and its heading "Categories".
+ * Where the legend sits: the `categories` section of the sidebar when the
+ * sidebar lists it, else one line above the views; `null` without a category.
  */
-export function resolveLegend(
+export function legendPlacement(
   categories: number,
   sidebarListsCategories: boolean,
-): ResolvedCalendarLegend | null {
+): CalendarLegendPlacement | null {
   if (categories === 0) return null;
-  return {
-    inSidebar: sidebarListsCategories,
-    toggles: true,
-    counts: true,
-  };
+  return sidebarListsCategories ? "sidebar" : "above";
 }
 
 /** What a container width makes of the shell. */
