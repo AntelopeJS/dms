@@ -40,6 +40,7 @@ const fieldCondition = z.strictObject({
   in: z.array(z.unknown()).describe("The values that make the condition hold."),
 });
 
+/** @internal */
 export const CalendarCategorySchema = z.strictObject({
   id: ui(
     z.string().min(1).describe("The key that events name the category by."),
@@ -99,6 +100,7 @@ const CalendarResourceSchema = z.strictObject({
   }),
 }) satisfies BlockOptionsFor<CalendarResource>;
 
+/** @internal */
 export const CalendarEventActionSchema = z.strictObject({
   id: ui(z.string().min(1), { label: "Key" }),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
@@ -132,6 +134,7 @@ export const CalendarEventActionSchema = z.strictObject({
   }),
 }) satisfies BlockOptionsFor<CalendarEventActionSerialized>;
 
+/** @internal */
 export const CalendarCustomButtonSchema = z.strictObject({
   id: ui(z.string().min(1), { label: "Key" }),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
@@ -166,7 +169,11 @@ const CalendarQuickFilterSchema = z.strictObject({
   }),
 }) satisfies BlockOptionsFor<CalendarQuickFilter>;
 
-/** The quick filters, no two of them reading one field: the field names the parameter the values are sent as. */
+/**
+ * The quick filters, no two of them reading one field: the field names the parameter the values are sent as.
+ *
+ * @internal
+ */
 export const CalendarQuickFiltersSchema = z
   .array(CalendarQuickFilterSchema)
   .optional()
@@ -177,6 +184,7 @@ export const CalendarQuickFiltersSchema = z
     "Two quick filters cannot read the same field",
   );
 
+/** @internal */
 export const CalendarToolbarSchema = z.strictObject({
   title: ui(z.boolean().optional(), { label: "Title", widget: "switch" }),
   today: ui(z.boolean().optional(), { label: "Today", widget: "switch" }),
@@ -200,6 +208,7 @@ export const CalendarToolbarSchema = z.strictObject({
   print: ui(z.boolean().optional(), { label: "Print", widget: "switch" }),
 }) satisfies BlockOptionsFor<CalendarToolbar>;
 
+/** @internal */
 export function calendarSidebarSchema(
   sections: CalendarSchemaConstants["sidebarSections"],
 ) {
@@ -215,6 +224,7 @@ export function calendarSidebarSchema(
   }) satisfies BlockOptionsFor<CalendarSidebar>;
 }
 
+/** @internal */
 export const CalendarProposeSchema = z.strictObject({
   param: ui(
     z
@@ -234,6 +244,7 @@ export const CalendarProposeSchema = z.strictObject({
   ),
 }) satisfies BlockOptionsFor<CalendarPropose>;
 
+/** @internal */
 export const CalendarSourceSchema = z.strictObject({
   fetchUrl: ui(
     z.string().optional().describe("Where the events are read from."),
@@ -251,6 +262,7 @@ export const CalendarSourceSchema = z.strictObject({
   realtimeTopic: blockRealtimeTopicOption(),
 }) satisfies BlockOptionsFor<CalendarSource>;
 
+/** @internal */
 export const CalendarTimeSchema = z.strictObject({
   zone: ui(
     z
@@ -294,6 +306,7 @@ export const CalendarTimeSchema = z.strictObject({
   }),
 }) satisfies BlockOptionsFor<CalendarTime>;
 
+/** @internal */
 export const CalendarResourcesOptionsSchema = z.strictObject({
   items: ui(
     z
@@ -317,6 +330,7 @@ export const CalendarResourcesOptionsSchema = z.strictObject({
   ),
 }) satisfies BlockOptionsFor<CalendarResourcesOptions>;
 
+/** @internal */
 export const CalendarRecurrenceOptionsSchema = z.strictObject({
   edit: ui(
     z
@@ -329,6 +343,7 @@ export const CalendarRecurrenceOptionsSchema = z.strictObject({
   ),
 }) satisfies BlockOptionsFor<CalendarRecurrenceOptions>;
 
+/** @internal */
 export const CalendarSavingSchema = z.strictObject({
   mode: ui(z.enum(["immediate", "staged"]).optional(), {
     label: "Save",

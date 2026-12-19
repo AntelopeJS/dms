@@ -14,6 +14,7 @@ import type {
 import { blockTextSchema } from "./composed-text";
 import type { CalendarSchemaConstants } from "./calendar-values";
 
+/** @internal */
 export const CalendarFieldOptionSchema = z.strictObject({
   value: ui(z.string(), { label: "Value" }),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
@@ -163,6 +164,7 @@ function calendarFieldSchema(constants: CalendarSchemaConstants) {
   ]) satisfies BlockOptionsFor<CalendarField>;
 }
 
+/** @internal */
 export function calendarEditingSchema(constants: CalendarSchemaConstants) {
   return z.strictObject({
     create: ui(

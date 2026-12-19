@@ -1,6 +1,10 @@
 import type { BlockSample } from "../block-registry";
 
-/** What the Components tab draws a Calendar with: recurring events, so any day shows some. */
+/**
+ * What the Components tab draws a Calendar with: recurring events, so any day shows some.
+ *
+ * @internal
+ */
 export const CALENDAR_SAMPLE: BlockSample = {
   options: {
     source: { fetchUrl: "fixture:events" },

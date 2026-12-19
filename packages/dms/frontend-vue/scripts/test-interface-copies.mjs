@@ -17,6 +17,9 @@ import { z } from "zod";
 import type { Tone } from "./types/tone";
 import type { Gate, Unused } from "./gate";
 import type { Props } from "./props";
+import { SIZES, type Size } from "./sizes";
+
+export * from "./sizes";
 
 /** The views. */
 export const VIEWS = ["day", "week"] as const;
@@ -26,6 +29,7 @@ export type View = (typeof VIEWS)[number];
 
 interface Base {
   tone?: Tone;
+  size?: Size;
 }
 
 /** An event. */
@@ -68,6 +72,12 @@ assert.ok(
     !kept.includes("Gate") &&
     !kept.includes("Props"),
   "The copy keeps the import type of a name it uses, and drops a value import and the names of what it dropped",
+);
+assert.ok(
+  kept.includes('import type { Size } from "./sizes";') &&
+    !kept.includes("SIZES") &&
+    kept.includes('export * from "./sizes";'),
+  "The copy keeps the type a value import brings, and the export * of a sibling",
 );
 assert.ok(
   kept.startsWith("/**\n * A block.") && kept.includes("@packageDocumentation"),

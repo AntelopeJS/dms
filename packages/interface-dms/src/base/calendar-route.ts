@@ -16,7 +16,7 @@ import {
   type CalendarEventPatch,
   type CalendarRecurrence,
   type CalendarSaveRequest,
-} from "./calendar";
+} from "./calendar-types";
 import {
   addDays,
   addMinutes,

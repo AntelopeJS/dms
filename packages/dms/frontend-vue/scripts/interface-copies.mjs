@@ -14,10 +14,10 @@ const PACKAGE_DOC = " * @packageDocumentation";
  * source that the layer reads another way, each found once.
  *
  * A file that holds runtime code beside its types sets `typesOnly`: the copy
- * keeps its `import type` declarations (pruned to the names the copy still
- * uses), its interfaces and type aliases and its exported `as const` arrays,
- * each with its TSDoc, and drops the rest. `omit` names the interfaces and type
- * aliases the layer has no use for.
+ * keeps its imports as `import type` declarations (pruned to the names the copy
+ * still uses), its interfaces and type aliases, its exported `as const` arrays
+ * and its `export *` of a sibling, each with its TSDoc, and drops the rest.
+ * `omit` names the interfaces and type aliases the layer has no use for.
  *
  * @type {{ source: string, copy: string, replace: [string, string][], typesOnly?: { omit: string[] } }[]}
  */
@@ -38,6 +38,19 @@ const COPIES = [
     ],
   },
   {
+    source: "calendar-types.ts",
+    copy: "types/calendar-types.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+      ['from "./types/json"', 'from "#dms-core/app/types/json"'],
+      ['from "./types/tone"', 'from "#dms-core/app/types/tone"'],
+    ],
+  },
+  {
     source: "calendar.ts",
     copy: "types/calendar.generated.ts",
     typesOnly: {
@@ -54,8 +67,12 @@ const COPIES = [
         'from "./types/composed-text"',
         'from "#dms-core/app/types/composed-text"',
       ],
-      ['from "./types/json"', 'from "#dms-core/app/types/json"'],
       ['from "./types/tone"', 'from "#dms-core/app/types/tone"'],
+      [
+        'export * from "./calendar-types";',
+        'export * from "./calendar-types.generated";',
+      ],
+      ['} from "./calendar-types";', '} from "./calendar-types.generated";'],
     ],
   },
   {
@@ -114,17 +131,29 @@ function isExportedConstArray(statement) {
 }
 
 /**
+ * @param {ts.Statement} statement
+ * @returns {boolean} Whether `statement` is `export * from "./sibling"`.
+ */
+function isReexportOfSibling(statement) {
+  return (
+    ts.isExportDeclaration(statement) &&
+    statement.moduleSpecifier !== undefined &&
+    ts.isStringLiteral(statement.moduleSpecifier) &&
+    statement.moduleSpecifier.text.startsWith("./")
+  );
+}
+
+/**
  * @param {ts.ImportDeclaration} declaration
  * @param {Set<string>} used
  * @returns {string | undefined} The `import type` of `declaration` pruned to the names in `used`, none when no name is left.
  */
 function prunedImport(declaration, used) {
-  const clause = declaration.importClause;
-  const bindings = clause?.namedBindings;
-  if (!clause?.isTypeOnly || !bindings || !ts.isNamedImports(bindings)) return;
+  const bindings = declaration.importClause?.namedBindings;
+  if (!bindings || !ts.isNamedImports(bindings)) return;
   const names = bindings.elements
     .filter((element) => used.has(element.name.text))
-    .map((element) => element.getText());
+    .map((element) => element.getText().replace(/^type /, ""));
   if (!names.length) return;
   const source = declaration.moduleSpecifier.getText();
   if (names.length === 1) return `import type { ${names[0]} } from ${source};`;
@@ -148,7 +177,8 @@ export function typesOf(sourceText, omit) {
       ((ts.isInterfaceDeclaration(statement) ||
         ts.isTypeAliasDeclaration(statement)) &&
         !omit.includes(statement.name.text)) ||
-      isExportedConstArray(statement),
+      isExportedConstArray(statement) ||
+      isReexportOfSibling(statement),
   );
   /** @type {Set<string>} */
   const used = new Set();

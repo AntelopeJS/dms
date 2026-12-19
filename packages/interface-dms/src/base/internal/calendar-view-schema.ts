@@ -39,7 +39,11 @@ const viewResourcesAtOnce = () =>
     min: 1,
   });
 
-/** The views, told apart by their `type`: a view takes only the options its type reads. */
+/**
+ * The views, told apart by their `type`: a view takes only the options its type reads.
+ *
+ * @internal
+ */
 export function calendarViewSchema(
   scales: CalendarSchemaConstants["timelineScales"],
 ) {
@@ -114,7 +118,11 @@ export function calendarViewSchema(
   ]) satisfies BlockOptionsFor<CalendarView>;
 }
 
-/** The `views` option: a view type alone, or a view with its own options. */
+/**
+ * The `views` option: a view type alone, or a view with its own options.
+ *
+ * @internal
+ */
 export function calendarViewsSchema(constants: CalendarSchemaConstants) {
   return z
     .array(
