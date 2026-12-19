@@ -31,6 +31,7 @@ const {
 } = grid;
 
 const MINUTES_PER_HOUR = 60;
+const HOUR_LABEL_CLEARANCE_PX = 8;
 
 const scrollerEl = ref<HTMLElement | null>(null);
 const bodyEl = ref<HTMLElement | null>(null);
@@ -86,7 +87,11 @@ function scrollToStart(): void {
     Math.max(ctx.options.value.scrollMinutes, dayStart),
     dayEnd,
   );
-  scroller.scrollTop = ((minutes - dayStart) / MINUTES_PER_HOUR) * hourHeight;
+  scroller.scrollTop = Math.max(
+    0,
+    ((minutes - dayStart) / MINUTES_PER_HOUR) * hourHeight -
+      HOUR_LABEL_CLEARANCE_PX,
+  );
 }
 
 let unregister: (() => void) | undefined;

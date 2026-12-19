@@ -263,7 +263,7 @@ function onKeydown(key: KeyboardEvent): void {
           />
           <span
             class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 overflow-hidden"
-            :class="props.layout === 'bar' ? 'h-5' : 'h-[1.25em]'"
+            :class="props.layout === 'bar' ? 'h-5 leading-5' : 'h-[1.25em]'"
           >
             <span class="max-w-full truncate font-medium">
               {{ event.title }}
