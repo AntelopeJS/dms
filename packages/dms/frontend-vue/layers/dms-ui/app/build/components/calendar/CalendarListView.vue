@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
-import { resolveEventContent } from "../../composables/calendar/calendarChip";
 import {
   buildCalendarList,
   type CalendarListRow,
@@ -14,11 +13,6 @@ const { processText } = useComposedText();
 
 const days = computed(() =>
   buildCalendarList(ctx.range.value.days, ctx.occurrences.value),
-);
-const content = computed(() => resolveEventContent());
-
-const isEmpty = computed(
-  () => !days.value.length && ctx.hasData.value && !ctx.loading.value,
 );
 
 function timeOf(row: CalendarListRow): string {
@@ -68,9 +62,6 @@ const dayDate = (key: string, isToday: boolean) =>
     class="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain"
     :aria-label="t('dms.calendar.list.label')"
   >
-    <p v-if="isEmpty" class="text-muted px-4 py-10 text-center text-sm">
-      {{ t("dms.calendar.list.empty") }}
-    </p>
     <section
       v-for="entry in days"
       :key="entry.day.key"
@@ -108,7 +99,6 @@ const dayDate = (key: string, isToday: boolean) =>
             @click="activate(row)"
           >
             <span
-              v-if="content.time !== false"
               class="text-muted w-24 shrink-0 pt-0.5 text-xs tabular-nums sm:w-32"
             >
               {{ timeOf(row) }}
@@ -130,7 +120,7 @@ const dayDate = (key: string, isToday: boolean) =>
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="flex min-w-0 items-center gap-1.5">
                 <UIcon
-                  v-if="row.occurrence.event.icon && content.icon !== false"
+                  v-if="row.occurrence.event.icon"
                   :name="row.occurrence.event.icon"
                   class="text-muted size-3.5 shrink-0"
                 />
@@ -139,17 +129,13 @@ const dayDate = (key: string, isToday: boolean) =>
                 </span>
               </span>
               <span
-                v-if="
-                  row.occurrence.event.subtitle && content.subtitle !== false
-                "
+                v-if="row.occurrence.event.subtitle"
                 class="text-muted truncate text-xs"
               >
                 {{ row.occurrence.event.subtitle }}
               </span>
               <span
-                v-if="
-                  row.occurrence.event.location && content.location !== false
-                "
+                v-if="row.occurrence.event.location"
                 class="text-muted flex min-w-0 items-center gap-1 text-xs"
               >
                 <UIcon name="i-ph-map-pin" class="size-3 shrink-0" />

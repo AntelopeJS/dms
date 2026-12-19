@@ -44,12 +44,10 @@ export const STATE_ICONS: Record<CalendarOccurrenceState, string> = {
 };
 
 /** The lines a block can show under its title, in the order they stack. */
-export type BlockLine =
-  "time" | "subtitle" | "location" | "description" | "badges";
+export type BlockLine = "time" | "subtitle" | "location" | "badges";
 
 const BLOCK_METRICS = { padding: 8, line: 15, gap: 2 };
 const BADGE_ROW_HEIGHT = 24;
-const DESCRIPTION_LINES = 2;
 const FIT_TOLERANCE = 0.5;
 
 /**
@@ -66,12 +64,7 @@ export function blockLinesThatFit(
   let used = padding + line;
   const fitting: BlockLine[] = [];
   for (const kind of wanted) {
-    const own =
-      kind === "badges"
-        ? BADGE_ROW_HEIGHT
-        : kind === "description"
-          ? line * DESCRIPTION_LINES
-          : line;
+    const own = kind === "badges" ? BADGE_ROW_HEIGHT : line;
     used += gap + own;
     if (used > height + FIT_TOLERANCE) break;
     fitting.push(kind);
@@ -126,29 +119,6 @@ export function plainText(html: string | undefined): string {
     .replace(/&gt;/g, ">")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-/** What the chip shows beyond the title: every part but the description. */
-export interface ResolvedEventContent {
-  time: boolean;
-  subtitle: boolean;
-  location: boolean;
-  icon: boolean;
-  badges: boolean;
-  avatar: boolean;
-  description: boolean;
-}
-
-export function resolveEventContent(): ResolvedEventContent {
-  return {
-    time: true,
-    subtitle: true,
-    location: true,
-    icon: true,
-    badges: true,
-    avatar: true,
-    description: false,
-  };
 }
 
 type Translate = (key: string, params?: NamedValue) => string;

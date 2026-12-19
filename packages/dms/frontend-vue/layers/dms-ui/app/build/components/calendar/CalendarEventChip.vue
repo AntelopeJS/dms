@@ -12,7 +12,6 @@ import {
   chipClasses,
   chipPaintVars,
   plainText,
-  resolveEventContent,
   type CalendarChipLayout,
   type BlockLine,
 } from "../../composables/calendar/calendarChip";
@@ -35,8 +34,6 @@ interface CalendarEventChipProps {
   continuesAfter?: boolean;
   /** Pixels of the chip's height: a short block keeps its title and time on one line. */
   height?: number;
-  /** Laid over another event (`overlap: "stack"`): an outline and a shadow keep it readable. */
-  stacked?: boolean;
   /** In the tab order. A grid with a roving focus leaves all but one chip out. */
   tabbable?: boolean;
   /** The resource of the column or row this chip is drawn in: an event on several resources has a chip in each. */
@@ -50,7 +47,6 @@ const props = withDefaults(defineProps<CalendarEventChipProps>(), {
   continuesBefore: false,
   continuesAfter: false,
   height: undefined,
-  stacked: false,
   tabbable: true,
   resourceId: undefined,
 });
@@ -62,7 +58,6 @@ const { processText } = useComposedText();
 const AVATAR_FROM = 52;
 const BAR_BADGES = 2;
 
-const content = computed(() => resolveEventContent());
 const event = computed(() => props.occurrence.event);
 const categoryLabel = computed(() =>
   props.occurrence.category ? processText(props.occurrence.category.label) : "",
@@ -89,20 +84,16 @@ const startText = computed(() =>
 );
 const description = computed(() => plainText(event.value.description));
 const badges = computed(() => {
-  const list = content.value.badges ? (event.value.badges ?? []) : [];
+  const list = event.value.badges ?? [];
   return props.layout === "block" ? list : list.slice(0, BAR_BADGES);
 });
-const avatar = computed(() =>
-  content.value.avatar ? event.value.avatar : undefined,
-);
-const hasTooltip = computed(() => true);
+const avatar = computed(() => event.value.avatar);
 const TOOLTIP_UI = { content: "[[data-calendar-dragging]_&]:hidden" };
 const wantedLines = computed<BlockLine[]>(() => {
   const lines: BlockLine[] = [];
-  if (content.value.time && timeText.value) lines.push("time");
-  if (content.value.subtitle && event.value.subtitle) lines.push("subtitle");
-  if (content.value.location && event.value.location) lines.push("location");
-  if (content.value.description && description.value) lines.push("description");
+  if (timeText.value) lines.push("time");
+  if (event.value.subtitle) lines.push("subtitle");
+  if (event.value.location) lines.push("location");
   if (badges.value.length) lines.push("badges");
   return lines;
 });
@@ -127,7 +118,7 @@ const canResize = computed(
 );
 const isVertical = computed(() => props.layout === "block");
 const inlineTime = computed(() => {
-  if (!content.value.time || !startText.value) return false;
+  if (!startText.value) return false;
   if (props.layout === "bar") return !props.continuesBefore;
   return !shownLines.value.has("time");
 });
@@ -141,7 +132,6 @@ const rootClasses = computed(() => [
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-primary)",
   ROUNDED[props.layout],
   LAYOUT_CLASSES[props.layout],
-  props.stacked ? "shadow-md ring-1 ring-(--ui-bg)" : "",
   ...chipClasses(props.occurrence, props.layout),
   hasEdgeBar.value && !props.continuesBefore
     ? "border-s-[calc(var(--border-width-thin)*3)] border-(--calendar-bar)"
@@ -229,7 +219,6 @@ function onKeydown(key: KeyboardEvent): void {
 
 <template>
   <UTooltip
-    :disabled="!hasTooltip"
     :delay-duration="600"
     :ui="TOOLTIP_UI"
     :content="{ side: 'top', sideOffset: 4 }"
@@ -256,7 +245,7 @@ function onKeydown(key: KeyboardEvent): void {
           aria-hidden="true"
         />
         <span
-          v-if="content.time && startText"
+          v-if="startText"
           class="text-muted shrink-0 whitespace-nowrap tabular-nums"
         >
           {{ startText }}
@@ -268,13 +257,13 @@ function onKeydown(key: KeyboardEvent): void {
       <template v-else>
         <span class="flex min-w-0 items-center gap-1">
           <UIcon
-            v-if="content.icon && event.icon"
+            v-if="event.icon"
             :name="event.icon"
             class="size-3.5 shrink-0"
           />
           <span
             class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 overflow-hidden"
-            :class="props.layout === 'bar' ? 'h-5' : 'h-[1.25em]'"
+            :class="props.layout === 'bar' ? 'h-5 leading-5' : 'h-[1.25em]'"
           >
             <span class="max-w-full truncate font-medium">
               {{ event.title }}
@@ -323,12 +312,6 @@ function onKeydown(key: KeyboardEvent): void {
           >
             <UIcon name="i-ph-map-pin" class="size-3 shrink-0" />
             <span class="truncate">{{ event.location }}</span>
-          </span>
-          <span
-            v-if="shownLines.has('description')"
-            class="line-clamp-2 opacity-70"
-          >
-            {{ description }}
           </span>
           <span
             v-if="shownLines.has('badges')"

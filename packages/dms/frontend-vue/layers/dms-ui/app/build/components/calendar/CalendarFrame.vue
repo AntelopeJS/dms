@@ -12,6 +12,7 @@ import CalendarToolbar from "./CalendarToolbar.vue";
 import CalendarViewHost from "./CalendarViewHost.vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import { useCalendarShell } from "../../composables/calendar/useCalendarShell";
+import { useCalendarEmpty } from "../../composables/calendar/useCalendarEmpty";
 import { useCalendarHeight } from "../../composables/calendar/useCalendarHeight";
 import { useCalendarPrintPage } from "../../composables/calendar/useCalendarPrintPage";
 import { daysBetween } from "../../composables/calendar/calendarTime";
@@ -71,7 +72,6 @@ const notFound = computed(() =>
 );
 const isEmpty = computed(
   () =>
-    ctx.view.value.type !== "list" &&
     ctx.hasData.value &&
     !ctx.loading.value &&
     !hasError.value &&
@@ -86,9 +86,7 @@ const sidebarMode = computed(() =>
 const showSidebar = computed(
   () => layout.value.sidebar === "column" || layout.value.sidebar === "overlay",
 );
-const legendAbove = computed(
-  () => shell.legend.value !== null && !shell.legend.value.inSidebar,
-);
+const legendAbove = computed(() => shell.legend.value === "above");
 const showSidebarButton = computed(
   () =>
     !shell.toolbar.value &&
@@ -96,6 +94,7 @@ const showSidebarButton = computed(
     layout.value.sidebar === "folded",
 );
 const outsideSheet = computed(() => layout.value.sidebar === "overlay");
+const emptyText = useCalendarEmpty(ctx, () => Boolean(shell.toolbar.value));
 </script>
 
 <template>
@@ -127,8 +126,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
       @export-ics="ctx.exportIcs()"
     />
     <CalendarLegend
-      v-if="shell.legend.value && legendAbove"
-      :legend="shell.legend.value"
+      v-if="legendAbove"
       :inert="outsideSheet || undefined"
       layout="inline"
       class="border-default border-b-thin"
@@ -157,7 +155,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
         v-if="showSidebar && shell.sidebar.value"
         :sidebar="shell.sidebar.value"
         :sections="shell.sections.value"
-        :legend="shell.legend.value"
+        :has-legend="shell.legend.value === 'sidebar'"
         :mode="sidebarMode"
         :dragging="ctx.drag.active.value"
         @close="shell.overlayOpen.value = false"
@@ -206,14 +204,31 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
             aria-hidden="true"
             data-calendar-window-failed
           />
-          <p
+          <div
             v-if="isEmpty"
-            class="bg-default/90 text-muted border-default rounded-pill border-thin pointer-events-none absolute start-1/2 top-3 z-10 -translate-x-1/2 px-3 py-1 text-xs shadow-sm rtl:translate-x-1/2"
+            class="pointer-events-none absolute inset-x-0 top-1/4 z-10 flex justify-center px-4"
             role="status"
             data-calendar-empty
           >
-            {{ t("dms.calendar.toolbar.empty") }}
-          </p>
+            <div
+              class="bg-default/95 border-default border-thin flex max-w-xs flex-col items-center gap-1 rounded-lg px-5 py-4 text-center shadow-sm"
+            >
+              <UIcon
+                name="i-ph-calendar-blank"
+                class="text-dimmed mb-1 size-7"
+              />
+              <p class="text-highlighted text-sm font-medium">
+                {{ emptyText.message }}
+              </p>
+              <p
+                v-if="emptyText.hint"
+                class="text-muted text-xs"
+                data-calendar-empty-hint
+              >
+                {{ emptyText.hint }}
+              </p>
+            </div>
+          </div>
         </template>
       </div>
 

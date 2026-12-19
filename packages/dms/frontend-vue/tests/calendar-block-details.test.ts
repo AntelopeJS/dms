@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { CATEGORIES, WEEK_EVENTS } from "./fixtures/calendarData";
+import { CalendarRoute } from "./fixtures/calendarRoute";
+import {
+  clickAt,
+  mountCalendar,
+  one,
+  renderOpenedBody,
+  useCalendarHarness,
+} from "./fixtures/calendarHarness";
+
+useCalendarHarness();
+
+const route = () =>
+  new CalendarRoute({ events: WEEK_EVENTS, categories: CATEGORIES });
+const SPRINT_CHIP = "[data-calendar-occurrence=e1]";
+
+describe("the details of an event", () => {
+  it.each(["drawer", "modal"] as const)(
+    "show the form in the %s that showed the event: Edit swaps its body, it opens no second container and sets no size; fails on a form opened in a container of its own",
+    async (container) => {
+      const { el, overlay, settle } = await mountCalendar(route(), {
+        views: ["week"],
+        editing: { details: { container } },
+      });
+      await clickAt(one(el, SPRINT_CHIP), { x: 0, y: 0 });
+      const [opened] = overlay.opened;
+      expect(overlay.opened).toHaveLength(1);
+      expect(opened?.kind).toBe(container);
+      if (!opened) throw new Error("Nothing opened.");
+
+      const body = await renderOpenedBody(opened);
+      expect(body.querySelector("[data-calendar-event-form]")).toBeNull();
+      one(body, "[data-calendar-details-edit]").click();
+      await settle();
+
+      expect(one(body, "[data-calendar-event-form]")).toBeDefined();
+      expect(overlay.opened).toHaveLength(1);
+      expect(opened.props.size).toBeUndefined();
+      expect(
+        opened.patches.every((patch) =>
+          Object.keys(patch).every((key) => key === "title"),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("open a new event's form in a drawer of the same kind as the read view; fails on a create that opens a modal while events open in a drawer", async () => {
+    const { el, overlay } = await mountCalendar(route(), { views: ["week"] });
+    await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });
+    expect(overlay.opened.map((opened) => opened.kind)).toEqual(["drawer"]);
+    expect(overlay.modals).toBe(0);
+  });
+});

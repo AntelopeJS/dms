@@ -1,7 +1,7 @@
 import { computed, ref, watch } from "vue";
 import type { CalendarContext, CalendarOptions } from "./calendarModel";
 import {
-  resolveLegend,
+  legendPlacement,
   resolveShellLayout,
   resolveSidebar,
   resolveToolbar,
@@ -13,7 +13,7 @@ export function useCalendarShell(ctx: CalendarContext, props: CalendarOptions) {
   const sidebar = computed(() => resolveSidebar(props.sidebar));
   const sections = computed(() => sidebar.value?.sections ?? []);
   const legend = computed(() =>
-    resolveLegend(
+    legendPlacement(
       ctx.categories.value.length,
       sections.value.includes("categories"),
     ),

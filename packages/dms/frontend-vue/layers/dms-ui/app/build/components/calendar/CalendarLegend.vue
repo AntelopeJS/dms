@@ -2,17 +2,15 @@
 import { computed } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import { calendarPaint } from "../../composables/calendar/calendarPaint";
-import type { ResolvedCalendarLegend } from "../../composables/calendar/calendarShell";
 import type { CalendarCategory } from "../../../types/calendar.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
 /**
- * The categories of the calendar: a box in each category's colour (a toggle
- * showing or hiding its events with `toggles`), its count in the range, by
- * group. A list in the sidebar, a wrapping line above or under the views.
+ * The categories of the calendar: a toggle in each category's colour showing
+ * or hiding its events, and its count in the range, by group. A list in the
+ * sidebar, a wrapping line above the views.
  */
 interface CalendarLegendProps {
-  legend: ResolvedCalendarLegend;
   layout: "list" | "inline";
 }
 
@@ -21,11 +19,7 @@ const ctx = useCalendarContext();
 const { t } = useI18n();
 const { processText } = useComposedText();
 
-const title = computed(() =>
-  props.legend.title
-    ? processText(props.legend.title)
-    : t("dms.calendar.sidebar.categories"),
-);
+const title = computed(() => t("dms.calendar.sidebar.categories"));
 const isShown = (category: CalendarCategory) =>
   !ctx.hiddenCategories.value.has(category.id);
 const countOf = (category: CalendarCategory) =>
@@ -41,13 +35,11 @@ const swatchStyle = (category: CalendarCategory) => {
     : { borderColor: paint.bar };
 };
 const countLabel = (category: CalendarCategory) =>
-  props.legend.counts
-    ? t(
-        "dms.calendar.sidebar.category_count",
-        { name: processText(category.label), count: countOf(category) },
-        countOf(category),
-      )
-    : processText(category.label);
+  t(
+    "dms.calendar.sidebar.category_count",
+    { name: processText(category.label), count: countOf(category) },
+    countOf(category),
+  );
 const isInline = computed(() => props.layout === "inline");
 </script>
 
@@ -67,20 +59,18 @@ const isInline = computed(() => props.layout === "inline");
     >
       {{ title }}
     </h3>
-    <component
-      :is="props.legend.toggles ? 'DmsRowButton' : 'div'"
+    <DmsRowButton
       v-for="category in ctx.categories.value"
       :key="category.id"
-      :role="props.legend.toggles ? 'checkbox' : undefined"
-      :aria-checked="props.legend.toggles ? isShown(category) : undefined"
-      :aria-label="props.legend.toggles ? countLabel(category) : undefined"
+      role="checkbox"
+      :aria-checked="isShown(category)"
+      :aria-label="countLabel(category)"
       :data-calendar-category="category.id"
       :class="[
-        'flex min-w-0 items-center gap-2 rounded-md text-start text-sm',
-        props.legend.toggles && '-mx-1.5 w-auto px-1.5 py-1',
+        '-mx-1.5 flex w-auto min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-start text-sm',
         !isShown(category) && 'text-dimmed',
       ]"
-      @click="props.legend.toggles && ctx.toggleCategory(category.id)"
+      @click="ctx.toggleCategory(category.id)"
     >
       <span
         class="border-thick grid size-3.5 shrink-0 place-items-center rounded-sm"
@@ -88,7 +78,7 @@ const isInline = computed(() => props.layout === "inline");
         aria-hidden="true"
       >
         <UIcon
-          v-if="props.legend.toggles && isShown(category)"
+          v-if="isShown(category)"
           name="i-ph-check-bold"
           class="size-2.5"
         />
@@ -101,12 +91,9 @@ const isInline = computed(() => props.layout === "inline");
       <span class="min-w-0 flex-1 truncate">
         {{ processText(category.label) }}
       </span>
-      <span
-        v-if="props.legend.counts"
-        class="text-dimmed font-label text-xs tabular-nums"
-      >
+      <span class="text-dimmed font-label text-xs tabular-nums">
         {{ countOf(category) }}
       </span>
-    </component>
+    </DmsRowButton>
   </section>
 </template>

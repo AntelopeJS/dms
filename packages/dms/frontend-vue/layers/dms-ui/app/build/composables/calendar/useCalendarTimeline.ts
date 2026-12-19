@@ -6,6 +6,7 @@ import { groupResources } from "./calendarResources";
 import { parseSlots } from "./calendarSlots";
 import { MINUTES_PER_DAY, parseTimeOfDay, zonedMinutes } from "./calendarTime";
 import { snapInstant } from "./calendarDragBasics";
+import { CALENDAR_SLOT_MINUTES } from "./calendarOptions";
 import {
   buildTimelineAxis,
   dayBreaks,
@@ -161,7 +162,7 @@ export function useCalendarTimeline(
       return target;
     const instant = snapInstant(
       target.instant,
-      ctx.view.value.slotMinutes,
+      CALENDAR_SLOT_MINUTES,
       ctx.options.value.timeZone,
       "floor",
     );

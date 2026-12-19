@@ -73,7 +73,6 @@ const MAX_DURATION = 366;
 const MAX_DAY_WALK = 3660;
 const DEFAULT_DAY_START = "00:00";
 const DEFAULT_DAY_END = "24:00";
-const DEFAULT_SLOT_MINUTES = 30;
 const COMPACT_SUFFIX = ":compact";
 
 /** The block options a view falls back on. */
@@ -171,7 +170,6 @@ function resolveCalendarView(
         : (view.hiddenDays ?? defaults.hiddenDays ?? []),
     dayStart: view.dayStart ?? defaults.dayStart ?? DEFAULT_DAY_START,
     dayEnd: view.dayEnd ?? defaults.dayEnd ?? DEFAULT_DAY_END,
-    slotMinutes: DEFAULT_SLOT_MINUTES,
     ...(view.type === "timeline" && {
       scale: resolveTimelineScale(
         view.scale,

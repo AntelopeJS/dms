@@ -2230,12 +2230,25 @@
         "print": "Print this period",
         "sidebar": "Show or hide the sidebar",
         "loading": "Loading events",
-        "empty": "No events in this period",
+        "read_only": "Read-only",
         "stale_error": "The calendar could not be refreshed: what it shows may be out of date.",
         "window_failed_week": "This week could not be read.",
         "window_failed_day": "This day could not be read.",
         "window_failed": "This period could not be read.",
         "retry": "Retry"
+      },
+      "empty": {
+        "week": "No events this week",
+        "month": "No events this month",
+        "day": "No events today",
+        "other_day": "No events on this day",
+        "days": "No events in these days",
+        "list": "No events in this list",
+        "year": "No events this year",
+        "hint_click": "Click a slot to add one.",
+        "hint_double_click": "Double-click a slot to add one.",
+        "hint_drag": "Drag over a slot to add one.",
+        "hint_button": "Use “{label}” to add one."
       },
       "sidebar": {
         "label": "Calendar sidebar",
@@ -2322,8 +2335,7 @@
         "today": "Today",
         "all_day": "All day",
         "from": "From {time}",
-        "until": "Until {time}",
-        "empty": "No events in this period"
+        "until": "Until {time}"
       },
       "drag": {
         "started": "Dragging {title}. Escape cancels.",

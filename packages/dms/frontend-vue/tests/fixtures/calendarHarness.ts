@@ -32,6 +32,10 @@ import { DMS_CONTAINER_KEY } from "../../layers/dms-ui/app/entries/composables/c
 import { provideBlockFillsHeight } from "../../layers/dms-ui/app/composables/layout/useBlockFillsHeight";
 import type { CalendarPropsSerialized } from "../../layers/dms-ui/app/types/calendar.generated";
 import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
+import type {
+  ContainerOptions,
+  ContainerPatch,
+} from "../../layers/dms-ui/app/composables/containers/types";
 
 const { default: CalendarBlock } =
   await import("../../layers/dms-ui/app/components/blocks/CalendarBlock.vue");
@@ -49,11 +53,25 @@ for (const [name, component] of Object.entries<Component>(DMS_STAND_INS))
 
 export const COMPONENT_ID = "team";
 
+/** A drawer or a modal the block opened, and what it did to it since. */
+export interface OpenedContainer {
+  kind: "drawer" | "modal";
+  props: ContainerProps;
+  /** What the block patched the open container with. */
+  patches: ContainerPatch[];
+}
+
+/** The props of a drawer or a modal the block opened. */
+type ContainerProps = ConfirmOptions &
+  Partial<ContainerOptions> & { size?: string };
+
 /** What the overlay recorded, and what it answers. */
 export interface Overlay {
   confirms: ConfirmOptions[];
   modals: number;
   drawers: number;
+  /** Each drawer and modal opened, in order. */
+  opened: OpenedContainer[];
   /** The title of each drawer and modal opened. */
   titles: string[];
   /** What the next question answers. */
@@ -106,6 +124,7 @@ const overlay: Overlay = {
   confirms: [],
   modals: 0,
   drawers: 0,
+  opened: [],
   titles: [],
   confirmAnswer: true,
   scopeAnswer: undefined,
@@ -120,6 +139,7 @@ export function useCalendarHarness(): void {
     overlay.confirms.length = 0;
     overlay.modals = 0;
     overlay.drawers = 0;
+    overlay.opened.length = 0;
     overlay.titles.length = 0;
     overlay.confirmAnswer = true;
     overlay.scopeAnswer = undefined;
@@ -166,27 +186,70 @@ class FixedWidthObserver {
 const words = (key: string, params: Record<string, string | number> = {}) =>
   Object.keys(params).length === 0 ? key : `${key} ${JSON.stringify(params)}`;
 
+/** The question of a recurring change's scope is the one container that answers at once, and the only one whose body is given a `kind`. Every other one stays open until it is closed. */
 function recordingOverlay() {
   return {
     create: (
       component: { __name?: string },
-      setup: { props: ConfirmOptions & { title?: string } },
-    ) => ({
-      open: async () => {
-        const name = component.__name ?? "";
-        if (name.includes("Confirm")) {
-          overlay.confirms.push(setup.props);
-          return overlay.confirmAnswer;
-        }
-        overlay.titles.push(setup.props.title ?? "");
-        if (name.includes("Drawer")) overlay.drawers += 1;
-        else overlay.modals += 1;
-        return overlay.scopeAnswer;
-      },
-      close: vi.fn(),
-      patch: vi.fn(),
-    }),
+      setup: { props: ContainerProps },
+    ) => {
+      const patches: ContainerPatch[] = [];
+      const closed = Promise.withResolvers<undefined>();
+      return {
+        open: async () => {
+          const name = component.__name ?? "";
+          if (name.includes("Confirm")) {
+            overlay.confirms.push(setup.props);
+            return overlay.confirmAnswer;
+          }
+          overlay.titles.push(setup.props.title ?? "");
+          const kind = name.includes("Drawer") ? "drawer" : "modal";
+          overlay.opened.push({ kind, props: setup.props, patches });
+          if (kind === "drawer") overlay.drawers += 1;
+          else overlay.modals += 1;
+          if (setup.props.componentOptions?.kind !== undefined)
+            return overlay.scopeAnswer;
+          return closed.promise;
+        },
+        close: () => closed.resolve(undefined),
+        patch: (patch: ContainerPatch) => {
+          patches.push(patch);
+        },
+      };
+    },
   };
+}
+
+/** Gives an app the DMS runtime and the components the calendar draws with. */
+async function installCalendarApp(app: App): Promise<void> {
+  await provideBlockRuntime(app);
+  for (const name of SLOT_STUBS) app.component(name, slotStub(name));
+  app.component("DmsSaveBar", SaveBar);
+  app.component("UButton", UButton);
+  app.component("UInput", UInput);
+  app.component("UFormField", UFormField);
+  app.component("UPopover", UPopover);
+  app.component("USelectMenu", USelectMenu);
+  app.component("USelect", USelectMenu);
+}
+
+/**
+ * Draws the body of a drawer or a modal the block opened, as the container
+ * would: the overlay of the tests only records it.
+ */
+export async function renderOpenedBody(
+  opened: OpenedContainer,
+): Promise<HTMLElement> {
+  const { component, componentOptions } = opened.props;
+  if (!component) throw new Error("The container has no body.");
+  const el = document.createElement("div");
+  document.body.append(el);
+  const app = createApp({ render: () => h(component, componentOptions) });
+  await installCalendarApp(app);
+  app.mount(el);
+  mounted.push({ app, el });
+  await settle();
+  return el;
 }
 
 /** Mounts the block with `options`, reading and writing through `route`. Its `source` and `time` fall back on the harness's route, zone and week start. */
@@ -261,15 +324,7 @@ export async function mountCalendar(
     },
   });
   const app = createApp(root);
-  await provideBlockRuntime(app);
-  for (const name of SLOT_STUBS) app.component(name, slotStub(name));
-  app.component("DmsSaveBar", SaveBar);
-  app.component("UButton", UButton);
-  app.component("UInput", UInput);
-  app.component("UFormField", UFormField);
-  app.component("UPopover", UPopover);
-  app.component("USelectMenu", USelectMenu);
-  app.component("USelect", USelectMenu);
+  await installCalendarApp(app);
   app.mount(el);
   mounted.push({ app, el });
   await settle();
