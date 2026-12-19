@@ -2,14 +2,14 @@ import { HttpMethod } from "#dms-core/app/types/http";
 import { detach } from "../detach";
 import { computed, ref, type ComputedRef, type Ref } from "vue";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
-import type { CalendarEvent } from "../../../types/calendar.generated";
 import type {
   CalendarChange,
   CalendarChangeKind,
+  CalendarEvent,
+  CalendarSavedEvent,
   CalendarSaveRequest,
   CalendarSaveResponse,
-  CalendarSavedEvent,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import { resolveUrlVariables } from "../../utils/urlVariables";
 import { useBlockSave } from "../block-save/useBlockSave";
 import type { RefusedEdit } from "../block-save/saveTypes";
@@ -82,15 +82,16 @@ function useSaveRequest(setup: CalendarSaveSetup) {
       changes: CalendarEdit[];
     },
   ): Promise<CalendarSaveResponse | null> => {
-    const url = resolveUrlVariables(raw.saveUrl, {
+    const url = resolveUrlVariables(raw.source?.saveUrl, {
       routeParams: setup.routeParams(),
       routeQuery: route.query,
     });
-    if (!url) throw new Error("The saveUrl holds a token with no value.");
+    if (!url)
+      throw new Error("The source.saveUrl holds a token with no value.");
     const body: CalendarSaveRequest = {
       ...request,
       changes: request.changes.map(({ base: _base, ...change }) => change),
-      conflicts: raw.conflicts ?? "overwrite",
+      conflicts: raw.saving?.conflicts ?? "overwrite",
       from: setup.range.value.from,
       to: setup.range.value.to,
       view: setup.view.value.id,
@@ -222,8 +223,8 @@ function useCalendarCore(
     keyOf: calendarEditKey,
     merge: (earlier, later) =>
       mergeEdits(earlier, later, options.value.timeZone),
-    mode: () => raw.saveMode ?? "immediate",
-    review: () => raw.review === true,
+    mode: () => raw.saving?.mode ?? "immediate",
+    review: () => raw.saving?.review === true,
     send: useSaveRequest(setup),
     describeError: (error) =>
       errorPresenter.resolveError(error, {
@@ -253,21 +254,21 @@ function useCalendarCore(
         timeZone: options.value.timeZone,
       }),
     inverse: undoChanges,
-    undoSeconds: () => raw.undoSeconds,
+    undoSeconds: () => raw.saving?.undoSeconds,
   });
 }
 
 /**
  * The editing of a calendar around its save core: `apply` places a change
- * (asking which part of a recurring event it applies to, as `recurringEdit`
+ * (asking which part of a recurring event it applies to, as `recurrence.edit`
  * says), the core writes it at once, or keeps it until the user saves when
- * `saveMode` is `staged`, and tells how it went (toasts, Undo, Overwrite, a
+ * `saving.mode` is `staged`, and tells how it went (toasts, Undo, Overwrite, a
  * question of the route, the review before a save), and the edits not written
  * are drawn over the events.
  */
 export function useCalendarSave(setup: CalendarSaveSetup) {
   const { raw, options, source } = setup;
-  const scopeOf = useRecurringScope(() => raw.recurringEdit);
+  const scopeOf = useRecurringScope(() => raw.recurrence?.edit);
   const lastRefusal = ref<CalendarRefusal | null>(null);
   const core = useCalendarCore(setup, lastRefusal);
 
@@ -300,7 +301,7 @@ export function useCalendarSave(setup: CalendarSaveSetup) {
   }
 
   const isStaged = computed(
-    () => options.value.editable && raw.saveMode === "staged",
+    () => options.value.editable && raw.saving?.mode === "staged",
   );
   const stagedSave = computed<CalendarStagedSave | null>(() =>
     isStaged.value ? core : null,

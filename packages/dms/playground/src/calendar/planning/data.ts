@@ -3,7 +3,7 @@ import type {
   CalendarResource,
   CalendarResourceGroup,
   CalendarSlot,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 
 /** The four parts of the working day a task is planned in. */
 export const PLANNING_SLOTS: CalendarSlot[] = [

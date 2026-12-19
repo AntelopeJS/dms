@@ -4,7 +4,7 @@ import { CATEGORIES } from "./fixtures/calendarData";
 import { CalendarRoute } from "./fixtures/calendarRoute";
 import type {
   CalendarEvent,
-  CalendarView,
+  CalendarTimelineView,
   CalendarPropsSerialized,
   CalendarResource,
   CalendarResourceGroup,
@@ -50,11 +50,11 @@ const route = (...events: CalendarEvent[]) =>
 
 const timeline = (
   options: CalendarPropsSerialized = {},
-  view: Omit<CalendarView, "type"> = {},
+  view: Omit<CalendarTimelineView, "type"> = {},
 ): CalendarPropsSerialized => ({
   views: [{ type: "timeline", ...view }],
-  resources: ROOMS,
   ...options,
+  resources: { items: ROOMS, ...options.resources },
 });
 
 const labels = (el: HTMLElement) =>
@@ -146,7 +146,7 @@ describe("the groups of the timeline", () => {
     { id: "r3", label: "Cleo" },
     { id: "r4", label: "Dan", group: "liege" },
   ];
-  const options = { resources: GROUPED, resourceGroups: GROUPS };
+  const options = { resources: { items: GROUPED, groups: GROUPS } };
 
   const layoutOf = (el: HTMLElement) =>
     all(el, "[data-calendar-group], [data-calendar-resource]").map(
@@ -202,7 +202,7 @@ describe("the groups of the timeline", () => {
     });
     const { el } = await mountCalendar(
       seen,
-      timeline({ resources: undefined }),
+      timeline({ resources: { items: undefined } }),
     );
     expect(layoutOf(el)).toEqual(["r1", "r3", "liege"]);
   });
@@ -216,7 +216,7 @@ describe("the columns of the timeline by scale", () => {
       route(),
       timeline(
         {},
-        { scale: "hour", duration: 1, dayStart: "08:00", dayEnd: "12:00" },
+        { scale: "hour", days: 1, dayStart: "08:00", dayEnd: "12:00" },
       ),
     );
     expect(labels(el)).toEqual(["08:00", "09:00", "10:00", "11:00"]);
@@ -225,7 +225,7 @@ describe("the columns of the timeline by scale", () => {
   it("draws a column per slot of each day for a scale of slot, the time between slots left out: fails on columns for the hours between slots", async () => {
     const { el } = await mountCalendar(
       route(ev("a", day, day, ["room-a"])),
-      timeline({ slots: SLOTS }, { scale: "slot", duration: 2 }),
+      timeline({ resources: { slots: SLOTS } }, { scale: "slot", days: 2 }),
     );
     expect(labels(el)).toEqual(["S1", "S2", "S1", "S2"]);
   });
@@ -233,7 +233,7 @@ describe("the columns of the timeline by scale", () => {
   it("draws a column per day for a scale of day: fails on a timeline by day that draws hours", async () => {
     const { el } = await mountCalendar(
       route(),
-      timeline({}, { scale: "day", duration: 3 }),
+      timeline({}, { scale: "day", days: 3 }),
     );
     expect(labels(el)).toHaveLength(3);
     expect(all(el, "[data-calendar-day-header]")).toHaveLength(0);
@@ -244,32 +244,29 @@ describe("the columns of the timeline by scale", () => {
       route(),
       timeline(
         {},
-        { scale: "slot", duration: 1, dayStart: "08:00", dayEnd: "10:00" },
+        { scale: "slot", days: 1, dayStart: "08:00", dayEnd: "10:00" },
       ),
     );
     expect(labels(el)).toEqual(["08:00", "09:00"]);
   });
 
-  it("defaults to slot when the block has slots, to hours over one day and to days over several: fails on a default that ignores the slots or the duration", async () => {
+  it("defaults to slot when the block has slots, to hours over one day and to days over several: fails on a default that ignores the slots or the days", async () => {
     const withSlots = await mountCalendar(
       route(),
-      timeline({ slots: SLOTS }, { duration: 1 }),
+      timeline({ resources: { slots: SLOTS } }, { days: 1 }),
     );
     expect(labels(withSlots.el)).toEqual(["S1", "S2"]);
     const oneDay = await mountCalendar(
       route(),
-      timeline({}, { duration: 1, dayStart: "08:00", dayEnd: "10:00" }),
+      timeline({}, { days: 1, dayStart: "08:00", dayEnd: "10:00" }),
     );
     expect(labels(oneDay.el)).toEqual(["08:00", "09:00"]);
-    const severalDays = await mountCalendar(
-      route(),
-      timeline({}, { duration: 4 }),
-    );
+    const severalDays = await mountCalendar(route(), timeline({}, { days: 4 }));
     expect(labels(severalDays.el)).toHaveLength(4);
   });
 
   it("draws the 21 days of a timeline of 21 days on its first load: fails on a range that collapses to one day", async () => {
-    const { el } = await mountCalendar(route(), timeline({}, { duration: 21 }));
+    const { el } = await mountCalendar(route(), timeline({}, { days: 21 }));
     expect(labels(el)).toHaveLength(21);
   });
 
@@ -278,7 +275,7 @@ describe("the columns of the timeline by scale", () => {
       route(),
       timeline(
         {},
-        { scale: "hour", duration: 1, dayStart: "01:00", dayEnd: "05:00" },
+        { scale: "hour", days: 1, dayStart: "01:00", dayEnd: "05:00" },
       ),
       { query: { "team.date": "2027-03-28" } },
     );
@@ -290,7 +287,7 @@ describe("the columns of the timeline by scale", () => {
       route(),
       timeline(
         {},
-        { scale: "hour", duration: 1, dayStart: "01:00", dayEnd: "05:00" },
+        { scale: "hour", days: 1, dayStart: "01:00", dayEnd: "05:00" },
       ),
       { query: { "team.date": "2026-10-25" } },
     );
@@ -300,7 +297,7 @@ describe("the columns of the timeline by scale", () => {
   it("leaves a hidden weekday out of the columns: fails on a column for Saturday", async () => {
     const { el } = await mountCalendar(
       route(),
-      timeline({ hiddenDays: [0, 6] }, { duration: 7 }),
+      timeline({ time: { hiddenDays: [0, 6] } }, { days: 7 }),
     );
     expect(labels(el)).toHaveLength(5);
   });
@@ -309,8 +306,8 @@ describe("the columns of the timeline by scale", () => {
 describe("where an event lies along the columns", () => {
   const options = (extra: CalendarPropsSerialized = {}) =>
     timeline(
-      { slots: SLOTS, ...extra },
-      { scale: "hour", duration: 2, dayStart: "08:00", dayEnd: "12:00" },
+      { resources: { slots: SLOTS }, ...extra },
+      { scale: "hour", days: 2, dayStart: "08:00", dayEnd: "12:00" },
     );
 
   it("lies from its start to its end inside the hours: fails on a stretch measured from midnight", async () => {
@@ -348,7 +345,7 @@ describe("where an event lies along the columns", () => {
           "room-a",
         ]),
       ),
-      timeline({ slots: SLOTS }, { scale: "slot", duration: 2 }),
+      timeline({ resources: { slots: SLOTS } }, { scale: "slot", days: 2 }),
     );
     expect(boxOf(el, "room-a", "night")).toMatchObject({
       left: "37.5%",
@@ -363,7 +360,7 @@ describe("where an event lies along the columns", () => {
           "room-a",
         ]),
       ),
-      timeline({}, { scale: "day", duration: 2 }),
+      timeline({}, { scale: "day", days: 2 }),
     );
     expect(boxOf(el, "room-a", "shift")).toMatchObject({
       left: "50%",
@@ -378,7 +375,7 @@ describe("where an event lies along the columns", () => {
           "room-a",
         ]),
       ),
-      timeline({ slots: SLOTS }, { scale: "slot", duration: 2 }),
+      timeline({ resources: { slots: SLOTS } }, { scale: "slot", days: 2 }),
     );
     expect(boxOf(el, "room-a", "short")).toMatchObject({
       left: "37.5%",
@@ -393,7 +390,7 @@ describe("where an event lies along the columns", () => {
           "room-a",
         ]),
       ),
-      timeline({ slots: SLOTS }, { scale: "slot", duration: 1 }),
+      timeline({ resources: { slots: SLOTS } }, { scale: "slot", days: 1 }),
     );
     expect(one(el, "[data-calendar-occurrence=lunch]")).toBeTruthy();
   });
@@ -405,7 +402,7 @@ describe("the now line", () => {
       route(),
       timeline(
         {},
-        { scale: "hour", duration: 1, dayStart: "08:00", dayEnd: "12:00" },
+        { scale: "hour", days: 1, dayStart: "08:00", dayEnd: "12:00" },
       ),
     );
     expect(one(el, "[data-calendar-now]").style.left).toBe("25%");

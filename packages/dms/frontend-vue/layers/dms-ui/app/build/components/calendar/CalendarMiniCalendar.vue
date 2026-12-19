@@ -64,7 +64,7 @@ const pick = (day: CalendarDayPick) => {
       :calendar-label="t('dms.calendar.sidebar.mini_calendar')"
       :model-value="anchorDate"
       :week-starts-on="ctx.options.value.weekStartsOn"
-      :week-numbers="Boolean(ctx.options.value.raw.weekNumbers)"
+      :week-numbers="Boolean(ctx.options.value.raw.time?.weekNumbers)"
       :fixed-weeks="true"
       :year-controls="false"
       @update:model-value="pick"

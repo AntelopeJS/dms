@@ -43,8 +43,10 @@ const HTTP_FORBIDDEN = 403;
 const LISTED_PAGE_TITLE = "Header target beside a list";
 
 const CALENDAR_OPTIONS = {
-  fetchUrl: "/api/header-target-grant/events",
-  saveUrl: "/api/header-target-grant/events/save",
+  source: {
+    fetchUrl: "/api/header-target-grant/events",
+    saveUrl: "/api/header-target-grant/events/save",
+  },
 };
 
 const MATRIX_OPTIONS = {
@@ -150,7 +152,10 @@ class SharedEditPage extends PageController(
   }),
 ) {}
 
-const Saving = z.object({ saveUrl: z.string().optional() });
+const Saving = z.object({
+  saveUrl: z.string().optional(),
+  source: z.object({ saveUrl: z.string().optional() }).optional(),
+});
 
 const OpenedBlock = z.object({
   options: Saving,
@@ -191,8 +196,8 @@ const CASES: HeaderTargetCase[] = [
     pagePermission: "pages.header-target-calendar",
     editAction: scheduleCalendar.editAction,
     editLabel: "$dms.calendar.action_edit",
-    saveUrl: CALENDAR_OPTIONS.saveUrl,
-    saving: (opened) => opened.options,
+    saveUrl: CALENDAR_OPTIONS.source.saveUrl,
+    saving: (opened) => opened.options.source ?? {},
   },
   {
     name: "a Matrix nested in the block a header drawer opens",

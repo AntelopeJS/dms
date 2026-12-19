@@ -4,7 +4,7 @@ import type {
   CalendarEvent,
   CalendarResource,
   CalendarResourceGroup,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 import { own } from "../own";
 import {
   addDays,

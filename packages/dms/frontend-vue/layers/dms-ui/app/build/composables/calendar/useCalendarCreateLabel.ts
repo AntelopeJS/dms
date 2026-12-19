@@ -13,7 +13,9 @@ export function useCalendarCreateLabel(
   const { t } = useI18n();
   const { processText } = useComposedText();
   return computed(() => {
-    const label = optionObject(ctx.options.value.raw.create)?.buttonLabel;
+    const label = optionObject(
+      ctx.options.value.raw.editing?.create,
+    )?.buttonLabel;
     return label ? processText(label) : t("dms.calendar.toolbar.new");
   });
 }

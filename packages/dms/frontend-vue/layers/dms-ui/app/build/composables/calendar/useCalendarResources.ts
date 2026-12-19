@@ -20,7 +20,7 @@ export interface CalendarResourcesSetup {
   resources: ComputedRef<CalendarResource[]>;
   resourceGroups: ComputedRef<CalendarResourceGroup[]>;
   view: ComputedRef<ResolvedCalendarView>;
-  /** The occurrences of the range, the legend, the search and the facets applied. */
+  /** The occurrences of the range, the legend, the search and the quickFilters applied. */
   occurrences: ComputedRef<CalendarOccurrence[]>;
 }
 

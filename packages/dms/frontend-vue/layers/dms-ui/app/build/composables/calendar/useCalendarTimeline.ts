@@ -80,7 +80,9 @@ export interface CalendarTimelineState {
 
 function useTimelineAxis(ctx: CalendarContext) {
   const options = computed(() => ctx.options.value);
-  const slots = computed(() => parseSlots(options.value.raw.slots ?? []));
+  const slots = computed(() =>
+    parseSlots(options.value.raw.resources?.slots ?? []),
+  );
   const scale = computed<CalendarTimelineScale>(
     () => ctx.view.value.scale ?? "hour",
   );

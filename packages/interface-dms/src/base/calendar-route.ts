@@ -1,7 +1,9 @@
 /**
- * The server side of the Calendar contract: what a module's `fetchUrl` and
- * `saveUrl` routes call to read what the block sends and to write a change of
- * a recurring event.
+ * The server side of the Calendar contract: what a module's `source.fetchUrl`
+ * and `source.saveUrl` routes call to read what the block sends and to write a
+ * change of a recurring event. `applyCalendarRecurringChange` and its types are
+ * experimental and may change in any minor release. The types these helpers
+ * take and return come from `@antelopejs/interface-dms/base/calendar`.
  *
  * @packageDocumentation
  */
@@ -10,15 +12,12 @@ import { z } from "zod";
 import {
   CALENDAR_CHANGE_KINDS,
   type CalendarChange,
+  type CalendarEvent,
+  type CalendarEventData,
   type CalendarEventPatch,
+  type CalendarRecurrence,
   type CalendarSaveRequest,
-} from "./calendar-save";
-import type {
-  CalendarEvent,
-  CalendarEventData,
-  CalendarRecurrence,
 } from "./calendar-types";
-import { isTimeZone } from "./internal/calendar-schema";
 import {
   addDays,
   addMinutes,
@@ -29,11 +28,12 @@ import {
   minutesBetween,
   timeOf,
   zonedInstant,
-} from "./calendar-time";
+} from "./internal/calendar-time";
+import { isTimeZone } from "./internal/calendar-values";
 import { cutSeries } from "./internal/calendar-series";
 
 /**
- * The query a `Calendar` sends its `fetchUrl`, read by
+ * The query a `Calendar` sends its `source.fetchUrl`, read by
  * {@link readCalendarQuery}.
  */
 export interface CalendarQuery {
@@ -47,8 +47,8 @@ export interface CalendarQuery {
   timeZone?: string;
   /** The search box's text, trimmed. Absent when it is empty. */
   search?: string;
-  /** The values picked in each facet, by facet id. A facet with none picked is absent. */
-  facets: { [facetId: string]: string[] };
+  /** The values picked in each quick filter, by the field it filters. A quick filter with none picked is absent. */
+  quickFilters: { [field: string]: string[] };
 }
 
 /** The params each `$dms.refusals.calendar` key fills its sentence with. */
@@ -59,7 +59,7 @@ interface CalendarRefusalParams {
 }
 
 const HTTP_BAD_REQUEST = 400;
-const FACET_PREFIX = "facet_";
+const QUICK_FILTER_PREFIX = "quickFilter_";
 const LIST_SEPARATOR = ",";
 const DEFAULT_START = "09:00";
 const DEFAULT_MINUTES = 60;
@@ -88,20 +88,24 @@ function readTimeZone(query: URLSearchParams): string | undefined {
   return text;
 }
 
-function readFacets(query: URLSearchParams): CalendarQuery["facets"] {
-  const facets: CalendarQuery["facets"] = {};
+function readQuickFilters(
+  query: URLSearchParams,
+): CalendarQuery["quickFilters"] {
+  const quickFilters: CalendarQuery["quickFilters"] = {};
   for (const [name, text] of query.entries()) {
-    if (!name.startsWith(FACET_PREFIX)) continue;
+    if (!name.startsWith(QUICK_FILTER_PREFIX)) continue;
     const picked = text.split(LIST_SEPARATOR).filter(Boolean);
-    if (picked.length) facets[name.slice(FACET_PREFIX.length)] = picked;
+    if (picked.length) {
+      quickFilters[name.slice(QUICK_FILTER_PREFIX.length)] = picked;
+    }
   }
-  return facets;
+  return quickFilters;
 }
 
 /**
- * Reads the query a `Calendar` sends its `fetchUrl`: the days shown, the
- * view, the zone, the search (`q`) and the picked values of each facet
- * (`facet_<id>`). A route hands it to its own lookup.
+ * Reads the query a `Calendar` sends its `source.fetchUrl`: the days shown,
+ * the view, the zone, the search (`q`) and the picked values of each quick
+ * filter (`quickFilter_<field>`). A route hands it to its own lookup.
  *
  * `from` and `to` are required, as the block always sends them. A missing
  * day, a day that is not `YYYY-MM-DD` on the calendar, and a `tz` that is no
@@ -128,7 +132,7 @@ export function readCalendarQuery(query: URLSearchParams): CalendarQuery {
     ...(view && { view }),
     ...(timeZone && { timeZone }),
     ...(search && { search }),
-    facets: readFacets(query),
+    quickFilters: readQuickFilters(query),
   };
 }
 
@@ -170,7 +174,7 @@ const CalendarSaveRequestSchema = z.object({
 }) satisfies z.ZodType<CalendarSaveRequest>;
 
 /**
- * Reads the body a `Calendar` posts to its `saveUrl`. A body that is no
+ * Reads the body a `Calendar` posts to its `source.saveUrl`. A body that is no
  * save request is refused with a 400: a change of an unknown kind, a change
  * other than `create` with no `id`, an `occurrence` that is no calendar day,
  * an unknown `scope` or `conflicts` mode, or a `data` value JSON cannot
@@ -262,14 +266,19 @@ export function applyCalendarPatch(
   return next;
 }
 
-/** What {@link applyCalendarRecurringChange} needs beyond the series and the change. */
+/**
+ * What {@link applyCalendarRecurringChange} needs beyond the series and the
+ * change.
+ *
+ * @experimental
+ */
 export interface CalendarRecurringOptions {
   /**
    * The id of the event the change splits off: the occurrence changed or
    * kept alone, or the days of the series before `changeableFrom`.
    */
   id: string;
-  /** The zone of the series when its `recurrence` names none: the block's `timeZone`. */
+  /** The zone of the series when its `recurrence` names none: the block's `time.zone`. */
   timeZone: string;
   /**
    * The first day (`YYYY-MM-DD`) a change of the whole series may alter. The
@@ -280,7 +289,11 @@ export interface CalendarRecurringOptions {
   changeableFrom?: string;
 }
 
-/** The events a change of a recurring event writes, and the ids it removes. */
+/**
+ * The events a change of a recurring event writes, and the ids it removes.
+ *
+ * @experimental
+ */
 export interface CalendarRecurringWrite {
   events: CalendarEvent[];
   removed: string[];
@@ -543,6 +556,8 @@ function seriesWrite(
  * `series` is the event as the route stores it, with its `recurrence`. An
  * event with no `recurrence` gets the change as one event: patched, or
  * removed by a `delete`.
+ *
+ * @experimental
  *
  * @example
  * ```typescript

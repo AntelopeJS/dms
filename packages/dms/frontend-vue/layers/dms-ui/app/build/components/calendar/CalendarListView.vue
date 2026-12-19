@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
+import { resolveEventContent } from "../../composables/calendar/calendarChip";
 import {
   buildCalendarList,
   type CalendarListRow,
@@ -14,7 +15,7 @@ const { processText } = useComposedText();
 const days = computed(() =>
   buildCalendarList(ctx.range.value.days, ctx.occurrences.value),
 );
-const content = computed(() => ctx.options.value.raw.eventContent ?? {});
+const content = computed(() => resolveEventContent());
 
 const isEmpty = computed(
   () => !days.value.length && ctx.hasData.value && !ctx.loading.value,

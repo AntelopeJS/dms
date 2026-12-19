@@ -8,12 +8,12 @@ import CalendarViewSwitcher from "./CalendarViewSwitcher.vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import { useCalendarCreateLabel } from "../../composables/calendar/useCalendarCreateLabel";
 import type { ResolvedCalendarToolbar } from "../../composables/calendar/calendarShell";
-import type { CalendarFacet } from "../../../types/calendar.generated";
+import type { CalendarQuickFilter } from "../../../types/calendar.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
 /**
  * The toolbar of the calendar: title, Today, ‹ ›, the period (a calendar to
- * jump to a day with `datePicker`), the views, search, facets, the create
+ * jump to a day with `datePicker`), the views, search, quickFilters, the create
  * button, toolbar actions, refresh, print, ICS export and the sidebar button.
  * It wraps onto more lines in a narrow container.
  */
@@ -54,12 +54,12 @@ const description = computed(() =>
 );
 const canCreate = computed(() => ctx.options.value.canCreate);
 const createLabel = useCalendarCreateLabel(ctx);
-const toolbarActions = computed(() => ctx.options.value.toolbarActions);
-const facets = computed(() => raw.value.facets ?? []);
+const customButtons = computed(() => ctx.options.value.customButtons);
+const quickFilters = computed(() => raw.value.quickFilters ?? []);
 const hasHeader = computed(
   () =>
     Boolean(title.value || description.value) ||
-    toolbarActions.value.length > 0 ||
+    customButtons.value.length > 0 ||
     canCreate.value,
 );
 
@@ -72,28 +72,45 @@ const pickDay = (day: CalendarDayPick) => {
   ctx.goTo(day);
 };
 
-interface FacetItem {
+interface QuickFilterItem {
   label: string;
-  value: string;
+  value?: string;
   icon?: string;
 }
 
-const facetItems = (facet: CalendarFacet): FacetItem[] =>
-  facet.options.map((option) => ({
+const quickFilterItems = (
+  quickFilter: CalendarQuickFilter,
+): QuickFilterItem[] => [
+  {
+    label: quickFilter.allLabel
+      ? processText(quickFilter.allLabel)
+      : t("dms.calendar.toolbar.quick_filter_all"),
+  },
+  ...quickFilter.options.map((option) => ({
     label: processText(option.label),
     value: option.value,
     icon: option.icon,
-  }));
-const facetValue = (facet: CalendarFacet) => {
-  const values = pickedValues(ctx.facetValues.value, facet.id);
-  return facet.multiple ? values : values[0];
+  })),
+];
+const quickFilterValue = (quickFilter: CalendarQuickFilter) => {
+  const values = pickedValues(ctx.quickFilterValues.value, quickFilter.field);
+  return quickFilter.multiple ? values : values[0];
 };
-const setFacet = (
-  facet: CalendarFacet,
-  value: string | string[] | null | undefined,
+const setQuickFilter = (
+  quickFilter: CalendarQuickFilter,
+  value: string | (string | undefined)[] | null | undefined,
 ) => {
-  const values = Array.isArray(value) ? value : value ? [value] : [];
-  ctx.facetValues.value = { ...ctx.facetValues.value, [facet.id]: values };
+  const values = Array.isArray(value)
+    ? value.includes(undefined)
+      ? []
+      : value.filter(isString)
+    : value
+      ? [value]
+      : [];
+  ctx.quickFilterValues.value = {
+    ...ctx.quickFilterValues.value,
+    [quickFilter.field]: values,
+  };
 };
 </script>
 
@@ -132,14 +149,14 @@ const setFacet = (
         data-calendar-toolbar-actions
       >
         <UButton
-          v-for="action in toolbarActions"
+          v-for="action in customButtons"
           :key="action.id"
           :label="processText(action.label)"
           :icon="action.icon"
           color="neutral"
           variant="outline"
           size="sm"
-          @click="ctx.runToolbarAction(action)"
+          @click="ctx.runCustomButton(action)"
         />
         <UButton
           v-if="canCreate"
@@ -243,17 +260,18 @@ const setFacet = (
             :aria-label="t('dms.calendar.toolbar.search')"
           />
           <USelectMenu
-            v-for="facet in facets"
-            :key="facet.id"
-            :model-value="facetValue(facet)"
-            :items="facetItems(facet)"
+            v-for="quickFilter in quickFilters"
+            :key="quickFilter.field"
+            :model-value="quickFilterValue(quickFilter)"
+            :items="quickFilterItems(quickFilter)"
             value-key="value"
-            :multiple="facet.multiple"
-            :placeholder="processText(facet.label)"
-            :aria-label="processText(facet.label)"
+            :multiple="quickFilter.multiple"
+            :icon="quickFilter.icon ?? 'i-ph-funnel'"
+            :placeholder="processText(quickFilter.label)"
+            :aria-label="processText(quickFilter.label)"
             size="sm"
             class="min-w-36"
-            @update:model-value="setFacet(facet, $event)"
+            @update:model-value="setQuickFilter(quickFilter, $event)"
           />
           <CalendarViewSwitcher
             v-if="props.switcher !== 'none'"

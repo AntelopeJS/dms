@@ -2223,6 +2223,7 @@
         "next": "Période suivante",
         "pick_date": "{period}, aller à une date",
         "search": "Rechercher un événement",
+        "quick_filter_all": "Tous",
         "new": "Nouvel événement",
         "refresh": "Actualiser",
         "export_ics": "Exporter en .ics",

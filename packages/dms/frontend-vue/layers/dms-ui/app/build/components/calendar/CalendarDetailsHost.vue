@@ -94,7 +94,6 @@ function openInstance(kind: OverlayKind, open: CalendarDetailsState): void {
       ? openDrawer({
           ...options,
           direction: "right",
-          size: ctx.options.value.raw.details?.size,
         })
       : openModal(options);
   instance = opened;

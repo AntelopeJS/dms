@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar-types";
+import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
 import type { RuleContext } from "../store";
 import type { CalendarRefusal } from "../save";
 import { currentWeek, dayOf, timeOf } from "../time";

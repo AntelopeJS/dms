@@ -1,6 +1,6 @@
 import { ref, watch, type Ref } from "vue";
 import type { CalendarDayKey, CalendarOptions } from "./calendarModel";
-import type { CalendarFacetValues } from "./calendarFilters";
+import type { CalendarQuickFilterValues } from "./calendarFilters";
 import {
   calendarUrlEntries,
   readCalendarUrlState,
@@ -16,8 +16,16 @@ export function readInitialCalendarUrl(
   defaults: CalendarUrlState,
 ): CalendarUrlState {
   const query = useDmsRoute().query;
-  const facetIds = (raw.facets ?? []).map((facet) => facet.id);
-  return readCalendarUrlState(query, componentId, defaults, viewIds, facetIds);
+  const quickFilterFields = (raw.quickFilters ?? []).map(
+    (quickFilter) => quickFilter.field,
+  );
+  return readCalendarUrlState(
+    query,
+    componentId,
+    defaults,
+    viewIds,
+    quickFilterFields,
+  );
 }
 
 /** What the filters follow. */
@@ -34,24 +42,26 @@ export interface CalendarFilterSetup {
 
 interface CalendarFilterRefs {
   search: Ref<string>;
-  facetValues: Ref<CalendarFacetValues>;
+  quickFilterValues: Ref<CalendarQuickFilterValues>;
   hiddenCategories: Ref<Set<string>>;
 }
 
 /**
- * The search, facets and legend of a calendar, kept in the page URL with the
+ * The search, quickFilters and legend of a calendar, kept in the page URL with the
  * view and the day (see `calendarUrlState`).
  */
 export function useCalendarFilterState(setup: CalendarFilterSetup) {
   const { initial } = setup;
   const search = ref(initial.search);
-  const facetValues = ref<CalendarFacetValues>(initial.facets);
+  const quickFilterValues = ref<CalendarQuickFilterValues>(
+    initial.quickFilters,
+  );
   const hiddenCategories = ref<Set<string>>(new Set(initial.hidden));
-  keepInUrl(setup, { search, facetValues, hiddenCategories });
+  keepInUrl(setup, { search, quickFilterValues, hiddenCategories });
 
   return {
     search,
-    facetValues,
+    quickFilterValues,
     hiddenCategories,
     toggleCategory: (categoryId: string) => {
       const next = new Set(hiddenCategories.value);
@@ -63,13 +73,15 @@ export function useCalendarFilterState(setup: CalendarFilterSetup) {
 }
 
 function keepInUrl(setup: CalendarFilterSetup, refs: CalendarFilterRefs): void {
-  const facetIds = (setup.raw.facets ?? []).map((facet) => facet.id);
+  const quickFilterFields = (setup.raw.quickFilters ?? []).map(
+    (quickFilter) => quickFilter.field,
+  );
   watch(
     () => ({
       view: setup.pickedViewId.value,
       date: setup.anchor.value,
       search: refs.search.value,
-      facets: refs.facetValues.value,
+      quickFilters: refs.quickFilterValues.value,
       hidden: [...refs.hiddenCategories.value],
     }),
     (state) =>
@@ -81,10 +93,10 @@ function keepInUrl(setup: CalendarFilterSetup, refs: CalendarFilterRefs): void {
             view: setup.defaultViewId(),
             date: setup.defaultDay(),
             search: "",
-            facets: {},
+            quickFilters: {},
             hidden: [],
           },
-          facetIds,
+          quickFilterFields,
         ),
       ),
     { deep: true },

@@ -12,14 +12,12 @@ import { refDebounced } from "@vueuse/core";
 import { useApiData } from "#dms-core/app/composables/auth/useApiData";
 import type {
   CalendarCategory,
+  CalendarChange,
   CalendarData,
   CalendarResource,
   CalendarResourceGroup,
-} from "../../../types/calendar.generated";
-import type {
-  CalendarChange,
   CalendarSaveResponse,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import { resolveUrlVariables } from "../../utils/urlVariables";
 import { useRefreshTriggers } from "../blocks/useRefreshTriggers";
 import type {
@@ -27,7 +25,7 @@ import type {
   CalendarOptions,
   ResolvedCalendarView,
 } from "./calendarModel";
-import type { CalendarFacetValues } from "./calendarFilters";
+import type { CalendarQuickFilterValues } from "./calendarFilters";
 import {
   calendarFetchQuery,
   applySaveAnswer,
@@ -48,7 +46,7 @@ export interface CalendarDataSetup {
   view: ComputedRef<ResolvedCalendarView>;
   timeZone: () => string;
   search: Ref<string>;
-  facetValues: Ref<CalendarFacetValues>;
+  quickFilterValues: Ref<CalendarQuickFilterValues>;
   /** The state of the block's watch actions: a change reads again. */
   watchKey: () => string;
   /** The calendar knows its view (its width measured): reading waits for it. */
@@ -127,8 +125,8 @@ function keepReadsCurrent(
 const EMPTY: CalendarData = { events: [] };
 
 /**
- * The data of a Calendar: `fetchUrl` read with the range, view, zone,
- * search (once typing pauses) and facets, again on each event of `realtimeTopic` and on the page's refreshes. A read in
+ * The data of a Calendar: `source.fetchUrl` read with the range, view, zone,
+ * search (once typing pauses) and quick filters, again on each event of `source.realtimeTopic` and on the page's refreshes. A read in
  * progress keeps the previous data on screen. A save's answer is laid over
  * the data until the next read.
  */
@@ -137,7 +135,7 @@ export function useCalendarData(setup: CalendarDataSetup) {
   const local = shallowRef<CalendarData | null>(null);
   const route = useDmsRoute();
   const url = computed(() =>
-    resolveUrlVariables(raw.fetchUrl, {
+    resolveUrlVariables(raw.source?.fetchUrl, {
       routeParams: setup.routeParams(),
       routeQuery: route.query,
     }),
@@ -149,7 +147,7 @@ export function useCalendarData(setup: CalendarDataSetup) {
       viewId: setup.view.value.id,
       timeZone: setup.timeZone(),
       search: search.value,
-      facetValues: setup.facetValues.value,
+      quickFilterValues: setup.quickFilterValues.value,
     });
 
   const answers: CalendarAnswers = { writes: 0, layers: [] };
@@ -158,7 +156,7 @@ export function useCalendarData(setup: CalendarDataSetup) {
   let error: ComputedRef<unknown> = computed(() => null);
   let refresh = async () => {};
 
-  if (raw.fetchUrl) {
+  if (raw.source?.fetchUrl) {
     const isReady = setup.isReady ?? (() => true);
     const loaded = useApiData<CalendarData>(
       () => (isReady() ? (url.value ?? null) : null),
@@ -185,7 +183,7 @@ export function useCalendarData(setup: CalendarDataSetup) {
     refresh = async () => {
       await loaded.refresh();
     };
-    useRefreshTriggers(raw.realtimeTopic, refresh);
+    useRefreshTriggers(raw.source.realtimeTopic, refresh);
   }
 
   const data = computed<CalendarData>(() => local.value ?? EMPTY);
@@ -193,10 +191,10 @@ export function useCalendarData(setup: CalendarDataSetup) {
     mergeById(raw.categories, data.value.categories),
   );
   const resources = computed<CalendarResource[]>(() =>
-    mergeById(raw.resources, data.value.resources),
+    mergeById(raw.resources?.items, data.value.resources),
   );
   const resourceGroups = computed<CalendarResourceGroup[]>(() =>
-    mergeById(raw.resourceGroups, data.value.resourceGroups),
+    mergeById(raw.resources?.groups, data.value.resourceGroups),
   );
 
   return {

@@ -82,7 +82,11 @@ function splitDay(day: string): [number, number, number] {
   return [year, month, date];
 }
 
-/** Whether a text is a day of the calendar, `YYYY-MM-DD`. */
+/**
+ * Whether a text is a day of the calendar, `YYYY-MM-DD`.
+ *
+ * @internal
+ */
 export function isCalendarDay(text: string): boolean {
   if (!DAY_PATTERN.test(text)) return false;
   const [year, month, date] = splitDay(text);
@@ -94,6 +98,8 @@ export function isCalendarDay(text: string): boolean {
  * The instant of a wall time (`09:30`) on a day, in a zone. A wall time the
  * clock goes through twice is its earlier instant. A wall time the clock
  * skips takes the offset after the change.
+ *
+ * @internal
  */
 export function zonedInstant(
   day: string,
@@ -123,30 +129,50 @@ export function zonedInstant(
   );
 }
 
-/** Whether a start or an end is a day (`YYYY-MM-DD`), not an instant. */
+/**
+ * Whether a start or an end is a day (`YYYY-MM-DD`), not an instant.
+ *
+ * @internal
+ */
 export function isDayKey(value: string): boolean {
   return value.length === DAY_KEY_LENGTH;
 }
 
-/** The day an instant falls on in a zone. A day is its own. */
+/**
+ * The day an instant falls on in a zone. A day is its own.
+ *
+ * @internal
+ */
 export function dayOf(value: string, timeZone: string): string {
   if (isDayKey(value)) return value;
   return dayKeyOf(wallTime(Date.parse(value), formatOf(timeZone)));
 }
 
-/** Minutes since midnight of an instant, in a zone. */
+/**
+ * Minutes since midnight of an instant, in a zone.
+ *
+ * @internal
+ */
 export function minutesOfDay(value: string, timeZone: string): number {
   const wall = wallTime(Date.parse(value), formatOf(timeZone));
   return wall.hour * MINUTES_PER_HOUR + wall.minute;
 }
 
-/** `HH:MM` of an instant in a zone. */
+/**
+ * `HH:MM` of an instant in a zone.
+ *
+ * @internal
+ */
 export function timeOf(value: string, timeZone: string): string {
   const wall = wallTime(Date.parse(value), formatOf(timeZone));
   return `${pad(wall.hour)}:${pad(wall.minute)}`;
 }
 
-/** The instant `minutes` after another one, written in a zone. */
+/**
+ * The instant `minutes` after another one, written in a zone.
+ *
+ * @internal
+ */
 export function addMinutes(
   value: string,
   minutes: number,
@@ -155,12 +181,20 @@ export function addMinutes(
   return isoInstant(Date.parse(value) + minutes * MS_PER_MINUTE, timeZone);
 }
 
-/** Minutes from one instant to another. */
+/**
+ * Minutes from one instant to another.
+ *
+ * @internal
+ */
 export function minutesBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / MS_PER_MINUTE);
 }
 
-/** The day `count` days after another one, or before it when `count` is negative. */
+/**
+ * The day `count` days after another one, or before it when `count` is negative.
+ *
+ * @internal
+ */
 export function addDays(day: string, count: number): string {
   const [year, month, date] = splitDay(day);
   return new Date(Date.UTC(year, month - 1, date + count))
@@ -168,7 +202,11 @@ export function addDays(day: string, count: number): string {
     .slice(0, DAY_KEY_LENGTH);
 }
 
-/** Days from one day to another. */
+/**
+ * Days from one day to another.
+ *
+ * @internal
+ */
 export function daysBetween(from: string, to: string): number {
   const [fromYear, fromMonth, fromDate] = splitDay(from);
   const [toYear, toMonth, toDate] = splitDay(to);
@@ -179,7 +217,11 @@ export function daysBetween(from: string, to: string): number {
   );
 }
 
-/** The day of the week of a day: 0 Sunday to 6 Saturday. */
+/**
+ * The day of the week of a day: 0 Sunday to 6 Saturday.
+ *
+ * @internal
+ */
 export function weekdayOf(day: string): number {
   const [year, month, date] = splitDay(day);
   return new Date(Date.UTC(year, month - 1, date)).getUTCDay();

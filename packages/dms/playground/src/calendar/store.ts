@@ -1,14 +1,16 @@
+import type {
+  CalendarChange,
+  CalendarChangeKind,
+  CalendarEvent,
+  CalendarSaveRequest,
+  CalendarSaveResponse,
+  CalendarSavedEvent,
+} from "@antelopejs/interface-dms/base/calendar";
 import {
-  type CalendarChange,
-  type CalendarChangeKind,
-  type CalendarSavedEvent,
-  type CalendarSaveRequest,
-  type CalendarSaveResponse,
   applyCalendarPatch,
   applyCalendarRecurringChange,
   isCalendarConflict,
-} from "@antelopejs/interface-dms/base/calendar";
-import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar-route";
 import type {
   BlockSaveConflict,
   BlockSaveRefusal,

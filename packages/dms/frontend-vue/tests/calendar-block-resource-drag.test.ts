@@ -48,8 +48,8 @@ const sealed: CalendarEvent = {
 
 const OPTIONS = {
   views: ["resources" as const],
-  resources: ROOMS,
-  details: { container: "popover" as const },
+  resources: { items: ROOMS },
+  editing: { details: { container: "popover" as const } },
 };
 const COLUMNS = ROOMS.length;
 const column = (id: string) => ROOMS.findIndex((room) => room.id === id);
@@ -197,8 +197,8 @@ describe("a drag across resources, the other cases", () => {
     const seen = route(onA);
     const { el } = await mountCalendar(seen, {
       ...OPTIONS,
-      views: [{ type: "resources", duration: 2 }],
-      resources: ROOMS.slice(0, 2),
+      views: [{ type: "resources", days: 2 }],
+      resources: { items: ROOMS.slice(0, 2) },
     });
     stubGridGeometry(el);
     await dragThrough(
@@ -276,7 +276,10 @@ describe("an event created on a resource", () => {
     const seen = route();
     const { el } = await mountCalendar(seen, {
       ...OPTIONS,
-      fields: [{ id: "title" }, { id: "start" }, { id: "end" }],
+      editing: {
+        ...OPTIONS.editing,
+        fields: [{ id: "title" }, { id: "start" }, { id: "end" }],
+      },
     });
     stubGridGeometry(el);
     await clickAt(
@@ -306,7 +309,7 @@ describe("an event created on a resource", () => {
     const seen = route();
     const { el } = await mountCalendar(seen, {
       ...OPTIONS,
-      create: { trigger: "drag" },
+      editing: { ...OPTIONS.editing, create: { trigger: "drag" } },
     });
     stubGridGeometry(el);
     await dragThrough(

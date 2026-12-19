@@ -30,16 +30,13 @@ describe("[unit] interfaces/dms-base — Calendar year view", () => {
 
   it("serializes a page that declares the year first, staged and reviewed; fails on a serializer that drops one of them", () => {
     const serialized = Calendar({
-      fetchUrl: "/api/leave",
-      saveUrl: "/api/leave/save",
+      source: { fetchUrl: "/api/leave", saveUrl: "/api/leave/save" },
       views: ["year", "month"],
-      saveMode: "staged",
-      review: true,
+      saving: { mode: "staged", review: true },
     }).serializeSync();
     expect(serialized.options).to.deep.include({
       views: ["year", "month"],
-      saveMode: "staged",
-      review: true,
+      saving: { mode: "staged", review: true },
     });
     expect(ValidateBlockOptions("Calendar", serialized.options).valid).to.equal(
       true,

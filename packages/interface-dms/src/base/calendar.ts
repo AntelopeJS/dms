@@ -1,62 +1,299 @@
-import {
-  Action,
-  ComponentBuilder,
-  type ComponentFilterContext,
-} from "../component";
-import type { ActionTargetSerialized } from "../component-options/action-target";
-import { holdsPermissionGate } from "../internal/permission-gate";
-import {
-  declareEmbeddedBlocks,
-  serveTargetBlock,
-} from "../page/internal/embedded-blocks";
+/**
+ * The Calendar block: its factory, its builder and the options it receives.
+ * The events, categories, views and fields it draws, and what it posts to its
+ * save route, are in `calendar-types`, which this module re-exports. What a
+ * module's routes call to read a request is in `calendar-route`.
+ *
+ * A module imports the block and every type of its contract from
+ * `@antelopejs/interface-dms/base/calendar`, and its routes' helpers from
+ * `@antelopejs/interface-dms/base/calendar-route`.
+ *
+ * Items tagged `@experimental` may change in any minor release.
+ *
+ * The dashboard's layer keeps a copy of the types of this module.
+ *
+ * @packageDocumentation
+ */
+import { Action, ComponentBuilder } from "../component";
+import { declareEmbeddedBlocks } from "../page/internal/embedded-blocks";
 import type { PermissionGate } from "../permission-gate";
-import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
-import { blockRealtimeTopicOption } from "./display";
-import { CALENDAR_SAMPLE } from "./calendar-sample";
-import { blockTextSchema } from "./internal/composed-text";
+import type { BlockConflictMode, BlockSaveMode } from "./block-save";
+import { RegisterBlockType } from "./block-registry";
+import { CALENDAR_SAMPLE } from "./internal/calendar-sample";
+import { buildCalendarSchema } from "./internal/calendar-schema";
 import {
-  CalendarCategorySchema,
-  CalendarCreateSchema,
-  CalendarDetailsSchema,
-  CalendarEventActionSchema,
-  CalendarEventContentSchema,
-  CalendarFacetSchema,
-  CalendarFieldSchema,
-  CalendarLegendSchema,
-  CalendarProposeSchema,
-  CalendarResourceGroupSchema,
-  CalendarResourceSchema,
-  CalendarSidebarSchema,
-  CalendarSlotSchema,
-  CalendarToolbarActionSchema,
-  CalendarToolbarSchema,
-  CalendarViewSchema,
-  isTimeZone,
-  timeOfDay,
-  weekday,
-} from "./internal/calendar-schema";
+  serializeCalendarActions,
+  serveCalendarActions,
+} from "./internal/calendar-serve";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 import {
   BLOCK_EDIT_ACTION,
-  withholdSaveUrlWithoutEdit,
+  withholdNestedSaveUrlWithoutEdit,
 } from "./internal/save-grant";
-import {
-  CALENDAR_VIEW_TYPES,
-  type CalendarEventActionSerialized,
-  type CalendarToolbarActionSerialized,
-  type CalendarPropsSerialized,
-} from "./calendar-types";
-import type { ActionTarget } from "./types/action-target";
+import type { FieldCondition } from "./form-types";
+import type {
+  ActionTarget,
+  ActionTargetSerialized,
+} from "./types/action-target";
+import type { BlockText } from "./types/composed-text";
+import type { Tone } from "./types/tone";
 import type { BaseComponentProps } from "./types";
 import {
-  serializeActionTarget,
-  targetBlock,
-} from "./types/internal/action-target";
+  CALENDAR_BUILT_IN_FIELDS,
+  CALENDAR_TIMELINE_SCALES,
+  CALENDAR_VALUE_FIELD_KINDS,
+  CALENDAR_VIEW_TYPES,
+  type CalendarCategory,
+  type CalendarField,
+  type CalendarFieldOption,
+  type CalendarPropose,
+  type CalendarResource,
+  type CalendarResourceGroup,
+  type CalendarSlot,
+  type CalendarView,
+  type CalendarViewType,
+} from "./calendar-types";
+import { targetBlock } from "./types/internal/action-target";
 
-export * from "./calendar-route";
-export * from "./calendar-save";
 export * from "./calendar-types";
+
+/** Where the calendar reads its events and writes its changes. */
+export interface CalendarSource {
+  /** Where events are read from, answering {@link CalendarData}. Takes `{{params.X}}` and `{{query.X}}`. */
+  fetchUrl?: string;
+  /** Where changes are written, receiving a {@link CalendarSaveRequest}. Without it, the calendar cannot be edited. */
+  saveUrl?: string;
+  /** Reads `fetchUrl` again on each event of these topics. */
+  realtimeTopic?: string | string[];
+}
+
+/** The time the calendar draws: its zone, its week and its working hours. */
+export interface CalendarTime {
+  /** An IANA zone (`Europe/Brussels`). Defaults to the zone of the reader. */
+  zone?: string;
+  /** 0 Sunday, 1 Monday, 6 Saturday. Defaults to the regional preference of the reader. */
+  weekStartsOn?: 0 | 1 | 6;
+  /** Days of the week left out of every view (0 Sunday … 6 Saturday): `[0, 6]` for a working week. Defaults to none. */
+  hiddenDays?: number[];
+  /** First hour of time grids. Defaults to `00:00`. */
+  dayStart?: string;
+  /** Last hour of time grids. Defaults to `24:00`. */
+  dayEnd?: string;
+  /** Shows week numbers in `month`, in `week` and in the mini calendar. Defaults to `false`. */
+  weekNumbers?: boolean;
+}
+
+/** What creates an event: a click or a double click on an empty slot, or dragging over a range. */
+export type CalendarCreateTrigger = "click" | "doubleClick" | "drag";
+
+/**
+ * Asks, or applies an edit of an occurrence to it alone or to its series.
+ *
+ * @experimental
+ */
+export type CalendarRecurringEdit = "ask" | "occurrence" | "series";
+
+/** Where the details of an event open: a drawer on the right, a modal, or a popover on the event. */
+export type CalendarDetailsContainer = "drawer" | "modal" | "popover";
+
+/** How the calendar creates events. */
+export interface CalendarCreate {
+  /** Defaults to `click`. */
+  trigger?: CalendarCreateTrigger;
+  /** The label of the "New event" button of the toolbar. Defaults to "New event". */
+  buttonLabel?: BlockText;
+}
+
+/** The details of an event: a drawer, a modal or a popover. */
+export interface CalendarDetails {
+  /** Defaults to `drawer`. In a narrow container, `popover` opens as a drawer. */
+  container?: CalendarDetailsContainer;
+  /** Opens the form at once on an editable event, in place of the read view with its Edit button. Defaults to `false`. */
+  editDirectly?: boolean;
+}
+
+/** How events are created and edited from the calendar. */
+export interface CalendarEditing {
+  /** Creates events from the calendar. `true` for the defaults, `false` for none. Defaults to `true` when `source.saveUrl` is set. */
+  create?: boolean | CalendarCreate;
+  /** The fields of the details form. Defaults to the built-in fields. */
+  fields?: CalendarField[];
+  details?: CalendarDetails;
+}
+
+/**
+ * An action on an event, offered in its details.
+ * `{{row.X}}` takes a field of the event (`id`, `title`, `start`, `end`,
+ * `categoryId`, `location`) or a key of its `data`.
+ */
+export interface CalendarEventActionSerialized {
+  id: string;
+  label: BlockText;
+  /** The name of an icon drawn before the label. Defaults to none. */
+  icon?: string;
+  /** Defaults to `neutral`. */
+  tone?: Tone;
+  target: ActionTargetSerialized;
+  /** Offers the action only on the events whose field holds one of the values listed. Defaults to every event. */
+  visibleWhen?: FieldCondition;
+  /**
+   * One letter: Shift and that letter runs the action on the event that has
+   * the focus, where the action is offered. Defaults to none.
+   */
+  shortcut?: string;
+}
+
+/**
+ * A button of the toolbar. `{{row.from}}`, `{{row.to}}` and `{{row.view}}`
+ * take the range and the view shown.
+ */
+export interface CalendarCustomButtonSerialized {
+  id: string;
+  label: BlockText;
+  /** The name of an icon drawn before the label. Defaults to none. */
+  icon?: string;
+  target: ActionTargetSerialized;
+}
+
+/**
+ * A filter of the toolbar over one field of the events: an event field
+ * (`categoryId`, `location`) or a key of its `data`. The values picked are
+ * sent to `source.fetchUrl` as `quickFilter_<field>`.
+ */
+export interface CalendarQuickFilter {
+  field: string;
+  label: BlockText;
+  /** The name of an icon drawn before the label. Defaults to a funnel. */
+  icon?: string;
+  /** The text of the entry that clears the filter. Defaults to "All". */
+  allLabel?: BlockText;
+  options: CalendarFieldOption[];
+  /** The filter takes several choices at once. Defaults to `false`. */
+  multiple?: boolean;
+}
+
+/** The parts of the toolbar. Each defaults to `true`, except `datePicker`, `refresh`, `exportIcs` and `print`. */
+export interface CalendarToolbar {
+  title?: boolean;
+  today?: boolean;
+  navigation?: boolean;
+  /** Hidden when the block offers one view. */
+  viewSwitcher?: boolean;
+  /** A click on the period opens a calendar to jump to a day. */
+  datePicker?: boolean;
+  refresh?: boolean;
+  /** Downloads the events shown as an `.ics` file. */
+  exportIcs?: boolean;
+  /** Prints the period shown on an A4 landscape sheet. Without it, printing the page keeps the page's own sheet. */
+  print?: boolean;
+}
+
+/**
+ * The sections of the sidebar. `resources` lists the resources by group, and
+ * is experimental. A click on one hides or shows its column or row, and in a
+ * view with `resourcesAtOnce` it picks the resources shown.
+ */
+export const CALENDAR_SIDEBAR_SECTIONS = [
+  "miniCalendar",
+  "categories",
+  "resources",
+  "upcoming",
+] as const;
+
+/** A section of the sidebar. See {@link CALENDAR_SIDEBAR_SECTIONS}. */
+export type CalendarSidebarSection = (typeof CALENDAR_SIDEBAR_SECTIONS)[number];
+
+/** A column beside the views, on the left or on the right. */
+export interface CalendarSidebar {
+  /** Defaults to `left`. */
+  position?: "left" | "right";
+  /** The sections shown, in the order listed. Defaults to `miniCalendar` and `categories`. */
+  sections?: CalendarSidebarSection[];
+}
+
+/**
+ * The resources events are planned on, for the `resources` and `timeline`
+ * views.
+ *
+ * @experimental
+ */
+export interface CalendarResourcesOptions {
+  /** The resources, in the order drawn. */
+  items?: CalendarResource[];
+  /** The groups that `CalendarResource.group` names, in the order drawn. */
+  groups?: CalendarResourceGroup[];
+  /** The named parts of the day of a `timeline` by `slot`. See {@link CalendarSlot}. */
+  slots?: CalendarSlot[];
+}
+
+/**
+ * What an edit of an occurrence of a recurring event applies to.
+ *
+ * @experimental
+ */
+export interface CalendarRecurrenceOptions {
+  /** Defaults to `ask`. */
+  edit?: CalendarRecurringEdit;
+}
+
+/**
+ * When changes reach the save route, and what surrounds the save.
+ *
+ * @experimental
+ */
+export interface CalendarSaving {
+  /** When changes reach the save route: at once (`immediate`, the default) or when the user saves (`staged`). */
+  mode?: BlockSaveMode;
+  /** In `staged` mode, lists the changes, what each replaces and what it writes, before they are written. Defaults to `false`. */
+  review?: boolean;
+  /** Seconds an Undo stays offered after a change is written. Defaults to 6. `0` offers none. */
+  undoSeconds?: number;
+  /** `detect`: each change carries what it replaces (`previous`), and the route answers a conflict when that moved meanwhile. Defaults to `overwrite`. */
+  conflicts?: BlockConflictMode;
+}
+
+/** The options of the block as it receives them, with its action targets serialized. */
+export interface CalendarPropsSerialized {
+  title?: BlockText;
+  description?: BlockText;
+  source?: CalendarSource;
+  /** Defaults to `["month", "week", "day", "list"]`. A string is a view of that type. */
+  views?: (CalendarViewType | CalendarView)[];
+  /** The id of a view. Defaults to the first view. */
+  defaultView?: string;
+  time?: CalendarTime;
+  categories?: CalendarCategory[];
+  editing?: CalendarEditing;
+  eventActions?: CalendarEventActionSerialized[];
+  customButtons?: CalendarCustomButtonSerialized[];
+  quickFilters?: CalendarQuickFilter[];
+  /** Adds a search over titles, subtitles, places and descriptions, sent as `q`. Defaults to `false`. */
+  search?: boolean;
+  /** Defaults to every part (see {@link CalendarToolbar}). `false` hides the toolbar. */
+  toolbar?: false | CalendarToolbar;
+  /** Defaults to the mini calendar and the categories. `false` hides the sidebar. */
+  sidebar?: false | CalendarSidebar;
+  /**
+   * `fill` takes the height left to the calendar: the last block of a
+   * `fillHeight` page, or a container with a height (a drawer, a modal body).
+   * Any other value is a CSS length. Defaults to `fill` on a `fillHeight`
+   * page, and to `44rem` elsewhere.
+   */
+  height?: string;
+  /** @experimental */
+  resources?: CalendarResourcesOptions;
+  /** @experimental */
+  recurrence?: CalendarRecurrenceOptions;
+  /** @experimental */
+  saving?: CalendarSaving;
+  /**
+   * Opens the form of a new event on a slot that `propose.url` answers, when
+   * the page's query carries `propose.param`. Defaults to none.
+   *
+   * @experimental
+   */
+  propose?: CalendarPropose;
+}
 
 const CALENDAR_COMPONENT_NAME = "dms-calendar-block";
 const DEFAULT_ICON = "i-ph-calendar-dots";
@@ -90,8 +327,8 @@ export interface CalendarEventAction
  * It only hides the button: the route its target calls must check the
  * permission itself.
  */
-export interface CalendarToolbarAction
-  extends Omit<CalendarToolbarActionSerialized, "target">, PermissionGate {
+export interface CalendarCustomButton
+  extends Omit<CalendarCustomButtonSerialized, "target">, PermissionGate {
   target: ActionTarget;
 }
 
@@ -99,16 +336,16 @@ export interface CalendarToolbarAction
 export interface CalendarProps
   extends
     BaseComponentProps,
-    Omit<CalendarPropsSerialized, "eventActions" | "toolbarActions"> {
+    Omit<CalendarPropsSerialized, "eventActions" | "customButtons"> {
   eventActions?: CalendarEventAction[];
-  toolbarActions?: CalendarToolbarAction[];
+  customButtons?: CalendarCustomButton[];
 }
 
 /** The builder of a `Calendar`. */
 export class CalendarBuilder extends ComponentBuilder<CalendarPropsSerialized> {
   /**
    * The action that lets a caller edit the calendar. A caller without it is
-   * served no `saveUrl`, and the save route guards itself with it:
+   * served no `source.saveUrl`, and the save route guards itself with it:
    * `@AuthUserWithPermission(MyPage.calendar.editAction)`.
    */
   readonly editAction = new Action(
@@ -124,93 +361,25 @@ export class CalendarBuilder extends ComponentBuilder<CalendarPropsSerialized> {
 }
 
 /**
- * The calendar's options as one request is served them: an event or toolbar
- * action whose permission the caller lacks is dropped, and the block each
- * remaining action's drawer, modal or side panel opens is filtered for the
- * caller at the calendar's position (`serveTargetBlock`).
- */
-async function serveActions(
-  declared: Pick<CalendarProps, "eventActions" | "toolbarActions">,
-  served: CalendarPropsSerialized,
-  permissions: Set<string>,
-  permissionId: string,
-  context: ComponentFilterContext,
-): Promise<CalendarPropsSerialized> {
-  const serve = async <Served extends { target: ActionTargetSerialized }>(
-    declaredActions:
-      | readonly (PermissionGate & { target: ActionTarget })[]
-      | undefined,
-    actions: Served[] | undefined,
-  ) => {
-    if (!actions) return undefined;
-    const offered = await Promise.all(
-      actions.map(async (action, index) => {
-        const declaredAction = declaredActions?.[index];
-        if (
-          !(await holdsPermissionGate(
-            permissions,
-            declaredAction,
-            permissionId,
-          ))
-        ) {
-          return undefined;
-        }
-        return {
-          ...action,
-          target: await serveTargetBlock(
-            targetBlock(declaredAction?.target),
-            action.target,
-            permissions,
-            permissionId,
-            context,
-          ),
-        };
-      }),
-    );
-    return offered.filter((action) => action !== undefined);
-  };
-  const [eventActions, toolbarActions] = await Promise.all([
-    serve(declared.eventActions, served.eventActions),
-    serve(declared.toolbarActions, served.toolbarActions),
-  ]);
-  return {
-    ...served,
-    ...(eventActions && { eventActions }),
-    ...(toolbarActions && { toolbarActions }),
-  };
-}
-
-/** An action as the layout serves it: its target serialized and its gate left out. */
-function serializeAction<
-  Declared extends PermissionGate & { target: ActionTarget },
->({
-  permission: _permission,
-  permissionId: _permissionId,
-  ...action
-}: Declared) {
-  return { ...action, target: serializeActionTarget(action.target) };
-}
-
-/**
  * A calendar of events by month, week, day, list or year, or per resource in
  * columns or on a timeline, moved and resized by dragging, with a sidebar
  * (mini calendar, legend, resources, upcoming events) and the
  * details of an event in a drawer, a modal or a popover. Each change is saved
- * at once through `saveUrl`, or kept until the user saves with
- * `saveMode: "staged"`, with a review of the changes when `review` is on.
- * Only a caller holding the block's `edit` action is served `saveUrl`, and
- * the save route guards itself with `editAction`. An event or toolbar action
- * naming a `permission` is offered only to a caller holding it. The calendar
- * fills a full page, sits in a boxed page, in a grid column or in a modal,
- * and adapts to the width it is given. `options` is optional so a page under construction
- * may write the bare call `Calendar()`.
+ * at once through `source.saveUrl`, or kept until the user saves with
+ * `saving.mode: "staged"`, with a review of the changes when `saving.review`
+ * is on. Only a caller holding the block's `edit` action is served
+ * `source.saveUrl`, and the save route guards itself with `editAction`. An
+ * event action or custom button naming a `permission` is offered only to a
+ * caller holding it. The calendar fills a full page, sits in a boxed page, in
+ * a grid column or in a modal, and adapts to the width it is given. `options`
+ * is optional so a page under construction may write the bare call
+ * `Calendar()`.
  *
  * @example
  * ```typescript
  * Calendar({
  *   title: "Team calendar",
- *   fetchUrl: "/api/team/events",
- *   saveUrl: "/api/team/save",
+ *   source: { fetchUrl: "/api/team/events", saveUrl: "/api/team/save" },
  *   views: ["week", "month", "list"],
  *   categories: [{ id: "design", label: "Design", color: "info" }],
  * })
@@ -219,333 +388,43 @@ function serializeAction<
  * @docsApi
  */
 export function Calendar(options?: CalendarProps): CalendarBuilder {
-  const { eventActions, toolbarActions, ...rest } = options ?? {};
-  const serialized: CalendarPropsSerialized = {
-    ...rest,
-    ...(eventActions && {
-      eventActions: eventActions.map(serializeAction),
-    }),
-    ...(toolbarActions && {
-      toolbarActions: toolbarActions.map(serializeAction),
-    }),
-  };
+  const { eventActions, customButtons, ...rest } = options ?? {};
   const builder = new CalendarBuilder();
   declareEmbeddedBlocks(
     builder,
-    [...(eventActions ?? []), ...(toolbarActions ?? [])].map((action) =>
+    [...(eventActions ?? []), ...(customButtons ?? [])].map((action) =>
       targetBlock(action.target),
     ),
   );
   return attachRealtimeTopicsHook(
     builder
-      .options(serialized)
+      .options({
+        ...rest,
+        ...serializeCalendarActions({ eventActions, customButtons }),
+      })
       .meta({ name: "Calendar", icon: DEFAULT_ICON })
-      .blockFilter(withholdSaveUrlWithoutEdit)
+      .blockFilter(withholdNestedSaveUrlWithoutEdit)
       .blockFilter((permissions, served, permissionId, context) =>
-        serveActions(
-          { eventActions, toolbarActions },
+        serveCalendarActions(
+          { eventActions, customButtons },
           served,
           permissions,
           permissionId,
           context,
         ),
       ),
-    options?.realtimeTopic,
+    options?.source?.realtimeTopic,
   );
 }
 
-/** The options `Calendar` accepts. */
-export const CalendarSchema = z.object({
-  title: ui(blockTextSchema().optional(), {
-    label: "Title",
-    group: "content",
-    widget: "text",
-  }),
-  description: ui(blockTextSchema().optional(), {
-    label: "Description",
-    group: "content",
-    widget: "text",
-  }),
-  fetchUrl: ui(
-    z.string().optional().describe("Where the events are read from."),
-    { label: "Data source", group: "data", widget: "dataSource" },
-  ),
-  realtimeTopic: blockRealtimeTopicOption(),
-  saveUrl: ui(
-    z
-      .string()
-      .optional()
-      .describe(
-        "Where changes are written. Without it, nothing can be edited.",
-      ),
-    { label: "Save route", group: "data", widget: "url" },
-  ),
-  saveMode: ui(z.enum(["immediate", "staged"]).optional(), {
-    label: "Save",
-    group: "behavior",
-    widget: "segmented",
-    valueLabels: { immediate: "At once", staged: "When the user saves" },
-  }),
-  review: ui(
-    z
-      .boolean()
-      .optional()
-      .describe(
-        "Lists the changes for the user to check before they are saved.",
-      ),
-    { label: "Review changes", group: "behavior", widget: "switch" },
-  ),
-  conflicts: ui(
-    z
-      .enum(["overwrite", "detect"])
-      .optional()
-      .describe(
-        "`detect` makes the save route answer a change made over an event that moved meanwhile. Defaults to `overwrite`.",
-      ),
-    { label: "Conflicts", group: "behavior", widget: "segmented" },
-  ),
-  categories: ui(z.array(CalendarCategorySchema).optional(), {
-    label: "Categories",
-    group: "data",
-    widget: "json",
-  }),
-  resources: ui(
-    z
-      .array(CalendarResourceSchema)
-      .optional()
-      .describe(
-        "The columns of a resources view and the rows of a timeline, in the order drawn.",
-      ),
-    { label: "Resources", group: "data", widget: "json" },
-  ),
-  resourceGroups: ui(z.array(CalendarResourceGroupSchema).optional(), {
-    label: "Resource groups",
-    group: "data",
-    widget: "json",
-  }),
-  slots: ui(
-    z
-      .array(CalendarSlotSchema)
-      .optional()
-      .describe("The named parts of the day of a timeline by slot."),
-    { label: "Named slots", group: "data", widget: "json" },
-  ),
-  views: ui(
-    z
-      .array(z.union([z.enum(CALENDAR_VIEW_TYPES), CalendarViewSchema]))
-      .optional()
-      .describe(
-        "The views offered. A string is a view of that type. Defaults to month, week, day and list.",
-      ),
-    { label: "Views", group: "appearance", widget: "json" },
-  ),
-  initialView: ui(
-    z
-      .string()
-      .optional()
-      .describe("The id of the view shown first. Defaults to the first view."),
-    { label: "First view", group: "appearance", widget: "text" },
-  ),
-  weekStartsOn: ui(
-    z
-      .union([z.literal(0), z.literal(1), z.literal(6)])
-      .optional()
-      .describe(
-        "0 is Sunday, 1 is Monday and 6 is Saturday. Defaults to the regional preference of the reader.",
-      ),
-    { label: "Week starts on", group: "appearance", widget: "json" },
-  ),
-  timeZone: ui(
-    z
-      .string()
-      .refine(isTimeZone, "An IANA time zone, as Europe/Brussels")
-      .optional()
-      .describe("An IANA time zone. Defaults to the time zone of the reader."),
-    { label: "Time zone", group: "advanced", widget: "text" },
-  ),
-  hiddenDays: ui(
-    z
-      .array(weekday)
-      .optional()
-      .describe("Days of the week left out of every view, 0 being Sunday."),
-    { label: "Hidden days", group: "appearance", widget: "json" },
-  ),
-  dayStart: ui(
-    timeOfDay
-      .optional()
-      .describe("First hour of time grids. Defaults to 00:00."),
-    { label: "Day starts at", group: "appearance", widget: "text" },
-  ),
-  dayEnd: ui(
-    timeOfDay
-      .optional()
-      .describe("Last hour of time grids. Defaults to 24:00."),
-    { label: "Day ends at", group: "appearance", widget: "text" },
-  ),
-  slotMinutes: ui(
-    z
-      .number()
-      .int()
-      .min(5)
-      .max(240)
-      .optional()
-      .describe("Grid lines every N minutes. Defaults to 30."),
-    {
-      label: "Grid line every (min)",
-      group: "appearance",
-      widget: "number",
-      min: 5,
-    },
-  ),
-  hourHeight: ui(
-    z
-      .number()
-      .int()
-      .min(16)
-      .max(240)
-      .optional()
-      .describe("Pixels per hour in time grids. Defaults to 48."),
-    {
-      label: "Hour height (px)",
-      group: "appearance",
-      widget: "number",
-      min: 16,
-    },
-  ),
-  scrollTime: ui(
-    timeOfDay
-      .optional()
-      .describe("Where time grids open scrolled to. Defaults to 08:00."),
-    { label: "Scroll to", group: "appearance", widget: "text" },
-  ),
-  weekNumbers: ui(z.boolean().optional(), {
-    label: "Week numbers",
-    group: "appearance",
-    widget: "switch",
-  }),
-  overlap: ui(
-    z
-      .enum(["columns", "stack"])
-      .optional()
-      .describe(
-        "Overlapping events sit side by side (`columns`, the default) or stacked with an offset (`stack`).",
-      ),
-    { label: "Overlapping events", group: "appearance", widget: "segmented" },
-  ),
-  tooltips: ui(z.boolean().optional(), {
-    label: "Tooltips",
-    group: "appearance",
-    widget: "switch",
-  }),
-  height: ui(
-    z
-      .string()
-      .min(1)
-      .optional()
-      .describe("`fill`, or a CSS length such as 44rem."),
-    { label: "Height", group: "appearance", widget: "text" },
-  ),
-  create: ui(
-    z
-      .union([z.boolean(), CalendarCreateSchema])
-      .optional()
-      .describe(
-        "How events are created from the calendar. `false` creates none. Defaults to `true` when `saveUrl` is set.",
-      ),
-    { label: "Create events", group: "behavior", widget: "json" },
-  ),
-  details: ui(CalendarDetailsSchema.optional(), {
-    label: "Details",
-    group: "features",
-    widget: "json",
-  }),
-  fields: ui(
-    z
-      .array(CalendarFieldSchema)
-      .optional()
-      .describe(
-        "The fields of the details form. Defaults to the built-in fields.",
-      ),
-    { label: "Details fields", group: "data", widget: "json" },
-  ),
-  recurringEdit: ui(
-    z
-      .enum(["ask", "occurrence", "series"])
-      .optional()
-      .describe(
-        "Which part of a recurring event an edit applies to. Defaults to `ask`.",
-      ),
-    {
-      label: "Editing a recurring event",
-      group: "behavior",
-      widget: "segmented",
-    },
-  ),
-  eventActions: ui(z.array(CalendarEventActionSchema).optional(), {
-    label: "Event actions",
-    group: "features",
-    widget: "json",
-  }),
-  toolbarActions: ui(z.array(CalendarToolbarActionSchema).optional(), {
-    label: "Toolbar actions",
-    group: "features",
-    widget: "json",
-  }),
-  facets: ui(z.array(CalendarFacetSchema).optional(), {
-    label: "Facets",
-    group: "features",
-    widget: "json",
-  }),
-  sidebar: ui(
-    z
-      .union([z.boolean(), CalendarSidebarSchema])
-      .optional()
-      .describe("`false` hides the sidebar. Defaults to `true`."),
-    { label: "Sidebar", group: "features", widget: "json" },
-  ),
-  legend: ui(
-    z
-      .union([z.boolean(), CalendarLegendSchema])
-      .optional()
-      .describe(
-        "`false` hides the legend of the categories. Defaults to `true`.",
-      ),
-    { label: "Legend", group: "features", widget: "json" },
-  ),
-  search: ui(z.boolean().optional(), {
-    label: "Search",
-    group: "features",
-    widget: "switch",
-  }),
-  toolbar: ui(
-    z
-      .union([z.boolean(), CalendarToolbarSchema])
-      .optional()
-      .describe("`false` hides the toolbar. Defaults to every part."),
-    { label: "Toolbar", group: "features", widget: "json" },
-  ),
-  eventContent: ui(CalendarEventContentSchema.optional(), {
-    label: "Event content",
-    group: "appearance",
-    widget: "json",
-  }),
-  undoSeconds: ui(
-    z
-      .number()
-      .int()
-      .min(0)
-      .optional()
-      .describe(
-        "Seconds an Undo stays offered after a change is written. Defaults to 6. 0 offers none.",
-      ),
-    { label: "Undo window (s)", group: "behavior", widget: "number", min: 0 },
-  ),
-  propose: ui(CalendarProposeSchema.optional(), {
-    label: "Booking mode",
-    group: "features",
-    widget: "json",
-  }),
-}) satisfies BlockOptionsFor<CalendarPropsSerialized>;
+/** The options `Calendar` accepts. A key it does not know is refused. */
+export const CalendarSchema = buildCalendarSchema({
+  viewTypes: CALENDAR_VIEW_TYPES,
+  timelineScales: CALENDAR_TIMELINE_SCALES,
+  valueFieldKinds: CALENDAR_VALUE_FIELD_KINDS,
+  builtInFields: CALENDAR_BUILT_IN_FIELDS,
+  sidebarSections: CALENDAR_SIDEBAR_SECTIONS,
+});
 
 RegisterBlockType({
   type: "Calendar",

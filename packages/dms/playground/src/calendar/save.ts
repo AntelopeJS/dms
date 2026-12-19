@@ -3,7 +3,7 @@ import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
-import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar-types";
+import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;

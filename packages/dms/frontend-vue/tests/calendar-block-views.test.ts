@@ -30,7 +30,7 @@ describe("each view draws the events of its range in the calendar's zone", () =>
   it("draws the day view: one day, the 09:00 Brussels event at 17:00 in Tokyo; fails on a view that draws instants in UTC or in the reader's zone", async () => {
     const { el } = await mountCalendar(route(), {
       views: ["day"],
-      timeZone: "Asia/Tokyo",
+      time: { zone: "Asia/Tokyo" },
     });
     expect(titlesIn(el)).toEqual(["Sprint planning17:00 – 18:00"]);
   });
@@ -38,7 +38,7 @@ describe("each view draws the events of its range in the calendar's zone", () =>
   it("draws the week view: the week's four events and none of another week; fails on a range that spills over", async () => {
     const { el } = await mountCalendar(route(), {
       views: ["week"],
-      timeZone: "Asia/Tokyo",
+      time: { zone: "Asia/Tokyo" },
     });
     expect(titlesIn(el)).toEqual([
       "Offsite",
@@ -123,7 +123,7 @@ describe("a zone whose offset is not a whole hour", () => {
     async (timeZone, range) => {
       const { el } = await mountCalendar(route([nineUtc]), {
         views: ["day"],
-        timeZone,
+        time: { zone: timeZone },
       });
       expect(titlesIn(el)).toEqual([`Sprint planning${range}`]);
     },
@@ -134,7 +134,7 @@ describe("a weekly series", () => {
   it("keeps its 09:00 Brussels wall clock across the clock change while the block draws Tokyo; fails on a series that repeats the instant it started at", async () => {
     const { el, settle } = await mountCalendar(
       route([STANDUP]),
-      { views: ["week"], timeZone: "Asia/Tokyo" },
+      { views: ["week"], time: { zone: "Asia/Tokyo" } },
       { query: { "team.date": "2026-10-19" } },
     );
     expect(titlesIn(el)).toEqual(["Standup16:00"]);
@@ -210,7 +210,7 @@ describe("the month view crowds a day", () => {
   });
 });
 
-describe("the legend, the search and a facet narrow the events", () => {
+describe("the legend, the search and a quickFilter narrow the events", () => {
   it("hides the events of a category the legend unchecks and shows them again; fails on a legend that only restyles the row", async () => {
     const { el, settle } = await mountCalendar(route(), { views: ["week"] });
     const design = one(el, "[data-calendar-category=design]");
@@ -240,16 +240,15 @@ describe("the legend, the search and a facet narrow the events", () => {
     expect(titlesIn(el)).toEqual(["Backend sync11:00"]);
   });
 
-  it("keeps the events of the picked facet choice and tells the route; fails on a facet drawn but never applied", async () => {
+  it("keeps the events of the picked quickFilter choice and tells the route; fails on a quickFilter drawn but never applied", async () => {
     const {
       el,
       route: seen,
       settle,
     } = await mountCalendar(route(), {
       views: ["week"],
-      facets: [
+      quickFilters: [
         {
-          id: "room",
           label: "Room",
           field: "location",
           options: [
@@ -264,6 +263,44 @@ describe("the legend, the search and a facet narrow the events", () => {
     select.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
     expect(titlesIn(el)).toEqual(["Design critique14:00 – 15:00"]);
-    expect(seen.lastRead.query.facet_room).toBe("Room B");
+    expect(seen.lastRead.query.quickFilter_location).toBe("Room B");
+  });
+
+  it("lists the quickFilter's allLabel entry, which clears the choice and stops telling the route; fails on a quickFilter that cannot go back to every event", async () => {
+    const {
+      el,
+      route: seen,
+      settle,
+    } = await mountCalendar(route(), {
+      views: ["week"],
+      quickFilters: [
+        {
+          label: "Room",
+          field: "location",
+          allLabel: "Any room",
+          options: [
+            { value: "Room A", label: "Room A" },
+            { value: "Room B", label: "Room B" },
+          ],
+        },
+      ],
+    });
+    const select = one(el, "select");
+    const pick = (value: string) => {
+      Object.assign(select, { value });
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const every = titlesIn(el);
+    pick("Room B");
+    await settle();
+    expect(titlesIn(el)).not.toEqual(every);
+    const anyRoom = all(el, "option").find(
+      (option) => option.textContent === "Any room",
+    );
+    expect(anyRoom).toBeDefined();
+    pick(anyRoom?.getAttribute("value") ?? "no Any room entry");
+    await settle();
+    expect(titlesIn(el)).toEqual(every);
+    expect(seen.lastRead.query.quickFilter_location).toBeUndefined();
   });
 });

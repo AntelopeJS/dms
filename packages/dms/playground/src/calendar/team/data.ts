@@ -2,7 +2,7 @@ import type {
   CalendarAvatar,
   CalendarCategory,
   CalendarEvent,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 import { own } from "../own";
 import { addDays, currentWeek, DEMO_TIME_ZONE, zonedInstant } from "../time";
 

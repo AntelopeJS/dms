@@ -41,6 +41,10 @@ An export is public when a module or the playground imports it, the docs or the 
 
 Do not turn on `stripInternal`. The runtime compiles against the same declarations and implements much of what is internal.
 
+### Experimental items
+
+An item tagged `@experimental` in its TSDoc, a declaration or a member, may change in any minor release. Tag every option, type, view type, event key and helper of a feature that has not settled. `packages/interface-dms/tests/experimental-items.txt` lists them, sorted, one per line as `Declaration` or `Declaration.member`. The interface tests fail when the tags and the list differ, so add or remove a tag and its line together.
+
 ### One copy per deployment
 
 The interface package holds the registries (pages, hooks, permissions, blocks, data types, slots). Every module must resolve the same installed copy, or it registers into empty registries. Keep its dependency ranges wide enough to deduplicate, and never vendor it. `packages/dms` is the exception: it implements the interface, so it caps the range below the next minor.

@@ -189,7 +189,7 @@ function recordingOverlay() {
   };
 }
 
-/** Mounts the block with `options`, reading and writing through `route`. */
+/** Mounts the block with `options`, reading and writing through `route`. Its `source` and `time` fall back on the harness's route, zone and week start. */
 export async function mountCalendar(
   route: CalendarRoute,
   options: CalendarPropsSerialized = {},
@@ -246,11 +246,17 @@ export async function mountCalendar(
         h(CalendarBlock, {
           componentId: COMPONENT_ID,
           pageId: "calendar-page",
-          fetchUrl: "/api/calendar",
-          saveUrl: "/api/calendar/save",
-          timeZone: "Europe/Brussels",
-          weekStartsOn: 1,
           ...options,
+          source: {
+            fetchUrl: "/api/calendar",
+            saveUrl: "/api/calendar/save",
+            ...options.source,
+          },
+          time: {
+            zone: "Europe/Brussels",
+            weekStartsOn: 1,
+            ...options.time,
+          },
         });
     },
   });

@@ -35,8 +35,10 @@ const GUEST: CalendarField = {
 
 const options = (guest: CalendarField = GUEST) => ({
   views: ["week" as const],
-  details: { container: "popover" as const },
-  fields: [{ id: "title" }, { id: "start" }, { id: "end" }, guest],
+  editing: {
+    details: { container: "popover" as const },
+    fields: [{ id: "title" }, { id: "start" }, { id: "end" }, guest],
+  },
 });
 
 const ADA = { id: "g1", name: "Ada Lovelace" };

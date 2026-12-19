@@ -1,9 +1,9 @@
-import type { CalendarEvent } from "../../../types/calendar.generated";
 import type {
   CalendarChange,
+  CalendarEvent,
   CalendarEventPatch,
   CalendarRecurringScope,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import type { CalendarOccurrence } from "./calendarModel";
 import { eventFields, previousOf } from "./calendarChanges";
 import { withoutAbsent } from "./calendarPatch";

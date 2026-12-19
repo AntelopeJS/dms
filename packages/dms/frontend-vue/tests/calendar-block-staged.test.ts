@@ -31,8 +31,13 @@ const route = (...events: Array<typeof SPRINT>) =>
 
 const STAGED = {
   views: ["week" as const],
-  saveMode: "staged" as const,
-  details: { container: "popover" as const },
+  saving: { mode: "staged" as const },
+  editing: { details: { container: "popover" as const } },
+};
+
+const REVIEWED = {
+  ...STAGED,
+  saving: { ...STAGED.saving, review: true },
 };
 
 const SPRINT_ORIGINAL = {
@@ -143,7 +148,7 @@ describe("a staged calendar", () => {
 
   it("lists the change with when it was and when it will be before it posts anything, and posts it once the dialog is confirmed; fails on a review that lists titles alone, or posts before the confirmation", async () => {
     const seen = route(SPRINT);
-    const mounted = await mountCalendar(seen, { ...STAGED, review: true });
+    const mounted = await mountCalendar(seen, REVIEWED);
     await dragSprint(mounted.el);
     await saveWith(mounted, 1);
     expect(mounted.overlay.confirms).toHaveLength(1);
@@ -166,7 +171,7 @@ describe("a staged calendar", () => {
 
   it("names the new title of a renamed event and gives its unchanged time once; fails on a line that keeps the old title or shows the same time struck through", async () => {
     const seen = route(SPRINT);
-    const mounted = await mountCalendar(seen, { ...STAGED, review: true });
+    const mounted = await mountCalendar(seen, REVIEWED);
     await renameSprint(mounted.el);
     await saveWith(mounted, 1);
     const text = reviewText(mounted);
@@ -314,11 +319,11 @@ describe("a calendar that saves at once", () => {
     expect(key.defaultPrevented).toBe(false);
   });
 
-  it("keeps nothing when the calendar has no save route, even with saveMode staged; fails on a bar over a calendar that cannot save", async () => {
+  it("keeps nothing when the calendar has no save route, even with saving.mode staged; fails on a bar over a calendar that cannot save", async () => {
     const seen = route(SPRINT);
     const { el } = await mountCalendar(seen, {
       ...STAGED,
-      saveUrl: undefined,
+      source: { saveUrl: undefined },
     });
     expect(saveBarShown(el)).toBe(false);
     expect(all(el, "[data-calendar-occurrence]")).toHaveLength(1);

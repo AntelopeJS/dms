@@ -1,18 +1,16 @@
 import type {
+  CalendarChange,
   CalendarData,
   CalendarEvent,
-} from "../../../types/calendar.generated";
-import type {
-  CalendarChange,
-  CalendarSaveResponse,
   CalendarSavedEvent,
-} from "../../../types/calendar-save.generated";
+  CalendarSaveResponse,
+} from "../../../types/calendar.generated";
 import type { CalendarViewRange } from "./calendarModel";
 import { applyChange } from "./calendarChanges";
-import type { CalendarFacetValues } from "./calendarFilters";
+import type { CalendarQuickFilterValues } from "./calendarFilters";
 
 const LIST_SEPARATOR = ",";
-const FACET_PARAM_PREFIX = "facet_";
+const QUICK_FILTER_PARAM_PREFIX = "quickFilter_";
 
 /** The query parameters of a read, by name. */
 export interface CalendarQuery {
@@ -25,7 +23,7 @@ export function calendarFetchQuery(input: {
   viewId: string;
   timeZone: string;
   search: string;
-  facetValues: CalendarFacetValues;
+  quickFilterValues: CalendarQuickFilterValues;
 }): CalendarQuery {
   const query: CalendarQuery = {
     from: input.range.from,
@@ -35,9 +33,9 @@ export function calendarFetchQuery(input: {
   };
   const search = input.search.trim();
   if (search) query.q = search;
-  for (const [id, values] of Object.entries(input.facetValues)) {
+  for (const [id, values] of Object.entries(input.quickFilterValues)) {
     if (values.length)
-      query[`${FACET_PARAM_PREFIX}${id}`] = values.join(LIST_SEPARATOR);
+      query[`${QUICK_FILTER_PARAM_PREFIX}${id}`] = values.join(LIST_SEPARATOR);
   }
   return query;
 }

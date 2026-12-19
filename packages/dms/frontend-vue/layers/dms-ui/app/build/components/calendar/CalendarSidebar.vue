@@ -18,12 +18,11 @@ import type {
   ResolvedCalendarSidebar,
 } from "../../composables/calendar/calendarShell";
 import type { CalendarSidebarSection } from "../../../types/calendar.generated";
-import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
 /**
  * The column beside the views (left or right), its sections in order: mini
  * calendar, categories legend, resources (in a `resources` or `timeline` view),
- * upcoming, tip. In a compact container it is a
+ * upcoming. In a compact container it is a
  * modal sheet over the calendar (focus kept inside, given back on closing),
  * closed by its X, Esc, a click beside it, or once a day is picked or an
  * event opened; it fades out of the way while an event is dragged.
@@ -46,7 +45,6 @@ const emit = defineEmits<{ close: []; fold: [] }>();
 
 const ctx = useCalendarContext();
 const { t } = useI18n();
-const { processText } = useComposedText();
 
 const isOverlay = computed(() => props.mode === "overlay");
 const showsResources = computed(
@@ -54,9 +52,6 @@ const showsResources = computed(
 );
 const isRight = computed(() => props.sidebar.position === "right");
 const width = computed(() => `${props.sidebar.width}px`);
-const tip = computed(() =>
-  props.sidebar.tip ? processText(props.sidebar.tip) : "",
-);
 const asideClass = computed(() => {
   if (!isOverlay.value)
     return [
@@ -161,14 +156,6 @@ function trapTab(event: KeyboardEvent): void {
         v-else-if="section === 'resources' && showsResources"
       />
       <CalendarUpcoming v-else-if="section === 'upcoming'" />
-      <p
-        v-else-if="section === 'tip' && tip"
-        class="text-muted bg-elevated/60 flex gap-2 rounded-md p-2.5 text-xs"
-        data-calendar-tip
-      >
-        <UIcon name="i-ph-lightbulb" class="text-warning size-4 shrink-0" />
-        <span>{{ tip }}</span>
-      </p>
     </template>
   </aside>
 </template>

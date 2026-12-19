@@ -2,7 +2,7 @@ import type {
   CalendarCategory,
   CalendarEvent,
   CalendarFieldOption,
-} from "@antelopejs/interface-dms/base/calendar-types";
+} from "@antelopejs/interface-dms/base/calendar";
 import { addDays, currentWeek, zonedInstant } from "../time";
 
 /** The sales team's categories. */

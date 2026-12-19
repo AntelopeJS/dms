@@ -53,7 +53,10 @@ const route = (data: Partial<CalendarData> = {}) =>
     ...data,
   });
 
-const OPTIONS = { views: ["resources" as const], resources: ROOMS };
+const OPTIONS = {
+  views: ["resources" as const],
+  resources: { items: ROOMS },
+};
 
 const columnsOf = (el: HTMLElement) =>
   all(el, "[data-calendar-resource][data-calendar-day]").map(
@@ -98,8 +101,8 @@ describe("the resources view", () => {
     const one_day = await mountCalendar(route(), OPTIONS);
     expect(all(one_day.el, "[data-calendar-day-header]")).toHaveLength(0);
     const { el } = await mountCalendar(route(), {
-      views: [{ type: "resources", duration: 2 }],
-      resources: ROOMS.slice(0, 2),
+      views: [{ type: "resources", days: 2 }],
+      resources: { items: ROOMS.slice(0, 2) },
     });
     expect(columnsOf(el).slice(-4)).toEqual([
       "room-a:2026-10-26",
@@ -146,7 +149,7 @@ describe("the slots of a time grid", () => {
       const { el } = await mountCalendar(route(), {
         ...OPTIONS,
         views: [type],
-        slots: SLOTS,
+        resources: { ...OPTIONS.resources, slots: SLOTS },
       });
       expect(
         all(el, "[data-calendar-slot-line]").map(
@@ -160,7 +163,7 @@ describe("the slots of a time grid", () => {
     const { el } = await mountCalendar(route(), {
       ...OPTIONS,
       views: [{ type: "day", dayStart: "09:00", dayEnd: "13:00" }],
-      slots: SLOTS,
+      resources: { ...OPTIONS.resources, slots: SLOTS },
     });
     expect(
       all(el, "[data-calendar-slot-line]").map(
@@ -186,8 +189,7 @@ describe("the resources section of the sidebar", () => {
   it("lists the resources of no group first, then each group in the order declared: fails on a flat list or on groups in the order of their first resource", async () => {
     const { el } = await mountCalendar(route(), {
       ...OPTIONS,
-      resources: GROUPED,
-      resourceGroups: GROUPS,
+      resources: { items: GROUPED, groups: GROUPS },
       sidebar,
     });
     const sections = all(el, "[data-calendar-resource-section]").map(
@@ -231,7 +233,7 @@ describe("the resources section of the sidebar", () => {
   it("never hides the last resource shown: fails on a click that empties the view", async () => {
     const { el, settle } = await mountCalendar(route(), {
       ...OPTIONS,
-      resources: ROOMS.slice(0, 2),
+      resources: { items: ROOMS.slice(0, 2) },
       sidebar,
     });
     one(el, "[data-calendar-resource-toggle=room-a]").click();
@@ -260,7 +262,7 @@ describe("resourcesAtOnce", () => {
   it("shows the first resources by default: fails on a view that shows every resource or the last ones", async () => {
     const { el } = await mountCalendar(route(), {
       views: [{ type: "resources", resourcesAtOnce: 2 }],
-      resources: FOUR,
+      resources: { items: FOUR },
       sidebar,
     });
     expect(shown(el)).toEqual(["room-a", "room-b"]);
@@ -269,7 +271,7 @@ describe("resourcesAtOnce", () => {
   it("acts as a radio with 1: a click shows that resource alone, a click on it again keeps it: fails on a click that adds the resource or hides the last one", async () => {
     const mounted = await mountCalendar(route(), {
       views: [{ type: "resources", resourcesAtOnce: 1 }],
-      resources: FOUR,
+      resources: { items: FOUR },
       sidebar,
     });
     await pick(mounted, "room-c");
@@ -286,7 +288,7 @@ describe("resourcesAtOnce", () => {
   it("keeps at most N resources and drops the oldest picked: fails on a pick that drops the newest or exceeds N", async () => {
     const mounted = await mountCalendar(route(), {
       views: [{ type: "resources", resourcesAtOnce: 2 }],
-      resources: FOUR,
+      resources: { items: FOUR },
       sidebar,
     });
     await pick(mounted, "room-c");
@@ -298,7 +300,7 @@ describe("resourcesAtOnce", () => {
   it("unpicks a picked resource while another stays: fails on a click on a picked resource that never unpicks", async () => {
     const mounted = await mountCalendar(route(), {
       views: [{ type: "resources", resourcesAtOnce: 2 }],
-      resources: FOUR,
+      resources: { items: FOUR },
       sidebar,
     });
     await pick(mounted, "room-a");
@@ -326,7 +328,7 @@ describe("resourcesAtOnce", () => {
         { type: "resources", id: "pair", label: "Pair", resourcesAtOnce: 2 },
         { type: "resources", id: "solo", label: "Solo", resourcesAtOnce: 1 },
       ],
-      resources: FOUR,
+      resources: { items: FOUR },
       sidebar,
     });
     await pick(mounted, "room-d");

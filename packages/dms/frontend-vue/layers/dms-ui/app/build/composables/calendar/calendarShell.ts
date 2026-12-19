@@ -1,8 +1,6 @@
-import { optionObject } from "./calendarOptions";
-
+import type { BlockText } from "#dms-core/app/types/composed-text";
 import type {
   CalendarDetailsContainer,
-  CalendarLegend,
   CalendarSidebar,
   CalendarSidebarSection,
   CalendarToolbar,
@@ -28,7 +26,6 @@ export function resolveToolbar(
   toolbar: CalendarOptions["toolbar"],
 ): ResolvedCalendarToolbar | null {
   if (toolbar === false) return null;
-  if (toolbar === true || toolbar === undefined) return { ...TOOLBAR_DEFAULTS };
   return { ...TOOLBAR_DEFAULTS, ...toolbar };
 }
 
@@ -37,7 +34,6 @@ export interface ResolvedCalendarSidebar {
   position: "left" | "right";
   width: number;
   sections: CalendarSidebarSection[];
-  tip?: CalendarSidebar["tip"];
 }
 
 const CALENDAR_SIDEBAR_WIDTH = 264;
@@ -51,12 +47,11 @@ export function resolveSidebar(
   sidebar: CalendarOptions["sidebar"],
 ): ResolvedCalendarSidebar | null {
   if (sidebar === false) return null;
-  const given: CalendarSidebar = optionObject(sidebar) ?? {};
+  const given: CalendarSidebar = sidebar ?? {};
   return {
     position: given.position ?? "left",
-    width: given.width ?? CALENDAR_SIDEBAR_WIDTH,
+    width: CALENDAR_SIDEBAR_WIDTH,
     sections: given.sections ?? DEFAULT_SIDEBAR_SECTIONS,
-    tip: given.tip,
   };
 }
 
@@ -66,25 +61,23 @@ export interface ResolvedCalendarLegend {
   inSidebar: boolean;
   toggles: boolean;
   counts: boolean;
-  title?: CalendarLegend["title"];
+  title?: BlockText;
 }
 
 /**
- * The legend, `null` without one (`legend: false`, or no category). It sits in
- * the sidebar when the sidebar lists the categories, else above the views.
+ * The legend, `null` without a category. It sits in the sidebar when the
+ * sidebar lists the categories, else above the views, with its toggles and
+ * counts on and its heading "Categories".
  */
 export function resolveLegend(
-  legend: CalendarOptions["legend"],
   categories: number,
   sidebarListsCategories: boolean,
 ): ResolvedCalendarLegend | null {
-  if (legend === false || categories === 0) return null;
-  const given: CalendarLegend = optionObject(legend) ?? {};
+  if (categories === 0) return null;
   return {
     inSidebar: sidebarListsCategories,
-    toggles: given.toggles ?? true,
-    counts: given.counts ?? true,
-    title: given.title,
+    toggles: true,
+    counts: true,
   };
 }
 
