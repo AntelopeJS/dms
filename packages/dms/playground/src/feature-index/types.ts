@@ -33,6 +33,13 @@ export interface PlaygroundFeature {
    * the index checks this one instead.
    */
   slug?: string;
+  /**
+   * The options the demo page's block sets for it, as paths into the block's
+   * options: `saving.undoSeconds` is set, `time.zone="Europe/Brussels"` is
+   * set to that JSON value, `!source.saveUrl` is not set. A test reads them
+   * from the page; a feature of the Calendar area lists the ones it claims.
+   */
+  options?: string[];
   /** DMS release that added it, when it is recent enough to be worth naming. */
   since?: string;
 }

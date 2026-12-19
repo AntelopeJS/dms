@@ -13,41 +13,51 @@ const PAGES = {
   bookings: `${ROOT}/calendar-bookings`,
 };
 
-function feature(name: string, api: string, demo: string): PlaygroundFeature {
-  return { area: AREA, feature: name, api, demo };
+function feature(
+  name: string,
+  api: string,
+  demo: string,
+  options: string[] = [],
+): PlaygroundFeature {
+  return { area: AREA, feature: name, api, demo, options };
 }
 
 /** The Calendar block's features, page by page. */
 export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   feature(
     "A calendar filling a full page",
-    "DefaultLayout({ fullWidth: true, fillHeight: true }), height: fill",
+    "DefaultLayout({ fullWidth: true, fillHeight: true }), height defaults to fill",
     PAGES.team,
   ),
   feature(
     "Month, week, day and list views",
     'views: ["month", "week", "day", "list"]',
     PAGES.team,
+    ['views=["month","week","day","list"]'],
   ),
   feature(
     "Events dragged and resized, saved at once, with an undo",
-    "source.saveUrl, saving.undoSeconds",
+    "source.saveUrl, the undo of saving.undoSeconds (6 seconds by default)",
     PAGES.team,
+    ["source.saveUrl", "!saving.undoSeconds"],
   ),
   feature(
     "A click on an empty slot creates an event",
     'editing.create: { trigger: "click" }',
     PAGES.team,
+    ['editing.create.trigger="click"'],
   ),
   feature(
     "Event details in a drawer",
     'editing.details: { container: "drawer" }',
     PAGES.team,
+    ['editing.details.container="drawer"'],
   ),
   feature(
     "A recurring event, an occurrence or the series edited",
     'events[].recurrence, recurrence: { edit: "ask" }',
     PAGES.team,
+    ['recurrence.edit="ask"'],
   ),
   feature(
     "A series kept at its wall clock in its own zone",
@@ -56,18 +66,21 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Sidebar: mini calendar, legend with toggles and counts, upcoming events",
-    "sidebar: { sections }, categories",
+    'sidebar: { sections: ["miniCalendar", "categories", "upcoming"] }, categories',
     PAGES.team,
+    ['sidebar.sections=["miniCalendar","categories","upcoming"]', "categories"],
   ),
   feature(
     "Search on the server, ICS export",
-    "search (q), toolbar.exportIcs",
+    "search: true (sent as q), toolbar: { exportIcs: true }",
     PAGES.team,
+    ["search=true", "toolbar.exportIcs=true"],
   ),
   feature(
     "Conflicts detected on events changed meanwhile",
     'saving: { conflicts: "detect" }, CalendarChange.revision, conflicts[{ current }], overwrite',
     PAGES.team,
+    ['saving.conflicts="detect"'],
   ),
   feature(
     "A refusal shown under the field it is about",
@@ -78,37 +91,46 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     "Other tabs read the events again after a save",
     "source.realtimeTopic + PublishMessage in the save route",
     PAGES.team,
+    ["source.realtimeTopic"],
   ),
   feature(
     "A calendar in a fixed time zone",
     'time: { zone: "Europe/Brussels" }',
     PAGES.team,
+    ['time.zone="Europe/Brussels"'],
   ),
   feature(
     "A calendar in a boxed page, the sidebar on the right",
     'DefaultLayout({ fullWidth: false }), sidebar: { position: "right" }',
     PAGES.boxed,
+    ['sidebar.position="right"'],
   ),
   feature(
     "Details in a drawer, the form at once",
-    "editing.details: { editDirectly: true }",
+    "editing.details: { editDirectly: true }, container defaulting to drawer",
     PAGES.boxed,
+    ["editing.details.editDirectly=true", "!editing.details.container"],
   ),
   feature(
     "Toolbar quick filters filtered on the server",
     "quickFilters [{ field, label, options }] (quickFilter_<field>=a,b)",
     PAGES.boxed,
+    ["quickFilters"],
   ),
   feature(
     "Actions on an event and in the toolbar",
     "eventActions [{ target, visibleWhen, permission }], customButtons",
     PAGES.boxed,
+    ["eventActions", "customButtons"],
   ),
-  feature("Week numbers", "time: { weekNumbers: true }", PAGES.boxed),
+  feature("Week numbers", "time: { weekNumbers: true }", PAGES.boxed, [
+    "time.weekNumbers=true",
+  ]),
   feature(
     "A view of three days, a week without Sunday",
     'views: [{ type: "days", days: 3 }], time: { hiddenDays: [0] }',
     PAGES.boxed,
+    ["views", "time.hiddenDays=[0]"],
   ),
   feature(
     "A calendar in a narrow grid column",
@@ -120,16 +142,20 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     'target: { type: "modal" | "drawer", component: Calendar(…) }',
     PAGES.embedded,
   ),
-  feature("A calendar without a toolbar", "toolbar: false", PAGES.embedded),
+  feature("A calendar without a toolbar", "toolbar: false", PAGES.embedded, [
+    "toolbar=false",
+  ]),
   feature(
     "A read-only calendar from a route",
     "Calendar({ source: { fetchUrl } }) without source.saveUrl",
     PAGES.embedded,
+    ["source.fetchUrl", "!source.saveUrl"],
   ),
   feature(
     "A timeline by slot: a row per person, a column per slot of the day",
     'views: [{ type: "timeline", scale: "slot", days: 7 }], resources: { slots }',
     PAGES.planning,
+    ["views", "resources.slots"],
   ),
   feature(
     "A task that outlasts the day runs on into the next day's first slots",
@@ -140,16 +166,19 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     "People in groups by trade, declared in the options",
     "resources: { items: [{ id, label, description, group }], groups }",
     PAGES.planning,
+    ["resources.items", "resources.groups"],
   ),
   feature(
     "A one-day view with a column per person, three at once",
     'views: [{ type: "resources", resourcesAtOnce: 3 }]',
     PAGES.planning,
+    ["views"],
   ),
   feature(
     "The sidebar lists the people and picks the ones shown",
-    'sidebar: { sections: ["resources"] }',
+    'sidebar: { sections: ["miniCalendar", "resources", "categories"] }',
     PAGES.planning,
+    ['sidebar.sections=["miniCalendar","resources","categories"]'],
   ),
   feature(
     "A task moved across people, a double booking refused",
@@ -163,8 +192,9 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "A timeline by day over three weeks, opening on the current weeks",
-    'views: [{ type: "timeline", scale: "day", days: 21 }]',
+    'views: [{ type: "timeline", scale: "day", days: 21 }], defaultView: "weeks"',
     PAGES.roster,
+    ["views", 'defaultView="weeks"'],
   ),
   feature(
     "People and stores served by the events route, a store folded",
@@ -173,7 +203,7 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "A store whose rows are read-only",
-    "resources.items[{ editable: false }]",
+    "CalendarData.resources[{ editable: false }]",
     PAGES.roster,
   ),
   feature(
@@ -185,31 +215,37 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     "A legend above the views, no sidebar",
     "sidebar: false, categories",
     PAGES.roster,
+    ["sidebar=false", "categories"],
   ),
   feature(
-    "A read-only calendar with its details in a popover",
+    "A calendar that creates no event, its details in a popover",
     'editing: { create: false, details: { container: "popover" } }',
     PAGES.roster,
+    ["editing.create=false", 'editing.details.container="popover"'],
   ),
   feature(
     "A year planner: a row per month, a cell per day",
     'views: ["year", "month", "list"]',
     PAGES.leave,
+    ['views=["year","month","list"]'],
   ),
   feature(
-    "Changes kept until the user saves, with a save bar, Ctrl+S and an undo",
-    'saving: { mode: "staged", undoSeconds }',
+    "Changes kept until the user saves, with a save bar and Ctrl+S",
+    'saving: { mode: "staged" }',
     PAGES.leave,
+    ['saving.mode="staged"'],
   ),
   feature(
     "A review of each change, before and after, before it is saved",
     "saving: { review: true }",
     PAGES.leave,
+    ["saving.review=true"],
   ),
   feature(
     "A leave drafted by dragging across empty days",
     'editing.create: { trigger: "drag" }',
     PAGES.leave,
+    ['editing.create.trigger="drag"'],
   ),
   feature(
     "A refusal listed in the review, an overlapping leave of one person",
@@ -220,6 +256,7 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     "A link proposes a slot: the form of a new event opens on it, filled in",
     "propose: { param, url }, CalendarProposal, customButtons linking to ?plan=next",
     PAGES.bookings,
+    ["propose.param", "propose.url", "customButtons"],
   ),
   feature(
     "A proposal route with nothing to propose answers its message",
@@ -233,7 +270,7 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "The details name the related record, not its id",
-    "relation.searchUrl read with ?ids=, relation.keyMapping.value as idKey",
+    "relation.searchUrl read with ?ids=, relation.keyMapping.value",
     PAGES.bookings,
   ),
   feature(
@@ -245,10 +282,12 @@ export const CALENDAR_FEATURES: PlaygroundFeature[] = [
     "An event action run from the keyboard with Shift and a letter",
     'eventActions[{ shortcut: "I", visibleWhen }]',
     PAGES.bookings,
+    ["eventActions"],
   ),
   feature(
     "The period printed on an A4 landscape sheet",
     "toolbar: { print: true }",
     PAGES.bookings,
+    ["toolbar.print=true"],
   ),
 ];

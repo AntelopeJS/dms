@@ -37,6 +37,10 @@ const tableTreeSchema = z.object({
   options: z.object({ source: z.object({ fetchUrl: z.string() }) }),
 });
 
+const calendarAnswerSchema = z.object({
+  events: z.array(z.object({ id: z.string(), start: z.string() })).min(1),
+});
+
 describe("[unit] component samples", () => {
   it("draws a tab for the sample of every built-in block type whose sample is not null and for each of its variants (fails, naming the tab, when a base sample or a variant does not compile)", () => {
     const expected = BUILT_IN.filter(({ sample }) => sample !== null).flatMap(
@@ -107,6 +111,19 @@ describe("[unit] component samples", () => {
 
     expect(holding).to.have.lengthOf(1);
     expect(table.fixtures[holding[0]]).to.deep.equal(sample?.fixtures?.rows);
+  });
+
+  it("draws the calendar on the answer of its route: its tree reads a fixture route whose value is an object holding the events, as source.fetchUrl answers (fails on a bare list of events, which the block cannot read, so the card draws its fallback tile)", () => {
+    const calendar = cardOf("Calendar");
+    const { fetchUrl } = tableTreeSchema.parse(calendar.tree).options.source;
+    const holding = Object.keys(calendar.fixtures).filter((route) =>
+      fetchUrl.startsWith(route),
+    );
+
+    expect(holding).to.have.lengthOf(1);
+    expect(
+      calendarAnswerSchema.safeParse(calendar.fixtures[holding[0]]).success,
+    ).to.equal(true);
   });
 
   it("keys every fixture of every card by a fixture route the preview answers (fails on a key that is not a route)", () => {

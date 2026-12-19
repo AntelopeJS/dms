@@ -108,19 +108,6 @@ export function yearCellClasses(occurrence: CalendarOccurrence): string[] {
   return classes;
 }
 
-/** Text of an HTML description, for a tooltip or a one-line preview. */
-export function plainText(html: string | undefined): string {
-  if (!html) return "";
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 type Translate = (key: string, params?: NamedValue) => string;
 
 /**
