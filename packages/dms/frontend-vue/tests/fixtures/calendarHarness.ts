@@ -19,13 +19,12 @@ import {
 } from "../helpers/block-network-runtime";
 import {
   DMS_STAND_INS,
-  SLOT_STUBS,
   UButton,
   UFormField,
   UInput,
   UPopover,
   USelectMenu,
-  slotStub,
+  slotStubsOf,
 } from "./calendarStandIns";
 import type { CalendarRoute } from "./calendarRoute";
 import { DMS_CONTAINER_KEY } from "../../layers/dms-ui/app/entries/composables/containers/context";
@@ -116,6 +115,8 @@ export interface CalendarPlace {
   container?: boolean;
   /** The page's URL query (`team.view`, `team.date`...) the block reads its state from. */
   query?: Record<string, string>;
+  /** Draws the content of every event's tooltip, as an open tooltip does. */
+  tooltips?: boolean;
 }
 
 const mounted: Array<{ app: App; el: HTMLElement }> = [];
@@ -221,9 +222,9 @@ function recordingOverlay() {
 }
 
 /** Gives an app the DMS runtime and the components the calendar draws with. */
-async function installCalendarApp(app: App): Promise<void> {
+async function installCalendarApp(app: App, tooltips = false): Promise<void> {
   await provideBlockRuntime(app);
-  for (const name of SLOT_STUBS) app.component(name, slotStub(name));
+  for (const [name, stub] of slotStubsOf(tooltips)) app.component(name, stub);
   app.component("DmsSaveBar", SaveBar);
   app.component("UButton", UButton);
   app.component("UInput", UInput);
@@ -324,7 +325,7 @@ export async function mountCalendar(
     },
   });
   const app = createApp(root);
-  await installCalendarApp(app);
+  await installCalendarApp(app, place.tooltips === true);
   app.mount(el);
   mounted.push({ app, el });
   await settle();

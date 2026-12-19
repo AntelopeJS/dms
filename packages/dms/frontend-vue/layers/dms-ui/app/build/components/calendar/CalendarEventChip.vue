@@ -11,11 +11,11 @@ import {
   chipLabelExtras,
   chipClasses,
   chipPaintVars,
-  plainText,
   type CalendarChipLayout,
   type BlockLine,
 } from "../../composables/calendar/calendarChip";
 import { describeWhen } from "../../composables/calendar/calendarDescribe";
+import { richTextToPlainText } from "../../composables/data-types/richTextCell";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
 /**
@@ -82,7 +82,9 @@ const timeText = computed(() =>
 const startText = computed(() =>
   props.occurrence.allDay ? "" : ctx.format.time(props.occurrence.start),
 );
-const description = computed(() => plainText(event.value.description));
+const description = computed(() =>
+  richTextToPlainText(event.value.description),
+);
 const badges = computed(() => {
   const list = event.value.badges ?? [];
   return props.layout === "block" ? list : list.slice(0, BAR_BADGES);

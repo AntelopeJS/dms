@@ -305,8 +305,21 @@ export const DMS_STAND_INS = {
   DmsGridTable,
 } satisfies Record<string, Component>;
 
+/** A tooltip that draws its content beside its trigger, as a tooltip that is open does. */
+export const UOpenTooltip = defineComponent({
+  name: "UTooltip",
+  inheritAttrs: false,
+  setup:
+    (_props, { attrs, slots }) =>
+    () =>
+      h("div", { ...attrs, "data-stub": "UTooltip" }, [
+        slots.default?.(),
+        h("div", { "data-stub-tooltip": "" }, slots.content?.()),
+      ]),
+});
+
 /** The Nuxt UI components drawn as a plain slot. */
-export const SLOT_STUBS = [
+const SLOT_STUBS = [
   "UTooltip",
   "UIcon",
   "UBadge",
@@ -316,3 +329,10 @@ export const SLOT_STUBS = [
   "UKbd",
   "URadioGroup",
 ];
+
+/** The Nuxt UI components drawn as a plain slot, the tooltip with its content when `tooltips` is on. */
+export const slotStubsOf = (tooltips: boolean): Array<[string, Component]> =>
+  SLOT_STUBS.map((name) => [
+    name,
+    tooltips && name === "UTooltip" ? UOpenTooltip : slotStub(name),
+  ]);
