@@ -463,8 +463,8 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
 
   /**
    * Sets the component's one module filter. A second call replaces the first.
-   * A built-in block's own filters, such as the `edit` grant of a `Matrix`,
-   * run before it.
+   * A built-in block's own filters, such as the `edit` grant of a `Matrix` or
+   * `Calendar`, run before it.
    */
   onFilter(callback: ComponentFilter<T>): this {
     this._userOnFilter = callback;
@@ -474,7 +474,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
 
   /**
    * Adds a module filter after the component's own filters: a built-in block's
-   * (such as the `edit` grant of a `Matrix`) and the one an
+   * (such as the `edit` grant of a `Matrix` or `Calendar`) and the one an
    * earlier `onFilter` or `chainFilter` set. It receives the options they
    * returned, so it cannot drop a grant. Each filter runs once, in the order
    * added. A later `onFilter` replaces every filter added this way; the block's

@@ -1,5 +1,6 @@
 import type { PermissionTree } from "@antelopejs/interface-dms/permissions";
 import type { Role } from "@antelopejs/interface-dms/db";
+import { LIST_ACTION } from "@antelopejs/interface-dms/base/table-view/internal/auth";
 import { mapPermissionTree, permissionLabel } from "./permission-tree-nodes";
 
 /** Members listed by name on a role before the rest collapse into a count. */
@@ -15,6 +16,12 @@ export interface RoleEditorPermissionNode {
   dependencies?: string[];
   /** What granting it really allows (see `declarePermissionWarning`). */
   warning?: string;
+  /**
+   * Granted for itself rather than for the permissions below it: a block
+   * that shows without its actions. The editor keeps it when the last of
+   * them is revoked (see `markStandaloneBlocks`).
+   */
+  standalone?: boolean;
   children?: RoleEditorPermissionNode[];
 }
 
@@ -105,6 +112,33 @@ export function mapRoleEditorTree(
     categoryIds,
     entryIds,
   );
+}
+
+/**
+ * Mark standalone each component of `componentIds` whose children are all
+ * its actions, none of them its `list`: a block that shows without them, such
+ * as a calendar without its edit. A table or a Matrix reads its rows through
+ * its `list`, so it stays granted for its actions, like a page, a category, a
+ * component holding other components and a permission a module registers
+ * itself.
+ */
+export function markStandaloneBlocks(
+  nodes: RoleEditorPermissionNode[],
+  componentIds: ReadonlySet<string>,
+): RoleEditorPermissionNode[] {
+  return nodes.map((node) => {
+    if (!node.children) return node;
+    const children = markStandaloneBlocks(node.children, componentIds);
+    const listId = `${node.id}.${LIST_ACTION}`;
+    const isBlock =
+      componentIds.has(node.id) &&
+      children.every(
+        (child) => !componentIds.has(child.id) && child.id !== listId,
+      );
+    return isBlock
+      ? { ...node, children, standalone: true }
+      : { ...node, children };
+  });
 }
 
 /**

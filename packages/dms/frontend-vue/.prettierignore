@@ -1,2 +1,4 @@
 tests/fixtures/mockup-starters/
 layers/dms-ui/app/types/matrix.generated.ts
+layers/dms-ui/app/types/calendar.generated.ts
+layers/dms-ui/app/types/calendar-types.generated.ts

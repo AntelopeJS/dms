@@ -1,6 +1,7 @@
 {
 "ActivityFeed":{"node":{"id":"activity-feed","type":"ActivityFeed","options":{"card":true,"groupByDay":true}},"fixtures":{}},
 "Banner":{"node":{"id":"banner","type":"Banner","options":{"tone":"info","size":"md"}},"fixtures":{}},
+"Calendar":{"node":{"id":"calendar","type":"Calendar"},"fixtures":{}},
 "Card":{"node":{"id":"card","type":"Card","options":{"padded":true,"variant":"default"}},"fixtures":{}},
 "ChartArea":{"node":{"id":"chart-area","type":"ChartArea","options":{"showTooltip":true,"showLegend":true,"showGrid":true,"smooth":true}},"fixtures":{}},
 "ChartBar":{"node":{"id":"chart-bar","type":"ChartBar","options":{"showTooltip":true,"showLegend":true,"showGrid":true,"smooth":true,"roundedCorners":true}},"fixtures":{}},

@@ -125,6 +125,59 @@ describe("table actions depending on the list", () => {
   });
 });
 
+describe("blocks granted without their actions", () => {
+  const CALENDAR = "pages.roster.calendar";
+  const BOARD = "pages.roster.board";
+  const blockIndex = buildPermissionIndex([
+    {
+      id: "pages.roster",
+      label: "Roster",
+      children: [
+        {
+          id: CALENDAR,
+          label: "Calendar",
+          standalone: true,
+          children: [{ id: `${CALENDAR}.edit`, label: "Edit events" }],
+        },
+        {
+          id: BOARD,
+          label: "Board",
+          standalone: true,
+          children: [
+            { id: `${BOARD}.edit`, label: "Edit cards" },
+            {
+              id: `${BOARD}.export`,
+              label: "Export",
+              dependencies: [`${BOARD}.edit`],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+
+  it("keeps a block once its only action is unticked", () => {
+    const granted = grantPermission(blockIndex, new Set(), CALENDAR, anyone);
+    const revoked = revokePermission(
+      blockIndex,
+      granted.selection,
+      `${CALENDAR}.edit`,
+    );
+    expect(sorted(revoked)).toEqual(["pages.roster", CALENDAR]);
+    expect(checkboxState(blockIndex, CALENDAR, revoked)).toBe(true);
+  });
+
+  it("keeps a block once its last actions go, the one unticked and what depended on it", () => {
+    const granted = grantPermission(blockIndex, new Set(), BOARD, anyone);
+    const revoked = revokePermission(
+      blockIndex,
+      granted.selection,
+      `${BOARD}.edit`,
+    );
+    expect(sorted(revoked)).toEqual(["pages.roster", BOARD]);
+  });
+});
+
 function createRolePermissionsFixture() {
   const index = buildPermissionIndex(TREE);
   return { index };

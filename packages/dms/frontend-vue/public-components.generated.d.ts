@@ -17,6 +17,7 @@ declare module "vue" {
     DmsBannerBlock: (typeof import("./layers/dms-ui/app/components/blocks/BannerBlock.vue"))["default"];
     DmsBlockPreview: (typeof import("./layers/dms-ui/app/components/block-preview/BlockPreview.vue"))["default"];
     DmsBooleanCard: (typeof import("./layers/dms-ui/app/components/form/components/BooleanCard.vue"))["default"];
+    DmsCalendarBlock: (typeof import("./layers/dms-ui/app/components/blocks/CalendarBlock.vue"))["default"];
     DmsCanvasMinimap: (typeof import("./layers/dms-ui/app/components/flow-canvas/CanvasMinimap.vue"))["default"];
     DmsCanvasToolbar: (typeof import("./layers/dms-ui/app/components/flow-canvas/CanvasToolbar.vue"))["default"];
     DmsCardBlock: (typeof import("./layers/dms-ui/app/components/blocks/CardBlock.vue"))["default"];

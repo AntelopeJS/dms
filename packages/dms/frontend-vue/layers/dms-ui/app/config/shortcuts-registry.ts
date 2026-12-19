@@ -1,3 +1,4 @@
+import { CALENDAR_SHORTCUTS_METADATA } from "../build/composables/calendar/calendarShortcuts";
 import { GLOBAL_SHORTCUTS_METADATA } from "../build/composables/global/shortcuts";
 import { LIVE_TOGGLE_SHORTCUTS_METADATA } from "../build/composables/live/shortcuts";
 import { MATRIX_SHORTCUTS_METADATA } from "../build/composables/matrix/shortcuts";
@@ -21,6 +22,10 @@ export default [
   {
     component: "LiveToggle",
     shortcuts: LIVE_TOGGLE_SHORTCUTS_METADATA,
+  },
+  {
+    component: "Calendar",
+    shortcuts: CALENDAR_SHORTCUTS_METADATA,
   },
   {
     component: "Matrix",

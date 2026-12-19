@@ -11,6 +11,7 @@ import {
 import DmsPermissionVeil from "../build/components/permission/PermissionVeil.vue";
 import BlockPreviewIssue from "../build/components/block-preview/BlockPreviewIssue.vue";
 import { registerBlockAnchor } from "../build/composables/page/blockAnchors";
+import { provideBlockFillsHeight } from "../composables/layout/useBlockFillsHeight";
 import { BLOCK_PATH_KEY } from "../build/composables/blocks/blockDataState";
 import type { PreviewIssue } from "../build/utils/blockPreview";
 import {
@@ -32,6 +33,8 @@ interface Props {
    * a role preview veil this block; without it the block is never veiled.
    */
   layoutPath?: string;
+  /** The block takes the height its parent gives it (the page's last block when the page fills the panel). */
+  fillsHeight?: boolean;
   /**
    * Props handed to this block only, as they are (functions included), over
    * its options: what an action target's container gives its block.
@@ -43,6 +46,8 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+provideBlockFillsHeight(computed(() => props.fillsHeight === true));
 
 function unsafeKeyOf<Bound extends object>(
   bound: Bound | undefined,

@@ -369,7 +369,8 @@ function removeDependents(
  * granted for its components. Same rule as the original roles form, which
  * judges every ancestor against that one state, before any ancestor is
  * dropped: an ancestor above one dropped this way still saw it selected, and
- * stays.
+ * stays. A standalone node above them stays: a block shows without its
+ * actions.
  */
 export function revokePermission(
   index: PermissionIndex,
@@ -385,6 +386,7 @@ export function revokePermission(
     [id, ...dependents].flatMap((revoked) => ancestorIds(index, revoked)),
   );
   const emptied = [...judged].filter((ancestor) => {
+    if (index.nodes.get(ancestor)?.standalone) return false;
     const descendants = (index.subtrees.get(ancestor) ?? []).slice(1);
     return !descendants.some((descendant) => remaining.has(descendant));
   });

@@ -15,6 +15,7 @@ import {
 } from "../../../../pages/permissions";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
@@ -41,6 +42,13 @@ const OWNER = { tenantId: TENANT, permissions: new Set(["*"]) };
 const HTTP_FORBIDDEN = 403;
 const LISTED_PAGE_TITLE = "Header target beside a list";
 
+const CALENDAR_OPTIONS = {
+  source: {
+    fetchUrl: "/api/header-target-grant/events",
+    saveUrl: "/api/header-target-grant/events/save",
+  },
+};
+
 const MATRIX_OPTIONS = {
   fetchUrl: "/api/header-target-grant/stock",
   saveUrl: "/api/header-target-grant/stock/save",
@@ -54,20 +62,20 @@ const MATRIX_OPTIONS = {
   },
 } satisfies Parameters<typeof Matrix>[0];
 
-const modalMatrix = Matrix(MATRIX_OPTIONS);
+const scheduleCalendar = Calendar(CALENDAR_OPTIONS);
 const stockMatrix = Matrix(MATRIX_OPTIONS);
 const listedMatrix = Matrix(MATRIX_OPTIONS);
-const disposedMatrix = Matrix(MATRIX_OPTIONS);
+const disposedCalendar = Calendar(CALENDAR_OPTIONS);
 
-class ModalHeaderPage extends PageController(
-  "header-target-modal",
-  { displayName: "Header target modal", category: pagesCategory },
+class CalendarHeaderPage extends PageController(
+  "header-target-calendar",
+  { displayName: "Header target calendar", category: pagesCategory },
   DefaultLayout({
     headerActions: [
       {
         id: "open",
-        label: "Stock",
-        target: { type: "modal", component: modalMatrix },
+        label: "Schedule",
+        target: { type: "modal", component: scheduleCalendar },
       },
     ],
   }),
@@ -118,8 +126,8 @@ class DisposedPage extends PageController(
     headerActions: [
       {
         id: "open",
-        label: "Stock",
-        target: { type: "modal", component: disposedMatrix },
+        label: "Schedule",
+        target: { type: "modal", component: disposedCalendar },
       },
     ],
   }),
@@ -131,14 +139,9 @@ class SharedEditPage extends PageController(
   DefaultLayout({
     headerActions: [
       {
-        id: "review",
-        label: "Review",
-        target: {
-          type: "modal",
-          component: new ComponentBuilder("test-panel")
-            .options({})
-            .action("edit", { title: "Edit the review" }),
-        },
+        id: "schedule",
+        label: "Schedule",
+        target: { type: "modal", component: Calendar(CALENDAR_OPTIONS) },
       },
       {
         id: "stock",
@@ -149,7 +152,10 @@ class SharedEditPage extends PageController(
   }),
 ) {}
 
-const Saving = z.object({ saveUrl: z.string().optional() });
+const Saving = z.object({
+  saveUrl: z.string().optional(),
+  source: z.object({ saveUrl: z.string().optional() }).optional(),
+});
 
 const OpenedBlock = z.object({
   options: Saving,
@@ -185,13 +191,13 @@ interface HeaderTargetCase {
 
 const CASES: HeaderTargetCase[] = [
   {
-    name: "a Matrix a header modal opens",
-    page: ModalHeaderPage,
-    pagePermission: "pages.header-target-modal",
-    editAction: modalMatrix.editAction,
-    editLabel: "$dms.matrix.action_edit",
-    saveUrl: MATRIX_OPTIONS.saveUrl,
-    saving: (opened) => opened.options,
+    name: "a Calendar a header modal opens",
+    page: CalendarHeaderPage,
+    pagePermission: "pages.header-target-calendar",
+    editAction: scheduleCalendar.editAction,
+    editLabel: "$dms.calendar.action_edit",
+    saveUrl: CALENDAR_OPTIONS.source.saveUrl,
+    saving: (opened) => opened.options.source ?? {},
   },
   {
     name: "a Matrix nested in the block a header drawer opens",
@@ -292,7 +298,7 @@ async function guardedSave(
 
 describe("[unit] interfaces/dms-base — header target grant", () => {
   const pages = [
-    ModalHeaderPage,
+    CalendarHeaderPage,
     MatrixHeaderPage,
     ListedPage,
     DisposedPage,
@@ -372,7 +378,7 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
     expect(listedMatrix.editAction.permissionId).to.equal(undefined);
   });
 
-  it("lists the edit that a header block with no dependency and a header Matrix share with the Matrix's list as its dependency (fails when the shared grant keeps only the first block's dependencies)", async () => {
+  it("lists the edit that a header Calendar and a header Matrix share with the Matrix's list as its dependency (fails when the shared grant keeps only the first block's dependencies)", async () => {
     const edit = findNode(
       await loadRoleEditorTree(),
       "pages.header-target-shared.edit",
@@ -385,11 +391,11 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
 
   it("releases the position and the grants of a header block when its page goes away (fails when the page's teardown leaves either behind)", async () => {
     const editPermission = "pages.header-target-disposed.edit";
-    expect(disposedMatrix.editAction.permissionId).to.equal(editPermission);
+    expect(disposedCalendar.editAction.permissionId).to.equal(editPermission);
 
     GetMetadata(DisposedPage, PageMetadata).Dispose();
 
-    expect(disposedMatrix.editAction.permissionId).to.equal(undefined);
+    expect(disposedCalendar.editAction.permissionId).to.equal(undefined);
     expect(await permissionsInterface.GetPermission(editPermission)).to.equal(
       undefined,
     );

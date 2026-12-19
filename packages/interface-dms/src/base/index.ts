@@ -7,6 +7,7 @@ export * from "./data-sources";
 export * from "./query-response";
 export * from "./banner";
 export * from "./block-save";
+export * from "./calendar";
 export * from "./card";
 export * from "./chart";
 export * from "./chart-card";
