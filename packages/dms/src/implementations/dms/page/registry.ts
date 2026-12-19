@@ -20,6 +20,8 @@ import {
 } from "@antelopejs/interface-dms/page";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { categoryOwnPermissionId } from "@antelopejs/interface-dms/page/internal/category-permission";
+import { metadataOwner } from "@antelopejs/interface-dms/page/internal/metadata-owner";
+import { pageMetadataByFullId } from "@antelopejs/interface-dms/page/internal/registry";
 import { UnmarkModuleScopedPermission } from "@antelopejs/interface-dms/permissions";
 import {
   clearPageMetadata,
@@ -250,6 +252,20 @@ export function GetMenuEntryPermissionIds(): Set<string> {
   return new Set(
     [...Object.values(pagesBySlug), ...Object.values(categoriesByFullId)].map(
       (entry) => resolvePagePermissionId(entry.permission, entry.fullId),
+    ),
+  );
+}
+
+/**
+ * Permission ids of the components the registered pages declare, nested
+ * ones included, excluding pages, categories and actions.
+ */
+export function GetPageComponentPermissionIds(): Set<string> {
+  return new Set(
+    [...pageMetadataByFullId.values()].flatMap((page) =>
+      [...metadataOwner(page).componentMap]
+        .filter(([, node]) => node.access === "own")
+        .map(([permissionId]) => permissionId),
     ),
   );
 }

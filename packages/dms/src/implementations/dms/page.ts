@@ -5,6 +5,7 @@ import {
   GetMenuOrder as getMenuOrderImplementation,
   GetCategoryPermissionIds as getCategoryPermissionIdsImplementation,
   GetMenuEntryPermissionIds as getMenuEntryPermissionIdsImplementation,
+  GetPageComponentPermissionIds as getPageComponentPermissionIdsImplementation,
 } from "./page/registry";
 import { DMSController as PageDMSController } from "./page/controller";
 import {
@@ -43,6 +44,8 @@ export const GetMenuOrder = getMenuOrderImplementation;
 export const GetCategoryPermissionIds = getCategoryPermissionIdsImplementation;
 export const GetMenuEntryPermissionIds =
   getMenuEntryPermissionIdsImplementation;
+export const GetPageComponentPermissionIds =
+  getPageComponentPermissionIdsImplementation;
 export const NotifyMenuChanged = notifyMenuChangedImplementation;
 export const notifyMenuAccessChanged = notifyMenuAccessChangedImplementation;
 export const cancelPendingMenuNotifications =
