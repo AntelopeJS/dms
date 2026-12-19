@@ -24,7 +24,7 @@ const weeks = computed(() =>
   monthWeeks(ctx.range.value.days, ctx.options.value.weekStartsOn),
 );
 const showWeekNumber = computed(
-  () => ctx.options.value.raw.weekNumbers === true,
+  () => ctx.options.value.raw.time?.weekNumbers === true,
 );
 const dayCount = computed(() => weeks.value[0]?.days.length ?? 7);
 const template = computed(() =>

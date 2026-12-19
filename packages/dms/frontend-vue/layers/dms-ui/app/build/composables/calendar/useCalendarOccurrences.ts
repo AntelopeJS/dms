@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue";
 import type {
   CalendarEvent,
-  CalendarFacet,
+  CalendarQuickFilter,
 } from "../../../types/calendar.generated";
 import type {
   CalendarOccurrence,
@@ -13,8 +13,8 @@ import { buildOccurrences } from "./calendarOccurrences";
 import {
   countByCategory,
   filterByLegend,
-  filterBySearchAndFacets,
-  type CalendarFacetValues,
+  filterBySearchAndQuickFilters,
+  type CalendarQuickFilterValues,
 } from "./calendarFilters";
 import { CALENDAR_DEFAULT_DURATION_MINUTES } from "./calendarOptions";
 import { addDays, dayStartEpoch, zonedDayKey } from "./calendarTime";
@@ -32,9 +32,9 @@ export interface CalendarOccurrenceSetup {
     events: CalendarEvent[];
     marks: Map<string, CalendarEditMark>;
   }>;
-  facets: CalendarFacet[];
+  quickFilters: CalendarQuickFilter[];
   search: Ref<string>;
-  facetValues: Ref<CalendarFacetValues>;
+  quickFilterValues: Ref<CalendarQuickFilterValues>;
   hiddenCategories: Ref<Set<string>>;
   /** The current instant (what "upcoming" starts from). */
   now: Ref<number>;
@@ -42,7 +42,7 @@ export interface CalendarOccurrenceSetup {
 
 /**
  * The occurrences of the range (series expanded, changes shown), then the
- * ones the search and facets keep (the legend's counts), then the ones the
+ * ones the search and quickFilters keep (the legend's counts), then the ones the
  * legend shows.
  */
 export function useCalendarOccurrences(setup: CalendarOccurrenceSetup) {
@@ -72,7 +72,8 @@ export function useCalendarOccurrences(setup: CalendarOccurrenceSetup) {
       shownDays,
       defaultDurationMinutes: CALENDAR_DEFAULT_DURATION_MINUTES,
       editable: options.value.editable,
-      detailsContainer: options.value.raw.details?.container ?? "drawer",
+      detailsContainer:
+        options.value.raw.editing?.details?.container ?? "drawer",
       categories: categoriesById.value,
       resources: resourcesById.value,
       marks: setup.overlay.value.marks,
@@ -84,10 +85,10 @@ export function useCalendarOccurrences(setup: CalendarOccurrenceSetup) {
     ),
   );
   const searched = (occurrences: CalendarOccurrence[]) =>
-    filterBySearchAndFacets(occurrences, {
+    filterBySearchAndQuickFilters(occurrences, {
       search: setup.search.value,
-      facets: setup.facets,
-      facetValues: setup.facetValues.value,
+      quickFilters: setup.quickFilters,
+      quickFilterValues: setup.quickFilterValues.value,
       hiddenCategories: setup.hiddenCategories.value,
     });
   const filtered = computed(() => searched(inRange.value));

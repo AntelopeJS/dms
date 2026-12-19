@@ -37,13 +37,13 @@ function weekStartOf(value: number | undefined): 0 | 1 | 6 {
   return WEEK_STARTS.find((start) => start === value) ?? 1;
 }
 
-/** Editing is on when the block has a `saveUrl`. */
+/** Editing is on when the block has a `source.saveUrl`. */
 export function isCalendarEditable(raw: CalendarPropsSerialized): boolean {
-  return Boolean(raw.saveUrl);
+  return Boolean(raw.source?.saveUrl);
 }
 
 /**
- * The options with their defaults: editing only with a `saveUrl`, the view's
+ * The options with their defaults: editing only with a `source.saveUrl`, the view's
  * hours and hidden days over the block's, the zone and week start of the
  * reader when the block gives none (an unknown zone is ignored).
  */
@@ -53,34 +53,32 @@ export function resolveCalendarOptions(
   reader: CalendarReaderDefaults,
 ): ResolvedCalendarOptions {
   const editable = isCalendarEditable(raw);
-  const create = optionObject(raw.create) ?? {};
+  const create = optionObject(raw.editing?.create) ?? {};
+  const zone = raw.time?.zone;
   const dayStartMinutes = parseTimeOfDay(view.dayStart, 0);
   const dayEndMinutes = Math.max(
     parseTimeOfDay(view.dayEnd, MINUTES_PER_DAY),
     dayStartMinutes,
   );
-  const scrollMinutes = parseTimeOfDay(
-    raw.scrollTime,
-    Math.max(DEFAULT_SCROLL_MINUTES, dayStartMinutes),
-  );
+  const scrollMinutes = Math.max(DEFAULT_SCROLL_MINUTES, dayStartMinutes);
   return {
     raw,
     editable,
-    canCreate: editable && raw.create !== false,
+    canCreate: editable && raw.editing?.create !== false,
     createTrigger: create.trigger ?? "click",
     dayStartMinutes,
     dayEndMinutes,
     slotMinutes: view.slotMinutes,
-    hourHeight: raw.hourHeight ?? DEFAULT_HOUR_HEIGHT,
+    hourHeight: DEFAULT_HOUR_HEIGHT,
     scrollMinutes: Math.min(
       Math.max(scrollMinutes, dayStartMinutes),
       dayEndMinutes,
     ),
-    weekStartsOn: weekStartOf(raw.weekStartsOn ?? reader.weekStartsOn),
+    weekStartsOn: weekStartOf(raw.time?.weekStartsOn ?? reader.weekStartsOn),
     hiddenDays: view.hiddenDays,
-    timeZone: isTimeZone(raw.timeZone) ? raw.timeZone : reader.timeZone,
-    fields: raw.fields ?? [],
+    timeZone: isTimeZone(zone) ? zone : reader.timeZone,
+    fields: raw.editing?.fields ?? [],
     eventActions: raw.eventActions ?? [],
-    toolbarActions: raw.toolbarActions ?? [],
+    customButtons: raw.customButtons ?? [],
   };
 }

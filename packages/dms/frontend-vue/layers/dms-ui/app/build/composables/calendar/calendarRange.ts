@@ -1,6 +1,7 @@
 import { isString } from "#dms-core/app/utils/type-check";
 
 import type {
+  CalendarSlot,
   CalendarTimelineScale,
   CalendarView,
   CalendarViewType,
@@ -76,10 +77,40 @@ const DEFAULT_SLOT_MINUTES = 30;
 const COMPACT_SUFFIX = ":compact";
 
 /** The block options a view falls back on. */
-export type CalendarViewDefaults = Pick<
-  CalendarOptions,
-  "hiddenDays" | "dayStart" | "dayEnd" | "slotMinutes" | "slots"
->;
+export interface CalendarViewDefaults {
+  hiddenDays?: number[];
+  dayStart?: string;
+  dayEnd?: string;
+  slots?: CalendarSlot[];
+}
+
+/** The options of the block that the views fall back on. */
+export function calendarViewDefaults(
+  raw: CalendarOptions,
+): CalendarViewDefaults {
+  return {
+    hiddenDays: raw.time?.hiddenDays,
+    dayStart: raw.time?.dayStart,
+    dayEnd: raw.time?.dayEnd,
+    slots: raw.resources?.slots,
+  };
+}
+
+/** What names a view that gives no label. */
+export type CalendarViewLabelSource = Pick<CalendarView, "label" | "type">;
+
+/** A view's options as one bag: each type of view carries only the ones it reads. */
+interface CalendarViewOptions {
+  id?: string;
+  type: CalendarViewType;
+  label?: CalendarView["label"];
+  days?: number;
+  hiddenDays?: number[];
+  dayStart?: string;
+  dayEnd?: string;
+  scale?: CalendarTimelineScale;
+  resourcesAtOnce?: number;
+}
 
 /**
  * The views offered, each with the block's options under its own and the
@@ -88,13 +119,13 @@ export type CalendarViewDefaults = Pick<
 export function resolveCalendarViews(
   views: CalendarOptions["views"],
   defaults: CalendarViewDefaults,
-  labelOf: (view: CalendarView) => string,
+  labelOf: (view: CalendarViewLabelSource) => string,
 ): ResolvedCalendarView[] {
   const list = views?.length ? views : DEFAULT_CALENDAR_VIEWS;
   const seen = new Set<string>();
   const resolved: ResolvedCalendarView[] = [];
   for (const entry of list) {
-    const view = isString(entry) ? { type: entry } : entry;
+    const view: CalendarViewOptions = isString(entry) ? { type: entry } : entry;
     const result = resolveCalendarView(view, defaults, labelOf);
     if (seen.has(result.id)) continue;
     seen.add(result.id);
@@ -118,12 +149,12 @@ export function resolveTimelineScale(
 }
 
 function resolveCalendarView(
-  view: CalendarView,
+  view: CalendarViewOptions,
   defaults: CalendarViewDefaults,
-  labelOf: (view: CalendarView) => string,
+  labelOf: (view: CalendarViewLabelSource) => string,
 ): ResolvedCalendarView {
   const duration = Math.min(
-    Math.max(Math.round(view.duration ?? DEFAULT_DURATIONS[view.type]), 1),
+    Math.max(Math.round(view.days ?? DEFAULT_DURATIONS[view.type]), 1),
     MAX_DURATION,
   );
   const fixedDuration = DURATION_VIEWS.has(view.type)
@@ -140,8 +171,7 @@ function resolveCalendarView(
         : (view.hiddenDays ?? defaults.hiddenDays ?? []),
     dayStart: view.dayStart ?? defaults.dayStart ?? DEFAULT_DAY_START,
     dayEnd: view.dayEnd ?? defaults.dayEnd ?? DEFAULT_DAY_END,
-    slotMinutes:
-      view.slotMinutes ?? defaults.slotMinutes ?? DEFAULT_SLOT_MINUTES,
+    slotMinutes: DEFAULT_SLOT_MINUTES,
     ...(view.type === "timeline" && {
       scale: resolveTimelineScale(
         view.scale,

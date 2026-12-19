@@ -14,7 +14,6 @@ export function useCalendarShell(ctx: CalendarContext, props: CalendarOptions) {
   const sections = computed(() => sidebar.value?.sections ?? []);
   const legend = computed(() =>
     resolveLegend(
-      props.legend,
       ctx.categories.value.length,
       sections.value.includes("categories"),
     ),
@@ -26,7 +25,10 @@ export function useCalendarShell(ctx: CalendarContext, props: CalendarOptions) {
   });
 
   const requestedDetails = computed(
-    () => ctx.details.value?.container ?? props.details?.container ?? "drawer",
+    () =>
+      ctx.details.value?.container ??
+      props.editing?.details?.container ??
+      "drawer",
   );
   const layout = computed(() =>
     resolveShellLayout({

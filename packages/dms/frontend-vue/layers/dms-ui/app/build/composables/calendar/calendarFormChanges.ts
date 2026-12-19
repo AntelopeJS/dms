@@ -2,14 +2,12 @@ import { isString } from "#dms-core/app/utils/type-check";
 
 import type { Data } from "../../components/table/Table.types";
 import type {
+  CalendarChange,
   CalendarEventActionSerialized,
   CalendarEventData,
-} from "../../../types/calendar.generated";
-import type {
-  CalendarChange,
   CalendarEventPatch,
   CalendarRecurringScope,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import type { FieldCondition } from "../../../composables/form/types/field";
 import type { CalendarDetailsState, CalendarOccurrence } from "./calendarModel";
 import { calendarNewId } from "./calendarApply";

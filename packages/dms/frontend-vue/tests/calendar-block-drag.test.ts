@@ -2,8 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, SPRINT, STANDUP } from "./fixtures/calendarData";
 import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
-import type { CalendarSaveResponse } from "../layers/dms-ui/app/types/calendar-save.generated";
-import type { CalendarEvent } from "../layers/dms-ui/app/types/calendar.generated";
+import type {
+  CalendarEvent,
+  CalendarSaveResponse,
+} from "../layers/dms-ui/app/types/calendar.generated";
 import {
   all,
   chipsOf,
@@ -47,7 +49,7 @@ describe("a drag", () => {
     const seen = route(SPRINT);
     const { el } = await mountCalendar(seen, {
       views: ["week"],
-      conflicts: "detect",
+      saving: { conflicts: "detect" },
     });
     await dragSprint(el);
     expect(seen.posts).toHaveLength(1);
@@ -129,7 +131,7 @@ describe("the route's answers to a drag", () => {
     });
     const { el } = await mountCalendar(seen, {
       views: ["week"],
-      conflicts: "detect",
+      saving: { conflicts: "detect" },
     });
     await dragSprint(el);
     const conflict = toastOffering("dms.block_save.overwrite");
@@ -209,7 +211,7 @@ describe("a drag of an occurrence of a recurring event", () => {
       const seen = route(STANDUP);
       const { el, overlay } = await mountCalendar(
         seen,
-        { views: ["week"], recurringEdit: "ask" },
+        { views: ["week"], recurrence: { edit: "ask" } },
         { query: { "team.date": "2026-10-26" } },
       );
       overlay.scopeAnswer = scope;
@@ -224,11 +226,11 @@ describe("a drag of an occurrence of a recurring event", () => {
     },
   );
 
-  it("asks nothing when recurringEdit names the scope; fails on a block that asks anyway", async () => {
+  it("asks nothing when recurrence.edit names the scope; fails on a block that asks anyway", async () => {
     const seen = route(STANDUP);
     const { el, overlay } = await mountCalendar(
       seen,
-      { views: ["week"], recurringEdit: "series" },
+      { views: ["week"], recurrence: { edit: "series" } },
       { query: { "team.date": "2026-10-26" } },
     );
     await dragStandup(el);
@@ -244,7 +246,7 @@ async function dragStandupTwice(
   seen.willAnswer(answer.promise);
   const mounted = await mountCalendar(seen, {
     views: ["week"],
-    recurringEdit: "occurrence",
+    recurrence: { edit: "occurrence" },
   });
   stubGridGeometry(mounted.el);
   await dragThrough(
@@ -269,7 +271,7 @@ describe("a second drag while the first change of the same event is written", ()
     seen.willAnswer(answer.promise);
     const { el, settle } = await mountCalendar(seen, {
       views: ["week"],
-      conflicts: "detect",
+      saving: { conflicts: "detect" },
     });
     await dragSprint(el);
     stubGridGeometry(el);
@@ -353,11 +355,11 @@ describe("a second drag while the first change of the same event is written", ()
 });
 
 describe("a calendar for a role without the edit grant", () => {
-  it("is read-only when the server withholds the saveUrl: nothing is moved, resized, created or edited; fails on a block that draws the handles or opens the form without a saveUrl", async () => {
+  it("is read-only when the server withholds the source.saveUrl: nothing is moved, resized, created or edited; fails on a block that draws the handles or opens the form without a saveUrl", async () => {
     const seen = route(SPRINT);
     const { el, settle } = await mountCalendar(seen, {
       views: ["week"],
-      saveUrl: undefined,
+      source: { saveUrl: undefined },
     });
     stubGridGeometry(el);
     expect(all(el, "[data-calendar-resize]")).toHaveLength(0);

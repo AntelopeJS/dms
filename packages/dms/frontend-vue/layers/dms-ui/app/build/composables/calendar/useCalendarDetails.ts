@@ -3,15 +3,13 @@ import CalendarRecurringPrompt from "../../components/calendar/CalendarRecurring
 import { useConfirm } from "../../../composables/confirm/useConfirm";
 import { useModal } from "../../../composables/containers/useModal";
 import type {
+  CalendarChange,
   CalendarEvent,
   CalendarEventActionSerialized,
-  CalendarRecurringEdit,
-} from "../../../types/calendar.generated";
-import type {
-  CalendarChange,
   CalendarEventPatch,
+  CalendarRecurringEdit,
   CalendarRecurringScope,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import type {
   CalendarContext,
   CalendarDetailsState,
@@ -40,7 +38,7 @@ import {
 import { zonedDayKey } from "./calendarTime";
 
 /**
- * The scope of a change of a recurring occurrence, as `recurringEdit` says:
+ * The scope of a change of a recurring occurrence, as `recurrence.edit` says:
  * the one it names, or the user's answer to the question; `null` when the
  * user backed out.
  */
@@ -261,7 +259,9 @@ interface CalendarDetailsSaveSetup {
 function useDetailsSave(ctx: CalendarContext, setup: CalendarDetailsSaveSetup) {
   const { occurrence, fields, timeZone, saving } = setup;
   const { errors, valuesToSave, rememberRefusal } = setup.draft;
-  const scopeOf = useRecurringScope(() => ctx.options.value.raw.recurringEdit);
+  const scopeOf = useRecurringScope(
+    () => ctx.options.value.raw.recurrence?.edit,
+  );
 
   async function scopeFor(
     target: CalendarOccurrence,
@@ -360,7 +360,10 @@ export function useCalendarDetails(ctx: CalendarContext) {
     errors.value = {};
     clearCalendarDraft(ctx);
     const open = state.value;
-    if (!open?.occurrence || ctx.options.value.raw.details?.editDirectly) {
+    if (
+      !open?.occurrence ||
+      ctx.options.value.raw.editing?.details?.editDirectly
+    ) {
       ctx.closeDetails();
       return;
     }
@@ -380,7 +383,7 @@ export function useCalendarDetails(ctx: CalendarContext) {
     if (!target || !canDelete.value) return;
     const asks =
       Boolean(target.recurring) &&
-      (ctx.options.value.raw.recurringEdit ?? "ask") === "ask";
+      (ctx.options.value.raw.recurrence?.edit ?? "ask") === "ask";
     const scope = await scopeFor(target, "delete");
     if (scope === null) return;
     if (!asks && !(await confirmDelete(target.event))) return;

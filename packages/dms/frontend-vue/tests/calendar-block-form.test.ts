@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import type { CalendarSaveResponse } from "../layers/dms-ui/app/types/calendar-save.generated";
+import type {
+  CalendarField,
+  CalendarSaveResponse,
+} from "../layers/dms-ui/app/types/calendar.generated";
 import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import { CATEGORIES, CRITIQUE, SPRINT } from "./fixtures/calendarData";
 import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
@@ -22,8 +25,13 @@ useCalendarHarness();
 
 const OPTIONS = {
   views: ["week" as const],
-  details: { container: "popover" as const },
+  editing: { details: { container: "popover" as const } },
 };
+
+const withFields = (fields: CalendarField[]) => ({
+  ...OPTIONS,
+  editing: { ...OPTIONS.editing, fields },
+});
 
 const inputOf = (el: HTMLElement, field: string, nth = 0): HTMLElement => {
   const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
@@ -278,15 +286,15 @@ describe("a datetime field of the form", () => {
     "refuses a day with no time under the field, required %s, and posts nothing; fails on a form that saves the day as an empty value",
     async (required) => {
       const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
-      const { el } = await mountCalendar(seen, {
-        ...OPTIONS,
-        fields: [
+      const { el } = await mountCalendar(
+        seen,
+        withFields([
           { id: "title" },
           { id: "start" },
           { id: "end" },
           dueField(required),
-        ],
-      });
+        ]),
+      );
       await fillDueDay(el);
       await submitForm(el);
       expect(one(el, "[data-field-error=due]").textContent).toBe(
@@ -298,10 +306,15 @@ describe("a datetime field of the form", () => {
 
   it("tells a required field left empty it is required, not that its time is missing; fails on the wrong refusal", async () => {
     const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
-    const { el } = await mountCalendar(seen, {
-      ...OPTIONS,
-      fields: [{ id: "title" }, { id: "start" }, { id: "end" }, dueField(true)],
-    });
+    const { el } = await mountCalendar(
+      seen,
+      withFields([
+        { id: "title" },
+        { id: "start" },
+        { id: "end" },
+        dueField(true),
+      ]),
+    );
     stubGridGeometry(el);
     await clickAt(
       one(el, "[data-calendar-grid-body]"),
@@ -317,10 +330,15 @@ describe("a datetime field of the form", () => {
 
   it("saves the day and the time as one instant in the calendar's zone once the time is typed; fails on a time that is dropped", async () => {
     const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
-    const { el } = await mountCalendar(seen, {
-      ...OPTIONS,
-      fields: [{ id: "title" }, { id: "start" }, { id: "end" }, dueField(true)],
-    });
+    const { el } = await mountCalendar(
+      seen,
+      withFields([
+        { id: "title" },
+        { id: "start" },
+        { id: "end" },
+        dueField(true),
+      ]),
+    );
     await fillDueDay(el);
     await typeInto(inputOf(el, "due", 1), "09:00");
     await submitForm(el);
@@ -332,15 +350,15 @@ describe("a datetime field of the form", () => {
 
   it("saves a create while an optional field is left empty, with no value for it; fails on an error on a field the user did not touch", async () => {
     const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
-    const { el } = await mountCalendar(seen, {
-      ...OPTIONS,
-      fields: [
+    const { el } = await mountCalendar(
+      seen,
+      withFields([
         { id: "title" },
         { id: "start" },
         { id: "end" },
         dueField(false),
-      ],
-    });
+      ]),
+    );
     stubGridGeometry(el);
     await clickAt(
       one(el, "[data-calendar-grid-body]"),

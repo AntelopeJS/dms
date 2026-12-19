@@ -1,6 +1,5 @@
 import { computed } from "vue";
 import type { ComputedRef } from "vue";
-import type { CalendarOverlap } from "../../../types/calendar.generated";
 import type {
   CalendarContext,
   CalendarDay,
@@ -16,6 +15,8 @@ import {
   timedSegment,
   type CalendarPlacedSpan,
   type CalendarTimedSegment,
+  DEFAULT_OVERLAP,
+  type CalendarOverlap,
 } from "./calendarTimeGridLayout";
 import {
   GRID_GUTTER_WIDTH,
@@ -244,7 +245,7 @@ function useSlotLines(
   metrics: ComputedRef<CalendarGridMetrics>,
 ) {
   return computed<CalendarGridSlotLine[]>(() =>
-    parseSlots(ctx.options.value.raw.slots ?? [])
+    parseSlots(ctx.options.value.raw.resources?.slots ?? [])
       .filter(
         (slot) =>
           slot.startMinutes >= metrics.value.dayStart &&
@@ -296,7 +297,7 @@ export function useCalendarTimeGrid(ctx: CalendarContext) {
         column.day,
         timedIn(column),
         metrics.value,
-        options.value.raw.overlap ?? "columns",
+        DEFAULT_OVERLAP,
       ),
     })),
   );

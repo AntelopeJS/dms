@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inject, ref } from "vue";
 import { DMS_CONTAINER_KEY } from "../../composables/containers/context";
-import type { CalendarRecurringScope } from "../../../types/calendar-save.generated";
+import type { CalendarRecurringScope } from "../../../types/calendar.generated";
 
 /**
  * The body of the modal asking which part of a recurring event an edit or a

@@ -25,8 +25,8 @@ const RESOURCES: CalendarResource[] = [
 
 const OPTIONS = {
   views: ["week" as const],
-  details: { container: "popover" as const },
-  resources: RESOURCES,
+  editing: { details: { container: "popover" as const } },
+  resources: { items: RESOURCES },
 };
 
 const planned = { ...SPRINT, resourceIds: ["room-a"] };

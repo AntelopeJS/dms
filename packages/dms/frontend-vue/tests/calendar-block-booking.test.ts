@@ -30,17 +30,19 @@ const RESOURCES: CalendarResource[] = [
 
 const OPTIONS = {
   views: ["week" as const],
-  details: { container: "popover" as const },
-  resources: RESOURCES,
+  resources: { items: RESOURCES },
   propose: { param: "plan", url: PROPOSE_URL },
-  fields: [
-    { id: "title" },
-    { id: "categoryId" },
-    { id: "resourceIds" },
-    { id: "start" },
-    { id: "end" },
-    { id: "purpose", kind: "text" as const, label: "Purpose" },
-  ],
+  editing: {
+    details: { container: "popover" as const },
+    fields: [
+      { id: "title" },
+      { id: "categoryId" },
+      { id: "resourceIds" },
+      { id: "start" },
+      { id: "end" },
+      { id: "purpose", kind: "text" as const, label: "Purpose" },
+    ],
+  },
 };
 
 const PROPOSAL: CalendarProposal = {
@@ -173,7 +175,7 @@ describe("the key of booking mode in the page's query", () => {
     const seen = route(PROPOSAL);
     const { el, replaced } = await mountCalendar(
       seen,
-      { ...OPTIONS, saveUrl: undefined },
+      { ...OPTIONS, source: { saveUrl: undefined } },
       { query: { plan: "next" } },
     );
     expect(seen.proposalReads).toHaveLength(0);

@@ -1,15 +1,15 @@
 import type {
   CalendarEvent,
-  CalendarFacet,
+  CalendarQuickFilter,
 } from "../../../types/calendar.generated";
 import type { CalendarOccurrence } from "./calendarModel";
 
-/** The choices picked per facet id; an empty list filters nothing. */
-export type CalendarFacetValues = Record<string, string[]>;
+/** The choices picked per quickFilter id; an empty list filters nothing. */
+export type CalendarQuickFilterValues = Record<string, string[]>;
 
-/** The values picked in the facet `id`, none when it has none. */
+/** The values picked in the quickFilter `id`, none when it has none. */
 export const pickedValues = (
-  values: CalendarFacetValues,
+  values: CalendarQuickFilterValues,
   id: string,
 ): string[] => (Object.hasOwn(values, id) ? values[id] : undefined) ?? [];
 
@@ -41,8 +41,8 @@ export function matchesSearch(event: CalendarEvent, query: string): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-/** The values of an event a facet reads: a field of its own, else of its `data`. */
-export function facetFieldValues(
+/** The values of an event a quickFilter reads: a field of its own, else of its `data`. */
+export function quickFilterFieldValues(
   event: CalendarEvent,
   field: string,
 ): string[] {
@@ -61,16 +61,16 @@ export function facetFieldValues(
   return [String(value)];
 }
 
-/** Whether an event holds one of the values picked in each facet (AND across facets, OR within one). */
-export function matchesFacets(
+/** Whether an event holds one of the values picked in each quickFilter (AND across quickFilters, OR within one). */
+export function matchesQuickFilters(
   event: CalendarEvent,
-  facets: CalendarFacet[],
-  values: CalendarFacetValues,
+  quickFilters: CalendarQuickFilter[],
+  values: CalendarQuickFilterValues,
 ): boolean {
-  return facets.every((facet) => {
-    const picked = pickedValues(values, facet.id);
+  return quickFilters.every((quickFilter) => {
+    const picked = pickedValues(values, quickFilter.field);
     if (!picked.length) return true;
-    const held = facetFieldValues(event, facet.field);
+    const held = quickFilterFieldValues(event, quickFilter.field);
     return held.some((value) => picked.includes(value));
   });
 }
@@ -86,24 +86,29 @@ export function isCategoryShown(
 /** What the filters of the toolbar and the legend hold. */
 export interface CalendarFilterState {
   search: string;
-  facets: CalendarFacet[];
-  facetValues: CalendarFacetValues;
+  quickFilters: CalendarQuickFilter[];
+  quickFilterValues: CalendarQuickFilterValues;
   hiddenCategories: ReadonlySet<string>;
 }
 
-/** The occurrences the search and the facets keep, the legend not applied. */
-export function filterBySearchAndFacets(
+/** The occurrences the search and the quickFilters keep, the legend not applied. */
+export function filterBySearchAndQuickFilters(
   occurrences: CalendarOccurrence[],
   state: CalendarFilterState,
 ): CalendarOccurrence[] {
-  const hasFacets = state.facets.some(
-    (facet) => pickedValues(state.facetValues, facet.id).length > 0,
+  const hasQuickFilters = state.quickFilters.some(
+    (quickFilter) =>
+      pickedValues(state.quickFilterValues, quickFilter.field).length > 0,
   );
-  if (!state.search.trim() && !hasFacets) return occurrences;
+  if (!state.search.trim() && !hasQuickFilters) return occurrences;
   return occurrences.filter(
     (occurrence) =>
       matchesSearch(occurrence.event, state.search) &&
-      matchesFacets(occurrence.event, state.facets, state.facetValues),
+      matchesQuickFilters(
+        occurrence.event,
+        state.quickFilters,
+        state.quickFilterValues,
+      ),
   );
 }
 

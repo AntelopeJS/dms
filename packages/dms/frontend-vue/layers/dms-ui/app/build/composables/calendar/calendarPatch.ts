@@ -1,6 +1,8 @@
 import { copyField, PATCH_FIELDS } from "./calendarPatchFields";
-import type { CalendarEvent } from "../../../types/calendar.generated";
-import type { CalendarEventPatch } from "../../../types/calendar-save.generated";
+import type {
+  CalendarEvent,
+  CalendarEventPatch,
+} from "../../../types/calendar.generated";
 
 /** `next` over `patch`, their `data` merged field by field. */
 export function mergePatch(

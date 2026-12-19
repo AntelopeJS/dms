@@ -50,7 +50,7 @@ function bodyViewport(scroller: HTMLElement): CalendarSurfaceViewport {
 
 const weekLabel = computed(() => {
   const first = ctx.range.value.days[0];
-  if (!ctx.options.value.raw.weekNumbers || !first) return "";
+  if (!ctx.options.value.raw.time?.weekNumbers || !first) return "";
   const { weekStartsOn } = ctx.options.value;
   const week = weekNumberOf(startOfWeek(first.key, weekStartsOn), weekStartsOn);
   return t("dms.calendar.grid.week_short", { week });

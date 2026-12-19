@@ -101,7 +101,7 @@ function buildContext(parts: CalendarParts): CalendarContext {
     hiddenCategories: state.hiddenCategories,
     toggleCategory: state.toggleCategory,
     search: state.search,
-    facetValues: state.facetValues,
+    quickFilterValues: state.quickFilterValues,
     drag: parts.drag,
     apply: save.apply,
     stagedSave: save.stagedSave,
@@ -195,7 +195,7 @@ function useInteractionsPart(
  * (`useCalendarContext()`): the views and the range around the anchor day, in
  * the calendar's zone; the events read from `fetchUrl`, normalized into
  * occurrences (series expanded, changes not written laid over them) and
- * filtered by the legend, the search and the facets; editing through the
+ * filtered by the legend, the search and the quickFilters; editing through the
  * save core; the drags; the details; the URL state and the keyboard.
  * `watchKey` is the state of the block's watch actions: a change reads the
  * events again.
@@ -228,7 +228,7 @@ export function useCalendar(
     view: navigation.view,
     timeZone: () => options.value.timeZone,
     search: state.search,
-    facetValues: state.facetValues,
+    quickFilterValues: state.quickFilterValues,
     watchKey,
     isReady: () => frame.layout.isMeasured.value,
   });
@@ -248,9 +248,9 @@ export function useCalendar(
     range: navigation.range,
     source,
     overlay: save.overlay,
-    facets: raw.facets ?? [],
+    quickFilters: raw.quickFilters ?? [],
     search: state.search,
-    facetValues: state.facetValues,
+    quickFilterValues: state.quickFilterValues,
     hiddenCategories: state.hiddenCategories,
     now: navigation.now,
   });

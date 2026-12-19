@@ -2,10 +2,10 @@ import type { Data } from "../../components/table/Table.types";
 import { onMounted, watch, type ComputedRef, type Ref } from "vue";
 import type { BlockText } from "#dms-core/app/types/composed-text";
 import type {
+  CalendarChange,
   CalendarEventActionSerialized,
-  CalendarToolbarActionSerialized,
+  CalendarCustomButtonSerialized,
 } from "../../../types/calendar.generated";
-import type { CalendarChange } from "../../../types/calendar-save.generated";
 import type { ActionTarget } from "../../../composables/table-view/types/action-target";
 import { useActionTargets } from "../actions/useActionTargets";
 import type {
@@ -102,7 +102,7 @@ function useCalendarCreate(setup: CalendarInteractionSetup) {
         categoryId: prefill.categoryId ?? setup.newEventCategory(),
       },
       mode: "edit",
-      container: raw.details?.container ?? "drawer",
+      container: raw.editing?.details?.container ?? "drawer",
     };
     return true;
   }
@@ -157,7 +157,7 @@ export function useCalendarInteractions(setup: CalendarInteractionSetup) {
   function open(occurrence: CalendarOccurrence): void {
     if (occurrence.details === false) return;
     const direct =
-      raw.details?.editDirectly === true &&
+      raw.editing?.details?.editDirectly === true &&
       isOccurrenceEditable(occurrence, options.value.editable);
     details.value = {
       occurrence,
@@ -198,7 +198,7 @@ export function useCalendarInteractions(setup: CalendarInteractionSetup) {
     const action = shortcutAction(options.value.eventActions, letter, row);
     if (action) runEventAction(action, occurrence);
   };
-  const runToolbarAction = (action: CalendarToolbarActionSerialized) => {
+  const runCustomButton = (action: CalendarCustomButtonSerialized) => {
     const { from, to } = setup.range.value;
     const row = { from, to, view: setup.viewId() };
     runTarget(action.target, setup.text(action.label), row, action.icon);
@@ -217,7 +217,7 @@ export function useCalendarInteractions(setup: CalendarInteractionSetup) {
     runEventAction,
     runShortcut,
     shortcutLetters: () => shortcutLetters(options.value.eventActions),
-    runToolbarAction,
+    runCustomButton,
     exportIcs: () =>
       exportCalendarIcs(setup.occurrences.value, {
         name: setup.text(raw.title),

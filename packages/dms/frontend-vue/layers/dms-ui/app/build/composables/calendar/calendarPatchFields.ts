@@ -1,6 +1,8 @@
 import type { JsonValue } from "#dms-core/app/types/json";
-import type { CalendarEventData } from "../../../types/calendar.generated";
-import type { CalendarEventPatch } from "../../../types/calendar-save.generated";
+import type {
+  CalendarEventData,
+  CalendarEventPatch,
+} from "../../../types/calendar.generated";
 
 /** A value a patch holds, `undefined` when it does not set it. */
 export type CalendarPatchValue = JsonValue | undefined;

@@ -1,5 +1,8 @@
 import type { CalendarDayKey } from "./calendarModel";
-import { pickedValues, type CalendarFacetValues } from "./calendarFilters";
+import {
+  pickedValues,
+  type CalendarQuickFilterValues,
+} from "./calendarFilters";
 import { isDayKey } from "./calendarTime";
 
 const URL_KEYS = {
@@ -10,7 +13,7 @@ const URL_KEYS = {
   event: "event",
 } as const;
 
-const FACET_PREFIX = "facet_";
+const QUICK_FILTER_PREFIX = "quickFilter_";
 const LIST_SEPARATOR = ",";
 
 type QueryValue = string | null | undefined | Array<string | null>;
@@ -27,7 +30,7 @@ export interface CalendarUrlState {
   view: string;
   date: CalendarDayKey;
   search: string;
-  facets: CalendarFacetValues;
+  quickFilters: CalendarQuickFilterValues;
   /** The categories unchecked in the legend. */
   hidden: string[];
 }
@@ -53,7 +56,7 @@ const splitList = (text: string) => text.split(LIST_SEPARATOR).filter(Boolean);
 
 /**
  * The state the URL gives the calendar, over `defaults`. Only views of
- * `viewIds` and facets of `facetIds` are read; a `hidden` key that is empty
+ * `viewIds` and quickFilters of `quickFilterFields` are read; a `hidden` key that is empty
  * shows every category.
  */
 export function readCalendarUrlState(
@@ -61,23 +64,23 @@ export function readCalendarUrlState(
   componentId: string,
   defaults: CalendarUrlState,
   viewIds: string[],
-  facetIds: string[],
+  quickFilterFields: string[],
 ): CalendarUrlState {
   const read = (key: string) =>
     firstValue(query, calendarUrlKey(componentId, key));
   const view = read(URL_KEYS.view);
   const date = read(URL_KEYS.date);
   const hidden = read(URL_KEYS.hidden);
-  const facets: CalendarFacetValues = { ...defaults.facets };
-  for (const id of facetIds) {
-    const value = read(`${FACET_PREFIX}${id}`);
-    if (value) facets[id] = splitList(value);
+  const quickFilters: CalendarQuickFilterValues = { ...defaults.quickFilters };
+  for (const id of quickFilterFields) {
+    const value = read(`${QUICK_FILTER_PREFIX}${id}`);
+    if (value) quickFilters[id] = splitList(value);
   }
   return {
     view: view && viewIds.includes(view) ? view : defaults.view,
     date: isDayKey(date) ? date : defaults.date,
     search: read(URL_KEYS.search) ?? defaults.search,
-    facets,
+    quickFilters,
     hidden: hidden === undefined ? defaults.hidden : splitList(hidden),
   };
 }
@@ -95,13 +98,13 @@ const sameList = (a: string[], b: string[]) =>
 
 /**
  * The URL keys of the state, each with its value or `undefined` to remove it
- * (at its default). Every facet offered is listed, so one cleared leaves.
+ * (at its default). Every quickFilter offered is listed, so one cleared leaves.
  */
 export function calendarUrlEntries(
   componentId: string,
   state: CalendarUrlState,
   defaults: CalendarUrlState,
-  facetIds: string[],
+  quickFilterFields: string[],
 ): CalendarUrlEntries {
   const key = (name: string) => calendarUrlKey(componentId, name);
   const entries: CalendarUrlEntries = {
@@ -112,9 +115,9 @@ export function calendarUrlEntries(
       ? undefined
       : state.hidden.join(LIST_SEPARATOR),
   };
-  for (const id of facetIds) {
-    const values = pickedValues(state.facets, id);
-    entries[key(`${FACET_PREFIX}${id}`)] = values.length
+  for (const id of quickFilterFields) {
+    const values = pickedValues(state.quickFilters, id);
+    entries[key(`${QUICK_FILTER_PREFIX}${id}`)] = values.length
       ? values.join(LIST_SEPARATOR)
       : undefined;
   }

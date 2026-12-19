@@ -1,6 +1,5 @@
 import type { NamedValue } from "vue-i18n";
 
-import type { CalendarEventContent } from "../../../types/calendar.generated";
 import type {
   CalendarOccurrence,
   CalendarOccurrenceState,
@@ -129,12 +128,18 @@ export function plainText(html: string | undefined): string {
     .trim();
 }
 
-/** What the chip shows, `eventContent` merged over its defaults. */
-export type ResolvedEventContent = Required<CalendarEventContent>;
+/** What the chip shows beyond the title: every part but the description. */
+export interface ResolvedEventContent {
+  time: boolean;
+  subtitle: boolean;
+  location: boolean;
+  icon: boolean;
+  badges: boolean;
+  avatar: boolean;
+  description: boolean;
+}
 
-export function resolveEventContent(
-  content: CalendarEventContent | undefined,
-): ResolvedEventContent {
+export function resolveEventContent(): ResolvedEventContent {
   return {
     time: true,
     subtitle: true,
@@ -143,7 +148,6 @@ export function resolveEventContent(
     badges: true,
     avatar: true,
     description: false,
-    ...content,
   };
 }
 

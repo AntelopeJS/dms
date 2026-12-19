@@ -9,12 +9,8 @@ import type { CalendarOptions } from "../../build/composables/calendar/calendarM
 interface CalendarBlockProps extends DefaultComponentProps, CalendarOptions {}
 
 const props = withDefaults(defineProps<CalendarBlockProps>(), {
-  weekNumbers: undefined,
-  tooltips: undefined,
-  create: undefined,
   toolbar: undefined,
   sidebar: undefined,
-  legend: undefined,
   search: undefined,
 });
 

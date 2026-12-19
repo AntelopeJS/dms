@@ -2,14 +2,12 @@ import { isFunction } from "../../layers/dms-core/app/utils/type-check";
 import { isJsonValue } from "../../layers/dms-ui/app/entries/utils/json";
 import type { ApiAnswer } from "../helpers/api-data-runtime";
 import type {
+  CalendarChange,
   CalendarData,
   CalendarProposal,
-} from "../../layers/dms-ui/app/types/calendar.generated";
-import type {
-  CalendarChange,
   CalendarSaveRequest,
   CalendarSaveResponse,
-} from "../../layers/dms-ui/app/types/calendar-save.generated";
+} from "../../layers/dms-ui/app/types/calendar.generated";
 
 export const FETCH_URL = "/api/calendar";
 export const SAVE_URL = "/api/calendar/save";

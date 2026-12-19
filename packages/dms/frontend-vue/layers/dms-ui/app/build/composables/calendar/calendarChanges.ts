@@ -1,8 +1,8 @@
-import type { CalendarEvent } from "../../../types/calendar.generated";
 import type {
   CalendarChange,
+  CalendarEvent,
   CalendarEventPatch,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import type { SaveEdit } from "../block-save/saveTypes";
 import type { CalendarEdit, CalendarOccurrenceState } from "./calendarModel";
 import { occurrenceKey } from "./calendarRecurrence";

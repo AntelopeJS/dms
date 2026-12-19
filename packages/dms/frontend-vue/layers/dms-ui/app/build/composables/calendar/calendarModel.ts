@@ -2,19 +2,18 @@ import type { ComputedRef, Ref } from "vue";
 import type { BlockText } from "#dms-core/app/types/composed-text";
 import type {
   CalendarCategory,
+  CalendarChange,
   CalendarDetailsContainer,
   CalendarEvent,
   CalendarEventActionSerialized,
   CalendarField,
+  CalendarPropsSerialized,
   CalendarResource,
   CalendarResourceGroup,
   CalendarTimelineScale,
-  CalendarToolbarActionSerialized,
-  CalendarView,
+  CalendarCustomButtonSerialized,
   CalendarViewType,
-  CalendarPropsSerialized,
 } from "../../../types/calendar.generated";
-import type { CalendarChange } from "../../../types/calendar-save.generated";
 import type { UseBlockSave } from "../block-save/useBlockSave";
 import type { CalendarFormDefaults } from "./calendarForm";
 import type {
@@ -48,12 +47,13 @@ export interface CalendarDay {
 }
 
 /** A view with its defaults applied. */
-export interface ResolvedCalendarView extends Required<
-  Pick<
-    CalendarView,
-    "id" | "type" | "hiddenDays" | "dayStart" | "dayEnd" | "slotMinutes"
-  >
-> {
+export interface ResolvedCalendarView {
+  id: string;
+  type: CalendarViewType;
+  hiddenDays: number[];
+  dayStart: string;
+  dayEnd: string;
+  slotMinutes: number;
   label: string;
   duration: number;
   /** `timeline` only: what a column stands for, `slot` without slots already turned into `hour`. */
@@ -193,7 +193,7 @@ export interface ResolvedCalendarOptions {
   timeZone: string;
   fields: CalendarField[];
   eventActions: CalendarEventActionSerialized[];
-  toolbarActions: CalendarToolbarActionSerialized[];
+  customButtons: CalendarCustomButtonSerialized[];
 }
 
 /** A change on its way to the route, with what the calendar keeps of it locally. */
@@ -246,7 +246,7 @@ export interface CalendarContext {
   windowFailed: ComputedRef<boolean>;
   refresh: () => Promise<void>;
   categories: ComputedRef<CalendarCategory[]>;
-  /** The occurrences in range, after the legend, search and facets. */
+  /** The occurrences in range, after the legend, search and quickFilters. */
   occurrences: ComputedRef<CalendarOccurrence[]>;
   /** Occurrences of the range per category id, before the legend hides any. */
   categoryCounts: ComputedRef<Map<string, number>>;
@@ -272,7 +272,7 @@ export interface CalendarContext {
   hiddenCategories: Ref<Set<string>>;
   toggleCategory: (categoryId: string) => void;
   search: Ref<string>;
-  facetValues: Ref<Record<string, string[]>>;
+  quickFilterValues: Ref<Record<string, string[]>>;
 
   /** Editing. */
   drag: CalendarDragController;
@@ -301,7 +301,7 @@ export interface CalendarContext {
     action: CalendarEventActionSerialized,
     occurrence: CalendarOccurrence,
   ) => void;
-  runToolbarAction: (action: CalendarToolbarActionSerialized) => void;
+  runCustomButton: (action: CalendarCustomButtonSerialized) => void;
   /** Keyboard focus among occurrences (arrows, Enter). */
   focusedKey: Ref<string | null>;
 
@@ -324,7 +324,7 @@ export interface CalendarContext {
   exportIcs: () => void;
   /**
    * The next occurrences from now, from the data in hand, legend, search
-   * and facets applied, soonest first. A route that answers only the range
+   * and quickFilters applied, soonest first. A route that answers only the range
    * shown gives only that range's events.
    */
   upcoming: ComputedRef<CalendarOccurrence[]>;

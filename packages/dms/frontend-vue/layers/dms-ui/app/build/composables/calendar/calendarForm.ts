@@ -7,13 +7,13 @@ import {
   type CalendarBuiltInField,
   type CalendarCategory,
   type CalendarEventData,
+  type CalendarEventPatch,
   type CalendarField,
   type CalendarFieldOption,
   type CalendarRelation,
   type CalendarResource,
   type CalendarValueFieldKind,
 } from "../../../types/calendar.generated";
-import type { CalendarEventPatch } from "../../../types/calendar-save.generated";
 import type { CalendarOccurrence, CalendarPlacement } from "./calendarModel";
 import {
   momentEpoch,

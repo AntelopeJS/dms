@@ -1,7 +1,7 @@
 import type {
   CalendarChange,
   CalendarEventPatch,
-} from "../../../types/calendar-save.generated";
+} from "../../../types/calendar.generated";
 import type { CalendarOccurrence, CalendarPlacement } from "./calendarModel";
 import { zonedDayKey, zonedIso } from "./calendarTime";
 import { lastDayOf } from "./calendarDragBasics";

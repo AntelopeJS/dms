@@ -1,4 +1,3 @@
-import type { CalendarOverlap } from "../../../types/calendar.generated";
 import type {
   CalendarDay,
   CalendarDayKey,
@@ -93,6 +92,12 @@ export function timedSegment<T extends CalendarPlacedSpan>(
     clippedEnd: to > dayEnd || span.endDay > key,
   };
 }
+
+/** Overlapping events side by side (each narrower) or stacked with an offset. */
+export type CalendarOverlap = "columns" | "stack";
+
+/** How the time grids lay overlapping events out. */
+export const DEFAULT_OVERLAP: CalendarOverlap = "columns";
 
 /** Where a piece sits across its column: fractions of the column's width. */
 export interface CalendarOverlapBox {

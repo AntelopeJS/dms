@@ -62,8 +62,7 @@ const { processText } = useComposedText();
 const AVATAR_FROM = 52;
 const BAR_BADGES = 2;
 
-const raw = computed(() => ctx.options.value.raw);
-const content = computed(() => resolveEventContent(raw.value.eventContent));
+const content = computed(() => resolveEventContent());
 const event = computed(() => props.occurrence.event);
 const categoryLabel = computed(() =>
   props.occurrence.category ? processText(props.occurrence.category.label) : "",
@@ -96,7 +95,7 @@ const badges = computed(() => {
 const avatar = computed(() =>
   content.value.avatar ? event.value.avatar : undefined,
 );
-const hasTooltip = computed(() => raw.value.tooltips !== false);
+const hasTooltip = computed(() => true);
 const TOOLTIP_UI = { content: "[[data-calendar-dragging]_&]:hidden" };
 const wantedLines = computed<BlockLine[]>(() => {
   const lines: BlockLine[] = [];

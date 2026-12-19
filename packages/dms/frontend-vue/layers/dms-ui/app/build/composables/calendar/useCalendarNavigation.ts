@@ -7,10 +7,7 @@ import {
   type ComputedRef,
   type Ref,
 } from "vue";
-import type {
-  CalendarView,
-  CalendarViewType,
-} from "../../../types/calendar.generated";
+import type { CalendarViewType } from "../../../types/calendar.generated";
 import type {
   CalendarDayKey,
   CalendarViewRange,
@@ -19,8 +16,10 @@ import type {
 } from "./calendarModel";
 import {
   buildCalendarRange,
+  calendarViewDefaults,
   compactCalendarView,
   resolveCalendarViews,
+  type CalendarViewLabelSource,
   startsOnShownDay,
   stepAnchor,
   visibleDay,
@@ -36,7 +35,7 @@ export interface CalendarNavigationSetup {
   weekStartsOn: () => number;
   compact: ComputedRef<boolean>;
   /** A view's label when it gives none. */
-  labelOf: (view: CalendarView) => string;
+  labelOf: (view: CalendarViewLabelSource) => string;
   /** The view and day the URL names, if any. */
   initialViewId?: string;
   initialDay?: CalendarDayKey;
@@ -61,13 +60,13 @@ export function useCalendarNavigation(setup: CalendarNavigationSetup) {
   const { raw } = setup;
   const now = useNow();
   const views = computed(() =>
-    resolveCalendarViews(raw.views, raw, setup.labelOf),
+    resolveCalendarViews(raw.views, calendarViewDefaults(raw), setup.labelOf),
   );
   const firstViewId = () => views.value[0]?.id ?? "month";
   const isOffered = (id: string | undefined) =>
     Boolean(id && views.value.some((view) => view.id === id));
   const pickedViewId = ref(
-    [setup.initialViewId, raw.initialView].find(isOffered) ?? firstViewId(),
+    [setup.initialViewId, raw.defaultView].find(isOffered) ?? firstViewId(),
   );
   const pickedView = computed(
     () =>
@@ -121,7 +120,7 @@ export function useCalendarNavigation(setup: CalendarNavigationSetup) {
     today,
     /** The day the calendar opens on without a URL: the URL leaves it out. */
     defaultDay: () => today.value,
-    defaultViewId: () => [raw.initialView].find(isOffered) ?? firstViewId(),
+    defaultViewId: () => [raw.defaultView].find(isOffered) ?? firstViewId(),
     go: (step: 1 | -1) => moveTo(stepAnchor(view.value, anchor.value, step)),
     goToday: () => moveTo(today.value),
     goTo: (day: CalendarDayKey, viewType?: CalendarViewType) => {

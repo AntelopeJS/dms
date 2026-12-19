@@ -21,8 +21,10 @@ describe("the title of the drawer of a new event", () => {
     async (container) => {
       const { el, overlay } = await mountCalendar(route(), {
         views: ["week"],
-        details: { container },
-        create: { ...CREATE, buttonLabel: "New booking" },
+        editing: {
+          details: { container },
+          create: { ...CREATE, buttonLabel: "New booking" },
+        },
       });
       expect(one(el, "[data-calendar-create]").textContent).toContain(
         "New booking",
@@ -35,8 +37,7 @@ describe("the title of the drawer of a new event", () => {
   it("is the toolbar button's default label when the block sets none; fails on a title that differs from the button", async () => {
     const { el, overlay } = await mountCalendar(route(), {
       views: ["week"],
-      details: { container: "drawer" },
-      create: CREATE,
+      editing: { details: { container: "drawer" }, create: CREATE },
     });
     expect(one(el, "[data-calendar-create]").textContent).toContain(
       "dms.calendar.toolbar.new",

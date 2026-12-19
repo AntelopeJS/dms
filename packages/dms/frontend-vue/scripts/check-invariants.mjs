@@ -12,6 +12,7 @@ import { assertAtomKeysDocumented, assertCardFrames } from "./check-atoms.mjs";
 import "./test-atoms.mjs";
 import { assertPublicComponentsGenerated } from "./public-components.mjs";
 import { assertInterfaceCopies } from "./interface-copies.mjs";
+import "./test-interface-copies.mjs";
 import "./test-public-components.mjs";
 import "./test-dms-components.mjs";
 import "./check-autoimport-boundaries.mjs";

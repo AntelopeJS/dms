@@ -1,12 +1,13 @@
 /**
- * The types of the Calendar block's contract: the events, categories and
- * views it draws, and the options it receives. What it posts to its save
- * route and reads back is in `calendar-save`.
+ * The Calendar block: its factory, its builder, the options it receives, and
+ * the events, categories and views it draws, with what it posts to its save
+ * route and reads back. What a module's routes call to read a request is in
+ * `calendar-route`.
  *
  * Time model. A timed event's `start` and `end` are ISO instants
  * ("2026-07-01T09:00:00+02:00", "2026-07-01T07:00:00Z"); the calendar draws
  * them in the reader's time zone (their regional preference), or in the
- * block's `timeZone` when set (a store's schedule shown in the store's time).
+ * block's `time.zone` when set (a store's schedule shown in the store's time).
  * An all-day event's `start` and `end` are days ("2026-10-26"), and its `end`
  * is the LAST day it covers, inclusive: a leave from Monday 26 to Saturday 31
  * is `{ start: "2026-10-26", end: "2026-10-31", allDay: true }`. A timed
@@ -14,28 +15,26 @@
  * Times of day in the options ("07:00", "18:30") are wall-clock times in the
  * zone the calendar draws in.
  *
- * This module imports types alone, so the dashboard's layer keeps a copy.
+ * Items tagged `@experimental` may change in any minor release.
  *
- * Copied from interface-dms's `base/calendar-types.ts` by `pnpm interface-copies`: edit that file.
+ * The dashboard's layer keeps a copy of the types of this module.
+ *
+ * Copied from interface-dms's `base/calendar.ts` by `pnpm interface-copies`: edit that file.
  *
  * @packageDocumentation
  */
-import type { BlockSaveOptions } from "./block-save.generated";
-import type { FieldCondition } from "../composables/form/types/field";
+
 import type {
-  CalendarResource,
-  CalendarResourceGroup,
-  CalendarSlot,
-  CalendarTimelineScale,
-} from "./calendar-resources.generated";
-import type { CalendarField, CalendarPropose } from "./calendar-form.generated";
+  BlockConflictMode,
+  BlockSaveMode,
+  BlockSaveRequest,
+  BlockSaveResponse,
+} from "./block-save.generated";
+import type { FieldCondition } from "../composables/form/types/field";
 import type { ActionTarget as ActionTargetSerialized } from "../composables/table-view/types/action-target";
 import type { BlockText } from "#dms-core/app/types/composed-text";
 import type { JsonValue } from "#dms-core/app/types/json";
 import type { Tone } from "#dms-core/app/types/tone";
-
-export * from "./calendar-form.generated";
-export * from "./calendar-resources.generated";
 
 /** The values of an event's fields, by field. */
 export interface CalendarEventData {
@@ -44,15 +43,17 @@ export interface CalendarEventData {
 
 /**
  * What a view draws. `day`, `week` and `days` draw a time grid with a column
- * per day, and `days` spans `duration` days, 3 by default. `month` draws six
+ * per day, and `days` spans `days` days, 3 by default. `month` draws six
  * weeks of day cells with the events as chips, and a day that holds more than
- * three events shows "+N more". `list` lists the events of `duration` days, 30
+ * three events shows "+N more". `list` lists the events of `days` days, 30
  * by default, under their day. `resources` draws a time grid with a column per
- * resource, and per resource and day when it spans `duration` days, 1 by
+ * resource, and per resource and day when it spans `days` days, 1 by
  * default. `timeline` draws a row per resource with time running left to
- * right, over `duration` days, 7 by default, in columns of its `scale`. `year`
+ * right, over `days` days, 7 by default, in columns of its `scale`. `year`
  * draws the calendar year of the day shown, a row per month and a cell per
  * day of the month, and its previous and next buttons move by a year.
+ *
+ * `resources`, `timeline` and `year` are experimental.
  */
 export const CALENDAR_VIEW_TYPES = [
   "day",
@@ -69,6 +70,21 @@ export const CALENDAR_VIEW_TYPES = [
 export type CalendarViewType = (typeof CALENDAR_VIEW_TYPES)[number];
 
 /**
+ * What a column of a `timeline` stands for: an hour, a named slot of the
+ * block's `resources.slots`, or a day.
+ *
+ * @experimental
+ */
+export const CALENDAR_TIMELINE_SCALES = ["hour", "slot", "day"] as const;
+
+/**
+ * What a column of a `timeline` stands for. See {@link CALENDAR_TIMELINE_SCALES}.
+ *
+ * @experimental
+ */
+export type CalendarTimelineScale = (typeof CALENDAR_TIMELINE_SCALES)[number];
+
+/**
  * The tones of the dashboard, or a CSS colour: a hex, `rgb()`, `hsl()`,
  * `oklch()` or a custom property (`var(--brand-teal)`). An event draws a tint
  * of it behind its text and a solid bar on its edge, in light and dark mode.
@@ -81,7 +97,7 @@ export type CalendarColor =
   | `oklch(${string}`
   | `var(--${string})`;
 
-/** A choice of a `select` field or of a facet. */
+/** A choice of a `select` field or of a quick filter. */
 export interface CalendarFieldOption {
   /** The value kept when the choice is picked. */
   value: string;
@@ -90,51 +106,128 @@ export interface CalendarFieldOption {
   icon?: string;
 }
 
-/**
- * One way of looking at the calendar, offered in the toolbar's view switcher.
- * The options of the block (`dayStart`, `hiddenDays`, `slotMinutes`) apply to
- * every view. A value of the view wins for that view.
- */
-export interface CalendarView {
+/** What every view has. */
+interface CalendarViewBase {
   /** Defaults to `type`. Two views of one type need their own ids. */
   id?: string;
-  type: CalendarViewType;
   /** Defaults to the name of the type ("Week", "List"). */
   label?: BlockText;
+}
+
+/** The views that leave days of the week out. */
+interface CalendarViewDays extends CalendarViewBase {
+  /** Days of the week left out of this view (0 Sunday … 6 Saturday). Defaults to the `time.hiddenDays` of the block. */
+  hiddenDays?: number[];
+}
+
+/** The views that draw hours of the day. */
+interface CalendarViewGrid extends CalendarViewDays {
+  /** First hour of this view. Defaults to the `time.dayStart` of the block. */
+  dayStart?: string;
+  /** Last hour of this view. Defaults to the `time.dayEnd` of the block. */
+  dayEnd?: string;
+}
+
+/** The views that span a number of days. */
+interface CalendarViewSpan {
   /**
    * How many days the view spans, and how many days the previous and next
-   * buttons move. Only `days`, `list`, `resources` and `timeline` read it. It
-   * defaults to 3 for `days`, to 30 for `list`, to 1 for `resources` and to 7
-   * for `timeline`.
+   * buttons move. Defaults to 3 for `days`, to 30 for `list`, to 1 for
+   * `resources` and to 7 for `timeline`.
    */
-  duration?: number;
-  /** Days of the week left out of this view (0 Sunday … 6 Saturday). Defaults to the `hiddenDays` of the block. */
-  hiddenDays?: number[];
-  /** First hour of the time grid of this view. Defaults to the `dayStart` of the block. */
-  dayStart?: string;
-  /** Last hour of the time grid of this view. Defaults to the `dayEnd` of the block. */
-  dayEnd?: string;
-  /** Grid lines every N minutes in this view. Defaults to the `slotMinutes` of the block. */
-  slotMinutes?: number;
+  days?: number;
+}
+
+/** The views that draw a column or a row per resource. */
+interface CalendarViewResources {
   /**
-   * What a column of a `timeline` stands for. Defaults to `slot` when the
-   * block has `slots`, else to `hour` over one day and to `day` over several.
-   * `slot` without `slots` draws hours. Other views ignore it.
-   */
-  scale?: CalendarTimelineScale;
-  /**
-   * `resources` and `timeline`: at most this many resources shown at once.
-   * The `resources` section of the sidebar picks which, the first ones by
-   * default. Defaults to every resource. Other views ignore it.
+   * At most this many resources shown at once. The `resources` section of the
+   * sidebar picks which, the first ones by default. Defaults to every resource.
    */
   resourcesAtOnce?: number;
 }
 
+/** A time grid of one day. */
+export interface CalendarDayView extends CalendarViewGrid {
+  type: "day";
+}
+
+/** A time grid of one week. */
+export interface CalendarWeekView extends CalendarViewGrid {
+  type: "week";
+}
+
+/** A time grid of a number of days. */
+export interface CalendarDaysView extends CalendarViewGrid, CalendarViewSpan {
+  type: "days";
+}
+
+/** Six weeks of day cells. */
+export interface CalendarMonthView extends CalendarViewDays {
+  type: "month";
+}
+
+/** The events of a number of days, under their day. */
+export interface CalendarListView extends CalendarViewDays, CalendarViewSpan {
+  type: "list";
+}
+
+/**
+ * A time grid with a column per resource.
+ *
+ * @experimental
+ */
+export interface CalendarResourcesView
+  extends CalendarViewGrid, CalendarViewSpan, CalendarViewResources {
+  type: "resources";
+}
+
+/**
+ * A row per resource, with time running left to right.
+ *
+ * @experimental
+ */
+export interface CalendarTimelineView
+  extends CalendarViewGrid, CalendarViewSpan, CalendarViewResources {
+  type: "timeline";
+  /**
+   * What a column stands for. Defaults to `slot` when the block has
+   * `resources.slots`, else to `hour` over one day and to `day` over several.
+   * `slot` without slots draws hours.
+   */
+  scale?: CalendarTimelineScale;
+}
+
+/**
+ * The calendar year of the day shown, a row per month.
+ *
+ * @experimental
+ */
+export interface CalendarYearView extends CalendarViewBase {
+  type: "year";
+}
+
+/**
+ * One way of looking at the calendar, offered in the toolbar's view switcher.
+ * The `time` options of the block (`dayStart`, `dayEnd`, `hiddenDays`) apply to
+ * every view that draws them, and a value of the view wins for that view. A
+ * view takes only the options its type reads.
+ */
+export type CalendarView =
+  | CalendarDayView
+  | CalendarWeekView
+  | CalendarDaysView
+  | CalendarMonthView
+  | CalendarListView
+  | CalendarResourcesView
+  | CalendarTimelineView
+  | CalendarYearView;
+
 /**
  * A category an event belongs to: its colour, and a line of the legend that
  * shows or hides its events. Categories come from the `categories` option, from
- * the response of `fetchUrl`, or from both. The response wins for an id that
- * both declare.
+ * the response of `source.fetchUrl`, or from both. The response wins for an id
+ * that both declare.
  */
 export interface CalendarCategory {
   id: string;
@@ -147,7 +240,11 @@ export interface CalendarCategory {
   editable?: boolean;
 }
 
-/** A small round picture or initials (a person). */
+/**
+ * A small round picture or initials (a person).
+ *
+ * @experimental
+ */
 export interface CalendarAvatar {
   /** The address of the picture. */
   src?: string;
@@ -157,7 +254,11 @@ export interface CalendarAvatar {
   color?: CalendarColor;
 }
 
-/** A pill on an event ("Stand by", "Done"). */
+/**
+ * A pill on an event ("Stand by", "Done").
+ *
+ * @experimental
+ */
 export interface CalendarBadge {
   label: BlockText;
   /** Defaults to `neutral`. */
@@ -169,13 +270,19 @@ export interface CalendarBadge {
 /** `tentative` draws dashed, `cancelled` struck through and dimmed. */
 export type CalendarEventStatus = "confirmed" | "tentative" | "cancelled";
 
-/** How often a recurring event repeats. */
+/**
+ * How often a recurring event repeats.
+ *
+ * @experimental
+ */
 export type CalendarFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 /**
  * A repeating event, expanded into occurrences by the calendar for the days
  * shown. An occurrence's id is `<event id>@<day of its start>`; editing one
- * asks whether to change this occurrence or the series (`recurringEdit`).
+ * asks whether to change this occurrence or the series (`recurrence.edit`).
+ *
+ * @experimental
  */
 export interface CalendarRecurrence {
   frequency: CalendarFrequency;
@@ -193,7 +300,7 @@ export interface CalendarRecurrence {
    * The zone the series keeps its wall clock and its days in (IANA): a 09:00
    * standup stays at 09:00 there across clock changes, and `weekdays`,
    * `until`, `exceptions` and an occurrence's day are days of that zone.
-   * Defaults to the block's `timeZone`, else the reader's — set it whenever
+   * Defaults to the block's `time.zone`, else the reader's — set it whenever
    * readers may sit in another zone than the route.
    */
   timeZone?: string;
@@ -212,8 +319,11 @@ export interface CalendarEvent {
   /**
    * The resources it is planned on. `resources` and `timeline` views draw it
    * on each of them, and leave out an event on none. Defaults to none.
+   *
+   * @experimental
    */
   resourceIds?: string[];
+  /** @experimental */
   recurrence?: CalendarRecurrence;
   /**
    * The version of the event that the route drew. The block sends it back with
@@ -221,7 +331,7 @@ export interface CalendarEvent {
    * the change on what the user saw.
    */
   revision?: string;
-  /** The values of the `fields` option, and anything that `{{row.X}}` tokens need. */
+  /** The values of the `editing.fields` option, and anything that `{{row.X}}` tokens need. */
   data?: CalendarEventData;
   /** `false` makes the event neither moved, resized, edited nor deleted, whatever its other flags say. Defaults to `true`. */
   editable?: boolean;
@@ -240,35 +350,358 @@ export interface CalendarEvent {
   icon?: string;
   /** Replaces the colour of the category of the event. */
   color?: CalendarColor;
+  /** @experimental */
   avatar?: CalendarAvatar;
+  /** @experimental */
   badges?: CalendarBadge[];
-  /** Draws the event dimmed, as a finished task or a follow-up shown for information. Defaults to `false`. */
+  /**
+   * Draws the event dimmed, as a finished task or a follow-up shown for
+   * information. Defaults to `false`.
+   *
+   * @experimental
+   */
   muted?: boolean;
   /** Defaults to `confirmed`. */
   status?: CalendarEventStatus;
 }
 
 /**
- * What `fetchUrl` answers. The block reads it with `from` and `to` (the first
- * and last day shown, `YYYY-MM-DD`), `view` (the id of the view), `tz` (the
- * zone it draws in), and with `q` and `facet_<id>` when the search and the
- * facets are used.
+ * A named part of the day ("S1" from 08:00 to 10:00, a "Morning" shift). A
+ * `timeline` by `slot` draws a column per slot of each day shown and leaves
+ * the time between slots out, so an event that outlasts the day's last slot
+ * runs on into the next day's first slots. A drop on it snaps to a slot's
+ * start. Time grids draw a line at each slot's start.
+ *
+ * @experimental
+ */
+export interface CalendarSlot {
+  id: string;
+  label: BlockText;
+  /** A time of day, `HH:MM`. */
+  start: string;
+  /** A time of day, `HH:MM`, after `start`. */
+  end: string;
+}
+
+/**
+ * A group of resources, a folding header of a `resources` or `timeline` view
+ * ("Liège store").
+ *
+ * @experimental
+ */
+export interface CalendarResourceGroup {
+  id: string;
+  label: BlockText;
+  /** A dimmed line beside the label. Defaults to none. */
+  description?: BlockText;
+  /** The group starts folded. Defaults to `false`. */
+  collapsed?: boolean;
+}
+
+/**
+ * Who or what events are planned on: a person, a room, a vehicle. A column of
+ * a `resources` view, a row of a `timeline`. Resources come from the
+ * `resources.items` option, from the response of `source.fetchUrl`, or from
+ * both. The response wins for an id that both declare.
+ *
+ * @experimental
+ */
+export interface CalendarResource {
+  id: string;
+  label: BlockText;
+  /** A dimmed line under the label ("Manager · 38 h"). Defaults to none. */
+  description?: BlockText;
+  /** The id of its {@link CalendarResourceGroup}. Defaults to none. */
+  group?: string;
+  /** `false` makes its events read-only and refuses a drop on it, whatever the block allows. Defaults to `true`. */
+  editable?: boolean;
+}
+
+/**
+ * What `source.fetchUrl` answers. The block reads it with `from` and `to` (the
+ * first and last day shown, `YYYY-MM-DD`), `view` (the id of the view), `tz`
+ * (the zone it draws in), and with `q` and `quickFilter_<field>` when the
+ * search and the quick filters are used.
  */
 export interface CalendarData {
   events: CalendarEvent[];
   categories?: CalendarCategory[];
+  /** @experimental */
   resources?: CalendarResource[];
+  /** @experimental */
   resourceGroups?: CalendarResourceGroup[];
+}
+
+/** The kinds of the fields of the details form that hold a value typed or picked in the form. */
+export const CALENDAR_VALUE_FIELD_KINDS = [
+  "text",
+  "longText",
+  "boolean",
+  "date",
+  "datetime",
+  "select",
+  "richText",
+] as const;
+
+/** The kind of a field that holds a value. See {@link CALENDAR_VALUE_FIELD_KINDS}. */
+export type CalendarValueFieldKind =
+  (typeof CALENDAR_VALUE_FIELD_KINDS)[number];
+
+/**
+ * The kinds of the fields of the details form: the kinds that hold a value
+ * (see {@link CALENDAR_VALUE_FIELD_KINDS}) and `relation`, which picks a record
+ * of another source and is experimental.
+ */
+export const CALENDAR_FIELD_KINDS = [
+  ...CALENDAR_VALUE_FIELD_KINDS,
+  "relation",
+] as const;
+
+/** The kind of a field of the details form. See {@link CALENDAR_FIELD_KINDS}. */
+export type CalendarFieldKind = (typeof CALENDAR_FIELD_KINDS)[number];
+
+/**
+ * The event fields that the details form knows without being told.
+ * `editing.fields` may list them to order or relabel them, and the form leaves
+ * out the ones it does not list. Any other id is a field of the `data` of the
+ * event. `resourceIds` is experimental.
+ */
+export const CALENDAR_BUILT_IN_FIELDS = [
+  "title",
+  "categoryId",
+  "resourceIds",
+  "allDay",
+  "start",
+  "end",
+  "location",
+  "description",
+] as const;
+
+/** A field that the details form knows without being told. See {@link CALENDAR_BUILT_IN_FIELDS}. */
+export type CalendarBuiltInField = (typeof CALENDAR_BUILT_IN_FIELDS)[number];
+
+/**
+ * Where a `relation` field finds its records: a relation picker's route, read
+ * with `?search=<text>` answering `{ results, total }`, and with `?ids=` for
+ * the record already chosen.
+ *
+ * @experimental
+ */
+export interface CalendarRelation {
+  searchUrl: string;
+  /** The keys of a result that hold its label and its value. Default to `label` and `value`. */
+  keyMapping?: { label?: string; value?: string };
+}
+
+/** What every field of the details form has. */
+interface CalendarFieldBase {
+  /** A built-in field ({@link CALENDAR_BUILT_IN_FIELDS}) or a key of the `data` of the event. */
+  id: string;
+  /** Defaults to the label of the built-in field, else to `id`. */
+  label?: BlockText;
+  /** The form cannot be saved while the field is empty. Defaults to `false`. */
+  required?: boolean;
+  placeholder?: BlockText;
+}
+
+/** A field that holds a value typed or picked in the form. */
+export interface CalendarValueField extends CalendarFieldBase {
+  /** Defaults to the kind of the built-in field, else to `text`. A built-in `start`, `end`, `allDay`, `resourceIds` or `categoryId` takes only the kind of its value: `datetime`, `datetime`, `boolean`, `select`, `select`. */
+  kind?: CalendarValueFieldKind;
+  /** The choices of a `select` field. */
+  options?: CalendarFieldOption[];
+}
+
+/**
+ * A field that picks a record of another source. The event keeps the id of
+ * the record in `data[<field id>]`, so the id of the field is not a built-in
+ * field.
+ *
+ * @experimental
+ */
+export interface CalendarRelationField extends CalendarFieldBase {
+  kind: "relation";
+  relation: CalendarRelation;
+}
+
+/** A field of the details form. */
+export type CalendarField = CalendarValueField | CalendarRelationField;
+
+/**
+ * Booking mode: a link to the page that carries `param` in its query asks
+ * `url` for a slot to book, and the calendar opens the form of a new event on it.
+ *
+ * @experimental
+ */
+export interface CalendarPropose {
+  /** A key of the page's query (`plan` for `?plan=next`). The calendar removes it once it reads the proposal. */
+  param: string;
+  /** Read with `param` and its value, and `tz` (the zone the calendar draws in), answering an {@link CalendarProposal}. */
+  url: string;
+}
+
+/**
+ * What `propose.url` answers: the new event the form opens with. A route with
+ * nothing to propose answers an error with its message (a 404), which the
+ * calendar shows.
+ *
+ * @experimental
+ */
+export interface CalendarProposal {
+  /** A timed ISO instant. */
+  start: string;
+  /** A timed ISO instant after `start`. */
+  end: string;
+  title?: string;
+  categoryId?: string;
+  resourceIds?: string[];
+  /** The values of the `editing.fields` option the form starts with. */
+  data?: CalendarEventData;
+  /** Shown once the form opens (a toast). */
+  message?: BlockText;
+}
+
+/** What a change does to the calendar. */
+export const CALENDAR_CHANGE_KINDS = [
+  "create",
+  "update",
+  "move",
+  "resize",
+  "delete",
+] as const;
+
+/** What a change does to the calendar. See {@link CALENDAR_CHANGE_KINDS}. */
+export type CalendarChangeKind = (typeof CALENDAR_CHANGE_KINDS)[number];
+
+/**
+ * The fields a change sets on an event. An absent field is kept. `null` clears
+ * the field, for a place emptied in the form or for an `end` that the event
+ * did not have, which Undo puts back. Under `data`, a key set to `null` is
+ * cleared.
+ */
+export interface CalendarEventPatch {
+  title?: string;
+  start?: string;
+  end?: string | null;
+  allDay?: boolean;
+  categoryId?: string | null;
+  /**
+   * The resources it is planned on. `[]` plans it on none.
+   *
+   * @experimental
+   */
+  resourceIds?: string[];
+  location?: string | null;
+  description?: string | null;
+  data?: CalendarEventData;
+}
+
+/**
+ * Which part of a recurring event a change applies to.
+ *
+ * @experimental
+ */
+export type CalendarRecurringScope = "occurrence" | "series";
+
+/**
+ * One change, by its `kind`. `create` adds an event, and `tempId` names it
+ * until the route answers. `update` saves the details form. `move` and
+ * `resize` follow a drag. `delete` removes an event. `previous` holds the
+ * fields as they were before the change. The route compares it with what it
+ * stores under `saving.conflicts: "detect"`, and Undo sends it back.
+ */
+export interface CalendarChange {
+  kind: CalendarChangeKind;
+  /** The id of the event that the change edits. Absent on `create`. */
+  id?: string;
+  tempId?: string;
+  patch?: CalendarEventPatch;
+  previous?: CalendarEventPatch;
+  /**
+   * On an occurrence of a recurring event: the day of the occurrence's start.
+   *
+   * @experimental
+   */
+  occurrence?: string;
+  /** @experimental */
+  scope?: CalendarRecurringScope;
+  /** The `revision` of the event as the user saw it when they made the change. */
+  revision?: string;
+}
+
+/**
+ * What the block posts to `source.saveUrl`, on the shared block save protocol.
+ * `force` means that the user accepted the `confirm` question of the route.
+ * `overwrite` means that the user chose Overwrite on a conflict.
+ */
+export interface CalendarSaveRequest extends BlockSaveRequest<CalendarChange> {
+  /** The first day shown, `YYYY-MM-DD`. */
+  from: string;
+  /** The last day shown, `YYYY-MM-DD`. */
+  to: string;
+  /** The id of the view shown. */
+  view: string;
+}
+
+/** An event that the route wrote, with the `tempId` of the change that created it. */
+export interface CalendarSavedEvent extends CalendarEvent {
+  tempId?: string;
+}
+
+/**
+ * What `source.saveUrl` answers, on the shared block save protocol. `errors`
+ * hold the refusals, `conflicts` hold the stored event (`current`) of each
+ * change that moved meanwhile, and `confirm` holds a question that the route
+ * asks before it writes. A change that is neither refused nor in conflict
+ * counts as written.
+ */
+export interface CalendarSaveResponse extends BlockSaveResponse<CalendarEvent> {
+  /** The events that the route wrote. They replace the events of the same ids. */
+  events?: CalendarSavedEvent[];
+  /** The ids of the events that are gone, deleted or removed by the change. */
+  removed?: string[];
+  /**
+   * The data changed beyond the changes sent, as when another user edits an
+   * event. The block reads its range again. Defaults to `false`.
+   */
+  refresh?: boolean;
+}
+
+/** Where the calendar reads its events and writes its changes. */
+export interface CalendarSource {
+  /** Where events are read from, answering {@link CalendarData}. Takes `{{params.X}}` and `{{query.X}}`. */
+  fetchUrl?: string;
+  /** Where changes are written, receiving a {@link CalendarSaveRequest}. Without it, the calendar cannot be edited. */
+  saveUrl?: string;
+  /** Reads `fetchUrl` again on each event of these topics. */
+  realtimeTopic?: string | string[];
+}
+
+/** The time the calendar draws: its zone, its week and its working hours. */
+export interface CalendarTime {
+  /** An IANA zone (`Europe/Brussels`). Defaults to the zone of the reader. */
+  zone?: string;
+  /** 0 Sunday, 1 Monday, 6 Saturday. Defaults to the regional preference of the reader. */
+  weekStartsOn?: 0 | 1 | 6;
+  /** Days of the week left out of every view (0 Sunday … 6 Saturday): `[0, 6]` for a working week. Defaults to none. */
+  hiddenDays?: number[];
+  /** First hour of time grids. Defaults to `00:00`. */
+  dayStart?: string;
+  /** Last hour of time grids. Defaults to `24:00`. */
+  dayEnd?: string;
+  /** Shows week numbers in `month`, in `week` and in the mini calendar. Defaults to `false`. */
+  weekNumbers?: boolean;
 }
 
 /** What creates an event: a click or a double click on an empty slot, or dragging over a range. */
 export type CalendarCreateTrigger = "click" | "doubleClick" | "drag";
 
-/** Asks, or applies an edit of an occurrence to it alone or to its series. */
+/**
+ * Asks, or applies an edit of an occurrence to it alone or to its series.
+ *
+ * @experimental
+ */
 export type CalendarRecurringEdit = "ask" | "occurrence" | "series";
-
-/** Overlapping events side by side (each narrower) or stacked with an offset. */
-export type CalendarOverlap = "columns" | "stack";
 
 /** Where the details of an event open: a drawer on the right, a modal, or a popover on the event. */
 export type CalendarDetailsContainer = "drawer" | "modal" | "popover";
@@ -279,6 +712,23 @@ export interface CalendarCreate {
   trigger?: CalendarCreateTrigger;
   /** The label of the "New event" button of the toolbar. Defaults to "New event". */
   buttonLabel?: BlockText;
+}
+
+/** The details of an event: a drawer, a modal or a popover. */
+export interface CalendarDetails {
+  /** Defaults to `drawer`. In a narrow container, `popover` opens as a drawer. */
+  container?: CalendarDetailsContainer;
+  /** Opens the form at once on an editable event, in place of the read view with its Edit button. Defaults to `false`. */
+  editDirectly?: boolean;
+}
+
+/** How events are created and edited from the calendar. */
+export interface CalendarEditing {
+  /** Creates events from the calendar. `true` for the defaults, `false` for none. Defaults to `true` when `source.saveUrl` is set. */
+  create?: boolean | CalendarCreate;
+  /** The fields of the details form. Defaults to the built-in fields. */
+  fields?: CalendarField[];
+  details?: CalendarDetails;
 }
 
 /**
@@ -307,12 +757,25 @@ export interface CalendarEventActionSerialized {
  * A button of the toolbar. `{{row.from}}`, `{{row.to}}` and `{{row.view}}`
  * take the range and the view shown.
  */
-export interface CalendarToolbarActionSerialized {
+export interface CalendarCustomButtonSerialized {
   id: string;
   label: BlockText;
   /** The name of an icon drawn before the label. Defaults to none. */
   icon?: string;
   target: ActionTargetSerialized;
+}
+
+/**
+ * A filter of the toolbar over one field of the events: an event field
+ * (`categoryId`, `location`) or a key of its `data`. The values picked are
+ * sent to `source.fetchUrl` as `quickFilter_<field>`.
+ */
+export interface CalendarQuickFilter {
+  field: string;
+  label: BlockText;
+  options: CalendarFieldOption[];
+  /** The filter takes several choices at once. Defaults to `false`. */
+  multiple?: boolean;
 }
 
 /** The parts of the toolbar. Each defaults to `true`, except `datePicker`, `refresh`, `exportIcs` and `print`. */
@@ -332,16 +795,15 @@ export interface CalendarToolbar {
 }
 
 /**
- * The sections of the sidebar. `resources` lists the resources by group. A
- * click on one hides or shows its column or row, and in a view with
- * `resourcesAtOnce` it picks the resources shown.
+ * The sections of the sidebar. `resources` lists the resources by group, and
+ * is experimental. A click on one hides or shows its column or row, and in a
+ * view with `resourcesAtOnce` it picks the resources shown.
  */
 export const CALENDAR_SIDEBAR_SECTIONS = [
   "miniCalendar",
   "categories",
   "resources",
   "upcoming",
-  "tip",
 ] as const;
 
 /** A section of the sidebar. See {@link CALENDAR_SIDEBAR_SECTIONS}. */
@@ -351,104 +813,72 @@ export type CalendarSidebarSection = (typeof CALENDAR_SIDEBAR_SECTIONS)[number];
 export interface CalendarSidebar {
   /** Defaults to `left`. */
   position?: "left" | "right";
-  /** In pixels. Defaults to 264. */
-  width?: number;
   /** The sections shown, in the order listed. Defaults to `miniCalendar` and `categories`. */
   sections?: CalendarSidebarSection[];
-  /** The text of the `tip` section ("Drag an event to move it"). */
-  tip?: BlockText;
 }
 
-/** The legend of the categories. It sits in the sidebar when the sidebar lists `categories`, and above the views otherwise. */
-export interface CalendarLegend {
-  /** The heading of the legend. Defaults to "Categories". */
-  title?: BlockText;
-  /** A click shows or hides the events of a category. Defaults to `true`. */
-  toggles?: boolean;
-  /** Shows the number of events of each category. Defaults to `true`. */
-  counts?: boolean;
+/**
+ * The resources events are planned on, for the `resources` and `timeline`
+ * views.
+ *
+ * @experimental
+ */
+export interface CalendarResourcesOptions {
+  /** The resources, in the order drawn. */
+  items?: CalendarResource[];
+  /** The groups that `CalendarResource.group` names, in the order drawn. */
+  groups?: CalendarResourceGroup[];
+  /** The named parts of the day of a `timeline` by `slot`. See {@link CalendarSlot}. */
+  slots?: CalendarSlot[];
 }
 
-/** A filter of the toolbar over one field of the events. */
-export interface CalendarFacet {
-  id: string;
-  label: BlockText;
-  /** An event field (`categoryId`, `location`) or a key of its `data`. */
-  field: string;
-  options: CalendarFieldOption[];
-  /** The filter takes several choices at once. Defaults to `false`. */
-  multiple?: boolean;
+/**
+ * What an edit of an occurrence of a recurring event applies to.
+ *
+ * @experimental
+ */
+export interface CalendarRecurrenceOptions {
+  /** Defaults to `ask`. */
+  edit?: CalendarRecurringEdit;
 }
 
-/** What an event shows beyond its title. Each part defaults to `true`, except `description`. */
-export interface CalendarEventContent {
-  time?: boolean;
-  subtitle?: boolean;
-  location?: boolean;
-  icon?: boolean;
-  badges?: boolean;
-  avatar?: boolean;
-  description?: boolean;
-}
-
-/** The details of an event: a drawer, a modal or a popover. */
-export interface CalendarDetails {
-  /** Defaults to `drawer`. In a narrow container, `popover` opens as a drawer. */
-  container?: CalendarDetailsContainer;
-  /** Opens the form at once on an editable event, in place of the read view with its Edit button. Defaults to `false`. */
-  editDirectly?: boolean;
-  /** The width of a drawer, which is the width of a modal of that size. Defaults to 600 pixels. */
-  size?: "sm" | "md" | "lg";
+/**
+ * When changes reach the save route, and what surrounds the save.
+ *
+ * @experimental
+ */
+export interface CalendarSaving {
+  /** When changes reach the save route: at once (`immediate`, the default) or when the user saves (`staged`). */
+  mode?: BlockSaveMode;
+  /** In `staged` mode, lists the changes, what each replaces and what it writes, before they are written. Defaults to `false`. */
+  review?: boolean;
+  /** Seconds an Undo stays offered after a change is written. Defaults to 6. `0` offers none. */
+  undoSeconds?: number;
+  /** `detect`: each change carries what it replaces (`previous`), and the route answers a conflict when that moved meanwhile. Defaults to `overwrite`. */
+  conflicts?: BlockConflictMode;
 }
 
 /** The options of the block as it receives them, with its action targets serialized. */
-export interface CalendarPropsSerialized extends BlockSaveOptions {
+export interface CalendarPropsSerialized {
   title?: BlockText;
   description?: BlockText;
-
-  /** Where events are read from, answering {@link CalendarData}. Takes `{{params.X}}` and `{{query.X}}`. */
-  fetchUrl?: string;
-  /** Reads `fetchUrl` again on each event of these topics. */
-  realtimeTopic?: string | string[];
-
-  /** Where changes are written, receiving an `CalendarSaveRequest` (`calendar-save`). Without it, the calendar cannot be edited. */
-  saveUrl?: string;
-
-  categories?: CalendarCategory[];
-  /** The resources of the `resources` and `timeline` views, in the order drawn. */
-  resources?: CalendarResource[];
-  /** The groups that `CalendarResource.group` names, in the order drawn. */
-  resourceGroups?: CalendarResourceGroup[];
-  /** The named parts of the day of a `timeline` by `slot`. See {@link CalendarSlot}. */
-  slots?: CalendarSlot[];
-
+  source?: CalendarSource;
   /** Defaults to `["month", "week", "day", "list"]`. A string is a view of that type. */
   views?: (CalendarViewType | CalendarView)[];
   /** The id of a view. Defaults to the first view. */
-  initialView?: string;
-  /** 0 Sunday, 1 Monday, 6 Saturday. Defaults to the regional preference of the reader. */
-  weekStartsOn?: 0 | 1 | 6;
-  /** An IANA zone (`Europe/Brussels`). Defaults to the zone of the reader. */
-  timeZone?: string;
-  /** Days of the week left out of every view (0 Sunday … 6 Saturday): `[0, 6]` for a working week. Defaults to none. */
-  hiddenDays?: number[];
-
-  /** First hour of time grids. Defaults to `00:00`. */
-  dayStart?: string;
-  /** Last hour of time grids. Defaults to `24:00`. */
-  dayEnd?: string;
-  /** Grid lines every N minutes. Defaults to 30. */
-  slotMinutes?: number;
-  /** Pixels per hour in time grids. Defaults to 48. */
-  hourHeight?: number;
-  /** Where time grids open scrolled to. Defaults to `08:00`, or to `dayStart` when that is later. */
-  scrollTime?: string;
-  /** Shows week numbers in `month`, in `week` and in the mini calendar. Defaults to `false`. */
-  weekNumbers?: boolean;
-  /** Defaults to `columns`. */
-  overlap?: CalendarOverlap;
-  /** Shows an info-bubble on hover with the time, the place and the description. Defaults to `true`. */
-  tooltips?: boolean;
+  defaultView?: string;
+  time?: CalendarTime;
+  categories?: CalendarCategory[];
+  editing?: CalendarEditing;
+  eventActions?: CalendarEventActionSerialized[];
+  customButtons?: CalendarCustomButtonSerialized[];
+  quickFilters?: CalendarQuickFilter[];
+  /** Adds a search over titles, subtitles, places and descriptions, sent as `q`. Defaults to `false`. */
+  search?: boolean;
+  /** Defaults to every part (see {@link CalendarToolbar}). `false` hides the toolbar. */
+  toolbar?: false | CalendarToolbar;
+  /** Defaults to the mini calendar and the categories. `false` hides the sidebar. */
+  sidebar?: false | CalendarSidebar;
   /**
    * `fill` takes the height left to the calendar: the last block of a
    * `fillHeight` page, or a container with a height (a drawer, a modal body).
@@ -456,28 +886,17 @@ export interface CalendarPropsSerialized extends BlockSaveOptions {
    * page, and to `44rem` elsewhere.
    */
   height?: string;
-
-  /** Creates events from the calendar. `true` for the defaults, `false` for none. Defaults to `true` when `saveUrl` is set. */
-  create?: boolean | CalendarCreate;
-  details?: CalendarDetails;
-  /** The fields of the details form. Defaults to the built-in fields. */
-  fields?: CalendarField[];
-  /** Defaults to `ask`. */
-  recurringEdit?: CalendarRecurringEdit;
-  eventActions?: CalendarEventActionSerialized[];
-  toolbarActions?: CalendarToolbarActionSerialized[];
-  facets?: CalendarFacet[];
-
-  /** `true` for the defaults, `false` for none. Defaults to `true`. */
-  sidebar?: boolean | CalendarSidebar;
-  /** `true` for the defaults, `false` for none. Defaults to `true`. */
-  legend?: boolean | CalendarLegend;
-  /** Adds a search over titles, subtitles, places and descriptions, sent as `q`. Defaults to `false`. */
-  search?: boolean;
-  /** Defaults to every part (see {@link CalendarToolbar}). `false` hides the toolbar. */
-  toolbar?: boolean | CalendarToolbar;
-  eventContent?: CalendarEventContent;
-
-  /** Opens the form of a new event on a slot that `propose.url` answers, when the page's query carries `propose.param`. Defaults to none. */
+  /** @experimental */
+  resources?: CalendarResourcesOptions;
+  /** @experimental */
+  recurrence?: CalendarRecurrenceOptions;
+  /** @experimental */
+  saving?: CalendarSaving;
+  /**
+   * Opens the form of a new event on a slot that `propose.url` answers, when
+   * the page's query carries `propose.param`. Defaults to none.
+   *
+   * @experimental
+   */
   propose?: CalendarPropose;
 }

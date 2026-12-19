@@ -10,9 +10,12 @@ import { useElementSize } from "@vueuse/core";
 import { useUserRegionalPreferences } from "#dms-core/app/composables/user/useUserRegionalPreferences";
 import { regionalFormatLocale } from "#dms-core/app/utils/regional";
 import type { BlockText } from "#dms-core/app/types/composed-text";
-import type { CalendarView } from "../../../types/calendar.generated";
 import type { CalendarOptions } from "./calendarModel";
-import { resolveCalendarViews } from "./calendarRange";
+import {
+  calendarViewDefaults,
+  resolveCalendarViews,
+  type CalendarViewLabelSource,
+} from "./calendarRange";
 import {
   CALENDAR_COMPACT_BELOW,
   resolveCalendarOptions,
@@ -38,11 +41,12 @@ export type TextOf = (value: BlockText | undefined) => string;
 function useReaderSettings(raw: CalendarOptions) {
   const preferences = useUserRegionalPreferences();
   const { locale } = useI18n();
-  const timeZone = computed(() =>
-    isTimeZone(raw.timeZone) ? raw.timeZone : preferences.timeZone.value,
-  );
+  const timeZone = computed(() => {
+    const zone = raw.time?.zone;
+    return isTimeZone(zone) ? zone : preferences.timeZone.value;
+  });
   const weekStartsOn = computed(
-    () => raw.weekStartsOn ?? preferences.weekStartsOn.value,
+    () => raw.time?.weekStartsOn ?? preferences.weekStartsOn.value,
   );
   const formatSettings = computed<CalendarFormatSettings>(() => ({
     locale: regionalFormatLocale(locale.value),
@@ -54,7 +58,7 @@ function useReaderSettings(raw: CalendarOptions) {
 
 function useViewLabel(text: TextOf) {
   const { t } = useI18n();
-  return (view: CalendarView) => {
+  return (view: CalendarViewLabelSource) => {
     if (view.label !== undefined) return text(view.label);
     const key = `dms.calendar.views.${view.type}`;
     const label = t(key);
@@ -103,14 +107,16 @@ export function useCalendarFrame(props: CalendarSetup, text: TextOf) {
   const reader = useReaderSettings(raw);
   const layout = useCalendarLayout();
   const labelOf = useViewLabel(text);
-  const viewIds = resolveCalendarViews(raw.views, raw, labelOf).map(
-    (view) => view.id,
-  );
+  const viewIds = resolveCalendarViews(
+    raw.views,
+    calendarViewDefaults(raw),
+    labelOf,
+  ).map((view) => view.id);
   const initialUrl = readInitialCalendarUrl(raw, props.componentId, viewIds, {
     view: "",
     date: "",
     search: "",
-    facets: {},
+    quickFilters: {},
     hidden: [],
   });
   const navigation = useCalendarNavigation({

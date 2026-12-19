@@ -47,7 +47,7 @@ const route = (...events: CalendarEvent[]) =>
 
 const YEAR = {
   views: ["year" as const],
-  details: { container: "popover" as const },
+  editing: { details: { container: "popover" as const } },
 };
 
 const cell = (el: HTMLElement, day: string): HTMLElement =>
@@ -113,10 +113,10 @@ describe("the year planner", () => {
     });
   });
 
-  it("keeps every day, whatever hiddenDays says; fails on a planner that drops the days a block hides", async () => {
+  it("keeps every day, whatever time.hiddenDays says; fails on a planner that drops the days a block hides", async () => {
     const { el } = await mountCalendar(route(), {
       ...YEAR,
-      hiddenDays: [0, 6],
+      time: { hiddenDays: [0, 6] },
     });
     expect(all(el, "button[data-calendar-day]")).toHaveLength(365);
   });
@@ -183,13 +183,13 @@ describe("a click on a day", () => {
   it("creates nothing on an empty day when events are created by dragging, and opens the form when they are created by a click; fails on a click that creates under `drag` or does not under `click`", async () => {
     const dragged = await mountCalendar(route(PAID), {
       ...YEAR,
-      create: { trigger: "drag" },
+      editing: { ...YEAR.editing, create: { trigger: "drag" } },
     });
     await clickAt(cell(dragged.el, "2026-11-10"), { x: 0, y: 0 });
     expect(all(dragged.el, "[data-calendar-event-form]")).toHaveLength(0);
     const clicked = await mountCalendar(route(PAID), {
       ...YEAR,
-      create: { trigger: "click" },
+      editing: { ...YEAR.editing, create: { trigger: "click" } },
     });
     await clickAt(cell(clicked.el, "2026-11-10"), { x: 0, y: 0 });
     expect(all(clicked.el, "[data-calendar-event-form]")).toHaveLength(1);
@@ -293,7 +293,7 @@ describe("a drag over the planner", () => {
   it("drafts a leave over the days dragged across on empty days when events are created by dragging; fails on a drag that opens no form or opens one on a single day", async () => {
     const { el } = await mountCalendar(route(PAID), {
       ...YEAR,
-      create: { trigger: "drag" },
+      editing: { ...YEAR.editing, create: { trigger: "drag" } },
     });
     const at = pointDays(el, DRAG_DAYS);
     await dragThrough(
@@ -310,7 +310,10 @@ describe("a drag over the planner", () => {
 
   it("draws the days of a kept move as not saved yet in a staged calendar, and posts nothing; fails on a planner that draws a kept edit as saved", async () => {
     const seen = route(PAID);
-    const { el } = await mountCalendar(seen, { ...YEAR, saveMode: "staged" });
+    const { el } = await mountCalendar(seen, {
+      ...YEAR,
+      saving: { mode: "staged" },
+    });
     const at = pointDays(el, DRAG_DAYS);
     await dragThrough(
       cell(el, "2026-10-29"),

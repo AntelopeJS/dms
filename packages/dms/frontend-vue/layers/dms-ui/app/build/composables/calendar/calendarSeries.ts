@@ -1,11 +1,9 @@
 import type {
+  CalendarChange,
   CalendarEvent,
+  CalendarEventPatch,
   CalendarRecurrence,
 } from "../../../types/calendar.generated";
-import type {
-  CalendarChange,
-  CalendarEventPatch,
-} from "../../../types/calendar-save.generated";
 import { mergePatch, patchEvent, withoutAbsent } from "./calendarPatch";
 import {
   addDays,
