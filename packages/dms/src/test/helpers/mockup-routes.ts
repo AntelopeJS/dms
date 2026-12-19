@@ -15,8 +15,10 @@ import {
   type MockupEngine,
   MockupStore,
   PresenceBoard,
+  mockupNameSchema,
   type PresenceClock,
   registerMockupRoutes,
+  withSpecLock,
 } from "../../mockup";
 import { authorizedClient, registerUser } from "./auth";
 
@@ -120,6 +122,11 @@ export function serveMockupRoutesWith({
     if (!served) return;
     closeMockupStreams(served.engine);
     served.engine.store.close();
+    await withSpecLock(
+      join(served.dir, "mockups"),
+      mockupNameSchema.parse("desk"),
+      async () => {},
+    );
     await rm(served.dir, { recursive: true, force: true });
   });
 
