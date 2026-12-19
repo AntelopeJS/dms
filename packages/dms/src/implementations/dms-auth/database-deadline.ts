@@ -5,9 +5,14 @@ const HTTP_SERVICE_UNAVAILABLE = 503;
 
 /**
  * How long the auth waits on the database before it answers 503, and how long
- * it answers 503 at once after a read failed or missed this deadline.
+ * it answers 503 at once after a read failed or missed this deadline. The wait
+ * counts in steps of {@link DEADLINE_TICK_MS} while the event loop runs: a step
+ * that fires late after a stall of the loop counts as one step, and the loop
+ * reads the database's answers before the next one, so a stall does not count.
  */
 export const AUTH_DATABASE_DEADLINE_MS = 5000;
+
+const DEADLINE_TICK_MS = 100;
 
 /** The message of the 503 a request gets when its session cannot be read. */
 export const DATABASE_UNAVAILABLE_ERROR = "error.database_unavailable";
@@ -44,10 +49,11 @@ export async function readBeforeDeadline<T>(
   if (Date.now() < unavailableUntil) throw new DatabaseUnavailable();
   let timer: NodeJS.Timeout | undefined;
   const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new DeadlineExceeded()),
-      AUTH_DATABASE_DEADLINE_MS,
-    );
+    let ticksLeft = AUTH_DATABASE_DEADLINE_MS / DEADLINE_TICK_MS;
+    timer = setInterval(() => {
+      ticksLeft -= 1;
+      if (ticksLeft === 0) reject(new DeadlineExceeded());
+    }, DEADLINE_TICK_MS);
   });
   try {
     return await Promise.race([read(), deadline]);
@@ -64,6 +70,6 @@ export async function readBeforeDeadline<T>(
     }
     throw new DatabaseUnavailable();
   } finally {
-    clearTimeout(timer);
+    clearInterval(timer);
   }
 }
