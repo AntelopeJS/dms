@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isString } from "#dms-core/app/utils/type-check";
-import type { CalendarCategoryPick } from "../../composables/calendar/calendarModel";
+import type { CalendarDayPick } from "../../composables/calendar/calendarModel";
 import { parseDate, type DateValue } from "@internationalized/date";
 import { computed, ref, watch } from "vue";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
@@ -47,7 +47,7 @@ const isInRange = (day: DateValue) => {
   return key >= ctx.range.value.from && key <= ctx.range.value.to;
 };
 const emit = defineEmits<{ picked: [] }>();
-const pick = (day: CalendarCategoryPick) => {
+const pick = (day: CalendarDayPick) => {
   if (!isString(day) || !day) return;
   ctx.goTo(day);
   emit("picked");

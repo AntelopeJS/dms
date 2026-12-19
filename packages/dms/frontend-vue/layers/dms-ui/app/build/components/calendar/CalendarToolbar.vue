@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isString } from "#dms-core/app/utils/type-check";
-import type { CalendarCategoryPick } from "../../composables/calendar/calendarModel";
+import type { CalendarDayPick } from "../../composables/calendar/calendarModel";
 import { pickedValues } from "../../composables/calendar/calendarFilters";
 import { parseDate } from "@internationalized/date";
 import { computed, ref } from "vue";
@@ -66,7 +66,7 @@ const hasHeader = computed(
 const period = computed(() => ctx.format.title.value);
 const printPeriod = () => window.print();
 const pickerOpen = ref(false);
-const pickDay = (day: CalendarCategoryPick) => {
+const pickDay = (day: CalendarDayPick) => {
   if (!isString(day) || !day) return;
   pickerOpen.value = false;
   ctx.goTo(day);

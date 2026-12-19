@@ -349,7 +349,7 @@ export interface CalendarRefusal {
 }
 
 /** What the DMS calendar emits when a day is picked: a day key, else nothing the calendar reads. */
-export type CalendarCategoryPick =
+export type CalendarDayPick =
   | string
   | { start: string | undefined; end: string | undefined }
   | string[]
