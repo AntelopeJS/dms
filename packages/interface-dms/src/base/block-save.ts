@@ -2,7 +2,7 @@
  * What a block that writes through a route of its own posts and reads back:
  * its changes, the refusals of some of them by place, the conflicts of the
  * ones that moved meanwhile, and the question the route may ask before it
- * writes. Every such block (a matrix) shares this protocol, so one
+ * writes. Every such block (a matrix, a calendar) shares this protocol, so one
  * save core in the dashboard serves them all; a block adds its own fields to
  * the request and the response.
  *

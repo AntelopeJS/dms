@@ -2,6 +2,7 @@
 export const FEATURE_AREAS = {
   blocks: "Blocks & charts",
   tableView: "Table view",
+  calendar: "Calendar",
   matrix: "Matrix",
   form: "Forms",
   pages: "Pages & navigation",

@@ -658,6 +658,10 @@
             "title": "Live toggle",
             "description": "Pages with a Live / Pause switch."
           },
+          "calendar": {
+            "title": "Calendar",
+            "description": "Pages with a calendar, while it has the focus."
+          },
           "matrix": {
             "title": "Matrix",
             "description": "Editable grids with unsaved edits."

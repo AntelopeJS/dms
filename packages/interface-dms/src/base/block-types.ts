@@ -14,6 +14,7 @@
  */
 import "./activity-feed";
 import "./banner";
+import "./calendar";
 import "./card";
 import "./internal/chart-schemas";
 import "./chart-card";

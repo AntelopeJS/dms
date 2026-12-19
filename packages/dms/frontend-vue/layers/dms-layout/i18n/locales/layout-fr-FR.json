@@ -658,6 +658,10 @@
             "title": "Direct / Pause",
             "description": "Pages avec un bouton Direct / Pause."
           },
+          "calendar": {
+            "title": "Calendrier",
+            "description": "Pages avec un calendrier, tant qu’il a le focus."
+          },
           "matrix": {
             "title": "Matrix",
             "description": "Grilles modifiables avec des modifications non enregistrées."

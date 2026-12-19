@@ -21,6 +21,7 @@ import {
   type RoleEditorPermissionNode,
 } from "../../../../pages/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import {
   TableView,
@@ -51,11 +52,10 @@ const SOURCE_OPTIONS = {
   },
 };
 
-const matrix = () =>
-  Matrix({
-    ...SOURCE_OPTIONS,
-    saveUrl: `${LOCATION}/save`,
-    rowIdKey: "id",
+const calendar = () =>
+  Calendar({
+    fetchUrl: "/api/embedded-block-declared/events",
+    saveUrl: "/api/embedded-block-declared/events/save",
   });
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
@@ -76,7 +76,7 @@ class RowAPI extends DataController(
   declare model: RowModel;
 }
 
-const undrawnCardMatrix = matrix();
+const undrawnCardCalendar = calendar();
 
 class DeclaredPage extends PageController("embedded-block-declared", {
   displayName: "Embedded block declared",
@@ -84,7 +84,7 @@ class DeclaredPage extends PageController("embedded-block-declared", {
 }) {
   static uncarded = TableView.fromSource({
     ...SOURCE_OPTIONS,
-    card: { component: undrawnCardMatrix },
+    card: { component: undrawnCardCalendar },
   });
 }
 
@@ -97,7 +97,17 @@ interface EditableBlock {
 }
 
 const BLOCKS: EditableBlock[] = [
-  { name: "Matrix", label: "$dms.matrix.action_edit", build: matrix },
+  { name: "Calendar", label: "$dms.calendar.action_edit", build: calendar },
+  {
+    name: "Matrix",
+    label: "$dms.matrix.action_edit",
+    build: () =>
+      Matrix({
+        ...SOURCE_OPTIONS,
+        saveUrl: `${LOCATION}/save`,
+        rowIdKey: "id",
+      }),
+  },
 ];
 
 type Drawn<T extends object> = Pick<
@@ -264,6 +274,6 @@ describe("[unit] interfaces/dms-base — blocks a table view declares", () => {
     expect(
       findNode(await loadRoleEditorTree(), `${PAGE_PERMISSION}.uncarded.edit`),
     ).to.equal(undefined);
-    expect(undrawnCardMatrix.editAction.permissionId).to.equal(undefined);
+    expect(undrawnCardCalendar.editAction.permissionId).to.equal(undefined);
   });
 });

@@ -31,6 +31,66 @@ const COPIES = [
     ],
   },
   {
+    source: "calendar-resources.ts",
+    copy: "types/calendar-resources.generated.ts",
+    replace: [
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+    ],
+  },
+  {
+    source: "calendar-form.ts",
+    copy: "types/calendar-form.generated.ts",
+    replace: [
+      ['from "./calendar-types"', 'from "./calendar.generated"'],
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+    ],
+  },
+  {
+    source: "calendar-types.ts",
+    copy: "types/calendar.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      ['from "./form-types"', 'from "../composables/form/types/field"'],
+      ['} from "./calendar-form";', '} from "./calendar-form.generated";'],
+      [
+        'export * from "./calendar-form";',
+        'export * from "./calendar-form.generated";',
+      ],
+      [
+        '} from "./calendar-resources";',
+        '} from "./calendar-resources.generated";',
+      ],
+      [
+        'export * from "./calendar-resources";',
+        'export * from "./calendar-resources.generated";',
+      ],
+      [
+        'import type { ActionTargetSerialized } from "./types/action-target";',
+        'import type { ActionTarget as ActionTargetSerialized } from "../composables/table-view/types/action-target";',
+      ],
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+      ['from "./types/json"', 'from "#dms-core/app/types/json"'],
+      ['from "./types/tone"', 'from "#dms-core/app/types/tone"'],
+    ],
+  },
+  {
+    source: "calendar-save.ts",
+    copy: "types/calendar-save.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      ['from "./calendar-types"', 'from "./calendar.generated"'],
+    ],
+  },
+  {
     source: "matrix-types.ts",
     copy: "types/matrix.generated.ts",
     replace: [
