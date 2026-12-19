@@ -75,7 +75,7 @@ export const roomScheduleModal = Calendar({
   height: "fill",
 });
 
-const bookingsDrawer = Calendar({
+export const bookingsDrawer = Calendar({
   ...HEADER_BOOKINGS,
   views: [
     { id: "next", type: "list", days: UPCOMING_DAYS, label: "Upcoming" },
