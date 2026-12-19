@@ -15,9 +15,8 @@ import {
   timedSegment,
   type CalendarPlacedSpan,
   type CalendarTimedSegment,
-  DEFAULT_OVERLAP,
-  type CalendarOverlap,
 } from "./calendarTimeGridLayout";
+import { CALENDAR_HOUR_HEIGHT, CALENDAR_SLOT_MINUTES } from "./calendarOptions";
 import {
   GRID_GUTTER_WIDTH,
   gridColumnAt,
@@ -46,7 +45,6 @@ export interface CalendarGridMetrics {
   dayStart: number;
   dayEnd: number;
   hourHeight: number;
-  slotMinutes: number;
   /** Minutes a block is at least drawn over. */
   minMinutes: number;
   bodyHeight: number;
@@ -63,9 +61,6 @@ export interface CalendarGridItem {
   z: number;
   clippedStart: boolean;
   clippedEnd: boolean;
-  /** `stack`: its level and the levels of its stack. */
-  level?: number;
-  depth?: number;
 }
 
 /** What one column draws: the events of its day, and of its resource in a `resources` view. */
@@ -110,12 +105,11 @@ function gridMetrics(
   const dayStart = parseTimeOfDay(view.dayStart, options.dayStartMinutes);
   const end = parseTimeOfDay(view.dayEnd, options.dayEndMinutes);
   const dayEnd = end > dayStart ? end : MINUTES_PER_DAY;
-  const { hourHeight } = options;
+  const hourHeight = CALENDAR_HOUR_HEIGHT;
   return {
     dayStart,
     dayEnd,
     hourHeight,
-    slotMinutes: view.slotMinutes || options.slotMinutes,
     minMinutes: (MIN_BLOCK_PX / hourHeight) * MINUTES_PER_HOUR,
     bodyHeight: ((dayEnd - dayStart) / MINUTES_PER_HOUR) * hourHeight,
   };
@@ -148,7 +142,6 @@ function columnItems(
   day: CalendarDay,
   occurrences: CalendarOccurrence[],
   metrics: CalendarGridMetrics,
-  overlap: CalendarOverlap,
 ): CalendarGridItem[] {
   const { dayStart, dayEnd, minMinutes } = metrics;
   const segments = occurrences
@@ -162,7 +155,6 @@ function columnItems(
       top: segment.top,
       bottom: segment.bottom,
     })),
-    overlap,
   );
   return segments.map((segment) => ({
     key: segment.occurrence.key,
@@ -173,7 +165,8 @@ function columnItems(
 }
 
 function gridLinesStyle(metrics: CalendarGridMetrics) {
-  const { dayStart, slotMinutes, hourHeight } = metrics;
+  const { dayStart, hourHeight } = metrics;
+  const slotMinutes = CALENDAR_SLOT_MINUTES;
   const slotPx = (slotMinutes / MINUTES_PER_HOUR) * hourHeight;
   const firstSlot = Math.ceil(dayStart / slotMinutes) * slotMinutes;
   const firstHour = Math.ceil(dayStart / MINUTES_PER_HOUR) * MINUTES_PER_HOUR;
@@ -293,12 +286,7 @@ export function useCalendarTimeGrid(ctx: CalendarContext) {
       key: column.key,
       day: column.day,
       resourceId: column.resourceId,
-      items: columnItems(
-        column.day,
-        timedIn(column),
-        metrics.value,
-        DEFAULT_OVERLAP,
-      ),
+      items: columnItems(column.day, timedIn(column), metrics.value),
     })),
   );
 

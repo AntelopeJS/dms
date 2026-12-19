@@ -53,7 +53,6 @@ export interface ResolvedCalendarView {
   hiddenDays: number[];
   dayStart: string;
   dayEnd: string;
-  slotMinutes: number;
   label: string;
   duration: number;
   /** `timeline` only: what a column stands for, `slot` without slots already turned into `hour`. */
@@ -185,8 +184,6 @@ export interface ResolvedCalendarOptions {
   createTrigger: "click" | "doubleClick" | "drag";
   dayStartMinutes: number;
   dayEndMinutes: number;
-  slotMinutes: number;
-  hourHeight: number;
   scrollMinutes: number;
   weekStartsOn: 0 | 1 | 6;
   hiddenDays: number[];

@@ -10,8 +10,8 @@ import CalendarEventChip from "./CalendarEventChip.vue";
 import CalendarNowLine from "./CalendarNowLine.vue";
 
 /**
- * One day's column of a time grid: the events laid out side by side or
- * stacked, and the line of the current time on today's column.
+ * One day's column of a time grid: the events laid out side by side, and the
+ * line of the current time on today's column.
  */
 interface CalendarGridColumnProps {
   layout: CalendarGridColumnLayout;
@@ -33,23 +33,12 @@ const label = computed(() => {
   return resource.value ? `${ctx.text(resource.value.label)}, ${day}` : day;
 });
 
-const STACK_STEP_PX = 14;
-
-function indentOf(item: CalendarGridItem): string {
-  if (item.level === undefined || item.level === 0)
-    return `${item.left * 100}%`;
-  return `min(${item.level * STACK_STEP_PX}px, ${item.left * 100}%)`;
-}
-
 function itemStyle(item: CalendarGridItem) {
-  const indent = indentOf(item);
-  const width =
-    item.level === undefined ? `${item.width * 100}%` : `(100% - ${indent})`;
   return {
     top: `${item.top}px`,
     height: `${Math.max(item.height - 1, 1)}px`,
-    left: `calc(${indent} + ${GAP_PX / 2}px)`,
-    width: `calc(${width} - ${RIGHT_ROOM_PX}px)`,
+    left: `calc(${item.left * 100}% + ${GAP_PX / 2}px)`,
+    width: `calc(${item.width * 100}% - ${RIGHT_ROOM_PX}px)`,
     zIndex: item.z + 2,
   };
 }
@@ -74,7 +63,6 @@ function itemStyle(item: CalendarGridItem) {
         :resource-id="props.layout.resourceId"
         layout="block"
         :height="item.height"
-        :stacked="(item.level ?? 0) > 0"
         :continues-before="item.clippedStart"
         :continues-after="item.clippedEnd"
       />

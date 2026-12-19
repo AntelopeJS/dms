@@ -93,21 +93,12 @@ export function timedSegment<T extends CalendarPlacedSpan>(
   };
 }
 
-/** Overlapping events side by side (each narrower) or stacked with an offset. */
-export type CalendarOverlap = "columns" | "stack";
-
-/** How the time grids lay overlapping events out. */
-export const DEFAULT_OVERLAP: CalendarOverlap = "columns";
-
 /** Where a piece sits across its column: fractions of the column's width. */
 export interface CalendarOverlapBox {
   left: number;
   width: number;
   /** Stacking order (later, deeper events on top). */
   z: number;
-  /** `stack`: the level of the piece, and how many levels its stack has. */
-  level?: number;
-  depth?: number;
 }
 
 /** What the overlap layout reads of a piece. */
@@ -116,9 +107,6 @@ export interface CalendarOverlapItem {
   top: number;
   bottom: number;
 }
-
-const STACK_STEP = 0.25;
-const STACK_MAX_INDENT = 0.6;
 
 const byStart = (a: CalendarOverlapItem, b: CalendarOverlapItem) =>
   a.top - b.top ||
@@ -175,48 +163,15 @@ function layoutColumnsCluster(
   }
 }
 
-function layoutStackCluster(
-  cluster: CalendarOverlapItem[],
-  boxes: Map<string, CalendarOverlapBox>,
-): void {
-  const levels = new Map<string, number>();
-  cluster.forEach((item, index) => {
-    const under = cluster
-      .slice(0, index)
-      .filter((other) => overlaps(other, item));
-    const level = under.length
-      ? Math.max(...under.map((other) => levels.get(other.key) ?? 0)) + 1
-      : 0;
-    levels.set(item.key, level);
-  });
-  const depth = Math.max(...levels.values()) + 1;
-  const step = Math.min(STACK_STEP, STACK_MAX_INDENT / Math.max(1, depth - 1));
-  for (const item of cluster) {
-    const level = levels.get(item.key) ?? 0;
-    const left = level * step;
-    boxes.set(item.key, { left, width: 1 - left, z: level + 1, level, depth });
-  }
-}
-
-const OVERLAP_LAYOUTS: Record<
-  CalendarOverlap,
-  (
-    cluster: CalendarOverlapItem[],
-    boxes: Map<string, CalendarOverlapBox>,
-  ) => void
-> = { columns: layoutColumnsCluster, stack: layoutStackCluster };
-
 /**
- * Lays out the pieces of one column: `columns` puts overlapping events side
- * by side (each widening into free lanes), `stack` offsets each one over the
- * earlier ones it overlaps.
+ * Lays out the pieces of one column side by side, each widening into the free
+ * lanes beside it.
  */
 export function layoutOverlaps(
   items: CalendarOverlapItem[],
-  mode: CalendarOverlap,
 ): Map<string, CalendarOverlapBox> {
   const boxes = new Map<string, CalendarOverlapBox>();
-  for (const cluster of clusters(items)) OVERLAP_LAYOUTS[mode](cluster, boxes);
+  for (const cluster of clusters(items)) layoutColumnsCluster(cluster, boxes);
   return boxes;
 }
 

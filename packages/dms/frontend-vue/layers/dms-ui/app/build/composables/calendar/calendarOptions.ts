@@ -16,7 +16,11 @@ export const CALENDAR_MAX_CHIPS_PER_DAY = 3;
 export const CALENDAR_MONTH_NUMBER_PX = 28;
 /** Below this width in pixels the calendar draws the day view and folds its sidebar. */
 export const CALENDAR_COMPACT_BELOW = 640;
-const DEFAULT_HOUR_HEIGHT = 48;
+/** Pixels an hour takes in a time grid. */
+export const CALENDAR_HOUR_HEIGHT = 48;
+/** The slot a time grid draws a faint line at, and a timeline by hour snaps a click to, in minutes. */
+export const CALENDAR_SLOT_MINUTES = 30;
+/** A time grid opens scrolled to this time of day, or to its first hour when that is later. */
 const DEFAULT_SCROLL_MINUTES = 8 * 60;
 
 /** What the reader's preferences give a calendar that does not say. */
@@ -60,7 +64,6 @@ export function resolveCalendarOptions(
     parseTimeOfDay(view.dayEnd, MINUTES_PER_DAY),
     dayStartMinutes,
   );
-  const scrollMinutes = Math.max(DEFAULT_SCROLL_MINUTES, dayStartMinutes);
   return {
     raw,
     editable,
@@ -68,10 +71,8 @@ export function resolveCalendarOptions(
     createTrigger: create.trigger ?? "click",
     dayStartMinutes,
     dayEndMinutes,
-    slotMinutes: view.slotMinutes,
-    hourHeight: DEFAULT_HOUR_HEIGHT,
     scrollMinutes: Math.min(
-      Math.max(scrollMinutes, dayStartMinutes),
+      Math.max(DEFAULT_SCROLL_MINUTES, dayStartMinutes),
       dayEndMinutes,
     ),
     weekStartsOn: weekStartOf(raw.time?.weekStartsOn ?? reader.weekStartsOn),

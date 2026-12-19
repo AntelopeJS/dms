@@ -20,6 +20,7 @@ import type {
 } from "./calendarDragBasics";
 import {
   CALENDAR_DEFAULT_DURATION_MINUTES,
+  CALENDAR_SLOT_MINUTES,
   CALENDAR_SNAP_MINUTES,
 } from "./calendarOptions";
 import type { CalendarNudgeContext } from "./calendarDragKeys";
@@ -41,12 +42,12 @@ export interface CalendarDragDeps {
 
 /**
  * The step a drag snaps its times to in a view: a timeline by hour snaps to
- * its `slotMinutes`, by slot to the minute (the target is already a slot
+ * `CALENDAR_SLOT_MINUTES`, by slot to the minute (the target is already a slot
  * start or end); every other view to the calendar's snap.
  */
 export function viewSnapMinutes(view: ResolvedCalendarView): number {
   if (view.type !== "timeline") return CALENDAR_SNAP_MINUTES;
-  if (view.scale === "hour") return view.slotMinutes;
+  if (view.scale === "hour") return CALENDAR_SLOT_MINUTES;
   return view.scale === "slot" ? 1 : CALENDAR_SNAP_MINUTES;
 }
 
