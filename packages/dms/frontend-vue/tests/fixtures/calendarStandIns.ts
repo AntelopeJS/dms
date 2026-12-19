@@ -136,11 +136,14 @@ export const DmsSegmentedControl = defineComponent({
       ),
 });
 
-/** A select listing its items, `value` on the option. */
+/** A select listing its items, `value` on the option; an item without one picks nothing, as `value-key` does. */
 export const USelectMenu = defineComponent({
   inheritAttrs: false,
   props: {
-    items: { type: Array<{ label: string; value: string }>, default: () => [] },
+    items: {
+      type: Array<{ label: string; value?: string }>,
+      default: () => [],
+    },
     modelValue: { type: String, default: undefined },
     size: { type: String, default: undefined },
     valueKey: { type: String, default: undefined },
@@ -163,7 +166,7 @@ export const USelectMenu = defineComponent({
         [
           h("option", { value: "" }),
           ...props.items.map((item) =>
-            h("option", { value: item.value }, item.label),
+            h("option", { value: item.value ?? "" }, item.label),
           ),
         ],
       ),

@@ -1,7 +1,8 @@
 /**
  * The data of the Calendar contract: the events, categories, views and
  * resources the block draws, the fields of its details form, and what it posts
- * to its save route and reads back.
+ * to its save route and reads back. A module imports them from
+ * `@antelopejs/interface-dms/base/calendar`, which re-exports this module.
  *
  * Time model. A timed event's `start` and `end` are ISO instants
  * ("2026-07-01T09:00:00+02:00", "2026-07-01T07:00:00Z"), drawn in the reader's

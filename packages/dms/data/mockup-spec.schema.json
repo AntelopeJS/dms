@@ -4064,6 +4064,48 @@
                           }
                         ]
                       },
+                      "icon": {
+                        "type": "string"
+                      },
+                      "allLabel": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {}
+                                    }
+                                  ]
+                                }
+                              },
+                              "plural": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key"
+                            ]
+                          }
+                        ]
+                      },
                       "options": {
                         "type": "array",
                         "items": {

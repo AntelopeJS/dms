@@ -159,6 +159,11 @@ const CalendarQuickFilterSchema = z.strictObject({
     { label: "Field" },
   ),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
+  icon: ui(z.string().optional(), { label: "Icon", widget: "icon" }),
+  allLabel: ui(blockTextSchema().optional(), {
+    label: "Label of the entry that clears it",
+    widget: "text",
+  }),
   options: ui(z.array(CalendarFieldOptionSchema), {
     label: "Choices",
     widget: "json",

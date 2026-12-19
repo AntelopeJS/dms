@@ -3867,6 +3867,65 @@
                   "widget": "text"
                 }
               },
+              "icon": {
+                "type": "string",
+                "optional": true,
+                "ui": {
+                  "label": "Icon",
+                  "widget": "icon"
+                }
+              },
+              "allLabel": {
+                "type": "union",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "record",
+                        "keys": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "union",
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            {
+                              "type": "object",
+                              "truncated": true
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      "plural": {
+                        "type": "string",
+                        "optional": true
+                      }
+                    }
+                  }
+                ],
+                "optional": true,
+                "ui": {
+                  "label": "Label of the entry that clears it",
+                  "widget": "text"
+                }
+              },
               "options": {
                 "type": "array",
                 "items": {

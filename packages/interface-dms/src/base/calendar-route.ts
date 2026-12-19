@@ -2,7 +2,8 @@
  * The server side of the Calendar contract: what a module's `source.fetchUrl`
  * and `source.saveUrl` routes call to read what the block sends and to write a
  * change of a recurring event. `applyCalendarRecurringChange` and its types are
- * experimental and may change in any minor release.
+ * experimental and may change in any minor release. The types these helpers
+ * take and return come from `@antelopejs/interface-dms/base/calendar`.
  *
  * @packageDocumentation
  */

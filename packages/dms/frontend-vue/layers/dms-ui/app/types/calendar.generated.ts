@@ -4,6 +4,10 @@
  * save route, are in `calendar-types`, which this module re-exports. What a
  * module's routes call to read a request is in `calendar-route`.
  *
+ * A module imports the block and every type of its contract from
+ * `@antelopejs/interface-dms/base/calendar`, and its routes' helpers from
+ * `@antelopejs/interface-dms/base/calendar-route`.
+ *
  * Items tagged `@experimental` may change in any minor release.
  *
  * The dashboard's layer keeps a copy of the types of this module.
@@ -141,6 +145,10 @@ export interface CalendarCustomButtonSerialized {
 export interface CalendarQuickFilter {
   field: string;
   label: BlockText;
+  /** The name of an icon drawn before the label. Defaults to a funnel. */
+  icon?: string;
+  /** The text of the entry that clears the filter. Defaults to "All". */
+  allLabel?: BlockText;
   options: CalendarFieldOption[];
   /** The filter takes several choices at once. Defaults to `false`. */
   multiple?: boolean;

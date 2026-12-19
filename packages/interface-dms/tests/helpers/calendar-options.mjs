@@ -92,6 +92,8 @@ export const SPEC_OPTIONS = {
     {
       field: "categoryId",
       label: "Category",
+      icon: "i-ph-tag",
+      allLabel: "Every category",
       options: [{ value: "design", label: "Design" }],
       multiple: true,
     },

@@ -74,27 +74,39 @@ const pickDay = (day: CalendarDayPick) => {
 
 interface QuickFilterItem {
   label: string;
-  value: string;
+  value?: string;
   icon?: string;
 }
 
 const quickFilterItems = (
   quickFilter: CalendarQuickFilter,
-): QuickFilterItem[] =>
-  quickFilter.options.map((option) => ({
+): QuickFilterItem[] => [
+  {
+    label: quickFilter.allLabel
+      ? processText(quickFilter.allLabel)
+      : t("dms.calendar.toolbar.quick_filter_all"),
+  },
+  ...quickFilter.options.map((option) => ({
     label: processText(option.label),
     value: option.value,
     icon: option.icon,
-  }));
+  })),
+];
 const quickFilterValue = (quickFilter: CalendarQuickFilter) => {
   const values = pickedValues(ctx.quickFilterValues.value, quickFilter.field);
   return quickFilter.multiple ? values : values[0];
 };
 const setQuickFilter = (
   quickFilter: CalendarQuickFilter,
-  value: string | string[] | null | undefined,
+  value: string | (string | undefined)[] | null | undefined,
 ) => {
-  const values = Array.isArray(value) ? value : value ? [value] : [];
+  const values = Array.isArray(value)
+    ? value.includes(undefined)
+      ? []
+      : value.filter(isString)
+    : value
+      ? [value]
+      : [];
   ctx.quickFilterValues.value = {
     ...ctx.quickFilterValues.value,
     [quickFilter.field]: values,
@@ -254,6 +266,7 @@ const setQuickFilter = (
             :items="quickFilterItems(quickFilter)"
             value-key="value"
             :multiple="quickFilter.multiple"
+            :icon="quickFilter.icon ?? 'i-ph-funnel'"
             :placeholder="processText(quickFilter.label)"
             :aria-label="processText(quickFilter.label)"
             size="sm"

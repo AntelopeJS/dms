@@ -265,4 +265,42 @@ describe("the legend, the search and a quickFilter narrow the events", () => {
     expect(titlesIn(el)).toEqual(["Design critique14:00 – 15:00"]);
     expect(seen.lastRead.query.quickFilter_location).toBe("Room B");
   });
+
+  it("lists the quickFilter's allLabel entry, which clears the choice and stops telling the route; fails on a quickFilter that cannot go back to every event", async () => {
+    const {
+      el,
+      route: seen,
+      settle,
+    } = await mountCalendar(route(), {
+      views: ["week"],
+      quickFilters: [
+        {
+          label: "Room",
+          field: "location",
+          allLabel: "Any room",
+          options: [
+            { value: "Room A", label: "Room A" },
+            { value: "Room B", label: "Room B" },
+          ],
+        },
+      ],
+    });
+    const select = one(el, "select");
+    const pick = (value: string) => {
+      Object.assign(select, { value });
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const every = titlesIn(el);
+    pick("Room B");
+    await settle();
+    expect(titlesIn(el)).not.toEqual(every);
+    const anyRoom = all(el, "option").find(
+      (option) => option.textContent === "Any room",
+    );
+    expect(anyRoom).toBeDefined();
+    pick(anyRoom?.getAttribute("value") ?? "no Any room entry");
+    await settle();
+    expect(titlesIn(el)).toEqual(every);
+    expect(seen.lastRead.query.quickFilter_location).toBeUndefined();
+  });
 });
