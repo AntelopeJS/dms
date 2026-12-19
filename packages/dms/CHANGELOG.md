@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.31.10
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.9...v0.31.10)
+
+### 🩹 Fixes
+
+- **mockup:** Count a spec's size cap on its compact JSON, not its indentation ([#1897](https://github.com/AntelopeJS/dms/pull/1897))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1907](https://github.com/AntelopeJS/dms/pull/1907))
+
+### ❤️ Contributors
+
+- Maxime Westhoven
+
 ## v0.31.9
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.8...v0.31.9)
