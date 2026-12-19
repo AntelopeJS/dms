@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.21.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.3...interface-v0.21.4)
+
+### 🚀 Enhancements
+
+- Add the Calendar block with a grouped public contract ([#1908](https://github.com/AntelopeJS/dms/pull/1908))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.3
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.2...interface-v0.21.3)
