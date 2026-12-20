@@ -9,6 +9,17 @@ CI runs every suite on every pull request it selects, and the merge queue runs a
 
 Read this entry, then open only the references of the lanes your diff touches. When a change touches several lanes, run each one.
 
+## Serve the app for proof
+
+For screenshots, a recording or a look at a page, do not boot the playground by hand:
+
+- `pnpm run proof:serve -- --port <n> [--design <name>]` boots the seeded playground in the background from a built dashboard, with a dev backend so the studio answers, and an onboarded administrator. It records its PID in `.proof/serve.pid`, copies its boot log to `.proof/serve.log` and stdout, and prints the sign-in and, once the page answers, its URL: the dashboard, or with `--design` the seeded Kora mockup in the studio drawn with that design system (`default`, a preset, or a folder of the playground's `design-systems/`).
+- `pnpm run proof:stop` stops it by that PID and waits until every process of the run ended.
+
+It needs a built `dist` (`pnpm --dir packages/dms build`, then `pnpm --dir packages/dms/playground build`) and `mongod` on `PATH` (else set `DMS_E2E_MONGOD`). A first boot builds the dashboard and takes minutes; later boots reuse the build cache.
+
+The live run uses this checkout's builds, so checks and a live run never share one checkout: a build or a test run rewrites the `dist` the run serves. Run the checks in another worktree, or stop the run first.
+
 ## Launch recipe
 
 ### Setup

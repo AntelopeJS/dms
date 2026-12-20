@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isSameProcess } from "./identity.mjs";
+import { restartablePort } from "./processes.mjs";
 import { apiRequest, onboard, startRun } from "./run.mjs";
 import globalSetup, { currentRun } from "./global-setup.mjs";
 import { journeySuffix, loadRun, recordedBackends } from "./run-state.mjs";
@@ -40,11 +41,14 @@ function upOf(evidence) {
   return { start, end: start + up.ms };
 }
 
-await test("a node:test file starts the checkout's playground, calls its backend anonymously and as the onboarded administrator, and leaves no process once it stops (catches a stop that leaves the backend, the mail sink or mongod running)", async (t) => {
-  const { run, stop } = await startRun({ prepare: false });
+await test("a node:test file starts the checkout's playground with its dashboard on the port it asks for, calls its backend anonymously and as the onboarded administrator, and leaves no process once it stops (catches a port option the dashboard ignores, or a stop that leaves the backend, the mail sink or mongod running)", async (t) => {
+  const port = await restartablePort([]);
+  const { run, stop } = await startRun({ prepare: false, port });
   t.after(async () => {
     await down(loadRun(run.dir));
   });
+  assert.equal(run.webUrl, `http://127.0.0.1:${port}`);
+  assert.equal((await fetch(`${run.webUrl}/dms-preview`)).status, 200);
 
   const before = await apiRequest(run, {
     method: "GET",
