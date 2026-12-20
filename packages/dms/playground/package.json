@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/index.js",
   "dmsFrontend": "dist/frontend-module.js",
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "build": "rimraf dist && tsc",
     "test": "pnpm build && node --test dist/prototype-keys.test.js dist/form/demo-forms.test.js dist/calendar/bookings/rules.test.js dist/calendar/reset-grant.test.js dist/calendar/feature-index.test.js checks/client-lint.test.mjs && node --import ./checks/resolve-ts.mjs --test checks/docs-fixtures.test.mjs",
