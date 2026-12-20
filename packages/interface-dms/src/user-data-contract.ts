@@ -19,6 +19,8 @@ import type { TenantExportArchive } from "./tenant-export";
 export interface UserDataSubject {
   userId: string;
   email: string;
+  /** The member's display name, which production users carry in `name`. */
+  name: string;
   tenantId: string;
 }
 
@@ -42,7 +44,9 @@ type ModuleFiles = readonly string[];
  * - `userData: "erased"`: the module keeps data about users. `store` writes
  *   every kind of row and file the module keeps about a user, through the
  *   module's own code as in production, so the check can prove
- *   `Hook.USER_DELETED` removes each of them.
+ *   `Hook.USER_DELETED` removes each of them. `store` builds any member it
+ *   writes through from the whole subject, `name` included, as production
+ *   members carry one.
  * - `userData: "none"`: the module keeps nothing about users. `store` is
  *   optional: give it to write the module's rows and files anyway, and the
  *   check fails when one of them names the user.
@@ -95,11 +99,11 @@ function isFields(value: JsonValue): value is { [key: string]: JsonValue } {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Whether a text holds the user's id or email, ignoring case. */
+/** Whether a text holds the user's id, email or name, ignoring case. */
 type NamesUser = (text: string) => boolean;
 
 function namesUserOf(subject: UserDataSubject): NamesUser {
-  const needles = [subject.userId, subject.email].map((needle) =>
+  const needles = [subject.userId, subject.email, subject.name].map((needle) =>
     needle.toLowerCase(),
   );
   return (text) => {
@@ -268,10 +272,10 @@ async function checkTenantExport(
  *
  * The check stores a made-up user through `contract.store`, scans every table
  * of `contract.tables` and every file and folder of `contract.files` for the
- * user's id and email (in keys, strings, nested objects and arrays, in file
- * names and in file text, ignoring case), runs the tenant data export, fires
- * `Hook.USER_DELETED` and scans again. It throws one `Error` listing every
- * finding, one per line, and resolves when there are none. A table finding
+ * user's id, email and name (in keys, strings, nested objects and arrays, in
+ * file names and in file text, ignoring case), runs the tenant data export,
+ * fires `Hook.USER_DELETED` and scans again. It throws one `Error` listing
+ * every finding, one per line, and resolves when there are none. A table finding
  * reads `<table>.<field>`. A file finding reads `<path>:<line>` for a line of
  * text that names the user, or `<path>` when the file or folder name does. A
  * declared path that does not exist holds nothing.
@@ -291,6 +295,7 @@ export async function assertUserDataContract(
   const subject: UserDataSubject = {
     userId: `user-data-contract-${uuid}`,
     email: `user-data-contract-${uuid}@example.test`,
+    name: `Contract Member ${uuid}`,
     tenantId: DEFAULT_TENANT_ID,
   };
   const tables = contract.tables.map(describeTable);
