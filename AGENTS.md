@@ -13,6 +13,8 @@ A pnpm workspace of published packages. The root holds the tool configs and the 
 | `packages/dms-design`         | `@antelopejs/dms-design`, the design system format and its compiler, which imports no other package of the workspace |
 | `packages/dms-eslint-plugin`  | `@antelopejs/dms-eslint-plugin`, the design-system lint, which imports no other package of the workspace and has no runtime dependency |
 
+Before you search the Studio's mockup viewer (`frontend-vue/layers/dms-ui/app/build/**/block-preview`) or `packages/dms-design`, read [STUDIO.md](STUDIO.md): it names the file that owns each part.
+
 Run a package script from its own directory: `pnpm --dir packages/dms <script>`.
 
 ## Tests
