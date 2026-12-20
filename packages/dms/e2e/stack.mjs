@@ -52,7 +52,7 @@ import { appendTiming, recordTiming, stopwatch, timed } from "./timing.mjs";
 
 /**
  * @typedef {import("./run-state.mjs").RunState} RunState
- * @typedef {{ playground: string, renderer?: string, runs?: string, mongoUrl?: string, env?: string[], base?: string, prepared?: import("./timing.mjs").TimingEntry[], noStandby?: boolean, buildCache?: boolean, frontendMode?: import("./run-state.mjs").FrontendMode, backendMode?: BackendMode }} UpOptions Where the playground and the runs are, the `prepare` entries to record once the run exists, whether fresh databases start their backend on the spot, whether the frontend build may come from the build cache (it may unless `buildCache` is false), how the dashboard is served (a build unless `frontendMode` is `dev`), and how the backends run unless a journey says otherwise (production unless `backendMode` is `dev`)
+ * @typedef {{ playground: string, renderer?: string, runs?: string, mongoUrl?: string, env?: string[], base?: string, prepared?: import("./timing.mjs").TimingEntry[], noStandby?: boolean, buildCache?: boolean, frontendMode?: import("./run-state.mjs").FrontendMode, backendMode?: BackendMode, webPort?: number }} UpOptions Where the playground and the runs are, the dashboard's port (a free one unless `webPort`), the `prepare` entries to record once the run exists, whether fresh databases start their backend on the spot, whether the frontend build may come from the build cache (it may unless `buildCache` is false), how the dashboard is served (a build unless `frontendMode` is `dev`), and how the backends run unless a journey says otherwise (production unless `backendMode` is `dev`)
  * @typedef {import("./run-state.mjs").BackendMode} BackendMode
  */
 
@@ -118,7 +118,11 @@ async function initialState(options) {
   }
   const id = newRunId();
   const paths = createRunFolders(join(runsRoot(options.runs), id));
-  const { apiPort, webPort, smtpPort } = await runPorts();
+  const drawn = await runPorts(() =>
+    restartablePort(reservedPorts({ webPort: options.webPort })),
+  );
+  const { apiPort, smtpPort } = drawn;
+  const webPort = options.webPort ?? drawn.webPort;
   const checkout = checkoutOf(playground);
   const renderer = options.renderer && resolveRenderer(options.renderer);
   const verified = renderer ? checkoutOf(renderer) : checkout;

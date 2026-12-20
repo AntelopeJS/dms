@@ -44,6 +44,9 @@ Antelopejs-DMS-Dashboard v1.1/
 # The throwaway apps the builder specs rewrite
 .test-app-*/
 
+# The PID and boot log of `pnpm run proof:serve`
+.proof
+
 # The Playwright suite's reports and test output
 e2e/playwright-report
 e2e/test-results
