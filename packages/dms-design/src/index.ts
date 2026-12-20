@@ -19,24 +19,26 @@ export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export {
   type AtomSettingKey,
   type AtomSettings,
-  ATOM_MARKERS,
-  type AtomUi,
-  CHROME_ATTRIBUTE,
   type ChoiceKey,
   type ComponentAtom,
   COMPONENT_ATOM_NAMES,
   COMPONENT_ATOMS,
   type ComponentAtomName,
   type ComponentSettings,
-  type ComponentUi,
   EVERY_INSTANCE,
   SETTING_CHOICES,
   SETTING_STEPS,
-  type SettingsPlacement,
   type ShadowStyle,
   type SteppedKey,
-  SURFACE_ATTRIBUTE,
 } from "./components";
+export {
+  ATOM_MARKERS,
+  type AtomUi,
+  CHROME_ATTRIBUTE,
+  type ComponentUi,
+  type SettingsPlacement,
+  SURFACE_ATTRIBUTE,
+} from "./components-compile";
 export { parseCssColor } from "./css-color";
 export {
   canvasColours,

@@ -7,7 +7,7 @@ import {
   ROLES,
   type Role,
 } from "./axes";
-import { componentsSchema } from "./components";
+import { componentsSchema } from "./components-schema";
 import {
   DMS_EXTENSION,
   dmsEnvelopeExtensionSchema,
