@@ -19,7 +19,6 @@ import type {
 import {
   advancedTokens,
   defaultFontFamily,
-  type DesignDeleteStep,
   densityPercent,
   designPalettes,
   fontFamily,
@@ -28,20 +27,17 @@ import {
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
-import DesignDeleteConfirm from "./DesignDeleteConfirm.vue";
 import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
 import DesignStyle from "./DesignStyle.vue";
 import DesignNeutral from "./DesignNeutral.vue";
-import DesignPlatformConfirm from "./DesignPlatformConfirm.vue";
 import DesignPresetConfirm from "./DesignPresetConfirm.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedApply from "./DesignSeedApply.vue";
 import DesignSeedModal from "./DesignSeedModal.vue";
-import DesignSystemSelect from "./DesignSystemSelect.vue";
-import DesignStartList from "./start/DesignStartList.vue";
+import DesignSystemMenu from "./DesignSystemMenu.vue";
 import type { DesignStart } from "../../../utils/designImport";
 
 /**
@@ -49,17 +45,12 @@ import type { DesignStart } from "../../../utils/designImport";
  * tab, at two levels. Simple opens on the logo, then the seed colour, the
  * roles with the neutral last, the fonts, radius and density, the style, and
  * the brand vision; Advanced lists every public variable. Each change is
- * written to the system at once: there is no Save. The top row is a select of
- * the project's design systems, which shows the one read with its colour,
- * version and a ★ when the dashboard draws it, and a "…" menu: on a design
- * system that keeps versions, it opens or hides its history and duplicates
- * it; when it is not the ★, it makes it the platform's after a confirmation,
- * and deletes it after one, or refuses with the other mockups that use it;
- * then it offers the starting points, and a design system from a logo. The
- * footer says what was written last, or why a write failed, and exports the
- * design system. It scrolls to a section of Simple when asked: Logos, Colours
- * (from the seed colour), Typography, Shape or Style; Advanced, which has
- * none, gives way to Simple for it. With no section it scrolls to the top.
+ * written to the system at once: there is no Save. The top row picks the
+ * design system and holds its menu (`DesignSystemMenu`). The footer says what
+ * was written last, or why a write failed, and exports the design system. It
+ * scrolls to a section of Simple when asked: Logos, Colours (from the seed
+ * colour), Typography, Shape or Style; Advanced, which has none, gives way to
+ * Simple for it. With no section it scrolls to the top.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -77,9 +68,6 @@ const emit = defineEmits<{
   logo: [];
   history: [];
 }>();
-const isMenuOpen = ref(false);
-const isPlatformAsked = ref(false);
-const deleting = ref<DesignDeleteStep>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -89,7 +77,6 @@ const openRole = ref<DesignRole>();
 const LABEL = "text-muted mb-1.5 text-xs font-medium";
 
 const document = computed(() => snapshot.value?.document);
-const system = props.systems.current;
 const isLocked = computed(
   () => !isEditable.value || status.value === "writing",
 );
@@ -149,62 +136,6 @@ defineExpose({
   reveal,
 });
 
-function pickStart(start: DesignStart): void {
-  isMenuOpen.value = false;
-  emit("start", start);
-}
-
-function pickLogo(): void {
-  isMenuOpen.value = false;
-  emit("logo");
-}
-
-function openHistory(): void {
-  isMenuOpen.value = false;
-  emit("history");
-}
-
-function duplicate(): void {
-  isMenuOpen.value = false;
-  void props.systems.duplicate();
-}
-
-function askPlatform(): void {
-  isMenuOpen.value = false;
-  isPlatformAsked.value = true;
-}
-
-function setPlatform(): void {
-  isPlatformAsked.value = false;
-  if (system.value) void props.systems.setPlatform(system.value.name);
-}
-
-async function askDelete(): Promise<void> {
-  isMenuOpen.value = false;
-  const name = system.value?.name;
-  if (name === undefined) return;
-  const uses = await props.systems.uses(name);
-  if (!uses) return;
-  deleting.value =
-    uses.mockups.length > 0
-      ? { kind: "refused", name, mockups: uses.mockups }
-      : { kind: "confirm", name, versions: uses.versions };
-}
-
-async function deleteSystem(): Promise<void> {
-  const step = deleting.value;
-  if (step?.kind !== "confirm") return;
-  deleting.value = undefined;
-  const removal = await props.systems.remove(step.name);
-  if (removal.kind === "blocked") {
-    deleting.value = {
-      kind: "refused",
-      name: step.name,
-      mockups: removal.mockups,
-    };
-  }
-}
-
 function apply(change: DesignChange): void {
   void props.design.apply(change);
 }
@@ -231,123 +162,14 @@ function commitVision(): void {
     data-dms-design-inspector
   >
     <header class="border-default border-b-thin flex flex-col gap-3 px-4 py-3">
-      <div class="flex items-center gap-2">
-        <DesignSystemSelect :design="design" :systems="systems" />
-        <UPopover
-          v-model:open="isMenuOpen"
-          :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
-          :ui="{ content: 'rounded-lg' }"
-        >
-          <UButton
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            class="shrink-0 rounded-md"
-            icon="i-ph-dots-three-bold"
-            :aria-label="t(`${K}.menu`)"
-            data-dms-design-menu-open
-          />
-          <template #content>
-            <div class="w-80 p-1.5" data-dms-design-menu>
-              <template v-if="system">
-                <ul class="flex flex-col gap-0.5">
-                  <li>
-                    <DmsRowButton
-                      class="rounded-md px-2 py-1.5"
-                      data-dms-design-history-open
-                      @click="openHistory"
-                    >
-                      <UIcon
-                        name="i-ph-clock-counter-clockwise"
-                        class="text-muted size-4 shrink-0"
-                      />
-                      <span class="text-highlighted min-w-0 flex-1 text-sm">
-                        {{
-                          isHistoryOpen
-                            ? t("dms.mockup.history_hide")
-                            : t(`${K}.history`)
-                        }}
-                      </span>
-                    </DmsRowButton>
-                  </li>
-                  <li>
-                    <DmsRowButton
-                      class="rounded-md px-2 py-1.5"
-                      :disabled="systems.isBusy.value"
-                      data-dms-design-duplicate
-                      @click="duplicate"
-                    >
-                      <UIcon
-                        name="i-ph-copy"
-                        class="text-muted size-4 shrink-0"
-                      />
-                      <span class="text-highlighted min-w-0 flex-1 text-sm">
-                        {{ t(`${K}.duplicate`) }}
-                      </span>
-                    </DmsRowButton>
-                  </li>
-                  <li v-if="!system.platform">
-                    <DmsRowButton
-                      class="rounded-md px-2 py-1.5"
-                      :disabled="systems.isBusy.value"
-                      data-dms-design-set-platform
-                      @click="askPlatform"
-                    >
-                      <UIcon
-                        name="i-ph-star"
-                        class="text-muted size-4 shrink-0"
-                      />
-                      <span class="text-highlighted min-w-0 flex-1 text-sm">
-                        {{ t(`${K}.set_platform`) }}
-                      </span>
-                    </DmsRowButton>
-                  </li>
-                  <li v-if="!system.platform && system.name !== 'default'">
-                    <DmsRowButton
-                      class="rounded-md px-2 py-1.5"
-                      :disabled="systems.isBusy.value"
-                      data-dms-design-delete
-                      @click="askDelete"
-                    >
-                      <UIcon
-                        name="i-ph-trash"
-                        class="text-muted size-4 shrink-0"
-                      />
-                      <span class="text-highlighted min-w-0 flex-1 text-sm">
-                        {{ t(`${K}.delete`) }}
-                      </span>
-                    </DmsRowButton>
-                  </li>
-                </ul>
-                <div
-                  class="bg-accented my-1.5 h-px"
-                  role="separator"
-                  data-dms-design-menu-separator
-                />
-              </template>
-              <p class="text-muted px-2 pt-1 pb-1.5 text-xs font-medium">
-                {{ t(`${K}.starts_title`) }}
-              </p>
-              <DesignStartList
-                :disabled="isLocked"
-                @logo="pickLogo"
-                @pick="pickStart"
-              />
-            </div>
-          </template>
-        </UPopover>
-      </div>
-      <DesignPlatformConfirm
-        v-if="isPlatformAsked && system"
-        :name="system.name"
-        @confirm="setPlatform"
-        @cancel="isPlatformAsked = false"
-      />
-      <DesignDeleteConfirm
-        v-if="deleting"
-        :step="deleting"
-        @confirm="deleteSystem"
-        @cancel="deleting = undefined"
+      <DesignSystemMenu
+        :design="design"
+        :systems="systems"
+        :is-history-open="isHistoryOpen"
+        :disabled="isLocked"
+        @start="emit('start', $event)"
+        @logo="emit('logo')"
+        @history="emit('history')"
       />
       <DmsSegmentedControl
         v-model="levelModel"
@@ -460,7 +282,7 @@ function commitVision(): void {
           data-dms-design-section="style"
           :document="document"
           :disabled="isLocked"
-          @start="pickStart"
+          @start="emit('start', $event)"
           @change="apply"
         />
         <section data-dms-design-vision-field>
