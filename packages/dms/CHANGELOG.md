@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.31.14
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.13...v0.31.14)
+
+### 🔥 Performance
+
+- **dms:** Keep the Studio's mockup code and the form model out of the client entry ([#1921](https://github.com/AntelopeJS/dms/pull/1921))
+
+### 📦 Build
+
+- **frontend-vue:** Give the tests' vue-tsc a 4 GB heap ([#1920](https://github.com/AntelopeJS/dms/pull/1920))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.13
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.12...v0.31.13)
