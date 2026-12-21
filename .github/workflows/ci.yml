@@ -254,6 +254,7 @@ jobs:
         run: |
           pnpm --dir packages/dms build
           pnpm exec ajs project build -e docs -p packages/dms/playground
+          pnpm --dir packages/dms/playground build
           pnpm --dir packages/dms/playground frontend:build
           node checks/entry-weight.mjs packages/dms/playground/.dms-frontend
         env:
