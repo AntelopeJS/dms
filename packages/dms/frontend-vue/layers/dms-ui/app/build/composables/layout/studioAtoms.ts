@@ -6,7 +6,7 @@ import {
   provideThemeContext,
 } from "@nuxt/ui/runtime/composables/useComponentProps.js";
 import { DMS_ATOM_DEFAULTS } from "../../utils/designAtomDefaults";
-import { isStudioPath } from "../../utils/mockupLinks";
+import { isStudioPath } from "../../utils/studioPath";
 
 /**
  * Draws the atoms under the calling component as the DMS default draws them

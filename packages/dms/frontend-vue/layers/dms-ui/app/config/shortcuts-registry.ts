@@ -1,4 +1,4 @@
-import { CALENDAR_SHORTCUTS_METADATA } from "../build/composables/calendar/calendarShortcuts";
+import { CALENDAR_SHORTCUTS_METADATA } from "../build/composables/calendar/calendarShortcutsMetadata";
 import { GLOBAL_SHORTCUTS_METADATA } from "../build/composables/global/shortcuts";
 import { LIVE_TOGGLE_SHORTCUTS_METADATA } from "../build/composables/live/shortcuts";
 import { MATRIX_SHORTCUTS_METADATA } from "../build/composables/matrix/shortcuts";
