@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.31.13
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.12...v0.31.13)
+
+### 🚀 Enhancements
+
+- **e2e:** Proof:serve and proof:stop boot the seeded playground for proof ([#1912](https://github.com/AntelopeJS/dms/pull/1912))
+
+### 🩹 Fixes
+
+- **ui:** Name the file field's remove buttons for screen readers ([#1861](https://github.com/AntelopeJS/dms/pull/1861))
+- **dms-ui:** Draw the page view only once the mockup's design is read ([#1919](https://github.com/AntelopeJS/dms/pull/1919))
+
+### 💅 Refactors
+
+- Map the Studio code in STUDIO.md and split its large files ([#1916](https://github.com/AntelopeJS/dms/pull/1916))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1918](https://github.com/AntelopeJS/dms/pull/1918))
+
+### 🏡 Chore
+
+- **deps:** Update pnpm to v10.34.10 ([#1914](https://github.com/AntelopeJS/dms/pull/1914))
+- **deps:** Update dependency @antelopejs/api to v1.8.1 ([#1911](https://github.com/AntelopeJS/dms/pull/1911))
+
+### ✅ Tests
+
+- **e2e:** Skip pid-reuse tests where the host cannot choose the next pid ([#1917](https://github.com/AntelopeJS/dms/pull/1917))
+
+### ❤️ Contributors
+
+- Abood madi
+- Antony Rizzitelli
+
 ## v0.31.12
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.11...v0.31.12)
