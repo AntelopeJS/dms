@@ -1,5 +1,8 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AxiosInstance } from "axios";
+import { expect } from "chai";
 import { z } from "zod";
+import { UserNotificationsModel } from "../../db";
 import type { AuthController } from "../../routes";
 import { seedUserInvite } from "./fixtures";
 import { createClient } from "./http";
@@ -8,6 +11,9 @@ import { type BodyResponse, parseBody } from "./parse-body";
 const DEFAULT_PASSWORD = "TestPassw0rd!";
 const DEFAULT_NAME = "Test User";
 const DEFAULT_LANG = "en";
+const WELCOME_WAIT_MS = 5 * 1000;
+const WELCOME_POLL_MS = 20;
+const WELCOME_TITLE = "$dms.notifications.messages.welcome.";
 
 /** Body of a token-issuing auth route, as the route returns it. */
 export type AuthResponse = Awaited<ReturnType<AuthController["signup"]>>;
@@ -105,6 +111,25 @@ export async function registerUser(
     refreshToken: body.refresh_token,
     userId,
   };
+}
+
+/**
+ * Waits until the welcome notification of `userId` is stored. Sign-up sends it
+ * without waiting, so a snapshot taken before it lands would miss it, and a
+ * mark-all-read before it lands leaves it unread.
+ */
+export async function welcomeStored(userId: string): Promise<void> {
+  const deadline = Date.now() + WELCOME_WAIT_MS;
+  while (Date.now() < deadline) {
+    const notifications = await GetModel(UserNotificationsModel).getByUserId(
+      userId,
+    );
+    if (notifications.some(({ title }) => title.startsWith(WELCOME_TITLE))) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, WELCOME_POLL_MS));
+  }
+  expect.fail(`no welcome notification within ${WELCOME_WAIT_MS} ms`);
 }
 
 export async function loginUser(

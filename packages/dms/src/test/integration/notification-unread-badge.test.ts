@@ -11,7 +11,7 @@ import type {
   NotificationTone,
 } from "@antelopejs/interface-dms/notifications/types";
 import { buildUserNotificationTopic, getRealtimeBroker } from "../../realtime";
-import { authorizedClient, registerUser } from "../helpers/auth";
+import { authorizedClient, registerUser, welcomeStored } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { parseBody } from "../helpers/parse-body";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
@@ -116,6 +116,7 @@ async function seedInbox() {
   internal.RegisterNotificationCategory.register(data.subject.category);
   internal.RegisterNotificationSubject.register(data.subject);
 
+  await welcomeStored(userId);
   await client.put(`${LOCATION}/mark-all-read`);
   await send("info", "neutral");
   await send("untoned");
