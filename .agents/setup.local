@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$BASH_SOURCE")/.."
+
+# Docker for `pnpm run reference`: the daemon under systemd, so it survives setup
+# and starts again in every orb restored from the snapshot, and its socket owned
+# by the orb user's group, so plain `docker` reaches it.
+if command -v dockerd >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+  dropin=/etc/systemd/system/docker.socket.d/orb-user.conf
+  want="$(printf '[Socket]\nSocketGroup=%s' "$(id -gn)")"
+  if [[ "$(cat "$dropin" 2>/dev/null)" != "$want" ]]; then
+    sudo install -d "$(dirname "$dropin")"
+    printf '%s\n' "$want" | sudo tee "$dropin" >/dev/null
+    sudo systemctl daemon-reload
+    sudo systemctl stop docker.service docker.socket
+  fi
+  sudo systemctl enable --now docker.socket docker.service
+fi
+
+# The browser `pnpm e2e` launches.
+pnpm exec playwright install --only-shell chromium
+
+# The directory the TMPDIR environment variable names.
+mkdir -p "$HOME/tmp"
