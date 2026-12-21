@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.21.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.4...interface-v0.21.5)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Scan for the member's name in assertUserDataContract ([#1913](https://github.com/AntelopeJS/dms/pull/1913))
+
+### 🏡 Chore
+
+- **deps:** Update pnpm to v10.34.10 ([#1914](https://github.com/AntelopeJS/dms/pull/1914))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.4
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.3...interface-v0.21.4)
