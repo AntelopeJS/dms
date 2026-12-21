@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.0.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.3...dms-design-v0.0.4)
+
+### 💅 Refactors
+
+- Map the Studio code in STUDIO.md and split its large files ([#1916](https://github.com/AntelopeJS/dms/pull/1916))
+
+### 🏡 Chore
+
+- **deps:** Update pnpm to v10.34.10 ([#1914](https://github.com/AntelopeJS/dms/pull/1914))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.3
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.2...dms-design-v0.0.3)
