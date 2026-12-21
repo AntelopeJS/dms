@@ -213,14 +213,37 @@ function nested(script, mode, guard) {
   return decode(guard, parsed, "the nested script", "a report");
 }
 
+/** @returns {boolean} True where a process of the namespace may choose the next pid, which gVisor and some containers forbid */
+function canChoosePid() {
+  return (
+    spawnSync("unshare", [
+      "-Ur",
+      "--fork",
+      "--pid",
+      "--mount-proc",
+      "sh",
+      "-c",
+      "echo 1 > /proc/sys/kernel/ns_last_pid",
+    ]).status === 0
+  );
+}
+
 const options = {
   skip: !canUnshare() && "this host does not let the test make a PID namespace",
   timeout: NESTED_TIMEOUT_MS,
 };
 
+const choosePidOptions = {
+  ...options,
+  skip:
+    options.skip ||
+    (!canChoosePid() &&
+      "this host does not let a PID namespace choose the next pid (/proc/sys/kernel/ns_last_pid is missing or read-only)"),
+};
+
 await test(
   "killRecorded sends no signal to a process that took a recorded pid after the record was checked; a version that reads the start time again after the check kills it",
-  options,
+  choosePidOptions,
   () => {
     assert.deepEqual(nested(TAKE_PID, "root", isTakeReport), {
       taken: true,
@@ -232,7 +255,7 @@ await test(
 
 await test(
   "killRecorded sends no signal to a process that took a descendant's pid after the tree was read and confirmed; a version that does not check its start time again right before the signal kills it",
-  options,
+  choosePidOptions,
   () => {
     assert.deepEqual(nested(TAKE_PID, "child", isTakeReport), {
       taken: true,
@@ -244,7 +267,7 @@ await test(
 
 await test(
   "killRecorded sends no signal to a child forked by a process that took the pid of a tree member while the tree was read; a version that does not confirm the tree after the walk kills it",
-  options,
+  choosePidOptions,
   () => {
     assert.deepEqual(nested(LINK_CHILD, "kill", isLinkReport), {
       linked: true,
