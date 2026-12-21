@@ -226,6 +226,35 @@ await test("finds the user in an object key; fails an implementation that reads 
   );
 });
 
+await test("finds the member's display name in a column; fails an implementation that scans only the id and email", async () => {
+  const templates = memoryTable("templates");
+  onUserDeleted(({ userId, email }) =>
+    templates.deleteWhere(
+      (row) => row.ownerId === userId || row.updatedBy === email,
+    ),
+  );
+  exportsTenant("templates", async (tenantId) => ({
+    moduleId: "templates",
+    data: templates.read(tenantId),
+  }));
+  const result = await failureOf(
+    assertUserDataContract({
+      userData: "erased",
+      tables: [templates.table],
+      /** @param {Subject} subject */
+      store: async ({ userId, name, tenantId }) => {
+        templates.insert({ _id: "tpl-1", ownerId: userId }, tenantId);
+        templates.insert({ _id: "tpl-2", updatedBy: name }, tenantId);
+      },
+    }),
+  );
+  assert.match(
+    result,
+    /templates\.updatedBy still names the deleted user after USER_DELETED/,
+  );
+  assert.doesNotMatch(result, /templates\.ownerId/);
+});
+
 await test('fails "erased" when store writes nothing; fails an implementation that lets a check that proved nothing pass', async () => {
   const favorites = memoryTable("media_favorites");
   const result = await failureOf(
