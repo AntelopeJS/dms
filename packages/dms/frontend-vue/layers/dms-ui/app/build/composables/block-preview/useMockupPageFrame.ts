@@ -74,6 +74,8 @@ interface PageFrameOptions {
   isResizing: Readonly<Ref<boolean>>;
   /** The CSS variables the page is drawn with, over the stylesheet's. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** Whether the mockup's design system was read, or failed to be: the page is drawn only then, never first in the platform's design. */
+  isDesignRead: Readonly<Ref<boolean>>;
   /** Light or dark, the canvas's scheme, for a page that names none. */
   scheme: Readonly<Ref<PreviewTheme>>;
   /** The only color mode of the mockup's design system, which every page is drawn in; undefined while it supports both. */
@@ -127,6 +129,7 @@ function watchDrawnInputs(
       options.query,
       options.scheme,
       options.fixedScheme,
+      options.isDesignRead,
     ],
     sync,
   );
@@ -209,7 +212,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
 
   async function sync(): Promise<void> {
     const page = options.currentPage.value;
-    if (!page) return;
+    if (!page || !options.isDesignRead.value) return;
     const turn = ++syncing;
     const render = await frames.renderOf(page);
     if (turn !== syncing || !render) return;

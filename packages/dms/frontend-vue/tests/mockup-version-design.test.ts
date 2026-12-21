@@ -122,7 +122,7 @@ describe("a past mockup version drawn with its design version", () => {
     await mount();
     await openHistory();
     const variables = previewVariablesOf(viewer);
-    expect(variables.value).toEqual({});
+    expect(variables.value).toEqual(WRITTEN_VARIABLES);
 
     await click('[data-dms-mockup-version-preview="1"]');
     await settleVariables();

@@ -198,6 +198,10 @@ function useWorkbenchEditing(
     holders: locks.holders,
   });
   const previewVariables = shallowRef<PreviewVariables>({});
+  const isDesignRead = computed(() => design.status.value !== "loading");
+  watch(isDesignRead, () => {
+    previewVariables.value = design.previewVariables.value;
+  });
   watchDebounced(
     design.previewVariables,
     (variables) => {
@@ -223,7 +227,7 @@ function useWorkbenchEditing(
     design: design.writtenDesign,
     scheme: canvasScheme,
   });
-  return { locks, editing, overview, previewVariables };
+  return { locks, editing, overview, previewVariables, isDesignRead };
 }
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
@@ -291,7 +295,7 @@ function useWorkbenchCanvas(
   studio: WorkbenchDesign,
   keys: { openSearch: () => void; closePanel: () => boolean },
 ) {
-  const { editing, overview, previewVariables } = edits;
+  const { editing, overview, previewVariables, isDesignRead } = edits;
   const { spec, history, viewedPage, isOverview, isReadOnly, database } =
     mockup;
   const pins = useMockupPins({
@@ -377,6 +381,7 @@ function useWorkbenchCanvas(
     isPreviewing,
     isResizing: mockup.panels.isResizing,
     variables: previewVariables,
+    isDesignRead,
     scheme: studio.canvasScheme,
     fixedScheme: studio.fixedScheme,
     openPage: mockup.openPage,
