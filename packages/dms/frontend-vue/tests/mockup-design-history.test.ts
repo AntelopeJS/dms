@@ -206,7 +206,7 @@ describe("the Design system tab: Aperçu", () => {
     await click("[data-dms-design-history-open]");
     const variables = previewVariablesOf(viewer);
     const wait = () => new Promise((resolve) => setTimeout(resolve, 250));
-    expect(variables.value).toEqual({});
+    expect(variables.value).toEqual(WRITTEN_VARIABLES);
 
     await click('[data-dms-mockup-version-preview="1"]');
     await wait();
