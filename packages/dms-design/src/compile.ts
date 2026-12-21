@@ -1,14 +1,16 @@
 import { renderAgentContext } from "./agent-context";
 import { chosenFormulas } from "./choices";
 import {
+  EVERY_INSTANCE,
+  mergeComponents,
+  type ComponentSettings,
+} from "./components";
+import {
   componentCss,
   type ComponentUi,
   componentUi,
-  EVERY_INSTANCE,
-  mergeComponents,
   radiusValue,
-  type ComponentSettings,
-} from "./components";
+} from "./components-compile";
 import {
   AXES,
   type Axis,

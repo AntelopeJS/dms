@@ -21,7 +21,7 @@ import {
  * @property {string} [mainCss] The DMS layout's `main.css`.
  * @property {string} [appConfig] The DMS layout's `app.config.ts`.
  * @property {string} [defaultTheme] The DMS default design's `theme.json`.
- * @property {string} [defaultFormulas] The DMS default design's `dms-default.ts`.
+ * @property {string} [defaultFormulas] The DMS default design's `dms-formulas.ts`.
  */
 
 const UI_RADIUS =
@@ -153,7 +153,7 @@ export async function assertDesignSystemVocabulary() {
           new URL("dms-default/theme.json", DMS_DESIGN),
         ),
         defaultFormulas: readIfPresent(
-          new URL("src/dms-default.ts", DMS_DESIGN),
+          new URL("src/dms-formulas.ts", DMS_DESIGN),
         ),
       }),
       ...designVariablesDrift(DESIGN_VARIABLES, await computeDesignVariables()),

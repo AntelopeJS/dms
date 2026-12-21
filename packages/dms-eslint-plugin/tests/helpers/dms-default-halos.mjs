@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const DMS_DEFAULT = new URL(
-  "../../../dms-design/src/dms-default.ts",
+const DMS_FORMULAS = new URL(
+  "../../../dms-design/src/dms-formulas.ts",
   import.meta.url,
 );
 
@@ -10,9 +10,9 @@ const DMS_DEFAULT = new URL(
  * @returns {Record<string, number>} The width in pixels of each halo token that the base formulas of the DMS default declare, by variable name.
  */
 export function dmsDefaultHalos() {
-  const source = readFileSync(DMS_DEFAULT, "utf8");
+  const source = readFileSync(DMS_FORMULAS, "utf8");
   const base =
-    /const FORMULAS: Formulas = \{\s*base: \{(?<body>[\s\S]*?)\n {2}\},/u.exec(
+    /const DMS_FORMULAS: Formulas = \{\s*base: \{(?<body>[\s\S]*?)\n {2}\},/u.exec(
       source,
     )?.groups?.body;
   assert.ok(base, "the base formulas of the DMS default");

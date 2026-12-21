@@ -1,26 +1,19 @@
 import {
   computed,
-  ref,
   watch,
   type ComputedRef,
   type Ref,
   type ShallowRef,
 } from "vue";
-import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type {
   PreviewBlockRect,
-  PreviewFont,
   PreviewItemRect,
   PreviewOpenMessage,
-  PreviewRect,
-  PreviewText,
 } from "../../utils/blockPreviewMessages";
 import type { BlockItemAddress } from "../../utils/blockItems";
 import { specPointerFor, type MockupPageState } from "../../utils/mockup";
 import { newBlock, type MockupNewBlock } from "../../utils/mockupCatalog";
 import {
-  dropEdit,
-  dropTarget,
   insertionAfter,
   type MockupDrag,
   type MockupDropTarget,
@@ -29,29 +22,23 @@ import { editTargets, type MockupEdit } from "../../utils/mockupEdit";
 import { outlineRows, type MockupOutlineRow } from "../../utils/mockupOutline";
 import {
   nodeAt,
-  nodePointer,
   pageFixtures,
-  parentPointer,
   parseNodePointer,
-  siblingsAt,
-  type MockupSpecDocument,
   type MockupSpecNode,
 } from "../../utils/mockupSpec";
 import type { MockupCatalog } from "./useMockupCatalog";
 import { useLayerDragging, type LayerDragging } from "./useLayerDragging";
 import { useMockupLayout, type MockupSelectedBox } from "./useMockupLayout";
 import { followedPointer, isSameNode } from "./mockupAdoptedPointer";
+import {
+  useMockupDragging,
+  useMockupPlacing,
+  type MockupPlacing,
+} from "./useMockupDropping";
+import { useInlineText, type MockupInlineText } from "./useInlineText";
+import { useMockupNodeActions } from "./useMockupNodeActions";
 import { useMockupPageSelection } from "./useMockupPageSelection";
 import type { MockupSpecEditor } from "./useMockupSpec";
-
-/** A text of a block being edited in place, and the option it is. */
-export interface MockupInlineText {
-  pointer: string;
-  key: string;
-  value: string;
-  rect: PreviewRect;
-  font: PreviewFont;
-}
 
 interface EditingOptions {
   editor: MockupSpecEditor;
@@ -74,13 +61,6 @@ interface EditingOptions {
   isHeld?: (pointer: string) => boolean;
   /** Who holds each block another viewer edits, by pointer, which the outline names. */
   holders?: ComputedRef<ReadonlyMap<string, string>>;
-}
-
-/** A block armed from the catalog, waiting for a click on the page to drop it. */
-export interface MockupPlacing {
-  type: string;
-  /** The block's name in the catalog, shown beside the pointer. */
-  name: string;
 }
 
 /** Edit mode's state: what is selected, dragged, armed and edited in place, and the actions on it. */
@@ -157,206 +137,6 @@ interface EditingCore {
   pageId: () => string | undefined;
 }
 
-function useDragging(core: EditingCore, rects: ShallowRef<PreviewBlockRect[]>) {
-  const { options, catalog, spec, edit, newNode, pageId } = core;
-  const drag = ref<MockupDrag>();
-  const drop = ref<MockupDropTarget>();
-
-  function dropContext() {
-    const current = spec.value;
-    const page = options.page.value;
-    if (!current || !page) return undefined;
-    return {
-      spec: current,
-      page: options.pageIndex.value,
-      blocks: rects.value,
-      paths: page.paths,
-      catalog: catalog.byType.value,
-    };
-  }
-
-  function targetAt(
-    current: MockupDrag | undefined,
-    point: { x: number; y: number } | undefined,
-  ): MockupDropTarget | undefined {
-    const context = dropContext();
-    return context && current && point
-      ? dropTarget(context, current, point)
-      : undefined;
-  }
-
-  function dragOver(point: { x: number; y: number }): void {
-    drop.value = targetAt(drag.value, point);
-  }
-
-  function land(
-    current: MockupDrag | undefined,
-    point: { x: number; y: number },
-  ): void {
-    const context = dropContext();
-    const page = pageId();
-    drop.value = undefined;
-    if (!current || !context || !page) return;
-    const target = dropTarget(context, current, point);
-    edit(dropEdit(current, target, page, () => newNode(current.type)));
-  }
-
-  function dropAt(point: { x: number; y: number }): void {
-    const current = drag.value;
-    drag.value = undefined;
-    land(current, point);
-  }
-
-  return { drag, drop, dragOver, dropAt, targetAt, land };
-}
-
-/** A block armed from the catalog: the drop it would make follows the pointer, a click makes it. */
-function usePlacing(
-  core: EditingCore,
-  dragging: ReturnType<typeof useDragging>,
-  addBlock: (type: string) => void,
-) {
-  const { catalog, selection } = core;
-  const { drop, targetAt, land } = dragging;
-  const placing = ref<MockupPlacing>();
-
-  function armPlacing(type: string): void {
-    const block = catalog.byType.value.get(type);
-    placing.value = { type, name: block?.meta.name ?? type };
-  }
-
-  function cancelPlacing(): boolean {
-    const wasArmed = placing.value !== undefined;
-    placing.value = undefined;
-    drop.value = undefined;
-    return wasArmed;
-  }
-
-  function hoverPlacing(point: { x: number; y: number } | undefined): void {
-    const armed = placing.value;
-    drop.value = targetAt(armed && { kind: "add", type: armed.type }, point);
-  }
-
-  function placeAt(point: { x: number; y: number }): void {
-    const armed = placing.value;
-    placing.value = undefined;
-    land(armed && { kind: "add", type: armed.type }, point);
-  }
-
-  function insertPlaced(): boolean {
-    const armed = placing.value;
-    if (!armed || !selection.value) return false;
-    cancelPlacing();
-    addBlock(armed.type);
-    return true;
-  }
-
-  return {
-    placing,
-    armPlacing,
-    cancelPlacing,
-    hoverPlacing,
-    placeAt,
-    insertPlaced,
-  };
-}
-
-/** A text double-clicked as the inspector came into view, edited once the page reports its layout: the block's path, and where the block was. */
-interface WaitingText {
-  pointer: string;
-  path: string;
-  text: PreviewText;
-  block: PreviewRect | undefined;
-}
-
-function useInlineText(
-  core: EditingCore,
-  rects: ShallowRef<PreviewBlockRect[]>,
-) {
-  const { options, spec, selection, edit } = core;
-  const text = ref<MockupInlineText>();
-  let waiting: WaitingText | undefined;
-
-  const rectOf = (path: string) =>
-    rects.value.find((block) => block.path === path)?.rect;
-
-  function startText(
-    pointer: string,
-    found: PreviewText,
-    shift = { x: 0, y: 0 },
-  ): void {
-    const node = spec.value ? nodeAt(spec.value, pointer) : undefined;
-    const wanted = found.value.trim();
-    const key = Object.entries(node?.options ?? {}).find(
-      ([, value]) => isString(value) && value.trim() === wanted,
-    )?.[0];
-    if (key === undefined) return;
-    const { rect } = found;
-    text.value = {
-      pointer,
-      key,
-      value: found.value,
-      rect: { ...rect, x: rect.x + shift.x, y: rect.y + shift.y },
-      font: found.font,
-    };
-  }
-
-  function openBlock(message: PreviewOpenMessage): boolean {
-    waiting = undefined;
-    if (options.editor.isPending.value) return false;
-    const page = options.page.value;
-    const pointer = page ? specPointerFor(page, message.path) : undefined;
-    if (!pointer) return false;
-    selection.value = pointer;
-    const isLaidOut = options.onOpen?.() ?? false;
-    if (!message.text) return false;
-    if (!isLaidOut) {
-      startText(pointer, message.text);
-      return false;
-    }
-    const { path } = message;
-    waiting = { pointer, path, text: message.text, block: rectOf(path) };
-    return true;
-  }
-
-  function laidOut(): void {
-    const current = waiting;
-    waiting = undefined;
-    const now = current && rectOf(current.path);
-    if (!current || !now || selection.value !== current.pointer) return;
-    const before = current.block ?? now;
-    startText(current.pointer, current.text, {
-      x: now.x - before.x,
-      y: now.y - before.y,
-    });
-  }
-
-  function commitText(value: string): void {
-    const current = text.value;
-    text.value = undefined;
-    if (!current || value === current.value) return;
-    edit({
-      kind: "setText",
-      pointer: current.pointer,
-      key: current.key,
-      value,
-    });
-  }
-
-  return { text, openBlock, laidOut, commitText };
-}
-
-function positionOf(
-  current: MockupSpecDocument | undefined,
-  pointer: string | undefined,
-): { index: number; count: number } | undefined {
-  const address = pointer && parseNodePointer(pointer);
-  const page = address && current?.pages[address.page];
-  if (!address || !page) return undefined;
-  const siblings = siblingsAt(page, address.steps) ?? [];
-  return { index: address.steps.at(-1) ?? 0, count: siblings.length };
-}
-
 /** Whether the open page draws a block of the spec page at `index`: the page itself, or one of the pages extending the same target that the open page merges. */
 function drawsSpecPage(options: EditingOptions, index: number): boolean {
   if (index === options.pageIndex.value) return true;
@@ -398,54 +178,6 @@ function watchSelection(
   );
 }
 
-/** The actions on the selected block: move it, select its neighbour, duplicate it, remove it. */
-function useNodeActions(
-  core: EditingCore,
-  position: ComputedRef<{ index: number; count: number } | undefined>,
-) {
-  const { selection, edit } = core;
-
-  function moveBy(delta: number): void {
-    const from = selection.value;
-    const at = position.value;
-    const index = at && at.index + delta;
-    const parent = from ? parentPointer(from) : undefined;
-    if (!from || !at || index === undefined || parent === undefined) return;
-    if (index < 0 || index >= at.count) return;
-    edit({ kind: "moveNode", from, parent, index });
-  }
-
-  function selectSibling(delta: number): void {
-    const address = selection.value && parseNodePointer(selection.value);
-    const at = position.value;
-    if (!address || !at) return;
-    const index = at.index + delta;
-    if (index < 0 || index >= at.count) return;
-    const steps = [...address.steps.slice(0, -1), index];
-    selection.value = nodePointer({ ...address, steps });
-  }
-
-  return {
-    moveBy,
-    selectSibling,
-    canMoveUp: computed(() => (position.value?.index ?? 0) > 0),
-    canMoveDown: computed(() => {
-      const at = position.value;
-      return !!at && at.index < at.count - 1;
-    }),
-    duplicate: () => {
-      if (selection.value) {
-        edit({ kind: "duplicateNode", pointer: selection.value });
-      }
-    },
-    remove: () => {
-      if (selection.value) {
-        edit({ kind: "removeNode", pointer: selection.value });
-      }
-    },
-  };
-}
-
 /** Wires edit mode: every action becomes one reducer edit, whose result picks the selection. */
 export function useMockupEditing(options: EditingOptions): MockupEditing {
   const { editor, catalog } = options;
@@ -473,11 +205,10 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     selectedNode,
   });
   const { rects, markMoved } = layout;
-  const dragging = useDragging(core, rects);
+  const dragging = useMockupDragging(core, rects);
   const { drag, drop, dragOver, dropAt } = dragging;
   const layers = useLayerDragging(core);
   const { text, openBlock, laidOut, commitText } = useInlineText(core, rects);
-  const position = computed(() => positionOf(spec.value, selection.value));
   watchSelection(core, selectedNode, text);
 
   function edit(next: MockupEdit, coalesceKey?: string): void {
@@ -527,8 +258,8 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     edit({ kind: "insertNode", page, ...at, ...newNode(type) });
   }
 
-  const placement = usePlacing(core, dragging, addBlock);
-  const nodeActions = useNodeActions(core, position);
+  const placement = useMockupPlacing(core, dragging, addBlock);
+  const nodeActions = useMockupNodeActions(core);
 
   return {
     selection,

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useResizeObserver } from "@vueuse/core";
 import {
   computed,
   inject,
@@ -18,6 +17,7 @@ import {
 import type { ComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
 import { createMountQueue } from "../../../../utils/mountQueue";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
+import { BOARD_WIDTH } from "../../../../composables/block-preview/componentsLanes";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { ComponentsCanvas } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
@@ -35,11 +35,6 @@ import type {
   ComponentCard as Card,
   CompositionChain,
 } from "../../../../utils/designComposition";
-import type {
-  RegistryVariant,
-  SampleState,
-} from "../../../../utils/designRegistry";
-import { atomKey } from "../../../../utils/atomKey";
 import { compositionMarks } from "../../../../utils/compositionMarks";
 import {
   CANVAS_CHROME_SELECTOR,
@@ -47,11 +42,9 @@ import {
 } from "../../../../../components/flow-canvas/useCanvasInput";
 import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
 import { focusByPointer } from "../../../../utils/pointerFocus";
-import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
 import MockupOverviewMinimap from "../../MockupOverviewMinimap.vue";
-import ComponentCard from "./ComponentCard.vue";
-import ProjectCompositionGrid from "./ProjectCompositionGrid.vue";
+import ComponentsLanes from "./ComponentsLanes.vue";
 import CompositionLinks from "./CompositionLinks.vue";
 
 /**
@@ -124,26 +117,6 @@ const reachTint = computed(() => ({
 const SPACE_PANS = { [SPACE_PANS_ATTRIBUTE]: "" };
 /** What a press keeps the selection on: a card or composition, the canvas chrome, or a control. Anywhere else is bare canvas. */
 const OWN_PRESS = `[data-dms-component-card], ${CANVAS_CHROME_SELECTOR}, button, a, input, textarea, select, [role="button"]`;
-const COLUMN_GAP = 200;
-/** The width of the board's column at the world's origin, which the lanes start after: 68 rem. */
-const BOARD_WIDTH = 68 * 16;
-/** The width of one column of cards in each lane; a long lane takes several. */
-const LANE_WIDTH: Record<Card["lane"], number> = {
-  atom: 40 * 16,
-  molecule: 27 * 16,
-  organism: 40 * 16,
-  project: (5 * 34 + 4 * 4) * 16,
-};
-/** How many cards a column of a lane holds before the lane starts another. */
-const LANE_ROWS = 8;
-/** The room between two columns of one lane. */
-const LANE_COLUMN_GAP = 64;
-const LANES: readonly Card["lane"][] = [
-  "atom",
-  "molecule",
-  "organism",
-  "project",
-];
 const project = inject(COMPONENTS_PROJECT, undefined);
 const compositions = computed(() => project?.compositions.value ?? []);
 const marks = computed(
@@ -158,33 +131,6 @@ const marks = computed(
 const isTile = computed(
   () => props.canvas.camera.value.zoom < PREVIEW_TILE_ZOOM,
 );
-const usedOf = (composition: ProjectComposition): number =>
-  project?.usedOf(composition) ?? 0;
-const columns = computed(() => {
-  const lanes = LANES.map((lane) => {
-    const cards = props.canvas.cards.value.list.filter(
-      (card) => card.lane === lane,
-    );
-    const across =
-      lane === "project" ? 1 : Math.max(1, Math.ceil(cards.length / LANE_ROWS));
-    const rows = Math.max(1, Math.ceil(cards.length / across));
-    const chunks = Array.from({ length: across }, (_, at) =>
-      cards.slice(at * rows, (at + 1) * rows),
-    );
-    const width = across * LANE_WIDTH[lane] + (across - 1) * LANE_COLUMN_GAP;
-    return { lane, cards, chunks, width };
-  });
-  return lanes.map((entry, index) => ({
-    width: entry.width,
-    left: lanes
-      .slice(0, index)
-      .reduce(
-        (sum, lane) => sum + lane.width + COLUMN_GAP,
-        BOARD_WIDTH + COLUMN_GAP,
-      ),
-    lanes: [entry],
-  }));
-});
 
 const mockupCanvas =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("mockupCanvas");
@@ -209,12 +155,6 @@ const focus = useComponentsFocus({
   marksOf: (name) => marks.value.get(name) ?? [],
   open: (card) => emit("focus", card, false),
 });
-const selected = computed(() => props.canvas.selected.value);
-const selectedVariant = computed(() =>
-  selected.value?.variant
-    ? atomKey(selected.value.variant.atom, selected.value.variant.variant)
-    : undefined,
-);
 const reached = computed(() => focus.reached.value);
 watch(
   focus.offscreen,
@@ -233,18 +173,9 @@ defineExpose({
   },
 });
 
-const columnElements = useTemplateRef<HTMLElement[]>("column");
-useResizeObserver(columnElements, focus.measure);
 onMounted(() => {
   nextTick(focus.measure).catch(() => undefined);
 });
-
-function select(
-  card: Card,
-  pick?: { variant: RegistryVariant; state: SampleState } | { sample: string },
-): void {
-  props.canvas.select({ card: card.id, ...pick }, { reveal: false });
-}
 
 function onPointerDown(event: PointerEvent): void {
   focusByPointer(viewport.value);
@@ -319,72 +250,13 @@ function onDoubleClick(event: MouseEvent): void {
         :links="canvas.cards.value.links"
         :lit="reached ? undefined : chain?.links"
       />
-      <div
-        v-for="(column, index) in columns"
-        ref="column"
-        :key="index"
-        class="dms-components-column absolute top-0 flex flex-col"
-        :style="{ left: `${column.left}px` }"
-      >
-        <section
-          v-for="entry in column.lanes"
-          :key="entry.lane"
-          class="relative flex items-start"
-          :style="{ columnGap: `${LANE_COLUMN_GAP}px` }"
-          :data-dms-components-lane="entry.lane"
-        >
-          <div
-            v-for="(chunk, at) in entry.chunks"
-            :key="at"
-            class="flex flex-col gap-32"
-            :style="{ width: `${LANE_WIDTH[entry.lane]}px` }"
-          >
-            <template v-for="card in chunk" :key="card.id">
-              <ProjectCompositionGrid
-                v-if="card.id === 'compositions' && compositions.length"
-                :compositions="compositions"
-                :reach="reached?.cards"
-                :selected="selected?.composition"
-                :used-of="usedOf"
-                @select="project?.select($event)"
-              />
-              <ComponentCard
-                v-else
-                :card="card"
-                :pages="pagesOf(card)"
-                :variant="selectedVariant"
-                :tab="canvas.shown.value.get(card.id)"
-                :focused-cell="
-                  selected?.card === card.id ? focus.focusedCell() : undefined
-                "
-                :is-selected="selected?.card === card.id"
-                :reach="reached?.cards.get(card.id)"
-                @select="select(card, $event)"
-              />
-            </template>
-          </div>
-          <h2
-            class="dms-components-lane-title text-highlighted absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 overflow-hidden text-sm font-semibold"
-            :style="{
-              maxWidth: `calc(${column.width}px * var(--dms-zoom, 1))`,
-            }"
-            :title="t(`${K}.lane_${entry.lane}`)"
-            :data-dms-components-lane-title="entry.lane"
-            data-dms-canvas-label
-          >
-            <span class="min-w-0 truncate">
-              {{ t(`${K}.lane_${entry.lane}`) }}
-            </span>
-            <span class="text-dimmed shrink-0 text-xs font-normal">
-              {{
-                entry.lane === "project"
-                  ? compositions.length
-                  : entry.cards.length
-              }}
-            </span>
-          </h2>
-        </section>
-      </div>
+      <ComponentsLanes
+        :canvas="canvas"
+        :pages-of="pagesOf"
+        :reach="reached?.cards"
+        :focused-cell="focus.focusedCell()"
+        @resize="focus.measure"
+      />
     </div>
     <template #screen>
       <slot name="screen" />
@@ -423,15 +295,5 @@ function onDoubleClick(event: MouseEvent): void {
 .dms-board-frame {
   outline: calc(var(--dms-line, 1px) * 2.5) solid var(--ui-primary);
   outline-offset: calc(var(--dms-line, 1px) * 6);
-}
-
-.dms-components-column {
-  gap: calc(var(--spacing) * 80);
-}
-
-.dms-components-lane-title {
-  transform: translateY(calc(-34px / var(--dms-zoom, 1)))
-    scale(calc(1 / var(--dms-zoom, 1)));
-  white-space: nowrap;
 }
 </style>

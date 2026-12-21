@@ -1,5 +1,5 @@
 import type { ChoiceFormulas, ChoiceVariables } from "./choices";
-import { radiusValue } from "./components";
+import { radiusValue } from "./components-compile";
 
 type ChartChoices = ChoiceFormulas["chart"];
 
