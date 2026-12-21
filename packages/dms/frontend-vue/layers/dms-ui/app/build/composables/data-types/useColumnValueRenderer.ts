@@ -11,7 +11,9 @@ import {
   moneyUnitOf,
 } from "#dms-core/app/utils/money";
 import { isNumber, isString } from "#dms-core/app/utils/type-check";
-import { childOf } from "./cellHelpers";
+import { childOf, DEFAULT_FALLBACK, DETAIL_FALLBACK } from "./cellHelpers";
+
+export { DEFAULT_FALLBACK, DETAIL_FALLBACK } from "./cellHelpers";
 
 /**
  * A data type a column borrows for its cells only: the column keeps its own
@@ -43,10 +45,6 @@ const NUMERIC_CELL_CLASS =
 const DETAIL_NUMERIC_CELL_CLASS = "block text-right font-data tabular-nums";
 const NUMERIC_EMPTY_CELL_CLASS = "block text-right text-dimmed";
 const DATE_CELL_CLASS = "font-label text-xs text-muted tabular-nums";
-/** What an empty grid cell reads, unless its column names a `fallback`. */
-export const DEFAULT_FALLBACK = "-";
-/** What an empty value reads where a record is read (the detail surface). */
-export const DETAIL_FALLBACK = "—";
 
 /**
  * Where a value is drawn: a grid cell gets the `cell` formatter first, a place

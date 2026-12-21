@@ -17,6 +17,11 @@ import { DMS_TONE_TEXT, isDmsTone } from "../../utils/tone";
 
 export type Row = Parameters<DataTypeFormatter>[3];
 
+/** What an empty grid cell reads, unless its column names a `fallback`. */
+export const DEFAULT_FALLBACK = "-";
+/** What an empty value reads where a record is read (the detail surface). */
+export const DETAIL_FALLBACK = "—";
+
 /** What Vue draws for `value` as a child: text for anything but a node, a list or an atom. */
 export function childOf(value: Parameters<DataTypeFormatter>[0]): VNodeChild {
   if (Array.isArray(value)) return value.map(childOf);

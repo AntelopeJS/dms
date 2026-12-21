@@ -3,7 +3,7 @@ import design from "virtual:dms-design";
 import { type ComputedRef, computed } from "vue";
 import { isPreviewPath } from "#dms-core/app/entries/utils/previewFrame";
 import { onlyColorMode } from "#dms-ui/app/entries/utils/colorModes";
-import { isStudioPath } from "#dms-ui/app/entries/utils/mockupLinks";
+import { isStudioPath } from "#dms-ui/app/entries/utils/studioPath";
 
 /**
  * The color mode the live dashboard is fixed in, or undefined while it follows
