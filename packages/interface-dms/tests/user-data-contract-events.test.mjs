@@ -7,7 +7,12 @@ import {
 } from "@antelopejs/interface-core";
 import { internal } from "@antelopejs/interface-event-store";
 import { DEFAULT_TENANT_ID } from "../dist/constants.js";
-import { Hook, RegisterHook, UnregisterHook } from "../dist/hooks.js";
+import {
+  Hook,
+  RegisterHook,
+  RegisterTenantDataExportContributor,
+  UnregisterHook,
+} from "../dist/hooks.js";
 import { assertUserDataContract } from "../dist/user-data-contract.js";
 
 /** @typedef {import("../dist/user-data-contract.js").UserDataSubject} Subject */
@@ -49,6 +54,25 @@ const readableEvents = ({ stream, tenantId }) =>
       partition.tenantId === tenantId &&
       readableAt <= Date.now(),
   );
+
+/**
+ * @param {import("../dist/hooks.js").HookHandler<Hook.TENANT_DATA_EXPORT>} handler
+ */
+function onTenantExport(handler) {
+  RegisterTenantDataExportContributor("member-logs", handler);
+  releases.push(() => UnregisterHook(Hook.TENANT_DATA_EXPORT, handler));
+}
+
+/** @param {string} stream */
+function exportStream(stream) {
+  onTenantExport(async (tenantId, archive) => {
+    const exported = readableEvents({ stream, tenantId });
+    await archive.addJson(
+      `${stream}.json`,
+      exported.map(({ event }) => event._id),
+    );
+  });
+}
 
 const unused = async () => assert.fail("the check only reads");
 
@@ -165,8 +189,9 @@ await test("names the field of an event that becomes readable seconds after its 
   );
 });
 
-await test("passes a module that rewrites its readable events; fails an implementation that fires USER_DELETED before the stored events are readable", async () => {
+await test("passes a module that rewrites its readable events and exports them; fails an implementation that fires USER_DELETED or the export before the stored events are readable", async () => {
   const visits = memberStream("visits");
+  exportStream("visits");
   onUserDeleted(({ userId }) => visits.erase(userId));
   const { failure } = await onFastClock(() =>
     assertUserDataContract({
@@ -182,6 +207,7 @@ await test("passes a module that rewrites its readable events; fails an implemen
 await test("names an event a USER_DELETED handler appends; fails an implementation that reads the streams as soon as the handlers ran", async () => {
   const visits = memberStream("visits");
   const farewells = memberStream("farewells", "project");
+  exportStream("visits");
   onUserDeleted(({ userId, email }) => {
     visits.erase(userId);
     farewells.log(email);
@@ -216,7 +242,62 @@ await test("finds the last of 2,500 events; fails an implementation that reads o
   assert.match(failure, /event stream visits\.member still names/);
 });
 
-await test("checks a module that does not depend on the event store without a wait, and does not blame it for what another module logs and erases; fails an implementation that makes every module wait or judges its store by another module's stream", async () => {
+await test("names each stream with events the tenant export leaves out, and counts them; fails an implementation that looks for table rows only, or takes one exported event for the whole stream", async () => {
+  const visits = memberStream("visits");
+  const logins = memberStream("logins");
+  const searches = memberStream("searches");
+  exportStream("logins");
+  onTenantExport(async (tenantId) => ({
+    moduleId: "member-logs",
+    data: readableEvents({ stream: "searches", tenantId })[0].event._id,
+  }));
+  const { failure } = await onFastClock(() =>
+    assertUserDataContract({
+      userData: "none",
+      tables: [],
+      store: async () => {
+        for (const { log } of [visits, logins, searches, searches, searches]) {
+          log("someone-else");
+        }
+      },
+    }),
+  );
+  assert.equal(
+    failure,
+    [
+      "User data contract failed:",
+      "- event stream visits has 1 of its 1 events of tenant default missing from the tenant export, such as event-0",
+      "- event stream searches has 2 of its 3 events of tenant default missing from the tenant export, such as event-3",
+    ].join("\n"),
+  );
+});
+
+await test("requires in the export neither a stream of unexportedStreams, a project stream, another workspace's event, nor an event written while the export runs; fails an implementation that looks for every event it can read", async () => {
+  const visits = memberStream("visits");
+  const counts = memberStream("counts");
+  const deployments = memberStream("deployments", "project");
+  exportStream("visits");
+  onTenantExport(async () => {
+    visits.log("someone-else");
+    for (const each of events) each.readableAt = 0;
+  });
+  const { failure } = await onFastClock(() =>
+    assertUserDataContract({
+      userData: "none",
+      tables: [],
+      unexportedStreams: ["counts"],
+      store: async () => {
+        visits.log("someone-else");
+        visits.log("someone-else", "other-workspace");
+        counts.log("someone-else");
+        deployments.log("someone-else");
+      },
+    }),
+  );
+  assert.equal(failure, "");
+});
+
+await test("checks a module that does not depend on the event store without a wait, and does not blame it for what another module logs, erases and leaves out of the export; fails an implementation that makes every module wait or judges its store by another module's stream", async () => {
   const visits = memberStream("visits");
   onUserDeleted(({ userId }) => {
     for (const each of events) each.readableAt = 0;

@@ -26,6 +26,12 @@ export interface StoredEventValue {
   value: JsonValue;
 }
 
+/** @internal */
+export interface TenantStreamEvents {
+  stream: string;
+  ids: string[];
+}
+
 interface ModuleLoadError extends Error {
   code?: string;
 }
@@ -82,20 +88,29 @@ async function partitionsOf(
   return tenantIds.map((tenantId) => ({ stream, tenantId }));
 }
 
+function readEvents(
+  store: EventStore,
+  { timeField }: EventStreamDefinition,
+  partition: EventPartition,
+): Promise<StoredEvent[]> {
+  const sort = { field: timeField, direction: "asc" } as const;
+  return readAll((limit) =>
+    store.read({ ...partition, filter: [] }, { sort, offset: 0, limit }),
+  );
+}
+
 async function* readPartition(
   store: EventStore,
-  { name, timeField, rollups = {} }: EventStreamDefinition,
+  definition: EventStreamDefinition,
   partition: EventPartition,
 ): AsyncGenerator<StoredEventValue> {
-  const selection = { ...partition, filter: [] };
-  const sort = { field: timeField, direction: "asc" } as const;
-  const events = await readAll((limit) =>
-    store.read(selection, { sort, offset: 0, limit }),
-  );
-  for (const event of events) yield { location: name, value: jsonOf(event) };
+  const { name, rollups = {} } = definition;
+  for (const event of await readEvents(store, definition, partition)) {
+    yield { location: name, value: jsonOf(event) };
+  }
   for (const rollup of Object.keys(rollups)) {
     const rows = await readAll((limit) =>
-      store.readKeptRows({ ...selection, rollup }, limit),
+      store.readKeptRows({ ...partition, filter: [], rollup }, limit),
     );
     for (const { groups } of rows) {
       yield { location: `${name}.${rollup}`, value: jsonOf(groups) };
@@ -112,6 +127,22 @@ export async function* readStoredEvents(): AsyncGenerator<StoredEventValue> {
       yield* readPartition(store, definition, partition);
     }
   }
+}
+
+/** @internal */
+export async function readTenantEvents(
+  tenantId: string,
+): Promise<TenantStreamEvents[]> {
+  const store = await loadEventStore();
+  if (!store) return [];
+  const streams: TenantStreamEvents[] = [];
+  for (const definition of await declaredStreams(store)) {
+    if (definition.scope === "project") continue;
+    const stream = definition.name;
+    const events = await readEvents(store, definition, { stream, tenantId });
+    streams.push({ stream, ids: events.map(({ _id }) => _id) });
+  }
+  return streams;
 }
 
 /** @internal */
