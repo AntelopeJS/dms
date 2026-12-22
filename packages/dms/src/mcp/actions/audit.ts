@@ -2,9 +2,9 @@ import type { AuditOutcome } from "@antelopejs/interface-dms/audit-trail";
 import {
   type McpActionProposal,
   proposalEventOf,
+  recordInBackground,
   unrunEventsOf,
 } from "../../db";
-import { recordInBackground } from "../../implementations/dms/audit-observer";
 import { RecordAuditEvents } from "../../implementations/dms/audit-trail";
 import type { McpMember } from "../member";
 

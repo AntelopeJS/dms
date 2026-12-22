@@ -9,11 +9,11 @@ import {
   TENANT_SCHEMA_NAME,
 } from "@antelopejs/interface-dms/constants";
 import { expect } from "chai";
+import { settleObservedWrites } from "../../../../db";
 import {
   isObservedTable,
   observedEventsOf,
   recordObservedWrite,
-  settleObservedWrites,
 } from "../../../../implementations/dms/audit-observer";
 import { captureErrors } from "../../../helpers/logging";
 

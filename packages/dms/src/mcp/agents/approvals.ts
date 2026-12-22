@@ -23,8 +23,8 @@ import {
   decisionEventsOf,
   type McpActionProposal,
   McpActionProposalModel,
+  recordInBackground,
 } from "../../db";
-import { recordInBackground } from "../../implementations/dms/audit-observer";
 import { RecordAuditEvents } from "../../implementations/dms/audit-trail";
 import { isAgentBearerToken } from "../../implementations/dms-auth";
 import { confirmTextMatches } from "../actions/execute";

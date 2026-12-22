@@ -1,4 +1,3 @@
-import { Logging } from "@antelopejs/interface-core/logging";
 import {
   readRowsBeforeWrites,
   Schema,
@@ -51,11 +50,13 @@ import {
   attachmentsTableName,
   auditEventsTableName,
   isTenantBeingDeleted,
+  logAuditFailure,
   mcpActionProposalsTableName,
   memberAiCredentialsTableName,
   memberTokensTableName,
   oauthAuthorizationsTableName,
   oauthClientsTableName,
+  recordInBackground,
   setupTokenTableName,
   signInAttemptsTableName,
   systemStateTableName,
@@ -159,12 +160,6 @@ export function observedEventsOf(
   }));
 }
 
-function logFailure(what: string, error: Error | string): void {
-  Logging.Error(
-    `[dms] the audit trail could not ${what}: ${error instanceof Error ? error.message : error}`,
-  );
-}
-
 /** The rows of a write to an opted-in table: as the write handed them over before it, and as read after it. */
 interface WriteRows {
   table: ObservedValueTable;
@@ -193,7 +188,7 @@ async function rowsOfWrite(write: WriteEvent): Promise<WriteRows | undefined> {
         : await table.readRows(write.instance, ids);
     return { table, before, after };
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `read the values of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
@@ -215,7 +210,7 @@ function withRowValues(
       }),
     );
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `describe the values of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
@@ -244,7 +239,7 @@ async function modelWrittenRows(
       .run();
     return rows && rowsById(rows);
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `read the fields of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
@@ -291,34 +286,6 @@ function currentStepPrincipal(): AuditPrincipal | undefined {
   return step && automationAuditPrincipal(step);
 }
 
-const pendingRecordings = new Set<Promise<void>>();
-
-/**
- * Leaves `recording` to end in the background, so no request waits for the
- * event store to take its events. A failure is logged as what the trail could
- * not do: `what`.
- */
-export function recordInBackground(
-  what: string,
-  recording: Promise<void>,
-): void {
-  const settled: Promise<void> = recording
-    .catch((error: unknown) => {
-      logFailure(what, error instanceof Error ? error : String(error));
-    })
-    .finally(() => pendingRecordings.delete(settled));
-  pendingRecordings.add(settled);
-}
-
-/**
- * Resolves once every recording left in the background has stored its events or
- * logged why it could not. The module awaits it on `stop()`, after it
- * unregistered the observer, so no insert outlives the module's context.
- */
-export async function settleObservedWrites(): Promise<void> {
-  await Promise.allSettled(pendingRecordings);
-}
-
 /**
  * Asks the database to hand the observer, with each keyed update, replace or
  * delete, the rows as they were before it, for every table a table view opts
@@ -359,7 +326,7 @@ export function recordObservedWrite(write: WriteEvent): void {
       recordEvents(principal, write, new Date()),
     );
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `observe a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );

@@ -13,7 +13,11 @@ import {
   type TenantProvisioningHookPayload,
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
-import { markTenantBeingDeleted, unmarkTenantBeingDeleted } from "../db";
+import {
+  markTenantBeingDeleted,
+  settleObservedWrites,
+  unmarkTenantBeingDeleted,
+} from "../db";
 import { deleteAllExportsForTenant } from "../utils";
 
 async function deleteAllRowsForTenant(
@@ -30,6 +34,7 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(UserInviteModel, tenantId);
   await deleteAllRowsForTenant(RoleModel, tenantId);
   await deleteAllExportsForTenant(tenantId);
+  await settleObservedWrites();
   await PurgeWorkspace(tenantId);
 }
 
