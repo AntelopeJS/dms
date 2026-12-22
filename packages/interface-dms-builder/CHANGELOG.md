@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.8.2...interface-dms-builder-v0.8.3)
+
+### 🩹 Fixes
+
+- **deps:** Declare dms-design as workspace:^ (Wd1076079-20) ([#1928](https://github.com/AntelopeJS/dms/pull/1928))
+
+### 📦 Build
+
+- **deps:** Take tooling-configs 0.11.12 so agent shells use the .nvmrc Node ([#1923](https://github.com/AntelopeJS/dms/pull/1923))
+
+### 🏡 Chore
+
+- **deps:** Update pnpm to v10.34.10 ([#1914](https://github.com/AntelopeJS/dms/pull/1914))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.8.1...interface-dms-builder-v0.8.2)
