@@ -201,13 +201,15 @@ describe("the top bar", () => {
     ]);
   });
 
-  it("lists Health, History, Export PDF, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing or out of its group)", async () => {
+  it("lists Health, History, Export PDF, the customer's export and import, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing or out of its group)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
       HEALTH_ITEM,
       MENU_ITEM.history,
       MENU_ITEM.exportPdf,
+      MENU_ITEM.customerExport,
+      MENU_ITEM.customerImport,
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
       MENU_ITEM.desktop,
@@ -416,6 +418,8 @@ describe("the top bar over the Overview", () => {
       HEALTH_ITEM,
       MENU_ITEM.history,
       MENU_ITEM.exportPdf,
+      MENU_ITEM.customerExport,
+      MENU_ITEM.customerImport,
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
     ]);

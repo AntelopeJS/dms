@@ -9,6 +9,8 @@ import type { MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupOwnAgentModal from "../../mockups/MockupOwnAgentModal.vue";
+import MockupCustomerExportModal from "./MockupCustomerExportModal.vue";
+import MockupCustomerImportModal from "./MockupCustomerImportModal.vue";
 import MockupSearch from "./MockupSearch.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
@@ -43,7 +45,9 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
- * `mockup_export_pdf` does. A page that copies or extends a built page shows
+ * `mockup_export_pdf` does. Export for a customer saves the diagram and a
+ * picture of every page as one HTML file, whose comments come back through
+ * the import of a customer's comments. A page that copies or extends a built page shows
  * Sync from build under Open in the Overview, and over the canvas while it
  * is open, with a warning when the page differs from it; either overwrites
  * that page with the built page once confirmed (`useMockupSyncFromBuild`).
@@ -89,6 +93,9 @@ const {
   showsAgent,
   prompts,
   title,
+  pages,
+  customerExport,
+  customerImport,
 } = workbench;
 const headerRef = useSidePanelHeaderRef();
 const { t } = useI18n();
@@ -143,6 +150,8 @@ watch(
     />
     <MockupSearch :workbench="workbench" />
     <MockupOwnAgentModal v-model:open="showsAgent" :prompts="prompts" />
+    <MockupCustomerExportModal :exporting="customerExport" />
+    <MockupCustomerImportModal :importing="customerImport" :pages="pages" />
     <DesignStartModal
       v-if="hasOpenedDesignStart"
       :flow="designStart"

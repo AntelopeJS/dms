@@ -1,0 +1,174 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import {
+  MOCKUP_API as BASE,
+  serveMockupRoutes,
+} from "../../helpers/mockup-routes";
+
+const SPEC = JSON.stringify({
+  version: 1,
+  pages: [
+    {
+      id: "home",
+      title: "Home",
+      tree: [{ id: "kpi", type: "KpiCard", options: { title: "Revenue" } }],
+    },
+    { id: "quotes", title: "Quotes", tree: [] },
+  ],
+});
+
+const ON_PAGE = { x: 0.4, y: 0.6 };
+const ON_BLOCK = { x: 0.25, y: 0.5 };
+
+const notesSchema = z.object({
+  annotations: z.array(
+    z.object({
+      id: z.string(),
+      text: z.string(),
+      status: z.string(),
+      page: z.string().optional(),
+      path: z.string().optional(),
+      offset: z.object({ x: z.number(), y: z.number() }),
+    }),
+  ),
+});
+
+const comment = (id: string, page: string, text: string) => ({
+  id,
+  page,
+  text,
+  offset: ON_PAGE,
+});
+
+describe("[unit] mockup routes: a customer's comments", () => {
+  const served = serveMockupRoutes(SPEC);
+  let owner: AxiosInstance;
+  let dir: string;
+
+  const send = (...comments: unknown[]) =>
+    owner.post(`${BASE}/desk/annotations/import`, { comments });
+  const notes = async () =>
+    notesSchema.parse((await owner.get(`${BASE}/desk/annotations`)).data)
+      .annotations;
+
+  before(() => {
+    ({ owner, dir } = served());
+  });
+
+  beforeEach(async () => {
+    await writeFile(
+      join(dir, "mockups", "desk", "annotations.json"),
+      JSON.stringify({ version: 3, annotations: [] }),
+    );
+  });
+
+  it("pins each comment on its block or its page as an open note, and reports one whose page is gone (fails when a comment lands elsewhere, or a lost one goes unsaid)", async () => {
+    const imported = await send(
+      {
+        ...comment("on-block-1", "home", "Show the margin"),
+        block: { path: "/pages/0/tree/0", offset: ON_BLOCK },
+      },
+      comment("on-page-1", "quotes", "Add the validity date"),
+      comment("on-ghost-1", "ghost", "Where is this page?"),
+    );
+
+    expect(imported.data).to.deep.equal({
+      added: ["on-block-1", "on-page-1"],
+      updated: [],
+      unchanged: [],
+      missing: ["on-ghost-1"],
+    });
+    expect(await notes()).to.deep.equal([
+      {
+        id: "customer-on-block-1",
+        text: "Show the margin",
+        status: "open",
+        page: "home",
+        path: "/pages/0/tree/0",
+        offset: ON_BLOCK,
+      },
+      {
+        id: "customer-on-page-1",
+        text: "Add the validity date",
+        status: "open",
+        page: "quotes",
+        offset: ON_PAGE,
+      },
+    ]);
+  });
+
+  it("pins a comment on its page when its block is no longer there (fails when a changed page drops the comment)", async () => {
+    const imported = await send({
+      ...comment("lost-block", "home", "Too small"),
+      block: { path: "/pages/0/tree/7", offset: ON_BLOCK },
+    });
+
+    expect(imported.data).to.have.deep.property("added", ["lost-block"]);
+    const [note] = await notes();
+    expect(note).to.deep.include({ page: "home", offset: ON_PAGE });
+    expect(note).to.not.have.property("path");
+  });
+
+  it("adds nothing on a second import, even of a note resolved since, and takes a text the customer changed, open again (fails when an import duplicates a note or loses a correction)", async () => {
+    await send(comment("comment-1", "home", "Bigger"));
+    await owner.patch(`${BASE}/desk/annotations/customer-comment-1`, {
+      status: "resolved",
+    });
+
+    const again = await send(comment("comment-1", "home", "Bigger"));
+    const resolved = await notes();
+    const changed = await send(comment("comment-1", "home", "Bigger, in red"));
+    const reopened = await notes();
+
+    expect(again.data).to.have.deep.property("unchanged", ["comment-1"]);
+    expect(resolved).to.have.length(1);
+    expect(resolved[0]).to.include({ text: "Bigger", status: "resolved" });
+    expect(changed.data).to.have.deep.property("updated", ["comment-1"]);
+    expect(reopened).to.have.length(1);
+    expect(reopened[0]).to.include({ text: "Bigger, in red", status: "open" });
+  });
+
+  it("never touches a note of the team (fails when a comment that carries its id replaces its text)", async () => {
+    const own = await owner.post(`${BASE}/desk/annotations`, {
+      page: "home",
+      text: "Ours",
+      offset: ON_PAGE,
+    });
+    const { id } = z.object({ id: z.string() }).parse(own.data);
+
+    await send(comment(id, "home", "Theirs"));
+
+    expect((await notes()).map(({ text }) => text)).to.deep.equal([
+      "Ours",
+      "Theirs",
+    ]);
+  });
+
+  it("refuses the whole import when a comment is malformed, and answers 404 for no mockup (fails when a hostile id, spot or text is written)", async () => {
+    const good = comment("comment-1", "home", "Fine");
+    const refused = await Promise.all(
+      [
+        [{ ...good, id: "../../spec" }],
+        [{ ...good, offset: { x: 4, y: 0 } }],
+        [{ ...good, text: " " }],
+        [{ ...good, text: "a".repeat(2001) }],
+        [{ ...good, page: "/etc/passwd" }],
+        [{ ...good, status: "resolved" }],
+        [good, { ...good, id: "comment-2", block: { path: "x" } }],
+        [],
+      ].map((comments) => send(...comments)),
+    );
+    const noMockup = await owner.post(`${BASE}/ghost/annotations/import`, {
+      comments: [good],
+    });
+
+    expect(refused.map(({ status }) => status)).to.deep.equal(
+      Array.from({ length: 8 }, () => 400),
+    );
+    expect(await notes()).to.deep.equal([]);
+    expect(noMockup.status).to.equal(404);
+  });
+});

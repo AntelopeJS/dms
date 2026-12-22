@@ -1,0 +1,67 @@
+import {
+  type CustomerFileData,
+  FILE_DATA_ID,
+  FILE_ROOT_ID,
+} from "./customerFile";
+
+/** The viewer the file runs, bundled apart, with the hash a policy allows each part by. */
+export interface CustomerFileViewer {
+  script: string;
+  style: string;
+  scriptHash: string;
+  styleHash: string;
+  /** The product's icon, as a data URL. */
+  icon: string;
+}
+
+const ENTITIES: ReadonlyMap<string, string> = new Map([
+  ["&", "&amp;"],
+  ["<", "&lt;"],
+  [">", "&gt;"],
+  ['"', "&quot;"],
+]);
+
+const escapeHtml = (text: string) =>
+  text.replaceAll(/[&<>"]/g, (char) => ENTITIES.get(char) ?? char);
+
+/** `data` as JSON no text of which can close the script element that holds it. */
+const inlineJson = (data: CustomerFileData) =>
+  JSON.stringify(data).replaceAll("<", String.raw`\u003c`);
+
+/**
+ * The one HTML file a customer opens. Its policy lets it run the viewer's own
+ * script and style and show the pictures in it, and reach nothing else: it
+ * makes no request, whatever a title or a comment holds.
+ */
+export function customerHtml(
+  data: CustomerFileData,
+  { script, style, scriptHash, styleHash, icon }: CustomerFileViewer,
+): string {
+  const policy = [
+    "default-src 'none'",
+    "img-src data:",
+    "font-src data:",
+    `script-src ${scriptHash}`,
+    `style-src ${styleHash}`,
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+  return `<!doctype html>
+<html lang="${escapeHtml(data.locale)}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${policy}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="AntelopeJS DMS Studio">
+<link rel="icon" href="${icon}">
+<title>${escapeHtml(data.title)} · AntelopeJS DMS Studio</title>
+<style>${style}</style>
+</head>
+<body>
+<div id="${FILE_ROOT_ID}"></div>
+<script type="application/json" id="${FILE_DATA_ID}">${inlineJson(data)}</script>
+<script>${script}</script>
+</body>
+</html>
+`;
+}

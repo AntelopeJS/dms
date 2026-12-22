@@ -7,6 +7,12 @@ import type { ScreenShots } from "./document";
 /** Wide enough that the viewer draws the 1280 px desktop frame unscaled beside its panels. */
 const VIEWPORT = { width: 2400, height: 1000 };
 const DEVICE_SCALE = 2;
+const BLANK = [
+  "[data-dms-preview-section-new]",
+  "[data-dms-preview-section-add-page]",
+  "[data-dms-preview-section-menu]",
+  "[data-dms-user-menu]",
+];
 
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
@@ -36,7 +42,7 @@ async function capturePage(
       { waitUntil: "load" },
     );
     if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
-    return await shootFrame(page, VIEWPORT);
+    return await shootFrame(page, VIEWPORT, { blank: BLANK });
   } catch {
     return undefined;
   } finally {
@@ -56,16 +62,16 @@ export interface CaptureControl {
  * Draws each page of the mockup in the dashboard's `/studio` viewer, signed
  * in as the platform owner in the headless Chromium `page_verify` drives,
  * and takes a PNG of its frame: the page with the dashboard's sidebar and
- * header, as the viewer shows it on sample data. Then prints `html` to a PDF
- * in the same browser. A page the viewer does not draw in time, or that
- * fails to load, has no PNG. Reports each page through `control.onDrawn`,
- * and rejects once `control.signal` aborts.
+ * header, as the viewer shows it on sample data. Then answers what `use`
+ * makes of the PNGs in the same browser. A page the viewer does not draw in
+ * time, or that fails to load, has no PNG. Reports each page through
+ * `control.onDrawn`, and rejects once `control.signal` aborts.
  */
-export async function captureAndPrint(
+export async function captureScreens<Result>(
   request: CaptureRequest,
-  print: (shots: ScreenShots) => { html: string; pdf: PdfOptions },
   control: CaptureControl,
-): Promise<Buffer> {
+  use: (shots: ScreenShots, context: BrowserContext) => Promise<Result>,
+): Promise<Result> {
   const workspace = await loadWorkspace();
   const browser = await launchBrowser();
   const sessions = new Sessions(browser, request.origin, {
@@ -86,16 +92,23 @@ export async function captureAndPrint(
       control.onDrawn(index + 1);
     }
     control.signal.throwIfAborted();
-    const printed = print(shots);
-    const sheet = await context.newPage();
-    try {
-      await sheet.setContent(printed.html, { waitUntil: "load" });
-      return await sheet.pdf(printed.pdf);
-    } finally {
-      await sheet.close();
-    }
+    return await use(shots, context);
   } finally {
     await browser.close();
     await sessions.close();
+  }
+}
+
+/** Prints `html` to a PDF in a page of `context`. */
+export async function printSheet(
+  context: BrowserContext,
+  { html, pdf }: { html: string; pdf: PdfOptions },
+): Promise<Buffer> {
+  const sheet = await context.newPage();
+  try {
+    await sheet.setContent(html, { waitUntil: "load" });
+    return await sheet.pdf(pdf);
+  } finally {
+    await sheet.close();
   }
 }

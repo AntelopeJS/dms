@@ -181,6 +181,7 @@ const menuItems = computed(() =>
       }"
       :aria-label="user?.name"
       :data-active="isOnSettings || undefined"
+      data-dms-user-menu
     >
       <UAvatar
         v-if="props.collapsed"

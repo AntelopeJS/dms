@@ -1,0 +1,353 @@
+import { vi } from "vitest";
+import { createI18n } from "vue-i18n";
+import DmsDropZone from "../../layers/dms-ui/app/components/drop-zone/DropZone.vue";
+import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
+import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
+import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { JsonValue } from "../../layers/dms-core/app/types/json";
+import { textDigest } from "../../layers/dms-core/app/utils/textDigest";
+import { defined } from "./defined";
+import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
+import type { FakeRequest } from "./mockup-notes-backend";
+import {
+  flush,
+  mockupState,
+  type MockupRuntime,
+  type MountedViewer,
+  mountViewer,
+  stubMockupRuntime,
+  UIcon,
+} from "./mockup-runtime";
+
+const EXPORT_URL = "/api/mockup/demo/export";
+const IMPORT_URL = "/api/mockup/demo/annotations/import";
+
+const PNG = { width: 2560, height: 1800 };
+
+/** Where the file draws the page open, on the customer's screen: at half its size, off the corner. */
+export const SHEET = { left: 100, top: 60, width: 640, height: 450 };
+const SHEET_SCALE = SHEET.width / 1280;
+
+class IdleResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+const type = (field: HTMLInputElement | HTMLTextAreaElement, text: string) => {
+  field.value = text;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+const EXPORT_TIMEOUT_MS = 30_000;
+
+async function settled(): Promise<void> {
+  for (let round = 0; round < 8; round += 1) {
+    await flush();
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+}
+
+/** What the fake backend answers to a request of the export or the import; undefined for any other. */
+interface CustomerBackend {
+  /** The pages the export has no picture of. */
+  undrawn?: string[];
+  /** What an import answers. */
+  imported?: Partial<
+    Record<"added" | "updated" | "unchanged" | "missing", string[]>
+  >;
+}
+
+interface StudioOptions extends CustomerBackend {
+  state: Partial<MockupState>;
+  locale?: "en-GB" | "fr-FR";
+  captures?: FakePageCapturesOptions;
+}
+
+/** The Studio on a mockup, in the words the dashboard has, with what its `…` menu exports for a customer and imports back. */
+export interface CustomerStudio {
+  viewer: MountedViewer;
+  runtime: MockupRuntime;
+  find: (selector: string) => HTMLElement | null;
+  /** Exports the mockup to `address`, and answers the file saved: none when the address is refused. */
+  exportTo: (address: string) => Promise<string | undefined>;
+  /** Opens the import and pastes `mail`. */
+  paste: (mail: string) => Promise<void>;
+  /** Opens the import and chooses the file `text` was attached as. */
+  attach: (text: string) => Promise<void>;
+  /** Imports what was pasted, and answers what it sent: nothing when the import is disabled. */
+  runImport: () => Promise<FakeRequest["body"]>;
+  /** What the import says is wrong with the text. */
+  problem: () => string | null | undefined;
+}
+
+function answerCustomer(
+  runtime: MockupRuntime,
+  pages: readonly { id: string }[],
+  { undrawn = [], imported = {} }: CustomerBackend,
+): void {
+  runtime.intercept((url) => {
+    if (url === `${EXPORT_URL}/pages`) {
+      return Promise.resolve({ ok: true, id: "job-1" });
+    }
+    if (url === `${EXPORT_URL}/job-1`) {
+      const screens = pages.map(({ id }) => id);
+      return Promise.resolve({ status: "done", screens, undrawn });
+    }
+    if (url.startsWith(`${EXPORT_URL}/job-1/pages/`)) {
+      return Promise.resolve(new Blob(["png"], { type: "image/png" }));
+    }
+    if (url === IMPORT_URL) {
+      return Promise.resolve({
+        added: [],
+        updated: [],
+        unchanged: [],
+        missing: [],
+        ...imported,
+      });
+    }
+    return undefined;
+  });
+}
+
+function stubPictures(): void {
+  vi.stubGlobal("createImageBitmap", () =>
+    Promise.resolve({ ...PNG, close: () => undefined }),
+  );
+  Reflect.set(HTMLCanvasElement.prototype, "getContext", () => ({
+    drawImage: () => undefined,
+    imageSmoothingQuality: "low",
+  }));
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+    function drawn(this: HTMLCanvasElement, done, mime) {
+      done(new Blob([`picture ${this.width}`], { type: mime }));
+    },
+  );
+}
+
+/** Mounts the Studio on the Overview of a mockup, whose exports and imports a fake backend answers. */
+export async function mountCustomerStudio({
+  state,
+  locale = "en-GB",
+  captures,
+  ...backend
+}: StudioOptions): Promise<CustomerStudio> {
+  const runtime = stubMockupRuntime({ query: {}, captures });
+  const i18n = createI18n({
+    legacy: false,
+    locale,
+    messages: { "en-GB": en, "fr-FR": fr },
+    missingWarn: false,
+    fallbackWarn: false,
+  });
+  vi.stubGlobal("useI18n", () => i18n.global);
+  vi.stubGlobal("ResizeObserver", IdleResizeObserver);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  stubPictures();
+  const files: Blob[] = [];
+  Reflect.set(URL, "createObjectURL", (file: Blob) => {
+    files.push(file);
+    return `blob:studio-${files.length}`;
+  });
+  Reflect.set(URL, "revokeObjectURL", () => undefined);
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+    () => undefined,
+  );
+  answerCustomer(runtime, state.pages ?? [], backend);
+  const viewer = await mountViewer({ DmsDropZone, UProgress: UIcon });
+  await viewer.publish("state", mockupState(state));
+  await settled();
+
+  const find = (selector: string) =>
+    viewer.host.querySelector<HTMLElement>(selector);
+  const item = (key: string) =>
+    defined(find(`[data-menu-item="${i18n.global.t(key)}"]`));
+  const closeDialog = () => find('[role="dialog"] button')?.click();
+  const openImport = async () => {
+    closeDialog();
+    await flush();
+    item("dms.mockup.customer_import.menu").click();
+    await flush();
+  };
+
+  return {
+    viewer,
+    runtime,
+    find,
+    exportTo: async (address) => {
+      item("dms.mockup.customer_export.menu").click();
+      await flush();
+      const field = find("[data-dms-mockup-customer-export-address]");
+      if (field instanceof HTMLInputElement) type(field, address);
+      await flush();
+      files.length = 0;
+      defined(find("[data-dms-mockup-customer-export-run]")).click();
+      await flush();
+      await vi.waitFor(
+        () => {
+          if (find("[data-dms-mockup-customer-export-progress]")) {
+            throw new Error("the export goes on");
+          }
+        },
+        { timeout: EXPORT_TIMEOUT_MS },
+      );
+      return files[0]?.text();
+    },
+    paste: async (mail) => {
+      await openImport();
+      const field = find("[data-dms-mockup-customer-import-text]");
+      if (field instanceof HTMLTextAreaElement) type(field, mail);
+      await flush();
+    },
+    attach: async (text) => {
+      await openImport();
+      const picker = defined(
+        find("[data-dms-mockup-customer-import-drop] input"),
+      );
+      Object.defineProperty(picker, "files", {
+        value: [new File([text], "comments.txt")],
+      });
+      picker.dispatchEvent(new Event("change", { bubbles: true }));
+      await settled();
+    },
+    runImport: async () => {
+      defined(find("[data-dms-mockup-customer-import-run]")).click();
+      await settled();
+      return runtime.authFetch.mock.calls.findLast(
+        ([url]) => url === IMPORT_URL,
+      )?.[1]?.body;
+    },
+    problem: () => find('[role="dialog"] [error]')?.getAttribute("error"),
+  };
+}
+
+/** The exported file, open on the customer's machine. */
+export interface CustomerFileWindow {
+  window: Window;
+  find: (selector: string) => HTMLElement | null;
+  findAll: (selector: string) => HTMLElement[];
+  /** Clicks the button whose words, or whose name when it shows an icon alone, are `label`. */
+  press: (label: string) => Promise<void>;
+  /** Opens a page from the diagram. */
+  open: (page: string) => Promise<void>;
+  /** Clicks a point of the page open, in the pixels of the page. */
+  clickAt: (x: number, y: number) => Promise<void>;
+  /** Types in the field that has the focus. */
+  write: (text: string) => Promise<void>;
+  /** The texts of the comments, in the order of their numbers. */
+  comments: () => string[];
+  /** The mail the open dialog shows. */
+  mail: () => string | undefined;
+  /** The text files the file saved, oldest first. */
+  saved: () => Promise<string[]>;
+  close: () => void;
+}
+
+/**
+ * Opens `html` in a frame that runs its script, as a browser does from the
+ * disk, with what jsdom lacks. Every frame shares one storage, so opening the
+ * same file again is a reload.
+ */
+export async function openCustomerFile(
+  html: string,
+): Promise<CustomerFileWindow> {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const window = defined(frame.contentWindow);
+  const files: Blob[] = [];
+  const scope = window.window;
+  Object.assign(scope, { ResizeObserver: IdleResizeObserver });
+  Object.assign(scope.URL, {
+    createObjectURL: (file: Blob) => `blob:file-${files.push(file)}`,
+    revokeObjectURL: () => undefined,
+  });
+  Object.assign(scope.Element.prototype, {
+    scrollIntoView: () => undefined,
+    scrollTo: () => undefined,
+    getBoundingClientRect(this: Element) {
+      const isSheet = this.matches("[data-sheet]");
+      const { left, top, width, height } = isSheet
+        ? SHEET
+        : { left: 0, top: 0, width: 1200, height: 800 };
+      return new DOMRect(left, top, width, height);
+    },
+  });
+  Object.assign(scope.HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  const { document: page } = window;
+  page.open();
+  page.write(html);
+  page.close();
+  await settled();
+
+  const findAll = (selector: string) => [
+    ...page.querySelectorAll<HTMLElement>(selector),
+  ];
+  const find = (selector: string) => findAll(selector)[0] ?? null;
+  const fields = (selector: string) =>
+    Array.from(
+      page.querySelectorAll<HTMLTextAreaElement>(selector),
+      (field) => field.value,
+    );
+  const send = (target: HTMLElement, init: MouseEventInit = {}) =>
+    target.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, ...init }),
+    );
+  return {
+    window,
+    find,
+    findAll,
+    press: async (label) => {
+      const button = findAll("button, a").find((entry) =>
+        [entry.textContent.trim(), entry.getAttribute("aria-label")].includes(
+          label,
+        ),
+      );
+      send(defined(button));
+      await settled();
+    },
+    open: async (id) => {
+      send(defined(find(`[data-page="${id}"]`)));
+      await settled();
+    },
+    clickAt: async (x, y) => {
+      send(defined(find("[data-sheet]")), {
+        clientX: SHEET.left + x * SHEET_SCALE,
+        clientY: SHEET.top + y * SHEET_SCALE,
+      });
+      await settled();
+    },
+    write: async (text) => {
+      const field = page.activeElement;
+      if (!(field instanceof scope.HTMLTextAreaElement)) {
+        throw new TypeError(
+          `the focus is on ${field?.tagName}, not on a comment`,
+        );
+      }
+      field.value = text;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await flush();
+    },
+    comments: () => fields("textarea[data-comment]"),
+    mail: () => fields("textarea.cf-mail")[0],
+    saved: () => Promise.all(files.map((file) => file.text())),
+    close: () => frame.remove(),
+  };
+}
+
+/** The code of a mail that holds `payload`, whatever it is, with the digest that makes it look whole. */
+export function forgedCode(payload: JsonValue): string {
+  const json = new TextEncoder().encode(JSON.stringify(payload));
+  const encoded = btoa(String.fromCharCode(...json))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+  return `[DMS-STUDIO-1.${encoded}.${textDigest(encoded)}]`;
+}

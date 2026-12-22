@@ -6,6 +6,8 @@ import type { MockupWidth } from "../../utils/mockup";
 import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
 import { useMockupCatalog } from "./useMockupCatalog";
+import { useMockupCustomerExport } from "./useMockupCustomerExport";
+import { useMockupCustomerImport } from "./useMockupCustomerImport";
 import { useMockupDatabase } from "./useMockupDatabase";
 import { useMockupDocument } from "./useMockupDocument";
 import { useMockupEditing } from "./useMockupEditing";
@@ -105,6 +107,14 @@ function useWorkbenchMockup(
     options.initialTenant,
   );
   const pdf = useMockupViewerExport(options.name, tenancy.tenant);
+  const customerExport = useMockupCustomerExport({
+    name: options.name,
+    title: viewed.title,
+    tenant: tenancy.tenant,
+    pages,
+    categories: viewed.categories,
+    modules: viewed.modules,
+  });
   const { sidebars, sidebarOf } = useMockupSidebars(
     viewed.shown,
     tenancy.tenant,
@@ -151,6 +161,7 @@ function useWorkbenchMockup(
     closePage,
     database,
     pdf,
+    customerExport,
     previewSrc,
     sidebars,
     sidebarOf,
@@ -227,7 +238,18 @@ function useWorkbenchEditing(
     design: design.writtenDesign,
     scheme: canvasScheme,
   });
-  return { locks, editing, overview, previewVariables, isDesignRead };
+  const customerImport = useMockupCustomerImport(
+    options.name,
+    overview.canvases,
+  );
+  return {
+    locks,
+    editing,
+    overview,
+    previewVariables,
+    isDesignRead,
+    customerImport,
+  };
 }
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
@@ -310,6 +332,7 @@ function useWorkbenchCanvas(
           blocks: editing.rects.value,
           width: frame.frameWidth.value,
           height: frame.frameHeight.value,
+          pageHeight: frame.pageHeightOf(overview.heightOf(page.id)),
           states: frame.sketchStates.of(page.id),
         },
       ];

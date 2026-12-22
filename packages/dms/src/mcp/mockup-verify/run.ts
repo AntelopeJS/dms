@@ -142,9 +142,10 @@ async function verifyPage(
         ...(contrast && { contrast }),
       };
     }
-    const shot = await shootFrame(page, WINDOW, MAX_SCREENSHOT_HEIGHT_PX).catch(
-      (error: unknown) =>
-        error instanceof Error ? error : new Error(String(error)),
+    const shot = await shootFrame(page, WINDOW, {
+      maxHeight: MAX_SCREENSHOT_HEIGHT_PX,
+    }).catch((error: unknown) =>
+      error instanceof Error ? error : new Error(String(error)),
     );
     if (shot instanceof Error) {
       return {
