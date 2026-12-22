@@ -13,6 +13,7 @@ import {
 const MODULE_ROOT = resolve(__dirname, "../../..");
 const PROVIDERS = join(MODULE_ROOT, ".antelope/cache/@antelopejs");
 const INSTALLED_API = join(MODULE_ROOT, "node_modules/@antelopejs/api");
+const INSTALLED_MONGODB = join(MODULE_ROOT, "node_modules/@antelopejs/mongodb");
 const INSTALLED_POSTGRES = join(
   MODULE_ROOT,
   "node_modules/@antelopejs/postgres",
@@ -78,7 +79,7 @@ function databaseModule(database: string, options: ReplicaDatabase) {
   }
   return {
     mongodb: {
-      ...provider("mongodb"),
+      source: { type: "local", path: INSTALLED_MONGODB },
       config: {
         url: options.mongoUrl ?? process.env.TEST_MONGO_URL,
         database,
