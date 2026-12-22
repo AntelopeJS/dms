@@ -82,6 +82,7 @@ const internals = new Map(
     "tenant-access.ts": ["tenant-access"],
     "tenant-ownership.ts": ["member-changes", "tenant-ownership"],
     "uploads.ts": ["uploads"],
+    "user-data-contract.ts": ["stored-events"],
   }),
 );
 /**

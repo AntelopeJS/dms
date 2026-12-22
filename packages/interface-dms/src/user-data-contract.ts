@@ -12,6 +12,11 @@ import {
 import { z } from "zod";
 import { DEFAULT_TENANT_ID, TENANT_SCHEMA_NAME } from "./constants";
 import { ExecuteHooks, GetRegisteredHooks, Hook } from "./hooks";
+import {
+  canAppendEvents,
+  readStoredEvents,
+  waitForAppendedEvents,
+} from "./internal/stored-events";
 import type { JsonValue } from "./json";
 import type { TenantExportArchive } from "./tenant-export";
 
@@ -42,17 +47,18 @@ type ModuleFiles = readonly string[];
  * What a module declares about the data it keeps on users.
  *
  * - `userData: "erased"`: the module keeps data about users. `store` writes
- *   every kind of row and file the module keeps about a user, through the
- *   module's own code as in production, so the check can prove
+ *   every kind of row, event and file the module keeps about a user, through
+ *   the module's own code as in production, so the check can prove
  *   `Hook.USER_DELETED` removes each of them. `store` builds any member it
  *   writes through from the whole subject, `name` included, as production
  *   members carry one.
  * - `userData: "none"`: the module keeps nothing about users. `store` is
- *   optional: give it to write the module's rows and files anyway, and the
- *   check fails when one of them names the user.
+ *   optional: give it to write the module's rows, events and files anyway, and
+ *   the check fails when one of them names the user.
  *
  * `files` is optional: a module that keeps user data in files lists them there
- * so the check scans them like it scans `tables`.
+ * so the check scans them like it scans `tables`. Event streams need no line:
+ * the check finds the ones the running modules declare.
  */
 export type UserDataContract =
   | {
@@ -205,6 +211,15 @@ async function locateUser(
   return found;
 }
 
+async function locateUserInEvents(subject: UserDataSubject): Promise<string[]> {
+  const namesUser = namesUserOf(subject);
+  const found: string[] = [];
+  for await (const { location, value } of readStoredEvents()) {
+    found.push(...findNeedles(value, namesUser, `event stream ${location}`));
+  }
+  return found;
+}
+
 /** A tenant export archive that keeps what it is given as text. */
 function collectingArchive(texts: string[]): TenantExportArchive {
   return {
@@ -280,11 +295,27 @@ async function checkTenantExport(
  * text that names the user, or `<path>` when the file or folder name does. A
  * declared path that does not exist holds nothing.
  *
- * - `userData: "erased"` and no row or file names the user after `store`: the
- *   check proves nothing.
- * - `userData: "none"` and a row or file names the user after `store`.
- * - A row of a tenant-schema table is missing from the tenant export.
+ * - `userData: "erased"` and no row, event or file names the user after
+ *   `store`: the check proves nothing.
+ * - `userData: "none"` and a row, event or file names the user after `store`.
+ * - A row of a tenant-schema table is missing from the tenant export. Events
+ *   are not looked for in the export.
  * - A location still names the user after `Hook.USER_DELETED`.
+ *
+ * After `Hook.USER_DELETED` it also reads the event streams every running
+ * module declares, in every workspace, with the rows their rollups kept. An
+ * event finding reads `event stream <stream>.<field>`, and one in a kept row
+ * `event stream <stream>.<rollup>.<group>`.
+ *
+ * The DMS's own audit trail, `audit_events`, is read like any other stream.
+ * The DMS erases who made a write and leaves what was written: `before`,
+ * `after`, `recordId` and `recordLabel` fail the check when they name the user.
+ *
+ * An event is readable a few seconds after it was appended. When the module
+ * depends on `@antelopejs/interface-event-store`, the check waits 5 seconds
+ * after `store` and 5 more after `Hook.USER_DELETED`, so give its test 30
+ * seconds. Another module's check waits for nothing, and its `store` is judged
+ * by its tables and files alone.
  *
  * A `Hook.USER_DELETED` handler that throws rejects the call as is.
  */
@@ -305,9 +336,14 @@ export async function assertUserDataContract(
   await contract.store?.(subject);
 
   const stored = await locateUser(tables, files, subject);
+  const appendsEvents = await canAppendEvents();
+  if (appendsEvents) {
+    await waitForAppendedEvents();
+    stored.push(...(await locateUserInEvents(subject)));
+  }
   if (contract.userData === "erased" && stored.length === 0) {
     findings.push(
-      "store() wrote no row or file naming the user, so the check proves nothing",
+      "store() wrote no row or file naming the user, and no event either, so the check proves nothing",
     );
   }
   if (contract.userData === "none") {
@@ -326,8 +362,12 @@ export async function assertUserDataContract(
     tenantIds: [subject.tenantId],
     reason: "self",
   });
+  if (appendsEvents) await waitForAppendedEvents();
 
-  for (const location of await locateUser(tables, files, subject)) {
+  for (const location of [
+    ...(await locateUser(tables, files, subject)),
+    ...(await locateUserInEvents(subject)),
+  ]) {
     findings.push(
       `${location} still names the deleted user after USER_DELETED`,
     );

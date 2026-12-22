@@ -655,6 +655,9 @@ importers:
 
   packages/interface-dms:
     dependencies:
+      '@antelopejs/interface-event-store':
+        specifier: file:../../vendor/antelopejs-interface-event-store-0.1.0.tgz
+        version: file:vendor/antelopejs-interface-event-store-0.1.0.tgz(@antelopejs/interface-core@0.5.5)
       randomstring:
         specifier: ^1.3.1
         version: 1.3.2
@@ -770,7 +773,7 @@ packages:
       '@antelopejs/core': ~1.26.0
 
   '@antelopejs/event-store-database@file:vendor/antelopejs-event-store-database-0.1.0.tgz':
-    resolution: {integrity: sha512-IzBaTktl9FxTT6GzFARZ0Z2A0liNZD2krxd/J6WUjuxQtCdZ4cfmC4fA6B5/i25Bnb7R4k7uirB9ZCn9ytLv2Q==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
+    resolution: {integrity: sha512-N9hGhdUSCX7GYDa+AaEfk+57lKcnapsmVXOBp3XKMvlPuj7UmIRf+Eh7eN+IxUTX5dsq9c0iMH75VKHvxADx7w==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22'}
 
@@ -825,7 +828,7 @@ packages:
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
 
   '@antelopejs/interface-event-store@file:vendor/antelopejs-interface-event-store-0.1.0.tgz':
-    resolution: {integrity: sha512-7wCsbumuNyiOZAZnvO4kBBsYtgpOZSL+XlePRelLvgsthsOtLujnfl50zXmTXsUCdBf62JyMDpluBXXAk7xbkw==, tarball: file:vendor/antelopejs-interface-event-store-0.1.0.tgz}
+    resolution: {integrity: sha512-Wus+HDsx61UoCmiwmyMz3zepDyuIK+xBp0M/W0ubecT9FTo+YmGOkGVHFk14t9MFP9hMLhWJ8wKjiobAIS9wxQ==, tarball: file:vendor/antelopejs-interface-event-store-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1

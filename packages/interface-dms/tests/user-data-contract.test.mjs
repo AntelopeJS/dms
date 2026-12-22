@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import { Readable } from "node:stream";
+import { internal as runtime } from "@antelopejs/interface-core/internal";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import {
   RegisterTable,
@@ -22,6 +23,8 @@ import { assertUserDataContract } from "../dist/user-data-contract.js";
 /** @typedef {Record<string, string | object>} Row */
 
 const PLATFORM_SCHEMA = "test-platform";
+
+runtime.testStubMode = true;
 
 /** @type {Array<() => void>} */
 let releases = [];

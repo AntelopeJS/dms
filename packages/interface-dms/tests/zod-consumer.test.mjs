@@ -54,6 +54,11 @@ export class FlagType extends DataType {
 }
 `;
 
+const TABLES_ONLY_CHECK = `
+const { assertUserDataContract } = require("@antelopejs/interface-dms/user-data-contract");
+assertUserDataContract({ userData: "none", tables: [] }).then(() => console.log("passed"));
+`;
+
 const TSCONFIG = {
   compilerOptions: {
     target: "ES2022",
@@ -115,25 +120,54 @@ async function installedZodVersions(consumer) {
 }
 
 await test(
-  "a module on zod 4 shares one zod copy with interface-dms and type-checks its DataType subclass",
+  "a module that installs the packed interface with no lockfile",
   {
     timeout: 300_000,
   },
-  async () => {
+  async (t) => {
     const scratch = await mkdtemp(join(tmpdir(), "interface-dms-zod-"));
     try {
       const consumer = await installConsumer(scratch);
-      const { stdout, status } = spawnSync(
-        process.execPath,
-        [tsc, "-p", consumer],
-        { encoding: "utf8", timeout: 120_000 },
-      );
-      assert.equal(stdout, "");
-      assert.equal(status, 0);
 
-      const versions = await installedZodVersions(consumer);
-      assert.equal(versions.length, 1, `zod copies: ${versions.join(", ")}`);
-      assert.match(versions[0], /^4\./);
+      await t.test(
+        "shares one zod 4 copy with interface-dms and type-checks its DataType subclass",
+        async () => {
+          const { stdout, status } = spawnSync(
+            process.execPath,
+            [tsc, "-p", consumer],
+            { encoding: "utf8", timeout: 120_000 },
+          );
+          assert.equal(stdout, "");
+          assert.equal(status, 0);
+
+          const versions = await installedZodVersions(consumer);
+          assert.equal(
+            versions.length,
+            1,
+            `zod copies: ${versions.join(", ")}`,
+          );
+          assert.match(versions[0], /^4\./);
+        },
+      );
+
+      await t.test(
+        "runs assertUserDataContract without the event store interface; fails an implementation that imports it at load or makes npm install it",
+        () => {
+          assert.throws(
+            () =>
+              createRequire(join(consumer, "package.json")).resolve(
+                "@antelopejs/interface-event-store",
+              ),
+            { code: "MODULE_NOT_FOUND" },
+          );
+          const { stdout, stderr } = spawnSync(
+            process.execPath,
+            ["-e", TABLES_ONLY_CHECK],
+            { cwd: consumer, encoding: "utf8", timeout: 60_000 },
+          );
+          assert.equal(stdout, "passed\n", stderr);
+        },
+      );
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
