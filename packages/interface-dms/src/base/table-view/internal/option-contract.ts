@@ -312,12 +312,10 @@ export interface TableViewOptions<
    * wait behind a "N new · Show" pill laid over the rows, which moves nothing.
    * A table still below the screen follows the feed.
    *
-   * While the table is held, its list and count requests (a data
-   * controller's `list` and `count/batch`, or the `TableView.fromSource`
-   * route) carry the moment the rows were frozen as `liveHeldAt` (ISO 8601,
-   * from the browser's clock), so a route that reads it can answer the rows
-   * as they stood then; a route that ignores it, as the default controller
-   * routes do, answers the rows as they are now. The count of the new rows
+   * While held, list and count requests (controller or
+   * `TableView.fromSource` route) carry `liveHeldAt`, when the rows were
+   * frozen (ISO 8601, browser clock). A route that reads it answers the rows
+   * as they stood; default controller routes ignore it. The new-rows count
    * carries none. Ignored on a page without `live`.
    *
    * It always holds while the page is paused. `whileOnScreen` is required and
