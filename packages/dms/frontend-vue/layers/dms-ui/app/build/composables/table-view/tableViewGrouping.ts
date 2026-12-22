@@ -82,6 +82,7 @@ export function useTableViewGrouping<T extends Data>(
     | "configuration"
     | "props"
     | "deferred"
+    | "liveHold"
   >,
 ) {
   const { activeGroupedOptions } = scope.groupingOptions;
@@ -95,6 +96,7 @@ export function useTableViewGrouping<T extends Data>(
   const { tableProps } = scope.configuration;
   const { props } = scope;
   const { deferred } = scope;
+  const { liveHold } = scope.liveHold;
   const { grouping, refreshCounts: refreshGroupCounts } = useGroupedRows({
     grouped: activeGroupedOptions,
     isActive: isGroupedDisplay,
@@ -110,7 +112,13 @@ export function useTableViewGrouping<T extends Data>(
       }),
       ...archiveQuery.value,
     }),
-    countBatch: tableRows.countBatch,
+    countBatch: (queries) =>
+      tableRows.countBatch(
+        queries.map(({ id, query }) => ({
+          id,
+          query: { ...query, ...liveHold.heldQuery() },
+        })),
+      ),
     pinnedRows: props.pinnedRows,
   });
 

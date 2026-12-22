@@ -100,6 +100,7 @@ async function loadTableView() {
 
 type TableViewOverrides = Partial<TableViewConfig<Data>> & {
   liveHold?: TableViewLiveHoldOptions;
+  realtimeTopic?: string;
 };
 
 function tableViewConfig(overrides: TableViewOverrides) {
