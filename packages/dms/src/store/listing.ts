@@ -41,6 +41,7 @@ import type {
   StoreListing,
   StoreListingEntry,
   StoreModuleState,
+  StoreOperation,
 } from "./types";
 
 /**
@@ -56,6 +57,7 @@ interface InstallationSources {
   /** The developer's working copy that runs it, when nothing declares it from npm. */
   workingCopy: RuntimeModule | undefined;
   runtime: ReadonlyMap<string, RuntimeModule>;
+  operationAtRead: StoreOperation | undefined;
 }
 
 /** What one listing entry is computed from. */
@@ -91,6 +93,7 @@ interface DeclarationsRead {
 interface InstallationsRead {
   sources: InstallationSources[];
   runtime: ReadonlyMap<string, RuntimeModule>;
+  operationAtRead: StoreOperation | undefined;
   error?: string;
 }
 
@@ -101,9 +104,15 @@ function runtimeModule(
   return key === undefined ? sources.workingCopy : sources.runtime.get(key);
 }
 
+function operationOn(sources: InstallationSources): StoreOperation | undefined {
+  return [currentOperation(), sources.operationAtRead].find(
+    (operation) => operation?.moduleId === sources.catalogEntry.id,
+  );
+}
+
 function resolveState(sources: InstallationSources): StoreModuleState {
   const { id } = sources.catalogEntry;
-  if (currentOperation()?.moduleId === id) return "busy";
+  if (operationOn(sources)) return "busy";
   if (storeError(id)) return "error";
   const { declaration } = sources;
   if (!declaration) return sources.workingCopy ? "active" : "available";
@@ -247,7 +256,7 @@ function buildEntry(
   const { id } = catalogEntry;
   const compatible =
     !release || isCompatible(release, sources.interfaceVersion);
-  const operation = currentOperation();
+  const operation = operationOn(sources);
   return {
     ...catalogEntry,
     title: `${CATALOG_I18N_PREFIX}.${id}.title`,
@@ -262,7 +271,7 @@ function buildEntry(
     compatible,
     requiredInterfaceRange: compatible ? undefined : release?.interfaceRange,
     error: storeError(id),
-    operation: operation?.moduleId === id ? { ...operation } : undefined,
+    operation: operation && { ...operation },
     frontend: resolveFrontend(sources),
     ...requirements,
   };
@@ -297,6 +306,8 @@ async function readDeclarationsSafely(
 async function readInstallations(
   catalog: readonly StoreCatalogEntry[],
 ): Promise<InstallationsRead> {
+  const running = currentOperation();
+  const operationAtRead = running && { ...running };
   const [{ declarations, error }, runtime] = await Promise.all([
     readDeclarationsSafely(catalog),
     listRuntimeModules(),
@@ -310,9 +321,10 @@ async function readInstallations(
         ? undefined
         : findWorkingCopy(catalogEntry.package, runtime.values()),
       runtime,
+      operationAtRead,
     };
   });
-  return { sources, runtime, error };
+  return { sources, runtime, operationAtRead, error };
 }
 
 /**
@@ -358,7 +370,7 @@ export async function buildStoreListing(): Promise<StoreListing> {
     modules: sources.map((entry, index) =>
       buildEntry(entry, requirements[index]),
     ),
-    busy: currentOperation() !== undefined,
+    busy: (currentOperation() ?? read.operationAtRead) !== undefined,
     interfaceVersion,
     dev,
     configError: read.error,

@@ -18,6 +18,7 @@ import {
   runStoreWork,
   startStoreOperation,
   type StoreInstallation,
+  type StoreListing,
   type StoreOperationKind,
 } from "../../../store";
 import { HARNESS_MODULES } from "../../helpers/harness-modules";
@@ -94,6 +95,39 @@ async function installationsMatchingTheListing(): Promise<
   return new Map(modules.map((module) => [module.id, module]));
 }
 
+const stateOfAi = ({ busy, modules }: StoreListing) => ({
+  busy,
+  state: modules.find(({ id }) => id === "ai")?.state,
+});
+
+async function loadWorkingCopies(folder: string): Promise<void> {
+  for (const [id, manifest] of WORKING_COPIES) {
+    const localPath = path.join(folder, id);
+    await mkdir(localPath);
+    await writeFile(
+      path.join(localPath, "package.json"),
+      JSON.stringify({ ...manifest, main: "index.js" }),
+    );
+    await writeFile(path.join(localPath, "index.js"), "");
+    await LoadModule(id, { source: { type: "local", path: localPath } }, true);
+  }
+}
+
+const UNDER_OPERATION = [
+  [
+    "a declared module",
+    { id: "marketing", state: "busy", installedVersion: "^5.0.0" },
+  ],
+  [
+    "a module that is not installed yet",
+    { id: "ai", state: "busy", installedVersion: undefined },
+  ],
+  [
+    "a working copy whose manifest has no version",
+    { id: "api", state: "busy", installedVersion: undefined },
+  ],
+] satisfies [string, StoreInstallation][];
+
 describe("[unit] store/listing — the installation view gives each module the state the full listing gives it", () => {
   let declarations: () => Promise<Record<string, ModuleDeclaration>>;
   let restoreCore = (): void => undefined;
@@ -123,20 +157,7 @@ describe("[unit] store/listing — the installation view gives each module the s
     };
     npm = await recordNpm();
     folder = await mkdtemp(path.join(tmpdir(), "dms-store-installations-"));
-    for (const [id, manifest] of WORKING_COPIES) {
-      const localPath = path.join(folder, id);
-      await mkdir(localPath);
-      await writeFile(
-        path.join(localPath, "package.json"),
-        JSON.stringify({ ...manifest, main: "index.js" }),
-      );
-      await writeFile(path.join(localPath, "index.js"), "");
-      await LoadModule(
-        id,
-        { source: { type: "local", path: localPath } },
-        true,
-      );
-    }
+    await loadWorkingCopies(folder);
     await runToItsEnd("update", "mailing");
     await runToItsEnd("install", "automation");
   });
@@ -179,20 +200,7 @@ describe("[unit] store/listing — the installation view gives each module the s
     expect(expected.map(({ id }) => byId.get(id))).to.deep.equal(expected);
   });
 
-  for (const [title, expected] of [
-    [
-      "a declared module",
-      { id: "marketing", state: "busy", installedVersion: "^5.0.0" },
-    ],
-    [
-      "a module that is not installed yet",
-      { id: "ai", state: "busy", installedVersion: undefined },
-    ],
-    [
-      "a working copy whose manifest has no version",
-      { id: "api", state: "busy", installedVersion: undefined },
-    ],
-  ] satisfies [string, StoreInstallation][]) {
+  for (const [title, expected] of UNDER_OPERATION) {
     it(`covers an operation running on ${title}`, async () => {
       const work = await runStoreWork(
         "update",
@@ -214,6 +222,36 @@ describe("[unit] store/listing — the installation view gives each module the s
         state === "active" || installedVersion !== undefined,
     );
     expect(installed.map(({ id }) => id)).to.have.members(["saas", "api"]);
+  });
+
+  it("shows a module still busy in a listing read that outlives its install, and installed in the next one", async () => {
+    const configAsked = Promise.withResolvers<void>();
+    const configBeforeInstall =
+      Promise.withResolvers<Record<string, ModuleDeclaration>>();
+    declarations = () => {
+      configAsked.resolve();
+      return configBeforeInstall.promise;
+    };
+
+    const work = await runStoreWork("install", "ai", async () => {
+      const read = buildStoreListing();
+      await configAsked.promise;
+      return { read };
+    });
+    declarations = async () => ({
+      ...DECLARED,
+      "@antelopejs/dms-assistant": npmEntry("dms-assistant", "^6.0.0"),
+    });
+    configBeforeInstall.resolve(DECLARED);
+
+    expect(work.ran && stateOfAi(await work.value.read)).to.deep.equal({
+      busy: true,
+      state: "busy",
+    });
+    expect(stateOfAi(await buildStoreListing())).to.deep.equal({
+      busy: false,
+      state: "pending",
+    });
   });
 
   it("runs no npm", async () => {
