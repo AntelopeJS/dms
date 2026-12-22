@@ -32,7 +32,9 @@ function filesUnder(folder: string): string[] {
  *
  * Each folder is watched natively and recursively, and `watcher` is told of
  * each change below it as a `change`, or an `unlink` for a file that went
- * away, and of each file a folder holds when it appears after the start. The
+ * away, and of each file a folder holds when it appears after the start, or
+ * when a folder below it appears: Windows reports a folder moved in alone,
+ * not the files it holds. The
  * watcher is never asked for the folders: it would hold a handle on each
  * folder below them, and Windows refuses to rename a folder that holds an
  * open handle, such as a design system's folder moved into
@@ -50,7 +52,9 @@ export function watchFolders(
   const tell = (file: string): void => {
     try {
       if (!existsSync(file)) watcher.emit("unlink", file);
-      else if (statSync(file).isFile()) watcher.emit("change", file);
+      else if (statSync(file).isDirectory()) {
+        for (const inner of filesUnder(file)) watcher.emit("change", inner);
+      } else if (statSync(file).isFile()) watcher.emit("change", file);
     } catch {
       return;
     }
