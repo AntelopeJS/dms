@@ -11,5 +11,5 @@
     "moduleResolution": "nodenext",
     "types": ["node"]
   },
-  "include": ["**/*.mjs"]
+  "include": ["**/*.mjs", "**/*.ts"]
 }
