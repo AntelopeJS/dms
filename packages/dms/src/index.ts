@@ -9,6 +9,7 @@ import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
 } from "@antelopejs/interface-dms/constants";
+import { forgetWrittenMembers } from "@antelopejs/interface-dms/db/internal/shared-member";
 import {
   announceSetupToken,
   grantAiReadToExistingRoles,
@@ -365,6 +366,7 @@ export async function start(): Promise<void> {
   await getAutomationInterface();
   stopReadingRowsBeforeWrites = readRowsBeforeOptedInWrites();
   WriteObservers.register(recordObservedWrite);
+  WriteObservers.register(forgetWrittenMembers);
   staleExportsSweep = runAsCron(
     SWEEP_STALE_EXPORTS_CRON_NAME,
     runSweepStaleExports,
@@ -386,6 +388,7 @@ export async function start(): Promise<void> {
 
 export async function stop(): Promise<void> {
   WriteObservers.unregister(recordObservedWrite);
+  WriteObservers.unregister(forgetWrittenMembers);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * A `liveHold` table on a paused live page, or with its rows on screen, keeps
- * its rows: its events are counted into a "N new · Show" banner, a source route
- * is told when the rows were frozen on every list it is asked for (the user's
+ * its rows: its events are counted into a "N new · Show" banner, its routes
+ * are told when the rows were frozen on every list asked for (the user's
  * search, sort and pagination included), and Show reads the rows once without
  * leaving the pause.
  *
@@ -47,7 +47,6 @@ const publish = () => publishTableEvent(TOPIC);
 
 interface MountedTableOptions {
   liveHold: TableViewLiveHoldOptions | undefined;
-  isSource?: boolean;
   signals?: TableLiveHoldSignals;
   newRows?: TableNewRowsCounter;
 }
@@ -61,7 +60,6 @@ function mountTable(options: MountedTableOptions) {
         const gate = useRefreshTriggers(TOPIC, refresh);
         hold = useTableLiveHold({
           liveHold: options.liveHold,
-          isSource: options.isSource ?? true,
           gate: () => gate,
           signals: options.signals,
           newRows: options.newRows,
@@ -109,7 +107,7 @@ it("holds the rows while paused and counts what came in", async () => {
   expect(hold.newCount.value).toBe(2);
 });
 
-it("bounds a source table's lists at the moment it was frozen", async () => {
+it("bounds a table's lists at the moment it was frozen", async () => {
   vi.setSystemTime(new Date("2026-10-11T08:00:00.000Z"));
   const { hold } = mountTable({ liveHold: { whileOnScreen: true } });
   live.pause();
@@ -122,16 +120,6 @@ it("bounds a source table's lists at the moment it was frozen", async () => {
   });
 
   live.resume();
-  await nextTick();
-  expect(hold.heldQuery()).toEqual({});
-});
-
-it("sends no bound to a data controller's list", async () => {
-  const { hold } = mountTable({
-    liveHold: { whileOnScreen: true },
-    isSource: false,
-  });
-  live.pause();
   await nextTick();
   expect(hold.heldQuery()).toEqual({});
 });

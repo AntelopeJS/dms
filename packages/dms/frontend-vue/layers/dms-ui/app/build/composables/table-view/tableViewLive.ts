@@ -55,7 +55,6 @@ export function useTableViewLiveHold<T extends Data>(
   const tableRoot = useTemplateRef<ComponentPublicInstance>("tableRoot");
   const liveHold = useTableLiveHold({
     liveHold: props.liveHold,
-    isSource: tableRows.isSource,
     gate: () => deferred.liveGate,
     signals: {
       isRowOpen: () =>

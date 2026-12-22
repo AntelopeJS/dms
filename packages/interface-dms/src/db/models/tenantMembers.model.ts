@@ -1,6 +1,7 @@
 import { ValueProxy } from "@antelopejs/interface-database";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { getRowInstance } from "../../utils/internal/row-instance";
+import { readSharedMember } from "../internal/shared-member";
 import { TenantMember, tenantMembersTableName } from "../tables";
 
 export class TenantMemberModel extends BasicDataModel(
@@ -8,11 +9,9 @@ export class TenantMemberModel extends BasicDataModel(
   tenantMembersTableName,
 ) {
   async getByUser(userId: string): Promise<TenantMember | undefined> {
-    const result = await this.table
-      .getAll(userId, "userId")
-      .nth(0)
-      .default(undefined)
-      .run();
+    const result = await readSharedMember(this.database, userId, () =>
+      this.table.getAll(userId, "userId").nth(0).default(undefined).run(),
+    );
     return result ? TenantMemberModel.fromDatabase(result) : undefined;
   }
 
