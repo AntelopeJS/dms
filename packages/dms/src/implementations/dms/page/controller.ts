@@ -19,6 +19,7 @@ import {
 } from "../../../store/frontend";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { withSharedMember } from "@antelopejs/interface-dms/db/internal/shared-member";
 import { IfAuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
@@ -194,21 +195,25 @@ export class DMSController extends Controller("/dms") {
   ): Promise<PageResponsePayload | HomepageStandIn> {
     const pagePath = queryText(this.pagePath);
     assert(pagePath, 400, "error.path_required");
+    const tenantId = getRequestTenantId(requestContext);
     const request = [
       pagePath,
       user,
       memberModel,
       roleModel,
-      getRequestTenantId(requestContext),
+      tenantId,
       this.sharedPage !== OMIT_SHARED_PAGE_QUERY_VALUE,
       requestContext,
     ] satisfies PageResponsePayloadArguments;
-    return withSharedAccessChecks(async () => {
+    const serve = async () => {
       const standIn = await buildHomepageStandIn(...request);
       if (standIn) return standIn;
       const payload = await buildPagePayload(...request);
       await assertPageSessionAccepted(payload, !!user, this.authorization);
       return payload;
-    });
+    };
+    return withSharedMember({ userId: user?._id, tenantId }, () =>
+      withSharedAccessChecks(serve),
+    );
   }
 }
