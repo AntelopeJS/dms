@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type {
@@ -23,7 +23,6 @@ import {
 } from "../../utils/mockupOverviewSections";
 import {
   frameTitleScale,
-  OVERVIEW_FRAME_WIDTH,
   SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
   showsOpenButton,
@@ -36,15 +35,13 @@ import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupCanvas from "./MockupCanvas.vue";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
-import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
+import MockupOverviewFrame from "./MockupOverviewFrame.vue";
 import MockupOverviewGrouping from "./MockupOverviewGrouping.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
-import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
 import MockupSelectionPill from "./MockupSelectionPill.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupSyncButton from "./MockupSyncButton.vue";
 
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
@@ -64,13 +61,10 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * page, and the frames in view while they are wide enough to read, are drawn
  * live. Every frame draws its pins, over its image or its live drawing,
  * and the Comment tool adds to them. Nothing is edited
- * here. While the Hand is on, a click picks and opens nothing. A frame
- * hovered, or picked with a click, is outlined. The picked frame shows Open
- * in its bottom right corner at every zoom, and a hovered one that is not
- * picked shows it from the zoom {@link showsOpenButton} allows. Open opens
- * the page, as a double-click on a frame or Enter on it focused do at every
- * zoom; a single click only picks. Under Open, a page that differs from its
- * built page shows Sync from build. While a page is picked, or isolated, a
+ * here. While the Hand is on, a click picks and opens nothing. Each page is
+ * a frame ({@link MockupOverviewFrame}), which offers Open while it is picked
+ * at every zoom, and while it is hovered from the zoom
+ * {@link showsOpenButton} allows. While a page is picked, or isolated, a
  * pill at the top names it with Open in builder and Focus, which isolates it:
  * only it and the pages its arrows reach stay, where they were, the camera
  * fitted on them, until Show all pages or Escape brings every page back.
@@ -127,19 +121,12 @@ const emit = defineEmits<{ open: [page: string]; sync: [page: string] }>();
 
 const { t } = useI18n();
 const canvas = useTemplateRef<InstanceType<typeof MockupCanvas>>("canvas");
-const hovered = ref<string>();
 const picked = computed(() => props.overview.picked.value);
 /** Whether the frames are large enough for Open to show on a hovered frame: it changes only as the zoom crosses the threshold, so a zoom redraws no frame otherwise. The picked frame shows Open at any zoom. */
 const isOpenShown = computed(() =>
   showsOpenButton(props.overview.camera.value.zoom),
 );
 
-/** Draws a frame's title at its own size on the screen while the row gap holds it: one frame wide, above it. */
-const labelStyle = {
-  width: `calc(${OVERVIEW_FRAME_WIDTH}px / var(--dms-title-scale, 1))`,
-  transform: "scale(var(--dms-title-scale, 1))",
-  transformOrigin: "bottom left",
-};
 /** Draws a section's title at its own size on the screen, above its first row's page titles, and inside its zone when it has one. */
 function sectionStyle({
   y,
@@ -321,83 +308,38 @@ function onPointerDown(event: PointerEvent): void {
       />
     </template>
     <MockupOverviewArrows :arrows="quietArrows" layer="quiet" />
-    <div
+    <MockupOverviewFrame
       v-for="frame in overview.frames.value"
       :key="frame.id"
-      class="dms-overview-frame absolute rounded-md outline-none"
       :style="rectStyle(frame.rect)"
-      role="button"
-      tabindex="0"
-      :aria-label="
-        t('dms.mockup.overview_open', {
-          title: pageById.get(frame.id)?.title ?? frame.id,
-        })
-      "
       :data-dms-mockup-overview-frame="frame.id"
-      :data-live="live.has(frame.id) || undefined"
-      :data-picked="picked === frame.id || undefined"
-      :data-linked="linked.has(frame.id) || undefined"
-      @mousedown.prevent
-      @click="overview.pick(frame.id)"
-      @dblclick="emit('open', frame.id)"
-      @keydown.enter.prevent="emit('open', frame.id)"
+      :page="pageById.get(frame.id)"
+      :icon="iconById.get(frame.id)"
+      :parent-title="parentTitle(frame.id)"
+      :open-comments="pins.openByPage.value.get(frame.id)"
+      :built="built.get(frame.id)"
+      :capture="
+        shownCapture(
+          overview.captures.value,
+          frame.id,
+          scheme,
+          overview.captureKeys.value.get(frame.id),
+        )
+      "
+      :capture-key="overview.captureKeys.value.get(frame.id)"
+      :blocks="blocksById.get(frame.id) ?? []"
+      :is-live="live.has(frame.id)"
+      :is-picked="picked === frame.id"
+      :is-linked="linked.has(frame.id)"
+      :is-stale="stale.has(frame.id)"
+      :shows-open-on-hover="isOpenShown"
+      :is-syncing="syncing === frame.id"
+      :is-busy="syncing !== undefined"
+      @pick="overview.pick(frame.id)"
+      @open="emit('open', frame.id)"
+      @sync="emit('sync', frame.id)"
       @focus="focusFrame(frame.id)"
-      @pointerenter="hovered = frame.id"
-      @pointerleave="hovered = undefined"
-    >
-      <div class="absolute bottom-full left-0" :style="labelStyle">
-        <MockupOverviewFrameTitle
-          :page="pageById.get(frame.id)"
-          :icon="iconById.get(frame.id)"
-          :parent-title="parentTitle(frame.id)"
-          :open-comments="pins.openByPage.value.get(frame.id)"
-          :built="built.get(frame.id)"
-          :is-stale="stale.has(frame.id)"
-        />
-      </div>
-      <MockupOverviewFrameImage
-        :capture="
-          shownCapture(
-            overview.captures.value,
-            frame.id,
-            scheme,
-            overview.captureKeys.value.get(frame.id),
-          )
-        "
-        :current-key="overview.captureKeys.value.get(frame.id)"
-        :blocks="blocksById.get(frame.id) ?? []"
-        :icon="pageById.get(frame.id)?.icon"
-      />
-      <div
-        v-if="picked === frame.id || (isOpenShown && hovered === frame.id)"
-        class="dms-overview-open-corner pointer-events-none absolute inset-0 z-20 flex items-end justify-end"
-      >
-        <div class="dms-overview-open flex flex-col items-end gap-1.5">
-          <UButton
-            size="sm"
-            icon="i-ph-arrow-square-out"
-            class="pointer-events-auto shadow-md"
-            tabindex="-1"
-            data-dms-mockup-overview-open
-            @click="emit('open', frame.id)"
-          >
-            {{ t("dms.mockup.overview_open_button") }}
-          </UButton>
-          <MockupSyncButton
-            :relation="built.get(frame.id)"
-            :is-syncing="syncing === frame.id"
-            :is-busy="syncing !== undefined"
-            size="sm"
-            color="neutral"
-            variant="outline"
-            class="bg-default pointer-events-auto shadow-md"
-            tabindex="-1"
-            data-dms-mockup-overview-sync
-            @sync="emit('sync', frame.id)"
-          />
-        </div>
-      </div>
-    </div>
+    />
     <div
       v-for="entry in overview.labels.value"
       :key="overviewSectionKey(entry.label)"
@@ -487,58 +429,5 @@ function onPointerDown(event: PointerEvent): void {
 .dms-overview-zone {
   border-width: var(--dms-line);
   border-radius: calc(var(--dms-line) * 8);
-}
-
-.dms-overview-open-corner {
-  padding: calc(var(--dms-line) * 12);
-}
-
-.dms-overview-open {
-  transform: scale(calc(1 / var(--dms-zoom, 1)));
-  transform-origin: bottom right;
-}
-
-.dms-overview-frame::before,
-.dms-overview-frame::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  border-radius: inherit;
-  border-style: solid;
-}
-
-.dms-overview-frame::before {
-  inset: calc(var(--dms-line) * -1);
-  border-width: var(--dms-line);
-  border-color: var(--ui-border);
-}
-
-.dms-overview-frame::after {
-  display: none;
-}
-
-.dms-overview-frame:hover::before,
-.dms-overview-frame[data-picked]::before {
-  inset: calc(var(--dms-line) * -2);
-  border-width: calc(var(--dms-line) * 2);
-  border-color: var(--ui-primary);
-}
-
-.dms-overview-frame[data-linked] {
-  outline: calc(var(--dms-line) * 2) dashed var(--ui-primary);
-  outline-offset: calc(var(--dms-line) * 4);
-}
-
-.dms-overview-frame:focus-visible::before {
-  inset: calc(var(--dms-line) * -4);
-  border-width: calc(var(--dms-line) * 4);
-  border-color: var(--ui-bg-muted);
-}
-
-.dms-overview-frame:focus-visible::after {
-  display: block;
-  inset: calc(var(--dms-line) * -6);
-  border-width: calc(var(--dms-line) * 2);
-  border-color: var(--ui-primary);
 }
 </style>
