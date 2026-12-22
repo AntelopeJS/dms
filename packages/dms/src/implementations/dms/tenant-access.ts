@@ -1,4 +1,5 @@
 import { signalModulesChanged } from "../../store";
+import { answerOncePerRequest } from "./request-access";
 import type {
   TenantAccessDenial,
   TenantAccessGateInfo,
@@ -32,7 +33,7 @@ export function listTenantAccessGates(): readonly TenantAccessGateInfo[] {
   return gates.slice();
 }
 
-export async function CheckTenantAccess(
+async function runGates(
   userId: string | undefined,
   tenantId: string,
 ): Promise<TenantAccessResult> {
@@ -41,6 +42,18 @@ export async function CheckTenantAccess(
     if (!result.allowed) return result;
   }
   return { allowed: true };
+}
+
+export async function CheckTenantAccess(
+  userId: string | undefined,
+  tenantId: string,
+): Promise<TenantAccessResult> {
+  return answerOncePerRequest(
+    ({ tenantAccess }) => tenantAccess,
+    [userId, tenantId],
+    () => runGates(userId, tenantId),
+    (result) => ({ ...result }),
+  );
 }
 
 export async function EvaluateTenantAccess(

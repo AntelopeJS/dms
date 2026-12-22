@@ -16,6 +16,7 @@ import {
   internal as pageInterfaceInternal,
 } from "@antelopejs/interface-dms/page";
 import type { TenantAccessGateInfo } from "@antelopejs/interface-dms/tenant-access";
+import { permissionGuards } from "@antelopejs/interface-dms/internal/permission-guards";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 
 export interface PageAccessModels {
@@ -61,8 +62,9 @@ export function stubExactPermissionModels(
 }
 
 /**
- * Register a page controller and return the callback removing it again, for
- * the tests that must not leave their fixture in the shared page registry.
+ * Register a page controller and return the callback removing it and its
+ * permission guard again, for the tests that must not leave their fixture in
+ * the shared registries. The DMS refuses to start on a guard without its page.
  */
 export async function registerTestPage(
   controller: ControllerClass,
@@ -73,7 +75,10 @@ export async function registerTestPage(
   if (!pageInfo) {
     throw new Error("PageMetadata was not initialized");
   }
-  return () => pageInterfaceInternal.RegisterPage.unregister(pageInfo);
+  return () => {
+    pageInterfaceInternal.RegisterPage.unregister(pageInfo);
+    permissionGuards.remove(({ target }) => target === controller);
+  };
 }
 
 export interface TestCategory {

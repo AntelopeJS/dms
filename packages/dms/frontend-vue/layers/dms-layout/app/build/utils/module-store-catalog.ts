@@ -18,6 +18,16 @@ export type ModuleStoreEntry = StoreListingEntry & {
   catalogCategory: string;
 };
 
+export type StoreInstallation = Pick<
+  StoreListingEntry,
+  "id" | "state" | "installedVersion"
+>;
+
+/** `GET /dms/store/listing?view=installation`: the listing without npm. */
+export interface StoreInstallations {
+  modules: readonly StoreInstallation[];
+}
+
 /** Which store modules the store section shows. */
 export type StoreScope = "all" | "available" | "installed";
 
@@ -174,7 +184,7 @@ export function storeOpenTarget(
 }
 
 /** Whether the module is installed, from the store or by the config. */
-export function isInstalled(entry: StoreListingEntry): boolean {
+export function isInstalled(entry: StoreInstallation): boolean {
   if (INSTALLED_STATES.has(entry.state)) return true;
   return entry.installedVersion !== undefined;
 }
@@ -374,6 +384,16 @@ export function installedTileStatus(
   return MODULE_STATUS_PILLS[module.status];
 }
 
+export function installedUnregistered<T extends StoreInstallation>(
+  store: readonly T[],
+  registered: readonly Pick<ModuleCatalogEntry, "id">[],
+): T[] {
+  const registeredIds = new Set(registered.map((module) => module.id));
+  return store.filter(
+    (entry) => isInstalled(entry) && !registeredIds.has(entry.id),
+  );
+}
+
 /**
  * Installed store modules that register no module of their own, as the
  * Installed grid lists them: a paused module, one that did not start, or one
@@ -384,24 +404,21 @@ export function storeOnlyModules(
   store: readonly ModuleStoreEntry[],
   registered: readonly Pick<ModuleCatalogEntry, "id">[],
 ): ModuleCatalogEntry[] {
-  const registeredIds = new Set(registered.map((module) => module.id));
-  return store
-    .filter((entry) => isInstalled(entry) && !registeredIds.has(entry.id))
-    .map((entry) => ({
-      id: entry.id,
-      title: entry.title,
-      description: entry.description,
-      icon: entry.icon,
-      hasAccess: true,
+  return installedUnregistered(store, registered).map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    description: entry.description,
+    icon: entry.icon,
+    hasAccess: true,
 
-      landingSlug: "",
-      status: "live",
-      readout: [],
-      catalogCategory: entry.catalogCategory,
-      version:
-        entry.installedVersion && PLAIN_VERSION.test(entry.installedVersion)
-          ? entry.installedVersion
-          : undefined,
-      source: entry.source,
-    }));
+    landingSlug: "",
+    status: "live",
+    readout: [],
+    catalogCategory: entry.catalogCategory,
+    version:
+      entry.installedVersion && PLAIN_VERSION.test(entry.installedVersion)
+        ? entry.installedVersion
+        : undefined,
+    source: entry.source,
+  }));
 }

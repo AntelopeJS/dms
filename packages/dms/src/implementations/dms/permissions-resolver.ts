@@ -1,3 +1,4 @@
+import { answerOncePerRequest } from "./request-access";
 import type {
   PermissionsResolverContext,
   PermissionsResolverInfo,
@@ -23,7 +24,7 @@ export namespace internal {
   };
 }
 
-export async function ApplyPermissionsResolvers(
+async function runResolvers(
   userId: string,
   tenantId: string,
   basePermissions: Set<string>,
@@ -34,4 +35,23 @@ export async function ApplyPermissionsResolvers(
     current = await resolver.resolver(userId, tenantId, current, context);
   }
   return current;
+}
+
+export async function ApplyPermissionsResolvers(
+  userId: string,
+  tenantId: string,
+  basePermissions: Set<string>,
+  context: PermissionsResolverContext,
+): Promise<Set<string>> {
+  const isMembersOwnSet = Object.keys(context).length === 0;
+  if (!isMembersOwnSet) {
+    return runResolvers(userId, tenantId, basePermissions, context);
+  }
+  const base = new Set(basePermissions);
+  return answerOncePerRequest(
+    ({ permissions }) => permissions,
+    [userId, tenantId, ...base],
+    () => runResolvers(userId, tenantId, base, context),
+    (permissions) => new Set(permissions),
+  );
 }
