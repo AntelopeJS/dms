@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dmsVersion": "0.31.15",
+  "dmsVersion": "0.31.16",
   "blocks": [
     {
       "type": "ActivityFeed",
