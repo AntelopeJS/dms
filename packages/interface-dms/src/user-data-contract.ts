@@ -394,6 +394,7 @@ export async function assertUserDataContract(
     email: subject.email,
     tenantIds: [subject.tenantId],
     reason: "self",
+    deletedAt: new Date(),
   });
   if (appendsEvents) await waitForAppendedEvents();
 

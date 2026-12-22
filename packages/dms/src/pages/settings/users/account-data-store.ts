@@ -1,16 +1,12 @@
-import { runWithRequestPrincipal } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
 import {
   SessionModel,
   type User,
   UserExternalIdentityModel,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   RoleModel,
   type TenantMember,
@@ -26,10 +22,8 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { DeleteFile } from "@antelopejs/interface-file-storage";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
-import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
 import {
-  ERASED_AUDIT_ACTOR_ID,
   MemberAiCredentialModel,
   SignInAttemptsModel,
   UserEmailChangesModel,
@@ -37,6 +31,7 @@ import {
   UserNotificationPreferencesModel,
   UserNotificationsModel,
 } from "../../../db";
+import { deleteUserAndErase, runAsErasedMember } from "../../../hooks";
 import { deleteUserExportsInTenant } from "../../../utils";
 import { accountDeletionSchema } from "../../../validation";
 import { assertCurrentPassword } from "./current-password";
@@ -51,12 +46,6 @@ import {
 } from "./account-data";
 
 const HTTP_CONFLICT = 409;
-/** The member as `AuditEventModel.eraseActor` leaves an event of theirs. */
-const ERASED_MEMBER_SOURCE: AuditSource = {
-  tenantId: DEFAULT_TENANT_ID,
-  actor: { kind: "user", id: ERASED_AUDIT_ACTOR_ID, name: "" },
-  origin: { surface: "dashboard" },
-};
 const DATA_I18N = "$page.settings.profile.data";
 const LAST_OWNER_ERROR = `${DATA_I18N}.delete_error_last_owner`;
 
@@ -291,20 +280,6 @@ export function selfDeletionPayload(
   };
 }
 
-async function announceDeletion(
-  user: User,
-  memberships: AccountMembershipSource[],
-): Promise<void> {
-  try {
-    await ExecuteHooks(
-      Hook.USER_DELETED,
-      selfDeletionPayload(user, memberships),
-    );
-  } catch (error) {
-    Logging.Error("[DMS] USER_DELETED hook failed:", error);
-  }
-}
-
 /**
  * Deletes the account and every row keyed on it: memberships, the exports
  * started in each tenant and their files, notifications and their
@@ -316,7 +291,8 @@ async function announceDeletion(
  * each tenant's owners right before leaving it.
  *
  * The one way the DMS deletes a user: any other path deleting one goes
- * through here, so `Hook.USER_DELETED` fires for every deletion.
+ * through here, so `Hook.USER_DELETED` fires for every deletion. A handler that
+ * fails does not reject: `deleteUserAndErase` stored it and runs it again.
  *
  * It runs as the erased member, not as the member's request or whoever
  * called it: the writes of the deletion and of the `Hook.USER_DELETED`
@@ -324,10 +300,7 @@ async function announceDeletion(
  * recorded without naming them.
  */
 export function deleteAccount(user: User): Promise<void> {
-  return runWithRequestPrincipal(
-    fixedAuditPrincipal(ERASED_MEMBER_SOURCE),
-    () => deleteAccountRows(user),
-  );
+  return runAsErasedMember(() => deleteAccountRows(user));
 }
 
 async function deleteAccountRows(user: User): Promise<void> {
@@ -341,11 +314,12 @@ async function deleteAccountRows(user: User): Promise<void> {
   await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
   await GetModel(SessionModel).deleteByUserId(user._id);
   await GetModel(MemberAiCredentialModel).delete(user._id);
-  await GetModel(UserModel).delete(user._id);
-  if (user.avatar?.key) {
-    void DeleteFile(user.avatar.key).catch(() => undefined);
-  }
-  await announceDeletion(user, memberships);
+  await deleteUserAndErase(selfDeletionPayload(user, memberships), async () => {
+    await GetModel(UserModel).delete(user._id);
+    if (user.avatar?.key) {
+      void DeleteFile(user.avatar.key).catch(() => undefined);
+    }
+  });
 }
 
 const HTTP_BAD_REQUEST = 400;

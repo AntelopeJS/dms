@@ -33,6 +33,13 @@ export const LEASE = {
   pollEveryMs: 250,
 };
 
+/** The erasure timing a replica runs on, short enough for a test to outlast. */
+export const ERASURE = {
+  pollEveryMs: 250,
+  firstRetryMs: 500,
+  holdMs: 3000,
+};
+
 const PortKit = z.object({
   restartablePort: z.function({
     input: [z.array(z.number())],
@@ -108,6 +115,7 @@ function projectConfig(
           htmlRender: { serviceSecret: SECRET },
           frontend: { bootstrapSecret: SECRET },
           provisioningLease: LEASE,
+          userErasure: ERASURE,
         },
       },
       "replica-host": {

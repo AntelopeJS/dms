@@ -64,6 +64,7 @@ import {
   userKnownDevicesTableName,
   userNotificationPreferencesTableName,
   userNotificationsTableName,
+  userErasuresTableName,
 } from "../../db";
 import { currentProcedureOrigin } from "../../automation/automation-interface";
 import { RecordAuditEvents } from "./audit-trail";
@@ -93,6 +94,7 @@ const UNOBSERVED_TABLES = {
     signInAttemptsTableName,
     systemStateTableName,
     userEmailChangesTableName,
+    userErasuresTableName,
     userKnownDevicesTableName,
     userNotificationPreferencesTableName,
     userNotificationsTableName,
