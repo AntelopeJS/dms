@@ -1,3 +1,4 @@
+import { stopSharingMember } from "./db/internal/shared-member";
 import { ExecuteHooks, Hook, type MemberChange } from "./hooks";
 import { runTenantLifecycleOperation } from "./tenant-lifecycle";
 
@@ -30,6 +31,7 @@ export async function changeTenantMembers<T>(
   tenantId: string,
   plan: () => Promise<TenantMembersWrite<T>>,
 ): Promise<T> {
+  stopSharingMember();
   return runTenantLifecycleOperation(tenantId, async () => {
     const { changes, write } = await plan();
     for (const change of changes) {
