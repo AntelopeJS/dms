@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
-import { ListAuditEvents } from "../../implementations/dms/audit-trail";
+import { tenantEventsOnce } from "../helpers/audit-events";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
 import { restoreAiConfig, setAgentActions } from "../helpers/action-tools";
 import {
@@ -106,9 +106,9 @@ async function runsActionsOnAReadWriteConnection(): Promise<void> {
   );
   expect(outcome.ok).to.equal(true);
   expect(await isArchived(w, rowId)).to.equal(true);
-  const events = (
-    await ListAuditEvents({ tenantId: w.tenant, limit: 50 })
-  ).events.filter(
+  const events = await tenantEventsOnce(
+    w.tenant,
+    1,
     (event) => event.action === "archive" && event.recordId === rowId,
   );
   expect(events).to.have.length(1);

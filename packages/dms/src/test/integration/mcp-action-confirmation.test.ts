@@ -3,7 +3,7 @@ import type { AuditOutcome } from "@antelopejs/interface-dms/audit-trail";
 import { expect } from "chai";
 import { z } from "zod";
 import { McpActionProposalModel } from "../../db";
-import { ListAuditEvents } from "../../implementations/dms/audit-trail";
+import { tenantEventsOnce } from "../helpers/audit-events";
 import {
   AGENT_FLAGS_ROUTE,
   AGENT_TASKS_PAGE,
@@ -193,15 +193,25 @@ async function takesTheFieldsOfAFetchedDialog(): Promise<void> {
   expect(calls.map((call) => call.body.reason)).to.include("fetched-x");
 }
 
-async function outcomesOf(w: World, proposalId: string) {
+/** Expects the trail to hold `outcome` for the proposal's action on one record. */
+async function expectOutcome(
+  w: World,
+  proposalId: string,
+  recordId: string,
+  outcome: AuditOutcome,
+): Promise<void> {
   const stored = await GetModel(McpActionProposalModel, w.tenant).find(
     proposalId,
   );
-  const actionIdOf = stored?.actionId;
-  const { events } = await ListAuditEvents({ tenantId: w.tenant, limit: 100 });
-  return events
-    .filter((event) => event.actionId === actionIdOf)
-    .map((event) => ({ recordId: event.recordId, outcome: event.outcome }));
+  const events = await tenantEventsOnce(
+    w.tenant,
+    1,
+    (event) =>
+      event.actionId === stored?.actionId &&
+      event.recordId === recordId &&
+      event.outcome === outcome,
+  );
+  expect(events, `${outcome} events of ${recordId}`).to.have.length.above(0);
 }
 
 async function archiveProposal(w: World, label: string) {
@@ -216,23 +226,11 @@ async function archiveProposal(w: World, label: string) {
   });
 }
 
-function expectOutcome(
-  outcomes: Array<{ recordId: string; outcome?: AuditOutcome }>,
-  recordId: string,
-  outcome: AuditOutcome,
-): void {
-  expect(outcomes).to.deep.include({ recordId, outcome });
-}
-
 async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
   const w = await world();
   const declined = await archiveProposal(w, "T-one");
   await shownAndAnswered(w, declined.proposalId, "decline");
-  expectOutcome(
-    await outcomesOf(w, declined.proposalId),
-    idOf(w, "T-one"),
-    "declined",
-  );
+  await expectOutcome(w, declined.proposalId, idOf(w, "T-one"), "declined");
 
   const expiring = await archiveProposal(w, "T-one");
   const model = GetModel(McpActionProposalModel, w.tenant);
@@ -250,11 +248,7 @@ async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
     elicitingHeaders,
   );
   expect(JSON.stringify(messages.at(-1))).to.include("expired");
-  expectOutcome(
-    await outcomesOf(w, expiring.proposalId),
-    idOf(w, "T-one"),
-    "expired",
-  );
+  await expectOutcome(w, expiring.proposalId, idOf(w, "T-one"), "expired");
 
   const refused = await archiveProposal(w, "T-one");
   const session = `refused-${Date.now()}`;
@@ -271,11 +265,7 @@ async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
     elicitingHeaders,
   );
   setAgentActions(true);
-  expectOutcome(
-    await outcomesOf(w, refused.proposalId),
-    idOf(w, "T-one"),
-    "refused",
-  );
+  await expectOutcome(w, refused.proposalId, idOf(w, "T-one"), "refused");
   expect(await isArchived(w, idOf(w, "T-one"))).to.equal(false);
 }
 
@@ -345,7 +335,7 @@ async function cancelsWhenTheRequestCloses(): Promise<void> {
     }),
   ).to.equal(HTTP_CONFLICT);
   expect(await isArchived(w, row)).to.equal(false);
-  expectOutcome(await outcomesOf(w, preview.proposalId), row, "cancelled");
+  await expectOutcome(w, preview.proposalId, row, "cancelled");
 }
 
 describe("[integration] /dms/mcp dashboard actions: what the member confirms", function () {

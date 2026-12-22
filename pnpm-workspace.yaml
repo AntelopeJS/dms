@@ -24,3 +24,6 @@ overrides:
   # unstorage, under the Vue layer's @nuxt/fonts, peers ioredis ^5 and would
   # pull a second copy beside the ioredis 6 that interface-redis 0.1 needs.
   "unstorage>ioredis": ^6.1.1
+  "@antelopejs/interface-event-store": file:vendor/antelopejs-interface-event-store-0.1.0.tgz
+  "@antelopejs/event-store-database": file:vendor/antelopejs-event-store-database-0.1.0.tgz
+  "@antelopejs/mongodb": file:vendor/antelopejs-mongodb-1.9.1.tgz

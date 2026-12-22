@@ -2,7 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { McpActionProposalModel } from "../../db";
 import { SaleModel } from "../sales-host";
-import { ListAuditEvents } from "../../implementations/dms/audit-trail";
+import { tenantEventsOnce } from "../helpers/audit-events";
 import {
   AGENT_FLAGS_ROUTE,
   AGENT_TASKS_PAGE,
@@ -136,9 +136,9 @@ async function archivesTwoRowsOnTheClientS(): Promise<void> {
   );
   expect(outcome.ok).to.equal(true);
   expect(await isArchived(w, rowIds[0] ?? "")).to.equal(true);
-  const events = (
-    await ListAuditEvents({ tenantId: w.tenant, limit: 50 })
-  ).events.filter(
+  const events = await tenantEventsOnce(
+    w.tenant,
+    2,
     (event) => event.action === "archive" && rowIds.includes(event.recordId),
   );
   expect(events).to.have.length(2);
@@ -306,9 +306,9 @@ async function runsACustomActionWithItsDialog(): Promise<void> {
       (call) => call.ids.includes(row) && call.body.reason === "audit",
     ),
   ).to.equal(true);
-  const entries = (
-    await ListAuditEvents({ tenantId: w.tenant, limit: 50 })
-  ).events.filter(
+  const entries = await tenantEventsOnce(
+    w.tenant,
+    1,
     (event) => event.action === "action" && event.recordId === row,
   );
   expect(entries).to.have.length.greaterThan(0);

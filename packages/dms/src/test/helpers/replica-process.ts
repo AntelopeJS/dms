@@ -13,9 +13,14 @@ import {
 const MODULE_ROOT = resolve(__dirname, "../../..");
 const PROVIDERS = join(MODULE_ROOT, ".antelope/cache/@antelopejs");
 const INSTALLED_API = join(MODULE_ROOT, "node_modules/@antelopejs/api");
+const INSTALLED_MONGODB = join(MODULE_ROOT, "node_modules/@antelopejs/mongodb");
 const INSTALLED_POSTGRES = join(
   MODULE_ROOT,
   "node_modules/@antelopejs/postgres",
+);
+const INSTALLED_EVENT_STORE = join(
+  MODULE_ROOT,
+  "node_modules/@antelopejs/event-store-database",
 );
 const AJS = join(MODULE_ROOT, "node_modules/@antelopejs/core", bin.ajs);
 const SECRET = "r".repeat(32);
@@ -74,7 +79,7 @@ function databaseModule(database: string, options: ReplicaDatabase) {
   }
   return {
     mongodb: {
-      ...provider("mongodb"),
+      source: { type: "local", path: INSTALLED_MONGODB },
       config: {
         url: options.mongoUrl ?? process.env.TEST_MONGO_URL,
         database,
@@ -112,6 +117,9 @@ function projectConfig(
         },
       },
       ...databaseModule(database, options),
+      "event-store-database": {
+        source: { type: "local", path: INSTALLED_EVENT_STORE },
+      },
       "auth-jwt": { ...provider("auth-jwt"), config: { secret: SECRET } },
       api: {
         source: { type: "local", path: INSTALLED_API },

@@ -1,8 +1,7 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RegisterTenantDataExportContributor } from "@antelopejs/interface-dms/hooks";
 import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { type AuditEventCursor, AuditEventModel } from "../db/models";
+import { AuditEventModel } from "../db/models";
 
 /** The archive's namespace for the audit trail: `modules/dms-audit-trail/`. */
 export const AUDIT_TRAIL_EXPORT_MODULE_ID = "dms-audit-trail";
@@ -47,16 +46,14 @@ export async function exportAuditTrail(
   archive: { addJson(path: string, data: JsonValue): Promise<void> },
   signal: AbortSignal,
 ): Promise<void> {
-  const model = GetModel(AuditEventModel, tenantId);
-  let cursor: AuditEventCursor | undefined;
-  for (let part = 1; ; part += 1) {
+  signal.throwIfAborted();
+  let part = 0;
+  for await (const events of new AuditEventModel(tenantId).export(
+    EVENTS_PER_ENTRY,
+  )) {
     signal.throwIfAborted();
-    const events = await model.after(tenantId, cursor, EVENTS_PER_ENTRY);
-    if (events.length === 0) return;
+    part += 1;
     await archive.addJson(`audit-events/${part}.json`, events.map(eventJson));
-    if (events.length < EVENTS_PER_ENTRY) return;
-    const last = events[events.length - 1];
-    cursor = { at: last.at, id: last.id };
   }
 }
 

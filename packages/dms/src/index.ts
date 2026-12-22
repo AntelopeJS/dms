@@ -9,7 +9,11 @@ import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
 } from "@antelopejs/interface-dms/constants";
-import { announceSetupToken, grantAiReadToExistingRoles } from "./db";
+import {
+  announceSetupToken,
+  grantAiReadToExistingRoles,
+  settleObservedWrites,
+} from "./db";
 
 import {
   configureRealtime,
@@ -60,7 +64,6 @@ import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   readRowsBeforeOptedInWrites,
   recordObservedWrite,
-  settleObservedWrites,
 } from "./implementations/dms/audit-observer";
 import {
   registerInviteExtensionCleanup,

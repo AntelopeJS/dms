@@ -44,7 +44,7 @@ function proposal(
 }
 
 async function eventsOf(proposalId: string): Promise<StoredAuditEvent[]> {
-  const { events } = await GetModel(AuditEventModel, DEFAULT_TENANT_ID).page({
+  const { events } = await new AuditEventModel(DEFAULT_TENANT_ID).page({
     tenantId: DEFAULT_TENANT_ID,
     table: TABLE,
     recordId: `${proposalId}-row`,
