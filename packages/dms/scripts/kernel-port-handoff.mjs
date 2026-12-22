@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,10 +61,11 @@ export function freedPortHandoffs(root = ROOT) {
       return [];
     }
   })
-    .filter((file) => ![ALLOCATOR, GUARD].includes(relative(root, file)))
+    .map((file) => relative(root, file).split(sep).join("/"))
+    .filter((file) => ![ALLOCATOR, GUARD].includes(file))
     .flatMap((file) =>
-      freedPortLines(readFileSync(file, "utf8")).map(
-        (line) => `${relative(root, file)}:${line}`,
+      freedPortLines(readFileSync(join(root, file), "utf8")).map(
+        (line) => `${file}:${line}`,
       ),
     );
 }

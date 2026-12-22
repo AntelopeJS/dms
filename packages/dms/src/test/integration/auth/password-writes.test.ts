@@ -108,7 +108,7 @@ describe("[integration] auth/password writes off the event loop", function () {
     await loginUser(email, NEXT_PASSWORD);
   });
 
-  it("refuses a second signup for the address while the first one hashes", async () => {
+  it("accepts one of two signups for the address made while the other hashes, whichever hashes first, and refuses the other", async () => {
     const email = `twice-${Date.now()}@test.local`;
     const { token } = await seedUserInvite({ email });
     const body = {
@@ -124,7 +124,7 @@ describe("[integration] auth/password writes off the event loop", function () {
     const second = createClient().post("/api/auth/signup", body);
     const statuses = (await Promise.all([first, second])).map((r) => r.status);
 
-    expect(statuses).to.deep.equal([HTTP_OK, HTTP_BAD_REQUEST]);
+    expect(statuses).to.have.members([HTTP_OK, HTTP_BAD_REQUEST]);
     const rows = await GetModel(UserModel).getBy("email", email);
     expect(rows).to.have.length(1);
   });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { markRaw, type ComponentPublicInstance, type useAttrs } from "vue";
+import { z } from "zod";
 import type { ResolvedComponentInfo } from "#dms-core/app/types/page";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import { childLayoutPath } from "#dms-core/app/entries/utils/permission-preview";
@@ -66,13 +67,28 @@ function refusal(): PreviewIssue | undefined {
   return option ? { key: "unsafe_option", name, value: option } : undefined;
 }
 
+const optionsRecord = z.record(z.string(), z.unknown());
+const optionsLevel = z.union([z.array(z.unknown()), optionsRecord]);
+
+/** A copy of the block's options that shares no array or object with them, made level by level so that no depth overflows the stack. */
+function copiedOptions() {
+  const copy = optionsRecord.safeParse(props.component.options).data ?? {};
+  const pending: z.infer<typeof optionsLevel>[] = [copy];
+  for (let level = pending.pop(); level; level = pending.pop()) {
+    for (const [key, value] of Object.entries(level)) {
+      const child = optionsLevel.safeParse(value).data;
+      if (child === undefined) continue;
+      Reflect.set(level, key, child);
+      pending.push(child);
+    }
+  }
+  return copy;
+}
+
 function drawnProps() {
   const issue = refusal();
   if (issue) return { issue };
-  return {
-    ...JSON.parse(JSON.stringify(props.component.options || {})),
-    ...props.rootProps,
-  };
+  return { ...copiedOptions(), ...props.rootProps };
 }
 
 function slotIssue(

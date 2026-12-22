@@ -8,7 +8,10 @@ import {
   WRONG_VIEW_OPTIONS,
 } from "./helpers/calendar-options.mjs";
 
-const SNIPPETS = join(import.meta.dirname, "calendar-snippets.virtual.ts");
+const SNIPPETS = join(
+  import.meta.dirname,
+  "calendar-snippets.virtual.ts",
+).replaceAll("\\", "/");
 const IMPORT = 'import type { CalendarProps } from "../dist/base/calendar";';
 
 const COMPILER_OPTIONS = {

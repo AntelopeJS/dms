@@ -28,7 +28,7 @@ useDesignProjects();
 /** Waits until the dev server's watcher reports a write, since it reports no change made before it finished scanning. */
 async function watched(server: Awaited<ReturnType<typeof serve>>) {
   let seen = 0;
-  server.watcher.on("all", () => {
+  server.watcher.on("change", () => {
     seen += 1;
   });
   await vi.waitFor(() => {
