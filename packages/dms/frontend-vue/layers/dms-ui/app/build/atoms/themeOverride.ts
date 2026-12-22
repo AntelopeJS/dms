@@ -1,4 +1,4 @@
-import { type ComputedRef, computed } from "vue";
+import { computed, type Ref, shallowRef } from "vue";
 import { tv } from "../utils/tv";
 import {
   isBoolean,
@@ -99,13 +99,15 @@ function readOverride(
 
 const overrides = new WeakMap<
   ReturnType<typeof useDmsAppConfig>,
-  Map<DmsAtomKey, ComputedRef<ConfigRecord | undefined>>
+  Map<DmsAtomKey, Readonly<Ref<ConfigRecord | undefined>>>
 >();
 
 /**
  * The tailwind-variants config the app's layers set under `ui[key]` to
  * restyle an atom, or none. The DMS's own config under the key, for the Nuxt
- * UI component of that name, is left out.
+ * UI component of that name, is left out. It follows an edit of the config in
+ * the browser. A server reads each key of a config once, since a render there
+ * evaluates a computed again on every read.
  */
 export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
   const config = useDmsAppConfig();
@@ -116,7 +118,9 @@ export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
   }
   let override = byKey.get(key);
   if (!override) {
-    override = computed(() => readOverride(config, key));
+    override = import.meta.env.SSR
+      ? shallowRef(readOverride(config, key))
+      : computed(() => readOverride(config, key));
     byKey.set(key, override);
   }
   return override.value;

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defu } from "defu";
-import { reactive } from "vue";
+import { createSSRApp, defineComponent, h, reactive, ref } from "vue";
+import { renderToString } from "vue/server-renderer";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import { themeOverride } from "../layers/dms-ui/app/entries/utils/atoms";
 
@@ -16,6 +17,7 @@ function stubAppConfigFromLayers(...layers: object[]) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("themeOverride", () => {
@@ -71,7 +73,8 @@ describe("themeOverride", () => {
     expect(themeOverride("tableTabs")).toEqual(tabs);
   });
 
-  it("follows a development edit of the app config, made in place", () => {
+  it("follows a development edit of the app config, made in place in the browser", () => {
+    vi.stubEnv("SSR", false);
     const config = reactive(structuredClone(dmsAppConfig));
     vi.stubGlobal("useDmsAppConfig", () => config);
     expect(themeOverride("badge")).toBeUndefined();
@@ -79,6 +82,30 @@ describe("themeOverride", () => {
     config.ui.badge.slots.base = "rounded-none";
 
     expect(themeOverride("badge")).toEqual({ slots: { base: "rounded-none" } });
+  });
+
+  it("reads the app config once for every component a server renders (fails when each one compares the config again)", async () => {
+    vi.stubEnv("SSR", true);
+    const reads = vi.fn<() => void>();
+    const config = reactive({
+      get ui() {
+        reads();
+        return { card: { slots: { root: "rounded-none" } } };
+      },
+    });
+    vi.stubGlobal("useDmsAppConfig", () => config);
+    const Atom = defineComponent(() => {
+      ref(0).value += 1;
+      const theme = JSON.stringify(themeOverride("card"));
+      return () => theme;
+    });
+
+    const html = await renderToString(
+      createSSRApp({ render: () => [h(Atom), h(Atom), h(Atom)] }),
+    );
+
+    expect(html.match(/rounded-none/g)).toHaveLength(3);
+    expect(reads).toHaveBeenCalledOnce();
   });
 
   it("gives nothing for a key no layer sets, or sets to something else than a config", () => {
