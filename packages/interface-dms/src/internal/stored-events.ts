@@ -5,7 +5,9 @@ import {
   isMissingProviderError,
 } from "@antelopejs/interface-core";
 import type {
+  EventCursor,
   EventPartition,
+  EventRollupSelection,
   EventStreamDefinition,
   KeptRollupRow,
   StoredEvent,
@@ -15,7 +17,7 @@ import type { JsonValue } from "../json";
 
 const EVENT_STORE_PACKAGE = "@antelopejs/interface-event-store";
 const READABLE_AFTER_MS = 5_000;
-const FIRST_PAGE = 1_000;
+const PAGE_SIZE = 1_000;
 
 type EventStore =
   (typeof import("@antelopejs/interface-event-store"))["internal"];
@@ -66,11 +68,12 @@ async function declaredStreams(
   }
 }
 
-async function readAll<Row>(
-  read: (limit: number) => Promise<Row[]>,
-): Promise<Row[]> {
-  for (let limit = FIRST_PAGE; ; limit *= 2) {
-    const rows = await read(limit);
+async function readKeptRows(
+  store: EventStore,
+  selection: EventRollupSelection,
+): Promise<KeptRollupRow[]> {
+  for (let limit = PAGE_SIZE; ; limit *= 2) {
+    const rows = await store.readKeptRows(selection, limit);
     if (rows.length < limit) return rows;
   }
 }
@@ -88,15 +91,26 @@ async function partitionsOf(
   return tenantIds.map((tenantId) => ({ stream, tenantId }));
 }
 
-function readEvents(
+function cursorAt(event: StoredEvent, timeField: string): EventCursor {
+  const time = new Map(Object.entries(event)).get(timeField);
+  return { time: z.date().parse(time), id: event._id };
+}
+
+async function* readEvents(
   store: EventStore,
   { timeField }: EventStreamDefinition,
   partition: EventPartition,
-): Promise<StoredEvent[]> {
+): AsyncGenerator<StoredEvent> {
+  const selection = { ...partition, filter: [] };
   const sort = { field: timeField, direction: "asc" } as const;
-  return readAll((limit) =>
-    store.read({ ...partition, filter: [] }, { sort, offset: 0, limit }),
-  );
+  let after: EventCursor | undefined;
+  do {
+    const page = { sort, after, offset: 0, limit: PAGE_SIZE };
+    const events = await store.read(selection, page);
+    yield* events;
+    const last = events.length === PAGE_SIZE ? events.at(-1) : undefined;
+    after = last && cursorAt(last, timeField);
+  } while (after);
 }
 
 async function* readPartition(
@@ -105,14 +119,12 @@ async function* readPartition(
   partition: EventPartition,
 ): AsyncGenerator<StoredEventValue> {
   const { name, rollups = {} } = definition;
-  for (const event of await readEvents(store, definition, partition)) {
+  for await (const event of readEvents(store, definition, partition)) {
     yield { location: name, value: jsonOf(event) };
   }
   for (const rollup of Object.keys(rollups)) {
-    const rows = await readAll((limit) =>
-      store.readKeptRows({ ...partition, filter: [], rollup }, limit),
-    );
-    for (const { groups } of rows) {
+    const selection = { ...partition, filter: [], rollup };
+    for (const { groups } of await readKeptRows(store, selection)) {
       yield { location: `${name}.${rollup}`, value: jsonOf(groups) };
     }
   }
@@ -139,8 +151,10 @@ export async function readTenantEvents(
   for (const definition of await declaredStreams(store)) {
     if (definition.scope === "project") continue;
     const stream = definition.name;
-    const events = await readEvents(store, definition, { stream, tenantId });
-    streams.push({ stream, ids: events.map(({ _id }) => _id) });
+    const ids: string[] = [];
+    const events = readEvents(store, definition, { stream, tenantId });
+    for await (const { _id } of events) ids.push(_id);
+    streams.push({ stream, ids });
   }
   return streams;
 }

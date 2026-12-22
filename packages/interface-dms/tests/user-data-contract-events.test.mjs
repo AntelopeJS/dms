@@ -21,6 +21,7 @@ import { assertUserDataContract } from "../dist/user-data-contract.js";
 
 const READABLE_AFTER_MS = 4_000;
 const TICK_MS = 100;
+const LARGEST_PAGE = 2_000;
 
 /** @type {Array<() => void>} */
 let releases = [];
@@ -90,10 +91,17 @@ function attachEventStore() {
             ),
           ),
         ],
-        read: async (selection, { offset, limit }) =>
-          readableEvents(selection)
-            .slice(offset, offset + limit)
-            .map(({ event }) => structuredClone(event)),
+        read: async (selection, { after, offset, limit }) => {
+          assert.ok(limit <= LARGEST_PAGE, `a page of ${limit} events`);
+          const readable = readableEvents(selection).map(({ event }) => event);
+          const seen = readable.findIndex(
+            ({ _id, at }) =>
+              _id === after?.id && Number(at) === Number(after.time),
+          );
+          assert.equal(seen === -1, after === undefined, "an unknown cursor");
+          const start = seen + 1 + offset;
+          return structuredClone(readable.slice(start, start + limit));
+        },
         readKeptRows: async () => [],
         append: unused,
         count: unused,
@@ -226,7 +234,7 @@ await test("names an event a USER_DELETED handler appends; fails an implementati
   );
 });
 
-await test("finds the last of 2,500 events; fails an implementation that reads one page", async () => {
+await test("finds the last of 2,500 events; fails an implementation that reads one page, or asks for the whole stream in one", async () => {
   const visits = memberStream("visits");
   const { failure } = await onFastClock(() =>
     assertUserDataContract({
