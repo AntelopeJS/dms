@@ -1,3 +1,4 @@
+import { detach } from "#dms-ui/app/entries/composables/detach";
 import {
   isStudioPath,
   STUDIO_PATH,
@@ -21,6 +22,6 @@ export default defineDmsPlugin(() => {
     order: 90,
     isVisible: () => isOwner.value,
     isActive: () => isStudioPath(route.path),
-    onSelect: () => void router.push(STUDIO_PATH),
+    onSelect: () => detach(router.push(STUDIO_PATH)),
   });
 });

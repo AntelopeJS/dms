@@ -1,5 +1,6 @@
 import { watch } from "vue";
 import { isPreviewFrame } from "#dms-core/app/entries/utils/previewFrame";
+import { detach } from "#dms-ui/app/entries/composables/detach";
 import {
   CREATED_FEED_ENDPOINT,
   type CreatedMockup,
@@ -42,7 +43,7 @@ export default defineDmsPlugin(() => {
       actions: [
         {
           label: t("mockups.created.open"),
-          onClick: () => void router.push(reaction.path),
+          onClick: () => detach(router.push(reaction.path)),
         },
       ],
     });
@@ -57,7 +58,7 @@ export default defineDmsPlugin(() => {
         ? openCreatedStream(
             realtime,
             `${baseURL}${CREATED_FEED_ENDPOINT}`,
-            (created) => void handle(created),
+            (created) => detach(handle(created)),
           )
         : undefined;
     },

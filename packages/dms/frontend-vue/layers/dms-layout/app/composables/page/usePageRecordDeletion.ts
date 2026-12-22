@@ -9,6 +9,7 @@ import {
   layoutUrlWithQuery,
   pageQueryValues,
 } from "#dms-core/app/utils/pageQuery";
+import { detach } from "#dms-ui/app/entries/composables/detach";
 
 const BURST_WINDOW_MS = 16;
 
@@ -130,7 +131,7 @@ export function usePageRecordDeletion(source: PageRecordDeletionSource): void {
   const onEvent: RealtimeTopicHandler = (event) => {
     if (!("type" in event) || !declaresRecord()) return;
     clearTimeout(timer);
-    timer = setTimeout(() => void check(), BURST_WINDOW_MS);
+    timer = setTimeout(() => detach(check()), BURST_WINDOW_MS);
   };
 
   let unsubscribes: Array<() => void> = [];

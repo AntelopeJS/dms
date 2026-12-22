@@ -8,6 +8,7 @@ import type {
 } from "../../../types/calendar.generated";
 import type { ActionTarget } from "../../../composables/table-view/types/action-target";
 import { useActionTargets } from "../actions/useActionTargets";
+import { detach } from "../detach";
 import type {
   CalendarContext,
   CalendarDetailsState,
@@ -75,7 +76,7 @@ function useTargetRunner(setup: CalendarInteractionSetup): RunTarget {
     api: useAuthFetch().$authFetch,
     componentId: setup.componentId,
     pageId: setup.pageId,
-    refreshCallback: () => void setup.refresh(),
+    refreshCallback: () => detach(setup.refresh()),
     handleApiError: (error, title) =>
       errorPresenter.presentError(error, {
         fallbackKey: title ?? "error.500.description",

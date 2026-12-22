@@ -4,6 +4,7 @@ import type {
   StoreListingEntry,
   StoreOperationKind,
 } from "#dms-core/app/types/module-store";
+import { detach } from "#dms-ui/app/entries/composables/detach";
 import { isAwaitingFrontend } from "../../build/utils/module-store-catalog";
 
 export const ENDPOINT_STORE_LISTING = "/dms/store/listing";
@@ -118,7 +119,7 @@ export const useModuleStore = () => {
     if (followTimer) clearTimeout(followTimer);
     followTimer = undefined;
     if (!isFollowing.value) return;
-    followTimer = setTimeout(() => void load(), FOLLOW_INTERVAL_MS);
+    followTimer = setTimeout(() => detach(load()), FOLLOW_INTERVAL_MS);
   }
 
   async function run(

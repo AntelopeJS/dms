@@ -7,6 +7,7 @@ import {
   definitionNameOf,
   readDefinitions,
 } from "../utils/named-compositions";
+import { detach } from "./detach";
 import { MISSING_FILE, parseFsError } from "./files";
 
 /** How long a burst of writes to one definition is waited out before it is read. */
@@ -54,7 +55,7 @@ export class DefinitionsWatch {
         return;
       }
       this.poll = setInterval(
-        () => void this.lookFor(directory),
+        () => detach(this.lookFor(directory)),
         MISSING_POLL_MS,
       );
       this.poll.unref();
@@ -91,7 +92,7 @@ export class DefinitionsWatch {
     clearTimeout(this.timers.get(name));
     this.timers.set(
       name,
-      setTimeout(() => void this.settled(name), SETTLE_MS),
+      setTimeout(() => detach(this.settled(name)), SETTLE_MS),
     );
   }
 

@@ -17,6 +17,7 @@ import {
 } from "./created-watch";
 import { DefinitionsWatch } from "./definitions-watch";
 import { DesignSystemsWatch } from "./design-systems-watch";
+import { detach } from "./detach";
 import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
@@ -139,9 +140,8 @@ export class MockupStore {
         withModulePages: true,
       }),
   ) {
-    this.definitions = new DefinitionsWatch(
-      projectRootOf(mockupsDir),
-      (name) => void this.rereadUsers(name),
+    this.definitions = new DefinitionsWatch(projectRootOf(mockupsDir), (name) =>
+      detach(this.rereadUsers(name)),
     );
     this.designSystems = new DesignSystemsWatch(projectRootOf(mockupsDir), () =>
       this.designSystemsChanged(),
@@ -565,7 +565,10 @@ export class MockupStore {
       clearTimeout(watched.timers.get(file));
       watched.timers.set(
         file,
-        setTimeout(() => void this.flush(name, file, reads), WATCH_DEBOUNCE_MS),
+        setTimeout(
+          () => detach(this.flush(name, file, reads)),
+          WATCH_DEBOUNCE_MS,
+        ),
       );
     }
   }
