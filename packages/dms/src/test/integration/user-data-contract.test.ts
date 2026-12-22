@@ -31,6 +31,7 @@ const HOST_WITHOUT_EVENT_STORE = "reload-host";
 const WORKSPACES = [DEFAULT_TENANT_ID, "user-data-contract-workspace"];
 const PAST_DAY = new Date("2026-01-05T00:00:00Z");
 const ERASED_MEMBER = "erased";
+const VISITS_MODULE_ID = "member-visits";
 
 const visitsModule: UserDataContract = {
   userData: "erased",
@@ -64,11 +65,25 @@ const eraseVisits: HookHandler<Hook.USER_DELETED> = async ({ userId }) => {
   }
 };
 
+const exportVisits: HookHandler<Hook.TENANT_DATA_EXPORT> = async (tenantId) => {
+  const pages = await Array.fromAsync(
+    GetEventStream(MemberVisit, tenantId).export({}),
+  );
+  return { moduleId: VISITS_MODULE_ID, data: pages.flat() };
+};
+
+const exportNoVisits: HookHandler<Hook.TENANT_DATA_EXPORT> = async () => ({
+  moduleId: VISITS_MODULE_ID,
+  data: [],
+});
+
 async function findingsOf(
   contract: UserDataContract,
   handlers: HookHandler<Hook.USER_DELETED>[] = [],
+  exportTenant = exportVisits,
 ): Promise<string[]> {
   for (const handler of handlers) RegisterHook(Hook.USER_DELETED, handler);
+  RegisterHook(Hook.TENANT_DATA_EXPORT, exportTenant);
   try {
     await assertUserDataContract(contract);
     return [];
@@ -77,6 +92,7 @@ async function findingsOf(
     return error.message.split("\n").slice(1);
   } finally {
     for (const handler of handlers) UnregisterHook(Hook.USER_DELETED, handler);
+    UnregisterHook(Hook.TENANT_DATA_EXPORT, exportTenant);
   }
 }
 
@@ -96,10 +112,25 @@ describe("[integration] assertUserDataContract reads the event streams", functio
     ]);
   });
 
-  it("passes the module once it erases its log", async () => {
+  it("passes the module once it erases its log and exports it", async () => {
     expect(
       await findingsOf(visitsModule, [eraseBadges, eraseVisits]),
     ).to.deep.equal([]);
+  });
+
+  it("names the stream that a TENANT_DATA_EXPORT handler skips", async () => {
+    const findings = await findingsOf(
+      visitsModule,
+      [eraseBadges, eraseVisits],
+      exportNoVisits,
+    );
+    expect(
+      findings,
+      "a check that looks for table rows only in the export",
+    ).to.have.length(1);
+    expect(findings[0]).to.match(
+      /^- event stream member_visits has 1 of its 1 events of tenant default missing from the tenant export, such as \S+$/,
+    );
   });
 
   it("checks the tables of a module that does not depend on the event store without a wait", async () => {
