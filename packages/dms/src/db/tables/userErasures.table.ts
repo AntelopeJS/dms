@@ -1,0 +1,50 @@
+import {
+  Field,
+  Index,
+  RegisterTable,
+  Table,
+} from "@antelopejs/interface-database-decorators";
+import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import type { UserDeletionReason } from "@antelopejs/interface-dms/hooks";
+
+export const userErasuresTableName = "user_erasures";
+
+/** A `Hook.USER_DELETED` handler that has not succeeded yet. */
+export interface PendingErasureHook {
+  /** Null when the registration named no module. */
+  moduleId: string | null;
+  /** The function name of the handler, empty for an anonymous one. */
+  handler: string;
+}
+
+/**
+ * A deleted account whose `Hook.USER_DELETED` handlers have not all succeeded,
+ * under the id of the user. The row is written just before the account is
+ * deleted and goes with its last pending handler, so it names the member, by
+ * id and email and never by name, only while a module may still do so.
+ */
+@RegisterTable(userErasuresTableName, CORE_SCHEMA_NAME)
+export class UserErasure extends Table {
+  @Field("string") declare _id: string;
+
+  @Field("string") declare email: string;
+
+  @Field(["string"]) declare tenantIds: string[];
+
+  @Field("string") declare reason: UserDeletionReason;
+
+  @Field("date") declare deletedAt: Date;
+
+  @Field("any") declare pendingHooks: PendingErasureHook[];
+
+  /** How many times the pending handlers ran and left one failing. */
+  @Field("number") declare tries: number;
+
+  /** When an instance may take the row up. The one that holds it keeps this ahead. */
+  @Index()
+  @Field("date")
+  declare nextTryAt: Date;
+
+  /** Replaced by every write, so two instances cannot both take the row up. */
+  @Field("string") declare revision: string;
+}

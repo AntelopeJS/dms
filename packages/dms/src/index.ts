@@ -71,6 +71,7 @@ import {
   registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
+  startUserErasures,
 } from "./hooks";
 import {
   cancelScheduledBroadcast,
@@ -119,6 +120,7 @@ let staleExportsSweep: Promise<void> = Promise.resolve();
 let stopReadingRowsBeforeWrites: () => void = () => undefined;
 let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
+let stopUserErasures: (() => void) | undefined;
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
@@ -338,6 +340,7 @@ export function destroy(): void {
 
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
+  stopUserErasures ??= startUserErasures();
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -386,6 +389,8 @@ export async function stop(): Promise<void> {
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);
+  stopUserErasures?.();
+  stopUserErasures = undefined;
   provisioningWait.abort();
   await defaultTenantProvisioning;
   await staleExportsSweep;

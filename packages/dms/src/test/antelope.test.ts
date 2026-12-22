@@ -103,6 +103,7 @@ export default defineConfig({
         },
         mcp: { enabled: true, mcpJson: false, codexConfig: false },
         ai: { analyst: "data", actions: true },
+        userErasure: { pollEveryMs: 250, firstRetryMs: 250, holdMs: 3000 },
       },
     },
     "attachment-host": {
