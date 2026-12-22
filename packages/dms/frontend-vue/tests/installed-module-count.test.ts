@@ -21,7 +21,6 @@ import {
   engine,
   mountInBrowser,
   stubApiData,
-  type ApiAnswer,
 } from "./helpers/api-data-runtime";
 import { listingEntry } from "./helpers/module-store-catalog-fixtures";
 import type {
@@ -48,6 +47,7 @@ interface FetchOptions {
   query?: { view?: string };
 }
 
+const authFetch = vi.fn();
 const mounted: App[] = [];
 let registered: ModuleCatalogEntry[] = [];
 let listing: StoreListing;
@@ -79,21 +79,17 @@ function storeListing(
   };
 }
 
-/** The backend: the listing's `installation` view holds three of its fields. */
-const authFetch = vi.fn(
-  async (url: string, options?: FetchOptions): Promise<ApiAnswer> => {
-    if (url === ENDPOINT_MODULES_LISTING) return structuredClone(registered);
-    if (options?.query?.view !== "installation")
-      return structuredClone({ ...listing });
-    return {
-      modules: listing.modules.map(({ id, state, installedVersion }) => ({
-        id,
-        state,
-        installedVersion,
-      })),
-    };
-  },
-);
+async function answerAsTheBackend(url: string, options?: FetchOptions) {
+  if (url === ENDPOINT_MODULES_LISTING) return structuredClone(registered);
+  if (options?.query?.view !== "installation") return structuredClone(listing);
+  return {
+    modules: listing.modules.map(({ id, state, installedVersion }) => ({
+      id,
+      state,
+      installedVersion,
+    })),
+  };
+}
 
 const Badge = defineComponent({
   setup() {
@@ -137,6 +133,7 @@ beforeEach(() => {
     processI18n: (value: string) => value,
   }));
   vi.stubGlobal("useApiErrorPresenter", () => ({ resolveError: vi.fn() }));
+  authFetch.mockImplementation(answerAsTheBackend);
   stubApiData(authFetch);
 });
 
