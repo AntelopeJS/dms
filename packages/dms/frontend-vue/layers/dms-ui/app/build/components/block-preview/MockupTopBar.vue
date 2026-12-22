@@ -111,7 +111,6 @@ const exportLabel = computed(() => {
 const isPageHidden = computed(
   () => isOverview.value || database.isOpen.value || mode.value !== "pages",
 );
-/** Whether the diagram of every page is on screen. */
 const isDiagramShown = computed(
   () => isOverview.value && !database.isOpen.value && mode.value === "pages",
 );

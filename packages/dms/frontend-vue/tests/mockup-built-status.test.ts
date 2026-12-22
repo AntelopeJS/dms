@@ -64,7 +64,7 @@ describe("builtStatus", () => {
   });
 
   it("reads a page with no built page as to create (fails when it reads as matching, and the build that creates it goes unsaid)", () => {
-    expect(builtStatus(undefined)).toBe("to_create");
+    expect(pageBuildOf(undefined).status).toBe("to_create");
   });
 
   it("gives each status an icon of its own (fails when two statuses differ by their colour alone)", () => {

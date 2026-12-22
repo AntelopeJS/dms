@@ -54,7 +54,6 @@ const SOURCE_KEYS: Record<MockupSource, string> = {
 const { t, locale } = useI18n();
 
 const badge = computed(() => badgeOf(stageOf(props.mockup)));
-/** The build status of a page that does not match its built page. */
 function differingBuild(
   page: MockupRelatedPage | undefined,
 ): MockupPageBuild | undefined {

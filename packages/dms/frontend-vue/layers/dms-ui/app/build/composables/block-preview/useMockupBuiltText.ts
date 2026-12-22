@@ -4,11 +4,7 @@ import {
   syncBlockedKey,
 } from "../../utils/mockupBuilt";
 
-/**
- * The words of a page's build status, the same wherever the Studio shows it:
- * its label, and the hint that says what the build does with the page, after
- * why the built page cannot be read when it cannot.
- */
+/** The words of a page's build status: its label, and the hint that says what the build does with the page, after why its built page cannot be read when it cannot. */
 export function useMockupBuiltText() {
   const { t } = useI18n();
 
@@ -30,7 +26,6 @@ export function useMockupBuiltText() {
   return {
     labelOf,
     hintOf,
-    /** The label, then the hint, for an icon that shows neither. */
     tipOf: (build: MockupPageBuild): string =>
       `${labelOf(build.status)}. ${hintOf(build)}`,
   };

@@ -107,11 +107,13 @@ export type MockupBuiltStatus =
   | "unreachable"
   | "matches";
 
-/** What a page the build handles shows of it: its status, and the relation the status is read from, none on a page to create. */
-export interface MockupPageBuild {
-  status: MockupBuiltStatus;
-  relation?: MockupBuiltRelation;
-}
+/** The status of a page related to a built page. */
+type MockupRelatedStatus = Exclude<MockupBuiltStatus, "to_create">;
+
+/** What a page a build handles shows of it: its status, and the relation the status is read from. */
+export type MockupPageBuild =
+  | { status: "to_create"; relation?: undefined }
+  | { status: MockupRelatedStatus; relation: MockupBuiltRelation };
 
 /** How a status is drawn: its icon, the class that colours the icon alone, and the ones of the diagram's badge and outline. */
 interface BuiltStatusLook {
@@ -183,22 +185,22 @@ export const BUILT_STATUSES: readonly MockupBuiltStatus[] = [
   "matches",
 ];
 
-/** The status of a page by its relation to its built page: to create without one, unreadable next, then which side changed. */
+/** The status of a page against its built page: unreadable first, then which side changed. */
 export function builtStatus(
-  relation: MockupBuiltRelation | undefined,
-): MockupBuiltStatus {
-  if (!relation) return "to_create";
+  relation: MockupBuiltRelation,
+): MockupRelatedStatus {
   if (relation.unreadable) return "unreachable";
   if (relation.builtChanged && relation.editedLocally) return "both_changed";
   if (relation.builtChanged) return "built_changed";
   return relation.editedLocally ? "edited_locally" : "matches";
 }
 
-/** What a page of this relation shows of the build. */
 export function pageBuildOf(
   relation: MockupBuiltRelation | undefined,
 ): MockupPageBuild {
-  return { status: builtStatus(relation), relation };
+  return relation
+    ? { status: builtStatus(relation), relation }
+    : { status: "to_create" };
 }
 
 /**

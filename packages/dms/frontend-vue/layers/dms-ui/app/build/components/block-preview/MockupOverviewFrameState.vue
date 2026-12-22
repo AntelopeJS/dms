@@ -18,9 +18,7 @@ import {
 const props = defineProps<{
   /** None on a page no build handles: nothing shows. */
   build?: MockupPageBuild;
-  /** The id the frame describes itself by. */
   badgeId: string;
-  /** The frame has the focus. */
   isFocused: boolean;
   /** The Overview is on screen: a tooltip left open would stay over the page opened from it. */
   isShown: boolean;
@@ -98,7 +96,11 @@ watch(
 }
 
 .dms-overview-state-corner {
-  transform: scale(min(calc(1 / var(--dms-zoom, 1)), 32));
+  --dms-badge-max-scale: 32;
+
+  transform: scale(
+    min(calc(1 / var(--dms-zoom, 1)), var(--dms-badge-max-scale))
+  );
   transform-origin: top right;
 }
 </style>

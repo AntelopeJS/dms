@@ -25,7 +25,7 @@ function copyOf(
   };
 }
 
-/** One page in each status, then two no build writes: a settings page the mockup drew itself, and a page left as one sketch. */
+/** One page in each status, then a page left as one sketch, which no build writes. */
 const pages = () => [
   mockupPage({ id: "customers", title: "Customers" }),
   mockupPage({
