@@ -49,7 +49,7 @@ describe("Overview arrows", () => {
     expect(ends(nested)).toEqual(["parent:orders>order"]);
   });
 
-  it("arcs below a row between frames of one row, clear of the titles above it, and leaves a frame by the edge facing the frame below, a two-way arrow along the path of its first page", () => {
+  it("runs under a row between frames of one row, clear of the titles above it, and straight down to the frame right under, from the page that links first when both do (fails when an arrow leaves by the top of a row or bends on the way to the frame under it)", () => {
     const [across, down, both] = overviewArrows(
       [
         { id: "a", rect: rect(0, 0) },
@@ -64,8 +64,16 @@ describe("Overview arrows", () => {
       ],
     );
 
-    expect(across?.path).toBe("M 580 800 C 580 1000 2420 1000 2420 800");
-    expect(down?.path).toBe("M 580 800 C 580 1000 420 1000 420 1200");
+    const [start, bend, turn, end] = across?.points ?? [];
+    expect(across?.points).toHaveLength(4);
+    expect([start?.y, end?.y]).toEqual([800, 800]);
+    expect(bend?.y).toBe(turn?.y);
+    expect(bend?.y).toBeGreaterThan(800);
+    expect(bend?.y).toBeLessThan(1200);
+    const [out, into] = down?.points ?? [];
+    expect(down?.points).toHaveLength(2);
+    expect([out?.y, into?.y]).toEqual([800, 1200]);
+    expect(into?.x).toBe(out?.x);
     expect(both?.from).toBe("d");
   });
 

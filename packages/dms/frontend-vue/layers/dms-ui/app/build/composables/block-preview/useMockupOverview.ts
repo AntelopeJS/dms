@@ -29,28 +29,29 @@ import {
 import type { ViewportSize } from "../../../components/flow-canvas/canvasCamera";
 import {
   layoutIsolation,
-  layoutSections,
   pageAt,
   type OverviewFrame,
   type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import {
-  type OverviewSectionTitle,
-  overviewSections,
-} from "../../utils/mockupOverviewSections";
+  layoutOverview,
+  type OverviewGrouping,
+} from "../../utils/mockupOverviewGrouping";
+import type { OverviewSectionTitle } from "../../utils/mockupOverviewSections";
+import { pageExits } from "../../utils/mockupPageExits";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
 import {
   isolatedPages,
   overviewArrows,
   type OverviewArrow,
 } from "../../utils/mockupOverviewArrows";
-import { pageForest } from "../../utils/mockupPageTree";
 import { useCanvasCamera, type CanvasCamera } from "./useCanvasCamera";
 import { pageDrawing, type PageDrawing } from "../../utils/mockupPageDrawing";
 import type { ClientPoint } from "./useMockupPins";
 import { useLiveSlots } from "./useLiveSlots";
 import { useOverviewCaptures } from "./useOverviewCaptures";
+import { useOverviewGrouping } from "./useOverviewGrouping";
 
 /** The room kept between the viewport's edges and the frames a fit or a reveal shows, titles included. */
 const FIT_PADDING_PX = 56;
@@ -77,11 +78,11 @@ interface OverviewOptions {
   isCovered: Readonly<Ref<boolean>>;
   /** The pages to lay out, in the sidebar's order: a previewed version's while one is. A table's generated form pages, which no spec page holds, are left out. */
   pages: ComputedRef<readonly MockupPageState[]>;
-  /** The sidebar's sections, a row of frames each. */
+  /** The sidebar's sections, which the frames are laid out by. */
   categories: ComputedRef<readonly MockupCategory[]>;
   /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
   sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
-  /** The installed modules, a row of frames each for the pages it adds or extends. */
+  /** The installed modules, each a section for the pages it adds or extends. */
   modules: ComputedRef<readonly MockupModule[]>;
   /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
   isReadOnly: Readonly<Ref<boolean>>;
@@ -99,6 +100,10 @@ interface OverviewOptions {
 export interface MockupOverview extends CanvasCamera {
   /** The frames on the canvas: every page's, where the full layout puts it, or while a page is isolated, its own and those of the pages its arrows reach, laid out again around it. */
   frames: ComputedRef<OverviewFrame[]>;
+  /** How the pages are grouped, as this browser keeps it for every mockup. */
+  grouping: Readonly<Ref<OverviewGrouping>>;
+  /** Groups the pages by `grouping`, drops the isolation, whose layout has no groups, and fits the camera on every page. */
+  group: (grouping: OverviewGrouping) => void;
   /** The label above each section's frames on the canvas; none for a mockup without sections, nor while a page is isolated, whose frames the sections no longer group. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
   /** The arrows between the frames on the canvas. */
@@ -189,14 +194,17 @@ function usePageReports() {
  * Where each frame sits, each as tall as the picture it shows: the live page
  * while a live frame shows it, else the image of the page the frame shows,
  * drawn from `keys` when there is one, else the height the live frame last
- * reported; and each page as the pins read it, from the block layouts the
- * live frames reported, else its image's.
+ * reported; the arrows between them, named by the buttons that make them; and
+ * each page as the pins read it, from the block layouts the live frames
+ * reported, else its image's.
  */
 function usePageLayout(
   options: OverviewOptions,
   reports: ReturnType<typeof usePageReports>,
   keys: Readonly<Ref<ReadonlyMap<string, string>>>,
+  grouping: Readonly<Ref<OverviewGrouping>>,
 ) {
+  const { processI18n } = useTranslation();
   const captured = mockupCaptures(options.name);
   const { heights, layouts, shown } = reports;
   const pages = computed(() =>
@@ -211,36 +219,18 @@ function usePageLayout(
       keys.value.get(page),
     )?.height ??
     heights.value.get(page);
-  const layout = computed(() => {
-    const categories = options.categories.value;
-    const forest = pageForest(pages.value, {
-      idOf: (page) => page.id,
-      parentOf: (page) => page.parent,
-    });
-    const sections = overviewSections(
-      categories,
-      options.modules.value,
-      forest.roots,
-    );
-    const isSectioned =
-      categories.length > 0 ||
-      sections.some(
-        (section) =>
-          section.title.module !== undefined ||
-          section.title.isSettings === true,
-      );
-    return layoutSections<OverviewSectionTitle>(
-      sections.map((section) => ({
-        ...(isSectioned && { label: section.title }),
-        pages: section.pages
-          .flatMap((page) => [
-            page,
-            ...forest.descendants(page.id).map((child) => child.page),
-          ])
-          .map((page) => ({ id: page.id, height: heightOf(page.id) })),
-      })),
-    );
-  });
+  const exits = computed(
+    () => new Map(pages.value.map((page) => [page.id, pageExits(page)])),
+  );
+  const layout = computed(() =>
+    layoutOverview(grouping.value, {
+      pages: pages.value,
+      categories: options.categories.value,
+      modules: options.modules.value,
+      exits: exits.value,
+      heightOf,
+    }),
+  );
   const frames = computed(() => layout.value.frames);
   const labels = computed(() => layout.value.labels);
   const canvases = computed((): PinCanvas[] =>
@@ -259,8 +249,11 @@ function usePageLayout(
   return {
     frames,
     labels,
-    pages,
-    arrows: computed(() => overviewArrows(frames.value, pages.value)),
+    arrowsOf: (shown: readonly OverviewFrame[]) =>
+      overviewArrows(shown, pages.value, {
+        exits: exits.value,
+        localize: processI18n,
+      }),
     canvases,
   };
 }
@@ -282,27 +275,27 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
   const reports = usePageReports();
   const captured = useOverviewCaptures(options, reports.drawnOf);
-  const laidOut = usePageLayout(options, reports, captured.keys);
+  const grouping = useOverviewGrouping();
+  const laidOut = usePageLayout(options, reports, captured.keys, grouping);
   const { canvases } = laidOut;
+  const allArrows = computed(() => laidOut.arrowsOf(laidOut.frames.value));
   const isolatedPage = ref<string>();
   const kept = computed(() => {
     const page = isolatedPage.value;
     return page !== undefined &&
       laidOut.frames.value.some((frame) => frame.id === page)
-      ? isolatedPages(laidOut.arrows.value, page)
+      ? isolatedPages(allArrows.value, page)
       : undefined;
   });
   const frames = computed(() => {
     const page = isolatedPage.value;
     return kept.value && page !== undefined
-      ? layoutIsolation(page, laidOut.frames.value, laidOut.arrows.value)
+      ? layoutIsolation(page, laidOut.frames.value, allArrows.value)
       : laidOut.frames.value;
   });
   const labels = computed(() => (kept.value ? [] : laidOut.labels.value));
   const arrows = computed(() =>
-    kept.value
-      ? overviewArrows(frames.value, laidOut.pages.value)
-      : laidOut.arrows.value,
+    kept.value ? laidOut.arrowsOf(frames.value) : allArrows.value,
   );
   const fitPadding = computed(() =>
     labels.value.length ? SECTIONED_FIT_PADDING_PX : FIT_PADDING_PX,
@@ -331,6 +324,12 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
 
   return {
     frames,
+    grouping,
+    group: (next) => {
+      grouping.value = next;
+      isolatedPage.value = undefined;
+      moves.fitAll();
+    },
     labels,
     arrows,
     camera,

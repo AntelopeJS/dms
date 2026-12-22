@@ -34,6 +34,9 @@ function stubRuntime(request = vi.fn(async () => ({}))) {
   );
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: request }));
   vi.stubGlobal("useI18n", () => ({ locale: ref("en-GB") }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
   return request;
 }
 

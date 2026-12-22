@@ -59,8 +59,8 @@ describe("the Overview's headers", () => {
     expect(modulePath?.classList.contains("truncate")).toBe(true);
     expect(frameTitle?.classList.contains("truncate")).toBe(true);
     expect(frameTitle?.classList.contains("shrink-0")).toBe(false);
-    expect(frameTitle?.classList.contains("shrink-[1000]")).toBe(false);
+    expect(frameTitle?.classList.contains("shrink-[100000]")).toBe(false);
     expect(target?.classList.contains("truncate")).toBe(true);
-    expect(target?.classList.contains("shrink-[1000]")).toBe(true);
+    expect(target?.classList.contains("shrink-[100000]")).toBe(true);
   });
 });
