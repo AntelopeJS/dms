@@ -1,3 +1,4 @@
+import { GetResponsibleModule } from "@antelopejs/interface-core";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
@@ -12,6 +13,7 @@ import {
   McpActionProposalModel,
   MemberTokenModel,
   OAuthAuthorizationModel,
+  type PendingErasureHook,
 } from "../db";
 import { deleteUserExportsInTenant } from "../utils";
 import {
@@ -62,13 +64,23 @@ async function eraseNotificationsAndInvitations({
   await eraseFromInvitations(member);
 }
 
+const HANDLERS = [
+  eraseAgentAccess,
+  eraseExports,
+  eraseSentInvitations,
+  eraseNotificationsAndInvitations,
+];
+
 /**
  * Erases a deleted user from the rows the DMS keeps for other people. Each
  * handler runs again by itself until it succeeds.
  */
 export function registerMemberErasure(): void {
-  RegisterHook(Hook.USER_DELETED, eraseAgentAccess);
-  RegisterHook(Hook.USER_DELETED, eraseExports);
-  RegisterHook(Hook.USER_DELETED, eraseSentInvitations);
-  RegisterHook(Hook.USER_DELETED, eraseNotificationsAndInvitations);
+  for (const handler of HANDLERS) RegisterHook(Hook.USER_DELETED, handler);
+}
+
+/** The handlers `registerMemberErasure` registers, as an erasure stores those left to run. */
+export function memberErasureHooks(): PendingErasureHook[] {
+  const moduleId = GetResponsibleModule() ?? null;
+  return HANDLERS.map(({ name }) => ({ moduleId, handler: name }));
 }

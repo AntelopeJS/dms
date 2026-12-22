@@ -22,6 +22,19 @@ export class UserErasureModel extends BasicDataModel(
     return revision;
   }
 
+  /**
+   * Stores an erasure unless the same account has one, which may have more
+   * handlers left to run.
+   */
+  async recordIfNone(erasure: Omit<UserErasure, "revision">): Promise<void> {
+    if (await this.get(erasure._id)) return;
+    try {
+      await this.table.insert({ ...erasure, revision: randomUUID() }).run();
+    } catch (error) {
+      if (!(await this.get(erasure._id))) throw error;
+    }
+  }
+
   /** The erasures whose next try is due at `now`, held by no running instance. */
   async listDue(now: Date): Promise<UserErasure[]> {
     const rows = await this.table.between("nextTryAt", EPOCH, now).run();
