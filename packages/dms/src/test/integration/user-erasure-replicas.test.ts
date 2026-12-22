@@ -24,6 +24,8 @@ const ROLES = pageRoutePath("/settings/workspace/roles");
 const ACCOUNT_DELETION = "/dms/pages/settings/user/profile/account-deletion";
 /** Longer than a hold, so a holder that does not renew loses the row mid-run. */
 const LONG_TRY_MS = ERASURE.holdMs + 1000;
+/** Holds a stop back until after the third try, which comes due twice as long after the second as that one after the first. */
+const LONG_AUDIT_MS = 2 * ERASURE.firstRetryMs + 3000;
 
 const CreatedBody = z.object({ id: z.string() });
 const InvitesBody = z.object({
@@ -179,6 +181,14 @@ const triesRun = (db: Db) =>
     .sort({ startedAt: 1 })
     .toArray();
 
+/** Resolves once `count` tries of the stored erasure failed, and the next one is due later. */
+async function failedTries(db: Db, count: number): Promise<void> {
+  const erasures = db.collection("dms-core__user_erasures");
+  while ((await erasures.countDocuments({ tries: count })) === 0) {
+    await sleep(POLL_MS);
+  }
+}
+
 /** Resolves once no erasure is stored, whichever way it ended. */
 async function erasureEnded(db: Db, replicas: ReplicaProcess[]): Promise<void> {
   const deadline = Date.now() + ERASURE_DEADLINE_MS;
@@ -270,6 +280,28 @@ describe("[integration] a deleted member is erased whatever happens to the serve
         `try ${index + 2} started before try ${index + 1} ended`,
       ).to.be.at.least(tries[index].endedAt?.getTime() ?? Infinity);
     }
+  });
+
+  it("starts no try once the server is asked to stop, and leaves them to the next start (fails when the stop waits for the audit trail first)", async () => {
+    const env = {
+      REPLICA_HOST_ERASURE_FAILURES: "2",
+      REPLICA_HOST_AUDIT_MS: String(LONG_AUDIT_MS),
+    };
+    const first = await startReplica(env);
+    const member = await joinedMember(first);
+    await keepNoteAbout(db, member);
+
+    const response = await leave(first, member);
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    await failedTries(db, 2);
+    await first.stop();
+
+    expect(await triesRun(db), first.log).to.have.length(2);
+    expect(await notesAbout(db, member)).to.equal(1);
+
+    await startReplica();
+    await erasureEnded(db, replicas);
+    expect(await notesAbout(db, member)).to.equal(0);
   });
 
   for (const [write, when, missed] of CUTS) {

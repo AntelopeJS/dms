@@ -433,10 +433,12 @@ async function resumeDeletion(
 /**
  * Takes one erasure up, unless another instance does. Only a row its user's
  * own request stored may delete an account: any other row whose account exists
- * is dropped, and no handler runs.
+ * is dropped, and no handler runs. A stop that lands before the work begins
+ * leaves the row as claimed, like {@link HeldErasure.release}.
  */
 async function takeUp(
   erasure: UserErasure,
+  signal: AbortSignal,
   steps: AccountDeletionSteps,
 ): Promise<void> {
   const revision = await GetModel(UserErasureModel).advance(
@@ -446,6 +448,7 @@ async function takeUp(
   );
   if (revision === undefined) return;
   const user = await GetModel(UserModel).get(erasure._id);
+  if (signal.aborted) return;
   if (user && erasure.stage !== "account") {
     await GetModel(UserErasureModel).forget(erasure._id, revision);
     return;
@@ -468,7 +471,7 @@ async function runDueErasures(
   for (const erasure of due) {
     if (signal.aborted) return;
     try {
-      await takeUp(erasure, steps);
+      await takeUp(erasure, signal, steps);
     } catch (error) {
       Logging.Error(
         `[DMS] could not take up the erasure of deleted user '${erasure._id}': ${describeFailure(error, erasure.email)}`,

@@ -10,7 +10,12 @@ import {
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
-import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import { runWithRequestPrincipal } from "@antelopejs/interface-api";
+import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
+import {
+  CORE_SCHEMA_NAME,
+  DEFAULT_TENANT_ID,
+} from "@antelopejs/interface-dms/constants";
 import {
   Hook,
   type MemberRemovedHookPayload,
@@ -24,6 +29,12 @@ const REMOVALS_TABLE = "replica-removals";
 const FAILURES = Number(process.env.REPLICA_HOST_ERASURE_FAILURES ?? 0);
 const DURATION_MS = Number(process.env.REPLICA_HOST_ERASURE_MS ?? 0);
 const KILL_ON_WRITE = process.env.REPLICA_HOST_KILL_ON_WRITE;
+const AUDIT_MS = Number(process.env.REPLICA_HOST_AUDIT_MS ?? 0);
+const AUDITED: AuditSource = {
+  tenantId: DEFAULT_TENANT_ID,
+  actor: { kind: "system", id: "replica-host", name: "Replica host" },
+  origin: { surface: "cron" },
+};
 
 @RegisterTable(NOTES_TABLE, CORE_SCHEMA_NAME)
 class MemberNote extends Table {
@@ -58,17 +69,25 @@ async function recordRemoval({
   return undefined;
 }
 
+/** Runs `write` for an actor the audit trail waits `REPLICA_HOST_AUDIT_MS` to know. */
+function underSlowAudit<T>(write: () => Promise<T>): Promise<T> {
+  if (AUDIT_MS === 0) return write();
+  const slowActor = {
+    id: AUDITED.actor.id,
+    auditSource: () => setTimeout(AUDIT_MS, AUDITED),
+  };
+  return runWithRequestPrincipal(slowActor, write);
+}
+
 /** Fails its first runs, counted over every replica, then erases the member. */
 async function eraseNotes({
   userId,
   tenantIds,
 }: UserDeletedHookPayload): Promise<void> {
   const tries = GetModel(ErasureTryModel);
-  const [tryId] = await tries.insert({
-    pid: process.pid,
-    tenantIds,
-    startedAt: new Date(),
-  });
+  const [tryId] = await underSlowAudit(() =>
+    tries.insert({ pid: process.pid, tenantIds, startedAt: new Date() }),
+  );
   const { length } = await tries.getAll();
   await setTimeout(DURATION_MS);
   await tries.update(tryId, { endedAt: new Date() });

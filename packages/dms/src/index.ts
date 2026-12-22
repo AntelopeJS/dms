@@ -398,13 +398,13 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  Events.ModulesStarted.unregister(onModulesStarted);
+  stopUserErasures?.();
+  stopUserErasures = undefined;
   WriteObservers.unregister(recordObservedWrite);
   WriteObservers.unregister(forgetWrittenMembers);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
-  Events.ModulesStarted.unregister(onModulesStarted);
-  stopUserErasures?.();
-  stopUserErasures = undefined;
   await formerMembersErasure;
   formerMembersErasure = undefined;
   provisioningWait.abort();

@@ -1,4 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import {
+  WriteObservers,
+  type WriteEvent,
+} from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
@@ -9,6 +13,8 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { expect } from "chai";
 import { type UserErasure, UserErasureModel } from "../../db";
+import { startUserErasures } from "../../hooks";
+import { accountDeletionSteps } from "../../pages/account";
 import { MemberBadgeModel } from "../attachment-host/member-visits";
 import {
   authorizedClient,
@@ -27,6 +33,8 @@ const POLL_MS = 50;
 const SETTLE_MS = 1500;
 const DAY_MS = 86_400_000;
 const REMOVED_MODULE = "module-removed-since";
+const KEEPS_POLLER_BUSY = { userId: "deleted-first", email: "first@gone.test" };
+const CLAIMED = { userId: "deleted-second", email: "second@gone.test" };
 
 type DeletionHandler = HookHandler<Hook.USER_DELETED>;
 
@@ -200,5 +208,55 @@ describe("[integration] a USER_DELETED handler that fails runs again", () => {
     );
     expect(givenUp).to.have.length(1);
     expect(givenUp[0]).to.include(old.userId).and.not.include(old.email);
+  });
+});
+
+describe("[integration] a server asked to stop", () => {
+  beforeEach(resetDatabase);
+
+  it("starts no try while a retry is being claimed, and leaves it for later (fails when only the tries already running are stopped)", async () => {
+    const ran: string[] = [];
+    let endFirstTry = () => {};
+    const firstTry = new Promise<void>((resolve) => {
+      endFirstTry = resolve;
+    });
+    const recordsTry: DeletionHandler = async ({ userId }) => {
+      ran.push(userId);
+      if (userId === KEEPS_POLLER_BUSY.userId) await firstTry;
+    };
+    const due = {
+      deletedAt: new Date(),
+      pendingHooks: [{ moduleId: "local", handler: "recordsTry" }],
+    };
+    let stop = () => {};
+    let claims = 0;
+    const stopsOnClaim = ({ table, ids }: WriteEvent) => {
+      if (table !== ERASURES || !ids?.includes(CLAIMED.userId)) return;
+      claims += 1;
+      stop();
+    };
+
+    await withHandlers([recordsTry], async () => {
+      await storeDueErasure(KEEPS_POLLER_BUSY, due);
+      await until("the server's own poller is busy", () => ran.length === 1);
+      await storeDueErasure(CLAIMED, due);
+      WriteObservers.register(stopsOnClaim);
+      try {
+        stop = startUserErasures(accountDeletionSteps);
+        await until("the retry was claimed", () => claims > 0);
+        await sleep(SETTLE_MS);
+        expect(ran).to.deep.equal([KEEPS_POLLER_BUSY.userId]);
+      } finally {
+        WriteObservers.unregister(stopsOnClaim);
+        stop();
+        endFirstTry();
+      }
+      await until(
+        "both erased later",
+        async () => (await erasuresLeft()) === 0,
+      );
+    });
+
+    expect(ran.filter((userId) => userId === CLAIMED.userId)).to.have.length(1);
   });
 });
