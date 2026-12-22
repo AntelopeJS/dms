@@ -29,6 +29,7 @@ import {
 import type { ViewportSize } from "../../../components/flow-canvas/canvasCamera";
 import {
   layoutIsolation,
+  OVERVIEW_MIN_HEIGHT,
   pageAt,
   type OverviewFrame,
   type OverviewSectionLabel,
@@ -140,6 +141,8 @@ export interface MockupOverview extends CanvasCamera {
   captureFailed: (page: string, key: string) => void;
   /** Every page as the pins read it: its blocks, once its live frame reported them, and its frame's size. */
   canvases: ComputedRef<PinCanvas[]>;
+  /** How tall the frame of `page` is; undefined before the page was ever drawn. */
+  heightOf: (page: string) => number | undefined;
   /** The size of the element the frames are drawn in, 0 by 0 until it is measured. */
   viewport: Readonly<Ref<ViewportSize>>;
   /** The page, and the point of its frame, under a point of the screen. */
@@ -255,6 +258,10 @@ function usePageLayout(
         localize: processI18n,
       }),
     canvases,
+    heightOf: (page: string) => {
+      const height = heightOf(page);
+      return height && Math.max(height, OVERVIEW_MIN_HEIGHT);
+    },
   };
 }
 
@@ -374,6 +381,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     capture: captured.capture,
     captureFailed: captured.captureFailed,
     canvases,
+    heightOf: laidOut.heightOf,
     booted,
     viewport: viewport.size,
     toFrame: (client) =>

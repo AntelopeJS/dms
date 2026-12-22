@@ -310,6 +310,7 @@ function useWorkbenchCanvas(
           blocks: editing.rects.value,
           width: frame.frameWidth.value,
           height: frame.frameHeight.value,
+          pageHeight: frame.pageHeightOf(overview.heightOf(page.id)),
           states: frame.sketchStates.of(page.id),
         },
       ];

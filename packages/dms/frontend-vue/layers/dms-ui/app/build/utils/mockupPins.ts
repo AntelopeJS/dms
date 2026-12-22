@@ -30,6 +30,8 @@ export interface PinCanvas {
   /** The size of the preview frame's document. */
   width: number;
   height: number;
+  /** How tall the page is in the Overview, when the frame is stretched past it to fill the window: a pin on the page itself is measured against it, so both views show it at one point. */
+  pageHeight?: number;
   /** The state each sketch of the page draws, by spec pointer; a pin on one of them, or on a custom page, remembers it. */
   states?: MockupSketchStates;
 }
@@ -70,8 +72,13 @@ function offsetIn(rect: PreviewRect, point: FramePoint): MockupPinOffset {
   };
 }
 
+function frameRect({ width, height }: PinCanvas): PreviewRect {
+  return { x: 0, y: 0, width, height };
+}
+
 function pageRect(canvas: PinCanvas): PreviewRect {
-  return { x: 0, y: 0, width: canvas.width, height: canvas.height };
+  const { pageHeight = canvas.height } = canvas;
+  return { ...frameRect(canvas), height: pageHeight };
 }
 
 function contains(rect: PreviewRect, point: FramePoint): boolean {
@@ -146,5 +153,5 @@ export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
 
 /** Whether `point` is on the page drawn on `canvas`. */
 export function isOnCanvas(point: FramePoint, canvas: PinCanvas): boolean {
-  return contains(pageRect(canvas), point);
+  return contains(frameRect(canvas), point);
 }
