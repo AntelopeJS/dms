@@ -41,8 +41,8 @@ type StoreOperationBody = ReturnType<typeof storeOperationSchema.parse>;
 /**
  * The module store, platform owners only: the listing, whose `installation`
  * view gives each module's state alone and never waits for npm, and one route
- * per operation. An operation answers once accepted, with the listing showing it
- * running; the page follows it by reading the listing again.
+ * per operation. An operation answers once accepted, with the listing showing
+ * it running; the page follows it by reading the listing again.
  */
 export class ModuleStoreController extends Controller("/dms/store") {
   @Context()

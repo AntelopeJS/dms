@@ -50,7 +50,6 @@ import type {
  */
 const LISTING_FRESHNESS: Freshness = "stale";
 
-/** What a catalog module's installation is computed from. */
 interface InstallationSources {
   catalogEntry: StoreCatalogEntry;
   declaration: StoreDeclaration | undefined;
@@ -89,11 +88,9 @@ interface DeclarationsRead {
   error?: string;
 }
 
-/** What antelope.config.ts and the runtime say of the whole catalog, in its order. */
 interface InstallationsRead {
   sources: InstallationSources[];
   runtime: ReadonlyMap<string, RuntimeModule>;
-  /** Why antelope.config.ts could not be read, when it could not. */
   error?: string;
 }
 

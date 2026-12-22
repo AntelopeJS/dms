@@ -22,9 +22,7 @@ const registeredModules = (modulesListing: ModulesListing) =>
 /**
  * The installed modules, as the Modules page lists them: the modules that
  * register pages, with the store's details, and the installed store modules
- * that register none, such as the Builder. The sidebar counts the same two
- * parts (`useInstalledModuleCount`), so the badge and the page never count
- * differently.
+ * that register none, such as the Builder.
  *
  * @param modulesListing The registered modules
  * @param moduleStore The module store
@@ -66,10 +64,7 @@ export const useInstalledModules = (
  * taken from that answer.
  *
  * The browser makes the read, and the count shows once mounted and the read is
- * over, whether it answered or failed. Until then the badge is absent: on the
- * server and on the browser's first render, which would otherwise mismatch,
- * and while the read runs, so the count never shows without the store's
- * modules.
+ * over, whether it answered or failed. Until then the badge is absent.
  */
 export const useInstalledModuleCount = () => {
   const isOwner = useIsOwner();
@@ -79,12 +74,12 @@ export const useInstalledModuleCount = () => {
     server: false,
     query: INSTALLATION_QUERY,
   });
-  const pageListing = useApiData<StoreListing>(endpoint, {
+  const followedListing = useApiData<StoreListing>(endpoint, {
     server: false,
     immediate: false,
     refreshOnPageRefresh: false,
   });
-  watch(pageListing.data, (listing) => {
+  watch(followedListing.data, (listing) => {
     if (listing) installations.data.value = listing;
   });
   const isMounted = ref(false);

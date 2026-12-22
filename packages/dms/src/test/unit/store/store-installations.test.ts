@@ -24,7 +24,6 @@ import { HARNESS_MODULES } from "../../helpers/harness-modules";
 import { recordNpm, type RecordingNpm } from "../../helpers/recording-npm";
 
 const SETUP_TIMEOUT_MS = 30_000;
-/** Working copies of two catalog modules, by the id the runtime loads each under. */
 const WORKING_COPIES = new Map([
   ["installations-saas", { name: "@antelopejs/dms-saas", version: "0.9.0" }],
   ["installations-api", { name: "@antelopejs/dms-api" }],
@@ -41,17 +40,21 @@ function npmEntry(
   };
 }
 
-/** Keys the harness runs a module under stand for a declared module that runs. */
-const DECLARED = {
+const DECLARED_AND_RUNNING = {
   mongodb: npmEntry("dms-lang", "^1.0.0"),
   "auth-jwt": npmEntry("dms-mailing", "^2.0.0"),
+} satisfies Partial<Record<keyof typeof HARNESS_MODULES, ModuleDeclaration>>;
+
+const DECLARED = {
+  ...DECLARED_AND_RUNNING,
   "@antelopejs/dms-media": npmEntry("dms-media", "^3.0.0", true),
   "@antelopejs/dms-database": npmEntry("dms-database", "^4.0.0"),
   "@antelopejs/dms-marketing": npmEntry("dms-marketing", "^5.0.0"),
 } satisfies Record<string, ModuleDeclaration>;
 
-/** Answers what `read` answers now, each time it is called. */
-async function replay<T>(read: () => Promise<T>): Promise<() => Promise<T>> {
+async function captureOutcome<T>(
+  read: () => Promise<T>,
+): Promise<() => Promise<T>> {
   try {
     const value = await read();
     return () => Promise.resolve(value);
@@ -76,8 +79,9 @@ async function runToItsEnd(
   }
 }
 
-/** The installation view, once checked against the full listing read just before. */
-async function installations(): Promise<Map<string, StoreInstallation>> {
+async function installationsMatchingTheListing(): Promise<
+  Map<string, StoreInstallation>
+> {
   const listing = await buildStoreListing();
   const { modules } = await buildStoreInstallations();
   expect(modules).to.deep.equal(
@@ -98,7 +102,7 @@ describe("[unit] store/listing — the installation view gives each module the s
 
   before(async function () {
     this.timeout(SETUP_TIMEOUT_MS);
-    const realDeclarations = await replay(ListModuleDeclarations);
+    const realDeclarations = await captureOutcome(ListModuleDeclarations);
     const realInfo = await GetRuntimeInfo();
     declarations = async () => DECLARED;
     ImplementInterface(
@@ -152,7 +156,7 @@ describe("[unit] store/listing — the installation view gives each module the s
   });
 
   it("covers a module that runs, a paused one, one that did not start, one in error, a failed install, a working copy and one that is not installed", async () => {
-    const byId = await installations();
+    const byId = await installationsMatchingTheListing();
 
     const expected: StoreInstallation[] = [
       {
@@ -190,7 +194,11 @@ describe("[unit] store/listing — the installation view gives each module the s
     ],
   ] satisfies [string, StoreInstallation][]) {
     it(`covers an operation running on ${title}`, async () => {
-      const work = await runStoreWork("update", expected.id, installations);
+      const work = await runStoreWork(
+        "update",
+        expected.id,
+        installationsMatchingTheListing,
+      );
 
       expect(work.ran && work.value.get(expected.id)).to.deep.equal(expected);
     });
@@ -199,7 +207,7 @@ describe("[unit] store/listing — the installation view gives each module the s
   it("covers a config file that cannot be read: only the working copies stay installed", async () => {
     declarations = () => Promise.reject(new Error("Unexpected token"));
 
-    const byId = await installations();
+    const byId = await installationsMatchingTheListing();
 
     const installed = [...byId.values()].filter(
       ({ state, installedVersion }) =>

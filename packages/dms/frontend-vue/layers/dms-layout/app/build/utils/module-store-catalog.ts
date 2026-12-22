@@ -18,7 +18,6 @@ export type ModuleStoreEntry = StoreListingEntry & {
   catalogCategory: string;
 };
 
-/** What says whether a store module is installed, a part of its listing entry. */
 export type StoreInstallation = Pick<
   StoreListingEntry,
   "id" | "state" | "installedVersion"
@@ -385,7 +384,6 @@ export function installedTileStatus(
   return MODULE_STATUS_PILLS[module.status];
 }
 
-/** The installed modules of `store` that `registered` does not hold. */
 export function installedUnregistered<T extends StoreInstallation>(
   store: readonly T[],
   registered: readonly Pick<ModuleCatalogEntry, "id">[],

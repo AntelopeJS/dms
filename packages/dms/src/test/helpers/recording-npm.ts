@@ -4,7 +4,6 @@ import path from "node:path";
 
 const RUNS_ENV = "RECORDING_NPM_RUNS";
 
-/** An `npm` that writes its arguments down and fails, as one with no registry to ask. */
 const NPM_SCRIPT = `#!/usr/bin/env node
 const { appendFileSync } = require("node:fs");
 appendFileSync(process.env.${RUNS_ENV}, process.argv.slice(2).join(" ") + "\\n");
@@ -14,9 +13,7 @@ process.exit(1);
 /** The `npm.cmd` that cmd.exe finds on Windows, running the script beside it with this Node. */
 const NPM_CMD_SHIM = `@"${process.execPath}" "%~dp0npm" %*\r\n`;
 
-/** The `npm` that this process runs from {@link recordNpm} until `restore`. */
 export interface RecordingNpm {
-  /** The arguments of each run so far, one line per run. */
   runs(): Promise<string[]>;
   restore(): Promise<void>;
 }

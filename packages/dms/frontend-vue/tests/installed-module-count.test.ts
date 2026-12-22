@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The sidebar's count of installed modules beside the Modules page's list,
- * through the runtime's real async data: the count comes from the listing's
- * `installation` view, equals the page's in every state a module can be in,
- * and follows what the page reads after an operation.
- *
- * @packageDocumentation
- */
 import {
   computed,
   defineComponent,
