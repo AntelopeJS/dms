@@ -60,7 +60,7 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "~0.11.12",
+    "@antelopejs/tooling-configs": "~0.11.13",
     "@types/node": "^24.19.5",
     "knip": "^6.34.0",
     "release-it": "^21.0.0",
