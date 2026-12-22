@@ -1,4 +1,4 @@
-import { type FSWatcher, watch } from "node:fs";
+import type { FSWatcher } from "node:fs";
 import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
@@ -64,6 +64,7 @@ import {
   withFixtureRoutes,
 } from "./store-entry";
 import { userText } from "./warning-text";
+import { watchDirectory } from "./watch-directory";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
@@ -480,7 +481,7 @@ export class MockupStore {
   ]);
 
   private startWatch(name: MockupName): Watch {
-    this.watcher ??= this.watchDirectory(this.mockupsDir, (filename) =>
+    this.watcher ??= watchDirectory(this.mockupsDir, (filename) =>
       this.directoryChanged(filename),
     );
     const watched: Watch = { subscribers: new Set(), timers: new Map() };
@@ -492,34 +493,10 @@ export class MockupStore {
     return watched;
   }
 
-  /**
-   * Watches one directory, its own entries only: a sibling mockup it cannot
-   * read never stops another from being followed. Undefined when it cannot
-   * be watched now; the mockups directory watch arms it again later.
-   */
-  private watchDirectory(
-    directory: string,
-    onChange: (filename: string | null) => void,
-  ): FSWatcher | undefined {
-    try {
-      const watcher = watch(directory, (_event, filename) =>
-        onChange(filename),
-      );
-      watcher.on("error", (error) => {
-        Logging.Warn(`[DMS] ${directory} is no longer watched:`, error);
-        watcher.close();
-      });
-      return watcher;
-    } catch (error) {
-      Logging.Warn(`[DMS] ${directory} cannot be watched:`, error);
-      return undefined;
-    }
-  }
-
   /** Watches a mockup's own directory again: after it was deleted and made anew. */
   private armMockup(name: MockupName, watched: Watch): void {
     watched.watcher?.close();
-    watched.watcher = this.watchDirectory(
+    watched.watcher = watchDirectory(
       mockupDirectory(this.mockupsDir, name),
       (filename) => this.changed(name, filename),
     );
