@@ -63,8 +63,6 @@ export interface TableNewRowsCounter {
 export interface TableLiveHoldOptions {
   /** The table's `liveHold`: its options enable it. */
   liveHold: TableViewLiveHoldOptions | undefined;
-  /** A `TableView.fromSource` table: its route receives the hold's bound. */
-  isSource: boolean;
   /**
    * The table's refresh gate (useRefreshTriggers), read when used: the table
    * sets it up after the list this hold bounds.
@@ -96,7 +94,10 @@ export interface TableLiveHold {
   missedDetail: ComputedRef<PageLiveNote | null>;
   /** Reads the rows once, staying held, and holds them from now. */
   showNew: () => void;
-  /** The bound a source route receives with each request while held. */
+  /**
+   * The `liveHeldAt` bound to send with each read of the rows while held,
+   * taken from the browser's clock.
+   */
   heldQuery: () => Query;
 }
 
@@ -131,9 +132,10 @@ function useLocalHold(
  * rows are on screen or scrolled past (rows landing at the top would move
  * them; only with `whileOnScreen: true`) — or, with `whileRowOpen` / `whileSearching` / `whileSorted` /
  * `whileScrolled`, saying so, while the user reads a row, searches, sorts or
- * scrolled down — the table keeps its rows: the gate requests nothing on its events and counts them, and a
- * source route is told the moment they were frozen, so the user's own
- * search, sort and pagination list the rows as they stood.
+ * scrolls down — the table keeps its rows: the gate requests nothing on its events and counts them, and its
+ * list and count requests carry the moment they were frozen, read on the
+ * browser's clock, so the routes that read it answer the user's own search,
+ * sort and pagination with the rows as they stood.
  * Show reads them once more without leaving the hold; the end of a hold of
  * the table's own reads them if it missed any.
  *
@@ -253,7 +255,7 @@ function useHeldQuery(
     { immediate: true },
   );
   return () => {
-    if (!options.isSource || pausedAt.value === null) return NO_QUERY;
+    if (!isHolding.value || pausedAt.value === null) return NO_QUERY;
     const at = Math.max(pausedAt.value, options.gate().lastReadAt.value);
     return { [LIVE_HELD_AT_QUERY_KEY]: new Date(at).toISOString() };
   };
