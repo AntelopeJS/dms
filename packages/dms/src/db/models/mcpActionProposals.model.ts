@@ -98,6 +98,14 @@ export class McpActionProposalModel extends BasicDataModel(
       .filter((stored) => stored !== undefined);
   }
 
+  /** Deletes every proposal made for a user, in every tenant through a cross-instance model. */
+  async purgeUser(userId: string): Promise<void> {
+    await this.table
+      .filter((row) => row.key("userId").eq(userId))
+      .delete()
+      .run();
+  }
+
   /** Deletes the proposals that expired before `threshold`. */
   async deleteExpiredBefore(threshold: Date): Promise<void> {
     await this.table.between(EXPIRES_AT_INDEX, EPOCH, threshold).delete().run();

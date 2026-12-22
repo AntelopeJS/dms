@@ -16,16 +16,36 @@ const COUNTRY_CODE_PARAM = "countryCode";
 const COUNTRY_PARAM = "country";
 const COUNTRY_NAME_KEY_PREFIX = "country.";
 
-/**
- * A notification's parameters as its texts interpolate them: the country
- * named in the reader's language from its code, where the server wrote the
- * name in the language the account read at the time. A code the locale does
- * not name keeps the server's name.
- */
-export const localizeNotificationParams = (
+/** What the server stores in place of the name or email of a deleted member. */
+const DELETED_MEMBER_PARAM = "$dms.notifications.deleted_member";
+
+const nameDeletedMembers = (
   params: UserNotification["params"],
   t: (key: string) => string,
 ): UserNotification["params"] => {
+  const entries = Object.entries(params ?? {});
+  if (!entries.some(([, value]) => value === DELETED_MEMBER_PARAM))
+    return params;
+  const name = t(DELETED_MEMBER_PARAM.slice(1));
+  return Object.fromEntries(
+    entries.map(([key, value]) => [
+      key,
+      value === DELETED_MEMBER_PARAM ? name : value,
+    ]),
+  );
+};
+
+/**
+ * A notification's parameters as its texts interpolate them: a deleted member
+ * and the country, named in the reader's language. The country is named from
+ * its code, where the server wrote the name in the language the account read
+ * at the time. A code the locale does not name keeps the server's name.
+ */
+export const localizeNotificationParams = (
+  stored: UserNotification["params"],
+  t: (key: string) => string,
+): UserNotification["params"] => {
+  const params = nameDeletedMembers(stored, t);
   const code = params?.[COUNTRY_CODE_PARAM];
   if (!isString(code)) return params;
   const key = `${COUNTRY_NAME_KEY_PREFIX}${code}`;

@@ -68,6 +68,7 @@ import {
 import {
   registerInviteExtensionCleanup,
   registerAuditTrailErasure,
+  registerMemberErasure,
   registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
@@ -144,6 +145,7 @@ export async function construct(config: Config): Promise<void> {
   registerTenantDeletedCleanup(observeTenantDeletion);
   registerAuditTrailExport();
   registerAuditTrailErasure();
+  registerMemberErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 

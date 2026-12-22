@@ -19,6 +19,25 @@ describe("localizeNotificationParams", () => {
     expect(localizeNotificationParams(params, t)).toBe(params);
   });
 
+  it("names a deleted member in the reader's language wherever the server took them out (fails when the reader sees the text's key)", () => {
+    const names = new Map([
+      ["dms.notifications.deleted_member", "Membre supprimé"],
+    ]);
+    const deleted = "$dms.notifications.deleted_member";
+    expect(
+      localizeNotificationParams(
+        { name: deleted, email: deleted, nameId: "", actor: "$ally", count: 2 },
+        (key) => names.get(key) ?? key,
+      ),
+    ).toEqual({
+      name: "Membre supprimé",
+      email: "Membre supprimé",
+      nameId: "",
+      actor: "$ally",
+      count: 2,
+    });
+  });
+
   it("leaves parameters without a country code alone", () => {
     const params = { count: 3 };
     expect(localizeNotificationParams(params, t)).toBe(params);
