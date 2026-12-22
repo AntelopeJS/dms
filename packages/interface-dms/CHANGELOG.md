@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.21.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.5...interface-v0.21.6)
+
+### 🩹 Fixes
+
+- Get the nightly CI green on Windows (ANT-4348) ([#1927](https://github.com/AntelopeJS/dms/pull/1927))
+- **deps:** Declare dms-design as workspace:^ (Wd1076079-20) ([#1928](https://github.com/AntelopeJS/dms/pull/1928))
+
+### 📦 Build
+
+- **deps:** Take tooling-configs 0.11.12 so agent shells use the .nvmrc Node ([#1923](https://github.com/AntelopeJS/dms/pull/1923))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.5
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.4...interface-v0.21.5)
