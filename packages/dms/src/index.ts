@@ -67,8 +67,10 @@ import {
   recordObservedWrite,
 } from "./implementations/dms/audit-observer";
 import {
+  eraseFormerMembers,
   registerInviteExtensionCleanup,
   registerAuditTrailErasure,
+  registerMemberErasure,
   registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
@@ -122,6 +124,7 @@ let stopReadingRowsBeforeWrites: () => void = () => undefined;
 let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 let stopUserErasures: (() => void) | undefined;
+let formerMembersErasure: Promise<void> | undefined;
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
@@ -145,6 +148,7 @@ export async function construct(config: Config): Promise<void> {
   registerTenantDeletedCleanup(observeTenantDeletion);
   registerAuditTrailExport();
   registerAuditTrailErasure();
+  registerMemberErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
@@ -342,6 +346,12 @@ export function destroy(): void {
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
   stopUserErasures ??= startUserErasures();
+  formerMembersErasure ??= eraseFormerMembers().catch((error: unknown) => {
+    Logging.Error(
+      "[DMS] could not look for the members deleted before:",
+      error,
+    );
+  });
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -394,6 +404,8 @@ export async function stop(): Promise<void> {
   Events.ModulesStarted.unregister(onModulesStarted);
   stopUserErasures?.();
   stopUserErasures = undefined;
+  await formerMembersErasure;
+  formerMembersErasure = undefined;
   provisioningWait.abort();
   await defaultTenantProvisioning;
   await staleExportsSweep;

@@ -31,7 +31,11 @@ import {
   UserNotificationPreferencesModel,
   UserNotificationsModel,
 } from "../../../db";
-import { deleteUserAndErase, runAsErasedMember } from "../../../hooks";
+import {
+  deleteUserAndErase,
+  eraseActorName,
+  runAsErasedMember,
+} from "../../../hooks";
 import { deleteUserExportsInTenant } from "../../../utils";
 import { accountDeletionSchema } from "../../../validation";
 import { assertCurrentPassword } from "./current-password";
@@ -286,7 +290,8 @@ export function selfDeletionPayload(
  * preferences, known devices and failed sign-ins, a pending email change,
  * sign-in links of providers, sessions — which signs the user out everywhere
  * — and the user row, with its two-factor data. The invitations the user sent
- * stay valid: they belong to the workspace. The caller has checked the
+ * stay valid: they belong to the workspace. `registerMemberErasure` takes the
+ * user out of the rows kept for other people. The caller has checked the
  * password and the confirmation; the blockers are checked again here, and
  * each tenant's owners right before leaving it.
  *
@@ -314,6 +319,7 @@ async function deleteAccountRows(user: User): Promise<void> {
   await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
   await GetModel(SessionModel).deleteByUserId(user._id);
   await GetModel(MemberAiCredentialModel).delete(user._id);
+  await eraseActorName(user);
   await deleteUserAndErase(selfDeletionPayload(user, memberships), async () => {
     await GetModel(UserModel).delete(user._id);
     if (user.avatar?.key) {

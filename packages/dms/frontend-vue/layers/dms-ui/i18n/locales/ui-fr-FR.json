@@ -607,6 +607,7 @@
       }
     },
     "notifications": {
+      "deleted_member": "Membre supprimé",
       "categories": {
         "system": "Système",
         "system_desc": "Notifications système et alertes de sécurité"

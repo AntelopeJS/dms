@@ -607,6 +607,7 @@
       }
     },
     "notifications": {
+      "deleted_member": "Deleted member",
       "categories": {
         "system": "System",
         "system_desc": "Core system notifications and security alerts"

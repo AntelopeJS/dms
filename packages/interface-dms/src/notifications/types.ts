@@ -91,6 +91,11 @@ export interface NotificationData {
   description: string;
   subject: NotificationSubjectInfo;
   linkTo?: string;
+  /**
+   * Interpolation values. Next to a user's name, give their id under the same
+   * key followed by `Id` (`buyer` and `buyerId`): the DMS replaces both when
+   * the account is deleted.
+   */
   params?: Record<string, string | number>;
   /** Icon well colour; unset notifications use `primary` while unread, neutral once read. */
   tone?: NotificationTone;

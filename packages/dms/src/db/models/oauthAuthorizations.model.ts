@@ -48,6 +48,14 @@ export class OAuthAuthorizationModel extends BasicDataModel(
     return modified > 0;
   }
 
+  /** Deletes every authorization a user approved. */
+  async purgeUser(userId: string): Promise<void> {
+    await this.table
+      .filter((row) => row.key("userId").eq(userId))
+      .delete()
+      .run();
+  }
+
   /** Deletes the authorizations that expired before `now`, answered or not. */
   async deleteExpiredBefore(now: Date): Promise<void> {
     await this.table.between(EXPIRES_AT_INDEX, EPOCH, now).delete().run();
