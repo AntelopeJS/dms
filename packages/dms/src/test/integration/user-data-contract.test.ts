@@ -32,7 +32,6 @@ const WORKSPACES = [DEFAULT_TENANT_ID, "user-data-contract-workspace"];
 const PAST_DAY = new Date("2026-01-05T00:00:00Z");
 const ERASED_MEMBER = "erased";
 
-/** A module that keeps a badge, a visit in two workspaces and a day of old visits for each member. */
 const visitsModule: UserDataContract = {
   userData: "erased",
   tables: [MemberBadge],
@@ -65,7 +64,6 @@ const eraseVisits: HookHandler<Hook.USER_DELETED> = async ({ userId }) => {
   }
 };
 
-/** The findings the check throws with, or none when it passes. */
 async function findingsOf(
   contract: UserDataContract,
   handlers: HookHandler<Hook.USER_DELETED>[] = [],

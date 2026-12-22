@@ -20,13 +20,8 @@ const FIRST_PAGE = 1_000;
 type EventStore =
   (typeof import("@antelopejs/interface-event-store"))["internal"];
 
-/**
- * An event, or the groups of a row a rollup kept after its events went.
- *
- * @internal
- */
+/** @internal */
 export interface StoredEventValue {
-  /** `<stream>`, or `<stream>.<rollup>` for a kept row. */
   location: string;
   value: JsonValue;
 }
@@ -42,7 +37,6 @@ function isMissingEventStorePackage(error: ModuleLoadError): boolean {
   );
 }
 
-/** The event store's proxies, or `undefined` when the project installs none. */
 async function loadEventStore(): Promise<EventStore | undefined> {
   try {
     const { internal } = await import("@antelopejs/interface-event-store");
@@ -55,7 +49,6 @@ async function loadEventStore(): Promise<EventStore | undefined> {
   }
 }
 
-/** Every stream the running modules declare: none when no module provides the event store. */
 async function declaredStreams(
   store: EventStore,
 ): Promise<EventStreamDefinition[]> {
@@ -67,7 +60,6 @@ async function declaredStreams(
   }
 }
 
-/** Every row `read` finds, asked again for twice as many until it returns fewer than asked. */
 async function readAll<Row>(
   read: (limit: number) => Promise<Row[]>,
 ): Promise<Row[]> {
@@ -111,13 +103,7 @@ async function* readPartition(
   }
 }
 
-/**
- * Every event of every stream the running modules declare, in every workspace,
- * and the groups of every row their rollups kept. Nothing when the project runs
- * no event store.
- *
- * @internal
- */
+/** @internal */
 export async function* readStoredEvents(): AsyncGenerator<StoredEventValue> {
   const store = await loadEventStore();
   if (!store) return;
@@ -128,13 +114,7 @@ export async function* readStoredEvents(): AsyncGenerator<StoredEventValue> {
   }
 }
 
-/**
- * Whether the module whose work is running can append events: it depends on the
- * event store, and a stream is declared. Outside a module's context nothing
- * tells who runs, so a declared stream is enough.
- *
- * @internal
- */
+/** @internal */
 export async function canAppendEvents(): Promise<boolean> {
   if (
     GetResponsibleModule() !== undefined &&
@@ -146,12 +126,7 @@ export async function canAppendEvents(): Promise<boolean> {
   return store !== undefined && (await declaredStreams(store)).length > 0;
 }
 
-/**
- * Waits until what was appended before the call is readable, which the event
- * store promises "within a few seconds" and never signals.
- *
- * @internal
- */
+/** @internal */
 export async function waitForAppendedEvents(): Promise<void> {
   await sleep(READABLE_AFTER_MS);
 }

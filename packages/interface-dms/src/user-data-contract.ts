@@ -211,7 +211,6 @@ async function locateUser(
   return found;
 }
 
-/** `event stream <stream>.<field>` of each event, and `event stream <stream>.<rollup>.<group>` of each kept row, that names the user. */
 async function locateUserInEvents(subject: UserDataSubject): Promise<string[]> {
   const namesUser = namesUserOf(subject);
   const found: string[] = [];

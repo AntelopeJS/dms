@@ -14,7 +14,6 @@ import { assertUserDataContract } from "../dist/user-data-contract.js";
 /** @typedef {import("@antelopejs/interface-event-store").EventPartition} Partition */
 /** @typedef {import("@antelopejs/interface-event-store").StoredEvent} StoredEvent */
 
-/** How late the store of these tests makes an event readable: "within a few seconds". */
 const READABLE_AFTER_MS = 4_000;
 const TICK_MS = 100;
 
@@ -53,7 +52,6 @@ const readableEvents = ({ stream, tenantId }) =>
 
 const unused = async () => assert.fail("the check only reads");
 
-/** Attaches an event store in memory that holds no stream until a test declares one. */
 function attachEventStore() {
   ImplementInterface(
     { internal },
@@ -88,9 +86,6 @@ function attachEventStore() {
 }
 
 /**
- * A stream of members. `log` appends an event that names one, and `erase`
- * rewrites the events readable by then, as the contract of `rewrite` allows.
- *
  * @param {string} name
  * @param {"workspace" | "project"} scope
  */
@@ -128,12 +123,7 @@ function memberStream(name, scope = "workspace") {
   };
 }
 
-/**
- * Runs `check` on a clock that moves by itself, and gives the message it fails
- * with and how long it waited.
- *
- * @param {() => Promise<void>} check
- */
+/** @param {() => Promise<void>} check */
 async function onFastClock(check) {
   mock.timers.enable({ apis: ["setTimeout", "Date"] });
   try {
