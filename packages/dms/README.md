@@ -80,8 +80,8 @@ export class SalesPage extends PageController("sales", {
 | Package                                     | Supported | Tested with                                              |
 | ------------------------------------------- | --------- | -------------------------------------------------------- |
 | `@antelopejs/core`                          | `~1.26.0` | `1.26.1`                                                 |
-| `@antelopejs/dms-design`                    | `^0.0.4`  | `0.0.4`                                                  |
-| `@antelopejs/dms-eslint-plugin`             | `~0.0.5`  | `0.0.5`                                                  |
+| `@antelopejs/dms-design`                    | `^0.0.5`  | `0.0.5`                                                  |
+| `@antelopejs/dms-eslint-plugin`             | `~0.0.6`  | `0.0.6`                                                  |
 | `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`                                                  |
 | `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`                                                  |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.5`                                                  |
@@ -89,9 +89,9 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`                                                  |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`                                                  |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`                                                  |
-| `@antelopejs/interface-dms`                 | `~0.21.5` | `0.21.5`                                                 |
+| `@antelopejs/interface-dms`                 | `~0.21.6` | `0.21.6`                                                 |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`                                                  |
-| `@antelopejs/interface-dms-builder`         | `~0.8.2`  | `0.8.2`                                                  |
+| `@antelopejs/interface-dms-builder`         | `~0.8.3`  | `0.8.3`                                                  |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`                                                  |
 | `@antelopejs/interface-event-store`         | `~0.1.0`  | `file:vendor/antelopejs-interface-event-store-0.1.0.tgz` |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.11`                                                 |
