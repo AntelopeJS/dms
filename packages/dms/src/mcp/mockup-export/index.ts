@@ -10,12 +10,18 @@ import {
   readSpecText,
   writeAtomically,
 } from "../../mockup";
-import { captureAndPrint } from "./capture";
-import { exportJobs, type StartedJob } from "./jobs";
+import {
+  type CaptureControl,
+  type CaptureRequest,
+  captureScreens,
+  printSheet,
+} from "./capture";
+import { type ExportOutcome, exportJobs, type StartedJob } from "./jobs";
 import { exportDocument, exportFooter } from "./document";
 import {
   describeRefusal,
   type ExportOptions,
+  type ExportPlan,
   planExport,
   planScreens,
 } from "./plan";
@@ -42,32 +48,20 @@ export type ExportStart =
       message: string;
     };
 
-/**
- * Starts printing the mockup `name` to `mockups/<name>/export.pdf` as a job
- * of `exportJobs`: a cover with its title, the date, its counts and contents
- * grouped by module, one sheet per screen drawn in the dashboard's `/studio`
- * viewer with its menu path, mode, blocks and, when asked, its open
- * annotations, then its data model when asked and the spec has entities.
- * Refuses before the job starts a mockup that is missing, a spec or options
- * it cannot print, a mockup whose export already runs, and a spec it could
- * not read.
- */
-export async function startExport(
-  request: ExportRequest,
-): Promise<ExportStart> {
-  try {
-    return await startPrinting(request);
-  } catch (error) {
-    return {
-      ok: false,
-      reason: "failed",
-      message: `The export could not run: ${error instanceof Error ? error.message : String(error)}`,
-    };
-  }
+type RefusedStart = Extract<ExportStart, { ok: false }>;
+
+interface DrawnExport {
+  plan: ExportPlan;
+  screens: string[];
+  capture: CaptureRequest;
 }
 
-async function startPrinting(request: ExportRequest): Promise<ExportStart> {
-  const { name, mockupsDir, options } = request;
+async function planRequest({
+  name,
+  mockupsDir,
+  origin,
+  options,
+}: ExportRequest): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
   const text = await readSpecText(mockupsDir, name);
   if (text === undefined) {
     return {
@@ -96,57 +90,121 @@ async function startPrinting(request: ExportRequest): Promise<ExportStart> {
     };
   }
   const { plan } = planned;
-  const printed = planScreens(plan);
-  const screens = printed.map((screen) => screen.pageId);
-  const job = exportJobs.start(
-    name,
-    screens.length,
-    async (onDrawn, signal) => {
-      let drawn: ReadonlySet<string> = new Set();
-      const pdf = await captureAndPrint(
-        {
-          name,
-          pages: printed.map((screen) => ({
-            id: screen.pageId,
-            hasBlocks: screen.blocks.length > 0,
-          })),
-          ...(plan.tenant && { saasTenant: plan.tenant.id }),
-          origin: request.origin,
-        },
-        (shots) => {
-          drawn = new Set(shots.keys());
-          return {
-            html: exportDocument(plan, name, shots),
-            pdf: {
-              format: "A4",
-              printBackground: true,
-              displayHeaderFooter: true,
-              headerTemplate: "<span></span>",
-              footerTemplate: exportFooter(plan),
-              preferCSSPageSize: true,
-            },
-          };
-        },
-        { onDrawn, signal },
-      );
-      signal.throwIfAborted();
-      await writeAtomically(
-        join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
-        pdf,
-      );
-      return {
+  const screens = planScreens(plan);
+  return {
+    ok: true,
+    plan,
+    screens: screens.map((screen) => screen.pageId),
+    capture: {
+      name,
+      pages: screens.map((screen) => ({
+        id: screen.pageId,
+        hasBlocks: screen.blocks.length > 0,
+      })),
+      ...(plan.tenant && { saasTenant: plan.tenant.id }),
+      origin,
+    },
+  };
+}
+
+async function startJob(
+  request: ExportRequest,
+  work: (drawn: DrawnExport, control: CaptureControl) => Promise<ExportOutcome>,
+): Promise<ExportStart> {
+  try {
+    const planned = await planRequest(request);
+    if (!planned.ok) return planned;
+    const job = exportJobs.start(
+      request.name,
+      planned.screens.length,
+      (onDrawn, signal) => work(planned, { onDrawn, signal }),
+    );
+    return job
+      ? { ok: true, ...job }
+      : {
+          ok: false,
+          reason: "running",
+          message: `An export of "${request.name}" already runs. Wait for it to end, then export again.`,
+        };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "failed",
+      message: `The export could not run: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
+/**
+ * Starts printing the mockup `name` to `mockups/<name>/export.pdf` as a job
+ * of `exportJobs`: a cover with its title, the date, its counts and contents
+ * grouped by module, one sheet per screen drawn in the dashboard's `/studio`
+ * viewer with its menu path, mode, blocks and, when asked, its open
+ * annotations, then its data model when asked and the spec has entities.
+ * Refuses before the job starts a mockup that is missing, a spec or options
+ * it cannot print, a mockup whose export already runs, and a spec it could
+ * not read.
+ */
+export function startExport(request: ExportRequest): Promise<ExportStart> {
+  const { name, mockupsDir } = request;
+  return startJob(request, async ({ plan, screens, capture }, control) => {
+    const { pdf, drawn } = await captureScreens(
+      capture,
+      control,
+      async (shots, context) => ({
+        drawn: new Set(shots.keys()),
+        pdf: await printSheet(context, {
+          html: exportDocument(plan, name, shots),
+          pdf: {
+            format: "A4",
+            printBackground: true,
+            displayHeaderFooter: true,
+            headerTemplate: "<span></span>",
+            footerTemplate: exportFooter(plan),
+            preferCSSPageSize: true,
+          },
+        }),
+      }),
+    );
+    control.signal.throwIfAborted();
+    await writeAtomically(
+      join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
+      pdf,
+    );
+    return {
+      printed: {
         screens,
         undrawn: screens.filter((id) => !drawn.has(id)),
         schema: plan.schema !== undefined,
-      };
-    },
-  );
-  if (job === undefined) {
-    return {
-      ok: false,
-      reason: "running",
-      message: `An export of "${name}" already runs. Wait for it to end, then export again.`,
+      },
     };
-  }
-  return { ok: true, ...job };
+  });
+}
+
+/**
+ * Starts drawing every page of the mockup as {@link startExport} does, as a
+ * job that keeps the PNG of each and writes no file: the viewer makes its
+ * customer file of them. Refuses what {@link startExport} refuses.
+ */
+export function startDrawing({
+  saasTenant,
+  ...request
+}: Omit<ExportRequest, "options"> & {
+  saasTenant?: string;
+}): Promise<ExportStart> {
+  const options = {
+    annotations: false,
+    includeSchema: false,
+    ...(saasTenant !== undefined && { saasTenant }),
+  };
+  return startJob({ ...request, options }, ({ screens, capture }, control) =>
+    captureScreens(capture, control, async (shots) => ({
+      shots,
+      printed: {
+        screens,
+        undrawn: screens.filter((id) => !shots.has(id)),
+        schema: false,
+      },
+    })),
+  );
 }

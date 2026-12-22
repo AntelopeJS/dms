@@ -25,6 +25,11 @@ import {
   type PlacementRefusal,
   updateAnnotation,
 } from "./annotations";
+import {
+  annotationImportSchema,
+  importAnnotations,
+  type ImportedAnnotations,
+} from "./annotations-import";
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
@@ -462,6 +467,24 @@ function registerAnnotationRoutes(store: MockupStore) {
       const created = await createAnnotation(name, draft.data, mockupsDir);
       if (created.kind !== "created") throw refusal(created);
       return created.annotation;
+    }
+
+    @Post(":name/annotations/import")
+    async import(
+      @Parameter("name") rawName: string,
+      @JSONBody() body: unknown,
+    ): Promise<ImportedAnnotations> {
+      await this.assertOwner();
+      const name = nameOf(rawName);
+      const comments = annotationImportSchema.safeParse(body);
+      if (!comments.success) {
+        throw new HTTPResult(HTTP_BAD_REQUEST, {
+          message: comments.error.message,
+        });
+      }
+      const imported = await importAnnotations(name, comments.data, mockupsDir);
+      if (!imported) throw notFound("mockup");
+      return imported;
     }
 
     @Route("handler", "patch", ":name/annotations/:id")

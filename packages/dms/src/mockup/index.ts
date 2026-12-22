@@ -23,6 +23,7 @@ import {
 import { MockupStore } from "./store";
 
 export * from "./annotations";
+export * from "./annotations-import";
 export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";
