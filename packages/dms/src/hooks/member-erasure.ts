@@ -21,7 +21,10 @@ import {
   eraseFromInvitations,
   eraseInviter,
 } from "./internal/invited-member";
-import { eraseFromNotifications } from "./internal/notified-member";
+import {
+  type DeletedMember,
+  eraseFromNotifications,
+} from "./internal/notified-member";
 
 /** Deletes what the user let an agent do in their name. It already stopped working with the account. */
 async function eraseAgentAccess({
@@ -49,6 +52,9 @@ async function eraseSentInvitations({
   await eraseInviter(userId);
 }
 
+/** The members {@link eraseNotificationsTogether} went through in this instance. */
+const searchedTogether = new Set<string>();
+
 /** The notifications go first: the invitations hold the addresses the member had before. */
 async function eraseNotificationsAndInvitations({
   userId,
@@ -60,8 +66,26 @@ async function eraseNotificationsAndInvitations({
     emails: await addressesOf(userId, email),
     deletedAt,
   };
-  await eraseFromNotifications([member]);
+  const searched = searchedTogether.delete(userId) && !email;
+  if (!searched) await eraseFromNotifications([member]);
   await eraseFromInvitations(member);
+}
+
+/**
+ * Takes members deleted earlier out of the notifications with one search,
+ * which their own erasures would each repeat. An erasure that knows the
+ * member's email, or that another instance or a later start runs, still does.
+ */
+export async function eraseNotificationsTogether(
+  userIds: string[],
+): Promise<void> {
+  const members: DeletedMember[] = [];
+  for (const userId of userIds) {
+    const emails = await addressesOf(userId, "");
+    members.push({ userId, emails, deletedAt: new Date() });
+  }
+  await eraseFromNotifications(members);
+  for (const userId of userIds) searchedTogether.add(userId);
 }
 
 const HANDLERS = [

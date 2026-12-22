@@ -22,7 +22,7 @@ import {
   UserErasureModel,
   UserNotificationsModel,
 } from "../../db";
-import { eraseFormerMembers } from "../../hooks";
+import { eraseFormerMembers, memberErasureHooks } from "../../hooks";
 import { registerUser } from "../helpers/auth";
 import {
   countRawDocuments,
@@ -77,6 +77,14 @@ async function formerMember(email: string): Promise<string> {
   return userId;
 }
 
+async function untilErased(): Promise<void> {
+  const deadline = Date.now() + DEADLINE_MS;
+  while ((await countRawDocuments("user_erasures")) > 0) {
+    if (Date.now() > deadline) expect.fail("the erasures did not end");
+    await sleep(POLL_MS);
+  }
+}
+
 describe("[integration] members deleted before the DMS erased them everywhere", () => {
   it("are erased once, by the DMS's own handlers, unless someone else has their address (fails when a module's handler runs for them, or when a current account loses its rows)", async () => {
     await resetDatabase();
@@ -100,11 +108,7 @@ describe("[integration] members deleted before the DMS erased them everywhere", 
     RegisterHook(Hook.USER_DELETED, ofModule);
     try {
       await eraseFormerMembers();
-      const deadline = Date.now() + DEADLINE_MS;
-      while ((await countRawDocuments("user_erasures")) > 0) {
-        if (Date.now() > deadline) expect.fail("the erasures did not end");
-        await sleep(POLL_MS);
-      }
+      await untilErased();
     } finally {
       UnregisterHook(Hook.USER_DELETED, ofModule);
     }
@@ -150,5 +154,34 @@ describe("[integration] members deleted before the DMS erased them everywhere", 
     await eraseFormerMembers();
 
     expect(await erasures.get(_id)).to.deep.include({ email, pendingHooks });
+  });
+
+  it("are searched for again under an address only their own erasure knows (fails when the search for all of them stands for that one)", async () => {
+    await resetDatabase();
+    await GetModel(SystemStateModel).insert({ has_onboarded: true });
+    const owner = await registerUser({ owner: true });
+    const _id = await formerMember(`joined-${randomUUID()}@test.local`);
+    const email = `changed-${randomUUID()}@test.local`;
+    await tellOfJoin(owner.userId, email);
+    const erasures = GetModel(UserErasureModel);
+    const underWay = {
+      _id,
+      email,
+      tenantIds: [],
+      reason: "self" as const,
+      deletedAt: new Date(),
+      pendingHooks: memberErasureHooks(),
+      tries: 1,
+    };
+    await erasures.record({
+      ...underWay,
+      nextTryAt: new Date(Date.now() + HOUR_MS),
+    });
+
+    await eraseFormerMembers();
+    await erasures.record({ ...underWay, nextTryAt: new Date() });
+    await untilErased();
+
+    expect(await rawFieldsNaming([_id, email])).to.deep.equal([]);
   });
 });
