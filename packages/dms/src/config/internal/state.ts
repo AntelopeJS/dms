@@ -10,6 +10,7 @@ import {
   MILLISECONDS_PER_SECOND,
 } from "@antelopejs/interface-dms/utils/internal/time";
 import type { DmsAiConfig } from "./ai-config";
+import type { UserErasureConfig } from "./user-erasure-config";
 
 export interface OAuthProviderCredentials {
   clientId: string;
@@ -195,26 +196,6 @@ export interface ProvisioningLeaseConfig {
   staleAfterMs: number;
   /** How often a waiting replica reads the lease. */
   pollEveryMs: number;
-}
-
-/**
- * When the DMS runs again the `Hook.USER_DELETED` handlers that failed for a
- * deleted account.
- */
-export interface UserErasureConfig {
-  /** How often each instance looks for a handler to run again. */
-  pollEveryMs: number;
-  /** The wait after the first failure. Each later one doubles it. */
-  firstRetryMs: number;
-  /** The longest wait between two tries. */
-  maxRetryMs: number;
-  /** How long after an instance stopped another one takes its work over. */
-  holdMs: number;
-  /**
-   * How long after the deletion the handler of a module that is no longer
-   * installed is waited for, before the DMS gives up and forgets the member.
-   */
-  missingModuleMs: number;
 }
 
 /**
@@ -433,20 +414,6 @@ const DEFAULT_PROVISIONING_LEASE: ProvisioningLeaseConfig = {
 
 export function getProvisioningLeaseConfig(): ProvisioningLeaseConfig {
   return { ...DEFAULT_PROVISIONING_LEASE, ...globalConfig.provisioningLease };
-}
-
-const MISSING_MODULE_DAYS = 30;
-
-const DEFAULT_USER_ERASURE: UserErasureConfig = {
-  pollEveryMs: MILLISECONDS_PER_MINUTE,
-  firstRetryMs: MILLISECONDS_PER_MINUTE,
-  maxRetryMs: MILLISECONDS_PER_HOUR,
-  holdMs: 2 * MILLISECONDS_PER_MINUTE,
-  missingModuleMs: MISSING_MODULE_DAYS * MILLISECONDS_PER_DAY,
-};
-
-export function getUserErasureConfig(): UserErasureConfig {
-  return { ...DEFAULT_USER_ERASURE, ...globalConfig.userErasure };
 }
 
 /** `undefined` drops the dev override, back to the configured origin. */
