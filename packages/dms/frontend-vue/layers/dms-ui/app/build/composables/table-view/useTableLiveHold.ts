@@ -132,7 +132,7 @@ function useLocalHold(
  * rows are on screen or scrolled past (rows landing at the top would move
  * them; only with `whileOnScreen: true`) — or, with `whileRowOpen` / `whileSearching` / `whileSorted` /
  * `whileScrolled`, saying so, while the user reads a row, searches, sorts or
- * scrolls down — the table keeps its rows: the gate requests nothing on its events and counts them, and its
+ * scrolled down — the table keeps its rows: the gate requests nothing on its events and counts them, and its
  * list and count requests carry the moment they were frozen, read on the
  * browser's clock, so the routes that read it answer the user's own search,
  * sort and pagination with the rows as they stood.
