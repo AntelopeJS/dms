@@ -22,8 +22,10 @@ import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
 import { keepingHistory } from "./history";
+import { type MockupBuildRun, readBuildRun } from "./build-run";
 import {
   ANNOTATIONS_FILE,
+  BUILD_FILE,
   mockupDirectory,
   projectRootOf,
   SPEC_FILE,
@@ -74,6 +76,7 @@ export type MockupEvent =
   | { event: "state"; data: MockupState }
   | { event: "patch"; data: MockupStatePatch }
   | { event: "annotations"; data: { annotations: MockupAnnotation[] } }
+  | { event: "build"; data: { run: MockupBuildRun | null } }
   | { event: "presence"; data: PresenceSnapshot };
 
 export type MockupListener = (event: MockupEvent) => void;
@@ -468,6 +471,12 @@ export class MockupStore {
     return { event: "annotations", data: { annotations: annotations ?? [] } };
   }
 
+  /** The `build` event of `name`: its run, `null` when there is none. */
+  async buildEvent(name: MockupName): Promise<MockupEvent> {
+    const run = await readBuildRun(this.mockupsDir, name);
+    return { event: "build", data: { run: run ?? null } };
+  }
+
   /**
    * What each watched file sends its subscribers once it changed. A spec
    * change moves where a note's block is, so it sends the annotations too.
@@ -478,6 +487,7 @@ export class MockupStore {
       [(name) => this.specEvent(name), (name) => this.annotationsEvent(name)],
     ],
     [ANNOTATIONS_FILE, [(name) => this.annotationsEvent(name)]],
+    [BUILD_FILE, [(name) => this.buildEvent(name)]],
   ]);
 
   private startWatch(name: MockupName): Watch {

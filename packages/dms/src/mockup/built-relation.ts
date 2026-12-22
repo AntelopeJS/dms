@@ -4,6 +4,7 @@ import type {
   PageSummary,
 } from "@antelopejs/interface-dms-builder";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { z } from "zod";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
 import { type LivePages, readResources } from "./live-page";
@@ -20,6 +21,8 @@ import type {
   MockupBuiltLink,
   MockupBuiltRelation,
   MockupLocalBlock,
+  MockupPageDetail,
+  MockupRemovedBlock,
 } from "./state";
 
 /** What the mockups read of the builder: its pages, a page's structure, and the resources a page's blocks are bound to. */
@@ -191,15 +194,28 @@ function ownContent({
   return { type, componentName, options, slot, colSpan };
 }
 
-function localBlockOf({
-  node,
-  pointer,
-}: Pick<PlacedNode, "node" | "pointer">): MockupLocalBlock {
+function localBlockOf(
+  change: MockupLocalBlock["change"],
+  { node, pointer }: Pick<PlacedNode, "node" | "pointer">,
+): MockupLocalBlock {
   const type = node.type ?? node.componentName;
   return {
+    change,
     pointer,
     ...(type !== undefined && { type }),
     ...(node.id !== undefined && { id: node.id }),
+  };
+}
+
+const titleSchema = z.string().trim().min(1);
+
+function removedBlockOf(id: string, node: MockupNode): MockupRemovedBlock {
+  const type = node.type ?? node.componentName;
+  const title = titleSchema.safeParse(node.options?.title).data;
+  return {
+    id,
+    ...(type !== undefined && { type }),
+    ...(title !== undefined && { title }),
   };
 }
 
@@ -222,8 +238,20 @@ interface TreeDiff {
   added: PlacedNode[];
   /** The nodes the built page holds with other content. */
   changed: PlacedNode[];
-  /** Whether a node of the built page is gone from the mockup page. */
-  removed: boolean;
+  /** The nodes of the built page gone from the mockup page, without those under one that is gone too. */
+  removed: MockupRemovedBlock[];
+}
+
+/** The nodes of `built`, keyed by their ids, that `kept` does not hold, without those under one it lacks too. */
+function removedFrom(
+  built: ReadonlyMap<string, MockupNode>,
+  kept: ReadonlySet<string>,
+): MockupRemovedBlock[] {
+  return [...built].flatMap(([key, node]) => {
+    const parent = key.slice(0, Math.max(key.lastIndexOf("/"), 0));
+    if (kept.has(key) || (parent !== "" && !kept.has(parent))) return [];
+    return [removedBlockOf(node.id ?? key, node)];
+  });
 }
 
 /** How `tree`, at `pointer`, differs from `built`. A node added or changed is listed alone, its children with it. */
@@ -233,7 +261,7 @@ function diffTree(
   built: readonly MockupNode[],
 ): TreeDiff {
   const builtNodes = byKey(built);
-  const diff: TreeDiff = { added: [], changed: [], removed: false };
+  const diff: TreeDiff = { added: [], changed: [], removed: [] };
   const seen = new Set<string>();
   const visit = (entries: readonly PlacedNode[]) => {
     for (const entry of entries) {
@@ -251,11 +279,17 @@ function diffTree(
     }
   };
   visit(nodesOf(tree, pointer));
-  diff.removed = [...builtNodes.keys()].some((key) => !seen.has(key));
+  diff.removed = removedFrom(builtNodes, seen);
   return diff;
 }
 
-function byPointer(left: PlacedNode, right: PlacedNode): number {
+const PAGE_DETAILS: readonly MockupPageDetail[] = [
+  "title",
+  "icon",
+  "description",
+];
+
+function byPointer(left: MockupLocalBlock, right: MockupLocalBlock): number {
   return left.pointer.localeCompare(right.pointer, undefined, {
     numeric: true,
   });
@@ -300,13 +334,16 @@ async function copyRelation(
     });
   }
   const diff = diffTree(page.tree, `/pages/${index}/tree`, built.tree);
-  const metaChanged =
-    page.title !== built.title ||
-    page.icon !== built.icon ||
-    page.description !== built.description;
-  const local = (
-    builtChanged ? diff.added : [...diff.added, ...diff.changed]
-  ).sort(byPointer);
+  const details = builtChanged
+    ? []
+    : PAGE_DETAILS.filter((detail) => page[detail] !== built[detail]);
+  const removed = builtChanged ? [] : diff.removed;
+  const local = [
+    ...diff.added.map((node) => localBlockOf("added", node)),
+    ...(builtChanged
+      ? []
+      : diff.changed.map((node) => localBlockOf("changed", node))),
+  ].sort(byPointer);
   return {
     kind: "copy",
     ref,
@@ -314,9 +351,10 @@ async function copyRelation(
     ...(recordedAt !== undefined && { recordedAt }),
     current,
     builtChanged,
-    editedLocally:
-      local.length > 0 || (!builtChanged && (diff.removed || metaChanged)),
-    localBlocks: local.map(localBlockOf),
+    editedLocally: local.length > 0 || removed.length > 0 || details.length > 0,
+    localBlocks: local,
+    ...(removed.length > 0 && { removedBlocks: removed }),
+    ...(details.length > 0 && { changedDetails: details }),
   };
 }
 
@@ -328,7 +366,7 @@ async function extensionRelation(
 ): Promise<MockupBuiltLink> {
   const localBlocks = pages.flatMap(({ page, index }) =>
     page.tree.map((node, at) =>
-      localBlockOf({ node, pointer: `/pages/${index}/tree/${at}` }),
+      localBlockOf("added", { node, pointer: `/pages/${index}/tree/${at}` }),
     ),
   );
   const recorded = pages.find(({ page }) => page.sourceVersion !== undefined)
