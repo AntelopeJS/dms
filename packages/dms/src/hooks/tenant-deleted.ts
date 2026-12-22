@@ -1,5 +1,6 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { PurgeWorkspace } from "@antelopejs/interface-event-store";
 import {
   RoleModel,
   TenantMemberModel,
@@ -13,7 +14,6 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { markTenantBeingDeleted, unmarkTenantBeingDeleted } from "../db";
-import { AuditEventModel } from "../db/models";
 import { deleteAllExportsForTenant } from "../utils";
 
 async function deleteAllRowsForTenant(
@@ -30,7 +30,7 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(UserInviteModel, tenantId);
   await deleteAllRowsForTenant(RoleModel, tenantId);
   await deleteAllExportsForTenant(tenantId);
-  await GetModel(AuditEventModel, tenantId).purgeAll();
+  await PurgeWorkspace(tenantId);
 }
 
 /**

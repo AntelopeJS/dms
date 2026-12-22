@@ -281,7 +281,7 @@ export type DmsHtmlRenderConfig = Omit<HtmlRenderConfig, "renderEndpoint"> &
 
 /** The record-level audit trail. */
 export interface AuditConfig {
-  /** How many days an audit event is kept before the nightly purge deletes it. Defaults to 365. */
+  /** How many days an audit event is kept before the nightly purge of the event store deletes it. Defaults to 365. */
   retentionDays?: number;
 }
 
@@ -398,10 +398,10 @@ export function assertAuditConfig(config: Config): void {
   );
 }
 
-/** How long audit events are kept, in milliseconds. */
-export function getAuditRetentionMs(): number {
+/** How many days audit events are kept. */
+export function getAuditRetentionDays(): number {
   const days = RETENTION_DAYS.safeParse(globalConfig.audit?.retentionDays);
-  return (days.data ?? DEFAULT_AUDIT_RETENTION_DAYS) * MILLISECONDS_PER_DAY;
+  return days.data ?? DEFAULT_AUDIT_RETENTION_DAYS;
 }
 
 const DEFAULT_PROVISIONING_LEASE: ProvisioningLeaseConfig = {

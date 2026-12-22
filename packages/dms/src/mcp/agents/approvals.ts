@@ -24,6 +24,7 @@ import {
   type McpActionProposal,
   McpActionProposalModel,
 } from "../../db";
+import { recordInBackground } from "../../implementations/dms/audit-observer";
 import { RecordAuditEvents } from "../../implementations/dms/audit-trail";
 import { isAgentBearerToken } from "../../implementations/dms-auth";
 import { confirmTextMatches } from "../actions/execute";
@@ -369,12 +370,15 @@ export async function approveProposal(
     HTTP_CONFLICT,
     `${TEXTS}.error.gone`,
   );
-  await RecordAuditEvents(
-    decisionEventsOf(
-      { tenantId, user },
-      proposal,
-      "approved",
-      await dashboardOrigin(ctx),
+  recordInBackground(
+    "record a member's decision",
+    RecordAuditEvents(
+      decisionEventsOf(
+        { tenantId, user },
+        proposal,
+        "approved",
+        await dashboardOrigin(ctx),
+      ),
     ),
   );
   return { approved: true };
@@ -400,12 +404,15 @@ export async function denyProposal(
     HTTP_CONFLICT,
     `${TEXTS}.error.gone`,
   );
-  await RecordAuditEvents(
-    decisionEventsOf(
-      { tenantId, user },
-      proposal,
-      "declined",
-      await dashboardOrigin(ctx),
+  recordInBackground(
+    "record a member's decision",
+    RecordAuditEvents(
+      decisionEventsOf(
+        { tenantId, user },
+        proposal,
+        "declined",
+        await dashboardOrigin(ctx),
+      ),
     ),
   );
   return { denied: true };

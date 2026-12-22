@@ -51,7 +51,7 @@ async function sweepTenant(tenantId: string, now: Date): Promise<void> {
       outcome: { ok: false, code: "expired" },
     });
     if (!spent) continue;
-    await GetModel(AuditEventModel, tenantId).appendAll(
+    await new AuditEventModel(tenantId).appendAll(
       unrunEventsOf(
         await proposerOf(tenantId, proposal),
         proposal,

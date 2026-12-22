@@ -48,6 +48,10 @@ const INSTALLED_API = {
   type: "local" as const,
   path: "node_modules/@antelopejs/api",
 };
+const INSTALLED_EVENT_STORE = {
+  type: "local" as const,
+  path: "node_modules/@antelopejs/event-store-database",
+};
 
 function providerSource(
   path: string | undefined,
@@ -138,6 +142,7 @@ export default defineConfig({
         HARNESS_MODULES.mongodb,
       ),
     },
+    "event-store-database": { source: INSTALLED_EVENT_STORE },
     "auth-jwt": {
       source: {
         type: "package",

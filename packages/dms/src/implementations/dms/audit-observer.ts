@@ -294,7 +294,24 @@ function currentStepPrincipal(): AuditPrincipal | undefined {
 const pendingRecordings = new Set<Promise<void>>();
 
 /**
- * Resolves once every recording the observer started has stored its events or
+ * Leaves `recording` to end in the background, so no request waits for the
+ * event store to take its events. A failure is logged as what the trail could
+ * not do: `what`.
+ */
+export function recordInBackground(
+  what: string,
+  recording: Promise<void>,
+): void {
+  const settled: Promise<void> = recording
+    .catch((error: unknown) => {
+      logFailure(what, error instanceof Error ? error : String(error));
+    })
+    .finally(() => pendingRecordings.delete(settled));
+  pendingRecordings.add(settled);
+}
+
+/**
+ * Resolves once every recording left in the background has stored its events or
  * logged why it could not. The module awaits it on `stop()`, after it
  * unregistered the observer, so no insert outlives the module's context.
  */
@@ -337,15 +354,10 @@ export function recordObservedWrite(write: WriteEvent): void {
     if (isRecordedByTableView(write.table)) return;
     const principal = currentAuditPrincipal() ?? currentStepPrincipal();
     if (!principal) return;
-    const recording: Promise<void> = recordEvents(principal, write, new Date())
-      .catch((error: unknown) => {
-        logFailure(
-          `record a ${write.operation} of ${write.table}`,
-          error instanceof Error ? error : String(error),
-        );
-      })
-      .finally(() => pendingRecordings.delete(recording));
-    pendingRecordings.add(recording);
+    recordInBackground(
+      `record a ${write.operation} of ${write.table}`,
+      recordEvents(principal, write, new Date()),
+    );
   } catch (error) {
     logFailure(
       `observe a ${write.operation} of ${write.table}`,

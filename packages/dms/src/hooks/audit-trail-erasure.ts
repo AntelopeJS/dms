@@ -3,7 +3,7 @@ import {
   RegisterHook,
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
-import { forEachAuditTrail } from "../db";
+import { AuditEventModel, forEachTenantId } from "../db";
 
 /**
  * Erases a deleted user from the audit trail of every workspace, the ones they
@@ -12,7 +12,9 @@ import { forEachAuditTrail } from "../db";
 export async function eraseFromAuditTrails({
   userId,
 }: Pick<UserDeletedHookPayload, "userId">): Promise<void> {
-  await forEachAuditTrail((trail) => trail.eraseActor(userId));
+  await forEachTenantId((tenantId) =>
+    new AuditEventModel(tenantId).eraseActor(userId),
+  );
 }
 
 export function registerAuditTrailErasure(): void {

@@ -17,6 +17,10 @@ const INSTALLED_POSTGRES = join(
   MODULE_ROOT,
   "node_modules/@antelopejs/postgres",
 );
+const INSTALLED_EVENT_STORE = join(
+  MODULE_ROOT,
+  "node_modules/@antelopejs/event-store-database",
+);
 const AJS = join(MODULE_ROOT, "node_modules/@antelopejs/core", bin.ajs);
 const SECRET = "r".repeat(32);
 const READY_POLL_MS = 250;
@@ -112,6 +116,9 @@ function projectConfig(
         },
       },
       ...databaseModule(database, options),
+      "event-store-database": {
+        source: { type: "local", path: INSTALLED_EVENT_STORE },
+      },
       "auth-jwt": { ...provider("auth-jwt"), config: { secret: SECRET } },
       api: {
         source: { type: "local", path: INSTALLED_API },

@@ -1,7 +1,7 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { expect } from "chai";
-import { runPurgeAuditEvents } from "../../../crons";
+import { runPurgeExpiredProposals } from "../../../crons";
 import {
   type McpActionProposal,
   McpActionProposalModel,
@@ -79,7 +79,7 @@ describe("[unit] mcp action proposals — open lookup and purge", () => {
   });
 
   it("deletes the proposals expired past their undo window in the nightly purge, and keeps the rest (fails if expired proposals pile up or an undoable one is lost)", async () => {
-    await runPurgeAuditEvents(now);
+    await runPurgeExpiredProposals(now);
 
     expect((await storedIds()).sort()).to.deep.equal([
       "live",

@@ -21,6 +21,10 @@ const DATABASE = "@antelopejs/interface-database";
 const CATALOG = "@antelopejs/interface-database-catalog";
 const MONGODB = "@antelopejs/mongodb";
 const POSTGRES = "@antelopejs/postgres";
+const INSTALLED_EVENT_STORE = path.join(
+  dmsRoot,
+  "node_modules/@antelopejs/event-store-database",
+);
 
 /** The npm modules a dms project runs with, the database drivers included. */
 const PACKAGES = [
@@ -120,6 +124,9 @@ function projectModules(project, saved) {
     mongodb: {
       source: source(MONGODB),
       config: { url: project.mongoUrl, database: "current_drivers" },
+    },
+    "event-store-database": {
+      source: { type: "local", path: INSTALLED_EVENT_STORE },
     },
     "auth-jwt": {
       source: source("@antelopejs/auth-jwt"),

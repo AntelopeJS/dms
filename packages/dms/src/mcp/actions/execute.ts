@@ -168,7 +168,7 @@ async function run(
     );
     const ok = isOk(answer.status);
     if (ok && proposal.kind === "custom")
-      await auditRan(member, proposal, request.rowIds);
+      auditRan(member, proposal, request.rowIds);
     const rowIds: Array<string | undefined> =
       request.rowIds.length === 0 ? [undefined] : request.rowIds;
     for (const rowId of rowIds) {
@@ -234,7 +234,7 @@ async function spendUnrun(
     usedAt: now,
     outcome: { ok: false, code },
   });
-  if (spent) await auditUnrun(member, proposal, outcome);
+  if (spent) auditUnrun(member, proposal, outcome);
 }
 
 type Confirmation =
@@ -402,7 +402,7 @@ export async function execute(
       ranAt: null,
       outcome: { ok: false, code: "rate_limited" },
     });
-    await auditUnrun(member, spent, "refused");
+    auditUnrun(member, spent, "refused");
     throw rateLimited();
   }
   let outcome: JsonObject;
