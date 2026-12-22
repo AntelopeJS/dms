@@ -29,6 +29,7 @@ import {
   type ModuleCatalogContext,
   GetPageLayoutBySlug,
 } from "@antelopejs/interface-dms/page";
+import { withSharedAccessChecks } from "../request-access";
 import { assertPageSessionAccepted } from "../stale-session";
 import { queryText } from "../../../utils";
 import { resolveUserPermissions, buildAccessContext } from "./access";
@@ -202,10 +203,12 @@ export class DMSController extends Controller("/dms") {
       this.sharedPage !== OMIT_SHARED_PAGE_QUERY_VALUE,
       requestContext,
     ] satisfies PageResponsePayloadArguments;
-    const standIn = await buildHomepageStandIn(...request);
-    if (standIn) return standIn;
-    const payload = await buildPagePayload(...request);
-    await assertPageSessionAccepted(payload, !!user, this.authorization);
-    return payload;
+    return withSharedAccessChecks(async () => {
+      const standIn = await buildHomepageStandIn(...request);
+      if (standIn) return standIn;
+      const payload = await buildPagePayload(...request);
+      await assertPageSessionAccepted(payload, !!user, this.authorization);
+      return payload;
+    });
   }
 }
