@@ -36,6 +36,8 @@ import type {
   StoreCatalogEntry,
   StoreDeclaration,
   StoreFrontendState,
+  StoreInstallation,
+  StoreInstallations,
   StoreListing,
   StoreListingEntry,
   StoreModuleState,
@@ -48,13 +50,18 @@ import type {
  */
 const LISTING_FRESHNESS: Freshness = "stale";
 
-/** What one listing entry is computed from. */
-interface EntrySources {
-  catalogEntry: DescribedCatalogEntry;
+/** What a catalog module's installation is computed from. */
+interface InstallationSources {
+  catalogEntry: StoreCatalogEntry;
   declaration: StoreDeclaration | undefined;
   /** The developer's working copy that runs it, when nothing declares it from npm. */
   workingCopy: RuntimeModule | undefined;
   runtime: ReadonlyMap<string, RuntimeModule>;
+}
+
+/** What one listing entry is computed from. */
+interface EntrySources extends InstallationSources {
+  catalogEntry: DescribedCatalogEntry;
   release: PackageRelease | undefined;
   interfaceVersion: string;
   acknowledgement: FrontendAcknowledgement | undefined;
@@ -82,12 +89,22 @@ interface DeclarationsRead {
   error?: string;
 }
 
-function runtimeModule(sources: EntrySources): RuntimeModule | undefined {
+/** What antelope.config.ts and the runtime say of the whole catalog, in its order. */
+interface InstallationsRead {
+  sources: InstallationSources[];
+  runtime: ReadonlyMap<string, RuntimeModule>;
+  /** Why antelope.config.ts could not be read, when it could not. */
+  error?: string;
+}
+
+function runtimeModule(
+  sources: InstallationSources,
+): RuntimeModule | undefined {
   const key = sources.declaration?.key;
   return key === undefined ? sources.workingCopy : sources.runtime.get(key);
 }
 
-function resolveState(sources: EntrySources): StoreModuleState {
+function resolveState(sources: InstallationSources): StoreModuleState {
   const { id } = sources.catalogEntry;
   if (currentOperation()?.moduleId === id) return "busy";
   if (storeError(id)) return "error";
@@ -96,6 +113,15 @@ function resolveState(sources: EntrySources): StoreModuleState {
   const live = isLive(runtimeModule(sources));
   if (!declaration.disabled) return live ? "active" : "pending";
   return live ? "pending" : "disabled";
+}
+
+function installationOf(sources: InstallationSources): StoreInstallation {
+  return {
+    id: sources.catalogEntry.id,
+    state: resolveState(sources),
+    installedVersion:
+      runtimeModule(sources)?.version ?? sources.declaration?.range,
+  };
 }
 
 /**
@@ -230,9 +256,7 @@ function buildEntry(
     title: `${CATALOG_I18N_PREFIX}.${id}.title`,
     description:
       catalogEntry.description ?? `${CATALOG_I18N_PREFIX}.${id}.description`,
-    state: resolveState(sources),
-    installedVersion: runtimeModule(sources)?.version ?? declaration?.range,
-
+    ...installationOf(sources),
     source: sources.workingCopy?.sourceKind ?? "npm",
     isWorkingCopy: sources.workingCopy ? true : undefined,
     declaredRange: declaration?.range,
@@ -273,6 +297,36 @@ async function readDeclarationsSafely(
   }
 }
 
+async function readInstallations(
+  catalog: readonly StoreCatalogEntry[],
+): Promise<InstallationsRead> {
+  const [{ declarations, error }, runtime] = await Promise.all([
+    readDeclarationsSafely(catalog),
+    listRuntimeModules(),
+  ]);
+  const sources = catalog.map((catalogEntry) => {
+    const declaration = declarations.get(catalogEntry.id);
+    return {
+      catalogEntry,
+      declaration,
+      workingCopy: declaration
+        ? undefined
+        : findWorkingCopy(catalogEntry.package, runtime.values()),
+      runtime,
+    };
+  });
+  return { sources, runtime, error };
+}
+
+/**
+ * The state of every catalog module, as the store listing gives it, read from
+ * antelope.config.ts and the runtime alone: it never waits for npm.
+ */
+export async function buildStoreInstallations(): Promise<StoreInstallations> {
+  const { sources } = await readInstallations(await loadStoreCatalog());
+  return { modules: sources.map(installationOf) };
+}
+
 /**
  * The store listing: every catalog module with what antelope.config.ts, the
  * runtime, the registry and the frontend say about it.
@@ -280,9 +334,8 @@ async function readDeclarationsSafely(
 export async function buildStoreListing(): Promise<StoreListing> {
   const { projectPath, dev } = await GetRuntimeInfo();
   const catalog = await loadStoreCatalog();
-  const [read, runtime, described, releases] = await Promise.all([
-    readDeclarationsSafely(catalog),
-    listRuntimeModules(),
+  const [read, described, releases] = await Promise.all([
+    readInstallations(catalog),
     describeCatalog(catalog, projectPath, LISTING_FRESHNESS),
     Promise.all(
       catalog.map((entry) =>
@@ -292,21 +345,14 @@ export async function buildStoreListing(): Promise<StoreListing> {
   ]);
   const interfaceVersion = installedInterfaceVersion();
   const acknowledgement = getFrontendAcknowledgement();
-  const platform = await readPlatformState(projectPath, runtime);
-  const sources = described.map((catalogEntry, index) => {
-    const declaration = read.declarations.get(catalogEntry.id);
-    return {
-      catalogEntry,
-      declaration,
-      workingCopy: declaration
-        ? undefined
-        : findWorkingCopy(catalogEntry.package, runtime.values()),
-      runtime,
-      release: releases[index],
-      interfaceVersion,
-      acknowledgement,
-    };
-  });
+  const platform = await readPlatformState(projectPath, read.runtime);
+  const sources = read.sources.map((installation, index) => ({
+    ...installation,
+    catalogEntry: described[index],
+    release: releases[index],
+    interfaceVersion,
+    acknowledgement,
+  }));
   const requirements = await Promise.all(
     sources.map((entry) => inspectRequirements(entry, platform)),
   );

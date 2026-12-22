@@ -214,6 +214,17 @@ export interface StoreListingEntry {
   usedByProject: boolean;
 }
 
+/** What says whether a catalog module is installed, with no word from npm. */
+export type StoreInstallation = Pick<
+  StoreListingEntry,
+  "id" | "state" | "installedVersion"
+>;
+
+/** `GET /dms/store/listing?view=installation`. */
+export interface StoreInstallations {
+  modules: StoreInstallation[];
+}
+
 /** `GET /dms/store/listing`. */
 export interface StoreListing {
   enabled: boolean;

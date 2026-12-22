@@ -3,7 +3,9 @@ import {
   Controller,
   Get,
   JSONBody,
+  Parameter,
   Post,
+  type QueryValue,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
@@ -13,8 +15,17 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
 import { isPlatformOwner } from "../implementations/dms/page";
-import { buildStoreListing, startStoreOperation } from "../store";
-import type { StoreListing, StoreOperationKind } from "../store";
+import {
+  buildStoreInstallations,
+  buildStoreListing,
+  startStoreOperation,
+} from "../store";
+import type {
+  StoreInstallations,
+  StoreListing,
+  StoreOperationKind,
+} from "../store";
+import { queryText } from "../utils";
 import {
   storeInstallSchema,
   storeOperationSchema,
@@ -23,12 +34,14 @@ import {
 
 const HTTP_FORBIDDEN = 403;
 const ERROR_UNAUTHORIZED = "error.unauthorized";
+const INSTALLATION_VIEW = "installation";
 
 type StoreOperationBody = ReturnType<typeof storeOperationSchema.parse>;
 
 /**
- * The module store, platform owners only: the listing, and one route per
- * operation. An operation answers once accepted, with the listing showing it
+ * The module store, platform owners only: the listing, whose `installation`
+ * view gives each module's state alone and never waits for npm, and one route
+ * per operation. An operation answers once accepted, with the listing showing it
  * running; the page follows it by reading the listing again.
  */
 export class ModuleStoreController extends Controller("/dms/store") {
@@ -63,9 +76,13 @@ export class ModuleStoreController extends Controller("/dms/store") {
   }
 
   @Get("/listing")
-  async listing(): Promise<StoreListing> {
+  async listing(
+    @Parameter("view", "query") view: QueryValue,
+  ): Promise<StoreListing | StoreInstallations> {
     await this.assertOwner();
-    return buildStoreListing();
+    return queryText(view) === INSTALLATION_VIEW
+      ? buildStoreInstallations()
+      : buildStoreListing();
   }
 
   @Post("/install")
