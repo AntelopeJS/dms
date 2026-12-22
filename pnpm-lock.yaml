@@ -655,6 +655,9 @@ importers:
 
   packages/interface-dms:
     dependencies:
+      '@antelopejs/interface-event-store':
+        specifier: file:../../vendor/antelopejs-interface-event-store-0.1.0.tgz
+        version: file:vendor/antelopejs-interface-event-store-0.1.0.tgz(@antelopejs/interface-core@0.5.5)
       randomstring:
         specifier: ^1.3.1
         version: 1.3.2

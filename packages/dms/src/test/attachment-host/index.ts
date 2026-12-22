@@ -18,6 +18,7 @@ import "./audited-outside";
 import "./audited-notes";
 import "./agent-tasks";
 import "./row-id-key";
+import "./member-visits";
 import "./observed-notes";
 import "./picker-targets";
 import { registerObservedDeletionHooks } from "./observed-notes-deletion-hooks";
