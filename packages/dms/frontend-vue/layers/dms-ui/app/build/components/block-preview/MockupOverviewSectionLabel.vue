@@ -26,7 +26,7 @@ const icon = computed(() => {
 
 <template>
   <div
-    class="text-highlighted flex items-center gap-2 pb-10 text-base font-semibold"
+    class="text-highlighted mb-10 flex w-fit max-w-full items-center gap-2 text-base font-semibold"
   >
     <UIcon v-if="icon" :name="icon" class="text-muted size-4 shrink-0" />
     <span

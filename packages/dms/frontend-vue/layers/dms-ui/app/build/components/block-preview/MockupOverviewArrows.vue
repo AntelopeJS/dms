@@ -4,7 +4,6 @@ import { linkHead } from "../../utils/canvasLinks";
 import {
   ARROW_LABEL_MAX_SCALE,
   arrowPath,
-  LABEL_SEPARATOR,
   type ShownArrow,
 } from "../../utils/mockupOverviewArrows";
 import MockupLinkHeads from "./MockupLinkHeads.vue";
@@ -22,7 +21,6 @@ const props = defineProps<{
   layer: "quiet" | "lit";
 }>();
 const headsId = useId();
-const { processI18n } = useTranslation();
 
 const labelled = computed(() =>
   props.arrows.flatMap(({ from, to, state, label }) =>
@@ -31,9 +29,7 @@ const labelled = computed(() =>
           {
             key: `${from}:${to}`,
             state,
-            text: label.texts
-              .map((text) => processI18n(text))
-              .join(LABEL_SEPARATOR),
+            text: label.text,
             style: {
               left: `${label.at.x}px`,
               top: `${label.at.y}px`,

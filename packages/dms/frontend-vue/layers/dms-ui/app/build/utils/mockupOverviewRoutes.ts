@@ -2,12 +2,26 @@ import { isNumber } from "../../../../dms-core/app/utils/type-check";
 import type { WorldPoint } from "../../components/flow-canvas/canvasCamera";
 import type { PreviewRect } from "./blockPreviewMessages";
 import { groupBy } from "./groupBy";
-import { COLUMN_GAP, ROW_GAP, type OverviewFrame } from "./mockupOverview";
+import { ARROWS_ROOM, COLUMN_GAP, type OverviewFrame } from "./mockupOverview";
 
 /** The two pages an arrow joins, the way it runs. */
 export interface RouteEnds {
   from: string;
   to: string;
+}
+
+/** A straight part of an arrow. */
+export interface ArrowPart {
+  start: WorldPoint;
+  end: WorldPoint;
+}
+
+/** Where an arrow runs. */
+export interface ArrowRoute {
+  /** Its corners, end to end. */
+  points: WorldPoint[];
+  /** Its parts under a row, where a label covers no page and no title: the longest across first. */
+  open: ArrowPart[];
 }
 
 /** The room between two columns of a row, or beside an outer one, that arrows pass the row by. */
@@ -49,25 +63,25 @@ interface Stretch {
 const GUTTER_LANE = 48;
 const CORRIDOR_LANE = 96;
 
-/** How far under a row the first lane of its corridor runs. */
-const FIRST_LANE = 100;
+/** How far under a row the first lane of its corridor runs, and the last one over the corridor's end: half a label. */
+const LANE_INSET = 88;
 
-/** The part of a corridor its lanes take: the titles of the next row, and a section's label, take the rest. */
-const LANES_SHARE = 0.6;
+/** How far along a frame's edge its arrows sit: to the right, clear of its title. */
+const PORT_SHARE = 0.75;
 
 /**
- * How far from the middle of a frame's edge an arrow leaves it and reaches
- * it, each at a place of its own, so an arrow that leaves never runs over one
- * that arrives.
+ * How far from there an arrow leaves the frame and reaches it, each at a
+ * place of its own, so an arrow that leaves never runs over one that arrives.
  */
 const PORTS = {
   leaving: { top: 160, bottom: 80 },
   arriving: { top: -80, bottom: -160 },
 } as const;
 
+const acrossOf = ({ start, end }: ArrowPart) => Math.abs(end.x - start.x);
 const rightOf = (rect: PreviewRect) => rect.x + rect.width;
 const bottomOf = (rect: PreviewRect) => rect.y + rect.height;
-const middleOf = (rect: PreviewRect) => rect.x + rect.width / 2;
+const portsOf = (rect: PreviewRect) => rect.x + rect.width * PORT_SHARE;
 
 /** The frames as rows from the top down, the columns that line up from one row to the next sharing their gutters. */
 function rowsOf(frames: readonly OverviewFrame[]): Row[] {
@@ -116,20 +130,20 @@ function portOf(
   way: keyof typeof PORTS,
 ): WorldPoint {
   return {
-    x: middleOf(rect) + PORTS[way][edge],
+    x: portsOf(rect) + PORTS[way][edge],
     y: edge === "top" ? rect.y : bottomOf(rect),
   };
 }
 
 /** The line between a frame and the one right under or over it, in the next row. */
-function straight(from: PreviewRect, to: PreviewRect): Plan {
-  const x = middleOf(from);
+function straight(from: PreviewRect, to: PreviewRect, corridor: number): Plan {
+  const x = portsOf(from);
   const isDown = to.y > from.y;
   return {
     start: { x, y: isDown ? bottomOf(from) : from.y },
     end: { x, y: isDown ? to.y : bottomOf(to) },
-    runs: [{ x }],
-    corridors: [],
+    runs: [{ x }, { x }],
+    corridors: [corridor],
   };
 }
 
@@ -163,9 +177,9 @@ function plannerOf(rows: readonly Row[]) {
     const first = places.get(from);
     const last = places.get(to);
     if (!first || !last) return undefined;
-    const isAligned = middleOf(first.rect) === middleOf(last.rect);
+    const isAligned = first.rect.x === last.rect.x;
     if (isAligned && Math.abs(first.row - last.row) === 1)
-      return straight(first.rect, last.rect);
+      return straight(first.rect, last.rect, Math.min(first.row, last.row));
     const isUp = last.row < first.row;
     const start = portOf(first.rect, isUp ? "top" : "bottom", "leaving");
     const end = portOf(
@@ -203,10 +217,7 @@ function withoutDetours({ runs, corridors, ...ends }: Plan): Plan {
 }
 
 /** Where each stretch runs, from the middle of its gutter or the top of its corridor: those that share a part of one get a lane each. */
-function lanesOf(
-  stretches: readonly Stretch[],
-  depthOf: (corridor: number) => number,
-): Map<Stretch, number> {
+function lanesOf(stretches: readonly Stretch[]): Map<Stretch, number> {
   const offsets = new Map<Stretch, number>();
   for (const [channel, group] of groupBy(
     stretches,
@@ -219,10 +230,13 @@ function lanesOf(
       else lanes.push([stretch]);
     }
     const step = isNumber(channel)
-      ? Math.min(CORRIDOR_LANE, (depthOf(channel) - FIRST_LANE) / lanes.length)
+      ? Math.min(
+          CORRIDOR_LANE,
+          (ARROWS_ROOM - LANE_INSET * 2) / Math.max(1, lanes.length - 1),
+        )
       : Math.min(GUTTER_LANE, channel.width / (lanes.length + 1));
     const first = isNumber(channel)
-      ? FIRST_LANE
+      ? LANE_INSET
       : ((1 - lanes.length) / 2) * step;
     for (const [index, lane] of lanes.entries()) {
       for (const stretch of lane) offsets.set(stretch, first + index * step);
@@ -248,8 +262,8 @@ function cornersOf(points: readonly WorldPoint[]): WorldPoint[] {
 }
 
 /**
- * The corners of the arrow between the frames of each pair of `ends`, in
- * their order: none for a pair with a page laid out nowhere. An arrow runs
+ * The way the arrow between the frames of each pair of `ends` runs, in their
+ * order: without corners for a pair with a page laid out nowhere. An arrow runs
  * across and down only, crosses no frame, and touches only the two it joins.
  * It goes straight to the frame right under or over its own. Else it runs in
  * the room the rows leave free, the corridors under them and the gutters
@@ -261,22 +275,17 @@ function cornersOf(points: readonly WorldPoint[]): WorldPoint[] {
 export function routeArrows(
   frames: readonly OverviewFrame[],
   ends: readonly RouteEnds[],
-): WorldPoint[][] {
+): ArrowRoute[] {
   const rows = rowsOf(frames);
   const planOf = plannerOf(rows);
   const topOf = (corridor: number) => rows[corridor]?.bottom ?? 0;
-  const depthOf = (corridor: number) => {
-    const under = rows[corridor + 1]?.frames[0]?.rect.y;
-    const room = under === undefined ? ROW_GAP : under - topOf(corridor);
-    return room * LANES_SHARE;
-  };
   const routes = ends.map((pair) => {
     const plan = planOf(pair);
     if (!plan) return undefined;
     const { runs, corridors } = plan;
     const past = runs.map(({ gutter }, index): Stretch | undefined => {
       const reached = [corridors[index - 1], corridors[index]].flatMap((at) =>
-        at === undefined ? [] : [topOf(at), topOf(at) + depthOf(at)],
+        at === undefined ? [] : [topOf(at), topOf(at) + ARROWS_ROOM],
       );
       return gutter
         ? {
@@ -297,28 +306,43 @@ export function routeArrows(
   });
   const lanes = lanesOf(
     routes.flatMap((route) =>
-      route ? [...route.past.filter((part) => !!part), ...route.across] : [],
+      route
+        ? [
+            ...route.past.filter((part) => !!part),
+            ...route.across.filter(({ from, to }) => from !== to),
+          ]
+        : [],
     ),
-    depthOf,
   );
   const laneOf = (stretch: Stretch | undefined) =>
     (stretch && lanes.get(stretch)) ?? 0;
   return routes.map((route) => {
-    if (!route) return [];
-    const { runs, past, across, start, end } = route;
+    if (!route) return { points: [], open: [] };
+    const { runs, past, across, corridors, start, end } = route;
+    const xs = runs.map(({ x }, index) => x + laneOf(past[index]));
     const levels = across.map(
-      (stretch, index) => topOf(route.corridors[index] ?? 0) + laneOf(stretch),
+      (stretch, index) => topOf(corridors[index] ?? 0) + laneOf(stretch),
     );
-    return cornersOf([
-      start,
-      ...runs.flatMap((run, index) => {
-        const x = run.x + laneOf(past[index]);
-        return [
+    const open = corridors.map((corridor, index): ArrowPart => {
+      const [x = 0, next = 0] = xs.slice(index, index + 2);
+      const y = levels[index] ?? 0;
+      if (x !== next) return { start: { x, y }, end: { x: next, y } };
+      const top = topOf(corridor);
+      return {
+        start: { x, y: top + LANE_INSET },
+        end: { x, y: top + ARROWS_ROOM - LANE_INSET },
+      };
+    });
+    return {
+      points: cornersOf([
+        start,
+        ...xs.flatMap((x, index) => [
           { x, y: levels[index - 1] ?? start.y },
           { x, y: levels[index] ?? end.y },
-        ];
-      }),
-      end,
-    ]);
+        ]),
+        end,
+      ]),
+      open: open.sort((a, b) => acrossOf(b) - acrossOf(a)),
+    };
   });
 }

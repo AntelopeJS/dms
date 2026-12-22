@@ -204,6 +204,7 @@ function usePageLayout(
   keys: Readonly<Ref<ReadonlyMap<string, string>>>,
   grouping: Readonly<Ref<OverviewGrouping>>,
 ) {
+  const { processI18n } = useTranslation();
   const captured = mockupCaptures(options.name);
   const { heights, layouts, shown } = reports;
   const pages = computed(() =>
@@ -249,7 +250,10 @@ function usePageLayout(
     frames,
     labels,
     arrowsOf: (shown: readonly OverviewFrame[]) =>
-      overviewArrows(shown, pages.value, exits.value),
+      overviewArrows(shown, pages.value, {
+        exits: exits.value,
+        localize: processI18n,
+      }),
     canvases,
   };
 }

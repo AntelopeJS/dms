@@ -7,7 +7,7 @@ import {
   type WorldPoint,
 } from "../../components/flow-canvas/canvasCamera";
 import type { PreviewRect } from "./blockPreviewMessages";
-import type { ViewportRoom } from "./canvasRoom";
+import { roomOf, type CanvasCover, type ViewportRoom } from "./canvasRoom";
 import { MOCKUP_WIDTHS } from "./mockup";
 import type { OverviewArrow } from "./mockupOverviewArrows";
 import type { PagePoint } from "./mockupPins";
@@ -24,8 +24,14 @@ export const OVERVIEW_MAX_COLUMNS = 8;
 /** The space between two frames of a row, in the frames' own pixels. */
 export const COLUMN_GAP = 160;
 
-/** The space between two rows, which holds the arrows that run under the row above and the titles of the row below. */
-export const ROW_GAP = 560;
+/** The room under a row that the arrows run across in, with their labels. */
+export const ARROWS_ROOM = 440;
+
+/** The room over a row that the titles of its frames take. */
+export const TITLES_ROOM = 400;
+
+/** The space between two rows. */
+export const ROW_GAP = ARROWS_ROOM + TITLES_ROOM;
 
 /**
  * The least zoom, in the percent the zoom control shows, at which a frame
@@ -139,20 +145,33 @@ export function layoutIsolation(
   return laid.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
-/** The space above a labelled section's first row, which holds its label over its pages' titles. */
-export const SECTION_GAP = 800;
+/** What a frame's title takes over it on the screen. */
+const FRAME_TITLE_SCREEN_HEIGHT = 28;
+
+/**
+ * The factor a frame's title is drawn at on the canvas: its own size on the
+ * screen, `1 / zoom`, until that would reach the arrows over it.
+ */
+export function frameTitleScale(zoom: number): number {
+  return Math.min(1 / zoom, TITLES_ROOM / FRAME_TITLE_SCREEN_HEIGHT);
+}
+
+/** The space a labelled section's first row takes besides {@link ROW_GAP}, which holds its label over its pages' titles. */
+export const SECTION_GAP = 640;
 
 /** What a section's label takes above its first row on the screen: its text, and the clearance that leaves the row's page titles free. */
 export const SECTION_LABEL_SCREEN_HEIGHT = 64;
 
+/** What a zone keeps free over its label, in the same pixels. */
+export const ZONE_LABEL_INSET = 8;
+
 /**
  * The factor a section's label is drawn at on the canvas: its own size on
- * the screen, `1 / zoom`, until that would reach into the section above,
- * then the most the room between the two sections holds, so the label never
- * overlaps a frame.
+ * the screen, `1 / zoom`, until that would reach the arrows under the section
+ * above.
  */
 export function sectionLabelScale(zoom: number): number {
-  const room = SECTION_GAP + ROW_GAP;
+  const room = SECTION_GAP + TITLES_ROOM;
   return Math.min(1 / zoom, room / SECTION_LABEL_SCREEN_HEIGHT);
 }
 
@@ -271,6 +290,31 @@ export function fitCamera(
     y: y + room.height / 2 - (bounds.y + bounds.height / 2) * zoom,
     zoom,
   };
+}
+
+/**
+ * The camera that shows the whole of `bounds` clear of `covers`. A cover in a
+ * corner takes its strip of the viewport only when the fit without it draws
+ * `bounds`, with `margin` around it, under the cover.
+ */
+export function fitClear(
+  bounds: PreviewRect,
+  size: ViewportSize,
+  covers: readonly CanvasCover[],
+  { padding, margin }: { padding: number; margin: number },
+): CanvasView {
+  const fitPast = (kept: readonly CanvasCover[]) =>
+    fitCamera(bounds, roomOf(size, kept), padding);
+  const wide = fitPast(covers.filter(({ isCorner }) => !isCorner));
+  const drawn = {
+    x: wide.x + bounds.x * wide.zoom - margin,
+    y: wide.y + bounds.y * wide.zoom - margin,
+    width: bounds.width * wide.zoom + margin * 2,
+    height: bounds.height * wide.zoom + margin * 2,
+  };
+  return covers.some((cover) => cover.isCorner && overlaps(drawn, cover))
+    ? fitPast(covers)
+    : wide;
 }
 
 function panToShow(

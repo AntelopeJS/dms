@@ -70,10 +70,10 @@ describe("Overview arrows", () => {
     expect(bend?.y).toBe(turn?.y);
     expect(bend?.y).toBeGreaterThan(800);
     expect(bend?.y).toBeLessThan(1200);
-    expect(down?.points).toEqual([
-      { x: 500, y: 800 },
-      { x: 500, y: 1200 },
-    ]);
+    const [out, into] = down?.points ?? [];
+    expect(down?.points).toHaveLength(2);
+    expect([out?.y, into?.y]).toEqual([800, 1200]);
+    expect(into?.x).toBe(out?.x);
     expect(both?.from).toBe("d");
   });
 

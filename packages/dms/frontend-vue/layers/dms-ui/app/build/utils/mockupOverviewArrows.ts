@@ -2,7 +2,7 @@ import type { WorldPoint } from "../../components/flow-canvas/canvasCamera";
 import type { MockupLinkState } from "./canvasLinks";
 import type { MockupPageState } from "./mockup";
 import type { OverviewFrame } from "./mockupOverview";
-import { routeArrows } from "./mockupOverviewRoutes";
+import { routeArrows, type ArrowRoute } from "./mockupOverviewRoutes";
 import type { PageExits } from "./mockupPageExits";
 
 /** What an arrow of the Overview stands for: a link between its pages, else a parent over its sub-page. */
@@ -10,8 +10,7 @@ export type OverviewArrowKind = "link" | "parent";
 
 /** The words of the buttons an arrow stands for, and where they sit on it. */
 export interface OverviewArrowLabel {
-  /** Each button's label as the page writes it: one that starts with `$` is a translation key. */
-  texts: readonly string[];
+  text: string;
   /** The middle of the label, on the arrow, in the frames' own pixels. */
   at: WorldPoint;
 }
@@ -43,70 +42,77 @@ export function arrowPath(points: readonly WorldPoint[]): string {
 export const ARROW_LABEL_MAX_SCALE = 8;
 
 /** Between the labels of two buttons one arrow stands for. */
-export const LABEL_SEPARATOR = " · ";
+const LABEL_SEPARATOR = " · ";
 
 /** About the size of a label on the screen: its height, and its width per letter and around them. */
 const LABEL_SIZE = { height: 22, perLetter: 7, around: 20 } as const;
 
-/** The shortest part of an arrow across the canvas that a label sits on, when there is one: a label is wider than it is high. */
-const LABEL_MIN_ACROSS = 600;
+/** Where along a part of the arrow a label sits: the middle, else the nearest place to it clear of the other labels. */
+const LABEL_PLACES = Array.from(
+  { length: 19 },
+  (_, index) => 0.5 + (index % 2 ? 0.05 : -0.05) * Math.ceil(index / 2),
+);
 
-/** Where along its part of the arrow a label sits: the middle, else the first place clear of the other labels. */
-const LABEL_PLACES = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9] as const;
+/** A label to place: its width on the canvas, and the places for its middle, best first. */
+interface LabelToPlace {
+  index: number;
+  width: number;
+  places: readonly WorldPoint[];
+}
 
-/** The part of an arrow its label sits on: its longest one across the canvas, else its longest. */
-function labelledPart(points: readonly WorldPoint[]) {
-  return points
-    .slice(1)
-    .map((end, index) => {
-      const start = points[index] ?? end;
-      const across = Math.abs(end.x - start.x);
-      const length = across + Math.abs(end.y - start.y);
-      return { start, end, length, isWide: across >= LABEL_MIN_ACROSS };
-    })
-    .sort(
-      (a, b) => Number(b.isWide) - Number(a.isWide) || b.length - a.length,
-    )[0];
+/** The most often the labels are placed again to find one that has no clear place some room. */
+const LABEL_TRIES = 5;
+
+/** Puts each label in turn at its first place clear of the ones before it; `stuck` holds those that have none, which take their first place. */
+function placeLabels(labels: readonly LabelToPlace[]) {
+  const spots = new Map<LabelToPlace, WorldPoint>();
+  const stuck: LabelToPlace[] = [];
+  const height = LABEL_SIZE.height * ARROW_LABEL_MAX_SCALE;
+  for (const label of labels) {
+    const clear = label.places.find((at) =>
+      [...spots].every(
+        ([{ width }, other]) =>
+          Math.abs(other.y - at.y) >= height ||
+          Math.abs(other.x - at.x) >= (width + label.width) / 2,
+      ),
+    );
+    const at = clear ?? label.places[0];
+    if (at) spots.set(label, at);
+    if (!clear) stuck.push(label);
+  }
+  return { spots, stuck };
 }
 
 /**
  * The middle of the label of each arrow that has one, by the arrow's index:
- * on the arrow and clear of the other labels while it has the room, the
- * shortest arrows, which have the least, first.
+ * on the arrow, and clear of the other labels while there is room. A label
+ * that finds no clear place goes first the next time round.
  */
 function labelSpots(
-  routes: readonly (readonly WorldPoint[])[],
-  texts: readonly (readonly string[])[],
+  routes: readonly ArrowRoute[],
+  texts: readonly string[],
 ): Map<number, WorldPoint> {
-  const height = LABEL_SIZE.height * ARROW_LABEL_MAX_SCALE;
-  const spots = new Map<number, WorldPoint>();
-  const placed: { at: WorldPoint; width: number }[] = [];
-  const parts = routes.flatMap((points, index) => {
-    const part = labelledPart(points);
-    const letters = texts[index]?.join(LABEL_SEPARATOR).length ?? 0;
-    return part && letters ? [{ ...part, index, letters }] : [];
-  });
-  for (const { start, end, index, letters } of parts.sort(
-    (a, b) => a.length - b.length,
-  )) {
+  let labels = routes.flatMap(({ open }, index): LabelToPlace[] => {
+    const letters = texts[index]?.length ?? 0;
+    if (!letters) return [];
     const width =
       (letters * LABEL_SIZE.perLetter + LABEL_SIZE.around) *
       ARROW_LABEL_MAX_SCALE;
-    const places = LABEL_PLACES.map((share) => ({
-      x: start.x + (end.x - start.x) * share,
-      y: start.y + (end.y - start.y) * share,
-    }));
-    const isClear = (at: WorldPoint) =>
-      placed.every(
-        (other) =>
-          Math.abs(other.at.y - at.y) >= height ||
-          Math.abs(other.at.x - at.x) >= (other.width + width) / 2,
-      );
-    const at = places.find(isClear) ?? places[0] ?? start;
-    placed.push({ at, width });
-    spots.set(index, at);
+    const places = open.flatMap(({ start, end }) =>
+      LABEL_PLACES.map((share) => ({
+        x: start.x + (end.x - start.x) * share,
+        y: start.y + (end.y - start.y) * share,
+      })),
+    );
+    return [{ index, width, places }];
+  });
+  let placed = placeLabels(labels);
+  for (let tries = 1; placed.stuck.length && tries < LABEL_TRIES; tries++) {
+    const first = new Set(placed.stuck);
+    labels = [...first, ...labels.filter((label) => !first.has(label))];
+    placed = placeLabels(labels);
   }
-  return spots;
+  return new Map([...placed.spots].map(([{ index }, at]) => [index, at]));
 }
 
 /** What the arrows of a pair of pages hold: which way each link goes, and whether one page is the other's parent. */
@@ -121,18 +127,26 @@ interface Pair {
 /** A page as its arrows read it. */
 export type LinkedPage = Pick<MockupPageState, "id" | "links" | "parent">;
 
+/** What names the arrows. */
+export interface ArrowNames {
+  /** The buttons of each page, by its id. */
+  exits?: ReadonlyMap<string, Pick<PageExits, "buttons">>;
+  /** Reads a button's label in the reader's language: one that starts with `$` is a translation key. */
+  localize?: (label: string) => string;
+}
+
 /**
  * The arrows between the frames laid out, one for each pair of pages that
  * link or nest. It is solid when either links to the other, with a head at
  * each end when both do, else dashed from the parent to its sub-page. A page
- * laid out nowhere, and a link of a page to itself, draw none. `exits` holds
- * the buttons of each page, which name the arrows they make: those that lead
- * the way the arrow runs first.
+ * laid out nowhere, and a link of a page to itself, draw none. The buttons of
+ * the pages name the arrows they make: those that lead the way the arrow runs
+ * first.
  */
 export function overviewArrows(
   frames: readonly OverviewFrame[],
   pages: readonly LinkedPage[],
-  exits?: ReadonlyMap<string, Pick<PageExits, "buttons">>,
+  { exits, localize }: ArrowNames = {},
 ): OverviewArrow[] {
   const laidOut = new Set(frames.map((frame) => frame.id));
   const pairs = new Map<string, Pair>();
@@ -177,18 +191,22 @@ export function overviewArrows(
     };
   });
   const labelsOf = (from: string, to: string) =>
-    exits?.get(from)?.buttons.get(to) ?? [];
-  const texts = joined.map(({ from, to }) => [
-    ...new Set([...labelsOf(from, to), ...labelsOf(to, from)]),
-  ]);
+    (exits?.get(from)?.buttons.get(to) ?? []).map((label) =>
+      localize ? localize(label) : label,
+    );
+  const texts = joined.map(({ from, to }) =>
+    [...new Set([...labelsOf(from, to), ...labelsOf(to, from)])].join(
+      LABEL_SEPARATOR,
+    ),
+  );
   const routes = routeArrows(frames, joined);
   const spots = labelSpots(routes, texts);
   return joined.map((arrow, index): OverviewArrow => {
     const at = spots.get(index);
     return {
       ...arrow,
-      points: routes[index] ?? [],
-      ...(at && { label: { texts: texts[index] ?? [], at } }),
+      points: routes[index]?.points ?? [],
+      ...(at && { label: { text: texts[index] ?? "", at } }),
     };
   });
 }

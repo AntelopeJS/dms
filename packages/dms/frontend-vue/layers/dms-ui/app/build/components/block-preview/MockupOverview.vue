@@ -22,10 +22,12 @@ import {
   type OverviewSectionTitle,
 } from "../../utils/mockupOverviewSections";
 import {
+  frameTitleScale,
   OVERVIEW_FRAME_WIDTH,
   SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
   showsOpenButton,
+  ZONE_LABEL_INSET,
   type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
@@ -84,7 +86,8 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * the canvas, as a
  * transform, the dot grid and the CSS custom property `--dms-zoom`, which
  * the pieces drawn at their own size on the screen scale by, and
- * `--dms-section-scale`, which a section's title does. It stays mounted
+ * `--dms-title-scale` and `--dms-section-scale`, which the titles of the
+ * frames and of the sections do. It stays mounted
  * while a page is open, hidden, with its live frames booted and holding their
  * pages, and takes the focus again when it shows.
  */
@@ -131,10 +134,10 @@ const isOpenShown = computed(() =>
   showsOpenButton(props.overview.camera.value.zoom),
 );
 
-/** Draws a label at its own size on the screen, however far the canvas is zoomed out: one frame wide, above it. */
+/** Draws a frame's title at its own size on the screen while the row gap holds it: one frame wide, above it. */
 const labelStyle = {
-  width: `calc(${OVERVIEW_FRAME_WIDTH}px * var(--dms-zoom, 1))`,
-  transform: "scale(calc(1 / var(--dms-zoom, 1)))",
+  width: `calc(${OVERVIEW_FRAME_WIDTH}px / var(--dms-title-scale, 1))`,
+  transform: "scale(var(--dms-title-scale, 1))",
   transformOrigin: "bottom left",
 };
 /** Draws a section's title at its own size on the screen, above its first row's page titles, and inside its zone when it has one. */
@@ -144,7 +147,7 @@ function sectionStyle({
   zone,
 }: OverviewSectionLabel<OverviewSectionTitle>) {
   const scale = zone
-    ? `min(var(--dms-section-scale, 1), ${(y - zone.y) / SECTION_LABEL_SCREEN_HEIGHT})`
+    ? `min(var(--dms-section-scale, 1), ${(y - zone.y) / (SECTION_LABEL_SCREEN_HEIGHT + ZONE_LABEL_INSET)})`
     : "var(--dms-section-scale, 1)";
   return {
     width: `calc(${width}px / ${scale})`,
@@ -159,8 +162,9 @@ const OVERVIEW_MARKS = {
   pan: "data-dms-mockup-overview-pan",
 };
 
-/** The custom properties that follow the zoom besides `--dms-zoom`: the scale of a section's title. */
+/** The custom properties that follow the zoom besides `--dms-zoom`: the scale of a frame's title and of a section's. */
 const zoomProperties = (zoom: number) => ({
+  "--dms-title-scale": String(frameTitleScale(zoom)),
   "--dms-section-scale": String(sectionLabelScale(zoom)),
 });
 
@@ -262,8 +266,9 @@ function focusFrame(id: string): void {
   props.overview.pick(id);
 }
 
-/** The title of the page `id` is a sub-page of, which its frame's title names first. */
+/** The title of the page `id` is a sub-page of, which its frame's title names first: not by domain, where it heads the column. */
 function parentTitle(id: string): string | undefined {
+  if (props.overview.grouping.value === "domain") return undefined;
   const parent = pageById.value.get(id)?.parent;
   return parent === undefined ? undefined : pageById.value.get(parent)?.title;
 }
@@ -401,7 +406,10 @@ function onPointerDown(event: PointerEvent): void {
       :data-dms-mockup-overview-section="overviewSectionKey(entry.label)"
     >
       <div class="absolute bottom-full left-0" :style="sectionStyle(entry)">
-        <MockupOverviewSectionLabel :label="entry.label" />
+        <MockupOverviewSectionLabel
+          :label="entry.label"
+          :class="{ 'bg-muted': !entry.zone }"
+        />
       </div>
     </div>
     <MockupOverviewArrows :arrows="litArrows" layer="lit" />

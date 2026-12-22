@@ -54,6 +54,7 @@ describe("Group by on the Overview", () => {
     expect(chosen()).toBe("dms.mockup.overview_group_category");
     expect(findAll(ZONE)).toHaveLength(0);
     expect(inOneColumn()).toBe(false);
+    expect(findAll("[data-dms-mockup-overview-parent]")).not.toHaveLength(0);
 
     await choose("dms.mockup.overview_group_domain");
 
@@ -64,6 +65,7 @@ describe("Group by on the Overview", () => {
       ),
     ).toEqual(["", "sales", "customers", "billing", "service"]);
     expect(inOneColumn()).toBe(true);
+    expect(findAll("[data-dms-mockup-overview-parent]")).toHaveLength(0);
     expect(driver.frameIds()).toHaveLength(28);
     for (const { id } of crmPages()) expect(driver.isInView(id)).toBe(true);
   });

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   layoutIsolation,
+  SECTION_GAP,
+  TITLES_ROOM,
   type OverviewFrame,
 } from "../layers/dms-ui/app/entries/utils/mockupOverview";
 import {
@@ -24,6 +26,9 @@ import { mockupPage } from "./helpers/mockup-runtime";
 /** Heights as real pages have them: none alike in a row, some three screens tall. */
 const unevenHeight = (id: string) => 700 + ((id.length * 397) % 1900);
 
+const localize = (label: string) =>
+  label === "$dms.table.new_row" ? "New entry" : label;
+
 function lay(grouping: OverviewGrouping, pages: MockupPageState[]) {
   const exits = new Map(pages.map((page) => [page.id, pageExits(page)]));
   const layout = layoutOverview(grouping, {
@@ -36,7 +41,7 @@ function lay(grouping: OverviewGrouping, pages: MockupPageState[]) {
   return {
     ...layout,
     exits,
-    arrows: overviewArrows(layout.frames, pages, exits),
+    arrows: overviewArrows(layout.frames, pages, { exits, localize }),
   };
 }
 
@@ -182,7 +187,7 @@ describe.each(OVERVIEW_GROUPINGS)(
       for (const { id } of pages) {
         const focused = layoutIsolation(id, frames, arrows);
         expect(
-          routeFaults(focused, overviewArrows(focused, pages, exits)),
+          routeFaults(focused, overviewArrows(focused, pages, { exits })),
         ).toEqual([]);
       }
     });
@@ -221,44 +226,78 @@ describe.each(OVERVIEW_GROUPINGS)(
       expect(merged).toEqual([]);
     });
 
-    it("carry the label of the button that makes them, clear of every page, and none when a row's click does (fails when a row's click shows its action, a button's arrow shows nothing, or a label covers a page)", () => {
-      const { arrows, frames } = lay(grouping, crmPages());
+    it("carry the label of the button that makes them, clear of every page, every title and one another, and none when a row's click does (fails when a row's click shows its action, a button's arrow shows nothing, or a label sits in the narrow room beside a page)", () => {
+      const { arrows, frames, labels: headers } = lay(grouping, crmPages());
       const labels = Object.fromEntries(
         arrows.map(({ from, to, label }) => [
           [from, to].sort().join(" "),
-          label?.texts,
+          label?.text,
         ]),
       );
 
       expect(labels).toMatchObject({
-        "customer-new lead": ["Qualify"],
-        "lead quote-new": ["Create quote"],
-        "order quote": ["Turn into order"],
-        "invoice quote": ["Invoice it"],
-        "order ticket": ["Plan installation"],
-        "customer quote-new": ["New quote"],
-        "customer ticket": ["Open customer"],
-        "invoice payment": ["Record payment"],
-        "dashboard invoices": ["Chase payments"],
-        "dashboard quote": ["Quote to sign"],
-        "planning ticket-new": ["Add a visit"],
-        "lead lead-edit": ["Edit"],
-        "lead-new leads": ["$dms.table.new_row"],
+        "customer-new lead": "Qualify",
+        "lead quote-new": "Create quote",
+        "order quote": "Turn into order",
+        "invoice quote": "Invoice it",
+        "order ticket": "Plan installation",
+        "customer quote-new": "New quote",
+        "customer ticket": "Open customer",
+        "invoice payment": "Record payment",
+        "dashboard invoices": "Chase payments",
+        "dashboard quote": "Quote to sign",
+        "planning ticket-new": "Add a visit",
+        "lead lead-edit": "Edit",
+        "lead-new leads": "New entry",
       });
       expect(labels).toHaveProperty(["lead leads"], undefined);
       expect(labels).toHaveProperty(["order orders"], undefined);
 
-      const height = 22 * ARROW_LABEL_MAX_SCALE;
-      for (const { label } of arrows) {
-        if (!label) continue;
-        const box = {
-          x: label.at.x - 1,
-          y: label.at.y - height / 2,
-          width: 2,
-          height,
-        };
-        expect(frames.filter(({ rect }) => overlaps(rect, box))).toEqual([]);
-      }
+      const boxes = arrows.flatMap(({ label }) => {
+        if (!label) return [];
+        const width = (label.text.length * 7 + 20) * ARROW_LABEL_MAX_SCALE;
+        const height = 22 * ARROW_LABEL_MAX_SCALE;
+        return [
+          {
+            name: label.text,
+            x: label.at.x - width / 2,
+            y: label.at.y - height / 2,
+            width,
+            height,
+          },
+        ];
+      });
+      const headed = TITLES_ROOM + SECTION_GAP;
+      const titled = [
+        ...frames.map(({ id, rect }) => ({
+          id,
+          ...rect,
+          y: rect.y - TITLES_ROOM,
+          height: rect.height + TITLES_ROOM,
+        })),
+        ...headers.map(({ label, x, y, width }) => ({
+          id: `the header of ${overviewSectionKey(label)}`,
+          x,
+          y: y - headed,
+          width,
+          height: headed,
+        })),
+      ];
+      expect(
+        boxes.flatMap((box) =>
+          titled
+            .filter((frame) => overlaps(frame, box))
+            .map(({ id }) => `${box.name} covers ${id}`),
+        ),
+      ).toEqual([]);
+      expect(
+        boxes.flatMap((box, index) =>
+          boxes
+            .slice(index + 1)
+            .filter((other) => overlaps(other, box))
+            .map(({ name }) => `${box.name} covers ${name}`),
+        ),
+      ).toEqual([]);
     });
   },
 );

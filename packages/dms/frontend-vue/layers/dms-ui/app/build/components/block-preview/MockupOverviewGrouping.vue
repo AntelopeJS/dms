@@ -32,7 +32,7 @@ function choose(value: string | number | undefined): void {
   <div
     class="bg-default ring-default flex items-center gap-2 rounded-lg p-1 ps-3 shadow-md ring"
     data-dms-mockup-overview-grouping
-    data-dms-canvas-cover
+    data-dms-canvas-cover="corner"
     @keydown.up.stop
     @keydown.down.stop
     @keydown.left.stop

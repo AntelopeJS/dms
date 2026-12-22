@@ -4,7 +4,9 @@ import {
   framesBounds,
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
+  ROW_GAP,
   splitEvenly,
+  TITLES_ROOM,
   type OverviewFrame,
   type OverviewLayout,
   type OverviewPage,
@@ -16,14 +18,11 @@ import { pageForest } from "./mockupPageTree";
 /** The space between two columns, which holds the edges of two zones and the arrows that pass between them. */
 const DOMAIN_COLUMN_GAP = 480;
 
-/** The space between two pages of a column, which holds the arrows between the objects and their labels. */
-const DOMAIN_ROW_GAP = 800;
-
 /** The space between a zone's edge and its frames, but over them. */
 const ZONE_PADDING = 160;
 
 /** The space between a zone's top edge and its frames, which holds its label over its pages' titles. */
-const ZONE_HEADER = 640;
+const ZONE_HEADER = TITLES_ROOM + 320;
 
 /** The space between the zones of two shelves, which the arrows between them run along. */
 const SHELF_GAP = 560;
@@ -156,8 +155,7 @@ function fittingShelves(
     const height = columns
       .map((shelf) => Math.max(...shelf.map((stack) => stack.length)))
       .reduce(
-        (sum, rows) =>
-          sum + rows * (USUAL_PAGE_HEIGHT + DOMAIN_ROW_GAP) + ZONE_HEADER,
+        (sum, rows) => sum + rows * (USUAL_PAGE_HEIGHT + ROW_GAP) + ZONE_HEADER,
         0,
       );
     return Math.max(width / SCREEN_RATIO, height);
@@ -191,7 +189,7 @@ function layoutShelf(shelf: readonly ZoneRow[], top: number) {
       });
       bottom = Math.max(bottom, y + height);
     }
-    y = bottom + DOMAIN_ROW_GAP;
+    y = bottom + ROW_GAP;
   }
   return { frames, bottom };
 }
@@ -225,8 +223,7 @@ export function layoutDomains<Label>(
     for (const frame of frames) laid.set(frame.id, frame);
     const isZoneOver = shelves[index + 1]?.[0]?.zone !== shelf[0]?.zone;
     top =
-      bottom +
-      (isZoneOver ? ZONE_PADDING + SHELF_GAP + ZONE_HEADER : DOMAIN_ROW_GAP);
+      bottom + (isZoneOver ? ZONE_PADDING + SHELF_GAP + ZONE_HEADER : ROW_GAP);
   }
   const framesOf = zones.map(({ objects }) =>
     objects
