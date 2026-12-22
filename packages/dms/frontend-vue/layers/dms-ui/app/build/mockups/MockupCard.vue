@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { formatRelativeTime } from "#dms-core/app/utils/formatter";
-import MockupBuiltBadge from "../components/block-preview/MockupBuiltBadge.vue";
+import MockupBuiltIcon from "../components/block-preview/MockupBuiltIcon.vue";
 import MockupSyncButton from "../components/block-preview/MockupSyncButton.vue";
 import type { MockupSource, MockupSummary } from "../utils/mockup";
-import type { MockupRelatedPage } from "../utils/mockupBuilt";
+import {
+  type MockupPageBuild,
+  type MockupRelatedPage,
+  pageBuildOf,
+} from "../utils/mockupBuilt";
 import { badgeOf, pageRowsOf, stageOf } from "../utils/mockupCard";
 import type { CardImageState } from "../utils/mockupCardImage";
 import { mockupViewerPath } from "../utils/mockupLinks";
@@ -19,8 +23,8 @@ import MockupThumbnail from "./MockupThumbnail.vue";
  * rename, copy or delete it, where it came from, its open comments, and when it last changed. The
  * whole card opens the viewer. It lists the real pages a built mockup made,
  * each a link of its own, and each page of the mockup that copies or extends
- * a built page, with Sync from build and the warning when the page differs
- * from its built page, as the viewer offers them.
+ * a built page, with Sync from build and, unless it matches its built
+ * page, its build status, as the viewer shows them.
  */
 const props = defineProps<{
   mockup: MockupSummary;
@@ -50,7 +54,18 @@ const SOURCE_KEYS: Record<MockupSource, string> = {
 const { t, locale } = useI18n();
 
 const badge = computed(() => badgeOf(stageOf(props.mockup)));
-const pageRows = computed(() => pageRowsOf(props.mockup));
+function differingBuild(
+  page: MockupRelatedPage | undefined,
+): MockupPageBuild | undefined {
+  const build = page && pageBuildOf(page.built);
+  return build?.status === "matches" ? undefined : build;
+}
+const pageRows = computed(() =>
+  pageRowsOf(props.mockup).map((row) => ({
+    ...row,
+    build: differingBuild(row.related),
+  })),
+);
 const statusLabel = computed(() =>
   t(`dms.mockup.${badge.value.key}`, badge.value.params ?? {}),
 );
@@ -208,7 +223,7 @@ const menu = computed(() => [
           </DmsLink>
           <span v-else class="text-muted text-xs">{{ row.title }}</span>
           <template v-if="row.related">
-            <MockupBuiltBadge :relation="row.related.built" class="relative" />
+            <MockupBuiltIcon :build="row.build" tabindex="0" class="relative" />
             <MockupSyncButton
               :relation="row.related.built"
               :is-syncing="resyncing === row.related.id"

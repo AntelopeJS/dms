@@ -298,7 +298,7 @@ it("badges a built mockup whose built page changed since Out of sync (fails on k
   ).toBe("warning");
 });
 
-it("offers Sync from build on Home copied into a draft and extended in it while its built page is unchanged, warning that the mockup changed it (fails when the card offers it only on a built mockup, or once the built page changed)", async () => {
+it("offers Sync from build on Home copied into a draft and extended in it while its built page is unchanged, saying the mockup changed it (fails when the card offers it only on a built mockup, or once the built page changed)", async () => {
   const extended = {
     ...draft,
     name: "desk",
@@ -328,9 +328,11 @@ it("offers Sync from build on Home copied into a draft and extended in it while 
   ).toBe("Sync from build");
   expect(
     row
-      ?.querySelector("[data-dms-mockup-built-differs]")
-      ?.getAttribute("title"),
-  ).toBe("Changed in the mockup");
+      ?.querySelector("[data-dms-mockup-page-built]")
+      ?.getAttribute("aria-label"),
+  ).toBe(
+    "Changed here. 1 block added or changed in the mockup. The build updates the page in the app.",
+  );
 });
 
 it("lists each built page once, joined to the mockup page related to it, a built page no mockup page relates to as a link alone, and shows the action disabled with its reason on a page the builder cannot read (fails on a related page listed twice, an action on an unrelated page, or an action that disappears)", async () => {

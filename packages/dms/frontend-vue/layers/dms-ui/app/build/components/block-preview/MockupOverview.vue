@@ -30,7 +30,7 @@ import {
   type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
-import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
+import type { MockupPageBuild } from "../../utils/mockupBuilt";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupCanvas from "./MockupCanvas.vue";
@@ -111,8 +111,8 @@ const props = defineProps<{
   tool: CanvasTool;
   /** Whether the minimap shows: not while the DB explorer covers the canvas. */
   hasMinimap: boolean;
-  /** Each page that copies or extends a built page, by id: Sync from build shows under Open on each, and the title warns when the page differs from it. */
-  built: ReadonlyMap<string, MockupBuiltRelation>;
+  /** The build status of each page a build handles, by id. */
+  builds: ReadonlyMap<string, MockupPageBuild>;
   /** The page being synced from its built page, while one is. */
   syncing?: string;
 }>();
@@ -317,7 +317,7 @@ function onPointerDown(event: PointerEvent): void {
       :icon="iconById.get(frame.id)"
       :parent-title="parentTitle(frame.id)"
       :open-comments="pins.openByPage.value.get(frame.id)"
-      :built="built.get(frame.id)"
+      :build="builds.get(frame.id)"
       :capture="
         shownCapture(
           overview.captures.value,
@@ -328,6 +328,7 @@ function onPointerDown(event: PointerEvent): void {
       "
       :capture-key="overview.captureKeys.value.get(frame.id)"
       :blocks="blocksById.get(frame.id) ?? []"
+      :is-shown="overview.isOpen.value"
       :is-live="live.has(frame.id)"
       :is-picked="picked === frame.id"
       :is-linked="linked.has(frame.id)"

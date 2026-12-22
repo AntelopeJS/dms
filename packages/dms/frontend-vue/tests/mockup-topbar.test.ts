@@ -110,7 +110,7 @@ describe("the Studio header of the top bar", () => {
 });
 
 describe("the top bar", () => {
-  it("holds the way back, the title, the view tabs, Search, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
+  it("holds the way back, the title, the view tabs, Search, the build status of the open page, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
@@ -129,6 +129,7 @@ describe("the top bar", () => {
     ]);
     expect(controlsOf(left ?? bar)).toContain("data-dms-mockup-search");
     expect(controlsOf(right ?? bar)).toEqual([
+      "data-dms-mockup-built-status",
       "data-dms-mockup-preview-toggle",
       "data-dms-mockup-build",
       "data-dms-mockup-build-menu",
