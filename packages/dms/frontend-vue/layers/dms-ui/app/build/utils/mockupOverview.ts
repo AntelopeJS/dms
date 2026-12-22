@@ -22,10 +22,10 @@ export const OVERVIEW_MIN_HEIGHT = 800;
 export const OVERVIEW_MAX_COLUMNS = 8;
 
 /** The space between two frames of a row, in the frames' own pixels. */
-const COLUMN_GAP = 160;
+export const COLUMN_GAP = 160;
 
-/** The space between two rows, which holds the titles of the row below. */
-const ROW_GAP = 400;
+/** The space between two rows, which holds the arrows that run under the row above and the titles of the row below. */
+export const ROW_GAP = 560;
 
 /**
  * The least zoom, in the percent the zoom control shows, at which a frame
@@ -52,10 +52,16 @@ export interface OverviewPage {
   height?: number;
 }
 
-/** How many pages each row holds: all of them up to the limit, else rows as even as can be. */
-function columnsFor(count: number): number {
-  if (count <= OVERVIEW_MAX_COLUMNS) return Math.max(count, 1);
-  return Math.ceil(count / Math.ceil(count / OVERVIEW_MAX_COLUMNS));
+/** The items in rows of at most `most`, as even as can be. */
+export function splitEvenly<Item>(
+  items: readonly Item[],
+  most: number,
+): Item[][] {
+  const rows = Math.ceil(items.length / most);
+  const length = Math.ceil(items.length / rows);
+  return Array.from({ length: rows }, (_, row) =>
+    items.slice(row * length, (row + 1) * length),
+  );
 }
 
 /**
@@ -65,11 +71,10 @@ function columnsFor(count: number): number {
  * each row starting below the tallest frame of the row above.
  */
 export function layoutFrames(pages: readonly OverviewPage[]): OverviewFrame[] {
-  const columns = columnsFor(pages.length);
   const frames: OverviewFrame[] = [];
   let top = 0;
-  for (let start = 0; start < pages.length; start += columns) {
-    const row = pages.slice(start, start + columns).map((page, column) => ({
+  for (const rowPages of splitEvenly(pages, OVERVIEW_MAX_COLUMNS)) {
+    const row = rowPages.map((page, column) => ({
       id: page.id,
       rect: {
         x: column * (OVERVIEW_FRAME_WIDTH + COLUMN_GAP),
@@ -158,10 +163,15 @@ export interface OverviewSection<Label> {
   pages: readonly OverviewPage[];
 }
 
-/** A section's label on the canvas: drawn above the first row of its pages, which starts at `y`. */
+/** A section's label on the canvas: drawn above the first row of its pages, which starts at `x` and `y`. */
 export interface OverviewSectionLabel<Label> {
   label: Label;
+  x: number;
   y: number;
+  /** The most the label takes across. */
+  width: number;
+  /** The box drawn around its pages and its label; none for a section laid out in rows across the whole canvas. */
+  zone?: PreviewRect;
   /** The pages laid out under it. */
   pages: string[];
 }
@@ -193,7 +203,9 @@ export function layoutSections<Label>(
     if (section.label !== undefined)
       labels.push({
         label: section.label,
+        x: 0,
         y: top,
+        width: OVERVIEW_FRAME_WIDTH * 2,
         pages: laid.map((frame) => frame.id),
       });
     frames.push(...laid);

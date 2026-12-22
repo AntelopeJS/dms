@@ -17,11 +17,16 @@ import {
   mockupPageIcon,
   type MockupSidebarExtras,
 } from "../../utils/mockupFrame";
-import { overviewSectionKey } from "../../utils/mockupOverviewSections";
+import {
+  overviewSectionKey,
+  type OverviewSectionTitle,
+} from "../../utils/mockupOverviewSections";
 import {
   OVERVIEW_FRAME_WIDTH,
+  SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
   showsOpenButton,
+  type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
 import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
@@ -30,6 +35,7 @@ import { shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupCanvas from "./MockupCanvas.vue";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
+import MockupOverviewGrouping from "./MockupOverviewGrouping.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
@@ -46,9 +52,11 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * or ⌘ and the wheel or a pinch zooms around the pointer, a left drag pans
  * while the toolbar's Hand is chosen or Space is held, and so does a
  * middle-button drag. The arrow keys pan too. The minimap sits in its bottom
- * right corner while `hasMinimap`. A mockup with sections lays each section's frames out in rows of
- * their own, under the section's title. Each page is drawn live once and
- * captured as an image, which its frame shows from then on, so no page ever
+ * right corner while `hasMinimap`, and Group by in its top right one. By
+ * category, a mockup with sections lays each section's frames out in rows of
+ * their own, under the section's title; by domain, each section is a zone
+ * with a border, and each object in it one column of frames. Each page is
+ * drawn live once and captured as an image, which its frame shows from then on, so no page ever
  * goes blank: a frame shows the page's image until its live drawing covers it,
  * and a page never captured shows a grey outline of its blocks. The picked
  * page, and the frames in view while they are wide enough to read, are drawn
@@ -66,8 +74,9 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * fitted on them, until Show all pages or Escape brings every page back.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
- * link to. Every arrow shows at all times, a thin line with a small head under
- * the frames and their titles. While a page is picked, its arrows light up
+ * link to. It runs at right angles around the other frames, under the label
+ * of the button that makes it when one does. Every arrow shows at all times,
+ * a thin line with a small head under the frames and their titles. While a page is picked, its arrows light up
  * over the titles, the pages at their other end are outlined, and the other
  * arrows fade; a hover lights none. They are laid out once per layout, in
  * the frames' own pixels, so a pan or a zoom moves them with the frames. A
@@ -128,12 +137,21 @@ const labelStyle = {
   transform: "scale(calc(1 / var(--dms-zoom, 1)))",
   transformOrigin: "bottom left",
 };
-/** Draws a section's title at its own size on the screen, above its first row's page titles. */
-const sectionStyle = {
-  width: `calc(${OVERVIEW_FRAME_WIDTH * 2}px / var(--dms-section-scale, 1))`,
-  transform: "scale(var(--dms-section-scale, 1))",
-  transformOrigin: "bottom left",
-};
+/** Draws a section's title at its own size on the screen, above its first row's page titles, and inside its zone when it has one. */
+function sectionStyle({
+  y,
+  width,
+  zone,
+}: OverviewSectionLabel<OverviewSectionTitle>) {
+  const scale = zone
+    ? `min(var(--dms-section-scale, 1), ${(y - zone.y) / SECTION_LABEL_SCREEN_HEIGHT})`
+    : "var(--dms-section-scale, 1)";
+  return {
+    width: `calc(${width}px / ${scale})`,
+    transform: `scale(${scale})`,
+    transformOrigin: "bottom left",
+  };
+}
 
 /** The attributes tests and journeys find the Overview's world and its pan overlay by. */
 const OVERVIEW_MARKS = {
@@ -286,6 +304,17 @@ function onPointerDown(event: PointerEvent): void {
     data-dms-mockup-overview
     @pointerdown="onPointerDown"
   >
+    <template
+      v-for="entry in overview.labels.value"
+      :key="overviewSectionKey(entry.label)"
+    >
+      <div
+        v-if="entry.zone"
+        class="dms-overview-zone bg-default/50 border-default pointer-events-none absolute"
+        :style="rectStyle(entry.zone)"
+        :data-dms-mockup-overview-zone="overviewSectionKey(entry.label)"
+      />
+    </template>
     <MockupOverviewArrows :arrows="quietArrows" layer="quiet" />
     <div
       v-for="frame in overview.frames.value"
@@ -367,11 +396,11 @@ function onPointerDown(event: PointerEvent): void {
     <div
       v-for="entry in overview.labels.value"
       :key="overviewSectionKey(entry.label)"
-      class="pointer-events-none absolute left-0 h-0"
-      :style="{ top: `${entry.y}px` }"
+      class="pointer-events-none absolute h-0"
+      :style="{ left: `${entry.x}px`, top: `${entry.y}px` }"
       :data-dms-mockup-overview-section="overviewSectionKey(entry.label)"
     >
-      <div class="absolute bottom-full left-0" :style="sectionStyle">
+      <div class="absolute bottom-full left-0" :style="sectionStyle(entry)">
         <MockupOverviewSectionLabel :label="entry.label" />
       </div>
     </div>
@@ -431,6 +460,12 @@ function onPointerDown(event: PointerEvent): void {
         @action="emit('open', selected.id)"
         @isolate="toggleIsolation"
       />
+      <MockupOverviewGrouping
+        v-if="overview.isOpen.value && overview.frames.value.length"
+        class="absolute top-13.25 right-4 z-40"
+        :grouping="overview.grouping.value"
+        @group="overview.group"
+      />
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
         class="absolute right-4 bottom-4 z-50"
@@ -441,6 +476,11 @@ function onPointerDown(event: PointerEvent): void {
 </template>
 
 <style scoped>
+.dms-overview-zone {
+  border-width: var(--dms-line);
+  border-radius: calc(var(--dms-line) * 8);
+}
+
 .dms-overview-open-corner {
   padding: calc(var(--dms-line) * 12);
 }
