@@ -6,12 +6,9 @@ import {
   watch,
 } from "node:fs";
 import { join } from "node:path";
-import { normalizePath } from "vite";
 
 /** The part of Vite's file watcher that {@link watchFolders} uses. */
 interface FolderWatcher {
-  add(path: string): void;
-  on(event: "unlinkDir", listener: (path: string) => void): void;
   emit(event: "change" | "unlink", path: string): void;
 }
 
@@ -30,18 +27,19 @@ function filesUnder(folder: string): string[] {
 }
 
 /**
- * Has `watcher` watch each of `folders`, once it exists and again each time
- * it comes back after a deletion.
+ * Tells `watcher` of the changes below each of `folders`, once it exists and
+ * again each time it comes back after a deletion.
  *
- * A folder that exists at the start goes to the watcher. One that appears
- * later is watched natively and recursively instead, and `watcher` is told of
- * each file it holds and of each change below it as a `change`, or an
- * `unlink` for a file that went away: the watcher ignores what a path
- * already holds when it is added, so a file written together with the folder
- * would never be reported, and it loses a path when two missing sibling paths
- * are added together, so it cannot be asked for a folder that does not exist
- * yet. A native watch of `projectRoot` says when a folder appears or goes
- * away. Returns the function that ends it.
+ * Each folder is watched natively and recursively, and `watcher` is told of
+ * each change below it as a `change`, or an `unlink` for a file that went
+ * away, and of each file a folder holds when it appears after the start. The
+ * watcher is never asked for the folders: it would hold a handle on each
+ * folder below them, and Windows refuses to rename a folder that holds an
+ * open handle, such as a design system's folder moved into
+ * `design-systems/`. It also ignores what a path already holds when it is
+ * added, and loses a path when two missing sibling paths are added together.
+ * A native watch of `projectRoot` says when a folder appears or goes away.
+ * Returns the function that ends it.
  */
 export function watchFolders(
   watcher: FolderWatcher,
@@ -49,9 +47,6 @@ export function watchFolders(
   folders: readonly string[],
 ): () => void {
   const watched = new Map<string, FSWatcher | undefined>();
-  const paths = new Map(
-    folders.map((folder) => [normalizePath(folder), folder]),
-  );
   const tell = (file: string): void => {
     try {
       if (!existsSync(file)) watcher.emit("unlink", file);
@@ -71,7 +66,7 @@ export function watchFolders(
       }, SETTLE_MS),
     );
   };
-  const follow = (folder: string): FSWatcher | undefined => {
+  const follow = (folder: string, appeared: boolean): FSWatcher | undefined => {
     let native: FSWatcher | undefined;
     try {
       native = watch(
@@ -87,25 +82,20 @@ export function watchFolders(
     } catch {
       native = undefined;
     }
-    for (const file of filesUnder(folder)) tell(file);
+    if (appeared) for (const file of filesUnder(folder)) tell(file);
     return native;
   };
-  const forget = (key: string): void => {
-    watched.get(key)?.close();
-    watched.delete(key);
+  const forget = (folder: string): void => {
+    watched.get(folder)?.close();
+    watched.delete(folder);
   };
   const add = (appeared: boolean): void => {
-    for (const [key, folder] of paths) {
-      if (watched.has(key)) {
-        if (!existsSync(folder)) forget(key);
+    for (const folder of folders) {
+      if (watched.has(folder)) {
+        if (!existsSync(folder)) forget(folder);
         continue;
       }
-      if (!existsSync(folder)) continue;
-      if (appeared) watched.set(key, follow(folder));
-      else {
-        watched.set(key, undefined);
-        watcher.add(folder);
-      }
+      if (existsSync(folder)) watched.set(folder, follow(folder, appeared));
     }
   };
   add(false);
@@ -120,13 +110,9 @@ export function watchFolders(
   } catch {
     native = undefined;
   }
-  watcher.on("unlinkDir", (path) => {
-    forget(normalizePath(path));
-    add(true);
-  });
   return () => {
     native?.close();
-    for (const key of watched.keys()) forget(key);
+    for (const folder of watched.keys()) forget(folder);
     for (const timer of settling.values()) clearTimeout(timer);
     settling.clear();
   };
