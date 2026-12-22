@@ -27,7 +27,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@antelopejs/dms-design": "workspace:~",
+    "@antelopejs/dms-design": "workspace:^",
     "@codemirror/autocomplete": "^6.18.6",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-html": "^6.4.12",
@@ -81,7 +81,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.26.0",
     "@antelopejs/dms-frontend": "~0.13.3",
-    "@antelopejs/tooling-configs": "~0.11.12",
+    "@antelopejs/tooling-configs": "~0.11.13",
     "@inertiajs/vue3": "^3.7.0",
     "@nuxt/eslint-config": "^1.17.0",
     "@nuxt/ui": "4.13.1",

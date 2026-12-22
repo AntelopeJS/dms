@@ -113,7 +113,7 @@
   },
   "dependencies": {
     "2fa": "^0.1.2",
-    "@antelopejs/dms-design": "workspace:~",
+    "@antelopejs/dms-design": "workspace:^",
     "@antelopejs/dms-eslint-plugin": "workspace:~",
     "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-api-util": "~0.4.0",
@@ -155,7 +155,7 @@
     "@antelopejs/mysql": "~0.2.13",
     "@antelopejs/postgres": "~0.4.3",
     "@antelopejs/rethinkdb": "~1.10.6",
-    "@antelopejs/tooling-configs": "~0.11.12",
+    "@antelopejs/tooling-configs": "~0.11.13",
     "@playwright/test": "~1.65.0",
     "@types/archiver": "^6.0.4",
     "@types/chai": "^5.0.0",
