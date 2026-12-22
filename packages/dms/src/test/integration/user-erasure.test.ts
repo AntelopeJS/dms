@@ -69,16 +69,18 @@ async function eraseBadges(userId: string): Promise<void> {
 
 const erasuresLeft = () => countRawDocuments(ERASURES);
 
-/** Stores an erasure that is due now, as a stopped instance left it. */
+/** Stores an erasure of a deleted account that is due now, as a stopped instance left it. */
 async function storeDueErasure(
   member: Pick<RegisteredUser, "userId" | "email">,
-  patch: Pick<UserErasure, "pendingHooks" | "deletedAt">,
+  patch: Pick<UserErasure, "pendingHooks"> & { deletedAt: Date },
 ): Promise<void> {
   await GetModel(UserErasureModel).record({
     _id: member.userId,
     email: member.email,
     tenantIds: [],
     reason: "self",
+    stage: "modules",
+    requestedAt: patch.deletedAt,
     tries: 0,
     nextTryAt: new Date(),
     ...patch,
@@ -143,8 +145,9 @@ describe("[integration] a USER_DELETED handler that fails runs again", () => {
     expect(logged.messages.join("\n")).to.not.include(member.email);
   });
 
-  it("drops the erasure of an account that still exists, and runs no handler (fails when a stop between storing the erasure and deleting the account erases a living member)", async () => {
-    const member = await registerUser({ owner: true });
+  it("drops the erasure of an account that still exists when its user did not ask for it, and runs no handler (fails when any stored erasure may delete an account)", async () => {
+    await registerUser({ owner: true });
+    const member = await registerUser();
     let ran = 0;
     const counts: DeletionHandler = () => {
       ran += 1;

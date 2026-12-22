@@ -44,6 +44,8 @@ async function storeErasures(userIds: string[]): Promise<void> {
       email: "",
       tenantIds: [],
       reason: "self",
+      stage: "modules",
+      requestedAt: now,
       deletedAt: now,
       pendingHooks: memberErasureHooks(),
       tries: 0,

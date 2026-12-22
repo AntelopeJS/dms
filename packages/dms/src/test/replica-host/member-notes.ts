@@ -11,10 +11,16 @@ import {
   Table,
 } from "@antelopejs/interface-database-decorators";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
-import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
+import {
+  Hook,
+  type MemberRemovedHookPayload,
+  RegisterHook,
+  type UserDeletedHookPayload,
+} from "@antelopejs/interface-dms/hooks";
 
 const NOTES_TABLE = "replica-notes";
 const TRIES_TABLE = "replica-erasure-tries";
+const REMOVALS_TABLE = "replica-removals";
 const FAILURES = Number(process.env.REPLICA_HOST_ERASURE_FAILURES ?? 0);
 const DURATION_MS = Number(process.env.REPLICA_HOST_ERASURE_MS ?? 0);
 const KILL_ON_WRITE = process.env.REPLICA_HOST_KILL_ON_WRITE;
@@ -30,17 +36,37 @@ class MemberNoteModel extends BasicDataModel(MemberNote, NOTES_TABLE) {}
 @RegisterTable(TRIES_TABLE, CORE_SCHEMA_NAME)
 class ErasureTry extends Table {
   @Field("number") declare pid: number;
+  @Field(["string"]) declare tenantIds: string[];
   @Field("date") declare startedAt: Date;
   @Field("date") declare endedAt?: Date;
 }
 
 class ErasureTryModel extends BasicDataModel(ErasureTry, TRIES_TABLE) {}
 
+/** One run of the `MEMBER_REMOVED` handler. */
+@RegisterTable(REMOVALS_TABLE, CORE_SCHEMA_NAME)
+class Removal extends Table {
+  @Field("string") declare tenantId: string;
+}
+
+class RemovalModel extends BasicDataModel(Removal, REMOVALS_TABLE) {}
+
+async function recordRemoval({
+  tenantId,
+}: MemberRemovedHookPayload): Promise<undefined> {
+  await GetModel(RemovalModel).insert({ tenantId });
+  return undefined;
+}
+
 /** Fails its first runs, counted over every replica, then erases the member. */
-async function eraseNotes({ userId }: { userId: string }): Promise<void> {
+async function eraseNotes({
+  userId,
+  tenantIds,
+}: UserDeletedHookPayload): Promise<void> {
   const tries = GetModel(ErasureTryModel);
   const [tryId] = await tries.insert({
     pid: process.pid,
+    tenantIds,
     startedAt: new Date(),
   });
   const { length } = await tries.getAll();
@@ -61,5 +87,6 @@ function killOnWrite(event: { table: string; operation: WriteOperation }) {
 /** Keeps notes about members, and stops the process at the write a test names. */
 export function registerMemberNotes(): void {
   RegisterHook(Hook.USER_DELETED, eraseNotes);
+  RegisterHook(Hook.MEMBER_REMOVED, recordRemoval);
   if (KILL_ON_WRITE) WriteObservers.register(killOnWrite);
 }

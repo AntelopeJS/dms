@@ -1,9 +1,15 @@
-import { runWithRequestPrincipal } from "@antelopejs/interface-api";
+import {
+  IsHTTPResult,
+  runWithRequestPrincipal,
+} from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { ADMISSION_PAUSED } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
 import {
   GetRegisteredHooks,
   Hook,
@@ -11,6 +17,7 @@ import {
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
 import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
+import { MILLISECONDS_PER_DAY } from "@antelopejs/interface-dms/utils/internal/time";
 import { getUserErasureConfig } from "../config";
 import {
   ERASED_AUDIT_ACTOR_ID,
@@ -30,9 +37,20 @@ const ERASED_MEMBER_SOURCE: AuditSource = {
 /** How many times a holder renews its hold before the hold would run out. */
 const RENEWALS_PER_HOLD = 4;
 const BACKOFF_FACTOR = 2;
+const HTTP_SERVER_ERROR_MIN = 500;
+/** How long after the request a deletion may still go on while the member is in a workspace. */
+const RESUME_LIMIT_MS = MILLISECONDS_PER_DAY;
 
 type StoredErasure = Omit<UserErasure, "revision">;
 type DeletionHandler = RegisteredHook<Hook.USER_DELETED>;
+
+/** How an account is deleted, but for its row. A stop makes both run again from their start. */
+export interface AccountDeletionSteps {
+  /** Leaves every workspace the user is still in, or rejects when one does not let them. */
+  leaveWorkspaces(user: User): Promise<void>;
+  /** Deletes what the account keeps elsewhere, once nothing can refuse the deletion any more. */
+  deleteContent(user: User): Promise<void>;
+}
 
 /** Runs `work` as the erased member, so none of its writes is recorded under the member's name. */
 export function runAsErasedMember<T>(work: () => Promise<T>): Promise<T> {
@@ -93,18 +111,23 @@ function describeFailure(cause: unknown, email: string): string {
  * the handlers run, so no other instance takes the row up meanwhile.
  */
 class HeldErasure {
-  private writes: Promise<void> = Promise.resolve();
+  private writes: Promise<unknown> = Promise.resolve();
   private released = false;
   private readonly renewal: NodeJS.Timeout;
 
   constructor(
-    readonly erasure: StoredErasure,
+    private stored: StoredErasure,
     private revision: string | undefined,
   ) {
     this.renewal = setInterval(
       () => void this.update({ nextTryAt: holdEnd() }),
       getUserErasureConfig().holdMs / RENEWALS_PER_HOLD,
     ).unref();
+  }
+
+  /** The row as this instance last wrote it. */
+  get erasure(): StoredErasure {
+    return this.stored;
   }
 
   /** Whether another instance took the row over, or this one let go of it. */
@@ -121,21 +144,50 @@ class HeldErasure {
   /**
    * Writes `patch`, after the writes before it. A write that fails is logged:
    * the row then says more is left to run than there is, never less.
+   *
+   * @returns Whether the row holds `patch`
    */
-  update(patch: Partial<UserErasure>): Promise<void> {
-    this.writes = this.writes.then(async () => {
-      if (this.released || this.revision === undefined) return;
+  update(patch: Partial<StoredErasure>): Promise<boolean> {
+    const write = this.writes.then(async () => {
+      if (this.released || this.revision === undefined) return false;
       try {
         this.revision = await GetModel(UserErasureModel).advance(
-          this.erasure._id,
+          this.stored._id,
           this.revision,
           patch,
         );
       } catch (error) {
         this.logUnsaved(error);
+        return false;
       }
+      if (this.revision === undefined) return false;
+      this.stored = { ...this.stored, ...patch };
+      return true;
     });
-    return this.writes;
+    this.writes = write;
+    return write;
+  }
+
+  /** Writes `patch`, or throws: what the caller does next is safe only once the row holds it. */
+  async store(patch: Partial<StoredErasure>): Promise<void> {
+    if (await this.update(patch)) return;
+    throw new Error("this instance no longer holds the stored deletion");
+  }
+
+  /**
+   * Writes `patch` and lets go of the row until its next try, further away
+   * each time.
+   *
+   * @returns Whether the next try is stored
+   */
+  async tryLater(patch: Partial<StoredErasure> = {}): Promise<boolean> {
+    await this.stopRenewing();
+    const { tries } = this.stored;
+    return this.update({
+      ...patch,
+      tries: tries + 1,
+      nextTryAt: retryDate(tries),
+    });
   }
 
   /** Removes the row: nothing is left to run. */
@@ -143,7 +195,7 @@ class HeldErasure {
     await this.stopRenewing();
     if (this.released || this.revision === undefined) return;
     try {
-      await GetModel(UserErasureModel).forget(this.erasure._id, this.revision);
+      await GetModel(UserErasureModel).forget(this.stored._id, this.revision);
     } catch (error) {
       this.logUnsaved(error);
     }
@@ -156,21 +208,27 @@ class HeldErasure {
 
   private logUnsaved(cause: unknown): void {
     Logging.Error(
-      `[DMS] could not record the erasure of deleted user '${this.erasure._id}': ${describeFailure(cause, this.erasure.email)}`,
+      `[DMS] could not record the erasure of deleted user '${this.stored._id}': ${describeFailure(cause, this.stored.email)}`,
     );
   }
 }
 
+/** The date rows about the deleted user are older than: the same on every try. */
+function deletionDate({ deletedAt, requestedAt }: StoredErasure): Date {
+  return new Date(deletedAt ?? requestedAt);
+}
+
 async function succeeds(
   { moduleId, handler }: DeletionHandler,
-  { _id: userId, email, tenantIds, reason, deletedAt }: StoredErasure,
+  erasure: StoredErasure,
 ): Promise<boolean> {
+  const { _id: userId, email, tenantIds, reason } = erasure;
   const payload: UserDeletedHookPayload = {
     userId,
     email,
     tenantIds: [...tenantIds],
     reason,
-    deletedAt: new Date(deletedAt),
+    deletedAt: deletionDate(erasure),
   };
   try {
     await handler(payload);
@@ -184,9 +242,10 @@ async function succeeds(
 }
 
 /** Whether the handler of a module that is no longer installed was waited for long enough. */
-function isOverdue({ deletedAt }: StoredErasure): boolean {
+function isOverdue(erasure: StoredErasure): boolean {
   return (
-    Date.now() - deletedAt.getTime() >= getUserErasureConfig().missingModuleMs
+    Date.now() - deletionDate(erasure).getTime() >=
+    getUserErasureConfig().missingModuleMs
   );
 }
 
@@ -224,60 +283,60 @@ async function runPendingHandlers(held: HeldErasure): Promise<void> {
     missing.length = 0;
   }
   if (pendingHooks().length === 0) return held.forget();
-  await held.stopRenewing();
-  await held.update({
-    pendingHooks: pendingHooks(),
-    tries: erasure.tries + 1,
-    nextTryAt: retryDate(erasure.tries),
-  });
+  await held.tryLater({ pendingHooks: pendingHooks() });
+}
+
+async function workspacesOf(userId: string): Promise<string[]> {
+  const memberships = await GetModel(
+    TenantMemberModel,
+    CROSS_INSTANCE,
+  ).listByUserWithTenantIds(userId);
+  return memberships.map(({ tenantId }) => tenantId);
 }
 
 /**
- * Deletes an account with `deleteUser`, then runs every `Hook.USER_DELETED`
- * handler once. A handler that fails never rejects this call: it runs again
- * later, see {@link runDueErasures}.
- *
- * The erasure is stored before the account goes, so a stop at any point leaves
- * a row to finish from. It is stored again once the account is gone, because
- * an instance that met the first row while the account still existed dropped it.
+ * Deletes the account `held` is for, from wherever a stop cut it. The row
+ * holds every workspace the user leaves before they leave it, because the
+ * memberships no longer tell afterwards, and the date of the deletion before
+ * the account goes, because the email is free from then on.
  */
-export async function deleteUserAndErase(
-  payload: Omit<UserDeletedHookPayload, "deletedAt">,
-  deleteUser: () => Promise<void>,
+async function deleteHeldAccount(
+  held: HeldErasure,
+  user: User,
+  steps: AccountDeletionSteps,
 ): Promise<void> {
-  const erasure: StoredErasure = {
-    _id: payload.userId,
-    email: payload.email,
-    tenantIds: payload.tenantIds,
-    reason: payload.reason,
-    deletedAt: new Date(),
-    pendingHooks: GetRegisteredHooks(Hook.USER_DELETED).map(pendingOf),
-    tries: 0,
-    nextTryAt: holdEnd(),
-  };
-  const erasures = GetModel(UserErasureModel);
-  await erasures.record(erasure);
-  await deleteUser();
-  try {
-    const revision = await erasures.record({
-      ...erasure,
-      nextTryAt: holdEnd(),
-    });
-    await runHeld(new HeldErasure(erasure, revision));
-  } catch (error) {
-    Logging.Error(
-      `[DMS] the erasure of deleted user '${payload.userId}' was interrupted and will be taken up again: ${describeFailure(error, payload.email)}`,
-    );
-  }
+  const known = held.erasure.tenantIds;
+  const joined = (await workspacesOf(user._id)).filter(
+    (tenantId) => !known.includes(tenantId),
+  );
+  if (joined.length > 0) await held.store({ tenantIds: [...known, ...joined] });
+  await steps.leaveWorkspaces(user);
+  await steps.deleteContent(user);
+  await held.store({ email: user.email, deletedAt: new Date() });
+  await GetModel(UserModel).delete(user._id);
+  await held.update({ stage: "modules", tries: 0 });
 }
 
-/** The erasures whose handlers run in this instance, which a stop releases. */
+function logFailedDeletion(
+  { _id, email }: StoredErasure,
+  outcome: string,
+  cause: unknown,
+): void {
+  Logging.Error(
+    `[DMS] the deletion of user '${_id}' ${outcome}: ${describeFailure(cause, email)}`,
+  );
+}
+
+/** The erasures this instance works on, which a stop releases. */
 const running = new Set<HeldErasure>();
 
-async function runHeld(held: HeldErasure): Promise<void> {
+async function runHeld(
+  held: HeldErasure,
+  work: () => Promise<void>,
+): Promise<void> {
   running.add(held);
   try {
-    await runPendingHandlers(held);
+    await work();
   } finally {
     running.delete(held);
     await held.stopRenewing();
@@ -285,30 +344,131 @@ async function runHeld(held: HeldErasure): Promise<void> {
 }
 
 /**
- * Takes one erasure up, unless another instance does. An account that still
- * exists was never deleted: its row is dropped and no handler runs.
+ * Deletes an account, then runs every `Hook.USER_DELETED` handler once. A
+ * handler that fails never rejects this call: it runs again later, see
+ * {@link startUserErasures}.
+ *
+ * The deletion is stored before anything goes, so another instance, or the
+ * next start, finishes one that a stop cut. It rejects while the user is still
+ * in a workspace, and nothing is left stored: they can sign in and ask again.
+ * Once they are in none, they cannot, so a failure is tried again without them.
+ *
+ * @param user The account to delete, which the caller checked may be deleted
  */
-async function takeUp(erasure: UserErasure): Promise<void> {
+export async function deleteUserAndErase(
+  user: User,
+  payload: Omit<UserDeletedHookPayload, "deletedAt">,
+  steps: AccountDeletionSteps,
+): Promise<void> {
+  const erasures = GetModel(UserErasureModel);
+  const cut = await erasures.get(payload.userId);
+  const erasure: StoredErasure = {
+    _id: payload.userId,
+    email: payload.email,
+    tenantIds: [...new Set([...(cut?.tenantIds ?? []), ...payload.tenantIds])],
+    reason: payload.reason,
+    stage: "account",
+    requestedAt: new Date(),
+    pendingHooks: GetRegisteredHooks(Hook.USER_DELETED).map(pendingOf),
+    tries: 0,
+    nextTryAt: holdEnd(),
+  };
+  const held = new HeldErasure(erasure, await erasures.record(erasure));
+  await runHeld(held, async () => {
+    try {
+      await deleteHeldAccount(held, user, steps);
+    } catch (error) {
+      if ((await workspacesOf(user._id)).length > 0) {
+        await held.forget();
+        throw error;
+      }
+      if (!(await held.tryLater())) throw error;
+      logFailedDeletion(held.erasure, "failed and will run again", error);
+      return;
+    }
+    await runPendingHandlers(held);
+  });
+}
+
+/** Whether `cause` says no to the deletion, and not only for now, as a paused workspace does. */
+function isRefusal(cause: unknown): boolean {
+  return (
+    IsHTTPResult(cause) &&
+    cause.getStatus() < HTTP_SERVER_ERROR_MIN &&
+    cause.getBody() !== ADMISSION_PAUSED
+  );
+}
+
+/**
+ * Goes on with a deletion that a stop cut. While the user is still in a
+ * workspace, a refusal ends it, and so does the day after the request: the
+ * account stays, and they can ask again.
+ *
+ * @returns Whether the account is gone
+ */
+async function resumeDeletion(
+  held: HeldErasure,
+  user: User,
+  steps: AccountDeletionSteps,
+): Promise<boolean> {
+  try {
+    await deleteHeldAccount(held, user, steps);
+    return true;
+  } catch (error) {
+    const waitedMs = Date.now() - held.erasure.requestedAt.getTime();
+    if (
+      (isRefusal(error) || waitedMs >= RESUME_LIMIT_MS) &&
+      (await workspacesOf(user._id)).length > 0
+    ) {
+      logFailedDeletion(held.erasure, "ended, and the account stays", error);
+      await held.forget();
+      return false;
+    }
+    logFailedDeletion(held.erasure, "failed and will run again", error);
+    await held.tryLater();
+    return false;
+  }
+}
+
+/**
+ * Takes one erasure up, unless another instance does. Only a row its user's
+ * own request stored may delete an account: any other row whose account exists
+ * is dropped, and no handler runs.
+ */
+async function takeUp(
+  erasure: UserErasure,
+  steps: AccountDeletionSteps,
+): Promise<void> {
   const revision = await GetModel(UserErasureModel).advance(
     erasure._id,
     erasure.revision,
     { nextTryAt: holdEnd() },
   );
   if (revision === undefined) return;
-  if (await GetModel(UserModel).get(erasure._id)) {
+  const user = await GetModel(UserModel).get(erasure._id);
+  if (user && erasure.stage !== "account") {
     await GetModel(UserErasureModel).forget(erasure._id, revision);
     return;
   }
-  await runAsErasedMember(() => runHeld(new HeldErasure(erasure, revision)));
+  const held = new HeldErasure(erasure, revision);
+  await runAsErasedMember(() =>
+    runHeld(held, async () => {
+      if (user && !(await resumeDeletion(held, user, steps))) return;
+      await runPendingHandlers(held);
+    }),
+  );
 }
 
-/** Runs again the handlers whose next try is due, those a stopped instance left included. */
-async function runDueErasures(signal: AbortSignal): Promise<void> {
+/** Goes on with the deletions and handlers whose next try is due, those a stopped instance left included. */
+async function runDueErasures(
+  signal: AbortSignal,
+  steps: AccountDeletionSteps,
+): Promise<void> {
   const due = await GetModel(UserErasureModel).listDue(new Date());
   for (const erasure of due) {
     if (signal.aborted) return;
     try {
-      await takeUp(erasure);
+      await takeUp(erasure, steps);
     } catch (error) {
       Logging.Error(
         `[DMS] could not take up the erasure of deleted user '${erasure._id}': ${describeFailure(error, erasure.email)}`,
@@ -325,11 +485,11 @@ async function runDueErasures(signal: AbortSignal): Promise<void> {
  * @returns Stops looking. A handler already running is not waited for: its row
  * stays as stored, for the next start or another instance.
  */
-export function startUserErasures(): () => void {
+export function startUserErasures(steps: AccountDeletionSteps): () => void {
   const stopped = new AbortController();
   let looking: Promise<void> | undefined;
   const look = () => {
-    looking ??= runDueErasures(stopped.signal)
+    looking ??= runDueErasures(stopped.signal, steps)
       .catch((error: unknown) => {
         Logging.Error("[DMS] could not look for unfinished erasures:", error);
       })

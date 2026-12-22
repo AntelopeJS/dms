@@ -1,9 +1,9 @@
 /**
- * When the DMS runs again the `Hook.USER_DELETED` handlers that failed for a
- * deleted account.
+ * When the DMS goes on with the deletion of an account that a server stop cut,
+ * and runs again the `Hook.USER_DELETED` handlers that failed.
  */
 export interface UserErasureConfig {
-  /** How often each instance looks for a handler to run again. */
+  /** How often each instance looks for a deletion or a handler to try again. */
   pollEveryMs: number;
   /** The wait after the first failure. Each later one doubles it. */
   firstRetryMs: number;

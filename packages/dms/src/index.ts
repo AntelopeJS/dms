@@ -93,6 +93,7 @@ import {
   startPendingExtensionReport,
   stopPendingExtensionReport,
 } from "./page-extensions";
+import { accountDeletionSteps } from "./pages/account";
 import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
 import {
@@ -345,7 +346,7 @@ export function destroy(): void {
 
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
-  stopUserErasures ??= startUserErasures();
+  stopUserErasures ??= startUserErasures(accountDeletionSteps);
   formerMembersErasure ??= eraseFormerMembers().catch((error: unknown) => {
     Logging.Error(
       "[DMS] could not look for the members deleted before:",
