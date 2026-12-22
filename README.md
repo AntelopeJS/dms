@@ -129,11 +129,11 @@ Open the onboarding link the `dms` service prints and create the admin account. 
 To add the DMS to an existing AntelopeJS project:
 
 ```bash
-ajs project modules add @antelopejs/dms
+ajs project modules add @antelopejs/dms @antelopejs/event-store-database
 pnpm add -D @antelopejs/dms-frontend
 ```
 
-It also needs an API module, a database module and an authentication module. The database module is `@antelopejs/mongodb`, or `@antelopejs/mysql` for MySQL and MariaDB, in a release built on the 0.4 line of `interface-database`. See [Installation](https://dms.antelopejs.com/docs/getting-started/installation). The DMS also runs [inside an AdonisJS backend](https://dms.antelopejs.com/docs/getting-started/adonisjs).
+`@antelopejs/event-store-database` keeps the audit trail in the project's database. The DMS also needs an API module, a database module and an authentication module. The database module is `@antelopejs/mongodb`, or `@antelopejs/mysql` for MySQL and MariaDB, in a release built on the 0.4 line of `interface-database`. See [Installation](https://dms.antelopejs.com/docs/getting-started/installation). The DMS also runs [inside an AdonisJS backend](https://dms.antelopejs.com/docs/getting-started/adonisjs).
 
 </details>
 

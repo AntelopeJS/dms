@@ -66,6 +66,7 @@ export default defineConfig({
       config: { apiBaseUrl: "http://localhost:5010", clientBaseUrl: "http://localhost:3001" } },
     mongodb: { source: { type: "package", package: "@antelopejs/mongodb", version: "<latest>" },
                config: { url: "mongodb://127.0.0.1:27017", database: "myapp" } },
+    "event-store-database": { source: { type: "package", package: "@antelopejs/event-store-database", version: "<latest>" } },
     // …plus @antelopejs/api (servers + cors) and @antelopejs/auth-jwt (secret) — same shape.
   },
 });
@@ -85,7 +86,9 @@ this release ships no data migration. At startup the DMS logs a warning naming e
 price column without a `unit`: write the unit on each one until none is named
 (`docs/components/money`).
 
-The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), and **auth-jwt**. The DMS's
+The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), an **event store** for the audit
+trail (`@antelopejs/event-store-database`, no config), and **auth-jwt**. It does not start without one of
+them. The DMS's
 `auth.jwtSecret` (its session tokens) and auth-jwt's `secret` are **independent secrets** — set
 both; remaining DMS keys: `docs/02.building/02.configuration.md`. Optional infrastructure (redis,
 file storage, email), the standalone `data-api` note, and `envOverrides` / `environments` are in
