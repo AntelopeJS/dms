@@ -5,7 +5,7 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
-import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
+import type { MockupMode } from "../../utils/mockupModes";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import { STUDIO_PATH } from "../../utils/mockupLinks";
@@ -20,7 +20,7 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
   mobile: "i-ph-device-mobile",
 };
 
-/** What the switch in the middle shows: a mode of the editor, or the DB explorer over the Pages canvas. */
+/** What the switch in the middle shows: a mode of the editor, or the DB explorer over the Pages canvas. The build page is none of its segments. */
 type MockupView = "pages" | "database" | MockupMode;
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
@@ -45,7 +45,7 @@ const {
   customerImport,
   isReadOnly,
   runs,
-  build,
+  building,
   copy,
   showsShortcuts,
   showsAgent,
@@ -64,7 +64,9 @@ const SEARCH_UI = {
   trailing:
     "[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border-thin [&>kbd]:border-b-thick [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:whitespace-nowrap [&>kbd]:ring-0",
 } as const;
-const isBuilding = computed(() => runs.isRunning("build"));
+const isBuilding = computed(
+  () => building.isRunning.value || runs.isRunning("build"),
+);
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
     {
@@ -127,10 +129,7 @@ const viewItems = computed(() => [
     value: "database" satisfies MockupView,
     disabled: !database.isAvailable.value,
   },
-  ...MOCKUP_MODES.filter((value) => value !== "pages").map((value) => ({
-    label: t(`dms.mockup.mode_${value}`),
-    value: value satisfies MockupView,
-  })),
+  { label: t("dms.mockup.mode_design"), value: "design" satisfies MockupView },
 ]);
 const view = computed<MockupView>({
   get: () => {
@@ -151,6 +150,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         slot: "health",
         icon: HEALTH_ICON[healthTone.value ?? "clean"],
         "data-dms-mockup-health": "",
+        disabled: mode.value === "build",
         onSelect: () => {
           health.isOpen.value = !health.isOpen.value;
         },
@@ -230,8 +230,8 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   return groups;
 });
 
-/** Where the back button leads, by what is on screen: a page open in the builder, the Design system canvas from its Focus view, or neither. */
-type MockupBack = "diagram" | "design" | "mockups";
+/** Where the back button leads, by what is on screen: a page open in the builder or the build page, the Design system canvas from its Focus view, or neither. */
+type MockupBack = "diagram" | "design" | "build" | "mockups";
 
 interface BackTarget {
   label: string;
@@ -245,6 +245,7 @@ const backState = computed<MockupBack>(() => {
   if (mode.value === "design" && components.focusNode.value !== undefined) {
     return "design";
   }
+  if (mode.value === "build") return "build";
   return isPageOpen.value ? "diagram" : "mockups";
 });
 const back = computed<BackTarget>(() => {
@@ -260,6 +261,14 @@ const back = computed<BackTarget>(() => {
       tip: t("dms.mockup.design_system.focus_exit"),
       leave: () => {
         components.focusNode.value = undefined;
+      },
+    },
+    build: {
+      label: t("dms.mockup.back_diagram"),
+      tip: t("dms.mockup.shortcut_close_build"),
+      shortcut: "close_build",
+      leave: () => {
+        mode.value = "pages";
       },
     },
     mockups: {
@@ -370,7 +379,7 @@ function onReselect(value: string | number): void {
           {{ t("dms.mockup.preview") }}
         </UButton>
       </MockupShortcutTip>
-      <div class="flex items-center">
+      <div v-if="mode !== 'build'" class="flex items-center">
         <MockupShortcutTip
           :label="
             t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')
@@ -382,7 +391,7 @@ function onReselect(value: string | number): void {
             icon="i-ph-hammer"
             class="rounded-e-none"
             data-dms-mockup-build
-            @click="build()"
+            @click="building.open()"
           >
             {{
               t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build")

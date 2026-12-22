@@ -23,9 +23,9 @@ export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
  * version of it, read-only; every page of either side by side, in the
  * overview; a page as the dashboard runs it, in Preview, where a click
  * reaches the page unless the Comment tool is armed; the DB explorer over the
- * canvas, where no key reaches the page behind it; or the canvas of the
+ * canvas, where no key reaches the page behind it; the canvas of the
  * Design system mode, where only the tools, the history, the sheet, the zoom
- * and the canvas scheme act.
+ * and the canvas scheme act; or the build page, which has no canvas.
  */
 export type MockupView =
   | "current"
@@ -34,7 +34,8 @@ export type MockupView =
   | "overview_version"
   | "preview"
   | "database"
-  | "design";
+  | "design"
+  | "build";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
 const OVERVIEW_VIEWS: readonly MockupView[] = ["overview", "overview_version"];
@@ -89,12 +90,12 @@ export const MOCKUP_SHORTCUTS = {
   shortcuts: {
     group: "panels",
     combos: [{ key: "?", typed: true }],
-    views: [...EVERY_VIEW, "preview", "design"],
+    views: [...EVERY_VIEW, "preview", "design", "build"],
   },
   search: {
     group: "panels",
     combos: [{ key: "k", command: true }],
-    views: EVERY_CANVAS,
+    views: [...EVERY_CANVAS, "build"],
   },
   select_previous: { group: "editing", combos: [{ key: "arrowup" }] },
   select_next: { group: "editing", combos: [{ key: "arrowdown" }] },
@@ -139,6 +140,11 @@ export const MOCKUP_SHORTCUTS = {
   close_page: {
     group: "overview",
     combos: [{ key: "escape" }],
+  },
+  close_build: {
+    group: "overview",
+    combos: [{ key: "escape" }],
+    views: ["build"],
   },
   fit_all: {
     group: "overview",

@@ -309,7 +309,12 @@ it("offers Sync from build on Home copied into a draft and extended in it while 
         built: copyOf("/", {
           editedLocally: true,
           localBlocks: [
-            { pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" },
+            {
+              change: "added",
+              pointer: "/pages/0/tree/1",
+              type: "KpiCard",
+              id: "promo",
+            },
           ],
         }),
       },
@@ -393,7 +398,12 @@ it("syncs a page of a mockup from its build once confirmed, listing what it lose
         built: copyOf("/bikes", {
           editedLocally: true,
           localBlocks: [
-            { pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" },
+            {
+              change: "added",
+              pointer: "/pages/0/tree/1",
+              type: "KpiCard",
+              id: "promo",
+            },
           ],
         }),
       },

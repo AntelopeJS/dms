@@ -93,7 +93,7 @@ describe("Export for a customer", () => {
             current: "private-current",
             builtChanged: true,
             editedLocally: true,
-            localBlocks: [{ pointer: "/private-pointer" }],
+            localBlocks: [{ change: "added", pointer: "/private-pointer" }],
           },
         })),
       },

@@ -41,7 +41,14 @@ function copyOf(
 /** Antony's Home: copied from the built page, extended in the mockup, its built file unchanged. */
 const EXTENDED_HOME = copyOf({
   editedLocally: true,
-  localBlocks: [{ pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" }],
+  localBlocks: [
+    {
+      change: "added",
+      pointer: "/pages/0/tree/1",
+      type: "KpiCard",
+      id: "promo",
+    },
+  ],
 });
 
 const pages = () => [
@@ -59,7 +66,9 @@ const pages = () => [
       current: "v2",
       builtChanged: true,
       editedLocally: true,
-      localBlocks: [{ pointer: "/pages/3/tree/0", type: "KpiCard" }],
+      localBlocks: [
+        { change: "added", pointer: "/pages/3/tree/0", type: "KpiCard" },
+      ],
     },
   }),
   mockupPage({

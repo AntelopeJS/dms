@@ -12,7 +12,12 @@ export type MockupHandoffRequest =
       prompt: string;
       block: MockupAssistantPromptBlock;
     }
-  | { source: "build"; target?: MockupAssistantPromptTarget }
+  | {
+      source: "build";
+      target?: MockupAssistantPromptTarget;
+      /** For a build started in the Studio, the titles of its pages neither built nor failed. */
+      started?: readonly string[];
+    }
   | { source: "resolve-comments"; page?: string };
 
 /** The full command the developer copies for a request that names the mockup alone. */
@@ -49,10 +54,11 @@ export interface MockupHandoff {
 /**
  * Hands requests to the DMS assistant: each one is dispatched as a
  * `dms:assistant-prompt` event, and when nobody claims it, the copy modal
- * opens with what the developer would type into their own AI tool. A build,
- * and a request to resolve the open comments, hand the assistant the
- * mockup's name, and its title when that differs, which the chat writes its
- * request from; their copy is the full command.
+ * opens with what the developer would type into their own AI tool, except for
+ * a build, whose prompt the build page shows. A build, and a request to
+ * resolve the open comments, hand the assistant the mockup's name, and its
+ * title when that differs, which the chat writes its request from; their copy
+ * is the full command.
  */
 export function useMockupHandoff(options: {
   mockup: string;
@@ -100,10 +106,10 @@ export function useMockupHandoff(options: {
   function request(next: MockupHandoffRequest): void {
     const mockup = named();
     isUnclaimed.value = !claimed(next, mockup);
-    if (!isUnclaimed.value) return;
+    if (!isUnclaimed.value || next.source === "build") return;
     fallback.value = {
       prompt:
-        next.source === "build" || next.source === "resolve-comments"
+        next.source === "resolve-comments"
           ? options.command(mockup, next)
           : next.prompt,
     };
