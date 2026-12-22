@@ -53,8 +53,8 @@ const SORT_KEYS = ["sortKey", "sortDirection", "groupOrder"];
 const PAGE_KEYS = ["offset", "limit"];
 const DESCENDING = "desc";
 /**
- * Sent while a `liveHold` table is paused: the moment its rows were frozen,
- * for a source route to list the rows as they stood then.
+ * Sent while a `liveHold` table is held: the moment its rows were frozen, on
+ * the browser's clock, for a route to answer the rows as they stood then.
  */
 export const LIVE_HELD_AT_QUERY_KEY = "liveHeldAt";
 const NO_ROUTE_VALUES: ReplaceUrlVariablesContext = { routeQuery: {} };
