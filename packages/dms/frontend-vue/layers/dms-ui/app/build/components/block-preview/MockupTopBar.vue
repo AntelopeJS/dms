@@ -10,6 +10,7 @@ import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import { STUDIO_PATH } from "../../utils/mockupLinks";
 import StudioHeader from "../studio/StudioHeader.vue";
+import MockupBuildSummary from "./MockupBuildSummary.vue";
 import MockupBuiltSyncStatus from "./MockupBuiltSyncStatus.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
@@ -109,6 +110,10 @@ const exportLabel = computed(() => {
 /** Whether no page is on screen to preview or size: the Overview, the DB explorer over it, or another mode than Pages. */
 const isPageHidden = computed(
   () => isOverview.value || database.isOpen.value || mode.value !== "pages",
+);
+/** Whether the diagram of every page is on screen. */
+const isDiagramShown = computed(
+  () => isOverview.value && !database.isOpen.value && mode.value === "pages",
 );
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
@@ -309,9 +314,13 @@ function onReselect(value: string | number): void {
       </div>
     </template>
     <template #actions>
+      <MockupBuildSummary
+        v-if="isDiagramShown"
+        :builds="syncBuild.builds.value"
+      />
       <MockupBuiltSyncStatus
         v-if="!isPageHidden && syncBuild.open.value"
-        :relation="syncBuild.open.value.relation"
+        :build="syncBuild.open.value.build"
         :is-syncing="syncBuild.open.value.isSyncing"
         :is-busy="
           syncBuild.syncing.value !== undefined &&

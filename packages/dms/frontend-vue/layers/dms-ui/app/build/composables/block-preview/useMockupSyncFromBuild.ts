@@ -1,15 +1,21 @@
 import { computed, type Ref } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
-import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
+import { type MockupPageBuild, pageBuildOf } from "../../utils/mockupBuilt";
 import { useMockupBuiltSync } from "./useMockupBuiltSync";
 
+/** Whether a build writes the page, or could: not one the mockup drew itself, nor a page left as one sketch, which the build refuses. */
+function isHandled(page: MockupPageState): boolean {
+  return page.built !== undefined || !(page.generated || page.custom);
+}
+
 /**
- * The viewer's Sync from build: the relation of each page to the built page
- * it copies or extends, as the server reads it on the page's state, and the
- * action that overwrites the page with its built page once the developer
- * confirmed it (see `useMockupBuiltSync`). The state stream then shows the
- * synced page, so nothing navigates. No page offers it while `isReadOnly`, as
- * a sync would not rewrite the version on screen.
+ * What a build finds of each page, by the relation to the built page it
+ * copies or extends, as the server reads it on the page's state, and the
+ * viewer's Sync from build, which overwrites the page with its built page
+ * once the developer confirmed it (see `useMockupBuiltSync`). The state
+ * stream then shows the synced page, so nothing navigates. Every page is
+ * without a status while `isReadOnly`: the version on screen is not the one
+ * a build or a sync would read.
  */
 export function useMockupSyncFromBuild(options: {
   name: string;
@@ -22,20 +28,20 @@ export function useMockupSyncFromBuild(options: {
 }) {
   const { syncing, sync: syncPage } = useMockupBuiltSync();
 
-  const relations = computed(
-    (): ReadonlyMap<string, MockupBuiltRelation> =>
+  const builds = computed(
+    (): ReadonlyMap<string, MockupPageBuild> =>
       new Map(
         options.isReadOnly.value
           ? []
-          : options.pages.value.flatMap(({ id, built }) =>
-              built ? [[id, built] as const] : [],
-            ),
+          : options.pages.value
+              .filter(isHandled)
+              .map(({ id, built }) => [id, pageBuildOf(built)] as const),
       ),
   );
 
   async function sync(id: string): Promise<void> {
     const page = options.pages.value.find((entry) => entry.id === id);
-    const built = relations.value.get(id);
+    const built = builds.value.get(id)?.relation;
     if (!page || !built) return;
     await syncPage(
       options.name,
@@ -45,16 +51,16 @@ export function useMockupSyncFromBuild(options: {
   }
 
   return {
-    /** Each page related to a built page, by id: the action and its badge show on each. */
-    relations,
+    /** The build status of each page a build handles, by id. */
+    builds,
     /** The id of the page being synced, while one is. */
     syncing,
     sync,
-    /** The relation of the open page, while it has one. */
+    /** The build status of the open page, while it has one. */
     open: computed(() => {
       const id = options.openPage.value;
-      const relation = id === undefined ? undefined : relations.value.get(id);
-      return relation && { relation, isSyncing: syncing.value === id };
+      const build = id === undefined ? undefined : builds.value.get(id);
+      return build && { build, isSyncing: syncing.value === id };
     }),
     /** Syncs the open page. */
     syncOpen: async () => {
