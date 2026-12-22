@@ -80,14 +80,14 @@ describe("the menu entry", () => {
     await open();
   });
 
-  it("sits in the menu's second group, after Export PDF and before the shortcuts, and no button of the bar opens it (fails when the entry moves, or a bar button comes back)", async () => {
+  it("sits in the menu's second group, after the exports and before the shortcuts, and no button of the bar opens it (fails when the entry moves, or a bar button comes back)", async () => {
     await open();
 
     const labels = [...viewer.host.querySelectorAll("[data-menu-item]")].map(
       (item) => item.getAttribute("data-menu-item"),
     );
     expect(labels.indexOf(MENU_ITEM.ownAgent)).toBe(
-      labels.indexOf(MENU_ITEM.exportPdf) + 1,
+      labels.indexOf(MENU_ITEM.customerImport) + 1,
     );
     expect(labels.indexOf(MENU_ITEM.ownAgent)).toBe(
       labels.indexOf(MENU_ITEM.shortcuts) - 1,

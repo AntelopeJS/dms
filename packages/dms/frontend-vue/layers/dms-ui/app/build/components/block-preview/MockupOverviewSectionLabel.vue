@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { OverviewSectionTitle } from "../../utils/mockupOverviewSections";
+import { overviewSectionText } from "../../utils/overviewSectionText";
 
 /**
  * The header over a row of the Overview: the category, module or Settings it
@@ -11,11 +12,9 @@ const props = defineProps<{ label: OverviewSectionTitle }>();
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 
-const title = computed(() => {
-  if (props.label.module) return processI18n(props.label.module.title);
-  if (props.label.isSettings) return t("dms.mockup.overview_settings");
-  return props.label.category?.title ?? t("dms.mockup.section_default");
-});
+const title = computed(() =>
+  overviewSectionText(props.label, { t, processI18n }),
+);
 const icon = computed(() => {
   if (props.label.module) return props.label.module.icon;
   return props.label.isSettings

@@ -41,6 +41,9 @@ const {
   editing,
   database,
   pdf,
+  customerExport,
+  customerImport,
+  isReadOnly,
   runs,
   build,
   copy,
@@ -114,6 +117,9 @@ const isPageHidden = computed(
 const isDiagramShown = computed(
   () => isOverview.value && !database.isOpen.value && mode.value === "pages",
 );
+const isExporting = computed(
+  () => pdf.isExporting.value || customerExport.isExporting.value,
+);
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
   {
@@ -166,6 +172,26 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         "data-dms-mockup-export-pdf": "",
         disabled: pdf.isExporting.value,
         onSelect: () => void pdf.run(),
+      },
+      {
+        label: customerExport.isExporting.value
+          ? t("dms.mockup.customer_export.running")
+          : t("dms.mockup.customer_export.menu"),
+        icon: "i-ph-file-html",
+        "data-dms-mockup-customer-export": "",
+        disabled: isReadOnly.value,
+        onSelect: () => {
+          customerExport.isOpen.value = true;
+        },
+      },
+      {
+        label: t("dms.mockup.customer_import.menu"),
+        icon: "i-ph-chat-circle-dots",
+        "data-dms-mockup-customer-import": "",
+        disabled: isReadOnly.value,
+        onSelect: () => {
+          customerImport.isOpen.value = true;
+        },
       },
       {
         label: t("dms.mockup.agent_open"),
@@ -407,18 +433,14 @@ function onReselect(value: string | number): void {
               :variant="
                 health.isOpen.value || history.isOpen.value ? 'soft' : 'ghost'
               "
-              :icon="
-                pdf.isExporting.value
-                  ? 'i-ph-circle-notch'
-                  : 'i-ph-dots-three-bold'
-              "
+              :icon="isExporting ? 'i-ph-circle-notch' : 'i-ph-dots-three-bold'"
               :ui="
-                pdf.isExporting.value
+                isExporting
                   ? { leadingIcon: 'animate-spin motion-reduce:animate-none' }
                   : undefined
               "
               :aria-label="moreLabel"
-              :aria-busy="pdf.isExporting.value || undefined"
+              :aria-busy="isExporting || undefined"
               :data-dms-mockup-health-count="
                 health.count.value > 0 ? health.count.value : undefined
               "

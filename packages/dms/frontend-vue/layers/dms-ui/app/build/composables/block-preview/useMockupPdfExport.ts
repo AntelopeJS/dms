@@ -1,5 +1,11 @@
-import { onScopeDispose, ref, type Ref } from "vue";
+import type { Ref } from "vue";
 import { mockupEndpoint } from "../../utils/mockup";
+import {
+  type ExportJobView,
+  type ExportProgress,
+  type ExportStartAnswer,
+  useMockupExportJob,
+} from "./useMockupExportJob";
 
 /** The options the viewer exports with: every page, its open annotations, the data model, and the tenant on screen in SaaS mode. */
 export interface MockupPdfOptions {
@@ -9,14 +15,10 @@ export interface MockupPdfOptions {
 }
 
 /** What `POST /api/mockup/:name/export` answers: the job to poll, or why the export is refused. */
-export type PdfStartAnswer =
-  { ok: true; id: string } | { ok: false; message: string };
+export type PdfStartAnswer = ExportStartAnswer;
 
 /** What `GET /api/mockup/:name/export/:id` answers: the job's progress, then its outcome. */
-export type PdfJobView =
-  | { status: "running"; drawn: number; total: number }
-  | { status: "done" }
-  | { status: "failed"; message: string };
+export type PdfJobView = ExportJobView;
 
 /** The export routes, called with the user's session (`$authFetch`). */
 export interface PdfFetch {
@@ -27,12 +29,7 @@ export interface PdfFetch {
 }
 
 /** How far the export is: the pages drawn out of all of them. */
-export interface PdfProgress {
-  drawn: number;
-  total: number;
-}
-
-const POLL_MS = 1000;
+export type PdfProgress = ExportProgress;
 
 interface PdfExportOptions {
   name: string;
@@ -49,10 +46,6 @@ interface PdfExportOptions {
   wait?: (ms: number) => Promise<void>;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * The viewer's Export PDF button: starts the backend's export job, as
  * `mockup_export_pdf` prints, reads its progress until it ends, then saves
@@ -60,68 +53,25 @@ function sleep(ms: number): Promise<void> {
  * stops reading it.
  */
 export function useMockupPdfExport(options: PdfExportOptions) {
-  const isExporting = ref(false);
-  const progress = ref<PdfProgress>();
-  const wait = options.wait ?? sleep;
-  let isDisposed = false;
-  onScopeDispose(() => {
-    isDisposed = true;
-  });
-
-  async function finished(jobUrl: string): Promise<PdfJobView | undefined> {
-    for (;;) {
-      const view = await options.fetch.status(jobUrl);
-      if (isDisposed) return undefined;
-      if (view.status !== "running") return view;
-      progress.value = { drawn: view.drawn, total: view.total };
-      await wait(POLL_MS);
-      if (isDisposed) return undefined;
-    }
-  }
-
-  async function exportPdf(): Promise<void> {
-    const tenant = options.tenant.value;
-    const started = await options.fetch.start(
-      mockupEndpoint(options.name, "/export"),
-      {
-        annotations: true,
-        includeSchema: true,
-        ...(tenant !== undefined && { saasTenant: tenant }),
-      },
-    );
-    if (!started.ok) {
-      options.onRefused(started.message);
-      return;
-    }
-    const jobUrl = mockupEndpoint(
-      options.name,
-      `/export/${encodeURIComponent(started.id)}`,
-    );
-    const outcome = await finished(jobUrl);
-    if (outcome?.status === "failed") {
-      options.onRefused(outcome.message);
-      return;
-    }
-    if (outcome?.status === "done") {
-      await options.fetch.download(`${jobUrl}/pdf`, `${options.name}.pdf`);
-      options.onDone();
-    }
-  }
-
-  async function run(): Promise<void> {
-    if (isExporting.value) return;
-    isExporting.value = true;
-    try {
-      await exportPdf();
-    } catch (error) {
-      options.onFailure(
-        error instanceof Error ? error : new Error(String(error)),
-      );
-    } finally {
-      isExporting.value = false;
-      progress.value = undefined;
-    }
-  }
-
-  return { isExporting, progress, run };
+  const { name, tenant, fetch, onDone } = options;
+  const job = useMockupExportJob({ ...options, status: fetch.status });
+  return {
+    isExporting: job.isExporting,
+    progress: job.progress,
+    run: () =>
+      job.run({
+        start: () =>
+          fetch.start(mockupEndpoint(name, "/export"), {
+            annotations: true,
+            includeSchema: true,
+            ...(tenant.value !== undefined && { saasTenant: tenant.value }),
+          }),
+        urlOf: (id) =>
+          mockupEndpoint(name, `/export/${encodeURIComponent(id)}`),
+        finish: async ({ url }) => {
+          await fetch.download(`${url}/pdf`, `${name}.pdf`);
+          onDone();
+        },
+      }),
+  };
 }
