@@ -289,6 +289,23 @@ describe("[integration] what the DMS keeps of a deleted member", () => {
     ).to.have.property("status", HTTP_OK);
   });
 
+  it("finds the member under any param name a module gives (fails when a name with a dot or a dollar is read as a path)", async () => {
+    const member = await registerUser({ name: MEMBER_NAME });
+    const notified = await notify(owner.userId, "$shop.notifications.order", {
+      "order.contact": member.email.toUpperCase(),
+      $buyer: MEMBER_NAME,
+      $buyerId: member.userId,
+    });
+
+    expect((await deleteAccountOf(member)).status).to.equal(HTTP_OK);
+
+    expect(await paramsOf(notified)).to.deep.equal({
+      "order.contact": DELETED_MEMBER,
+      $buyer: DELETED_MEMBER,
+      $buyerId: "",
+    });
+  });
+
   it("keeps the member's name in notifications when the deletion is refused, and a namesake's always (fails when the name goes before the workspaces are left, or without looking at the actor's id)", async () => {
     const member = await registerUser({ name: MEMBER_NAME });
     const title = `${MESSAGES}.ownership_granted.title`;

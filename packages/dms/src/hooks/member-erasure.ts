@@ -60,7 +60,7 @@ async function eraseNotificationsAndInvitations({
     emails: await addressesOf(userId, email),
     deletedAt,
   };
-  await eraseFromNotifications(member);
+  await eraseFromNotifications([member]);
   await eraseFromInvitations(member);
 }
 
