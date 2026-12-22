@@ -77,7 +77,7 @@ jobs:
       - name: Pick the tier with the shared rule
         id: pick
         uses: AntelopeJS/.github/.github/actions/ci-tier@v2
-      - name: Force the tier of a merge queue run
+      - name: Force the tier of a merge queue run and of a nightly dispatch
         id: tier
         env:
           EVENT: ${{ github.event_name }}
@@ -88,6 +88,8 @@ jobs:
           tier="$TIER"
           if [[ "$EVENT" == merge_group ]]; then
             tier=queue
+          elif [[ "$NIGHTLY" == true ]]; then
+            tier=nightly
           fi
 
           test_base=""
@@ -96,7 +98,7 @@ jobs:
           fi
 
           exclude_os='[{"os":"windows"}]'
-          if [[ "$tier" == nightly || "$NIGHTLY" == true ]]; then
+          if [[ "$tier" == nightly ]]; then
             exclude_os='[]'
           fi
 
@@ -152,7 +154,7 @@ jobs:
       - env:
           SUITE: ${{ matrix.suite }}
           DMS_TEST_DURATIONS: ${{ runner.temp }}/builder-durations.json
-          DMS_PROPERTY_SEED: ${{ (needs.select.outputs.tier == 'nightly' || inputs.nightly) && 'random' || '' }}
+          DMS_PROPERTY_SEED: ${{ needs.select.outputs.tier == 'nightly' && 'random' || '' }}
         run: |
           case "$SUITE" in
             builder:*)
