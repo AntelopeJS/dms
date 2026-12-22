@@ -10,10 +10,10 @@ import {
   useVueFlow,
   VueFlow,
 } from "@vue-flow/core";
-import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
-import { computed, ref, useAttrs, useId, useSlots } from "vue";
+import { computed, ref, useAttrs, useId, useSlots, watch } from "vue";
 import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
+import FlowMinimap from "../../build/components/flow-canvas/FlowMinimap.vue";
 import { DOT_GRID, dotGridColor, dotGridTile } from "../../build/utils/dotGrid";
 import { cssLength } from "../../build/utils/renderSafety";
 import { CANVAS_ZOOM } from "./canvasCamera";
@@ -249,6 +249,15 @@ const nodesDraggable = computed(
   () => !canvasTool.isHand.value && !hasFixedNodes.value,
 );
 
+/** Whether a drag has panned the canvas since its press: a press alone still reaches what it is on. */
+const hasPanned = ref(false);
+flow.onMove(() => {
+  hasPanned.value = flow.paneDragging.value;
+});
+watch(flow.paneDragging, () => {
+  hasPanned.value = false;
+});
+
 const isPanelSlot = (name: string): name is PanelPosition => {
   const positions: readonly string[] = PANEL_POSITIONS;
   return positions.includes(name);
@@ -385,12 +394,10 @@ defineExpose(flow);
         </DmsCanvasToolbar>
       </Panel>
 
-      <MiniMap
+      <FlowMinimap
         v-if="minimap"
         :width="MINIMAP_SIZE.width - MINIMAP_BORDER_PX * 2"
         :height="MINIMAP_SIZE.height - MINIMAP_BORDER_PX * 2"
-        pannable
-        :zoomable="false"
         data-dms-canvas-chrome
       />
 
@@ -404,6 +411,8 @@ defineExpose(flow);
 
       <slot />
     </VueFlow>
+
+    <div v-if="hasPanned" class="dms-flow-canvas__pan-cover" />
 
     <div
       v-if="deletableNodes && deleteBadge"
@@ -445,7 +454,6 @@ defineExpose(flow);
 <style>
 @import "@vue-flow/core/dist/style.css";
 @import "@vue-flow/core/dist/theme-default.css";
-@import "@vue-flow/minimap/dist/style.css";
 @import "./canvasChrome.css";
 
 .dms-flow-canvas {
@@ -510,6 +518,7 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas .vue-flow__minimap {
+  cursor: grab;
   background: var(--dms-surface-cover);
   border: var(--dms-card-border-width) solid var(--ui-border);
   border-radius: var(--dms-radius-card);
@@ -552,6 +561,15 @@ defineExpose(flow);
 
 .dms-flow-canvas .vue-flow__panel.center {
   margin-inline: 0;
+}
+
+/* Over the graph while a drag pans it, so the browser finds this under the
+   pointer at every step and not one node among thousands. */
+.dms-flow-canvas__pan-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  cursor: grabbing;
 }
 
 /* Delete affordance: a screen-space overlay (pointer-events pass through so
