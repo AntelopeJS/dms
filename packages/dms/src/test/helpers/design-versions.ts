@@ -39,7 +39,7 @@ export function filesUnder(directory: string): Map<string, string> {
     if (!entry.isFile()) continue;
     const target = path.join(entry.parentPath, entry.name);
     files.set(
-      path.relative(directory, target),
+      path.relative(directory, target).split(path.sep).join("/"),
       fs.readFileSync(target).toString("base64"),
     );
   }

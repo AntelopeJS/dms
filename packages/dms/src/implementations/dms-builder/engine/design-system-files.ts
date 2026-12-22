@@ -53,7 +53,7 @@ export interface CompiledSystemFiles {
   document?: DesignDocument;
 }
 
-/** The relative paths of the logo and font files of a design directory. */
+/** The relative paths of the logo and font files of a design directory, with `/` between their parts on every system. */
 export function assetFiles(directory: string): string[] {
   return ASSET_DIRECTORIES.flatMap((folder) => {
     const assets = path.join(directory, folder);
@@ -61,7 +61,7 @@ export function assetFiles(directory: string): string[] {
     return fs
       .readdirSync(assets, { withFileTypes: true })
       .filter((entry) => entry.isFile())
-      .map((entry) => path.join(folder, entry.name));
+      .map((entry) => `${folder}/${entry.name}`);
   }).sort();
 }
 
