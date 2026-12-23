@@ -134,4 +134,6 @@ function onPointerEnd(event: PointerEvent): void {
 }
 </style>
 
-<style src="./canvasChrome.css" />
+<style>
+@import "./canvasChrome.css";
+</style>
