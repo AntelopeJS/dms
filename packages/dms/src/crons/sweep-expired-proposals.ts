@@ -1,5 +1,6 @@
 import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import cron, { type ScheduledTask } from "node-cron";
@@ -42,9 +43,12 @@ async function proposerOf(
   return proposer;
 }
 
-async function sweepTenant(tenantId: string, now: Date): Promise<void> {
+async function sweepTenant(
+  tenantId: string,
+  now: Date,
+  before: Date,
+): Promise<void> {
   const model = GetModel(McpActionProposalModel, tenantId);
-  const before = new Date(now.getTime() - EXPIRY_GRACE_MS);
   for (const proposal of await model.expiredUnspent(before)) {
     const spent = await model.transition(proposal, {
       usedAt: now,
@@ -71,7 +75,15 @@ async function sweepTenant(tenantId: string, now: Date): Promise<void> {
 export async function runSweepExpiredProposals(
   now = new Date(),
 ): Promise<void> {
-  await forEachTenantId((tenantId) => sweepTenant(tenantId, now));
+  const before = new Date(now.getTime() - EXPIRY_GRACE_MS);
+  const due = await GetModel(
+    McpActionProposalModel,
+    CROSS_INSTANCE,
+  ).tenantsWithExpiredUnspent(before);
+  if (due.size === 0) return;
+  await forEachTenantId(async (tenantId) => {
+    if (due.has(tenantId)) await sweepTenant(tenantId, now, before);
+  });
 }
 
 export function scheduleSweepExpiredProposals(): ScheduledTask {

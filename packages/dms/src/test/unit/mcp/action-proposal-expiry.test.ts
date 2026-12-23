@@ -2,6 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { TenantModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
 import { runSweepExpiredProposals } from "../../../crons";
 import {
@@ -18,6 +19,8 @@ const CLIENT = "expiry-agent";
 const TOKEN_ID = "expiry-token";
 const MEMBER_NAME = "Expiry Member";
 const GONE_USER_ID = "expiry-gone-user";
+const OTHER_TENANT_ID = "expiry-other-tenant";
+const GONE_TENANT_ID = "expiry-gone-tenant";
 
 function proposal(
   id: string,
@@ -43,9 +46,12 @@ function proposal(
   };
 }
 
-async function eventsOf(proposalId: string): Promise<StoredAuditEvent[]> {
-  const { events } = await new AuditEventModel(DEFAULT_TENANT_ID).page({
-    tenantId: DEFAULT_TENANT_ID,
+async function eventsOf(
+  proposalId: string,
+  tenantId = DEFAULT_TENANT_ID,
+): Promise<StoredAuditEvent[]> {
+  const { events } = await new AuditEventModel(tenantId).page({
+    tenantId,
     table: TABLE,
     recordId: `${proposalId}-row`,
     limit: 10,
@@ -71,6 +77,13 @@ describe("[unit] mcp action proposals — the expiry sweep", () => {
       proposal("sweep-live", memberId, new Date(now.getTime() + MINUTE_MS)),
       proposal("sweep-just-expired", memberId, new Date(now.getTime() - 1000)),
       proposal("sweep-spent", memberId, expiredAt, { usedAt: expiredAt }),
+    ]);
+    await GetModel(TenantModel).table.insert({ _id: OTHER_TENANT_ID }).run();
+    await GetModel(McpActionProposalModel, OTHER_TENANT_ID).insert([
+      proposal("sweep-other-tenant", memberId, expiredAt),
+    ]);
+    await GetModel(McpActionProposalModel, GONE_TENANT_ID).insert([
+      proposal("sweep-gone-tenant", memberId, expiredAt),
     ]);
     await runSweepExpiredProposals(now);
   });
@@ -105,6 +118,16 @@ describe("[unit] mcp action proposals — the expiry sweep", () => {
     await runSweepExpiredProposals(now);
 
     expect(await eventsOf("sweep-expired")).to.have.length(1);
+  });
+
+  it("records an expired proposal in the trail of its own workspace, and none for a workspace that was deleted (fails if the sweep covers one workspace alone or writes to a purged trail)", async () => {
+    expect(
+      await eventsOf("sweep-other-tenant", OTHER_TENANT_ID),
+    ).to.have.length(1);
+    expect(await eventsOf("sweep-other-tenant")).to.have.length(0);
+    expect(await eventsOf("sweep-gone-tenant", GONE_TENANT_ID)).to.have.length(
+      0,
+    );
   });
 
   it("leaves a live proposal, one expired under a minute ago and one already spent unrecorded (fails if the sweep records a proposal still open, still running or already recorded)", async () => {

@@ -92,16 +92,13 @@ async function validateUserToken(
   data: TenantTokenInput,
   checkEmailValidation: boolean = false,
 ): Promise<User> {
-  const { claims, user, purpose } = await verifiedSession(data.rawToken, [
+  const claims = verifiedClaims(data.rawToken, [
     ACCESS_TOKEN_PURPOSE,
     AGENT_ACCESS_TOKEN_PURPOSE,
   ]);
-
-  if (purpose === AGENT_ACCESS_TOKEN_PURPOSE) {
-    await assertConnectionAlive(claims, user);
-  } else {
-    await assertSessionAlive(claims, user);
-  }
+  const user = await (claims.purpose === AGENT_ACCESS_TOKEN_PURPOSE
+    ? userOfLiveConnection(claims)
+    : userOfLiveSession(claims));
 
   void recordUserActivity(GetModel(UserModel), user).catch((error: unknown) => {
     Logging.Warn(
@@ -120,46 +117,39 @@ async function validateUserToken(
   return user;
 }
 
-/**
- * @throws HTTPResult(401) when the token's sign-in session has ended
- * @throws HTTPResult(503) when the database cannot be read to check it
- */
-async function assertSessionAlive(
-  claims: VerifiedSessionClaims,
-  user: User,
-): Promise<void> {
-  const session = await readBeforeDeadline(() =>
-    loadTokenSession(claims.sessionId),
-  );
+async function userOfLiveSession(claims: SessionPayload): Promise<User> {
+  const [user, session] = await Promise.all([
+    verifiedUser(claims),
+    readBeforeDeadline(() => loadTokenSession(claims.sessionId)),
+  ]);
   try {
     assertTokenSessionAlive(claims.sessionId, session, user);
   } catch (error: unknown) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, getErrorMessage(error));
   }
+  return user;
 }
 
-/**
- * @throws HTTPResult(401) when the token's agent connection was revoked,
- * expired, or belongs to another user or tenant
- * @throws HTTPResult(503) when the database cannot be read to check it
- */
-async function assertConnectionAlive(
-  claims: VerifiedSessionClaims,
-  user: User,
-): Promise<void> {
-  const connection = await readBeforeDeadline(() =>
-    GetModel(AgentConnectionModel).get(claims.sessionId),
-  );
+async function userOfLiveConnection(claims: SessionPayload): Promise<User> {
+  const [user, connection] = await Promise.all([
+    verifiedUser(claims),
+    readBeforeDeadline(() =>
+      GetModel(AgentConnectionModel).get(claims.sessionId),
+    ),
+  ]);
   const owner = { userId: String(user._id), tenantId: claims.tenantId };
   if (!isLiveConnection(connection, owner, new Date())) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
   }
+  return user;
 }
+
+type SessionPayload = JwtPayload & VerifiedSessionClaims & { purpose: string };
 
 function isSessionPayload(
   payload: string | JwtPayload,
   purposes: readonly string[],
-): payload is JwtPayload & VerifiedSessionClaims & { purpose: string } {
+): payload is SessionPayload {
   return (
     !isString(payload) &&
     isString(payload.purpose) &&
@@ -173,28 +163,23 @@ function isSessionPayload(
   );
 }
 
-/**
- * The claims of `token` and the user it names, once its signature proves it a
- * `purpose` token and the user still holds the key it was issued under. The
- * user is read only after the signature checks out, and every refusal is the
- * same 401.
- *
- * @throws HTTPResult(401) for any token that is not a live `purpose` token
- * @throws HTTPResult(503) when the database cannot be read to verify it
- */
-async function verifiedSession(
+function verifiedClaims(
   token: string,
   purposes: readonly string[],
-): Promise<{ claims: VerifiedSessionClaims; user: User; purpose: string }> {
+): SessionPayload {
   const claims = verifyUserToken(token);
   if (!claims || !isSessionPayload(claims, purposes)) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
   }
+  return claims;
+}
+
+async function verifiedUser(claims: SessionPayload): Promise<User> {
   const user = await readBeforeDeadline(() => loadTokenUser(claims));
   if (!user) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
   }
-  return { claims, user, purpose: claims.purpose };
+  return user;
 }
 
 export namespace internal {
@@ -405,8 +390,11 @@ export function generateRefreshToken(
   };
 }
 
-export async function validateRefreshToken(token: string) {
-  const { claims } = await verifiedSession(token, [REFRESH_TOKEN_PURPOSE]);
+export async function validateRefreshToken(
+  token: string,
+): Promise<VerifiedSessionClaims> {
+  const claims = verifiedClaims(token, [REFRESH_TOKEN_PURPOSE]);
+  await verifiedUser(claims);
   return claims;
 }
 
