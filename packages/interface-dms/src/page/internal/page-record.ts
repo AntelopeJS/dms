@@ -59,8 +59,7 @@ export type { PageRecordStatus } from "../../component-options/internal/page-lay
 
 /** What reading the page's record answered. */
 export interface PageRecordRead {
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The record the page's loader read (the published PageRecordLoader and ComponentFilterContext.record), keyed by that page's data and read by the {{record.X}} paths its author writes.
-  record?: Readonly<Record<string, unknown>>;
+  record?: NonNullable<ComponentFilterContext["record"]>;
   status: PageRecordStatus;
 }
 
@@ -175,8 +174,7 @@ function fillRecordComponent(
 export function withPageRecord(
   button: PageHeaderButtonDeclared,
   declaresRecord: boolean,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The record the page's loader read (the published PageRecordLoader and ComponentFilterContext.record), keyed by that page's data and read by the {{record.X}} paths its author writes.
-  record: Readonly<Record<string, unknown>> | undefined,
+  record: ComponentFilterContext["record"],
 ): PageHeaderButtonDeclared | undefined {
   if (!declaresRecord || !isRecordBound(button)) return button;
   if (!record) return undefined;

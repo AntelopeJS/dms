@@ -321,8 +321,7 @@ export type ActionTargetSerialized =
        * JSON body sent with the request. The values of the action's confirm
        * `fields` are merged into it, the input winning.
        */
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published serialized action bodies retain the destination route's arbitrary application fields.
-      body?: Record<string, unknown>;
+      body?: NonNullable<Extract<ActionTarget, { type: "api" }>["body"]>;
       /**
        * Field of the JSON response copied to the clipboard on success (a
        * share link, a token).
