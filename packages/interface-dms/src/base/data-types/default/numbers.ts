@@ -199,8 +199,7 @@ export class DateType extends DataType {
     key: string,
     value: FilterValue[0],
     mode: string,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Preserve DataType.filter's public row type.
-    row: ValueProxy<Record<string, unknown>>,
+    row: Parameters<DataType["filter"]>[5],
   ): ValueProxyOrValue<boolean> {
     const text = String(value);
     if (mode === "is" || mode === "is_not") {

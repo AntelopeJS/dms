@@ -1,12 +1,11 @@
 {
   "rules": {
     "anti-slop/no-object-parameters": 1,
-    "anti-slop/no-shape-in-symbol-names": 16,
+    "anti-slop/no-shape-in-symbol-names": 14,
     "anti-slop/no-unknown-parameters": 10,
     "anti-slop/no-unknown-returns": 1,
-    "anti-slop/no-unsafe-dictionary-type": 77,
-    "eslint/max-params": 6,
-    "typescript/no-redundant-type-constituents": 1
+    "anti-slop/no-unsafe-dictionary-type": 52,
+    "eslint/max-params": 6
   },
   "tsExpectError": 0,
   "tsIgnore": 0,
