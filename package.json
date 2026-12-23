@@ -8,7 +8,7 @@
     "@antelopejs/dms": "workspace:*",
     "@antelopejs/dms-frontend": "~0.13.3",
     "@antelopejs/tooling-configs": "~0.11.13",
-    "@playwright/test": "~1.65.0",
+    "@playwright/test": "~1.66.0",
     "dependency-cruiser": "^18.7.0",
     "fast-check": "^4.10.2",
     "knip": "^6.34.0",

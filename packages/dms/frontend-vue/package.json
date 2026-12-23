@@ -84,7 +84,7 @@
     "@antelopejs/tooling-configs": "~0.11.13",
     "@inertiajs/vue3": "^3.7.0",
     "@nuxt/eslint-config": "^1.17.0",
-    "@nuxt/ui": "4.13.1",
+    "@nuxt/ui": "4.13.3",
     "@unhead/vue": "^3.0.0",
     "@vitejs/plugin-vue": "^6",
     "eslint": "^10.9.1",
@@ -100,10 +100,10 @@
     "vitest": "^4.1.8",
     "vue": "^3.5.18",
     "vue-i18n": "^11.1.12",
-    "vue-tsc": "3.4.1"
+    "vue-tsc": "3.4.3"
   },
   "peerDependencies": {
-    "@nuxt/ui": "4.13.1",
+    "@nuxt/ui": "4.13.3",
     "@unhead/vue": "^2.0.0 || ^3.0.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.0",
