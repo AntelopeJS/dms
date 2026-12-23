@@ -35,7 +35,7 @@ const placeOf = (id: string) =>
   ["x", "y", "width", "height"].map((name) =>
     Number(rectangle(id).getAttribute(name)),
   );
-const cover = () => canvas.host.querySelector(".dms-flow-canvas__pan-cover");
+const cover = () => canvas.host.querySelector(".dms-flow-canvas--panned");
 
 function mouse(type: string, movement = { x: 0, y: 0 }, button = 0) {
   const event = new MouseEvent(type, {

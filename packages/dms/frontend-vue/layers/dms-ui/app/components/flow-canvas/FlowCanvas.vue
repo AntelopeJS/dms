@@ -332,6 +332,7 @@ defineExpose(flow);
   <div
     ref="root"
     class="dms-flow-canvas dms-canvas-container"
+    :class="{ 'dms-flow-canvas--panned': hasPanned }"
     tabindex="-1"
     :style="{ height: cssLength(height) ?? CANVAS_HEIGHT }"
     @keydown="onKeydown"
@@ -412,8 +413,6 @@ defineExpose(flow);
       <slot />
     </VueFlow>
 
-    <div v-if="hasPanned" class="dms-flow-canvas__pan-cover" />
-
     <div
       v-if="deletableNodes && deleteBadge"
       class="dms-flow-canvas__delete-layer"
@@ -482,10 +481,14 @@ defineExpose(flow);
   outline: 1.5px solid var(--ui-color-primary-500);
 }
 
-/* Handles: primary accent, ringed with the card surface for contrast. */
+/* Handles: primary accent, ringed with the card surface for contrast. A margin
+   of half their size centers them on the node's border in place of Vue Flow's
+   transform, which the browser composes again for each handle in every frame. */
 .dms-flow-canvas .vue-flow__handle {
   width: calc(var(--spacing) * 2.25);
   height: calc(var(--spacing) * 2.25);
+  margin: calc(var(--spacing) * -1.125);
+  transform: none;
   background: var(--ui-color-primary-500);
   border: var(--border-width-thick) solid var(--dms-surface-cover);
   border-radius: var(--radius-pill);
@@ -503,6 +506,14 @@ defineExpose(flow);
 
 .dms-flow-canvas .vue-flow__edge.animated .vue-flow__edge-path {
   stroke: var(--ui-color-primary-500);
+}
+
+/* The marching dashes redraw the whole graph in every frame, so they hold
+   still while a drag moves the canvas or a node. */
+.dms-flow-canvas:is(.dms-flow-canvas--panned, :has(.vue-flow__node.dragging))
+  .vue-flow__edge.animated
+  .vue-flow__edge-path {
+  animation-play-state: paused;
 }
 
 .dms-flow-canvas .vue-flow__edge.selected .vue-flow__edge-path,
@@ -563,9 +574,13 @@ defineExpose(flow);
   margin-inline: 0;
 }
 
-/* Over the graph while a drag pans it, so the browser finds this under the
-   pointer at every step and not one node among thousands. */
-.dms-flow-canvas__pan-cover {
+/* Over the graph while a drag moves the canvas or a node, so the browser finds
+   this under the pointer at every step and not one node among thousands. */
+.dms-flow-canvas:is(
+    .dms-flow-canvas--panned,
+    :has(.vue-flow__node.dragging)
+  )::after {
+  content: "";
   position: absolute;
   inset: 0;
   z-index: 6;
