@@ -16,6 +16,7 @@ const USAGE = `usage: node checks/page-perf.ts <url> <session.json> <out> [--run
 Measures every page the DMS at <url> declares and writes <out>.json and <out>.md.
 <session.json> is the Playwright storage state of a signed-in owner:
 npx playwright open --save-storage=<session.json> <url>
+The run renews it and writes it back: use it nowhere else meanwhile.
 
 A visit warms each page and reads its heap, then Lighthouse's desktop preset
 runs --runs times with an empty cache; the row is the run of the median score.
@@ -69,7 +70,6 @@ interface Run {
   cls: number;
   speedIndexMs: number;
   serverMs: number;
-  /** Bytes on the wire by Lighthouse's resource type, `total` included. */
   bytes: Record<string, number>;
   longTasks: number;
   longTasksMs: number;
@@ -77,31 +77,23 @@ interface Run {
 
 interface Visit {
   status: number;
-  /** Where the visit ended, after any redirect. */
-  path: string;
-  /** The requests to the DMS that failed. */
-  failed: string[];
+  finalPath: string;
+  failedRequests: string[];
   heapBytes: number;
   heapAfterGcBytes: number;
 }
 
 interface Result extends DeclaredPage {
-  /** The address measured; none when the seeded data holds no record for the page. */
   address?: string;
   visit?: Visit;
-  /** The run of the median score. */
   median?: Run;
-  /** The score of every run. */
   scores: number[];
-  /** Why the page has no median. */
   error?: string;
 }
 
-/** What the visited pages show of the addresses of the pages only a link reaches. */
 interface Seen {
   links: URL[];
-  /** The first row of the first list each page loads, by page; none when it is empty. */
-  rows: Map<string, string | undefined>;
+  firstListedId: Map<string, string | undefined>;
 }
 
 /** Waits until no request started or ended for a second: the realtime stream of a page never ends. */
@@ -125,14 +117,14 @@ async function visit(
   seen: Seen,
 ): Promise<Visit> {
   const page = await context.newPage();
-  const failed: string[] = [];
+  const failedRequests: string[] = [];
   const lists: Promise<string | undefined>[] = [];
   let status = 0;
   page.on("response", (response) => {
     const { origin, pathname } = new URL(response.url());
     if (origin !== address.origin) return;
     if (response.status() >= FIRST_ERROR_STATUS)
-      failed.push(`${response.status()} ${pathname}`);
+      failedRequests.push(`${response.status()} ${pathname}`);
     else if (pathname.endsWith("/list"))
       lists.push(
         response
@@ -149,7 +141,7 @@ async function visit(
   const loaded = await devtools.send("Runtime.getHeapUsage");
   await devtools.send("HeapProfiler.collectGarbage");
   const collected = await devtools.send("Runtime.getHeapUsage");
-  if (lists.length > 0) seen.rows.set(slug, await lists[0]);
+  if (lists.length > 0) seen.firstListedId.set(slug, await lists[0]);
   const links = await page
     .locator("a[href]")
     .evaluateAll((anchors) =>
@@ -166,8 +158,8 @@ async function visit(
   await page.close();
   return {
     status,
-    path: pathname,
-    failed,
+    finalPath: pathname,
+    failedRequests,
     heapBytes: loaded.usedSize,
     heapAfterGcBytes: collected.usedSize,
   };
@@ -203,10 +195,10 @@ function addressOf({ slug, hidden }: DeclaredPage, seen: Seen) {
   if (hidden && link) return `${link.pathname}${link.search}`;
   if (!slug.includes(":")) return slug;
   const [parent = slug] = slug.split("/:");
-  const [list] = [...seen.rows.keys()]
+  const [list] = [...seen.firstListedId.keys()]
     .filter((path) => path.startsWith(parent) || parent.startsWith(`${path}/`))
     .sort((left, right) => right.length - left.length);
-  const id = list && seen.rows.get(list);
+  const id = list && seen.firstListedId.get(list);
   return id && slug.replace(/:[^/]+/, encodeURIComponent(id));
 }
 
@@ -255,11 +247,13 @@ function noteOf({ address, slug, visit: seen, scores, error }: Result): string {
   if (!address || !seen) return "no record to open it with";
   return [
     ...(address === slug ? [] : [`opened at \`${address}\``]),
-    ...(seen.path === address.split("?")[0]
+    ...(seen.finalPath === address.split("?")[0]
       ? []
-      : [`ends on \`${seen.path}\``]),
+      : [`ends on \`${seen.finalPath}\``]),
     ...(seen.status < FIRST_ERROR_STATUS ? [] : [`answers ${seen.status}`]),
-    ...(seen.failed.length ? [`${seen.failed.length} failed requests`] : []),
+    ...(seen.failedRequests.length
+      ? [`${seen.failedRequests.length} failed requests`]
+      : []),
     `runs ${scores.join(", ")}`,
   ].join("; ");
 }
@@ -384,7 +378,7 @@ try {
   const pages = (await declaredPages(context.request, url)).filter(
     ({ module }) => !values.module || module === values.module,
   );
-  const seen: Seen = { links: [], rows: new Map() };
+  const seen: Seen = { links: [], firstListedId: new Map() };
   const ordered = [
     ...pages.filter(({ slug }) => !slug.includes(":")),
     ...pages.filter(({ slug }) => slug.includes(":")),
@@ -393,7 +387,7 @@ try {
     const result = await measure(page, seen);
     results.push(result);
     console.log(`${page.slug}  ${result.scores.join(" ") || noteOf(result)}`);
-    if (result.visit?.path === "/auth" && !page.slug.startsWith("/auth"))
+    if (result.visit?.finalPath === "/auth" && !page.slug.startsWith("/auth"))
       throw new Error("the session ended");
   }
 } finally {

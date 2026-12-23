@@ -15,13 +15,11 @@ serves the DMS, right after a start for a true rest.`;
 
 const REST_MS = 20_000;
 const SAMPLE_MS = 500;
-/** USER_HZ is 100 on every architecture Node runs on. */
-const MS_PER_TICK = 10;
+const MS_PER_TICK = 1000 / Number(execFileSync("getconf", ["CLK_TCK"]));
 const PAGE_BYTES = Number(execFileSync("getconf", ["PAGESIZE"]));
 
 interface Usage {
   rssBytes: number;
-  /** CPU time since the start, that of ended children included. */
   cpuMs: number;
 }
 
@@ -30,27 +28,27 @@ interface PhaseUsage {
   process: string;
   peakRssBytes: number;
   endRssBytes: number;
-  /** Mean share of one core over the phase. */
-  cpuPercent: number;
+  corePercent: number;
   cpuMs: number;
 }
 
-/** What a process and all its descendants use now, their RSS added up. */
-function usageOf(root: number): Usage {
+function treeUsage(root: number): Usage {
   const processes = readdirSync("/proc")
     .filter((name) => /^\d+$/.test(name))
     .flatMap((name) => {
       try {
         const stat = readFileSync(`/proc/${name}/stat`, "utf8");
         const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
-        const number = (index: number) => Number(fields[index]);
-        const ticks = number(11) + number(12) + number(13) + number(14);
+        const [user = 0, system = 0, endedUser = 0, endedSystem = 0] = fields
+          .slice(11, 15)
+          .map(Number);
+        const ticks = user + system + endedUser + endedSystem;
         return [
           {
             pid: Number(name),
-            parent: number(1),
+            parent: Number(fields[1]),
             cpuMs: ticks * MS_PER_TICK,
-            rssBytes: number(21) * PAGE_BYTES,
+            rssBytes: Number(fields[21]) * PAGE_BYTES,
           },
         ];
       } catch {
@@ -67,14 +65,13 @@ function usageOf(root: number): Usage {
   };
 }
 
-/** Samples every process until `work` ends. */
 async function sampled(
   phase: string,
   processes: Map<string, number>,
   work: Promise<void>,
 ): Promise<PhaseUsage[]> {
   const usages = () =>
-    [...processes].map(([name, pid]) => ({ name, ...usageOf(pid) }));
+    [...processes].map(([name, pid]) => ({ name, ...treeUsage(pid) }));
   const start = performance.now();
   const samples = [usages()];
   let working = true;
@@ -94,7 +91,7 @@ async function sampled(
       process,
       peakRssBytes: Math.max(...own.map(({ rssBytes }) => rssBytes)),
       endRssBytes: own.at(-1)?.rssBytes ?? 0,
-      cpuPercent: (cpuMs / elapsed) * 100,
+      corePercent: (cpuMs / elapsed) * 100,
       cpuMs,
     };
   });
@@ -183,7 +180,7 @@ writeFileSync(
     "| --- | --- | --- | --- | --- | --- |",
     ...phases.map(
       (row) =>
-        `| ${row.process} | ${row.phase} | ${mb(row.endRssBytes)} | ${mb(row.peakRssBytes)} | ${row.cpuPercent.toFixed(1)} | ${(row.cpuMs / 1000).toFixed(1)} |`,
+        `| ${row.process} | ${row.phase} | ${mb(row.endRssBytes)} | ${mb(row.peakRssBytes)} | ${row.corePercent.toFixed(1)} | ${(row.cpuMs / 1000).toFixed(1)} |`,
     ),
     "",
   ].join("\n"),

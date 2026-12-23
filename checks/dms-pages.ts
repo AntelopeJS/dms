@@ -2,12 +2,10 @@ import { readFileSync } from "node:fs";
 import type { APIRequestContext } from "playwright-core";
 import { z } from "zod";
 
-/** A page a running DMS registered, under the module that declares it. */
 export interface DeclaredPage {
   /** The path the page is served at, its parameters as `:name`. */
   slug: string;
   module: string;
-  /** Left out of the menu: the DMS only links to it. */
   hidden: boolean;
 }
 
@@ -42,11 +40,9 @@ const StorageStateSchema = z.object({
 });
 
 /**
- * The cookies of a signed-in session, from a Playwright storage state file.
- * `npx playwright open --save-storage=<file> <url>` writes one after a sign-in.
- * The dashboard renews a session as it is used and refuses the old one, so a
- * bench writes the file back when it ends, and nothing else uses the session
- * meanwhile.
+ * The cookies of a Playwright storage state file. The dashboard renews a
+ * session as it is used and refuses the old one, so a bench writes the file
+ * back when it ends.
  */
 export function sessionCookies(file: string) {
   return StorageStateSchema.parse(JSON.parse(readFileSync(file, "utf8")))
