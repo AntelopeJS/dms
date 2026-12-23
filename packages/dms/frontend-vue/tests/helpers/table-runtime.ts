@@ -52,6 +52,10 @@ export async function startTableRealtime() {
   await settleStream();
 }
 
+export function answerPageTopics(pageId: string, topics: string[]) {
+  server.pageTopics.set(pageId, topics);
+}
+
 export async function publishTableEvent(
   topic: string,
   snapshot = false,

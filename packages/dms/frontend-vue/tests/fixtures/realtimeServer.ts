@@ -103,6 +103,7 @@ export interface FakeRealtimeServer {
   isDown: boolean;
   /** Answers the next stream request with this status and `Retry-After` seconds. */
   refusal?: { status: number; retryAfterSeconds: number };
+  pageTopics: Map<string, string[]>;
   /** The topic the session greeting says the dev reload signal comes under. */
   devReloadTopic?: string;
   /** Answers each session request with this status instead, while set. */
@@ -208,7 +209,10 @@ const recordPageCall = (
   const pageId =
     url === UNSUBSCRIBE_URL ? null : url.slice(SUBSCRIBE_URL_PREFIX.length);
   server.pageCalls.push({ sessionId, pageId });
-  return json({ ok: true, topics: pageId ? [`table:${pageId}`] : [] });
+  const topics = pageId
+    ? (server.pageTopics.get(pageId) ?? [`table:${pageId}`])
+    : [];
+  return json({ ok: true, topics });
 };
 
 export function createRealtimeServer(): FakeRealtimeServer {
@@ -217,6 +221,7 @@ export function createRealtimeServer(): FakeRealtimeServer {
     sessions: [],
     closedSessions: [],
     pageCalls: [],
+    pageTopics: new Map(),
     feedCalls: [],
     closedFeeds: [],
     maxOpenConnections: 0,

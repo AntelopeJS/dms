@@ -47,7 +47,7 @@ Write ==
 (* 369-392).                                                               *)
 OpenTab ==
   /\ tab["t2"].st = "unopened"
-  /\ tab' = [tab EXCEPT !["t2"] = OpenedTab]
+  /\ tab' = [tab EXCEPT !["t2"] = [OpenedTab EXCEPT !.since = stored]]
   /\ chan' = PostTo(chan, "t2", QueryMsg) \* sharedRealtimeConnection.ts:392
   /\ UNCHANGED <<stored, drops, closes, nconn, conn, nsess, sess, lead>>
 
@@ -247,11 +247,12 @@ StartReconcile(t) ==
      tab' = [tab EXCEPT ![t] =
        IF r.applied \/ r.sid = 0                             \* useUserRealtime.ts:399-400
        THEN [r EXCEPT !.reconcile = FALSE]
-       ELSE [r EXCEPT !.reconcile = FALSE, !.sub = [ph |-> "sent", s |-> r.sid, ok |-> FALSE]]]
+       ELSE [r EXCEPT !.reconcile = FALSE, !.sub = [NoSub EXCEPT !.ph = "sent", !.s = r.sid]]]
   /\ UNCHANGED <<stored, drops, closes, nconn, conn, nsess, sess, lead, chan>>
 
 (* POST /subscribe/P: the backend puts a live session on P and subscribes  *)
-(* it to P's topics before it answers (routes/realtime.ts:343-363, 207-225). *)
+(* it to P's topics before it answers (routes/realtime.ts:343-363, 207-225), *)
+(* then dates their last event (topicAges, InMemoryBroker.unchangedSince). *)
 SubscribeServed(t) ==
   /\ IsOpen(t)
   /\ tab[t].sub.ph = "sent"
@@ -259,27 +260,27 @@ SubscribeServed(t) ==
          ok == sess[s].alive
          ss == IF ok THEN [sess EXCEPT ![s].page = TRUE] ELSE sess
      IN /\ sess' = ss
-        /\ tab' = [tab EXCEPT ![t] = Mark([@ EXCEPT !.sub = [ph |-> "answered", s |-> s, ok |-> ok]], ss)]
+        /\ tab' = [tab EXCEPT ![t] = Mark([@ EXCEPT !.sub = [ph |-> "answered", s |-> s, ok |-> ok, w |-> stored]], ss)]
   /\ UNCHANGED <<stored, drops, closes, nconn, conn, nsess, lead, chan>>
 
 (* The tab reads the answer: for its current session it marks P applied  *)
 (* and takes the topics, none on `ok: false`; the page refresh then       *)
-(* listens to them (useUserRealtime.ts:390, 401-405). Taking P's topics   *)
-(* reads the record again, since a save made before them sent no event:   *)
-(* through the live gate, which a page without `live` passes, the page    *)
-(* arms its burst (usePageDataRefresh.ts:45-53) and the table reads its   *)
-(* list again (tableViewRealtime.ts:170-172, tableViewLive.ts:114-122).   *)
+(* listens to them (useUserRealtime.ts:390, 401-405). An event newer than *)
+(* the tab's last read reached no session of it: the gate owes a read      *)
+(* (oweUndeliveredEvents, useRefreshTriggers.ts), which a page without    *)
+(* `live` makes at once. The page arms its burst, the table reads its list. *)
 CatchUp(r) ==
-  IF View = "page" THEN [r EXCEPT !.burst = TRUE] ELSE ReadList(r)
+  LET read == [r EXCEPT !.since = stored]
+  IN IF View = "page" THEN [read EXCEPT !.burst = TRUE] ELSE ReadList(read)
 SubscribeAnswered(t) ==
   /\ IsOpen(t)
   /\ tab[t].sub.ph = "answered"
   /\ LET r == tab[t]
-         taken == [r EXCEPT !.sub = NoSub, !.applied = TRUE, !.topics = r.sub.ok]
+         taken == [r EXCEPT !.sub = NoSub, !.applied = TRUE, !.topics = r.sub.ok, !.heard = 0]
      IN tab' = [tab EXCEPT ![t] =
           IF r.sub.s = r.sid
-          THEN Mark(IF r.sub.ok THEN CatchUp(taken) ELSE taken, sess)
-          ELSE [r EXCEPT !.sub = NoSub]]
+          THEN Mark(IF r.sub.ok /\ Max(r.sub.w, r.heard) > r.since THEN CatchUp(taken) ELSE taken, sess)
+          ELSE [r EXCEPT !.sub = NoSub, !.heard = 0]]
   /\ UNCHANGED <<stored, drops, closes, nconn, conn, nsess, sess, lead, chan>>
 
 (***************************************************************************)
