@@ -18,7 +18,8 @@ export class UserInviteModel extends BasicDataModel(
   USER_INVITES_TABLE_NAME,
 ) {
   /**
-   * Get an invite by the email it was sent to
+   * Get the oldest invite sent to the email. While a replacement is being
+   * created, both invites are stored, and the replaced one is the one to act on
    *
    * @param email The email the invite was sent to
    * @returns The invite or undefined if not found
@@ -26,6 +27,7 @@ export class UserInviteModel extends BasicDataModel(
   getByEmail(email: string): Promise<UserInvite | undefined> {
     return this.table
       .getAll(normalizeEmail(email), "email")
+      .orderBy("createdAt", "asc")
       .nth(0)
       .default(undefined)
       .run()

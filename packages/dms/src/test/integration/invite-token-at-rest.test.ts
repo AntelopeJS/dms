@@ -125,4 +125,22 @@ describe("[integration] invitation tokens at rest", () => {
       retried.kind === "invited" ? retried.inviteId : undefined,
     );
   });
+
+  it("reads the replaced invitation while its replacement is stored too, whichever id sorts first", async () => {
+    const { inviteId } = await created();
+    const invites = GetModel(UserInviteModel, TENANT);
+    const invite = await invites.get(inviteId);
+    assert.ok(invite);
+    const replacementId = "0-sorts-before-any-uuid";
+    await invites.insert(
+      Object.assign({}, invite, {
+        _id: replacementId,
+        createdAt: new Date(invite.createdAt.getTime() + 1),
+        creationResolutionId: "resolution",
+      }),
+    );
+    assert.ok(replacementId < inviteId);
+
+    assert.equal((await invites.getByEmail(OPTIONS.email))?._id, inviteId);
+  });
 });
