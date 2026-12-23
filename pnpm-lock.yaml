@@ -8,7 +8,7 @@ overrides:
   unstorage>ioredis: ^6.1.1
   '@antelopejs/interface-event-store': file:vendor/antelopejs-interface-event-store-0.1.0.tgz
   '@antelopejs/event-store-database': file:vendor/antelopejs-event-store-database-0.1.0.tgz
-  '@antelopejs/mongodb': file:vendor/antelopejs-mongodb-1.9.1.tgz
+  '@antelopejs/mongodb': file:vendor/antelopejs-mongodb-1.9.3.tgz
 
 importers:
 
@@ -193,8 +193,8 @@ importers:
         specifier: file:../../vendor/antelopejs-event-store-database-0.1.0.tgz
         version: file:vendor/antelopejs-event-store-database-0.1.0.tgz
       '@antelopejs/mongodb':
-        specifier: file:../../vendor/antelopejs-mongodb-1.9.1.tgz
-        version: file:vendor/antelopejs-mongodb-1.9.1.tgz(socks@2.8.11)
+        specifier: file:../../vendor/antelopejs-mongodb-1.9.3.tgz
+        version: file:vendor/antelopejs-mongodb-1.9.3.tgz(socks@2.8.11)
       '@antelopejs/mysql':
         specifier: ~0.2.13
         version: 0.2.14(@types/node@26.6.12)
@@ -776,7 +776,7 @@ packages:
       '@antelopejs/core': ~1.26.0
 
   '@antelopejs/event-store-database@file:vendor/antelopejs-event-store-database-0.1.0.tgz':
-    resolution: {integrity: sha512-N9hGhdUSCX7GYDa+AaEfk+57lKcnapsmVXOBp3XKMvlPuj7UmIRf+Eh7eN+IxUTX5dsq9c0iMH75VKHvxADx7w==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
+    resolution: {integrity: sha512-ChUuHLQHAqsmMe8DTU69RaQ2yZRia/5u1+HtHRxCiXLxpitcVkv3Th+nsecDkzEd9bAQAZjuglW8J2Kgjs4vgw==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22'}
 
@@ -854,9 +854,9 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.1.tgz':
-    resolution: {integrity: sha512-JGIu392e8OavA8rM0JnDHptVZCv/tzoXz7oQtYYlVoQ6f7jDDUoaJQNryGGmeLFY85RzWSrr6nDEhaK1xyGSMw==, tarball: file:vendor/antelopejs-mongodb-1.9.1.tgz}
-    version: 1.9.1
+  '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.3.tgz':
+    resolution: {integrity: sha512-RigzzhFHHbFviNRE7mO55U4sVLI7/iPiN4cPu31HEpiJD8QxPpVEVd+gejswTe4lPUqfiL+cMQ70EnPylZsALg==, tarball: file:vendor/antelopejs-mongodb-1.9.3.tgz}
+    version: 1.9.3
     engines: {node: '>=20.19.0'}
 
   '@antelopejs/mysql@0.2.14':
@@ -8203,7 +8203,7 @@ snapshots:
       rethinkdb-ts: 3.0.0
     optional: true
 
-  '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.1.tgz(socks@2.8.11)':
+  '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.3.tgz(socks@2.8.11)':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)

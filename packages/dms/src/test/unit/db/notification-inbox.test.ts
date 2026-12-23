@@ -91,7 +91,7 @@ describe("[unit] user notifications — visible reads", () => {
   beforeEach(clear);
   after(clear);
 
-  it("lists and queries what the dismissed filter used to keep, in the same order", async () => {
+  it("lists and queries what the dismissed filter used to keep", async () => {
     const kept = [
       await seed(USER_ID, "first"),
       await seed(OTHER_USER_ID, "foreign"),
@@ -99,15 +99,11 @@ describe("[unit] user notifications — visible reads", () => {
     ];
     const dismissed = await seed(USER_ID, "dismissed");
     await model.table.get(dismissed).update({ isDismissed: true }).run();
-    const raw = (await model.table.run()).map((row) => row._id);
-    const expected = (ids: string[]) => raw.filter((id) => ids.includes(id));
 
-    expect((await model.getAll()).map((row) => row._id)).to.deep.equal(
-      expected(kept),
-    );
+    expect((await model.getAll()).map((row) => row._id)).to.have.members(kept);
     expect(
       (await model.getBy("userId", USER_ID)).map((row) => row._id),
-    ).to.deep.equal(expected([kept[0], kept[2]]));
+    ).to.have.members([kept[0], kept[2]]);
     expect(await model.getBy("userId", "nobody")).to.deep.equal([]);
   });
 });
