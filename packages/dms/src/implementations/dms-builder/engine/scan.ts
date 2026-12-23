@@ -78,7 +78,7 @@ const RESERVED_ROOTS = new Map([
   ["settingsCategory", { id: "settings", fullSlug: "/settings" }],
 ]);
 
-const CATEGORY_FACTORIES = new Set(["Category", "RootCategory"]);
+export const CATEGORY_FACTORIES = new Set(["Category", "RootCategory"]);
 
 /** The factory that writes a section at the top of the sidebar. */
 export const SECTION_FACTORY = "RootCategory";
@@ -152,6 +152,104 @@ function readOption<Value>(
   return is(value) ? value : undefined;
 }
 
+/** A `Category` or `RootCategory` call as one declaration makes it, directly or through a helper function. */
+interface CategoryCall {
+  factory: string;
+  id: string;
+  /** The object literal that writes the option `name`. */
+  optionsFor: (name: string) => ObjectLiteralExpression;
+  parent?: Identifier;
+}
+
+function returnedExpression(declaration: Node): Node | undefined {
+  const fn = Node.isVariableDeclaration(declaration)
+    ? declaration.getInitializer()
+    : declaration;
+  if (
+    !Node.isFunctionDeclaration(fn) &&
+    !Node.isArrowFunction(fn) &&
+    !Node.isFunctionExpression(fn)
+  ) {
+    return undefined;
+  }
+  const body = fn.getBody();
+  return Node.isBlock(body)
+    ? body.getStatements().find(Node.isReturnStatement)?.getExpression()
+    : body;
+}
+
+/** The arguments `call` passes, by the name of the parameter of `helper` each one fills. */
+function argumentsByName(
+  call: CallExpression,
+  helper: Node,
+): Map<string, Node> {
+  const args = call.getArguments();
+  const fn = Node.isVariableDeclaration(helper)
+    ? helper.getInitializerOrThrow()
+    : helper;
+  const parameters = Node.isParametered(fn) ? fn.getParameters() : [];
+  return new Map(
+    parameters.flatMap((parameter, index): [string, Node][] => {
+      const arg = args[index];
+      return arg ? [[parameter.getName(), arg]] : [];
+    }),
+  );
+}
+
+/** Where an option of the helper's literal is written: in the caller's literal when a spread of it wins. */
+function writtenIn(
+  opts: ObjectLiteralExpression,
+  args: Map<string, Node>,
+  name: string,
+): ObjectLiteralExpression {
+  for (const property of opts.getProperties().toReversed()) {
+    if (Node.isSpreadAssignment(property)) {
+      const spread = args.get(property.getExpression().getText());
+      if (
+        spread &&
+        Node.isObjectLiteralExpression(spread) &&
+        spread.getProperty(name)
+      ) {
+        return spread;
+      }
+    } else if (opts.getProperty(name) === property) {
+      return opts;
+    }
+  }
+  return opts;
+}
+
+/**
+ * The category a call declares: the factory's own call, or a call of a helper
+ * function returning one, whose parameters stand for the arguments passed.
+ */
+function categoryCall(call: CallExpression): CategoryCall | undefined {
+  let factory = getCalleeName(call);
+  let declaring = call;
+  let args = new Map<string, Node>();
+  if (!factory) return undefined;
+  if (!CATEGORY_FACTORIES.has(factory)) {
+    const symbol = call.getExpression().getSymbol();
+    const helper = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
+    const returned = helper && returnedExpression(helper);
+    if (!returned || !Node.isCallExpression(returned)) return undefined;
+    factory = getCalleeName(returned);
+    declaring = returned;
+    args = argumentsByName(call, helper);
+  }
+  if (!factory || !CATEGORY_FACTORIES.has(factory)) return undefined;
+  const [idArg, optsArg] = declaring.getArguments();
+  const id = stringConstant(args.get(idArg?.getText() ?? "") ?? idArg);
+  if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
+    return undefined;
+  }
+  const optionsFor = (name: string) => writtenIn(optsArg, args, name);
+  const named = getIdentifierProperty(optionsFor("category"), "category");
+  const passed = named && args.get(named.getText());
+  const parent = passed && Node.isIdentifier(passed) ? passed : named;
+  return { factory, id, optionsFor, parent };
+}
+
 const reportedSkips = new Set<string>();
 
 /** Says once that `cls` extends `PageController` but the builder cannot list it, since its id or its options are code rather than literals. */
@@ -199,10 +297,7 @@ class SourceScanner {
       if (!init || !Node.isCallExpression(init)) {
         continue;
       }
-      const factory = getCalleeName(init);
-      if (factory && CATEGORY_FACTORIES.has(factory)) {
-        this.resolveVarCategory(decl);
-      }
+      this.resolveVarCategory(decl);
     }
   }
 
@@ -368,38 +463,34 @@ class SourceScanner {
     if (!init || !Node.isCallExpression(init)) {
       return undefined;
     }
-    const factory = getCalleeName(init);
-    if (!factory || !CATEGORY_FACTORIES.has(factory)) {
-      return undefined;
-    }
-    const [idArg, optsArg] = init.getArguments();
-    const id = stringConstant(idArg);
-    if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
-      return undefined;
-    }
-    return this.buildCategory(decl, { id, factory }, optsArg);
+    const declared = categoryCall(init);
+    return declared && this.buildCategory(decl, declared);
   }
 
   private buildCategory(
     decl: Node,
-    { id, factory }: { id: string; factory: string },
-    opts: ObjectLiteralExpression,
+    { id, factory, optionsFor, parent: parentName }: CategoryCall,
   ): CategoryRecord {
-    const parentId = getIdentifierProperty(opts, "category");
-    const parent = parentId ? this.resolveCategoryRef(parentId) : undefined;
-    const urlSlug = readOption(opts, "urlSlug", isString) ?? id;
+    const parent = parentName ? this.resolveCategoryRef(parentName) : undefined;
+    const urlSlug =
+      readOption(optionsFor("urlSlug"), "urlSlug", isString) ?? id;
     const record: CategoryRecord = {
       ref: parent ? `${parent.ref}.${id}` : id,
       id,
       fullSlug: joinSlug(parent?.fullSlug ?? "", urlSlug),
-      displayName: readOption(opts, "displayName", isString) ?? id,
-      icon: readOption(opts, "icon", isString),
-      order: readOption(opts, "order", isNumber),
+      displayName:
+        readOption(optionsFor("displayName"), "displayName", isString) ?? id,
+      icon: readOption(optionsFor("icon"), "icon", isString),
+      order: readOption(optionsFor("order"), "order", isNumber),
       parentRef: parent?.ref,
       importName: Node.isVariableDeclaration(decl) ? decl.getName() : undefined,
       importModule: decl.getSourceFile().getFilePath(),
-      section: isSection(factory, opts, parent),
-      placement: readOption(opts, "placement", isFooterPlacement),
+      section: isSection(factory, optionsFor("type"), parent),
+      placement: readOption(
+        optionsFor("placement"),
+        "placement",
+        isFooterPlacement,
+      ),
     };
     this.byDecl.set(decl, record);
     this.categories.set(record.ref, record);
