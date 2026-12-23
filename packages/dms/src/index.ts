@@ -113,6 +113,7 @@ import {
 import { allowClientOrigin } from "./config/client-origin-cors";
 import {
   ensureDefaultTenantExists,
+  holdLifecycleAdmissions,
   provisionDefaultTenant,
   registerExistingTenantInstances,
 } from "./utils";
@@ -126,6 +127,7 @@ let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 let stopUserErasures: (() => void) | undefined;
 let formerMembersErasure: Promise<void> | undefined;
+let stopHoldingAdmissions: () => Promise<void> = () => Promise.resolve();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
@@ -368,6 +370,7 @@ export async function start(): Promise<void> {
   await configureRealtime(globalRealtimeConfig);
   await RegisterSchema(CORE_SCHEMA_NAME);
   await RegisterSchema(TENANT_SCHEMA_NAME);
+  stopHoldingAdmissions = await holdLifecycleAdmissions();
   await ensureDefaultTenantExists();
   await announceSetupToken((await GetRuntimeInfo()).dev);
   await registerExistingTenantInstances();
@@ -410,6 +413,7 @@ export async function stop(): Promise<void> {
   provisioningWait.abort();
   await defaultTenantProvisioning;
   await staleExportsSweep;
+  await stopHoldingAdmissions();
   UnsettleHook(Hook.DATABASE_INITIALIZED);
   stopPendingExtensionReport();
   await stopModuleUpdateWatcher();

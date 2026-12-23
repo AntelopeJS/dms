@@ -17,7 +17,8 @@ const HTTP_CONFLICT = 409;
 export const ADMISSION_PAUSED = "$dms.refusals.tenant.admission_paused";
 
 /**
- * Admissions never expire; deletion cannot overtake a suspended producer.
+ * Admissions never expire while the process that took them runs; deletion
+ * cannot overtake a suspended producer.
  *
  * @internal
  */

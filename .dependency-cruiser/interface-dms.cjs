@@ -70,6 +70,7 @@ const internals = new Map(
       "own-entry",
     ],
     "guards.ts": ["permission-guards"],
+    "tenant-lifecycle.ts": ["stopped-holders"],
     "invite-resolution.ts": [
       "invite-content",
       "invite-membership",
