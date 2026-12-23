@@ -185,7 +185,8 @@ export interface LoginPrefillConfig {
 }
 
 /**
- * How replicas share the default tenant's first provisioning. Replicas compare
+ * How replicas share the default tenant's first provisioning, and show each
+ * other they still run before a workspace deletion. Replicas compare
  * no clocks: a holder is judged stopped when its token stays unchanged for
  * `staleAfterMs` of the observer's own time.
  */

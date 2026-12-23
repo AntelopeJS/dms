@@ -1,12 +1,9 @@
 import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import cron, { type ScheduledTask } from "node-cron";
-import {
-  forEachTenantId,
-  McpActionProposalModel,
-  PROPOSAL_UNDO_WINDOW_MS,
-} from "../db";
+import { McpActionProposalModel, PROPOSAL_UNDO_WINDOW_MS } from "../db";
 
 export const PURGE_EXPIRED_PROPOSALS_CRON_NAME = "purge-expired-proposals";
 
@@ -20,8 +17,8 @@ export async function runPurgeExpiredProposals(
   now = new Date(),
 ): Promise<void> {
   const threshold = new Date(now.getTime() - PROPOSAL_UNDO_WINDOW_MS);
-  await forEachTenantId((tenantId) =>
-    GetModel(McpActionProposalModel, tenantId).deleteExpiredBefore(threshold),
+  await GetModel(McpActionProposalModel, CROSS_INSTANCE).deleteExpiredBefore(
+    threshold,
   );
 }
 

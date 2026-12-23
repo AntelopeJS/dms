@@ -36,6 +36,7 @@ import {
   exportJobsTableName,
   inviteResolutionsTableName,
 } from "@antelopejs/interface-dms/db/internal/table-names";
+import { lifecycleHoldersTableName } from "@antelopejs/interface-dms/db/internal/lifecycleHolder.table";
 import { tenantLifecycleTableName } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.table";
 import {
   type AuditPrincipal,
@@ -88,6 +89,7 @@ const UNOBSERVED_TABLES = {
     tenantsTableName,
     agentConnectionsTableName,
     attachmentsTableName,
+    lifecycleHoldersTableName,
     memberAiCredentialsTableName,
     memberTokensTableName,
     oauthAuthorizationsTableName,

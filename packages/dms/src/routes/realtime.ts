@@ -33,6 +33,7 @@ import {
   EVERY_TENANT,
   getPageTopics,
   getPresenceTracker,
+  getRealtimeBroker,
   isEventForTenant,
   MENU_BROADCAST_TOPIC,
   openSseStream,
@@ -80,6 +81,12 @@ interface SessionGreeting extends RealtimeAck {
  */
 interface PageSubscriptionAck extends RealtimeAck {
   topics: string[];
+  /**
+   * How long ago each topic last had an event the session would have received
+   * (ms): the browser reads again what it last read before that. A topic the
+   * server cannot tell is left out. Durations, since clocks differ.
+   */
+  changedAgo?: Record<string, number>;
 }
 
 /** Who a page request was made as: the stream it names must be theirs. */
@@ -143,6 +150,18 @@ const tenantViewOn = (info: SessionInfo, topic: string): TenantView =>
   info.isOnPlatformPage && info.pageId && getPageTopics(info.pageId).has(topic)
     ? EVERY_TENANT
     : info.tenantId;
+
+const topicAges = (sessionId: string, topics: string[]) => {
+  const info = getSessionInfo(sessionId);
+  if (!info) return undefined;
+  const broker = getRealtimeBroker();
+  return Object.fromEntries(
+    topics.flatMap((topic): Array<[string, number]> => {
+      const since = broker.unchangedSince(topic, tenantViewOn(info, topic));
+      return since === undefined ? [] : [[topic, Date.now() - since]];
+    }),
+  );
+};
 
 const applySessionTopics = async (
   sessionId: string,
@@ -372,7 +391,8 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     ) {
       return { ok: false, topics: [] };
     }
-    return { ok: true, topics: [...getPageTopics(pageId)] };
+    const topics = [...getPageTopics(pageId)];
+    return { ok: true, topics, changedAgo: topicAges(sessionId, topics) };
   }
 
   @Post("/unsubscribe")

@@ -19,7 +19,7 @@ export class ExportJob extends Table {
   @Field("date")
   declare createdAt: Date;
 
-  @Index()
+  @Index({ crossInstance: true })
   @Field("date")
   declare updatedAt: Date;
 
