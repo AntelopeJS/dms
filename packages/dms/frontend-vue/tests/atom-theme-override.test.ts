@@ -108,6 +108,22 @@ describe("themeOverride", () => {
     expect(reads).toHaveBeenCalledOnce();
   });
 
+  it("gives the next page a server renders what changed in the config since (fails when the first page's read is kept)", async () => {
+    vi.stubEnv("SSR", true);
+    const config = reactive(structuredClone(dmsAppConfig));
+    vi.stubGlobal("useDmsAppConfig", () => config);
+    const Atom = defineComponent(() => {
+      const theme = JSON.stringify(themeOverride("badge") ?? "none");
+      return () => theme;
+    });
+    const page = () => renderToString(createSSRApp(Atom));
+    expect(await page()).toContain("none");
+
+    config.ui.badge.slots.base = "rounded-none";
+
+    expect(await page()).toContain("rounded-none");
+  });
+
   it("gives nothing for a key no layer sets, or sets to something else than a config", () => {
     stubAppConfigFromLayers({ ui: { tableViews: "uppercase" } });
 
