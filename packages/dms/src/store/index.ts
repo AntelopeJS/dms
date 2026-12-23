@@ -7,6 +7,7 @@ export * from "./declarations";
 export * from "./frontend-compatibility";
 export * from "./interfaces";
 export * from "./listing";
+export * from "./npm";
 export * from "./operations";
 export * from "./runtime";
 export * from "./tarball";
