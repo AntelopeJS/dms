@@ -53,7 +53,7 @@ const REPLICA_SET = "dms-e2e";
  * @param {unknown} value
  * @returns {value is object} True for an object or a function, which can hold members
  */
-function isObjectLike(value) {
+export function isObjectLike(value) {
   return (
     (typeof value === "object" && value !== null) || typeof value === "function"
   );
@@ -63,7 +63,7 @@ function isObjectLike(value) {
  * @param {unknown} value
  * @returns {value is Callable} True for a function
  */
-function isCallable(value) {
+export function isCallable(value) {
   return typeof value === "function";
 }
 
@@ -196,7 +196,7 @@ function withDefaultExports(namespace) {
  * @returns {Promise<Record<string, unknown>>} The module namespace
  * @throws When no folder resolves it, saying how to install it
  */
-async function importNamespace(name, from) {
+export async function importFrom(name, from) {
   for (const folder of from) {
     try {
       const resolved = createRequire(join(folder, "package.json")).resolve(
@@ -233,20 +233,6 @@ function missingPackage(name) {
   return `the e2e kit needs ${name}, an optional dependency of @antelopejs/dms that this install skipped: run \`npm install --save-dev ${spec}\` (or \`pnpm add --save-dev ${spec}\`) in the module that runs the e2e suite.`;
 }
 
-/**
- * A package's namespace, for the one caller whose use of it cannot be checked
- * at the import: it launches Playwright's browser and drives it through
- * Playwright's own declarations.
- *
- * @param {string} name The package name
- * @param {string[]} from Folders to resolve from, in order
- * @returns {Promise<any>} The module namespace
- * @throws When no folder resolves it, saying how to install it
- */
-export async function importFrom(name, from) {
-  return importNamespace(name, from);
-}
-
 function mongodOnPath() {
   return spawnSync("mongod", ["--version"], { stdio: "ignore" }).status === 0
     ? "mongod"
@@ -265,7 +251,7 @@ function mongodOnPath() {
 export async function mongodBinary(from) {
   const configured = process.env.DMS_E2E_MONGOD ?? mongodOnPath();
   if (configured) return configured;
-  const namespace = await importNamespace("mongodb-memory-server-core", from);
+  const namespace = await importFrom("mongodb-memory-server-core", from);
   const binary = namespace.MongoBinary;
   if (!isBinaryResolver(binary))
     throw new TypeError("mongodb-memory-server-core exports no MongoBinary");
@@ -351,7 +337,7 @@ async function mongoDriver(from) {
   const beside = driverBesideMemoryServer(from);
   if (beside)
     return withDefaultExports(await import(pathToFileURL(beside).href));
-  return importNamespace("mongodb", from);
+  return importFrom("mongodb", from);
 }
 
 /**

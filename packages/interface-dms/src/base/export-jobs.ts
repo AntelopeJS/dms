@@ -14,7 +14,13 @@ import type { ZodType } from "zod";
 import type { ExportJob } from "../db/tables/exportJobs.table";
 import { MILLISECONDS_PER_DAY } from "../utils/internal/time";
 import { readExportJobContext } from "./internal/export-jobs";
+import type { ExportJobResultSummary } from "../export-status";
 import type { ExportStatus } from "./types/export-status";
+
+export type {
+  ExportJobFailure,
+  ExportJobResultSummary,
+} from "../export-status";
 
 /** Lifetime of a stored export, enforced by the `sweep-stale-exports` cron. */
 export const EXPORT_TTL_MS = MILLISECONDS_PER_DAY;
@@ -41,18 +47,6 @@ export interface Exporter {
   readonly extension: string;
   readonly contentType: string;
   createWriter(filePath: string): ExportWriter;
-}
-
-export interface ExportJobFailure {
-  /** Part of the export that failed, e.g. a contributing module id. */
-  source: string;
-  error: string;
-}
-
-/** Result a `generate` implementation returns to report an incomplete export. */
-export interface ExportJobResultSummary {
-  partial: boolean;
-  failures: ExportJobFailure[];
 }
 
 export interface ExportJobDeliveryOptions {

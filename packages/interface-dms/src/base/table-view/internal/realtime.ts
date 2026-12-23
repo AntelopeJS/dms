@@ -78,37 +78,45 @@ async function dispatchRealtimeMutation(
   }
 }
 
+/** Whether a route's answer is an object whose fields can be read by name. */
+const isFieldBag = (result: unknown): result is Record<string, unknown> =>
+  !!result && typeof result === "object";
+
+/** The ids a route's answer names. */
+interface AnsweredIds {
+  /** The id of the row the route answered with. */
+  row: string[];
+  /** The ids of the rows an import created. */
+  imported: string[];
+}
+
+function answeredIds(result: unknown, idKey: string): AnsweredIds {
+  if (isFieldBag(result)) {
+    const id = Object.hasOwn(result, idKey) ? result[idKey] : undefined;
+    return {
+      row: isString(id) ? [id] : [],
+      imported: Array.isArray(result.ids) ? result.ids.filter(isString) : [],
+    };
+  }
+  return { row: [], imported: [] };
+}
+
 /**
  * The ids a write changed, read from the route's arguments (the request
  * context, the route's parameters, then the rest) or from its answer.
  */
 type IdExtractor<P> = (
   args: readonly [RequestContext, P, ...unknown[]],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The published extractor accepts results from arbitrary wrapped callbacks; only the extractor can interpret the result's id convention.
-  result: unknown,
-  idKey: string,
+  answered: AnsweredIds,
 ) => string[];
 
-/** Whether a route's answer is an object whose fields can be read by name. */
-const isFieldBag = (result: unknown): result is Record<string, unknown> =>
-  !!result && typeof result === "object";
+/** @internal */
+export const extractFromResult: IdExtractor<unknown> = (_args, answered) =>
+  answered.row;
 
 /** @internal */
-export const extractFromResult: IdExtractor<unknown> = (
-  _args,
-  result,
-  idKey,
-) => {
-  if (!isFieldBag(result)) return [];
-  const value = result[idKey];
-  return isString(value) ? [value] : [];
-};
-
-/** @internal */
-export const extractImportedIds: IdExtractor<unknown> = (_args, result) => {
-  if (!isFieldBag(result) || !Array.isArray(result.ids)) return [];
-  return result.ids.filter(isString);
-};
+export const extractImportedIds: IdExtractor<unknown> = (_args, answered) =>
+  answered.imported;
 
 /** @internal */
 export const extractSingleParamId: IdExtractor<{ id?: string } | undefined> = (
@@ -165,14 +173,15 @@ const CHANGED_COUNT_KEYS: ["deleted", "archivedCount", "restoredCount"] = [
  *
  * @internal
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published predicate accepts heterogeneous callback results; restricting it to a row or count schema would change its accepted inputs.
 export const reportsNoChange = (result: unknown): boolean => {
   if (isNumber(result)) return result === 0;
-  if (!isFieldBag(result)) return false;
-  const counts = CHANGED_COUNT_KEYS.map((key) => result[key]).filter(
-    (value): value is number => typeof value === "number",
-  );
-  return counts.length > 0 && counts.every((count) => count === 0);
+  if (isFieldBag(result)) {
+    const counts = CHANGED_COUNT_KEYS.map((key) => result[key]).filter(
+      (value): value is number => typeof value === "number",
+    );
+    return counts.length > 0 && counts.every((count) => count === 0);
+  }
+  return false;
 };
 
 interface MutationConfig<P> {
@@ -222,8 +231,7 @@ export function withRealtimeMutation<O, R, P, B>(
       const idKey = meta.options.rowIdKey || "_id";
       const ids = config.extractIds(
         [routeCtx, params, body, routeUser],
-        result,
-        idKey,
+        answeredIds(result, idKey),
       );
       if (ids.length === 0 && config.eventType !== "created") return result;
       if (config.eventType !== "created" && reportsNoChange(result)) {

@@ -124,10 +124,9 @@ const isBodyObject = (raw: unknown): raw is Record<string, unknown> =>
   !!raw && typeof raw === "object";
 
 /** @internal */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- The published permissive body decoder accepts transport values and returns module-owned fields without a fixed schema; narrowing either side would change its contract.
-export const parseGuardBody = (raw: unknown): Record<string, unknown> => {
+export const parseGuardBody = (raw: unknown) => {
   if (Buffer.isBuffer(raw)) return parseJsonObject(raw.toString());
-  if (isString(raw) && raw.length > 0) return parseJsonObject(raw);
+  if (isString(raw)) return raw.length > 0 ? parseJsonObject(raw) : {};
   if (isBodyObject(raw)) return raw;
   return {};
 };

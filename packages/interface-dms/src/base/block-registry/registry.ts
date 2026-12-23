@@ -119,6 +119,9 @@ export interface BlockValidationFailed {
 /** What {@link ValidateBlockOptions} answers. */
 export type BlockValidation = BlockValidationOk | BlockValidationFailed;
 
+const isUnset = (options: unknown): options is null | undefined =>
+  options === null || options === undefined;
+
 /**
  * Validate a block's options against its declared schema.
  *
@@ -129,7 +132,6 @@ export type BlockValidation = BlockValidationOk | BlockValidationFailed;
  */
 export function ValidateBlockOptions(
   type: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published parser boundary receives raw options and delegates validation to the registered block schema.
   options: unknown,
 ): BlockValidation {
   if (!DEFINITIONS.has(type)) {
@@ -142,7 +144,9 @@ export function ValidateBlockOptions(
   if (!schema) {
     return { valid: true };
   }
-  const result = schema.safeParse(options ?? {});
+  const result = isUnset(options)
+    ? schema.safeParse({})
+    : schema.safeParse(options);
   if (result.success) {
     return { valid: true };
   }

@@ -62,39 +62,39 @@ export type AnyFieldRule<
 }[FieldOperatorKey];
 
 export type AndRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = {
   and: RowActionRule<T>[];
 };
 
 export type OrRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = {
   or: RowActionRule<T>[];
 };
 
 export type NotRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = {
   not: RowActionRule<T>;
 };
 
 export type LogicalRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = AndRule<T> | OrRule<T> | NotRule<T>;
 
 export type RowActionRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = AnyFieldRule<T> | LogicalRule<T>;
 
 /** A built-in row action of a table view, configured. */
 export interface RowActionConfig<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > {
   isEnabled?: boolean;

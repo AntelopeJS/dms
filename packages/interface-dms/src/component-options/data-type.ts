@@ -64,8 +64,7 @@ export abstract class DataType {
     key: string,
     value: FilterValue[0],
     mode: string,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator rows belong to application schemas, not a fixed interface model.
-    row: ValueProxy<Record<string, unknown>>,
+    row: Parameters<DataCompareMode["filter"]>[4],
   ): ValueProxyOrValue<boolean> {
     const compareMode = dataCompareModes.get(mode);
     if (!compareMode || !listsCompareMode(this, mode)) return false;

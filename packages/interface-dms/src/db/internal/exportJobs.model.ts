@@ -1,5 +1,5 @@
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
-import { ExportStatus } from "../../export-status";
+import { type ExportJobResultSummary, ExportStatus } from "../../export-status";
 import { ExportJob } from "../tables/exportJobs.table";
 import { exportJobsTableName } from "./table-names";
 
@@ -75,8 +75,7 @@ export class ExportJobModel extends BasicDataModel(
   async markAsCompleted(
     jobId: string,
     resultPath: string,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published model method serializes consumer-defined export results without imposing their schema.
-    result?: unknown,
+    result?: ExportJobResultSummary,
   ): Promise<void> {
     await this.update(jobId, {
       status: ExportStatus.completed,
@@ -90,13 +89,12 @@ export class ExportJobModel extends BasicDataModel(
   /** Retains an uploaded object for cleanup when export completion fails. */
   async markAsFailed(
     jobId: string,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Error["cause"] is equivalent but changes this published declaration; export failures accept arbitrary thrown values for serialization.
-    error: unknown,
+    cause: unknown,
     resultPath?: string,
   ): Promise<void> {
     const patch: Partial<ExportJob> = {
       status: ExportStatus.failed,
-      error: error instanceof Error ? error.message : JSON.stringify(error),
+      error: cause instanceof Error ? cause.message : JSON.stringify(cause),
       updatedAt: new Date(),
     };
     if (resultPath !== undefined) patch.resultPath = resultPath;

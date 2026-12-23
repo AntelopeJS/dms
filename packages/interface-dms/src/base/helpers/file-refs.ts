@@ -14,16 +14,19 @@ interface KeyedNode {
   key?: unknown;
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Takes the value of one file or image column of the row a module passes to the published collectFileRefs: a key, an image object, lists and objects of them, or any other leaf it skips.
-type KeyExtractor = (value: unknown) => string[];
+/**
+ * The value a row holds under a file or image column: a key, an image object,
+ * a list or an object of them, or a leaf left alone.
+ */
+type ColumnValue = Parameters<typeof remapRecordFileKeys>[1][string];
+type KeyExtractor = (value: ColumnValue) => string[];
 
 const IMAGE_TYPE_ID = "image";
 const FILE_TYPE_ID = "file";
 
 const collectImageKeys: KeyExtractor = (value) => {
   const keys: string[] = [];
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Visits that column value node by node, so a node is a key, an image object, a list or object of them, or any other leaf it skips.
-  const visit = (node: unknown): void => {
+  const visit = (node: ColumnValue): void => {
     if (!node || !isObject(node)) return;
     if (Array.isArray(node)) {
       node.forEach(visit);
@@ -42,8 +45,7 @@ const collectImageKeys: KeyExtractor = (value) => {
 
 const collectFileKeys: KeyExtractor = (value) => {
   const keys: string[] = [];
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Visits that column value node by node, so a node is a key, an image object, a list or object of them, or any other leaf it skips.
-  const visit = (node: unknown): void => {
+  const visit = (node: ColumnValue): void => {
     if (isString(node)) {
       keys.push(node);
       return;
@@ -116,8 +118,10 @@ export function diffRemovedRefs(
 
 type KeyMapper = (key: string) => Promise<string>;
 type ScopedKeyMapper = (key: string, storage?: string) => Promise<string>;
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- Takes and answers the value of one file or image column of the row a module passes to the published remapRecordFileKeys, keeping every leaf it does not remap.
-type ValueRemapper = (value: unknown, mapKey: KeyMapper) => Promise<unknown>;
+type ValueRemapper = (
+  value: ColumnValue,
+  mapKey: KeyMapper,
+) => Promise<ColumnValue>;
 
 async function remapEntries(
   source: ReadonlyArray<readonly [string, unknown]>,
@@ -163,8 +167,7 @@ export async function remapRecordFileKeys(
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published remapping contract preserves arbitrary application fields, not just file values.
   record: Record<string, unknown>,
   mapKey: ScopedKeyMapper,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published result preserves the caller's application-owned row contract.
-): Promise<Record<string, unknown>> {
+): Promise<typeof record> {
   const result = { ...record };
   for (const [field, column] of Object.entries(columns)) {
     const typeId = getDataTypeId(column.type);

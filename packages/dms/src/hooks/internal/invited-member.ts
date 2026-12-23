@@ -126,7 +126,7 @@ function isSentTo(
 ): boolean {
   if (!invite) return false;
   return (
-    emails.includes(invite.email) && new Date(invite.createdAt) < deletedAt
+    emails.includes(invite.email) && new Date(invite.createdAt) <= deletedAt
   );
 }
 

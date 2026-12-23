@@ -102,17 +102,11 @@ function matchMimetype(actual: string, pattern: string): boolean {
 const MISSING_FILE_ERROR_PATTERN = /not\s?found|nosuchkey/i;
 
 /**
- * A missing referenced file is a validation failure (the submitted key does
- * not point at a real upload); any other metadata error (storage outage,
- * auth) keeps propagating so it surfaces as a server error, not as a bogus
- * "invalid input" on the field.
+ * The schema of a stored file's key. A missing file is a validation failure
+ * (the submitted key does not point at a real upload); any other metadata
+ * error (storage outage, auth) keeps propagating so it surfaces as a server
+ * error, not as a bogus "invalid input" on the field.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Thrown values.
-function isMissingFileError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return MISSING_FILE_ERROR_PATTERN.test(message);
-}
-
 function createFileValidationSchema(
   constraints?: UploadConstraints,
   storage?: string,
@@ -128,7 +122,9 @@ function createFileValidationSchema(
         : GetFileMetadata;
       const metadata = await getMetadata(resourceKey, storage).catch(
         (error: unknown) => {
-          if (isMissingFileError(error)) return null;
+          const message =
+            error instanceof Error ? error.message : String(error);
+          if (MISSING_FILE_ERROR_PATTERN.test(message)) return null;
           throw error;
         },
       );
