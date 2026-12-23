@@ -134,6 +134,8 @@ function wasReplaced(label: string): boolean {
  * page has none to replace, so read it once the page is rendered. It is source
  * text rather than a serialized function, which a bundler could fill with
  * helpers the page does not have.
+ *
+ * @internal
  */
 export function useKeyboardPrePaintScript(): () => string | undefined {
   const labels = usePrintedLabels();
@@ -220,6 +222,8 @@ function useRenderedPlatform() {
 /**
  * The platform the Nuxt UI hint in its setup (`<UKbd value="meta">`) prints
  * its key on: what `provideDmsKbdPlatform` calls for each of them.
+ *
+ * @internal
  */
 export function useKbdPlatform(): Readonly<Ref<KeyboardPlatform>> {
   const { platform, printOn } = useRenderedPlatform();
