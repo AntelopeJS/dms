@@ -38,19 +38,24 @@ function publish(topic = TOPIC) {
   return realtime.publish(topic);
 }
 
-function mountBlock(topic: string | undefined = TOPIC) {
+function mountGatedBlock(topic: string | undefined = TOPIC) {
   const onRefresh = vi.fn();
+  let gate!: ReturnType<typeof useRefreshTriggers>;
   const app = createApp(
     defineComponent({
       setup() {
-        useRefreshTriggers(topic, onRefresh);
+        gate = useRefreshTriggers(topic, onRefresh);
         return () => h("div");
       },
     }),
   );
   app.mount(document.createElement("div"));
   mounted.push(app);
-  return onRefresh;
+  return { gate, onRefresh };
+}
+
+function mountBlock(topic?: string) {
+  return mountGatedBlock(topic).onRefresh;
 }
 
 function installLive(maxRate?: number): PageLiveController {
@@ -203,6 +208,70 @@ it("keeps a trailing refetch the pause interrupted for the resume", async () => 
 
   live.resume();
   expect(onRefresh).toHaveBeenCalledTimes(2);
+});
+
+it("reads what a block owes once, an interval after the page opened, the events meanwhile included (fails when the owed read runs beside the page's load, or an event adds a second one)", async () => {
+  installLive(MAX_RATE_SECONDS);
+  const { gate, onRefresh } = mountGatedBlock();
+  vi.advanceTimersByTime(1000);
+
+  gate.owe();
+  await publish();
+  vi.advanceTimersByTime(MAX_RATE_MS - 1001);
+  expect(onRefresh).not.toHaveBeenCalled();
+
+  vi.advanceTimersByTime(1);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(MAX_RATE_MS * 2);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+it("counts what a block owes later on from its last read, and reads at once when that is an interval old (fails when the wait always starts from the page's opening, or from the moment it is owed)", async () => {
+  installLive(MAX_RATE_SECONDS);
+  const { gate, onRefresh } = mountGatedBlock();
+  vi.advanceTimersByTime(MAX_RATE_MS * 10);
+  await publish();
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+
+  vi.advanceTimersByTime(2000);
+  gate.owe();
+  vi.advanceTimersByTime(MAX_RATE_MS - 2001);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(1);
+  expect(onRefresh).toHaveBeenCalledTimes(2);
+
+  vi.advanceTimersByTime(MAX_RATE_MS);
+  gate.owe();
+  expect(onRefresh).toHaveBeenCalledTimes(3);
+});
+
+it.each(["pause", "hold"])(
+  "keeps a waiting owed read through a %s and makes it once when that ends, counting nothing missed (fails when the interruption drops the read or lets it run)",
+  (interruption) => {
+    const live = installLive(MAX_RATE_SECONDS);
+    const { gate, onRefresh } = mountGatedBlock();
+    gate.owe();
+
+    if (interruption === "pause") live.pause();
+    else gate.setHeld(true);
+    vi.advanceTimersByTime(MAX_RATE_MS * 2);
+    expect(onRefresh).not.toHaveBeenCalled();
+    expect(gate.missed.value).toBe(0);
+    expect(live.missedCount.value).toBe(0);
+
+    if (interruption === "pause") live.resume();
+    else gate.setHeld(false);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(MAX_RATE_MS * 2);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("reads at once what a block owes on a page without maxRate (fails when a page without a rate waits for one)", () => {
+  installLive();
+  const { gate, onRefresh } = mountGatedBlock();
+  gate.owe();
+  expect(onRefresh).toHaveBeenCalledTimes(1);
 });
 
 it("dates the page's last update from its refetches", async () => {
