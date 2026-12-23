@@ -40,6 +40,29 @@ export interface RegisteredPage {
   components: LiveChild[];
 }
 
+/** A button of a registered page's header, as the header draws it. */
+export interface ServedHeaderButton {
+  /** As registered, an i18n key (`$…`) included. */
+  label: string;
+  icon?: string;
+  color?: string;
+  variant?: string;
+}
+
+/** A registered page with what its layout draws around its blocks. */
+export interface ServedPage extends RegisteredPage {
+  /** The options of the page's layout that say how it frames the page. */
+  frame: {
+    fullWidth?: boolean;
+    hideHeader?: boolean;
+    fillHeight?: boolean;
+    hideBrand?: boolean;
+    hideFooter?: boolean;
+  };
+  /** The buttons right of the page's title, in order. */
+  headerActions: ServedHeaderButton[];
+}
+
 /** An entry of the real dashboard's menu: a category, or a page it opens. */
 export interface RegisteredMenuNode {
   id: string;

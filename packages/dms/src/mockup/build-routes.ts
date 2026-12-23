@@ -14,6 +14,7 @@ import {
   retryBuildPages,
   startBuildRun,
 } from "./build-run";
+import { registerBuiltPagesRoute } from "./built-pages";
 import { MOCKUP_API } from "./fixtures";
 import { MockupOwnerController } from "./owner-controller";
 import { nameOf, notFound } from "./refusals";
@@ -49,11 +50,13 @@ function conflict(
 
 /**
  * The routes the Studio's build page starts, runs again and ends a build
- * through. The agent reads the build and reports its pages with the MCP
- * tools, and the viewers follow it on the mockup's events.
+ * through, and reads the app's pages through. The agent reads the build and
+ * reports its pages with the MCP tools, and the viewers follow it on the
+ * mockup's events.
  */
 export function registerBuildRoutes(store: MockupStore) {
   const { mockupsDir } = store;
+  registerBuiltPagesRoute(store);
   class MockupBuildController extends Controller(
     MOCKUP_API,
     MockupOwnerController,

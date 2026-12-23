@@ -22,13 +22,18 @@ import {
 } from "../../utils/mockupBuildRun";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupCatalog } from "./useMockupCatalog";
+import { useMockupBuildList } from "./useMockupBuildList";
+import {
+  type BuildVisitWorkbench,
+  useMockupBuildVisits,
+} from "./useMockupBuildVisits";
 import type { MockupCommand, MockupHandoff } from "./useMockupHandoff";
 
 const FAILED_KEY = "dms.mockup.build_page.failed";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
-interface MockupBuildOptions {
+interface MockupBuildOptions extends BuildVisitWorkbench {
   name: string;
   authFetch: AuthFetch;
   /** The build, as the stream or the answer of a request last gave it: `null` when there is none, undefined until the stream said so. */
@@ -52,8 +57,7 @@ type BuildChoiceOptions = Pick<
 /**
  * What a build does with each page, the pages ticked for it, and the models,
  * modules and open comments that go with them. `buildable` holds the pages it
- * can build now, in the order the build page lists them. Each of them is
- * ticked until the user unticks it.
+ * can build now. Each of them is ticked until the user unticks it.
  */
 function useBuildChoice(options: BuildChoiceOptions) {
   const unticked = ref<ReadonlySet<string>>(new Set());
@@ -142,7 +146,8 @@ function requestOf(
  * pages, which the agent reads, then the request goes to the assistant, or
  * shows to copy without one. The agent's reports come on the stream. Ending a
  * build goes back to the choice, and asks first while the agent may still be
- * at work.
+ * at work. `list` is what the page lists and the entry picked in it, and
+ * `visits` the ways out of it into the Studio, and back.
  */
 export function useMockupBuild(options: MockupBuildOptions) {
   const presenter = useApiErrorPresenter();
@@ -216,6 +221,8 @@ export function useMockupBuild(options: MockupBuildOptions) {
 
   return {
     ...choice,
+    list: useMockupBuildList({ ...choice, run }),
+    visits: useMockupBuildVisits(options),
     open: options.open,
     run,
     /** Whether a build goes on: started, with a page neither built nor failed. */

@@ -221,6 +221,8 @@ export interface PreviewLayoutMessage {
   blocks: PreviewBlockRect[];
   /** Where the static items of list blocks sit, apart from `blocks`, which a drop lands among. */
   items?: PreviewItemRect[];
+  /** The box of the page's own content: its header and blocks, without the dashboard drawn around them. Absent while it takes no room. */
+  content?: PreviewRect;
   /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
   renderId?: number;
 }
@@ -412,12 +414,14 @@ export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
   renderId?: number,
   items?: PreviewItemRect[],
+  content?: PreviewRect,
 ): PreviewLayoutMessage {
   return {
     channel: PREVIEW_CHANNEL,
     type: "layout",
     blocks,
     ...(items !== undefined && items.length > 0 && { items }),
+    ...(content !== undefined && { content }),
     ...(renderId !== undefined && { renderId }),
   };
 }
@@ -492,6 +496,7 @@ interface PostedFields {
   item?: JsonValue;
   blocks?: JsonValue;
   items?: JsonValue;
+  content?: JsonValue;
   text?: JsonValue;
   id?: JsonValue;
   record?: JsonValue;
@@ -530,13 +535,13 @@ const OUTBOUND_PARSERS: Record<
       ? previewSelectMessage(path, parsedAtom, address)
       : undefined;
   },
-  layout: ({ blocks, renderId, items }) => {
+  layout: ({ blocks, renderId, items, content }) => {
     const parsed = parseBlockRects(blocks);
     const boxes = parseItemRects(items);
     if (!parsed || !boxes || (renderId !== undefined && !isNumber(renderId))) {
       return undefined;
     }
-    return previewLayoutMessage(parsed, renderId, boxes);
+    return previewLayoutMessage(parsed, renderId, boxes, parseRect(content));
   },
   open: ({ path, text }) => {
     if (!isString(path)) return undefined;

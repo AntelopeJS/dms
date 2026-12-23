@@ -456,6 +456,11 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       mockup.state.value?.moduleComponents ?? [],
     );
   });
+  function focusSpec(pointer: string): void {
+    mockup.database.close();
+    mockup.panels.reveal("right");
+    canvas.frame.focusWarning({ path: pointer });
+  }
   const health = useDesignHealth({
     design: studio.design,
     canvasValues: studio.canvasValues,
@@ -466,11 +471,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
     land: studio.components.land,
-    focusSpec: (pointer) => {
-      mockup.database.close();
-      mockup.panels.reveal("right");
-      canvas.frame.focusWarning({ path: pointer });
-    },
+    focusSpec,
   });
   const showInspector = inspectorReveal(mockup);
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
@@ -494,6 +495,9 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
   const { designVersions } = versions;
   const building = useMockupBuild({
     ...mockup,
+    mode: studio.mode,
+    pins: canvas.pins,
+    focusSpec,
     authFetch: mockup.$authFetch,
     run: mockup.session.build,
     annotations: mockup.session.annotations,

@@ -21,7 +21,6 @@ import {
   previewCaptureMessage,
   previewDrawnMessage,
   previewErrorMessage,
-  previewLayoutMessage,
   previewReadyMessage,
   previewResizeMessage,
   previewSelectMessage,
@@ -33,7 +32,8 @@ import {
 } from "../../utils/blockPreviewMessages";
 import { admitted } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
-import { blockRects, documentRect, fontOf, itemRects } from "./previewGeometry";
+import { documentRect, fontOf } from "./previewGeometry";
+import { layoutReporter, observeBlocks } from "./previewLayoutReports";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeaderSelected,
@@ -53,6 +53,7 @@ import { createSwapHold } from "./previewSwapHold";
 import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { type AtomConfigs, applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
+import { useFrameTeardown } from "./useFrameTeardown";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
 import { setLocalFetchAnswerer } from "../../../../../dms-core/app/utils/localFetchAnswers";
@@ -248,23 +249,6 @@ function reportHeight(target: HTMLElement): void {
 }
 
 /**
- * Calls `onChange` when the blocks under `root` may have moved without the
- * frame changing height: a block mounting after the first draw (lazy
- * components, data arriving), or the blocks growing inside a frame held at
- * its floor height.
- */
-function observeBlocks(root: HTMLElement, onChange: () => void): () => void {
-  const mutations = new MutationObserver(onChange);
-  mutations.observe(root, { childList: true, subtree: true });
-  const sizes = new ResizeObserver(onChange);
-  sizes.observe(root);
-  return () => {
-    mutations.disconnect();
-    sizes.disconnect();
-  };
-}
-
-/**
  * What keeps the page drawn on screen while a mockup's frame draws a render of
  * another scope ({@link createSwapHold}): `beforeRender` is called as a render
  * comes, before it is applied, and `release` once it is drawn.
@@ -331,42 +315,6 @@ function usePickedLocale(
   });
 }
 
-/**
- * Posts where each block sits while `isReporting`, at the next frame, and
- * only when it differs from the last post unless a report forces it. Each
- * post names `renderId()`, the last render the preview received.
- */
-function layoutReporter(
-  isReporting: () => boolean,
-  renderId: () => number | undefined,
-) {
-  let frame: number | undefined;
-  let lastLayout: string | undefined;
-  let isForced = false;
-  return {
-    report: (force = false): void => {
-      if (!isReporting()) return;
-      isForced ||= force;
-      if (frame !== undefined) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = undefined;
-        const forced = isForced;
-        isForced = false;
-        if (!isReporting()) return;
-        const blocks = blockRects();
-        const items = itemRects();
-        const layout = JSON.stringify([blocks, items]);
-        if (!forced && layout === lastLayout) return;
-        lastLayout = layout;
-        postToParent(previewLayoutMessage(blocks, renderId(), items));
-      });
-    },
-    cancel: (): void => {
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
-    },
-  };
-}
-
 /** Picks the blocks of `tree` while inspecting and posts what is picked or opened; a built block of it is picked by none. */
 function useEmbedInspector(options: {
   inspecting: Readonly<Ref<boolean>>;
@@ -416,7 +364,6 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const theme = ref(options.initialState?.theme);
   const locale = ref(options.initialState?.locale);
   const transparent = ref(options.initialState?.transparent ?? false);
-  const padding = previewPadding;
   const renderScope = createRenderScope();
   const hold = createPageHold(options, renderScope.scope);
   const drawn = createDrawnReport(options, hold.release);
@@ -429,6 +376,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const layout = layoutReporter(
     () => inspecting.value || options.isMockupPage === true,
     () => renderId,
+    options.root,
   );
   const reportLayout = layout.report;
 
@@ -494,12 +442,13 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   }
 
   useZoomForwarding(options.isMockupPage ?? false);
+  useFrameTeardown();
 
   watch(renderScope.renders, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));
 
   onMounted(() => {
-    padding.value = options.initialState?.padding;
+    previewPadding.value = options.initialState?.padding;
     if (options.fixturesOnly) {
       applyFixturesOnlyPolicy(document, window.location);
     }
@@ -531,7 +480,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     tree,
     scope: renderScope.scope,
     transparent,
-    padding,
+    padding: previewPadding,
     inspecting,
     params,
     query,

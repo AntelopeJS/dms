@@ -5,9 +5,10 @@ import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import type {
   PreviewBlockRect,
   PreviewNavigation,
+  PreviewRect,
   PreviewVariables,
 } from "./blockPreviewMessages";
-import { parseBlockRects } from "./blockPreviewRects";
+import { parseBlockRects, parseRect } from "./blockPreviewRects";
 import { isObjectValue } from "./json";
 import type { MockupPageState } from "./mockup";
 import {
@@ -31,12 +32,15 @@ export interface PageCapture {
   height?: number;
   /** Where each block of the page sat in the image, for the pins of a frame no live preview reported. */
   blocks?: PreviewBlockRect[];
+  /** The box of the page's own content in the image: its header and blocks, without the dashboard drawn around them. */
+  content?: PreviewRect;
 }
 
 /** What the live preview of a page reported of the drawing it was captured from. */
 export interface CapturedLayout {
   height?: number;
   blocks?: PreviewBlockRect[];
+  content?: PreviewRect;
 }
 
 /** The captures of a mockup: one per page and scheme, which {@link captureOf}, {@link findCapture} and {@link shownCapture} read. */
@@ -108,7 +112,7 @@ export interface DrawnDesign {
 const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 7;
+const CAPTURE_VERSION = 8;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
@@ -291,6 +295,7 @@ function parseSeededCapture(
 ): PageCapture | undefined {
   if (!isObjectValue(entry)) return undefined;
   const { key, src, height, blocks } = entry;
+  const content = parseRect(entry.content);
   if (!isString(key) || !isString(src) || !IMAGE_DATA_URL.test(src)) {
     return undefined;
   }
@@ -305,6 +310,7 @@ function parseSeededCapture(
       Number.isFinite(height) &&
       height >= 0 && { height }),
     ...(drawn && { blocks: drawn }),
+    ...(content && { content }),
   };
 }
 

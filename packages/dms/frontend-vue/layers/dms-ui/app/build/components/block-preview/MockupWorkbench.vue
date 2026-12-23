@@ -7,6 +7,7 @@ import {
 } from "../../composables/layout/sidePanelState";
 import type { MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
+import MockupBuildReturnBar from "./build-page/MockupBuildReturnBar.vue";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupOwnAgentModal from "../../mockups/MockupOwnAgentModal.vue";
 import MockupCustomerExportModal from "./MockupCustomerExportModal.vue";
@@ -55,7 +56,8 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * mode: Pages, described above, or Design system, the project's design
  * system drawn on a board beside its components and tuned from its settings
  * panel and its component inspector. "Build it" opens the build page, which
- * says what a build changes, starts it, and follows it (`useMockupBuild`).
+ * says what a build changes, starts it, and follows it (`useMockupBuild`); a
+ * place it led to shows the way back to it above its view.
  * Ctrl K and the top bar's search button open the search of the mockup's
  * pages, blocks, components, tables and comments, each result going to the
  * thing and selecting it (`useMockupSearch`). The top bar counts
@@ -129,6 +131,7 @@ watch(
         :has-request-failed="hasRequestFailed"
         :history="history"
       />
+      <MockupBuildReturnBar :workbench="workbench" />
       <template v-for="view in drawn" :key="view">
         <component
           :is="MOCKUP_MODE_VIEWS[view]"

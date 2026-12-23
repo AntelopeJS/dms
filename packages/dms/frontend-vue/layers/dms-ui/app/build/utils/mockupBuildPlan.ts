@@ -2,6 +2,7 @@ import type { MockupModule, MockupPageState } from "./mockup";
 import type { MockupAnnotation } from "./mockupAnnotations";
 import {
   localBlockLabel,
+  type MockupBuiltRelation,
   type MockupBuiltStatus,
   type MockupPageBuild,
   type MockupPageDetail,
@@ -16,16 +17,60 @@ import {
   type MockupSpecNode,
 } from "./mockupSpec";
 
-/** What a build does to one page, its blocks by the names the editor gives them. */
+/** A block a build adds to a page, changes in it or removes from it. */
+export interface BuildPlanBlock {
+  kind: "added" | "changed" | "removed";
+  /** What the editor calls the block. */
+  label: string;
+  /** The name of its type, when the label does not say it. */
+  type?: string;
+  /** Its pointer in `spec.json`; absent on a block removed, which the mockup no longer holds. */
+  pointer?: string;
+  /** Its id in the built page and its parents', `/`-joined; absent on a block added, which the built page lacks. */
+  key?: string;
+}
+
+/** What a build changes of a page beside its blocks. */
+interface BuildPlanDetail {
+  kind: "changed";
+  detail: MockupPageDetail;
+}
+
+export type BuildPlanChange = BuildPlanBlock | BuildPlanDetail;
+
+/** The one look of each kind of change, in the lists and on the images: no two share an icon, so the colour is never the only sign. */
+export const BUILD_CHANGE_LOOK: Readonly<
+  Record<
+    BuildPlanChange["kind"],
+    { icon: string; text: string; badge: string; outline: string }
+  >
+> = {
+  added: {
+    icon: "i-ph-plus-bold",
+    text: "text-success",
+    badge: "bg-success text-inverted",
+    outline: "border-success",
+  },
+  changed: {
+    icon: "i-ph-pencil-simple-fill",
+    text: "text-info",
+    badge: "bg-info text-inverted",
+    outline: "border-info",
+  },
+  removed: {
+    icon: "i-ph-minus-bold",
+    text: "text-error",
+    badge: "bg-error text-inverted",
+    outline: "border-error",
+  },
+};
+
+/** What a build does to one page: what it adds first, then what it changes, then what it removes. */
 export interface BuildPlanPage {
   id: string;
   title: string;
   build: MockupPageBuild;
-  added: string[];
-  changed: string[];
-  removed: string[];
-  /** What the build changes of the page beside its blocks. */
-  details: MockupPageDetail[];
+  changes: BuildPlanChange[];
 }
 
 /** The pages of a mockup by what a build does with them, each group in the mockup's order. */
@@ -56,45 +101,75 @@ interface PlanSource {
   catalog: ReadonlyMap<string, MockupBlockType>;
 }
 
-/** `Promo (KPI card)`: what the editor calls a block, then its type when that says more. */
-function blockTitle(
+function blockNames(
   node: MockupSpecNode,
   catalog: ReadonlyMap<string, MockupBlockType>,
-): string {
+): Pick<BuildPlanBlock, "label" | "type"> {
   const label = nodeLabel(node, catalog);
   const type = blockName(node, catalog);
-  return type && type !== label ? `${label} (${type})` : label;
+  return type && type !== label ? { label, type } : { label };
+}
+
+/** The changes of a page the app does not have: each block at its root, added. */
+function creationOf(
+  page: MockupPageState,
+  { spec, catalog }: PlanSource,
+): BuildPlanChange[] {
+  const index = spec?.pages.findIndex(({ id }) => id === page.id) ?? -1;
+  return (spec?.pages[index]?.tree ?? []).map((node, at) => ({
+    kind: "added",
+    pointer: `/pages/${index}/tree/${at}`,
+    ...blockNames(node, catalog),
+  }));
+}
+
+/** The changes of a page the app has, as the server reads them against its built page. */
+function updateOf(
+  relation: MockupBuiltRelation,
+  { spec, catalog }: PlanSource,
+): BuildPlanChange[] {
+  const local = (change: "added" | "changed"): BuildPlanBlock[] =>
+    relation.localBlocks
+      .filter((block) => block.change === change)
+      .map((block) => {
+        const node = spec && nodeAt(spec, block.pointer);
+        return {
+          kind: change,
+          pointer: block.pointer,
+          ...(block.key !== undefined && { key: block.key }),
+          ...(node
+            ? blockNames(node, catalog)
+            : { label: localBlockLabel(block) }),
+        };
+      });
+  const details = (relation.changedDetails ?? []).map(
+    (detail): BuildPlanDetail => ({ kind: "changed", detail }),
+  );
+  const removed = (relation.removedBlocks ?? []).map(
+    ({ id, key, type, title }): BuildPlanBlock => ({
+      kind: "removed",
+      key,
+      ...blockNames(
+        { id, ...(type && { type }), ...(title && { options: { title } }) },
+        catalog,
+      ),
+    }),
+  );
+  return [...local("added"), ...details, ...local("changed"), ...removed];
 }
 
 function planPage(
   page: MockupPageState,
   build: MockupPageBuild,
-  { spec, catalog }: PlanSource,
+  source: PlanSource,
 ): BuildPlanPage {
-  const { relation } = build;
-  const local = (change: "added" | "changed"): string[] =>
-    (relation?.localBlocks ?? [])
-      .filter((block) => block.change === change)
-      .map((block) => {
-        const node = spec && nodeAt(spec, block.pointer);
-        return node ? blockTitle(node, catalog) : localBlockLabel(block);
-      });
-  const drawn = spec?.pages.find(({ id }) => id === page.id)?.tree ?? [];
   return {
     id: page.id,
     title: page.title,
     build,
-    added: relation
-      ? local("added")
-      : drawn.map((node) => blockTitle(node, catalog)),
-    changed: local("changed"),
-    removed: (relation?.removedBlocks ?? []).map(({ id, type, title }) =>
-      blockTitle(
-        { id, ...(type && { type }), ...(title && { options: { title } }) },
-        catalog,
-      ),
-    ),
-    details: relation?.changedDetails ?? [],
+    changes: build.relation
+      ? updateOf(build.relation, source)
+      : creationOf(page, source),
   };
 }
 
@@ -162,23 +237,23 @@ export function modulesToAdd(
   );
 }
 
-/** A comment still open, and the title of the page it is on, none once its block or its page is gone. */
+/** A comment still open, and the page it is on, none once its block or its page is gone. */
 export interface BuildPlanComment {
   id: string;
   text: string;
-  page?: string;
+  page?: { id: string; title: string };
 }
 
 export function openCommentsOf(
   annotations: readonly MockupAnnotation[],
   pages: readonly MockupPageState[],
 ): BuildPlanComment[] {
-  const titles = new Map(pages.map(({ id, title }) => [id, title]));
+  const byId = new Map(pages.map(({ id, title }) => [id, { id, title }]));
   return annotations
     .filter(({ status }) => status === "open")
     .map(({ id, text, page }) => ({
       id,
       text,
-      page: page === undefined ? undefined : titles.get(page),
+      page: page === undefined ? undefined : byId.get(page),
     }));
 }

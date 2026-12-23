@@ -15,13 +15,14 @@ import { STUDIO_PATH } from "../../utils/studioPath";
  * leaves the center and the actions the width they take at most in any language,
  * so a longer label there needs a smaller path limit.
  * Under that width the name AntelopeJS also gives its room to a path of several
- * places. The badge is capitalised by CSS, so a screen reader reads a word.
+ * places, and under 1024 px the center takes a row of its own. The badge is
+ * capitalised by CSS, so a screen reader reads a word.
  */
 const props = defineProps<{ hasWideActions?: boolean }>();
 
-const PATH_LIMIT = "max-w-[calc(100vw-33rem)]";
+const PATH_LIMIT = "min-w-0 flex-1 lg:max-w-[calc(100vw-33rem)] lg:min-w-auto";
 const PATH_LIMIT_BESIDE_WIDE_ACTIONS =
-  "min-w-0 2xl:max-w-[calc(100vw-54rem)] 2xl:min-w-auto";
+  "min-w-0 flex-1 2xl:max-w-[calc(100vw-54rem)] 2xl:min-w-auto";
 
 const slots = useSlots();
 const layout = computed(() => {
@@ -29,10 +30,13 @@ const layout = computed(() => {
   return props.hasWideActions
     ? {
         header:
-          "grid grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] 2xl:grid-cols-[1fr_auto_1fr]",
+          "flex flex-wrap lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] 2xl:grid-cols-[1fr_auto_1fr]",
         path: PATH_LIMIT_BESIDE_WIDE_ACTIONS,
       }
-    : { header: "grid grid-cols-[1fr_auto_1fr]", path: PATH_LIMIT };
+    : {
+        header: "flex flex-wrap lg:grid lg:grid-cols-[1fr_auto_1fr]",
+        path: PATH_LIMIT,
+      };
 });
 const { t } = useI18n();
 const returnTo = useStudioReturn();
@@ -114,7 +118,10 @@ const ICON = "/images/antelope-logo/icon.svg";
       </nav>
       <slot name="tools" />
     </div>
-    <div>
+    <div
+      v-if="$slots.center"
+      class="order-last flex basis-full justify-center lg:order-none"
+    >
       <slot name="center" />
     </div>
     <div class="flex items-center justify-end gap-2 whitespace-nowrap">

@@ -9,6 +9,7 @@ import {
 } from "vue";
 import type {
   PreviewBlockRect,
+  PreviewRect,
   PreviewVariables,
 } from "../../utils/blockPreviewMessages";
 import type { PreviewTheme } from "../../utils/blockPreview";
@@ -66,6 +67,8 @@ export interface OverviewReport {
   height?: number;
   /** Where each block of the page sits. */
   blocks?: PreviewBlockRect[];
+  /** The box of the page's own content. */
+  content?: PreviewRect;
   /** Whether the live frame shows the page now: while it does, the frame is as tall as the live page, and once it no longer does, as tall as the image it shows. */
   isShown?: boolean;
 }
@@ -131,8 +134,10 @@ export interface MockupOverview extends CanvasCamera {
   captureKeys: ComputedRef<ReadonlyMap<string, string>>;
   /** The image each page's live frame drew, by page id, current or out of date. */
   captures: Readonly<Ref<PageCaptures>>;
-  /** What the live frame of `page` is to draw: the scheme, the key its capture is current for, and whether it is wanted; a background drawing is of the scheme the dashboard is not in, which the frame never shows. */
-  drawingOf: (page: string) => PageDrawing;
+  /** Whether the server's captures were read, or could not be: until then, a page with no image may have one there. */
+  hasReadCaptures: Readonly<Ref<boolean>>;
+  /** What the live frame of `page` is to draw: the scheme, the key its capture is current for, and whether it is wanted; a background drawing, which `isBackground` says when the Overview's own slots do not, is of the scheme the dashboard is not in, which the frame never shows. */
+  drawingOf: (page: string, isBackground?: boolean) => PageDrawing;
   /** Whether the page has no capture for `key`, and no failed try for it. */
   needsCapture: (page: string, key: string) => boolean;
   /** Keeps the image the live frame of `page` drew for `key`. */
@@ -154,8 +159,8 @@ export interface MockupOverview extends CanvasCamera {
 }
 
 /**
- * What the live frames reported of their pages: the height and the block
- * layout of each, kept per page so they outlive the iframe that reported them,
+ * What the live frames reported of their pages: the height, the block layout
+ * and the content box of each, kept per page so they outlive the iframe that reported them,
  * and the pages a live frame shows now.
  */
 function usePageReports() {
@@ -163,11 +168,13 @@ function usePageReports() {
   const layouts = shallowRef<ReadonlyMap<string, PreviewBlockRect[]>>(
     new Map(),
   );
+  const contents = new Map<string, PreviewRect>();
   const shown = shallowRef<ReadonlySet<string>>(new Set());
   function report(
     page: string,
-    { height, blocks, isShown }: OverviewReport,
+    { height, blocks, content, isShown }: OverviewReport,
   ): void {
+    if (content) contents.set(page, content);
     if (height !== undefined && heights.value.get(page) !== height) {
       heights.value = new Map(heights.value).set(page, height);
     }
@@ -189,6 +196,7 @@ function usePageReports() {
     drawnOf: (page: string): CapturedLayout => ({
       height: heights.value.get(page),
       blocks: layouts.value.get(page),
+      content: contents.get(page),
     }),
   };
 }
@@ -365,14 +373,15 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     ),
     captureKeys: captured.keys,
     captures: captured.captures,
-    drawingOf: (page) => {
+    hasReadCaptures: captured.isSettled,
+    drawingOf: (page, isBackground = background.value.has(page)) => {
       const key = captured.keys.value.get(page);
       return pageDrawing({
         scheme: options.scheme.value,
         key,
         design: options.design.value?.fingerprint ?? "",
         otherKey: captured.otherKeys.value.get(page),
-        isBackground: background.value.has(page),
+        isBackground,
         needsCapture: key !== undefined && captured.needsCapture(page, key),
         fixed: options.design.value?.fixedScheme,
       });

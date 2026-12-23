@@ -62,11 +62,17 @@ import { type CaptureUpload, uploadOf } from "./mockup-capture-upload";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 import { loadViewerParts } from "./mockup-viewer-parts";
 import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
+import DmsRowButton from "../../layers/dms-ui/app/components/row-button/RowButton.vue";
 import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/StatusPill.vue";
 
 /** The layer's public components the editor renders by their registered names, registered as the dashboard does. */
-const PUBLIC_COMPONENTS = { DmsCardPanel, DmsSegmentedControl, DmsStatusPill };
+const PUBLIC_COMPONENTS = {
+  DmsCardPanel,
+  DmsRowButton,
+  DmsSegmentedControl,
+  DmsStatusPill,
+};
 
 export { annotation };
 

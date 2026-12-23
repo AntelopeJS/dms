@@ -44,7 +44,7 @@ export interface MockupRoutePage {
   query: ComputedRef<Record<string, string> | undefined>;
   /** Whether the module store is open in place of a page. */
   isStoreOpen: ComputedRef<boolean>;
-  /** Opens the page `id`, on the row `record` when a link names one; no `id` opens the Overview. */
+  /** Opens the page `id`, on the row `record` when a link names one; no `id` opens the Overview. It leaves the build page, which has no page behind it. */
   open: (id: string | undefined, record?: string) => void;
   /** Opens the module store. */
   openStore: () => void;
@@ -132,8 +132,15 @@ export function useMockupRoutePage(): MockupRoutePage {
   }
 
   function open(id: string | undefined, record?: string): void {
+    const isOnBuild =
+      asked.value[MODE_QUERY] === ("build" satisfies MockupMode);
     navigate(
-      { [PAGE_QUERY]: id, [RECORD_QUERY]: record, [STORE_QUERY]: undefined },
+      {
+        [PAGE_QUERY]: id,
+        [RECORD_QUERY]: record,
+        [STORE_QUERY]: undefined,
+        ...(isOnBuild && { [MODE_QUERY]: undefined }),
+      },
       "push",
     );
   }

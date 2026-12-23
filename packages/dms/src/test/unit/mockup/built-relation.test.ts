@@ -293,9 +293,12 @@ describe("[unit] what a build changes of a built page", () => {
           pointer: "/pages/0/tree/1",
           type: "KpiCard",
           id: "welcome",
+          key: "welcome",
         },
       ],
-      removedBlocks: [{ id: "notes", type: "Card", title: "Notes" }],
+      removedBlocks: [
+        { id: "notes", key: "notes", type: "Card", title: "Notes" },
+      ],
       changedDetails: ["title"],
     });
 
