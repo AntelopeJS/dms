@@ -88,4 +88,14 @@ describe("[unit] mcp action proposals — open lookup and purge", () => {
       "within-undo",
     ]);
   });
+
+  it("deletes the expired proposals of a workspace that was deleted (fails if the purge visits the stored workspaces alone, which keeps a member's input forever)", async () => {
+    const gone = GetModel(McpActionProposalModel, "proposals-unit-gone-tenant");
+    const expiresAt = new Date(now.getTime() - 2 * PROPOSAL_UNDO_WINDOW_MS);
+    await gone.insert([proposal("gone-tenant", expiresAt)]);
+
+    await runPurgeExpiredProposals(now);
+
+    expect(await gone.find("gone-tenant")).to.equal(undefined);
+  });
 });

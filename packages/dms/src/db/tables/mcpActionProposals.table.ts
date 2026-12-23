@@ -63,7 +63,7 @@ export class McpActionProposal extends Table {
 
   @Field("date") declare createdAt: Date;
 
-  @Index()
+  @Index({ crossInstance: true })
   @Field("date")
   declare expiresAt: Date;
 
