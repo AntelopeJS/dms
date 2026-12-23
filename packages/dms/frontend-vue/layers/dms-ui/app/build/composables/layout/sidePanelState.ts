@@ -247,6 +247,22 @@ export function useActiveSidePanel(): ActiveSidePanel {
   return { panel, bounds, width };
 }
 
+/**
+ * The rail width the closed panels declare: the widest, since every rail sits
+ * on the same edge. An open panel's rail gives way to it.
+ */
+function useDeclaredRailWidth(
+  open: ComputedRef<SidePanel | null>,
+): ComputedRef<number> {
+  const { panels } = useAppSidePanels();
+  const { loggedIn } = useDmsUserSession();
+  return computed(() => {
+    if (!loggedIn.value) return 0;
+    const closed = panels.value.filter((entry) => entry.id !== open.value?.id);
+    return Math.max(0, ...closed.map((entry) => entry.railWidth ?? 0));
+  });
+}
+
 /** @internal */
 export interface SidePanelRoomOptions {
   /**
@@ -298,13 +314,14 @@ function useHeaderBottom(
  * `<html>` carries what the panel and a module's rail read outside the frame:
  * {@link SIDE_PANEL_TOP_VARIABLE}, `fallbackTop` on the server and then the
  * header's bottom edge, `0px` once the frame mounted with no header, and
- * {@link SIDE_RAIL_WIDTH_VARIABLE}, `0px` while no rail is drawn.
+ * {@link SIDE_RAIL_WIDTH_VARIABLE}, the declared width until a rail is drawn.
  *
  * @internal
  */
 export function useSidePanelRoom(options: SidePanelRoomOptions): SidePanelRoom {
   const { panel, width } = useActiveSidePanel();
-  const railWidth = useSideRailWidth();
+  const declaredRailWidth = useDeclaredRailWidth(panel);
+  const railWidth = useSideRailWidth(() => declaredRailWidth.value);
   const headerRef = shallowRef<MaybeElement>(null);
   provide(SIDE_PANEL_HEADER_KEY, headerRef);
   const top = useHeaderBottom(headerRef, options.fallbackTop);

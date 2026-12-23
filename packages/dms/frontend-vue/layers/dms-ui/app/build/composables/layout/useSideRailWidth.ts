@@ -14,8 +14,8 @@ import type { Ref } from "vue";
 export const SIDE_RAIL_SELECTOR = "[data-dms-side-rail], .dms-assistant-fold";
 
 /**
- * Set on `<html>` to the rail's width in px, `0px` while none is drawn. The
- * surfaces of a frame below its header keep that much room free on their
+ * Set on `<html>` to the rail's width in px, `0px` while none is drawn or
+ * declared. The surfaces of a frame below its header keep that much room free on their
  * right at any size, and the docked panel sits next to the rail.
  *
  * @internal
@@ -23,14 +23,16 @@ export const SIDE_RAIL_SELECTOR = "[data-dms-side-rail], .dms-assistant-fold";
 export const SIDE_RAIL_WIDTH_VARIABLE = "--dms-side-rail-width";
 
 /**
- * The width in px of the rail on the right edge, 0 while none is drawn. A
- * module mounts its rail on its own, after the page, so the page watches the
- * document for it and for its size. Client only: the server renders no rail.
+ * The width in px of the rail on the right edge, `declared` while none is
+ * drawn. A module mounts its rail on its own, after the page, so the page
+ * watches the document for it and for its size. The server renders no rail.
  *
  * @internal
  */
-export function useSideRailWidth(): Readonly<Ref<number>> {
-  const width = ref(0);
+export function useSideRailWidth(
+  declared: () => number,
+): Readonly<Ref<number>> {
+  const measured = ref<number | null>(null);
   const body = shallowRef<HTMLElement | null>(null);
   const rail = shallowRef<HTMLElement | null>(null);
 
@@ -39,9 +41,9 @@ export function useSideRailWidth(): Readonly<Ref<number>> {
   }
 
   function measure(): void {
-    width.value = rail.value
+    measured.value = rail.value
       ? Math.round(rail.value.getBoundingClientRect().width)
-      : 0;
+      : null;
   }
 
   onMounted(() => {
@@ -51,5 +53,5 @@ export function useSideRailWidth(): Readonly<Ref<number>> {
   useMutationObserver(body, findRail, { childList: true, subtree: true });
   useResizeObserver(rail, measure);
   watch(rail, measure);
-  return width;
+  return computed(() => measured.value ?? declared());
 }
