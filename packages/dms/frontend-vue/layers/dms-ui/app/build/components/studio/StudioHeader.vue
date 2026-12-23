@@ -10,23 +10,26 @@ import { STUDIO_PATH } from "../../utils/studioPath";
  * on screen: Mockups, followed by the `crumb` slot. A page without that slot
  * is the list itself, so its Mockups is no link. The `tools` slot follows the
  * path, the `center` slot sits in the middle and the `actions` slot on the
- * right. A long path moves the center aside before it shortens its names, and
- * shortens them at once beside `hasWideActions`. Below 1536 px the name
- * AntelopeJS gives its room to a path of several places. The badge is
- * capitalised by CSS, so a screen reader reads a word.
+ * right. A long path moves the center aside before it shortens its names; beside
+ * `hasWideActions` it does so from 1536 px, and shortens them at once below.
+ * Under that width the name AntelopeJS also gives its room to a path of several
+ * places. The badge is capitalised by CSS, so a screen reader reads a word.
  */
 const props = defineProps<{ hasWideActions?: boolean }>();
 
-/** The width the center and a few actions take at most, in every language, with the header's padding and gaps: what a long path leaves them. */
+/** What a long path leaves to the center and the actions: the width they take at most, in every language, with the header's padding and gaps. */
 const PATH_LIMIT = "max-w-[calc(100vw-33rem)]";
+const PATH_LIMIT_BESIDE_WIDE_ACTIONS =
+  "min-w-0 2xl:max-w-[calc(100vw-54rem)] 2xl:min-w-auto";
 
 const slots = useSlots();
 const layout = computed(() => {
   if (!slots.center) return { header: "flex", path: "min-w-0" };
   return props.hasWideActions
     ? {
-        header: "grid grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]",
-        path: "min-w-0",
+        header:
+          "grid grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] 2xl:grid-cols-[1fr_auto_1fr]",
+        path: PATH_LIMIT_BESIDE_WIDE_ACTIONS,
       }
     : { header: "grid grid-cols-[1fr_auto_1fr]", path: PATH_LIMIT };
 });
@@ -56,7 +59,12 @@ const ICON = "/images/antelope-logo/icon.svg";
       </UTooltip>
       <USeparator orientation="vertical" class="h-5" />
       <div class="flex shrink-0 items-center gap-2" data-dms-studio-brand>
-        <img :src="ICON" alt="" class="size-5 max-w-none" data-dms-studio-icon />
+        <img
+          :src="ICON"
+          alt=""
+          class="size-5 max-w-none"
+          data-dms-studio-icon
+        />
         <span
           class="text-highlighted text-sm font-bold"
           :class="{ 'hidden 2xl:inline': $slots.crumb }"
