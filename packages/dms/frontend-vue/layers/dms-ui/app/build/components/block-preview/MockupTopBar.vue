@@ -8,10 +8,11 @@ import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import type { MockupMode } from "../../utils/mockupModes";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
-import { STUDIO_PATH } from "../../utils/mockupLinks";
+import { useCardTitle } from "../../composables/block-preview/useCardTitle";
+import { MODE_QUERY, mockupViewerPath } from "../../utils/mockupLinks";
 import StudioHeader from "../studio/StudioHeader.vue";
-import MockupBuildSummary from "./MockupBuildSummary.vue";
 import MockupBuiltSyncStatus from "./MockupBuiltSyncStatus.vue";
+import MockupPlaceLink from "./MockupPlaceLink.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
 
@@ -27,7 +28,9 @@ const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
 const { keysOf, hintOf } = useMockupShortcutKeys();
+const cardTitle = useCardTitle();
 const {
+  name,
   mode,
   width,
   isPreviewing,
@@ -36,6 +39,8 @@ const {
   isConnected,
   isOverview,
   isPageOpen,
+  isStoreOpen,
+  viewedPage,
   closePage,
   history,
   editing,
@@ -52,10 +57,9 @@ const {
   components,
   syncBuild,
 } = props.workbench;
-const fitsSearchField = useMediaQuery("(min-width: 1536px)");
+const fitsSearchField = useMediaQuery("(min-width: 1920px)");
 const hydrated = useHydrated();
-/** The search shows as a field from 1536 px, and as its bare magnifier below it. The server has no window and draws the field, so the render that hydrates it draws the field too. */
-const isWide = computed(() => !hydrated.value || fitsSearchField.value);
+const isWide = computed(() => hydrated.value && fitsSearchField.value);
 const searchHint = computed(() => hintOf("search"));
 /** The field of the search as the dashboard's sidebar draws its own, its width and label the bar's. */
 const SEARCH_UI = {
@@ -115,9 +119,6 @@ const exportLabel = computed(() => {
 /** Whether no page is on screen to preview or size: the Overview, the DB explorer over it, or another mode than Pages. */
 const isPageHidden = computed(
   () => isOverview.value || database.isOpen.value || mode.value !== "pages",
-);
-const isDiagramShown = computed(
-  () => isOverview.value && !database.isOpen.value && mode.value === "pages",
 );
 const isExporting = computed(
   () => pdf.isExporting.value || customerExport.isExporting.value,
@@ -230,55 +231,59 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   return groups;
 });
 
-/** Where the back button leads, by what is on screen: a page open in the builder or the build page, the Design system canvas from its Focus view, or neither. */
-type MockupBack = "diagram" | "design" | "build" | "mockups";
-
-interface BackTarget {
+interface MockupPlace {
   label: string;
-  tip: string;
-  shortcut?: MockupShortcutId;
-  to?: string;
-  leave?: () => void;
+  diagramLink: { to: string; tip: string; shortcut?: MockupShortcutId };
 }
 
-const backState = computed<MockupBack>(() => {
-  if (mode.value === "design" && components.focusNode.value !== undefined) {
-    return "design";
-  }
-  if (mode.value === "build") return "build";
-  return isPageOpen.value ? "diagram" : "mockups";
+const DIAGRAM_HREF = mockupViewerPath(name);
+const DESIGN_HREF = `${DIAGRAM_HREF}?${MODE_QUERY}=${"design" satisfies MockupMode}`;
+
+const focusLabel = computed(() => {
+  const id = components.focusNode.value;
+  if (mode.value !== "design" || id === undefined) return undefined;
+  const card = components.cards.value.byId(id);
+  return card ? cardTitle(card) : id.slice(id.indexOf(":") + 1);
 });
-const back = computed<BackTarget>(() => {
-  const targets: Record<MockupBack, BackTarget> = {
-    diagram: {
-      label: t("dms.mockup.back_diagram"),
+const place = computed<MockupPlace | undefined>(() => {
+  if (mode.value === "build") {
+    return {
+      label: t("dms.mockup.build_page.place"),
+      diagramLink: {
+        to: DIAGRAM_HREF,
+        tip: t("dms.mockup.shortcut_close_build"),
+        shortcut: "close_build",
+      },
+    };
+  }
+  if (focusLabel.value !== undefined) {
+    return {
+      label: focusLabel.value,
+      diagramLink: { to: DIAGRAM_HREF, tip: t("dms.mockup.close_page") },
+    };
+  }
+  if (!isPageOpen.value) return undefined;
+  return {
+    label: isStoreOpen.value
+      ? t("dms.mockup.store_title")
+      : (viewedPage.value?.title ?? ""),
+    diagramLink: {
+      to: DIAGRAM_HREF,
       tip: t("dms.mockup.close_page"),
       shortcut: "close_page",
-      leave: closePage,
-    },
-    design: {
-      label: t("dms.mockup.back_design"),
-      tip: t("dms.mockup.design_system.focus_exit"),
-      leave: () => {
-        components.focusNode.value = undefined;
-      },
-    },
-    build: {
-      label: t("dms.mockup.back_diagram"),
-      tip: t("dms.mockup.shortcut_close_build"),
-      shortcut: "close_build",
-      leave: () => {
-        mode.value = "pages";
-      },
-    },
-    mockups: {
-      label: t("dms.mockup.back"),
-      tip: t("dms.mockup.back_hint"),
-      to: STUDIO_PATH,
     },
   };
-  return targets[backState.value];
 });
+
+function openDiagram(): void {
+  if (mode.value !== "pages") mode.value = "pages";
+  database.close();
+  if (!isOverview.value) closePage();
+}
+
+function leaveFocus(): void {
+  components.focusNode.value = undefined;
+}
 
 /** The Diagram tab picked while a page is open: the page closes, back to the diagram. */
 function onReselect(value: string | number): void {
@@ -287,27 +292,37 @@ function onReselect(value: string | number): void {
 </script>
 
 <template>
-  <StudioHeader data-dms-mockup-topbar>
+  <StudioHeader :has-wide-actions="!isPageHidden" data-dms-mockup-topbar>
     <template #crumb>
-      <MockupShortcutTip :label="back.tip" :shortcut="back.shortcut">
-        <UButton
-          :key="backState"
-          size="sm"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-arrow-left"
-          :to="back.to"
-          :data-dms-mockup-back="backState"
-          @click="back.leave?.()"
-        >
-          {{ back.label }}
-        </UButton>
-      </MockupShortcutTip>
-      <span class="text-dimmed" aria-hidden="true">/</span>
       <MockupTitle
         :title="title"
+        :diagram-link="place?.diagramLink"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
+        @leave="openDiagram"
       />
+      <template v-if="focusLabel !== undefined">
+        <span class="text-dimmed" aria-hidden="true">/</span>
+        <MockupPlaceLink
+          place="design"
+          :label="t('dms.mockup.mode_design')"
+          :to="DESIGN_HREF"
+          :tip="t('dms.mockup.design_system.focus_exit')"
+          @follow="leaveFocus"
+        />
+      </template>
+      <template v-if="place">
+        <span class="text-dimmed" aria-hidden="true">/</span>
+        <span
+          class="text-highlighted max-w-72 min-w-8 truncate px-1 text-sm font-semibold"
+          aria-current="page"
+          :title="place.label"
+          data-dms-mockup-place
+        >
+          {{ place.label }}
+        </span>
+      </template>
+    </template>
+    <template #tools>
       <UDashboardSearchButton
         :collapsed="!isWide"
         :label="t('dms.mockup.search.field')"
@@ -322,7 +337,7 @@ function onReselect(value: string | number): void {
         :variant="isWide ? 'outline' : 'ghost'"
         :class="
           isWide
-            ? 'border-default text-dimmed hover:border-accented hover:text-muted border-thin h-8 w-60 shrink-0 justify-start rounded-md bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
+            ? 'border-default text-dimmed hover:border-accented hover:text-muted border-thin h-8 w-56 shrink-0 justify-start rounded-md bg-(--dms-bg-field) py-0 ps-2 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
             : undefined
         "
         :ui="SEARCH_UI"
@@ -330,10 +345,15 @@ function onReselect(value: string | number): void {
       />
       <span
         v-if="!isConnected"
-        class="text-muted text-xs"
+        class="text-muted flex w-0 min-w-4 grow items-center gap-1.5 text-xs"
+        :title="t('dms.mockup.disconnected')"
         data-dms-mockup-disconnected
       >
-        {{ t("dms.mockup.disconnected") }}
+        <UIcon
+          name="i-ph-arrows-clockwise"
+          class="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+        />
+        <span class="truncate">{{ t("dms.mockup.disconnected") }}</span>
       </span>
     </template>
     <template #center>
@@ -348,10 +368,6 @@ function onReselect(value: string | number): void {
       </div>
     </template>
     <template #actions>
-      <MockupBuildSummary
-        v-if="isDiagramShown"
-        :builds="syncBuild.builds.value"
-      />
       <MockupBuiltSyncStatus
         v-if="!isPageHidden && syncBuild.open.value"
         :build="syncBuild.open.value.build"

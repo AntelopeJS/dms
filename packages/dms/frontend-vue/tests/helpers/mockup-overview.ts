@@ -361,13 +361,8 @@ export function overviewDriver(current: () => MountedViewer) {
     overview,
     press,
     pointer,
-    /**
-     * Closes the page with its ✕, back to the Overview, has the browser report
-     * its viewport's size, as it does once it is drawn, and boots its live
-     * frames unless told not to.
-     */
     openOverview: async (options: { boot?: boolean } = {}): Promise<void> => {
-      find('[data-dms-mockup-back="diagram"]')?.click();
+      find('[data-dms-mockup-crumb="diagram"]')?.click();
       await flush();
       await measure();
       if (options.boot ?? true) await frames.bootLive();

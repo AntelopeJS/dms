@@ -14,10 +14,9 @@ const NAMES = [
 
 describe("the explorer of every page is the Diagram", () => {
   it.each(NAMES)(
-    "names its tab and the way back to it Diagram in $locale (fails when the tab still reads Pages, or the back button another name)",
+    "names its tab and its shortcuts Diagram in $locale (fails when the tab still reads Pages, or the sheet another name)",
     ({ mockup, name }) => {
       expect(mockup.view_pages).toBe(name);
-      expect(mockup.back_diagram).toBe(name);
       expect(mockup.shortcut_group_overview).toBe(name);
     },
   );

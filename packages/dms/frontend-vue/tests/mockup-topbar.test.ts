@@ -82,7 +82,7 @@ async function mountBuilder(
 }
 
 describe("the Studio header of the top bar", () => {
-  it("draws the Studio's header: the wordmark first, drawn in capitals by CSS, and Back to app last (fails on a bar without the Studio's chrome, on a typed `STUDIO` a screen reader would spell, or on Back to app before the actions)", async () => {
+  it("draws the Studio's header: App first, then the wordmark, drawn in capitals by CSS, and the more menu last (fails on a bar without the Studio's chrome, on a typed `STUDIO` a screen reader would spell, or on a way to the app left on the right)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, , right] = [...bar.children];
@@ -97,7 +97,11 @@ describe("the Studio header of the top bar", () => {
     ).toBe("/images/antelope-logo/icon.svg");
     expect(left?.textContent).toContain("AntelopeJS");
     expect(
-      right?.lastElementChild?.querySelector("[data-dms-studio-back-to-app]"),
+      left?.firstElementChild?.querySelector("[data-dms-studio-app]"),
+    ).not.toBeNull();
+    expect(right?.querySelector("[data-dms-studio-app]")).toBeNull();
+    expect(
+      right?.lastElementChild?.querySelector("[data-dms-mockup-more]"),
     ).not.toBeNull();
   });
 
@@ -110,12 +114,12 @@ describe("the Studio header of the top bar", () => {
 });
 
 describe("the top bar", () => {
-  it("holds the way back, the title, the view tabs, Search, the build status of the open page, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
+  it("holds the path, the title, the view tabs, Search, the build status of the open page, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
 
-    expect(left?.querySelector("[data-dms-mockup-back]")).not.toBeNull();
+    expect(left?.querySelector("[data-dms-studio-path]")).not.toBeNull();
     expect(left?.querySelector("[data-dms-mockup-title-menu]")).not.toBeNull();
     expect(middle?.querySelector("[data-dms-mockup-view]")).not.toBeNull();
     expect(
@@ -153,7 +157,7 @@ describe("the top bar", () => {
     expect(bar.querySelector("[data-dms-mockup-issue-count]")).toBeNull();
   });
 
-  it("draws Search as a field right after the title, ahead of the view tabs, labelled and hinted with the shortcut the table holds (fails when it stays a bare magnifier on the right, or hard-codes the hint)", async () => {
+  it("draws Search as a field right after the path, ahead of the view tabs, labelled and hinted with the shortcut the table holds (fails when it stays a bare magnifier on the right, or hard-codes the hint)", async () => {
     vi.stubGlobal("matchMedia", WIDE);
     await mountBuilder();
     const left = defined(find("[data-dms-mockup-topbar]")?.children[0]);

@@ -293,7 +293,7 @@ describe("the build page before a build", () => {
     expect(find("[data-dms-mockup-build-start]")).not.toBeNull();
     expect(asked).toEqual([]);
 
-    await click('[data-dms-mockup-back="build"]');
+    await click('[data-dms-mockup-crumb="diagram"]');
     expect(runtime.route.query).toEqual({});
   });
 

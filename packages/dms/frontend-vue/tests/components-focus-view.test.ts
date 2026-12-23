@@ -284,27 +284,30 @@ describe("the keyboard after each action in Focus", () => {
 });
 
 describe("the ways out of Focus", () => {
-  const back = () => find("[data-dms-mockup-back]");
+  const canvasLink = () => find('[data-dms-mockup-crumb="design"]');
 
   beforeEach(async () => {
     await select("block:TableView");
     await onCanvas("Enter");
   });
 
-  it("names where the top bar's back button returns: Design system in Focus, the mockups otherwise (fails when it keeps reading Mockups in Focus)", async () => {
-    expect(back()?.dataset.dmsMockupBack).toBe("design");
-    expect(back()?.textContent).toContain("dms.mockup.back_design");
+  it("ends the header's path with Design system, a link, then the node in Focus, and with the mockup once Focus is left (fails when the path names no way back to the canvas, or keeps the node after it)", async () => {
+    expect(canvasLink()?.textContent).toBe("dms.mockup.mode_design");
+    expect(find("[data-dms-mockup-place]")?.textContent?.trim()).toBe(
+      "Table view",
+    );
 
     await inFocus("Escape");
-    expect(back()?.dataset.dmsMockupBack).toBe("mockups");
+    expect(canvasLink()).toBeNull();
+    expect(find("[data-dms-mockup-place]")).toBeNull();
   });
 
   it.each([
     ["Escape", () => inFocus("Escape")],
     [
-      "the top bar's back button",
+      "Design system in the header's path",
       async () => {
-        back()?.click();
+        canvasLink()?.click();
         await settle();
       },
     ],
@@ -322,7 +325,7 @@ describe("the ways out of Focus", () => {
     },
   );
 
-  it("draws no round ✕ over the stage: Escape and the top bar's back button are the ways out (fails when the round exit button is drawn again)", () => {
+  it("draws no round ✕ over the stage: Escape and the header's path are the ways out (fails when the round exit button is drawn again)", () => {
     expect(find("[data-dms-focus-exit]")).toBeNull();
   });
 });

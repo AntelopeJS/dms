@@ -93,11 +93,11 @@ A capture is the image of a page that the Overview and the Studio's list draw in
 
 ## Top bar
 
-[`C/MockupTopBar.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupTopBar.vue) sits in the Studio's header. It holds the back button, the title, search, the Pages, Database and Design system switch, the Preview toggle, Build and its menu, the Health chip and the "…" menu: history, PDF export, export for a customer and import of their comments, own agent, shortcuts and width.
+[`C/MockupTopBar.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupTopBar.vue) sits in the Studio's header, [`B/components/studio/StudioHeader.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/studio/StudioHeader.vue), which draws **App**, the logo and **Mockups**, the first place of the path, on every page of the Studio. The top bar adds the rest of the path, search, the Pages, Database and Design system switch, the Preview toggle, Build and its menu, the Health chip and the "…" menu: history, PDF export, export for a customer and import of their comments, own agent, shortcuts and width.
 
 | File | Owns |
 | --- | --- |
-| [`C/MockupTitle.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupTitle.vue) | Renaming the mockup |
+| [`C/MockupTitle.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupTitle.vue) | The mockup in the path: its title, a link to the diagram from a place under it, and renaming it |
 | [`C/MockupSearch.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupSearch.vue), [`K/useMockupSearch.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupSearch.ts) | Search, on Ctrl+K |
 | [`C/MockupHistoryPanel.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupHistoryPanel.vue), [`K/useMockupVersions.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupVersions.ts) | Versions and the history panel |
 | [`C/MockupHealthPanel.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupHealthPanel.vue), [`K/useDesignHealth.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useDesignHealth.ts) | Health |
@@ -121,7 +121,7 @@ Each part marks its elements with `data-dms-mockup-*` attributes, set in the fil
 | Captures | `overview-capture`, `overview-placeholder`, `overview-stale`, `card-capture*`, `thumbnail-*` | `MockupOverviewFrameImage`, `MockupCards`, `MockupThumbnail` |
 | Selection | `selection`, `item-selection`, `overlay`, `toolbar`, `drag-handle`, `drop-*`, `move-*`, `inline-text`, `layer*`, `overview-frame`, `overview-open`, `page-pan`, `viewer-toolbar` | `MockupEditOverlay`, `MockupLayers`, `MockupOverview`, `MockupCanvasTools` |
 | Inspectors | `inspector*`, `field`, `convert*`, `page-*`, `header-action*`, `database-inspector*` | `MockupInspector`, `MockupPageInspector`, `MockupHeaderActions`, `MockupDatabaseTableInspector` |
-| Top bar | `topbar`, `back`, `title*`, `search*`, `mode-switch`, `preview-toggle`, `build`, `build-menu`, `health*`, `more`, `history`, `export-pdf`, `customer-export*`, `customer-import*` | `MockupTopBar`, `MockupTitle`, `MockupSearch`, `MockupHealthPanel` |
+| Top bar | `topbar`, `crumb`, `place`, `title*`, `search*`, `mode-switch`, `preview-toggle`, `build`, `build-menu`, `health*`, `more`, `history`, `export-pdf`, `customer-export*`, `customer-import*` | `MockupTopBar`, `MockupPlaceLink`, `MockupTitle`, `MockupSearch`, `MockupHealthPanel` |
 | Build page | `build-*` | `MockupBuildPlan`, `MockupBuildProgress`, `MockupBuildChanges`, `MockupBuildMode` |
 | Elsewhere | `pin-*`, `resolve-*`, `version-*`, `store-*`, `database-*`, `section-*`, `new-*`, `card*`, `workspace*` | The `Mockup*.vue` file of the same name |
 
@@ -137,7 +137,7 @@ Vitest files under [`packages/dms/frontend-vue/tests`](packages/dms/frontend-vue
 | Captures | `mockup-overview-captures`, `mockup-overview-persisted-captures`, `preview-frame-capture` | [`mockup-overview.mjs`](e2e/journeys/mockup-overview.mjs) |
 | Selection | `mockup-edit-mode`, `mockup-item-selection`, `components-canvas`, `canvas-camera` | [`mockup-block-popover.spec.ts`](e2e/mockup-block-popover.spec.ts), [`components-mode.mjs`](e2e/journeys/components-mode.mjs), [`components-focus.mjs`](e2e/journeys/components-focus.mjs) |
 | Inspectors | `mockup-inspector-title`, `design-inspector-controls`, `components-canvas-inspector`, `composition-inspector` | [`mockup-components.mjs`](e2e/journeys/mockup-components.mjs), [`mockup-design-radius.spec.ts`](e2e/mockup-design-radius.spec.ts) |
-| Top bar | `mockup-topbar`, `mockup-search`, `mockup-health`, `mockup-history-panel`, `mockup-customer-file` | [`mockup-customer-file.spec.ts`](e2e/mockup-customer-file.spec.ts), [`design-health.mjs`](e2e/journeys/design-health.mjs), [`components-search.mjs`](e2e/journeys/components-search.mjs) |
+| Top bar | `mockup-topbar`, `mockup-topbar-back`, `studio-chrome`, `mockup-search`, `mockup-health`, `mockup-history-panel`, `mockup-customer-file` | [`mockup-customer-file.spec.ts`](e2e/mockup-customer-file.spec.ts), [`design-health.mjs`](e2e/journeys/design-health.mjs), [`components-search.mjs`](e2e/journeys/components-search.mjs) |
 | Modes | `mockup-design-mode`, `mockup-route-mode`, `design-system-tab` | [`design-system.mjs`](e2e/journeys/design-system.mjs), [`mockup-single-mode-design.spec.ts`](e2e/mockup-single-mode-design.spec.ts) |
 
 ## From token JSON to the lint
