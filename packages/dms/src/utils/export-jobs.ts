@@ -293,15 +293,18 @@ const EPOCH_LOWER_BOUND = new Date(0);
 const EXPORT_DELETE_BATCH_SIZE = 10;
 const EXPORT_PAGE_SIZE = 100;
 
+type ExportFileOwner = Pick<ExportJob, "_id" | "resultPath">;
+
 /**
  * Deletes the stored file of a job, then the job. A file the storage refuses
- * to delete is logged and keeps its job, by which a later sweep finds it.
+ * to delete is logged and keeps its job, by which a later sweep finds it. A job
+ * whose file changed since `record` was read stays too.
  *
- * @returns Whether the job is gone
+ * @returns Whether this call deleted the job
  */
 export async function removeExport(
   model: ExportJobModel,
-  record: ExportJob,
+  record: ExportFileOwner,
 ): Promise<boolean> {
   if (record.resultPath) {
     try {
@@ -314,22 +317,50 @@ export async function removeExport(
       return false;
     }
   }
-  await model.delete(record._id);
-  return true;
+  const deleted = await model.table
+    .getAll(record._id)
+    .filter((row) =>
+      row
+        .key("resultPath")
+        .default(null)
+        .eq(record.resultPath ?? null),
+    )
+    .delete()
+    .run();
+  return deleted > 0;
+}
+
+function anonymousJob({ _id, resultPath }: ExportFileOwner) {
+  return {
+    _id,
+    status: ExportStatus.failed,
+    updatedAt: EPOCH_LOWER_BOUND,
+    resultPath,
+  };
 }
 
 async function eraseExport(
   model: ExportJobModel,
-  record: ExportJob,
+  record: ExportFileOwner,
 ): Promise<void> {
   if (await removeExport(model, record)) return;
-  const anonymousJob = {
-    _id: record._id,
-    status: ExportStatus.failed,
-    updatedAt: EPOCH_LOWER_BOUND,
-    resultPath: record.resultPath,
-  };
-  await model.table.get(record._id).replace(anonymousJob).run();
+  const current = await model.get(record._id);
+  if (!current) return;
+  if (current.resultPath !== record.resultPath) {
+    return eraseExport(model, current);
+  }
+  await model.table.get(record._id).replace(anonymousJob(record)).run();
+}
+
+export async function eraseOrphanedExport(
+  model: ExportJobModel,
+  jobId: string,
+  resultPath: string,
+): Promise<void> {
+  if (await model.get(jobId)) return;
+  const job = anonymousJob({ _id: jobId, resultPath });
+  await model.table.insert(job, { conflict: "replace" }).run();
+  await removeExport(model, job);
 }
 
 async function forEachExport(

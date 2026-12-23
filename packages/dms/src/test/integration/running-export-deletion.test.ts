@@ -62,7 +62,6 @@ async function until(
   while (!(await condition()) && Date.now() < deadline) await sleep(POLL_MS);
 }
 
-/** An export the member started, whose generator writes its file once `finish` is called. */
 async function startExport(tenantId: string, maxExecutionTimeMs?: number) {
   const ctx = requestContextFixture();
   bindVerifiedRequestIdentity(ctx, { id: member.userId, tenantId });
