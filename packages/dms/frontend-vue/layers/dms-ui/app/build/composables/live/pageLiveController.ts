@@ -47,9 +47,10 @@ export interface LiveSubscription {
   /** Reads now, whatever the state, and forgets what was missed. */
   catchUp(): void;
   /**
-   * The block may be stale with no event to show for it: reads as soon as it
-   * may, now on a live page, else once paused or held ends, and counts
-   * nothing missed.
+   * The block may be stale with no event to show for it: reads once an
+   * interval has passed since its last read, or since the page opened, when
+   * its blocks read. Paused or held meanwhile, it reads once that ends. It
+   * counts nothing missed.
    */
   owe(): void;
   /**
@@ -150,6 +151,7 @@ class PageLive implements PageLiveController {
   private readonly poller: LivePoller;
   private readonly storageKey: string;
   private isStreamConnected = true;
+  private readonly openedAt = Date.now();
 
   constructor(
     readonly pageId: string,
@@ -328,8 +330,12 @@ class PageLive implements PageLiveController {
   }
 
   private owe(state: SubscriberState): void {
-    if (this.paused.value || state.isHeld || state.timer) state.isOwed = true;
-    else this.run(state);
+    state.isOwed = true;
+    if (this.paused.value || state.isHeld || state.timer) return;
+    this.runAnIntervalAfter(
+      state,
+      Math.max(state.lastRunAt.value, this.openedAt),
+    );
   }
 
   private triggerDirect(
@@ -340,13 +346,14 @@ class PageLive implements PageLiveController {
       state.pendingEvents.push(event);
       return;
     }
-    const wait = state.lastRunAt.value + this.intervalMs() - Date.now();
-    if (wait <= 0) {
-      this.run(state);
-      return;
-    }
     state.pendingEvents = [event];
-    state.timer = setTimeout(() => this.run(state), wait);
+    this.runAnIntervalAfter(state, state.lastRunAt.value);
+  }
+
+  private runAnIntervalAfter(state: SubscriberState, readAt: number): void {
+    const wait = readAt + this.intervalMs() - Date.now();
+    if (wait <= 0) this.run(state);
+    else state.timer = setTimeout(() => this.run(state), wait);
   }
 
   private flushPending(state: SubscriberState, isPageMissed: boolean): void {
