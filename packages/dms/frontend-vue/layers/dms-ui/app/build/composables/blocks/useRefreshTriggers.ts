@@ -1,12 +1,23 @@
-import { onBeforeUnmount, onMounted } from "vue";
+import { onBeforeUnmount, onMounted, type Ref, watch } from "vue";
+import { hasChangedSince } from "../../../../../dms-core/app/entries/utils/pageSubscription";
 import { useRealtimeTopic } from "../../../../../dms-core/app/composables/realtime/useRealtimeTopic";
-import type { RealtimeEvent } from "../../../../../dms-core/app/composables/realtime/useUserRealtime";
+import {
+  type RealtimeEvent,
+  useUserRealtime,
+} from "../../../../../dms-core/app/composables/realtime/useUserRealtime";
 import {
   onLivePageBlocksRefresh,
   onPageBlocksRefresh,
   waitForPageBlocksRefresh,
 } from "../../../utils/blockRefresh";
 import { type LiveGate, useLiveGate } from "../live/currentPageLive";
+
+/** The topics of the page whose events move a block's data. */
+export interface FollowedTopics {
+  /** The page's topics, once its session is subscribed to them. */
+  pageTopics: Ref<string[]>;
+  isFollowed: (topic: string) => boolean;
+}
 
 /**
  * Calls `onRefresh` whenever the data behind a block moved without its inputs
@@ -19,18 +30,28 @@ import { type LiveGate, useLiveGate } from "../live/currentPageLive";
  * A refresh the user asked for (refreshPageBlocks) reads at once, paused or
  * not, and the promise `onRefresh` returns then, if any, is one
  * `refreshPageBlocks()` waits for. The returned gate says what was missed.
+ *
+ * An event that came after the block's last read, and before the page's session
+ * was subscribed to its topic, reached no block: the gate then owes one read.
+ * `followed` names the topics of a block that hands the gate events of its own;
+ * by default, those of `realtimeTopic`.
  */
 export function useRefreshTriggers(
   realtimeTopic: string | string[] | undefined,
   onRefresh:
     (() => void) | (() => Parameters<typeof waitForPageBlocksRefresh>[1]),
+  followed = topicsFollowedBy(realtimeTopic),
 ): LiveGate {
   let pageRefresh: Event | undefined;
+  let readAt =
+    followed && isDmsHydrating() ? performance.timeOrigin : Date.now();
   const gate = useLiveGate(() => {
+    readAt = Date.now();
     const work = onRefresh();
     if (pageRefresh && work) waitForPageBlocksRefresh(pageRefresh, work);
   });
   subscribeRealtimeTopics(realtimeTopic, gate.trigger);
+  if (followed) oweUndeliveredEvents(followed, () => readAt, gate);
   subscribePageRefresh(gate, (event) => {
     pageRefresh = event;
     try {
@@ -42,13 +63,40 @@ export function useRefreshTriggers(
   return gate;
 }
 
+const topicList = (topic: string | string[] | undefined): string[] =>
+  topic ? [topic].flat() : [];
+
+function topicsFollowedBy(
+  topic: string | string[] | undefined,
+): FollowedTopics | undefined {
+  const topics = topicList(topic);
+  if (topics.length === 0) return undefined;
+  return {
+    pageTopics: useUserRealtime().pageTopics,
+    isFollowed: (candidate) => topics.includes(candidate),
+  };
+}
+
+function oweUndeliveredEvents(
+  { pageTopics, isFollowed }: FollowedTopics,
+  readAt: () => number,
+  gate: LiveGate,
+): void {
+  const oweIfBehind = () => {
+    const isBehind = pageTopics.value.some(
+      (topic) => isFollowed(topic) && hasChangedSince(topic, readAt()),
+    );
+    if (isBehind) gate.owe();
+  };
+  watch(pageTopics, oweIfBehind);
+  if (isDmsHydrating()) onMounted(oweIfBehind);
+}
+
 function subscribeRealtimeTopics(
   topic: string | string[] | undefined,
   onEvent: (event: RealtimeEvent) => void,
 ): void {
-  if (!topic) return;
-  const topics = Array.isArray(topic) ? topic : [topic];
-  for (const entry of topics) {
+  for (const entry of topicList(topic)) {
     useRealtimeTopic(entry, (event) => {
       if (!("type" in event)) return;
       onEvent(event);

@@ -5,6 +5,7 @@ import {
   useRowSidePanelContent,
 } from "#dms-ui/app/build/composables/layout/rowSidePanel";
 import { useTemplateRef, type ComponentPublicInstance } from "vue";
+import { useUserRealtime } from "#dms-core/app/composables/realtime/useUserRealtime";
 import { useRefreshTriggers } from "../blocks/useRefreshTriggers";
 import { refreshPageBlocks } from "../../../utils/blockRefresh";
 import { useTableLiveHold } from "./useTableLiveHold";
@@ -105,9 +106,11 @@ export function useTableViewRefresh<T extends Data>(
     | "footer"
     | "listState"
     | "props"
+    | "rowRealtime"
   >,
 ) {
   const { location } = scope.configuration;
+  const { realtimeRowTopic } = scope.rowRealtime;
   const { refreshTabCounts } = scope.countsData;
   const { refreshLinkTabCounts } = scope.linkCounts;
   const { refreshGroupCounts } = scope.grouping;
@@ -132,7 +135,12 @@ export function useTableViewRefresh<T extends Data>(
     ]);
   };
 
-  const liveGate = useRefreshTriggers(props.realtimeTopic, () => refreshAll());
+  const liveGate = useRefreshTriggers(props.realtimeTopic, () => refreshAll(), {
+    pageTopics: useUserRealtime().pageTopics,
+    isFollowed: (topic) =>
+      topic === realtimeRowTopic.value ||
+      [props.realtimeTopic].flat().includes(topic),
+  });
 
   const refreshByUser = () => {
     liveGate.acknowledge();

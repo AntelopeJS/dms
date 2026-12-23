@@ -49,7 +49,8 @@ Msgs == {ConnMsg(c) : c \in 0..MaxConns} \cup {QueryMsg}
 
 NoAsk == [ph |-> "none", c |-> 0, s |-> 0]
 AskSent(c) == [ph |-> "sent", c |-> c, s |-> 0]
-NoSub == [ph |-> "none", s |-> 0, ok |-> FALSE]
+\* `w`: the newest event P's topics had when the backend answered (`changedAgo`).
+NoSub == [ph |-> "none", s |-> 0, ok |-> FALSE, w |-> 0]
 NoRun == [ph |-> "none", v |-> 0]
 RunSent == [ph |-> "sent", v |-> 0]
 DeadSession == [conn |-> 0, tab |-> NoTab, alive |-> FALSE, page |-> FALSE]
@@ -60,7 +61,12 @@ DeadSession == [conn |-> 0, tab |-> NoTab, alive |-> FALSE, page |-> FALSE]
 (* which its screen has not reached. `missed`: the tab could not hear    *)
 (* that write's event, which the stream lost, or which came while the    *)
 (* tab did not follow P.                                                  *)
-UnopenedTab == [st |-> "unopened", conn |-> 0, sid |-> 0, ask |-> NoAsk,
+(* `heard`: the newest event the tab received between the backend's     *)
+(* subscription and its answer (recordTopicEvent, pageSubscription.ts);  *)
+(* an earlier one is no newer than `sub.w`, a later one finds the topics.    *)
+(* `since`: the writes published when the tab's gate last read, or when  *)
+(* the tab opened (`readAt`, useRefreshTriggers.ts).                      *)
+UnopenedTab == [st |-> "unopened", since |-> 0, heard |-> 0, conn |-> 0, sid |-> 0, ask |-> NoAsk,
               timer |-> 0, applied |-> FALSE, topics |-> FALSE, sub |-> NoSub,
               reconcile |-> FALSE, run |-> NoRun, burst |-> FALSE,
               gets |-> [w \in Writes |-> NoRun], patched |-> 0, loaded |-> FALSE,
@@ -129,7 +135,7 @@ OnData(r, w) ==
   \* answered them (usePageDataRefresh.ts:45-53); then it arms the burst
   \* timer through the live gate, which a page without `live` passes
   \* (usePageDataRefresh.ts:37-38, currentPageLive.ts:131-135).
-  THEN IF r.topics THEN [r EXCEPT !.burst = TRUE] ELSE r
+  THEN IF r.topics THEN [r EXCEPT !.burst = TRUE, !.since = stored] ELSE r
   \* The row topic handler is on from mount (tableViewRealtime.ts:156-168);
   \* a table whose list is loading, not answered yet or read again, reads
   \* its list again, which aborts the read in flight (tableViewRealtime.ts:133-136,
@@ -142,7 +148,10 @@ OnData(r, w) ==
 (* not adopted is buffered and dropped at adopt (useUserRealtime.ts:338-340, *)
 (* 246-248): no frame of P can be one, since only an adopted session can   *)
 (* subscribe to P.                                                         *)
-OnFrame(r, m) == IF m.c = r.conn /\ m.s = r.sid THEN OnData(r, m.w) ELSE r
+OnFrame(r, m) ==
+  IF m.c = r.conn /\ m.s = r.sid
+  THEN OnData([r EXCEPT !.heard = IF r.sub.ph = "answered" THEN m.w ELSE @], m.w)
+  ELSE r
 
 (* The data a run or a row read answered goes on screen. A write owed is  *)
 (* forgotten once the screen reached it.                                  *)

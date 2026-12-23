@@ -179,6 +179,7 @@ export function useTableViewSetup<T extends Data>(
   const reorder = createReorder<T>(scope);
   const grouping = createGrouping<T>(scope);
   const linkCounts = createLinkCounts<T>(scope);
+  const rowRealtime = createRowRealtime<T>(scope);
   const refresh = createRefresh<T>(scope);
   const tabPresentation = createTabPresentation<T>(scope);
   createNavBadges<T>(scope);
@@ -186,7 +187,6 @@ export function useTableViewSetup<T extends Data>(
   const bulkSelection = createBulkSelection<T>(scope);
   const rowCommands = createRowCommands<T>(scope);
   const rowOpen = createRowOpen<T>(scope);
-  const rowRealtime = createRowRealtime<T>(scope);
   createRowEvents<T>(scope);
   const presenceState = createPresenceState<T>(scope);
   const presenceEvents = createPresenceEvents<T>(scope);
