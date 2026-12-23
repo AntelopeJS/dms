@@ -32,7 +32,8 @@ import {
  * table fades. The box is drawn in the canvas
  * scheme of the surface it sits under, whatever the preference around it: it
  * carries the scheme's class, and the diagram's one rule gives it the
- * scheme's variables.
+ * scheme's variables. Its paint is contained, so the browser skips a table out
+ * of view whole.
  */
 const props = defineProps<{ data: { table: ExplorerTable } }>();
 
@@ -70,7 +71,7 @@ const rows = computed(() => {
 
 <template>
   <div
-    class="mockup-database-node bg-default border-thin w-58 cursor-grab rounded-md text-xs shadow-sm transition-[border-color,box-shadow]"
+    class="mockup-database-node bg-default border-thin w-58 cursor-grab rounded-md text-xs shadow-sm transition-[border-color,box-shadow] contain-paint"
     :class="[
       isOpen
         ? 'border-primary shadow-halo-sm ring-primary/30 ring-2'
@@ -151,7 +152,6 @@ const rows = computed(() => {
 
 <style scoped>
 .mockup-database-node :deep(.vue-flow__handle) {
-  opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 </style>
