@@ -33,6 +33,7 @@ export interface StoreDeclaration {
 /** The latest release of a package, as the npm registry describes it. */
 export interface PackageRelease {
   version: string;
+  description?: string;
   /** Range of `@antelopejs/interface-dms` the release depends on. */
   interfaceRange?: string;
   /** The release's `dependencies`, interface packages among them. */

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { runPackageManager } from "../utils/package-manager/index";
+import { runNpm } from "./npm";
 
 const NPM_PACK_TIMEOUT_MS = 60_000;
 const TAR_BLOCK_SIZE = 512;
@@ -75,8 +75,7 @@ async function packRelease(
   projectPath: string,
   destination: string,
 ): Promise<Buffer> {
-  await runPackageManager(
-    "npm",
+  await runNpm(
     [
       "pack",
       spec,
