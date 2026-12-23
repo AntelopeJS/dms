@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 
 /** The threshold `ajs dms build` warns at, in KB of Brotli, unless `DMS_ENTRY_WEIGHT_WARNING` says otherwise. */
 const DEFAULT_KB = 60;
 const NON_MODULE_OWNERS = new Set(["shared", "translations"]);
+const LAZY_LIBRARIES = [
+  { name: "zod", marker: "$ZodType" },
+  { name: "libphonenumber-js", marker: "libphonenumber" },
+];
 
 const workspaceDir = process.argv[2];
 if (!workspaceDir) {
@@ -110,4 +114,26 @@ for (const { owner, brotli: size } of heavy)
   console.error(
     `${owner} adds ${kb(size)} Brotli to the client entry, over ${thresholdKb} KB`,
   );
-process.exit(heavy.length ? 1 : 0);
+
+/**
+ * @param {string} marker
+ * @returns {string[]}
+ */
+const scriptsHolding = (marker) =>
+  readdirSync(join(client, "assets"))
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => `assets/${file}`)
+    .filter((file) =>
+      readFileSync(join(client, file), "utf8").includes(marker),
+    );
+
+const misplaced = LAZY_LIBRARIES.flatMap(({ name, marker }) => {
+  const holders = scriptsHolding(marker);
+  if (holders.length === 0)
+    return `No script holds ${JSON.stringify(marker)}: pick another text that ${name} keeps once minified`;
+  return holders.some((file) => files.includes(file))
+    ? `${name} is in the client entry, which every page loads: import it only from code a page loads when it needs it`
+    : [];
+});
+for (const problem of misplaced) console.error(problem);
+process.exit(heavy.length || misplaced.length ? 1 : 0);

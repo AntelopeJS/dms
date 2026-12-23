@@ -159,7 +159,7 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 
 ## Outputs
 
-`compileDesign` compiles the design system into the CSS variables, the Nuxt UI colors, the resolved values and the agent context. [Compiler outputs](docs/outputs.md) describes each output.
+[Compiler outputs](docs/outputs.md) describes what `compileDesign` returns.
 
 ## The DMS default
 
@@ -196,9 +196,9 @@ A design system sets the width of every border, the pill radius and two more fon
 - `font.data` is the font of KPI values and amounts, and of chart labels when `chart.labelFont` is `data`, as `font-data`. It follows `font.sans` until set.
 - `font.label` is the font of small labels, IDs, counts and the eyebrow, as `font-label`. It follows `font.mono` until set.
 
-The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, because a picture is. `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`. `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
+The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes. `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`. `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
 
-`color.data.1` to `color.data.8` alias `dms.data.1` to `dms.data.8`, so `--color-data-1` to `--color-data-8` follow the theme and Tailwind names them: `bg-data-3`, `bg-data-3/12`, `text-data-3`, `fill-data-3`. `color.media-overlay` (black) and `color.on-media-overlay` (white) are the media scrims as classes, the same in both themes: `bg-media-overlay/60` and `text-on-media-overlay`. A scrim that fades, at the foot of a photo, is the image `--dms-media-scrim-image` (the overlay at 75 % fading to transparent toward the top), read as `bg-(image:--dms-media-scrim-image)`: the design-system lint refuses a `from-*` stop, so `from-media-overlay/75` is no scrim. `--dms-scrim` and `--dms-scrim-strong` are the overlay at 60 % and 80 %, and `dms.on-scrim` aliases `color.on-media-overlay`, so each value has one source.
+`color.data.1` to `color.data.8` alias `dms.data.1` to `dms.data.8`, so `--color-data-1` to `--color-data-8` follow the theme and Tailwind names them: `bg-data-3`, `bg-data-3/12`, `text-data-3`, `fill-data-3`. `color.media-overlay` (black) and `color.on-media-overlay` (white) are the media scrims as classes: `bg-media-overlay/60` and `text-on-media-overlay`. A scrim that fades, at the foot of a photo, is the image `--dms-media-scrim-image` (the overlay at 75 % fading to transparent toward the top), read as `bg-(image:--dms-media-scrim-image)`: the design-system lint refuses a `from-*` stop, so `from-media-overlay/75` is no scrim. `--dms-scrim` and `--dms-scrim-strong` are the overlay at 60 % and 80 %, and `dms.on-scrim` aliases `color.on-media-overlay`, so each value has one source.
 
 `color.brand.claude` (`#d97757`) and `color.brand.openai` (`#10a37f`) are third-party marks, shown in their owner's color, which no role repaints: `text-brand-claude`, `bg-brand-claude/12`. A project adds another mark as `color.brand.<name>`, flagged `public`, in the base tokens of its `design/`. They are not the application's brand, which is the `brand` of `theme.json` and the `primary` role.
 
@@ -211,7 +211,7 @@ A few fixed values stay formulas, because no DTCG token holds them exactly. `--u
 
 ## Presets
 
-The package ships six design systems as starting points in `presets/`: `clean`, `editorial`, `brutalist`, `pastel`, `terminal` and `glass`. `DESIGN_PRESETS` lists their ids, `DesignPreset` types them and `designPresetDirectory(preset)` gives the folder of one, which `readDesign` reads and `compileDesign` compiles over the DMS default. [Design presets](docs/presets.md) covers what each one sets, what applying one keeps, the fonts they name and the contrast they pass.
+The package ships six design systems as starting points in `presets/`: `clean`, `editorial`, `brutalist`, `pastel`, `terminal` and `glass`. `DESIGN_PRESETS` lists their ids, `DesignPreset` types them and `designPresetDirectory(preset)` gives the folder of one, which `readDesign` reads and `compileDesign` compiles over the DMS default. [Design presets](docs/presets.md) covers each one.
 
 ## Import and export
 
@@ -237,3 +237,10 @@ The CSS text is a function of the values:
 ## License
 
 [Apache-2.0](./LICENSE)
+
+## Requirements
+
+<!-- antelopejs-docs-node:start -->
+
+This package requires Node.js `>=24`.
+<!-- antelopejs-docs-node:end -->

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { usePageLive } from "../../composables/live/usePageLive";
 import { pageReadAt } from "../../build/composables/live/pageReadClock";
-import { useUpdatedLabel } from "../../build/composables/live/useUpdatedLabel";
+import UpdatedLabel from "../../build/components/live/UpdatedLabel.vue";
 import {
   type PageToolbarSize,
   providePageToolbar,
@@ -47,16 +47,12 @@ const heightClass = computed(
 const isMounted = ref(false);
 onMounted(() => (isMounted.value = true));
 
-const updatedLabel = useUpdatedLabel(
-  () => live.lastUpdatedAt.value ?? pageReadAt.value,
-  props.showUpdatedAt,
-);
-
-const showsStatus = computed(
+const hasNoToggle = computed(
   () =>
-    isMounted.value &&
-    (props.showUpdatedAt || props.refresh) &&
-    !(live.isEnabled.value && toolbar.hasLiveToggle.value),
+    !live.isEnabled.value || (isMounted.value && !toolbar.hasLiveToggle.value),
+);
+const showsStatus = computed(
+  () => (props.showUpdatedAt || props.refresh) && hasNoToggle.value,
 );
 
 const isRefreshing = ref(false);
@@ -82,12 +78,12 @@ async function refreshPage() {
       class="dms-page-toolbar__status flex items-center gap-1"
     >
       <span
-        v-if="props.showUpdatedAt && updatedLabel"
-        class="text-muted tabular-nums"
+        v-if="props.showUpdatedAt"
+        class="text-muted"
         :class="statusTextClass"
         aria-live="off"
       >
-        {{ updatedLabel }}
+        <UpdatedLabel :at="live.lastUpdatedAt.value ?? pageReadAt" />
       </span>
       <UButton
         v-if="props.refresh"

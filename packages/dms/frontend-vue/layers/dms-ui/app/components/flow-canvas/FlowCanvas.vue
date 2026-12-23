@@ -10,10 +10,10 @@ import {
   useVueFlow,
   VueFlow,
 } from "@vue-flow/core";
-import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
-import { computed, ref, useAttrs, useId, useSlots } from "vue";
+import { computed, ref, useAttrs, useId, useSlots, watch } from "vue";
 import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
+import FlowMinimap from "../../build/components/flow-canvas/FlowMinimap.vue";
 import { DOT_GRID, dotGridColor, dotGridTile } from "../../build/utils/dotGrid";
 import { cssLength } from "../../build/utils/renderSafety";
 import { CANVAS_ZOOM } from "./canvasCamera";
@@ -249,6 +249,21 @@ const nodesDraggable = computed(
   () => !canvasTool.isHand.value && !hasFixedNodes.value,
 );
 
+const hasPanned = ref(false);
+flow.onMove(() => {
+  hasPanned.value = flow.paneDragging.value;
+});
+watch(flow.paneDragging, () => {
+  hasPanned.value = false;
+});
+const hasDraggedNode = ref(false);
+flow.onNodeDrag(() => {
+  hasDraggedNode.value = true;
+});
+flow.onNodeDragStop(() => {
+  hasDraggedNode.value = false;
+});
+
 const isPanelSlot = (name: string): name is PanelPosition => {
   const positions: readonly string[] = PANEL_POSITIONS;
   return positions.includes(name);
@@ -323,6 +338,7 @@ defineExpose(flow);
   <div
     ref="root"
     class="dms-flow-canvas dms-canvas-container"
+    :data-dms-canvas-dragged="hasPanned || hasDraggedNode || undefined"
     tabindex="-1"
     :style="{ height: cssLength(height) ?? CANVAS_HEIGHT }"
     @keydown="onKeydown"
@@ -385,12 +401,10 @@ defineExpose(flow);
         </DmsCanvasToolbar>
       </Panel>
 
-      <MiniMap
+      <FlowMinimap
         v-if="minimap"
         :width="MINIMAP_SIZE.width - MINIMAP_BORDER_PX * 2"
         :height="MINIMAP_SIZE.height - MINIMAP_BORDER_PX * 2"
-        pannable
-        :zoomable="false"
         data-dms-canvas-chrome
       />
 
@@ -445,7 +459,6 @@ defineExpose(flow);
 <style>
 @import "@vue-flow/core/dist/style.css";
 @import "@vue-flow/core/dist/theme-default.css";
-@import "@vue-flow/minimap/dist/style.css";
 @import "./canvasChrome.css";
 
 .dms-flow-canvas {
@@ -478,6 +491,8 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__handle {
   width: calc(var(--spacing) * 2.25);
   height: calc(var(--spacing) * 2.25);
+  margin: calc(var(--spacing) * -1.125);
+  transform: none;
   background: var(--ui-color-primary-500);
   border: var(--border-width-thick) solid var(--dms-surface-cover);
   border-radius: var(--radius-pill);
@@ -497,6 +512,12 @@ defineExpose(flow);
   stroke: var(--ui-color-primary-500);
 }
 
+.dms-flow-canvas[data-dms-canvas-dragged]
+  .vue-flow__edge.animated
+  .vue-flow__edge-path {
+  animation-play-state: paused;
+}
+
 .dms-flow-canvas .vue-flow__edge.selected .vue-flow__edge-path,
 .dms-flow-canvas .vue-flow__edge:focus .vue-flow__edge-path,
 .dms-flow-canvas .vue-flow__edge:focus-visible .vue-flow__edge-path {
@@ -510,6 +531,7 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas .vue-flow__minimap {
+  cursor: grab;
   background: var(--dms-surface-cover);
   border: var(--dms-card-border-width) solid var(--ui-border);
   border-radius: var(--dms-radius-card);
@@ -552,6 +574,14 @@ defineExpose(flow);
 
 .dms-flow-canvas .vue-flow__panel.center {
   margin-inline: 0;
+}
+
+.dms-flow-canvas[data-dms-canvas-dragged]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  cursor: grabbing;
 }
 
 /* Delete affordance: a screen-space overlay (pointer-events pass through so

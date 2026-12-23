@@ -4,7 +4,8 @@
  * HTML carries the answer, never a skeleton the browser would then replace
  * (the page would move as it hydrates). Holds for the blocks a client
  * navigation shows in skeleton first: list blocks, KPI cards and a fetched
- * Banner.
+ * Banner. A list block told to leave a slow route to the browser is the
+ * exception: the server sends its skeleton at once.
  *
  * @packageDocumentation
  */
@@ -27,6 +28,8 @@ const ANSWERS = new Map<string, JsonValue>([
     { items: [{ title: SHOWN, icon: "i-ph-package", to: "/orders" }] },
   ],
   ["/api/orders/banner", { title: SHOWN }],
+  ["/api/orders/stats", { items: [{ eyebrow: SHOWN, value: "12" }] }],
+  ["/api/orders/activity", { items: [{ title: SHOWN }] }],
 ]);
 const requests: string[] = [];
 
@@ -36,6 +39,10 @@ const { default: KeyValueListBlock } =
   await import("../layers/dms-ui/app/components/blocks/KeyValueListBlock.vue");
 const { default: NavCardGridBlock } =
   await import("../layers/dms-ui/app/components/blocks/NavCardGridBlock.vue");
+const { default: StatGroupBlock } =
+  await import("../layers/dms-ui/app/components/blocks/StatGroupBlock.vue");
+const { default: ActivityFeed } =
+  await import("../layers/dms-ui/app/components/activity-feed/ActivityFeed.vue");
 const { default: BannerBlock } =
   await import("../layers/dms-ui/app/components/blocks/BannerBlock.vue");
 
@@ -48,13 +55,7 @@ interface BlockCase {
   shows: string;
 }
 
-const BLOCKS: BlockCase[] = [
-  {
-    name: "KpiCard",
-    component: KpiCard,
-    fetchUrl: "/api/orders/kpi",
-    shows: ">4.3</span>",
-  },
+const LIST_BLOCKS: BlockCase[] = [
   {
     name: "KeyValueList",
     component: KeyValueListBlock,
@@ -68,6 +69,28 @@ const BLOCKS: BlockCase[] = [
     shows: SHOWN,
   },
   {
+    name: "StatGroup",
+    component: StatGroupBlock,
+    fetchUrl: "/api/orders/stats",
+    shows: SHOWN,
+  },
+  {
+    name: "ActivityFeed",
+    component: ActivityFeed,
+    fetchUrl: "/api/orders/activity",
+    shows: SHOWN,
+  },
+];
+
+const BLOCKS: BlockCase[] = [
+  ...LIST_BLOCKS,
+  {
+    name: "KpiCard",
+    component: KpiCard,
+    fetchUrl: "/api/orders/kpi",
+    shows: ">4.3</span>",
+  },
+  {
     name: "Banner",
     component: BannerBlock,
     fetchUrl: "/api/orders/banner",
@@ -75,7 +98,10 @@ const BLOCKS: BlockCase[] = [
   },
 ];
 
-async function renderOnServer(block: BlockCase): Promise<string> {
+async function renderOnServer(
+  block: BlockCase,
+  options: { fetchOnServer?: boolean } = {},
+): Promise<string> {
   const app = createSSRApp({
     render: () =>
       h(block.component, {
@@ -83,6 +109,7 @@ async function renderOnServer(block: BlockCase): Promise<string> {
         pageId: "orders",
         title: "Orders",
         fetchUrl: block.fetchUrl,
+        ...options,
       }),
   });
   await provideBlockRuntime(app, true);
@@ -106,5 +133,13 @@ describe.each(BLOCKS)("$name on a page loaded from the server", (block) => {
     expect(requests).toEqual([block.fetchUrl]);
     expect(html).not.toContain(SKELETON_MARK);
     expect(html).toContain(block.shows);
+  });
+});
+
+describe.each(LIST_BLOCKS)("$name with `fetchOnServer: false`", (block) => {
+  it("sends its skeleton without reading its route (fails when the block drops the option, and the page waits for a slow route)", async () => {
+    const html = await renderOnServer(block, { fetchOnServer: false });
+    expect(requests).toEqual([]);
+    expect(html).toContain(SKELETON_MARK);
   });
 });

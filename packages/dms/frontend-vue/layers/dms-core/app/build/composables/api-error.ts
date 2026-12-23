@@ -1,6 +1,5 @@
 import { toRaw } from "vue";
-import { z } from "zod";
-import { isString } from "../../utils/type-check";
+import { isBoolean, isNumber, isString } from "../../utils/type-check";
 import { isRecord } from "../utils/record";
 import type {
   ApiErrorParams,
@@ -11,30 +10,7 @@ const MAX_DEPTH = 8;
 const HTTP_FAILURE_MIN = 400;
 const HTTP_CLIENT_MAX = 499;
 const HTTP_STATUS_MAX = 599;
-const statusSchema = z
-  .number()
-  .int()
-  .min(HTTP_FAILURE_MIN)
-  .max(HTTP_STATUS_MAX);
-const severitySchema = z.enum(["info", "warning", "error"]);
-const paramsSchema = z.record(
-  z.string(),
-  z.union([z.string(), z.number(), z.boolean()]),
-);
-const recordSchema = z.object({
-  cause: z.unknown().optional(),
-  response: z.unknown().optional(),
-  data: z.unknown().optional(),
-  _data: z.unknown().optional(),
-  message: z.unknown().optional(),
-  text: z.unknown().optional(),
-  name: z.unknown().optional(),
-  severity: z.unknown().optional(),
-  params: z.unknown().optional(),
-  status: z.unknown().optional(),
-  statusCode: z.unknown().optional(),
-  body: z.unknown().optional(),
-});
+const SEVERITIES: readonly ApiErrorSeverity[] = ["info", "warning", "error"];
 
 interface DecodedBody {
   key?: string;
@@ -55,9 +31,25 @@ export interface DecodedApiFailure {
   severity: ApiErrorSeverity;
 }
 
-/** What a failure is read from: anything thrown, as the schemas parse it. */
-type FailureInput = Parameters<typeof recordSchema.safeParse>[0];
-type FailureRecord = z.infer<typeof recordSchema>;
+type FailureInput = Parameters<typeof isRecord>[0];
+
+type FailureRecord = Partial<
+  Record<
+    | "cause"
+    | "response"
+    | "data"
+    | "_data"
+    | "message"
+    | "text"
+    | "name"
+    | "severity"
+    | "params"
+    | "status"
+    | "statusCode"
+    | "body",
+    FailureInput
+  >
+>;
 
 /** A response the backend answered with a failure status. */
 interface FailedResponse {
@@ -67,7 +59,31 @@ interface FailedResponse {
 }
 
 function record(value: FailureInput): FailureRecord | undefined {
-  return recordSchema.safeParse(value).data;
+  return isRecord(value) && !Array.isArray(value) ? value : undefined;
+}
+
+function failureStatus(value: FailureInput): number | undefined {
+  return isNumber(value) &&
+    Number.isInteger(value) &&
+    value >= HTTP_FAILURE_MIN &&
+    value <= HTTP_STATUS_MAX
+    ? value
+    : undefined;
+}
+
+function severityIn(value: FailureInput): ApiErrorSeverity | undefined {
+  return SEVERITIES.find((known) => known === value);
+}
+
+function isPlainParams(value: FailureInput): value is ApiErrorParams {
+  if (!isRecord(value)) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    Object.values(value).every(
+      (param) => isString(param) || isBoolean(param) || Number.isFinite(param),
+    )
+  );
 }
 
 function decodeBody(input: FailureInput): DecodedBody {
@@ -89,17 +105,17 @@ function decodeBody(input: FailureInput): DecodedBody {
     }
     const body = record(value);
     if (!body) return { status };
-    const envelopeStatus = statusSchema.safeParse(body.status).data;
+    const envelopeStatus = failureStatus(body.status);
     if (envelopeStatus !== undefined && body.body !== undefined) {
       status ??= envelopeStatus;
       value = body.body;
       continue;
     }
     return {
-      key: z.string().safeParse(body.message).data,
-      text: z.string().trim().min(1).safeParse(body.text).data,
-      severity: severitySchema.safeParse(body.severity).data,
-      params: paramsSchema.safeParse(body.params).data,
+      key: isString(body.message) ? body.message : undefined,
+      text: isString(body.text) ? body.text.trim() || undefined : undefined,
+      severity: severityIn(body.severity),
+      params: isPlainParams(body.params) ? body.params : undefined,
       status,
     };
   }
@@ -108,7 +124,7 @@ function decodeBody(input: FailureInput): DecodedBody {
 
 function failedResponseOf(entry: FailureRecord): FailedResponse | undefined {
   const response = record(entry.response);
-  const status = statusSchema.safeParse(response?.status).data;
+  const status = failureStatus(response?.status);
   if (!response || status === undefined || !isRecord(entry.response))
     return undefined;
   return { raw: entry.response, data: response._data, status };
@@ -144,7 +160,7 @@ export function decodeApiFailure(error: FailureInput): DecodedApiFailure {
     }
     if (isRecord(current)) identity = toRaw(current);
     local = entry.message;
-    params ??= paramsSchema.safeParse(entry.params).data;
+    if (isPlainParams(entry.params)) params ??= entry.params;
     cancelled ||= entry.name === "AbortError";
     const failed = failedResponseOf(entry);
     if (failed) {
@@ -154,9 +170,7 @@ export function decodeApiFailure(error: FailureInput): DecodedApiFailure {
       hasFailedResponse = true;
       break;
     }
-    const entryStatus = statusSchema.safeParse(
-      entry.statusCode ?? entry.status,
-    ).data;
+    const entryStatus = failureStatus(entry.statusCode ?? entry.status);
     if (entry.data !== undefined || entryStatus !== undefined) {
       request = decodeBody(entry.data);
       status = entryStatus;

@@ -42,6 +42,7 @@
     "!e2e/**/*.test.mjs",
     "!e2e/helpers",
     "dist",
+    "!dist/**/*.map",
     "!dist/.tsbuildinfo",
     "!dist/test",
     "checks",
@@ -68,7 +69,7 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24"
   },
   "scripts": {
     "build": "pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build && rimraf dist && antelopejs-tsc && tsc-alias && tsc -p e2e/tsconfig.types.json",
@@ -155,7 +156,7 @@
     "@antelopejs/mysql": "~0.2.13",
     "@antelopejs/postgres": "~0.4.3",
     "@antelopejs/rethinkdb": "~1.10.6",
-    "@antelopejs/tooling-configs": "~0.11.13",
+    "@antelopejs/tooling-configs": "~0.12.0",
     "@playwright/test": "~1.66.0",
     "@types/chai": "^5.0.0",
     "@types/jsdom": "^30.0.0",

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed } from "vue";
 import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
 import { usePageLive } from "../../composables/live/usePageLive";
-import { useUpdatedLabel } from "../../build/composables/live/useUpdatedLabel";
+import UpdatedLabel from "../../build/components/live/UpdatedLabel.vue";
 import { useLiveToggleShortcut } from "../../build/composables/live/useLiveToggleShortcut";
 import { HIDDEN_TAB_NOTE } from "../../build/composables/live/pageLiveController";
 import type { ConfirmTranslate } from "../../build/composables/confirm/confirmDialogTexts";
@@ -117,13 +117,6 @@ const heightClass = computed(
   () => PAGE_TOOLBAR_CONTROL_HEIGHT_CLASSES[size.value],
 );
 
-const isMounted = ref(false);
-onMounted(() => (isMounted.value = true));
-const updatedText = useUpdatedLabel(
-  () => live.lastUpdatedAt.value,
-  props.showUpdatedAt,
-);
-
 const mode = computed({
   get: () => (live.isPaused.value ? PAUSE : DIRECT),
   set: (next: string | number) => {
@@ -136,8 +129,6 @@ const items = computed(() => [
   { value: DIRECT, label: t("dms.live.direct"), icon: "i-ph-broadcast" },
   { value: PAUSE, label: t("dms.live.pause"), icon: "i-ph-pause" },
 ]);
-
-const updatedLabel = computed(() => (isMounted.value ? updatedText.value : ""));
 
 const missedText = computed(() => {
   const count = live.missedCount.value;
@@ -182,7 +173,7 @@ useLiveToggleShortcut(() => live.toggle());
       <span v-if="detail" :class="detail.toneClass">· {{ detail.text }}</span>
     </span>
     <span v-else-if="showUpdatedAt" :class="ui.updated()" aria-live="off">
-      {{ updatedLabel }}
+      <UpdatedLabel :at="live.lastUpdatedAt.value" />
       <!-- The polling hint, its box always kept: showing it never widens the
            toggle, which would wrap the toolbar and move the page. -->
       <UIcon
