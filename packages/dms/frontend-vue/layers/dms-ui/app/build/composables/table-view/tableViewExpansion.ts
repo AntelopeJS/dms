@@ -54,7 +54,9 @@ export function useTableViewExpansion<T extends Data>(
           expandableConfig.single,
         );
         expandedListedKey = next.listedKey;
-        expanded.value = next.expanded;
+        const isUnchanged =
+          JSON.stringify(next.expanded) === JSON.stringify(expanded.value);
+        if (!isUnchanged) expanded.value = next.expanded;
       },
       { immediate: true, flush: import.meta.env.SSR ? "sync" : "pre" },
     );

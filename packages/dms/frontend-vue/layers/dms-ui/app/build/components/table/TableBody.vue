@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="T extends Data">
-import { computed } from "vue";
-import { FlexRender } from "@tanstack/vue-table";
+import { computed, h, onBeforeUpdate, useSlots, type Slot } from "vue";
+import type { Row } from "@tanstack/vue-table";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { normalizeActionConfig } from "#dms-core/app/utils/row-action-rule-evaluator";
+import TableBodyRow from "./TableBodyRow.vue";
 import TableEmpty from "./TableEmpty.vue";
 import type { Data } from "./Table.types";
 import type { TableBodyContext } from "./TableBody.types";
@@ -11,42 +12,55 @@ const t = computed(() => props.context.t);
 const uiTable = computed(() => props.context.uiTable);
 const table = computed(() => props.context.table);
 const bodyEntries = computed(() => props.context.bodyEntries);
-const leadingCellCount = computed(() => props.context.leadingCellCount);
+const leadingCellCount = computed(() => props.context.row.leadingCellCount);
 const collapsedGroups = computed(() => props.context.collapsedGroups);
 const toggleGroup = computed(() => props.context.toggleGroup);
-const isOpenRow = computed(() => props.context.isOpenRow);
-const getRowPresence = computed(() => props.context.getRowPresence);
-const presenceTooltipText = computed(() => props.context.presenceTooltipText);
-const isRowClickable = computed(() => props.context.isRowClickable);
-const isSingleClickRow = computed(() => props.context.isSingleClickRow);
-const handleRowPointer = computed(() => props.context.handleRowPointer);
-const handleRowHover = computed(() => props.context.handleRowHover);
-const handleRowLeave = computed(() => props.context.handleRowLeave);
-const reorderHandles = computed(() => props.context.reorderHandles);
-const hasPresenceRail = computed(() => props.context.hasPresenceRail);
-const SELECTION_RAIL_BG = computed(() => props.context.SELECTION_RAIL_BG);
-const presenceRailBackground = computed(
-  () => props.context.presenceRailBackground,
-);
-const PRESENCE_RAIL_WIDTH_PX = computed(
-  () => props.context.PRESENCE_RAIL_WIDTH_PX,
-);
-const getPinnedVariant = computed(() => props.context.getPinnedVariant);
-const getPinnedLeftOffset = computed(() => props.context.getPinnedLeftOffset);
-const getPinnedRightOffset = computed(() => props.context.getPinnedRightOffset);
-const syncClippedTitle = computed(() => props.context.syncClippedTitle);
-const expandedRowDomId = computed(() => props.context.expandedRowDomId);
+const hasPresenceRail = computed(() => props.context.row.hasPresenceRail);
 const isFirstPageLoading = computed(() => props.context.isFirstPageLoading);
 const skeletonRowCount = computed(() => props.context.skeletonRowCount);
 const skeletonRowOpacity = computed(() => props.context.skeletonRowOpacity);
 const skeletonWidth = computed(() => props.context.skeletonWidth);
 const isShowingArchived = computed(() => props.context.isShowingArchived);
 const grouping = computed(() => props.context.grouping);
-const loading = computed(() => props.context.loading);
-const reorder = computed(() => props.context.reorder);
+const reorder = computed(() => props.context.row.reorder);
 const rowActions = computed(() => props.context.rowActions);
 const loadError = computed(() => props.context.loadError);
 const emptyStates = computed(() => props.context.emptyStates);
+
+const slots = useSlots();
+const ROW_SLOT = /-cell$|^expanded$/;
+let rowSlotNames = "";
+let rowSlots: Record<string, Slot | boolean> = {};
+
+/**
+ * Gives the rows slots that never change and call the table's current ones,
+ * `$stable` for Vue while their names stay the same: a row then draws again
+ * when its Row or a state it read changes, not each time the body does. The
+ * server draws once, and takes the table's own slots: a slot compiled for it
+ * writes to a buffer, which Vue drops for any other function.
+ */
+function refreshRowSlots(): void {
+  const names = Object.keys(slots).filter((name) => ROW_SLOT.test(name));
+  const isUnchanged = names.join() === rowSlotNames;
+  rowSlotNames = names.join();
+  rowSlots = isUnchanged
+    ? { ...rowSlots, $stable: true }
+    : Object.fromEntries(
+        names.map((name): [string, Slot] => [
+          name,
+          (...cell) => slots[name]?.(...cell) ?? [],
+        ]),
+      );
+}
+refreshRowSlots();
+onBeforeUpdate(refreshRowSlots);
+
+const drawRow = (row: Row<T>) =>
+  h(
+    TableBodyRow<T>,
+    { context: props.context.row, row },
+    import.meta.env.SSR ? slots : rowSlots,
+  );
 </script>
 
 <template>
@@ -89,114 +103,7 @@ const emptyStates = computed(() => props.context.emptyStates);
           </div>
         </td>
       </tr>
-      <template v-else>
-        <tr
-          :data-row-id="id"
-          data-reorder-item
-          :data-reorder-drop="reorderHandles.dropSide(row.index)"
-          :data-reorder-dragging="
-            reorderHandles.draggedIndex.value === row.index || undefined
-          "
-          :data-selected="row.getIsSelected()"
-          :data-expanded="row.getIsExpanded()"
-          :data-open="isOpenRow(row.original) || undefined"
-          :aria-current="isOpenRow(row.original) || undefined"
-          :data-presence="!!getRowPresence(row.original)"
-          :title="
-            getRowPresence(row.original)
-              ? presenceTooltipText(getRowPresence(row.original)!)
-              : undefined
-          "
-          :class="[
-            uiTable.row({
-              loading,
-              rowClickable: isRowClickable(row.original),
-              presence: !!getRowPresence(row.original),
-            }),
-            { 'cursor-pointer': isSingleClickRow(row.original) },
-          ]"
-          @click="handleRowPointer($event, row.original)"
-          @dblclick="handleRowPointer($event, row.original)"
-          @mouseenter="handleRowHover(row)"
-          @mouseleave="handleRowLeave"
-          @dragover="reorderHandles.dragOver(row.index, $event)"
-          @drop="reorderHandles.drop(row.index, $event)"
-        >
-          <td
-            v-if="hasPresenceRail"
-            :class="[
-              'border-b-muted border-b-thin sticky left-0 z-30 p-0 in-[tr:last-child]:border-b-0',
-              row.getIsSelected() && !getRowPresence(row.original)
-                ? SELECTION_RAIL_BG
-                : presenceRailBackground(row.original),
-            ]"
-            :style="{
-              width: PRESENCE_RAIL_WIDTH_PX,
-              minWidth: PRESENCE_RAIL_WIDTH_PX,
-            }"
-          />
-          <td v-if="reorder" :class="uiTable.handleCell()">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              v-bind="reorderHandles.handleFor(row.index)"
-              :class="[uiTable.handle(), 'p-0 hover:bg-transparent']"
-            >
-              <UIcon name="i-ph-dots-six-vertical" />
-            </UButton>
-          </td>
-          <td
-            v-for="cell in row.getVisibleCells()"
-            :key="cell.id"
-            :data-pinned="cell.column.getIsPinned()"
-            :class="
-              uiTable.rowCell({
-                pinned: getPinnedVariant(cell.column),
-                loading,
-                rowClickable: isRowClickable(row.original),
-                cellWrap: cell.column.columnDef.cellWrap,
-              })
-            "
-            :style="{
-              left: getPinnedLeftOffset(cell.column),
-              right: getPinnedRightOffset(cell.column),
-            }"
-          >
-            <div :class="uiTable.rowContainer()">
-              <div :class="uiTable.rowInternal({ loading })">
-                <slot
-                  :name="`${cell.column.id}-cell`"
-                  v-bind="cell.getContext()"
-                >
-                  <div
-                    :class="
-                      uiTable.rowSpan({
-                        cellWrap: cell.column.columnDef.cellWrap,
-                      })
-                    "
-                    @mouseenter="syncClippedTitle"
-                  >
-                    <FlexRender
-                      :render="cell.column.columnDef.cell"
-                      :props="cell.getContext()"
-                    />
-                  </div>
-                </slot>
-              </div>
-            </div>
-          </td>
-        </tr>
-        <tr v-if="row.getIsExpanded()" :id="expandedRowDomId(row.id)">
-          <td
-            :colspan="row.getVisibleCells().length + leadingCellCount"
-            :class="uiTable.expandedCell()"
-          >
-            <div :class="uiTable.expandedBody()">
-              <slot name="expanded" :row="row" />
-            </div>
-          </td>
-        </tr>
-      </template>
+      <component :is="drawRow(row)" v-else />
     </template>
   </template>
   <!-- First load: skeleton rows keep the column rhythm instead of
@@ -244,21 +151,3 @@ const emptyStates = computed(() => props.context.emptyStates);
     </td>
   </tr>
 </template>
-
-<style>
-tr[data-reorder-dragging] > td {
-  opacity: 0.4;
-}
-tr[data-reorder-drop="before"] > td {
-  background-image: linear-gradient(var(--ui-primary), var(--ui-primary));
-  background-position: top;
-  background-repeat: no-repeat;
-  background-size: 100% 2px;
-}
-tr[data-reorder-drop="after"] > td {
-  background-image: linear-gradient(var(--ui-primary), var(--ui-primary));
-  background-position: bottom;
-  background-repeat: no-repeat;
-  background-size: 100% 2px;
-}
-</style>

@@ -51,6 +51,7 @@ const LAYOUT_FILE = /\/app\/custom-layouts\/(.+)\.vue$/;
 const UNREGISTERED_DMS_FILES = new Set([
   "dms-ui/app/components/form/components/ImagePresentation.vue",
   "dms-ui/app/build/components/table/TableBody.vue",
+  "dms-ui/app/build/components/table/TableBodyRow.vue",
 ]);
 
 /**

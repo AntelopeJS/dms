@@ -77,7 +77,7 @@ export function useTableComponentRows<T extends Data>(
 
   const presenceRailBackground = (row: T): string => {
     if (getRowPresence(row)) return PRESENCE_RAIL_ACTIVE_BG;
-    if (props.loading || !isRowClickable(row)) return PANEL_MATCH_BG;
+    if (!isRowClickable(row)) return PANEL_MATCH_BG;
     return `${PANEL_MATCH_BG} ${ROW_HOVER_CELL_BG}`;
   };
   return {
