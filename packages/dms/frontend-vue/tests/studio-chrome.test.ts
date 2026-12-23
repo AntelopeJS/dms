@@ -148,9 +148,7 @@ describe("the Studio layout", () => {
 
 describe("App, the way out of the Studio", () => {
   function appLink(host: HTMLElement): string | null | undefined {
-    return host
-      .querySelector("[data-dms-studio-app]")
-      ?.getAttribute("to");
+    return host.querySelector("[data-dms-studio-app]")?.getAttribute("to");
   }
 
   it.each(["list", "new"] as const)(
