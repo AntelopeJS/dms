@@ -373,7 +373,7 @@ describe("the keyboard and the ring when Focus opens", () => {
 });
 
 describe("Focus across a change of mode", () => {
-  it("gives the stage the keyboard back after a round trip through Pages, so Left follows a link (fails when the mode switch keeps the keyboard)", async () => {
+  it("comes back from the Diagram tab to the Overview with its keyboard, so Enter opens Focus again (fails when Focus stays open or the mode switch keeps the keyboard)", async () => {
     await select("block:TableView");
     await onCanvas("Enter");
     const modeButton = (label: string) =>
@@ -384,10 +384,9 @@ describe("Focus across a change of mode", () => {
       await settle();
     }
 
+    expect(center()).toBeNull();
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:TableView");
-    expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
-    await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("block:SearchToolbar");
   });
 });
 

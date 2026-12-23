@@ -132,6 +132,20 @@ describe("the Design system Focus in the URL", () => {
     ]);
   });
 
+  it("drops the node in focus once another mode is written, so Design system opens on its Overview (fails when the Diagram or Database tab leaves ?focus= behind)", () => {
+    const navigations = fakeRouter({ mode: "design", focus: "buttons" });
+    const route = useMockupRoutePage();
+
+    route.mode.value = "pages";
+    route.mode.value = "design";
+
+    expect(navigations.map(({ query }) => query)).toEqual([
+      {},
+      { mode: "design" },
+    ]);
+    expect(route.focus.value).toBeUndefined();
+  });
+
   it("keeps what one tick wrote while the router lands the queries one by one (fails when an echo of the first navigation undoes the second)", async () => {
     const { landings } = slowRouter({
       mode: "design",

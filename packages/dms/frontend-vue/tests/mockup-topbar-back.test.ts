@@ -199,14 +199,14 @@ describe("the path of the top bar in the deep view of the Design system", () => 
     expectMockupLast();
   });
 
-  it("names no node on the other tabs, though a deep view is open behind (fails when the path leaves a deep view the tab does not show)", async () => {
+  it("closes the deep view on another tab and names no node there (fails when ?focus= stays, so Design system opens on the deep view again)", async () => {
     await mountBuilder(DEEP);
 
     expectMockupLast();
     await click(tab("view_database"));
 
     expectMockupLast();
-    expect(runtime.route.query.focus).toBe("block:TableView");
+    expect(runtime.route.query.focus).toBeUndefined();
   });
 });
 

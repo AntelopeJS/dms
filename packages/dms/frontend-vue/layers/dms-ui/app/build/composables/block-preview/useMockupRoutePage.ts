@@ -54,7 +54,7 @@ export interface MockupRoutePage {
   mode: WritableComputedRef<MockupMode>;
   /** What the Design system tab has selected, `?component=`, as `componentKey` writes it. */
   component: WritableComputedRef<string | undefined>;
-  /** The node the Design system tab's Focus is on, `?focus=`, none in the Overview. */
+  /** The node the Design system tab's Focus is on, `?focus=`, none in the Overview. Writing another mode drops it. */
   focus: WritableComputedRef<string | undefined>;
 }
 
@@ -190,7 +190,10 @@ export function useMockupRoutePage(): MockupRoutePage {
       },
       set: (mode) =>
         navigate(
-          { [MODE_QUERY]: mode === DEFAULT_MODE ? undefined : mode },
+          {
+            [MODE_QUERY]: mode === DEFAULT_MODE ? undefined : mode,
+            ...(mode !== "design" && { [FOCUS_QUERY]: undefined }),
+          },
           "replace",
         ),
     }),
