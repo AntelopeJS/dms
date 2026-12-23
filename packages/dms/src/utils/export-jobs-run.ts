@@ -23,6 +23,7 @@ import {
   DEFAULT_DELIVERY,
   DEFAULT_EXPORT_HISTORY_LIMIT,
   deleteExportFromStorage,
+  eraseOrphanedExport,
   EXPORT_TTL_MS,
   getDeliverer,
   getExportLocalScratchPath,
@@ -153,6 +154,7 @@ async function processExportJob<TContext>(
     uploadedResourceKey = resourceKey;
     throwIfAborted();
     await model.markAsCompleted(job.jobId, resourceKey, result ?? undefined);
+    await eraseOrphanedExport(model, job.jobId, resourceKey);
 
     uploadedResourceKey = undefined;
     await deliverExportJob(model, job.jobId, resourceKey);
@@ -162,6 +164,7 @@ async function processExportJob<TContext>(
     await model.markAsFailed(job.jobId, error, uploadedResourceKey);
 
     if (uploadedResourceKey) {
+      await eraseOrphanedExport(model, job.jobId, uploadedResourceKey);
       await deleteExportFromStorage(uploadedResourceKey);
     }
     throw error;
