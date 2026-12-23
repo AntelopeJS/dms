@@ -19,7 +19,7 @@ The spec is the contract: the pages it lists, their blocks in its order, their o
 
 ## A build started in the Studio
 
-The Studio's build page shows the user what a build changes, page by page; they tick the pages and start it. Call `mockup_build_run` with `{ "mockup": "<name>" }` before anything else. `run: null`, or no such tool, with no word of the user that they started the build: skip this section. A `run` changes the steps below:
+The Studio's build page shows the user what a build changes, page by page; they tick the pages and start it. Call `mockup_build_run` with `{ "mockup": "<name>" }` before anything else. Skip this section when `run` is `null`, when every page of it is `built` or `failed` (that build is over and approves nothing more), or when you have no such tool and the user did not say they started the build. Any other `run` changes the steps below:
 
 - **It is the approval of the plan**, the module installs and the open annotations included: map the mockup as step 2 says, then go from the mapping to step 3, with no plan to present and the spec built as it stands. In an agent without the tools, the user's word that they started the build in the Studio, with the pages it names, is that approval.
 - **It is the scope.** Build the pages of `run.pages` that are neither `built` nor `failed`, and leave every other page of the spec as it is. With them go the catalog modules of the mockup, each custom module one of these pages is in, the models these pages read and those the models point to, and the sections, layouts, sidebar widgets, top bar actions and dock widgets the app lacks. A link to a page that is outside the run and not built takes the route that page will have; name it in the report.
