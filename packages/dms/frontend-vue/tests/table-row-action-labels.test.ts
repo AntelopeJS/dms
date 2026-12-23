@@ -286,3 +286,32 @@ it("hides a rule-blocked action that gives no reason", async () => {
   );
   expect(items.map((item) => item.textContent?.trim())).toEqual(["Remove"]);
 });
+
+it("opens the ⋯ menu by keyboard on its first entry, then by click, and gives the focus back to its button on Escape (fails when the first opening skips the entry or drops the focus)", async () => {
+  const host = renderCell(actionsCell({ custom: [MENU_ACTION] }));
+  const button = () =>
+    defined(
+      host.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]'),
+    );
+  const isExpanded = () => button().getAttribute("aria-expanded");
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const press = async (key: string) => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+    await settle();
+  };
+
+  expect(isExpanded()).toBe("false");
+  button().focus();
+  await press("Enter");
+  expect(isExpanded()).toBe("true");
+  expect(document.activeElement?.textContent?.trim()).toBe("Remove");
+  await press("Escape");
+  expect(isExpanded()).toBe("false");
+  expect(document.activeElement).toBe(button());
+
+  button().click();
+  await settle();
+  expect(isExpanded()).toBe("true");
+});
