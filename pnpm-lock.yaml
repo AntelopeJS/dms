@@ -776,7 +776,7 @@ packages:
       '@antelopejs/core': ~1.26.0
 
   '@antelopejs/event-store-database@file:vendor/antelopejs-event-store-database-0.1.0.tgz':
-    resolution: {integrity: sha512-ChUuHLQHAqsmMe8DTU69RaQ2yZRia/5u1+HtHRxCiXLxpitcVkv3Th+nsecDkzEd9bAQAZjuglW8J2Kgjs4vgw==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
+    resolution: {integrity: sha512-Wd4JZpINzBb6n2zur3kt5Le+LU00jeeGFwtB0KoO7JAzxC1T18yJfeTW6irPj88XKD+sJJTWm4Cs3j1gbagNrA==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22'}
 
@@ -831,7 +831,7 @@ packages:
       '@antelopejs/interface-core': ~0.5.1
 
   '@antelopejs/interface-event-store@file:vendor/antelopejs-interface-event-store-0.1.0.tgz':
-    resolution: {integrity: sha512-Wus+HDsx61UoCmiwmyMz3zepDyuIK+xBp0M/W0ubecT9FTo+YmGOkGVHFk14t9MFP9hMLhWJ8wKjiobAIS9wxQ==, tarball: file:vendor/antelopejs-interface-event-store-0.1.0.tgz}
+    resolution: {integrity: sha512-VlmIaGCq4m2POVgws2OOP2FxCXy+J1WPN5vmIpPKkhp7QmtsX/ut1smYqYFGMZkgva3fetKhyi2jjjV8QzatKQ==, tarball: file:vendor/antelopejs-interface-event-store-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
@@ -855,7 +855,7 @@ packages:
       '@antelopejs/interface-core': ~0.5.1
 
   '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.3.tgz':
-    resolution: {integrity: sha512-RigzzhFHHbFviNRE7mO55U4sVLI7/iPiN4cPu31HEpiJD8QxPpVEVd+gejswTe4lPUqfiL+cMQ70EnPylZsALg==, tarball: file:vendor/antelopejs-mongodb-1.9.3.tgz}
+    resolution: {integrity: sha512-9AGl6UowJ8n1ybjDIXzpE75f7pRroww449eMdcd4zvf2xR5G71QJg34m5PbYi5ytOECpS9z/HkZ9oSF12uIUQg==, tarball: file:vendor/antelopejs-mongodb-1.9.3.tgz}
     version: 1.9.3
     engines: {node: '>=20.19.0'}
 
