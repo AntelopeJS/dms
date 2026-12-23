@@ -142,15 +142,12 @@ function isApexLeaf(
  * deep watcher only reacts to a new series, breaks that loop. Functions
  * (formatters, event handlers) and dates are kept as they are.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Recursive copy of the untyped Props.series and RawOptionSection values: each nested value it walks is only known once isApexLeaf, Array.isArray or isObject classifies it.
 function toApexInput(value: unknown): ApexInput {
-  const raw = toRaw(value);
-  if (isApexLeaf(raw)) return raw;
-  if (Array.isArray(raw)) {
-    return raw.map((entry) => toApexInput(entry));
-  }
+  if (isApexLeaf(value)) return value;
   const copy: { [key: string]: ApexInput } = {};
-  if (isObject(raw)) {
+  if (isObject(value)) {
+    const raw = toRaw(value);
+    if (Array.isArray(raw)) return raw.map((entry) => toApexInput(entry));
     for (const [key, entry] of Object.entries(raw)) {
       copy[key] = toApexInput(entry);
     }
@@ -158,9 +155,7 @@ function toApexInput(value: unknown): ApexInput {
   return copy;
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Takes Props.series, which the component declares unknown, and the RawOptionSection options, and hands both to toApexInput.
-function rawApexInput(value: unknown): ApexInput {
-  const copy = toApexInput(value);
+function markedRaw(copy: ApexInput): ApexInput {
   return isObject(copy) ? markRaw(copy) : copy;
 }
 
@@ -179,12 +174,14 @@ function rawApexInput(value: unknown): ApexInput {
 function optionsInput(added: Props["options"] = {}): ApexInput {
   const { options } = props;
   const chart = isObject(options.chart) ? options.chart : {};
-  return rawApexInput({
-    ...options,
-    ...added,
-    yaxis: options.yaxis ?? [],
-    chart: { ...chart, redrawOnParentResize: false },
-  });
+  return markedRaw(
+    toApexInput({
+      ...options,
+      ...added,
+      yaxis: options.yaxis ?? [],
+      chart: { ...chart, redrawOnParentResize: false },
+    }),
+  );
 }
 
 /**
@@ -192,7 +189,7 @@ function optionsInput(added: Props["options"] = {}): ApexInput {
  * its props hold the first drawing only: later ones reach Apex as one update.
  */
 const firstOptions = shallowRef(optionsInput());
-const firstSeries = shallowRef(rawApexInput(props.series ?? []));
+const firstSeries = shallowRef(markedRaw(toApexInput(props.series ?? [])));
 
 function pushWithoutGroupBroadcast(chart: ApexCore, update: ApexInput): void {
   void chart
@@ -223,7 +220,7 @@ watch(
     const chart = chartRef.value?.chart;
     if (!chart || key !== previousKey) {
       firstOptions.value = optionsInput();
-      firstSeries.value = rawApexInput(series ?? []);
+      firstSeries.value = markedRaw(toApexInput(series ?? []));
       return;
     }
     if (series === previousSeries) {

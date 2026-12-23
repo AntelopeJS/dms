@@ -3,6 +3,7 @@ import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { FlexRender, type CellContext } from "@tanstack/vue-table";
 import type { Data } from "../../../types/table";
 import type { FormFieldValue } from "../../../composables/form/types/value";
+import { columnLabel } from "../../composables/table/types";
 import type { CellMove } from "../../composables/cell-editing/cellEditor";
 import type { TableInlineEdit } from "../../composables/table-view/useTableInlineEdit";
 import CellEditor from "../cell-editing/CellEditor.vue";
@@ -64,7 +65,7 @@ const shownCell = computed<CellContext<T, unknown>>(() => {
 
 const inputLabel = computed(() =>
   t("dms.table.inline_edit.cell", {
-    column: columnDef.value.meta?.label ?? columnId.value,
+    column: columnLabel(props.cell.column) ?? columnId.value,
     row: props.inlineEdit.rowLabel(row.value),
   }),
 );

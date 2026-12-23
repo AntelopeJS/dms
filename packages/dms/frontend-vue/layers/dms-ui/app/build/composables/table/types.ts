@@ -1,19 +1,32 @@
-import type { ColumnMeta, RowData } from "@tanstack/vue-table";
+import type { Column } from "@tanstack/vue-table";
+import { isString } from "#dms-core/app/utils/type-check";
 import type { ColumnDisplay } from "../data-types/useColumnValueRenderer";
 
 declare module "@tanstack/vue-table" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Declaration merging requires TanStack's generic parameter names even though these added metadata fields do not use them.
-  interface ColumnMeta<TData extends RowData, TValue> {
-    label?: string;
-    align?: "right";
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Declaration merging requires TanStack's generic parameter names even though these added display fields do not use them.
-  interface ColumnDefBase<TData extends RowData, TValue = unknown> {
+  /** The part of every column definition that takes no type parameter. */
+  interface VisibilityColumnDef {
     type?: DataTypeConfig;
     cellWrap?: boolean;
     display?: ColumnDisplay;
   }
 }
 
-export type TableColumnMeta = ColumnMeta<RowData, unknown>;
+/** What the table keeps in a column's `meta`, beside what Nuxt UI declares there. */
+export interface TableColumnMeta {
+  label?: string;
+  align?: "right";
+}
+
+/** The label the table keeps for `column`, once it replaced its header by a renderer. */
+export function columnLabel<T>(column: Column<T>): string | undefined {
+  const { meta } = column.columnDef;
+  return meta && "label" in meta && isString(meta.label)
+    ? meta.label
+    : undefined;
+}
+
+/** Whether the cells and the header of `column` are aligned to the right. */
+export function isRightAligned<T>(column: Column<T>): boolean {
+  const { meta } = column.columnDef;
+  return meta !== undefined && "align" in meta && meta.align === "right";
+}
