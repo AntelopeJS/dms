@@ -274,6 +274,21 @@ describe("the badge beside the Modules page", () => {
     expect(badgeOf(layout)).toBe("3");
   });
 
+  it("reads the installations once, however often the page on screen refreshes its data (fails when the badge follows the page's topics, which reads them twice per load)", async () => {
+    const layout = mount(Layout);
+    await settle();
+    await engine.refreshDmsPageData();
+    await settle();
+
+    const installationReads = authFetch.mock.calls.filter(
+      ([url, options]) =>
+        url === ENDPOINT_STORE_LISTING &&
+        options?.query?.view === "installation",
+    );
+    expect(installationReads).toHaveLength(1);
+    expect(badgeOf(layout)).toBe("3");
+  });
+
   it.each<{ name: string; after: Installation[]; count: number }>([
     {
       name: "a removal",
