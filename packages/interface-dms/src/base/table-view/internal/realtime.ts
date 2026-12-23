@@ -165,14 +165,15 @@ const CHANGED_COUNT_KEYS: ["deleted", "archivedCount", "restoredCount"] = [
  *
  * @internal
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published predicate accepts heterogeneous callback results; restricting it to a row or count schema would change its accepted inputs.
 export const reportsNoChange = (result: unknown): boolean => {
   if (isNumber(result)) return result === 0;
-  if (!isFieldBag(result)) return false;
-  const counts = CHANGED_COUNT_KEYS.map((key) => result[key]).filter(
-    (value): value is number => typeof value === "number",
-  );
-  return counts.length > 0 && counts.every((count) => count === 0);
+  if (isFieldBag(result)) {
+    const counts = CHANGED_COUNT_KEYS.map((key) => result[key]).filter(
+      (value): value is number => typeof value === "number",
+    );
+    return counts.length > 0 && counts.every((count) => count === 0);
+  }
+  return false;
 };
 
 interface MutationConfig<P> {

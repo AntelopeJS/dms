@@ -66,7 +66,7 @@ async function rotate(): Promise<void> {
 </script>
 
 <template>
-  <div class="flex min-w-0 items-center gap-2">
+  <div class="flex min-w-0 flex-wrap items-center gap-2">
     <UInput
       :id="props.id"
       :model-value="isMasked ? masked : value"
@@ -76,14 +76,14 @@ async function rotate(): Promise<void> {
       icon="i-ph-key"
       autocomplete="off"
       spellcheck="false"
-      class="min-w-0 flex-1"
-      :ui="{ base: 'font-label text-xs' }"
+      class="min-w-0 grow basis-68"
+      :ui="{ base: 'font-label text-xs', trailing: 'pe-1' }"
       @update:model-value="model = String($event ?? '')"
     >
       <template v-if="props.revealable && value" #trailing>
         <UButton
           :icon="isRevealed ? 'i-ph-eye-slash' : 'i-ph-eye'"
-          :label="
+          :aria-label="
             isRevealed ? t('dms.form.secret.hide') : t('dms.form.secret.show')
           "
           :aria-pressed="isRevealed"
@@ -91,6 +91,7 @@ async function rotate(): Promise<void> {
           color="neutral"
           variant="link"
           size="xs"
+          square
           @click="isRevealed = !isRevealed"
         />
       </template>
