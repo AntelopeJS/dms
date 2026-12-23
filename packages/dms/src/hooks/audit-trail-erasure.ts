@@ -67,7 +67,10 @@ async function eraseFromAuditValues({
   });
   const joined = new Set(tenantIds);
   await forEachTenantId((tenantId) =>
-    new AuditEventModel(tenantId).redact(redact, joined.has(tenantId)),
+    new AuditEventModel(tenantId).redact(redact, {
+      userId,
+      member: joined.has(tenantId),
+    }),
   );
 }
 

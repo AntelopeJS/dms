@@ -202,17 +202,22 @@ export class AuditEventModel {
 
   /**
    * Reads the whole trail once and rewrites the values of the events `redact`
-   * answers new ones for, when the member took part in this workspace: `member`
-   * says they belonged to it, or an event shows it. Their own events are
-   * rewritten last, so a run a stop cut still finds that they took part.
+   * answers new ones for, when the member took part in this workspace: they
+   * belonged to it, or an event shows it.
+   *
+   * With a membership or an event of theirs, both of which outlive the
+   * rewrites, each page is rewritten before the next is read. Otherwise only an
+   * event about them can show it, so the rewrites wait for the whole read and
+   * those events are rewritten last: a run a stop cut still finds them.
    */
   async redact(
     redact: (event: AuditValues & { actorId: string }) => AuditRedaction,
-    member: boolean,
+    { userId, member }: { userId: string; member: boolean },
   ): Promise<void> {
-    let tookPart = member;
-    const others = new Rewrites();
-    const theirs = new Rewrites();
+    const known = member || (await this.hasEventOf(userId));
+    let tookPart = known;
+    let others = new Rewrites();
+    let theirs = new Rewrites();
     const pages = this.events.export({
       fields: ["actorId", ...AUDIT_VALUE_FIELDS],
       pageSize: REDACTED_PAGE_SIZE,
@@ -223,9 +228,25 @@ export class AuditEventModel {
         tookPart ||= byMember;
         (byMember ? theirs : others).add(event._id, set);
       }
+      if (!known) continue;
+      await this.apply([others, theirs]);
+      others = new Rewrites();
+      theirs = new Rewrites();
     }
-    if (!tookPart) return;
-    for (const rewrites of [others, theirs]) {
+    if (tookPart) await this.apply([others, theirs]);
+  }
+
+  private async hasEventOf(userId: string): Promise<boolean> {
+    const count = await this.events.count({
+      filter: [{ field: "actorId", op: "eq", value: userId }],
+      limit: 1,
+    });
+    return count > 0;
+  }
+
+  /** Runs each of `batches` in turn, a few rewrites at a time. */
+  private async apply(batches: Rewrites[]): Promise<void> {
+    for (const rewrites of batches) {
       await runInBatches(rewrites.all(), REWRITES_AT_ONCE, ({ set, ids }) =>
         this.events.rewrite({
           filter: [{ field: "_id", op: "in", value: ids }],
