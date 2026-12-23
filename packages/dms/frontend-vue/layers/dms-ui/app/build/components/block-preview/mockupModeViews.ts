@@ -11,4 +11,5 @@ export const MOCKUP_MODE_VIEWS: Record<MockupMode, Component> = {
   design: defineAsyncComponent(
     () => import("./design-system/MockupDesignMode.vue"),
   ),
+  build: defineAsyncComponent(() => import("./build-page/MockupBuildMode.vue")),
 };

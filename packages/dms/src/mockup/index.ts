@@ -27,6 +27,7 @@ export * from "./annotations-import";
 export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";
+export * from "./build-run";
 export * from "./built-by";
 export * from "./compile";
 export * from "./component-samples";

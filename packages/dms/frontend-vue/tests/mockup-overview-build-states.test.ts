@@ -34,8 +34,8 @@ const pages = () => [
     built: copyOf({
       editedLocally: true,
       localBlocks: [
-        { pointer: "/pages/1/tree/0" },
-        { pointer: "/pages/1/tree/2" },
+        { change: "added", pointer: "/pages/1/tree/0" },
+        { change: "changed", pointer: "/pages/1/tree/2" },
       ],
     }),
   }),

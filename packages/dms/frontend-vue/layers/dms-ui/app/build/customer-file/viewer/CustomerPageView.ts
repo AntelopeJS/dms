@@ -14,6 +14,7 @@ import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
 } from "../../utils/mockupOverview";
+import { detach } from "../../composables/detach";
 import type { CustomerComment } from "../customerComments";
 import { type CustomerPage, fillText } from "../customerFile";
 import type { CustomerTexts } from "../customerTexts";
@@ -204,8 +205,9 @@ export const CustomerPageView = defineComponent(
         zoomControls({
           zoom: zoom.value,
           texts: props.texts,
-          step: (direction) => void zoomTo(zoom.value * ZOOM_STEP ** direction),
-          fit: () => void zoomTo(undefined),
+          step: (direction) =>
+            detach(zoomTo(zoom.value * ZOOM_STEP ** direction)),
+          fit: () => detach(zoomTo(undefined)),
         }),
       ]);
   },

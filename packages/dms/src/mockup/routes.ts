@@ -57,6 +57,7 @@ import type {
   MockupStore,
   MockupSummary,
 } from "./store";
+import { registerBuildRoutes } from "./build-routes";
 import { registerCaptureRoutes } from "./capture-routes";
 import { DMS_VERSION } from "./dms-version";
 import {
@@ -148,9 +149,10 @@ const mockupFeedRequestSchema = feedRequestSchema.extend({
 });
 
 /**
- * Sends `send` the events of `name`: its state whole, then its patches and
- * annotations, and who is on it, with `viewer` on it until the returned
- * function is called. Undefined when the mockup has no spec.
+ * Sends `send` the events of `name`: its state whole and its build, then its
+ * patches, its annotations and each change of its build, and who is on it,
+ * with `viewer` on it until the returned function is called. Undefined when
+ * the mockup has no spec.
  */
 async function followMockup(
   engine: MockupEngine,
@@ -160,6 +162,7 @@ async function followMockup(
 ): Promise<(() => void) | undefined> {
   const unsubscribe = await engine.store.subscribe(name, send);
   if (!unsubscribe) return undefined;
+  send(await engine.store.buildEvent(name));
   const leave = engine.presence.open(name, viewer, (presence) =>
     send({ event: "presence", data: presence }),
   );
@@ -320,6 +323,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   }
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
+  registerBuildRoutes(store);
   registerFixtureRoutes(store);
   registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);
   registerPresenceRoutes(engine.presence, store.mockupsDir);

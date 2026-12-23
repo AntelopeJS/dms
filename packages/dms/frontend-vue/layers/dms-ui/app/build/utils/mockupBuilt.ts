@@ -7,11 +7,24 @@ export type MockupBuiltUnreadableReason =
 
 /** A block of a mockup page that its built page does not hold as it is: syncing the page loses it. */
 export interface MockupLocalBlock {
+  /** `added`: the built page has no such block; `changed`: it holds it otherwise. */
+  change: "added" | "changed";
   /** The node's JSON pointer in `spec.json`. */
   pointer: string;
   type?: string;
   id?: string;
 }
+
+/** A block of a built page that its mockup page no longer holds: a build removes it. */
+export interface MockupRemovedBlock {
+  id: string;
+  type?: string;
+  /** The title it is built with. */
+  title?: string;
+}
+
+/** What a page shows of itself above its blocks. */
+export type MockupPageDetail = "title" | "icon" | "description";
 
 /**
  * How a mockup page stands against the page the app built that it copies
@@ -31,6 +44,10 @@ export interface MockupBuiltRelation {
   editedLocally: boolean;
   /** The blocks a sync loses, in spec order. */
   localBlocks: MockupLocalBlock[];
+  /** The blocks the mockup removed; absent when there is none, for an extension, and once the built page changed. */
+  removedBlocks?: MockupRemovedBlock[];
+  /** What the mockup changed of the page beside its blocks; absent when nothing, for an extension, and once the built page changed. */
+  changedDetails?: MockupPageDetail[];
   /** Set while the built page cannot be read: the page cannot be synced then. */
   unreadable?: { reason: MockupBuiltUnreadableReason; message: string };
 }
@@ -48,9 +65,37 @@ const UNREADABLE_REASONS: readonly string[] = [
   "unreadable",
 ];
 
+const PAGE_DETAILS: readonly string[] = [
+  "title",
+  "icon",
+  "description",
+] satisfies MockupPageDetail[];
+
+/** Whether `value` is absent or a list whose every entry is `isEntry`. */
+function isOptionalList(
+  value: Parameters<typeof isRecord>[0],
+  isEntry: (entry: Parameters<typeof isRecord>[0]) => boolean,
+): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isEntry));
+}
+
+function isRemovedBlock(value: Parameters<typeof isRecord>[0]): boolean {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isOptionalString(value.type) &&
+    isOptionalString(value.title)
+  );
+}
+
+function isPageDetail(value: Parameters<typeof isRecord>[0]): boolean {
+  return isString(value) && PAGE_DETAILS.includes(value);
+}
+
 function isLocalBlock(value: Parameters<typeof isRecord>[0]): boolean {
   return (
     isRecord(value) &&
+    (value.change === "added" || value.change === "changed") &&
     isString(value.pointer) &&
     isOptionalString(value.type) &&
     isOptionalString(value.id)
@@ -82,6 +127,8 @@ export function isBuiltRelation(
     typeof value.editedLocally === "boolean" &&
     Array.isArray(value.localBlocks) &&
     value.localBlocks.every(isLocalBlock) &&
+    isOptionalList(value.removedBlocks, isRemovedBlock) &&
+    isOptionalList(value.changedDetails, isPageDetail) &&
     isUnreadable(value.unreadable)
   );
 }

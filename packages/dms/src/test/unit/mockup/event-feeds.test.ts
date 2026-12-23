@@ -122,7 +122,7 @@ describe("[unit] mockup routes: event feeds on the realtime connection", () => {
     expect(answer.data).to.deep.equal({ ok: true });
     expect(patched).to.equal(true);
     const types = typesOn(session, "mockup-desk");
-    expect(types.slice(0, 2)).to.deep.equal(["state", "presence"]);
+    expect(types.slice(0, 3)).to.deep.equal(["state", "build", "presence"]);
     expect(types.indexOf("patch")).to.be.greaterThan(types.indexOf("state"));
     expect(engine.streams.size).to.equal(0);
   });

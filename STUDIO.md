@@ -8,11 +8,11 @@ The Studio's mockup viewer lives in the Vue layer, under `build/components/block
 
 In the link texts, `B/` stands for `packages/dms/frontend-vue/layers/dms-ui/app/build/`, `C/` for `B/components/block-preview/`, `K/` for `B/composables/block-preview/` and `T/` for `B/utils/`. The link always holds the full path.
 
-## The viewer has two modes
+## The viewer has three modes
 
 `/studio/:name` is [`MockupPage`](packages/dms/src/mockup/page.ts), which draws the `DmsMockupViewer` component. Each page the viewer shows is an iframe on `/dms-preview`, [`DocsPreviewPage`](packages/dms/src/pages/public/preview/index.ts), which draws `DmsBlockPreview`.
 
-[`mockupModes.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupModes.ts) defines two modes, `pages` and `design`. The Overview is the Pages mode with no `?page=` in the URL, and the Database explorer is an overlay on the Pages canvas, though the top bar's switch shows it as a third choice.
+[`mockupModes.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupModes.ts) defines three modes, `pages`, `design` and `build`. **Build it** opens the last one, which the top bar's switch does not list. The Overview is the Pages mode with no `?page=` in the URL, and the Database explorer is an overlay on the Pages canvas, though the top bar's switch shows it as a third choice.
 
 | File | Owns |
 | --- | --- |
@@ -25,6 +25,8 @@ In the link texts, `B/` stands for `packages/dms/frontend-vue/layers/dms-ui/app/
 | [`T/mockupOverviewArrows.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupOverviewArrows.ts), [`T/mockupOverviewRoutes.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupOverviewRoutes.ts), [`T/mockupPageExits.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupPageExits.ts) | The Overview's arrows, the way they run around the pages, and the buttons that name them |
 | [`C/MockupDatabase.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupDatabase.vue) | The Database explorer overlay, its data and its diagram |
 | [`C/design-system/MockupDesignMode.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/design-system/MockupDesignMode.vue) | Design system mode: settings, specimen board and Components canvas |
+| [`C/build-page/`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/build-page) | The build page: `MockupBuildPlan` before a build, `MockupBuildProgress` during and after it |
+| [`K/useMockupBuild.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupBuild.ts), [`T/mockupBuildPlan.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupBuildPlan.ts), [`T/mockupBuildRun.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/utils/mockupBuildRun.ts) | The ticked pages, the start, a page run again and the end of a build; what a build does with each page; the build the server keeps in [`build-run.ts`](packages/dms/src/mockup/build-run.ts) |
 | [`K/useMockupRoutePage.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupRoutePage.ts) | The URL state: `?page`, `?record`, `?store`, `?mode`, `?component`, `?focus` |
 | [`K/useWorkbenchDesign.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useWorkbenchDesign.ts) | The Design system state that outlives a switch of mode |
 
@@ -103,7 +105,7 @@ A capture is the image of a page that the Overview and the Studio's list draw in
 | [`K/useMockupPdfExport.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupPdfExport.ts) | PDF export |
 | [`C/MockupCustomerExportModal.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupCustomerExportModal.vue), [`K/useMockupCustomerExport.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupCustomerExport.ts) | Export for a customer: the pictures of the pages, put with the diagram and the viewer in one HTML file |
 | [`C/MockupCustomerImportModal.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/MockupCustomerImportModal.vue), [`K/useMockupCustomerImport.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupCustomerImport.ts) | Import of a customer's comments |
-| [`K/useMockupViewerHandoff.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupViewerHandoff.ts) | Build, Resolve and the hand-off to an agent |
+| [`K/useMockupViewerHandoff.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/composables/block-preview/useMockupViewerHandoff.ts) | Resolve, the prompts to copy and the hand-off to an agent |
 
 The file a customer opens is not a page of the dashboard. [`B/customer-file/`](packages/dms/frontend-vue/layers/dms-ui/app/build/customer-file) writes it: [`customerFileData.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/customer-file/customerFileData.ts) names all it holds, [`customerHtml.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/customer-file/customerHtml.ts) writes the HTML, and [`customerComments.ts`](packages/dms/frontend-vue/layers/dms-ui/app/build/customer-file/customerComments.ts) writes and reads the code its comments travel in. Its interface is [`customer-file/viewer/`](packages/dms/frontend-vue/layers/dms-ui/app/build/customer-file/viewer), Vue render functions with a stylesheet of their own, which the Vite plugin [`customer-file-viewer.ts`](packages/dms/frontend-vue/build/customer-file-viewer.ts) bundles apart, behind the `virtual:dms-customer-file` module.
 
@@ -119,7 +121,8 @@ Each part marks its elements with `data-dms-mockup-*` attributes, set in the fil
 | Captures | `overview-capture`, `overview-placeholder`, `overview-stale`, `card-capture*`, `thumbnail-*` | `MockupOverviewFrameImage`, `MockupCards`, `MockupThumbnail` |
 | Selection | `selection`, `item-selection`, `overlay`, `toolbar`, `drag-handle`, `drop-*`, `move-*`, `inline-text`, `layer*`, `overview-frame`, `overview-open`, `page-pan`, `viewer-toolbar` | `MockupEditOverlay`, `MockupLayers`, `MockupOverview`, `MockupCanvasTools` |
 | Inspectors | `inspector*`, `field`, `convert*`, `page-*`, `header-action*`, `database-inspector*` | `MockupInspector`, `MockupPageInspector`, `MockupHeaderActions`, `MockupDatabaseTableInspector` |
-| Top bar | `topbar`, `back`, `title*`, `search*`, `mode-switch`, `preview-toggle`, `build*`, `health*`, `more`, `history`, `export-pdf`, `customer-export*`, `customer-import*` | `MockupTopBar`, `MockupTitle`, `MockupSearch`, `MockupHealthPanel` |
+| Top bar | `topbar`, `back`, `title*`, `search*`, `mode-switch`, `preview-toggle`, `build`, `build-menu`, `health*`, `more`, `history`, `export-pdf`, `customer-export*`, `customer-import*` | `MockupTopBar`, `MockupTitle`, `MockupSearch`, `MockupHealthPanel` |
+| Build page | `build-*` | `MockupBuildPlan`, `MockupBuildProgress`, `MockupBuildChanges`, `MockupBuildMode` |
 | Elsewhere | `pin-*`, `resolve-*`, `version-*`, `store-*`, `database-*`, `section-*`, `new-*`, `card*`, `workspace*` | The `Mockup*.vue` file of the same name |
 
 A rename of a hook breaks the tests that select it: search `e2e/` and `packages/dms/frontend-vue/tests/` for it first. Some journeys build their selectors from parts, so search the prefix too.

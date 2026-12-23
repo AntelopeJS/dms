@@ -1,5 +1,6 @@
 import { defineComponent, h, onMounted, ref, type SetupContext } from "vue";
 import { downloadFile } from "../../../../../dms-core/app/utils/downloadFile";
+import { detach } from "../../composables/detach";
 import { type CustomerFileData, fillText } from "../customerFile";
 import type { CustomerMail } from "../customerMail";
 import { button, buttonLink } from "./controls";
@@ -100,7 +101,7 @@ export const CustomerSendDialog = defineComponent(
                   label: isCopied.value ? texts.copied : texts.copy,
                   icon: "copy",
                   look: "outline",
-                  onClick: () => void copy(),
+                  onClick: () => detach(copy()),
                 })
               : buttonLink({
                   label: texts.attach_open,

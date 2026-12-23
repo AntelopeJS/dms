@@ -29,11 +29,12 @@ interface ViewerHandoffOptions {
 }
 
 /**
- * What the viewer asks of the DMS assistant: build the mockup, or the live
- * page a converted page names, resolve the open comments of the page on
- * screen or of every page, and write a block's custom zone. Each is a
+ * What the viewer asks of the DMS assistant: resolve the open comments of the
+ * page on screen or of every page, and write a block's custom zone. Each is a
  * request to the handoff, and the runs follow the assistant's answers. The
- * build of a mockup of an existing app names the pages it builds.
+ * prompt that builds the mockup, to copy, names the pages it builds when the
+ * mockup is of an existing app; the build page hands a build over itself
+ * (`useMockupBuild`).
  */
 export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
   const { t } = useI18n();
@@ -99,10 +100,6 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     handOff: (pointer: string): void => {
       const request = blockOf(pointer);
       if (request) handoff.request(request);
-    },
-    /** Asks the assistant to build the mockup, or the live page a converted page names unless the mockup builds several pages. */
-    build: (): void => {
-      handoff.request(buildRequest());
     },
     /** Asks for the mockup's design system from a logo: typed, unsent, in a new conversation of the assistant, or shown to copy with a note to attach the logo. */
     designFromLogo: (): void => {

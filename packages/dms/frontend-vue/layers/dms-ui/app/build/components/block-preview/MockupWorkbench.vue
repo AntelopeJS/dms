@@ -54,10 +54,11 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * The workbench draws the top bar and, under it, the view of the current
  * mode: Pages, described above, or Design system, the project's design
  * system drawn on a board beside its components and tuned from its settings
- * panel and its component inspector. Ctrl K and the top bar's search
- * button open the search of the mockup's pages, blocks, components, tables
- * and comments, each result going to the thing and selecting it
- * (`useMockupSearch`). The top bar counts
+ * panel and its component inspector. "Build it" opens the build page, which
+ * says what a build changes, starts it, and follows it (`useMockupBuild`).
+ * Ctrl K and the top bar's search button open the search of the mockup's
+ * pages, blocks, components, tables and comments, each result going to the
+ * thing and selecting it (`useMockupSearch`). The top bar counts
  * the mockup's health, which its panel lists with "Go to". A mode's view is
  * drawn the first time it is opened and stays mounted, hidden, while another
  * shows, so the page previews of Pages never load again. The mode and the

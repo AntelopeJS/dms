@@ -48,6 +48,8 @@ export interface MockupRoutePage {
   open: (id: string | undefined, record?: string) => void;
   /** Opens the module store. */
   openStore: () => void;
+  /** Opens the build page: a new entry of the browser's history, with no page behind it. */
+  openBuild: () => void;
   /** The editor's mode, `?mode=`, Pages when the URL names none. */
   mode: WritableComputedRef<MockupMode>;
   /** What the Design system tab has selected, `?component=`, as `componentKey` writes it. */
@@ -81,13 +83,13 @@ const queryKey = (query: Query): string =>
 /**
  * The page on screen and its row as the URL's `?page=` and `?record=`, and
  * whether the module store is open as its `?store=`: each page opened, the
- * store opened and each return to the Overview is a new entry of the
- * browser's history, so back and forward step through them, in the viewer on
- * screen: Inertia writes its page in each entry it moves to, and the viewer
- * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode, the
- * component it has selected and its Focus are `?mode=`, `?component=` and
- * `?focus=`, which a change replaces, so a reload keeps them and back skips
- * them. What one tick writes composes: each navigation starts from the query
+ * store opened, the build page opened and each return to the Overview is a
+ * new entry of the browser's history, so back and forward step through them,
+ * in the viewer on screen: Inertia writes its page in each entry it moves
+ * to, and the viewer takes it out ({@link VIEWER_ENTRY_STATE}). The editor's
+ * mode, the component it has selected and its Focus are `?mode=`,
+ * `?component=` and `?focus=`, which any other change replaces, so a reload
+ * keeps them and back skips them. What one tick writes composes: each navigation starts from the query
  * the last one asked for, not from the URL it has not reached yet, and the
  * URL of a navigation that lands while a later one is on its way is not read
  * back. A server render reads what is asked and writes no URL: the browser
@@ -161,6 +163,16 @@ export function useMockupRoutePage(): MockupRoutePage {
           [PAGE_QUERY]: undefined,
           [RECORD_QUERY]: undefined,
           [STORE_QUERY]: "1",
+        },
+        "push",
+      ),
+    openBuild: () =>
+      navigate(
+        {
+          [MODE_QUERY]: "build" satisfies MockupMode,
+          [PAGE_QUERY]: undefined,
+          [RECORD_QUERY]: undefined,
+          [STORE_QUERY]: undefined,
         },
         "push",
       ),

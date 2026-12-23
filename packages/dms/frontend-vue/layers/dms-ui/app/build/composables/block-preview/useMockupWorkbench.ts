@@ -5,6 +5,7 @@ import { buildCanvasCards } from "../../utils/designComposition";
 import type { MockupWidth } from "../../utils/mockup";
 import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
+import { useMockupBuild } from "./useMockupBuild";
 import { useMockupCatalog } from "./useMockupCatalog";
 import { useMockupCustomerExport } from "./useMockupCustomerExport";
 import { useMockupCustomerImport } from "./useMockupCustomerImport";
@@ -345,7 +346,7 @@ function useWorkbenchCanvas(
     isPlacing: pins.isPlacing,
     isActive: computed(() => {
       if (studio.mode.value === "pages") return !database.isOpen.value;
-      return true;
+      return studio.mode.value === "design";
     }),
   });
   watch([studio.mode, database.isOpen], () => {
@@ -378,6 +379,7 @@ function useWorkbenchCanvas(
     closePanel: keys.closePanel,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
+    closeBuild: () => (studio.mode.value = "pages"),
     stepBackDatabase: database.stepBack,
     closeDatabase: database.close,
     page: () => frame.pageCamera,
@@ -490,6 +492,17 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     health,
   });
   const { designVersions } = versions;
+  const building = useMockupBuild({
+    ...mockup,
+    authFetch: mockup.$authFetch,
+    run: mockup.session.build,
+    annotations: mockup.session.annotations,
+    builds: mockup.syncBuild.builds,
+    open: () => {
+      mockup.history.backToCurrent();
+      route.openBuild();
+    },
+  });
   const isPageOpen = computed(
     () =>
       studio.mode.value === "pages" &&
@@ -505,6 +518,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     designVersions,
     isPageOpen,
     search,
+    building,
     ...canvas,
   };
 }

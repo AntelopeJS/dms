@@ -9,6 +9,7 @@ import { vi } from "vitest";
 export async function loadViewerParts(): Promise<void> {
   await Promise.all([
     import("../../layers/dms-ui/app/entries/components/block-preview/design-system/MockupDesignMode"),
+    import("../../layers/dms-ui/app/entries/components/block-preview/MockupBuildMode"),
     import("../../layers/dms-ui/app/entries/components/block-preview/MockupDatabase"),
     import("../../layers/dms-ui/app/entries/components/block-preview/design-system/start/DesignStartModal"),
     import("../../layers/dms-ui/app/entries/components/block-preview/MockupInspectorRangeOrSwitch"),

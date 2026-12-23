@@ -129,6 +129,7 @@ const openEditorTab = async (): Promise<EditorTab> => {
       state.value = state.value && applyStatePatch(state.value, patch);
     },
     onAnnotations: () => undefined,
+    onBuild: () => undefined,
     onPresence: (next) => {
       presence.value = next;
     },
