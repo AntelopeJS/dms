@@ -11,13 +11,14 @@ import { STUDIO_PATH } from "../../utils/studioPath";
  * is the list itself, so its Mockups is no link. The `tools` slot follows the
  * path, the `center` slot sits in the middle and the `actions` slot on the
  * right. A long path moves the center aside before it shortens its names; beside
- * `hasWideActions` it does so from 1536 px, and shortens them at once below.
+ * `hasWideActions` it does so from 1536 px, and shortens them at once below. It
+ * leaves the center and the actions the width they take at most in any language,
+ * so a longer label there needs a smaller path limit.
  * Under that width the name AntelopeJS also gives its room to a path of several
  * places. The badge is capitalised by CSS, so a screen reader reads a word.
  */
 const props = defineProps<{ hasWideActions?: boolean }>();
 
-/** What a long path leaves to the center and the actions: the width they take at most, in every language, with the header's padding and gaps. */
 const PATH_LIMIT = "max-w-[calc(100vw-33rem)]";
 const PATH_LIMIT_BESIDE_WIDE_ACTIONS =
   "min-w-0 2xl:max-w-[calc(100vw-54rem)] 2xl:min-w-auto";

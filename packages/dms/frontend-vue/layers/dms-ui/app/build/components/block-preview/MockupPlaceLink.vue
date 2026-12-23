@@ -3,11 +3,6 @@ import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { inPlaceLinkProps } from "../../utils/link";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
-/**
- * A place of the viewer above the one on screen, in the path of its header:
- * a plain click asks the viewer to go there with `follow`, and a new tab
- * opens the viewer on it. Its tooltip shows the shortcut that leads there.
- */
 const props = defineProps<{
   place: "diagram" | "design";
   label: string;

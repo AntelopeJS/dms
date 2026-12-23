@@ -17,7 +17,6 @@ const tab = (value: string) => topBarTab(viewer.host, value);
 const mockups = () => defined(find("[data-dms-studio-crumb-mockups]"));
 const diagram = () => find('[data-dms-mockup-crumb="diagram"]');
 const design = () => find('[data-dms-mockup-crumb="design"]');
-/** The place that ends the path under the mockup, and nothing when the mockup itself ends it. */
 const place = () => find("[data-dms-mockup-place]")?.textContent?.trim();
 const tipOf = (element: Element | null) =>
   element?.closest("[data-tooltip]")?.getAttribute("data-tooltip");
@@ -28,7 +27,6 @@ async function mountBuilder(query?: Record<string, string>): Promise<void> {
   ({ viewer, runtime } = await mountTopBarViewer({}, query));
 }
 
-/** Moves the viewer to another of its URLs, as the browser's back button does. */
 async function visit(query: Record<string, string>): Promise<void> {
   runtime.route.query = { ...query };
   await flush();
@@ -39,13 +37,12 @@ async function click(element: HTMLElement | null): Promise<void> {
   await flush();
 }
 
-/** Expects the path to end with the mockup: its title is the current place, on its menu and no link. */
 function expectMockupLast(): void {
   expect(diagram()).toBeNull();
   expect(place()).toBeUndefined();
-  expect(
-    find("[data-dms-mockup-title]")?.getAttribute("aria-current"),
-  ).toBe("page");
+  expect(find("[data-dms-mockup-title]")?.getAttribute("aria-current")).toBe(
+    "page",
+  );
   expect(find("[data-dms-mockup-title-menu]")?.textContent?.trim()).toBe(
     "demo",
   );

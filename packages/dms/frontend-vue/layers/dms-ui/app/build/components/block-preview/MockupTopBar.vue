@@ -59,7 +59,6 @@ const {
 } = props.workbench;
 const fitsSearchField = useMediaQuery("(min-width: 1920px)");
 const hydrated = useHydrated();
-/** The search shows as a field from 1920 px, and as its bare magnifier below it. The server has no window and draws the magnifier, which fits every width, so the render that hydrates it draws the magnifier too. */
 const isWide = computed(() => hydrated.value && fitsSearchField.value);
 const searchHint = computed(() => hintOf("search"));
 /** The field of the search as the dashboard's sidebar draws its own, its width and label the bar's. */
@@ -232,28 +231,25 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   return groups;
 });
 
-/** A place under the mockup's diagram, and the link that leads from it back to the diagram. */
 interface MockupPlace {
   label: string;
-  diagram: { to: string; tip: string; shortcut?: MockupShortcutId };
+  diagramLink: { to: string; tip: string; shortcut?: MockupShortcutId };
 }
 
 const DIAGRAM_HREF = mockupViewerPath(name);
 const DESIGN_HREF = `${DIAGRAM_HREF}?${MODE_QUERY}=${"design" satisfies MockupMode}`;
 
-/** The node the Design system tab's Focus view is on: the name its card shows, else the one its id holds after the kind. */
 const focusLabel = computed(() => {
   const id = components.focusNode.value;
   if (mode.value !== "design" || id === undefined) return undefined;
   const card = components.cards.value.byId(id);
   return card ? cardTitle(card) : id.slice(id.indexOf(":") + 1);
 });
-/** The place that ends the path: an open page or the module store, the build page, or the Focus view. None on the diagram, Database and the Design system canvas, whose tab names them: the path ends with the mockup. */
 const place = computed<MockupPlace | undefined>(() => {
   if (mode.value === "build") {
     return {
       label: t("dms.mockup.build_page.place"),
-      diagram: {
+      diagramLink: {
         to: DIAGRAM_HREF,
         tip: t("dms.mockup.shortcut_close_build"),
         shortcut: "close_build",
@@ -263,7 +259,7 @@ const place = computed<MockupPlace | undefined>(() => {
   if (focusLabel.value !== undefined) {
     return {
       label: focusLabel.value,
-      diagram: { to: DIAGRAM_HREF, tip: t("dms.mockup.close_page") },
+      diagramLink: { to: DIAGRAM_HREF, tip: t("dms.mockup.close_page") },
     };
   }
   if (!isPageOpen.value) return undefined;
@@ -271,7 +267,7 @@ const place = computed<MockupPlace | undefined>(() => {
     label: isStoreOpen.value
       ? t("dms.mockup.store_title")
       : (viewedPage.value?.title ?? ""),
-    diagram: {
+    diagramLink: {
       to: DIAGRAM_HREF,
       tip: t("dms.mockup.close_page"),
       shortcut: "close_page",
@@ -279,7 +275,6 @@ const place = computed<MockupPlace | undefined>(() => {
   };
 });
 
-/** Leaves the place on screen for the diagram, and closes the page a mode other than Pages hides, which would show in its stead. */
 function openDiagram(): void {
   if (mode.value !== "pages") mode.value = "pages";
   database.close();
@@ -301,7 +296,7 @@ function onReselect(value: string | number): void {
     <template #crumb>
       <MockupTitle
         :title="title"
-        :diagram="place?.diagram"
+        :diagram-link="place?.diagramLink"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
         @leave="openDiagram"
       />
