@@ -186,6 +186,13 @@ export interface BlockItemsSource {
   fetchUrl?: string;
   fetchUrlMethod?: EnumOption<HttpMethod>;
   /**
+   * Whether the page's server render waits for `fetchUrl` and shows the items
+   * in its HTML. Defaults to `true`. Turn it off for a route that answers
+   * slowly, such as one that asks another service: the page then arrives with
+   * the block's placeholders, and the browser reads the items.
+   */
+  fetchOnServer?: boolean;
+  /**
    * Id of the `PeriodSelector` the items follow: `fetchUrl` is requested with
    * the selected period (`from`, `to`, `preset`, `comparison`, and
    * `compareFrom` / `compareTo` when comparing), and again when it changes,
@@ -222,6 +229,20 @@ export const blockItemsSourceOptions = () => ({
     PERIOD_SCOPE_OPTION,
   ),
   fetchUrlMethod: blockFetchUrlMethodOption(),
+  fetchOnServer: ui(
+    z
+      .boolean()
+      .default(true)
+      .describe(
+        "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+      ),
+    {
+      label: "Load with the page",
+      group: "data",
+      widget: "switch",
+      advanced: true,
+    },
+  ),
   periodScope: blockPeriodScopeOption(),
   realtimeTopic: blockRealtimeTopicOption(),
   empty: blockEmptyOption(),

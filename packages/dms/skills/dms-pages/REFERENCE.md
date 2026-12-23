@@ -164,6 +164,7 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
 - A fetched list block draws `skeletonCount` placeholders until its first answer in a client
   navigation (a server render waits for the data): set it to the usual number of items so the page
   does not move when they land. A refresh keeps the items on screen until the new ones land.
+  `fetchOnServer: false` leaves a slow route to the browser, so the page does not wait for it.
 - `TopListCard({ actions })` puts link buttons in its head; `Tab({ fit: true })` keeps pill tabs to
   their labels' width; with `persistState` the URL names the open tab by its slot (`?tab=tester`).
 - A `ChartCard` plotting several series names them with `showSeriesLegend: true` (placed by the
