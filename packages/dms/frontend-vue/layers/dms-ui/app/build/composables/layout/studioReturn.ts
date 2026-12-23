@@ -4,7 +4,7 @@ const STUDIO_RETURN_KEY = "dms:studio-return";
 const APP_HOME = "/";
 
 /**
- * Where the Studio's "Back to app" leads: the page of the app the user came
+ * Where the Studio's "App" leads: the page of the app the user came
  * from when they entered the Studio, else the app's home. It lives in the DMS
  * state, so every page of the Studio reads what the navigation into it set.
  *
@@ -15,7 +15,7 @@ export function useStudioReturn() {
 }
 
 /**
- * Records `from` as the page "Back to app" returns to when a navigation enters
+ * Records `from` as the page "App" returns to when a navigation enters
  * the Studio, from a page outside it. A navigation between the pages of the
  * Studio, or one that stays outside, leaves what was recorded.
  *

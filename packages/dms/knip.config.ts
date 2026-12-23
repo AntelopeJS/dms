@@ -34,6 +34,8 @@ const LAYERS = [
  * code each layer keeps behind that surface, and the files the front end's entry points reach.
  *
  * - `scripts/*.mjs`: the checks the layer's manifest runs, and the `./checks/*` and `./eslint-plugin` exports.
+ * - `customer-file/viewer/main.ts`: the script of the HTML file a customer opens, which the Vite plugin
+ *   `build/customer-file-viewer.ts` bundles by path.
  * - `#dms/`: the aliases the DMS loader resolves when it builds the front end; `#shortcuts-aggregated` is the
  *   virtual module its build plugin serves.
  * - `@iconify-json/lucide`: the icon collection the DMS icon server reads from `node_modules` for `i-lucide-*` names.
@@ -61,7 +63,10 @@ const frontend = {
     "unimport",
     "estree",
   ],
-  vite: true,
+  vite: {
+    config: [],
+    entry: ["layers/dms-ui/app/build/customer-file/viewer/main.ts"],
+  },
   vitest: { config: [], entry: ["**/vitest.config.ts", "**/tests/**"] },
 };
 

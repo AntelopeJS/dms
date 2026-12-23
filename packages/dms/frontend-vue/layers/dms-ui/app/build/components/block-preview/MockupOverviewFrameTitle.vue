@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
-import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
-import MockupBuiltBadge from "./MockupBuiltBadge.vue";
 import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 
 /**
  * The title row over a frame of the Overview: the page's icon, the page it is
- * a sub-page of, its title and layout, the page it extends, whether it
- * differs from its built page, whether the sidebar hides it, how many
- * comments on it are open, and whether the image the frame shows is out of
- * date.
+ * a sub-page of, its title and layout, the page it extends, whether the
+ * sidebar hides it, how many comments on it are open, and whether the image
+ * the frame shows is out of date.
  */
 const props = defineProps<{
   page?: MockupPageState;
@@ -19,8 +16,6 @@ const props = defineProps<{
   parentTitle?: string;
   /** The open comments on the page; none shows no count. */
   openComments?: number;
-  /** How the page stands against the built page it copies or extends. */
-  built?: MockupBuiltRelation;
   /** Whether the frame shows an image of the page drawn before a change, until it is captured again. */
   isStale?: boolean;
 }>();
@@ -42,7 +37,7 @@ const extendedTarget = computed(() =>
     />
     <span
       v-if="parentTitle"
-      class="text-dimmed truncate"
+      class="text-dimmed min-w-0 shrink-[100000] truncate"
       data-dms-mockup-overview-parent
     >
       {{ parentTitle }} ›
@@ -56,12 +51,11 @@ const extendedTarget = computed(() =>
     <MockupPageLayoutLabel :layout="page?.layout" />
     <code
       v-if="extendedTarget"
-      class="text-dimmed text-2xs min-w-0 shrink-[1000] truncate"
+      class="text-dimmed text-2xs min-w-0 shrink-[100000] truncate"
       data-dms-mockup-overview-target
     >
       {{ t("dms.mockup.overview_extends", { target: extendedTarget }) }}
     </code>
-    <MockupBuiltBadge :relation="built" class="pointer-events-auto" />
     <UIcon
       v-if="page?.menu === false"
       name="i-ph-eye-slash"

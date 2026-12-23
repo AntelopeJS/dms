@@ -7,6 +7,7 @@ import {
   type ShallowRef,
 } from "vue";
 import { mockupEndpoint, type MockupState } from "../../utils/mockup";
+import type { MockupBuildRun } from "../../utils/mockupBuildRun";
 import {
   parseAnnotation,
   parseAnnotations,
@@ -40,6 +41,8 @@ export interface MockupSession {
    */
   state: Readonly<ShallowRef<MockupState | undefined>>;
   annotations: Ref<MockupAnnotation[]>;
+  /** The build started in the Studio: `null` when there is none, undefined until the stream said so. */
+  build: ShallowRef<MockupBuildRun | null | undefined>;
   /** The id this browser session goes by on the stream, which its locks and spec writes name. */
   viewer: string;
   /** Who is on the mockup and which blocks they hold. */
@@ -56,12 +59,14 @@ export interface MockupSession {
 /**
  * Follows a mockup: follows its events while the component lives, naming
  * this browser session `viewer`, so each save of the spec lands in `state`,
- * each change of the notes in `annotations` and each change of who is on the
- * mockup in `presence`, and sends the viewer's annotation requests.
+ * each change of the notes in `annotations`, each change of its build in
+ * `build` and each change of who is on the mockup in `presence`, and sends
+ * the viewer's annotation requests.
  */
 export function useMockupSession(options: MockupSessionOptions): MockupSession {
   const state = shallowRef<MockupState>();
   const annotations = ref<MockupAnnotation[]>([]);
+  const build = shallowRef<MockupBuildRun | null>();
   const viewer = newViewerId();
   const presence = shallowRef<MockupPresence>(NO_PRESENCE);
   const isConnected = ref(false);
@@ -122,6 +127,9 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
         onAnnotations: (next) => {
           annotations.value = next;
         },
+        onBuild: (next) => {
+          build.value = next;
+        },
         onPresence: (next) => {
           presence.value = next;
         },
@@ -137,6 +145,7 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
   return {
     state,
     annotations,
+    build,
     viewer,
     presence,
     isConnected,

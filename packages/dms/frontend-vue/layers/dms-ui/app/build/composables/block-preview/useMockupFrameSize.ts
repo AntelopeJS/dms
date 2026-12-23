@@ -10,6 +10,7 @@ import { useResizeObserver } from "@vueuse/core";
 import { dotGridStyle } from "../../utils/dotGrid";
 import { MOCKUP_WIDTHS, type MockupWidth } from "../../utils/mockup";
 import { fillingHeight, wholePageZoom } from "../../utils/mockupFrame";
+import { OVERVIEW_FRAME_WIDTH } from "../../utils/mockupOverview";
 
 const FRAME_MIN_HEIGHT_PX = 240;
 
@@ -84,6 +85,12 @@ export function useMockupFrameSize(options: FrameSizeOptions) {
     wholePageScale,
     scale,
     fillHeight: readonly(fillHeight),
+    /** How tall the page in view is on its own: `overviewHeight`, its height in the Overview, while the frame only is taller to fill the canvas, at the same width. */
+    pageHeightOf: (overviewHeight = frameHeight.value) =>
+      frameWidth.value === OVERVIEW_FRAME_WIDTH &&
+      frameHeight.value <= fillHeight.value
+        ? Math.min(overviewHeight, frameHeight.value)
+        : frameHeight.value,
     previewStyle,
     dotStyle: computed(() => dotGridStyle({ x: 0, y: 0, zoom: scale.value })),
     boxStyle: computed(() => ({

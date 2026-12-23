@@ -1,6 +1,5 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
-import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
 import type { SketchScheme } from "../../utils/sketch";
 import {
   MOCKUP_PAGE_CAPTURES_SUFFIX,
@@ -12,6 +11,7 @@ import {
   markCapturePersisted,
   parseSeededCaptures,
   seedPageCaptures,
+  type CapturedLayout,
 } from "../../utils/mockupCaptures";
 
 /** How many bytes of an image are turned into characters at a time, so a large image does not exhaust the arguments of one call. */
@@ -36,13 +36,11 @@ const SEED_TIMEOUT_MS = 8_000;
 const MAX_ATTEMPTS = 3;
 
 /** An image of a page in one scheme, waiting to be kept on the server. */
-interface Upload {
+interface Upload extends CapturedLayout {
   page: string;
   scheme: SketchScheme;
   key: string;
   image: Blob;
-  height?: number;
-  blocks?: PreviewBlockRect[];
   attempts: number;
 }
 
@@ -89,6 +87,7 @@ export function usePersistedCaptures(name: string) {
     image,
     height,
     blocks,
+    content,
   }: Upload): Promise<boolean> {
     try {
       await $authFetch(
@@ -103,6 +102,7 @@ export function usePersistedCaptures(name: string) {
             key,
             ...(height !== undefined && { height }),
             ...(blocks && { blocks }),
+            ...(content && { content }),
             image: await dataUrlOf(image),
           },
         },
@@ -147,7 +147,7 @@ export function usePersistedCaptures(name: string) {
       scheme: SketchScheme,
       key: string,
       image: Blob,
-      drawn: { height?: number; blocks?: PreviewBlockRect[] },
+      drawn: CapturedLayout,
     ): void => {
       if (isCapturePersisted(name, page, key)) return;
       waiting.set(JSON.stringify([page, scheme]), {

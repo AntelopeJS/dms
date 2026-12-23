@@ -12,6 +12,9 @@ export const SPEC_FILE = "spec.json";
 /** The annotations of a mockup, in its directory. */
 export const ANNOTATIONS_FILE = "annotations.json";
 
+/** The build of a mockup the Studio started, in its directory. */
+export const BUILD_FILE = "build.json";
+
 /** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
 export const EXPORT_PDF_FILE = "export.pdf";
 

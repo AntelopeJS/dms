@@ -7,11 +7,28 @@ export type MockupBuiltUnreadableReason =
 
 /** A block of a mockup page that its built page does not hold as it is: syncing the page loses it. */
 export interface MockupLocalBlock {
+  /** `added`: the built page has no such block; `changed`: it holds it otherwise. */
+  change: "added" | "changed";
   /** The node's JSON pointer in `spec.json`. */
   pointer: string;
   type?: string;
   id?: string;
+  /** The block's id in the built page and its parents', `/`-joined; absent on a block added. */
+  key?: string;
 }
+
+/** A block of a built page that its mockup page no longer holds: a build removes it. */
+export interface MockupRemovedBlock {
+  id: string;
+  /** The block's id in the built page and its parents', `/`-joined. */
+  key: string;
+  type?: string;
+  /** The title it is built with. */
+  title?: string;
+}
+
+/** What a page shows of itself above its blocks. */
+export type MockupPageDetail = "title" | "icon" | "description";
 
 /**
  * How a mockup page stands against the page the app built that it copies
@@ -31,6 +48,10 @@ export interface MockupBuiltRelation {
   editedLocally: boolean;
   /** The blocks a sync loses, in spec order. */
   localBlocks: MockupLocalBlock[];
+  /** The blocks the mockup removed; absent when there is none, for an extension, and once the built page changed. */
+  removedBlocks?: MockupRemovedBlock[];
+  /** What the mockup changed of the page beside its blocks; absent when nothing, for an extension, and once the built page changed. */
+  changedDetails?: MockupPageDetail[];
   /** Set while the built page cannot be read: the page cannot be synced then. */
   unreadable?: { reason: MockupBuiltUnreadableReason; message: string };
 }
@@ -48,12 +69,42 @@ const UNREADABLE_REASONS: readonly string[] = [
   "unreadable",
 ];
 
+const PAGE_DETAILS: readonly string[] = [
+  "title",
+  "icon",
+  "description",
+] satisfies MockupPageDetail[];
+
+/** Whether `value` is absent or a list whose every entry is `isEntry`. */
+function isOptionalList(
+  value: Parameters<typeof isRecord>[0],
+  isEntry: (entry: Parameters<typeof isRecord>[0]) => boolean,
+): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isEntry));
+}
+
+function isRemovedBlock(value: Parameters<typeof isRecord>[0]): boolean {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.key) &&
+    isOptionalString(value.type) &&
+    isOptionalString(value.title)
+  );
+}
+
+function isPageDetail(value: Parameters<typeof isRecord>[0]): boolean {
+  return isString(value) && PAGE_DETAILS.includes(value);
+}
+
 function isLocalBlock(value: Parameters<typeof isRecord>[0]): boolean {
   return (
     isRecord(value) &&
+    (value.change === "added" || value.change === "changed") &&
     isString(value.pointer) &&
     isOptionalString(value.type) &&
-    isOptionalString(value.id)
+    isOptionalString(value.id) &&
+    isOptionalString(value.key)
   );
 }
 
@@ -82,6 +133,8 @@ export function isBuiltRelation(
     typeof value.editedLocally === "boolean" &&
     Array.isArray(value.localBlocks) &&
     value.localBlocks.every(isLocalBlock) &&
+    isOptionalList(value.removedBlocks, isRemovedBlock) &&
+    isOptionalList(value.changedDetails, isPageDetail) &&
     isUnreadable(value.unreadable)
   );
 }
@@ -98,44 +151,99 @@ export function isRelatedPage(
   );
 }
 
-/**
- * Why the page differs from its built page, as the warning badge's tooltip
- * says it, under `dms.mockup`: changed in the mockup, the built page changed,
- * or both. Undefined when it does not differ, and the badge does not show.
- */
-export function builtDifferenceKey(
-  relation: MockupBuiltRelation | undefined,
-): string | undefined {
-  if (!relation) return undefined;
-  if (relation.editedLocally && relation.builtChanged)
-    return "built_cause_both";
-  if (relation.editedLocally) return "built_cause_edited";
-  return relation.builtChanged ? "built_cause_built" : undefined;
+/** What a build finds of a mockup page: no built page to update, or how the page stands against its built page. */
+export type MockupBuiltStatus =
+  | "to_create"
+  | "edited_locally"
+  | "built_changed"
+  | "both_changed"
+  | "unreachable"
+  | "matches";
+
+/** The status of a page related to a built page. */
+type MockupRelatedStatus = Exclude<MockupBuiltStatus, "to_create">;
+
+/** What a page a build handles shows of it: its status, and the relation the status is read from. */
+export type MockupPageBuild =
+  | { status: "to_create"; relation?: undefined }
+  | { status: MockupRelatedStatus; relation: MockupBuiltRelation };
+
+/** How a status is drawn: its icon, the class that colours the icon alone, and the ones of the diagram's badge and outline. */
+interface BuiltStatusLook {
+  icon: string;
+  text: string;
+  badge: string;
+  outline: string;
 }
 
-/** How a mockup page stands against its built page, as the top bar's sync button and the Pages tab's dot show it. */
-export type MockupBuiltStatus =
-  | "matches"
-  | "built_changed"
-  | "edited_locally"
-  | "both_changed"
-  | "unreachable";
-
-/** The class that paints each status's dot, read by the top bar's sync button and the Pages tab alike. */
-export const BUILT_STATUS_DOT: Record<MockupBuiltStatus, string> = {
-  matches: "bg-success",
-  built_changed: "bg-warning",
-  edited_locally: "bg-info",
-  both_changed: "bg-warning",
-  unreachable: "bg-inverted/50",
+/**
+ * The one look of each status, wherever the Studio shows it: no two share an
+ * icon, so the colour is never the only sign. A page that matches its built
+ * page is drawn in neutral, so only the pages to act on stand out.
+ */
+export const BUILT_STATUS_LOOK: Readonly<
+  Record<MockupBuiltStatus, BuiltStatusLook>
+> = {
+  to_create: {
+    icon: "i-ph-plus-bold",
+    text: "text-success",
+    badge: "bg-success text-inverted",
+    outline: "border-success",
+  },
+  edited_locally: {
+    icon: "i-ph-pencil-simple-fill",
+    text: "text-info",
+    badge: "bg-info text-inverted",
+    outline: "border-info",
+  },
+  built_changed: {
+    icon: "i-ph-arrow-down-bold",
+    text: "text-warning",
+    badge: "bg-warning text-inverted",
+    outline: "border-warning",
+  },
+  both_changed: {
+    icon: "i-ph-warning-fill",
+    text: "text-error",
+    badge: "bg-error text-inverted",
+    outline: "border-error",
+  },
+  unreachable: {
+    icon: "i-ph-info-bold",
+    text: "text-muted",
+    badge: "bg-default text-muted border-thin border-dashed border-inverted/50",
+    outline: "border-dashed border-inverted/50",
+  },
+  matches: {
+    icon: "i-ph-check-bold",
+    text: "text-dimmed",
+    badge: "bg-default text-muted border-thin border-default",
+    outline: "border-default",
+  },
 };
 
+/** Lets the tooltip of a status wrap: it says a sentence or two. */
+export const BUILT_TIP_UI = {
+  content: "h-auto max-w-72 py-1.5",
+  text: "text-pretty whitespace-normal",
+} as const;
+
 /** The status of a page against its built page: unreadable first, then which side changed. */
-export function builtStatus(relation: MockupBuiltRelation): MockupBuiltStatus {
+export function builtStatus(
+  relation: MockupBuiltRelation,
+): MockupRelatedStatus {
   if (relation.unreadable) return "unreachable";
   if (relation.builtChanged && relation.editedLocally) return "both_changed";
   if (relation.builtChanged) return "built_changed";
   return relation.editedLocally ? "edited_locally" : "matches";
+}
+
+export function pageBuildOf(
+  relation: MockupBuiltRelation | undefined,
+): MockupPageBuild {
+  return relation
+    ? { status: builtStatus(relation), relation }
+    : { status: "to_create" };
 }
 
 /**

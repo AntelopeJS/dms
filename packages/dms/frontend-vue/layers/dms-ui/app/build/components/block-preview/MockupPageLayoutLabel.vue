@@ -22,7 +22,7 @@ const type = computed(() => pageLayoutType(props.layout));
 <template>
   <span
     v-if="type"
-    class="text-dimmed min-w-0 shrink-[1000] truncate text-xs font-normal"
+    class="text-dimmed min-w-0 shrink-[100000] truncate text-xs font-normal"
     :data-dms-mockup-page-layout="type"
   >
     {{ t("dms.mockup.page_layout", { type }) }}

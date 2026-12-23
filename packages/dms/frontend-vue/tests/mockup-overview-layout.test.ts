@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   assignSlots,
   fitCamera,
+  fitClear,
+  frameTitleScale,
   framesBounds,
   layoutFrames,
   layoutSections,
@@ -12,6 +14,7 @@ import {
   SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
   revealCamera,
+  TITLES_ROOM,
   wantedLivePages,
   type OverviewFrame,
 } from "../layers/dms-ui/app/entries/utils/mockupOverview";
@@ -338,6 +341,32 @@ describe("the frames drawn live", () => {
 
   it("leaves a slot drawing its page while nothing needs it, ready for a pan back", () => {
     expect(assignSlots(["p1", "p2"], ["p2"], 4)).toEqual(["p1", "p2"]);
+  });
+});
+
+describe("a fit beside a control in a corner", () => {
+  const corner = { x: 900, y: 50, width: 250, height: 40, isCorner: true };
+  const toolbar = { x: 400, y: 730, width: 400, height: 60 };
+  const fit = (width: number, height: number) =>
+    fitClear({ x: 0, y: 0, width, height }, VIEWPORT, [corner, toolbar], {
+      padding: 60,
+      margin: 40,
+    });
+
+  it("takes the whole height for a tall diagram the control stays beside, and goes under the control for one it would cover (fails when the control always takes a strip, or never does)", () => {
+    const tall = fit(1000, 6100);
+    expect(tall.zoom).toBeCloseTo((730 - 120) / 6100);
+    expect(tall.y).toBeCloseTo(60);
+
+    const wide = fit(10000, 6100);
+    expect(wide.y).toBeGreaterThanOrEqual(corner.y + corner.height + 60);
+  });
+});
+
+describe("a frame's title at low zoom", () => {
+  it("keeps its screen size close up, and at the fit of a large mockup stays in the room over its row, clear of the arrows (fails when it keeps its screen size at every zoom and runs over the row above)", () => {
+    expect(frameTitleScale(0.5)).toBeCloseTo(2);
+    expect(28 * frameTitleScale(0.04)).toBeLessThanOrEqual(TITLES_ROOM);
   });
 });
 

@@ -25,6 +25,11 @@ import {
   type PlacementRefusal,
   updateAnnotation,
 } from "./annotations";
+import {
+  annotationImportSchema,
+  importAnnotations,
+  type ImportedAnnotations,
+} from "./annotations-import";
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
@@ -52,6 +57,7 @@ import type {
   MockupStore,
   MockupSummary,
 } from "./store";
+import { registerBuildRoutes } from "./build-routes";
 import { registerCaptureRoutes } from "./capture-routes";
 import { DMS_VERSION } from "./dms-version";
 import {
@@ -143,9 +149,10 @@ const mockupFeedRequestSchema = feedRequestSchema.extend({
 });
 
 /**
- * Sends `send` the events of `name`: its state whole, then its patches and
- * annotations, and who is on it, with `viewer` on it until the returned
- * function is called. Undefined when the mockup has no spec.
+ * Sends `send` the events of `name`: its state whole and its build, then its
+ * patches, its annotations and each change of its build, and who is on it,
+ * with `viewer` on it until the returned function is called. Undefined when
+ * the mockup has no spec.
  */
 async function followMockup(
   engine: MockupEngine,
@@ -155,6 +162,7 @@ async function followMockup(
 ): Promise<(() => void) | undefined> {
   const unsubscribe = await engine.store.subscribe(name, send);
   if (!unsubscribe) return undefined;
+  send(await engine.store.buildEvent(name));
   const leave = engine.presence.open(name, viewer, (presence) =>
     send({ event: "presence", data: presence }),
   );
@@ -315,6 +323,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   }
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
+  registerBuildRoutes(store);
   registerFixtureRoutes(store);
   registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);
   registerPresenceRoutes(engine.presence, store.mockupsDir);
@@ -462,6 +471,24 @@ function registerAnnotationRoutes(store: MockupStore) {
       const created = await createAnnotation(name, draft.data, mockupsDir);
       if (created.kind !== "created") throw refusal(created);
       return created.annotation;
+    }
+
+    @Post(":name/annotations/import")
+    async import(
+      @Parameter("name") rawName: string,
+      @JSONBody() body: unknown,
+    ): Promise<ImportedAnnotations> {
+      await this.assertOwner();
+      const name = nameOf(rawName);
+      const comments = annotationImportSchema.safeParse(body);
+      if (!comments.success) {
+        throw new HTTPResult(HTTP_BAD_REQUEST, {
+          message: comments.error.message,
+        });
+      }
+      const imported = await importAnnotations(name, comments.data, mockupsDir);
+      if (!imported) throw notFound("mockup");
+      return imported;
     }
 
     @Route("handler", "patch", ":name/annotations/:id")

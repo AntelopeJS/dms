@@ -12,6 +12,12 @@ export interface ViewportRoom {
   height: number;
 }
 
+/** A box floating over a canvas, in its viewport's pixels. */
+export interface CanvasCover extends PreviewRect {
+  /** Whether it sits in a corner, where a fit can leave it beside what it shows. */
+  isCorner?: boolean;
+}
+
 const SIDES = ["top", "right", "bottom", "left"] as const;
 type Side = (typeof SIDES)[number];
 

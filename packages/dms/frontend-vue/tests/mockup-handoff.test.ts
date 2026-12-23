@@ -149,40 +149,29 @@ describe("handing a block to the AI", () => {
   });
 });
 
-describe("Build it", () => {
-  it("hands the assistant the mockup's name alone, with no block, and opens no modal once claimed (fails when build sends a sentence or a block)", async () => {
-    claim = true;
-    await click("[data-dms-mockup-build]");
-    expect(received).toEqual([{ prompt: "demo", source: "build" }]);
-    expect(received[0]).not.toHaveProperty("block");
-    expect(modal()).toBeNull();
-  });
+describe("the prompt that builds the mockup", () => {
+  async function buildPrompt(): Promise<string | undefined> {
+    await click("[data-dms-mockup-own-agent-open]");
+    return viewer.host
+      .querySelector(
+        '[data-dms-mockup-own-agent-prompt="build"] [data-dms-mockup-own-agent-text]',
+      )
+      ?.textContent?.trim();
+  }
 
-  it("shows the full build command, made of the name, when nobody claims it (fails when the modal shows the bare name)", async () => {
-    await click("[data-dms-mockup-build]");
-    expect(received).toEqual([{ prompt: "demo", source: "build" }]);
-    expect(modal()?.textContent?.trim()).toBe(
-      "/dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
-    );
-  });
-
-  it("names the live page a converted mockup page updates, in the event and in the copy (fails on a build that names only the mockup)", async () => {
+  it("names the live page a converted mockup page updates (fails on a build that names only the mockup)", async () => {
     await viewer.publish(
       "state",
       mockupState({
         pages: [{ ...STATE.pages[0], built: copyOfOrders }],
       }),
     );
-    await click("[data-dms-mockup-build]");
-    expect(received).toEqual([
-      { prompt: "demo", source: "build", target: { pageRef: "/orders" } },
-    ]);
-    expect(modal()?.textContent?.trim()).toBe(
+    expect(await buildPrompt()).toBe(
       "/dms-mockup-build dms.mockup.prompt_build_page dms.mockup.prompt_mockup demo,/orders",
     );
   });
 
-  it("targets no live page while the module store is open, which shows no page (fails when Build it names the first page the store falls back to)", async () => {
+  it("targets no live page while the module store is open, which shows no page (fails when it names the first page the store falls back to)", async () => {
     await viewer.publish(
       "state",
       mockupState({
@@ -190,11 +179,12 @@ describe("Build it", () => {
       }),
     );
     await viewer.say({ type: "modules" });
-    await click("[data-dms-mockup-build]");
-    expect(received).toEqual([{ prompt: "demo", source: "build" }]);
+    expect(await buildPrompt()).toBe(
+      "/dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
+    );
   });
 
-  it("names every page a mockup of an existing app builds, converted and new, and targets no single live page (fails when Build it builds only the page on screen)", async () => {
+  it("names every page a mockup of an existing app builds, converted and new, and no single live page (fails when it builds only the page on screen)", async () => {
     await viewer.publish(
       "state",
       mockupState({
@@ -205,32 +195,16 @@ describe("Build it", () => {
         ],
       }),
     );
-    await click("[data-dms-mockup-build]");
-    expect(received).toEqual([{ prompt: "demo", source: "build" }]);
-    expect(modal()?.textContent?.trim()).toBe(
+    expect(await buildPrompt()).toBe(
       '/dms-mockup-build dms.mockup.prompt_build_pages dms.mockup.prompt_mockup demo,"Orders", "Forecast"',
     );
   });
 
-  it("adds the mockup's title when it differs from its name, in the event and in the copy, and keeps the name as the prompt (fails when the request names the folder alone)", async () => {
+  it("adds the mockup's title when it differs from its name (fails when the prompt names the folder alone)", async () => {
     await viewer.publish("state", mockupState({ title: "Shop admin" }));
-
-    await click("[data-dms-mockup-build]");
-
-    expect(received).toEqual([
-      { prompt: "demo", title: "Shop admin", source: "build" },
-    ]);
-    expect(modal()?.textContent?.trim()).toBe(
+    expect(await buildPrompt()).toBe(
       "/dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup_titled Shop admin,demo",
     );
-  });
-
-  it("leaves the title out when it is the name (fails when the request repeats the name as its title)", async () => {
-    await viewer.publish("state", mockupState({ title: "demo" }));
-
-    await click("[data-dms-mockup-build]");
-
-    expect(received).toEqual([{ prompt: "demo", source: "build" }]);
   });
 });
 

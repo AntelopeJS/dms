@@ -4,11 +4,13 @@ import { resolve } from "node:path";
 import vue from "@vitejs/plugin-vue";
 import ui from "@nuxt/ui/vite";
 import { backendBoundary } from "./build/backend-boundary.ts";
+import { customerFileViewer } from "./build/customer-file-viewer.ts";
 import { publicComponentsRegistry } from "./tests/helpers/public-components-registry.ts";
 
 export default defineConfig({
   plugins: [
     backendBoundary(),
+    customerFileViewer(),
     vue(),
     publicComponentsRegistry(),
     ui({

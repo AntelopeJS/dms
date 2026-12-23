@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { defined } from "./helpers/defined";
+import { resizeAll, stubObservers } from "./helpers/fake-observers";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
@@ -47,6 +49,7 @@ async function mount(notes: MockupAnnotation[] = []): Promise<void> {
 
 afterEach(() => {
   viewer.unmount();
+  clearMockupCaptures("demo");
   vi.unstubAllGlobals();
 });
 
@@ -288,6 +291,28 @@ describe("where pins show", () => {
     await flush();
 
     expect(spotOf("on-page")).toEqual({ left: "195px", top: "150px" });
+  });
+
+  it("draws a page note at the point the Overview draws it, in a window taller than the page, until the page outgrows it (fails when the room under a short page moves its pins down)", async () => {
+    viewer.unmount();
+    clearMockupCaptures("demo");
+    stubObservers();
+    const height = 812;
+    const capture = { key: "k", src: "data:image/webp;base64,AAAA", height };
+    runtime = stubMockupRuntime({
+      notes: [ON_PAGE],
+      captures: { stored: { orders: capture } },
+    });
+    viewer = await mountViewer();
+    await viewer.publish("state", STATE);
+    await viewer.say({ type: "ready" });
+    resizeAll(1280, 1200);
+    await viewer.say({ type: "resize", height: 1200 });
+
+    expect(spotOf("on-page")).toEqual({ left: "640px", top: "203px" });
+
+    await viewer.say({ type: "resize", height: 2000 });
+    expect(spotOf("on-page")).toEqual({ left: "640px", top: "500px" });
   });
 
   it("draws open notes only, and the top bar has no toggle for the resolved ones (fails when a resolved pin stays on the page or the toggle is back)", async () => {

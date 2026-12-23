@@ -29,6 +29,9 @@ const BODY_PROPERTIES = [
 /** The font size, in pixels, of the element that tells whether `<body>`'s line height follows the font size. */
 const PROBE_FONT_SIZE_PX = 100;
 
+/** The attribute names of HTML an SVG image can hold: XML refuses a prefix nothing declares, and most signs. */
+const XML_NAME = /^[a-z_][\w.-]*$/i;
+
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -357,11 +360,26 @@ function spriteOf(clone: Element): SVGSVGElement {
   return sprite;
 }
 
+/**
+ * Drops each attribute of the HTML of `clone` whose name XML refuses, such as
+ * the `data:collapsed` of a chart's legend: one of them, and the browser
+ * decodes nothing of the image.
+ */
+function dropRefusedAttributes(clone: Element): void {
+  for (const element of [clone, ...clone.querySelectorAll("*")]) {
+    if (element.namespaceURI !== XHTML) continue;
+    for (const name of element.getAttributeNames()) {
+      if (!XML_NAME.test(name)) element.removeAttribute(name);
+    }
+  }
+}
+
 /** `root`'s markup as the image draws it: the elements as they are now, their canvases as images, their iframes as images of their documents, their pictures inside, nothing that runs or loads. */
 async function standaloneClone(root: Element): Promise<Element> {
   const clone = root.cloneNode(true);
   if (!isElement(clone)) throw new TypeError("The frame is not an element");
   for (const script of clone.querySelectorAll("script")) script.remove();
+  dropRefusedAttributes(clone);
   replaceCanvases(root, clone);
   await replaceFrames(root, clone);
   await inlineImages(clone);

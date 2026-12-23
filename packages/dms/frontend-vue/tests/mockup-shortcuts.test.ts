@@ -516,7 +516,7 @@ describe("tooltips with the keys", () => {
       expect(button.closest("[data-tooltip]"), button.outerHTML).not.toBeNull();
     }
     const back = viewer.host
-      .querySelector("[data-dms-mockup-back]")
+      .querySelector('[data-dms-mockup-crumb="diagram"]')
       ?.closest("[data-tooltip]");
     expect(back?.getAttribute("data-tooltip")).toBe("dms.mockup.close_page");
     expect(back?.getAttribute("data-tooltip-kbds")).toBe('["Esc"]');

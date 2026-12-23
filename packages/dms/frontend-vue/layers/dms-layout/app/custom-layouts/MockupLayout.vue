@@ -5,7 +5,6 @@ import {
   useSidePanelRoom,
 } from "#dms-ui/app/entries/composables/layout/sidePanelState";
 import { useStudioAtoms } from "#dms-ui/app/entries/composables/layout/studioAtoms";
-import { STUDIO_PATH } from "#dms-ui/app/entries/utils/mockupLinks";
 
 defineOptions({
   inheritAttrs: false,
@@ -18,7 +17,7 @@ defineOptions({
  * system's atom settings stay off its pages, its atoms' variants and colors
  * included (`useStudioAtoms`). The mockup's viewer draws its own header. The list and the
  * New mockup page set `place`, which makes the layout draw the Studio's header
- * with that page's crumb, bind it as the side panel's header, and scroll the
+ * with the path to that page, bind it as the side panel's header, and scroll the
  * page under it, under the page's `description` when it has one.
  */
 const props = defineProps<{
@@ -46,30 +45,12 @@ useStudioAtoms();
   >
     <div v-if="props.place" class="flex h-dvh min-w-0 flex-1 flex-col">
       <StudioHeader ref="headerRef" data-dms-studio-header>
-        <template #crumb>
-          <template v-if="props.place === 'new'">
-            <UButton
-              size="sm"
-              color="neutral"
-              variant="ghost"
-              icon="i-ph-arrow-left"
-              :to="STUDIO_PATH"
-              data-dms-studio-crumb-mockups
-            >
-              {{ t("dms.mockup.studio.mockups") }}
-            </UButton>
-            <span class="text-dimmed" aria-hidden="true">/</span>
-            <span class="text-highlighted text-sm font-medium">
-              {{ t("dms.mockup.studio.new_mockup") }}
-            </span>
-          </template>
+        <template v-if="props.place === 'new'" #crumb>
           <span
-            v-else
-            class="text-highlighted text-sm font-medium"
+            class="text-highlighted px-1 text-sm font-semibold"
             aria-current="page"
-            data-dms-studio-crumb-mockups
           >
-            {{ t("dms.mockup.studio.mockups") }}
+            {{ t("dms.mockup.studio.new_mockup") }}
           </span>
         </template>
       </StudioHeader>

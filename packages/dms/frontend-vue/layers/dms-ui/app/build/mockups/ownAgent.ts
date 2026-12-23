@@ -71,9 +71,11 @@ export function mockupReference(t: Translate, mockup: HandoffMockup): string {
 
 /**
  * The full command that has a coding agent build the mockup, or resolve its
- * open comments: led by the skill's slash command. A build names the pages it
- * builds when the mockup is of an existing app, the live page it updates when
- * a converted page names one, and the mockup alone otherwise.
+ * open comments: led by the skill's slash command. A build started in the
+ * Studio names its pages left to build and says that they are approved.
+ * Another names the pages it builds when the mockup is of an existing app,
+ * the live page it updates when a converted page names one, and the mockup
+ * alone otherwise.
  */
 export function mockupCommand(
   t: Translate,
@@ -84,6 +86,9 @@ export function mockupCommand(
   const name = mockupReference(t, mockup);
   if (request.source === "resolve-comments") {
     return `${MOCKUP_SKILL_COMMAND} ${t("dms.mockup.prompt_resolve_comments", { name })}`;
+  }
+  if (request.started) {
+    return `${MOCKUP_BUILD_SKILL_COMMAND} ${t("dms.mockup.prompt_build_started", { name, pages: request.started.map((title) => `"${title}"`).join(", ") })}`;
   }
   const built = pagesToBuild(pages);
   if (built) {

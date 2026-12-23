@@ -13,6 +13,7 @@ const NOT_FOUND_KEYS = {
   rows: "$dms.refusals.mockup.rows_not_found",
   example: "$dms.refusals.mockup.example_not_found",
   annotation: "$dms.refusals.mockup.annotation_not_found",
+  build: "$dms.refusals.mockup.build_not_found",
   node: "$dms.refusals.mockup.node_not_found",
   pageNode: "$dms.refusals.mockup.page_node_not_found",
   row: "$dms.refusals.mockup.row_not_found",

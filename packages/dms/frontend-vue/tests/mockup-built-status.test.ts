@@ -2,7 +2,9 @@
 import { createApp, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BUILT_STATUS_LOOK,
   builtStatus,
+  pageBuildOf,
   type MockupBuiltRelation,
   type MockupBuiltStatus,
 } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
@@ -60,6 +62,16 @@ describe("builtStatus", () => {
   ])("reads %s as %s", (_, overrides, expected) => {
     expect(builtStatus(relation(overrides))).toBe(expected);
   });
+
+  it("reads a page with no built page as to create (fails when it reads as matching, and the build that creates it goes unsaid)", () => {
+    expect(pageBuildOf(undefined).status).toBe("to_create");
+  });
+
+  it("gives each status an icon of its own (fails when two statuses differ by their colour alone)", () => {
+    const icons = Object.values(BUILT_STATUS_LOOK).map(({ icon }) => icon);
+
+    expect(new Set(icons).size).toBe(6);
+  });
 });
 
 describe("the sync status button", () => {
@@ -67,7 +79,7 @@ describe("the sync status button", () => {
   let syncs: number;
 
   function mount(
-    overrides: Partial<MockupBuiltRelation>,
+    overrides: Partial<MockupBuiltRelation> | undefined,
     props: { isSyncing?: boolean; isBusy?: boolean } = {},
   ): HTMLElement {
     vi.stubGlobal("useI18n", () => ({
@@ -79,7 +91,7 @@ describe("the sync status button", () => {
     const app = createApp({
       render: () =>
         h(MockupBuiltSyncStatus, {
-          relation: relation(overrides),
+          build: pageBuildOf(overrides && relation(overrides)),
           isSyncing: props.isSyncing ?? false,
           isBusy: props.isBusy ?? false,
           onSync: () => (syncs += 1),
@@ -123,10 +135,23 @@ describe("the sync status button", () => {
       "dms.mockup.built_status_unreachable",
     );
     expect(button.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
-      "dms.mockup.resync_blocked_builder_off",
+      "dms.mockup.resync_blocked_builder_off dms.mockup.built_hint_unreachable",
     );
     button.click();
     expect(syncs).toBe(0);
+  });
+
+  it("names a page with no built page as to create, runs nothing, and takes the focus so its tooltip opens with the keyboard (fails when it offers a sync with no built page to read, or a disabled button hides the hint from the keyboard)", () => {
+    const button = mount(undefined);
+
+    expect(button.textContent?.trim()).toBe(
+      "dms.mockup.built_status_to_create",
+    );
+    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.closest("[tabindex='0']")).not.toBeNull();
+    expect(button.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
+      "dms.mockup.built_hint_to_create",
+    );
   });
 
   it("shows a matching page's built version shortened to eight characters, and still syncs on a click (fails when the hash is shown whole, or a page in sync cannot be synced)", () => {
@@ -175,6 +200,9 @@ describe("the status of each page in the viewer", () => {
           { id: "order", title: "Order", parent: "orders", tree: [] },
           { id: "customers", title: "Customers", tree: [] },
           { id: "stock", title: "Stock", tree: [] },
+          { id: "seats", title: "Seats", extends: "saas.team", tree: [] },
+          { id: "plans", title: "Plans", extends: "saas.team", tree: [] },
+          { id: "poster", title: "Poster", custom: true, tree: [] },
         ],
       },
     });
@@ -195,6 +223,13 @@ describe("the status of each page in the viewer", () => {
             title: "Stock",
             built: relation({ editedLocally: true }),
           }),
+          mockupPage({
+            id: "seats",
+            title: "Team",
+            place: { kind: "extension", target: "saas.team", menu: "app" },
+            built: relation({ kind: "extension", builtChanged: true }),
+          }),
+          mockupPage({ id: "poster", title: "Poster", custom: true }),
         ],
       }),
     );
@@ -207,19 +242,28 @@ describe("the status of each page in the viewer", () => {
     vi.unstubAllGlobals();
   });
 
-  it("marks each page of the Pages tab, a sub-page too, by its status, and a page with no built page as new (fails when a sub-page is left unmarked, or a page with no built page shows a status)", async () => {
+  it("marks each page of the Pages tab, a sub-page too, by its status, and a page with no built page as to create (fails when a sub-page is left unmarked, or a page to create goes unsaid)", async () => {
     find('[data-dms-mockup-panel-tab="pages"]')?.click();
     await flush();
 
     expect(marker("orders")).toBe("matches");
     expect(marker("order")).toBe("both_changed");
     expect(marker("stock")).toBe("edited_locally");
-    expect(marker("customers")).toBe("new");
+    expect(marker("customers")).toBe("to_create");
     expect(
-      find('[data-dms-mockup-page-row="orders"] [aria-label]')?.getAttribute(
-        "aria-label",
-      ),
-    ).not.toBeNull();
+      find(
+        '[data-dms-mockup-page-row="stock"] [data-dms-mockup-page-built]',
+      )?.getAttribute("aria-label"),
+    ).toContain("dms.mockup.built_status_edited_locally");
+  });
+
+  it("gives every page that extends one page the status they are drawn with, and none to a page left as one sketch (fails when the second extension reads as a page to create, or the tab promises a build that refuses the sketch)", async () => {
+    find('[data-dms-mockup-panel-tab="pages"]')?.click();
+    await flush();
+
+    expect(marker("seats")).toBe("built_changed");
+    expect(marker("plans")).toBe("built_changed");
+    expect(marker("poster")).toBeUndefined();
   });
 
   it("still opens a page on a click on its row, marker included (fails when the marker swallows the click)", async () => {
@@ -236,7 +280,7 @@ describe("the status of each page in the viewer", () => {
     ).not.toBeNull();
   });
 
-  it("leaves the canvas without the old pill, and shows the top bar's button only on a page that has a built page (fails when the pill stays over the canvas, or Customers shows a button)", async () => {
+  it("leaves the canvas without the old pill, and shows the open page's status in the top bar, a page to create included (fails when the pill stays over the canvas, or Customers shows the status of the page before)", async () => {
     expect(find("[data-dms-mockup-built-pill]")).toBeNull();
 
     expect(
@@ -255,6 +299,8 @@ describe("the status of each page in the viewer", () => {
 
     find('[data-dms-mockup-page-row="customers"] button')?.click();
     await flush();
-    expect(find("[data-dms-mockup-sync-build]")).toBeNull();
+    expect(
+      find("[data-dms-mockup-sync-build]")?.dataset.dmsMockupBuiltStatus,
+    ).toBe("to_create");
   });
 });

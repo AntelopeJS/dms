@@ -48,10 +48,10 @@ const MAX_TEXT = 2000;
 const MAX_POINTER = 2048;
 const ID_BYTES = 12;
 
-const textSchema = z.string().trim().min(1).max(MAX_TEXT);
+export const annotationTextSchema = z.string().trim().min(1).max(MAX_TEXT);
 
 /** A spec JSON pointer: `""` or `/`-led segments. */
-const pointerSchema = z
+export const pointerSchema = z
   .string()
   .max(MAX_POINTER)
   .regex(/^(?:\/[^/]*)*$/);
@@ -78,7 +78,7 @@ export type AnnotationPlace = z.infer<typeof annotationPlaceSchema>;
 
 /** What a reviewer posts to pin a note: a place in the current spec, and the note. */
 export const annotationDraftSchema = annotationPlaceSchema
-  .extend({ text: textSchema })
+  .extend({ text: annotationTextSchema })
   .strict();
 export type AnnotationDraft = z.infer<typeof annotationDraftSchema>;
 
@@ -86,7 +86,7 @@ export type AnnotationDraft = z.infer<typeof annotationDraftSchema>;
 export const annotationPatchSchema = z
   .object({
     status: statusSchema.optional(),
-    text: textSchema.optional(),
+    text: annotationTextSchema.optional(),
     place: annotationPlaceSchema.optional(),
   })
   .strict();
@@ -132,7 +132,7 @@ type StrictSpec =
   | { kind: "invalid"; errors: MockupIssue[] };
 
 /** What a writer of a mockup's annotations holds while it runs: the mockup, its annotations path and the stamp writer of its spec lock. */
-interface Held {
+export interface Held {
   mockupsDir: string;
   name: MockupName;
   stamp: SpecStamper;
@@ -144,7 +144,7 @@ interface Held {
  * annotations file. Every writer of annotations takes them in this order, and
  * a note's anchoring may write the spec.
  */
-function locked<Result>(
+export function lockedAnnotations<Result>(
   mockupsDir: string,
   name: MockupName,
   run: (held: Held) => Promise<Result>,
@@ -313,7 +313,7 @@ export async function countAnnotationsByVersion(
  * page alone. A place on a node anchors on its block, stamping an id on the
  * spec when the block needs one.
  */
-async function anchorPlace(
+export async function anchorPlace(
   held: Held,
   place: AnnotationPlace,
 ): Promise<Anchoring> {
@@ -393,7 +393,7 @@ export async function createAnnotation(
   if (!(await exists(mockupDirectory(mockupsDir, name)))) {
     return { kind: "no_mockup" };
   }
-  return locked(mockupsDir, name, (held) => create(held, draft));
+  return lockedAnnotations(mockupsDir, name, (held) => create(held, draft));
 }
 
 /**
@@ -401,7 +401,7 @@ export async function createAnnotation(
  * versions. A resolved note keeps the time and version of its first
  * resolution; an open one has neither.
  */
-function withStatusAndText(
+export function withStatusAndText(
   annotation: StoredAnnotation,
   change: Pick<AnnotationPatch, "status" | "text">,
   newest: number | undefined,
@@ -471,7 +471,7 @@ export async function updateAnnotation(
   if (!(await exists(mockupDirectory(mockupsDir, name)))) {
     return { kind: "no_mockup" };
   }
-  return locked(mockupsDir, name, (held) => update(held, id, patch));
+  return lockedAnnotations(mockupsDir, name, (held) => update(held, id, patch));
 }
 
 /**
@@ -484,7 +484,7 @@ export async function deleteAnnotation(
   mockupsDir = defaultMockupsDir(),
 ): Promise<boolean> {
   if (!(await exists(mockupDirectory(mockupsDir, name)))) return false;
-  return locked(mockupsDir, name, async (held) => {
+  return lockedAnnotations(mockupsDir, name, async (held) => {
     const file = await readAnnotationsFile(held.path);
     const kept = file.annotations.filter((note) => note.id !== id);
     if (kept.length === file.annotations.length) return false;

@@ -16,6 +16,7 @@ import {
   syncFromBuild,
   withExtensionBaselines,
 } from "../../../mockup";
+import { pagesBySlug } from "../../../utils";
 import { stubPages, structureOf } from "../../helpers/live-page";
 
 /** The design the listing reads: these tests keep no capture, so any fingerprint does. */
@@ -94,6 +95,11 @@ function withRecordedAt(spec: JsonObject): JsonObject {
   };
 }
 
+/** The objects of `value`, a list of a raw spec. */
+function objectsOf(value: unknown): JsonObject[] {
+  return Array.isArray(value) ? value.filter(isJsonObject) : [];
+}
+
 /** `spec` with `node` added to the blocks of its first page. */
 function extendedHome(spec: JsonObject, node: JsonObject): JsonObject {
   const [home, ...rest] = Array.isArray(spec.pages) ? spec.pages : [];
@@ -143,7 +149,12 @@ describe("[unit] how a mockup page stands against its built page", () => {
       builtChanged: false,
       editedLocally: true,
       localBlocks: [
-        { pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" },
+        {
+          change: "added",
+          pointer: "/pages/0/tree/1",
+          type: "KpiCard",
+          id: "promo",
+        },
       ],
     };
     expect((await stateOf("home"))?.built).to.deep.equal(relation);
@@ -184,7 +195,12 @@ describe("[unit] how a mockup page stands against its built page", () => {
       builtChanged: true,
       editedLocally: true,
       localBlocks: [
-        { pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" },
+        {
+          change: "added",
+          pointer: "/pages/0/tree/1",
+          type: "KpiCard",
+          id: "promo",
+        },
       ],
     });
   });
@@ -214,7 +230,12 @@ describe("[unit] how a mockup page stands against its built page", () => {
       recorded: "v1",
       editedLocally: true,
       localBlocks: [
-        { pointer: "/pages/0/tree/0", type: "KpiCard", id: "promo" },
+        {
+          change: "added",
+          pointer: "/pages/0/tree/0",
+          type: "KpiCard",
+          id: "promo",
+        },
       ],
     };
     expect((await stateOf("orders-plus"))?.built).to.deep.equal({
@@ -232,6 +253,63 @@ describe("[unit] how a mockup page stands against its built page", () => {
       current: "v2",
       builtChanged: true,
     });
+  });
+});
+
+describe("[unit] what a build changes of a built page", () => {
+  overTheBuild();
+
+  it("tells the blocks added, changed and removed, each once, and what changed of the page itself, but says nothing of a removal once the built page moved (fails when a build's list misses a block, repeats a removed one's children, or blames the mockup for the app's change)", async () => {
+    const built = homeAt("v3");
+    built.blocks = structureOf("/", [
+      { name: "welcome", type: "KpiCard", config: { title: "Welcome" } },
+      { name: "visits", type: "KpiCard", config: { title: "Visits" } },
+      {
+        name: "notes",
+        type: "Card",
+        config: { title: "Notes" },
+        children: [{ name: "last", type: "KpiCard", config: {} }],
+      },
+    ]).blocks;
+    pages.structures.set("/", built);
+    const seeded = await seededDesk();
+    const [home] = objectsOf(seeded.pages);
+    const [welcome, visits] = objectsOf(home?.tree);
+    const hello = { ...welcome, options: { title: "Hello" } };
+    await writeSpecObject({
+      ...seeded,
+      pages: [{ ...home, title: "Start", tree: [PROMO, hello, visits ?? {}] }],
+    });
+
+    expect((await stateOf("home"))?.built).to.deep.include({
+      localBlocks: [
+        {
+          change: "added",
+          pointer: "/pages/0/tree/0",
+          type: "KpiCard",
+          id: "promo",
+        },
+        {
+          change: "changed",
+          pointer: "/pages/0/tree/1",
+          type: "KpiCard",
+          id: "welcome",
+          key: "welcome",
+        },
+      ],
+      removedBlocks: [
+        { id: "notes", key: "notes", type: "Card", title: "Notes" },
+      ],
+      changedDetails: ["title"],
+    });
+
+    pages.structures.set("/", { ...built, version: "v4" });
+    store.close();
+    store = new MockupStore(root, pages);
+
+    const moved = (await stateOf("home"))?.built;
+    expect(moved?.localBlocks.map(({ id }) => id)).to.deep.equal(["promo"]);
+    expect(moved).not.to.have.any.keys("removedBlocks", "changedDetails");
   });
 });
 
@@ -433,6 +511,54 @@ describe("[unit] the version an extension is written against", () => {
     ).to.deep.equal({
       version: 1,
       pages: [],
+    });
+  });
+});
+
+/** The route and the registered full id of a page whose builder category, `form`, lost the categories above it. */
+const NESTED_ROUTE = "/form/simple";
+const NESTED_ID = "library.components.form.simple";
+
+describe("[unit] a mockup page extending a built page in a nested category", () => {
+  overTheBuild();
+
+  beforeEach(() => {
+    const structure = structureOf(NESTED_ROUTE, [], "v1");
+    structure.page.id = "simple";
+    structure.page.category = "form";
+    pages.structures.set(NESTED_ROUTE, structure);
+    pagesBySlug[NESTED_ROUTE] = {
+      id: "simple",
+      fullId: NESTED_ID,
+      fullSlug: NESTED_ROUTE,
+      displayName: "Simple form",
+      layoutUrl: "",
+      category: undefined,
+    };
+  });
+
+  afterEach(() => {
+    delete pagesBySlug[NESTED_ROUTE];
+  });
+
+  it("finds the app's page by the full id the app registers it under, and syncs from it (fails when the id is read from the builder's category alone)", async () => {
+    await writeSpecObject({
+      version: 1,
+      title: "Desk",
+      pages: [
+        { id: "extra", title: "Extra", extends: NESTED_ID, tree: [PROMO] },
+      ],
+    });
+
+    expect((await stateOf("extra"))?.built).to.deep.include({
+      kind: "extension",
+      ref: NESTED_ROUTE,
+      current: "v1",
+    });
+    expect((await syncFromBuild(root, NAME, "extra", pages)).ok).to.equal(true);
+    expect((await specNow()).pages[0]).to.deep.include({
+      tree: [],
+      sourceVersion: "v1",
     });
   });
 });

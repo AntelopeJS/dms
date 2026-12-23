@@ -5,7 +5,10 @@ import { buildCanvasCards } from "../../utils/designComposition";
 import type { MockupWidth } from "../../utils/mockup";
 import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
+import { useMockupBuild } from "./useMockupBuild";
 import { useMockupCatalog } from "./useMockupCatalog";
+import { useMockupCustomerExport } from "./useMockupCustomerExport";
+import { useMockupCustomerImport } from "./useMockupCustomerImport";
 import { useMockupDatabase } from "./useMockupDatabase";
 import { useMockupDocument } from "./useMockupDocument";
 import { useMockupEditing } from "./useMockupEditing";
@@ -105,6 +108,14 @@ function useWorkbenchMockup(
     options.initialTenant,
   );
   const pdf = useMockupViewerExport(options.name, tenancy.tenant);
+  const customerExport = useMockupCustomerExport({
+    name: options.name,
+    title: viewed.title,
+    tenant: tenancy.tenant,
+    pages,
+    categories: viewed.categories,
+    modules: viewed.modules,
+  });
   const { sidebars, sidebarOf } = useMockupSidebars(
     viewed.shown,
     tenancy.tenant,
@@ -151,6 +162,7 @@ function useWorkbenchMockup(
     closePage,
     database,
     pdf,
+    customerExport,
     previewSrc,
     sidebars,
     sidebarOf,
@@ -227,7 +239,18 @@ function useWorkbenchEditing(
     design: design.writtenDesign,
     scheme: canvasScheme,
   });
-  return { locks, editing, overview, previewVariables, isDesignRead };
+  const customerImport = useMockupCustomerImport(
+    options.name,
+    overview.canvases,
+  );
+  return {
+    locks,
+    editing,
+    overview,
+    previewVariables,
+    isDesignRead,
+    customerImport,
+  };
 }
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
@@ -310,6 +333,7 @@ function useWorkbenchCanvas(
           blocks: editing.rects.value,
           width: frame.frameWidth.value,
           height: frame.frameHeight.value,
+          pageHeight: frame.pageHeightOf(overview.heightOf(page.id)),
           states: frame.sketchStates.of(page.id),
         },
       ];
@@ -322,7 +346,7 @@ function useWorkbenchCanvas(
     isPlacing: pins.isPlacing,
     isActive: computed(() => {
       if (studio.mode.value === "pages") return !database.isOpen.value;
-      return true;
+      return studio.mode.value === "design";
     }),
   });
   watch([studio.mode, database.isOpen], () => {
@@ -355,6 +379,7 @@ function useWorkbenchCanvas(
     closePanel: keys.closePanel,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
+    closeBuild: () => (studio.mode.value = "pages"),
     stepBackDatabase: database.stepBack,
     closeDatabase: database.close,
     page: () => frame.pageCamera,
@@ -431,6 +456,11 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       mockup.state.value?.moduleComponents ?? [],
     );
   });
+  function focusSpec(pointer: string): void {
+    mockup.database.close();
+    mockup.panels.reveal("right");
+    canvas.frame.focusWarning({ path: pointer });
+  }
   const health = useDesignHealth({
     design: studio.design,
     canvasValues: studio.canvasValues,
@@ -441,11 +471,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
     land: studio.components.land,
-    focusSpec: (pointer) => {
-      mockup.database.close();
-      mockup.panels.reveal("right");
-      canvas.frame.focusWarning({ path: pointer });
-    },
+    focusSpec,
   });
   const showInspector = inspectorReveal(mockup);
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
@@ -467,6 +493,20 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     health,
   });
   const { designVersions } = versions;
+  const building = useMockupBuild({
+    ...mockup,
+    mode: studio.mode,
+    pins: canvas.pins,
+    focusSpec,
+    authFetch: mockup.$authFetch,
+    run: mockup.session.build,
+    annotations: mockup.session.annotations,
+    builds: mockup.syncBuild.builds,
+    open: () => {
+      mockup.history.backToCurrent();
+      route.openBuild();
+    },
+  });
   const isPageOpen = computed(
     () =>
       studio.mode.value === "pages" &&
@@ -482,6 +522,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     designVersions,
     isPageOpen,
     search,
+    building,
     ...canvas,
   };
 }
