@@ -294,24 +294,24 @@ it("opens the ⋯ menu by keyboard on its first entry, then by click, and gives 
       host.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]'),
     );
   const isExpanded = () => button().getAttribute("aria-expanded");
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-  const press = async (key: string) => {
+  const press = (key: string) =>
     document.activeElement?.dispatchEvent(
       new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
     );
-    await settle();
-  };
 
   expect(isExpanded()).toBe("false");
   button().focus();
-  await press("Enter");
-  expect(isExpanded()).toBe("true");
-  expect(document.activeElement?.textContent?.trim()).toBe("Remove");
-  await press("Escape");
-  expect(isExpanded()).toBe("false");
-  expect(document.activeElement).toBe(button());
+  press("Enter");
+  await vi.waitFor(() => {
+    expect(isExpanded()).toBe("true");
+    expect(document.activeElement?.textContent?.trim()).toBe("Remove");
+  });
+  press("Escape");
+  await vi.waitFor(() => {
+    expect(isExpanded()).toBe("false");
+    expect(document.activeElement).toBe(button());
+  });
 
   button().click();
-  await settle();
-  expect(isExpanded()).toBe("true");
+  await vi.waitFor(() => expect(isExpanded()).toBe("true"));
 });
