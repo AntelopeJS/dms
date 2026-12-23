@@ -16,6 +16,7 @@ import {
   syncFromBuild,
   withExtensionBaselines,
 } from "../../../mockup";
+import { pagesBySlug } from "../../../utils";
 import { stubPages, structureOf } from "../../helpers/live-page";
 
 /** The design the listing reads: these tests keep no capture, so any fingerprint does. */
@@ -510,6 +511,54 @@ describe("[unit] the version an extension is written against", () => {
     ).to.deep.equal({
       version: 1,
       pages: [],
+    });
+  });
+});
+
+/** The route and the registered full id of a page whose builder category, `form`, lost the categories above it. */
+const NESTED_ROUTE = "/form/simple";
+const NESTED_ID = "library.components.form.simple";
+
+describe("[unit] a mockup page extending a built page in a nested category", () => {
+  overTheBuild();
+
+  beforeEach(() => {
+    const structure = structureOf(NESTED_ROUTE, [], "v1");
+    structure.page.id = "simple";
+    structure.page.category = "form";
+    pages.structures.set(NESTED_ROUTE, structure);
+    pagesBySlug[NESTED_ROUTE] = {
+      id: "simple",
+      fullId: NESTED_ID,
+      fullSlug: NESTED_ROUTE,
+      displayName: "Simple form",
+      layoutUrl: "",
+      category: undefined,
+    };
+  });
+
+  afterEach(() => {
+    delete pagesBySlug[NESTED_ROUTE];
+  });
+
+  it("finds the app's page by the full id the app registers it under, and syncs from it (fails when the id is read from the builder's category alone)", async () => {
+    await writeSpecObject({
+      version: 1,
+      title: "Desk",
+      pages: [
+        { id: "extra", title: "Extra", extends: NESTED_ID, tree: [PROMO] },
+      ],
+    });
+
+    expect((await stateOf("extra"))?.built).to.deep.include({
+      kind: "extension",
+      ref: NESTED_ROUTE,
+      current: "v1",
+    });
+    expect((await syncFromBuild(root, NAME, "extra", pages)).ok).to.equal(true);
+    expect((await specNow()).pages[0]).to.deep.include({
+      tree: [],
+      sourceVersion: "v1",
     });
   });
 });
