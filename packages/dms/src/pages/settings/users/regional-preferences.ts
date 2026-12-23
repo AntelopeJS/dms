@@ -9,7 +9,11 @@ import {
   isObject,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
-import type { RegionalPreferencesInput } from "../../../validation";
+import { z } from "zod";
+import {
+  type RegionalPreferencesInput,
+  regionalPreferencesSchema,
+} from "../../../validation";
 
 /**
  * How the Language & region form shows a regional preference left unset:
@@ -107,10 +111,9 @@ function isFieldBag(body: unknown): body is Record<string, unknown> {
 /**
  * A body of the Language & region form as the API takes it: "Automatic"
  * becomes null and the first day of the week a number. Anything else is
- * left for the schema to judge.
+ * left for {@link regionalPreferencesSchema} to judge.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- The raw body stays unparsed in and out: a non-object comes back as given, an object with its automatic and week-start values mapped, for regionalPreferencesSchema to judge in the route.
-export function fromRegionFormValues(body: unknown): unknown {
+export const regionFormSchema = z.preprocess((body) => {
   if (!isFieldBag(body)) return body;
   const values = { ...body };
   for (const key of REGIONAL_KEYS) {
@@ -120,6 +123,5 @@ export function fromRegionFormValues(body: unknown): unknown {
   if (isString(values.weekStart)) {
     values.weekStart = Number(values.weekStart);
   }
-  // oxlint-disable-next-line anti-slop/no-known-value-widening -- The mapped copy of the raw body goes back unparsed, for regionalPreferencesSchema to judge in the route.
   return values;
-}
+}, regionalPreferencesSchema);

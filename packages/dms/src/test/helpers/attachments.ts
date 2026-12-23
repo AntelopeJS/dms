@@ -7,6 +7,7 @@ import type { createAttachmentUpload, readAttachment } from "../../attachments";
 import { signUploadToken, type UploadTokenClaims } from "../../utils";
 import { type BodyResponse, parseBody } from "./parse-body";
 import {
+  isNull,
   isObject,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
@@ -143,22 +144,28 @@ export async function nativeUploadToken(
   return token;
 }
 
+/** Whether a layout value is an object or an array, which can hold a token. */
+function isNode(value: unknown): value is object {
+  return isObject(value) && !isNull(value);
+}
+
 export function findUploadToken(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This recursive layout boundary visits arbitrary JSON leaves; a component-owner type excludes primitive and array children.
   value: unknown,
   field: string,
 ): string | undefined {
-  if (!value || !isObject(value)) return undefined;
-  if (
-    "attachmentField" in value &&
-    value.attachmentField === field &&
-    "uploadToken" in value &&
-    isString(value.uploadToken)
-  )
-    return value.uploadToken;
-  return Object.values(value)
-    .map((child) => findUploadToken(child, field))
-    .find(Boolean);
+  if (isNode(value)) {
+    if (
+      "attachmentField" in value &&
+      value.attachmentField === field &&
+      "uploadToken" in value &&
+      isString(value.uploadToken)
+    )
+      return value.uploadToken;
+    return Object.values(value)
+      .map((child) => findUploadToken(child, field))
+      .find(Boolean);
+  }
+  return undefined;
 }
 
 export interface UploadedAttachment {

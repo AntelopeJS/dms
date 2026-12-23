@@ -6,6 +6,7 @@ import type { ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
 import SortableList from "../sortable/SortableList.vue";
+import { columnLabel } from "../../composables/table/types";
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 
@@ -53,8 +54,8 @@ const columnKey = (column: ListedColumn) => column.id;
 function mapColumns() {
   return order.value.flatMap((id) => {
     const col = rawColumns.value.find((candidate) => candidate.id === id);
-    const label = col?.columnDef.meta?.label;
-    return col && label ? [{ label, id: col.id, column: col }] : [];
+    const label = col && columnLabel(col);
+    return label ? [{ label, id: col.id, column: col }] : [];
   });
 }
 

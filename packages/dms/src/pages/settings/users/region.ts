@@ -9,11 +9,11 @@ import {
   PageController,
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
-import { regionalPreferencesSchema, validateFields } from "../../../validation";
+import { validateFields } from "../../../validation";
 import {
   applyRegionalPreferences,
-  fromRegionFormValues,
   readRegionalPreferences,
+  regionFormSchema,
   type RegionFormValues,
   toRegionFormValues,
 } from "./regional-preferences";
@@ -58,10 +58,7 @@ export class RegionSettingsController extends PageController("region", {
     @JSONBody() body: unknown,
     @Model(UserModel) userModel: UserModel,
   ): Promise<RegionFormValues> {
-    const input = validateFields(
-      fromRegionFormValues(body),
-      regionalPreferencesSchema,
-    );
+    const input = validateFields(body, regionFormSchema);
 
     const stored = await userModel.get(this.user._id);
     assert(stored, HTTP_NOT_FOUND, "error.user_not_found");

@@ -19,6 +19,7 @@ import {
 } from "../table-view/utils/sortableColumns";
 
 import type { TableColumnContext } from "./tableColumnTypes";
+import { isRightAligned } from "./types";
 
 const SORT_DIRECTION_ICON: ReadonlyMap<SortDirection, string> = new Map([
   ["asc", "i-ph-arrow-up"],
@@ -99,10 +100,6 @@ const createVisibilityMenuItem = <T extends Data>(
   return createMenuItem(t("dms.table.toggle_visibility"), "i-ph-eye", () =>
     column.toggleVisibility(),
   );
-};
-
-const isRightAligned = <T extends Data>(column: Column<T>): boolean => {
-  return column.columnDef.meta?.align === "right";
 };
 
 const cycleSorting = <T extends Data>(

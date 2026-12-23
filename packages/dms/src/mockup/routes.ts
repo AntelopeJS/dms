@@ -313,7 +313,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
         engine,
         name,
         id && { id, ...owner },
-        (event) => target.send(event.event, event.data),
+        (event) => target.send(event.event, { ...event.data }),
       );
       if (!stop) throw notFound("mockup");
       const ok = attachSessionFeed(target.sessionId, target.feed, stop);
@@ -405,7 +405,7 @@ function registerCreatedRoute(engine: MockupEngine) {
         feedTargetOf(this.requestContext, request.data.feed, owner.userId);
       if (!target) return { ok: false };
       const stop = await store.subscribeCreated((created) =>
-        target.send(CREATED_EVENT, created),
+        target.send(CREATED_EVENT, { ...created }),
       );
       return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
     }

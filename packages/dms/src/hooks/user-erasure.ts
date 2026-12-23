@@ -216,7 +216,7 @@ class HeldErasure {
   }
 }
 
-/** The date rows about the deleted user are older than: the same on every try. */
+/** The date no row about the deleted user is newer than: the same on every try. */
 function deletionDate({ deletedAt, requestedAt }: StoredErasure): Date {
   return new Date(deletedAt ?? requestedAt);
 }
