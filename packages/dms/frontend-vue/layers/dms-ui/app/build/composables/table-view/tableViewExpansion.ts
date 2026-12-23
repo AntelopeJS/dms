@@ -56,7 +56,7 @@ export function useTableViewExpansion<T extends Data>(
         expandedListedKey = next.listedKey;
         expanded.value = next.expanded;
       },
-      { immediate: true },
+      { immediate: true, flush: import.meta.env.SSR ? "sync" : "pre" },
     );
   }
 
