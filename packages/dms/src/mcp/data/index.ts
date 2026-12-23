@@ -10,4 +10,3 @@ export * from "./rate-limit";
 export * from "./refusal";
 export * from "./rows-request";
 export * from "./sandbox";
-export * from "./slots";

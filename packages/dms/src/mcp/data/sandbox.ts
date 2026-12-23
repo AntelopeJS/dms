@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { z } from "zod";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { createSlots, type Slots } from "../../utils/slots/index";
 import { JsonValueSchema } from "../json";
 import {
   COMPUTE_BUSY_MESSAGE,
@@ -15,7 +16,6 @@ import {
   COMPUTE_WORKERS,
 } from "./constants";
 import { DataRefusal } from "./refusal";
-import { createSlots, type Slots } from "./slots";
 import {
   RESULT_SIZE_ERROR,
   SANDBOX_WORKER_MARK,

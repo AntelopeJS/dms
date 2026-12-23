@@ -11,6 +11,7 @@ import {
 } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { expect } from "chai";
+import { getConfig } from "../../../config";
 import {
   buildStoreInstallations,
   buildStoreListing,
@@ -62,6 +63,31 @@ async function captureOutcome<T>(
   } catch (error) {
     return () => Promise.reject(error);
   }
+}
+
+/** Serves the store `declarations` and a development runtime, until the function it resolves to is called. */
+async function stubCore(
+  declarations: typeof ListModuleDeclarations,
+  runtime: Partial<Awaited<ReturnType<typeof GetRuntimeInfo>>> = {},
+): Promise<() => void> {
+  const realDeclarations = await captureOutcome(ListModuleDeclarations);
+  const realInfo = await GetRuntimeInfo();
+  ImplementInterface(
+    { ListModuleDeclarations, GetRuntimeInfo },
+    {
+      ListModuleDeclarations: declarations,
+      GetRuntimeInfo: async () => ({ ...realInfo, dev: true, ...runtime }),
+    },
+  );
+  return () => {
+    ImplementInterface(
+      { ListModuleDeclarations, GetRuntimeInfo },
+      {
+        ListModuleDeclarations: realDeclarations,
+        GetRuntimeInfo: async () => realInfo,
+      },
+    );
+  };
 }
 
 async function runToItsEnd(
@@ -136,25 +162,8 @@ describe("[unit] store/listing — the installation view gives each module the s
 
   before(async function () {
     this.timeout(SETUP_TIMEOUT_MS);
-    const realDeclarations = await captureOutcome(ListModuleDeclarations);
-    const realInfo = await GetRuntimeInfo();
     declarations = async () => DECLARED;
-    ImplementInterface(
-      { ListModuleDeclarations, GetRuntimeInfo },
-      {
-        ListModuleDeclarations: () => declarations(),
-        GetRuntimeInfo: async () => ({ ...realInfo, dev: true }),
-      },
-    );
-    restoreCore = () => {
-      ImplementInterface(
-        { ListModuleDeclarations, GetRuntimeInfo },
-        {
-          ListModuleDeclarations: realDeclarations,
-          GetRuntimeInfo: async () => realInfo,
-        },
-      );
-    };
+    restoreCore = await stubCore(() => declarations());
     npm = await recordNpm();
     folder = await mkdtemp(path.join(tmpdir(), "dms-store-installations-"));
     await loadWorkingCopies(folder);
@@ -260,5 +269,101 @@ describe("[unit] store/listing — the installation view gives each module the s
     await buildStoreInstallations();
 
     expect(await npm.runs()).to.deep.equal(before);
+  });
+});
+
+const LOOKUP_CATALOG_URL = "https://catalog.example.com/store-lookups.json";
+const NPM_RUNS_AT_ONCE = 5;
+const LOOKED_UP = ["one", "two", "three", "four", "five", "six"].map(
+  (name) => ({
+    id: `lookup-${name}`,
+    package: `@acme/lookup-${name}`,
+    icon: "i-ph-cube",
+    category: "content",
+  }),
+);
+
+const releasesAt = (version: string, interfaceRange: string) =>
+  Object.fromEntries(
+    LOOKED_UP.map((entry) => [
+      `${entry.package}@latest`,
+      {
+        version,
+        description: `What ${entry.id} does`,
+        dependencies: { "@antelopejs/interface-dms": interfaceRange },
+      },
+    ]),
+  );
+
+describe("[unit] store/listing — the npm lookups of a first listing", () => {
+  const realFetch = globalThis.fetch;
+  let store: ReturnType<typeof getConfig>["store"];
+  let restoreCore = (): void => undefined;
+  let npm: RecordingNpm;
+  let folder: string;
+  let listing: StoreListing;
+
+  before(async function () {
+    this.timeout(SETUP_TIMEOUT_MS);
+    folder = await mkdtemp(path.join(tmpdir(), "dms-store-lookups-"));
+    restoreCore = await stubCore(async () => ({}), { projectPath: folder });
+    npm = await recordNpm();
+    await npm.answer(releasesAt("1.0.0", "*"));
+    store = getConfig().store;
+    getConfig().store = { catalogUrl: LOOKUP_CATALOG_URL };
+    globalThis.fetch = async (input) =>
+      String(input) === LOOKUP_CATALOG_URL
+        ? Response.json({ version: 1, modules: LOOKED_UP })
+        : Response.json({}, { status: 404 });
+    listing = await buildStoreListing();
+  });
+
+  after(async () => {
+    globalThis.fetch = realFetch;
+    getConfig().store = store;
+    await npm.restore();
+    restoreCore();
+    await rm(folder, { recursive: true, force: true });
+  });
+
+  it("reads the version and the description of each module in one lookup (fails when a listing starts two lookups for one module)", async () => {
+    const lookups = (await npm.runs())
+      .filter((run) => run.startsWith("view @acme/"))
+      .map((run) => run.split(" ")[1]?.replace("@latest", ""));
+
+    expect(lookups).to.have.members(LOOKED_UP.map((entry) => entry.package));
+    expect(
+      listing.modules.map(({ id, latestVersion, description }) => ({
+        id,
+        latestVersion,
+        description,
+      })),
+    ).to.deep.equal(
+      LOOKED_UP.map(({ id }) => ({
+        id,
+        latestVersion: "1.0.0",
+        description: `What ${id} does`,
+      })),
+    );
+  });
+
+  it("runs a few npm at once, the reads of the releases' archives included (fails when a lookup or an archive starts its npm without waiting for a turn, or they run one by one)", async () => {
+    const runs = await npm.runs();
+
+    expect(runs.filter((run) => run.startsWith("pack "))).to.have.lengthOf(
+      LOOKED_UP.length,
+    );
+    expect(await npm.mostAtOnce()).to.be.within(2, NPM_RUNS_AT_ONCE);
+  });
+
+  it("asks npm again for an install, though the listing holds an answer (fails when an install trusts the cached release)", async () => {
+    await npm.answer(releasesAt("2.0.0", "^999.0.0"));
+
+    await runToItsEnd("install", "lookup-one");
+
+    const [installed, other] = (await buildStoreListing()).modules;
+    expect(installed?.error).to.contain("@acme/lookup-one@2.0.0 needs");
+    expect(installed?.latestVersion).to.equal("2.0.0");
+    expect(other?.latestVersion).to.equal("1.0.0");
   });
 });
