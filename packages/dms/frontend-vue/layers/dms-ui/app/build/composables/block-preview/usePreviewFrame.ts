@@ -16,6 +16,7 @@ import {
   type PreviewInboundMessage,
   type PreviewItemRect,
   type PreviewOutboundMessage,
+  type PreviewRect,
   type PreviewOpenMessage,
   type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
@@ -35,11 +36,12 @@ interface PreviewFrameOptions {
   onSelectHeader?: () => void;
   /** The preview's page was clicked on no block and not on its header. */
   onSelectPage?: () => void;
-  /** Where each block, and each static item of a list block, now sits, while inspecting. */
+  /** Where each block, each static item of a list block, and the page's own content now sit, while inspecting. */
   onLayout?: (
     blocks: PreviewBlockRect[],
     renderId?: number,
     items?: PreviewItemRect[],
+    content?: PreviewRect,
   ) => void;
   /** A block was double-clicked, on a text of it or not, while inspecting. */
   onOpen?: (message: PreviewOpenMessage) => void;
@@ -198,7 +200,12 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
       if (message.type === "layout")
-        options.onLayout?.(message.blocks, message.renderId, message.items);
+        options.onLayout?.(
+          message.blocks,
+          message.renderId,
+          message.items,
+          message.content,
+        );
     },
     open: (message) => {
       if (message.type === "open") options.onOpen?.(message);

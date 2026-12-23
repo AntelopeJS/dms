@@ -6,6 +6,7 @@ import {
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
+  type PreviewRect,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import type {
   MockupPageState,
@@ -227,17 +228,20 @@ export function liveFrames(
     /**
      * Has the live frame of `page` say its page is drawn and final, as its
      * preview does once the last render it was handed has settled: its blocks
-     * laid out, then `drawn`, both naming that render.
+     * laid out, in the box of its `content` when given, then `drawn`, both
+     * naming that render.
      */
     drawFrom: async (
       page: string,
       blocks: PreviewBlockRect[],
+      content?: PreviewRect,
     ): Promise<void> => {
       const target = windowOf(page);
       const rendered = postedTo(target).messages.findLast(
         (posted) => posted.type === "render",
       );
-      say(target, { type: "layout", blocks, renderId: rendered?.renderId });
+      const renderId = rendered?.renderId;
+      say(target, { type: "layout", blocks, content, renderId });
       if (rendered?.scope !== undefined) {
         say(target, {
           type: "drawn",

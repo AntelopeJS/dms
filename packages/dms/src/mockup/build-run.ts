@@ -11,6 +11,7 @@ import {
   writeAtomically,
 } from "./files";
 import type { MockupName, MockupPageState } from "./model";
+import { relativeRouteSchema } from "./route-patterns";
 
 const JSON_INDENT = 2;
 const FILE_VERSION = 1;
@@ -38,7 +39,13 @@ const pageFields = {
 const buildPageSchema = z.discriminatedUnion("state", [
   z.object({
     ...pageFields,
-    state: z.enum(["waiting", "building", "checking", "built"]),
+    state: z.enum(["waiting", "building", "checking"]),
+  }),
+  z.object({
+    ...pageFields,
+    state: z.literal("built"),
+    /** The page's route in the app, as the agent gave it. */
+    path: relativeRouteSchema.optional(),
   }),
   z.object({ ...pageFields, state: z.literal("failed"), error: z.string() }),
 ]);
@@ -61,7 +68,8 @@ export type MockupBuildRun = z.infer<typeof buildRunSchema>;
 
 /** What an agent reports of one page. */
 export type BuildReport =
-  | { page: string; state: "building" | "checking" | "built" }
+  | { page: string; state: "building" | "checking" }
+  | { page: string; state: "built"; path?: string }
   | { page: string; state: "failed"; error: string };
 
 /** The pages asked for cannot be started: one the build does not handle, or ones to sync first. */

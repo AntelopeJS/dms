@@ -13,11 +13,15 @@ export interface MockupLocalBlock {
   pointer: string;
   type?: string;
   id?: string;
+  /** The block's id in the built page and its parents', `/`-joined; absent on a block added. */
+  key?: string;
 }
 
 /** A block of a built page that its mockup page no longer holds: a build removes it. */
 export interface MockupRemovedBlock {
   id: string;
+  /** The block's id in the built page and its parents', `/`-joined. */
+  key: string;
   type?: string;
   /** The title it is built with. */
   title?: string;
@@ -83,6 +87,7 @@ function isRemovedBlock(value: Parameters<typeof isRecord>[0]): boolean {
   return (
     isRecord(value) &&
     isString(value.id) &&
+    isString(value.key) &&
     isOptionalString(value.type) &&
     isOptionalString(value.title)
   );
@@ -98,7 +103,8 @@ function isLocalBlock(value: Parameters<typeof isRecord>[0]): boolean {
     (value.change === "added" || value.change === "changed") &&
     isString(value.pointer) &&
     isOptionalString(value.type) &&
-    isOptionalString(value.id)
+    isOptionalString(value.id) &&
+    isOptionalString(value.key)
   );
 }
 

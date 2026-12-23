@@ -1,6 +1,6 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { formatRelativeDistance } from "#dms-core/app/utils/formatter";
-import { isRecord } from "./recordGuards";
+import { isOptionalString, isRecord } from "./recordGuards";
 
 /** The stream's event for a mockup's build: `{ run }`, `null` when there is none. */
 export const MOCKUP_BUILD_EVENT = "build";
@@ -16,6 +16,17 @@ export const MOCKUP_BUILD_STATES = [
 
 export type MockupBuildState = (typeof MOCKUP_BUILD_STATES)[number];
 
+/** The one look of each state of a page of a build: no two share an icon, so the colour is never the only sign. */
+export const BUILD_STATE_LOOK: Readonly<
+  Record<MockupBuildState, { icon: string; text: string }>
+> = {
+  waiting: { icon: "i-ph-clock", text: "text-muted" },
+  building: { icon: "i-ph-hammer-fill", text: "text-info" },
+  checking: { icon: "i-ph-magnifying-glass-bold", text: "text-warning" },
+  built: { icon: "i-ph-check-circle-fill", text: "text-success" },
+  failed: { icon: "i-ph-x-circle-fill", text: "text-error" },
+};
+
 /** A page of a build, as the server keeps it. */
 export interface MockupBuildPage {
   id: string;
@@ -25,6 +36,8 @@ export interface MockupBuildPage {
   at: string;
   /** What went wrong, on a page that failed. */
   error?: string;
+  /** The page's route in the app, on a page built, when the agent gave it. */
+  path?: string;
 }
 
 /** A build the user started in the Studio: the pages ticked, and how far each is. */
@@ -60,7 +73,8 @@ function isBuildPage(
     isString(value.at) &&
     (value.state === "failed"
       ? isString(value.error)
-      : value.error === undefined)
+      : value.error === undefined) &&
+    isOptionalString(value.path)
   );
 }
 

@@ -332,13 +332,14 @@ function usePickedLocale(
 }
 
 /**
- * Posts where each block sits while `isReporting`, at the next frame, and
- * only when it differs from the last post unless a report forces it. Each
+ * Posts where each block sits, and `root`, the box of the page's own content,
+ * while `isReporting`, at the next frame, and only when it differs from the last post unless a report forces it. Each
  * post names `renderId()`, the last render the preview received.
  */
 function layoutReporter(
   isReporting: () => boolean,
   renderId: () => number | undefined,
+  root: Readonly<ShallowRef<HTMLElement | null>>,
 ) {
   let frame: number | undefined;
   let lastLayout: string | undefined;
@@ -355,10 +356,18 @@ function layoutReporter(
         if (!isReporting()) return;
         const blocks = blockRects();
         const items = itemRects();
-        const layout = JSON.stringify([blocks, items]);
+        const content = root.value && documentRect(root.value);
+        const layout = JSON.stringify([blocks, items, content]);
         if (!forced && layout === lastLayout) return;
         lastLayout = layout;
-        postToParent(previewLayoutMessage(blocks, renderId(), items));
+        postToParent(
+          previewLayoutMessage(
+            blocks,
+            renderId(),
+            items,
+            content?.width ? content : undefined,
+          ),
+        );
       });
     },
     cancel: (): void => {
@@ -429,6 +438,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const layout = layoutReporter(
     () => inspecting.value || options.isMockupPage === true,
     () => renderId,
+    options.root,
   );
   const reportLayout = layout.report;
 

@@ -196,7 +196,7 @@ function ownContent({
 
 function localBlockOf(
   change: MockupLocalBlock["change"],
-  { node, pointer }: Pick<PlacedNode, "node" | "pointer">,
+  { node, pointer, key }: Pick<PlacedNode, "node" | "pointer" | "key">,
 ): MockupLocalBlock {
   const type = node.type ?? node.componentName;
   return {
@@ -204,16 +204,18 @@ function localBlockOf(
     pointer,
     ...(type !== undefined && { type }),
     ...(node.id !== undefined && { id: node.id }),
+    ...(change === "changed" && key !== undefined && { key }),
   };
 }
 
 const titleSchema = z.string().trim().min(1);
 
-function removedBlockOf(id: string, node: MockupNode): MockupRemovedBlock {
+function removedBlockOf(key: string, node: MockupNode): MockupRemovedBlock {
   const type = node.type ?? node.componentName;
   const title = titleSchema.safeParse(node.options?.title).data;
   return {
-    id,
+    id: node.id ?? key,
+    key,
     ...(type !== undefined && { type }),
     ...(title !== undefined && { title }),
   };
@@ -250,7 +252,7 @@ function removedFrom(
   return [...built].flatMap(([key, node]) => {
     const parent = key.slice(0, Math.max(key.lastIndexOf("/"), 0));
     if (kept.has(key) || (parent !== "" && !kept.has(parent))) return [];
-    return [removedBlockOf(node.id ?? key, node)];
+    return [removedBlockOf(key, node)];
   });
 }
 
@@ -366,7 +368,11 @@ async function extensionRelation(
 ): Promise<MockupBuiltLink> {
   const localBlocks = pages.flatMap(({ page, index }) =>
     page.tree.map((node, at) =>
-      localBlockOf("added", { node, pointer: `/pages/${index}/tree/${at}` }),
+      localBlockOf("added", {
+        node,
+        pointer: `/pages/${index}/tree/${at}`,
+        key: undefined,
+      }),
     ),
   );
   const recorded = pages.find(({ page }) => page.sourceVersion !== undefined)

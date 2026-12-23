@@ -22,6 +22,7 @@ const runSchema = z.object({
           id: z.string(),
           state: z.string(),
           error: z.string().optional(),
+          path: z.string().optional(),
         }),
       ),
     })
@@ -77,6 +78,26 @@ describe("[unit] the MCP tools of a build started in the Studio", () => {
 
     expect((await readRun())?.pages).to.deep.equal([
       { id: "leads", state: "failed", error: "No route" },
+      { id: "quotes", state: "waiting" },
+    ]);
+  });
+
+  it("keep the route the agent built a page at, and refuse one that leaves the app (fails when the Studio has nothing to link a new page to, or links a page to another site)", async () => {
+    await answer(
+      report,
+      { mockup: NAME, page: "leads", state: "built", path: "/crm/leads" },
+      reportSchema,
+    );
+    const outside = await run(report, {
+      mockup: NAME,
+      page: "quotes",
+      state: "built",
+      path: "//example.com/quotes",
+    });
+
+    expect(outside.isError).to.equal(true);
+    expect((await readRun())?.pages).to.deep.equal([
+      { id: "leads", state: "built", path: "/crm/leads" },
       { id: "quotes", state: "waiting" },
     ]);
   });

@@ -34,11 +34,15 @@ export interface MockupLocalBlock {
   pointer: string;
   type?: string;
   id?: string;
+  /** The block's id in the built page and its parents', `/`-joined; absent on a block added. */
+  key?: string;
 }
 
 /** A block of a built page that its mockup page no longer holds: a build removes it. */
 export interface MockupRemovedBlock {
   id: string;
+  /** The block's id in the built page and its parents', `/`-joined. */
+  key: string;
   type?: string;
   /** The title it is built with. */
   title?: string;
