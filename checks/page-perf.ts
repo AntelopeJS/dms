@@ -11,12 +11,13 @@ import {
   type DeclaredPage,
 } from "./dms-pages.ts";
 
-const USAGE = `usage: node checks/page-perf.ts <url> <session.json> <out> [--runs 3] [--module <id>]
+const USAGE = `usage: node checks/page-perf.ts <url> <session.json> <out> [--runs 3] [--module <id>] [--page <slug>]...
 
 Measures every page the DMS at <url> declares and writes <out>.json and <out>.md.
 <session.json> is the Playwright storage state of a signed-in owner:
 npx playwright open --save-storage=<session.json> <url>
 The run renews it and writes it back: use it nowhere else meanwhile.
+--page keeps only the pages it names; name the list page of a \`:id\` page too.
 
 A visit warms each page and reads its heap, then Lighthouse's desktop preset
 runs --runs times with an empty cache; the row is the run of the median score.
@@ -24,6 +25,7 @@ The scores follow this machine's CPU: run it on an idle machine, and compare
 only runs of one machine.`;
 
 const GOOD_SCORE = 90;
+const GOOD_CLS = 0.1;
 const DESKTOP = { width: 1350, height: 940 };
 const QUIET_MS = 1000;
 const SETTLE_LIMIT_MS = 20_000;
@@ -40,6 +42,23 @@ const ReportSchema = z.object({
     "largest-contentful-paint": MetricSchema,
     "total-blocking-time": MetricSchema,
     "cumulative-layout-shift": MetricSchema,
+    "layout-shifts": z.object({
+      details: z.object({
+        items: z.array(
+          z.object({
+            score: z.number(),
+            node: z.union([
+              z.object({
+                selector: z.string(),
+                nodeLabel: z.string(),
+                snippet: z.string(),
+              }),
+              z.object({ value: z.string() }),
+            ]),
+          }),
+        ),
+      }),
+    }),
     "speed-index": MetricSchema,
     "server-response-time": MetricSchema,
     "resource-summary": z.object({
@@ -62,12 +81,21 @@ const RowsSchema = z.object({
   results: z.array(z.object({ _id: z.string() })),
 });
 
+interface Shift {
+  score: number;
+  /** The element that moved the most, or Lighthouse's word that it is gone from the page. */
+  element: string;
+  text?: string;
+  snippet?: string;
+}
+
 interface Run {
   score: number;
   fcpMs: number;
   lcpMs: number;
   tbtMs: number;
   cls: number;
+  shifts: Shift[];
   speedIndexMs: number;
   serverMs: number;
   bytes: Record<string, number>;
@@ -87,7 +115,7 @@ interface Result extends DeclaredPage {
   address?: string;
   visit?: Visit;
   median?: Run;
-  scores: number[];
+  audits: Run[];
   error?: string;
 }
 
@@ -225,6 +253,16 @@ async function audit(address: URL, port: number): Promise<Run> {
     lcpMs: audits["largest-contentful-paint"].numericValue,
     tbtMs: audits["total-blocking-time"].numericValue,
     cls: audits["cumulative-layout-shift"].numericValue,
+    shifts: audits["layout-shifts"].details.items.map(({ score, node }) =>
+      "value" in node
+        ? { score, element: node.value }
+        : {
+            score,
+            element: node.selector,
+            text: node.nodeLabel.replaceAll(/\s+/g, " "),
+            snippet: node.snippet,
+          },
+    ),
     speedIndexMs: audits["speed-index"].numericValue,
     serverMs: audits["server-response-time"].numericValue,
     bytes: Object.fromEntries(
@@ -242,7 +280,7 @@ const ms = (value: number) => value.toFixed(0);
 const kb = (bytes = 0) => (bytes / 1024).toFixed(0);
 const mb = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
 
-function noteOf({ address, slug, visit: seen, scores, error }: Result): string {
+function noteOf({ address, slug, visit: seen, audits, error }: Result): string {
   if (error) return error;
   if (!address || !seen) return "no record to open it with";
   return [
@@ -254,8 +292,37 @@ function noteOf({ address, slug, visit: seen, scores, error }: Result): string {
     ...(seen.failedRequests.length
       ? [`${seen.failedRequests.length} failed requests`]
       : []),
-    `runs ${scores.join(", ")}`,
+    `runs ${audits.map(({ score }) => score).join(", ")}`,
   ].join("; ");
+}
+
+function markdown(head: string[], rows: string[][]): string {
+  return [head, head.map(() => "---"), ...rows]
+    .map((cells) => `| ${cells.join(" | ")} |`)
+    .join("\n");
+}
+
+/** The shifts of each page's worst run, because a shift can miss a run. */
+function shiftTable(results: Result[]): string {
+  const rows = results.flatMap(({ slug, audits }) => {
+    const [worst] = audits.toSorted((left, right) => right.cls - left.cls);
+    if (!worst || worst.cls < GOOD_CLS) return [];
+    return [
+      [
+        `\`${slug}\``,
+        audits.map(({ cls }) => cls.toFixed(3)).join(", "),
+        worst.shifts
+          .map(
+            ({ score, element, text = "" }) =>
+              `${score.toFixed(3)} \`${element}\` ${text.replaceAll("|", "\\|")}`,
+          )
+          .join("<br>"),
+      ],
+    ];
+  });
+  return rows.length
+    ? markdown(["Page", "CLS of each run", "What moved in the worst run"], rows)
+    : "None.";
 }
 
 function table(results: Result[]): string {
@@ -304,9 +371,7 @@ function table(results: Result[]): string {
       noteOf(result),
     ];
   });
-  return [head, head.map(() => "---"), ...rows]
-    .map((cells) => `| ${cells.join(" | ")} |`)
-    .join("\n");
+  return markdown(head, rows);
 }
 
 function report(url: string, runs: number, results: Result[]): string {
@@ -322,6 +387,8 @@ function report(url: string, runs: number, results: Result[]): string {
     `${results.length} pages declared, ${measured.length} measured, ${under.length} under ${GOOD_SCORE}. Median of ${runs} Lighthouse desktop runs on ${cpus().length} × ${cpus()[0]?.model ?? "unknown CPU"}, ${new Date().toISOString()}.`,
     `## Under ${GOOD_SCORE}`,
     under.length ? table(under) : "None.",
+    `## Layout shifts of ${GOOD_CLS} or more`,
+    shiftTable(results),
     ...[...byModule].flatMap(([module, pages]) => [
       `## ${module} (${pages.length})`,
       table(pages),
@@ -334,6 +401,7 @@ const { values, positionals } = parseArgs({
   options: {
     runs: { type: "string", default: "3" },
     module: { type: "string" },
+    page: { type: "string", multiple: true },
   },
 });
 const [url, session, out] = positionals;
@@ -354,15 +422,14 @@ const [port] = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split(
 
 async function measure(page: DeclaredPage, seen: Seen): Promise<Result> {
   const address = addressOf(page, seen);
-  const result: Result = { ...page, address, scores: [] };
+  const result: Result = { ...page, address, audits: [] };
   if (!address) return result;
   const target = new URL(address, url);
   try {
     result.visit = await visit(context, target, page.slug, seen);
-    const audits: Run[] = [];
-    while (audits.length < runs) audits.push(await audit(target, Number(port)));
-    result.scores = audits.map(({ score }) => score);
-    result.median = audits.toSorted((a, b) => a.score - b.score)[
+    while (result.audits.length < runs)
+      result.audits.push(await audit(target, Number(port)));
+    result.median = result.audits.toSorted((a, b) => a.score - b.score)[
       Math.floor((runs - 1) / 2)
     ];
   } catch (error) {
@@ -376,7 +443,9 @@ try {
   await context.addInitScript(deferRealtime);
   await context.addCookies(sessionCookies(session));
   const pages = (await declaredPages(context.request, url)).filter(
-    ({ module }) => !values.module || module === values.module,
+    ({ module, slug }) =>
+      (!values.module || module === values.module) &&
+      (!values.page || values.page.includes(slug)),
   );
   const seen: Seen = { links: [], firstListedId: new Map() };
   const ordered = [
@@ -386,7 +455,7 @@ try {
   for (const page of ordered) {
     const result = await measure(page, seen);
     results.push(result);
-    console.log(`${page.slug}  ${result.scores.join(" ") || noteOf(result)}`);
+    console.log(`${page.slug}  ${noteOf(result)}`);
     if (result.visit?.finalPath === "/auth" && !page.slug.startsWith("/auth"))
       throw new Error("the session ended");
   }
