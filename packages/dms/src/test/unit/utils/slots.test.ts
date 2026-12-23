@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "chai";
-import { createSlots } from "../../../mcp/data";
+import { createSlots } from "../../../utils/slots/index";
 
 const WAIT_MS = 50;
 
@@ -24,7 +24,7 @@ async function refusedBusy(taken: Promise<void>): Promise<boolean> {
   }
 }
 
-describe("[unit] data compute slots", () => {
+describe("[unit] utils/slots", () => {
   it("refuses a caller at once when every slot is held and the queue is full", async () => {
     const gate = slots(1);
     await gate.take();
