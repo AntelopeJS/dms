@@ -59,7 +59,7 @@ export function useTableViewArrival<T extends Data>(
       ],
     },
   );
-  onMounted(() => void tablePreferences.settleArrival());
+  onMounted(() => detach(tablePreferences.settleArrival()));
   const { sendComponentEvent } = useComponentEvent(componentId);
   const { processI18n } = useTranslation();
   return {

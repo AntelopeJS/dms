@@ -3,6 +3,7 @@ import {
   CARDS_DISPLAY_ID,
 } from "../../../composables/table-view/types";
 import { KANBAN_DISPLAY_BRIDGE_KEY } from "../../../composables/table-view/kanban";
+import { detach } from "../detach";
 import { tableWriteErrorOptions } from "./utils/writeError";
 import { buildTableQuery, isFilterEffective } from "./utils/tableQuery";
 import { useGroupedRows } from "./useGroupedRows";
@@ -126,7 +127,7 @@ export function useTableViewGrouping<T extends Data>(
     groupByField: kanbanGroupBy,
     editAction: tableProps.value.rowActions?.edit,
     deleteAction: tableProps.value.rowActions?.delete,
-    onCardMoved: () => void deferred.refreshCounts(),
+    onCardMoved: () => detach(deferred.refreshCounts()),
   });
   return { refreshGroupCounts, grouping };
 }

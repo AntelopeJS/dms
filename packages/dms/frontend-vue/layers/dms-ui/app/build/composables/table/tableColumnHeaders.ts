@@ -5,10 +5,8 @@ import type {
   Table,
 } from "@tanstack/vue-table";
 import type { Data } from "../../components/table/TableRoot.vue";
-import Button from "@nuxt/ui/components/Button.vue";
-import DropdownMenu, {
-  type DropdownMenuItem,
-} from "@nuxt/ui/components/DropdownMenu.vue";
+import type { DropdownMenuItem } from "@nuxt/ui/components/DropdownMenu.vue";
+import TableMenuButton from "../../components/table/TableMenuButton.vue";
 import {
   createMenuItem,
   createSeparator,
@@ -239,21 +237,20 @@ const createColumnHeader = <T extends Data>(
     [
       renderSortableLabel(context, column, label, { isSorted, cue, Icon }),
       h(
-        DropdownMenu,
+        TableMenuButton,
         {
-          items: menuItems,
+          button: {
+            id: `col-header-${column.id}`,
+            icon: appConfig.ui.icons.ellipsis,
+            variant: ButtonVariant.ghost,
+            size: Size.tiny,
+            color: Color.neutral,
+            square: true,
+            class: config.ui.value.colOptionsTrigger(),
+          },
+          menu: { items: menuItems },
         },
         {
-          default: () =>
-            h(Button, {
-              id: `col-header-${column.id}`,
-              icon: appConfig.ui.icons.ellipsis,
-              variant: ButtonVariant.ghost,
-              size: Size.tiny,
-              color: Color.neutral,
-              square: true,
-              class: config.ui.value.colOptionsTrigger(),
-            }),
           "sort-asc-trailing": () =>
             isSorted === "asc"
               ? h(Icon, {

@@ -11,6 +11,7 @@ import type {
   TableRowGrouping,
 } from "../../components/table/TableRoot.vue";
 import { useColumnValueRenderer } from "../data-types/useColumnValueRenderer";
+import { detach } from "../detach";
 import type { TableCountQuery } from "./useTableRows";
 import type { RowActionRule } from "#dms-core/app/types/row-action";
 import {
@@ -125,7 +126,7 @@ export function useGroupedRows(options: GroupedRowsOptions) {
   };
 
   if (grouped.value?.count) {
-    watch(countQueries, () => void refreshCounts(), {
+    watch(countQueries, () => detach(refreshCounts()), {
       immediate: true,
       deep: true,
     });

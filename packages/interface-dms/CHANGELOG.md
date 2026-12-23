@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.21.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.6...interface-v0.21.7)
+
+### 🔥 Performance
+
+- **dms:** Read the caller's member row once per page request ([#1939](https://github.com/AntelopeJS/dms/pull/1939))
+
+### 🩹 Fixes
+
+- **dms:** A held controller table keeps its rows through search and sort ([#1934](https://github.com/AntelopeJS/dms/pull/1934))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.6
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.5...interface-v0.21.6)

@@ -22,7 +22,7 @@
     "@antelopejs/dms-eslint-plugin": "workspace:*",
     "@antelopejs/dms-frontend": "~0.13.3",
     "@antelopejs/event-store-database": "~0.1.0",
-    "@antelopejs/tooling-configs": "~0.11.13",
+    "@antelopejs/tooling-configs": "~0.12.0",
     "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.46.0",
     "eslint": "^10.9.1",

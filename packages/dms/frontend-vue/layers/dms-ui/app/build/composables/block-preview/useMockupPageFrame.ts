@@ -204,7 +204,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     canvas: shallowRef<HTMLElement | null>(null),
     stage: shallowRef<HTMLElement | null>(null),
   };
-  const sketchStates = useMockupSketchStates(() => void sync());
+  const sketchStates = useMockupSketchStates(() => detach(sync()));
   const frames = useMockupFrameRender(options, sketchStates);
   const acks = renderAcknowledgments(options.onDrawn);
   let syncing = 0;
@@ -236,7 +236,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
 
   const bridge = usePreviewFrame({
     frame: elements.preview,
-    onReady: () => void startDrawing(),
+    onReady: () => detach(startDrawing()),
     onDrawn: acks.drawn,
     onSelect: (layoutPath, reported, item) => {
       options.editing.selectPath(layoutPath, item);

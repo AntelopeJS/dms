@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dmsVersion": "0.31.15",
+  "dmsVersion": "0.31.16",
   "blocks": [
     {
       "type": "ActivityFeed",
@@ -959,6 +959,17 @@
             "widget": "select"
           }
         },
+        "fetchOnServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+          "ui": {
+            "label": "Load with the page",
+            "group": "data",
+            "widget": "switch",
+            "advanced": true
+          }
+        },
         "periodScope": {
           "type": "string",
           "optional": true,
@@ -1047,6 +1058,7 @@
         }
       },
       "defaults": {
+        "fetchOnServer": true,
         "card": true
       },
       "presentation": {
@@ -17746,6 +17758,17 @@
             "widget": "select"
           }
         },
+        "fetchOnServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+          "ui": {
+            "label": "Load with the page",
+            "group": "data",
+            "widget": "switch",
+            "advanced": true
+          }
+        },
         "periodScope": {
           "type": "string",
           "optional": true,
@@ -17816,7 +17839,8 @@
       },
       "defaults": {
         "card": true,
-        "columns": 1
+        "columns": 1,
+        "fetchOnServer": true
       },
       "presentation": {
         "version": 1,
@@ -20491,6 +20515,17 @@
             "widget": "select"
           }
         },
+        "fetchOnServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+          "ui": {
+            "label": "Load with the page",
+            "group": "data",
+            "widget": "switch",
+            "advanced": true
+          }
+        },
         "periodScope": {
           "type": "string",
           "optional": true,
@@ -20560,7 +20595,8 @@
         }
       },
       "defaults": {
-        "columns": 3
+        "columns": 3,
+        "fetchOnServer": true
       },
       "presentation": {
         "version": 1,
@@ -22482,6 +22518,17 @@
             "widget": "select"
           }
         },
+        "fetchOnServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+          "ui": {
+            "label": "Load with the page",
+            "group": "data",
+            "widget": "switch",
+            "advanced": true
+          }
+        },
         "periodScope": {
           "type": "string",
           "optional": true,
@@ -22551,7 +22598,8 @@
         }
       },
       "defaults": {
-        "layout": "joined"
+        "layout": "joined",
+        "fetchOnServer": true
       },
       "presentation": {
         "version": 1,

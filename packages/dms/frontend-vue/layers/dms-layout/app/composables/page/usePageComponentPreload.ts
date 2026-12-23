@@ -1,17 +1,20 @@
 import type { AsyncComponentLoader, Component } from "vue";
 import { isFunction } from "#dms-core/app/utils/type-check";
+import { preloadPhoneFormat } from "#dms-ui/app/entries/composables/data-types/phoneFormat";
 
-function collectFromComponentInfo(
-  info: ComponentInfo | undefined,
-  names: Set<string>,
-): void {
-  if (!info) return;
-  if (info.componentName) {
-    names.add(info.componentName);
-  }
-  for (const child of info.children || []) {
-    collectFromComponentInfo(child.component, names);
-  }
+function withChildren(info: ComponentInfo | undefined): ComponentInfo[] {
+  if (!info) return [];
+  const children = info.children ?? [];
+  return [info, ...children.flatMap((child) => withChildren(child.component))];
+}
+
+function pageLayoutComponents(
+  layout: PageLayout | null | undefined,
+): ComponentInfo[] {
+  return [
+    ...(layout?.layout?.children ?? []).map((child) => child.component),
+    ...Object.values(layout?.components ?? {}),
+  ].flatMap(withChildren);
 }
 
 /**
@@ -24,16 +27,10 @@ function collectFromComponentInfo(
 export function collectPageLayoutComponentNames(
   layout: PageLayout | null | undefined,
 ): string[] {
-  if (!layout) return [];
-
-  const names = new Set<string>();
-  for (const child of layout.layout?.children || []) {
-    collectFromComponentInfo(child.component, names);
-  }
-  for (const info of Object.values(layout.components || {})) {
-    collectFromComponentInfo(info, names);
-  }
-  return [...names];
+  const names = pageLayoutComponents(layout).flatMap(
+    ({ componentName }) => componentName || [],
+  );
+  return [...new Set(names)];
 }
 
 /** A component `defineAsyncComponent` made, which keeps its chunk loader. */
@@ -48,22 +45,24 @@ function hasAsyncLoader(
 }
 
 function loadPageLayoutComponents(layout: PageLayout | null | undefined) {
-  return Promise.all(
-    collectPageLayoutComponentNames(layout).flatMap((name) => {
+  return Promise.all([
+    ...collectPageLayoutComponentNames(layout).flatMap((name) => {
       const component = resolveDmsComponent(name);
       return component && hasAsyncLoader(component)
         ? [component.__asyncLoader()]
         : [];
     }),
-  );
+    preloadPhoneFormat(pageLayoutComponents(layout)),
+  ]);
 }
 
 export const PAGE_COMPONENTS_WAIT_MS = 3_000;
 
 /**
- * Start fetching the chunks of every component a page layout references,
- * in parallel, instead of letting each <Component :is> trigger its own
- * fetch when it mounts (which waterfalls for nested children).
+ * Start fetching the chunks of every component a page layout references, and
+ * of the phone formatter its blocks use, in parallel, instead of letting each
+ * <Component :is> trigger its own fetch when it mounts (which waterfalls for
+ * nested children).
  * No-op on the server: SSR resolves async components during render.
  *
  * Settles once they are all in, or failed, or after

@@ -79,7 +79,7 @@ export class SalesPage extends PageController("sales", {
 
 | Package                                     | Supported | Tested with                                              |
 | ------------------------------------------- | --------- | -------------------------------------------------------- |
-| `@antelopejs/core`                          | `~1.26.0` | `1.26.1`                                                 |
+| `@antelopejs/core`                          | `~1.26.0` | `1.26.2`                                                 |
 | `@antelopejs/dms-design`                    | `^0.0.5`  | `0.0.5`                                                  |
 | `@antelopejs/dms-eslint-plugin`             | `~0.0.6`  | `0.0.6`                                                  |
 | `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`                                                  |
@@ -89,10 +89,10 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`                                                  |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`                                                  |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`                                                  |
-| `@antelopejs/interface-dms`                 | `~0.21.6` | `0.21.6`                                                 |
+| `@antelopejs/interface-dms`                 | `~0.21.7` | `0.21.7`                                                 |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`                                                  |
 | `@antelopejs/interface-dms-builder`         | `~0.8.3`  | `0.8.3`                                                  |
-| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`                                                  |
+| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.3`                                                  |
 | `@antelopejs/interface-event-store`         | `~0.1.0`  | `file:vendor/antelopejs-interface-event-store-0.1.0.tgz` |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.11`                                                 |
 | `@antelopejs/interface-redis`               | `~0.1.0`  | `0.1.0`                                                  |
@@ -127,5 +127,5 @@ This package lives in the [`AntelopeJS/dms`](https://github.com/AntelopeJS/dms) 
 
 <!-- antelopejs-docs-node:start -->
 
-This package requires Node.js `>=22.12.0`.
+This package requires Node.js `>=24`.
 <!-- antelopejs-docs-node:end -->

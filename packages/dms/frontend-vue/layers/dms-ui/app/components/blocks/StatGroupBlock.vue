@@ -32,6 +32,8 @@ interface StatGroupBlockProps extends DefaultComponentProps {
   label?: string;
   fetchUrl?: string;
   fetchUrlMethod?: string;
+  /** Off, a server render leaves `fetchUrl` to the browser. */
+  fetchOnServer?: boolean;
   /** Id of the PeriodSelector the data follows. */
   periodScope?: string;
   /** Topics whose events make the block read `fetchUrl` again. */
@@ -53,6 +55,7 @@ const props = withDefaults(defineProps<StatGroupBlockProps>(), {
   label: undefined,
   fetchUrl: undefined,
   fetchUrlMethod: undefined,
+  fetchOnServer: true,
   periodScope: undefined,
   realtimeTopic: undefined,
   empty: undefined,
@@ -68,6 +71,7 @@ const { items, isPending, hasError, notFound, refresh, itemAttrs } =
     items: () => props.items,
     fetchUrl: props.fetchUrl,
     fetchUrlMethod: props.fetchUrlMethod,
+    fetchOnServer: props.fetchOnServer,
     periodScope: props.periodScope,
     realtimeTopic: props.realtimeTopic,
     routeParams: () => props.routeParams,

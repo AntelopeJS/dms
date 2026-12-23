@@ -1,7 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>AntelopeJS/.github:renovate.json5"],
+  "postUpdateOptions": ["pnpmDedupe"],
   "packageRules": [
+    {
+      "description": "The Vue layer runs the exact tailwind-variants release @nuxt/ui pins: two releases merge classes differently and drop border colors, and checks/single-tailwind-variants.test.mjs refuses them. It moves by hand with the @nuxt/ui update that moves the pin",
+      "matchPackageNames": ["tailwind-variants"],
+      "enabled": false
+    },
     {
       "description": "vue3-apexcharts 1.11 needs apexcharts 5.10 or later, a major bump of the apexcharts the Vue layer runs",
       "matchPackageNames": ["vue3-apexcharts"],

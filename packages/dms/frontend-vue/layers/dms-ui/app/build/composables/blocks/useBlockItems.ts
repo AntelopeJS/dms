@@ -33,6 +33,7 @@ export interface UseBlockItemsOptions<T> {
    */
   fetchUrl?: string;
   fetchUrlMethod?: string;
+  fetchOnServer?: boolean;
   /** Id of the PeriodSelector whose period `fetchUrl` is requested with. */
   periodScope?: string;
   /** Topics whose events make the block read `fetchUrl` again. */
@@ -88,6 +89,7 @@ export function useBlockItems<T>(
   >({
     fetchUrl: options.fetchUrl,
     fetchUrlMethod: options.fetchUrlMethod,
+    fetchOnServer: options.fetchOnServer,
     periodScope: options.periodScope,
     realtimeTopic: options.realtimeTopic,
     routeParams: options.routeParams,

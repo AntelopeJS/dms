@@ -1,4 +1,10 @@
-import { type ComputedRef, computed } from "vue";
+import {
+  type AppContext,
+  computed,
+  getCurrentInstance,
+  type Ref,
+  shallowRef,
+} from "vue";
 import { tv } from "../utils/tv";
 import {
   isBoolean,
@@ -98,8 +104,8 @@ function readOverride(
 }
 
 const overrides = new WeakMap<
-  ReturnType<typeof useDmsAppConfig>,
-  Map<DmsAtomKey, ComputedRef<ConfigRecord | undefined>>
+  AppContext | ReturnType<typeof useDmsAppConfig>,
+  Map<DmsAtomKey, Readonly<Ref<ConfigRecord | undefined>>>
 >();
 
 /**
@@ -109,14 +115,18 @@ const overrides = new WeakMap<
  */
 export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
   const config = useDmsAppConfig();
-  let byKey = overrides.get(config);
+  const owner = import.meta.env.SSR ? getCurrentInstance()?.appContext : config;
+  if (!owner) return readOverride(config, key);
+  let byKey = overrides.get(owner);
   if (!byKey) {
     byKey = new Map();
-    overrides.set(config, byKey);
+    overrides.set(owner, byKey);
   }
   let override = byKey.get(key);
   if (!override) {
-    override = computed(() => readOverride(config, key));
+    override = import.meta.env.SSR
+      ? shallowRef(readOverride(config, key))
+      : computed(() => readOverride(config, key));
     byKey.set(key, override);
   }
   return override.value;

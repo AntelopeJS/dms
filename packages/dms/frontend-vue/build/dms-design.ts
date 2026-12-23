@@ -43,6 +43,12 @@ const STYLESHEET = normalizePath(
     ),
   ),
 );
+const DESIGN_PACKAGE = "@antelopejs/dms-design";
+/**
+ * The CommonJS entry the layers value-import, named through the layer: the
+ * dashboard's workspace installs `dms-design` under it only.
+ */
+const CSS_IMAGE_DEPENDENCY = `@antelopejs/dms-frontend-vue > ${DESIGN_PACKAGE}/css-image`;
 const TOKENS_MARKER = "/* @dms-design-tokens */";
 const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
@@ -166,6 +172,10 @@ function platformFile(
  *   resolved values `{ light, dark }`, and `virtual:dms-design/public` the
  *   vocabulary of sketches `{ variables, aliases }`: the names of the public
  *   variables and the `--sketch-*` alias of each it keeps for older sketches.
+ * - The development server pre-bundles `@antelopejs/dms-design/css-image` for
+ *   the browser and lets Node load the package for the server render: linked
+ *   from a checkout, its CommonJS build is outside `node_modules`, where Vite
+ *   would take it for ES module sources.
  * - The development server serves the files of the ★ folder's `brand/` and
  *   `fonts/` whose real path stays in their folder, and no other file of it:
  *   it lets Vite serve `design/brand/`, `design/fonts/` and the project's
@@ -218,6 +228,8 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       served = servedFolders(projectRoot);
       const allowed = [...served, systemsDirectory(projectRoot)];
       return {
+        optimizeDeps: { include: [CSS_IMAGE_DEPENDENCY] },
+        ssr: { external: [DESIGN_PACKAGE] },
         server: { fs: { allow: servedAllowList(config, allowed) } },
       };
     },

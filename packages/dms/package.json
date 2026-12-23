@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms",
-  "version": "0.31.15",
+  "version": "0.31.16",
   "description": "AntelopeJS DMS. Plug in your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB database and your coding agent builds a back office and analytics dashboard as typed TypeScript. Real-time updates on the data the DMS manages.",
   "keywords": [
     "antelopejs",
@@ -42,6 +42,7 @@
     "!e2e/**/*.test.mjs",
     "!e2e/helpers",
     "dist",
+    "!dist/**/*.map",
     "!dist/.tsbuildinfo",
     "!dist/test",
     "checks",
@@ -68,7 +69,7 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24"
   },
   "scripts": {
     "build": "pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build && rimraf dist && antelopejs-tsc && tsc-alias && tsc -p e2e/tsconfig.types.json",
@@ -128,7 +129,6 @@
     "@antelopejs/interface-file-storage": "~0.1.10",
     "@csstools/css-tokenizer": "^4.0.3",
     "@types/jsonwebtoken": "^9.0.10",
-    "archiver": "^7.0.1",
     "csv-parse": "^6.2.1",
     "csv-stringify": "^6.7.0",
     "defu": "^6.1.4",
@@ -147,6 +147,7 @@
     "striptags": "^3.2.0",
     "ts-morph": "^28.0.0",
     "ua-parser-js": "^2.0.9",
+    "zip-stream": "^7.0.5",
     "zod": "^4.5.0"
   },
   "devDependencies": {
@@ -157,9 +158,8 @@
     "@antelopejs/mysql": "~0.2.13",
     "@antelopejs/postgres": "~0.4.3",
     "@antelopejs/rethinkdb": "~1.10.6",
-    "@antelopejs/tooling-configs": "~0.11.13",
-    "@playwright/test": "~1.65.0",
-    "@types/archiver": "^6.0.4",
+    "@antelopejs/tooling-configs": "~0.12.0",
+    "@playwright/test": "~1.66.0",
     "@types/chai": "^5.0.0",
     "@types/jsdom": "^30.0.0",
     "@types/mocha": "^10",
@@ -167,6 +167,7 @@
     "@types/pg": "^8.20.0",
     "@types/randomstring": "^1.3.0",
     "@types/semver": "^7.7.1",
+    "@types/zip-stream": "^7.0.0",
     "ajv": "^8.17.1",
     "axios": "^1.7.9",
     "chai": "^6.0.0",
@@ -234,7 +235,7 @@
     "@antelopejs/interface-database-catalog": "~0.1.1",
     "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/interface-redis": "~0.1.0",
-    "playwright-core": "~1.65.0"
+    "playwright-core": "~1.66.0"
   },
   "peerDependencies": {
     "@antelopejs/core": "~1.26.0",

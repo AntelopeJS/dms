@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import path from "node:path";
 import type { Readable } from "node:stream";
-import { finished } from "node:stream/promises";
+import { finished, pipeline } from "node:stream/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   GetRegisteredHooks,
@@ -11,7 +12,7 @@ import {
   type TenantExportManifest,
   type TenantExportModuleReport,
 } from "@antelopejs/interface-dms/hooks";
-import archiver from "archiver";
+import ZipStream, { type FileDataInput } from "zip-stream";
 import type {
   ExportJobResultSummary,
   ExportJobTicket,
@@ -43,33 +44,28 @@ const PATH_SEPARATORS = /[\\/]+/;
 const TRAVERSAL_SEGMENTS: readonly string[] = [".", ".."];
 const FULL_PROGRESS = 100;
 const DEDUPE_START_SUFFIX = 2;
+const GENERATED_ENTRY_MODE = 0o644;
 
 type TenantExportContributor = RegisteredHook<Hook.TENANT_DATA_EXPORT>;
 
 class ExportArchiveWriter {
-  private readonly archive = archiver("zip");
-  private readonly output: fs.WriteStream;
+  private readonly archive = new ZipStream();
+  private readonly closed: Promise<void>;
+  private queue: Promise<void> = Promise.resolve();
   private failure: unknown;
 
   constructor(
     localPath: string,
     private readonly signal: AbortSignal,
   ) {
-    this.output = fs.createWriteStream(localPath);
-
-    this.archive.pipe(this.output);
-
     this.archive.on("error", (error) => {
       this.failure ??= error;
     });
-    this.archive.on("warning", (warning) => {
-      Logging.Warn("[dms] tenant export archive warning:", warning);
+    this.closed = pipeline(this.archive, fs.createWriteStream(localPath), {
+      signal,
     });
-    this.output.on("error", (error) => {
+    this.closed.catch((error: unknown) => {
       this.failure ??= error;
-    });
-    this.signal.addEventListener("abort", () => this.archive.abort(), {
-      once: true,
     });
   }
 
@@ -92,69 +88,86 @@ class ExportArchiveWriter {
   /** Adds a JSON entry, `text` being the JSON already serialized. */
   appendJsonText(name: string, text: string): Promise<void> {
     const payload = Buffer.from(text);
-    return this.append(name, () => {
-      this.archive.append(payload, { name });
-    });
+    return this.append({ name, mode: GENERATED_ENTRY_MODE }, () => payload);
   }
 
   appendStream(name: string, stream: Readable): Promise<void> {
-    return this.append(name, () => {
-      this.archive.append(stream, { name });
-    });
+    return this.append({ name, mode: GENERATED_ENTRY_MODE }, () => stream);
   }
 
   async appendFile(name: string, localPath: string): Promise<void> {
     await fs.promises.stat(localPath);
-    await this.append(name, () => {
-      this.archive.file(localPath, { name });
-    });
+    const stats = await fs.promises.lstat(localPath);
+    const data = { name, mode: stats.mode, date: stats.mtime };
+    if (stats.isSymbolicLink()) {
+      const directory = path.dirname(localPath);
+      const target = await fs.promises.readlink(localPath);
+      const linkname = path.relative(
+        directory,
+        path.resolve(directory, target),
+      );
+      return this.append({ ...data, type: "symlink", linkname }, () =>
+        Buffer.alloc(0),
+      );
+    }
+    return this.append(data, () =>
+      fs.createReadStream(localPath, { signal: this.signal }),
+    );
   }
 
   async finalize(): Promise<void> {
-    const closed = finished(this.output);
-
-    closed.catch(() => undefined);
-    await this.archive.finalize();
-    await closed;
+    await this.queue;
+    this.throwIfAborted();
+    this.assertUsable();
+    this.archive.finish();
+    await this.closed.catch((error: unknown) => {
+      this.throwIfAborted();
+      throw error;
+    });
   }
 
   destroy(): void {
-    this.archive.abort();
-    this.output.destroy();
+    this.archive.destroy();
   }
 
   /**
-   * Resolves only once the archiver has consumed the entry, so a producer
+   * Resolves only once the archive has consumed the entry, so a producer
    * awaiting it inherits the archive's back-pressure instead of buffering.
    */
-  private async append(name: string, enqueue: () => void): Promise<void> {
-    this.throwIfAborted();
-    this.assertUsable();
-    const consumed = this.waitForEntry(name);
-    enqueue();
-    await consumed;
+  private append(
+    data: FileDataInput,
+    openSource: () => Buffer | Readable,
+  ): Promise<void> {
+    const written = this.queue.then(() => this.write(data, openSource));
+    this.queue = written.catch(() => undefined);
+    return written;
   }
 
-  private waitForEntry(name: string): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      const settle = (outcome: () => void): void => {
-        this.archive.off("entry", onEntry);
-        this.archive.off("error", onError);
-        this.signal.removeEventListener("abort", onAbort);
-        outcome();
-      };
-      const onEntry = (entry: archiver.EntryData): void => {
-        if (entry.name === name) settle(resolve);
-      };
-      const onError = (error: archiver.ArchiverError): void =>
-        settle(() => reject(error));
-      const onAbort = (): void =>
-        settle(() => reject(this.signal.reason ?? new Error(ABORTED_MESSAGE)));
-
-      this.archive.on("entry", onEntry);
-      this.archive.on("error", onError);
-      this.signal.addEventListener("abort", onAbort, { once: true });
+  private async write(
+    data: FileDataInput,
+    openSource: () => Buffer | Readable,
+  ): Promise<void> {
+    this.throwIfAborted();
+    this.assertUsable();
+    const source = openSource();
+    const consumed = new Promise<void>((resolve, reject) => {
+      this.archive.once("error", reject);
+      this.archive.entry(source, data, (error) => {
+        this.archive.off("error", reject);
+        if (error) reject(error);
+        else resolve();
+      });
     });
+    const ended = Buffer.isBuffer(source)
+      ? undefined
+      : finished(source, { writable: false });
+    try {
+      await Promise.all([consumed, ended]);
+    } catch (error) {
+      this.throwIfAborted();
+      this.failure ??= error;
+      throw error;
+    }
   }
 }
 

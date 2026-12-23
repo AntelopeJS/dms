@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { markRaw, type ComponentPublicInstance, type useAttrs } from "vue";
-import { z } from "zod";
 import type { ResolvedComponentInfo } from "#dms-core/app/types/page";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import { childLayoutPath } from "#dms-core/app/entries/utils/permission-preview";
@@ -15,6 +14,7 @@ import { registerBlockAnchor } from "../build/composables/page/blockAnchors";
 import { provideBlockFillsHeight } from "../composables/layout/useBlockFillsHeight";
 import { BLOCK_PATH_KEY } from "../build/composables/blocks/blockDataState";
 import type { PreviewIssue } from "../build/utils/blockPreview";
+import { isPlainObject } from "../build/composables/unsaved-changes/formValue";
 import {
   isComponentCode,
   isUnsafeOptionKey,
@@ -67,17 +67,24 @@ function refusal(): PreviewIssue | undefined {
   return option ? { key: "unsafe_option", name, value: option } : undefined;
 }
 
-const optionsRecord = z.record(z.string(), z.unknown());
-const optionsLevel = z.union([z.array(z.unknown()), optionsRecord]);
+type OptionValue = Parameters<typeof isPlainObject>[0];
+
+function copiedRecord(record: Record<string, OptionValue>) {
+  return Object.fromEntries<OptionValue>(
+    Object.entries(record).filter(([key]) => key !== "__proto__"),
+  );
+}
 
 /** A copy of the block's options that shares no array or object with them, made level by level so that no depth overflows the stack. */
 function copiedOptions() {
-  const copy = optionsRecord.safeParse(props.component.options).data ?? {};
-  const pending: z.infer<typeof optionsLevel>[] = [copy];
+  const { options } = props.component;
+  const copy = isPlainObject(options) ? copiedRecord(options) : {};
+  const pending: object[] = [copy];
   for (let level = pending.pop(); level; level = pending.pop()) {
     for (const [key, value] of Object.entries(level)) {
-      const child = optionsLevel.safeParse(value).data;
-      if (child === undefined) continue;
+      const isList = Array.isArray(value);
+      if (!isList && !isPlainObject(value)) continue;
+      const child = isList ? [...value] : copiedRecord(value);
       Reflect.set(level, key, child);
       pending.push(child);
     }

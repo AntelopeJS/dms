@@ -120,7 +120,10 @@ class HeldErasure {
     private revision: string | undefined,
   ) {
     this.renewal = setInterval(
-      () => void this.update({ nextTryAt: holdEnd() }),
+      () =>
+        this.update({ nextTryAt: holdEnd() }).catch((error: unknown) =>
+          this.logUnsaved(error),
+        ),
       getUserErasureConfig().holdMs / RENEWALS_PER_HOLD,
     ).unref();
   }

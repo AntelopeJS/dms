@@ -13,7 +13,7 @@ import { formatDuration } from "#dms-core/app/utils/formatter";
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { moneyUnitOf } from "#dms-core/app/utils/money";
 import { withNumberSuffix } from "./numberSuffix";
-import { formatPhone } from "../../utils/phoneNumber";
+import { phoneText } from "./phoneFormat";
 import {
   formatIdentifier,
   type IdentifierKind,
@@ -148,7 +148,7 @@ export const registerPrimitiveTypes = (
     formatter: {
       default: (value) => {
         if (value === "") return null;
-        return isString(value) ? formatPhone(value) : value;
+        return isString(value) ? phoneText(value) : value;
       },
     },
   });

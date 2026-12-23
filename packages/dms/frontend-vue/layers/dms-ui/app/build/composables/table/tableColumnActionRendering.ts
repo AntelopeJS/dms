@@ -1,9 +1,7 @@
 import type { Data } from "../../components/table/TableRoot.vue";
 import Button from "@nuxt/ui/components/Button.vue";
 import DisabledReason from "../../components/button/DisabledReason.vue";
-import DropdownMenu, {
-  type DropdownMenuItem,
-} from "@nuxt/ui/components/DropdownMenu.vue";
+import TableMenuButton from "../../components/table/TableMenuButton.vue";
 
 import type {
   TableColumnContext,
@@ -47,34 +45,6 @@ const renderActionButton = (descriptor: RowActionDescriptor, rowId: string) => {
     },
   });
   return withDisabledReason(descriptor, button);
-};
-
-const renderActionsDropdown = <T extends Data>(
-  context: TableColumnContext<T>,
-  items: DropdownMenuItem[] | DropdownMenuItem[][],
-  rowId: string,
-  label: string,
-) => {
-  const { appConfig } = context;
-  return h(
-    DropdownMenu,
-    {
-      modal: false,
-      ui: { content: "min-w-48" },
-      items,
-    },
-    {
-      default: () =>
-        h(Button, {
-          id: `row-actions-${rowId}`,
-          "aria-label": label,
-          icon: appConfig.ui.icons.ellipsis,
-          color: Color.neutral,
-          variant: ButtonVariant.ghost,
-          size: Size.tiny,
-        }),
-    },
-  );
 };
 
 const renderRestoreButton = (
@@ -135,12 +105,21 @@ export const renderActionsCell = <T extends Data>(
   }
   if (dropdownItems.length > 0) {
     children.push(
-      renderActionsDropdown(
-        context,
-        dropdownItems,
-        row.id,
-        menuLabel(context, row.original),
-      ),
+      h(TableMenuButton, {
+        button: {
+          id: `row-actions-${row.id}`,
+          "aria-label": menuLabel(context, row.original),
+          icon: context.appConfig.ui.icons.ellipsis,
+          color: Color.neutral,
+          variant: ButtonVariant.ghost,
+          size: Size.tiny,
+        },
+        menu: {
+          modal: false,
+          ui: { content: "min-w-48" },
+          items: dropdownItems,
+        },
+      }),
     );
   }
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.31.16
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.15...v0.31.16)
+
+### 🔥 Performance
+
+- **dms:** Evaluate a page's access checks once per request ([#1932](https://github.com/AntelopeJS/dms/pull/1932))
+- **dms:** Read the caller's member row once per page request ([#1939](https://github.com/AntelopeJS/dms/pull/1939))
+- **dms:** Count the sidebar's modules without asking npm ([#1938](https://github.com/AntelopeJS/dms/pull/1938))
+
+### 🩹 Fixes
+
+- **dms:** A held controller table keeps its rows through search and sort ([#1934](https://github.com/AntelopeJS/dms/pull/1934))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.15
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.14...v0.31.15)

@@ -31,6 +31,7 @@ import {
 } from "./helpers/api-data-runtime";
 import { useFileReadUrls } from "../layers/dms-ui/app/composables/useFileReadUrls";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../layers/dms-ui/app/composables/form/types/content-language";
+import { detach } from "../layers/dms-ui/app/entries/composables/detach";
 import { useFileMetadata } from "../layers/dms-ui/app/entries/composables/files/useFileMetadata";
 import { FIXTURE_DATA_KEY } from "../layers/dms-ui/app/entries/utils/previewFixturesOnly";
 import { defined } from "./helpers/defined";
@@ -49,7 +50,7 @@ const Avatar = defineComponent({
     const { getUrl, resolve } = useFileReadUrls();
     watch(
       () => props.fileKey,
-      (key) => void resolve(key),
+      (key) => detach(resolve(key)),
       { immediate: true },
     );
     return () => h("img", { src: getUrl(props.fileKey) ?? "" });

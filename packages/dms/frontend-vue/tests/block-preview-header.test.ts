@@ -23,6 +23,7 @@ import {
   previewHeaderSelected,
   previewNavigation,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
+import { detach } from "../layers/dms-ui/app/entries/composables/detach";
 import {
   PREVIEW_CHANNEL,
   type PreviewBlockTypes,
@@ -446,7 +447,7 @@ describe("the top bar a mockup draws", () => {
       id: "dev:mockups",
       icon: "i-ph-frame-corners-light",
       label: "Mockups",
-      onSelect: () => void navigateDms("/studio"),
+      onSelect: () => detach(navigateDms("/studio")),
     });
     app = createApp(PreviewTopBar, {
       title: "Orders",

@@ -70,7 +70,7 @@ const rows = computed(() => {
 
 <template>
   <div
-    class="mockup-database-node bg-default border-thin w-58 cursor-grab rounded-md text-xs shadow-sm transition-[border-color,box-shadow]"
+    class="mockup-database-node bg-default border-thin w-58 cursor-grab rounded-md text-xs shadow-sm transition-[border-color,box-shadow] contain-paint"
     :class="[
       isOpen
         ? 'border-primary shadow-halo-sm ring-primary/30 ring-2'
@@ -151,7 +151,6 @@ const rows = computed(() => {
 
 <style scoped>
 .mockup-database-node :deep(.vue-flow__handle) {
-  opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 </style>
