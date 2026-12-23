@@ -4,6 +4,7 @@ import type {
   ColumnPinningState,
   ColumnSizingState,
   ExpandedState,
+  GroupingState,
   PaginationState,
   RowSelectionState,
   SortingState,
@@ -24,6 +25,13 @@ interface TableStates {
   expandedState: ModelRef<ExpandedState>;
   paginationState: ModelRef<PaginationState>;
 }
+
+/**
+ * TanStack's own grouping, which the table does not use. A cell reads it, and
+ * left unset it comes from the state TanStack replaces with each new data, so
+ * every row would draw again.
+ */
+const NO_GROUPING: GroupingState = [];
 
 export const useTableStates = (states: TableStates) => {
   const updateStateValue = <V>(
@@ -69,6 +77,7 @@ export const useTableStates = (states: TableStates) => {
   };
 
   const stateGetters = {
+    grouping: NO_GROUPING,
     get globalFilter() {
       return states.globalFilterState.value;
     },
