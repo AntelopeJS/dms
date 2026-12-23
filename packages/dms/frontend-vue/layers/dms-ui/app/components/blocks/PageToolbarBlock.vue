@@ -47,7 +47,6 @@ const heightClass = computed(
 const isMounted = ref(false);
 onMounted(() => (isMounted.value = true));
 
-/** A live page's toggle is known once mounted; a page without live has none. */
 const hasNoToggle = computed(
   () =>
     !live.isEnabled.value || (isMounted.value && !toolbar.hasLiveToggle.value),

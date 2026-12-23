@@ -3,7 +3,6 @@ import type { GraphNode } from "@vue-flow/core";
 import { isFunction } from "#dms-core/app/utils/type-check";
 
 defineProps<{
-  /** The node to draw, read here so that moving it redraws this rectangle alone. */
   node: GraphNode;
 }>();
 

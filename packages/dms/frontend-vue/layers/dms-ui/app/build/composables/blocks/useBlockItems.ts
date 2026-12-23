@@ -33,7 +33,6 @@ export interface UseBlockItemsOptions<T> {
    */
   fetchUrl?: string;
   fetchUrlMethod?: string;
-  /** `false` leaves `fetchUrl` to the browser (see useChartFetch). */
   fetchOnServer?: boolean;
   /** Id of the PeriodSelector whose period `fetchUrl` is requested with. */
   periodScope?: string;

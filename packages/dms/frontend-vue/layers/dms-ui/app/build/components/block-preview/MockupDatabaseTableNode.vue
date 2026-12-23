@@ -32,8 +32,7 @@ import {
  * table fades. The box is drawn in the canvas
  * scheme of the surface it sits under, whatever the preference around it: it
  * carries the scheme's class, and the diagram's one rule gives it the
- * scheme's variables. Its paint is contained, so the browser skips a table out
- * of view whole.
+ * scheme's variables.
  */
 const props = defineProps<{ data: { table: ExplorerTable } }>();
 

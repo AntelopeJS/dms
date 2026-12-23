@@ -111,9 +111,7 @@ const overrides = new WeakMap<
 /**
  * The tailwind-variants config the app's layers set under `ui[key]` to
  * restyle an atom, or none. The DMS's own config under the key, for the Nuxt
- * UI component of that name, is left out. It follows an edit of the config in
- * the browser. A server reads each key once per page it renders, since a
- * render there evaluates a computed again on every read.
+ * UI component of that name, is left out.
  */
 export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
   const config = useDmsAppConfig();

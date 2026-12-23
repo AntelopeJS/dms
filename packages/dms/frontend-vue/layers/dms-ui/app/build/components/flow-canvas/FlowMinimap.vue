@@ -4,20 +4,11 @@ import { useEventListener } from "@vueuse/core";
 import { computed } from "vue";
 import FlowMinimapNode from "./FlowMinimapNode.vue";
 
-/**
- * The minimap of a Vue Flow canvas, in the markup and with the node events of
- * Vue Flow's own. A pan redraws what the canvas shows and no node, and a node
- * that moves redraws itself alone, so the cost of a frame does not grow with a
- * component per node.
- */
 const props = defineProps<{
-  /** The width of the drawing, in CSS pixels. */
   width: number;
-  /** The height of the drawing, in CSS pixels. */
   height: number;
 }>();
 
-/** The room around the drawing, in minimap pixels. */
 const PADDING_PX = 5;
 const TITLE = "Vue Flow mini map";
 
@@ -32,7 +23,6 @@ const {
   viewport,
 } = useVueFlow();
 
-/** The world box around every node drawn, its edges infinite while there is none. */
 const nodesBox = computed(() => {
   const box = {
     left: Infinity,
@@ -52,7 +42,6 @@ const nodesBox = computed(() => {
   return box;
 });
 
-/** The world box the canvas shows. */
 const shown = computed(() => {
   const { x, y, zoom } = viewport.value;
   return {
@@ -63,7 +52,6 @@ const shown = computed(() => {
   };
 });
 
-/** The world box the minimap draws, and the world pixels one of its own stands for. */
 const drawn = computed(() => {
   const { x, y, width, height } = shown.value;
   const left = Math.min(nodesBox.value.left, x);
@@ -85,7 +73,6 @@ const drawn = computed(() => {
 const boxPath = (x: number, y: number, width: number, height: number) =>
   `M${x},${y}h${width}v${height}h${-width}z`;
 
-/** Everything the minimap draws but what the canvas shows. */
 const mask = computed(() => {
   const { x, y, width, height, padding } = drawn.value;
   const view = shown.value;
@@ -110,7 +97,6 @@ function onPress(event: MouseEvent): void {
   hasPanned = false;
 }
 
-/** Carries the canvas with the pointer: a drag across the minimap crosses the graph. */
 function onDrag(event: MouseEvent): void {
   if (!isPressed || !d3Zoom.value || !d3Selection.value) return;
   if (event.movementX === 0 && event.movementY === 0) return;
@@ -129,8 +115,7 @@ useEventListener("mouseup", () => {
   isPressed = false;
 });
 
-/** Keeps the click that ends a drag from the node under it. */
-function onClickCapture(event: MouseEvent): void {
+function suppressClickAfterDrag(event: MouseEvent): void {
   if (hasPanned) event.stopPropagation();
   hasPanned = false;
 }
@@ -142,7 +127,6 @@ type NodeHook =
   | "miniMapNodeMouseMove"
   | "miniMapNodeMouseLeave";
 
-/** Tells Vue Flow's `hook` of an event over a node's rectangle. */
 function tell(hook: NodeHook, event: MouseEvent): void {
   const node =
     event.target instanceof Element ? findNode(event.target.id) : undefined;
@@ -162,7 +146,7 @@ function tell(hook: NodeHook, event: MouseEvent): void {
       role="img"
       :aria-labelledby="`vue-flow__minimap-${id}`"
       @mousedown="onPress"
-      @click.capture="onClickCapture"
+      @click.capture="suppressClickAfterDrag"
     >
       <title :id="`vue-flow__minimap-${id}`">{{ TITLE }}</title>
       <g

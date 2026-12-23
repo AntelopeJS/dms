@@ -247,10 +247,6 @@ export function useActiveSidePanel(): ActiveSidePanel {
   return { panel, bounds, width };
 }
 
-/**
- * The rail width the closed panels declare: the widest, since every rail sits
- * on the same edge. An open panel's rail gives way to it.
- */
 function useDeclaredRailWidth(
   open: ComputedRef<SidePanel | null>,
 ): ComputedRef<number> {

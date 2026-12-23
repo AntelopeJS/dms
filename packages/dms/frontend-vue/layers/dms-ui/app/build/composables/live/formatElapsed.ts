@@ -2,7 +2,6 @@ const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 
-/** The units an elapsed time reads in: seconds, then minutes, then hours. */
 export const ELAPSED_UNITS = ["seconds", "minutes", "hours"] as const;
 
 export type ElapsedUnit = (typeof ELAPSED_UNITS)[number];

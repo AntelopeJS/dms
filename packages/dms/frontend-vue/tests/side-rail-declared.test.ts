@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The room a frame keeps for a rail its module declared with `railWidth`:
- * free from the server's render, so the rail, which the browser draws after
- * the page, moves nothing.
- *
- * @packageDocumentation
- */
 import {
   createHead as createClientHead,
   renderDOMHead,
@@ -43,7 +36,6 @@ const Frame = defineComponent({
 const register = (railWidth: number) =>
   registerSidePanel({ id: PANEL_ID, component: "AssistantBody", railWidth });
 
-/** The room in the HTML the server sends. */
 async function servedRoom(): Promise<string | undefined> {
   const head = createServerHead();
   await renderToString(createSSRApp(Frame).use(head));
@@ -51,7 +43,6 @@ async function servedRoom(): Promise<string | undefined> {
   return new RegExp(`${RAIL_VARIABLE}:([^;"]+)`).exec(htmlAttrs)?.[1];
 }
 
-/** Mounts the frame; the result settles the page, then reads the room it keeps. */
 function mountFrame(): () => Promise<string> {
   const head = createClientHead();
   app = createApp(Frame).use(head);

@@ -249,7 +249,6 @@ const nodesDraggable = computed(
   () => !canvasTool.isHand.value && !hasFixedNodes.value,
 );
 
-/** Whether a drag has panned the canvas since its press: a press alone still reaches what it is on. */
 const hasPanned = ref(false);
 flow.onMove(() => {
   hasPanned.value = flow.paneDragging.value;
@@ -481,9 +480,7 @@ defineExpose(flow);
   outline: 1.5px solid var(--ui-color-primary-500);
 }
 
-/* Handles: primary accent, ringed with the card surface for contrast. A margin
-   of half their size centers them on the node's border in place of Vue Flow's
-   transform, which the browser composes again for each handle in every frame. */
+/* Handles: primary accent, ringed with the card surface for contrast. */
 .dms-flow-canvas .vue-flow__handle {
   width: calc(var(--spacing) * 2.25);
   height: calc(var(--spacing) * 2.25);
@@ -508,8 +505,6 @@ defineExpose(flow);
   stroke: var(--ui-color-primary-500);
 }
 
-/* The marching dashes redraw the whole graph in every frame, so they hold
-   still while a drag moves the canvas or a node. */
 .dms-flow-canvas:is(.dms-flow-canvas--panned, :has(.vue-flow__node.dragging))
   .vue-flow__edge.animated
   .vue-flow__edge-path {
@@ -574,8 +569,6 @@ defineExpose(flow);
   margin-inline: 0;
 }
 
-/* Over the graph while a drag moves the canvas or a node, so the browser finds
-   this under the pointer at every step and not one node among thousands. */
 .dms-flow-canvas:is(
     .dms-flow-canvas--panned,
     :has(.vue-flow__node.dragging)

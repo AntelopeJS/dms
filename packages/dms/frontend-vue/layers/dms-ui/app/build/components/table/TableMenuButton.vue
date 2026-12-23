@@ -7,12 +7,6 @@ import DropdownMenu, {
   type DropdownMenuSlots,
 } from "@nuxt/ui/components/DropdownMenu.vue";
 
-/**
- * A menu a table draws once per row or per column. Few are ever opened, so it
- * draws its button alone, as a closed menu draws it, until the first click or
- * key: it then mounts the menu and hands the focus and that event to the menu's
- * own button, which opens it as it opens any other time.
- */
 const props = defineProps<{
   button: ButtonProps & { id: string; "aria-label"?: string };
   menu: DropdownMenuProps;

@@ -3,15 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { ELAPSED_UNITS } from "../../composables/live/formatElapsed";
 import { useUpdatedLabel } from "../../composables/live/useUpdatedLabel";
 
-/**
- * "Updated 12 s ago", written once mounted because the clock is the browser's,
- * in a box as wide as the longest it reads in the reader's language: the label
- * that appears, or goes from seconds to minutes, wraps no toolbar and moves
- * nothing under it.
- */
 const props = defineProps<{ at: number | null }>();
 
-/** Two digits, as wide as any other two in tabular figures. */
 const WIDEST_COUNT = 59;
 
 const { t } = useI18n();

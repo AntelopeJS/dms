@@ -15,8 +15,8 @@ export const SIDE_RAIL_SELECTOR = "[data-dms-side-rail], .dms-assistant-fold";
 
 /**
  * Set on `<html>` to the rail's width in px, `0px` while none is drawn or
- * declared. The surfaces of a frame below its header keep that much room free on their
- * right at any size, and the docked panel sits next to the rail.
+ * declared. The surfaces of a frame below its header keep that much room free
+ * on their right at any size, and the docked panel sits next to the rail.
  *
  * @internal
  */
