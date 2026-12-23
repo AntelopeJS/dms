@@ -80,9 +80,36 @@ const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
+const MAX_DATE_TIME_FORMATS = 500;
+const MID_WINTER = new Date(Date.UTC(2026, 0));
+const MID_SUMMER = new Date(Date.UTC(2026, 6));
+
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 const knownTimeZones = new Map<string, boolean>();
 let preferencesSource: PreferencesSource | undefined;
 let readerTimeZoneSource: ReaderTimeZoneSource | undefined;
+
+const runtimeZoneOffsets = (): number[] => [
+  MID_WINTER.getTimezoneOffset(),
+  MID_SUMMER.getTimezoneOffset(),
+];
+
+function dateTimeFormat(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = JSON.stringify([
+    locale,
+    options,
+    options.timeZone ?? runtimeZoneOffsets(),
+  ]);
+  const kept = dateTimeFormats.get(key);
+  if (kept) return kept;
+  const format = new Intl.DateTimeFormat(locale, options);
+  if (dateTimeFormats.size >= MAX_DATE_TIME_FORMATS) dateTimeFormats.clear();
+  dateTimeFormats.set(key, format);
+  return format;
+}
 
 /** Whether the runtime knows `timeZone` (an unknown one would throw in Intl). */
 export function isKnownTimeZone(timeZone: string): boolean {
@@ -161,9 +188,8 @@ export function readerTimeZone(): string | undefined {
   } catch {
     return undefined;
   }
-  return zone && zone !== browserTimeZone() && isKnownTimeZone(zone)
-    ? zone
-    : undefined;
+  const ownZone = dateTimeFormat("en", {}).resolvedOptions().timeZone;
+  return zone && zone !== ownZone && isKnownTimeZone(zone) ? zone : undefined;
 }
 
 /** The current user's preferences; none outside an application. */
@@ -259,16 +285,13 @@ export function regionalFormatLocale(locale: string): string {
   return DMS_TEXT_LOCALES[locale.toLowerCase()] ?? locale;
 }
 
-/** `new Intl.DateTimeFormat` with the user's preferences applied. */
+/** An `Intl.DateTimeFormat` with the user's preferences applied. */
 export function regionalDateTimeFormat(
   locale: string,
   options: Intl.DateTimeFormatOptions,
   settings?: RegionalOptionsSettings,
 ): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(
-    locale,
-    withRegionalOptions(options, settings),
-  );
+  return dateTimeFormat(locale, withRegionalOptions(options, settings));
 }
 
 /**
@@ -280,7 +303,7 @@ export function regionalDayNumber(
   date: Date,
   preferences: RegionalPreferences = currentRegionalPreferences(),
 ): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateTimeFormat("en-US", {
     timeZone: preferences.timeZone ?? readerTimeZone(),
     year: "numeric",
     month: "numeric",
