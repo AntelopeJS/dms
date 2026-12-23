@@ -20,19 +20,25 @@ export class TenantMemberModel extends BasicDataModel(
     return count > 0;
   }
 
+  /** The owners of the tenant, the one who joined first at the head. */
   async listOwners(): Promise<TenantMember[]> {
     const rows = await this.table
       .filter((row) => row.key("isTenantOwner").eq(true))
+      .orderBy("joinedAt", "asc")
       .run();
     return rows
       .map((row) => TenantMemberModel.fromDatabase(row))
       .filter((member): member is TenantMember => member !== undefined);
   }
 
+  /** The memberships of a user, the first tenant they joined at the head. */
   async listByUserWithTenantIds(
     userId: string,
   ): Promise<Array<{ tenantId: string; member: TenantMember }>> {
-    const rows = await this.table.getAll(userId, "userId").run();
+    const rows = await this.table
+      .getAll(userId, "userId")
+      .orderBy("joinedAt", "asc")
+      .run();
     const result: Array<{ tenantId: string; member: TenantMember }> = [];
     for (const row of rows) {
       const member = TenantMemberModel.fromDatabase(row);
