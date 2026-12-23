@@ -2,8 +2,8 @@
  * The LiveToggle block as the server renders it: drawn at once on a page that
  * declares `live`, live and without its "updated N s ago" text (the browser's
  * clock writes it once mounted) but in the room it takes, so the toggle holds
- * its place before the page hydrates; nothing on a page without `live`. The
- * PageToolbar block reserves the same room on a page without `live`.
+ * its place before the page hydrates; nothing on a page without `live`. In a
+ * PageToolbar the label keeps the room of its shortest text only.
  *
  * @packageDocumentation
  */
@@ -17,7 +17,7 @@ import { engine } from "./helpers/api-data-runtime";
 
 const t = (key: string) => key;
 
-const VISIBLE_LABEL = /<span class="col-start-1 row-start-1">([^<]*)<\/span>/;
+const VISIBLE_LABEL = /<span class="absolute end-0">([^<]*)<\/span>/;
 const RESERVED_LABELS = /aria-hidden="true">(dms\.live\.updated_\w+)</g;
 
 const reservedLabels = (html: string) =>
@@ -28,6 +28,7 @@ const EVERY_UNIT = [
   "dms.live.updated_minutes",
   "dms.live.updated_hours",
 ];
+const SHORTEST = ["dms.live.updated_seconds"];
 
 function render(
   isLive: boolean,
@@ -89,10 +90,19 @@ it("draws the toolbar's status at once on a page without live", async () => {
     h(PageToolbarBlock, { componentId: "toolbar", pageId: "api.logs" });
   const still = await renderPage(false, drawToolbar);
   expect(still).toContain('data-action="refresh"');
-  expect(reservedLabels(still)).toEqual(EVERY_UNIT);
+  expect(reservedLabels(still)).toEqual(SHORTEST);
   expect(await renderPage(true, drawToolbar)).not.toContain(
     "dms-page-toolbar__status",
   );
+});
+
+it("keeps only the shortest label's room for a toggle in a toolbar", async () => {
+  const html = await renderPage(true, () =>
+    h(PageToolbarBlock, { componentId: "toolbar", pageId: "api.logs" }, () =>
+      h(LiveToggleBlock, { componentId: "live", pageId: "api.logs" }),
+    ),
+  );
+  expect(reservedLabels(html)).toEqual(SHORTEST);
 });
 
 it("draws the pill variant live too", async () => {
