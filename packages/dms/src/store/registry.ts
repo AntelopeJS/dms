@@ -1,7 +1,4 @@
-import {
-  isObject,
-  isString,
-} from "@antelopejs/interface-dms/utils/internal/type-check";
+import { z } from "zod";
 import { createLookupCache, type Freshness } from "./cache";
 import { runNpm } from "./npm";
 import type { PackageRelease } from "./types";
@@ -11,34 +8,36 @@ const NPM_VIEW_TIMEOUT_MS = 30_000;
 const LATEST_TAG = "latest";
 export const INTERFACE_PACKAGE = "@antelopejs/interface-dms";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return isObject(value) && value !== null;
-}
-
-function isStringRecord(value: unknown): value is Record<string, string> {
-  return isRecord(value) && Object.values(value).every(isString);
-}
+/** What `npm view` answers of a release, its malformed optional fields left out. */
+const ReleaseViewSchema = z.object({
+  version: z.string().min(1),
+  description: z.string().trim().optional().catch(undefined),
+  dependencies: z.record(z.string(), z.string()).optional().catch(undefined),
+  antelopeJs: z
+    .object({ implements: z.array(z.coerce.string()).catch([]) })
+    .optional()
+    .catch(undefined),
+});
 
 const releases = createLookupCache<PackageRelease>(RELEASE_LIFETIMES);
 
 /**
  * `npm view <spec> <fields> --json`, run in the project so its npm
- * configuration (private registry, credentials) applies. Undefined when the
- * registry has nothing to say.
+ * configuration (private registry, credentials) applies, read with `answer`.
+ * Undefined when the registry has nothing to say or `answer` refuses it.
  */
-export async function npmView(
+export async function npmView<Answer>(
   spec: string,
   fields: readonly string[],
   projectPath: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Answers the JSON npm view --json prints for the fields asked, read as npm prints it, and each caller reads its own fields (the antelopejs#367 package.ts class).
-): Promise<unknown> {
+  answer: z.ZodType<Answer>,
+): Promise<Answer | undefined> {
   try {
     const stdout = await runNpm(["view", spec, ...fields, "--json"], {
       cwd: projectPath,
       timeout: NPM_VIEW_TIMEOUT_MS,
     });
-    const view: unknown = stdout.trim() ? JSON.parse(stdout) : undefined;
-    return view;
+    return answer.parse(stdout.trim() ? JSON.parse(stdout) : undefined);
   } catch {
     return undefined;
   }
@@ -52,23 +51,16 @@ async function viewLatest(
     `${packageName}@${LATEST_TAG}`,
     ["version", "description", "dependencies", "antelopeJs"],
     projectPath,
+    ReleaseViewSchema,
   );
-  if (!isRecord(view) || !isString(view.version) || !view.version) {
-    return undefined;
-  }
-  const dependencies = isStringRecord(view.dependencies)
-    ? view.dependencies
-    : undefined;
-  const implemented = isRecord(view.antelopeJs)
-    ? view.antelopeJs.implements
-    : undefined;
-  const description = isString(view.description) ? view.description.trim() : "";
+  if (!view) return undefined;
+  const { version, description, dependencies, antelopeJs } = view;
   return {
-    version: view.version,
+    version,
     description: description || undefined,
     interfaceRange: dependencies?.[INTERFACE_PACKAGE],
     dependencies: dependencies ?? {},
-    implements: Array.isArray(implemented) ? implemented.map(String) : [],
+    implements: antelopeJs?.implements ?? [],
   };
 }
 

@@ -70,13 +70,11 @@ function sourceReader({ model, tableView }: BulkRowSource) {
   assert(modelKey, 500, `${controller.name} declares no model.`);
   const prototype: unknown = controller.prototype;
   assert(isObject(prototype), 500, `${controller.name} has no prototype.`);
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The proxy's get trap reads a controller property by a runtime string or symbol key, and the reader's prototype is the controller's, so no closed type describes its keys.
-  const reader: Record<PropertyKey, unknown> = Object.defineProperty(
-    { __proto__: prototype },
-    modelKey,
-    { value: model, enumerable: true },
-  );
-  const carries = (key: string): boolean => {
+  const reader = Object.defineProperty({ __proto__: prototype }, modelKey, {
+    value: model,
+    enumerable: true,
+  });
+  const carries = (key: PropertyKey): key is keyof typeof reader => {
     for (
       let holder: object | null = reader;
       holder !== null && holder !== Object.prototype;
@@ -88,7 +86,8 @@ function sourceReader({ model, tableView }: BulkRowSource) {
   };
   return new Proxy(reader, {
     get(target, key) {
-      if (isSymbol(key) || carries(key)) return target[key];
+      if (carries(key)) return target[key];
+      if (isSymbol(key)) return undefined;
       throw new Error(
         `resolveBulkRowIds read "${key}" of ${controller.name}, which a BulkRowSource does not carry: resolve the selection from a route of ${controller.name}, with this.`,
       );

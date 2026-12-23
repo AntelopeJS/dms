@@ -3,7 +3,7 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   AUTOMATIC_PREFERENCE,
   applyRegionalPreferences,
-  fromRegionFormValues,
+  regionFormSchema,
   readRegionalPreferences,
   toRegionFormValues,
   regionPreferencesForm,
@@ -100,12 +100,10 @@ describe("[unit] regional preferences — the Language & region form", () => {
   });
 
   it("saves automatic as null, which the schema accepts", () => {
-    const body = fromRegionFormValues({ weekStart: AUTOMATIC_PREFERENCE });
-    expect(body).to.deep.equal({ weekStart: null });
-    expect(regionalPreferencesSchema.parse(body)).to.deep.equal({
-      weekStart: null,
-    });
-    expect(fromRegionFormValues({ language: "fr" })).to.deep.equal({
+    expect(
+      regionFormSchema.parse({ weekStart: AUTOMATIC_PREFERENCE }),
+    ).to.deep.equal({ weekStart: null });
+    expect(regionFormSchema.parse({ language: "fr" })).to.deep.equal({
       language: "fr",
     });
   });
@@ -120,8 +118,7 @@ describe("[unit] regional preferences — the Language & region form", () => {
         dateFormat: null,
       }).weekStart,
     ).to.equal("1");
-    const body = fromRegionFormValues({ weekStart: "6" });
-    expect(regionalPreferencesSchema.parse(body)).to.deep.equal({
+    expect(regionFormSchema.parse({ weekStart: "6" })).to.deep.equal({
       weekStart: 6,
     });
   });

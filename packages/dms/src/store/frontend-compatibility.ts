@@ -124,14 +124,13 @@ function listPublishedVersions(
 ): Promise<string[] | undefined> {
   return publishedVersions.get(
     FRONTEND_PACKAGE,
-    async () => {
-      const versions = await npmView(
+    () =>
+      npmView(
         FRONTEND_PACKAGE,
         ["versions"],
         projectPath,
-      );
-      return Array.isArray(versions) ? versions.map(String) : undefined;
-    },
+        z.array(z.coerce.string()),
+      ),
     { freshness },
   );
 }
