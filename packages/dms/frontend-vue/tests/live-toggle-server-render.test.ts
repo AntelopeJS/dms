@@ -38,10 +38,7 @@ function render(
   );
 }
 
-async function renderPage(
-  isLive: boolean,
-  draw: () => VNode,
-): Promise<string> {
+async function renderPage(isLive: boolean, draw: () => VNode): Promise<string> {
   const Page = defineComponent({
     setup() {
       provideServerPageLive(() => isLive);

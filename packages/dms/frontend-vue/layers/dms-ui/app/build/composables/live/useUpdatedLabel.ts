@@ -16,9 +16,7 @@ const TICK_MS = 1000;
  *
  * @internal
  */
-export function useUpdatedLabel(
-  at: () => number | null,
-): ComputedRef<string> {
+export function useUpdatedLabel(at: () => number | null): ComputedRef<string> {
   const { t } = useI18n();
   const now = ref(Date.now());
   let ticker: ReturnType<typeof setInterval> | undefined;

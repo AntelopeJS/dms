@@ -35,7 +35,6 @@ import onboardingPreloadPlugin from "./layers/dms-onboarding/app/plugins/onboard
 import closingLayersPlugin from "./layers/dms-ui/app/plugins/closing-layers.client";
 import kbdPlatformPlugin from "./layers/dms-ui/app/plugins/kbd-platform";
 import registerPlugin from "./layers/dms-ui/app/plugins/register";
-import serverThemePlugin from "./layers/dms-ui/app/plugins/server-theme";
 import shortcutsPlugin from "./layers/dms-ui/app/plugins/shortcuts";
 import tableViewDisplaysPlugin from "./layers/dms-ui/app/plugins/table-view-displays";
 import "./layers/dms-layout/app/assets/css/main.css";
@@ -167,7 +166,6 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
 
   sdk.registerPlugin(closingLayersPlugin, clientOnly);
   sdk.registerPlugin(registerPlugin);
-  sdk.registerPlugin(serverThemePlugin);
   sdk.registerPlugin(shortcutsPlugin);
   sdk.registerPlugin(kbdPlatformPlugin);
   sdk.registerPlugin(tableViewDisplaysPlugin);
