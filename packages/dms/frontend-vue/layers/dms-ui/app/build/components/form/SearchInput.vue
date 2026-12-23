@@ -46,7 +46,7 @@ const SHORTCUT_BINDINGS: Record<
 };
 
 const input = useTemplateRef<{ inputRef?: HTMLInputElement }>("input");
-const { platform, isMac } = useKeyboardPlatform();
+const { keyLabel, isMac } = useKeyboardPlatform();
 
 function focus(): void {
   input.value?.inputRef?.focus();
@@ -57,9 +57,9 @@ if (props.shortcut) defineShortcuts(SHORTCUT_BINDINGS[props.shortcut](focus));
 const hintKeys = computed(() => {
   if (props.shortcut === "nav") return [NAV_SEARCH_SHORTCUT];
   if (props.shortcut !== "page") return [];
-  const hintPlatform = props.hintPlatform ?? platform.value;
+  const { hintPlatform } = props;
   return PAGE_SEARCH_HINT_KEYS.map((key) =>
-    keyboardKeyLabel(key, hintPlatform),
+    hintPlatform ? keyboardKeyLabel(key, hintPlatform) : keyLabel(key),
   );
 });
 const ariaKeyshortcuts = computed(() => {
