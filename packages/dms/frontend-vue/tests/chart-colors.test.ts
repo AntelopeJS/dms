@@ -21,7 +21,7 @@ const TOKENS: ChartColorValue[] = [
   "var(--usage)",
 ];
 let computedColor = LIGHT;
-const probe = { style: { backgroundColor: "" } };
+const probe = { style: { backgroundColor: "" }, remove: vi.fn() };
 const canvasContext = {
   fillStyle: "",
   fillRect: vi.fn(),
@@ -29,22 +29,22 @@ const canvasContext = {
 };
 const canvas = { getContext: () => canvasContext };
 const appendChild = vi.fn();
-const removeChild = vi.fn();
+const getComputedStyle = vi.fn(() => ({
+  backgroundColor: computedColor,
+  getPropertyValue: () => "",
+  width: "",
+}));
 const createElement = vi.fn<(tag: string) => typeof probe | typeof canvas>(
   () => probe,
 );
 
 function mockBrowser() {
   vi.stubGlobal("document", {
-    body: { appendChild, removeChild },
+    body: { appendChild },
     querySelector: () => null,
     createElement,
   });
-  vi.stubGlobal("getComputedStyle", () => ({
-    backgroundColor: computedColor,
-    getPropertyValue: () => "",
-    width: "",
-  }));
+  vi.stubGlobal("getComputedStyle", getComputedStyle);
 }
 
 beforeEach(() => {
@@ -74,11 +74,12 @@ function registerChartTokenTests() {
     ["neutral-950", "--ui-color-neutral-950"],
     ["--usage", "--usage"],
     ["var(--usage)", "--usage"],
-  ])("resolves %s via %s", (input, variable) => {
+  ])("resolves %s via %s", async (input, variable) => {
     mockBrowser();
     expect(resolveChartColor(input)).toBe(LIGHT);
     expect(probe.style.backgroundColor).toBe(`var(${variable}, ${FALLBACK})`);
-    expect(removeChild).toHaveBeenCalledWith(probe);
+    await Promise.resolve();
+    expect(probe.remove).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -118,7 +119,7 @@ function registerChartTokenTests() {
       "--ui-color-primary-500",
       "var(--ui-color-primary-500)",
     ]);
-    expect(appendChild).toHaveBeenCalledTimes(1);
+    expect(getComputedStyle).toHaveBeenCalledTimes(1);
   });
 
   it("does not cache SSR fallback before hydration", () => {

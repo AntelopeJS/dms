@@ -5,7 +5,14 @@
  *
  * @packageDocumentation
  */
-import { createApp, defineComponent, h, nextTick, type Component } from "vue";
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  watch,
+  type Component,
+} from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   installBlockNetwork,
@@ -206,4 +213,33 @@ it("keeps the newest refresh when an older response arrives last", async () => {
   pending[1]({ value: "stale" });
   await settle();
   expect(root.textContent).toBe("newest");
+});
+
+it("hands on a new answer only when it says something new (fails when the same answer, read again behind a cached one, draws a chart again)", async () => {
+  const answers: unknown[] = [];
+  const app = createApp(
+    defineComponent({
+      setup() {
+        const { data } = useChartFetch<{ value: string }>({
+          fetchUrl: "/api/same",
+        });
+        watch(data, (answer) => answers.push(answer));
+        return () => h("span", data.value?.value);
+      },
+    }),
+  );
+  await provideBlockRuntime(app);
+  const root = document.createElement("div");
+  app.mount(root);
+  mounted.push(app);
+  await nextTick();
+  for (const [index, value] of ["one", "one", "two"].entries()) {
+    const refreshing = index === 0 ? undefined : refreshPageBlocks();
+    await settle();
+    pending[index]({ value });
+    await refreshing;
+    await settle();
+    expect(root.textContent).toBe(value);
+  }
+  expect(answers).toEqual([{ value: "one" }, { value: "two" }]);
 });
