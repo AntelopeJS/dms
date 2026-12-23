@@ -1,6 +1,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { detach } from "./detach";
 import {
   MISSING_FILE,
   mockupDirectory,
@@ -69,7 +70,7 @@ export class CreatedWatcher {
       listeners: new Set(),
       known,
       scanning: false,
-      timer: setInterval(() => void this.scan(watched), CREATED_POLL_MS),
+      timer: setInterval(() => detach(this.scan(watched)), CREATED_POLL_MS),
     };
     watched.timer.unref();
     this.watch = watched;

@@ -1,4 +1,5 @@
 import { type Ref, watch } from "vue";
+import { detach } from "#dms-ui/app/entries/composables/detach";
 
 const MENU_CHANGED_EVENT_TYPE = "menu-changed";
 
@@ -70,9 +71,8 @@ export default defineDmsPlugin(() => {
       },
     );
 
-  watchRealtimeOpenings(
-    realtime.sessionId,
-    (first) => void (first ? refreshIfChanged() : refresh()),
+  watchRealtimeOpenings(realtime.sessionId, (first) =>
+    detach(first ? refreshIfChanged() : refresh()),
   );
 
   const unsubscribes: Array<() => void> = [];

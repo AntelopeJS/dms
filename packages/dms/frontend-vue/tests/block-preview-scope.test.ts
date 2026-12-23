@@ -23,6 +23,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { answerFetchLocally } from "../layers/dms-core/app/utils/localFetchAnswers";
+import { detach } from "../layers/dms-ui/app/entries/composables/detach";
 import {
   PREVIEW_CHANNEL,
   type PreviewBlockTypes,
@@ -56,8 +57,8 @@ const Probe = defineComponent({
       const answer = await answerFetchLocally(REVENUE, {});
       text.value = JSON.stringify(answer);
     };
-    onMounted(() => void read());
-    const stop = onPageBlocksRefresh(() => void read());
+    onMounted(() => detach(read()));
+    const stop = onPageBlocksRefresh(() => detach(read()));
     onBeforeUnmount(stop);
     return () => h("div", { "data-probe": "" }, text.value);
   },
