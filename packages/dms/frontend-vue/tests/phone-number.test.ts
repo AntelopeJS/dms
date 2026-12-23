@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
-import { h } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { computed, createApp, h } from "vue";
+import type { DmsPayload } from "#dms/frontend-module";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { FormFunctions } from "../layers/dms-ui/app/composables/form/types/functions";
+import { TableViewFunctions } from "../layers/dms-ui/app/composables/table-view/types/functions";
 import {
   formatPhone,
   moveToCountry,
   readTypedPhone,
   toE164,
 } from "../layers/dms-ui/app/entries/utils/phoneNumber";
+import { engine } from "./helpers/api-data-runtime";
 
 describe("phone numbers", () => {
   it("reads every common spelling of a number in its country as E.164", () => {
@@ -56,30 +60,111 @@ describe("phone numbers", () => {
   });
 });
 
+async function bootPhoneCell(side: "server" | "browser", payload?: DmsPayload) {
+  vi.resetModules();
+  vi.stubEnv("SSR", side === "server");
+  const formatters = new Map<string, DataType["formatter"]>();
+  vi.stubGlobal("h", h);
+  vi.stubGlobal("isObject", isObject);
+  vi.stubGlobal("defineDmsPlugin", <T>(setup: T) => setup);
+  vi.stubGlobal("useDefinedFunctions", () => ({ registerFunction: () => {} }));
+  vi.stubGlobal("useSiteLayout", () => ({ findMatchingRoute: () => null }));
+  vi.stubGlobal("TableViewFunctions", TableViewFunctions);
+  vi.stubGlobal("FormFunctions", FormFunctions);
+  vi.stubGlobal("useDmsState", engine.useDmsState);
+  vi.stubGlobal("useDataTypes", () => ({
+    registerDataType: (dataType: DataType) =>
+      formatters.set(dataType.id, dataType.formatter),
+  }));
+  for (const name of [
+    "formatNumber",
+    "formatPrice",
+    "formatPercentage",
+    "formatTimeSpan",
+    "formatDate",
+  ]) {
+    vi.stubGlobal(name, () => "");
+  }
+  const { default: register } =
+    await import("../layers/dms-ui/app/plugins/register");
+  const { preloadPageLayoutComponents } =
+    await import("../layers/dms-layout/app/composables/page/usePageComponentPreload");
+  const runtime = engine.createDmsFrontendRuntime(
+    undefined,
+    {},
+    side === "server",
+  );
+  if (payload) engine.restoreDmsPayload(runtime, payload);
+  const app = createApp({});
+  engine.provideDmsFrontendRuntime(app, runtime);
+  await app.runWithContext(() => register(engine.useDmsApp()));
+  return {
+    preloadPageLayoutComponents,
+    draw: (value: string) =>
+      app.runWithContext(() =>
+        formatters.get("phone")?.default(value, "en-GB"),
+      ),
+    handedOver: () => structuredClone(engine.serializeDmsPayload(runtime)),
+  };
+}
+
+const pageWith = (block: ComponentInfo): PageLayout => ({
+  components: { block },
+  layout: {},
+});
+const tableWith = (options: ComponentInfo["options"]) =>
+  pageWith({ componentName: "DmsTableView", options });
+const contactForm = {
+  componentName: "DmsForm",
+  options: { fields: [{ fields: [{ id: "contact", type: "phone" }] }] },
+};
+
 describe("phone cell", () => {
-  it("draws a stored E.164 value internationally, and any other value as stored", async () => {
-    const formatters = new Map<string, DataType["formatter"]>();
-    vi.stubGlobal("h", h);
-    vi.stubGlobal("isObject", isObject);
-    for (const name of [
-      "formatNumber",
-      "formatPrice",
-      "formatPercentage",
-      "formatTimeSpan",
-      "formatDate",
-    ]) {
-      vi.stubGlobal(name, () => "");
-    }
-    vi.stubGlobal("useDataTypes", () => ({
-      registerDataType: (dataType: DataType) =>
-        formatters.set(dataType.id, dataType.formatter),
-    }));
-    const { registerDefaultDataTypes } =
-      await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-    registerDefaultDataTypes();
-    const format = formatters.get("phone")?.default;
-    expect(format?.("+32494669443", "en-GB")).toBe("+32 494 66 94 43");
-    expect(format?.("0494669443", "en-GB")).toBe("0494669443");
+  afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("draws a stored E.164 value internationally on the server, and any other value as stored", async () => {
+    const { draw } = await bootPhoneCell("server");
+    expect(draw("+32494669443")).toBe("+32 494 66 94 43");
+    expect(draw("0494669443")).toBe("0494669443");
+  });
+
+  it("draws the server's text from the first render of the page it hydrates", async () => {
+    const server = await bootPhoneCell("server");
+    const text = server.draw("+32494669443");
+    const browser = await bootPhoneCell("browser", server.handedOver());
+    expect(browser.draw("+32494669443")).toBe(text);
+  });
+
+  it.each([
+    [
+      "column",
+      tableWith({ columns: [{ id: "contact", type: { id: "phone" } }] }),
+    ],
+    ["field", pageWith(contactForm)],
+  ])(
+    "is ready once the code of a page with a phone %s is in",
+    async (_kind, layout) => {
+      const { draw, preloadPageLayoutComponents } =
+        await bootPhoneCell("browser");
+      await preloadPageLayoutComponents(layout);
+      expect(draw("+32494669443")).toBe("+32 494 66 94 43");
+    },
+  );
+
+  it("is left out of a page whose closed form alone has a phone, and draws nothing until it is in, then the number", async () => {
+    const { draw, preloadPageLayoutComponents } =
+      await bootPhoneCell("browser");
+    await preloadPageLayoutComponents(
+      tableWith({
+        columns: [{ id: "phone", type: { id: "string" } }],
+        formComponents: { new: contactForm },
+      }),
+    );
+    const drawn = computed(() => draw("+32494669443"));
+    expect(drawn.value).toBeNull();
+    await vi.waitFor(() => expect(drawn.value).toBe("+32 494 66 94 43"));
   });
 });
