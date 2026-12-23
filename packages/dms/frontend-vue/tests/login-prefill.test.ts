@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as vue from "vue";
+import { z } from "zod";
 import Form from "@nuxt/ui/components/Form.vue";
 import FormField from "@nuxt/ui/components/FormField.vue";
 import Input from "@nuxt/ui/components/Input.vue";
@@ -105,3 +106,76 @@ it("keeps user edits through config changes and unrelated rerenders instead of w
   expect(input("password").value).toBe("changed-password");
   expect(fetch).not.toHaveBeenCalled();
 });
+
+/** Fills the form, submits it and waits for its validation. */
+async function submit(email: string, password: string) {
+  input("email").value = email;
+  input("email").dispatchEvent(new Event("input", { bubbles: true }));
+  input("password").value = password;
+  input("password").dispatchEvent(new Event("input", { bubbles: true }));
+  host
+    .querySelector("form")
+    ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  await new Promise((resolve) => setTimeout(resolve));
+  return (
+    host.textContent?.match(/dms\.field_errors\.(?:required|invalid_email)/g) ??
+    []
+  );
+}
+
+it.each([
+  ["", "", ["dms.field_errors.required", "dms.field_errors.required"]],
+  ["nope", "  ", ["dms.field_errors.invalid_email"]],
+  ["ada@example.test", "", ["dms.field_errors.required"]],
+])(
+  "refuses %j with the password %j and sends nothing (fails when a field loses its rule, or a password of spaces counts as empty)",
+  async (email, password, messages) => {
+    await mount();
+    expect(await submit(email, password)).toEqual(messages);
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
+
+it("sends the address and the password as typed (fails when the form sends anything before its rules pass, or trims a password)", async () => {
+  fetch.mockReturnValue(new Promise(() => undefined));
+  await mount();
+  expect(await submit("ada@example.test", " s3cret ")).toEqual([]);
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("/auth/login", {
+    method: "POST",
+    body: { email: "ada@example.test", password: " s3cret " },
+  });
+});
+
+/** The verdicts the sign-in page shares with every other form, which checks an address with zod. */
+const ADDRESSES: ReadonlyArray<readonly [address: string, accepted: boolean]> =
+  [
+    ["ada@example.com", true],
+    ["ADA@EXAMPLE.CO.UK", true],
+    ["o'neil+dms_1-x@mail-1.example.io", true],
+    ["'@example.com", false],
+    ["ada.@example.com", false],
+    [".ada@example.com", false],
+    ["ada..b@example.com", false],
+    ["ada@example", false],
+    ["ada@example.c", false],
+    ["ada@example.c0m", false],
+    ["ada@-example.com", false],
+    ["ada@exam_ple.com", false],
+    ["ada@@example.com", false],
+    ["ad\u00E9@example.com", false],
+    ["ada@example.\u212Aom", false],
+    ["ada", false],
+  ];
+
+it.each(ADDRESSES)(
+  "answers for the address %j what zod's email rule does (fails when the sign-in page accepts an address other forms refuse, or the reverse)",
+  async (address, accepted) => {
+    fetch.mockReturnValue(new Promise(() => undefined));
+    await mount();
+    expect(await submit(address, "x")).toEqual(
+      accepted ? [] : ["dms.field_errors.invalid_email"],
+    );
+    expect(fetch).toHaveBeenCalledTimes(accepted ? 1 : 0);
+    expect(z.string().email().safeParse(address).success).toBe(accepted);
+  },
+);

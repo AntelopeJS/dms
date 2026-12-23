@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
-import { z } from "zod";
-import type { FormSubmitEvent } from "@nuxt/ui";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
 import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import DmsPasswordInput from "#dms-ui/app/entries/components/form/PasswordInput";
@@ -9,11 +7,15 @@ import {
   type AuthFormHandle,
   useAuthFormError,
 } from "../../build/composables/useAuthFormError";
+import {
+  emailError,
+  useAuthFieldRules,
+} from "../../build/composables/useAuthFieldRules";
 import { AUTH_LINK_CLASS } from "../../build/utils/authStyles";
 import {
   focusFirstFormError,
+  REQUIRED_MESSAGE,
   useLiveFormErrors,
-  useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
 import { ACCOUNTS_LIST_ROUTE } from "../../utils/accountsFlow";
 import { noWorkspaceRoute } from "../../build/utils/noWorkspaceRoute";
@@ -35,16 +37,18 @@ const isLoading = ref(false);
 
 const cameFromAccounts = computed(() => isFromAccountsList(route.query));
 
-const fields = z.object({
-  email: z.string().email(),
-  password: z.string().nonempty(),
-  keep_login: z.boolean().optional(),
-});
-type Schema = z.output<typeof fields>;
-const schema = useLocalizedSchema(fields);
-const state = reactive<Partial<Schema>>({
+interface LoginFields {
+  email: string;
+  password: string;
+  keep_login: boolean;
+}
+const state = reactive<Partial<LoginFields>>({
   ...useDmsRuntimeConfig().public.dms.loginPrefill,
 });
+const validate = useAuthFieldRules(() => ({
+  email: emailError(state.email),
+  password: state.password ? undefined : REQUIRED_MESSAGE,
+}));
 useLiveFormErrors(form, state);
 
 function isTwoFactorRequired(
@@ -87,7 +91,7 @@ async function handleTenantAssignmentRedirect(
   );
 }
 
-async function onSubmit(payload: FormSubmitEvent<Schema>) {
+async function onSubmit() {
   const redirectUrl = route.query.redirect;
 
   try {
@@ -96,7 +100,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
     const response: unknown = await $fetch("/auth/login", {
       method: "POST",
-      body: payload.data,
+      body: state,
     });
 
     if (isTwoFactorRequired(response)) {
@@ -144,7 +148,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
     <UForm
       ref="form"
-      :schema="schema"
+      :validate="validate"
       :state="state"
       novalidate
       class="mt-5 grid gap-4"
