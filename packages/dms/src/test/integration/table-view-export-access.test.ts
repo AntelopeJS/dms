@@ -1,8 +1,11 @@
+import { mock } from "node:test";
+import * as storage from "@antelopejs/interface-file-storage";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
+import { captureErrors } from "../helpers/logging";
 import { parseBody } from "../helpers/parse-body";
 
 const LOCATION = "/api/capabilities/invoices";
@@ -69,5 +72,28 @@ describe("[integration] table view export access", () => {
     expect(other.status, JSON.stringify(other.data)).to.equal(HTTP_FORBIDDEN);
     const own = await client.get(`${LOCATION}/export/download/${jobId}`);
     expect(own.status, JSON.stringify(own.data)).to.equal(HTTP_OK);
+  });
+
+  it("keeps the job of a downloaded export whose file the storage refuses to delete (fails when no sweep can find the file any more)", async () => {
+    const jobId = await startExport(LOCATION);
+    expect(await settledStatus(jobId)).to.equal("completed");
+    mock.method(storage, "DeleteFile", async () => {
+      throw new Error("access denied");
+    });
+    const logged = captureErrors();
+    try {
+      const download = await client.get(`${LOCATION}/export/download/${jobId}`);
+      expect(download.status).to.equal(HTTP_OK);
+      for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
+        if (logged.messages.some((message) => message.includes(jobId))) break;
+        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      }
+      expect(logged.messages.join("\n")).to.include(jobId);
+    } finally {
+      logged.restore();
+      mock.restoreAll();
+    }
+
+    expect(await settledStatus(jobId)).to.equal("completed");
   });
 });

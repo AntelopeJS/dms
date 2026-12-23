@@ -27,6 +27,7 @@ import {
   getDeliverer,
   getExportLocalScratchPath,
   readJobResult,
+  removeExport,
   streamExportFromStorage,
   uploadExportToStorage,
 } from "./export-jobs";
@@ -330,17 +331,8 @@ export async function downloadExportJob(
 
   const cleanup = (): void => {
     fireAndForget(
-      Promise.allSettled([
-        deleteExportFromStorage(resourceKey),
-        model.delete(jobId),
-      ]).then((results) => {
-        for (const result of results) {
-          if (result.status === "rejected") {
-            Logging.Error(`Export job ${jobId} cleanup failed:`, result.reason);
-          }
-        }
-      }),
-      "export job cleanup",
+      removeExport(model, record),
+      `cleanup of export job ${jobId}`,
     );
   };
 
