@@ -42,6 +42,22 @@ describe("[unit] user notifications — inbox filters, counts and undo", () => {
     expect((await model.get(id))?.tone).to.equal("warning");
   });
 
+  it("answers a created notification as a later read gives it (fails if the live event and the inbox show two versions of one row)", async () => {
+    const created = await model.create({
+      userId: USER_ID,
+      icon: "i-ph-bell",
+      title: "$inbox.title",
+      description: "$inbox.description",
+      categoryId: CATEGORY_ID,
+      subjectId: SUBJECT_ID,
+      params: { count: 2 },
+      id: "notification-inbox-created",
+    });
+
+    expect(await model.get(created._id)).to.deep.include(created);
+    expect(created).to.include({ isRead: false, linkTo: null, tone: null });
+  });
+
   it("filters the feed to unread rows and counts both tabs", async () => {
     const ids = await Promise.all(
       Array.from({ length: NOTIFICATION_COUNT }, (_, index) =>

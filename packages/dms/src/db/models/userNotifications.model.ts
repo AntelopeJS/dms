@@ -570,7 +570,10 @@ export class UserNotificationsModel extends BasicDataModel(
     }
 
     const [createdId] = await this.table.insert(notification).run();
-    const created = await super.get(createdId);
+    const created = UserNotificationsModel.fromDatabase({
+      ...notification,
+      _id: createdId,
+    });
 
     if (!created) {
       throw new Error("Failed to create notification");
