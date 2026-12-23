@@ -40,7 +40,6 @@ import {
   type AccountDeletionSteps,
   deleteUserAndErase,
   eraseActorName,
-  eraseFromAuditValues,
   runAsErasedMember,
 } from "../../../hooks";
 import { deleteUserExportsInTenant } from "../../../utils";
@@ -303,10 +302,6 @@ async function deleteAccountContent(user: User): Promise<void> {
   await GetModel(SessionModel).deleteByUserId(user._id);
   await GetModel(MemberAiCredentialModel).delete(user._id);
   await eraseActorName(user);
-  await eraseFromAuditValues(
-    { userId: user._id, email: user.email },
-    user.name,
-  );
   await deleteAvatar(user);
 }
 

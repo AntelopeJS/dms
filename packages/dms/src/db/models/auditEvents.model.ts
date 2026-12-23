@@ -19,6 +19,7 @@ import { runInBatches } from "../../utils/run-in-batches/index";
 import { AuditEventRow } from "../tables";
 import {
   AUDIT_VALUE_FIELDS,
+  type AuditRedaction,
   type AuditValues,
   ERASED_AUDIT_ACTOR_ID,
 } from "./audit-redaction";
@@ -27,6 +28,35 @@ type AuditCondition = EventCondition<EventPath<AuditEventRow>>;
 
 const REDACTED_PAGE_SIZE = 1000;
 const REWRITES_AT_ONCE = 10;
+const IDS_PER_REWRITE = 1000;
+
+/**
+ * The events to rewrite, those that take the same values together: a rewrite
+ * sets one value on every event it matches.
+ */
+class Rewrites {
+  private readonly byValues = new Map<
+    string,
+    { set: Partial<AuditValues>; ids: string[] }[]
+  >();
+
+  add(id: string, set: Partial<AuditValues>): void {
+    if (Object.keys(set).length === 0) return;
+    const key = JSON.stringify(set);
+    const groups = this.byValues.get(key) ?? [];
+    let group = groups.at(-1);
+    if (!group || group.ids.length >= IDS_PER_REWRITE) {
+      group = { set, ids: [] };
+      groups.push(group);
+      this.byValues.set(key, groups);
+    }
+    group.ids.push(id);
+  }
+
+  all(): { set: Partial<AuditValues>; ids: string[] }[] {
+    return [...this.byValues.values()].flat();
+  }
+}
 
 const TEXT_OPERATORS = {
   is: "eq",
@@ -171,38 +201,36 @@ export class AuditEventModel {
   }
 
   /**
-   * Reads the whole trail and rewrites the values of the events `redact`
-   * answers new ones for. A rewrite sets one value on every event it matches,
-   * so the events of a page that take the same values are rewritten together.
+   * Reads the whole trail once and rewrites the values of the events `redact`
+   * answers new ones for, when the member took part in this workspace: `member`
+   * says they belonged to it, or an event shows it. Their own events are
+   * rewritten last, so a run a stop cut still finds that they took part.
    */
   async redact(
-    redact: (event: AuditValues & { actorId: string }) => Partial<AuditValues>,
+    redact: (event: AuditValues & { actorId: string }) => AuditRedaction,
+    member: boolean,
   ): Promise<void> {
+    let tookPart = member;
+    const others = new Rewrites();
+    const theirs = new Rewrites();
     const pages = this.events.export({
       fields: ["actorId", ...AUDIT_VALUE_FIELDS],
       pageSize: REDACTED_PAGE_SIZE,
     });
     for await (const page of pages) {
-      const rewrites = new Map<
-        string,
-        { set: Partial<AuditValues>; ids: string[] }
-      >();
       for (const event of page) {
-        const set = redact(event);
-        if (Object.keys(set).length === 0) continue;
-        const key = JSON.stringify(set);
-        const rewrite = rewrites.get(key) ?? { set, ids: [] };
-        rewrite.ids.push(event._id);
-        rewrites.set(key, rewrite);
+        const { byMember, set } = redact(event);
+        tookPart ||= byMember;
+        (byMember ? theirs : others).add(event._id, set);
       }
-      await runInBatches(
-        [...rewrites.values()],
-        REWRITES_AT_ONCE,
-        ({ set, ids }) =>
-          this.events.rewrite({
-            filter: [{ field: "_id", op: "in", value: ids }],
-            set,
-          }),
+    }
+    if (!tookPart) return;
+    for (const rewrites of [others, theirs]) {
+      await runInBatches(rewrites.all(), REWRITES_AT_ONCE, ({ set, ids }) =>
+        this.events.rewrite({
+          filter: [{ field: "_id", op: "in", value: ids }],
+          set,
+        }),
       );
     }
   }

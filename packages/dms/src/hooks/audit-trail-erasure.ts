@@ -11,10 +11,14 @@ import {
   type ErasedName,
   forEachTenantId,
   settleObservedWrites,
+  UserErasureModel,
 } from "../db";
 import { addressesOf } from "./internal/invited-member";
 
-type ErasedAccount = Pick<UserDeletedHookPayload, "userId" | "email">;
+type ErasedAccount = Pick<
+  UserDeletedHookPayload,
+  "userId" | "email" | "tenantIds"
+>;
 
 async function isShared(name: string, userId: string): Promise<boolean> {
   const namesakes = await GetModel(UserModel)
@@ -27,14 +31,12 @@ async function isShared(name: string, userId: string): Promise<boolean> {
 }
 
 /**
- * The names of the member: the account's, which only the caller can tell while
- * the account exists, and those their events were written under.
+ * The names of the member: the one their stored deletion kept from the account,
+ * and those their events were written under.
  */
-async function namesOf(
-  userId: string,
-  accountName: string | undefined,
-): Promise<ErasedName[]> {
-  const names = new Set(accountName ? [accountName] : []);
+async function namesOf(userId: string): Promise<ErasedName[]> {
+  const stored = await GetModel(UserErasureModel).get(userId);
+  const names = new Set(stored?.name ? [stored.name] : []);
   await forEachTenantId(async (tenantId) => {
     const written = await new AuditEventModel(tenantId).actorNames(userId);
     for (const name of written) if (name) names.add(name);
@@ -48,36 +50,39 @@ async function namesOf(
 }
 
 /**
- * Takes the member out of what the audit trail of every workspace says was
- * written: the values, record ids and record names, whoever wrote them. The
- * events stay. It waits for the events still being recorded.
- *
- * A name the member never wrote under is known from their account alone, so a
- * deletion calls this before the account goes.
+ * Takes the member out of what the audit trail says was written: the values,
+ * record ids and record names, whoever wrote them. Their id and addresses go
+ * from every workspace, their name only from those they took part in, the ones
+ * they left before included. The events stay.
  */
-export async function eraseFromAuditValues(
-  { userId, email }: ErasedAccount,
-  accountName?: string,
-): Promise<void> {
-  await settleObservedWrites();
+async function eraseFromAuditValues({
+  userId,
+  email,
+  tenantIds,
+}: ErasedAccount): Promise<void> {
   const redact = auditRedaction({
     userId,
     emails: await addressesOf(userId, email),
-    names: await namesOf(userId, accountName),
+    names: await namesOf(userId),
   });
+  const joined = new Set(tenantIds);
   await forEachTenantId((tenantId) =>
-    new AuditEventModel(tenantId).redact(redact),
+    new AuditEventModel(tenantId).redact(redact, joined.has(tenantId)),
   );
 }
 
 /**
- * Erases a deleted user from the audit trail of every workspace, the ones they
- * left before included: their id, name, address and browser go, their writes
- * stay. The values go first, while the events they made still tell their names.
+ * Erases a deleted user from the audit trail of every workspace: their id,
+ * name, address and browser go, their writes stay. It waits for the events
+ * still being recorded, which may name them too. The values go first, while the
+ * events they made still tell their names and where they took part.
+ *
+ * It reads the whole trail, so a deletion runs it after its answer.
  */
 export async function eraseFromAuditTrails(
   account: ErasedAccount,
 ): Promise<void> {
+  await settleObservedWrites();
   await eraseFromAuditValues(account);
   await forEachTenantId((tenantId) =>
     new AuditEventModel(tenantId).eraseActor(account.userId),

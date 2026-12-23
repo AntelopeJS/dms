@@ -104,17 +104,29 @@ const REDACTED_VALUES = z
   })
   .partial();
 
+/** What one event must change for it to name a deleted member nowhere. */
+export interface AuditRedaction {
+  /**
+   * Whether the event shows the member took part in its workspace: they made
+   * it, or it is of their own record, or it holds their id or an address.
+   */
+  byMember: boolean;
+  /** The values it must hold instead, empty when none changes. */
+  set: Partial<AuditValues>;
+}
+
 /**
- * What an event must hold instead of what it holds, for it to name `member`
- * nowhere: nothing when it does not name them.
+ * What names `member` in an event.
  *
  * Their id and addresses are unlike anyone else's, so they are replaced
- * wherever they are. A name is not. A full name is replaced wherever it is, and
- * a single word where it is a whole value, or anywhere in an event that is
- * about the member: one they made, of their own record, or that holds their id
- * or an address. A name another account shares is replaced in the last two
- * alone. A field name is replaced only for an id, an address or a full name: a
- * member called "Owner" renames no field.
+ * wherever they are. A name is not, and the member chose it, so it is replaced
+ * only where the event or its workspace ties it to them. A name of two words or
+ * more is replaced anywhere in an event: in a workspace they took part in,
+ * which the caller decides. A single word is replaced only in an event of
+ * theirs, as {@link AuditRedaction.byMember} says. A name another account has
+ * is replaced only in an event about them: of their own record, or that holds
+ * their id or an address. A field name is replaced only for an id, an address
+ * or a full name: a member called "Owner" renames no field.
  */
 export function auditRedaction({ userId, emails, names }: ErasedMember) {
   const identifiers = [
@@ -125,7 +137,7 @@ export function auditRedaction({ userId, emails, names }: ErasedMember) {
   const searched = names.filter(
     ({ value }) => value.trim().length >= SHORTEST_NAME,
   );
-  return (event: AuditValues & { actorId: string }): Partial<AuditValues> => {
+  return (event: AuditValues & { actorId: string }): AuditRedaction => {
     const own = event.recordId === userId;
     const values = AUDIT_VALUE_FIELDS.flatMap((field) => {
       const value = event[field];
@@ -143,7 +155,7 @@ export function auditRedaction({ userId, emails, names }: ErasedMember) {
       if (shared && !holdsIdentifier) continue;
       const bounded = `${NAME_START}${literal(value)}${NAME_END}`;
       if (/\s/.test(value.trim())) fullNames.push(bounded);
-      else words.push(byMember ? bounded : `^${literal(value)}$`);
+      else if (byMember) words.push(bounded);
     }
     const text = redactorOf([...identifiers, ...fullNames, ...words]);
     const key = redactorOf([...identifiers, ...fullNames]);
@@ -156,6 +168,6 @@ export function auditRedaction({ userId, emails, names }: ErasedMember) {
       if (redacted !== json)
         patch[field] = z.json().parse(JSON.parse(redacted));
     }
-    return REDACTED_VALUES.parse(patch);
+    return { byMember, set: REDACTED_VALUES.parse(patch) };
   };
 }

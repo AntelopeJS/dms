@@ -48,11 +48,6 @@ const CUTS: [write: string, when: string, missed: string][] = [
     "MEMBER_REMOVED runs after the membership is deleted, or the workspaces are read again from the memberships",
   ],
   [
-    "audit_events:update",
-    "while the values of the audit trail are rewritten",
-    "the account goes first, and with it the name the member never wrote under",
-  ],
-  [
     "users:delete",
     "right after the account",
     "the deletion is stored only once a handler failed",
@@ -219,6 +214,11 @@ async function failedTries(db: Db, count: number): Promise<void> {
   }
 }
 
+/** Resolves once the process of `replica` ended. */
+async function exited(replica: ReplicaProcess): Promise<void> {
+  while (replica.running) await sleep(POLL_MS);
+}
+
 /** Resolves once no erasure is stored, whichever way it ended. */
 async function erasureEnded(db: Db, replicas: ReplicaProcess[]): Promise<void> {
   const deadline = Date.now() + ERASURE_DEADLINE_MS;
@@ -231,6 +231,28 @@ async function erasureEnded(db: Db, replicas: ReplicaProcess[]): Promise<void> {
     }
     await sleep(POLL_MS);
   }
+}
+
+/** Kills a server while it rewrites the audit values, and lets a new one finish. */
+async function cutDuringRewrite(
+  startReplica: (env?: Record<string, string>) => Promise<ReplicaProcess>,
+  db: Db,
+  replicas: ReplicaProcess[],
+): Promise<Record<string, string> | undefined> {
+  const killed = { REPLICA_HOST_KILL_ON_WRITE: "audit_events:update" };
+  const first = await startReplica(killed);
+  const member = await joinedMember(first);
+  await writeMemberName(db);
+
+  const response = await leave(first, member);
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  await exited(first);
+  expect(await accountsOf(db, member)).to.equal(0);
+  expect(await erasuresLeft(db)).to.equal(1);
+
+  await startReplica();
+  await erasureEnded(db, replicas);
+  return assigneeWritten(db);
 }
 
 describe("[integration] a deleted member is erased whatever happens to the server", function () {
@@ -332,6 +354,11 @@ describe("[integration] a deleted member is erased whatever happens to the serve
     await startReplica();
     await erasureEnded(db, replicas);
     expect(await notesAbout(db, member)).to.equal(0);
+  });
+
+  it("finishes on the next start when the server is killed while the values of the audit trail are rewritten (fails when the name is not stored with the deletion)", async () => {
+    const written = await cutDuringRewrite(startReplica, db, replicas);
+    expect(written).to.deep.equal({ assignee: "erased-member" });
   });
 
   for (const [write, when, missed] of CUTS) {

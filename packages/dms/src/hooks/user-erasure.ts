@@ -27,6 +27,7 @@ import {
   type UserErasure,
   UserErasureModel,
 } from "../db";
+import { eraseFromAuditTrails } from "./audit-trail-erasure";
 
 /** The member as `AuditEventModel.eraseActor` leaves an event of theirs. */
 const ERASED_MEMBER_SOURCE: AuditSource = {
@@ -186,6 +187,12 @@ class HeldErasure {
     throw new Error("this instance no longer holds the stored deletion");
   }
 
+  /** Writes `patch` and lets go of the row for the next look to take up. */
+  async handOver(patch: Partial<StoredErasure>): Promise<boolean> {
+    await this.stopRenewing();
+    return this.update({ ...patch, nextTryAt: new Date() });
+  }
+
   /**
    * Writes `patch` and lets go of the row until its next try, further away
    * each time.
@@ -262,11 +269,25 @@ function isOverdue(erasure: StoredErasure): boolean {
 }
 
 /**
+ * Whether `hook` reads the whole audit trail, which no request waits for: a
+ * deletion leaves it to the next look for unfinished erasures.
+ */
+function runsAfterAnswer({ handler }: DeletionHandler): boolean {
+  return handler.name === eraseFromAuditTrails.name;
+}
+
+/**
  * Runs the pending handlers in registration order, each whatever the others
  * do, and strikes off each one that succeeds as soon as it does. What is left
  * is stored for the next try, and the row goes when nothing is.
+ *
+ * @param answering Whether a request waits, which leaves out the handlers
+ * {@link runsAfterAnswer} names
  */
-async function runPendingHandlers(held: HeldErasure): Promise<void> {
+async function runPendingHandlers(
+  held: HeldErasure,
+  answering = false,
+): Promise<void> {
   const { erasure } = held;
   const registered = GetRegisteredHooks(Hook.USER_DELETED);
   const missing = erasure.pendingHooks.filter(
@@ -278,9 +299,14 @@ async function runPendingHandlers(held: HeldErasure): Promise<void> {
   const unfinished = new Set(registered.filter((hook) => wanted.has(hook)));
   const pendingHooks = () => [...missing, ...[...unfinished].map(pendingOf)];
 
+  let failed = false;
   for (const hook of unfinished) {
     if (held.lost) return;
-    if (!(await succeeds(hook, erasure))) continue;
+    if (answering && runsAfterAnswer(hook)) continue;
+    if (!(await succeeds(hook, erasure))) {
+      failed = true;
+      continue;
+    }
     unfinished.delete(hook);
     await held.update({ pendingHooks: pendingHooks() });
   }
@@ -295,7 +321,12 @@ async function runPendingHandlers(held: HeldErasure): Promise<void> {
     missing.length = 0;
   }
   if (pendingHooks().length === 0) return held.forget();
-  await held.tryLater({ pendingHooks: pendingHooks() });
+  const left = { pendingHooks: pendingHooks() };
+  if (answering && !failed && missing.length === 0) {
+    await held.handOver(left);
+    return;
+  }
+  await held.tryLater(left);
 }
 
 async function workspacesOf(userId: string): Promise<string[]> {
@@ -324,7 +355,11 @@ async function deleteHeldAccount(
   if (joined.length > 0) await held.store({ tenantIds: [...known, ...joined] });
   await steps.leaveWorkspaces(user);
   await steps.deleteContent(user);
-  await held.store({ email: user.email, deletedAt: new Date() });
+  await held.store({
+    email: user.email,
+    name: user.name,
+    deletedAt: new Date(),
+  });
   await GetModel(UserModel).delete(user._id);
   await held.update({ stage: "modules", tries: 0 });
 }
@@ -356,8 +391,9 @@ async function runHeld(
 }
 
 /**
- * Deletes an account, then runs every `Hook.USER_DELETED` handler once. A
- * handler that fails never rejects this call: it runs again later, see
+ * Deletes an account, then runs every `Hook.USER_DELETED` handler once, but
+ * those {@link runsAfterAnswer} names, which the next look runs. A handler that
+ * fails never rejects this call: it runs again later, see
  * {@link startUserErasures}.
  *
  * The deletion is stored before anything goes, so another instance, or the
@@ -398,7 +434,7 @@ export async function deleteUserAndErase(
       logFailedDeletion(held.erasure, "failed and will run again", error);
       return;
     }
-    await runPendingHandlers(held);
+    await runPendingHandlers(held, true);
   });
 }
 
