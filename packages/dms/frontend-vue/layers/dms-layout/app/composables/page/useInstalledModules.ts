@@ -73,6 +73,7 @@ export const useInstalledModuleCount = () => {
   const installations = useApiData<StoreInstallations>(endpoint, {
     server: false,
     query: INSTALLATION_QUERY,
+    refreshOnPageRefresh: false,
   });
   const followedListing = useApiData<StoreListing>(endpoint, {
     server: false,

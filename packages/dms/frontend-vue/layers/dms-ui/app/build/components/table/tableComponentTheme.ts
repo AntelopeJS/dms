@@ -10,8 +10,9 @@ const HEADER_PLACEMENT = "header";
 
 const HEADER_MATCH_BG = "bg-(--dms-bg-muted)";
 
-const ROW_HOVER_BG = "hover:bg-elevated";
-const ROW_HOVER_CELL_BG = "group-hover:bg-elevated";
+const ROW_HOVER_BG = "not-[:where([data-rows-loading])>*>*]:hover:bg-elevated";
+const ROW_HOVER_CELL_BG =
+  "not-[:where([data-rows-loading])>*>*>*]:group-hover:bg-elevated";
 
 const ROW_SELECTED_BG = "data-[selected=true]:bg-primary/10";
 const ROW_SELECTED_CELL_BG =
@@ -85,9 +86,10 @@ const theme = tv({
     colResizer:
       "bg-primary/40 absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none opacity-0 hover:opacity-100",
 
-    row: `group ${ROW_SELECTED_BG} ${ROW_EXPANDED_BG} ${ROW_OPEN_BG}`,
+    row: `group [[data-rows-loading]>tbody>&]:cursor-wait ${ROW_SELECTED_BG} ${ROW_EXPANDED_BG} ${ROW_OPEN_BG}`,
     rowCell: `${FIRST_ROW_CELL_GUTTER} border-b-muted border-b-thin h-11 px-3.5 py-0 text-md last:pe-2.5 in-[tr:last-child]:border-b-0 group-data-[expanded=true]:border-b-transparent`,
-    rowInternal: "transition-opacity duration-150",
+    rowInternal:
+      "transition-opacity duration-150 [[data-rows-loading]>tbody>tr>td>div>&]:opacity-60",
     rowContainer: "relative",
     rowSpan: "line-clamp-1 text-ellipsis",
 
@@ -178,14 +180,8 @@ const theme = tv({
       },
     },
 
-    loading: {
-      true: {
-        row: "cursor-wait hover:bg-transparent",
-        rowInternal: "opacity-60 delay-200",
-      },
-    },
     rowClickable: {
-      true: "",
+      true: { row: ROW_HOVER_BG },
     },
     isResizing: {
       true: {
@@ -211,14 +207,6 @@ const theme = tv({
   },
   compoundVariants: [
     {
-      loading: false,
-      rowClickable: true,
-      class: {
-        row: ROW_HOVER_BG,
-      },
-    },
-    {
-      loading: false,
       rowClickable: true,
       pinned: ["left", "right"],
       class: {

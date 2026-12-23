@@ -203,9 +203,9 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
   </div>
 </template>
 
-<style src="./canvasChrome.css" />
-
 <style>
+@import "./canvasChrome.css";
+
 /* Under 30rem of canvas the zoom level, whose Shift+0 key still resets the zoom, makes room for the rest. */
 @container dms-canvas (max-width: 29.99rem) {
   .dms-canvas-toolbar__level {

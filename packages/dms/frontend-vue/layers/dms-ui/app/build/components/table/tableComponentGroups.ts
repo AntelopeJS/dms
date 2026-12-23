@@ -20,6 +20,21 @@ interface BodyEntry<T> {
   header?: () => VNodeChild;
 }
 
+/**
+ * Gives the Row a record already has while it keeps its id and its place:
+ * TanStack makes every Row again when the data changes, and a row of the body
+ * draws again when its Row does.
+ */
+function createDrawnRows<T extends Data>() {
+  const drawnRows = new WeakMap<T, TableRow<T>>();
+  return (row: TableRow<T>): TableRow<T> => {
+    const drawn = drawnRows.get(row.original);
+    if (drawn?.id === row.id && drawn.index === row.index) return drawn;
+    drawnRows.set(row.original, row);
+    return row;
+  };
+}
+
 export function useTableComponentGroups<T extends Data>(
   props: TableProps<T>,
   table: Table<T>,
@@ -32,8 +47,10 @@ export function useTableComponentGroups<T extends Data>(
       : [...collapsedGroups.value, key];
   };
 
+  const keepDrawnRow = createDrawnRows<T>();
+
   const bodyEntries = computed<BodyEntry<T>[]>(() => {
-    const rows = table.getRowModel().rows;
+    const rows = table.getRowModel().rows.map(keepDrawnRow);
     const grouping = props.grouping;
     if (!grouping) return rows.map((row) => ({ kind: "row", id: row.id, row }));
     const entries: BodyEntry<T>[] = [];
