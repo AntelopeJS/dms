@@ -25,8 +25,7 @@ export interface PublishMessageOptions {
 export interface RealtimeMessage {
   topic: string;
   type: string;
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Subscribers receive the open consumer payload from PublishMessageOptions unchanged.
-  payload?: Record<string, unknown>;
+  payload?: NonNullable<PublishMessageOptions["payload"]>;
   actorId?: string;
   /**
    * The tenant the message was published for, absent on a global message. A

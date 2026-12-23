@@ -38,8 +38,7 @@ export interface DeleteGuardArgs {
 /** What an archive or restore guard receives; see {@link DeleteGuardArgs}. */
 export interface BulkGuardArgs {
   ids: string[];
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Confirmation fields are application-defined; narrowing this published payload would reject existing guards.
-  values?: Record<string, unknown>;
+  values?: NonNullable<DeleteGuardArgs["values"]>;
 }
 
 export interface NewGuardArgs<

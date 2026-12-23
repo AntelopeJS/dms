@@ -17,6 +17,9 @@ import {
 import { whenValueSet } from "./internal/compare-types";
 import { type DataCompareMode, RegisterDataCompareMode } from "./core";
 
+/** The row {@link DataCompareMode} hands every mode, which none of these reads. */
+type ComparedRow = Parameters<DataCompareMode["filter"]>[4];
+
 /** The kind of a parsed filter value an error message names, spelled as `typeof` spells it. */
 function primitiveKind(value: Primitive): string {
   if (isString(value)) return "string";
@@ -34,8 +37,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
       assertPrimitiveValue(parsedValue);
@@ -54,8 +56,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
       assertPrimitiveValue(parsedValue);
@@ -74,8 +75,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
 
@@ -99,8 +99,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
 
@@ -124,8 +123,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
 
@@ -149,8 +147,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
 
@@ -174,8 +171,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       _value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       return proxy.default(null).eq(null);
     }
@@ -188,8 +184,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       _value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       return proxy.default(null).ne(null);
     }
@@ -209,8 +204,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const bounds = value
         .split(",")
@@ -239,8 +233,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
       assertPrimitiveValue(parsedValue);
@@ -256,8 +249,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const parsedValue = parseValue(value);
       assertPrimitiveValue(parsedValue);
@@ -279,8 +271,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const dbVal = proxy;
       const escapedValue = escapeRegex(value);
@@ -295,8 +286,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       const dbVal = proxy;
       const escapedValue = escapeRegex(value);
@@ -311,8 +301,7 @@ export namespace DefaultDataCompareTypes {
       proxy: ValueProxy<unknown>,
       _key: string,
       value: string,
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator accepts arbitrary application rows, even though this mode does not read them.
-      _row: ValueProxy<Record<string, unknown>>,
+      _row: ComparedRow,
     ): ValueProxyOrValue<boolean> {
       // SAFETY: The proxy reads an array of strings or nothing exactly when the column's value is one. DataType.filter runs a mode only for a type that lists it, and of the types this package registers only tags, multiple selects and multiple relations list array_contains_string, each validating its value as an array of strings (a select's items as their String() forms) before the data API stores it; a row written past that validation with another value, a module's type that lists it over other values, or a direct call of ArrayContainsString's filter, breaks this.
       const dbVal = proxy as ValueProxy<string[]>;

@@ -167,8 +167,7 @@ export async function remapRecordFileKeys(
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published remapping contract preserves arbitrary application fields, not just file values.
   record: Record<string, unknown>,
   mapKey: ScopedKeyMapper,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published result preserves the caller's application-owned row contract.
-): Promise<Record<string, unknown>> {
+): Promise<typeof record> {
   const result = { ...record };
   for (const [field, column] of Object.entries(columns)) {
     const typeId = getDataTypeId(column.type);
