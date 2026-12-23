@@ -68,7 +68,7 @@ export function RegisterDataSource(definition: DataSourceDefinition): void {
  * sources without anything having to invalidate a cache.
  */
 export function ListDataSources(
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published parameter and type names.
+  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published BlockResponseShape type name.
   response?: BlockResponseShape,
 ): DataSourceDefinition[] {
   const all = Array.from(SOURCES.values());

@@ -24,11 +24,11 @@ import {
   INTERNAL_RECORD,
   isRecordField,
   modifiedFieldsOf,
+  STORED_ROW,
   type StoredRow,
   valuesOf,
 } from "./audit-rows";
 
-const STORED_ROW = z.record(z.string(), z.unknown());
 const KEYED_ROW = z.object({ _id: ROW_ID });
 
 /** A table view that opted the writes made to its table outside a table view in to their values. */

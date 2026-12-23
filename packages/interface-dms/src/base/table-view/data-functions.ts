@@ -2,6 +2,7 @@ import type { RequestContext } from "@antelopejs/interface-api";
 import { InterfaceFunction } from "@antelopejs/interface-core";
 import type { DataControllerInstance } from "@antelopejs/interface-data-api";
 import type { Parameters } from "@antelopejs/interface-data-api/components";
+import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
 import type { User } from "../../auth/db";
 import type { RowActionRule } from "../types/row-action";
 import type { TableViewMeta } from "./meta";
@@ -221,11 +222,11 @@ export const validateRowsAgainstRule =
   >();
 
 /** @internal */
-export const fetchRowForGuard = InterfaceFunction<
-  (
-    controller: DataControllerInstance,
-    id: string,
-    idField: string,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Guard rows come from module-owned models through this published runtime proxy; values have no shared schema here.
-  ) => Promise<Record<string, unknown> | undefined>
->();
+export const fetchRowForGuard =
+  InterfaceFunction<
+    (
+      controller: DataControllerInstance,
+      id: string,
+      idField: string,
+    ) => Promise<StoredRow | undefined>
+  >();

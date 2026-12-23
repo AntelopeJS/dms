@@ -20,28 +20,28 @@ export type {
 } from "../../component-options/row-action";
 
 export type FieldEqualsRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "equals">;
 
 export type FieldNotEqualsRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "notEquals">;
 
 export type FieldInRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "in">;
 
 export type FieldNotInRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "notIn">;
 
 /** The built-in add action: where its button is drawn, besides the rest. */
 export interface AddRowActionConfig<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > extends RowActionConfig<T> {
   /**
@@ -56,7 +56,7 @@ export interface AddRowActionConfig<
  * rows too, and reports what it did.
  */
 export interface BulkRowActionConfig<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > extends RowActionConfig<T> {
   /**
@@ -83,7 +83,7 @@ export interface CustomRowActionBulkOptions {
 export type CustomRowActionBulk = true | CustomRowActionBulkOptions;
 
 export interface CustomRowAction<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row constraint accepts application-owned fields; narrowing it changes the generic contract.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > {
   /**
