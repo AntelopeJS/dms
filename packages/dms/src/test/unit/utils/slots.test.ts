@@ -55,6 +55,25 @@ describe("[unit] utils/slots", () => {
     expect(await refusedBusy(next)).to.equal(false);
   });
 
+  it("lets a queued caller leave when its signal aborts, and gives its place to the next (fails when an aborted caller still gets the slot)", async () => {
+    const gate = slots(2);
+    await gate.take();
+    const controller = new AbortController();
+    const left = gate.take(true, controller.signal).then(
+      () => "taken",
+      (error: unknown) => error,
+    );
+    const next = gate.take();
+    controller.abort("stopped");
+    gate.release();
+
+    expect(await left).to.equal("stopped");
+    expect(await refusedBusy(next)).to.equal(false);
+    expect(
+      await gate.take(true, controller.signal).catch((error: unknown) => error),
+    ).to.equal("stopped");
+  });
+
   it("hands a released slot to the callers in the order they came", async () => {
     const gate = slots(2);
     await gate.take();

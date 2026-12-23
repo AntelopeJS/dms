@@ -1,5 +1,40 @@
+import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "chai";
-import { formatModuleList, isUpToDate } from "../../../dev";
+import {
+  findOutdatedModules,
+  formatModuleList,
+  isUpToDate,
+} from "../../../dev";
+import { runNpm } from "../../../store";
+import { itOnPosix } from "../../helpers/posix";
+import { recordNpm, type RecordingNpm } from "../../helpers/recording-npm";
+
+const LOOKUPS_AT_ONCE = 3;
+const NPM_RUNS_AT_ONCE = 5;
+const NPM_TIMEOUT_MS = 30_000;
+const SLOW_NPM_MS = 1500;
+const INSTALLED = Array.from({ length: 12 }, (_, index) => ({
+  type: "package" as const,
+  package: `@acme/installed-${index}`,
+  version: "^1.0.0",
+}));
+const STORE_PACKAGES = Array.from(
+  { length: 8 },
+  (_, index) => `@acme/catalog-${index}`,
+);
+const [CURRENT, UNKNOWN] = INSTALLED;
+const LATEST: Record<string, string> = {};
+for (const name of STORE_PACKAGES) LATEST[name] = "3.0.0";
+for (const source of INSTALLED) LATEST[source.package] = "2.0.0";
+LATEST[CURRENT.package] = "1.4.0";
+delete LATEST[UNKNOWN.package];
+
+const viewStorePackage = (name: string) =>
+  runNpm(["view", name, "version"], {
+    cwd: tmpdir(),
+    timeout: NPM_TIMEOUT_MS,
+  });
 
 describe("[unit] dev/module-update-notifications", () => {
   describe("isUpToDate", () => {
@@ -46,5 +81,84 @@ describe("[unit] dev/module-update-notifications", () => {
     it("returns an empty string for an empty list", () => {
       expect(formatModuleList([])).to.equal("");
     });
+  });
+
+  describe("findOutdatedModules", () => {
+    let npm: RecordingNpm;
+
+    beforeEach(async () => {
+      npm = await recordNpm();
+      await npm.answer(LATEST);
+    });
+
+    afterEach(() => npm.restore());
+
+    it("looks each module up once, a few at a time, and names those whose range leaves the latest version out (fails when the check starts all its lookups at once)", async () => {
+      const outdated = await findOutdatedModules(
+        INSTALLED,
+        tmpdir(),
+        new AbortController().signal,
+      );
+
+      expect(await npm.mostAtOnce()).to.be.within(2, LOOKUPS_AT_ONCE);
+      expect(await npm.runs()).to.have.members(
+        INSTALLED.map((source) => `view ${source.package} version`),
+      );
+      expect(outdated).to.have.deep.members(
+        INSTALLED.slice(2).map((source) => ({
+          package: source.package,
+          current: "^1.0.0",
+          latest: "2.0.0",
+        })),
+      );
+    });
+
+    it("shares one limit with the store's npm, and neither loses an answer (fails when the check and the Modules page each run their own number)", async () => {
+      const [outdated, versions] = await Promise.all([
+        findOutdatedModules(INSTALLED, tmpdir(), new AbortController().signal),
+        Promise.all(STORE_PACKAGES.map(viewStorePackage)),
+      ]);
+
+      expect(await npm.mostAtOnce()).to.be.within(2, NPM_RUNS_AT_ONCE);
+      expect(outdated).to.have.lengthOf(INSTALLED.length - 2);
+      expect(versions).to.deep.equal(STORE_PACKAGES.map(() => "3.0.0"));
+    });
+
+    it("stops waiting for a turn at once when it is aborted (fails when a waiting lookup outlives the stop of the server)", async () => {
+      await npm.answer(LATEST, SLOW_NPM_MS);
+      const holding = STORE_PACKAGES.slice(0, NPM_RUNS_AT_ONCE);
+      const held = Promise.all(holding.map(viewStorePackage));
+      const controller = new AbortController();
+      const check = findOutdatedModules(INSTALLED, tmpdir(), controller.signal);
+      await delay(0);
+      controller.abort();
+
+      expect(await check).to.deep.equal([]);
+      expect(await npm.ended()).to.equal(0);
+      await held;
+      expect(await npm.runs()).to.have.members(
+        holding.map((name) => `view ${name} version`),
+      );
+    });
+
+    itOnPosix(
+      "leaves no npm behind when it is aborted while they run (fails when the signal does not reach npm)",
+      async () => {
+        await npm.answer(LATEST, SLOW_NPM_MS);
+        const controller = new AbortController();
+        const check = findOutdatedModules(
+          INSTALLED,
+          tmpdir(),
+          controller.signal,
+        );
+        while ((await npm.runs()).length < LOOKUPS_AT_ONCE) await delay(20);
+        controller.abort();
+
+        expect(await check).to.deep.equal([]);
+        await delay(SLOW_NPM_MS);
+        expect(await npm.runs()).to.have.lengthOf(LOOKUPS_AT_ONCE);
+        expect(await npm.ended()).to.equal(0);
+      },
+    );
   });
 });
