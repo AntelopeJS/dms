@@ -17,6 +17,8 @@ import { usePageLiveRefresh } from "../layers/dms-ui/app/composables/live/usePag
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
 import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import { useUserRealtime } from "../layers/dms-core/app/composables/realtime/useUserRealtime";
+import { createPageLiveController } from "../layers/dms-ui/app/entries/composables/live/pageLiveController";
+import { setCurrentPageLive } from "../layers/dms-ui/app/entries/composables/live/currentPageLive";
 import type { TableCountQuery } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
 import type { Data } from "../layers/dms-ui/app/types/table/base";
 import type {
@@ -219,6 +221,27 @@ it("reads the list again once the session subscribes to the page", async () => {
     expect(requests).toContain("/api/orders/list");
   } finally {
     await useUserRealtime().setPage(null);
+  }
+});
+
+it("owes the list of a live page a read once the session subscribes to it, and makes none beside the table's load (fails when the catch-up reads as the topics come, or is dropped)", async () => {
+  const live = createPageLiveController("orders", { maxRate: 60 });
+  setCurrentPageLive(live);
+  await mount({ ...boardConfig, defaultDisplay: "table" });
+  requests.length = 0;
+  try {
+    await useUserRealtime().setPage("orders");
+    await settleTable();
+    expect(requests).not.toContain("/api/orders/list");
+
+    live.pause();
+    live.resume();
+    await settleTable();
+    expect(requests).toContain("/api/orders/list");
+  } finally {
+    await useUserRealtime().setPage(null);
+    live.dispose();
+    setCurrentPageLive(null);
   }
 });
 

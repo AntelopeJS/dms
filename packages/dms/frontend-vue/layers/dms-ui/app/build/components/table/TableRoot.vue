@@ -23,7 +23,16 @@ import { useRowScrollAnchor } from "../../composables/table/useRowScrollAnchor";
 import type { TableViewDisplayCapabilities } from "../../../composables/table-view/types";
 import { useReorderHandles } from "../../composables/table-view/useReorderHandles";
 import { FlexRender } from "@tanstack/vue-table";
-import { computed, h, shallowRef, useId, watchEffect, type Slots } from "vue";
+import {
+  computed,
+  h,
+  ref,
+  shallowRef,
+  useId,
+  watch,
+  watchEffect,
+  type Slots,
+} from "vue";
 import { provideLocal } from "@vueuse/core";
 import TableActions from "./TableActions.vue";
 import TablePagination from "./TablePagination.vue";
@@ -52,7 +61,7 @@ import { useTableComponentPreferences } from "./tableComponentPreferences";
 import { useTableComponentHeader } from "./tableComponentHeader";
 import { useTableComponentFilters } from "./tableComponentFilters";
 import TableBody from "./TableBody.vue";
-import type { TableBodyContext } from "./TableBody.types";
+import type { TableBodyContext, TableRowContext } from "./TableBody.types";
 
 const DEFAULT_CAPABILITIES = resolveDisplayCapabilities({
   columnManagement: true,
@@ -384,14 +393,30 @@ const {
   presenceRailBackground,
 } = useTableComponentRows(props, emits, t);
 
-const bodyContext = computed<TableBodyContext<T>>(() => ({
-  t,
+const ROWS_LOADING_DELAY_MS = 200;
+
+/**
+ * Whether the rows on screen show that they are being read again. It waits
+ * for an answer slow enough to notice, because it makes the browser style
+ * every row again.
+ */
+const areRowsLoading = ref(false);
+watch(
+  () => props.loading,
+  (loading, _previous, onCleanup) => {
+    areRowsLoading.value = false;
+    if (!loading || import.meta.env.SSR) return;
+    const timer = setTimeout(() => {
+      areRowsLoading.value = true;
+    }, ROWS_LOADING_DELAY_MS);
+    onCleanup(() => clearTimeout(timer));
+  },
+  { immediate: true },
+);
+
+const rowContext = computed<TableRowContext<T>>(() => ({
   uiTable: uiTable.value,
-  table,
-  bodyEntries: bodyEntries.value,
   leadingCellCount: leadingCellCount.value,
-  collapsedGroups: collapsedGroups.value,
-  toggleGroup,
   isOpenRow,
   getRowPresence,
   presenceTooltipText,
@@ -410,14 +435,23 @@ const bodyContext = computed<TableBodyContext<T>>(() => ({
   getPinnedRightOffset,
   syncClippedTitle,
   expandedRowDomId,
+  reorder: props.reorder,
+}));
+
+const bodyContext = computed<TableBodyContext<T>>(() => ({
+  t,
+  uiTable: uiTable.value,
+  table,
+  row: rowContext.value,
+  bodyEntries: bodyEntries.value,
+  collapsedGroups: collapsedGroups.value,
+  toggleGroup,
   isFirstPageLoading: isFirstPageLoading.value,
   skeletonRowCount: skeletonRowCount.value,
   skeletonRowOpacity,
   skeletonWidth,
   isShowingArchived: isShowingArchived.value,
   grouping: props.grouping,
-  loading: props.loading,
-  reorder: props.reorder,
   rowActions: props.rowActions,
   loadError: props.loadError,
   emptyStates: props.emptyStates,
@@ -581,6 +615,7 @@ defineShortcuts({
               ref="tableGrid"
               :class="uiTable.table()"
               :aria-label="caption || undefined"
+              :data-rows-loading="areRowsLoading || undefined"
             >
               <template #thead>
                 <tr

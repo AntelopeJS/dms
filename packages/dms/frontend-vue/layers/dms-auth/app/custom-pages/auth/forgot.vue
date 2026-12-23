@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
-import { z } from "zod";
-import type { FormSubmitEvent } from "@nuxt/ui";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
 import AuthBackLink from "../../build/components/AuthBackLink.vue";
 import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
@@ -10,9 +8,12 @@ import {
   useAuthFormError,
 } from "../../build/composables/useAuthFormError";
 import {
+  emailError,
+  useAuthFieldRules,
+} from "../../build/composables/useAuthFieldRules";
+import {
   focusFirstFormError,
   useLiveFormErrors,
-  useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
@@ -24,30 +25,28 @@ const hydrated = useHydrated();
 
 const isLoading = ref(false);
 
-const fields = z.object({
-  email: z.string().trim().email(),
-});
-type Schema = z.output<typeof fields>;
-const schema = useLocalizedSchema(fields);
-const state = reactive<Partial<Schema>>({});
+const state = reactive<{ email?: string }>({});
+const address = computed(() => state.email?.trim());
+const validate = useAuthFieldRules(() => ({
+  email: emailError(address.value),
+}));
 useLiveFormErrors(form, state);
 
-async function onSubmit(event: FormSubmitEvent<Schema>) {
+async function onSubmit() {
+  const email = address.value;
   try {
     isLoading.value = true;
     clearFormError();
 
     await $authFetch("/api/auth/forgot-password", {
       method: "POST",
-      body: {
-        email: event.data.email,
-      },
+      body: { email },
     });
 
     await dmsApp.runWithContext(() =>
       navigateDms({
         path: "/auth/forgot-validation",
-        query: { email: event.data.email },
+        query: { email },
       }),
     );
   } catch (error: unknown) {
@@ -69,7 +68,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   >
     <UForm
       ref="form"
-      :schema="schema"
+      :validate="validate"
       :state="state"
       novalidate
       class="mt-5.5 grid gap-4"

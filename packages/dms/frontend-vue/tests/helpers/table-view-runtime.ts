@@ -169,7 +169,7 @@ export async function renderTableViewOnServer(
 
 export async function mountTableView(
   overrides: TableViewOverrides = {},
-  prepare?: () => void,
+  prepare?: (app: vue.App) => void,
 ) {
   const { TableView, register, registerDisplays } = await loadTableView();
   const config = tableViewConfig(overrides);
@@ -189,7 +189,7 @@ export async function mountTableView(
         registerControls(app);
         registrations.push(register(engine.useDmsApp()));
         registrations.push(registerDisplays(engine.useDmsApp()));
-        prepare?.();
+        prepare?.(app);
       }),
   );
   for (const registration of registrations) await registration;
