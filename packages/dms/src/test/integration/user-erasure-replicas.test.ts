@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import axios, { type AxiosInstance } from "axios";
 import { expect } from "chai";
-import { type Db, MongoClient } from "mongodb";
+import { type Db, type Document, MongoClient } from "mongodb";
 import { z } from "zod";
 import { parseAuthBody } from "../helpers/auth";
 import { parseBody } from "../helpers/parse-body";
@@ -23,6 +24,8 @@ const ROLES = pageRoutePath("/settings/workspace/roles");
 const ACCOUNT_DELETION = "/dms/pages/settings/user/profile/account-deletion";
 /** Longer than a hold, so a holder that does not renew loses the row mid-run. */
 const LONG_TRY_MS = ERASURE.holdMs + 1000;
+/** Holds a stop back until after the third try, which comes due twice as long after the second as that one after the first. */
+const LONG_AUDIT_MS = 2 * ERASURE.firstRetryMs + 3000;
 
 const CreatedBody = z.object({ id: z.string() });
 const InvitesBody = z.object({
@@ -30,8 +33,32 @@ const InvitesBody = z.object({
 });
 const LinkBody = z.object({ url: z.string() });
 
+const SECOND_WORKSPACE = "erasure-second-workspace";
+
+/** The writes the server is killed at, and what a wrong resume would miss there. */
+const CUTS: [write: string, when: string, missed: string][] = [
+  [
+    "user_erasures:upsert",
+    "before anything is deleted",
+    "the row is dropped because the account exists",
+  ],
+  [
+    "tenant_members:delete",
+    "once the member left the first of two workspaces",
+    "MEMBER_REMOVED runs after the membership is deleted, or the workspaces are read again from the memberships",
+  ],
+  [
+    "users:delete",
+    "right after the account",
+    "the deletion is stored only once a handler failed",
+  ],
+];
+
+type RawRow = Document & { _id: string };
+
 interface ErasureTry {
   pid: number;
+  tenantIds: string[];
   startedAt: Date;
   endedAt?: Date;
 }
@@ -116,6 +143,31 @@ const accountsOf = (db: Db, { userId }: LeavingMember) =>
     .collection<{ _id: string }>("dms-core__users")
     .countDocuments({ _id: userId });
 
+/** Makes the member join a second workspace too. */
+async function joinSecondWorkspace(
+  db: Db,
+  { userId }: LeavingMember,
+): Promise<void> {
+  const joinedAt = new Date();
+  await db
+    .collection<RawRow>("dms-core__tenants")
+    .insertOne({ _id: SECOND_WORKSPACE, name: "Second", createdAt: joinedAt });
+  await db.collection<RawRow>("dms-tenant__tenant_members").insertOne({
+    _id: `${SECOND_WORKSPACE}:${userId}`,
+    _instance: SECOND_WORKSPACE,
+    userId,
+    roleIds: [],
+    isTenantOwner: false,
+    joinedAt,
+  });
+}
+
+const membershipsOf = (db: Db, { userId }: LeavingMember) =>
+  db.collection("dms-tenant__tenant_members").countDocuments({ userId });
+
+const removalsRun = (db: Db) =>
+  db.collection("dms-core__replica-removals").distinct("tenantId");
+
 const keepNoteAbout = (db: Db, { userId }: LeavingMember) =>
   db.collection("dms-core__replica-notes").insertOne({ memberId: userId });
 
@@ -128,6 +180,14 @@ const triesRun = (db: Db) =>
     .find()
     .sort({ startedAt: 1 })
     .toArray();
+
+/** Resolves once `count` tries of the stored erasure failed, and the next one is due later. */
+async function failedTries(db: Db, count: number): Promise<void> {
+  const erasures = db.collection("dms-core__user_erasures");
+  while ((await erasures.countDocuments({ tries: count })) === 0) {
+    await sleep(POLL_MS);
+  }
+}
 
 /** Resolves once no erasure is stored, whichever way it ended. */
 async function erasureEnded(db: Db, replicas: ReplicaProcess[]): Promise<void> {
@@ -222,40 +282,49 @@ describe("[integration] a deleted member is erased whatever happens to the serve
     }
   });
 
-  it("finishes on the other instance when the server is killed right after it deleted the account (fails when the erasure is stored only once a handler failed)", async () => {
-    const first = await startReplica({
-      REPLICA_HOST_KILL_ON_WRITE: "users:delete",
-    });
-    const member = await joinedMember(first);
-    await keepNoteAbout(db, member);
-    await startReplica();
-
-    expect(await leaveCutOff(first, member)).to.equal(true);
-    await first.kill();
-    expect(await accountsOf(db, member)).to.equal(0);
-    await erasureEnded(db, replicas);
-
-    expect(await notesAbout(db, member)).to.equal(0);
-    expect(await triesRun(db)).to.have.length(1);
-  });
-
-  it("keeps the data of a member whose account the server had no time to delete (fails when a stored erasure runs without checking the account)", async () => {
-    const first = await startReplica({
-      REPLICA_HOST_KILL_ON_WRITE: "user_erasures:upsert",
-    });
+  it("starts no try once the server is asked to stop, and leaves them to the next start (fails when the stop waits for the audit trail first)", async () => {
+    const env = {
+      REPLICA_HOST_ERASURE_FAILURES: "2",
+      REPLICA_HOST_AUDIT_MS: String(LONG_AUDIT_MS),
+    };
+    const first = await startReplica(env);
     const member = await joinedMember(first);
     await keepNoteAbout(db, member);
 
-    expect(await leaveCutOff(first, member)).to.equal(true);
-    await first.kill();
-    expect(await accountsOf(db, member)).to.equal(1);
-    expect(await erasuresLeft(db)).to.equal(1);
+    const response = await leave(first, member);
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    await failedTries(db, 2);
+    await first.stop();
 
-    await startReplica();
-    await erasureEnded(db, replicas);
-
-    expect(await accountsOf(db, member)).to.equal(1);
+    expect(await triesRun(db), first.log).to.have.length(2);
     expect(await notesAbout(db, member)).to.equal(1);
-    expect(await triesRun(db)).to.deep.equal([]);
+
+    await startReplica();
+    await erasureEnded(db, replicas);
+    expect(await notesAbout(db, member)).to.equal(0);
   });
+
+  for (const [write, when, missed] of CUTS) {
+    it(`finishes on the other instance when the server is killed ${when} (fails when ${missed})`, async () => {
+      const first = await startReplica({ REPLICA_HOST_KILL_ON_WRITE: write });
+      await startReplica();
+      const member = await joinedMember(first);
+      await joinSecondWorkspace(db, member);
+      await keepNoteAbout(db, member);
+
+      expect(await leaveCutOff(first, member)).to.equal(true);
+      await first.kill();
+      expect(await erasuresLeft(db)).to.equal(1);
+      await erasureEnded(db, replicas);
+
+      expect(await accountsOf(db, member)).to.equal(0);
+      expect(await membershipsOf(db, member)).to.equal(0);
+      expect(await notesAbout(db, member)).to.equal(0);
+      const workspaces = [DEFAULT_TENANT_ID, SECOND_WORKSPACE];
+      expect(await removalsRun(db)).to.have.members(workspaces);
+      const tries = await triesRun(db);
+      expect(tries).to.have.length(1);
+      expect(tries[0].tenantIds).to.have.members(workspaces);
+    });
+  }
 });

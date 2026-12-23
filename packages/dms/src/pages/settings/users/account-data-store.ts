@@ -20,9 +20,14 @@ import {
   Hook,
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
-import { DeleteFile } from "@antelopejs/interface-file-storage";
-import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
+import {
+  DeleteFile,
+  IsFileNotFoundError,
+} from "@antelopejs/interface-file-storage";
+import { ADMISSION_PAUSED } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
+import { observeTenantLifecycle } from "@antelopejs/interface-dms/tenant-lifecycle";
+import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
 import {
   MemberAiCredentialModel,
   SignInAttemptsModel,
@@ -32,6 +37,7 @@ import {
   UserNotificationsModel,
 } from "../../../db";
 import {
+  type AccountDeletionSteps,
   deleteUserAndErase,
   eraseActorName,
   runAsErasedMember,
@@ -228,7 +234,8 @@ async function assertTenantKeepsAnOwner(
 /**
  * Leaves one tenant the way removing a member does, hooks included, with the
  * exports the user started there. A tenant holding a lifecycle barrier
- * refuses it, which stops the account deletion.
+ * refuses it, which stops the account deletion. The membership goes last: it
+ * is what makes a deletion cut here leave the tenant again, hooks included.
  */
 async function leaveTenant(userId: string, tenantId: string): Promise<void> {
   const memberModel = GetModel(TenantMemberModel, tenantId);
@@ -240,36 +247,69 @@ async function leaveTenant(userId: string, tenantId: string): Promise<void> {
       changes: [describeMemberRemoval(member)],
       write: async () => {
         await deleteUserExportsInTenant(tenantId, userId);
-        await memberModel.delete(member._id);
         await ExecuteHooks(Hook.MEMBER_REMOVED, {
           tenantId,
           userIds: [userId],
         });
+        await memberModel.delete(member._id);
       },
     };
   });
 }
 
-/** Leaves every tenant, one `changeTenantMembers` call each. */
-async function leaveTenants(
-  userId: string,
+/**
+ * Refuses unless the user can leave every tenant now, before they leave the
+ * first: none loses its last owner, holds a barrier or is being deleted.
+ */
+async function assertCanLeave(
+  user: User,
   memberships: AccountMembershipSource[],
 ): Promise<void> {
-  for (const { tenantId } of memberships) await leaveTenant(userId, tenantId);
-}
-
-/**
- * The memberships to leave, read again with what stands in the way: the
- * caller's own check may be stale by the time the deletion starts.
- */
-async function loadDeletableMemberships(
-  user: User,
-): Promise<AccountMembershipSource[]> {
-  const memberships = await loadMemberships(user._id);
   const blockers = await loadDeletionBlockers(user, memberships);
   assert(blockers.length === 0, HTTP_CONFLICT, LAST_OWNER_ERROR);
-  return memberships;
+  for (const { tenantId } of memberships) {
+    const { barrierId, closed } = await observeTenantLifecycle(tenantId);
+    assert(!barrierId && !closed, HTTP_CONFLICT, ADMISSION_PAUSED);
+  }
 }
+
+/** Leaves every tenant the user is still in, one `changeTenantMembers` call each. */
+async function leaveTenants(user: User): Promise<void> {
+  const memberships = await loadMemberships(user._id);
+  if (memberships.length === 0) return;
+  await assertCanLeave(user, memberships);
+  for (const { tenantId } of memberships) await leaveTenant(user._id, tenantId);
+}
+
+/** Deletes the avatar file. One already gone was deleted before a stop. */
+async function deleteAvatar({ avatar }: User): Promise<void> {
+  if (!avatar?.key) return;
+  try {
+    await DeleteFile(avatar.key);
+  } catch (error) {
+    if (!IsFileNotFoundError(error)) throw error;
+  }
+}
+
+/** Deletes every row keyed on the user but their own, and their avatar. */
+async function deleteAccountContent(user: User): Promise<void> {
+  await GetModel(UserNotificationsModel).purgeUser(user._id);
+  await GetModel(UserNotificationPreferencesModel).purgeUser(user._id);
+  await GetModel(UserKnownDevicesModel).purgeUser(user._id);
+  await GetModel(SignInAttemptsModel).purgeUser(user._id);
+  await GetModel(UserEmailChangesModel).purgeUser(user._id);
+  await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
+  await GetModel(SessionModel).deleteByUserId(user._id);
+  await GetModel(MemberAiCredentialModel).delete(user._id);
+  await eraseActorName(user);
+  await deleteAvatar(user);
+}
+
+/** The steps of a deletion, for the request and for the instance that finishes one a stop cut. */
+export const accountDeletionSteps: AccountDeletionSteps = {
+  leaveWorkspaces: leaveTenants,
+  deleteContent: deleteAccountContent,
+};
 
 /** What `Hook.USER_DELETED` hands its handlers for a user deleting itself. */
 export function selfDeletionPayload(
@@ -293,7 +333,8 @@ export function selfDeletionPayload(
  * stay valid: they belong to the workspace. `registerMemberErasure` takes the
  * user out of the rows kept for other people. The caller has checked the
  * password and the confirmation; the blockers are checked again here, and
- * each tenant's owners right before leaving it.
+ * each tenant's owners right before leaving it. Nothing is stored or deleted
+ * when one of them refuses.
  *
  * The one way the DMS deletes a user: any other path deleting one goes
  * through here, so `Hook.USER_DELETED` fires for every deletion. A handler that
@@ -309,23 +350,13 @@ export function deleteAccount(user: User): Promise<void> {
 }
 
 async function deleteAccountRows(user: User): Promise<void> {
-  const memberships = await loadDeletableMemberships(user);
-  await leaveTenants(user._id, memberships);
-  await GetModel(UserNotificationsModel).purgeUser(user._id);
-  await GetModel(UserNotificationPreferencesModel).purgeUser(user._id);
-  await GetModel(UserKnownDevicesModel).purgeUser(user._id);
-  await GetModel(SignInAttemptsModel).purgeUser(user._id);
-  await GetModel(UserEmailChangesModel).purgeUser(user._id);
-  await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
-  await GetModel(SessionModel).deleteByUserId(user._id);
-  await GetModel(MemberAiCredentialModel).delete(user._id);
-  await eraseActorName(user);
-  await deleteUserAndErase(selfDeletionPayload(user, memberships), async () => {
-    await GetModel(UserModel).delete(user._id);
-    if (user.avatar?.key) {
-      void DeleteFile(user.avatar.key).catch(() => undefined);
-    }
-  });
+  const memberships = await loadMemberships(user._id);
+  await assertCanLeave(user, memberships);
+  await deleteUserAndErase(
+    user,
+    selfDeletionPayload(user, memberships),
+    accountDeletionSteps,
+  );
 }
 
 const HTTP_BAD_REQUEST = 400;

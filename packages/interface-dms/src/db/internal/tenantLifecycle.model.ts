@@ -10,6 +10,13 @@ const LIFECYCLE_ID = "membership-and-invites";
 const HTTP_CONFLICT = 409;
 
 /**
+ * What a write is refused with while a barrier is held on its workspace.
+ *
+ * @internal
+ */
+export const ADMISSION_PAUSED = "$dms.refusals.tenant.admission_paused";
+
+/**
  * Admissions never expire; deletion cannot overtake a suspended producer.
  *
  * @internal
@@ -65,11 +72,7 @@ export class TenantLifecycleModel extends BasicDataModel(
     while (true) {
       const state = await this.state(tenantId);
       if (state.closed) throw new Error("Tenant lifecycle admission is closed");
-      assert(
-        !state.barrierId,
-        HTTP_CONFLICT,
-        "$dms.refusals.tenant.admission_paused",
-      );
+      assert(!state.barrierId, HTTP_CONFLICT, ADMISSION_PAUSED);
       if (
         await this.transition(state, {
           activeAttemptIds: [...state.activeAttemptIds, attemptId],

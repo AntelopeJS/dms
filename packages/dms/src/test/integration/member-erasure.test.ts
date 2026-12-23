@@ -176,6 +176,8 @@ async function retryInvitations(
     email,
     tenantIds: [],
     reason: "self",
+    stage: "modules",
+    requestedAt: deletedAt,
     deletedAt,
     pendingHooks: [{ moduleId: moduleId ?? null, handler: handler.name }],
     tries: 0,

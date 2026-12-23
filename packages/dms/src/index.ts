@@ -93,6 +93,7 @@ import {
   startPendingExtensionReport,
   stopPendingExtensionReport,
 } from "./page-extensions";
+import { accountDeletionSteps } from "./pages/account";
 import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
 import {
@@ -345,7 +346,7 @@ export function destroy(): void {
 
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
-  stopUserErasures ??= startUserErasures();
+  stopUserErasures ??= startUserErasures(accountDeletionSteps);
   formerMembersErasure ??= eraseFormerMembers().catch((error: unknown) => {
     Logging.Error(
       "[DMS] could not look for the members deleted before:",
@@ -397,13 +398,13 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  Events.ModulesStarted.unregister(onModulesStarted);
+  stopUserErasures?.();
+  stopUserErasures = undefined;
   WriteObservers.unregister(recordObservedWrite);
   WriteObservers.unregister(forgetWrittenMembers);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
-  Events.ModulesStarted.unregister(onModulesStarted);
-  stopUserErasures?.();
-  stopUserErasures = undefined;
   await formerMembersErasure;
   formerMembersErasure = undefined;
   provisioningWait.abort();

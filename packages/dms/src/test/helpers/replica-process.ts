@@ -241,6 +241,12 @@ export class ReplicaProcess {
     }
   }
 
+  /** Asks the process to stop, and resolves once its shutdown ended. */
+  async stop(): Promise<void> {
+    if (this.running) this.child.kill("SIGTERM");
+    while (this.running) await setTimeout(READY_POLL_MS);
+  }
+
   /** Ends the process without any shutdown running. */
   async kill(): Promise<void> {
     if (this.running) this.child.kill("SIGKILL");

@@ -18,10 +18,17 @@ export interface PendingErasureHook {
 }
 
 /**
- * A deleted account whose `Hook.USER_DELETED` handlers have not all succeeded,
- * under the id of the user. The row is written just before the account is
- * deleted and goes with its last pending handler, so it names the member, by
- * id and email and never by name, only while a module may still do so.
+ * What is left of a deletion: the account and then the handlers, or the
+ * handlers alone. Only a row in stage `account` may delete an account.
+ */
+type UserErasureStage = "account" | "modules";
+
+/**
+ * An account being deleted, then one whose `Hook.USER_DELETED` handlers have
+ * not all succeeded, under the id of the user. The row is written before
+ * anything is deleted and goes with its last pending handler, so it names the
+ * member, by id and email and never by name, only while a module may still do
+ * so.
  */
 @RegisterTable(userErasuresTableName, CORE_SCHEMA_NAME)
 export class UserErasure extends Table {
@@ -33,11 +40,16 @@ export class UserErasure extends Table {
 
   @Field("string") declare reason: UserDeletionReason;
 
-  @Field("date") declare deletedAt: Date;
+  @Field("string") declare stage: UserErasureStage;
+
+  @Field("date") declare requestedAt: Date;
+
+  /** Set just before the account is deleted. */
+  @Field("date") declare deletedAt?: Date | null;
 
   @Field("any") declare pendingHooks: PendingErasureHook[];
 
-  /** How many times the pending handlers ran and left one failing. */
+  /** How many times this stage was tried and failed. */
   @Field("number") declare tries: number;
 
   /** When an instance may take the row up. The one that holds it keeps this ahead. */

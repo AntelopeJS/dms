@@ -64,6 +64,10 @@ export enum Hook {
    */
   MEMBER_BEING_CHANGED = "member:being-changed",
   MEMBER_ADDED = "member:added",
+  /**
+   * Members are leaving a workspace. Fired just before their rows are deleted,
+   * and again when a server stop cut the deletion of an account there.
+   */
   MEMBER_REMOVED = "member:removed",
   USER_REGISTERED = "user:registered",
   /**
