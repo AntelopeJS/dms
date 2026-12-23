@@ -65,8 +65,8 @@ const mounted: App[] = [];
 const controllers: PageLiveController[] = [];
 
 /** The controller of a page declared with `live`, as the page renderer installs it. */
-function installLive(): PageLiveController {
-  const controller = createPageLiveController("shop.orders", {});
+function installLive(maxRate?: number): PageLiveController {
+  const controller = createPageLiveController("shop.orders", { maxRate });
   controllers.push(controller);
   setCurrentPageLive(controller);
   return controller;
@@ -220,6 +220,21 @@ describe("the page's data refresh on a page declared with live", () => {
     expect(requests).toEqual([]);
     expect(live.missedCount.value).toBe(0);
 
+    live.resume();
+    await settle();
+    expect(requests).toEqual(["/api/orders"]);
+  });
+
+  it("owes the page a read once its topics come in place, and makes none beside the page's load (fails when the catch-up reads as the topics come, or is dropped)", async () => {
+    const live = installLive(60);
+    await mountPage();
+    requests.length = 0;
+
+    pageTopics.value = ["table:orders"];
+    await settle();
+    expect(requests).toEqual([]);
+
+    live.pause();
     live.resume();
     await settle();
     expect(requests).toEqual(["/api/orders"]);
