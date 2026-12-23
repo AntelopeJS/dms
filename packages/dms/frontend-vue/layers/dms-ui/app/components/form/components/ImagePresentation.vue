@@ -199,8 +199,18 @@ const {
       </div>
       <p class="text-dimmed flex items-center gap-1.5 text-xs">
         <UIcon name="i-lucide-image" class="size-3.5" />
-        {{ t("dms.form.image.gallery_hint", { shortcut: pasteShortcut }) }} ·
-        {{ formatsHint }}
+        <span>
+          <i18n-t
+            keypath="dms.form.image.gallery_hint"
+            scope="global"
+            tag="span"
+          >
+            <template #shortcut>
+              <span data-dms-key-hint>{{ pasteShortcut }}</span>
+            </template>
+          </i18n-t>
+          · {{ formatsHint }}
+        </span>
       </p>
     </div>
 
@@ -219,9 +229,16 @@ const {
         @drop.prevent="onDrop"
       >
         <UIcon name="i-lucide-upload" class="size-6" />
-        <span class="text-md font-medium">
-          {{ t("dms.form.image.single_prompt", { shortcut: pasteShortcut }) }}
-        </span>
+        <i18n-t
+          keypath="dms.form.image.single_prompt"
+          scope="global"
+          tag="span"
+          class="text-md font-medium"
+        >
+          <template #shortcut>
+            <span data-dms-key-hint>{{ pasteShortcut }}</span>
+          </template>
+        </i18n-t>
         <span class="text-2xs">
           {{ t("dms.form.image.single_hint") }} · {{ formatsHint }}
         </span>

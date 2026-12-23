@@ -6,11 +6,13 @@
  * hydrates and mounts at once, and one in the page, an async component the
  * browser hydrates once its chunk has loaded. The layout's hint, once mounted,
  * corrects the platform cookie; the page's hint, hydrating after that, must
- * still draw what the server drew, then show the browser's platform.
+ * still draw what is on the page, then show the browser's platform. The head's
+ * script puts the Mac's labels on the page before it is painted.
  *
  * @packageDocumentation
  */
 import {
+  computed,
   createSSRApp,
   defineAsyncComponent,
   defineComponent,
@@ -26,7 +28,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DmsFrontendRuntime } from "#dms/frontend-module";
 import {
   KEYBOARD_PLATFORM_COOKIE,
+  useKbdPlatform,
   useKeyboardPlatform,
+  useKeyboardPrePaintScript,
 } from "../layers/dms-ui/app/composables/global/keyboardPlatform";
 
 type Engine = typeof import("#dms/frontend-module");
@@ -62,6 +66,8 @@ afterEach(() => {
   app = undefined;
   document.body.innerHTML = "";
   document.cookie = `${KEYBOARD_PLATFORM_COOKIE}=; max-age=0; path=/`;
+  document.documentElement.removeAttribute("data-dms-mac-keys");
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(window.navigator, "userAgentData");
@@ -96,16 +102,36 @@ const Hint = defineComponent({
   },
 });
 
+/** Nuxt UI's `<UKbd>`, whose `useKbd` the build routes to the renderer's `useDmsKbd`. */
+const UKbd = defineComponent({
+  props: { value: { type: String, required: true } },
+  setup(props) {
+    const { getKbdKey } = engine.useDmsKbd(
+      () => ({ macOS: computed(() => false), getKbdKey: () => undefined }),
+      {},
+    );
+    return () => h("kbd", getKbdKey(props.value));
+  },
+});
+
+const LAYOUT_AND_PAGE_HINTS: [Component, Component] = [
+  () => h(Hint, { name: "layout" }),
+  () => h(Hint, { name: "page" }),
+];
+
 /**
  * The dashboard's shape: the layout's hint, then the page in the renderer's
  * page `<Suspense>`, the page an async component as every DMS page is.
  */
-function dashboard(pageLoadDelay: number): Component {
+function dashboard(
+  pageLoadDelay: number,
+  [layoutHint, pageHint]: [Component, Component],
+): Component {
   const Page = defineAsyncComponent(
     () =>
       new Promise<Component>((resolve) =>
         setTimeout(
-          () => resolve(defineComponent(() => () => h(Hint, { name: "page" }))),
+          () => resolve(defineComponent(() => () => h(pageHint))),
           pageLoadDelay,
         ),
       ),
@@ -115,7 +141,7 @@ function dashboard(pageLoadDelay: number): Component {
       const suspense = engine.dmsPageSuspenseProps();
       return () =>
         h("main", [
-          h(Hint, { name: "layout" }),
+          h(layoutHint),
           h(Suspense, suspense, { default: () => h(Page) }),
         ]);
     },
@@ -125,18 +151,35 @@ function dashboard(pageLoadDelay: number): Component {
 function withRuntime(root: Component, runtime: DmsFrontendRuntime): App {
   const created = createSSRApp(root);
   engine.provideDmsFrontendRuntime(created, runtime);
+  engine.provideDmsKbdPlatform(created, useKbdPlatform);
   return created;
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 80));
 
+/** Inserts nodes one at a time, as the browser's parser does. */
+function parseInto(parent: Node, nodes: Iterable<Node>): void {
+  for (const node of nodes) {
+    const added = parent.appendChild(node.cloneNode());
+    parseInto(added, node.childNodes);
+  }
+}
+
+const hintsIn = (host: HTMLElement) =>
+  [...host.querySelectorAll("kbd")].map((kbd) => kbd.textContent);
+
 /**
  * Renders the dashboard for a request carrying `cookie` (no browser around),
- * then hydrates it in `browser`, from the page's payload and the same cookie.
+ * then hydrates it in `browser`, from the page's payload and the same cookie,
+ * once the head's script ran, unless the browser refuses inline scripts.
  */
 async function visit(
   cookie: string | undefined,
   browser: keyof typeof BROWSERS,
+  {
+    refusesInlineScripts = false,
+    hints = LAYOUT_AND_PAGE_HINTS,
+  }: { refusesInlineScripts?: boolean; hints?: [Component, Component] } = {},
 ) {
   const requestCookies = cookie
     ? `${KEYBOARD_PLATFORM_COOKIE}=${encodeURIComponent(JSON.stringify(cookie))}`
@@ -151,7 +194,12 @@ async function visit(
   const jsdomWindow = window;
   vi.stubGlobal("document", undefined);
   vi.stubGlobal("window", undefined);
-  const html = await renderToString(withRuntime(dashboard(0), server));
+  vi.stubEnv("SSR", true);
+  const serverApp = withRuntime(dashboard(0, hints), server);
+  const headScript = serverApp.runWithContext(useKeyboardPrePaintScript);
+  const html = await renderToString(serverApp);
+  const script = headScript();
+  vi.stubEnv("SSR", false);
   vi.stubGlobal("document", jsdomDocument);
   vi.stubGlobal("window", jsdomWindow);
   const payload = structuredClone(engine.serializeDmsPayload(server));
@@ -168,17 +216,23 @@ async function visit(
   drawn.length = 0;
   const runtime = engine.createDmsFrontendRuntime();
   engine.restoreDmsPayload(runtime, payload);
-  const host = document.createElement("div");
-  host.innerHTML = html;
-  document.body.appendChild(host);
-  app = withRuntime(dashboard(20), runtime);
+  if (script && !refusesInlineScripts) window.eval(script);
+  const host = document.body.appendChild(document.createElement("div"));
+  const page = document.createElement("template");
+  page.innerHTML = html;
+  parseInto(host, page.content.childNodes);
+  await Promise.resolve();
+  const painted = hintsIn(host);
+  document.dispatchEvent(new Event("DOMContentLoaded"));
+  app = withRuntime(dashboard(20, hints), runtime);
   app.mount(host);
   await settle();
   await nextTick();
   return {
     serverHints: [...html.matchAll(/<kbd>([^<]*)<\/kbd>/g)].map((m) => m[1]),
+    painted,
     hydrated: drawn.slice(),
-    hints: [...host.querySelectorAll("kbd")].map((kbd) => kbd.textContent),
+    hints: hintsIn(host),
     warnings,
     hydrating: runtime.hydrating,
     cookie: engine.useDmsCookie(KEYBOARD_PLATFORM_COOKIE).value,
@@ -190,10 +244,31 @@ describe("keyboard hints through a server render and its hydration", () => {
     ["a first visit (no cookie)", undefined],
     ["a stale cookie", "other"],
   ])(
-    "hydrates a macOS browser's page rendered from %s, then shows ⌘",
+    "paints ⌘ on a macOS browser's page rendered from %s, and hydrates it",
     async (_case, cookie) => {
       const result = await visit(cookie, "mac");
       expect(result.serverHints).toEqual(["Ctrl V", "Ctrl V"]);
+      expect(result.painted).toEqual(["⌘V", "⌘V"]);
+      expect(result.warnings).toEqual([]);
+      expect(new Set(result.hydrated)).toEqual(
+        new Set(["layout:⌘V", "page:⌘V"]),
+      );
+      expect(result.hints).toEqual(["⌘V", "⌘V"]);
+      expect(result.cookie).toBe("mac");
+      expect(result.hydrating).toBe(false);
+    },
+  );
+
+  it.each([
+    ["a first visit (no cookie)", undefined],
+    ["a stale cookie", "other"],
+  ])(
+    "hydrates a macOS browser's page rendered from %s without the head's script, then shows ⌘",
+    async (_case, cookie) => {
+      const result = await visit(cookie, "mac", {
+        refusesInlineScripts: true,
+      });
+      expect(result.painted).toEqual(["Ctrl V", "Ctrl V"]);
       expect(result.warnings).toEqual([]);
       expect(result.hydrated.indexOf("layout:⌘V")).toBeGreaterThan(-1);
       expect(result.hydrated.indexOf("layout:⌘V")).toBeLessThan(
@@ -208,6 +283,31 @@ describe("keyboard hints through a server render and its hydration", () => {
     },
   );
 
+  it("paints ⌘ in a <UKbd value=\"meta\"> too, and hydrates it (fails when the renderer's hints keep the server's platform while the script replaced their text)", async () => {
+    const result = await visit(undefined, "mac", {
+      hints: [
+        () => h(UKbd, { value: "meta" }),
+        () => h(UKbd, { value: "alt" }),
+      ],
+    });
+    expect(result.serverHints).toEqual(["Ctrl", "Alt"]);
+    expect(result.painted).toEqual(["⌘", "⌥"]);
+    expect(result.warnings).toEqual([]);
+    expect(result.hints).toEqual(["⌘", "⌥"]);
+  });
+
+  it("never paints ⌘ for the Control key: a page that prints Ctrl for both keeps it until the hints mount (fails when the script takes the last key's label for every Ctrl)", async () => {
+    const result = await visit(undefined, "mac", {
+      hints: [
+        () => h(UKbd, { value: "ctrl" }),
+        () => h(UKbd, { value: "meta" }),
+      ],
+    });
+    expect(result.painted).toEqual(["Ctrl", "Ctrl"]);
+    expect(result.warnings).toEqual([]);
+    expect(result.hints).toEqual(["⌃", "⌘"]);
+  });
+
   it("renders ⌘ on the server from the cookie of a returning macOS browser", async () => {
     const result = await visit("mac", "mac");
     expect(result.serverHints).toEqual(["⌘V", "⌘V"]);
@@ -218,6 +318,7 @@ describe("keyboard hints through a server render and its hydration", () => {
   it("keeps Ctrl for a Linux browser's first visit", async () => {
     const result = await visit(undefined, "linux");
     expect(result.serverHints).toEqual(["Ctrl V", "Ctrl V"]);
+    expect(result.painted).toEqual(["Ctrl V", "Ctrl V"]);
     expect(result.warnings).toEqual([]);
     expect(result.hints).toEqual(["Ctrl V", "Ctrl V"]);
     expect(result.cookie).toBe("other");
