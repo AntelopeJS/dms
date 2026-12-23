@@ -8,7 +8,7 @@ const RUNS_FILE = "runs";
 const ANSWERS_FILE = "answers.json";
 const STARTED = "started ";
 const ENDED = "ended ";
-/** How long an `npm` with answers runs, so runs made together overlap. */
+/** How long an `npm` with answers runs unless told, so runs made together overlap. */
 const ANSWER_DELAY_MS = 200;
 
 const NPM_SCRIPT = `#!/usr/bin/env node
@@ -19,14 +19,14 @@ const record = (mark) => appendFileSync(join(folder, "${RUNS_FILE}"), mark + pro
 const answersFile = join(folder, "${ANSWERS_FILE}");
 record("${STARTED}");
 const end = (code) => { record("${ENDED}"); process.exitCode = code; };
-if (!existsSync(answersFile)) end(1);
+const { answers, delayMs } = existsSync(answersFile) ? JSON.parse(readFileSync(answersFile, "utf8")) : {};
+if (!answers) end(1);
 else setTimeout(() => {
-  const answers = JSON.parse(readFileSync(answersFile, "utf8"));
   const spec = process.argv[3];
   const isAnswered = process.argv[2] === "view" && Object.hasOwn(answers, spec);
-  if (isAnswered) process.stdout.write(JSON.stringify(answers[spec]));
+  if (isAnswered) process.stdout.write(process.argv.includes("--json") ? JSON.stringify(answers[spec]) : String(answers[spec]));
   end(isAnswered ? 0 : 1);
-}, ${ANSWER_DELAY_MS});
+}, delayMs);
 `;
 
 /** The `npm.cmd` that cmd.exe finds on Windows, running the script beside it with this Node. */
@@ -35,10 +35,12 @@ const NPM_CMD_SHIM = `@"${process.execPath}" "%~dp0npm" %*\r\n`;
 export interface RecordingNpm {
   /** The arguments of each run, in the order they started. */
   runs(): Promise<string[]>;
+  /** How many runs came to their end: one that was killed did not. */
+  ended(): Promise<number>;
   /** The most runs that overlapped. */
   mostAtOnce(): Promise<number>;
-  /** Makes `npm view <spec>` print the answer under `<spec>`; every other run still fails. */
-  answer(bySpec: Record<string, JsonValue>): Promise<void>;
+  /** Makes `npm view <spec>` print the answer under `<spec>` after `delayMs`; every other run still fails. */
+  answer(bySpec: Record<string, JsonValue>, delayMs?: number): Promise<void>;
   restore(): Promise<void>;
 }
 
@@ -62,6 +64,9 @@ export async function recordNpm(): Promise<RecordingNpm> {
         .filter((mark) => mark.startsWith(STARTED))
         .map((mark) => mark.slice(STARTED.length));
     },
+    async ended() {
+      return (await marks()).filter((mark) => mark.startsWith(ENDED)).length;
+    },
     async mostAtOnce() {
       let running = 0;
       let most = 0;
@@ -72,8 +77,11 @@ export async function recordNpm(): Promise<RecordingNpm> {
       }
       return most;
     },
-    async answer(bySpec) {
-      await writeFile(path.join(folder, ANSWERS_FILE), JSON.stringify(bySpec));
+    async answer(bySpec, delayMs = ANSWER_DELAY_MS) {
+      await writeFile(
+        path.join(folder, ANSWERS_FILE),
+        JSON.stringify({ answers: bySpec, delayMs }),
+      );
     },
     async restore() {
       process.env.PATH = originalPath;

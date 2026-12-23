@@ -10,10 +10,13 @@ import {
 } from "@antelopejs/interface-dms/notifications";
 import type { NotificationSubjectInfo } from "@antelopejs/interface-dms/notifications/types";
 import { satisfies, validRange } from "semver";
-import { runPackageManager } from "../utils/package-manager/index";
+import { runNpm } from "../store";
+import { runInBatches } from "../utils/run-in-batches/index";
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const NPM_VIEW_TIMEOUT_MS = 30_000;
+/** Fewer than {@link runNpm} runs at once, so a check whose registry hangs leaves it turns for the Modules page. */
+const LOOKUPS_AT_ONCE = 3;
 const UPDATES_SUBJECT_ID = "updates";
 const UPDATES_ICON = "i-ph-arrow-circle-up";
 /** An update is a useful action, never an urgent one. */
@@ -89,29 +92,34 @@ async function fetchLatestVersion(
 ): Promise<string | undefined> {
   if (packageName === undefined) return undefined;
   try {
-    const { stdout } = await runPackageManager(
-      "npm",
-      ["view", packageName, "version"],
-      { cwd: projectPath, timeout: NPM_VIEW_TIMEOUT_MS, signal },
-    );
+    const stdout = await runNpm(["view", packageName, "version"], {
+      cwd: projectPath,
+      timeout: NPM_VIEW_TIMEOUT_MS,
+      signal,
+    });
     return stdout.trim().split("\n").pop()?.trim() || undefined;
   } catch {
     return undefined;
   }
 }
 
-async function findOutdatedModules(
+/**
+ * The modules of `sources` whose latest version npm answers their range
+ * leaves out, in the order npm answered. A module npm cannot answer for is
+ * left out. Once `signal` aborts, no lookup runs or waits.
+ */
+export async function findOutdatedModules(
+  sources: PackageModuleSource[],
   projectPath: string,
   signal: AbortSignal,
 ): Promise<OutdatedModule[]> {
-  const sources = await listPackageModuleSources();
-  const latestVersions = await Promise.all(
-    sources.map((source) =>
-      fetchLatestVersion(source.package, projectPath, signal),
-    ),
-  );
-  return sources.reduce<OutdatedModule[]>((outdated, source, index) => {
-    const latest = latestVersions[index];
+  const outdated: OutdatedModule[] = [];
+  await runInBatches(sources, LOOKUPS_AT_ONCE, async (source) => {
+    const latest = await fetchLatestVersion(
+      source.package,
+      projectPath,
+      signal,
+    );
     if (
       latest &&
       source.package !== undefined &&
@@ -124,8 +132,8 @@ async function findOutdatedModules(
         latest,
       });
     }
-    return outdated;
-  }, []);
+  });
+  return outdated;
 }
 
 function canonicalModules(outdated: OutdatedModule[]): OutdatedModule[] {
@@ -172,7 +180,11 @@ async function runUpdateCheck(
   generation: number,
   signal: AbortSignal,
 ): Promise<void> {
-  const outdated = await findOutdatedModules(projectPath, signal);
+  const outdated = await findOutdatedModules(
+    await listPackageModuleSources(),
+    projectPath,
+    signal,
+  );
   if (outdated.length === 0 || generation !== watcherGeneration) {
     return;
   }
