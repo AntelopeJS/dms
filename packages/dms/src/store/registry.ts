@@ -2,8 +2,8 @@ import {
   isObject,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
-import { runPackageManager } from "../utils/package-manager/index";
 import { createLookupCache, type Freshness } from "./cache";
+import { runNpm } from "./npm";
 import type { PackageRelease } from "./types";
 
 const RELEASE_LIFETIMES = { found: 60 * 60 * 1000, failed: 5 * 60 * 1000 };
@@ -20,7 +20,6 @@ function isStringRecord(value: unknown): value is Record<string, string> {
 }
 
 const releases = createLookupCache<PackageRelease>(RELEASE_LIFETIMES);
-const descriptions = createLookupCache<string>(RELEASE_LIFETIMES);
 
 /**
  * `npm view <spec> <fields> --json`, run in the project so its npm
@@ -34,11 +33,10 @@ export async function npmView(
   // oxlint-disable-next-line anti-slop/no-unknown-returns -- Answers the JSON npm view --json prints for the fields asked, read as npm prints it, and each caller reads its own fields (the antelopejs#367 package.ts class).
 ): Promise<unknown> {
   try {
-    const { stdout } = await runPackageManager(
-      "npm",
-      ["view", spec, ...fields, "--json"],
-      { cwd: projectPath, timeout: NPM_VIEW_TIMEOUT_MS },
-    );
+    const stdout = await runNpm(["view", spec, ...fields, "--json"], {
+      cwd: projectPath,
+      timeout: NPM_VIEW_TIMEOUT_MS,
+    });
     const view: unknown = stdout.trim() ? JSON.parse(stdout) : undefined;
     return view;
   } catch {
@@ -52,7 +50,7 @@ async function viewLatest(
 ): Promise<PackageRelease | undefined> {
   const view = await npmView(
     `${packageName}@${LATEST_TAG}`,
-    ["version", "dependencies", "antelopeJs"],
+    ["version", "description", "dependencies", "antelopeJs"],
     projectPath,
   );
   if (!isRecord(view) || !isString(view.version) || !view.version) {
@@ -64,8 +62,10 @@ async function viewLatest(
   const implemented = isRecord(view.antelopeJs)
     ? view.antelopeJs.implements
     : undefined;
+  const description = isString(view.description) ? view.description.trim() : "";
   return {
     version: view.version,
+    description: description || undefined,
     interfaceRange: dependencies?.[INTERFACE_PACKAGE],
     dependencies: dependencies ?? {},
     implements: Array.isArray(implemented) ? implemented.map(String) : [],
@@ -87,27 +87,16 @@ export function latestRelease(
   });
 }
 
-async function viewDescription(
-  packageName: string,
-  projectPath: string,
-): Promise<string | undefined> {
-  const view = await npmView(packageName, ["description"], projectPath);
-  return isString(view) && view.trim() ? view.trim() : undefined;
-}
-
 /**
- * The `description` of the npm package `packageName`, read with the project's
- * npm configuration so a private registry applies. Cached for an hour;
- * undefined when the registry cannot say or the package has none.
+ * The `description` of the npm package `packageName`, from the lookup
+ * {@link latestRelease} makes and caches. Undefined when the registry cannot
+ * say or the package has none.
  */
-export function packageDescription(
+export async function packageDescription(
   packageName: string,
   projectPath: string,
   freshness: Freshness = "cached",
 ): Promise<string | undefined> {
-  return descriptions.get(
-    packageName,
-    () => viewDescription(packageName, projectPath),
-    { freshness },
-  );
+  return (await latestRelease(packageName, projectPath, freshness))
+    ?.description;
 }
