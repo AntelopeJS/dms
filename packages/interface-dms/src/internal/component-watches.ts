@@ -15,13 +15,7 @@ export function chainFilters<T>(
   return async (permissions, options, permissionId, context) => {
     let next: T = options;
     for (const filter of filters) {
-      // oxlint-disable-next-line anti-slop/no-reflect-apply -- Keep the builder receiver without reading the callback's shadowable call property.
-      next = await Reflect.apply(filter, owner, [
-        permissions,
-        next,
-        permissionId,
-        context,
-      ]);
+      next = await filter.call(owner, permissions, next, permissionId, context);
     }
     return next;
   };

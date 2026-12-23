@@ -99,15 +99,14 @@ export const isDate = (value: unknown): value is Date =>
   value instanceof Date && !Number.isNaN(value.getTime());
 
 /** @internal */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published JSON predicate accepts arbitrary values and rejects nonstrings before parsing.
 export const isJSON = (value: unknown): boolean => {
-  if (!isString(value)) {
-    return false;
+  if (isString(value)) {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return isObject(parsed) && !isNull(parsed);
+    } catch {
+      return false;
+    }
   }
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return isObject(parsed) && !isNull(parsed);
-  } catch {
-    return false;
-  }
+  return false;
 };
