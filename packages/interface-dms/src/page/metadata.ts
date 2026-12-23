@@ -29,7 +29,7 @@ export class PageMetadata {
 
   static {
     installPageMetadata(PageMetadata);
-    metadata.installMetadataOwner((page) => ({
+    metadata.installMetadataOwner((page: PageMetadata) => ({
       get registration() {
         return page.registration;
       },
