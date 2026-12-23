@@ -3,6 +3,7 @@ import type {
   PageHeaderButtonDeclared,
   PageRecordStatus,
 } from "../../component-options/internal/page-layout";
+import type { PageRecordLoader } from "../../component-options/page-layout";
 import type { ComponentFilterContext, ComponentInfo } from "../../component";
 import {
   isFunction,
@@ -57,6 +58,9 @@ function leafAt(
 
 export type { PageRecordStatus } from "../../component-options/internal/page-layout";
 
+const isRecordLoader = (value: unknown): value is PageRecordLoader =>
+  isFunction(value);
+
 /** What reading the page's record answered. */
 export interface PageRecordRead {
   record?: NonNullable<ComponentFilterContext["record"]>;
@@ -77,7 +81,7 @@ export async function readPageRecord(
 ): Promise<PageRecordRead | undefined> {
   const options = layout?.options;
   const loader = isRecordNode(options) ? options.record : undefined;
-  if (!isFunction(loader)) return undefined;
+  if (!isRecordLoader(loader)) return undefined;
   try {
     const record: unknown = await loader(context);
     return isRecordNode(record)

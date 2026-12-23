@@ -1,3 +1,4 @@
+import type { JsonValue } from "../../json";
 import {
   isBoolean,
   isDate,
@@ -8,16 +9,7 @@ import {
 } from "./type-check";
 
 /** @internal */
-export type Primitive =
-  | string
-  | number
-  | boolean
-  | Date
-  | null
-  | undefined
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The published Primitive alias includes arbitrary JSON objects; restricting their values would change the parser contract.
-  | Record<string, unknown>
-  | unknown[];
+export type Primitive = Date | undefined | JsonValue;
 
 const KEYWORD_VALUES = {
   true: true,
@@ -28,22 +20,27 @@ const KEYWORD_VALUES = {
 
 const KEYWORD_LOOKUP = new Map(Object.entries(KEYWORD_VALUES));
 
+/**
+ * Whether `value` and every value it holds is JSON, walked without recursion
+ * so that no nesting depth `JSON.parse` accepts exhausts the stack.
+ */
+function isJsonValue(value: unknown): value is JsonValue {
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const next = pending.pop();
+    if (isNull(next) || isString(next) || isNumber(next) || isBoolean(next)) {
+      continue;
+    }
+    if (!isObject(next)) return false;
+    for (const held of Object.values(next)) pending.push(held);
+  }
+  return true;
+}
+
 /** What `JSON.parse` answers, read as the value it holds. */
-function parseJsonText(text: string): Primitive {
+function parseJsonText(text: string): JsonValue {
   const parsed: unknown = JSON.parse(text);
-  if (
-    isString(parsed) ||
-    isNumber(parsed) ||
-    isBoolean(parsed) ||
-    isNull(parsed)
-  ) {
-    return parsed;
-  }
-  if (Array.isArray(parsed)) {
-    const items: unknown[] = parsed;
-    return items;
-  }
-  if (isObject(parsed)) return Object.fromEntries(Object.entries(parsed));
+  if (isJsonValue(parsed)) return parsed;
   throw new TypeError("JSON text parsed to a value JSON cannot hold");
 }
 
