@@ -278,14 +278,6 @@ export function toBucketSeries(
   }));
 }
 
-function intlFormat(
-  key: string,
-  locale: string | undefined,
-  options: Intl.DateTimeFormatOptions,
-): string {
-  return new Intl.DateTimeFormat(locale, options).format(dateOfKey(key));
-}
-
 /**
  * The axis label of a bucket: in Apex's own tokens (`xAxis.datetimeFormat`,
  * else what its datetime axis writes for that step) when Apex lends its
@@ -300,16 +292,20 @@ export function bucketAxisFormatter(
   opts?: ApexLabelOptions,
 ) => string {
   const formats = BUCKET_FORMATS[buckets.bucket];
+  const format = new Intl.DateTimeFormat(input.locale, formats.axisIntl);
   return (value, _timestamp, opts) => {
     if (!DATE_ONLY.test(String(value))) return String(value ?? "");
     if (input.xAxisFormatter) {
       return input.xAxisFormatter(value, dateOfKey(value).getTime());
     }
     if (opts?.dateFormatter && opts.w) {
-      const format = input.xAxis?.datetimeFormat ?? formats.axis;
-      return opts.dateFormatter.call({ w: opts.w }, dateOfKey(value), format);
+      return opts.dateFormatter.call(
+        { w: opts.w },
+        dateOfKey(value),
+        input.xAxis?.datetimeFormat ?? formats.axis,
+      );
     }
-    return intlFormat(value, input.locale, formats.axisIntl);
+    return format.format(dateOfKey(value));
   };
 }
 
@@ -318,9 +314,12 @@ export function bucketTooltipFormatter(
   buckets: DatetimeBuckets,
   input: UseApexChartInput,
 ): (value: string) => string {
-  const formats = BUCKET_FORMATS[buckets.bucket];
+  const format = new Intl.DateTimeFormat(
+    input.locale,
+    BUCKET_FORMATS[buckets.bucket].tooltipIntl,
+  );
   return (value) =>
     DATE_ONLY.test(String(value))
-      ? intlFormat(String(value), input.locale, formats.tooltipIntl)
+      ? format.format(dateOfKey(String(value)))
       : String(value ?? "");
 }
