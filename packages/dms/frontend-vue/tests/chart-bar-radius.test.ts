@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Apex does not clamp a bar's corner radius to the bar. The host cuts it to
- * half the bar once Apex has laid the bars out, redraws whenever the radius
- * drawn is not that one, and cuts a layout's size once, and so converges.
+ * half the bar as Apex lays the bars out, so each drawing has the radius its
+ * bars bear and none needs a second one.
  *
  * @packageDocumentation
  */
@@ -196,7 +196,7 @@ afterEach(() => {
 });
 
 interface DrawnChart {
-  update: () => Promise<DrawnChart>;
+  el: HTMLElement;
   w: {
     globals: {
       barWidth: number;
@@ -212,22 +212,6 @@ interface DrawnChart {
         heatmap: { radius: number };
       };
     };
-  };
-}
-
-/**
- * Refuse the redraws a chart asks for past `ceiling`. A redraw that starts the
- * next one runs on microtasks and starves the test's timers, so a chart that
- * never settles would hang the run instead of failing it.
- */
-function refuseRedrawsPast(chart: DrawnChart, ceiling: number): void {
-  const update = chart.update.bind(chart);
-  let redraws = 0;
-  chart.update = () => {
-    redraws += 1;
-    return redraws > ceiling
-      ? Promise.reject(new Error("the chart redraws without end"))
-      : update();
   };
 }
 
@@ -252,8 +236,6 @@ interface Breakpoint {
 interface ColumnOptions {
   animations?: Animations;
   responsive?: Breakpoint[];
-  /** Redraws the chart may ask for before the test refuses the next. */
-  redrawCeiling?: number;
 }
 
 interface PlotOptions {
@@ -272,11 +254,7 @@ interface ChartInput {
 /** Mount a chart host and give back the chart Apex drew once it has settled. */
 async function drawnChart(
   { apexType, height, plotOptions, series }: ChartInput,
-  {
-    animations = ANIMATIONS_OFF,
-    responsive = [],
-    redrawCeiling,
-  }: ColumnOptions = {},
+  { animations = ANIMATIONS_OFF, responsive = [] }: ColumnOptions = {},
 ): Promise<DrawnChart> {
   const root = document.createElement("div");
   document.body.append(root);
@@ -291,9 +269,6 @@ async function drawnChart(
           animations,
           events: {
             mounted: (chart: DrawnChart) => {
-              if (redrawCeiling !== undefined) {
-                refuseRedrawsPast(chart, redrawCeiling);
-              }
               drawn.push(chart);
               mounted();
             },
@@ -345,6 +320,15 @@ function drawnHeatmap(radius: number): Promise<DrawnChart> {
   });
 }
 
+const PILL_RADIUS = 33_554_428;
+
+/** The outlines of the bars a chart shows. */
+function barPaths({ el }: DrawnChart): Array<string | null> {
+  return [...el.querySelectorAll("path.apexcharts-bar-area")].map((bar) =>
+    bar.getAttribute("d"),
+  );
+}
+
 describe("the host's bars", () => {
   it("leaves a radius the bars can bear without a redraw (fails when it redraws on every draw)", async () => {
     const chart = await drawnColumns(4);
@@ -353,24 +337,29 @@ describe("the host's bars", () => {
     expect(updated).not.toHaveBeenCalled();
   });
 
-  it("cuts a pill radius to half the bar in one redraw (fails when Apex is left to draw it or the redraw loops)", async () => {
-    const chart = await drawnColumns(33_554_428);
-    expect(chart.w.config.plotOptions.bar.borderRadius).toBe(
-      chart.w.globals.barWidth / 2,
-    );
-    expect(updated).toHaveBeenCalledTimes(1);
+  it("draws a pill radius as half the bar, at once (fails when Apex is left to draw it, or when the cut comes after the paths and takes a redraw)", async () => {
+    const pill = await drawnColumns(PILL_RADIUS);
+    const pillPaths = barPaths(pill);
+    const half = pill.w.globals.barWidth / 2;
+    expect(updated).not.toHaveBeenCalled();
+    app?.unmount();
+    const rounded = await drawnColumns(half);
+    expect(pillPaths).toHaveLength(3);
+    expect(pillPaths).toEqual(barPaths(rounded));
   });
 });
 
-describe("the host's resize redraw after the radius fit, animations on", () => {
-  it("leaves Apex's animation finished after the fit (fails when the fit redraws with the animation flag off, which leaves animationEnded false and the host's resize redraw idle)", async () => {
-    const chart = await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
-    expect(updated).toHaveBeenCalledTimes(1);
+describe("the host's resize redraw of cut bars, animations on", () => {
+  it("lets Apex's animation finish (fails when the cut redraws with the animation flag off, which leaves animationEnded false and the host's resize redraw idle)", async () => {
+    const chart = await drawnColumns(PILL_RADIUS, {
+      animations: ANIMATIONS_ON,
+    });
+    expect(updated).not.toHaveBeenCalled();
     expect(chart.w.globals.animationEnded).toBe(true);
   });
 
-  it("redraws a fitted chart when its host's width changes (fails when the chart stays at its old width after a sidebar collapses)", async () => {
-    await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
+  it("redraws the chart when its host's width changes (fails when the chart stays at its old width after a sidebar collapses)", async () => {
+    await drawnColumns(PILL_RADIUS, { animations: ANIMATIONS_ON });
     const redrawsBefore = updated.mock.calls.length;
     drawnWidth = STALE_WIDTH;
     for (const observer of observers) observer.deliver();
@@ -381,7 +370,9 @@ describe("the host's resize redraw after the radius fit, animations on", () => {
   });
 
   it("cuts the radius again when its host narrows the bars by less than a pixel (fails when the pill radius cut for the wider bars stays, which draws each top lopsided)", async () => {
-    const chart = await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
+    const chart = await drawnColumns(PILL_RADIUS, {
+      animations: ANIMATIONS_ON,
+    });
     const wideRadius = chart.w.config.plotOptions.bar.borderRadius;
     const redrawsBefore = updated.mock.calls.length;
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
@@ -401,17 +392,15 @@ describe("the host's resize redraw after the radius fit, animations on", () => {
   });
 });
 
-const REDRAW_CEILING = 5;
-
 describe("the host's bars under raw responsive options", () => {
-  it("fits the radius once and stops (fails when Apex's rebuild of its configuration from the unclamped initial one starts a fit on every redraw)", async () => {
-    await drawnColumns(33_554_428, {
+  it("cuts the radius without a redraw (fails when the cut is lost as Apex rebuilds its configuration from the initial one, or when it starts a redraw)", async () => {
+    const chart = await drawnColumns(PILL_RADIUS, {
       responsive: [{ breakpoint: 480, options: {} }],
-      redrawCeiling: REDRAW_CEILING,
     });
-    expect(updated).toHaveBeenCalledTimes(1);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    expect(updated).toHaveBeenCalledTimes(1);
+    expect(chart.w.config.plotOptions.bar.borderRadius).toBe(
+      chart.w.globals.barWidth / 2,
+    );
+    expect(updated).not.toHaveBeenCalled();
   });
 });
 
@@ -422,14 +411,16 @@ describe("the host's heatmap cells", () => {
     expect(updated).not.toHaveBeenCalled();
   });
 
-  it("cuts a pill radius to half the cell's shorter side in one redraw (fails when the radius is left to SVG, which draws the corners of a wide cell as ellipses)", async () => {
-    const { globals, config } = (await drawnHeatmap(33_554_428)).w;
+  it("draws a pill radius as half the cell's shorter side, at once (fails when the radius is left to SVG, which draws the corners of a wide cell as ellipses, or when the cut takes a redraw)", async () => {
+    const chart = await drawnHeatmap(PILL_RADIUS);
+    const { globals } = chart.w;
     const shorterSide = Math.min(
       globals.gridWidth / globals.dataPoints,
       globals.gridHeight / globals.series.length,
     );
     expect(globals.gridWidth / globals.dataPoints).toBeGreaterThan(shorterSide);
-    expect(config.plotOptions.heatmap.radius).toBe(shorterSide / 2);
-    expect(updated).toHaveBeenCalledTimes(1);
+    const cell = chart.el.querySelector("rect.apexcharts-heatmap-rect");
+    expect(Number(cell?.getAttribute("rx"))).toBeCloseTo(shorterSide / 2);
+    expect(updated).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,8 @@
 /**
  * A chart block redraws when a mockup switches design system: the switch sets
  * the new variables through the preview's variables sheet, which marks `<html>`
- * with an attribute and changes no class or style.
+ * with an attribute and changes no class or style. It does not when the frame
+ * writes its layout on `<html>`.
  *
  * @packageDocumentation
  */
@@ -17,6 +18,8 @@ afterEach(() => {
   unmount?.();
   unmount = undefined;
   document.documentElement.removeAttribute("data-dms-preview-variables");
+  document.documentElement.removeAttribute("style");
+  document.documentElement.removeAttribute("class");
 });
 
 function mountChart() {
@@ -46,6 +49,29 @@ describe("chart theme revision", () => {
 
     applyVariables({ light: { "--dms-chart-1": "rgb(9, 8, 7)" } });
     await new Promise((resolve) => setTimeout(resolve));
+    expect(chart.redraws()).toBe(2);
+  });
+
+  it("leaves the frame's layout variables out, and still counts a theme variable or a dark class set with them (fails when any write of the style of `<html>` reads the colours again, or when no style is a theme)", async () => {
+    const { style, classList } = document.documentElement;
+    const settled = () => new Promise((resolve) => setTimeout(resolve));
+    const chart = mountChart();
+    await nextTick();
+
+    style.setProperty("--dms-side-panel-top", "64px");
+    await settled();
+    style.setProperty("--dms-side-rail-width", "40px");
+    await settled();
+    expect(chart.redraws()).toBe(0);
+
+    style.setProperty("--dms-side-panel-top", "65px");
+    style.setProperty("--ui-primary", "rgb(1, 2, 3)");
+    await settled();
+    expect(chart.redraws()).toBe(1);
+
+    style.setProperty("--dms-side-rail-width", "0px");
+    classList.add("dark");
+    await settled();
     expect(chart.redraws()).toBe(2);
   });
 });

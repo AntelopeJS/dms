@@ -81,6 +81,22 @@ function readStaticData<T>(
 }
 
 /**
+ * `data` with its object kept while a new answer says the same, as the read
+ * behind a cached answer does: what draws the data is then left as it is.
+ */
+function keepingEqualAnswer<T>(data: Ref<T | null>): Ref<T | null> {
+  return computed({
+    get: (shown?: T | null) =>
+      shown && JSON.stringify(shown) === JSON.stringify(data.value)
+        ? shown
+        : data.value,
+    set: (next) => {
+      data.value = next;
+    },
+  });
+}
+
+/**
  * The URL to request: `fetchUrl` with its tokens filled, or `undefined` while
  * one has no value. Only a URL naming a token reads the route.
  */
@@ -256,7 +272,7 @@ export function useChartFetch<T>(
       () => status.value === "pending",
     ),
   );
-  return { data, isLoading, error, refresh };
+  return { data: keepingEqualAnswer(data), isLoading, error, refresh };
 }
 
 /** A block without `fetchUrl`: its `staticData`, followed as it changes. */

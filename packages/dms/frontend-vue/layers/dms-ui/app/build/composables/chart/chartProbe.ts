@@ -58,18 +58,33 @@ function probeHost(): Element {
   return document.querySelector(DESIGN_SURFACE_SELECTOR) ?? document.body;
 }
 
-function computedBackground(expression: string): string {
-  const probe = document.createElement("div");
+let sharedProbe: { host: Element; element: HTMLElement } | undefined;
 
-  probe.style.backgroundColor = expression;
-  probe.style.position = "absolute";
-  probe.style.visibility = "hidden";
-  probe.style.pointerEvents = "none";
+/**
+ * The element whose styles answer the reads. The browser styles the page again
+ * for each element added to it, so the reads of one task, those of every chart
+ * a render draws, share one that leaves the page once the task ends. It is not
+ * rendered.
+ */
+function probeElement(): HTMLElement {
   const host = probeHost();
-  host.appendChild(probe);
-  const computed = getComputedStyle(probe).backgroundColor.trim();
-  host.removeChild(probe);
-  return computed;
+  if (sharedProbe?.host === host) return sharedProbe.element;
+  const element = document.createElement("div");
+  element.style.display = "none";
+  host.appendChild(element);
+  const probe = { host, element };
+  sharedProbe = probe;
+  queueMicrotask(() => {
+    element.remove();
+    if (sharedProbe === probe) sharedProbe = undefined;
+  });
+  return element;
+}
+
+function computedBackground(expression: string): string {
+  const probe = probeElement();
+  probe.style.backgroundColor = expression;
+  return getComputedStyle(probe).backgroundColor.trim();
 }
 
 function hasDocumentBody(): boolean {
@@ -133,13 +148,9 @@ export function readChartLength(name: string): number | undefined {
   const cacheKey = probeCacheKey("length", name);
   const cached = probeCache.get(cacheKey);
   if (cached !== undefined) return parseLength(cached);
-  const probe = document.createElement("div");
-  probe.style.display = "none";
+  const probe = probeElement();
   probe.style.width = `var(${name})`;
-  const host = probeHost();
-  host.appendChild(probe);
   const computed = getComputedStyle(probe).width.trim();
-  host.removeChild(probe);
   probeCache.set(cacheKey, computed);
   return parseLength(computed);
 }
