@@ -48,6 +48,11 @@ const CUTS: [write: string, when: string, missed: string][] = [
     "MEMBER_REMOVED runs after the membership is deleted, or the workspaces are read again from the memberships",
   ],
   [
+    "audit_events:update",
+    "while the values of the audit trail are rewritten",
+    "the account goes first, and with it the name the member never wrote under",
+  ],
+  [
     "users:delete",
     "right after the account",
     "the deletion is stored only once a handler failed",
@@ -170,6 +175,31 @@ const removalsRun = (db: Db) =>
 
 const keepNoteAbout = (db: Db, { userId }: LeavingMember) =>
   db.collection("dms-core__replica-notes").insertOne({ memberId: userId });
+
+/** Records that someone else wrote the member's name, which only their account tells is theirs. */
+const writeMemberName = (db: Db) =>
+  db.collection<RawRow>("dms-tenant__audit_events").insertOne({
+    _id: "written-about-the-member",
+    _instance: DEFAULT_TENANT_ID,
+    table: "replica-assignments",
+    recordId: "assignment-1",
+    action: "update",
+    changedFields: ["assignee"],
+    before: { assignee: "Leaving Member" },
+    actorId: "replica-host",
+    actor: { kind: "system", id: "replica-host", name: "Replica host" },
+    origin: { surface: "cron" },
+    at: new Date(),
+  });
+
+const assigneeWritten = async (db: Db) => {
+  const event = await db
+    .collection<RawRow & { before: Record<string, string> }>(
+      "dms-tenant__audit_events",
+    )
+    .findOne({ _id: "written-about-the-member" });
+  return event?.before;
+};
 
 const notesAbout = (db: Db, { userId }: LeavingMember) =>
   db.collection("dms-core__replica-notes").countDocuments({ memberId: userId });
@@ -311,6 +341,7 @@ describe("[integration] a deleted member is erased whatever happens to the serve
       const member = await joinedMember(first);
       await joinSecondWorkspace(db, member);
       await keepNoteAbout(db, member);
+      await writeMemberName(db);
 
       expect(await leaveCutOff(first, member)).to.equal(true);
       await first.kill();
@@ -320,6 +351,9 @@ describe("[integration] a deleted member is erased whatever happens to the serve
       expect(await accountsOf(db, member)).to.equal(0);
       expect(await membershipsOf(db, member)).to.equal(0);
       expect(await notesAbout(db, member)).to.equal(0);
+      expect(await assigneeWritten(db)).to.deep.equal({
+        assignee: "erased-member",
+      });
       const workspaces = [DEFAULT_TENANT_ID, SECOND_WORKSPACE];
       expect(await removalsRun(db)).to.have.members(workspaces);
       const tries = await triesRun(db);

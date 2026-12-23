@@ -1,6 +1,7 @@
 export * from "./agentConnections.model";
 export * from "./aiExclusions.model";
 export * from "./attachments.model";
+export * from "./audit-redaction";
 export * from "./auditEvents.model";
 export * from "./mcpActionProposals.model";
 export * from "./memberAiCredentials.model";

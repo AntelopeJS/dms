@@ -21,6 +21,7 @@ import { MILLISECONDS_PER_DAY } from "@antelopejs/interface-dms/utils/internal/t
 import { getUserErasureConfig } from "../config";
 import {
   ERASED_AUDIT_ACTOR_ID,
+  type ErasedMemberPrincipal,
   escapeRegex,
   type PendingErasureHook,
   type UserErasure,
@@ -52,12 +53,20 @@ export interface AccountDeletionSteps {
   deleteContent(user: User): Promise<void>;
 }
 
-/** Runs `work` as the erased member, so none of its writes is recorded under the member's name. */
-export function runAsErasedMember<T>(work: () => Promise<T>): Promise<T> {
-  return runWithRequestPrincipal(
-    fixedAuditPrincipal(ERASED_MEMBER_SOURCE),
-    work,
-  );
+/**
+ * Runs `work` as the erased member `userId`, so none of its writes is recorded
+ * under the member's name, or with what the member is named by.
+ */
+export function runAsErasedMember<T>(
+  userId: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  const principal: ReturnType<typeof fixedAuditPrincipal> &
+    ErasedMemberPrincipal = {
+    ...fixedAuditPrincipal(ERASED_MEMBER_SOURCE),
+    erasedUserId: userId,
+  };
+  return runWithRequestPrincipal(principal, work);
 }
 
 function holdEnd(): Date {
@@ -457,7 +466,7 @@ async function takeUp(
     return;
   }
   const held = new HeldErasure(erasure, revision);
-  await runAsErasedMember(() =>
+  await runAsErasedMember(erasure._id, () =>
     runHeld(held, async () => {
       if (user && !(await resumeDeletion(held, user, steps))) return;
       await runPendingHandlers(held);

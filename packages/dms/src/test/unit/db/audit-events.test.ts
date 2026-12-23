@@ -208,7 +208,7 @@ describe("[unit] audit events — erased member", () => {
       );
     }
 
-    await eraseFromAuditTrails({ userId: LEAVER });
+    await eraseFromAuditTrails({ userId: LEAVER, email: "" });
 
     const erased = { id: ERASED_AUDIT_ACTOR_ID, name: "" };
     for (const tenantId of WORKSPACES) {

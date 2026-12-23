@@ -15,12 +15,18 @@ import {
   type StoredAuditEvent,
 } from "@antelopejs/interface-dms/audit-trail";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
+import { runInBatches } from "../../utils/run-in-batches/index";
 import { AuditEventRow } from "../tables";
+import {
+  AUDIT_VALUE_FIELDS,
+  type AuditValues,
+  ERASED_AUDIT_ACTOR_ID,
+} from "./audit-redaction";
 
 type AuditCondition = EventCondition<EventPath<AuditEventRow>>;
 
-/** What an erased member's events name instead of them. */
-export const ERASED_AUDIT_ACTOR_ID = "erased-member";
+const REDACTED_PAGE_SIZE = 1000;
+const REWRITES_AT_ONCE = 10;
 
 const TEXT_OPERATORS = {
   is: "eq",
@@ -154,11 +160,58 @@ export class AuditEventModel {
     }
   }
 
+  /** Every name the member `userId` wrote under, as their events hold it. */
+  async actorNames(userId: string): Promise<string[]> {
+    const rows = await this.events.aggregate({
+      filter: [{ field: "actorId", op: "eq", value: userId }],
+      groupBy: { name: "actor.name" },
+      measures: { events: "count" },
+    });
+    return rows.flatMap(({ name }) => (isString(name) ? [name] : []));
+  }
+
+  /**
+   * Reads the whole trail and rewrites the values of the events `redact`
+   * answers new ones for. A rewrite sets one value on every event it matches,
+   * so the events of a page that take the same values are rewritten together.
+   */
+  async redact(
+    redact: (event: AuditValues & { actorId: string }) => Partial<AuditValues>,
+  ): Promise<void> {
+    const pages = this.events.export({
+      fields: ["actorId", ...AUDIT_VALUE_FIELDS],
+      pageSize: REDACTED_PAGE_SIZE,
+    });
+    for await (const page of pages) {
+      const rewrites = new Map<
+        string,
+        { set: Partial<AuditValues>; ids: string[] }
+      >();
+      for (const event of page) {
+        const set = redact(event);
+        if (Object.keys(set).length === 0) continue;
+        const key = JSON.stringify(set);
+        const rewrite = rewrites.get(key) ?? { set, ids: [] };
+        rewrite.ids.push(event._id);
+        rewrites.set(key, rewrite);
+      }
+      await runInBatches(
+        [...rewrites.values()],
+        REWRITES_AT_ONCE,
+        ({ set, ids }) =>
+          this.events.rewrite({
+            filter: [{ field: "_id", op: "in", value: ids }],
+            set,
+          }),
+      );
+    }
+  }
+
   /**
    * Removes what names the member `userId` from their events: their id and
    * name give way to {@link ERASED_AUDIT_ACTOR_ID}, and the address and
    * browser they wrote from are dropped. The events, the records they name
-   * and what changed stay.
+   * and what changed stay. {@link redact} takes them out of the values.
    *
    * A rewrite sets one value on every event it matches, so each turn takes the
    * events that share the kind and the surface of the member's newest one.

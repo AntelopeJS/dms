@@ -40,6 +40,7 @@ import {
   type AccountDeletionSteps,
   deleteUserAndErase,
   eraseActorName,
+  eraseFromAuditValues,
   runAsErasedMember,
 } from "../../../hooks";
 import { deleteUserExportsInTenant } from "../../../utils";
@@ -302,6 +303,10 @@ async function deleteAccountContent(user: User): Promise<void> {
   await GetModel(SessionModel).deleteByUserId(user._id);
   await GetModel(MemberAiCredentialModel).delete(user._id);
   await eraseActorName(user);
+  await eraseFromAuditValues(
+    { userId: user._id, email: user.email },
+    user.name,
+  );
   await deleteAvatar(user);
 }
 
@@ -343,10 +348,10 @@ export function selfDeletionPayload(
  * It runs as the erased member, not as the member's request or whoever
  * called it: the writes of the deletion and of the `Hook.USER_DELETED`
  * handlers, which run after the DMS erased the member from every trail, are
- * recorded without naming them.
+ * recorded without naming them and without the values they wrote.
  */
 export function deleteAccount(user: User): Promise<void> {
-  return runAsErasedMember(() => deleteAccountRows(user));
+  return runAsErasedMember(user._id, () => deleteAccountRows(user));
 }
 
 async function deleteAccountRows(user: User): Promise<void> {
