@@ -32,6 +32,8 @@ export interface UseChartFetchOptions<T> {
   /** The parameters of the page route (a block's `routeParams` prop). */
   routeParams?: () => Record<string, string> | undefined;
   fetchUrlMethod?: string;
+  /** `false` leaves the request to the browser: a server render waits for none. */
+  fetchOnServer?: boolean;
   periodScope?: string;
   realtimeTopic?: string | string[];
   watchSource?: () => JsonValue | undefined;
@@ -193,9 +195,9 @@ function useDebouncedRefresh(
 
 /**
  * The data of a block that reads `fetchUrl`, through `useApiData`: a server
- * render requests it and hands it to the browser, unless the URL waits for a
- * period the server cannot resolve as the browser would (see
- * `usePeriodScope`); the browser then requests it once mounted. The period of
+ * render requests it and hands it to the browser, unless `fetchOnServer` is off
+ * or the URL waits for a period the server cannot resolve as the browser would
+ * (see `usePeriodScope`); the browser then requests it once mounted. The period of
  * `periodScope` is sent with the request, and the block reads again when the
  * period, the watched state or the URL's tokens change (once they hold still
  * for a frame) and on each event of `realtimeTopic`.
@@ -222,6 +224,7 @@ export function useChartFetch<T>(
     method: options.fetchUrlMethod,
 
     lazy: true,
+    server: options.fetchOnServer,
     default: () => readStaticData(options.staticData),
     watch: [() => request.current.value.watched],
 

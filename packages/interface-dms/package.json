@@ -19,6 +19,7 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.map",
     "!dist/.tsbuildinfo",
     "docs",
     "package.json",

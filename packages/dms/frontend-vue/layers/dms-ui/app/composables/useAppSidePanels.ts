@@ -29,6 +29,14 @@ export interface SidePanel {
   minWidth?: number;
   /** Widest width in px the resize handle allows. Defaults to `720`. */
   maxWidth?: number;
+  /**
+   * Width in px of the rail the module draws on the right edge
+   * (`data-dms-side-rail`) while the panel is closed. The server keeps that
+   * room free, so a rail mounted after the page moves nothing; the drawn
+   * rail's measured width then takes over. Declare it only when the rail will
+   * be drawn: unregister the panel, or leave the width out, where it will not.
+   */
+  railWidth?: number;
 }
 
 /** The width bounds of a side panel, defaults applied. */

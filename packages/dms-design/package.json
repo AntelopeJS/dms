@@ -23,6 +23,7 @@
     "LICENSE",
     "README.md",
     "dist",
+    "!dist/**/*.map",
     "dms-default",
     "docs",
     "presets",

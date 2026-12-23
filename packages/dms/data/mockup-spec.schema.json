@@ -2025,6 +2025,11 @@
                     "OPTIONS"
                   ]
                 },
+                "fetchOnServer": {
+                  "type": "boolean",
+                  "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+                  "default": true
+                },
                 "periodScope": {
                   "type": "string",
                   "description": "Id of the PeriodSelector driving this block."
@@ -10701,6 +10706,11 @@
                     "OPTIONS"
                   ]
                 },
+                "fetchOnServer": {
+                  "type": "boolean",
+                  "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+                  "default": true
+                },
                 "periodScope": {
                   "type": "string",
                   "description": "Id of the PeriodSelector driving this block."
@@ -12144,6 +12154,11 @@
                     "OPTIONS"
                   ]
                 },
+                "fetchOnServer": {
+                  "type": "boolean",
+                  "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+                  "default": true
+                },
                 "periodScope": {
                   "type": "string",
                   "description": "Id of the PeriodSelector driving this block."
@@ -13195,6 +13210,11 @@
                     "HEAD",
                     "OPTIONS"
                   ]
+                },
+                "fetchOnServer": {
+                  "type": "boolean",
+                  "description": "Whether the server waits for the data source before it sends the page. Turn it off for a slow one.",
+                  "default": true
                 },
                 "periodScope": {
                   "type": "string",

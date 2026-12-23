@@ -42,6 +42,7 @@
     "!e2e/**/*.test.mjs",
     "!e2e/helpers",
     "dist",
+    "!dist/**/*.map",
     "!dist/.tsbuildinfo",
     "!dist/test",
     "checks",

@@ -47,3 +47,22 @@ it("renders a table view whose cells are inputs at rest on a server (fails when 
 
   expect(html).toContain('data-inline-edit-cell="name"');
 });
+
+it("opens the rows a table view opens on arrival in the server's HTML (fails when the server renders them closed and the browser pushes the page down to open them)", async () => {
+  await tableViewRuntime(async () => ({
+    results: [
+      { _id: "1", name: "Ada" },
+      { _id: "2", name: "Grace" },
+    ],
+    total: 2,
+    offset: 0,
+    limit: 10,
+  }));
+  const html = await renderTableViewOnServer({
+    expandable: { fields: [{ key: "name" }], defaultExpanded: "first" },
+  });
+
+  expect(
+    [...html.matchAll(/data-expanded="(\w+)"/g)].map(([, open]) => open),
+  ).toEqual(["true", "false"]);
+});
