@@ -15,6 +15,8 @@ serves the DMS, right after a start for a true rest.`;
 
 const REST_MS = 20_000;
 const SAMPLE_MS = 500;
+/** A development server compiles a page on its first request. */
+const ANSWER_LIMIT_MS = 120_000;
 const MS_PER_TICK = 1000 / Number(execFileSync("getconf", ["CLK_TCK"]));
 const PAGE_BYTES = Number(execFileSync("getconf", ["PAGESIZE"]));
 
@@ -135,10 +137,13 @@ try {
       const slug = slugs[sent % slugs.length] ?? "/";
       sent += 1;
       const start = performance.now();
-      const answer = await api.get(new URL(slug, url).href);
+      const answer = await api
+        .get(new URL(slug, url).href, { timeout: ANSWER_LIMIT_MS })
+        .catch(() => undefined);
       times.push(performance.now() - start);
-      if (!answer.ok()) failed.push(`${answer.status()} ${slug}`);
-      await answer.dispose();
+      if (!answer?.ok())
+        failed.push(`${answer?.status() ?? "no answer"} ${slug}`);
+      await answer?.dispose();
     }
   };
   const load = async () => {
