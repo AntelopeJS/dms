@@ -44,8 +44,11 @@ async function decodeJwt(token) {
   return { id, tenantId, rawToken: token };
 }
 
+let validations = 0;
+
 /** @param {{ id: string }} data */
 async function validateUser(data) {
+  validations += 1;
   await io();
   return { _id: data.id };
 }
@@ -62,7 +65,9 @@ ImplementInterface(
       IfAuthUserAuthenticator: decodeJwt,
       AuthUserValidator: validateUser,
       AuthRawUserValidator: validateUser,
-      IfAuthUserValidator: validateUser,
+      IfAuthUserValidator: async (
+        /** @type {{ id: string } | undefined} */ data,
+      ) => data && validateUser(data),
       AuthOwnerOnlyValidator: validateUser,
     },
   },
@@ -174,11 +179,66 @@ route(
   (_, [model]) => ({ model }),
 );
 
+for (const [name, decorator] of Object.entries({
+  user: auth.AuthUser,
+  "optional-user": auth.IfAuthUser,
+})) {
+  route(
+    `/probe/model-then-${name}`,
+    (prototype) => {
+      TenantScopedModel(RoleModel)(prototype, "handler", 0);
+      decorator()(prototype, "handler", 1);
+    },
+    (_, [model, user]) => ({ model, principal: user?._id }),
+  );
+  route(
+    `/probe/${name}-then-model`,
+    (prototype) => {
+      decorator()(prototype, "handler", 0);
+      TenantScopedModel(RoleModel)(prototype, "handler", 1);
+    },
+    (_, [user, model]) => ({ model, principal: user?._id }),
+  );
+}
+
 const GUARDED = [
   "/probe/properties",
   "/probe/model-first",
   "/probe/guard-first",
 ];
+const REQUIRED_USER = ["/probe/model-then-user", "/probe/user-then-model"];
+const OPTIONAL_USER = [
+  "/probe/model-then-optional-user",
+  "/probe/optional-user-then-model",
+];
+
+await test("a tenant-scoped model next to a user decorator takes the workspace of that one verification", async () => {
+  for (const location of [...REQUIRED_USER, ...OPTIONAL_USER]) {
+    validations = 0;
+    assert.deepEqual(
+      await serveRoute(location, bearer(jwt(TENANT_A))),
+      { status: OK, body: { model: TENANT_A, guard: "member" } },
+      location,
+    );
+    assert.equal(validations, 1, `${location} verifies the credential once`);
+  }
+});
+
+await test("a tenant-scoped model next to a user decorator that finds no user reads the default workspace, or is refused with it", async () => {
+  for (const authorization of [undefined, bearer("not-a-token")]) {
+    for (const location of OPTIONAL_USER) {
+      assert.deepEqual(
+        await serveRoute(location, authorization),
+        { status: OK, body: { model: DEFAULT_TENANT_ID, guard: undefined } },
+        location,
+      );
+    }
+    for (const location of REQUIRED_USER) {
+      const served = await serveRoute(location, authorization);
+      assert.equal(served.status, UNAUTHORIZED, location);
+    }
+  }
+});
 
 await test("a tenant-scoped model next to a tenant guard reads the caller's workspace", async () => {
   for (const location of GUARDED) {
