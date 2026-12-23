@@ -10,8 +10,11 @@ import {
   type AuthFormHandle,
   useAuthFormError,
 } from "../../build/composables/useAuthFormError";
+import { useFirstCheckMessages } from "../../build/composables/useAuthFieldRules";
 import {
   focusFirstFormError,
+  PASSWORD_RULES_MESSAGE,
+  REQUIRED_MESSAGE,
   useLiveFormErrors,
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
@@ -39,6 +42,7 @@ const fields = z.object({
 });
 type Schema = z.output<typeof fields>;
 const schema = useLocalizedSchema(fields);
+useFirstCheckMessages([REQUIRED_MESSAGE, PASSWORD_RULES_MESSAGE]);
 
 const state = reactive<Partial<Schema>>({
   password: undefined,

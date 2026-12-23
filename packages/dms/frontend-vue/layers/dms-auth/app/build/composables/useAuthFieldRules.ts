@@ -19,10 +19,18 @@ export function emailError(email = ""): string | undefined {
 }
 
 /**
+ * Sends the messages a form's first check can show along with its page: a page
+ * served to a visitor carries only the messages its server render read.
+ */
+export function useFirstCheckMessages(messages: readonly string[]): void {
+  if (!import.meta.env.SSR) return;
+  const { t } = useI18n();
+  for (const message of messages)
+    resolveApiMessage((key, params) => t(key, params), message);
+}
+
+/**
  * The `validate` function of a `UForm`, in the current locale.
- *
- * A page served to a visitor carries only the messages its render read, so
- * the server render reads those a first check can show.
  *
  * @param rules Reads the form state and gives each field's message key, or
  * `undefined` for a field without an error
@@ -33,8 +41,7 @@ export function useAuthFieldRules(
   const { t } = useI18n();
   const translate = (message: string) =>
     resolveApiMessage((key, params) => t(key, params), message);
-  if (import.meta.env.SSR)
-    [REQUIRED_MESSAGE, INVALID_EMAIL_MESSAGE].forEach(translate);
+  useFirstCheckMessages([REQUIRED_MESSAGE, INVALID_EMAIL_MESSAGE]);
   return () =>
     Object.entries(rules()).flatMap(([name, message]) =>
       message ? { name, message: translate(message) } : [],

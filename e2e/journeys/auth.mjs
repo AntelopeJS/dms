@@ -134,8 +134,8 @@ export const journeys = [
   },
   {
     id: "sign-in-first-check-says-why",
-    title: "the first failed check of a freshly loaded sign-in or reset page shows its message, in English and French",
-    entryPoint: "/auth, /auth/forgot",
+    title: "the first failed check of a freshly loaded sign-in, reset or backup code page shows its message, in English and French",
+    entryPoint: "/auth, /auth/forgot, /auth/backup, /auth/recover",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await ctx.tab("stranger");
       const submit = tab.page.locator('form button[type="submit"]');
@@ -150,6 +150,11 @@ export const journeys = [
           await email.fill("nope");
           await submit.click();
           await ctx.verify(`${path} in ${locale}: a bad address says so`, [tab.shows(invalid)]);
+        }
+        for (const path of ["/auth/backup?token=t", "/auth/recover?token=t&email=a@b.co"]) {
+          await tab.goto(path);
+          await submit.click();
+          await ctx.verify(`${path} in ${locale}: an empty submit says the field is required`, [tab.shows(required)]);
         }
       }
     },
