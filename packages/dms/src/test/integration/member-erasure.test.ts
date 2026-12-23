@@ -455,3 +455,43 @@ describe("[integration] a member's invitations and addresses, once deleted", () 
     expect(await rawFieldsNaming([email])).to.deep.equal([]);
   });
 });
+
+describe("[integration] rows made in the millisecond of a member's deletion", () => {
+  let owner: RegisteredUser;
+
+  beforeEach(async () => {
+    owner = await seedWorkspaces();
+  });
+
+  it("erases a notification made in the millisecond of the deletion (fails when only an older one names the member by email)", async () => {
+    const email = `same-ms-${randomUUID()}@test.local`;
+    const notified = await notify(owner.userId, "$shop.notifications.order", {
+      contact: email,
+    });
+    const { createdAt } = defined(
+      await GetModel(UserNotificationsModel).get(notified),
+    );
+
+    await retryInvitations({ userId: randomUUID(), email }, createdAt);
+
+    expect(await paramsOf(notified)).to.deep.equal({ contact: DELETED_MEMBER });
+    expect(await rawFieldsNaming([email])).to.deep.equal([]);
+  });
+
+  it("cancels and erases an invitation made in the millisecond of the deletion (fails when only an older one counts as sent to the member)", async () => {
+    const email = `same-ms-${randomUUID()}@test.local`;
+    const { inviteId, token } = await inviteTo(OTHER_WORKSPACE, email);
+    const { createdAt } = await storedInvite(OTHER_WORKSPACE, inviteId);
+
+    await retryInvitations(
+      { userId: randomUUID(), email },
+      new Date(createdAt),
+    );
+
+    expect(await linkAnswer(defined(token), email)).to.have.property(
+      "status",
+      HTTP_BAD_REQUEST,
+    );
+    expect(await rawFieldsNaming([email])).to.deep.equal([]);
+  });
+});

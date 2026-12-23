@@ -60,7 +60,7 @@ const allNotifications = () =>
 /** A deleted member, as rows other people keep may name them. */
 export interface DeletedMember {
   userId: string;
-  /** The member's addresses, lowercased. Only a row older than `deletedAt` names the member by one. */
+  /** The member's addresses, lowercased. A row newer than `deletedAt` names someone else by one. */
   emails: string[];
   deletedAt: Date;
 }
@@ -82,7 +82,7 @@ function paramsWithout(
       kept[key] = NO_ID;
       if (key.endsWith(ID_SUFFIX)) naming.add(key.slice(0, -ID_SUFFIX.length));
     } else if (
-      createdAt < deletedAt &&
+      createdAt <= deletedAt &&
       emails.includes(String(value).toLowerCase())
     ) {
       naming.add(key);
