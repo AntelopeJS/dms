@@ -45,7 +45,7 @@ import {
   registerUser,
 } from "../helpers/auth";
 import { memberTokenOf } from "../helpers/data-tools";
-import { rawFieldsNaming, resetDatabase } from "../helpers/db";
+import { erasuresEnded, rawFieldsNaming, resetDatabase } from "../helpers/db";
 import { defined } from "../helpers/defined";
 import { createClient } from "../helpers/http";
 import { captureErrors } from "../helpers/logging";
@@ -208,7 +208,7 @@ describe("[integration] what the DMS keeps of a deleted member", () => {
     owner = await seedWorkspaces();
   });
 
-  it("names the member in the audit trail alone, and lets nobody in through their invitations (fails when a table keeps the id, the email or the name)", async () => {
+  it("names the member nowhere, and lets nobody in through their invitations (fails when a table keeps the id, the email or the name)", async () => {
     const email = `leaving-${randomUUID()}@test.local`;
     const resent = await inviteTo(OTHER_WORKSPACE, email, owner.userId);
     const pending = await reissueUserInvite(
@@ -264,10 +264,11 @@ describe("[integration] what the DMS keeps of a deleted member", () => {
 
     const deletion = await deleteAccountOf(member);
     expect(deletion.status, JSON.stringify(deletion.data)).to.equal(HTTP_OK);
+    await erasuresEnded();
 
     expect(
       await rawFieldsNaming([member.userId, email, MEMBER_NAME]),
-    ).to.deep.equal(["audit_events.recordId"]);
+    ).to.deep.equal([]);
     for (const token of [defined(resent.token), pending.token]) {
       expect(await linkAnswer(token, email)).to.deep.equal({
         status: HTTP_BAD_REQUEST,
@@ -410,13 +411,14 @@ describe("[integration] a member's invitations and addresses, once deleted", () 
     const deletion = await deleteAccountOf(member);
     expect(deletion.status, JSON.stringify(deletion.data)).to.equal(HTTP_OK);
     await runCleanupUserInvites();
+    await erasuresEnded();
 
     expect(
       await GetModel(TenantMemberModel, OTHER_WORKSPACE).getAll(),
     ).to.deep.equal([]);
-    expect(await rawFieldsNaming([member.userId, member.email])).to.deep.equal([
-      "audit_events.recordId",
-    ]);
+    expect(await rawFieldsNaming([member.userId, member.email])).to.deep.equal(
+      [],
+    );
   });
 
   it("ends an invitation a module keeps from ending 30 days after the deletion, without the module (fails when the erasure is tried forever)", async () => {

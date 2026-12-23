@@ -15,6 +15,7 @@ import { sweepStaleExportsAllTenants } from "../../utils";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import {
   countRawDocuments,
+  erasuresEnded,
   rawFieldsNaming,
   resetDatabase,
 } from "../helpers/db";
@@ -243,10 +244,9 @@ describe("An export file the storage refuses to delete", () => {
       const members = GetModel(TenantMemberModel, tenantId);
       assert.equal(await members.getByUser(userId), undefined);
     }
+    await erasuresEnded();
     assert.equal(await countRawDocuments("user_erasures"), 0);
-    assert.deepEqual(await rawFieldsNaming([userId]), [
-      "audit_events.recordId",
-    ]);
+    assert.deepEqual(await rawFieldsNaming([userId]), []);
     assert.deepEqual([...files], ["a-stuck"]);
     assertLogged(["a-stuck"]);
     await assertNextSweepDeletesTheRest();
