@@ -5,6 +5,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
+import { servedPageIdAt } from "../implementations/dms/services";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
 import { type LivePages, readResources } from "./live-page";
@@ -43,8 +44,15 @@ type StructureRead =
   | { ok: true; structure: PageStructure }
   | { ok: false; unreadable: BuiltPageUnreadable };
 
-/** The full id of a built page, which a page that extends it names: its category's, then its own. */
+/**
+ * The full id of a built page, which a page that extends it names: the one the
+ * app serves its route under. A page the app does not serve is named by its
+ * builder category, then its own id; the builder's source scan loses the
+ * categories above one declared through a helper.
+ */
 export function fullIdOf(page: PageSummary): string {
+  const served = servedPageIdAt(page.ref);
+  if (served !== undefined) return served;
   return page.category ? `${page.category}.${page.id}` : page.id;
 }
 
