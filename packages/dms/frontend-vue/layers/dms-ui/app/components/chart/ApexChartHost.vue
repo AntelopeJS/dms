@@ -26,11 +26,9 @@ import type { VueApexChartsComponentMethods } from "vue3-apexcharts";
 import type { RawOptionSection } from "../../build/composables/chart/apexRawOptions";
 import { ensureApexLocale } from "../../composables/chart/apexLocales";
 import {
-  barRadiusToRedraw,
-  liveCorner,
+  cutRadiusAtLayout,
   requestedRadius,
   roundedKindOf,
-  withBearableRadius,
   type RadiusFitState,
 } from "../../build/composables/chart/apexBarRadius";
 
@@ -54,26 +52,15 @@ interface ApexCore {
    * read `chart.redrawOnWindowResize`, which only opts out of window resizes.
    */
   _windowResize: () => void;
-  /** Redraws the chart from its live configuration, as Apex's own updates end by doing. */
-  update: () => Promise<ApexCore>;
-  /**
-   * Apex's state: `animationEnded` is false while the chart is animating, and
-   * the laid-out sizes of its bars and cells and the radius they were drawn
-   * with are known once it has drawn. `resized` and `dataChanged` are what
-   * its own resize redraw sets for a redraw that animates nothing.
-   */
-  w: RadiusFitState & {
-    globals: {
-      animationEnded: boolean;
-      resized: boolean;
-      dataChanged: boolean;
-    };
-  };
+  /** Shows the series hidden from the legend again, on the next draw when told not to update. */
+  resetSeries: (shouldUpdateChart: boolean) => void;
+  updateOptions: VueApexChartsComponentMethods["updateOptions"];
+  /** Apex's state: `animationEnded` is false while the chart is animating. */
+  w: RadiusFitState & { globals: { animationEnded: boolean } };
 }
 
 interface ApexChartInstance {
   chart: ApexCore | null;
-  updateOptions: VueApexChartsComponentMethods["updateOptions"];
 }
 
 const props = defineProps<Props>();
@@ -98,10 +85,6 @@ const ApexChart = defineAsyncComponent<Component>(async () => {
 const hostRef = ref<HTMLElement | null>(null);
 const chartRef = ref<ApexChartInstance | null>(null);
 let hostResizes: ResizeObserver | undefined;
-/** Size in px of one bar or heatmap cell in the layout Apex drew last, which its radius is cut to. */
-let drawnCornerSize: number | undefined;
-/** The size and requested radius the radius was last cut for. */
-let fittedFor: { size: number; requested: number } | undefined;
 
 onMounted(() => {
   void ensureApexLocale(locale.value).catch(() => undefined);
@@ -181,8 +164,6 @@ function rawApexInput(value: unknown): ApexInput {
   return isObject(copy) ? markRaw(copy) : copy;
 }
 
-const apexSeries = computed(() => rawApexInput(props.series ?? []));
-
 /**
  * The options handed to Apex, its parent resize observer off. That observer
  * redraws on any change of the host's size, height included, and a circular
@@ -191,32 +172,31 @@ const apexSeries = computed(() => rawApexInput(props.series ?? []));
  * draws it at the configured height again. The donut redraws every 150ms or
  * so for as long as the page is open, and a screenshot taken mid-redraw
  * shows the ring off centre. The host redraws on width changes instead.
+ *
+ * Apex skips an update that its own defaults leave as it was given. It always
+ * completes a Y axis, so one is always given, empty when `options` sets none.
  */
-function apexOptions(options: Props["options"]): ApexInput {
+function optionsInput(added: Props["options"] = {}): ApexInput {
+  const { options } = props;
   const chart = isObject(options.chart) ? options.chart : {};
   return rawApexInput({
-    ...withBearableRadius(
-      options,
-      roundedKindOf(props.apexType),
-      drawnCornerSize,
-    ),
+    ...options,
+    ...added,
+    yaxis: options.yaxis ?? [],
     chart: { ...chart, redrawOnParentResize: false },
   });
 }
 
-const pinnedOptions = shallowRef<ApexInput>(apexOptions(props.options));
+/**
+ * The wrapper redraws once for new options and once more for new series, so
+ * its props hold the first drawing only: later ones reach Apex as one update.
+ */
+const firstOptions = shallowRef(optionsInput());
+const firstSeries = shallowRef(rawApexInput(props.series ?? []));
 
-function pushOptionsWithoutGroupBroadcast(
-  instance: ApexChartInstance,
-  next: Props["options"],
-): void {
-  void instance
-    .updateOptions(
-      apexOptions(next),
-      REDRAW_PATHS,
-      ANIMATE,
-      UPDATE_SYNCED_CHARTS,
-    )
+function pushWithoutGroupBroadcast(chart: ApexCore, update: ApexInput): void {
+  void chart
+    .updateOptions(update, REDRAW_PATHS, ANIMATE, UPDATE_SYNCED_CHARTS)
     .catch(() => undefined);
 }
 
@@ -226,67 +206,45 @@ function axisTypeOf(options: Props["options"]) {
 }
 
 /**
- * Apex merges an update into the options it holds: an option the update no
- * longer sets stays. A category axis drawing calendar buckets carries its own
- * label and tooltip formatters, which a datetime axis would keep writing raw
- * timestamps with (and the reverse leaves Apex's datetime state behind), so a
- * chart whose X axis changes type is drawn anew rather than updated.
+ * What a chart is drawn anew for, rather than updated: its type, its height,
+ * and the type of its X axis. Apex merges an update into the options it
+ * holds, and an option the update no longer sets stays. A category axis
+ * drawing calendar buckets carries its own label and tooltip formatters,
+ * which a datetime axis would keep writing raw timestamps with, and the
+ * reverse leaves Apex's datetime state behind.
  */
-const axisType = computed(() => String(axisTypeOf(props.options) ?? ""));
+const drawingKey = computed(() =>
+  [props.apexType, props.height, axisTypeOf(props.options)].join(),
+);
 
 watch(
-  () => props.options,
-  (next, previous) => {
-    const instance = chartRef.value;
-    if (!instance || axisTypeOf(next) !== axisTypeOf(previous)) {
-      pinnedOptions.value = apexOptions(next);
+  [() => props.options, () => props.series, drawingKey],
+  ([, series, key], [, previousSeries, previousKey]) => {
+    const chart = chartRef.value?.chart;
+    if (!chart || key !== previousKey) {
+      firstOptions.value = optionsInput();
+      firstSeries.value = rawApexInput(series ?? []);
       return;
     }
-    pushOptionsWithoutGroupBroadcast(instance, next);
+    if (series === previousSeries) {
+      pushWithoutGroupBroadcast(chart, optionsInput());
+      return;
+    }
+    chart.resetSeries(false);
+    pushWithoutGroupBroadcast(chart, optionsInput({ series: series ?? [] }));
   },
 );
 
-function onDrawn() {
-  fitCornerRadius();
-  emit("drawn");
-}
-
 /**
- * Apex does not clamp a corner radius to the shape it rounds, so once it has
- * laid the bars or heatmap cells out the radius is cut to half the bar, or to
- * half the cell's shorter side, and the chart redrawn when that is not what it
- * drew (a design system's pill radius, a narrow column, a short cell). The
- * redraw fires `updated` again and stops there: it draws what it was told.
- * A pair of size and requested radius is cut once. With `responsive` options
- * Apex rebuilds its configuration from the initial one, the requested radius
- * included, on every redraw, and a cut that is redone on each of them would
- * never end.
- *
- * It sets the radius on Apex's live configuration and redraws from it:
- * Apex 4.7's `updateOptions` merges options of this size and then skips the
- * redraw as "identical" to the update it has just recorded. The redraw is
- * flagged as Apex flags its own resize redraw, so it paints the final paths
- * and leaves `animationEnded` true: a redraw that still animates but is told
- * not to never reports its end, and the host's resize redraw waits for it.
+ * Apex does not clamp a corner radius to the shape it rounds: a design
+ * system's pill radius, a narrow column or a short cell would draw broken
+ * paths. The radius is cut to half the bar, or half the cell's shorter side,
+ * as Apex lays them out.
  */
-function fitCornerRadius(): void {
-  const chart = chartRef.value?.chart;
+function cutCornerRadius(chart: ApexCore): void {
   const kind = roundedKindOf(props.apexType);
-  const requested =
-    kind === undefined ? undefined : requestedRadius(props.options, kind);
-  if (!chart || kind === undefined || requested === undefined) return;
-  const corner = liveCorner(kind, chart.w);
-  if (!corner) return;
-  const { size } = corner;
-  drawnCornerSize = size;
-  if (fittedFor?.size === size && fittedFor.requested === requested) return;
-  const radius = barRadiusToRedraw(requested, corner.drawn, size);
-  if (radius === undefined) return;
-  fittedFor = { size, requested };
-  corner.set(radius);
-  chart.w.globals.resized = true;
-  chart.w.globals.dataChanged = false;
-  void chart.update().catch(() => undefined);
+  if (kind === undefined) return;
+  cutRadiusAtLayout(kind, chart.w, () => requestedRadius(props.options, kind));
 }
 
 function isDrawnAtStaleWidth(host: HTMLElement): boolean {
@@ -325,14 +283,15 @@ function redrawIfResizedWhileIdle() {
 <template>
   <div ref="hostRef" class="dms-apex">
     <ApexChart
-      :key="axisType"
+      :key="drawingKey"
       ref="chartRef"
       :type="apexType"
       :height="height"
-      :options="pinnedOptions"
-      :series="apexSeries"
-      @mounted="onDrawn"
-      @updated="onDrawn"
+      :options="firstOptions"
+      :series="firstSeries"
+      @before-mount="cutCornerRadius"
+      @mounted="emit('drawn')"
+      @updated="emit('drawn')"
       @animation-end="redrawIfResizedWhileAnimating"
     />
   </div>

@@ -15,6 +15,15 @@ const RADIUS_KEYS: Readonly<Record<RoundedKind, string>> = {
   heatmap: "radius",
 };
 
+/** What Apex writes as it lays the shapes of each kind out, before it reads their radius. */
+const LAYOUT_KEYS = {
+  bar: ["barWidth", "barHeight"],
+  heatmap: ["gridWidth", "gridHeight"],
+} as const satisfies Record<
+  RoundedKind,
+  ReadonlyArray<keyof RadiusFitState["globals"]>
+>;
+
 /** What of Apex's live state the radius fit reads and writes. */
 export interface RadiusFitState {
   globals: {
@@ -167,6 +176,38 @@ export function liveCorner(
       bar.borderRadius = radius;
     },
   };
+}
+
+/**
+ * Cuts the radius of the `kind` shapes to what they bear each time Apex lays
+ * them out: at the first drawing, an update and a resize. Apex writes their
+ * size on its state before it reads the radius it draws them with, so the cut
+ * needs no second drawing. `requested` is read at each layout, as an update
+ * merges the radius it asks for into Apex's configuration.
+ *
+ * @internal
+ */
+export function cutRadiusAtLayout(
+  kind: RoundedKind,
+  state: RadiusFitState,
+  requested: () => number | undefined,
+): void {
+  const { globals } = state;
+  for (const key of LAYOUT_KEYS[kind]) {
+    let length = globals[key];
+    Object.defineProperty(globals, key, {
+      configurable: true,
+      enumerable: true,
+      get: () => length,
+      set: (next: number | undefined) => {
+        length = next;
+        const radius = requested();
+        const corner = liveCorner(kind, state);
+        if (radius === undefined || !corner) return;
+        corner.set(bearableBarRadius(radius, corner.size));
+      },
+    });
+  }
 }
 
 /**
