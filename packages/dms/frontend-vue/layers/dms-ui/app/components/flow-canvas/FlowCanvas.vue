@@ -256,6 +256,13 @@ flow.onMove(() => {
 watch(flow.paneDragging, () => {
   hasPanned.value = false;
 });
+const hasDraggedNode = ref(false);
+flow.onNodeDrag(() => {
+  hasDraggedNode.value = true;
+});
+flow.onNodeDragStop(() => {
+  hasDraggedNode.value = false;
+});
 
 const isPanelSlot = (name: string): name is PanelPosition => {
   const positions: readonly string[] = PANEL_POSITIONS;
@@ -331,7 +338,7 @@ defineExpose(flow);
   <div
     ref="root"
     class="dms-flow-canvas dms-canvas-container"
-    :class="{ 'dms-flow-canvas--panned': hasPanned }"
+    :data-dms-canvas-dragged="hasPanned || hasDraggedNode || undefined"
     tabindex="-1"
     :style="{ height: cssLength(height) ?? CANVAS_HEIGHT }"
     @keydown="onKeydown"
@@ -505,7 +512,7 @@ defineExpose(flow);
   stroke: var(--ui-color-primary-500);
 }
 
-.dms-flow-canvas:is(.dms-flow-canvas--panned, :has(.vue-flow__node.dragging))
+.dms-flow-canvas[data-dms-canvas-dragged]
   .vue-flow__edge.animated
   .vue-flow__edge-path {
   animation-play-state: paused;
@@ -569,10 +576,7 @@ defineExpose(flow);
   margin-inline: 0;
 }
 
-.dms-flow-canvas:is(
-    .dms-flow-canvas--panned,
-    :has(.vue-flow__node.dragging)
-  )::after {
+.dms-flow-canvas[data-dms-canvas-dragged]::after {
   content: "";
   position: absolute;
   inset: 0;

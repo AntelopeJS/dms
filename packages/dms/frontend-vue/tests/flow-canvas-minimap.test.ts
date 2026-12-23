@@ -35,7 +35,7 @@ const placeOf = (id: string) =>
   ["x", "y", "width", "height"].map((name) =>
     Number(rectangle(id).getAttribute(name)),
   );
-const cover = () => canvas.host.querySelector(".dms-flow-canvas--panned");
+const cover = () => canvas.host.querySelector("[data-dms-canvas-dragged]");
 
 function mouse(type: string, movement = { x: 0, y: 0 }, button = 0) {
   const event = new MouseEvent(type, {
@@ -102,21 +102,26 @@ describe("the minimap of a flow canvas", () => {
   });
 });
 
-describe("the cover over a flow canvas that a drag pans", () => {
-  it("is there from the first move to the release, and never for a press alone (fails when it takes the press or stays over the graph)", async () => {
-    const pane = defined(
-      canvas.host.querySelector<HTMLElement>(".vue-flow__viewport"),
-    );
-    pane.dispatchEvent(mouse("mousedown", { x: 0, y: 0 }, 1));
-    await flush();
-    expect(cover()).toBeNull();
+describe("the cover over a flow canvas while a drag moves it", () => {
+  it.each([
+    ["the canvas", ".vue-flow__viewport", 1],
+    ["a node", '.vue-flow__node[data-id="users"]', 0],
+  ])(
+    "is there while the pointer moves %s, gone at the release, and never for a press alone (fails when it takes the press or stays over the graph)",
+    async (_moved, selector, button) => {
+      const pressed = defined(canvas.host.querySelector<HTMLElement>(selector));
+      pressed.dispatchEvent(mouse("mousedown", { x: 0, y: 0 }, button));
+      await flush();
+      expect(cover()).toBeNull();
 
-    window.dispatchEvent(mouse("mousemove", { x: 40, y: 40 }));
-    await flush();
-    expect(cover()).not.toBeNull();
+      window.dispatchEvent(mouse("mousemove", { x: 20, y: 20 }));
+      window.dispatchEvent(mouse("mousemove", { x: 40, y: 40 }));
+      await flush();
+      expect(cover()).not.toBeNull();
 
-    window.dispatchEvent(mouse("mouseup", { x: 0, y: 0 }, 1));
-    await flush();
-    expect(cover()).toBeNull();
-  });
+      window.dispatchEvent(mouse("mouseup", { x: 0, y: 0 }, button));
+      await flush();
+      expect(cover()).toBeNull();
+    },
+  );
 });
