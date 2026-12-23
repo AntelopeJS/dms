@@ -1,7 +1,11 @@
 import type { FormError } from "@nuxt/ui";
-import { formIssueMessage } from "#dms-core/app/composables/useFormValidation";
+import {
+  isBlankValue,
+  REQUIRED_MESSAGE,
+} from "#dms-core/app/composables/useFormValidation";
 import { resolveApiMessage } from "#dms-core/app/composables/translation/useTranslation";
 
+const INVALID_EMAIL_MESSAGE = "$dms.field_errors.invalid_email";
 const EMAIL_PATTERN =
   /^(?:[\w'+-]+\.)*[\w'+-]*[\w+-]@(?:[A-Z0-9][A-Z0-9-]*\.)+[A-Z]{2,}$/i;
 
@@ -10,13 +14,15 @@ const EMAIL_PATTERN =
  * The rule is written out so that a visitor's sign-in page loads no zod.
  */
 export function emailError(email = ""): string | undefined {
-  return EMAIL_PATTERN.test(email)
-    ? undefined
-    : formIssueMessage({ code: "invalid_format", format: "email" }, email);
+  if (EMAIL_PATTERN.test(email)) return undefined;
+  return isBlankValue(email) ? REQUIRED_MESSAGE : INVALID_EMAIL_MESSAGE;
 }
 
 /**
  * The `validate` function of a `UForm`, in the current locale.
+ *
+ * A page served to a visitor carries only the messages its render read, so
+ * the server render reads those a first check can show.
  *
  * @param rules Reads the form state and gives each field's message key, or
  * `undefined` for a field without an error
@@ -25,16 +31,12 @@ export function useAuthFieldRules(
   rules: () => Record<string, string | undefined>,
 ): () => FormError[] {
   const { t } = useI18n();
+  const translate = (message: string) =>
+    resolveApiMessage((key, params) => t(key, params), message);
+  if (import.meta.env.SSR)
+    [REQUIRED_MESSAGE, INVALID_EMAIL_MESSAGE].forEach(translate);
   return () =>
     Object.entries(rules()).flatMap(([name, message]) =>
-      message
-        ? {
-            name,
-            message: resolveApiMessage(
-              (key, params) => t(key, params),
-              message,
-            ),
-          }
-        : [],
+      message ? { name, message: translate(message) } : [],
     );
 }

@@ -11,6 +11,10 @@ import { storedAccountJourneys } from "./auth/stored-account.mjs";
 const MEMBERS = "/settings/workspace/members";
 /** A text zod keeps once minified, which `checks/entry-weight.mjs` proves on every build. */
 const ZOD_MARKER = "$ZodType";
+const FIRST_CHECK_MESSAGES = [
+  { locale: "en", required: /This field is required\./, invalid: /Enter a valid email address\./ },
+  { locale: "fr", required: /Ce champ est obligatoire\./, invalid: /Saisissez une adresse e-mail valide\./ },
+];
 const RESET_CODE = /verification code is:\s*([A-Z0-9]{6})/;
 
 function login(/** @type {Ctx} */ ctx, /** @type {string} */ label, /** @type {string} */ email, /** @type {string} */ password) {
@@ -126,6 +130,28 @@ export const journeys = [
         ctx.status(answer, 401),
         ctx.equal("error", answer.body, "error.invalid_credentials"),
       ]);
+    },
+  },
+  {
+    id: "sign-in-first-check-says-why",
+    title: "the first failed check of a freshly loaded sign-in or reset page shows its message, in English and French",
+    entryPoint: "/auth, /auth/forgot",
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await ctx.tab("stranger");
+      const submit = tab.page.locator('form button[type="submit"]');
+      const email = tab.page.locator('form input[type="email"]');
+      for (const { locale, required, invalid } of FIRST_CHECK_MESSAGES) {
+        await tab.page.context().addCookies([{ name: "dms_locale", value: locale, url: ctx.state.webUrl }]);
+        for (const path of ["/auth", "/auth/forgot"]) {
+          await tab.goto(path);
+          await submit.click();
+          await ctx.verify(`${path} in ${locale}: an empty submit says the field is required`, [tab.shows(required)]);
+          await tab.goto(path);
+          await email.fill("nope");
+          await submit.click();
+          await ctx.verify(`${path} in ${locale}: a bad address says so`, [tab.shows(invalid)]);
+        }
+      }
     },
   },
   {
