@@ -60,7 +60,7 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "~0.11.13",
+    "@antelopejs/tooling-configs": "~0.12.0",
     "@types/node": "^24.19.5",
     "knip": "^6.34.0",
     "release-it": "^21.0.0",
@@ -68,6 +68,9 @@
     "rimraf": "^6.1.3",
     "tailwindcss": "^4.0.0",
     "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "packageManager": "pnpm@10.34.10"
 }
