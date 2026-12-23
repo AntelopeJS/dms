@@ -296,7 +296,7 @@ export function useCalendar(
     go: navigation.go,
     setView: navigation.setView,
     createNew: interactions.createNew,
-    remove: (occurrence) => void confirmRemove(occurrence),
+    remove: (occurrence) => detach(confirmRemove(occurrence)),
     isStaged: () => save.stagedSave.value !== null,
     save: () => {
       const staged = save.stagedSave.value;

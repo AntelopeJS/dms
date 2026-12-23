@@ -6,6 +6,7 @@ import {
   waitForPageBlocksRefresh,
 } from "../../../utils/blockRefresh";
 import { useRefreshTriggers } from "../blocks/useRefreshTriggers";
+import { detach } from "../detach";
 
 const BURST_WINDOW_MS = 16;
 
@@ -28,7 +29,7 @@ export interface PageDataRefreshSource {
  */
 export function usePageDataRefresh(source: PageDataRefreshSource): void {
   const { refresh, cancel } = burstRefresh();
-  const gate = useRefreshTriggers(undefined, () => void refresh());
+  const gate = useRefreshTriggers(undefined, () => detach(refresh()));
 
   const stopWaiting = onPageBlocksRefresh((event) =>
     waitForPageBlocksRefresh(event, refresh()),

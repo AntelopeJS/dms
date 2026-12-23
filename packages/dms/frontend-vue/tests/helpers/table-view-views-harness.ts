@@ -12,6 +12,7 @@ import {
 import type { SortingState, VisibilityState } from "@tanstack/vue-table";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { ToastProps } from "@nuxt/ui";
+import { detach } from "../../layers/dms-ui/app/entries/composables/detach";
 import { useMobileDisplay } from "../../layers/dms-ui/app/entries/composables/table-view/useMobileDisplay";
 import { useTableViews } from "../../layers/dms-ui/app/entries/composables/table-view/useTableViews";
 import type {
@@ -97,7 +98,7 @@ export function createTableViewViewsFixture() {
       defineComponent({
         setup() {
           onMounted(() => restores.forEach((restore) => restore()));
-          onMounted(() => void linked?.settleArrival());
+          if (linked) onMounted(() => detach(linked.settleArrival()));
 
           tablePreferences.restore("density", state.density);
           tablePreferences.restore("columnOrder", state.columnOrder);

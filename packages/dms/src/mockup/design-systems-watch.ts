@@ -3,6 +3,7 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { DESIGN_SYSTEMS_DIRECTORY } from "../implementations/dms-builder/engine/design-systems";
+import { detach } from "./detach";
 import { MISSING_FILE, parseFsError } from "./files";
 
 /** How long a burst of writes under `design-systems/` is waited out before `changed` is told. */
@@ -47,7 +48,7 @@ export class DesignSystemsWatch {
         return;
       }
       this.poll = setInterval(
-        () => void this.lookFor(directory),
+        () => detach(this.lookFor(directory)),
         MISSING_POLL_MS,
       );
       this.poll.unref();
