@@ -9,6 +9,8 @@ import { storedAccountJourneys } from "./auth/stored-account.mjs";
  */
 
 const MEMBERS = "/settings/workspace/members";
+/** A text zod keeps once minified, which `checks/entry-weight.mjs` proves on every build. */
+const ZOD_MARKER = "$ZodType";
 const RESET_CODE = /verification code is:\s*([A-Z0-9]{6})/;
 
 function login(/** @type {Ctx} */ ctx, /** @type {string} */ label, /** @type {string} */ email, /** @type {string} */ password) {
@@ -31,6 +33,25 @@ async function autofill(/** @type {Tab} */ tab, /** @type {Parameters<Tab["locat
     field.value = text;
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
+}
+
+/**
+ * Collects the scripts a tab receives from now on.
+ *
+ * @param {Tab} tab The tab to watch, before it opens the page
+ * @returns {() => Promise<string[]>} The paths of the received scripts that hold zod, once at least one script came in
+ */
+function scriptsHoldingZod(tab) {
+  /** @type {import("playwright-core").Response[]} */
+  const scripts = [];
+  tab.page.on("response", (response) => {
+    if (new URL(response.url()).pathname.endsWith(".js")) scripts.push(response);
+  });
+  return async () => {
+    if (scripts.length === 0) throw new Error("the page received no script");
+    const bodies = await Promise.all(scripts.map(async (response) => ({ path: new URL(response.url()).pathname, body: await response.text() })));
+    return bodies.filter(({ body }) => body.includes(ZOD_MARKER)).map(({ path }) => path);
+  };
 }
 
 async function requestResetCode(/** @type {Ctx} */ ctx, /** @type {Tab} */ tab, /** @type {string} */ email) {
@@ -89,11 +110,16 @@ export const journeys = [
     async run(/** @type {Ctx} */ ctx) {
       const admin = ctx.adminCredentials();
       const tab = await ctx.tab("stranger");
+      const holdingZod = scriptsHoldingZod(tab);
       await tab.goto("/auth");
       await fillLoginForm(tab, admin.email, `${admin.password}x`);
       await ctx.verify("the form says the credentials are wrong", [
         tab.shows(/The provided credentials are incorrect/),
         tab.at(/^\/auth/),
+      ]);
+      const zodScripts = await holdingZod();
+      await ctx.verify("the sign-in page loads no zod, which every visitor would download", [
+        ctx.holds("no script holds zod", zodScripts.length === 0, zodScripts.join(", ") || "none"),
       ]);
       const answer = await login(ctx, "sign in with a wrong password", admin.email, `${admin.password}x`);
       await ctx.verify("the API answers 401", [
