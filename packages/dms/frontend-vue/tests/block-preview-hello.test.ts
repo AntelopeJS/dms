@@ -76,3 +76,19 @@ describe("the preview handshake of /dms-preview", () => {
     expect(readies()).toBe(1);
   });
 });
+
+describe("the end of a preview frame", () => {
+  it("unmounts the blocks as the frame is removed, before its document is gone, and keeps those of a page the browser may bring back (fails when they outlive the document, where a copy button that unmounts crashes Chrome's tab)", () => {
+    mountPreview();
+    const drawn = () => document.body.firstElementChild?.childElementCount;
+    const hide = (persisted: boolean) =>
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted }));
+
+    hide(true);
+    expect(drawn()).toBe(1);
+
+    hide(false);
+    expect(drawn()).toBe(0);
+    app = undefined;
+  });
+});
