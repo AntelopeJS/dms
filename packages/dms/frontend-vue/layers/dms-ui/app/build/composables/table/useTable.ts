@@ -83,12 +83,32 @@ interface UseTableProps<T> {
   columnMenus?: boolean;
 }
 
+/**
+ * The records of a new list, each one equal to a record already drawn given
+ * back as that same object: a list that reads its rows again then draws only
+ * the ones that changed.
+ */
+function keepDrawnRecords<T extends Data>(
+  records: T[],
+  drawn: readonly T[] | undefined,
+): T[] {
+  if (!drawn?.length || records === drawn) return records;
+  const byContent = new Map(
+    drawn.map((record) => [JSON.stringify(record), record]),
+  );
+  return records.map(
+    (record) => byContent.get(JSON.stringify(record)) ?? record,
+  );
+}
+
 export const useTable = <T extends Data>(props: UseTableProps<T>) => {
   const { emits, states } = props;
   const { rowActions } = props.tableProps;
   const rowIdKey = props.tableProps.rowIdKey ?? DEFAULT_ROW_ID_KEY;
 
-  const tableData = computed(() => props.tableProps.data ?? []);
+  const tableData = computed<T[]>((drawn) =>
+    keepDrawnRecords(props.tableProps.data ?? [], drawn),
+  );
 
   const { columns } = useTableColumns<T>({
     data: tableData,

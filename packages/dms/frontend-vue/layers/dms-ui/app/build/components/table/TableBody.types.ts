@@ -6,28 +6,18 @@ import type { useTableComponentRows } from "./tableComponentRows";
 import type { useTableComponentPinning } from "./tableComponentPinning";
 import type { useReorderHandles } from "../../composables/table-view/useReorderHandles";
 
-export type TableBodyContext<T extends Data> = Pick<
-  TableProps<T>,
-  | "grouping"
-  | "loading"
-  | "reorder"
-  | "rowActions"
-  | "loadError"
-  | "emptyStates"
-> &
+/**
+ * What a row draws from beside its record. It leaves the table's loading
+ * state out, which the table marks with `data-rows-loading` instead, so that
+ * a list reading its rows again draws none of them.
+ */
+export type TableRowContext<T extends Data> = Pick<TableProps<T>, "reorder"> &
   Omit<ReturnType<typeof useTableComponentRows<T>>, "hoveredRowId"> &
   Pick<
     ReturnType<typeof useTableComponentPinning<T>>,
     "getPinnedVariant" | "getPinnedLeftOffset" | "getPinnedRightOffset"
   > & {
-    t: ReturnType<typeof useI18n>["t"];
     uiTable: ReturnType<typeof theme>;
-    table: Table<T>;
-    bodyEntries: ReturnType<
-      typeof useTableComponentGroups<T>
-    >["bodyEntries"]["value"];
-    collapsedGroups: string[];
-    toggleGroup: (key: string) => void;
     leadingCellCount: number;
     reorderHandles: ReturnType<typeof useReorderHandles>;
     hasPresenceRail: boolean;
@@ -35,9 +25,24 @@ export type TableBodyContext<T extends Data> = Pick<
     PRESENCE_RAIL_WIDTH_PX: string;
     syncClippedTitle: (event: MouseEvent) => void;
     expandedRowDomId: (rowId: string) => string;
-    isFirstPageLoading: boolean;
-    skeletonRowCount: number;
-    skeletonRowOpacity: (rowIndex: number) => number;
-    skeletonWidth: (rowIndex: number, columnIndex: number) => string;
-    isShowingArchived: boolean;
   };
+
+export type TableBodyContext<T extends Data> = Pick<
+  TableProps<T>,
+  "grouping" | "rowActions" | "loadError" | "emptyStates"
+> & {
+  t: ReturnType<typeof useI18n>["t"];
+  uiTable: ReturnType<typeof theme>;
+  table: Table<T>;
+  row: TableRowContext<T>;
+  bodyEntries: ReturnType<
+    typeof useTableComponentGroups<T>
+  >["bodyEntries"]["value"];
+  collapsedGroups: string[];
+  toggleGroup: (key: string) => void;
+  isFirstPageLoading: boolean;
+  skeletonRowCount: number;
+  skeletonRowOpacity: (rowIndex: number) => number;
+  skeletonWidth: (rowIndex: number, columnIndex: number) => string;
+  isShowingArchived: boolean;
+};
