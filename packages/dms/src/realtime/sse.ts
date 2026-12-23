@@ -1,6 +1,8 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { startKeepalive } from "../utils/sse-keepalive";
+import type { RealtimeEvent } from "./broker";
+import type { PresenceEntry } from "./presence";
 
 const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_OK_STATUS = 200;
@@ -11,9 +13,16 @@ const HEADERS = {
   Connection: "keep-alive",
 };
 
+/** What an event of the stream carries, written as JSON. */
+export type StreamFrame =
+  | RealtimeEvent
+  | { topic: string; entries: PresenceEntry[] }
+  | { connectionId: string; ts: number }
+  | { sessionId: string }
+  | { sessionId: string; event: string; data: StreamFrame };
+
 export interface SseStream {
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published sender accepts arbitrary JSON.stringify inputs, not just broker events; deriving from JSON.stringify would widen unknown to any in its declaration.
-  send: (eventName: string, data: unknown) => void;
+  send: (eventName: string, data: StreamFrame) => void;
   onClose: (handler: () => void | Promise<void>) => void;
   /** Runs the close handlers, then ends the response. Never rejects. */
   close: () => Promise<void>;

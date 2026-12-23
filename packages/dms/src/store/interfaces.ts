@@ -59,6 +59,13 @@ const AntelopeManifestSchema = z.object({
   standalone: z.unknown().optional(),
 });
 
+/** What `npm view` answers of a range: one manifest, or one per release, the newest last. */
+const NewestManifestSchema = z
+  .array(z.unknown())
+  .transform((releases) => releases.at(-1))
+  .pipe(AntelopeManifestSchema)
+  .or(AntelopeManifestSchema);
+
 type AntelopeManifest = z.infer<typeof AntelopeManifestSchema>;
 
 const ModulePackageSchema = z.object({
@@ -170,17 +177,13 @@ async function interfaceKind(
   const kind = await interfaceKinds.get(
     `${dependency}@${range}`,
     async () => {
-      const view = await npmView(
+      const antelopeJs = await npmView(
         `${dependency}@${range}`,
         ["antelopeJs"],
         projectPath,
+        NewestManifestSchema,
       );
-      const antelopeJs = AntelopeManifestSchema.safeParse(
-        Array.isArray(view) ? view.at(-1) : view,
-      );
-      return antelopeJs.success
-        ? kindOf(dependency, antelopeJs.data)
-        : "library";
+      return antelopeJs ? kindOf(dependency, antelopeJs) : "library";
     },
     { freshness },
   );
