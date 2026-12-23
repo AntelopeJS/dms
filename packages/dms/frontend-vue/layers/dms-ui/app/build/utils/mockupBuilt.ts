@@ -222,16 +222,6 @@ export const BUILT_TIP_UI = {
   text: "text-pretty whitespace-normal",
 } as const;
 
-/** The statuses in the order the top bar counts them: what a build writes first, then what to settle before it. */
-export const BUILT_STATUSES: readonly MockupBuiltStatus[] = [
-  "to_create",
-  "edited_locally",
-  "built_changed",
-  "both_changed",
-  "unreachable",
-  "matches",
-];
-
 /** The status of a page against its built page: unreadable first, then which side changed. */
 export function builtStatus(
   relation: MockupBuiltRelation,

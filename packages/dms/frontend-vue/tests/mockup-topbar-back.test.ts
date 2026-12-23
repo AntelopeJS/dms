@@ -14,9 +14,41 @@ let runtime: MockupRuntime;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const tab = (value: string) => topBarTab(viewer.host, value);
+const mockups = () => defined(find("[data-dms-studio-crumb-mockups]"));
+const diagram = () => find('[data-dms-mockup-crumb="diagram"]');
+const design = () => find('[data-dms-mockup-crumb="design"]');
+/** The place that ends the path under the mockup, and nothing when the mockup itself ends it. */
+const place = () => find("[data-dms-mockup-place]")?.textContent?.trim();
+const tipOf = (element: Element | null) =>
+  element?.closest("[data-tooltip]")?.getAttribute("data-tooltip");
+const keysOf = (element: Element | null) =>
+  element?.closest("[data-tooltip]")?.getAttribute("data-tooltip-kbds");
 
 async function mountBuilder(query?: Record<string, string>): Promise<void> {
   ({ viewer, runtime } = await mountTopBarViewer({}, query));
+}
+
+/** Moves the viewer to another of its URLs, as the browser's back button does. */
+async function visit(query: Record<string, string>): Promise<void> {
+  runtime.route.query = { ...query };
+  await flush();
+}
+
+async function click(element: HTMLElement | null): Promise<void> {
+  defined(element).click();
+  await flush();
+}
+
+/** Expects the path to end with the mockup: its title is the current place, on its menu and no link. */
+function expectMockupLast(): void {
+  expect(diagram()).toBeNull();
+  expect(place()).toBeUndefined();
+  expect(
+    find("[data-dms-mockup-title]")?.getAttribute("aria-current"),
+  ).toBe("page");
+  expect(find("[data-dms-mockup-title-menu]")?.textContent?.trim()).toBe(
+    "demo",
+  );
 }
 
 afterEach(() => {
@@ -24,84 +56,159 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the top bar: the way back", () => {
-  const back = () => defined(find("[data-dms-mockup-back]"));
-
-  it("reads Diagram and closes the page without leaving the editor while a page is open, with the Escape tooltip (fails when it still links to the mockups, or its label stays Mockups)", async () => {
+describe("the path of the top bar", () => {
+  it("draws App as its only arrow, on an open page as on the diagram (fails when a parent of the path keeps the back arrow)", async () => {
     await mountBuilder();
+    const arrows = () =>
+      [
+        ...viewer.host.querySelectorAll(
+          '[data-dms-mockup-topbar] [icon="i-ph-arrow-left"]',
+        ),
+      ].map((button) => button.textContent?.trim());
 
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("diagram");
-    expect(back().textContent?.trim()).toBe("dms.mockup.back_diagram");
-    expect(back().hasAttribute("to")).toBe(false);
-    expect(back().closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
-      "dms.mockup.close_page",
-    );
-    expect(
-      back().closest("[data-tooltip]")?.getAttribute("data-tooltip-kbds"),
-    ).toBe('["Esc"]');
-    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
-
-    back().click();
-    await flush();
-
-    expect(find('[data-dms-mockup-back="diagram"]')).toBeNull();
-    expect(runtime.pushes).toEqual([{}]);
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expect(arrows()).toEqual(["dms.mockup.studio.app"]);
+    await click(diagram());
+    expect(arrows()).toEqual(["dms.mockup.studio.app"]);
   });
 
-  it("links to the mockups on the Overview (fails when the Overview closes a page that is not open)", async () => {
+  it("reads Mockups, the mockup, the page while one is open; the mockup closes the page, with Escape in its tooltip (fails when the page is missing or a link, or the mockup leaves the editor)", async () => {
+    await mountBuilder();
+
+    expect(mockups().getAttribute("to")).toBe("/studio");
+    expect(diagram()?.textContent).toBe("demo");
+    expect(diagram()?.getAttribute("to")).toBe("/studio/demo");
+    expect(tipOf(diagram())).toBe("dms.mockup.close_page");
+    expect(keysOf(diagram())).toBe('["Esc"]');
+    expect(place()).toBe("Orders");
+    expect(find("[data-dms-mockup-place]")?.getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(find("[data-dms-mockup-place]")?.hasAttribute("to")).toBe(false);
+
+    await click(diagram());
+
+    expect(runtime.pushes).toEqual([{}]);
+    expectMockupLast();
+  });
+
+  it("leaves a click for a new tab to the link (fails when Ctrl and a click close the page on screen)", async () => {
+    await mountBuilder();
+
+    const event = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+    });
+    diagram()?.dispatchEvent(event);
+    await flush();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(runtime.pushes).toEqual([]);
+    expect(diagram()).not.toBeNull();
+  });
+
+  it("ends with the mockup on the diagram, under Mockups, a link (fails when the current place is a link)", async () => {
     await mountBuilder({ name: "demo" });
 
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-    expect(back().getAttribute("to")).toBe("/studio");
-    expect(back().textContent?.trim()).toBe("dms.mockup.back");
+    expect(mockups().getAttribute("to")).toBe("/studio");
+    expect(mockups().hasAttribute("aria-current")).toBe(false);
+    expectMockupLast();
   });
 
   it.each(["view_database", "mode_design"])(
-    "links to the mockups from the %s tab, though a page is open behind it (fails when another tab's back button closes the hidden page)",
+    "ends with the mockup on the %s tab, though a page is open behind it (fails when the path names the hidden page)",
     async (view) => {
       await mountBuilder();
 
-      tab(view).click();
-      await flush();
+      await click(tab(view));
 
-      expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-      expect(back().getAttribute("to")).toBe("/studio");
+      expectMockupLast();
       expect(runtime.pushes).toEqual([]);
+    },
+  );
+
+  it("names the module store while it is open, and leaves it for the diagram (fails when the path names a page under it)", async () => {
+    await mountBuilder({ name: "demo", store: "1" });
+    expect(place()).toBe("dms.mockup.store_title");
+
+    await click(diagram());
+
+    expect(runtime.route.query.store).toBeUndefined();
+    expectMockupLast();
+  });
+
+  it("names the build page, and leaves it for the diagram, not for the page the URL also names (fails when the mockup's title opens that page)", async () => {
+    await mountBuilder();
+    await visit({ mode: "build", page: "orders" });
+    expect(place()).toBe("dms.mockup.build_page.place");
+    expect(tipOf(diagram())).toBe("dms.mockup.shortcut_close_build");
+    expect(keysOf(diagram())).toBe('["Esc"]');
+
+    await click(diagram());
+
+    expect(runtime.route.query.mode).toBeUndefined();
+    expect(runtime.route.query.page).toBeUndefined();
+    expectMockupLast();
+  });
+
+  it.each([
+    ["a page", { page: "orders" }],
+    ["the build page", { mode: "build" }],
+  ])(
+    "keeps Rename on %s, on a menu named beside the link (fails when the title turned link loses its menu, or its button has no name)",
+    async (_name, query) => {
+      await mountBuilder();
+      await visit(query);
+      const menu = defined(find("[data-dms-mockup-title-menu]"));
+      expect(menu.getAttribute("aria-label")).toBe("dms.mockup.title_menu");
+      expect(menu.textContent?.trim()).toBe("");
+
+      await click(find("[data-dms-mockup-title-edit]"));
+
+      expect(find("[data-dms-mockup-title-input]")).not.toBeNull();
+      expect(diagram()).toBeNull();
     },
   );
 });
 
-describe("the top bar: the way back from the deep view of the Design system", () => {
-  const back = () => defined(find("[data-dms-mockup-back]"));
+describe("the path of the top bar in the deep view of the Design system", () => {
   const DEEP = { name: "demo", focus: "block:TableView" };
 
-  it("reads Design system in the Design system tab while its deep view is open, and leaves the deep view without leaving the editor (fails when it keeps linking to the mockups, or closes a page)", async () => {
+  it("reads Design system above the node, and leaves the deep view for its canvas (fails when it leaves the tab, or closes a page)", async () => {
     await mountBuilder(DEEP);
-    tab("mode_design").click();
-    await flush();
+    await click(tab("mode_design"));
 
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("design");
-    expect(back().textContent?.trim()).toBe("dms.mockup.back_design");
-    expect(back().hasAttribute("to")).toBe(false);
+    expect(design()?.textContent).toBe("dms.mockup.mode_design");
+    expect(design()?.getAttribute("to")).toBe("/studio/demo?mode=design");
+    expect(place()).toBe("TableView");
 
-    back().click();
-    await flush();
+    await click(design());
 
     expect(runtime.route.query.focus).toBeUndefined();
+    expect(runtime.route.query.mode).toBe("design");
     expect(runtime.pushes).toEqual([]);
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-    expect(back().getAttribute("to")).toBe("/studio");
+    expect(design()).toBeNull();
+    expectMockupLast();
   });
 
-  it("keeps linking to the mockups on the other tabs, though a deep view is open behind (fails when the back button leaves a deep view the tab does not show)", async () => {
+  it("goes from the deep view to the diagram with the mockup's title, closing the page open behind (fails when the title shows that page)", async () => {
+    await mountBuilder();
+    await visit({ mode: "design", page: "orders", focus: DEEP.focus });
+
+    await click(diagram());
+
+    expect(runtime.route.query.mode).toBeUndefined();
+    expect(runtime.route.query.page).toBeUndefined();
+    expectMockupLast();
+  });
+
+  it("names no node on the other tabs, though a deep view is open behind (fails when the path leaves a deep view the tab does not show)", async () => {
     await mountBuilder(DEEP);
 
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-    tab("view_database").click();
-    await flush();
+    expectMockupLast();
+    await click(tab("view_database"));
 
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expectMockupLast();
     expect(runtime.route.query.focus).toBe("block:TableView");
   });
 });
@@ -109,28 +216,24 @@ describe("the top bar: the way back from the deep view of the Design system", ()
 describe("the top bar: picking the Diagram tab again", () => {
   it("closes the open page, back to the diagram (fails when the tab does nothing for the item already selected)", async () => {
     await mountBuilder();
-    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
+    expect(diagram()).not.toBeNull();
 
-    tab("view_pages").click();
-    await flush();
+    await click(tab("view_pages"));
 
-    expect(find('[data-dms-mockup-back="diagram"]')).toBeNull();
+    expect(diagram()).toBeNull();
     expect(runtime.pushes).toEqual([{}]);
   });
 
   it("closes nothing on the Overview, and not from another tab (fails when the reselect closes a page from the Design system tab)", async () => {
     await mountBuilder();
-    tab("mode_design").click();
-    await flush();
-    tab("mode_design").click();
-    await flush();
+    await click(tab("mode_design"));
+    await click(tab("mode_design"));
 
     expect(runtime.pushes).toEqual([]);
 
-    tab("view_pages").click();
-    await flush();
+    await click(tab("view_pages"));
 
     expect(runtime.pushes).toEqual([]);
-    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
+    expect(diagram()).not.toBeNull();
   });
 });

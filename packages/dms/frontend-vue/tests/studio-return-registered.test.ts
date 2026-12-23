@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe("the dms frontend module in development", () => {
-  it("runs the Studio's return middleware on every navigation (fails on a middleware file the module never registers, which leaves Back to app on the home page)", async () => {
+  it("runs the Studio's return middleware on every navigation (fails on a middleware file the module never registers, which leaves App on the home page)", async () => {
     expect(await globalMiddleware()).toContain("studio-return");
   });
 });

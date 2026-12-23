@@ -5,7 +5,6 @@ import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import {
   flush,
   mockupPage,
-  mockupState,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
@@ -91,15 +90,6 @@ describe("the build status of each page on the Overview", () => {
         tip.closest<HTMLElement>("[data-dms-mockup-overview-frame]")?.dataset
           .dmsMockupOverviewFrame,
     );
-  const counts = () =>
-    Object.fromEntries(
-      findAll("[data-dms-mockup-topbar] [data-dms-mockup-build-count]").map(
-        (entry): [string, string] => [
-          entry.dataset.dmsMockupBuildCount ?? "",
-          entry.textContent.trim(),
-        ],
-      ),
-    );
 
   async function mount(query: Record<string, string> = {}): Promise<void> {
     ({ viewer } = await mountOverviewViewer(0, [], query, pages()));
@@ -144,32 +134,9 @@ describe("the build status of each page on the Overview", () => {
     expect(pagesWithOpenTip()).toEqual(["leads"]);
   });
 
-  it("counts in the top bar the pages to act on, and the identical ones only when no other is left (fails when the count hides a conflict, or a mockup in sync shows nothing)", async () => {
-    await mount();
-    expect(counts()).toEqual({
-      to_create: "1",
-      edited_locally: "1",
-      built_changed: "1",
-      both_changed: "1",
-      unreachable: "1",
-    });
-
-    await viewer.publish(
-      "state",
-      mockupState({
-        revision: 2,
-        pages: [
-          mockupPage({ id: "invoices", title: "Invoices", built: copyOf() }),
-        ],
-      }),
-    );
-    expect(counts()).toEqual({ matches: "1" });
-  });
-
-  it("leaves the top bar to the open page's own status once a page opens (fails when the count of the diagram stays beside it)", async () => {
+  it("shows the open page's own status in the top bar (fails when the bar names no status, or another page's)", async () => {
     await mount({ page: "leads" });
 
-    expect(counts()).toEqual({});
     expect(
       find("[data-dms-mockup-topbar] [data-dms-mockup-built-status]")?.dataset
         .dmsMockupBuiltStatus,

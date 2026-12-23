@@ -17,7 +17,7 @@ let viewer: MountedViewer;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const shownTitle = () =>
-  find("[data-dms-mockup-title-menu]")
+  find('[data-dms-mockup-crumb="diagram"]')
     ?.textContent?.replace(/\s+/g, " ")
     .trim();
 
@@ -66,10 +66,10 @@ afterEach(() => {
 });
 
 describe("renaming the mockup in place", () => {
-  it("shows the title on a menu button, and turns it into an input with the menu's Rename (fails when the title cannot be reached from the keyboard, or the menu has no Rename)", async () => {
+  it("shows the title beside a menu button, whose Rename turns it into an input (fails when the menu cannot be reached from the keyboard, or has no Rename)", async () => {
     const button = find("[data-dms-mockup-title-menu]");
     expect(button?.tagName).toBe("BUTTON");
-    expect(button?.textContent).toContain("Order desk");
+    expect(shownTitle()).toBe("Order desk");
     expect(find("[data-dms-mockup-title-edit]")?.textContent).toBe(
       "dms.mockup.title_rename",
     );
