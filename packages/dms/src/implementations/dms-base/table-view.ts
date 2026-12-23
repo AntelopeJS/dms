@@ -60,7 +60,7 @@ import { z } from "zod";
 const HTTP_BAD_REQUEST = 400;
 
 /** Rows read from the database per export page. */
-export const EXPORT_BATCH_SIZE = 100;
+export const EXPORT_BATCH_SIZE = 1000;
 
 const TABLE_VIEW_EXPORT_SCOPE = "table-view";
 
