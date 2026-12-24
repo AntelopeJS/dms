@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { MockupCustomerImport } from "../../composables/block-preview/useMockupCustomerImport";
+import type { MockupPageState } from "../../utils/mockup";
+
+/**
+ * Imports a customer's comments, from the mail pasted or the file dropped,
+ * and says what became of them. The comments on a page the mockup no longer
+ * has are listed whole: nothing else keeps them.
+ */
+const props = defineProps<{
+  importing: MockupCustomerImport;
+  pages: readonly MockupPageState[];
+}>();
+
+const { t } = useI18n();
+const { isOpen, text, comments, problem, isImporting, report, run, drop } =
+  props.importing;
+
+const titles = computed(
+  () => new Map(props.pages.map((page) => [page.id, page.title])),
+);
+const pageNames = computed(() =>
+  [
+    ...new Set(
+      comments.value.map(({ page }) => titles.value.get(page) ?? page),
+    ),
+  ].join(", "),
+);
+const outcome = computed(() => {
+  const done = report.value;
+  if (!done) return [];
+  return (["added", "updated", "unchanged"] as const).flatMap((kind) =>
+    done[kind]
+      ? [
+          t(
+            `dms.mockup.customer_import.${kind}`,
+            { count: done[kind] },
+            done[kind],
+          ),
+        ]
+      : [],
+  );
+});
+</script>
+
+<template>
+  <UModal
+    v-model:open="isOpen"
+    :content="{ 'data-dms-chrome': '' }"
+    :title="t('dms.mockup.customer_import.title')"
+    :description="t('dms.mockup.customer_import.description')"
+  >
+    <template #body>
+      <div
+        v-if="report"
+        class="flex flex-col gap-3 text-sm"
+        role="status"
+        data-dms-mockup-customer-import-report
+      >
+        <p v-for="line in outcome" :key="line" class="text-default">
+          {{ line }}
+        </p>
+        <UAlert
+          v-if="report.missing.length"
+          color="warning"
+          variant="subtle"
+          icon="i-ph-warning"
+          :title="t('dms.mockup.customer_import.missing')"
+          data-dms-mockup-customer-import-missing
+        >
+          <template #description>
+            <ul class="flex flex-col gap-1">
+              <li v-for="comment in report.missing" :key="comment.id">
+                <strong>{{ comment.page }}</strong>
+                <p class="break-words whitespace-pre-wrap">
+                  {{ comment.text }}
+                </p>
+              </li>
+            </ul>
+          </template>
+        </UAlert>
+      </div>
+      <div v-else class="flex flex-col gap-3">
+        <UFormField
+          :label="t('dms.mockup.customer_import.paste')"
+          :error="problem"
+        >
+          <UTextarea
+            v-model="text"
+            class="w-full"
+            :rows="6"
+            autofocus
+            data-dms-mockup-customer-import-text
+          />
+        </UFormField>
+        <DmsDropZone
+          class="gap-2 p-4 text-center text-sm"
+          data-dms-mockup-customer-import-drop
+          @select="drop"
+        >
+          <UIcon name="i-ph-file-arrow-down" class="text-muted size-4" />
+          {{ t("dms.mockup.customer_import.drop") }}
+        </DmsDropZone>
+        <p
+          v-if="comments.length"
+          class="text-default text-sm"
+          role="status"
+          data-dms-mockup-customer-import-found
+        >
+          {{
+            t(
+              "dms.mockup.customer_import.found",
+              { count: comments.length, pages: pageNames },
+              comments.length,
+            )
+          }}
+        </p>
+      </div>
+    </template>
+    <template #footer>
+      <div class="flex w-full justify-end gap-2">
+        <UButton color="neutral" variant="ghost" @click="isOpen = false">
+          {{ t("dms.mockup.close") }}
+        </UButton>
+        <UButton
+          v-if="!report"
+          :disabled="!comments.length"
+          :loading="isImporting"
+          data-dms-mockup-customer-import-run
+          @click="run"
+        >
+          {{ t("dms.mockup.customer_import.run") }}
+        </UButton>
+      </div>
+    </template>
+  </UModal>
+</template>

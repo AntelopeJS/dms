@@ -12,6 +12,13 @@ import {
 import { z } from "zod";
 import { DEFAULT_TENANT_ID, TENANT_SCHEMA_NAME } from "./constants";
 import { ExecuteHooks, GetRegisteredHooks, Hook } from "./hooks";
+import {
+  canAppendEvents,
+  readStoredEvents,
+  readTenantEvents,
+  type TenantStreamEvents,
+  waitForAppendedEvents,
+} from "./internal/stored-events";
 import type { JsonValue } from "./json";
 import type { TenantExportArchive } from "./tenant-export";
 
@@ -39,32 +46,43 @@ type ModuleTables = readonly (typeof Table)[];
 type ModuleFiles = readonly string[];
 
 /**
+ * The name of every event stream that the tenant export leaves out on purpose,
+ * such as one whose figures it holds in another form. The check still looks for
+ * the user in them after `Hook.USER_DELETED`.
+ */
+type UnexportedStreams = readonly string[];
+
+/**
  * What a module declares about the data it keeps on users.
  *
  * - `userData: "erased"`: the module keeps data about users. `store` writes
- *   every kind of row and file the module keeps about a user, through the
- *   module's own code as in production, so the check can prove
+ *   every kind of row, event and file the module keeps about a user, through
+ *   the module's own code as in production, so the check can prove
  *   `Hook.USER_DELETED` removes each of them. `store` builds any member it
  *   writes through from the whole subject, `name` included, as production
  *   members carry one.
  * - `userData: "none"`: the module keeps nothing about users. `store` is
- *   optional: give it to write the module's rows and files anyway, and the
- *   check fails when one of them names the user.
+ *   optional: give it to write the module's rows, events and files anyway, and
+ *   the check fails when one of them names the user.
  *
  * `files` is optional: a module that keeps user data in files lists them there
- * so the check scans them like it scans `tables`.
+ * so the check scans them like it scans `tables`. Event streams need no line:
+ * the check finds the ones the running modules declare. `unexportedStreams`
+ * names the ones it does not look for in the tenant export.
  */
 export type UserDataContract =
   | {
       userData: "erased";
       tables: ModuleTables;
       files?: ModuleFiles;
+      unexportedStreams?: UnexportedStreams;
       store(subject: UserDataSubject): Promise<void>;
     }
   | {
       userData: "none";
       tables: ModuleTables;
       files?: ModuleFiles;
+      unexportedStreams?: UnexportedStreams;
       store?(subject: UserDataSubject): Promise<void>;
     };
 
@@ -205,6 +223,15 @@ async function locateUser(
   return found;
 }
 
+async function locateUserInEvents(subject: UserDataSubject): Promise<string[]> {
+  const namesUser = namesUserOf(subject);
+  const found: string[] = [];
+  for await (const { location, value } of readStoredEvents()) {
+    found.push(...findNeedles(value, namesUser, `event stream ${location}`));
+  }
+  return found;
+}
+
 /** A tenant export archive that keeps what it is given as text. */
 function collectingArchive(texts: string[]): TenantExportArchive {
   return {
@@ -248,6 +275,7 @@ async function collectTenantExport(tenantId: string): Promise<{
 
 async function checkTenantExport(
   tables: readonly ScannedTable[],
+  streams: readonly TenantStreamEvents[],
   tenantId: string,
 ): Promise<string[]> {
   const { text, findings } = await collectTenantExport(tenantId);
@@ -260,6 +288,14 @@ async function checkTenantExport(
           `${tableName} row ${row._id} of tenant ${tenantId} is missing from the tenant export`,
         );
       }
+    }
+  }
+  for (const { stream, ids } of streams) {
+    const missing = ids.filter((id) => !text.includes(id));
+    if (missing.length > 0) {
+      findings.push(
+        `event stream ${stream} has ${missing.length} of its ${ids.length} events of tenant ${tenantId} missing from the tenant export, such as ${missing[0]}`,
+      );
     }
   }
   return findings;
@@ -280,11 +316,30 @@ async function checkTenantExport(
  * text that names the user, or `<path>` when the file or folder name does. A
  * declared path that does not exist holds nothing.
  *
- * - `userData: "erased"` and no row or file names the user after `store`: the
- *   check proves nothing.
- * - `userData: "none"` and a row or file names the user after `store`.
+ * - `userData: "erased"` and no row, event or file names the user after
+ *   `store`: the check proves nothing.
+ * - `userData: "none"` and a row, event or file names the user after `store`.
  * - A row of a tenant-schema table is missing from the tenant export.
+ * - An event of a workspace stream is missing from the tenant export, for a
+ *   module that depends on `@antelopejs/interface-event-store`. The check
+ *   looks for the `_id` of every event the tenant has in the streams of the
+ *   running modules, except those of `contract.unexportedStreams`. It does not
+ *   look for the rows that rollups kept, which have no id.
  * - A location still names the user after `Hook.USER_DELETED`.
+ *
+ * After `Hook.USER_DELETED` it also reads the event streams every running
+ * module declares, in every workspace, with the rows their rollups kept. An
+ * event finding reads `event stream <stream>.<field>`, and one in a kept row
+ * `event stream <stream>.<rollup>.<group>`.
+ *
+ * The DMS's own audit trail, `audit_events`, is read like any other stream.
+ * The DMS erases the user from who made a write and from what was written.
+ *
+ * An event is readable a few seconds after it was appended. When the module
+ * depends on `@antelopejs/interface-event-store`, the check waits 5 seconds
+ * after `store` and 5 more after `Hook.USER_DELETED`, so give its test 30
+ * seconds. Another module's check waits for nothing, and its `store` is judged
+ * by its tables and files alone.
  *
  * A `Hook.USER_DELETED` handler that throws rejects the call as is.
  */
@@ -305,9 +360,14 @@ export async function assertUserDataContract(
   await contract.store?.(subject);
 
   const stored = await locateUser(tables, files, subject);
+  const appendsEvents = await canAppendEvents();
+  if (appendsEvents) {
+    await waitForAppendedEvents();
+    stored.push(...(await locateUserInEvents(subject)));
+  }
   if (contract.userData === "erased" && stored.length === 0) {
     findings.push(
-      "store() wrote no row or file naming the user, so the check proves nothing",
+      "store() wrote no row or file naming the user, and no event either, so the check proves nothing",
     );
   }
   if (contract.userData === "none") {
@@ -318,16 +378,29 @@ export async function assertUserDataContract(
     }
   }
 
-  findings.push(...(await checkTenantExport(tables, subject.tenantId)));
+  const { unexportedStreams = [] } = contract;
+  const streams = appendsEvents ? await readTenantEvents(subject.tenantId) : [];
+  findings.push(
+    ...(await checkTenantExport(
+      tables,
+      streams.filter(({ stream }) => !unexportedStreams.includes(stream)),
+      subject.tenantId,
+    )),
+  );
 
   await ExecuteHooks(Hook.USER_DELETED, {
     userId: subject.userId,
     email: subject.email,
     tenantIds: [subject.tenantId],
     reason: "self",
+    deletedAt: new Date(),
   });
+  if (appendsEvents) await waitForAppendedEvents();
 
-  for (const location of await locateUser(tables, files, subject)) {
+  for (const location of [
+    ...(await locateUser(tables, files, subject)),
+    ...(await locateUserInEvents(subject)),
+  ]) {
     findings.push(
       `${location} still names the deleted user after USER_DELETED`,
     );

@@ -7,6 +7,16 @@ import type {
 const categoryRegistry = new Map<string, QuickActionCategoryInfo>();
 const actionRegistry = new Map<string, QuickActionInfo>();
 
+/** The quick action a button's target names: by `category:id`, or by its bare id when no other category uses it. */
+export function registeredQuickAction(
+  key: string,
+): QuickActionInfo | undefined {
+  return (
+    actionRegistry.get(key) ??
+    [...actionRegistry.values()].find(({ id }) => id === key)
+  );
+}
+
 export namespace internal {
   export const RegisterQuickActionCategory = {
     register: (info: QuickActionCategoryInfo) => {

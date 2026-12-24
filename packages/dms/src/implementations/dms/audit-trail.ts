@@ -1,4 +1,3 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import type {
   AuditEvent,
   AuditSource,
@@ -21,7 +20,7 @@ export async function CurrentAutomationStepSource(): Promise<
 }
 
 export async function RecordAuditEvent(event: AuditEvent): Promise<void> {
-  await GetModel(AuditEventModel, event.tenantId).append(event);
+  await new AuditEventModel(event.tenantId).append(event);
 }
 
 export async function RecordAuditEvents(events: AuditEvent[]): Promise<void> {
@@ -33,7 +32,7 @@ export async function RecordAuditEvents(events: AuditEvent[]): Promise<void> {
   }
   await Promise.all(
     [...byTenant].map(([tenantId, tenantEvents]) =>
-      GetModel(AuditEventModel, tenantId).appendAll(tenantEvents),
+      new AuditEventModel(tenantId).appendAll(tenantEvents),
     ),
   );
 }
@@ -41,5 +40,5 @@ export async function RecordAuditEvents(events: AuditEvent[]): Promise<void> {
 export function ListAuditEvents(
   query: AuditEventQuery,
 ): Promise<AuditEventPage> {
-  return GetModel(AuditEventModel, query.tenantId).page(query);
+  return new AuditEventModel(query.tenantId).page(query);
 }

@@ -1,6 +1,10 @@
 import { runWithRequestPrincipal } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
+import {
+  type AuditEvent,
+  type AuditSource,
+  RecordAuditEvents,
+} from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   RoleModel,
@@ -15,7 +19,12 @@ import {
 import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
 import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { expect } from "chai";
-import { ERASED_AUDIT_ACTOR_ID } from "../../db/models";
+import {
+  ERASED_AUDIT_ACTOR_ID,
+  recordInBackground,
+  settleObservedWrites,
+} from "../../db";
+import { eraseFromAuditTrails } from "../../hooks";
 import {
   DELETED_MARKER_TENANT,
   ERASED_MARKER_EMAIL,
@@ -26,12 +35,13 @@ import {
 } from "../attachment-host/observed-notes-table";
 import { OBSERVED_NOTES_TABLE } from "../attachment-host/observed-notes";
 import {
+  auditEventsOf,
   auditEventsOfTable,
   auditEventsOfTenant,
   waitForTableAuditEvents,
 } from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
-import { resetDatabase } from "../helpers/db";
+import { erasuresEnded, resetDatabase } from "../helpers/db";
 import { captureErrors } from "../helpers/logging";
 import { addMember } from "../helpers/member-action-fixtures";
 
@@ -46,6 +56,9 @@ const DELETER: AuditSource = {
   actor: { kind: "user", id: "deleter", name: "Deleter" },
   origin: { surface: "dashboard" },
 };
+const LATE_TABLE = "audit-late-records";
+const WRITTEN_TABLE = "audit-written-records";
+const LATE_MS = 200;
 const ACCOUNT_DELETION = "/dms/pages/settings/user/profile/account-deletion";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
@@ -72,6 +85,7 @@ describe("[integration] a member who deletes their account leaves the audit trai
       { password: member.password, confirmation: member.email },
     );
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    await erasuresEnded();
     await waitForTableAuditEvents(OBSERVED_NOTES_TABLE, 1);
     await waitForTableAuditEvents(tenantMembersTableName, 1, WORKSPACE);
     await waitForTableAuditEvents(
@@ -132,6 +146,107 @@ describe("[integration] a member who deletes their account leaves the audit trai
       ).to.deep.equal({ kind: "user", id: ERASED_AUDIT_ACTOR_ID, name: "" });
       expect(event.origin).to.deep.equal({ surface: "dashboard" });
     }
+  });
+});
+
+describe("[integration] a member who deletes their account leaves what the audit trail says was written", () => {
+  const writtenBy = (
+    actor: AuditSource["actor"],
+    recordId: string,
+    written: Pick<AuditEvent, "before" | "after" | "recordLabel">,
+  ): AuditEvent => ({
+    tenantId: DEFAULT_TENANT_ID,
+    table: WRITTEN_TABLE,
+    recordId,
+    action: "update",
+    changedFields: ["assignee"],
+    actor,
+    origin: { surface: "dashboard" },
+    ...written,
+  });
+
+  it("names them nowhere, and leaves what names another member (fails when only the actor is erased, or a name they never wrote under is looked for after their account is gone)", async () => {
+    await resetDatabase();
+    await registerUser({ owner: true, name: "Owner" });
+    const member = await registerUser({ name: "Quiet Member" });
+    const stays = await registerUser({ name: "Other Member" });
+    const actor = { kind: "user", id: stays.userId, name: "Other Member" };
+    const source = { kind: "user", id: actor.id, name: actor.name } as const;
+    await RecordAuditEvents([
+      writtenBy(source, member.userId, {
+        before: { name: "Quiet Member", email: member.email },
+        recordLabel: "Quiet Member",
+      }),
+      writtenBy(source, "assignment", {
+        before: { assignee: "Quiet Member" },
+        after: { assignee: "Other Member", assigneeId: stays.userId },
+      }),
+    ]);
+
+    const response = await authorizedClient(member.accessToken).post(
+      ACCOUNT_DELETION,
+      { password: member.password, confirmation: member.email },
+    );
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    await erasuresEnded();
+
+    const events = await waitForTableAuditEvents(WRITTEN_TABLE, 2);
+    const trail = JSON.stringify(await auditEventsOfTenant(DEFAULT_TENANT_ID));
+    for (const named of ["Quiet Member", member.email, member.userId]) {
+      expect(trail).to.not.include(named);
+    }
+    const assignment = events.find(({ recordId }) => recordId === "assignment");
+    expect(assignment).to.deep.include({
+      actor: source,
+      before: { assignee: ERASED_AUDIT_ACTOR_ID },
+      after: { assignee: "Other Member", assigneeId: stays.userId },
+    });
+  });
+});
+
+describe("[integration] a deleted member's name stays in a workspace they never joined", () => {
+  const written = (tenantId: string): AuditEvent => ({
+    tenantId,
+    table: WRITTEN_TABLE,
+    recordId: "payment-1",
+    action: "update",
+    changedFields: ["method"],
+    actor: DELETER.actor,
+    origin: DELETER.origin,
+    before: { method: "Bank Transfer", city: "Paris" },
+    after: { method: "Paid by Bank Transfer", city: "Lyon" },
+  });
+
+  it("keeps the values there, and erases them where the member took part (fails when a name the member chose rewrites every workspace)", async () => {
+    await resetDatabase();
+    await registerUser({ owner: true, name: "Owner" });
+    const fullName = await registerUser({ name: "Bank Transfer" });
+    const oneWord = await registerUser({ name: "Paris" });
+    await GetModel(TenantModel)
+      .table.insert({ _id: WORKSPACE, name: "Never joined" })
+      .run();
+    await RecordAuditEvents([written(WORKSPACE), written(DEFAULT_TENANT_ID)]);
+    await waitForTableAuditEvents(WRITTEN_TABLE, 1, WORKSPACE);
+
+    for (const member of [fullName, oneWord]) {
+      const response = await authorizedClient(member.accessToken).post(
+        ACCOUNT_DELETION,
+        { password: member.password, confirmation: member.email },
+      );
+      expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    }
+    await erasuresEnded();
+
+    const [elsewhere] = await auditEventsOfTable(WRITTEN_TABLE, WORKSPACE);
+    expect(elsewhere).to.deep.include({
+      before: { method: "Bank Transfer", city: "Paris" },
+      after: { method: "Paid by Bank Transfer", city: "Lyon" },
+    });
+    const [joined] = await auditEventsOfTable(WRITTEN_TABLE);
+    expect(joined).to.deep.include({
+      before: { method: ERASED_AUDIT_ACTOR_ID, city: "Paris" },
+      after: { method: `Paid by ${ERASED_AUDIT_ACTOR_ID}`, city: "Lyon" },
+    });
   });
 });
 
@@ -233,5 +348,55 @@ describe("[integration] a deleted workspace leaves no event in the audit trail",
       events[0].actor.id,
       "a workspace left marked as deleted after its cleanup threw",
     ).to.equal(DELETER.actor.id);
+  });
+});
+
+describe("[integration] a deletion reaches the events still being recorded in the background", () => {
+  function recordLate(tenantId: string, recordId: string): void {
+    const stored = new Promise((resolve) => setTimeout(resolve, LATE_MS)).then(
+      () =>
+        RecordAuditEvents([
+          {
+            ...DELETER,
+            tenantId,
+            table: LATE_TABLE,
+            recordId,
+            action: "action",
+            changedFields: [],
+          },
+        ]),
+    );
+    recordInBackground("record a late event", stored);
+  }
+
+  beforeEach(resetDatabase);
+
+  it("removes a deleted member from them", async () => {
+    recordLate(DEFAULT_TENANT_ID, "late");
+
+    await eraseFromAuditTrails({
+      userId: DELETER.actor.id,
+      email: "",
+      tenantIds: [],
+    });
+    await settleObservedWrites();
+
+    const events = await auditEventsOf(LATE_TABLE, "late");
+    expect(
+      events.map(({ actor }) => actor.id),
+      "an erasure that runs before the event it should erase is stored",
+    ).to.deep.equal([ERASED_AUDIT_ACTOR_ID]);
+  });
+
+  it("drops the ones of a deleted workspace", async () => {
+    recordLate(DELETED_MARKER_TENANT, "late");
+
+    await ExecuteHooks(Hook.TENANT_DELETED, DELETED_MARKER_TENANT);
+    await settleObservedWrites();
+
+    expect(
+      await auditEventsOf(LATE_TABLE, "late", DELETED_MARKER_TENANT),
+      "a purge that runs before the event it should drop is stored",
+    ).to.deep.equal([]);
   });
 });

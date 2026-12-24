@@ -7,6 +7,7 @@ import {
   type RealtimeBroker,
   type RealtimeEvent,
   type RealtimeEventHandler,
+  type TenantView,
   type Unsubscribe,
 } from "./broker";
 
@@ -107,6 +108,7 @@ export class RedisBroker implements RealtimeBroker {
   private subscriber?: RedisClient;
   private heartbeat?: ReturnType<typeof setInterval>;
   private initPromise?: Promise<void>;
+  private isReceiving = false;
 
   /** @param resolveClient Answers the shared Redis client; defaults to the redis interface's. */
   constructor(
@@ -138,12 +140,27 @@ export class RedisBroker implements RealtimeBroker {
     this.subscriber.on("message", (_channel: string, message: string) =>
       this.dispatchMessage(message),
     );
-    await this.subscriber.subscribe(REDIS_CHANNEL);
-    const subscriber = this.subscriber;
+    await this.startReceiving(this.subscriber);
+    const { subscriber } = this;
+    subscriber.on("close", () => {
+      this.isReceiving = false;
+    });
+    subscriber.on("ready", () =>
+      fireAndForget(
+        this.startReceiving(subscriber),
+        "redis broker resubscription",
+      ),
+    );
     this.heartbeat = setInterval(() => {
       subscriber.ping().catch(() => undefined);
     }, SUBSCRIBER_HEARTBEAT_MS);
     this.heartbeat.unref();
+  }
+
+  private async startReceiving(subscriber: RedisClient): Promise<void> {
+    await subscriber.subscribe(REDIS_CHANNEL);
+    this.local.restartHistory();
+    this.isReceiving = true;
   }
 
   private dispatchMessage(message: string): void {
@@ -165,6 +182,12 @@ export class RedisBroker implements RealtimeBroker {
   subscribe(topic: string, handler: RealtimeEventHandler): Unsubscribe {
     fireAndForget(this.ensureInit(), "redis broker initialization");
     return this.local.subscribe(topic, handler);
+  }
+
+  unchangedSince(topic: string, view: TenantView): number | undefined {
+    return this.isReceiving
+      ? this.local.unchangedSince(topic, view)
+      : undefined;
   }
 
   getKvStore(): KvStore {

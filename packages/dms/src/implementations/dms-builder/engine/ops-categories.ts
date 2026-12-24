@@ -20,10 +20,12 @@ import {
   reflowImportOf,
   relativeModule,
 } from "./emit";
+import { getCalleeName } from "./literals";
 import { slugError } from "./ops-blocks";
 import { indentationText, resolveProjectRoot } from "./project";
 import { resourceRefResolver } from "./resource-index";
 import {
+  CATEGORY_FACTORIES,
   type CategoryRecord,
   DMS_PAGE_MODULE,
   isTopLevelSection,
@@ -152,7 +154,10 @@ function openCategoryDeclaration(category: CategoryRecord) {
   const project = openWritableProject();
   const sourceFile = project.getSourceFile(category.importModule);
   const decl = sourceFile?.getVariableDeclaration(category.importName);
-  if (!sourceFile || !decl) {
+  const init = decl?.getInitializer();
+  const callee =
+    init && Node.isCallExpression(init) ? getCalleeName(init) : undefined;
+  if (!sourceFile || !decl || !CATEGORY_FACTORIES.has(callee ?? "")) {
     return undefined;
   }
   return { sourceFile, decl };

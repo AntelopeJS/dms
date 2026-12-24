@@ -1,5 +1,56 @@
 # Changelog
 
+## v0.32.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.16...v0.32.0)
+
+### 🚀 Enhancements
+
+- Event store, Studio diagram by domain, and deletions that leave no name ([#1993](https://github.com/AntelopeJS/dms/pull/1993))
+
+### 🔥 Performance
+
+- **dms:** Draw canvases, tables and pages with less work ([#1950](https://github.com/AntelopeJS/dms/pull/1950))
+- **dms:** Keep zod and libphonenumber-js out of the script every page loads ([#1955](https://github.com/AntelopeJS/dms/pull/1955))
+- **dms:** Keep the rows on screen as drawn on Load more ([#1959](https://github.com/AntelopeJS/dms/pull/1959))
+- **dms:** Load no zod on the sign-in page ([#1961](https://github.com/AntelopeJS/dms/pull/1961))
+- **dms:** Build each date format once per language, zone and options ([#1970](https://github.com/AntelopeJS/dms/pull/1970))
+- **dms:** Open the Modules page without a burst of npm processes ([#1971](https://github.com/AntelopeJS/dms/pull/1971))
+- **dms:** Draw a chart once when its period changes ([#1969](https://github.com/AntelopeJS/dms/pull/1969))
+- **dms:** Check for module updates a few npm lookups at a time ([#1973](https://github.com/AntelopeJS/dms/pull/1973))
+
+### 🩹 Fixes
+
+- **dms:** Write the tenant data export with zip-stream ([#1943](https://github.com/AntelopeJS/dms/pull/1943))
+- **dms:** Make the non-major dependency update pass lint, tests and the reference images ([#1946](https://github.com/AntelopeJS/dms/pull/1946))
+- **deps:** Update non-major dependencies ([#1915](https://github.com/AntelopeJS/dms/pull/1915))
+- **dms:** Open a Studio mockup under ajs dms dev in the repository ([#1954](https://github.com/AntelopeJS/dms/pull/1954))
+- **dms:** Read the sidebar's module count once per page load ([#1956](https://github.com/AntelopeJS/dms/pull/1956))
+- **dms:** Hold a page's layout while Geist loads ([#1957](https://github.com/AntelopeJS/dms/pull/1957))
+- **dms:** Print a Mac's own keys from its first paint ([#1958](https://github.com/AntelopeJS/dms/pull/1958))
+- **dms:** Build the same canvas toolbar styles every time ([#1960](https://github.com/AntelopeJS/dms/pull/1960))
+- **dms:** Make a live page's catch-up read wait for its live rate ([#1963](https://github.com/AntelopeJS/dms/pull/1963))
+- **interface-dms:** Name the order of the invitation and member reads ([#1967](https://github.com/AntelopeJS/dms/pull/1967))
+- **dms:** Keep the API overview's toolbar on one line beside the assistant ([#1966](https://github.com/AntelopeJS/dms/pull/1966))
+- **dms:** Show the first error of a fresh sign-in page ([#1965](https://github.com/AntelopeJS/dms/pull/1965))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1953](https://github.com/AntelopeJS/dms/pull/1953))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1924](https://github.com/AntelopeJS/dms/pull/1924))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#1951](https://github.com/AntelopeJS/dms/pull/1951))
+
+#### ⚠️ Breaking Changes
+
+- Event store, Studio diagram by domain, and deletions that leave no name ([#1993](https://github.com/AntelopeJS/dms/pull/1993))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.16
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.15...v0.31.16)

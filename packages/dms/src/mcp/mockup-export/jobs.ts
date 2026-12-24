@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { MockupName } from "../../mockup";
+import type { ScreenShots } from "./document";
 
-/** What an export wrote to `mockups/<name>/export.pdf`. */
+/** What an export holds: a PDF written to `mockups/<name>/export.pdf`, or the pictures of the pages. */
 export interface PrintedExport {
   /** Page ids in print order. */
   screens: string[];
@@ -20,11 +21,17 @@ export type ExportJobView =
   | { status: "running"; drawn: number; total: number }
   | FinishedJobView;
 
-/** The work of one export: reports each screen drawn, stops when `signal` aborts, and writes the PDF. */
+/** What the work of an export ends with: what it holds, and the pictures the job keeps for the viewer to fetch, when it wrote no file. */
+export interface ExportOutcome {
+  printed: PrintedExport;
+  shots?: ScreenShots;
+}
+
+/** The work of one export: reports each screen drawn, and stops when `signal` aborts. */
 export type ExportWork = (
   onDrawn: (drawn: number) => void,
   signal: AbortSignal,
-) => Promise<PrintedExport>;
+) => Promise<ExportOutcome>;
 
 /** A job started: its id, and its last view once it ends. */
 export interface StartedJob {
@@ -34,13 +41,14 @@ export interface StartedJob {
 
 interface Job extends StartedJob {
   view: ExportJobView;
+  shots?: ScreenShots;
   abort: AbortController;
 }
 
 /**
  * The mockup exports running in this process, one job per mockup: each runs
- * outside the request that started it, and its view stays readable until
- * the next export of that mockup replaces it.
+ * outside the request that started it, and its view and its pictures stay
+ * readable until the next export of that mockup replaces it.
  */
 export function createExportJobs() {
   const jobs = new Map<MockupName, Job>();
@@ -62,7 +70,10 @@ export function createExportJobs() {
       }
     }, running.abort.signal)
       .then(
-        (printed): FinishedJobView => ({ status: "done", ...printed }),
+        ({ printed, shots }): FinishedJobView => {
+          running.shots = shots;
+          return { status: "done", ...printed };
+        },
         (error: unknown): FinishedJobView => ({
           status: "failed",
           message: `The export could not run: ${error instanceof Error ? error.message : String(error)}`,
@@ -84,6 +95,11 @@ export function createExportJobs() {
     status: (name: MockupName, id: string): ExportJobView | undefined => {
       const job = jobs.get(name);
       return job?.id === id ? job.view : undefined;
+    },
+    /** The PNG of page `page` that job `id` of `name` kept; undefined for a page it did not draw, before it is done, and once another export replaced it. */
+    shot: (name: MockupName, id: string, page: string): Buffer | undefined => {
+      const job = jobs.get(name);
+      return job?.id === id ? job.shots?.get(page) : undefined;
     },
     /** Aborts every running job and waits until each one ended, as the module stops. */
     async stop(): Promise<void> {

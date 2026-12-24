@@ -12,6 +12,11 @@ import {
 import { parseAnnotations, type MockupAnnotation } from "./mockupAnnotations";
 import { type MockupStatePatch, parseStatePatch } from "./mockupStatePatch";
 import {
+  MOCKUP_BUILD_EVENT,
+  type MockupBuildRun,
+  parseBuildEvent,
+} from "./mockupBuildRun";
+import {
   MOCKUP_PRESENCE_EVENT,
   parseMockupPresence,
   type MockupPresence,
@@ -23,6 +28,8 @@ export interface MockupStreamHandlers {
   /** What changed since the last state or patch the stream sent, which the patch names by its `from`. */
   onPatch: (patch: MockupStatePatch) => void;
   onAnnotations: (annotations: MockupAnnotation[]) => void;
+  /** The build started in the Studio, `null` when there is none, on connect and after each change of it. */
+  onBuild: (run: MockupBuildRun | null) => void;
   /** Who is on the mockup and which blocks they hold, on connect and after each change. */
   onPresence: (presence: MockupPresence) => void;
   /** Whether the stream is open: false from the session's end until the feed is attached again. */
@@ -56,6 +63,11 @@ function dispatch(
       if (annotations) handlers.onAnnotations(annotations);
       return;
     }
+    case MOCKUP_BUILD_EVENT: {
+      const build = parseBuildEvent(payload);
+      if (build) handlers.onBuild(build.run);
+      return;
+    }
     case MOCKUP_PRESENCE_EVENT: {
       const presence = parseMockupPresence(payload);
       if (presence) handlers.onPresence(presence);
@@ -69,10 +81,11 @@ function dispatch(
  * by `endpoint` (a mockup's `/events/feed`) with `viewer` naming the browser
  * session: its compiled state on attach and after each save of the spec, its
  * annotations after each change of the notes or of the spec, which moves the
- * notes' blocks, and who is on it and which blocks they hold after each
- * change of either. The feed rides the connection the browser's tabs share,
- * and is attached again, the state sent whole, on each session the tab
- * opens. Events that are not valid are ignored.
+ * notes' blocks, its build on attach and after each change of it, and who is
+ * on it and which blocks they hold after each change of either. The feed rides the
+ * connection the browser's tabs share, and is attached again, the state sent
+ * whole, on each session the tab opens. Events that are not valid are
+ * ignored.
  */
 export function openMockupStream(
   realtime: FeedFollower,

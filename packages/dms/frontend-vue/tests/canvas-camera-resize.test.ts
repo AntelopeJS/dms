@@ -18,6 +18,7 @@ function mountCamera() {
     size,
     hasSize: computed(() => size.value.width > 0 && size.value.height > 0),
     attach: () => undefined,
+    covers: () => [],
     room: () => size.value,
     middle: () => ({ x: size.value.width / 2, y: size.value.height / 2 }),
     toViewport: (point: { x: number; y: number }) => point,

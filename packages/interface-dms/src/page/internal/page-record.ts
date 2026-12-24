@@ -3,6 +3,7 @@ import type {
   PageHeaderButtonDeclared,
   PageRecordStatus,
 } from "../../component-options/internal/page-layout";
+import type { PageRecordLoader } from "../../component-options/page-layout";
 import type { ComponentFilterContext, ComponentInfo } from "../../component";
 import {
   isFunction,
@@ -57,10 +58,12 @@ function leafAt(
 
 export type { PageRecordStatus } from "../../component-options/internal/page-layout";
 
+const isRecordLoader = (value: unknown): value is PageRecordLoader =>
+  isFunction(value);
+
 /** What reading the page's record answered. */
 export interface PageRecordRead {
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The record the page's loader read (the published PageRecordLoader and ComponentFilterContext.record), keyed by that page's data and read by the {{record.X}} paths its author writes.
-  record?: Readonly<Record<string, unknown>>;
+  record?: NonNullable<ComponentFilterContext["record"]>;
   status: PageRecordStatus;
 }
 
@@ -78,7 +81,7 @@ export async function readPageRecord(
 ): Promise<PageRecordRead | undefined> {
   const options = layout?.options;
   const loader = isRecordNode(options) ? options.record : undefined;
-  if (!isFunction(loader)) return undefined;
+  if (!isRecordLoader(loader)) return undefined;
   try {
     const record: unknown = await loader(context);
     return isRecordNode(record)
@@ -175,8 +178,7 @@ function fillRecordComponent(
 export function withPageRecord(
   button: PageHeaderButtonDeclared,
   declaresRecord: boolean,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The record the page's loader read (the published PageRecordLoader and ComponentFilterContext.record), keyed by that page's data and read by the {{record.X}} paths its author writes.
-  record: Readonly<Record<string, unknown>> | undefined,
+  record: ComponentFilterContext["record"],
 ): PageHeaderButtonDeclared | undefined {
   if (!declaresRecord || !isRecordBound(button)) return button;
   if (!record) return undefined;

@@ -505,7 +505,7 @@ describe("sub-pages in the viewer", () => {
         ],
       }),
     );
-    find('[data-dms-mockup-back="diagram"]')?.click();
+    find('[data-dms-mockup-crumb="diagram"]')?.click();
     await flush();
     const frames = [
       ...(viewer?.host.querySelectorAll("[data-dms-mockup-overview-frame]") ??

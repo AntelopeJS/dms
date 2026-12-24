@@ -52,13 +52,19 @@ function isUploadFieldNode(node: unknown): node is UploadFieldNode {
 }
 
 /** Every upload field of a serialized value, an enclosing one before the ones it holds. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Walks every value of the serialized options a component declares, its own T, at any depth that declaration has, to find the upload fields among them.
 function uploadFieldNodes(node: unknown): UploadFieldNode[] {
-  if (!isTraversable(node)) return [];
-  return [
-    ...(isUploadFieldNode(node) ? [node] : []),
-    ...Object.values(node).flatMap(uploadFieldNodes),
-  ];
+  if (isTraversable(node)) {
+    return [
+      ...(isUploadFieldNode(node) ? [node] : []),
+      ...Object.values(node).flatMap(uploadFieldNodes),
+    ];
+  }
+  return [];
+}
+
+/** Whether `copy` is sent to the browser as the same JSON as `original`. */
+function isJsonCopy<T>(copy: unknown, original: T): copy is T {
+  return JSON.stringify(copy) === JSON.stringify(original);
 }
 
 async function stampNode(node: UploadFieldNode): Promise<void> {
@@ -93,8 +99,9 @@ export async function StampUploadFieldTokens<T>(options: T): Promise<T> {
   if (uploadFieldNodes(options).length === 0) {
     return options;
   }
-  // oxlint-disable-next-line typescript/no-unsafe-assignment -- The JSON round trip clones the caller's options as any and types the clone as its T, kept by the 2026-11-02 16:00 ruling because any other clone changes the upload answer.
-  const cloned: T = JSON.parse(JSON.stringify(options));
+  const cloned: unknown = JSON.parse(JSON.stringify(options));
+  if (!isJsonCopy(cloned, options))
+    throw new TypeError("The options do not survive a JSON round trip");
   for (const node of uploadFieldNodes(cloned)) await stampNode(node);
   return cloned;
 }

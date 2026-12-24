@@ -272,7 +272,7 @@ export const RecordAuditEvent =
 
 /**
  * Records several writes at once, as {@link RecordAuditEvent} records one,
- * in one database write per tenant: for a module writing many records in one
+ * in one batch per tenant: for a module writing many records in one
  * go, such as an import or a bulk update.
  *
  * @throws Error when the events cannot be stored
@@ -280,7 +280,10 @@ export const RecordAuditEvent =
 export const RecordAuditEvents =
   InterfaceFunction<(events: AuditEvent[]) => Promise<void>>();
 
-/** Lists a tenant's audit events, newest first, narrowed by `query`. */
+/**
+ * Lists a tenant's audit events, newest first, narrowed by `query`. An event
+ * recorded a few seconds ago may be missing.
+ */
 export const ListAuditEvents =
   InterfaceFunction<(query: AuditEventQuery) => Promise<AuditEventPage>>();
 

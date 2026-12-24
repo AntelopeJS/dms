@@ -29,7 +29,10 @@ export interface PageDataRefreshSource {
  */
 export function usePageDataRefresh(source: PageDataRefreshSource): void {
   const { refresh, cancel } = burstRefresh();
-  const gate = useRefreshTriggers(undefined, () => detach(refresh()));
+  const gate = useRefreshTriggers(undefined, () => detach(refresh()), {
+    pageTopics: source.pageTopics,
+    isFollowed: () => true,
+  });
 
   const stopWaiting = onPageBlocksRefresh((event) =>
     waitForPageBlocksRefresh(event, refresh()),
@@ -45,10 +48,9 @@ export function usePageDataRefresh(source: PageDataRefreshSource): void {
   };
   watch(
     source.pageTopics,
-    (topics, previous) => {
+    (topics) => {
       unsubscribeAll();
       unsubscribes = topics.map((topic) => source.subscribe(topic, onEvent));
-      if (previous && topics.length > 0) gate.owe();
     },
     { immediate: true },
   );

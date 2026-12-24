@@ -30,8 +30,7 @@ export interface AttachmentSaveRequest {
   fields: AttachmentField[];
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Submitted component fields remain an open dictionary in the published save request.
   submitted: Record<string, unknown>;
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The previous document has consumer-defined keys in the published request.
-  before: Record<string, unknown>;
+  before: AttachmentSaveResult<unknown>["document"];
 }
 
 /**
@@ -54,8 +53,9 @@ export namespace internal {
 
 type AttachmentSaver = <T>(
   request: AttachmentSaveRequest,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Promoted consumer fields use the same open dictionary as the published save request.
-  save: (promoted: Record<string, unknown>) => Promise<AttachmentSaveResult<T>>,
+  save: (
+    promoted: AttachmentSaveRequest["submitted"],
+  ) => Promise<AttachmentSaveResult<T>>,
 ) => Promise<T>;
 
 /**

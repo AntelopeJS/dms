@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/interface-dms",
-  "version": "0.21.7",
+  "version": "0.22.0",
   "description": "Public AntelopeJS interfaces of the DMS: pages, components, permissions, tenancy, auth, notifications and HTML rendering.",
   "keywords": [
     "antelopejs",
@@ -55,7 +55,13 @@
     "@antelopejs/interface-data-api": "~0.9.2",
     "@antelopejs/interface-database": "~0.4.5",
     "@antelopejs/interface-database-decorators": "~0.6.0",
+    "@antelopejs/interface-event-store": "~0.1.0",
     "@antelopejs/interface-file-storage": "~0.1.10"
+  },
+  "peerDependenciesMeta": {
+    "@antelopejs/interface-event-store": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@antelopejs/interface-api": "~0.4.0",
@@ -64,6 +70,7 @@
     "@antelopejs/interface-data-api": "~0.9.2",
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-decorators": "~0.6.0",
+    "@antelopejs/interface-event-store": "~0.1.0",
     "@antelopejs/interface-file-storage": "~0.1.10",
     "@antelopejs/tooling-configs": "~0.12.0",
     "@types/node": "^24.19.5",

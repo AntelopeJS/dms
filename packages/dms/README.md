@@ -35,11 +35,11 @@ Its public contracts live in a separate package, [`@antelopejs/interface-dms`](h
 For a new application, start from the template in the quick start below. To add the DMS to an existing AntelopeJS project, add the module and the dashboard's frontend loader:
 
 ```bash
-ajs project modules add @antelopejs/dms
+ajs project modules add @antelopejs/dms @antelopejs/event-store-database
 pnpm add -D @antelopejs/dms-frontend
 ```
 
-The DMS also needs an API module, a module that implements the database interface, and an authentication module. [Installation](https://dms.antelopejs.com/docs/getting-started/installation) lists them. Its settings belong in the `config` block of `@antelopejs/dms` in `antelope.config.ts` ([Configuration](https://dms.antelopejs.com/docs/building/configuration)). In production, set `clientBaseUrl` and strong values for `auth.jwtSecret`, `htmlRender.serviceSecret` and `frontend.bootstrapSecret`. The DMS refuses to start without the first three. Use Redis for realtime across several backend instances.
+`@antelopejs/event-store-database` keeps the [audit trail](https://dms.antelopejs.com/docs/auth-and-tenancy/audit-trail#where-events-are-stored) in the project's database. The DMS also needs an API module, a module that implements the database interface, and an authentication module. [Installation](https://dms.antelopejs.com/docs/getting-started/installation) lists them. Its settings belong in the `config` block of `@antelopejs/dms` in `antelope.config.ts` ([Configuration](https://dms.antelopejs.com/docs/building/configuration)). In production, set `clientBaseUrl` and strong values for `auth.jwtSecret`, `htmlRender.serviceSecret` and `frontend.bootstrapSecret`. The DMS refuses to start without the first three. Use Redis for realtime across several backend instances.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ export class SalesPage extends PageController("sales", {
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/core`                          | `~1.26.0` | `1.26.2`    |
-| `@antelopejs/dms-design`                    | `^0.0.5`  | `0.0.5`     |
+| `@antelopejs/dms-design`                    | `^0.1.0`  | `0.1.0`     |
 | `@antelopejs/dms-eslint-plugin`             | `~0.0.6`  | `0.0.6`     |
 | `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
 | `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`     |
@@ -89,10 +89,11 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`     |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.21.7` | `0.21.7`    |
+| `@antelopejs/interface-dms`                 | `~0.22.0` | `0.22.0`    |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
 | `@antelopejs/interface-dms-builder`         | `~0.8.3`  | `0.8.3`     |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.3`     |
+| `@antelopejs/interface-event-store`         | `~0.1.0`  | `0.1.0`     |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.11`    |
 | `@antelopejs/interface-redis`               | `~0.1.0`  | `0.1.0`     |
 

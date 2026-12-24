@@ -42,11 +42,11 @@ export function scrollAllIntoView(): void {
   }
 }
 
-/** Every element observed for its size is now `width` wide. */
-export function resizeAll(width: number): void {
+/** Every element observed for its size is now `width` wide, and `height` tall when it is given. */
+export function resizeAll(width: number, height?: number): void {
   for (const observer of created) {
     if (observer instanceof FakeResizeObserver) {
-      observer.callback([{ contentRect: { width } }]);
+      observer.callback([{ contentRect: { width, height } }]);
     }
   }
 }

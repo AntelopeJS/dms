@@ -4,7 +4,10 @@ import { MakeParameterAndPropertyAndClassDecorator } from "@antelopejs/interface
 import { DEFAULT_TENANT_ID } from "../../constants";
 import { prototypeOf } from "../../utils/internal/decorated-class";
 import { isClass, isString } from "../../utils/internal/type-check";
-import { bindVerifiedRequestPrincipal } from "./request-authenticators";
+import {
+  bindVerifiedRequestPrincipal,
+  holdLaterAuthenticationsUntilSettled,
+} from "./request-authenticators";
 
 const CLASS_PROVIDER_DESCRIPTION = "authentication-class-provider";
 
@@ -48,7 +51,7 @@ export function CreateJwtAuthDecorator<
   return MakeParameterAndPropertyAndClassDecorator(
     (target, key, index, validator?: Validator<T, R>) => {
       const validate = validator ?? callbacks.validator;
-      const provider = async (ctx: RequestContext): Promise<R> => {
+      const authenticate = async (ctx: RequestContext): Promise<R> => {
         const data = await callbacks.authenticator(bearerToken(ctx));
         const result = await validate(data);
         if (!validator && data && isVerifiedUser(result)) {
@@ -58,6 +61,12 @@ export function CreateJwtAuthDecorator<
           });
         }
         return result;
+      };
+      const provider = (ctx: RequestContext): Promise<R> => {
+        const authentication = authenticate(ctx);
+        if (!validator)
+          holdLaterAuthenticationsUntilSettled(ctx, authentication);
+        return authentication;
       };
       if (key === undefined) {
         if (!isClass(target)) {

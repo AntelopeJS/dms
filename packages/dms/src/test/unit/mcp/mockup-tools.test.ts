@@ -490,7 +490,7 @@ function describesSafeMode(): void {
       ]);
     });
 
-    it("keeps the effects the descriptions promise: annotations, read_spec and module_catalog read, the rest builder", () => {
+    it("keeps the effects the descriptions promise: annotations, read_spec, module_catalog and build_run read, the rest builder", () => {
       const effects = Object.fromEntries(
         MCP_TOOLS.filter((tool) => tool.name.startsWith("mockup_")).map(
           (tool) => [tool.name, tool.effect],
@@ -511,6 +511,8 @@ function describesSafeMode(): void {
         mockup_apply_to_page: "builder",
         mockup_export_pdf: "builder",
         mockup_verify: "read",
+        mockup_build_run: "read",
+        mockup_report_build: "builder",
       });
     });
 

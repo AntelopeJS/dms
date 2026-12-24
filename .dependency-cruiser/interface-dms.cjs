@@ -70,6 +70,7 @@ const internals = new Map(
       "own-entry",
     ],
     "guards.ts": ["permission-guards"],
+    "tenant-lifecycle.ts": ["stopped-holders"],
     "invite-resolution.ts": [
       "invite-content",
       "invite-membership",
@@ -82,6 +83,7 @@ const internals = new Map(
     "tenant-access.ts": ["tenant-access"],
     "tenant-ownership.ts": ["member-changes", "tenant-ownership"],
     "uploads.ts": ["uploads"],
+    "user-data-contract.ts": ["stored-events"],
   }),
 );
 /**

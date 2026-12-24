@@ -3,6 +3,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantLifecycleModel } from "./db/internal/tenantLifecycle.model";
+import {
+  heldAttemptId,
+  retireStoppedAttempts,
+} from "./internal/stopped-holders";
 import { isFunction, isObject } from "./utils/internal/type-check";
 import { brandClass } from "./utils/internal/brand";
 
@@ -101,7 +105,7 @@ export async function runTenantLifecycleOperation<T>(
   work: () => Promise<T>,
 ): Promise<T> {
   const model = GetModel(TenantLifecycleModel, tenantId);
-  const attemptId = randomUUID();
+  const attemptId = heldAttemptId(randomUUID());
   await model.admit(tenantId, attemptId);
   let result: T;
   try {
@@ -141,6 +145,8 @@ export async function runTenantLifecycleOperation<T>(
  * other attempt that {@link observeTenantLifecycle} lists retains its admission
  * because its effects may be indeterminate: retire it only after confirming
  * that its work left no write in flight, since deletion may then overtake it.
+ * {@link closeTenantLifecycleAdmission} retires by itself those of a process
+ * that stopped.
  *
  * Resolves true when it retired the admission. Resolves false, and writes
  * nothing, when the tenant holds no such admission: the attempt was already
@@ -156,12 +162,22 @@ export async function releaseTenantLifecycleAttempt(
 
 /**
  * Must succeed before any destructive tenant phase. Closure is permanent;
- * rejection requires preserving data, never timeout-based takeover or reopening.
+ * rejection requires preserving data, never reopening.
+ *
+ * An admission of a process that runs rejects it. When every admission left was
+ * taken by processes that stopped, such as a killed server, it waits until
+ * each is seen to have stopped, a minute by default, then retires them.
  */
 export async function closeTenantLifecycleAdmission(
   tenantId: string,
 ): Promise<void> {
-  await GetModel(TenantLifecycleModel, tenantId).close(tenantId);
+  const model = GetModel(TenantLifecycleModel, tenantId);
+  try {
+    await model.close(tenantId);
+  } catch (blocked) {
+    if (!(await retireStoppedAttempts(model, tenantId))) throw blocked;
+    await model.close(tenantId);
+  }
 }
 
 /** A non-destructive snapshot; no attempt expires or is retired by observation. */

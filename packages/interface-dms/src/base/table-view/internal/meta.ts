@@ -4,15 +4,16 @@ import {
   GetDataControllerMeta,
 } from "@antelopejs/interface-data-api";
 import { isControllerClass } from "../../../utils/internal/controller-class";
-import { isClass, isObject } from "../../../utils/internal/type-check";
+import { isClass, isNull, isObject } from "../../../utils/internal/type-check";
 import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
 
+const isInstance = (target: unknown): target is object =>
+  isObject(target) && !isNull(target);
+
 /** @internal */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published adapter accepts arbitrary controller receivers and refuses one that is no class instance.
 export const getTableViewMetaFor = (target: unknown): TableViewMeta => {
-  const owner =
-    isObject(target) && target !== null ? target.constructor : undefined;
+  const owner = isInstance(target) ? target.constructor : undefined;
   if (!isClass(owner)) {
     throw new TypeError(
       "A table view's controller receiver must be an instance of a class",
@@ -34,10 +35,8 @@ export const storedRowIdKey = (controller: DataControllerInstance): string => {
 };
 
 /** @internal */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published metadata adapter accepts arbitrary controller receivers and refuses one whose constructor is no Controller class.
 export const getControllerLocation = (target: unknown): string => {
-  const owner =
-    isObject(target) && target !== null ? target.constructor : undefined;
+  const owner = isInstance(target) ? target.constructor : undefined;
   if (!isControllerClass(owner)) {
     throw new TypeError(
       "A table view's controller receiver must be an instance of a Controller class",

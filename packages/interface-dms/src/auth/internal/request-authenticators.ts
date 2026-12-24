@@ -98,6 +98,18 @@ async function serialized<T>(
   }
 }
 
+/** @internal */
+export function holdLaterAuthenticationsUntilSettled<T>(
+  ctx: RequestContext,
+  authentication: Promise<T>,
+): void {
+  const pending = pendingAuthentications.get(ctx.rawRequest);
+  pendingAuthentications.set(
+    ctx.rawRequest,
+    Promise.allSettled([pending, authentication]),
+  );
+}
+
 /** @internal Revalidate on every call; failures poison tenant resolution for this request. */
 export async function resolveRequestPrincipal(
   ctx: RequestContext,

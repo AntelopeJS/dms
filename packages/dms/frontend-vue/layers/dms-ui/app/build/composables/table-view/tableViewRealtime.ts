@@ -1,9 +1,6 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { usePageLive } from "../../../composables/live/usePageLive";
-import {
-  useUserRealtime,
-  type RealtimeTopicHandler,
-} from "#dms-core/app/composables/realtime/useUserRealtime";
+import type { RealtimeTopicHandler } from "#dms-core/app/composables/realtime/useUserRealtime";
 import { isString } from "#dms-core/app/utils/type-check";
 import type { RealtimePresenceMap } from "./tableViewTypes";
 import { detach } from "../detach";
@@ -168,8 +165,5 @@ export function useTableViewRowEvents<T extends Data>(
     detach(Promise.resolve(handler(ids)));
   });
 
-  watch(useUserRealtime().pageTopics, (topics) => {
-    if (realtimeRowTopic.value && topics.length > 0) liveGate.owe();
-  });
   return {};
 }

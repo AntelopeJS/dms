@@ -5,7 +5,8 @@ import type {
   NotificationTone,
 } from "@antelopejs/interface-dms/notifications/types";
 
-const MESSAGES_PREFIX = "$dms.notifications.messages";
+/** Where the texts of the notifications the DMS itself sends start. */
+export const NOTIFICATION_MESSAGES_PREFIX = "$dms.notifications.messages";
 
 /** Pages the DMS notifications send their reader to, where the action happens. */
 export const NOTIFICATION_LINKS = {
@@ -38,7 +39,7 @@ export interface NotificationDelivery {
 }
 
 function messageKey(messageId: string, field: string): string {
-  return `${MESSAGES_PREFIX}.${messageId}.${field}`;
+  return `${NOTIFICATION_MESSAGES_PREFIX}.${messageId}.${field}`;
 }
 
 /**

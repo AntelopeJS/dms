@@ -13,8 +13,8 @@ import type { NotificationTone } from "@antelopejs/interface-dms/notifications/t
 
 export const userNotificationsTableName = "user_notifications";
 
-/** Serves a user's feed and unread count, which filter by user and sort by date. */
 const USER_FEED_INDEX = "userId_createdAt";
+const USER_UNREAD_INDEX = "userId_isRead";
 
 @RegisterTable(userNotificationsTableName, CORE_SCHEMA_NAME)
 export class UserNotification extends Table {
@@ -23,6 +23,7 @@ export class UserNotification extends Table {
 
   @Index()
   @Index({ group: USER_FEED_INDEX })
+  @Index({ group: USER_UNREAD_INDEX })
   @Field("string")
   @Relation({ to: () => User })
   declare userId: string;
@@ -46,7 +47,7 @@ export class UserNotification extends Table {
   @Field("string")
   declare tone: NotificationTone | null;
 
-  @Index()
+  @Index({ group: USER_UNREAD_INDEX })
   @Field("boolean")
   declare isRead: boolean;
 

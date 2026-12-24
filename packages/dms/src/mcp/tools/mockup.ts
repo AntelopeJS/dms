@@ -1,6 +1,7 @@
 import type { McpTool } from "../tool";
 import { mockupAnnotationsTool } from "./mockup-annotations";
 import { mockupApplyToPageTool } from "./mockup-apply-to-page";
+import { mockupBuildRunTool } from "./mockup-build-run";
 import { mockupConvertToComponentTool } from "./mockup-convert-to-component";
 import { mockupExportPdfTool } from "./mockup-export-pdf";
 import { mockupFromPageTool } from "./mockup-from-page";
@@ -9,6 +10,7 @@ import { mockupLinkComponentTool } from "./mockup-link-component";
 import { mockupModuleCatalogTool } from "./mockup-module-catalog";
 import { mockupPatchSpecTool } from "./mockup-patch-spec";
 import { mockupReadSpecTool } from "./mockup-read-spec";
+import { mockupReportBuildTool } from "./mockup-report-build";
 import { mockupResolveAnnotationTool } from "./mockup-resolve-annotation";
 import { mockupVerifyTool } from "./mockup-verify";
 import { mockupWriteSpecTool } from "./mockup-write-spec";
@@ -19,7 +21,8 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
  * the spec, make a custom section a reusable component (which writes
  * `design/components/<name>.json` too), link a Composition to the custom
  * component that builds it on the real page, convert a live page into one, build
- * it back into that page, print it to a PDF and verify what the Studio draws of it. They read and write
+ * it back into that page, read the build the user started and report its
+ * pages, print it to a PDF and verify what the Studio draws of it. They read and write
  * `mockups/` under the working directory at each call. All but `mockup_install_modules` change the project
  * no further than the builder edits, so MCP mode serves them; installing
  * the modules a mockup lists changes the project's configuration and
@@ -37,6 +40,8 @@ export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupLinkComponentTool,
   mockupFromPageTool,
   mockupApplyToPageTool,
+  mockupBuildRunTool,
+  mockupReportBuildTool,
   mockupExportPdfTool,
   mockupVerifyTool,
 ];

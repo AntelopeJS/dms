@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.22.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.7...interface-v0.22.0)
+
+### 🚀 Enhancements
+
+- Event store, Studio diagram by domain, and deletions that leave no name ([#1993](https://github.com/AntelopeJS/dms/pull/1993))
+
+### 🔥 Performance
+
+- **dms:** Draw canvases, tables and pages with less work ([#1950](https://github.com/AntelopeJS/dms/pull/1950))
+
+### 🩹 Fixes
+
+- **interface-dms:** Name the order of the invitation and member reads ([#1967](https://github.com/AntelopeJS/dms/pull/1967))
+
+### 🏡 Chore
+
+- **deps:** Make lint and docs pass under tooling-configs 0.12.0 ([#1952](https://github.com/AntelopeJS/dms/pull/1952))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#1951](https://github.com/AntelopeJS/dms/pull/1951))
+
+#### ⚠️ Breaking Changes
+
+- Event store, Studio diagram by domain, and deletions that leave no name ([#1993](https://github.com/AntelopeJS/dms/pull/1993))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.7
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.6...interface-v0.21.7)

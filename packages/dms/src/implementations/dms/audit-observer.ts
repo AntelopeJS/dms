@@ -1,4 +1,3 @@
-import { Logging } from "@antelopejs/interface-core/logging";
 import {
   readRowsBeforeWrites,
   Schema,
@@ -37,6 +36,7 @@ import {
   exportJobsTableName,
   inviteResolutionsTableName,
 } from "@antelopejs/interface-dms/db/internal/table-names";
+import { lifecycleHoldersTableName } from "@antelopejs/interface-dms/db/internal/lifecycleHolder.table";
 import { tenantLifecycleTableName } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.table";
 import {
   type AuditPrincipal,
@@ -50,12 +50,16 @@ import {
   agentConnectionsTableName,
   attachmentsTableName,
   auditEventsTableName,
+  ERASED_AUDIT_ACTOR_ID,
+  erasedUserOf,
   isTenantBeingDeleted,
+  logAuditFailure,
   mcpActionProposalsTableName,
   memberAiCredentialsTableName,
   memberTokensTableName,
   oauthAuthorizationsTableName,
   oauthClientsTableName,
+  recordInBackground,
   setupTokenTableName,
   signInAttemptsTableName,
   systemStateTableName,
@@ -63,6 +67,7 @@ import {
   userKnownDevicesTableName,
   userNotificationPreferencesTableName,
   userNotificationsTableName,
+  userErasuresTableName,
 } from "../../db";
 import { currentProcedureOrigin } from "../../automation/automation-interface";
 import { RecordAuditEvents } from "./audit-trail";
@@ -84,6 +89,7 @@ const UNOBSERVED_TABLES = {
     tenantsTableName,
     agentConnectionsTableName,
     attachmentsTableName,
+    lifecycleHoldersTableName,
     memberAiCredentialsTableName,
     memberTokensTableName,
     oauthAuthorizationsTableName,
@@ -92,6 +98,7 @@ const UNOBSERVED_TABLES = {
     signInAttemptsTableName,
     systemStateTableName,
     userEmailChangesTableName,
+    userErasuresTableName,
     userKnownDevicesTableName,
     userNotificationPreferencesTableName,
     userNotificationsTableName,
@@ -159,12 +166,6 @@ export function observedEventsOf(
   }));
 }
 
-function logFailure(what: string, error: Error | string): void {
-  Logging.Error(
-    `[dms] the audit trail could not ${what}: ${error instanceof Error ? error.message : error}`,
-  );
-}
-
 /** The rows of a write to an opted-in table: as the write handed them over before it, and as read after it. */
 interface WriteRows {
   table: ObservedValueTable;
@@ -193,7 +194,7 @@ async function rowsOfWrite(write: WriteEvent): Promise<WriteRows | undefined> {
         : await table.readRows(write.instance, ids);
     return { table, before, after };
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `read the values of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
@@ -215,7 +216,7 @@ function withRowValues(
       }),
     );
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `describe the values of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
@@ -244,7 +245,7 @@ async function modelWrittenRows(
       .run();
     return rows && rowsById(rows);
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `read the fields of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
@@ -268,6 +269,17 @@ function withModifiedFields(
   });
 }
 
+/**
+ * `event` as a deletion records it: that something changed, and no value, which
+ * may name the deleted member, nor their id as the record's.
+ */
+function withoutMember(event: AuditEvent, userId: string): AuditEvent {
+  const { before, after, valueKinds, recordLabel, ...kept } = event;
+  return event.recordId === userId
+    ? { ...kept, recordId: ERASED_AUDIT_ACTOR_ID }
+    : kept;
+}
+
 async function recordEvents(
   principal: AuditPrincipal,
   write: WriteEvent,
@@ -283,23 +295,18 @@ async function recordEvents(
   const recorded = optedIn
     ? withRowValues(write, events, optedIn)
     : withModifiedFields(events, await modelRows);
-  if (recorded.length > 0) await RecordAuditEvents(recorded);
+  const erased = erasedUserOf(principal);
+  if (recorded.length === 0) return;
+  await RecordAuditEvents(
+    erased === undefined
+      ? recorded
+      : recorded.map((event) => withoutMember(event, erased)),
+  );
 }
 
 function currentStepPrincipal(): AuditPrincipal | undefined {
   const step = currentProcedureOrigin();
   return step && automationAuditPrincipal(step);
-}
-
-const pendingRecordings = new Set<Promise<void>>();
-
-/**
- * Resolves once every recording the observer started has stored its events or
- * logged why it could not. The module awaits it on `stop()`, after it
- * unregistered the observer, so no insert outlives the module's context.
- */
-export async function settleObservedWrites(): Promise<void> {
-  await Promise.allSettled(pendingRecordings);
 }
 
 /**
@@ -337,17 +344,12 @@ export function recordObservedWrite(write: WriteEvent): void {
     if (isRecordedByTableView(write.table)) return;
     const principal = currentAuditPrincipal() ?? currentStepPrincipal();
     if (!principal) return;
-    const recording: Promise<void> = recordEvents(principal, write, new Date())
-      .catch((error: unknown) => {
-        logFailure(
-          `record a ${write.operation} of ${write.table}`,
-          error instanceof Error ? error : String(error),
-        );
-      })
-      .finally(() => pendingRecordings.delete(recording));
-    pendingRecordings.add(recording);
+    recordInBackground(
+      `record a ${write.operation} of ${write.table}`,
+      recordEvents(principal, write, new Date()),
+    );
   } catch (error) {
-    logFailure(
+    logAuditFailure(
       `observe a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );

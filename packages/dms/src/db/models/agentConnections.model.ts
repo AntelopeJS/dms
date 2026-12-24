@@ -46,6 +46,11 @@ export class AgentConnectionModel extends BasicDataModel(
     return this.getBy("userId", userId);
   }
 
+  /** Deletes every connection of a user. */
+  async purgeUser(userId: string): Promise<void> {
+    await this.table.getAll(userId, "userId").delete().run();
+  }
+
   /** Deletes the connections whose refresh token expired before `now`. */
   async deleteExpiredBefore(now: Date): Promise<void> {
     await this.table.between(EXPIRES_AT_INDEX, EPOCH, now).delete().run();

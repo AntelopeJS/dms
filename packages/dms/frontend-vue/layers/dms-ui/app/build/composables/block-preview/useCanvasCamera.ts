@@ -18,15 +18,20 @@ import {
 } from "../../../components/flow-canvas/canvasCamera";
 import {
   fitCamera,
+  fitClear,
   framesBounds,
   revealCamera,
   type OverviewFrame,
 } from "../../utils/mockupOverview";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
-import { roomOf, type ViewportRoom } from "../../utils/canvasRoom";
+import {
+  roomOf,
+  type CanvasCover,
+  type ViewportRoom,
+} from "../../utils/canvasRoom";
 import type { ClientPoint } from "./useMockupPins";
 
-/** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. */
+/** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. Its value is `corner` on a box in a corner, which {@link fitClear} leaves beside what it fits when there is room. */
 export const CANVAS_COVER_ATTRIBUTE = "data-dms-canvas-cover";
 
 const EASE_MS = 220;
@@ -142,6 +147,23 @@ export function useCanvasViewport() {
       height: entry?.contentRect.height ?? 0,
     };
   });
+  function covers(): CanvasCover[] {
+    const box = element.value?.getBoundingClientRect();
+    if (!box) return [];
+    return [...document.querySelectorAll(`[${CANVAS_COVER_ATTRIBUTE}]`)].map(
+      (cover) => {
+        const rect = cover.getBoundingClientRect();
+        return {
+          x: rect.left - box.left,
+          y: rect.top - box.top,
+          width: rect.width,
+          height: rect.height,
+          isCorner: cover.getAttribute(CANVAS_COVER_ATTRIBUTE) === "corner",
+        };
+      },
+    );
+  }
+
   return {
     size,
     hasSize: computed(() => size.value.width > 0 && size.value.height > 0),
@@ -149,23 +171,10 @@ export function useCanvasViewport() {
       element.value =
         next !== null && next instanceof HTMLElement ? next : undefined;
     },
-    /** The part of the viewport no cover floats over, measured now: a toolbar can change size. */
-    room: (): ViewportRoom => {
-      const box = element.value?.getBoundingClientRect();
-      if (!box) return size.value;
-      const covers = [
-        ...document.querySelectorAll(`[${CANVAS_COVER_ATTRIBUTE}]`),
-      ].map((cover) => {
-        const rect = cover.getBoundingClientRect();
-        return {
-          x: rect.left - box.left,
-          y: rect.top - box.top,
-          width: rect.width,
-          height: rect.height,
-        };
-      });
-      return roomOf(size.value, covers);
-    },
+    /** The boxes that float over the viewport, measured now: a toolbar can change size. */
+    covers,
+    /** The part of the viewport no cover floats over. */
+    room: (): ViewportRoom => roomOf(size.value, covers()),
     middle: (): ViewportPoint => ({
       x: size.value.width / 2,
       y: size.value.height / 2,
@@ -219,7 +228,13 @@ export function useCanvasCamera(
     if (!viewport.hasSize.value) return undefined;
     if (options.fitView) return options.fitView(viewport.room());
     const bounds = framesBounds(frames.value);
-    return bounds && fitCamera(bounds, viewport.room(), fitPadding.value);
+    return (
+      bounds &&
+      fitClear(bounds, viewport.size.value, viewport.covers(), {
+        padding: fitPadding.value,
+        margin: revealPadding,
+      })
+    );
   }
 
   watch(

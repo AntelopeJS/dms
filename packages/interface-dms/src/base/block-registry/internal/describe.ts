@@ -341,8 +341,7 @@ export function describeOptions(
  */
 export function collectDefaults(
   described: Record<string, BlockOptionSchema>,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published defaults contain arbitrary application values, matching BlockOptionSchema.default.
-): Record<string, unknown> {
+): BlockTypeDescriptor["defaults"] {
   return Object.fromEntries(
     Object.entries(described).flatMap(([key, option]) =>
       option.default === undefined ? [] : [[key, option.default]],

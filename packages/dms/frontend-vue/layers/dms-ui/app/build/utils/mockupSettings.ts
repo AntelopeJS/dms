@@ -127,9 +127,9 @@ export function isMockupSettings(value: unknown): value is MockupSettings {
 }
 
 /** The node the viewer draws for a real block: marked with the page that serves it, so it is drawn as that page draws it. */
-function liveNodeOf(
+export function liveNodeOf(
   block: MockupRegisteredBlock,
-  page: MockupRegisteredPage,
+  page: Pick<MockupRegisteredPage, "id" | "api">,
 ): PreviewChildNode {
   return {
     id: block.id,

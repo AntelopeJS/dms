@@ -1,3 +1,4 @@
+import type { Table } from "@antelopejs/interface-database-decorators";
 import { isString } from "./type-check";
 
 const INSTANCE_FIELD = "_instance";
@@ -10,8 +11,7 @@ function ownsInstanceField<Row extends object>(
 }
 
 /** @internal */
-// oxlint-disable-next-line anti-slop/no-object-parameters -- The published helper accepts object; AntelopeJS row types do not declare the private _instance field.
-export function getRowInstance(row: object): string {
+export function getRowInstance(row: Table): string {
   const instance = ownsInstanceField(row) ? row[INSTANCE_FIELD] : undefined;
   if (!isString(instance)) {
     throw new TypeError(

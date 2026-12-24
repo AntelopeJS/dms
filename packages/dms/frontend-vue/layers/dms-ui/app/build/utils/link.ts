@@ -70,20 +70,15 @@ function isPlainClick(event: MouseEvent): boolean {
 }
 
 /**
- * Props for a `UButton` (or `ULink`) following `to`, its page tokens
- * (`{{params.X}}`, `{{query.X}}`) filled: an external target opens in a new
- * tab, the others navigate in place. A DMS route keeps its `href` for a new
- * tab, but a plain click goes through `navigateDms`, read against the page
- * on screen, so a link that changes only the query (`?status=pending` or a
- * full path) stays in the browser: Nuxt UI's Inertia link, which
- * `external` turns off, would ask the server for the page.
+ * Props for a `UButton` (or `ULink`) to `to`, a page of this site: a plain
+ * click runs `follow` in place, and any other, such as one for a new tab,
+ * follows the `href`. Nuxt UI's Inertia link, which `external` turns off,
+ * would ask the server for the page.
  */
-export function buttonLinkProps(declared: string | undefined) {
-  const to = safeLinkTarget(pageLink(declared));
-  if (!to) return {};
-  const kind = linkKind(to);
-  if (kind === "external") return { to, ...EXTERNAL_LINK_ATTRIBUTES };
-  if (kind === "anchor") return { to };
+export function inPlaceLinkProps(
+  to: string,
+  follow: () => void | Promise<void>,
+) {
   return {
     to,
     external: true,
@@ -91,7 +86,24 @@ export function buttonLinkProps(declared: string | undefined) {
     onClick: async (event: MouseEvent) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
-      await navigateDms(pathOnThisSite(to));
+      await follow();
     },
   };
+}
+
+/**
+ * Props for a `UButton` (or `ULink`) following `to`, its page tokens
+ * (`{{params.X}}`, `{{query.X}}`) filled: an external target opens in a new
+ * tab, the others navigate in place. A DMS route keeps its `href` for a new
+ * tab, but a plain click goes through `navigateDms`, read against the page
+ * on screen, so a link that changes only the query (`?status=pending` or a
+ * full path) stays in the browser ({@link inPlaceLinkProps}).
+ */
+export function buttonLinkProps(declared: string | undefined) {
+  const to = safeLinkTarget(pageLink(declared));
+  if (!to) return {};
+  const kind = linkKind(to);
+  if (kind === "external") return { to, ...EXTERNAL_LINK_ATTRIBUTES };
+  if (kind === "anchor") return { to };
+  return inPlaceLinkProps(to, () => navigateDms(pathOnThisSite(to)));
 }

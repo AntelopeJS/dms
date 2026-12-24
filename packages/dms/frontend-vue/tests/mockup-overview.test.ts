@@ -81,7 +81,7 @@ describe("opening the overview", () => {
 
     expect(overview()).not.toBeNull();
     expect(find("[data-dms-mockup-canvas]")?.style.display).toBe("none");
-    expect(find('[data-dms-mockup-back="diagram"]')).toBeNull();
+    expect(find('[data-dms-mockup-crumb="diagram"]')).toBeNull();
     expect(frameIds()).toEqual(["p1", "p2", "p3", "p4", "p5"]);
     expect(
       findAll("[data-dms-mockup-overview-title]").map((title) =>
@@ -98,7 +98,7 @@ describe("opening the overview", () => {
 
     expect(overview()).toBeNull();
     expect(shownPage()).toBe("p3");
-    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
+    expect(find('[data-dms-mockup-crumb="diagram"]')).not.toBeNull();
 
     runtime.route.query = { ...HOME };
     await flush();
@@ -110,14 +110,14 @@ describe("opening the overview", () => {
     expect(shownPage()).toBe("p3");
   });
 
-  it("goes back from a page to the Overview with the top bar's back button, as a new entry of the browser's history, the button showing Escape in its tooltip, and draws no round ✕ over the canvas (fails when the button does nothing or replaces the page's entry, or the ✕ is drawn again)", async () => {
+  it("goes back from a page to the Overview with the mockup's title in the path, as a new entry of the browser's history, the title showing Escape in its tooltip, and draws no round ✕ over the canvas (fails when the title does nothing or replaces the page's entry, or the ✕ is drawn again)", async () => {
     await mount(5);
     expect(find("[data-dms-mockup-close-page]")).toBeNull();
     expect(
       find('[data-dms-mockup-canvas] [aria-label="dms.mockup.close_page"]'),
     ).toBeNull();
     expect(
-      find('[data-dms-mockup-back="diagram"]')
+      find('[data-dms-mockup-crumb="diagram"]')
         ?.closest("[data-tooltip]")
         ?.getAttribute("data-tooltip-kbds"),
     ).toBe('["Esc"]');

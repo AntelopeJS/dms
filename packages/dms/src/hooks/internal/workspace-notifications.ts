@@ -18,14 +18,13 @@ import {
   emitNotification,
   emitNotificationToEach,
   NOTIFICATION_LINKS,
+  NOTIFICATION_MESSAGES_PREFIX,
   type NotificationTemplate,
   isWithinEditingSession,
   ownersToNotifyOfJoin,
   recipientsExcept,
   rolesChangedTone,
 } from "../../utils";
-
-const MESSAGES_PREFIX = "$dms.notifications.messages";
 
 /** What a workspace template sets besides its message, icon and link. */
 interface TemplateOptions {
@@ -139,20 +138,29 @@ async function findNotifiedInviters(userId: string): Promise<string[]> {
   return inviters.filter((id): id is string => id !== undefined);
 }
 
-async function ownersToTellOfJoin(
+/** The owners to tell of a join, and the id of who joined when their account is found. */
+interface JoinNotice {
+  recipients: string[];
+  joinedId?: string;
+}
+
+async function joinNoticeOf(
   ownerIds: string[],
   email: string,
-): Promise<string[]> {
+): Promise<JoinNotice> {
   try {
     const joined = await GetModel(UserModel).getByEmail(email.toLowerCase());
-    if (!joined) return ownerIds;
+    if (!joined) return { recipients: ownerIds };
     const inviters = await findNotifiedInviters(joined._id);
-    return ownersToNotifyOfJoin(ownerIds, inviters, joined._id);
+    return {
+      recipients: ownersToNotifyOfJoin(ownerIds, inviters, joined._id),
+      joinedId: joined._id,
+    };
   } catch (error) {
     Logging.Error(
       `[DMS] Could not tell the inviter of "${email}" apart from the owners: ${String(error)}`,
     );
-    return ownerIds;
+    return { recipients: ownerIds };
   }
 }
 
@@ -162,9 +170,9 @@ export async function notifyCollaboratorJoined(
   name: string,
   email: string,
 ): Promise<void> {
-  const recipients = await ownersToTellOfJoin(ownerIds, email);
+  const { recipients, joinedId = "" } = await joinNoticeOf(ownerIds, email);
   await emitNotificationToEach(recipients, templates.collaboratorJoined, {
-    params: { name: name || email, email },
+    params: { name: name || email, email, nameId: joinedId },
   });
 }
 
@@ -187,7 +195,11 @@ async function notifyInviteAccepted(
     : undefined;
   const email = joined?.email ?? resolution.invite.email;
   await emitNotification(inviterId, templates.inviteAccepted, {
-    params: { name: inviteeName(resolution, joined?.name), email },
+    params: {
+      name: inviteeName(resolution, joined?.name),
+      email,
+      nameId: joined?._id ?? "",
+    },
     idempotencyKey,
   });
 }
@@ -258,7 +270,13 @@ export async function notifyMemberRemoved({
   const removed = await GetModel(UserModel).get(removedUserId);
   const email = removed?.email ?? "";
   await emitNotificationToEach(recipients, templates.memberRemoved, {
-    params: { name: removed?.name || email, email, actor: actor.name },
+    params: {
+      name: removed?.name || email,
+      email,
+      nameId: removedUserId,
+      actor: actor.name,
+      actorId: actor.id,
+    },
   });
 }
 
@@ -300,7 +318,11 @@ export async function notifyRolesChanged({
   };
   await emitNotification(userId, template, {
     titleKey: roleCountTitleKey(names.length),
-    params: { roles: names.join(ROLE_NAME_SEPARATOR), actor: actor.name },
+    params: {
+      roles: names.join(ROLE_NAME_SEPARATOR),
+      actor: actor.name,
+      actorId: actor.id,
+    },
   });
 }
 
@@ -313,7 +335,7 @@ export async function notifyOwnershipChanged(
   await emitNotification(
     userId,
     isOwner ? templates.ownershipGranted : templates.ownershipRemoved,
-    { params: { actor: actor.name } },
+    { params: { actor: actor.name, actorId: actor.id } },
   );
 }
 
@@ -338,7 +360,7 @@ async function continueEditingSession(
 ): Promise<boolean> {
   const [latest] = await GetModel(UserNotificationsModel).findMatching(
     ownerId,
-    `${MESSAGES_PREFIX}.${templates.rolePermissionsChanged.messageId}.title`,
+    `${NOTIFICATION_MESSAGES_PREFIX}.${templates.rolePermissionsChanged.messageId}.title`,
     { roleId: edit.roleId, actorId: edit.actor.id },
     new Date(now.getTime() - EDITING_SESSION_LOOKBACK_MS),
   );

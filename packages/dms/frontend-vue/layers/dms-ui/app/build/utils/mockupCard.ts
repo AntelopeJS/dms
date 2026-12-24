@@ -68,11 +68,10 @@ export interface MockupPageRow {
   related?: MockupRelatedPage;
 }
 
-/** The built page `related` stands against, as a path the card links to: none for a route with a parameter. */
-function builtPathOf(related: MockupRelatedPage): string | undefined {
-  const { ref } = related.built;
-  return ref !== undefined && isDashboardPath(ref) && !ref.includes("/:")
-    ? ref
+/** The route of a built page as a path of the app to link to: none for a route with a parameter. */
+export function appPathOf(route: string | undefined): string | undefined {
+  return route !== undefined && isDashboardPath(route) && !route.includes("/:")
+    ? route
     : undefined;
 }
 
@@ -84,7 +83,7 @@ function builtPathOf(related: MockupRelatedPage): string | undefined {
 export function pageRowsOf(mockup: MockupSummary): MockupPageRow[] {
   const related = mockup.relatedPages.map((page) => ({
     page,
-    path: builtPathOf(page),
+    path: appPathOf(page.built.ref),
   }));
   const built = mockup.status === "built" ? mockup.builtPages : [];
   const builtRows = built.map(({ path, title }) => ({

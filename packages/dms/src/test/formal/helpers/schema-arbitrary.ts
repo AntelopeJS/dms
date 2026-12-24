@@ -105,6 +105,17 @@ function isJsonValueNode(node: SchemaNode): boolean {
   );
 }
 
+/** A lookahead with no group inside, which `fc.stringMatching` cannot draw. */
+const LOOKAHEAD = /\(\?[!=][^()]*\)/g;
+
+/** The strings a schema's `pattern` matches: drawn without its lookaheads, then held to the whole pattern. */
+function stringsMatching(source: string): fc.Arbitrary<string> {
+  const pattern = new RegExp(source, "u");
+  return fc
+    .stringMatching(new RegExp(source.replaceAll(LOOKAHEAD, ""), "u"))
+    .filter((value) => pattern.test(value));
+}
+
 function jsonValue(): fc.Arbitrary<JsonValue> {
   return fc
     .jsonValue({ maxDepth: 2 })
@@ -190,12 +201,13 @@ class Generator {
     const matching = pool.filter(
       (value) =>
         value.length >= (node.minLength ?? 0) &&
-        (node.pattern === undefined || new RegExp(node.pattern).test(value)),
+        (node.pattern === undefined ||
+          new RegExp(node.pattern, "u").test(value)),
     );
     const invented =
       node.pattern === undefined
         ? fc.string({ minLength: node.minLength ?? 0, maxLength: 12 })
-        : fc.stringMatching(new RegExp(node.pattern));
+        : stringsMatching(node.pattern);
     return matching.length === 0
       ? invented
       : fc.oneof(

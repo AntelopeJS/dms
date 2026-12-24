@@ -13,7 +13,6 @@ import type { AuditValueKind } from "../../../audit-trail";
 import type { JsonValue } from "../../../json";
 import { DateType } from "../../data-types/default/numbers";
 import { SecretType } from "../../data-types/field-types";
-import type { fetchRowForGuard } from "../data-functions";
 import type { TableViewMeta } from "../meta";
 import { hiddenFieldsOf } from "./hidden-fields";
 
@@ -52,14 +51,15 @@ const MODIFIER_DATA = z.object({
  */
 export type AuditedRow = Map<string, JsonValue>;
 
+/** @internal */
+export const STORED_ROW = z.record(z.string(), z.unknown());
+
 /**
  * A row as the database answers it, `_internal` included.
  *
  * @internal
  */
-export type StoredRow = NonNullable<
-  Awaited<ReturnType<typeof fetchRowForGuard>>
->;
+export type StoredRow = z.output<typeof STORED_ROW>;
 
 /** Which fields of one table the audit trail reads with care. */
 export interface AuditedFieldKinds {

@@ -4,8 +4,10 @@ import type { Page } from "./playwright";
 
 /** The frame the `/studio` viewer draws the page in, its sidebar and header included. */
 export const FRAME_SELECTOR = "[data-dms-mockup-canvas] iframe";
-/** Hides what the viewer draws over the frame: the edit overlay, the pins and the comment bar. */
-const HIDE_OVERLAYS = `${FRAME_SELECTOR} ~ *, [data-dms-mockup-canvas] ~ * { visibility: hidden !important; }`;
+/** What the viewer draws over the frame: the edit overlay, the pins and the comment bar. */
+const OVERLAYS = [`${FRAME_SELECTOR} ~ *`, "[data-dms-mockup-canvas] ~ *"];
+const hidden = (selectors: readonly string[]) =>
+  `${selectors.join(", ")} { visibility: hidden !important; }`;
 /** Room left below a frame taller than the window once the window grows to show it whole. */
 const BOTTOM_MARGIN_PX = 80;
 /** How long the frame takes to settle at a new window height. */
@@ -54,6 +56,14 @@ export interface WindowSize {
   height: number;
 }
 
+/** How a picture of the frame is taken. */
+export interface FrameShot {
+  /** The most pixels of a tall frame the picture holds. */
+  maxHeight?: number;
+  /** Selectors of what the picture leaves blank, inside the frame too. */
+  blank?: readonly string[];
+}
+
 /**
  * A PNG of the viewer's frame, overlays hidden: the window first grows to
  * show the frame whole, or its first `maxHeight` pixels when it is taller.
@@ -62,8 +72,9 @@ export interface WindowSize {
 export async function shootFrame(
   page: Page,
   size: WindowSize,
-  maxHeight?: number,
+  { maxHeight, blank = [] }: FrameShot = {},
 ): Promise<Buffer> {
+  const style = hidden([...OVERLAYS, ...blank]);
   const frame = page.locator(FRAME_SELECTOR).first();
   const box = await frame.evaluateAll((elements) => {
     const rect = elements[0]?.getBoundingClientRect();
@@ -86,9 +97,9 @@ export async function shootFrame(
   if (shown < box.height) {
     return page.screenshot({
       type: "png",
-      style: HIDE_OVERLAYS,
+      style,
       clip: { x: box.x, y: box.y, width: box.width, height: shown },
     });
   }
-  return frame.screenshot({ type: "png", style: HIDE_OVERLAYS });
+  return frame.screenshot({ type: "png", style });
 }

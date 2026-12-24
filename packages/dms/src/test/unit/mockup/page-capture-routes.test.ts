@@ -40,6 +40,8 @@ const BLOCKS = [
   { path: "block-0", rect: { x: 0, y: 24, width: 400, height: 96 } },
 ];
 
+const CONTENT = { x: 256, y: 64, width: 1024, height: 836 };
+
 const dataUrl = (bytes: Buffer, type = "image/webp") =>
   `data:${type};base64,${bytes.toString("base64")}`;
 
@@ -48,6 +50,7 @@ interface CaptureBody {
   key: string;
   height?: number;
   blocks?: unknown[];
+  content?: object;
   image?: string;
 }
 
@@ -56,6 +59,7 @@ const capture = (overrides: Partial<CaptureBody> = {}): CaptureBody => ({
   key: "k1",
   height: 900,
   blocks: BLOCKS,
+  content: CONTENT,
   image: dataUrl(WEBP),
   ...overrides,
 });
@@ -64,12 +68,19 @@ const viewSchema = z.object({
   key: z.string(),
   height: z.number().optional(),
   blocks: z.array(z.unknown()).optional(),
+  content: z.unknown().optional(),
   src: z.string(),
 });
 
 /** The answer's shape for a capture of `key` taken in the light scheme, drawn as `bytes`. */
 const lightView = (key: string, bytes: Buffer) => ({
-  light: { key, height: 900, blocks: BLOCKS, src: dataUrl(bytes) },
+  light: {
+    key,
+    height: 900,
+    blocks: BLOCKS,
+    content: CONTENT,
+    src: dataUrl(bytes),
+  },
 });
 
 const listedSchema = z.record(
@@ -126,7 +137,7 @@ describe("[unit] mockup routes: the captures of the pages", () => {
     expect(answer.headers["cache-control"]).to.equal("private, no-cache");
   });
 
-  it("serves a kept capture back with its key, height, blocks and image, in one response with the other pages' (fails when the answer drops a field, or needs a request per page)", async () => {
+  it("serves a kept capture back with its key, height, blocks, content and image, in one response with the other pages' (fails when the answer drops a field, or needs a request per page)", async () => {
     expect((await put("home", capture())).status).to.equal(200);
     expect(
       (await put("orders", capture({ key: "k2", image: dataUrl(WEBP_NEXT) })))

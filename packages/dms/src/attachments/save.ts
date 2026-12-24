@@ -91,20 +91,21 @@ interface PendingCopy {
 }
 
 /**
- * Copies a submitted value with each string that names a promoted file
- * replaced by its canonical key. Walks with an explicit stack and allocates
- * no promise per node, so the memory it holds follows the size of the value
- * and never its depth. The value is walked as the only entry of a one-slot
- * array, so the root takes the same path as every child.
+ * Replaces the field `key` of `document` by a copy in which each string that
+ * names a promoted file is its canonical key. Walks with an explicit stack and
+ * allocates no promise per node, so the memory it holds follows the size of
+ * the value and never its depth.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- remapValue copies one field of request.submitted, request JSON that may carry a value an earlier save stored, of any shape, with promoted keys swapped, after dms#728 bounds the body at 64 levels, walking it with the explicit stack of dms#739.
-function remapValue(value: unknown, map: Map<string, string>): unknown {
-  const result = [value];
+function remapField(
+  document: AttachmentSaveRequest["submitted"],
+  key: string,
+  map: Map<string, string>,
+): void {
   const pending: PendingCopy[] = [
-    { keys: ["0"], values: [value], copy: result },
+    { keys: [key], values: [ownValue(document, key)], copy: document },
   ];
   for (let node = pending.pop(); node; node = pending.pop()) {
-    for (const [index, key] of node.keys.entries()) {
+    for (const [index, name] of node.keys.entries()) {
       const item = node.values[index];
       let remapped = item;
       if (isString(item)) remapped = map.get(item) ?? item;
@@ -118,7 +119,7 @@ function remapValue(value: unknown, map: Map<string, string>): unknown {
         });
         remapped = copy;
       }
-      Object.defineProperty(node.copy, key, {
+      Object.defineProperty(node.copy, name, {
         value: remapped,
         enumerable: true,
         writable: true,
@@ -126,7 +127,6 @@ function remapValue(value: unknown, map: Map<string, string>): unknown {
       });
     }
   }
-  return result[0];
 }
 
 async function promoteReferences(
@@ -142,7 +142,7 @@ async function promoteReferences(
       mapping.set(ref.key, key);
     }
     if (Object.hasOwn(document, field.key))
-      document[field.key] = remapValue(document[field.key], mapping);
+      remapField(document, field.key, mapping);
   }
   return document;
 }

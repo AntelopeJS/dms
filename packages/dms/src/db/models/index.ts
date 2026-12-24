@@ -1,6 +1,7 @@
 export * from "./agentConnections.model";
 export * from "./aiExclusions.model";
 export * from "./attachments.model";
+export * from "./audit-redaction";
 export * from "./auditEvents.model";
 export * from "./mcpActionProposals.model";
 export * from "./memberAiCredentials.model";
@@ -12,6 +13,7 @@ export * from "./setupToken.model";
 export * from "./signInAttempts.model";
 export * from "./systemState.model";
 export * from "./userEmailChanges.model";
+export * from "./userErasures.model";
 export * from "./userKnownDevices.model";
 export * from "./userNotificationPreferences.model";
 export * from "./userNotifications.model";

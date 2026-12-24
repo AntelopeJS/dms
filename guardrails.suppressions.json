@@ -1,16 +1,9 @@
 {
   "rules": {
-    "@typescript-eslint/no-unused-vars": 2,
-    "anti-slop/no-known-value-widening": 1,
-    "anti-slop/no-object-parameters": 1,
-    "anti-slop/no-reflect-apply": 1,
-    "anti-slop/no-shape-in-symbol-names": 16,
-    "anti-slop/no-unknown-parameters": 38,
-    "anti-slop/no-unknown-returns": 6,
-    "anti-slop/no-unsafe-dictionary-type": 79,
-    "eslint/max-params": 6,
-    "typescript/no-redundant-type-constituents": 1,
-    "typescript/no-unsafe-assignment": 2
+    "anti-slop/no-shape-in-symbol-names": 14,
+    "anti-slop/no-unknown-parameters": 5,
+    "anti-slop/no-unsafe-dictionary-type": 50,
+    "eslint/max-params": 6
   },
   "tsExpectError": 0,
   "tsIgnore": 0,

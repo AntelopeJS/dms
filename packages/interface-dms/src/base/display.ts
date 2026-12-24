@@ -111,14 +111,14 @@ export const blockCardOption = (isOnByDefault: boolean) =>
 export const blockFetchUrlOption = (
   description: string,
   periodOption?: string,
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Public parameter and type names must remain stable in declarations.
+  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published BlockResponseShape type name.
   responseShape?: BlockResponseShape,
 ) => {
   const hints: Parameters<typeof ui>[1] = {
     label: "Data source",
     group: "data",
     widget: "dataSource",
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published source compatibility metadata and parameter names cannot be renamed.
+    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published BlockOptionUi property controls source compatibility and cannot be renamed.
     ...(responseShape ? { responseShape } : { advanced: true }),
   };
   if (periodOption) hints.periodOption = periodOption;

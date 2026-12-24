@@ -28,11 +28,28 @@ export interface BuiltPageUnreadable {
 
 /** A block of a mockup page that its built page does not hold as it is: syncing the page loses it. */
 export interface MockupLocalBlock {
+  /** `added`: the built page has no such block; `changed`: it holds it otherwise. */
+  change: "added" | "changed";
   /** The node's JSON pointer in `spec.json`. */
   pointer: string;
   type?: string;
   id?: string;
+  /** The block's id in the built page and its parents', `/`-joined; absent on a block added. */
+  key?: string;
 }
+
+/** A block of a built page that its mockup page no longer holds: a build removes it. */
+export interface MockupRemovedBlock {
+  id: string;
+  /** The block's id in the built page and its parents', `/`-joined. */
+  key: string;
+  type?: string;
+  /** The title it is built with. */
+  title?: string;
+}
+
+/** What a page shows of itself above its blocks. */
+export type MockupPageDetail = "title" | "icon" | "description";
 
 /** How a mockup page stands against the page the app has built. */
 export type MockupBuiltRelation =
@@ -59,6 +76,10 @@ export type MockupBuiltRelation =
       editedLocally: boolean;
       /** The blocks the mockup added or changed, which a sync loses, in spec order. */
       localBlocks: MockupLocalBlock[];
+      /** The blocks the mockup removed, those of a removed block left out; absent when there is none, for an extension, and once the built page changed. */
+      removedBlocks?: MockupRemovedBlock[];
+      /** What the mockup changed of the page beside its blocks; absent when nothing, for an extension, and once the built page changed. */
+      changedDetails?: MockupPageDetail[];
       /** Set while the built page cannot be read: the page cannot be synced then. */
       unreadable?: BuiltPageUnreadable;
     };
