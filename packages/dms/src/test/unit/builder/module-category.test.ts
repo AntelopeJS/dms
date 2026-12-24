@@ -14,7 +14,7 @@ const SOURCE = `import {
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
 
-RegisterModule({
+export const shopModule = RegisterModule({
   id: "shop",
   title: "Shop",
   defaultCategory: { displayName: "Shop pages", urlSlug: "store" },
@@ -45,6 +45,23 @@ export class DepotDiagnosticsPage extends PageController("depot-diagnostics", {
   module: "depot",
   category: depotTools,
 }) {}
+
+export const shopRootTools = Category("tools", {
+  displayName: "Tools",
+  category: shopModule,
+});
+
+@RegisterPage()
+export class ShopStockPage extends PageController("shop-stock", {
+  displayName: "Stock",
+  category: shopRootTools,
+}) {}
+
+@RegisterPage()
+export class ShopAboutPage extends PageController("shop-about", {
+  displayName: "About",
+  category: shopModule,
+}) {}
 `;
 
 async function listed(pageId: string) {
@@ -59,7 +76,7 @@ async function listed(pageId: string) {
   };
 }
 
-describe("a category declared with `module` and no `category`: the builder lists it inside that module, where the running DMS registers it", function () {
+describe("a category declared with `module` and no `category`, or under the constant `RegisterModule` returns: the builder lists it inside that module, where the running DMS registers it", function () {
   this.timeout(OP_TIMEOUT);
 
   before(() => {
@@ -82,6 +99,19 @@ describe("a category declared with `module` and no `category`: the builder lists
       ref: "/modules/depot/tools/depot-diagnostics",
       category: "modules.depot.tools",
       parent: "modules.depot",
+    });
+  });
+
+  it("lists a category and a page under the module's constant at the module's root (fails when the scan does not know the constant, or files them in the default category)", async () => {
+    expect(await listed("shop-stock")).to.deep.equal({
+      ref: "/modules/shop/tools/shop-stock",
+      category: "modules.shop.tools",
+      parent: "modules.shop",
+    });
+    expect(await listed("shop-about")).to.deep.equal({
+      ref: "/modules/shop/shop-about",
+      category: "modules.shop",
+      parent: "modules",
     });
   });
 });
