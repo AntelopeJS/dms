@@ -41,6 +41,7 @@ export const formal: FormalCheck[] = [
     name: "formal-tenant-lifecycle",
     covers: [
       "packages/interface-dms/src/tenant-lifecycle.ts",
+      "packages/interface-dms/src/internal/stopped-holders.ts",
       "packages/interface-dms/src/tenant-members.ts",
       "packages/interface-dms/src/db/internal/tenantLifecycle.model.ts",
       "packages/interface-dms/src/db/internal/tenantLifecycle.table.ts",
