@@ -9,7 +9,7 @@ import type { DataControllerCallback } from "@antelopejs/interface-data-api";
 import { Validation } from "@antelopejs/interface-data-api/components";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import { z } from "zod";
-import type { FieldCondition } from "../../form-types";
+import { meetsFieldCondition } from "../../internal/field-condition";
 import { fetchRowForGuard } from "../data-functions";
 import type { ColumnOptions } from "../meta";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
@@ -33,12 +33,6 @@ interface ColumnWriteParameters {
 /** The value `row` holds under `key`; a key it does not hold itself reads as absent, whatever `Object.prototype` answers. */
 const ownValue = (row: Readonly<GuardRow>, key: string): GuardRow[string] =>
   Object.hasOwn(row, key) ? row[key] : undefined;
-
-/** Whether `row` meets `condition`: a field it lacks counts as empty. */
-const meetsFieldCondition = (
-  condition: FieldCondition,
-  row: Readonly<GuardRow>,
-): boolean => condition.in.includes(ownValue(row, condition.field) ?? null);
 
 /** The columns whose form field `row` hides or disables. */
 function inactiveColumns(

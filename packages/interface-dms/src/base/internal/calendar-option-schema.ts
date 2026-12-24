@@ -27,6 +27,7 @@ import { TONES } from "../types/tone";
 import { blockTextSchema } from "./composed-text";
 import { toneEnum } from "./display";
 import { CalendarFieldOptionSchema } from "./calendar-form-schema";
+import { FieldConditionSchema } from "./field-condition-schema";
 import {
   type CalendarSchemaConstants,
   calendarColor,
@@ -34,11 +35,6 @@ import {
   timeOfDay,
   weekday,
 } from "./calendar-values";
-
-const fieldCondition = z.strictObject({
-  field: z.string().describe("The field of the event that is compared."),
-  in: z.array(z.unknown()).describe("The values that make the condition hold."),
-});
 
 /** @internal */
 export const CalendarCategorySchema = z.strictObject({
@@ -110,10 +106,12 @@ export const CalendarEventActionSchema = z.strictObject({
     label: "Target",
     widget: "json",
   }),
-  visibleWhen: ui(fieldCondition.optional(), {
-    label: "Offered when",
-    widget: "json",
-  }),
+  visibleWhen: ui(
+    FieldConditionSchema.optional().describe(
+      'A condition on the fields of the event: { "field": "status", "in": ["booked"] }, a comparison (greater, atLeast, less, atMost), empty or filled in place of "in", or conditions under all, any or not.',
+    ),
+    { label: "Offered when", widget: "json" },
+  ),
   shortcut: ui(
     z
       .string()

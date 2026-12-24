@@ -4,9 +4,12 @@ import {
   AccessMode,
   DataAPIMeta,
 } from "@antelopejs/interface-data-api/metadata";
+import { z } from "zod";
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
 import { ownEntry } from "../../../internal/own-entry";
+import { fieldTestsOf } from "../../internal/field-condition";
+import { FieldConditionSchema } from "../../internal/field-condition-schema";
 import { validateBadgeTones } from "./validation-badge-tones";
 import { validateGroupOrder } from "./group-order";
 import { validateGroupedPinned } from "./grouped-pinned";
@@ -27,12 +30,7 @@ import {
   type TableViewViewsOptions,
 } from "../options";
 
-/**
- * A column's `visibleWhen` and `disabledWhen` name another column of the
- * controller and at least one value.
- *
- * @internal
- */
+/** @internal */
 export function validateColumnConditions(
   controllerName: string,
   meta: Pick<TableViewMeta, "columns">,
@@ -41,12 +39,21 @@ export function validateColumnConditions(
     for (const option of ["visibleWhen", "disabledWhen"] as const) {
       const condition = column[option];
       if (!condition) continue;
-      const where = `${option} of column "${key}"`;
-      assertKnownColumns(controllerName, meta, where, [condition.field]);
-      if (condition.field === key || condition.in.length === 0) {
+      const issue = FieldConditionSchema.safeParse(condition).error?.issues[0];
+      if (issue) {
+        const path = z.core.toDotPath([option, ...issue.path]);
         throw new Error(
-          `TableView ${where} on ${controllerName} must name another column and at least one value`,
+          `TableView ${path} of column "${key}" on ${controllerName} ${issue.message}`,
         );
+      }
+      for (const { path, test } of fieldTestsOf(condition, option)) {
+        const where = `${path} of column "${key}"`;
+        assertKnownColumns(controllerName, meta, where, [test.field]);
+        if (test.field === key) {
+          throw new Error(
+            `TableView ${where} on ${controllerName} must name another column`,
+          );
+        }
       }
     }
   }

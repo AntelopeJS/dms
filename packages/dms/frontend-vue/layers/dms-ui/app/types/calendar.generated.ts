@@ -116,7 +116,7 @@ export interface CalendarEventActionSerialized {
   /** Defaults to `neutral`. */
   tone?: Tone;
   target: ActionTargetSerialized;
-  /** Offers the action only on the events whose field holds one of the values listed. Defaults to every event. */
+  /** Offers the action only on the events that meet the condition. Defaults to every event. */
   visibleWhen?: FieldCondition;
   /**
    * One letter: Shift and that letter runs the action on the event that has
