@@ -98,8 +98,9 @@ export class User extends Table.with(HashModifier) {
   /**
    * Salted hash of the password, never the plain text. The model hashes the
    * plain text it is given, so write the `normalizePassword` form. Check a
-   * candidate with `user.testHashAsync("password", candidate)`. Null for an
-   * account that has no password and signs in through a provider.
+   * candidate with `user.testHashAsync("password", candidate)`. Leave it
+   * out for an account that has no password: the model hashes `null` like any
+   * other value.
    */
   @Hashed()
   @Field("string")

@@ -62,6 +62,7 @@ export namespace internal {
  * Adds a permission to the grantable tree, for a capability that has no page or
  * component behind it: those register their own. Pass the same value as `id`
  * and `permission.id`, since lookups read the first and the tree the second.
+ * No guard takes an id: check the permission with {@link HasPermission}.
  */
 export const RegisterPermission = (id: string, permission: Permission) => {
   internal.RegisterPermission.register(id, permission);

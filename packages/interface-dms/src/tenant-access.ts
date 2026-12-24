@@ -68,7 +68,8 @@ export namespace internal {
  *
  * Routes that must stay reachable for a denied tenant (billing, recovery)
  * opt out explicitly with the `bypassTenantAccessGate` option of
- * `AuthTenantMember` / `AuthTenantOwner`, or of `TableViewOptions` for
+ * `AuthTenantMember`, `AuthTenantOwner` and `AuthUserWithPermission`, of
+ * `MenuOptions` for a page or a category, or of `TableViewOptions` for
  * table-view data routes.
  */
 export function RegisterTenantAccessGate(info: TenantAccessGateInfo): void {

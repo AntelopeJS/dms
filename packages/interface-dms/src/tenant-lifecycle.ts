@@ -267,6 +267,9 @@ export async function observeTenantLifecycle(
  *
  * Resolves `false` when the revision moved, a barrier is held already or
  * admission is closed. An empty `barrierId` throws.
+ *
+ * A barrier has no time limit. When the process that holds it stopped, release
+ * it with the `barrierId` that {@link observeTenantLifecycle} answers.
  */
 export async function pauseTenantLifecycleAdmission(
   tenantId: string,

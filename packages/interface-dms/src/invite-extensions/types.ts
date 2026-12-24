@@ -120,7 +120,11 @@ export interface InviteExtensionOptions<T> {
    * of an accepted invitation, the acceptance stays incomplete and is retried.
    */
   schema: ZodType<T, unknown>;
-  /** Called after membership exists; durable deliveries can replay with the same deliveryId. */
+  /**
+   * Called after membership exists; durable deliveries can replay with the same
+   * deliveryId. When it throws, the sign-up of the invitee fails, although the
+   * account and the membership exist.
+   */
   onAccept: InviteAcceptHandler<T>;
   /**
    * Called when the invitation is cancelled, replaced or expires, and when a

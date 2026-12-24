@@ -271,7 +271,7 @@ export const generateRefreshToken =
  * It checks the signature, the expiry and the purpose of the token, and that
  * its user still exists with the same `authKey`. It does not read the session.
  * The caller still checks that the session exists, that the token is its
- * current one (`SessionModel.isCurrentRefreshToken`) and that the user still
+ * current one (`isCurrentRefreshToken`) and that the user still
  * has access to the tenant.
  * @param token The refresh token as the client sent it
  * @returns The user id and tenantId, with the `sessionId` every refresh token

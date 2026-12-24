@@ -19,8 +19,10 @@ import { isBoolean } from "./utils/internal/type-check";
  * parameter or property provider resolved alongside the auth decorator uses
  * {@link resolveRequestTenantId} instead.
  *
- * @throws HTTPResult 401 when the request's authentication failed or its
- * credential changed since
+ * @throws HTTPResult 401 (`$dms.refusals.auth.unauthorized`) when a tenant guard
+ * or `authenticateTenantRequest` refused the request's credential, or when its
+ * `Authorization` header changed since the check. After `AuthUser` refused a
+ * token, it answers `DEFAULT_TENANT_ID`.
  */
 export function getRequestTenantId(ctx: RequestContext): string {
   return getAuthenticatedRequestTenantId(ctx) ?? DEFAULT_TENANT_ID;

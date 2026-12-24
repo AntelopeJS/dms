@@ -55,9 +55,11 @@ export namespace internal {
  * permission, as a component no page holds does.
  *
  * It authenticates the user, runs the tenant access gates, then checks the
- * permission in the tenant of the token. A token with no tenant claim is
- * refused with 403. So is a caller without the permission, with the body
+ * permission in the tenant of the token. A caller without the
+ * permission is refused with 403, with the body
  * `{ message: "$dms.refusals.permissions.missing_permission", params: { permissionId } }`.
+ * It does not check the membership: a user who is not a member of the tenant
+ * passes when the permission is `defaultGranted`.
  *
  * Declared on a property of a controller, it guards every route of that
  * controller, whether or not a handler reads the property.
@@ -145,6 +147,8 @@ export async function authenticateTenantRequest(
  * gate that denies the tenant. Declared on a property of a controller, it
  * guards every route of that controller, whether or not a handler reads the
  * property.
+ *
+ * A platform owner who does not belong to the tenant is refused too.
  */
 export const AuthTenantOwner = MakeParameterAndPropertyDecorator(
   (target, key, index, options?: TenantRequestGuardOptions) => {
@@ -165,6 +169,8 @@ export const AuthTenantOwner = MakeParameterAndPropertyDecorator(
  * gate that denies the tenant. Declared on a property of a controller, it
  * guards every route of that controller, whether or not a handler reads the
  * property.
+ *
+ * A platform owner who does not belong to the tenant is refused too.
  */
 export const AuthTenantMember = MakeParameterAndPropertyDecorator(
   (target, key, index, options?: TenantRequestGuardOptions) => {

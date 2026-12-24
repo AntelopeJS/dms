@@ -96,7 +96,7 @@ export interface PageValidation {
 }
 
 /**
- * How an entry opens to every signed-in member without a role grant (see
+ * How an entry opens to every signed-in user without a role grant (see
  * `MenuOptions.memberAccess`): `true` for the entry and the pages declared
  * directly under it, `"self"` for the entry alone.
  */
@@ -152,24 +152,28 @@ export interface MenuOptions {
   permission?: Partial<Permission> | Action;
   /**
    * Serves the page to anyone, signed in or not, with all its components and
-   * without running their filters. A page inherits it from the category it is
-   * filed under, not from one further up.
+   * without running their filters. The routes that the page class declares get
+   * no guard, on a page of a module too. A page inherits it from the category it
+   * is filed under, not from one further up.
    */
   publicAccess?: boolean;
   /**
    * Serves the page to any signed-in user, with all its components and without
    * running their filters. Neither the page nor its components register a
-   * permission. A page inherits it from the category it is filed under, not
-   * from one further up.
+   * permission, but the routes of a table view still check one: they answer 403
+   * to the members, whose roles cannot be granted it in the roles editor. A page
+   * inherits it from the category it is filed under, not from one further up.
    */
   authOnly?: boolean;
   /**
-   * Every signed-in member of the tenant reaches the entry, its components and
-   * their actions without a role grant: their permissions are registered as
+   * Every signed-in user reaches the entry, its components and their actions
+   * without a role grant: their permissions are registered as
    * `defaultGranted`, so they never wait on a role and the role editor does not
    * list them. Guards, menus and table views keep checking them as usual — only
    * the grant is implied. Unlike `authOnly`, the tenant access gate still
-   * applies and the permission ids still exist.
+   * applies and the permission ids still exist. The membership is not checked: a
+   * user removed from the tenant opens the entry until their access token
+   * expires.
    *
    * `true` is inherited by the pages declared directly under the entry, not by
    * a category under it, which declares its own. `"self"` opens the entry
@@ -194,6 +198,8 @@ export interface MenuOptions {
   /**
    * Registers no permission for the page's components and their actions.
    * Whoever opens the page gets all its components, whose filters do not run.
+   * The routes of a table view still check a permission, which the roles editor
+   * does not list: they answer 403 to the members.
    */
   noComponentPermissions?: boolean;
   /**

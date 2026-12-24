@@ -47,7 +47,8 @@ export const INVITE_EXPIRY_DAYS = 7;
 const HTTP_CONFLICT = 409;
 
 /**
- * Invite a user (existing or not) to a tenant.
+ * Invite a user (existing or not) to a tenant. It does not authorize the
+ * caller.
  *
  * - If the email belongs to an existing user, they are added directly via
  *   `applyTenantOwnership` and no token is generated. Invite extensions are

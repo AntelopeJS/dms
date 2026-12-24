@@ -82,7 +82,8 @@ export const buildTenantExportArchive =
 /**
  * Runs {@link buildTenantExportArchive} as a background export job. The job is
  * retained until expiry: its archive is reachable from a delivered link and
- * from the job history long after the first download.
+ * from the job history long after the first download. It does not check what
+ * `user` may read: guard the route that calls it.
  */
 export const startTenantExportJob =
   InterfaceFunction<
