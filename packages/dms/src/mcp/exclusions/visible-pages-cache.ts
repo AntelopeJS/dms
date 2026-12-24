@@ -19,8 +19,8 @@ export interface VisiblePagesClock {
 /**
  * What a member of a workspace may open, kept per member for
  * {@link VISIBLE_PAGES_TTL_MS} and dropped as soon as the registered pages
- * change, so that the list and the editor of the Hide fields from AI page do
- * not look up every page on each request. A failed lookup is not kept.
+ * change, so that the editor of the Hide fields from AI page does not look up
+ * every page on each request. A failed lookup is not kept.
  */
 export class VisiblePagesCache<V> {
   private readonly entries = new Map<string, Entry<V>>();
