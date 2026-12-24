@@ -17,6 +17,7 @@ import {
   SALES_ROUTE,
 } from "../helpers/data-tools";
 import { resetDatabase } from "../helpers/db";
+import { registerShareBlock } from "../sales-host/figures";
 
 const TEST_TIMEOUT_MS = 60_000;
 const HTTP_OK = 200;
@@ -118,6 +119,7 @@ interface Seeded {
 let seeding: Promise<Seeded> | undefined;
 
 async function seed(): Promise<Seeded> {
+  registerShareBlock();
   await resetDatabase();
   const owner = await newMember(freshTenantId("blocks"), "owner");
   await addSales(owner, SALES);

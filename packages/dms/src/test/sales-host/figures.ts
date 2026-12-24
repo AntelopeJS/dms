@@ -42,22 +42,25 @@ const PERIOD_SCOPE = "main";
 const MS_PER_DAY = 86_400_000;
 const SHARE_BLOCK = "DataToolsTestShares";
 
-RegisterBlockType({
-  type: SHARE_BLOCK,
-  componentName: SHARE_BLOCK,
-  meta: { name: "Sales shares", level: "molecule", madeOf: ["card"] },
-  read: {
-    source: { url: `${ROUTE}/shares` },
-    answer: {
-      list: "shares",
-      fields: [
-        { field: "name", header: "Sale", type: "string" },
-        { field: "percent", header: "Share", type: "number" },
-      ],
+/** Adds the module's own block to the catalog, for the tests that read it alone: every other test checks the built-in one. */
+export function registerShareBlock(): void {
+  RegisterBlockType({
+    type: SHARE_BLOCK,
+    componentName: SHARE_BLOCK,
+    meta: { name: "Sales shares", level: "molecule", madeOf: ["card"] },
+    read: {
+      source: { url: `${ROUTE}/shares` },
+      answer: {
+        list: "shares",
+        fields: [
+          { field: "name", header: "Sale", type: "string" },
+          { field: "percent", header: "Share", type: "number" },
+        ],
+      },
+      description: "Each sale's share of the revenue.",
     },
-    description: "Each sale's share of the revenue.",
-  },
-});
+  });
+}
 
 /**
  * A page of figures: a KPI card, a chart card and a module's own block over
