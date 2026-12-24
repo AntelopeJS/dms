@@ -50,6 +50,8 @@ import {
   agentConnectionsTableName,
   attachmentsTableName,
   auditEventsTableName,
+  ERASED_AUDIT_ACTOR_ID,
+  erasedUserOf,
   isTenantBeingDeleted,
   logAuditFailure,
   mcpActionProposalsTableName,
@@ -267,6 +269,17 @@ function withModifiedFields(
   });
 }
 
+/**
+ * `event` as a deletion records it: that something changed, and no value, which
+ * may name the deleted member, nor their id as the record's.
+ */
+function withoutMember(event: AuditEvent, userId: string): AuditEvent {
+  const { before, after, valueKinds, recordLabel, ...kept } = event;
+  return event.recordId === userId
+    ? { ...kept, recordId: ERASED_AUDIT_ACTOR_ID }
+    : kept;
+}
+
 async function recordEvents(
   principal: AuditPrincipal,
   write: WriteEvent,
@@ -282,7 +295,13 @@ async function recordEvents(
   const recorded = optedIn
     ? withRowValues(write, events, optedIn)
     : withModifiedFields(events, await modelRows);
-  if (recorded.length > 0) await RecordAuditEvents(recorded);
+  const erased = erasedUserOf(principal);
+  if (recorded.length === 0) return;
+  await RecordAuditEvents(
+    erased === undefined
+      ? recorded
+      : recorded.map((event) => withoutMember(event, erased)),
+  );
 }
 
 function currentStepPrincipal(): AuditPrincipal | undefined {

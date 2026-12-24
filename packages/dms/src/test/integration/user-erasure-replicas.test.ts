@@ -171,6 +171,31 @@ const removalsRun = (db: Db) =>
 const keepNoteAbout = (db: Db, { userId }: LeavingMember) =>
   db.collection("dms-core__replica-notes").insertOne({ memberId: userId });
 
+/** Records that someone else wrote the member's name, which only their account tells is theirs. */
+const writeMemberName = (db: Db) =>
+  db.collection<RawRow>("dms-tenant__audit_events").insertOne({
+    _id: "written-about-the-member",
+    _instance: DEFAULT_TENANT_ID,
+    table: "replica-assignments",
+    recordId: "assignment-1",
+    action: "update",
+    changedFields: ["assignee"],
+    before: { assignee: "Leaving Member" },
+    actorId: "replica-host",
+    actor: { kind: "system", id: "replica-host", name: "Replica host" },
+    origin: { surface: "cron" },
+    at: new Date(),
+  });
+
+const assigneeWritten = async (db: Db) => {
+  const event = await db
+    .collection<RawRow & { before: Record<string, string> }>(
+      "dms-tenant__audit_events",
+    )
+    .findOne({ _id: "written-about-the-member" });
+  return event?.before;
+};
+
 const notesAbout = (db: Db, { userId }: LeavingMember) =>
   db.collection("dms-core__replica-notes").countDocuments({ memberId: userId });
 
@@ -189,6 +214,11 @@ async function failedTries(db: Db, count: number): Promise<void> {
   }
 }
 
+/** Resolves once the process of `replica` ended. */
+async function exited(replica: ReplicaProcess): Promise<void> {
+  while (replica.running) await sleep(POLL_MS);
+}
+
 /** Resolves once no erasure is stored, whichever way it ended. */
 async function erasureEnded(db: Db, replicas: ReplicaProcess[]): Promise<void> {
   const deadline = Date.now() + ERASURE_DEADLINE_MS;
@@ -201,6 +231,28 @@ async function erasureEnded(db: Db, replicas: ReplicaProcess[]): Promise<void> {
     }
     await sleep(POLL_MS);
   }
+}
+
+/** Kills a server while it rewrites the audit values, and lets a new one finish. */
+async function cutDuringRewrite(
+  startReplica: (env?: Record<string, string>) => Promise<ReplicaProcess>,
+  db: Db,
+  replicas: ReplicaProcess[],
+): Promise<Record<string, string> | undefined> {
+  const killed = { REPLICA_HOST_KILL_ON_WRITE: "audit_events:update" };
+  const first = await startReplica(killed);
+  const member = await joinedMember(first);
+  await writeMemberName(db);
+
+  const response = await leave(first, member);
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  await exited(first);
+  expect(await accountsOf(db, member)).to.equal(0);
+  expect(await erasuresLeft(db)).to.equal(1);
+
+  await startReplica();
+  await erasureEnded(db, replicas);
+  return assigneeWritten(db);
 }
 
 describe("[integration] a deleted member is erased whatever happens to the server", function () {
@@ -304,6 +356,11 @@ describe("[integration] a deleted member is erased whatever happens to the serve
     expect(await notesAbout(db, member)).to.equal(0);
   });
 
+  it("finishes on the next start when the server is killed while the values of the audit trail are rewritten (fails when the name is not stored with the deletion)", async () => {
+    const written = await cutDuringRewrite(startReplica, db, replicas);
+    expect(written).to.deep.equal({ assignee: "erased-member" });
+  });
+
   for (const [write, when, missed] of CUTS) {
     it(`finishes on the other instance when the server is killed ${when} (fails when ${missed})`, async () => {
       const first = await startReplica({ REPLICA_HOST_KILL_ON_WRITE: write });
@@ -311,6 +368,7 @@ describe("[integration] a deleted member is erased whatever happens to the serve
       const member = await joinedMember(first);
       await joinSecondWorkspace(db, member);
       await keepNoteAbout(db, member);
+      await writeMemberName(db);
 
       expect(await leaveCutOff(first, member)).to.equal(true);
       await first.kill();
@@ -320,6 +378,9 @@ describe("[integration] a deleted member is erased whatever happens to the serve
       expect(await accountsOf(db, member)).to.equal(0);
       expect(await membershipsOf(db, member)).to.equal(0);
       expect(await notesAbout(db, member)).to.equal(0);
+      expect(await assigneeWritten(db)).to.deep.equal({
+        assignee: "erased-member",
+      });
       const workspaces = [DEFAULT_TENANT_ID, SECOND_WORKSPACE];
       expect(await removalsRun(db)).to.have.members(workspaces);
       const tries = await triesRun(db);

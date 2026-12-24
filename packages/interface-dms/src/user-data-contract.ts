@@ -333,8 +333,7 @@ async function checkTenantExport(
  * `event stream <stream>.<rollup>.<group>`.
  *
  * The DMS's own audit trail, `audit_events`, is read like any other stream.
- * The DMS erases who made a write and leaves what was written: `before`,
- * `after`, `recordId` and `recordLabel` fail the check when they name the user.
+ * The DMS erases the user from who made a write and from what was written.
  *
  * An event is readable a few seconds after it was appended. When the module
  * depends on `@antelopejs/interface-event-store`, the check waits 5 seconds

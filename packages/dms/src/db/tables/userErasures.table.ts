@@ -27,14 +27,19 @@ type UserErasureStage = "account" | "modules";
  * An account being deleted, then one whose `Hook.USER_DELETED` handlers have
  * not all succeeded, under the id of the user. The row is written before
  * anything is deleted and goes with its last pending handler, so it names the
- * member, by id and email and never by name, only while a module may still do
- * so.
+ * member only while a module or the audit trail may still do so.
  */
 @RegisterTable(userErasuresTableName, CORE_SCHEMA_NAME)
 export class UserErasure extends Table {
   @Field("string") declare _id: string;
 
   @Field("string") declare email: string;
+
+  /**
+   * The account's name, set just before it is deleted: the erasure of the audit
+   * trail searches for it, and the account no longer tells it.
+   */
+  @Field("string") declare name?: string;
 
   @Field(["string"]) declare tenantIds: string[];
 

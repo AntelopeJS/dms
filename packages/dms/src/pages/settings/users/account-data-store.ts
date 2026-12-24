@@ -342,11 +342,11 @@ export function selfDeletionPayload(
  *
  * It runs as the erased member, not as the member's request or whoever
  * called it: the writes of the deletion and of the `Hook.USER_DELETED`
- * handlers, which run after the DMS erased the member from every trail, are
- * recorded without naming them.
+ * handlers are recorded without naming them and without the values they wrote,
+ * since the erasure of the audit trail may have run before them.
  */
 export function deleteAccount(user: User): Promise<void> {
-  return runAsErasedMember(() => deleteAccountRows(user));
+  return runAsErasedMember(user._id, () => deleteAccountRows(user));
 }
 
 async function deleteAccountRows(user: User): Promise<void> {

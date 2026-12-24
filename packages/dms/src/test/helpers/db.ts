@@ -141,3 +141,15 @@ export async function unsetRawField(
     await client.close();
   }
 }
+
+const ERASURE_DEADLINE_MS = 15_000;
+const ERASURE_POLL_MS = 50;
+
+/** Waits until no deletion has a handler left to run, those run after its answer included. */
+export async function erasuresEnded(): Promise<void> {
+  const deadline = Date.now() + ERASURE_DEADLINE_MS;
+  while ((await countRawDocuments("user_erasures")) > 0) {
+    if (Date.now() > deadline) throw new Error("an erasure did not end");
+    await new Promise((resolve) => setTimeout(resolve, ERASURE_POLL_MS));
+  }
+}

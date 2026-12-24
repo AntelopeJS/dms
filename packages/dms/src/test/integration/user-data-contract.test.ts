@@ -155,31 +155,29 @@ describe("[integration] assertUserDataContract reads the event streams", functio
     ).to.be.below(ONE_WAIT_MS);
   });
 
-  it("fails on the values the DMS's own audit trail keeps, and on nothing it erases", async () => {
+  it("passes a store that edits the user's own record as that user, which only the DMS's audit trail keeps", async () => {
     expect(
       await findingsOf({
         userData: "erased",
         tables: [],
-        store: async ({ userId, name, tenantId }) => {
+        store: async ({ userId, email, name, tenantId }) => {
           await RecordAuditEvents([
             {
               tenantId,
-              table: "user-data-contract-records",
-              recordId: "record-1",
+              table: "user-data-contract-profiles",
+              recordId: userId,
               action: "update",
-              changedFields: ["owner"],
+              changedFields: ["name", "email", "owner"],
               actor: { kind: "user", id: userId, name },
               origin: { surface: "dashboard" },
-              before: { owner: name },
-              after: { owner: userId },
+              before: { name, email, owner: name },
+              after: { name: `${name} (edited)`, email, owner: userId },
+              recordLabel: name,
             },
           ]);
         },
       }),
-      "a check that skips the values, or an erasure that leaves the actor",
-    ).to.have.members([
-      "- event stream audit_events.after.owner still names the deleted user after USER_DELETED",
-      "- event stream audit_events.before.owner still names the deleted user after USER_DELETED",
-    ]);
+      "an erasure that leaves the values, the record id or the record's name",
+    ).to.deep.equal([]);
   });
 });
