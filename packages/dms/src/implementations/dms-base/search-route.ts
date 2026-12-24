@@ -32,6 +32,7 @@ import {
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { SearchableMeta } from "@antelopejs/interface-dms/base";
+import { dataTypeFilter } from "@antelopejs/interface-dms/base/data-types/core";
 import { ownValue } from "../../utils/own-value";
 import { resolveFilterTokens } from "./filter-tokens";
 import {
@@ -85,7 +86,7 @@ function resolveSearchFilter(
     getTableViewMetaFor(target.thisObj).columns,
     field,
   )?.type;
-  return columnType?.filter.bind(columnType);
+  return columnType && dataTypeFilter(columnType);
 }
 
 function applySearchFilter(

@@ -6,11 +6,12 @@ import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
 import type { User } from "../../auth/db";
 import type { RowActionRule } from "../types/row-action";
 import type { TableViewMeta } from "./meta";
-import type { TableViewFooterSummary } from "./options";
 import type {
   FooterSummaryValues,
   RowBulkOperationParams,
+  TableViewExportRequest,
   TableViewImportRead,
+  TableViewSummaryRequest,
 } from "./internal/data-functions";
 
 /**
@@ -51,17 +52,10 @@ export const countWithSearch =
   >();
 
 /** @internal */
-export const summarizeWithSearch = InterfaceFunction<
-  // oxlint-disable-next-line eslint/max-params -- The runtime implements summarizeWithSearch with this positional interface signature.
-  (
-    thisObj: DataControllerInstance,
-    ctx: RequestContext,
-    listParams: Parameters.ListParameters,
-    summaries: Record<string, TableViewFooterSummary>,
-    user?: User,
-    permissions?: Set<string>,
-  ) => Promise<FooterSummaryValues>
->();
+export const summarizeWithSearch =
+  InterfaceFunction<
+    (request: TableViewSummaryRequest) => Promise<FooterSummaryValues>
+  >();
 
 /**
  * A table's rows as a route outside its data controller reads them (a page's
@@ -108,16 +102,11 @@ export const BULK_ALL_MATCHING_KEY = "allMatching";
 
 /** @internal */
 export const startExport = InterfaceFunction<
-  // oxlint-disable-next-line eslint/max-params -- The runtime implements startExport with this positional interface signature.
-  (
-    thisObj: DataControllerInstance,
-    ctx: RequestContext,
-    listParams: Parameters.ListParameters,
-    format?: string,
-    delivery?: string,
-    ids?: string[],
-    user?: User,
-  ) => { jobId: string; format: string; extension: string }
+  (request: TableViewExportRequest) => {
+    jobId: string;
+    format: string;
+    extension: string;
+  }
 >();
 
 /** @internal */

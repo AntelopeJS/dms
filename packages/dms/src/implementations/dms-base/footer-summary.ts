@@ -1,9 +1,5 @@
-import type { RequestContext } from "@antelopejs/interface-api";
 import { GetDataControllerMeta } from "@antelopejs/interface-data-api";
-import {
-  type Parameters,
-  Validation,
-} from "@antelopejs/interface-data-api/components";
+import { Validation } from "@antelopejs/interface-data-api/components";
 import type {
   DataAPIMeta,
   StoredRow,
@@ -14,19 +10,16 @@ import type {
   ValueProxy,
   ValueProxyOrValue,
 } from "@antelopejs/interface-database";
-import type { User } from "@antelopejs/interface-dms/auth/db";
 import { assertRowRule } from "@antelopejs/interface-dms/base/table-view/internal/row-rule-shape";
-import type { FooterSummaryValues } from "@antelopejs/interface-dms/base/table-view/internal/data-functions";
 import type {
-  TableViewFooterSummary,
-  TableViewSummaryOperation,
-  summarizeWithSearch as SummarizeDeclaration,
-} from "@antelopejs/interface-dms/base/table-view";
+  FooterSummaryValues,
+  TableViewSummaryRequest,
+} from "@antelopejs/interface-dms/base/table-view/internal/data-functions";
+import type { TableViewSummaryOperation } from "@antelopejs/interface-dms/base/table-view";
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
 import { isRuleOperand, type RuleOperand } from "./row-rule-operand";
 import { buildFilteredQuery, resolveListScope } from "./search-route";
 
-type SummaryReceiver = globalThis.Parameters<typeof SummarizeDeclaration>[0];
 type Row = ValueProxy<StoredRow>;
 type Condition = ValueProxyOrValue<boolean>;
 type FieldReader = (field: string) => ValueProxy<StoredRow[string]>;
@@ -131,37 +124,36 @@ const SUMMARY_OPERATIONS: Record<TableViewSummaryOperation, SummaryReader> = {
 };
 
 function fieldReader(
-  thisObj: SummaryReceiver,
+  controller: TableViewSummaryRequest["controller"],
   meta: DataAPIMeta,
   row: Row,
 ): FieldReader {
   return (field) =>
-    Validation.UnlockRequest<StoredRow, string>(thisObj, meta, row, field);
+    Validation.UnlockRequest<StoredRow, string>(controller, meta, row, field);
 }
 
 /**
  * The footer summaries over every row the request's filters, search and
  * archive view list, each narrowed by its own `where` rule.
  */
-// oxlint-disable-next-line eslint/max-params -- The interface invokes this implementation positionally with receiver, request, filters, summaries, user and permission arguments.
-export async function summarizeWithSearch(
-  thisObj: SummaryReceiver,
-  reqCtx: RequestContext,
-  params: Parameters.ListParameters,
-  summaries: Record<string, TableViewFooterSummary>,
-  user?: User,
-  permissions?: Set<string>,
-): Promise<FooterSummaryValues> {
+export async function summarizeWithSearch({
+  controller,
+  ctx,
+  listParams,
+  summaries,
+  user,
+  permissions,
+}: TableViewSummaryRequest): Promise<FooterSummaryValues> {
   const { query } = buildFilteredQuery(
-    await resolveListScope(thisObj, reqCtx, params, user, permissions),
+    await resolveListScope(controller, ctx, listParams, user, permissions),
   );
-  const meta = GetDataControllerMeta(thisObj);
+  const meta = GetDataControllerMeta(controller);
   const entries = await Promise.all(
     Object.entries(summaries).map(async ([id, summary]) => {
       const { where } = summary;
       const rows = where
         ? query.filter((row: Row) =>
-            compileRowRule(where, fieldReader(thisObj, meta, row)),
+            compileRowRule(where, fieldReader(controller, meta, row)),
           )
         : query;
       const value = await SUMMARY_OPERATIONS[summary.op](

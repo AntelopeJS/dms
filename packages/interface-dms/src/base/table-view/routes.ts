@@ -43,7 +43,10 @@ import {
   type TableViewImportResult,
   type TableViewListPage,
 } from "./data-functions";
-import type { RowBulkOperationParams } from "./internal/data-functions";
+import type {
+  RowBulkOperationParams,
+  TableViewExportRequest,
+} from "./internal/data-functions";
 import { withAuditedRows } from "./internal/audit";
 import { withFilePromotion } from "./internal/files";
 import { withColumnConditions } from "./internal/column-conditions";
@@ -241,14 +244,14 @@ function createSummaryRoute(actionId: string): DataControllerCallback {
         user,
         getRequestTenantId(ctx),
       );
-      return summarizeWithSearch(
-        this,
+      return summarizeWithSearch({
+        controller: this,
         ctx,
         listParams,
         summaries,
         user,
         permissions,
-      );
+      });
     },
     args: [
       Context(),
@@ -480,7 +483,7 @@ export namespace TableViewRoutes {
     exportStart: DefaultRoutes.WithOptions(
       {
         func: async function (
-          this: globalThis.Parameters<typeof startExport>[0],
+          this: TableViewExportRequest["controller"],
           ...routeArgs: [
             RequestContext,
             Parameters.ListParameters,
@@ -499,15 +502,15 @@ export namespace TableViewRoutes {
             checkedUser,
             getRequestTenantId(ctx),
           );
-          return startExport(
-            this,
+          return startExport({
+            controller: this,
             ctx,
             listParams,
             format,
             delivery,
             ids,
             user,
-          );
+          });
         },
         args: [
           Context(),

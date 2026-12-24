@@ -13,6 +13,7 @@ import {
   getModifiedFields,
   LocalizationModifier,
 } from "@antelopejs/interface-database-decorators";
+import { dataTypeFilter } from "../../../component-options/data-type";
 import type { serializeType } from "../../data-types";
 import { adaptFieldValidationSchema } from "../../form-schema";
 import { ReadonlyBehaviorType } from "../../types";
@@ -158,7 +159,7 @@ export function decorateColumn(
   }
 
   if (options.filterable) {
-    Filter(options.type.filter.bind(options.type))(target, columnKey);
+    Filter(dataTypeFilter(options.type))(target, columnKey);
   }
 
   if (options.type.decorateField) {

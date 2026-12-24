@@ -1,6 +1,4 @@
 /** Stable number, string and date data types. @packageDocumentation */
-import type { RequestContext } from "@antelopejs/interface-api";
-import type { FilterValue } from "@antelopejs/interface-data-api/metadata";
 import type {
   ValueProxy,
   ValueProxyOrValue,
@@ -9,7 +7,11 @@ import { z } from "zod";
 import { parseValue } from "../../../utils/internal/value-parser";
 import { isString } from "../../../utils/internal/type-check";
 import { FormComponents } from "../../form-schema";
-import { DataType, RegisterDataType } from "../core";
+import {
+  DataType,
+  type DataTypeFilterRequest,
+  RegisterDataType,
+} from "../core";
 import { whenValueSet } from "../internal/compare-types";
 import { ownEntry } from "../../../internal/own-entry";
 import { DefaultDataCompareTypes } from "../compare-types";
@@ -192,16 +194,9 @@ export class DateType extends DataType {
     });
   }
 
-  // oxlint-disable-next-line eslint/max-params -- This override preserves the positional DataType.filter contract used by callers.
-  override filter(
-    context: RequestContext,
-    proxy: ValueProxy<unknown>,
-    key: string,
-    value: FilterValue[0],
-    mode: string,
-    row: Parameters<DataType["filter"]>[5],
-  ): ValueProxyOrValue<boolean> {
-    const text = String(value);
+  override filter(request: DataTypeFilterRequest): ValueProxyOrValue<boolean> {
+    const { proxy, mode } = request;
+    const text = String(request.value);
     if (mode === "is" || mode === "is_not") {
       return this.sameDayFilter(proxy, text, mode === "is_not");
     }
@@ -212,7 +207,7 @@ export class DateType extends DataType {
     if (ordered !== undefined) {
       return whenValueSet(proxy, ordered);
     }
-    return super.filter(context, proxy, key, value, mode, row);
+    return super.filter(request);
   }
 
   private instant(value: string): Date {

@@ -164,7 +164,14 @@ function filterQuery(type, mode, value) {
     /** @param {string} pattern */
     match: (pattern) => ({ match: pattern }),
   };
-  return type.filter({}, proxy, "field", value, mode, {});
+  return type.filter({
+    context: {},
+    proxy,
+    key: "field",
+    value,
+    mode,
+    row: {},
+  });
 }
 
 await test("a filter typed as printed looks for the stored compact identifier (fails when the typed text reaches the database as typed)", () => {
