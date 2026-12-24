@@ -103,6 +103,24 @@ describe("[integration] a server stops while it exports", function () {
     await other.stop();
   });
 
+  it("fails the job of a killed server after the next start, and not the one another server runs (fails when nobody ends the job, or when every job pending at the start ends)", async () => {
+    const database = newDatabase();
+    const killed = await startReplica(database);
+    const left = await startExport(killed);
+    const running = await startExport(await startReplica(database));
+    await killed.kill();
+
+    const next = await startReplica(database);
+    const statusOfLeft = () => statusOf(database, left.jobId);
+    await until(async () => (await statusOfLeft()) !== ExportStatus.pending);
+    await sleep(LEASE.staleAfterMs);
+
+    expect(await statusOfLeft(), next.log).to.equal(ExportStatus.failed);
+    expect(await statusOf(database, running.jobId), next.log).to.equal(
+      ExportStatus.pending,
+    );
+  });
+
   itOnPosix(
     "leaves no scratch file once a server asked to stop has stopped (fails when only the next start deletes it)",
     async () => {
