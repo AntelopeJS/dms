@@ -39,7 +39,7 @@
     "typecheck": "antelopejs-tsc --noEmit",
     "test": "pnpm run build && node --test tests/*.test.mjs",
     "prepack": "pnpm run build && pnpm run check:exports && pnpm run check:proxies",
-    "check:exports": "node scripts/check-exports.mjs",
+    "check:exports": "antelopejs-check-exports",
     "check:proxies": "node scripts/check-proxies.mjs",
     "release": "release-it",
     "knip": "knip"
@@ -72,7 +72,7 @@
     "@antelopejs/interface-database-decorators": "~0.6.0",
     "@antelopejs/interface-event-store": "~0.1.0",
     "@antelopejs/interface-file-storage": "~0.1.10",
-    "@antelopejs/tooling-configs": "~0.12.0",
+    "@antelopejs/tooling-configs": "https://pkg.pr.new/@antelopejs/tooling-configs@07f8730",
     "@types/node": "^24.19.5",
     "@types/randomstring": "^1.3.0",
     "knip": "^6.34.0",
