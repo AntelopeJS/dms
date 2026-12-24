@@ -6,8 +6,6 @@ import type { InputProps } from "@nuxt/ui/components/Input.vue";
 interface PasswordInputProps {
   /** Rings the field in the error ink and marks it invalid. */
   invalid?: boolean;
-  /** Writes "Show" / "Hide" on the toggle (a new password being chosen). */
-  labelledToggle?: boolean;
   /** The lock icon before the value. */
   hasLockIcon?: boolean;
   disabled?: boolean;
@@ -17,7 +15,6 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PasswordInputProps>(), {
   invalid: false,
-  labelledToggle: false,
   hasLockIcon: false,
   disabled: false,
 });
@@ -55,11 +52,6 @@ const toggleAriaLabel = computed(() =>
       : "dms.form.input.show_password",
   ),
 );
-const toggleLabel = computed(() =>
-  props.labelledToggle
-    ? t(isVisible.value ? "dms.form.input.hide" : "dms.form.input.show")
-    : undefined,
-);
 </script>
 
 <template>
@@ -75,9 +67,8 @@ const toggleLabel = computed(() =>
         color="neutral"
         variant="ghost"
         size="xs"
-        :square="!props.labelledToggle"
+        square
         :icon="isVisible ? HIDE_ICON : SHOW_ICON"
-        :label="toggleLabel"
         :aria-label="toggleAriaLabel"
         :aria-pressed="isVisible"
         :aria-controls="controlledId"

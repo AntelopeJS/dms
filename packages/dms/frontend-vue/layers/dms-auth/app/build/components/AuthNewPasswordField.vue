@@ -27,7 +27,6 @@ const password = defineModel<string | undefined>();
       autocomplete="new-password"
       :aria-describedby="RULES_ID"
       :disabled="props.disabled"
-      labelled-toggle
       has-lock-icon
     />
 
