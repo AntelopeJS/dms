@@ -41,6 +41,12 @@ export class UserErasure extends Table {
    */
   @Field("string") declare name?: string;
 
+  /**
+   * What else the erasure of the audit trail searches for: the addresses and
+   * names a member deleted earlier went by, which nothing tells once it began.
+   */
+  @Field("any") declare knownAs?: { emails: string[]; names: string[] } | null;
+
   @Field(["string"]) declare tenantIds: string[];
 
   @Field("string") declare reason: UserDeletionReason;

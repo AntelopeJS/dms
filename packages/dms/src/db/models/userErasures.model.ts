@@ -25,13 +25,21 @@ export class UserErasureModel extends BasicDataModel(
   /**
    * Stores an erasure unless the same account has one, which may have more
    * handlers left to run.
+   *
+   * @returns The stored one
    */
-  async recordIfNone(erasure: Omit<UserErasure, "revision">): Promise<void> {
-    if (await this.get(erasure._id)) return;
+  async recordIfNone(
+    erasure: Omit<UserErasure, "revision">,
+  ): Promise<Omit<UserErasure, "revision">> {
+    const stored = await this.get(erasure._id);
+    if (stored) return stored;
     try {
       await this.table.insert({ ...erasure, revision: randomUUID() }).run();
+      return erasure;
     } catch (error) {
-      if (!(await this.get(erasure._id))) throw error;
+      const storedMeanwhile = await this.get(erasure._id);
+      if (!storedMeanwhile) throw error;
+      return storedMeanwhile;
     }
   }
 
