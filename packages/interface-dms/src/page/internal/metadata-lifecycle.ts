@@ -173,7 +173,22 @@ export function prepareOwnComponents(
   });
 }
 
-/** @internal */
+/**
+ * Claim a component's permissions now, and hand back the serialization to
+ * await later.
+ *
+ * The split is what keeps the registration attributable: `RegisterPermission`
+ * reads the responsible module off the call stack, and every component after
+ * the first used to register from a continuation of the previous one's
+ * `serialize()` — where that stack is gone, so the core had no module to
+ * sweep them from.
+ *
+ * A component's children are prepared with it, each under the permission id
+ * of its position: they take part in per-request filtering under that id, so
+ * a child that never claimed it would have its `onFilter` skipped.
+ *
+ * @internal
+ */
 export function prepareComponent(
   page: PageMetadata,
   component: Component,
@@ -212,7 +227,20 @@ export function registerComponentNode(
   });
 }
 
-/** @internal */
+/**
+ * Run a component's `onCreated` hook, once per registration whatever the
+ * number of positions the same instance occupies — the hook registers side
+ * effects (a table view's form sub-pages, a chart's realtime topic), and
+ * running it twice registers them twice.
+ *
+ * A nested component's hook is isolated the way `addExtension` isolates an
+ * extension's: it never ran before this walk existed, so letting it abort a
+ * page that used to register would turn a quietly inert component into a
+ * screen that no longer serves. The page's own components keep aborting it —
+ * a half-registered page is worse than none.
+ *
+ * @internal
+ */
 export function notifyPageCreated(
   page: PageMetadata,
   node: ComponentTreeNode,
@@ -221,7 +249,14 @@ export function notifyPageCreated(
   components.notifyPageCreated(page, node, () => owner.notifiedComponents);
 }
 
-/** @internal */
+/**
+ * A page's permission ids are derived from its `fullId`, so a metadata
+ * instance that has already been replaced (dev hot reload re-registers the
+ * page under a new class) shares them with the live one. Only the current
+ * owner — or nobody, when the page is gone for good — may take them down.
+ *
+ * @internal
+ */
 export function ownsPagePermissions(page: PageMetadata): boolean {
   const owner = pageMetadataByFullId.get(page.pageInfo?.fullId ?? "");
   return owner === undefined || owner === page;

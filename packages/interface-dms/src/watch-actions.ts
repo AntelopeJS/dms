@@ -23,3 +23,9 @@ export interface WatchAction {
   onParam?: WatchActionCondition | WatchActionCondition[];
   requirePermission?: string;
 }
+
+export interface WatchOptions<F extends string> {
+  params?: WatchFunctionParams<F>;
+  onParam?: WatchActionCondition | WatchActionCondition[];
+  requirePermission?: string;
+}

@@ -1,15 +1,7 @@
 /** @internal @packageDocumentation */
 import type { TableViewAuditOptions } from "../../../audit-trail";
-import type {
-  CustomButtonSerialized,
-  CustomButton,
-} from "../../types/custom-button";
-import type {
-  TableViewRowActionOptionsSerialized,
-  TableViewRowActionOptions,
-} from "./option-row-actions";
-import type { ComponentInfoSerialized } from "../../../component";
-import type { FormPropsSerialized } from "../../form-types";
+import type { CustomButton } from "../../types/custom-button";
+import type { TableViewRowActionOptions } from "./option-row-actions";
 import type {
   QueryParamFilters,
   RouteParamFilters,
@@ -19,8 +11,6 @@ import type {
   TableViewReorderOptions,
 } from "./option-filtering";
 import type {
-  TableViewTabSerialized,
-  TableViewViewsSerialized,
   TableViewRowClick,
   TableViewInlineEditOption,
   TableViewColumnsOptions,
@@ -28,90 +18,18 @@ import type {
   TableViewViewsOptions,
 } from "./option-views";
 import type {
-  TableViewDisplayOptionSerialized,
   KanbanOptions,
   GroupedOptions,
   TableViewCardOptions,
   TableViewDisplayOption,
 } from "./option-displays";
-import type {
-  TableViewFormPageUrls,
-  FormContainer,
-  TableViewFormSetup,
-} from "./option-forms";
-import type {
-  TableViewExpandableSerialized,
-  TableViewExpandableOptions,
-} from "./option-expandable";
-import type {
-  TableViewFooterSerialized,
-  TableViewFooterOptions,
-} from "./option-footer";
+import type { FormContainer, TableViewFormSetup } from "./option-forms";
+import type { TableViewExpandableOptions } from "./option-expandable";
+import type { TableViewFooterOptions } from "./option-footer";
 import type { TableViewLiveHoldOptions } from "./option-live-hold";
-import type {
-  TableViewEmptyStatesSerialized,
-  TableViewEmptyStates,
-} from "./option-empty-states";
-import type { TableViewSourceSerialized } from "../source";
+import type { TableViewEmptyStates } from "./option-empty-states";
 import type { RowActionRule } from "../../types/row-action";
 import type { TableViewGuards } from "../../types/guards";
-
-export interface TableViewOptionsSerialized extends Omit<
-  TableViewOptions,
-  | "columns"
-  | "customButtons"
-  | "rowActions"
-  | "kanban"
-  | "displays"
-  | "formSlots"
-  | "forms"
-  | "expandable"
-  | "tabs"
-  | "tabsFrom"
-  | "views"
-  | "footer"
-  | "emptyStates"
-> {
-  enableTableExport: boolean;
-  /** Whether the controller mounts both the `import` and the `new` routes, and the caller may add rows. */
-  enableTableImport: boolean;
-  /** Whether the controller declares `@Searchable` fields to search in. */
-  searchable: boolean;
-  customButtons?: CustomButtonSerialized[];
-  defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
-  rowActions?: TableViewRowActionOptionsSerialized;
-  formComponents: Record<
-    string,
-    ComponentInfoSerialized<FormPropsSerialized> | undefined
-  >;
-  defaultSort?: { field: string; desc?: boolean };
-  queryParamFilters?: QueryParamFilters;
-  routeParamFilters?: RouteParamFilters;
-  tabs?: TableViewTabSerialized[];
-  displays?: TableViewDisplayOptionSerialized[];
-  /**
-   * Resolved page-mode form URLs. Server-computed, so the frontend navigates to
-   * the very URLs the form sub-pages were registered under instead of rebuilding
-   * them from the browser path. Absent when the container is not a page.
-   */
-  formPages?: TableViewFormPageUrls;
-  expandable?: TableViewExpandableSerialized;
-  views?: TableViewViewsSerialized;
-  footer?: TableViewFooterSerialized;
-  emptyStates?: TableViewEmptyStatesSerialized;
-  /** Where a `TableView.fromSource` table reads its rows. */
-  source?: TableViewSourceSerialized;
-  /**
-   * Key of the table view in its page, which prefixes its URL keys
-   * (`?<tableId>.view=`). Set per request.
-   */
-  tableId?: string;
-  /**
-   * The table view is the only one its page carries: the short URL keys
-   * (`?view=`, `?tab=`) are its own. Set per request.
-   */
-  isSoleTableView?: boolean;
-}
 
 export interface TableViewOptions<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.

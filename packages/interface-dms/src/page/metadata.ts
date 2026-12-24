@@ -421,20 +421,6 @@ export class PageMetadata {
     return metadata.actionPermissions(component, this.pageInfo);
   }
 
-  /**
-   * Claim a component's permissions now, and hand back the serialization to
-   * await later.
-   *
-   * The split is what keeps the registration attributable: `RegisterPermission`
-   * reads the responsible module off the call stack, and every component after
-   * the first used to register from a continuation of the previous one's
-   * `serialize()` — where that stack is gone, so the core had no module to
-   * sweep them from.
-   *
-   * A component's children are prepared with it, each under the permission id
-   * of its position: they take part in per-request filtering under that id, so
-   * a child that never claimed it would have its `onFilter` skipped.
-   */
   private prepareComponent(component: Component, key: string) {
     return metadata.prepareComponent(this, component, key);
   }
@@ -483,28 +469,10 @@ export class PageMetadata {
     metadata.registerComponentNode(this, node);
   }
 
-  /**
-   * Run a component's `onCreated` hook, once per registration whatever the
-   * number of positions the same instance occupies — the hook registers side
-   * effects (a table view's form sub-pages, a chart's realtime topic), and
-   * running it twice registers them twice.
-   *
-   * A nested component's hook is isolated the way `addExtension` isolates an
-   * extension's: it never ran before this walk existed, so letting it abort a
-   * page that used to register would turn a quietly inert component into a
-   * screen that no longer serves. The page's own components keep aborting it —
-   * a half-registered page is worse than none.
-   */
   private notifyPageCreated(node: ComponentTreeNode) {
     metadata.notifyPageCreated(this, node);
   }
 
-  /**
-   * A page's permission ids are derived from its `fullId`, so a metadata
-   * instance that has already been replaced (dev hot reload re-registers the
-   * page under a new class) shares them with the live one. Only the current
-   * owner — or nobody, when the page is gone for good — may take them down.
-   */
   private ownsPagePermissions() {
     return metadata.ownsPagePermissions(this);
   }
@@ -574,17 +542,6 @@ export class PageMetadata {
     metadata.rebuildLayoutComponents(this);
   }
 
-  /**
-   * Give the page's controller its own copy of every route property it
-   * inherited, before decorating them.
-   *
-   * A page whose controller extends another page's — each page-mode form of a
-   * TableView extends the page carrying it — inherits that page's route
-   * properties by reference: `ControllerMeta.inherit` copies the map, not its
-   * entries. Decorating `user` here then rewrote the parent page's own guard
-   * too, so the page's `/pagelayout` route ended up asking for the permission
-   * of its last form (`<table>.view`), and a form page for the one after it.
-   */
   private ownRouteProperties() {
     metadata.ownRouteProperties(this.target);
   }

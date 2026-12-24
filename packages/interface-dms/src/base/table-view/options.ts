@@ -93,7 +93,7 @@ export type { TableViewExpandableOptions } from "./internal/option-expandable";
 
 export type { TableViewExpandableSerialized } from "./internal/option-expandable";
 
-export type { TableViewOptionsSerialized } from "./internal/option-contract";
+export type { TableViewOptionsSerialized } from "./internal/option-serialized";
 
 export type { FormContainerPageTexts } from "./internal/option-forms";
 
