@@ -40,8 +40,8 @@ skill (shipped with `@antelopejs/core`).
   change of a recurring event with `applyCalendarRecurringChange` (experimental) and checks
   `isCalendarConflict`. It loops over `changes`, answers refusals and conflicts by `index`, and
   publishes on the block's `source.realtimeTopic` itself, because a save publishes nothing
-  (`docs/04.components/15.calendar.md`, `16.calendar-save-route.md`, `17.calendar-booking.md`,
-  `18.calendar-routes.md`). Plan events on people, rooms or vehicles with the experimental `resources`
+  (`https://dms.antelopejs.com/docs/components/calendar`,
+  `https://dms.antelopejs.com/docs/components/calendar-routes`). Plan events on people, rooms or vehicles with the experimental `resources`
   and `timeline` views: a `resources.items` list (option or route), `resourceIds` on each event, and
   `resources.slots` for a timeline by named part of the day.
 - **Blocks fetch their own data** through URLs (`fetchUrl`, `submitUrl`), usually routes declared
