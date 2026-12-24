@@ -12,10 +12,6 @@ interface Health {
   checkedAt: string;
 }
 
-interface BatchPayload {
-  server5xx?: number;
-}
-
 const props = defineProps<Props>();
 
 const { t } = useI18n();
@@ -31,20 +27,17 @@ const live = usePageLive();
 
 const missedServerErrors = ref(0);
 
-useRealtimeTopic(
-  () => props.realtimeTopic,
-  (event) => {
-    if (!live.isPaused.value || !("payload" in event)) return;
-    const payload: BatchPayload = (event.payload ?? {});
-    if (!payload.server5xx) return;
-    missedServerErrors.value += payload.server5xx;
-    live.setMissedDetail({
-      text: "$demo.blocks.live.in_5xx",
-      params: { count: missedServerErrors.value },
-      tone: "error",
-    });
-  },
-);
+live.onMissed((event) => {
+  if (event.topic !== props.realtimeTopic) return;
+  const server5xx = Number(event.payload?.server5xx ?? 0);
+  if (!server5xx) return;
+  missedServerErrors.value += server5xx;
+  live.setMissedDetail({
+    text: "$demo.blocks.live.in_5xx",
+    params: { count: missedServerErrors.value },
+    tone: "error",
+  });
+});
 
 watch(live.isPaused, (isPaused) => {
   if (!isPaused) missedServerErrors.value = 0;

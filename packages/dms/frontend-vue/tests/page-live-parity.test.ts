@@ -128,6 +128,32 @@ describe("the pause counter", () => {
     expect(tally.total.value).toBe(0);
   });
 
+  it("hands a component each event its count includes, once, the ones the pause cut short too (fails when a component learns only of what arrives paused, or once per block)", async () => {
+    const statuses: unknown[] = [];
+    const app = createApp(
+      defineComponent({
+        setup() {
+          usePageLive().onMissed((event) =>
+            statuses.push(event.payload?.statusCode),
+          );
+          return () => h("div");
+        },
+      }),
+    );
+    app.mount(document.createElement("div"));
+    mounted.push(app);
+    const live = install({ maxRate: 5 });
+    mountBlock();
+    mountBlock();
+    await publish({ statusCode: 200 });
+    await publish({ statusCode: 500 });
+    live.pause();
+    await publish({ statusCode: 503 });
+
+    expect(statuses).toEqual([500, 503]);
+    expect(live.missedCount.value).toBe(2);
+  });
+
   it("counts every event a pause cut short, not only the first", async () => {
     const live = install({ maxRate: 5 });
     mountBlock();
