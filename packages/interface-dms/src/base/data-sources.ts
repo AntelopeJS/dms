@@ -1,5 +1,4 @@
-// oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the public BlockResponseShape type name in this subpath's declarations.
-import type { BlockOptionSchema, BlockResponseShape } from "./block-registry";
+import type { BlockOptionSchema, BlockResponseKind } from "./block-registry";
 
 /**
  * A route a developer wrote, offered to a source editor as something a block can
@@ -19,8 +18,7 @@ export interface DataSourceDefinition {
   title: string;
   description?: string;
   /** The shape the route answers with, so only blocks that can read it offer it. */
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published source compatibility property and type cannot be renamed.
-  responseShape: BlockResponseShape;
+  responseKind: BlockResponseKind;
   /** The route's path, as a block would fetch it. */
   path: string;
   /** Defaults to GET; a source that changes something is not a source. */
@@ -68,12 +66,11 @@ export function RegisterDataSource(definition: DataSourceDefinition): void {
  * sources without anything having to invalidate a cache.
  */
 export function ListDataSources(
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published BlockResponseShape type name.
-  response?: BlockResponseShape,
+  response?: BlockResponseKind,
 ): DataSourceDefinition[] {
   const all = Array.from(SOURCES.values());
   return response
-    ? all.filter((source) => source.responseShape === response)
+    ? all.filter((source) => source.responseKind === response)
     : all;
 }
 

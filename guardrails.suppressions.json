@@ -1,6 +1,5 @@
 {
   "rules": {
-    "anti-slop/no-shape-in-symbol-names": 14,
     "anti-slop/no-unknown-parameters": 5,
     "anti-slop/no-unsafe-dictionary-type": 50,
     "eslint/max-params": 6

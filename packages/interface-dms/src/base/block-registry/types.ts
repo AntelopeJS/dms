@@ -123,8 +123,7 @@ export interface BlockOptionUi {
    * list wants those points as entries. Without it an editor would let someone
    * wire a series into a slot that renders a single value.
    */
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published source compatibility property and its public type name.
-  responseShape?: BlockResponseShape;
+  responseKind?: BlockResponseKind;
   /**
    * The option this block reads its period from, for a `dataSource` option.
    *
@@ -141,8 +140,7 @@ export interface BlockOptionUi {
  * `value` is one number, `series` one point per group, `items` those points as a
  * ranked list, and `card` a number and its series together.
  */
-// oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- This type name is part of the published wildcard-subpath contract.
-export type BlockResponseShape = "value" | "series" | "items" | "card";
+export type BlockResponseKind = "value" | "series" | "items" | "card";
 
 /**
  * A resource aspect a field must carry for an option naming it to work at

@@ -1,4 +1,3 @@
-import type { DataSourceDefinition } from "@antelopejs/interface-dms/base/data-sources";
 import type {
   BlockCatalog,
   BlockInitialChild,
@@ -39,13 +38,9 @@ interface DeclaredBlockType {
   initialChildren?: BlockInitialChild[];
 }
 
-/** What the installed DMS reports for a declared source: the descriptor, with the kind of response under the DMS's own name. */
-type DeclaredDataSource = Omit<DataSourceDescriptor, "responseKind"> &
-  Pick<DataSourceDefinition, "responseShape">;
-
 interface BlockTypesModule {
   ListBlockTypes: () => DeclaredBlockType[];
-  ListDataSources: (response?: string) => DeclaredDataSource[];
+  ListDataSources: (response?: string) => DataSourceDescriptor[];
 }
 
 let cached: BlockCatalog | undefined;
@@ -83,7 +78,7 @@ export function listDeclaredDataSources(
       id: source.id,
       title: source.title,
       description: source.description,
-      responseKind: source.responseShape,
+      responseKind: source.responseKind,
       path: source.path,
       method: source.method,
       params: source.params,

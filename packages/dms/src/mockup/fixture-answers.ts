@@ -263,7 +263,7 @@ const chartAnswer = objectAnswer([seriesKey]);
 
 /**
  * What a block reads, by the answer its `fetchUrl` option declares in the
- * registry (`responseShape`): every chart reads `series`, a KPI card `value`,
+ * registry (`responseKind`): every chart reads `series`, a KPI card `value`,
  * a chart card `card`.
  */
 const ANSWERS_BY_SOURCE = new Map<string, BlockAnswer>([
@@ -331,7 +331,7 @@ function answerOf(descriptor: BlockTypeDescriptor): BlockAnswer | undefined {
   const byType = ANSWERS_BY_TYPE.get(descriptor.type);
   if (byType) return byType(descriptor);
   const source = Object.hasOwn(descriptor.config, "fetchUrl")
-    ? descriptor.config.fetchUrl.ui?.responseShape
+    ? descriptor.config.fetchUrl.ui?.responseKind
     : undefined;
   return source === undefined ? undefined : ANSWERS_BY_SOURCE.get(source);
 }
