@@ -9,6 +9,20 @@ type ArchiveModeAction =
   | "restore"
   | "delete";
 
+/**
+ * The row actions of a table view in archive mode: `edit`, `duplicate` and
+ * `archive` on live rows, `restore` and `delete` on archived ones. A row is
+ * archived when its `archiveField` is `true`.
+ *
+ * An action left unset is turned on with that rule. A `rule` of its own is
+ * kept: the row must pass both. An action turned off stays off. The other
+ * actions are left as they are.
+ *
+ * `TableView` calls it when `archiveMode` is set. Call it only for row actions
+ * a module assembles without `TableView`.
+ *
+ * @returns New options; `rowActions` is not changed.
+ */
 export function applyArchiveModeDefaultRules<T extends object>(
   rowActions: TableViewRowActionOptions<T> | undefined,
   archiveField: string,

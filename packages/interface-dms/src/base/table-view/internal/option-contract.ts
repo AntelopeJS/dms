@@ -31,6 +31,10 @@ import type { TableViewEmptyStates } from "./option-empty-states";
 import type { RowActionRule } from "../../types/row-action";
 import type { TableViewGuards } from "../../types/guards";
 
+/**
+ * The options of `TableView()`. `T` is the data controller, whose fields the
+ * rules and the guards name.
+ */
 export interface TableViewOptions<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
@@ -116,6 +120,11 @@ export interface TableViewOptions<
    * ends the breadcrumb of its edit and details pages.
    */
   labelKey?: string;
+  /**
+   * The built-in actions on the rows, and the module's own. Left out, every
+   * built-in action is on for a user who holds its permission. See
+   * {@link TableViewRowActionOptions}.
+   */
   rowActions?: TableViewRowActionOptions<T>;
   /**
    * The controller's columns as this table view shows them, when one page
@@ -124,6 +133,10 @@ export interface TableViewOptions<
    * @example { hidden: ["workspace"] }
    */
   columns?: TableViewColumnsOptions;
+  /**
+   * Buttons the module adds to the table's toolbar, or to its page's header
+   * with `placement: "header"`.
+   */
   customButtons?: CustomButton[];
   /**
    * Where the add, edit and details forms open (a modal by default; `{ type:
@@ -132,7 +145,9 @@ export interface TableViewOptions<
    */
   formContainer?: FormContainer;
   /**
-   * Enable archive mode: replaces delete action with archive/restore
+   * Enable archive mode: a listed row is archived instead of deleted. An
+   * archived row leaves the list and can be restored or deleted from the
+   * archive. Registration throws without an `@ArchiveField` on the controller.
    */
   archiveMode?: boolean;
   /**
@@ -145,12 +160,16 @@ export interface TableViewOptions<
    */
   archivedCountLabel?: string;
   /**
-   * Default filters to apply when the table view is opened
+   * Default filters to apply when the table view is opened. Each shows as a
+   * chip of the filters row: the user can change its value, which the DMS keeps
+   * for them, but not remove it. One without a `value` opens the filters row,
+   * for the user to fill it in.
    */
   defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
   /**
    * Default sort configuration applied when no user preference exists, and
-   * the sort the table goes back to when the user clears theirs.
+   * the sort the table goes back to when the user clears theirs. Ascending
+   * without `desc`.
    */
   defaultSort?: { field: string; desc?: boolean };
   /**
@@ -293,7 +312,8 @@ export interface TableViewOptions<
    * `global: true`); it receives the normalized `context` prop.
    * `selfManagedData`/`capabilities` are the SSR source of truth for data
    * fetching + chrome; the matching client plugin (`registerTableViewDisplay`)
-   * supplies the id, label, icon and component.
+   * supplies the id, label, icon and component. Registration refuses an empty
+   * list without `kanban` or `grouped`.
    * @example [{ id: "table" }, { id: "cards" }]
    */
   displays?: TableViewDisplayOption[];
@@ -301,6 +321,7 @@ export interface TableViewOptions<
    * Display shown by default when the user has no saved preference. Defaults to
    * the first display offered: `table` when `displays` is left out. A phone
    * opens on `mobileDisplay` instead, `cards` when the table offers it.
+   * Registration refuses a display the table does not offer.
    */
   defaultDisplay?: string;
   /**
@@ -315,13 +336,15 @@ export interface TableViewOptions<
    * Defaults to `cards` when `displays` offers it, so a phone opens on a card
    * per row without the option; left out, a table that does not offer `cards`
    * opens phones on `defaultDisplay`. Name the table's own display
-   * (`mobileDisplay: "table"`) to keep phones on the grid.
+   * (`mobileDisplay: "table"`) to keep phones on the grid. Registration refuses
+   * a display the table does not offer.
    * @example { displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "table" }
    */
   mobileDisplay?: string;
   /**
    * Server-side guards that run before mutating actions (edit/delete/archive/
-   * restore/new). Throw with `assert(...)` from `@antelopejs/interface-api-util`
+   * restore/new), and before the `get` route answers a row. Throw with
+   * `assert(...)` from `@antelopejs/interface-api-util`
    * to abort the operation with an HTTP error and an i18n message key.
    * `this` inside a guard is the data controller instance, so models declared
    * with @Model are accessible.
@@ -357,14 +380,16 @@ export interface TableViewOptions<
    */
   forms?: Partial<Record<"new" | "edit" | "view", TableViewFormSetup>>;
   /**
-   * Skip the tenant access gate on every data route of this table view, the
-   * table-view mirror of the guards' `bypassTenantAccessGate` option. Reserved
+   * Skip the tenant access gate on the data routes that read this table view's
+   * rows (`get`, `list`, `select`, the counts and the footer summaries), the
+   * table-view mirror of the guards' `bypassTenantAccessGate` option. The gate
+   * still applies to the writes, the import and the export. Reserved
    * for tables that must stay readable when a gate denies the tenant (e.g.
    * invoices on the billing page of a suspended tenant) so it can regularize
    * its situation. Data routes are registered independently of pages, so the
    * opt-out is controller-level and latched: once any `TableView()` call on a
-   * controller declares it, the controller's routes bypass the gate wherever
-   * they are rendered. Permission checks still apply.
+   * controller declares it, the controller's read routes bypass the gate
+   * wherever they are rendered. Permission checks still apply.
    */
   bypassTenantAccessGate?: boolean;
   /**

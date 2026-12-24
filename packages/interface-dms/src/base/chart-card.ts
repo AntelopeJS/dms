@@ -13,16 +13,32 @@ import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import { HttpMethod } from "./types/http";
 
+/**
+ * The options of the card, without the chart it wraps. Its `fetchUrl` answers
+ * `{ value?, delta?, previousValue?, series, comparisonSeries? }`: the headline
+ * figures and the series its chart draws.
+ */
 export interface ChartCardProps extends BaseComponentProps {
+  /**
+   * Heading of the card, and the block's name. A `$`-prefixed i18n key is
+   * translated.
+   */
   title: string;
+  /** Small line under the headline, shown only when there is no "vs" figure. */
   description?: string;
+  /** Drawn before the title. The card has no icon without it. */
   icon?: string;
   /**
    * Where the data is read from. `{{params.X}}` and `{{query.X}}` name the
    * page URL, as in `BlockItemsSource.fetchUrl`.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
+  /**
+   * Id of the `PeriodSelector` the card follows. `fetchUrl` is requested with
+   * its period, and again on each change.
+   */
   periodScope?: string;
   /**
    * Topics the backend publishes on (`PublishMessage`) when the data moves:
@@ -30,6 +46,10 @@ export interface ChartCardProps extends BaseComponentProps {
    * through the page's `live` gate. The page registers them.
    */
   realtimeTopic?: string | string[];
+  /**
+   * How the headline, the value axis and the tooltip write a number. Defaults
+   * to `compact`.
+   */
   valueFormat?: ValueFormat;
   /**
    * ISO 4217 code of the amount ("USD"). Defaults to the project's currency:
@@ -43,7 +63,14 @@ export interface ChartCardProps extends BaseComponentProps {
    * 48210 the same way. The card passes it to its charts.
    */
   unit?: MoneyUnit;
+  /**
+   * Also applies to the "vs" figure, and to the chart's value axis and tooltip.
+   */
   valuePrecision?: ValuePrecision;
+  /**
+   * Shows the change the route answers as `delta`. Defaults to `true`; nothing
+   * shows while no comparison is selected.
+   */
   showDelta?: boolean;
   /**
    * Treat an increase as bad, for a metric where lower is better (errors,
@@ -62,6 +89,10 @@ export interface ChartCardProps extends BaseComponentProps {
    * default: a card's single series is named by its title.
    */
   showSeriesLegend?: boolean;
+  /**
+   * The legend's name for the current period. Defaults to "Period", in the
+   * reader's language.
+   */
   primaryLabel?: string;
   /**
    * The legend's name for the comparison series. Optional: with a
@@ -72,7 +103,13 @@ export interface ChartCardProps extends BaseComponentProps {
   comparisonLabel?: string;
 }
 
+/** What `ChartCard` takes: the options of the card and the chart it wraps. */
 export interface ChartCardBuilderOptions extends ChartCardProps {
+  /**
+   * A chart block, such as `ChartArea()`. The card gives it its series, its
+   * value format, its currency and its unit, so the chart's own `fetchUrl` is
+   * not read.
+   */
   chart: Component;
 }
 
@@ -131,16 +168,30 @@ export const ChartCardSchema = z.object({
     label: "Title",
     group: "content",
   }),
-  description: ui(z.string().optional(), {
-    label: "Description",
-    group: "content",
-    widget: "textarea",
-  }),
-  icon: ui(z.string().optional(), {
-    label: "Icon",
-    group: "appearance",
-    widget: "icon",
-  }),
+  description: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Small line under the figure, shown only when there is no comparison figure.",
+      ),
+    {
+      label: "Description",
+      group: "content",
+      widget: "textarea",
+    },
+  ),
+  icon: ui(
+    z
+      .string()
+      .optional()
+      .describe("The icon before the title; none is drawn when left out."),
+    {
+      label: "Icon",
+      group: "appearance",
+      widget: "icon",
+    },
+  ),
   chart: ui(
     requiredOpaqueOption<Component>().describe("The chart the card draws."),
     {
@@ -151,29 +202,59 @@ export const ChartCardSchema = z.object({
       supplies: CARD_SUPPLIED_CHART_OPTIONS,
     },
   ),
-  fetchUrl: ui(z.string().optional(), {
-    label: "Data source",
-    group: "data",
-    widget: "dataSource",
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published BlockOptionUi property controls source compatibility and cannot be renamed.
-    responseShape: "card",
-    periodOption: "periodScope",
-  }),
-  fetchUrlMethod: ui(z.nativeEnum(HttpMethod).optional(), {
-    label: "HTTP method",
-    group: "advanced",
-    widget: "select",
-  }),
-  periodScope: ui(z.string().optional(), {
-    label: "Period scope",
-    group: "advanced",
-  }),
+  fetchUrl: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Where the card reads its figure and the series of its chart from.",
+      ),
+    {
+      label: "Data source",
+      group: "data",
+      widget: "dataSource",
+      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published BlockOptionUi property controls source compatibility and cannot be renamed.
+      responseShape: "card",
+      periodOption: "periodScope",
+    },
+  ),
+  fetchUrlMethod: ui(
+    z
+      .nativeEnum(HttpMethod)
+      .optional()
+      .describe(
+        "HTTP method of the request to the data source; GET when left out.",
+      ),
+    {
+      label: "HTTP method",
+      group: "advanced",
+      widget: "select",
+    },
+  ),
+  periodScope: ui(
+    z
+      .string()
+      .optional()
+      .describe("Id of the PeriodSelector driving this card."),
+    {
+      label: "Period scope",
+      group: "advanced",
+    },
+  ),
   realtimeTopic: blockRealtimeTopicOption(),
-  valueFormat: ui(z.enum(VALUE_FORMATS).optional(), {
-    label: "Value format",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  valueFormat: ui(
+    z
+      .enum(VALUE_FORMATS)
+      .optional()
+      .describe(
+        "How the figure, the value axis and the tooltip write a number; compact (48.2K) when left out.",
+      ),
+    {
+      label: "Value format",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   currencyCode: ui(
     z
       .string()
@@ -184,11 +265,17 @@ export const ChartCardSchema = z.object({
     { label: "Currency", group: "appearance" },
   ),
   unit: blockMoneyUnitOption(),
-  showDelta: ui(z.boolean().default(true), {
-    label: "Show variation",
-    group: "appearance",
-    widget: "switch",
-  }),
+  showDelta: ui(
+    z
+      .boolean()
+      .default(true)
+      .describe("Shows the change against the comparison period."),
+    {
+      label: "Show variation",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
   invert: ui(
     z
       .boolean()
@@ -196,23 +283,47 @@ export const ChartCardSchema = z.object({
       .describe("Treat a falling value as the good outcome."),
     { label: "Invert variation", group: "behavior", widget: "switch" },
   ),
-  showLegend: ui(z.boolean().default(true), {
-    label: "Show legend",
-    group: "appearance",
-    widget: "switch",
-  }),
+  showLegend: ui(
+    z
+      .boolean()
+      .default(true)
+      .describe(
+        "Names the current and the comparison period at the top of the card, when there is a comparison.",
+      ),
+    {
+      label: "Show legend",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
   showSeriesLegend: ui(
     z.boolean().optional().describe("Name each series of the chart."),
     { label: "Show series legend", group: "appearance", widget: "switch" },
   ),
-  primaryLabel: ui(z.string().optional(), {
-    label: "Series label",
-    group: "content",
-  }),
-  comparisonLabel: ui(z.string().optional(), {
-    label: "Comparison label",
-    group: "content",
-  }),
+  primaryLabel: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        'The legend\'s name for the current period; "Period" when left out.',
+      ),
+    {
+      label: "Series label",
+      group: "content",
+    },
+  ),
+  comparisonLabel: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "The legend's name for the comparison series; follows the period selector's comparison when left out.",
+      ),
+    {
+      label: "Comparison label",
+      group: "content",
+    },
+  ),
 }) satisfies BlockOptionsFor<ChartCardBuilderOptions>;
 
 const CHART_CARD_SAMPLE_DAYS = [

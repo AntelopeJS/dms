@@ -50,6 +50,7 @@ export interface KeyValueListItem {
    * written.
    */
   value?: BlockText | number | null;
+  /** How the value is drawn. Defaults to `text`. */
   type?: KeyValueType;
   /**
    * Route, `#anchor` or URL the value links to. Takes the page URL tokens
@@ -76,6 +77,7 @@ export interface KeyValueListItem {
 /** The options `KeyValueList` takes. */
 export interface KeyValueListProps
   extends BaseComponentProps, BlockItemsSource {
+  /** Rows shown when no data source is set, in order. */
   items?: KeyValueListItem[];
   /** Tighter rows, for side panels. */
   dense?: boolean;

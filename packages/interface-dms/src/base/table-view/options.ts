@@ -1,3 +1,4 @@
+/** The field a row is identified by when a table view sets no `rowIdKey`. */
 export const DEFAULT_ROW_ID_FIELD = "_id";
 
 /** The most rows a table lists per page, whoever picks the size. */

@@ -49,21 +49,44 @@ export type AuditActorKind = "user" | "agent" | "system";
 /** The member, agent or process an audit event is attributed to. */
 export interface AuditActor {
   kind: AuditActorKind;
-  /** The member's user id, or the name of the cron or automation for `system`. */
+  /**
+   * The member's user id, for their agent too. For `system`, the name of the
+   * cron, the procedure id of the automation, or the id of a credential that
+   * stands for no member (`VerifiedRequestIdentity.id`). `erased-member` once
+   * the member's account is deleted.
+   */
   id: string;
-  /** The name shown in the audit log, as it was when the write was made. */
+  /**
+   * The name shown in the audit log, as it was when the write was made. For a
+   * dms-automation step, the procedure's name, or its id when it has none. Empty
+   * once the member's account is deleted.
+   */
   name: string;
 }
 
 /** The way a write reached the DMS. */
 export type AuditSurface = "dashboard" | "mcp" | "automation" | "cron";
 
-/** Where a write came from. */
+/**
+ * Where a write came from. Once the account of the member who made it is
+ * deleted, only `surface` remains.
+ */
 export interface AuditOrigin {
   surface: AuditSurface;
-  /** The client address, resolved as the DMS resolves a session's address. */
+  /**
+   * The client address, resolved as the DMS resolves a session's address. The
+   * DMS sets it for a `dashboard` write only.
+   */
   ip?: string;
+  /**
+   * The `User-Agent` header of the request, cut at 512 characters. The DMS sets
+   * it for a `dashboard` write only.
+   */
   userAgent?: string;
+  /**
+   * The id of the request, for a module that records its own events. The DMS
+   * never sets it. The export of the workspace's data contains it.
+   */
   requestId?: string;
   /** The agent's client, for an `mcp` write. */
   client?: string;
@@ -98,16 +121,23 @@ export type AuditRecordLabel = string | Record<string, string>;
  * One write of one record, as the audit trail stores it. `before` and `after`
  * hold values only for the fields a table view opted in through its `audit`
  * option, never for a secret, hashed, encrypted or hidden-from-AI field;
- * `changedFields` always names every field the write changed. A `delete`
+ * `changedFields` names the fields the write changed, opted in or not. A `delete`
  * changes no field: its `before` holds the opted-in values the record had.
  * The writes made outside a table view hold values only when the table view of
  * their table sets `audit.outsideWrites`.
  */
 export interface AuditEvent {
+  /** The workspace whose audit trail stores the event. */
   tenantId: string;
-  /** The table the record lives in. */
+  /**
+   * The table the record lives in. For an `action` an agent proposed, the id of
+   * the table view it was proposed on.
+   */
   table: string;
-  /** The record's row id in that table. */
+  /**
+   * The record's row id in that table. Empty when the write names no row, as a
+   * bulk write by filter does, or when an agent's `action` is about none.
+   */
   recordId: string;
   action: AuditAction;
   /** The action an `action` event names, as `list_actions` names it. */
@@ -117,8 +147,20 @@ export interface AuditEvent {
    * dashboard before it ran; left out, the write was made.
    */
   outcome?: AuditOutcome;
+  /**
+   * The fields a `create` set or an `update` changed, and the archive field for
+   * an `archive` or a `restore`. Empty for a `delete` and an `action`. An
+   * update made outside a table view names the fields it sets, changed or not.
+   * It names none when the database computes the values, unless the table view
+   * sets `audit.outsideWrites`.
+   */
   changedFields: string[];
+  /**
+   * Values before the write, by field. Absent for a `create`. A `delete` leaves
+   * out the fields that held null.
+   */
   before?: Record<string, JsonValue>;
+  /** Values after the write, by field. Absent for a `delete`. */
   after?: Record<string, JsonValue>;
   /** How to write the values of the fields that are not plain values, by field. */
   valueKinds?: Record<string, AuditValueKind>;
@@ -138,6 +180,7 @@ export interface AuditEvent {
 /** An audit event as the audit trail returns it. */
 export interface StoredAuditEvent extends AuditEvent {
   id: string;
+  /** When the write was made; the DMS's own clock when the event left it out. */
   at: Date;
 }
 
@@ -161,6 +204,7 @@ export interface AuditEventQuery {
   tenantId: string;
   table?: AuditTextFilter;
   recordId?: AuditTextFilter;
+  /** The actor's id. `erased-member` stands for every member whose account is deleted. */
   actorId?: AuditTextFilter;
   /** The actor's name, as the event recorded it. */
   actorName?: AuditTextFilter;
@@ -170,7 +214,12 @@ export interface AuditEventQuery {
   from?: Date;
   /** Exclusive upper bound on `at`. */
   to?: Date;
+  /** The most events to return. A value below 1 is refused. */
   limit: number;
+  /**
+   * How many matching events to skip, from the newest. None by default, and a
+   * negative value is refused.
+   */
   offset?: number;
 }
 
@@ -204,7 +253,9 @@ export interface TableViewAuditOptions {
    * a module's service, a cron, an automation step) also record the values of
    * `fields`, before and after the write. Each such write that names its rows
    * reads them once more, and an update or a replace twice. Off by default:
-   * those writes name their fields only.
+   * those writes name their fields only. It does nothing while `fields` is
+   * `"none"`. With `fields: "all"`, such a write records the values of the
+   * fields the table view has a column for, and no other.
    */
   outsideWrites?: boolean;
 }
@@ -310,6 +361,7 @@ export interface BusinessAuditEvent {
   recordId: string;
   /** What happened, as the audit log names it: `invoice-sent`. */
   name: string;
+  /** The record's name in the audit log. Without it, the event is recorded with none. */
   recordLabel?: AuditRecordLabel;
   /** The workspace of the record; the source's when left out. */
   tenantId?: string;

@@ -24,12 +24,16 @@ import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import type { BlockText } from "./types/composed-text";
 import { HttpMethod } from "./types/http";
 
+/** A picture at the start of a row. */
 export interface TopListItemAvatar {
   src: string;
+  /** Its initials show when there is no image to draw. */
   alt?: string;
 }
 
+/** One row of a `TopListCard`. */
 export interface TopListItem {
+  /** Key of the row, unique in the list. */
   id: string | number;
   /** Row title: a literal, a `$`-prefixed i18n key, or a `ComposedText`. */
   title: BlockText;
@@ -39,6 +43,7 @@ export interface TopListItem {
    * { at: { type: "relative", value: "2026-10-10T08:00:00Z" } } }`).
    */
   description?: BlockText;
+  /** Written in the card's `valueFormat`; it also sizes the row's bar. */
   value: number;
   /**
    * The value as written, in place of the formatted `value`, which still
@@ -48,8 +53,11 @@ export interface TopListItem {
   valueLabel?: BlockText;
   /** The change in percent: 12.5 reads +12.5 %. */
   delta?: number | null;
+  /** Points of the row's small line, oldest first. `showSparkline` draws it. */
   sparkline?: number[];
+  /** Drawn before the title, on a card at least 22rem wide. */
   icon?: string;
+  /** Drawn in place of `icon`. */
   avatar?: TopListItemAvatar;
   /**
    * Where the row leads. It may name the page it is shown on, as
@@ -62,15 +70,30 @@ export interface TopListItem {
   to?: string;
 }
 
+/**
+ * The options `TopListCard` takes. Its `fetchUrl` answers `{ items }`, a list
+ * of `TopListItem`, which the card ranks in the order it receives them.
+ */
 export interface TopListCardProps extends BaseComponentProps {
+  /**
+   * Heading of the card, and the block's name. A `$`-prefixed i18n key is
+   * translated.
+   */
   title: string;
+  /** Line under the title. A `$`-prefixed i18n key is translated. */
   description?: string;
   /**
    * Where the data is read from. `{{params.X}}` and `{{query.X}}` name the
    * page URL, as in `BlockItemsSource.fetchUrl`.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
+  /**
+   * Id of the `PeriodSelector` the card follows. `fetchUrl` is requested with
+   * its period, and again on each change, and a badge in the card head names
+   * the period.
+   */
   periodScope?: string;
   /**
    * Topics the backend publishes on (`PublishMessage`) when the data moves:
@@ -78,6 +101,7 @@ export interface TopListCardProps extends BaseComponentProps {
    * through the page's `live` gate. The page registers them.
    */
   realtimeTopic?: string | string[];
+  /** Defaults to `number`. */
   valueFormat?: ValueFormat;
   /**
    * ISO 4217 code of the amount ("USD"). Defaults to the project's currency:
@@ -90,6 +114,7 @@ export interface TopListCardProps extends BaseComponentProps {
    * reads "€128,400"; `"major"` reads 128400 the same way.
    */
   unit?: MoneyUnit;
+  /** Does not apply to a row's `valueLabel`. */
   valuePrecision?: ValuePrecision;
   /**
    * Unit written right after each formatted value: `" ms"` makes 1864
@@ -97,18 +122,57 @@ export interface TopListCardProps extends BaseComponentProps {
    * key is translated. Not added to a row's `valueLabel`.
    */
   valueSuffix?: string;
+  /** Numbers the rows from 1. Defaults to `true`. */
   showRank?: boolean;
+  /**
+   * How many leading rows have a filled rank and a full-colour bar. Defaults to
+   * 3.
+   */
   highlightTopN?: number;
+  /**
+   * Colour of the filled ranks and of the bars. Only a colour name is read:
+   * another value draws `primary`, the default.
+   */
   rankColor?: ChartColorValue;
+  /**
+   * Shows each row's `delta`. Defaults to `true`; nothing shows while no
+   * comparison is selected.
+   */
   showDelta?: boolean;
+  /**
+   * Draws each row's `sparkline`, on a card at least 28rem wide. Defaults to
+   * `false`.
+   */
   showSparkline?: boolean;
   /** Draws a proportional bar under each row, scaled to the largest value. */
   showBar?: boolean;
+  /**
+   * `auto`, the default, follows the row's change, or the slope of its line
+   * when there is none: `success` when it improves, `error` when it worsens,
+   * `neutral` when it is flat.
+   */
   sparklineAccent?: ChartColorValue | "auto";
+  /**
+   * Treat an increase as bad, for a metric where lower is better (errors,
+   * latency): a rising delta shows in the error colour, a falling one in the
+   * success colour. The `auto` sparkline colour follows.
+   */
   invert?: boolean;
+  /**
+   * Colour of the badge naming the selected period, on a card with a
+   * `periodScope`. Defaults to `primary`.
+   */
   badgeColor?: ChartColorValue;
+  /**
+   * Height from which the rows scroll, as a CSS length. Defaults to `"24rem"`.
+   */
   maxHeight?: string;
+  /** Rows shown when `fetchUrl` is not set. */
   staticItems?: TopListItem[];
+  /**
+   * Shown when there is no row. A `$`-prefixed i18n key is translated. Defaults
+   * to "No data", in the reader's language.
+   */
   emptyLabel?: string;
   /**
    * Link buttons in the card head, after the period badge ("Catalogue →",
@@ -169,7 +233,7 @@ export const TopListCardSchema = z.object({
     label: "Title",
     group: "content",
   }),
-  description: ui(z.string().optional(), {
+  description: ui(z.string().optional().describe("Line under the title."), {
     label: "Description",
     group: "content",
     widget: "textarea",
@@ -182,21 +246,41 @@ export const TopListCardSchema = z.object({
     responseShape: "items",
     periodOption: "periodScope",
   }),
-  fetchUrlMethod: ui(z.nativeEnum(HttpMethod).optional(), {
-    label: "HTTP method",
-    group: "advanced",
-    widget: "select",
-  }),
-  periodScope: ui(z.string().optional(), {
-    label: "Period scope",
-    group: "advanced",
-  }),
+  fetchUrlMethod: ui(
+    z
+      .nativeEnum(HttpMethod)
+      .optional()
+      .describe(
+        "HTTP method of the request to the data source; GET when left out.",
+      ),
+    {
+      label: "HTTP method",
+      group: "advanced",
+      widget: "select",
+    },
+  ),
+  periodScope: ui(
+    z
+      .string()
+      .optional()
+      .describe("Id of the PeriodSelector driving this card."),
+    {
+      label: "Period scope",
+      group: "advanced",
+    },
+  ),
   realtimeTopic: blockRealtimeTopicOption(),
-  valueFormat: ui(z.enum(VALUE_FORMATS).optional(), {
-    label: "Value format",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  valueFormat: ui(
+    z
+      .enum(VALUE_FORMATS)
+      .optional()
+      .describe("How each value is written; a plain number when left out."),
+    {
+      label: "Value format",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   currencyCode: ui(
     z
       .string()
@@ -216,63 +300,138 @@ export const TopListCardSchema = z.object({
       ),
     { label: "Value unit", group: "appearance" },
   ),
-  showRank: ui(z.boolean().optional(), {
-    label: "Show rank",
-    group: "appearance",
-    widget: "switch",
-  }),
+  showRank: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Numbers the rows from 1; on when left out."),
+    {
+      label: "Show rank",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
   highlightTopN: ui(
     z.number().int().optional().describe("How many leading rows to highlight."),
     { label: "Highlight top", group: "appearance", widget: "number", min: 0 },
   ),
-  rankColor: ui(narrowString<ChartColorValue>().optional(), {
-    label: "Rank colour",
-    group: "appearance",
-    widget: "color",
-  }),
-  showDelta: ui(z.boolean().optional(), {
-    label: "Show variation",
-    group: "appearance",
-    widget: "switch",
-  }),
-  showBar: ui(z.boolean().optional(), {
-    label: "Show bar",
-    group: "appearance",
-    widget: "switch",
-  }),
-  showSparkline: ui(z.boolean().optional(), {
-    label: "Show sparkline",
-    group: "appearance",
-    widget: "switch",
-  }),
-  sparklineAccent: ui(narrowString<ChartColorValue | "auto">().optional(), {
-    label: "Sparkline colour",
-    group: "appearance",
-    widget: "color",
-  }),
-  invert: ui(z.boolean().optional(), {
-    label: "Invert variation",
-    group: "behavior",
-    widget: "switch",
-  }),
-  badgeColor: ui(narrowString<ChartColorValue>().optional(), {
-    label: "Badge colour",
-    group: "appearance",
-    widget: "color",
-  }),
-  maxHeight: ui(z.string().optional(), {
-    label: "Maximum height",
-    group: "appearance",
-  }),
-  staticItems: ui(z.array(TopListItemSchema).optional(), {
-    label: "Static rows",
-    group: "advanced",
-    widget: "json",
-  }),
-  emptyLabel: ui(z.string().optional(), {
-    label: "Empty message",
-    group: "content",
-  }),
+  rankColor: ui(
+    narrowString<ChartColorValue>()
+      .optional()
+      .describe(
+        "Colour of the highlighted ranks and of the bars; primary when left out.",
+      ),
+    {
+      label: "Rank colour",
+      group: "appearance",
+      widget: "color",
+    },
+  ),
+  showDelta: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Shows how much each row changed; on when left out."),
+    {
+      label: "Show variation",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
+  showBar: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Draws a bar under each row, scaled to the largest value; off when left out.",
+      ),
+    {
+      label: "Show bar",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
+  showSparkline: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Draws the recent values of each row as a small line; off when left out.",
+      ),
+    {
+      label: "Show sparkline",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
+  sparklineAccent: ui(
+    narrowString<ChartColorValue | "auto">()
+      .optional()
+      .describe(
+        "Colour of the small lines. Auto, the default, shows a rise in the success colour and a fall in the error colour.",
+      ),
+    {
+      label: "Sparkline colour",
+      group: "appearance",
+      widget: "color",
+    },
+  ),
+  invert: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Treat a falling value as the good outcome."),
+    {
+      label: "Invert variation",
+      group: "behavior",
+      widget: "switch",
+    },
+  ),
+  badgeColor: ui(
+    narrowString<ChartColorValue>()
+      .optional()
+      .describe(
+        "Colour of the badge naming the selected period; primary when left out.",
+      ),
+    {
+      label: "Badge colour",
+      group: "appearance",
+      widget: "color",
+    },
+  ),
+  maxHeight: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Height from which the rows scroll, such as 24rem, the default.",
+      ),
+    {
+      label: "Maximum height",
+      group: "appearance",
+    },
+  ),
+  staticItems: ui(
+    z
+      .array(TopListItemSchema)
+      .optional()
+      .describe("Rows shown when no data source is set."),
+    {
+      label: "Static rows",
+      group: "advanced",
+      widget: "json",
+    },
+  ),
+  emptyLabel: ui(
+    z
+      .string()
+      .optional()
+      .describe('Shown when there is no row; "No data" when left out.'),
+    {
+      label: "Empty message",
+      group: "content",
+    },
+  ),
   actions: blockActionsOption(
     "Buttons at the top of the card, each opening a page.",
   ),

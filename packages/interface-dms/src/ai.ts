@@ -19,7 +19,11 @@ export type AiSubscription = "member" | "server";
 
 /** The DMS's AI configuration, defaults applied, as it holds for this run. */
 export interface AiConfig {
-  /** The Read capability. `false` in production turns the member side of `/dms/mcp` off. */
+  /**
+   * The Read capability. `false` in production turns the member side of
+   * `/dms/mcp` off. In development it is never `false`: a configuration that
+   * says so reads as `"data"`.
+   */
   analyst: AiReadMode;
   /** The Act capability: agents run dashboard actions, each approved by its member. */
   actions: boolean;
@@ -29,7 +33,7 @@ export interface AiConfig {
 
 /**
  * A member's own AI credential, decrypted. A Codex one holds a ChatGPT access
- * token the DMS refreshed when it was about to expire.
+ * token, which the DMS refreshes first when it expires within five minutes.
  */
 export type MemberAiCredential =
   | {
@@ -60,6 +64,7 @@ export interface MemberAiState {
   read: AiReadMode;
   /** {@link AiConfig.actions} while {@link AiConfig.analyst} is `"data"` and the member holds "Act through an AI agent". */
   act: boolean;
+  /** {@link AiConfig.subscription}, the same for every member. */
   subscription: AiSubscription;
   /** The provider of the member's own linked subscription, when they linked one. */
   linked?: MemberAiProvider;
@@ -98,9 +103,10 @@ export namespace internal {
 
 /**
  * The member's own AI credential, decrypted, while the subscription is
- * `member`; `undefined` when they linked none or the subscription is
- * `server`. Only the `@antelopejs/dms-assistant` module is answered: call it
- * from that module's own code.
+ * `member`; `undefined` when they linked none, when the user is not a member of
+ * the workspace, or when the subscription is `server`. Only the
+ * `@antelopejs/dms-assistant` module is answered: call it from that module's
+ * own code.
  *
  * @throws Error when another module calls it
  */

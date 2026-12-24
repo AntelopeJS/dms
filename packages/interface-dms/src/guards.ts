@@ -53,6 +53,14 @@ export namespace internal {
  * registered, or is `undefined` when the decorator runs, as an import cycle
  * can leave it. A request is refused with 403 while `target` resolves to no
  * permission, as a component no page holds does.
+ *
+ * It authenticates the user, runs the tenant access gates, then checks the
+ * permission in the tenant of the token. A token with no tenant claim is
+ * refused with 403. So is a caller without the permission, with the body
+ * `{ message: "$dms.refusals.permissions.missing_permission", params: { permissionId } }`.
+ *
+ * Declared on a property of a controller, it guards every route of that
+ * controller, whether or not a handler reads the property.
  * @param target The component, child target, or page to check permission for
  * @param options Tenant guard options, e.g. to skip the tenant access gate
  * @returns Authentication decorator
@@ -70,6 +78,10 @@ export const AuthUserWithPermission = (
   return decorator();
 };
 
+/**
+ * What every guard of this file accepts. The permission and membership checks
+ * still run when the gate is skipped.
+ */
 export interface TenantGuardOptions {
   /**
    * Skip the tenant access gate for this route. Reserved for routes that must
@@ -81,9 +93,16 @@ export interface TenantGuardOptions {
 
 /** Route-local credential policy; JWT remains the only default credential. */
 export interface TenantRequestGuardOptions extends TenantGuardOptions {
-  /** Additional credential families accepted by this route before the JWT fallback. */
+  /**
+   * Additional credential families accepted by this route before the JWT
+   * fallback. The one whose `recognizes(token)` returns `true` authenticates
+   * the request. A token that two of them recognize is refused with a 401.
+   */
   authenticators?: readonly RequestAuthenticator[];
-  /** Require current tenant ownership, not platform ownership. */
+  /**
+   * Require current tenant ownership, not platform ownership.
+   * {@link AuthTenantOwner} always sets it.
+   */
   requireOwner?: boolean;
 }
 
@@ -121,6 +140,11 @@ export async function authenticateTenantRequest(
  * Throws 401 when no token is provided and 403 when the user is authenticated
  * but is not a tenant owner, or when a tenant access gate denies the tenant
  * (unless `bypassTenantAccessGate` is set).
+ *
+ * The body of the 403 is `error.tenant_owner_required`, or the `code` of the
+ * gate that denies the tenant. Declared on a property of a controller, it
+ * guards every route of that controller, whether or not a handler reads the
+ * property.
  */
 export const AuthTenantOwner = MakeParameterAndPropertyDecorator(
   (target, key, index, options?: TenantRequestGuardOptions) => {
@@ -136,6 +160,11 @@ export const AuthTenantOwner = MakeParameterAndPropertyDecorator(
  * Throws 401 when no token is provided and 403 when the user is authenticated
  * but is not a tenant member, or when a tenant access gate denies the tenant
  * (unless `bypassTenantAccessGate` is set).
+ *
+ * The body of the 403 is `error.tenant_member_required`, or the `code` of the
+ * gate that denies the tenant. Declared on a property of a controller, it
+ * guards every route of that controller, whether or not a handler reads the
+ * property.
  */
 export const AuthTenantMember = MakeParameterAndPropertyDecorator(
   (target, key, index, options?: TenantRequestGuardOptions) => {

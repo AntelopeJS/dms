@@ -15,6 +15,11 @@ import type { TableViewEmptyStatesSerialized } from "./option-empty-states";
 import type { TableViewSourceSerialized } from "../source";
 import type { TableViewOptions } from "./option-contract";
 
+/**
+ * A table view's options as they reach the client. The server leaves out the
+ * forms, buttons, tabs and views the caller lacks the permission for, and sends
+ * `false` for a built-in row action.
+ */
 export interface TableViewOptionsSerialized extends Omit<
   TableViewOptions,
   | "columns"
@@ -31,22 +36,42 @@ export interface TableViewOptionsSerialized extends Omit<
   | "footer"
   | "emptyStates"
 > {
+  /**
+   * Whether the controller mounts the three routes of
+   * `TableViewRoutes.ExportRoutes`, and the caller may export.
+   */
   enableTableExport: boolean;
   /** Whether the controller mounts both the `import` and the `new` routes, and the caller may add rows. */
   enableTableImport: boolean;
   /** Whether the controller declares `@Searchable` fields to search in. */
   searchable: boolean;
   customButtons?: CustomButtonSerialized[];
+  /**
+   * Filters set when the table opens. One without a `value` opens the filters
+   * row, for the user to fill it in.
+   */
   defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
   rowActions?: TableViewRowActionOptionsSerialized;
+  /**
+   * The generated forms, under `new`, `edit` and `view`. A form the caller
+   * lacks the permission for is unset.
+   */
   formComponents: Record<
     string,
     ComponentInfoSerialized<FormPropsSerialized> | undefined
   >;
+  /** The sort while the user has picked none, ascending without `desc`. */
   defaultSort?: { field: string; desc?: boolean };
+  /** Filters by name of a parameter of the page's query string. */
   queryParamFilters?: QueryParamFilters;
+  /** Filters by name of a parameter of the page's slug. */
   routeParamFilters?: RouteParamFilters;
+  /** The declared tabs, or the ones `tabsFrom` read from the rows. */
   tabs?: TableViewTabSerialized[];
+  /**
+   * Every display the table view offers, in the switcher's order. The `kanban`,
+   * `grouped` and `card` options travel in the `options` of their display.
+   */
   displays?: TableViewDisplayOptionSerialized[];
   /**
    * Resolved page-mode form URLs. Server-computed, so the frontend navigates to

@@ -10,9 +10,11 @@ export type TableViewSummaryOperation = "sum" | "count";
  * price as a price) and a count as a whole number.
  */
 export interface TableViewSummaryFormat {
+  /** `percent` multiplies the figure by 100: 0.25 reads 25%. */
   style?: "decimal" | "percent" | "currency";
   /** ISO 4217 code, for the `currency` style. */
   currency?: string;
+  /** `compact` shortens the figure ("12K"). Defaults to `standard`. */
   notation?: "standard" | "compact";
   minimumFractionDigits?: number;
   maximumFractionDigits?: number;
@@ -31,12 +33,17 @@ export interface TableViewFooterSummary<
   label: string;
   /** Column summed; required by `sum`. */
   field?: string;
+  /** `count` counts the rows, whatever `field` holds. */
   op: TableViewSummaryOperation;
   /**
    * Only the rows this rule accepts are summed or counted ("failed"). It
    * reads the stored fields of a row, in the database.
    */
   where?: RowActionRule<T>;
+  /**
+   * How the figure reads. The sum of a price column is formatted in the main
+   * unit of its currency (euros, not cents).
+   */
   format?: TableViewSummaryFormat;
 }
 

@@ -8,7 +8,8 @@ export interface ErrorWithMessage {
 }
 
 /**
- * Type guard to check if an error has a message
+ * Type guard to check if an error has a message. Any object with a text
+ * `message` passes, not only an `Error`.
  */
 export function isErrorWithMessage(error: unknown): error is ErrorWithMessage {
   return (
@@ -20,7 +21,8 @@ export function isErrorWithMessage(error: unknown): error is ErrorWithMessage {
 }
 
 /**
- * Get error message from unknown error
+ * Get error message from unknown error: its `message` when that is a text, else
+ * `"Unknown error"`, even for a thrown text.
  */
 export function getErrorMessage(error: unknown): string {
   if (isErrorWithMessage(error)) {

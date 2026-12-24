@@ -35,24 +35,40 @@ import { TABLE_VIEW_SAMPLE } from "./internal/sample";
 import { tabFilterSchema, tabSchema } from "./internal/tab-schema";
 
 const quickFilterSchema = z.object({
-  field: ui(z.string(), {
+  field: ui(z.string().describe("Column whose values the button lists."), {
     label: "Field",
     widget: "field",
     fieldAspect: "filterable",
   }),
-  label: z.string().optional(),
-  icon: ui(z.string().optional(), { widget: "icon" }),
-  allLabel: z.string().optional(),
+  label: z.string().optional().describe("Defaults to the column's name."),
+  icon: ui(z.string().optional().describe("Defaults to a funnel."), {
+    widget: "icon",
+  }),
+  allLabel: z
+    .string()
+    .optional()
+    .describe('Text of the entry that clears the filter; "All" when left out.'),
   mode: z
     .enum(["is", "is_not", "include", "exclude", "array_contains_string"])
-    .optional(),
+    .optional()
+    .describe(
+      "How the column is compared with the picked value. Left out, it follows the column's type.",
+    ),
 }) satisfies BlockOptionsFor<TableViewQuickFilter>;
 
 const formContainerPageConfigSchema = z.object({
-  urlSlug: z.string().optional(),
+  urlSlug: z
+    .string()
+    .optional()
+    .describe(
+      "Path of the form after the page's own. For edit and details it must contain `:id`.",
+    ),
   displayName: z.string().optional(),
   description: z.string().optional(),
-  customPage: z.boolean().optional(),
+  customPage: z
+    .boolean()
+    .optional()
+    .describe("A module declares this page itself, so the DMS adds none."),
 });
 
 const formContainerPageTextsSchema = z.object({
@@ -100,13 +116,22 @@ const formContainerSchema = z.discriminatedUnion("type", [
 ]) satisfies BlockOptionsFor<FormContainer>;
 
 const paramFilterSchema = z.object({
-  field: ui(z.string(), { widget: "field", fieldAspect: "filterable" }),
-  mode: z.string().optional(),
+  field: ui(z.string().describe("Column compared with the parameter."), {
+    widget: "field",
+    fieldAspect: "filterable",
+  }),
+  mode: z
+    .string()
+    .optional()
+    .describe("How the column is compared; `is` when left out."),
 }) satisfies BlockOptionsFor<RouteParamFilter>;
 
 const queryParamFilterSchema = paramFilterSchema.extend({
-  visible: z.boolean().optional(),
-  label: z.string().optional(),
+  visible: z
+    .boolean()
+    .optional()
+    .describe("Shows the filter as a chip the user can remove."),
+  label: z.string().optional().describe("Name shown on that chip."),
 }) satisfies BlockOptionsFor<QueryParamFilter>;
 
 /** The options `TableView` accepts, after its controller argument. */
@@ -124,11 +149,15 @@ export const TableViewSchema = z.object({
       group: "content",
     },
   ),
-  density: ui(z.enum(["default", "compact"]).optional(), {
-    label: "Density",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  density: ui(
+    z
+      .enum(["default", "compact"])
+      .optional()
+      .describe(
+        "Row height the table opens with; compact rows are shorter. The user can change it from the table's menu.",
+      ),
+    { label: "Density", group: "appearance", widget: "segmented" },
+  ),
   maxHeight: ui(
     z
       .string()
@@ -161,10 +190,10 @@ export const TableViewSchema = z.object({
       ),
     { label: "Layout", group: "appearance", widget: "segmented" },
   ),
-  searchPlaceholder: ui(z.string().optional(), {
-    label: "Search placeholder",
-    group: "content",
-  }),
+  searchPlaceholder: ui(
+    z.string().optional().describe("Text shown in the empty search field."),
+    { label: "Search placeholder", group: "content" },
+  ),
   searchShortcut: ui(
     z
       .string()
@@ -174,32 +203,63 @@ export const TableViewSchema = z.object({
       ),
     { label: "Search shortcut", group: "features", advanced: true },
   ),
-  quickFilters: ui(z.array(quickFilterSchema).optional(), {
-    label: "Quick filters",
-    group: "features",
-  }),
-  pageSize: ui(z.number().int().min(1).max(MAX_TABLE_PAGE_SIZE).optional(), {
-    label: "Rows per page",
-    group: "appearance",
-    widget: "number",
-    min: 1,
-    max: MAX_TABLE_PAGE_SIZE,
-  }),
+  quickFilters: ui(
+    z
+      .array(quickFilterSchema)
+      .optional()
+      .describe(
+        "Buttons in the toolbar that filter the rows on one column, by a value picked in a list.",
+      ),
+    { label: "Quick filters", group: "features" },
+  ),
+  pageSize: ui(
+    z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_TABLE_PAGE_SIZE)
+      .optional()
+      .describe(
+        "Rows shown per page until the user picks another number, from 1 to 50. Defaults to 10.",
+      ),
+    {
+      label: "Rows per page",
+      group: "appearance",
+      widget: "number",
+      min: 1,
+      max: MAX_TABLE_PAGE_SIZE,
+    },
+  ),
   footer: ui(
     z
       .object({
-        countLabel: z.string().optional(),
-        hint: z.string().optional(),
+        countLabel: z
+          .string()
+          .optional()
+          .describe('Row count, with {count}. Defaults to "{count} items".'),
+        hint: z
+          .string()
+          .optional()
+          .describe("Short text at the right of the row count."),
       })
-      .optional(),
+      .optional()
+      .describe("Texts of the band under the rows."),
     { label: "Footer texts", group: "content" },
   ),
-  rowIdKey: ui(z.string().default(DEFAULT_ROW_ID_FIELD), {
-    label: "Row id field",
-    group: "advanced",
-    widget: "field",
-    fieldAspect: "listable",
-  }),
+  rowIdKey: ui(
+    z
+      .string()
+      .default(DEFAULT_ROW_ID_FIELD)
+      .describe(
+        "The column whose value identifies a row when it is opened, edited or deleted. Defaults to `_id`.",
+      ),
+    {
+      label: "Row id field",
+      group: "advanced",
+      widget: "field",
+      fieldAspect: "listable",
+    },
+  ),
   labelKey: ui(
     z
       .string()
@@ -213,15 +273,20 @@ export const TableViewSchema = z.object({
       fieldAspect: "listable",
     },
   ),
-  rowActions: ui(rowActionsSchema.optional(), {
-    label: "Features",
-    group: "features",
-    flatten: true,
-  }),
-  customButtons: ui(opaqueOption<CustomButton[]>().optional(), {
-    label: "Toolbar buttons",
-    hidden: true,
-  }),
+  rowActions: ui(
+    rowActionsSchema
+      .optional()
+      .describe(
+        "What users can do with the rows. An action shows only to a user who holds its permission.",
+      ),
+    { label: "Features", group: "features", flatten: true },
+  ),
+  customButtons: ui(
+    opaqueOption<CustomButton[]>()
+      .optional()
+      .describe("Buttons a module adds to the toolbar or the page's header."),
+    { label: "Toolbar buttons", hidden: true },
+  ),
   formContainer: ui(
     formContainerSchema
       .optional()
@@ -251,18 +316,26 @@ export const TableViewSchema = z.object({
       ),
     { label: "Archived count", group: "content" },
   ),
-  defaultFilters: ui(z.array(tabFilterSchema).optional(), {
-    label: "Default filters",
-    group: "advanced",
-    widget: "json",
-  }),
+  defaultFilters: ui(
+    z
+      .array(tabFilterSchema)
+      .optional()
+      .describe(
+        "Filters set when the table opens. The user can change their value but not remove them.",
+      ),
+    { label: "Default filters", group: "advanced", widget: "json" },
+  ),
   defaultSort: ui(
     z
       .object({
         field: ui(z.string(), { widget: "field", fieldAspect: "sortable" }),
-        desc: z.boolean().optional(),
+        desc: z
+          .boolean()
+          .optional()
+          .describe("Largest or newest first; the reverse when left out."),
       })
-      .optional(),
+      .optional()
+      .describe("How the rows are sorted until the user picks another sort."),
     { label: "Default sort", group: "data" },
   ),
   pinnedRows: ui(
@@ -272,32 +345,50 @@ export const TableViewSchema = z.object({
     { label: "Pinned rows", group: "data", widget: "json", advanced: true },
   ),
   queryParamFilters: ui(
-    z.record(z.string(), queryParamFilterSchema).optional(),
-    {
-      label: "Query parameter filters",
-      group: "advanced",
-      widget: "json",
-    },
+    z
+      .record(z.string(), queryParamFilterSchema)
+      .optional()
+      .describe(
+        "Filters read from the page's web address, by parameter name: `customer` for `?customer=42`. The user does not see them unless `visible` is set.",
+      ),
+    { label: "Query parameter filters", group: "advanced", widget: "json" },
   ),
-  routeParamFilters: ui(z.record(z.string(), paramFilterSchema).optional(), {
-    label: "Route parameter filters",
-    group: "advanced",
-    widget: "json",
-  }),
-  strictRuleValidation: ui(z.boolean().optional(), {
-    label: "Strict rule validation",
-    group: "advanced",
-    widget: "switch",
-  }),
-  tabs: ui(z.array(tabSchema).optional(), {
-    label: "Tabs",
-    group: "advanced",
-  }),
-  realtime: ui(z.boolean().default(true), {
-    label: "Realtime updates",
-    group: "advanced",
-    widget: "switch",
-  }),
+  routeParamFilters: ui(
+    z
+      .record(z.string(), paramFilterSchema)
+      .optional()
+      .describe(
+        "Filters read from the page's path, by parameter name: `id` for `/customers/:id`. The user does not see them.",
+      ),
+    { label: "Route parameter filters", group: "advanced", widget: "json" },
+  ),
+  strictRuleValidation: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Refuses a whole bulk action when the action's rule refuses one of the rows. Off, the action runs on the other rows.",
+      ),
+    { label: "Strict rule validation", group: "advanced", widget: "switch" },
+  ),
+  tabs: ui(
+    z
+      .array(tabSchema)
+      .optional()
+      .describe(
+        'Tabs above the table: each filters the rows on one column or opens another page. An "All" tab is added.',
+      ),
+    { label: "Tabs", group: "advanced" },
+  ),
+  realtime: ui(
+    z
+      .boolean()
+      .default(true)
+      .describe(
+        "Shows the changes other users make to the rows as they happen, and who has a row open. On by default.",
+      ),
+    { label: "Realtime updates", group: "advanced", widget: "switch" },
+  ),
   realtimeTopic: ui(
     z
       .union([z.string(), z.array(z.string())])
@@ -326,33 +417,64 @@ export const TableViewSchema = z.object({
       advanced: true,
     },
   ),
-  kanban: ui(kanbanSchema.optional(), { label: "Kanban", group: "advanced" }),
-  grouped: ui(groupedSchema.optional(), {
-    label: "Grouped rows",
-    group: "advanced",
-  }),
-  card: ui(cardSchema.optional(), {
-    label: "Cards",
-    group: "advanced",
-  }),
-  displays: ui(z.array(displaySchema).optional(), {
-    label: "Displays",
-    group: "advanced",
-  }),
-  defaultDisplay: displayIdOption("Default display"),
+  kanban: ui(
+    kanbanSchema
+      .optional()
+      .describe(
+        "Offers a board that draws each row as a card, in one column per value of a field.",
+      ),
+    { label: "Kanban", group: "advanced" },
+  ),
+  grouped: ui(
+    groupedSchema
+      .optional()
+      .describe(
+        "Offers the table with its rows gathered under headers, one per value, day or week of a column.",
+      ),
+    { label: "Grouped rows", group: "advanced" },
+  ),
+  card: ui(
+    cardSchema
+      .optional()
+      .describe(
+        "What a card of the board and of the cards display shows; the row's label and first columns when left out.",
+      ),
+    { label: "Cards", group: "advanced" },
+  ),
+  displays: ui(
+    z
+      .array(displaySchema)
+      .optional()
+      .describe(
+        "The displays the user can switch between, in order. Left out, the table, plus the board and the grouped rows when they are set.",
+      ),
+    { label: "Displays", group: "advanced" },
+  ),
+  defaultDisplay: displayIdOption(
+    "Default display",
+    "Display the table opens in until the user picks another. Defaults to the first one offered.",
+  ),
   mobileDisplay: displayIdOption(
     "Display on phones",
     'Display a phone opens on. Defaults to cards when the table offers it; "table" keeps phones on the grid.',
   ),
-  guards: ui(opaqueOption<TableViewGuards>().optional(), {
-    label: "Guards",
-    hidden: true,
-  }),
-  bypassTenantAccessGate: ui(z.boolean().optional(), {
-    label: "Bypass tenant access gate",
-    group: "advanced",
-    widget: "switch",
-  }),
+  guards: ui(
+    opaqueOption<TableViewGuards>()
+      .optional()
+      .describe(
+        "Server checks that run before a row is read or changed, and can refuse it.",
+      ),
+    { label: "Guards", hidden: true },
+  ),
+  bypassTenantAccessGate: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Keeps the rows readable for a suspended workspace, such as its invoices. Changes and exports stay blocked.",
+      ),
+    { label: "Bypass tenant access gate", group: "advanced", widget: "switch" },
+  ),
   audit: ui(TableViewAuditSchema, { label: "Audit trail", group: "advanced" }),
 }) satisfies BlockOptionsFor<TableViewOptions>;
 

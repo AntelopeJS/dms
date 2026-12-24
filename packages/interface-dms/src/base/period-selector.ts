@@ -100,7 +100,10 @@ export interface PeriodSelectorProps extends BaseComponentProps {
    * URL keys (`?<id>.period=`). Defaults to {@link DEFAULT_PERIOD_SCOPE}.
    */
   id?: string;
-  /** The range when neither the URL nor the user's last choice gives one. */
+  /**
+   * The range when neither the URL nor the user's last choice gives one.
+   * Defaults to `this-month`.
+   */
   defaultPreset?: PeriodPreset;
   /**
    * The comparison when neither the URL nor the user's last choice gives one.
@@ -125,8 +128,17 @@ export interface PeriodSelectorProps extends BaseComponentProps {
    * comparison control and the selector starts on `none`.
    */
   comparisons?: PeriodComparison[];
+  /**
+   * Names shown in place of the built-in ones, as written: a `$` key is not
+   * translated.
+   */
   presetLabels?: Partial<Record<PeriodPreset, string>>;
+  /**
+   * Names shown in place of the built-in ones, as written: a `$` key is not
+   * translated.
+   */
   comparisonLabels?: Partial<Record<PeriodComparison, string>>;
+  /** Defaults to `right`. */
   align?: PeriodAlign;
   /**
    * How large the controls are drawn. Defaults to the size of the
@@ -134,6 +146,7 @@ export interface PeriodSelectorProps extends BaseComponentProps {
    * with it too, else `sm`.
    */
   size?: "xs" | "sm" | "md" | "lg" | "xl";
+  /** Writes the selected window beside the control. Defaults to `true`. */
   showRangeLabel?: boolean;
   /**
    * How the window beside the control reads: `absolute` (the default) gives
@@ -245,11 +258,18 @@ export const PeriodSelectorSchema = z.object({
       .describe("Scope id the cards on the page refer to."),
     { label: "Scope id", group: "advanced" },
   ),
-  defaultPreset: ui(presetSchema.optional(), {
-    label: "Default range",
-    group: "behavior",
-    widget: "select",
-  }),
+  defaultPreset: ui(
+    presetSchema
+      .optional()
+      .describe(
+        "The range the selector starts on, unless the page address or the person's last choice gives one; this month when left out.",
+      ),
+    {
+      label: "Default range",
+      group: "behavior",
+      widget: "select",
+    },
+  ),
   defaultComparison: ui(
     comparisonSchema
       .optional()
@@ -286,32 +306,63 @@ export const PeriodSelectorSchema = z.object({
       group: "behavior",
     },
   ),
-  presetLabels: ui(z.partialRecord(presetSchema, z.string()).optional(), {
-    label: "Range labels",
-    group: "content",
-  }),
+  presetLabels: ui(
+    z
+      .partialRecord(presetSchema, z.string())
+      .optional()
+      .describe("Names to show in place of the built-in ones, by range."),
+    {
+      label: "Range labels",
+      group: "content",
+    },
+  ),
   comparisonLabels: ui(
-    z.partialRecord(comparisonSchema, z.string()).optional(),
+    z
+      .partialRecord(comparisonSchema, z.string())
+      .optional()
+      .describe("Names to show in place of the built-in ones, by comparison."),
     {
       label: "Comparison labels",
       group: "content",
     },
   ),
-  align: ui(z.enum(PERIOD_ALIGNS).optional(), {
-    label: "Alignment",
-    group: "appearance",
-    widget: "segmented",
-  }),
-  size: ui(z.enum(SIZES).optional(), {
-    label: "Size",
-    group: "appearance",
-    widget: "segmented",
-  }),
-  showRangeLabel: ui(z.boolean().optional(), {
-    label: "Show the range",
-    group: "appearance",
-    widget: "switch",
-  }),
+  align: ui(
+    z
+      .enum(PERIOD_ALIGNS)
+      .optional()
+      .describe("Where the selector sits in its row; right when left out."),
+    {
+      label: "Alignment",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
+  size: ui(
+    z
+      .enum(SIZES)
+      .optional()
+      .describe(
+        "How large the controls are; the size of the page toolbar around them, or small, when left out.",
+      ),
+    {
+      label: "Size",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
+  showRangeLabel: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Writes the selected dates beside the control; on when left out.",
+      ),
+    {
+      label: "Show the range",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
   rangeLabel: ui(
     z
       .enum(PERIOD_RANGE_LABELS)

@@ -24,6 +24,12 @@ import { installPageMetadata } from "./internal/category-resolution";
 import { pageController } from "./internal/page-controller";
 import { isObject } from "../utils/internal/type-check";
 
+/**
+ * The page a controller class carries: its info, its layout and its components.
+ * `GetMetadata(ThePageClass, PageMetadata)` reads it, and `onCreated` receives
+ * it. `PageController` and `@RegisterPage()` fill it in. Call its methods only
+ * to generate pages from code: `SetInfo`, `SetComponent`, then `Register`.
+ */
 export class PageMetadata {
   public static key = Symbol();
 
@@ -120,8 +126,10 @@ export class PageMetadata {
     }));
   }
 
+  /** Undefined until `SetInfo` runs, as is `layout`. */
   public pageInfo?: PageInfo;
   public layout?: ComponentInfo;
+  /** The page's own components by key, without the ones extensions add. */
   public components: Record<string, Component> = {};
   /**
    * Tenant guard options the page's layout route was registered with. Recorded
@@ -138,7 +146,11 @@ export class PageMetadata {
     NativeUploadFieldRegistration[]
   >();
 
-  /** Exact live positions of a component, including mounts on multiple pages. */
+  /**
+   * Permission ids of every position the component holds on this page, none
+   * when the page does not hold it. `GetComponentPermissionIds` answers for
+   * every page.
+   */
   public ComponentPermissionIds(component: Component): string[] {
     return metadata.componentPermissionIds(this, component);
   }
@@ -164,16 +176,33 @@ export class PageMetadata {
   private skipComponentPermissions = false;
   private moduleScoped = false;
 
+  /** @param target The page's controller class */
   constructor(public readonly target: DecoratorTarget) {}
 
+  /**
+   * Merges the info, layout and components of `parent` into this page, one
+   * level deep. A value `parent` holds wins over this page's.
+   */
   inherit(parent: PageMetadata) {
     metadata.inherit(this, parent);
   }
 
+  /**
+   * Adds a component under the key `id`, which ends its permission id. It
+   * replaces the one already there. Takes effect at the next `Register()`.
+   */
   public SetComponent(id: string, component: Component) {
     this.components[id] = component;
   }
 
+  /**
+   * Computes `pageInfo` and `layout` from the options, with what the page
+   * inherits from its category.
+   *
+   * @param fullSlug The whole path of the page, its parents' included
+   * @param pageLayout Wins over the `layout` of the options and of the
+   * ancestors
+   */
   public SetInfo(
     id: string,
     fullSlug: string,
@@ -183,6 +212,15 @@ export class PageMetadata {
     metadata.setPageInfo(this, id, fullSlug, menuOptions, pageLayout);
   }
 
+  /**
+   * Registers the page: its menu entry, its permissions and those of its
+   * components, its layout route and the check on its controller's routes. It
+   * runs the `onCreated` of each component, then applies the extensions waiting
+   * for the page. It replaces a page registered under the same `fullId`.
+   *
+   * It rejects, and takes down what it registered, when `SetInfo` was not
+   * called or when a component fails.
+   */
   public async Register() {
     const pageInfo = this.pageInfo;
     if (!pageInfo) {

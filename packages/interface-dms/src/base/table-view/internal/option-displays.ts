@@ -10,6 +10,7 @@ export interface TableViewCardOptions {
   /**
    * Columns shown on the card below its title (`labelKey`), each value
    * drawn like a cell: through its column's `display`, else its data type.
+   * Registration refuses a name the controller has no column for.
    */
   fields?: string[];
   /**
@@ -43,22 +44,48 @@ export interface TableViewCardOptions {
 
 /** The card of the `kanban` and `cards` displays as it reaches the client. */
 export interface TableViewCardOptionsSerialized {
+  /**
+   * Columns shown on the card below its title. Without it the card shows its
+   * first few listable columns.
+   */
   fields?: string[];
+  /** Frontend component drawing the whole card. */
   component?: ComponentInfoSerialized;
+  /**
+   * `cards` display only: the narrowest a card gets, as a CSS length. Defaults
+   * to `"230px"`.
+   */
   minWidth?: string;
+  /**
+   * `cards` display only: the height of a placeholder card while the page
+   * loads, as a CSS length.
+   */
   skeletonHeight?: string;
 }
 
 /** The kanban options as its display entry carries them. */
 export interface KanbanOptionsSerialized extends Omit<KanbanOptions, "card"> {
+  /** The table view's `card` option, which the `cards` display shares. */
   card?: TableViewCardOptionsSerialized;
 }
 
+/**
+ * The controls the table draws around a display. A control the display cannot
+ * honour is turned off here; the others keep showing.
+ */
 export interface TableViewDisplayCapabilities {
+  /**
+   * The menu that shows, hides and orders the columns. Defaults to `false`,
+   * and to `true` for the `table` and `grouped` displays.
+   */
   columnManagement?: boolean;
+  /** The filters button and the filters row. Defaults to `true`. */
   filters?: boolean;
+  /** The search field. Defaults to `true`. */
   search?: boolean;
+  /** The sort menu. Defaults to `true`, and to `false` for `grouped`. */
   sorting?: boolean;
+  /** The table's `tabs`. Defaults to `true`, and to `false` for `kanban`. */
   tabs?: boolean;
   /**
    * Whether the table keeps its own chrome (caption, toolbar, tabs, filters
@@ -74,21 +101,43 @@ export interface TableViewDisplayCapabilities {
  * registered on the frontend with `registerTableViewDisplay`.
  */
 export interface TableViewDisplayOption {
+  /**
+   * `"table"`, `"cards"`, `"kanban"` or `"grouped"`, or the id a module
+   * registered its display under. Registration refuses any other id not written
+   * `<module>:<id>`.
+   */
   id: string;
+  /** Handed to the display as they are, in its `context.options`. */
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Display plugins own their option schemas.
   options?: Record<string, unknown>;
+  /**
+   * Frontend component drawing the display, resolved by name from the global
+   * registry. It wins over the one registered under `id`. Registration refuses
+   * one on a built-in display.
+   */
   component?: Component;
+  /**
+   * `true` when the display reads the rows itself: the table then sends no list
+   * request while it is open. Defaults to `false`, and to `true` for `kanban`.
+   */
   selfManagedData?: boolean;
+  /** Overrides, one by one, the controls shown around the display. */
   capabilities?: TableViewDisplayCapabilities;
 }
 
+/** A display as it reaches the client. */
 export interface TableViewDisplayOptionSerialized extends Omit<
   TableViewDisplayOption,
   "component"
 > {
+  /**
+   * Frontend component drawing the display, resolved by name from the global
+   * registry. It wins over the one registered under `id`.
+   */
   component?: ComponentInfoSerialized;
 }
 
+/** The kanban board of a table view: a column per value of one field. */
 export interface KanbanOptions {
   /**
    * Field used to group cards into kanban columns. Must be declared as a
@@ -148,9 +197,13 @@ export interface GroupedOptions {
    * column's badge with `"items"`, its sort with a list of values.
    */
   order?: TableViewGroupOrder;
-  /** A click on a group header folds its rows. */
+  /** A click on a group header folds its rows. Off by default. */
   collapsible?: boolean;
-  /** Group headers show how many rows the group holds. */
+  /**
+   * Group headers show how many rows the group holds. Off by default. It needs
+   * a `filterable` `groupByField`: on another column every group would count
+   * every row.
+   */
   count?: boolean;
   /**
    * The rows the table's `pinnedRows` accepts lead the display as a group

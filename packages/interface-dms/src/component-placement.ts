@@ -19,7 +19,9 @@ export type ComponentAnchor = string | readonly string[];
  */
 export interface ComponentPlacement {
   side: PlacementSide;
+  /** The anchor split at its dots; absent when `side` is `end`. */
   anchor?: readonly string[];
+  /** Rank among the components placed at one spot, lowest first. */
   order: number;
 }
 

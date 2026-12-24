@@ -21,12 +21,23 @@ import type {
 export interface TableViewListPage {
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The listable fields of each row of whichever table the list serves, as Query.ReadProperties answers them (interface-data-api's StoredRow), published with unknown values so a module's own list wrapper may answer any row it builds.
   results: Record<string, unknown>[];
+  /** Every row the filters and search match, whatever the page. */
   total: number;
+  /** How many rows precede the page. Defaults to 0. */
   offset: number;
+  /**
+   * The most rows the page holds. Defaults to 10. The route caps the size a
+   * request asks for at 100.
+   */
   limit: number;
 }
 
-/** @internal */
+/**
+ * The page of rows the `List` and `Select` routes answer: the request's search,
+ * filters, sort and paging applied.
+ *
+ * @internal
+ */
 export const listWithSearch =
   InterfaceFunction<
     (
@@ -38,7 +49,11 @@ export const listWithSearch =
     ) => Promise<TableViewListPage>
   >();
 
-/** @internal */
+/**
+ * How many rows the query of {@link listWithSearch} matches.
+ *
+ * @internal
+ */
 export const countWithSearch =
   InterfaceFunction<
     (
@@ -100,13 +115,21 @@ export const resolveBulkRowIds =
     ) => Promise<string[]>
   >();
 
-/** The most rows "Select all N matching" hands a bulk action at once. */
+/**
+ * The most rows "Select all N matching" hands a bulk action at once.
+ * `resolveBulkRowIds` refuses more with a 413.
+ */
 export const MAX_BULK_MATCHING_ROWS = 10_000;
 
 /** Query flag of a bulk request covering every matching row. */
 export const BULK_ALL_MATCHING_KEY = "allMatching";
 
-/** @internal */
+/**
+ * Queues the export of the rows `ids` name, or of every row the list query
+ * matches without `ids`, and answers the job to poll.
+ *
+ * @internal
+ */
 export const startExport = InterfaceFunction<
   // oxlint-disable-next-line eslint/max-params -- The runtime implements startExport with this positional interface signature.
   (
@@ -120,7 +143,12 @@ export const startExport = InterfaceFunction<
   ) => { jobId: string; format: string; extension: string }
 >();
 
-/** @internal */
+/**
+ * Where an export of this controller's table stands. `error` is set when the
+ * job failed.
+ *
+ * @internal
+ */
 export const getExportStatus = InterfaceFunction<
   (
     thisObj: DataControllerInstance,
@@ -134,7 +162,11 @@ export const getExportStatus = InterfaceFunction<
   }
 >();
 
-/** @internal */
+/**
+ * Streams the file of a completed export to the response.
+ *
+ * @internal
+ */
 export const downloadExport =
   InterfaceFunction<
     (
@@ -188,7 +220,11 @@ export const readImportRows =
 export const deleteRows =
   InterfaceFunction<(...args: RowBulkOperationParams) => number>();
 
-/** @internal */
+/**
+ * Sets the archive field of the rows stored at the table view's row id key.
+ *
+ * @internal
+ */
 export const archiveRows = InterfaceFunction<
   (...args: RowBulkOperationParams) => {
     success: boolean;
@@ -196,7 +232,11 @@ export const archiveRows = InterfaceFunction<
   }
 >();
 
-/** @internal */
+/**
+ * Clears the archive field of the rows stored at the table view's row id key.
+ *
+ * @internal
+ */
 export const restoreRows = InterfaceFunction<
   (...args: RowBulkOperationParams) => {
     success: boolean;
@@ -209,7 +249,13 @@ interface RuleValidationResult {
   rejectedIds: string[];
 }
 
-/** @internal */
+/**
+ * Splits `ids` between the rows `rule` accepts and the ones it refuses. An id
+ * no row has is in neither list. With `strictMode`, one refused row throws a
+ * 400.
+ *
+ * @internal
+ */
 export const validateRowsAgainstRule =
   InterfaceFunction<
     (
@@ -221,7 +267,12 @@ export const validateRowsAgainstRule =
     ) => Promise<RuleValidationResult>
   >();
 
-/** @internal */
+/**
+ * The row a guard is given: the one whose `idField` is `id`, or `undefined`
+ * when there is none.
+ *
+ * @internal
+ */
 export const fetchRowForGuard =
   InterfaceFunction<
     (

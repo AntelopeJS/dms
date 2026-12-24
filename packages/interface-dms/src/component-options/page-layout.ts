@@ -10,7 +10,10 @@ import type {
   PageHeaderButtonDeclared,
 } from "./internal/page-layout";
 
-/** A button of the page header: a `CustomButton` that may say where it goes. */
+/**
+ * A button of the page header: a `CustomButton` that may say where it goes.
+ * Without an `id`, it takes its place among the layout's buttons (`header-0`).
+ */
 export interface PageHeaderButton extends CustomButton {
   /**
    * Place among the header's buttons, smallest first; defaults to `0`. The
@@ -39,7 +42,8 @@ export interface PageHeaderButton extends CustomButton {
  * Reads the record a page shows, each time its layout is served: the page
  * URL names it (`context.params`, `context.query`), for the caller
  * (`context.user`, `context.tenantId`). Answers `undefined` when there is
- * none to show (not found, not the caller's).
+ * none to show (not found, not the caller's). A throw is logged, and the page
+ * is served without the buttons acting on the record.
  *
  * @example ({ params }) => GetModel(SiteModel).get(params?.id ?? "")
  */
@@ -54,6 +58,10 @@ export interface DefaultLayoutOptions {
    * form, where a constrained column stays readable.
    */
   fullWidth?: boolean;
+  /**
+   * Leave out the page header: the title, the description and the header
+   * buttons. Defaults to `false`.
+   */
   hideHeader?: boolean;
   /**
    * The page fills the height of the dashboard panel instead of growing with
@@ -61,8 +69,8 @@ export interface DefaultLayoutOptions {
    * a file explorer, a data grid, a canvas. The page header keeps its height
    * and the last component of the page takes the rest: give its root
    * `flex-1 min-h-0` and let an element inside it scroll. The page stops
-   * shrinking at a minimum height, below which the panel scrolls again.
-   * Defaults to `false`.
+   * shrinking at a minimum height, below which the panel scrolls again (30rem
+   * at the default spacing, the page header included). Defaults to `false`.
    */
   fillHeight?: boolean;
   /**
@@ -73,6 +81,10 @@ export interface DefaultLayoutOptions {
    * the page, relative to its permission id; `permissionId` is an absolute
    * one. A table view's own buttons join them with `placement: "header"`.
    * An `availability` disables a button for one request, or hides it.
+   *
+   * When a button has an `availability` or the layout reads a `record`, the
+   * header asks for its buttons again each time the query or the route
+   * parameters of the page URL change, and after a write refreshes the page.
    */
   headerActions?: PageHeaderButton[];
   /**
@@ -82,6 +94,14 @@ export interface DefaultLayoutOptions {
    * page reads it as `context.record`. A drawer, modal or side panel's
    * component options take `{{record.X}}`, and the block it opens receives
    * the page's route parameters (`{{params.X}}`).
+   *
+   * A `{{record.X}}` is percent-encoded in a URL and in an option named `to`,
+   * `href` or ending in `url`, and written as it is anywhere else. One naming a
+   * field that holds no string or number is left as written.
+   *
+   * The page reads the record again on each event of its realtime topics. Once
+   * a record it showed is gone, a toast says so and the page opens its
+   * `MenuOptions.parent`. Without one the user can open, it stays.
    */
   record?: PageRecordLoader;
 }
@@ -118,6 +138,11 @@ function dashboardLayout(
   return { componentName, options: layoutOptions };
 }
 
+/**
+ * Standard dashboard frame: the menu, the top bar and the page header, around
+ * content that spans the whole panel. A page gets it when neither it nor an
+ * entry above it declares a layout.
+ */
 export function DefaultLayout(options?: DefaultLayoutOptions): ComponentInfo {
   return dashboardLayout("dms-default-layout", {
     fullWidth: true,
@@ -127,7 +152,9 @@ export function DefaultLayout(options?: DefaultLayoutOptions): ComponentInfo {
 
 /**
  * Standard dashboard frame for a page that holds nothing but a form: keeps the
- * constrained, readable content column instead of the full-width default.
+ * constrained, readable content column instead of the full-width default. The
+ * form pages a table view generates use it, unless an entry above them declares
+ * a layout.
  */
 export function FormPageLayout(
   options?: Omit<DefaultLayoutOptions, "fullWidth">,
@@ -165,7 +192,8 @@ export interface EmptyLayoutOptions {
    * the logo and the footer keep their height and the last component of the
    * page takes the rest. Give its root `flex-1 min-h-0` and let an element
    * inside it scroll. The page stops shrinking at a minimum height, below
-   * which the window scrolls again. Defaults to `false`.
+   * which the window scrolls again (30rem at the default spacing, not counting
+   * the logo and the footer). Defaults to `false`.
    */
   fillHeight?: boolean;
 }

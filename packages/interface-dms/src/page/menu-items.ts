@@ -1,6 +1,11 @@
 import type { User } from "../auth/db";
 import type { MaybePromise } from "../types";
 
+/**
+ * How a first-level entry is drawn, in the main menu and in a module's own.
+ * `label` makes it a section heading with its children listed under it, left
+ * out while it has none to show. `link`, or no type, draws the entry itself.
+ */
 export type MenuItemType = "label" | "link";
 
 /**
@@ -35,6 +40,7 @@ export interface DynamicMenuItem {
    * entry that does is skipped with a warning.
    */
   id: string;
+  /** Label of the entry. Accepts a `$` i18n key. */
   displayName: string;
   /**
    * Full slug of the registered page the entry links to. The entry is listed
@@ -50,8 +56,13 @@ export interface DynamicMenuItem {
    */
   params?: MenuItemParams;
   query?: MenuItemQuery;
+  /** Text of the entry's card in a `NavCardGrid` of its category's pages. */
   description?: string;
   icon?: string;
+  /**
+   * Rank among siblings, dynamic and static alike, lowest first; `0` when
+   * absent. Equal ranks sort by `displayName`, then by `id`.
+   */
   order?: number;
   variant?: MenuItemVariant;
   /**
@@ -96,7 +107,9 @@ export type DynamicMenuResolver = (
   permissions: Set<string>,
 ) => MaybePromise<DynamicMenuItem[]>;
 
+/** What one `RegisterDynamicMenuProvider` call registers. */
 export interface DynamicMenuProviderInfo {
+  /** `fullId` of the parent category, which may not be registered yet. */
   categoryFullId: string;
   resolver: DynamicMenuResolver;
 }

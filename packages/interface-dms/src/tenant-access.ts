@@ -7,18 +7,32 @@ import { registrationOwners } from "./internal/registration-owner";
 
 const HTTP_FORBIDDEN_STATUS = 403;
 
+/**
+ * What a gate answers. The `code` of a denial is a machine-readable i18n key,
+ * sent to the client as the 403 body.
+ */
 export type TenantAccessResult =
   | { allowed: true }
   | { allowed: false; code: string };
 
+/**
+ * Decides whether a user may reach a tenant. `userId` is `undefined` for an
+ * unauthenticated request. A gate that throws fails the request.
+ */
 export type TenantAccessGateFn = (
   userId: string | undefined,
   tenantId: string,
 ) => Promise<TenantAccessResult> | TenantAccessResult;
 
+/** What {@link RegisterTenantAccessGate} takes. */
 export interface TenantAccessGateInfo {
+  /**
+   * Reported as `gateId` by {@link EvaluateTenantAccess}. Registering an id
+   * again replaces the earlier gate.
+   */
   id: string;
   gate: TenantAccessGateFn;
+  /** Gates run from the lowest to the highest, ties in registration order. */
   order: number;
 }
 
@@ -77,7 +91,9 @@ export const CheckTenantAccess =
 
 /** One denying gate, identified independently of its user-facing error code. */
 export interface TenantAccessDenial {
+  /** The `id` the gate was registered with. */
   gateId: string;
+  /** The i18n key the gate denied with. Two gates may use the same one. */
   code: string;
 }
 

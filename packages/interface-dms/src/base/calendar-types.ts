@@ -60,7 +60,9 @@ export interface CalendarFieldOption {
  * that both declare.
  */
 export interface CalendarCategory {
+  /** The value an event's `categoryId` holds. */
   id: string;
+  /** Shown in the legend, and as a choice of the form's category field. */
   label: BlockText;
   /** Defaults to `primary`. */
   color?: CalendarColor;
@@ -80,7 +82,7 @@ export interface CalendarAvatar {
   src?: string;
   /** Drawn when there is no picture. */
   initials?: string;
-  /** Defaults to `neutral`. */
+  /** Changes nothing today: the dashboard draws `src` and `initials` alone. */
   color?: CalendarColor;
 }
 
@@ -115,6 +117,7 @@ export type CalendarFrequency = "daily" | "weekly" | "monthly" | "yearly";
  * @experimental
  */
 export interface CalendarRecurrence {
+  /** `monthly` and `yearly` skip a month without the day of `start` (the 31st). */
   frequency: CalendarFrequency;
   /** Every `interval` days / weeks / months / years. Defaults to 1. */
   interval?: number;
@@ -122,7 +125,7 @@ export interface CalendarRecurrence {
   weekdays?: number[];
   /** Last day it may fall on, inclusive. */
   until?: string;
-  /** How many occurrences in all. */
+  /** How many occurrences in all, the days of `exceptions` included. */
   count?: number;
   /** Days left out of the series (moved or cancelled occurrences). */
   exceptions?: string[];
@@ -136,11 +139,20 @@ export interface CalendarRecurrence {
 
 /** One event. See the time model at the top of this file. */
 export interface CalendarEvent {
+  /** Names the event in each change the block posts (`CalendarChange.id`). */
   id: string;
   title: string;
+  /** An ISO instant, or a day (`2026-10-26`) for an all-day event. */
   start: string;
-  /** Defaults to one hour after `start` for a timed event, and to `start` for an all-day one. */
+  /**
+   * An ISO instant, or the last day an all-day event covers. Defaults to one
+   * hour after `start` for a timed event, and to `start` for an all-day one.
+   */
   end?: string;
+  /**
+   * Draws the event in the all-day row. Defaults to `true` when `start` is a
+   * day (`2026-10-26`), else to `false`.
+   */
   allDay?: boolean;
   /** Defaults to none. An event without a category is drawn in `primary`. */
   categoryId?: string;
@@ -151,7 +163,12 @@ export interface CalendarEvent {
    * @experimental
    */
   resourceIds?: string[];
-  /** @experimental */
+  /**
+   * Repeats the event. The route answers the series once, and the calendar
+   * draws its occurrences.
+   *
+   * @experimental
+   */
   recurrence?: CalendarRecurrence;
   /** The version the route drew. The block sends it back with each change (`CalendarChange.revision`). */
   revision?: string;
@@ -167,6 +184,10 @@ export interface CalendarEvent {
   deletable?: boolean;
   /** The second line of the event. Defaults to none. */
   subtitle?: string;
+  /**
+   * Shown in the details, in the tooltip, in `list` views, and in a time grid
+   * when the event's block is tall enough.
+   */
   location?: string;
   /** Plain text or HTML, shown in the details. */
   description?: string;
@@ -174,9 +195,17 @@ export interface CalendarEvent {
   icon?: string;
   /** Replaces the colour of the category of the event. */
   color?: CalendarColor;
-  /** @experimental */
+  /**
+   * Drawn in a time grid only, when the event's block is tall enough.
+   *
+   * @experimental
+   */
   avatar?: CalendarAvatar;
-  /** @experimental */
+  /**
+   * Shown in the details, and on the event when its block has the room.
+   *
+   * @experimental
+   */
   badges?: CalendarBadge[];
   /**
    * Draws the event dimmed. Defaults to `false`.
@@ -196,7 +225,9 @@ export interface CalendarEvent {
  * @experimental
  */
 export interface CalendarSlot {
+  /** Unique among the slots. No event names a slot by it. */
   id: string;
+  /** Heads the column of the slot in a `timeline` by `slot`. */
   label: BlockText;
   /** A time of day, `HH:MM`. */
   start: string;
@@ -205,12 +236,14 @@ export interface CalendarSlot {
 }
 
 /**
- * A group of resources, a folding header of a `resources` or `timeline` view
- * ("Liège store").
+ * A group of resources ("Liège store"): a folding header of a `timeline` view,
+ * and a heading in the `resources` section of the sidebar. A `resources` view
+ * draws no group.
  *
  * @experimental
  */
 export interface CalendarResourceGroup {
+  /** The value a resource's `group` holds. */
   id: string;
   label: BlockText;
   /** A dimmed line beside the label. Defaults to none. */
@@ -227,13 +260,21 @@ export interface CalendarResourceGroup {
  * @experimental
  */
 export interface CalendarResource {
+  /** A value an event's `resourceIds` holds. */
   id: string;
   label: BlockText;
   /** A dimmed line under the label ("Manager · 38 h"). Defaults to none. */
   description?: BlockText;
-  /** The id of its {@link CalendarResourceGroup}. Defaults to none. */
+  /**
+   * The id of its {@link CalendarResourceGroup}. Resources without one, or
+   * with one nobody declares, come before the groups.
+   */
   group?: string;
-  /** `false` makes its events read-only and refuses a drop on it, whatever the block allows. Defaults to `true`. */
+  /**
+   * `false` refuses to move, resize or delete its events and to drop one on
+   * it, whatever the block allows. The details of its events still offer Edit.
+   * Defaults to `true`.
+   */
   editable?: boolean;
 }
 
@@ -244,11 +285,26 @@ export interface CalendarResource {
  * search and the quick filters are used.
  */
 export interface CalendarData {
+  /** The events of the range. A recurring event is answered once, as its series. */
   events: CalendarEvent[];
+  /**
+   * Merged with the `categories` option. The response wins for an id that both
+   * declare.
+   */
   categories?: CalendarCategory[];
-  /** @experimental */
+  /**
+   * Merged with the `resources.items` option. The response wins for an id that
+   * both declare.
+   *
+   * @experimental
+   */
   resources?: CalendarResource[];
-  /** @experimental */
+  /**
+   * Merged with the `resources.groups` option. The response wins for an id that
+   * both declare.
+   *
+   * @experimental
+   */
   resourceGroups?: CalendarResourceGroup[];
 }
 
@@ -306,6 +362,7 @@ export type CalendarBuiltInField = (typeof CALENDAR_BUILT_IN_FIELDS)[number];
  * @experimental
  */
 export interface CalendarRelation {
+  /** Takes `{{params.X}}` and `{{query.X}}`. */
   searchUrl: string;
   /** The keys of a result that hold its label and its value. Default to `label` and `value`. */
   keyMapping?: { label?: string; value?: string };
@@ -317,8 +374,12 @@ interface CalendarFieldBase {
   id: string;
   /** Defaults to the label of the built-in field, else to `id`. */
   label?: BlockText;
-  /** The form cannot be saved while the field is empty. Defaults to `false`. */
+  /**
+   * The form cannot be saved while the field is empty. Defaults to `true` for
+   * the built-in `title`, `start` and `end`, else to `false`.
+   */
   required?: boolean;
+  /** Shown while the field is empty. A `datetime` field draws none. */
   placeholder?: BlockText;
 }
 
@@ -369,8 +430,11 @@ export interface CalendarProposal {
   start: string;
   /** A timed ISO instant after `start`. */
   end: string;
+  /** Without it, the form opens with an empty title. */
   title?: string;
+  /** Defaults to the first category shown. */
   categoryId?: string;
+  /** Saved with the event even when the form has no `resourceIds` field. */
   resourceIds?: string[];
   /** The values of the `editing.fields` option the form starts with. */
   data?: CalendarEventData;
@@ -396,8 +460,14 @@ export type CalendarChangeKind = (typeof CALENDAR_CHANGE_KINDS)[number];
  */
 export interface CalendarEventPatch {
   title?: string;
+  /**
+   * An ISO instant, or a day for an all-day event. The calendar sends `start`
+   * and `end` together, even when one of them moved.
+   */
   start?: string;
+  /** An ISO instant, or the last day an all-day event covers. */
   end?: string | null;
+  /** Sent with every `move` and `resize`. */
   allDay?: boolean;
   categoryId?: string | null;
   /**
@@ -408,6 +478,7 @@ export interface CalendarEventPatch {
   resourceIds?: string[];
   location?: string | null;
   description?: string | null;
+  /** The form sends all of the event's `data`, with the changed values in it. */
   data?: CalendarEventData;
 }
 
@@ -425,11 +496,21 @@ export type CalendarRecurringScope = "occurrence" | "series";
  * `saving.conflicts: "detect"`, and Undo sends it back.
  */
 export interface CalendarChange {
+  /**
+   * `update` comes from the details form, `move` and `resize` from a drag or
+   * from Alt and the arrow keys.
+   */
   kind: CalendarChangeKind;
-  /** The id of the event that the change edits. Absent on `create`. */
+  /**
+   * The id of the event that the change edits, or of its series when the event
+   * is an occurrence. Absent on `create`.
+   */
   id?: string;
+  /** Set on `create` only. The route answers it in {@link CalendarSavedEvent}. */
   tempId?: string;
+  /** The fields the change sets. Absent on `delete`. */
   patch?: CalendarEventPatch;
+  /** Absent on `create`. On `delete`, it holds every field a change can set. */
   previous?: CalendarEventPatch;
   /**
    * On an occurrence of a recurring event: the day of the occurrence's start.
@@ -437,7 +518,12 @@ export interface CalendarChange {
    * @experimental
    */
   occurrence?: string;
-  /** @experimental */
+  /**
+   * On an occurrence of a recurring event: the part the change applies to.
+   * Absent reads as `occurrence`.
+   *
+   * @experimental
+   */
   scope?: CalendarRecurringScope;
   /** The `revision` of the event as the user saw it when they made the change. */
   revision?: string;
@@ -459,6 +545,10 @@ export interface CalendarSaveRequest extends BlockSaveRequest<CalendarChange> {
 
 /** An event that the route wrote, with the `tempId` of the change that created it. */
 export interface CalendarSavedEvent extends CalendarEvent {
+  /**
+   * Replaces the draft the calendar drew with this event. Without it, the
+   * calendar reads its range again.
+   */
   tempId?: string;
 }
 

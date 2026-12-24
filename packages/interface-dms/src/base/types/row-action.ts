@@ -19,21 +19,25 @@ export type {
   RowActionRule,
 } from "../../component-options/row-action";
 
+/** Accepts a row whose field is strictly equal to the value of `equals`. */
 export type FieldEqualsRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "equals">;
 
+/** Accepts a row whose field differs from `notEquals`, or is missing. */
 export type FieldNotEqualsRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "notEquals">;
 
+/** Accepts a row whose field is one of the values of `in`. */
 export type FieldInRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > = FieldRule<T, "in">;
 
+/** Accepts a row whose field is none of the values of `notIn`, or missing. */
 export type FieldNotInRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
@@ -82,6 +86,7 @@ export interface CustomRowActionBulkOptions {
  */
 export type CustomRowActionBulk = true | CustomRowActionBulkOptions;
 
+/** An action a module adds to the rows of a table view. */
 export interface CustomRowAction<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
@@ -98,7 +103,9 @@ export interface CustomRowAction<
    * bar (`bulk`) it names several rows: keep row fields out of it there.
    */
   label: string;
+  /** Defaults to a lightning bolt, or to no icon with `showLabel`. */
   icon?: string;
+  /** What the action does on the row: opens a page, calls a route… */
   target: ActionTarget;
   /**
    * Asked before the action runs, whatever its target: a fixed dialog (its
@@ -107,6 +114,10 @@ export interface CustomRowAction<
    * in) answering the dialog the server words for the row.
    */
   confirm?: ActionConfirm;
+  /**
+   * The rows the action is offered on; every row without it. It shapes the UI
+   * only: the route the target calls must check the row itself.
+   */
   rule?: RowActionRule<T>;
   /**
    * Why `rule` keeps the action off a row (`$`: i18n key, receiving the row's
@@ -138,7 +149,10 @@ export interface CustomRowAction<
   permission?: ButtonPermission;
   /** Absolute permission id the action requires; wins over `permission`. */
   permissionId?: string;
-  /** Color of the action: an inline button, or a menu entry. */
+  /**
+   * Color of the action: an inline button, or a menu entry. Defaults to
+   * `neutral`.
+   */
   color?: ButtonColor;
   /** Variant of an action drawn on the row (see `isVisible`). Defaults to `ghost`. */
   variant?: ButtonVariant;
@@ -168,14 +182,36 @@ export interface CustomRowAction<
   deepLink?: boolean;
 }
 
+/**
+ * A custom row action as it reaches the client. One the caller lacks the
+ * permission for is left out, so its `permission` is not carried.
+ */
 export interface CustomRowActionSerialized {
+  /**
+   * Names the action for a custom card or display that places it itself: it
+   * finds it by this id among the row's actions (`actions.customFor(row)`).
+   */
   id?: string;
+  /** `$`-prefixed: an i18n key. `{field}` braces are filled from the row. */
   label: string;
+  /** Defaults to a lightning bolt, or to no icon with `showLabel`. */
   icon?: string;
   target: ActionTargetSerialized;
+  /** Asked before the action runs, whatever its target. */
   confirm?: ActionConfirmSerialized;
+  /** The rows the action is offered on; every row without it. */
   rule?: RowActionRule;
+  /**
+   * Why `rule` keeps the action off a row (`$`: i18n key, receiving the row's
+   * fields as parameters). With it a table row keeps the action, disabled,
+   * and shows this text; without it the row hides the action.
+   */
   disabledReason?: string;
+  /**
+   * Whether the action is an icon on the row (`true`) or an entry of its ⋯
+   * menu (`false`). Unset, an action with a `download` target is an icon and
+   * every other action is in the menu.
+   */
   isVisible?: boolean;
   /**
    * Makes this action the target of a row click, ahead of the built-in
@@ -183,9 +219,23 @@ export interface CustomRowActionSerialized {
    * the row wins.
    */
   isDefault?: boolean;
+  /**
+   * Color of the action: an inline button, or a menu entry. Defaults to
+   * `neutral`.
+   */
   color?: ButtonColor;
+  /** Variant of an action drawn on the row (see `isVisible`). Defaults to `ghost`. */
   variant?: ButtonVariant;
+  /** An action drawn on the row (see `isVisible`) shows its label next to its icon. */
   showLabel?: boolean;
+  /**
+   * Offers the action on the selection bar, for the selected rows, or for every
+   * row the table's filters match with `{ allMatching: true }`.
+   */
   bulk?: CustomRowActionBulk;
+  /**
+   * The drawer, modal or side panel the action opens is reflected in the URL.
+   * Off by default for a drawer or a modal; on by default for a side panel.
+   */
   deepLink?: boolean;
 }

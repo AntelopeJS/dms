@@ -65,6 +65,15 @@ function collectStaticComponents(
   return fields;
 }
 
+/**
+ * Registers the decorated page class, with every static field that holds a
+ * component under the name of that field. A field whose name starts with `_` is
+ * skipped, so the class can keep a helper value.
+ *
+ * Registration goes on after the decorator returns, and a failure is logged.
+ *
+ * @throws TypeError when the class does not extend `PageController`
+ */
 export const RegisterPage = MakeClassDecorator((cl) => {
   if (!isControllerClass(cl)) {
     throw new TypeError(
@@ -103,7 +112,10 @@ function buildExtensionComponents(
  * not a page: every static component field on it becomes a component of the
  * target page, keyed by its field name, and therefore permissioned as
  * `<target page id>.<field name>` in that page's own permission tree — exactly
- * like a component the page declares itself.
+ * like a component the page declares itself. A component placed at a nested
+ * position takes the path of its siblings. Anchored on `"content.tasks"`, it is
+ * `<target page id>.content.<field name>`. A class with no component field logs
+ * a warning and injects nothing.
  *
  * The target is named by its page id, never imported: an extending module
  * depends on `@antelopejs/interface-dms` alone, and stays out of the target
@@ -127,7 +139,9 @@ function buildExtensionComponents(
  * is removed when the extending module stops. Anchors and field names are
  * checked against the target page when the injection applies: a field name the
  * page or another extension already uses, or an anchor the page does not
- * declare, is reported and the extension is skipped.
+ * declare, is reported and the extension is skipped. What the injected
+ * components register, such as permissions and realtime topics, belongs to the
+ * extending module.
  *
  * ```ts
  * @RegisterPageExtension("settings.workspace.members")
@@ -139,6 +153,7 @@ function buildExtensionComponents(
  * ```
  *
  * @param targetPageId Full id of the page to extend.
+ * @throws Error when `targetPageId` is empty
  */
 export const RegisterPageExtension = MakeClassDecorator(
   (cl, targetPageId: string) => {
@@ -166,11 +181,40 @@ export const RegisterPageExtension = MakeClassDecorator(
   },
 );
 
+/**
+ * Declares a category of the menu and registers its permission. Pass the result
+ * as the `category` of the pages and categories under it.
+ *
+ * Every member holds that permission when the category declares `publicAccess`
+ * or `memberAccess`. No role can be granted the one of a category that sits
+ * inside a module or declares `ownerOnly`.
+ *
+ * @throws Error when the options hold neither `category` nor `module`, when no
+ * such `module` is registered, or when `category` sits outside of it
+ */
 export function Category(id: string, options: MenuOptions): CategoryInfo {
   assertHasCategoryOrModule(id, options, "Category");
   return createCategoryFunction(id, options);
 }
 
+/**
+ * Builds the class a page extends. `@RegisterPage()` on the page registers it.
+ *
+ * The class is a `Controller`: a route declared on the page is served under
+ * `/dms/pages`, then the page's slug (see `pageRoutePath`), and needs the
+ * page's permission. A page declaring `publicAccess` asks for nothing,
+ * `authOnly` for a signed-in user, and a module or `ownerOnly` page for a
+ * platform owner. A page can declare the `user` the check resolves, and,
+ * without `publicAccess` or `authOnly`, `roleModel`, `memberModel` and
+ * `tenantId`.
+ *
+ * @param layout The page's frame, such as `DefaultLayout()`. Without it, the
+ * page takes its `layout` option, then the one of its nearest ancestor that
+ * declares one, then `DefaultLayout()`
+ * @throws Error when the options hold neither `category` nor `module`, when no
+ * such `module` is registered, when `category` sits outside of it, or when
+ * `live` is invalid
+ */
 export function PageController(
   id: string,
   options: MenuOptions,
@@ -191,6 +235,11 @@ export function PageController(
   return cl;
 }
 
+/**
+ * {@link PageController} for a page at the root of the menu, which needs no
+ * `category` or `module`. Other pages and categories can name it as their
+ * `category`, as they do `settingsCategory`.
+ */
 export function RootPageController(
   id: string,
   options: Omit<MenuOptions, "category" | "module"> & {
@@ -271,6 +320,8 @@ const RESERVED_ROOT_CATEGORY_IDS = new Set(["pages", "modules", "settings"]);
  * nested categories can then target it via `category`.
  *
  * Defaults `type` to `"label"` so the category renders as a section heading.
+ *
+ * @throws Error when `id` is `pages`, `modules` or `settings`
  */
 export function RootCategory(
   id: string,
@@ -287,10 +338,24 @@ export function RootCategory(
   });
 }
 
+/**
+ * Registers a frontend the module ships. Call it from the module's
+ * `construct()`.
+ *
+ * The frontend reads the project, not this registration. Ship a
+ * {@link FrontendModuleFunction} and pass its result here, else the frontend
+ * leaves the module out.
+ *
+ * It rejects when the renderer version is not a version, or when an entry of
+ * `authEstablishEndpoints`, `publicEndpoints` or `backendProxies` is malformed.
+ */
 export const AddFrontendModule =
   InterfaceFunction<(config: AddFrontendModuleOptions) => void>();
 
-/** Returns registered frontend source metadata for server-side module discovery, excluding private options. */
+/**
+ * Returns registered frontend source metadata for server-side module discovery,
+ * excluding private options. Sorted by ascending `priority`, then by name.
+ */
 export const GetFrontendModules =
   InterfaceFunction<() => FrontendModuleMetadata[]>();
 

@@ -47,6 +47,7 @@ export interface EmptyStateProps extends BaseComponentProps {
   /** `$`-prefixed for an i18n key, like every text of the block. */
   title: string;
   description?: string;
+  /** Defaults to `no-data`. */
   variant?: EmptyStateVariant;
   /** Overrides the variant's icon. */
   icon?: string;
@@ -54,7 +55,9 @@ export interface EmptyStateProps extends BaseComponentProps {
   tone?: Tone;
   /** Hatched panel behind the content. */
   hatched?: boolean;
+  /** Defaults to `md`. */
   size?: EmptyStateSize;
+  /** Buttons under the text; the first one is drawn as the main action. */
   actions?: BlockLinkAction[];
   /** A snippet between the text and the actions ("send your first email"). */
   code?: EmptyStateCode;
@@ -113,11 +116,14 @@ export const EmptyStateSchema = z.object({
     group: "content",
     initial: "Nothing here yet",
   }),
-  description: ui(z.string().optional(), {
-    label: "Description",
-    group: "content",
-    widget: "textarea",
-  }),
+  description: ui(
+    z.string().optional().describe("Short explanation under the title."),
+    {
+      label: "Description",
+      group: "content",
+      widget: "textarea",
+    },
+  ),
   actions: blockActionsOption("Buttons under the text; the first one leads."),
   code: ui(
     EmptyStateCodeSchema.optional().describe(
@@ -147,16 +153,31 @@ export const EmptyStateSchema = z.object({
     group: "appearance",
     widget: "icon",
   }),
-  tone: ui(toneEnum(TONES).optional(), {
-    label: "Tone",
-    group: "appearance",
-    widget: "select",
-  }),
-  size: ui(z.enum(EMPTY_STATE_SIZES).default(EMPTY_STATE_DEFAULTS.size), {
-    label: "Size",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  tone: ui(
+    toneEnum(TONES)
+      .optional()
+      .describe(
+        "Colour of the icon; neutral, or the error colour for the error variant, when left out.",
+      ),
+    {
+      label: "Tone",
+      group: "appearance",
+      widget: "select",
+    },
+  ),
+  size: ui(
+    z
+      .enum(EMPTY_STATE_SIZES)
+      .default(EMPTY_STATE_DEFAULTS.size)
+      .describe(
+        "How much room the block takes, and how large its icon and texts are.",
+      ),
+    {
+      label: "Size",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   hatched: ui(z.boolean().optional().describe("Hatched panel behind it."), {
     label: "Hatched",
     group: "appearance",

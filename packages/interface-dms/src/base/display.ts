@@ -32,12 +32,19 @@ export type BlockActionVariant = (typeof BLOCK_ACTION_VARIANTS)[number];
 export interface BlockLinkAction {
   /** Button text; `$`-prefixed for an i18n key. */
   label: string;
+  /**
+   * A DMS route, an `#anchor` on the page, or an absolute URL, which opens in a
+   * new tab.
+   */
   to: string;
   icon?: string;
+  /** Overrides the look the block gives the button by its place. */
   variant?: BlockActionVariant;
+  /** Overrides the colour the block gives the button by its place. */
   color?: Tone;
 }
 
+/** The schema of one `BlockLinkAction`, with its editor hints. */
 export const BlockLinkActionSchema = z.object({
   label: ui(z.string().describe("Button text."), { label: "Label" }),
   to: ui(z.string().describe("The page the button opens, or a web address."), {
@@ -159,11 +166,19 @@ export const blockMoneyUnitOption = () =>
 
 /** The `fetchUrlMethod` option that goes with `fetchUrl`. */
 export const blockFetchUrlMethodOption = () =>
-  ui(z.nativeEnum(HttpMethod).optional(), {
-    label: "HTTP method",
-    group: "advanced",
-    widget: "select",
-  });
+  ui(
+    z
+      .nativeEnum(HttpMethod)
+      .optional()
+      .describe(
+        "HTTP method of the request to the data source; GET when left out.",
+      ),
+    {
+      label: "HTTP method",
+      group: "advanced",
+      widget: "select",
+    },
+  );
 
 /**
  * The options a list block (StatGroup, KeyValueList, NavCardGrid,
@@ -184,6 +199,7 @@ export interface BlockItemsSource {
    * refresh: see {@link BlockFunctions.REFRESH_PAGE}.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
   /**
    * Whether the page's server render waits for `fetchUrl` and shows the items

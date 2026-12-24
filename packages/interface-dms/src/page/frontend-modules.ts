@@ -18,6 +18,7 @@ export interface FrontendRendererMetadata {
   version: string;
 }
 
+/** A JSON value a module hands its frontend. */
 export type FrontendModuleValue =
   | string
   | number
@@ -26,17 +27,41 @@ export type FrontendModuleValue =
   | FrontendModuleValue[]
   | FrontendModuleOptions;
 
+/** The settings a module hands its frontend, by name. */
 export interface FrontendModuleOptions {
   [key: string]: FrontendModuleValue;
 }
 
+/** A frontend a module ships, as {@link AddFrontendModule} registers it. */
 export interface AddFrontendModuleOptions {
+  /**
+   * Name of the frontend module. Registrations sharing it, the renderer name
+   * and the renderer's major version replace each other (see `priority`).
+   */
   name: string;
+  /** Absolute path of the directory that holds the frontend's sources. */
   sourcePath: string;
   renderer: FrontendRendererMetadata;
+  /**
+   * Settings of the module's frontend, `{}` when absent. They reach the
+   * browser, so a secret goes in `privateOptions`.
+   */
   options?: FrontendModuleOptions;
+  /**
+   * Settings only the server code of the module's frontend reads, `{}` when
+   * absent. `GetFrontendModules` leaves them out.
+   */
   privateOptions?: FrontendModuleOptions;
+  /**
+   * `0` when absent. Of two registrations of the same module, the higher one is
+   * kept, and the latest at equal priority. Of two modules providing the same
+   * component or route, the higher one provides it.
+   */
   priority?: number;
+  /**
+   * Key of the frontend's runtime config the options are put under. Without it,
+   * they are merged at the top level.
+   */
   configKey?: string;
   /**
    * Absolute backend API paths (`/api/...`) the frontend server may open a
@@ -92,6 +117,8 @@ export interface FrontendBackendProxy {
    * `/x` (that path), `/x/*` (one segment below) or `/x/**` (the path and
    * everything below); the first segment literal, and outside the
    * renderer's own paths (`/api/_dms`, `/@`, `/assets`, `/node_modules`).
+   * Under `/.well-known`, only `oauth-protected-resource` and
+   * `oauth-authorization-server` are accepted.
    */
   path: string;
   /**
@@ -161,11 +188,15 @@ export type FrontendModuleFunction<TConfig = unknown> = (
   context: FrontendModuleContext,
 ) => FrontendModuleRegistration | undefined;
 
+/** One registered frontend module, as {@link GetFrontendModules} answers it. */
 export interface FrontendModuleMetadata {
   name: string;
+  /** Absolute path of the directory that holds the frontend's sources. */
   sourcePath: string;
   renderer: FrontendRendererMetadata;
+  /** `0` when the module declared none. */
   priority: number;
+  /** Empty when the module declared none. */
   options: FrontendModuleOptions;
   /**
    * Absolute backend API paths (`/api/...`) the frontend server may open a

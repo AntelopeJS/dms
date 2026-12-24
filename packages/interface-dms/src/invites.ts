@@ -40,7 +40,9 @@ export type * from "./invite-options";
 
 export { inviteeDisplayName } from "./invitee-display-name";
 
+/** Characters in the token an invitation's link carries. */
 export const INVITE_TOKEN_LENGTH = 64;
+/** Days an invitation stays valid. Reissuing it starts them again. */
 export const INVITE_EXPIRY_DAYS = 7;
 const HTTP_CONFLICT = 409;
 
@@ -50,7 +52,8 @@ const HTTP_CONFLICT = 409;
  * - If the email belongs to an existing user, they are added directly via
  *   `applyTenantOwnership` and no token is generated. Invite extensions are
  *   delivered on the spot: there is no invitation for them to wait on, and the
- *   admin filled their fields in the same modal either way.
+ *   admin filled their fields in the same modal either way. An extension that
+ *   fails there is logged, since the user is already a member.
  * - Otherwise a `user_invites` row is created and (when `sendEmail` is true)
  *   `sendAdminInviteEmail` is dispatched: in the background by default, or
  *   awaited with `awaitEmailDelivery`, its outcome then reported as
@@ -59,6 +62,13 @@ const HTTP_CONFLICT = 409;
  * The caller is responsible for any pre-checks specific to its context
  * (e.g. "already a member" → 409 for the DMS users route). This helper is
  * intentionally side-effect-light: it does not throw on duplicates.
+ *
+ * A pending invitation of the same address is replaced. The call goes through
+ * `changeTenantMembers`, so it is refused while the tenant's admission is
+ * paused or closed.
+ *
+ * @throws HTTPResult(409) when a concurrent call invited the address with other
+ * content
  */
 export async function inviteUserToTenant(
   options: InviteUserToTenantOptions,
@@ -189,7 +199,8 @@ async function deliverToExistingMember(
 /**
  * Low-level: create a `user_invites` row + token for a tenant. Replaces any
  * existing invite for the same email (within the tenant). Fires
- * INVITE_DELETED / INVITE_BEING_CREATED / INVITE_CREATED hooks.
+ * INVITE_DELETED / INVITE_BEING_CREATED / INVITE_CREATED hooks. It sends no
+ * email and never looks for an account with the address.
  *
  * Concurrent calls that all find no invite for the email keep one, also when
  * another call replaces the invite in between: a call that loses returns the

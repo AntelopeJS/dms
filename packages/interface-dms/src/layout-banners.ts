@@ -71,7 +71,10 @@ export interface LayoutBannerContext {
  * the banner never flashes in or out after hydration.
  *
  * It sits on the critical path of every page load: a resolver that throws, or
- * does not answer within two seconds, hides its banner for that request.
+ * does not answer within two seconds, hides its banner for that request. The
+ * resolvers of all banners run at once, so the slowest one sets the wait.
+ *
+ * The banner shows only on `true`; any other answer hides it.
  */
 export type LayoutBannerVisibility = (
   context: LayoutBannerContext,
@@ -113,6 +116,7 @@ interface LayoutBannerBase {
    * banner a new key when it must show again to users who dismissed it.
    */
   key: string;
+  /** Sets the color, the default icon and the ARIA role. */
   variant: LayoutBannerVariant;
   /**
    * Stack order, ascending from the top. Defaults to `0`; ties keep the
@@ -130,13 +134,15 @@ interface LayoutBannerBase {
    * The scope is applied by the dashboard against the current route, both
    * when the page is server-rendered and on every client-side navigation, so
    * moving in or out of the module area adds or removes the banner without
-   * re-fetching the site layout.
+   * re-fetching the site layout. It is the only filter by page, as `visible`
+   * and `resolve` do not know the route.
    */
   scope?: LayoutBannerScope;
   /**
    * Whether the user can close the banner. A dismissal lasts for the browser
    * session and is remembered in a cookie, so the server-rendered page already
-   * leaves the banner out. Defaults to `false`.
+   * leaves the banner out. A banner that is not dismissible ignores a dismissal
+   * recorded under its key. Defaults to `false`.
    */
   dismissible?: boolean;
 }
@@ -195,6 +201,7 @@ export interface LayoutBannerComponentInfo extends LayoutBannerStaticBase {
  * ```
  */
 export interface LayoutBannerResolvedInfo extends LayoutBannerBase {
+  /** Content without a `text` hides the banner, as `undefined` does. */
   resolve: LayoutBannerResolver;
   visible?: never;
   text?: never;
@@ -229,9 +236,12 @@ export namespace internal {
  * connected clients re-fetch their site layout.
  *
  * The registration is dropped automatically when the registering module stops.
+ * A banner with no `text`, `component` or `resolve` is not shown, and one
+ * warning is logged.
  *
- * @returns Removes this banner, for a module that drops it while staying
- * loaded.
+ * @returns Removes the banner, for a module that drops it while staying
+ * loaded. It removes the one registered under the key at that time, even when
+ * a later registration replaced this one.
  */
 export function RegisterLayoutBanner(info: LayoutBannerInfo): () => void {
   internal.RegisterLayoutBanner.register(info);

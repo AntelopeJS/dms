@@ -13,6 +13,14 @@ interface InviteWithTenant {
   tenantId: string;
 }
 
+/**
+ * The pending invitations of the tenant `GetModel(UserInviteModel, tenantId)`
+ * is given, or of every tenant with `CROSS_INSTANCE`.
+ *
+ * End an invitation with `decideInvite` and `completeInviteResolution`. A
+ * delete made here records no decision, fires no hook and runs no cleanup of
+ * the invite extensions.
+ */
 export class UserInviteModel extends BasicDataModel(
   UserInvite,
   USER_INVITES_TABLE_NAME,
@@ -121,6 +129,8 @@ export class UserInviteModel extends BasicDataModel(
   /**
    * Get an invite by token along with the tenant it belongs to.
    * Intended for cross-tenant lookups during unauthenticated flows like signup.
+   * Call it on a `CROSS_INSTANCE` model: a row read for one tenant does not
+   * carry the tenant id, and the call throws.
    *
    * @param token The token its link carries
    * @returns The invite and its tenant id, or undefined if not found
@@ -140,7 +150,8 @@ export class UserInviteModel extends BasicDataModel(
   }
 
   /**
-   * Delete an invite by its token
+   * Delete an invite by its token. The invitation ends without a recorded
+   * decision, a hook or a cleanup of the invite extensions.
    *
    * @param token The token its link carries
    */

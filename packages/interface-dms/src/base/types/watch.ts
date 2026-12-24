@@ -8,6 +8,10 @@ export type {
 } from "../../watch-actions";
 export { WatchFunctionParamMap } from "../../watch-actions";
 
+/**
+ * The functions `WatchFunctionParamMap` declares. `watch()` accepts any other
+ * id too, without typing its `params`.
+ */
 export type WatchFunctionId = Extract<
   keyof watchActions.WatchFunctionParamMap,
   string

@@ -6,6 +6,7 @@ import type {
 
 /** The hints needed to decide whether an editor offers an option in simple mode. */
 export interface SimpleBlockOption {
+  /** An option without hints is offered. */
   ui?: Pick<BlockOptionUi, "hidden" | "advanced" | "derivedFrom"> & {
     group?: string;
   };

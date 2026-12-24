@@ -28,6 +28,7 @@ export interface UserDataSubject {
   email: string;
   /** The member's display name, which production users carry in `name`. */
   name: string;
+  /** `DEFAULT_TENANT_ID`: store the user's rows and events in that tenant. */
   tenantId: string;
 }
 
@@ -319,6 +320,7 @@ async function checkTenantExport(
  * - `userData: "erased"` and no row, event or file names the user after
  *   `store`: the check proves nothing.
  * - `userData: "none"` and a row, event or file names the user after `store`.
+ * - A `Hook.TENANT_DATA_EXPORT` handler of any running module throws.
  * - A row of a tenant-schema table is missing from the tenant export.
  * - An event of a workspace stream is missing from the tenant export, for a
  *   module that depends on `@antelopejs/interface-event-store`. The check

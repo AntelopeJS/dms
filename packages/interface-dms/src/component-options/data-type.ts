@@ -18,6 +18,7 @@ import type { ComponentInfoSerialized } from "../component";
 import { dataTypes } from "./internal/data-type-registry";
 import type { z } from "zod";
 
+/** The input of a filter, or `"noInput"` for a compare mode that reads no value. */
 export type FilterComponent = ComponentInfoSerialized | "noInput";
 
 interface DataCompareModeMetadata {
@@ -33,7 +34,21 @@ const dataCompareModesMetadata = new Map<
 >();
 const dataTypesReverse = new WeakMap<Function, string>();
 
+/**
+ * One way a filter compares a field with a value (`is`, `contains`).
+ * {@link RegisterDataCompareMode} creates a single instance of the class, which
+ * every filter shares, so it holds no state.
+ */
 export interface DataCompareMode {
+  /**
+   * Builds the condition the database checks on each row; nothing is filtered
+   * in memory.
+   *
+   * @param proxy The filtered field, as the database reads it.
+   * @param key Name of the filtered field.
+   * @param value The value of the filter. `DataType.filter` passes it as text.
+   * @param row The whole row, for a mode that reads other fields.
+   */
   filter(
     context: RequestContext,
     proxy: ValueProxy<unknown>,
@@ -52,14 +67,46 @@ function listsCompareMode(type: DataType, mode: string): boolean {
   );
 }
 
+/**
+ * What the DMS knows about one kind of value: the input that edits it, the
+ * schema that checks it and the comparisons its filter offers. A form field and
+ * a table column take one as their `type`. An instance holds only its options,
+ * so several fields and columns can share it. A file or image column needs its
+ * own options, since the table view writes its `attachmentField` in them.
+ */
 export abstract class DataType {
   constructor(
+    /**
+     * The comparisons a filter offers on a value of this type. None by default,
+     * and {@link filter} then matches no row.
+     */
     public readonly compareModes: Class<DataCompareMode>[] = [],
+    /**
+     * The comparison selected when a user adds a filter; the first of the list
+     * without it.
+     */
     public readonly defaultCompareMode?: Class<DataCompareMode>,
+    /**
+     * The options the type was built with. The frontend does not receive them:
+     * it reads the ones {@link defaultInputComponent} passes to the input.
+     */
     // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published data-type options are interpreted by application-defined subclasses.
     public readonly options?: Record<string, unknown>,
   ) {}
 
+  /**
+   * Builds the database condition of a filter with the compare mode registered
+   * under `mode`. A type overrides it when a mode must compare its values
+   * another way, as `DateType` does to compare whole days.
+   *
+   * @param proxy The filtered field, as the database reads it.
+   * @param key Name of the filtered field.
+   * @param value The value of the filter, which the mode receives as text.
+   * @param mode Id of a compare mode.
+   * @param row The whole row, for a mode that reads other fields.
+   * @returns `false`, which keeps no row, when `mode` is not registered or the
+   * type does not list it.
+   */
   // oxlint-disable-next-line eslint/max-params -- Data-type implementations and callers share this positional filter contract.
   public filter(
     context: RequestContext,
@@ -159,7 +206,8 @@ export function dataTypeFilter(type: DataType): DataAPIMeta["filters"][string] {
 }
 
 /**
- * Register a new data type
+ * Register a new data type. Registering a second class under the same id
+ * replaces the first one.
  * @param id - The id of the data type
  * @returns The data type class decorator
  */
@@ -171,7 +219,8 @@ export const RegisterDataType: (id: string) => ClassDecorator<Class<DataType>> =
 
 /**
  * Register a new data compare mode
- * @param id - The id of the data compare mode
+ * @param id - The id of the data compare mode. A filter names the mode with the
+ * i18n message `dms.table.compare_mode.<id>`.
  * @param noInput - Whether this compare mode requires no input (default: false)
  * @returns The data compare mode class decorator
  */
@@ -191,10 +240,11 @@ export const RegisterDataCompareMode: (
 );
 
 /**
- * Create a new data type instance
+ * Create a new data type instance, for a type chosen at runtime
  * @param id - The id of the data type
- * @param options - The options for the data type
+ * @param options - The options for the data type, passed to its constructor
  * @returns The data type instance
+ * @throws When no data type is registered under `id`.
  */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Published factory forwards options to the registered application class, which owns their interpretation.
 export function CreateDataType(id: string, options?: unknown) {
@@ -204,20 +254,38 @@ export function CreateDataType(id: string, options?: unknown) {
 }
 
 /**
- * Get the ID of a DataType instance
+ * Get the ID of a DataType instance: the one its own class is registered under,
+ * never the one of a parent class. `undefined` when that class is not
+ * registered.
  */
 export function getDataTypeId(instance: DataType): string | undefined {
   return dataTypesReverse.get(instance.constructor);
 }
 
+/** A data type as the frontend receives it, built by {@link serializeType}. */
 export interface DataTypeSerialized {
+  /** The id its class is registered under. */
   id: string;
+  /** Ids of its compare modes. A mode that is not registered is left out. */
   compareModes: string[];
+  /** Id of the compare mode a new filter starts with. */
   defaultCompareMode?: string;
+  /**
+   * The input of a filter by compare mode id, and `default` for the modes that
+   * name none.
+   */
   filterComponents: Record<string, FilterComponent>;
+  /**
+   * The input described by `describedInputComponent()`. Table cells, cards and
+   * quick filters read its options.
+   */
   inputComponent: ComponentInfoSerialized;
 }
 
+/**
+ * The description of a data type the frontend reads. `undefined` without an
+ * instance, or when the class of the instance is not registered.
+ */
 export function serializeType(
   instance?: DataType,
 ): DataTypeSerialized | undefined {

@@ -80,7 +80,7 @@ export const CardSchema = z.object({
       .describe("A number shown after the title."),
     { label: "Count", group: "content" },
   ),
-  description: ui(z.string().optional(), {
+  description: ui(z.string().optional().describe("Line under the title."), {
     label: "Description",
     group: "content",
   }),
@@ -103,11 +103,19 @@ export const CardSchema = z.object({
       ),
     { label: "Padded body", group: "layout", widget: "switch" },
   ),
-  variant: ui(z.enum(CARD_VARIANTS).default(CARD_DEFAULTS.variant), {
-    label: "Variant",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  variant: ui(
+    z
+      .enum(CARD_VARIANTS)
+      .default(CARD_DEFAULTS.variant)
+      .describe(
+        "Elevated gives the card a stronger shadow, for a card on an empty background.",
+      ),
+    {
+      label: "Variant",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
 }) satisfies BlockOptionsFor<CardProps>;
 
 const CARD_SAMPLE_BODY: BlockSample = {

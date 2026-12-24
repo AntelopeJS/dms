@@ -2,15 +2,29 @@
 import { FormComponents } from "../../form-schema";
 import type { MoneyUnit } from "../../types/money";
 import { BooleanDisplay, SelectDisplay } from "./inputs";
+
+/**
+ * The options `NumberType` and `PercentageType` take. The value of a percentage
+ * is a fraction, and `min` and `max` count in it too: `0.5` is 50%.
+ */
 export type NumberTypeOptions = {
+  /** Lowest value accepted. `PriceType` and `PercentageType` default to 0. */
   min?: number;
+  /** Highest value accepted. `PercentageType` defaults to 1, which is 100%. */
   max?: number;
+  /**
+   * What the steppers and the arrow keys add; a value between two steps is
+   * accepted. `PercentageType` counts it in percent, 0.01 by default, unlike
+   * `min` and `max`.
+   */
   step?: number;
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
   /**
    * Unit written after the value ("days", "seats"): after the form field,
    * and after the number in table cells, cards and read-only fields. An
    * i18n key with `$`, or a literal. The value stays a bare number.
+   * `PercentageType` ignores it and keeps its `%`.
    */
   suffix?: string;
   /**
@@ -19,15 +33,21 @@ export type NumberTypeOptions = {
    * {@link FormComponents.InputWidth}.
    */
   width?: FormComponents.InputWidth;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
+/**
+ * The options `PriceType` takes. `min` defaults to 0 and `step` to 1, one minor
+ * unit, or to 0.01 when `unit` is `"major"`.
+ */
 export type PriceTypeOptions = NumberTypeOptions & {
   /**
    * ISO 4217 code of the amount ("USD", "GBP"): the currency table cells,
    * cards, footer sums and read-only fields write it in. Left out, amounts
    * are written in the project's currency (`currency` of the DMS config,
-   * euros when it sets none).
+   * euros when it sets none), and so they are for a code that is not three
+   * letters.
    */
   currency?: string;
   /**
@@ -51,15 +71,20 @@ export type PriceTypeOptions = NumberTypeOptions & {
 };
 
 export type StringTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Most characters. A longer text is refused. */
   maxLength?: number;
+  /** Fewest characters. A shorter text is refused. */
   minLength?: number;
   /**
    * Shows the characters typed in the form field, out of `maxLength` when
    * set ("4 / 60"). Defaults to `false`.
    */
   showCount?: boolean;
+  /** Edits the text in a field of several lines. */
   textarea?: boolean;
+  /** Lines a `textarea` shows, 3 by default. */
   rows?: number;
   /**
    * A value to read and copy, not to edit (a webhook URL): shown read-only
@@ -72,6 +97,7 @@ export type StringTypeOptions = {
    * {@link FormComponents.InputWidth}.
    */
   width?: FormComponents.InputWidth;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -81,9 +107,16 @@ export type DateTypeOptions = {
    * A pair `[start, end]` is read too and validates to the same object.
    */
   range?: boolean;
+  /** Several dates: the value is the list of them. */
   multiple?: boolean;
+  /** First date accepted, an ISO date (`2026-01-31`). */
   minDate?: string;
+  /**
+   * Last date accepted, an ISO date (`2026-01-31`). It is read as midnight UTC,
+   * so a value with a later time on that day is refused.
+   */
   maxDate?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -101,10 +134,15 @@ export type BooleanTypeOptions = {
   label?: string;
   /** Text under the label, in the control. */
   description?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type SelectTypeOptions = {
+  /**
+   * The options to pick from. A value that is not one of theirs is refused. An
+   * empty list refuses every value, unless `itemsFrom` is set.
+   */
   items: FormComponents.SelectOption[];
   /**
    * Reads the options from the rows instead of listing them in `items`
@@ -116,8 +154,17 @@ export type SelectTypeOptions = {
    * more than 1,000 distinct lists. Any text is a valid value.
    */
   itemsFrom?: { column: string };
+  /**
+   * i18n key with `$`, or a literal. Shown by the `dropdown` display and by a
+   * filter.
+   */
   placeholder?: string;
+  /** Several options can be picked, and the value is the list of theirs. */
   multiple?: boolean;
+  /**
+   * Picking the selected option again clears the value. On by default. Read by
+   * the `dropdown` display and by a filter, and ignored with `multiple`.
+   */
   deselectable?: boolean;
   /**
    * `dropdown` (default); `cards`, a card per option with its `description`
@@ -131,29 +178,47 @@ export type SelectTypeOptions = {
    * Defaults to 2; ignored by the other displays.
    */
   columns?: number;
+  /**
+   * Text an empty value shows in a table cell or a card, `-` by default. Read
+   * with the `dropdown` display only.
+   */
   fallback?: string;
 };
 
 export type EmailTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type ColorTypeOptions = {
+  /** i18n key with `$`, or a literal. Defaults to `#rrggbb`. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type PasswordTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Fewest characters. A shorter password is refused. */
   minLength?: number;
+  /**
+   * Shows a second input to type the password again. A difference between the
+   * two blocks the submit; only the first is sent.
+   */
   confirmPassword?: boolean;
+  /** Placeholder of the second input (i18n key or literal). */
   confirmPlaceholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type UrlTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
   /**
    * Shown read-only (a table cell, an expanded row, a record's details),
@@ -164,11 +229,17 @@ export type UrlTypeOptions = {
   preview?: "avatar" | "image";
 };
 
+/**
+ * The options `PhoneType` takes. With neither `requiredPrefix` nor
+ * `defaultCountry`, any text is accepted and stored as typed.
+ */
 export type PhoneTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
   /**
    * Only international numbers ("+32 ...", "0032 ...") are valid; a national
-   * number is refused. Valid values are stored in E.164 ("+32494669443").
+   * number is refused, even in the `defaultCountry`. Valid values are stored in
+   * E.164 ("+32494669443").
    */
   requiredPrefix?: boolean;
   /**
@@ -177,27 +248,34 @@ export type PhoneTypeOptions = {
    * are stored in E.164 ("+32494669443").
    */
   defaultCountry?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type IbanTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type BicTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type VatNumberTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
   /**
    * ISO 3166-1 alpha-2 code ("BE") a number typed without its country's
-   * code is read in. Valid values are stored as VIES writes them
-   * ("BE0123456749").
+   * code is read in; without it such a number is refused. Valid values are
+   * stored as VIES writes them ("BE0123456749").
    */
   defaultCountry?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -211,18 +289,26 @@ export type CompanyNumberTypeOptions = {
    * digits). Valid values are stored as digits only.
    */
   country: CompanyNumberCountry;
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type RichTextTypeOptions = {
+  /** Has no effect: the rich text editor shows no placeholder. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
 export type StringTimeTypeOptions = {
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Shortest duration accepted, in milliseconds. */
   min?: number;
+  /** Longest duration accepted, in milliseconds. */
   max?: number;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };

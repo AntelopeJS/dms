@@ -4,9 +4,18 @@ import {
   RegisteringProxy,
 } from "@antelopejs/interface-core";
 
+/** What {@link PublishMessage} sends with a message besides its type. */
 export interface PublishMessageOptions {
+  /**
+   * Data for the subscribers. A paused live page reads `ids`, else `count`, to
+   * count what it missed.
+   */
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published realtime payloads carry consumer-defined message keys without interpretation by the interface.
   payload?: Record<string, unknown>;
+  /**
+   * Id of the user who caused the message, so a client can ignore its own. An
+   * open form does not warn its user about a change they made themselves.
+   */
   actorId?: string;
   /**
    * The tenant (workspace) the message is about. A message published with it
@@ -24,8 +33,10 @@ export interface PublishMessageOptions {
 /** One message delivered to a {@link SubscribeMessage} handler. */
 export interface RealtimeMessage {
   topic: string;
+  /** Tells apart a topic's events, as given to {@link PublishMessage}. */
   type: string;
   payload?: NonNullable<PublishMessageOptions["payload"]>;
+  /** Id of the user who caused the message, when the publisher named one. */
   actorId?: string;
   /**
    * The tenant the message was published for, absent on a global message. A
@@ -33,9 +44,14 @@ export interface RealtimeMessage {
    * and filters on this field itself when it serves one.
    */
   tenantId?: string;
+  /** When it was published, in milliseconds since the epoch. */
   ts: number;
 }
 
+/**
+ * Receives each message of a {@link SubscribeMessage} subscription. A throw or
+ * a rejected promise is logged and never reaches the publisher.
+ */
 export type RealtimeMessageHandler = (message: RealtimeMessage) => void;
 
 /** Ends the subscription; calling it again is a no-op. */
@@ -60,7 +76,8 @@ function pageTopicId(pageId: string, topic: string): string {
 
 /**
  * Bind `topic` to the page `pageId`, so the sessions on that page receive what
- * is published on it.
+ * is published on it. `pageId` is the page's `fullId`, not its slug. Binding
+ * the same topic to a page twice has no further effect.
  *
  * The binding belongs to the module that registers it: it is removed when that
  * module is unloaded, and it outlives a reload of the DMS module.
@@ -76,7 +93,11 @@ export const RegisterPageTopic = (pageId: string, topic: string): void => {
 /**
  * Publish a message on `topic`. The page sessions bound to the topic refetch
  * on it; with `options.tenantId` only those of that tenant do, without it the
- * message is global.
+ * message is global. A session on a module's page, which only platform owners
+ * open, receives the messages of every tenant.
+ *
+ * Resolves once the broker has the message, without saying who received it. A
+ * message on a topic no page registered still reaches backend subscribers.
  */
 export const PublishMessage =
   InterfaceFunction<

@@ -1,7 +1,8 @@
 import { InterfaceFunction } from "@antelopejs/interface-core";
 
 /**
- * The public origin the dashboard is served from.
+ * The public origin the dashboard is served from (`clientBaseUrl`). A
+ * configuration that sets none answers `http://localhost:3001`.
  *
  * It comes from the DMS configuration, and from the dev server override, so the
  * module owns it: anything building an absolute link -- an export mail, an

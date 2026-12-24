@@ -43,18 +43,32 @@ export const CalendarCategorySchema = z.strictObject({
     { label: "Key" },
   ),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
-  color: ui(calendarColor().optional(), { label: "Colour", widget: "color" }),
-  icon: ui(z.string().optional(), { label: "Icon", widget: "icon" }),
-  editable: ui(z.boolean().optional(), {
-    label: "Editable",
-    widget: "switch",
-  }),
+  color: ui(
+    calendarColor()
+      .optional()
+      .describe("A tone or a CSS colour. Defaults to `primary`."),
+    { label: "Colour", widget: "color" },
+  ),
+  icon: ui(
+    z.string().optional().describe("Drawn in the legend and in the form."),
+    { label: "Icon", widget: "icon" },
+  ),
+  editable: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("`false` makes its events read-only. Defaults to `true`."),
+    { label: "Editable", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<CalendarCategory>;
 
 const CalendarSlotSchema = z
   .strictObject({
     id: ui(z.string().min(1), { label: "Key" }),
-    label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
+    label: ui(blockTextSchema().describe("Heads the column of the slot."), {
+      label: "Label",
+      widget: "text",
+    }),
     start: ui(timeOfDay, { label: "Starts at", widget: "text" }),
     end: ui(timeOfDay, { label: "Ends at", widget: "text" }),
   })
@@ -69,14 +83,17 @@ const CalendarResourceGroupSchema = z.strictObject({
     { label: "Key" },
   ),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
-  description: ui(blockTextSchema().optional(), {
-    label: "Description",
-    widget: "text",
-  }),
-  collapsed: ui(z.boolean().optional(), {
-    label: "Starts folded",
-    widget: "switch",
-  }),
+  description: ui(
+    blockTextSchema().optional().describe("A dimmed line beside the label."),
+    { label: "Description", widget: "text" },
+  ),
+  collapsed: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Folds the group in a timeline. Defaults to `false`."),
+    { label: "Starts folded", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<CalendarResourceGroup>;
 
 const CalendarResourceSchema = z.strictObject({
@@ -85,15 +102,27 @@ const CalendarResourceSchema = z.strictObject({
     { label: "Key" },
   ),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
-  description: ui(blockTextSchema().optional(), {
-    label: "Description",
-    widget: "text",
-  }),
-  group: ui(z.string().min(1).optional(), { label: "Group" }),
-  editable: ui(z.boolean().optional(), {
-    label: "Editable",
-    widget: "switch",
-  }),
+  description: ui(
+    blockTextSchema().optional().describe("A dimmed line under the label."),
+    { label: "Description", widget: "text" },
+  ),
+  group: ui(
+    z
+      .string()
+      .min(1)
+      .optional()
+      .describe("The key of its group. Resources without one come first."),
+    { label: "Group" },
+  ),
+  editable: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "`false` keeps its events from being moved, resized or deleted, and refuses a drop on it. Defaults to `true`.",
+      ),
+    { label: "Editable", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<CalendarResource>;
 
 /** @internal */
@@ -101,14 +130,19 @@ export const CalendarEventActionSchema = z.strictObject({
   id: ui(z.string().min(1), { label: "Key" }),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
   icon: ui(z.string().optional(), { label: "Icon", widget: "icon" }),
-  tone: ui(toneEnum(TONES).optional(), { label: "Tone", widget: "select" }),
-  target: ui(requiredOpaqueOption<ActionTargetSerialized>(), {
-    label: "Target",
-    widget: "json",
+  tone: ui(toneEnum(TONES).optional().describe("Defaults to `neutral`."), {
+    label: "Tone",
+    widget: "select",
   }),
+  target: ui(
+    requiredOpaqueOption<ActionTargetSerialized>().describe(
+      "What the action opens or calls. `{{row.X}}` takes a field of the event, or a key of its data.",
+    ),
+    { label: "Target", widget: "json" },
+  ),
   visibleWhen: ui(
     FieldConditionSchema.optional().describe(
-      'A condition on the fields of the event: { "field": "status", "in": ["booked"] }, a comparison (greater, atLeast, less, atMost), empty or filled in place of "in", or conditions under all, any or not.',
+      'A condition on the fields of the event: { "field": "status", "in": ["booked"] }, a comparison (greater, atLeast, less, atMost), empty or filled in place of "in", or conditions under all, any or not. Defaults to every event.',
     ),
     { label: "Offered when", widget: "json" },
   ),
@@ -126,10 +160,13 @@ export const CalendarEventActionSchema = z.strictObject({
     z.string().optional().describe("An action of this calendar, by name."),
     { label: "Action", advanced: true },
   ),
-  permissionId: ui(z.string().optional(), {
-    label: "Permission",
-    widget: "permission",
-  }),
+  permissionId: ui(
+    z
+      .string()
+      .optional()
+      .describe("The permission it needs, by id. It wins over `permission`."),
+    { label: "Permission", widget: "permission" },
+  ),
 }) satisfies BlockOptionsFor<CalendarEventActionSerialized>;
 
 /** @internal */
@@ -137,18 +174,23 @@ export const CalendarCustomButtonSchema = z.strictObject({
   id: ui(z.string().min(1), { label: "Key" }),
   label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
   icon: ui(z.string().optional(), { label: "Icon", widget: "icon" }),
-  target: ui(requiredOpaqueOption<ActionTargetSerialized>(), {
-    label: "Target",
-    widget: "json",
-  }),
+  target: ui(
+    requiredOpaqueOption<ActionTargetSerialized>().describe(
+      "What the button opens or calls. `{{row.from}}`, `{{row.to}}` and `{{row.view}}` take the range and the view shown.",
+    ),
+    { label: "Target", widget: "json" },
+  ),
   permission: ui(
     z.string().optional().describe("An action of this calendar, by name."),
     { label: "Action", advanced: true },
   ),
-  permissionId: ui(z.string().optional(), {
-    label: "Permission",
-    widget: "permission",
-  }),
+  permissionId: ui(
+    z
+      .string()
+      .optional()
+      .describe("The permission it needs, by id. It wins over `permission`."),
+    { label: "Permission", widget: "permission" },
+  ),
 }) satisfies BlockOptionsFor<CalendarCustomButtonSerialized>;
 
 const CalendarQuickFilterSchema = z.strictObject({
@@ -156,20 +198,33 @@ const CalendarQuickFilterSchema = z.strictObject({
     z.string().min(1).describe("An event field, or a key of the event's data."),
     { label: "Field" },
   ),
-  label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
-  icon: ui(z.string().optional(), { label: "Icon", widget: "icon" }),
-  allLabel: ui(blockTextSchema().optional(), {
+  label: ui(blockTextSchema().describe("Shown while no value is picked."), {
+    label: "Label",
+    widget: "text",
+  }),
+  icon: ui(z.string().optional().describe("Defaults to a funnel."), {
+    label: "Icon",
+    widget: "icon",
+  }),
+  allLabel: ui(blockTextSchema().optional().describe('Defaults to "All".'), {
     label: "Label of the entry that clears it",
     widget: "text",
   }),
-  options: ui(z.array(CalendarFieldOptionSchema), {
-    label: "Choices",
-    widget: "json",
-  }),
-  multiple: ui(z.boolean().optional(), {
-    label: "Several choices",
-    widget: "switch",
-  }),
+  options: ui(
+    z
+      .array(CalendarFieldOptionSchema)
+      .describe(
+        "The values offered. An event stays shown when its field holds one of the values picked.",
+      ),
+    { label: "Choices", widget: "json" },
+  ),
+  multiple: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Lets users pick several values. Defaults to `false`."),
+    { label: "Several choices", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<CalendarQuickFilter>;
 
 /**
@@ -189,26 +244,64 @@ export const CalendarQuickFiltersSchema = z
 
 /** @internal */
 export const CalendarToolbarSchema = z.strictObject({
-  title: ui(z.boolean().optional(), { label: "Title", widget: "switch" }),
-  today: ui(z.boolean().optional(), { label: "Today", widget: "switch" }),
-  navigation: ui(z.boolean().optional(), {
-    label: "Navigation",
-    widget: "switch",
-  }),
-  viewSwitcher: ui(z.boolean().optional(), {
-    label: "View switcher",
-    widget: "switch",
-  }),
-  datePicker: ui(z.boolean().optional(), {
-    label: "Date picker",
-    widget: "switch",
-  }),
-  refresh: ui(z.boolean().optional(), { label: "Refresh", widget: "switch" }),
-  exportIcs: ui(z.boolean().optional(), {
-    label: "Export as .ics",
-    widget: "switch",
-  }),
-  print: ui(z.boolean().optional(), { label: "Print", widget: "switch" }),
+  title: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("The title and the description. Defaults to `true`."),
+    { label: "Title", widget: "switch" },
+  ),
+  today: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("A button that goes to the current day. Defaults to `true`."),
+    { label: "Today", widget: "switch" },
+  ),
+  navigation: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("The previous and next buttons. Defaults to `true`."),
+    { label: "Navigation", widget: "switch" },
+  ),
+  viewSwitcher: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Hidden when there is only one view. Defaults to `true`."),
+    { label: "View switcher", widget: "switch" },
+  ),
+  datePicker: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "A click on the period opens a calendar to jump to a day. Defaults to `false`.",
+      ),
+    { label: "Date picker", widget: "switch" },
+  ),
+  refresh: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("A button that reads the events again. Defaults to `false`."),
+    { label: "Refresh", widget: "switch" },
+  ),
+  exportIcs: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Downloads the events shown. Defaults to `false`."),
+    { label: "Export as .ics", widget: "switch" },
+  ),
+  print: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Prints the period shown on an A4 sheet. Defaults to `false`."),
+    { label: "Print", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<CalendarToolbar>;
 
 /** @internal */
@@ -216,14 +309,19 @@ export function calendarSidebarSchema(
   sections: CalendarSchemaConstants["sidebarSections"],
 ) {
   return z.strictObject({
-    position: ui(z.enum(["left", "right"]).optional(), {
-      label: "Position",
-      widget: "segmented",
-    }),
-    sections: ui(z.array(z.enum(sections)).optional(), {
-      label: "Sections",
-      widget: "json",
-    }),
+    position: ui(
+      z.enum(["left", "right"]).optional().describe("Defaults to `left`."),
+      { label: "Position", widget: "segmented" },
+    ),
+    sections: ui(
+      z
+        .array(z.enum(sections))
+        .optional()
+        .describe(
+          "The sections shown, in this order. Defaults to the mini calendar and the categories.",
+        ),
+      { label: "Sections", widget: "json" },
+    ),
   }) satisfies BlockOptionsFor<CalendarSidebar>;
 }
 
@@ -303,10 +401,15 @@ export const CalendarTimeSchema = z.strictObject({
       .describe("Last hour of time grids. Defaults to 24:00."),
     { label: "Day ends at", widget: "text" },
   ),
-  weekNumbers: ui(z.boolean().optional(), {
-    label: "Week numbers",
-    widget: "switch",
-  }),
+  weekNumbers: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Shows week numbers in the month view, in time grids and in the mini calendar. Defaults to `false`.",
+      ),
+    { label: "Week numbers", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<CalendarTime>;
 
 /** @internal */
@@ -320,10 +423,13 @@ export const CalendarResourcesOptionsSchema = z.strictObject({
       ),
     { label: "Resources", widget: "json" },
   ),
-  groups: ui(z.array(CalendarResourceGroupSchema).optional(), {
-    label: "Resource groups",
-    widget: "json",
-  }),
+  groups: ui(
+    z
+      .array(CalendarResourceGroupSchema)
+      .optional()
+      .describe("The groups that resources name, in the order drawn."),
+    { label: "Resource groups", widget: "json" },
+  ),
   slots: ui(
     z
       .array(CalendarSlotSchema)
@@ -348,11 +454,19 @@ export const CalendarRecurrenceOptionsSchema = z.strictObject({
 
 /** @internal */
 export const CalendarSavingSchema = z.strictObject({
-  mode: ui(z.enum(["immediate", "staged"]).optional(), {
-    label: "Save",
-    widget: "segmented",
-    valueLabels: { immediate: "At once", staged: "When the user saves" },
-  }),
+  mode: ui(
+    z
+      .enum(["immediate", "staged"])
+      .optional()
+      .describe(
+        "Saves each change at once, or keeps the changes until the user saves. Defaults to `immediate`.",
+      ),
+    {
+      label: "Save",
+      widget: "segmented",
+      valueLabels: { immediate: "At once", staged: "When the user saves" },
+    },
+  ),
   review: ui(
     z
       .boolean()

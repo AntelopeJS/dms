@@ -21,6 +21,7 @@ export interface NavCardItem {
   title: BlockText;
   description?: BlockText;
   icon: string;
+  /** Defaults to `primary`. */
   iconTone?: IconTone;
   /**
    * Route, `#anchor` or URL. Takes the page URL tokens (`{{params.X}}`,
@@ -46,6 +47,7 @@ export interface NavCardItem {
 
 /** The options `NavCardGrid` takes. */
 export interface NavCardGridProps extends BaseComponentProps, BlockItemsSource {
+  /** Cards shown when neither a data source nor a category is set, in order. */
   items?: NavCardItem[];
   /**
    * Full id of a category: a card per page of it the viewer can open, in
@@ -57,6 +59,7 @@ export interface NavCardGridProps extends BaseComponentProps, BlockItemsSource {
   columns?: number;
   /** Section title above the grid. */
   title?: string;
+  /** Line under the section title. A `$`-prefixed i18n key is translated. */
   description?: string;
 }
 
@@ -165,7 +168,7 @@ export const NavCardGridSchema = z.object({
     label: "Title",
     group: "content",
   }),
-  description: ui(z.string().optional(), {
+  description: ui(z.string().optional().describe("Line under the heading."), {
     label: "Description",
     group: "content",
     widget: "textarea",

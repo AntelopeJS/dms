@@ -111,6 +111,10 @@ export function isOwnerOnly(entry: ModuleEntry): boolean {
   return entry.ownerOnly === true || isInsideModule(entry);
 }
 
+/**
+ * Whether the entry is a module's root, declares a `module`, or sits at any
+ * depth under a module's root.
+ */
 export function isInsideModule(entry: ModuleEntry): boolean {
   if (entry.isModuleRoot) return true;
   if (entry.module) return true;

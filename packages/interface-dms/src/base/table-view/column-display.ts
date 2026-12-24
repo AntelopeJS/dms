@@ -36,6 +36,7 @@ export abstract class ColumnDisplay<
 export interface ColumnDisplaySerialized {
   /** Id of the frontend data type drawing the cells. */
   type: string;
+  /** What the display class was given; absent when it was given nothing. */
   options?: object;
 }
 
@@ -100,6 +101,7 @@ export interface CellSubline {
  */
 export type CellSublineValue = BlockText | CellSubline;
 
+/** The column displays the DMS ships, for `ColumnOptions.display`. */
 export namespace DefaultDisplays {
   /** A badge an identity cell shows when a field of the row matches. */
   export interface IdentityBadge {
@@ -144,6 +146,7 @@ export namespace DefaultDisplays {
     selfField?: string;
     /** Tag of the signed-in user's row ("You"). `$`-prefixed: an i18n key. */
     selfLabel?: string;
+    /** Each badge is drawn on the rows its field matches, in this order. */
     badges?: IdentityBadge[];
     /** File storage the avatar is read from. */
     storage?: string;
@@ -170,6 +173,7 @@ export namespace DefaultDisplays {
     field: string;
     /** `$`-prefixed: an i18n key. */
     label: string;
+    /** Drawn before the label; the pill has no icon without it. */
     icon?: string;
   }
 
@@ -234,20 +238,36 @@ export namespace DefaultDisplays {
      * with its year for a date of another year: "Apr 2, 2018").
      */
     style?: RelativeDateStyle;
+    /** Tone of a date that neither `soonTone` nor `pastTone` colors. */
     tone?: CellTone;
     /** A past date closer than this reads `nowLabel`, with a live dot. */
     nowWithinMs?: number;
+    /**
+     * Drawn in `success` for a date within `nowWithinMs`, "Now" by default.
+     * `$`-prefixed: an i18n key.
+     */
     nowLabel?: string;
-    /** Text and tone of a missing date. */
+    /**
+     * Text of a missing date, "-" by default. `$`-prefixed: an i18n key.
+     */
     emptyLabel?: string;
+    /** Tone of `emptyLabel`. Defaults to `dimmed`. */
     emptyTone?: CellTone;
     /** A future date closer than this takes `soonTone` (warning). */
     soonWithinMs?: number;
+    /** Defaults to `warning`. */
     soonTone?: CellTone;
-    /** Style and tone of a date already past (an expired invitation). */
+    /**
+     * Style of a date already past (an expired invitation). Defaults to
+     * `style`.
+     */
     pastStyle?: RelativeDateStyle;
+    /** Tone of a date already past. Defaults to `tone`. */
     pastTone?: CellTone;
-    /** Row field naming who acted: "Sep 27 · by Camille". */
+    /**
+     * Row field naming who acted, whose first word is drawn: "Sep 27 · by
+     * Camille".
+     */
     byField?: string;
     /** i18n key receiving `{ date, name }`. */
     byLabel?: string;
@@ -261,9 +281,13 @@ export namespace DefaultDisplays {
   export class RelativeDateDisplay extends ColumnDisplay<RelativeDateDisplayOptions> {}
 
   export interface IndicatorDisplayOptions {
+    /** Word of the on state, "Yes" by default. `$`-prefixed: an i18n key. */
     onLabel?: string;
+    /** Word of the off state, "No" by default. `$`-prefixed: an i18n key. */
     offLabel?: string;
+    /** No icon is drawn for the on state without it. */
     onIcon?: string;
+    /** No icon is drawn for the off state without it. */
     offIcon?: string;
     /** Defaults to `success`. */
     onTone?: CellTone;

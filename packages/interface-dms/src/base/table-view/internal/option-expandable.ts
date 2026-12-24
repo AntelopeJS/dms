@@ -49,7 +49,8 @@ export interface TableViewExpandableFields extends TableViewExpandableBehavior {
    * Columns listed in the band, each value rendered with its column's data
    * type. A column must be listable to carry a value, unless `lazyLoad`
    * reads the row from `get`; hide it from the grid with `isVisible: false`
-   * on its `@Column` to show it only here.
+   * on its `@Column` to show it only here. Registration refuses a name the
+   * controller has no column for.
    */
   fields: Array<string | TableViewExpandableField>;
   /** Eyebrow above the field list. `$`-prefixed: an i18n key. */
@@ -73,7 +74,8 @@ export interface TableViewExpandableComponent extends TableViewExpandableBehavio
 /**
  * Expandable rows: a caret column opens a detail band under the row. The band
  * shows either `fields` as a label/value list, or a `component` that replaces
- * that rendering altogether — never both.
+ * that rendering altogether — never both. Registration refuses both together,
+ * and neither.
  */
 export type TableViewExpandableOptions =
   | TableViewExpandableFields
@@ -81,7 +83,10 @@ export type TableViewExpandableOptions =
 
 /** The detail band of expandable rows as it reaches the client. */
 export interface TableViewExpandableSerialized extends TableViewExpandableBehavior {
+  /** Columns listed in the band. Unset when a `component` draws it. */
   fields?: TableViewExpandableField[];
+  /** Eyebrow above the field list. `$`-prefixed: an i18n key. */
   fieldsLabel?: string;
+  /** Component rendered as the whole band. Unset when `fields` lists it. */
   component?: ComponentInfoSerialized;
 }

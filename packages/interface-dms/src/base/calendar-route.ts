@@ -295,7 +295,12 @@ export interface CalendarRecurringOptions {
  * @experimental
  */
 export interface CalendarRecurringWrite {
+  /** The series as the change leaves it, and the event split off from it. */
   events: CalendarEvent[];
+  /**
+   * The id of the series, or of an event that does not recur, when the change
+   * deletes it. Else empty.
+   */
   removed: string[];
 }
 

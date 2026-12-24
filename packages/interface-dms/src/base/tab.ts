@@ -18,6 +18,10 @@ import { blockTextSchema } from "./internal/composed-text";
 import type { BlockText } from "./types/composed-text";
 
 export namespace TabEvents {
+  /**
+   * Sent when another tab opens, with `{ previousTab, currentTab }`: the
+   * positions of the two tabs, from 0.
+   */
   export const TAB_CHANGE = "DmsComponent.Tab.Change";
 }
 
@@ -26,6 +30,7 @@ export enum TabVariant {
   link = "link",
 }
 
+/** A badge after the label of a tab. */
 export interface BadgeProps {
   /** A `$`-prefixed i18n key is translated. */
   label?: string | number;
@@ -35,12 +40,17 @@ export interface BadgeProps {
 }
 
 export interface TabItem {
+  /**
+   * A `$`-prefixed i18n key is translated. An empty label reads "Tab 1", by
+   * position.
+   */
   label: string;
   /**
    * The tab's id: the slot its children render into, and the name the URL
    * gives it under `persistState` (`?tab=<slot>`).
    */
   slot: string;
+  /** Drawn before the label. It wins over `avatar`. */
   icon?: string;
   /**
    * A count or a short word after the label ("Beta"). A text is a
@@ -48,8 +58,11 @@ export interface TabItem {
    * the reader's language, like the `label` of a `BadgeProps`.
    */
   badge?: BlockText | number | BadgeProps;
+  /** The tab shows, but a click does not open it. */
   disabled?: boolean;
+  /** Letter that opens the tab when pressed with Shift. */
   shortcut?: string;
+  /** Picture drawn before the label when there is no `icon`. */
   avatar?: {
     src?: string;
     alt?: string;
@@ -57,12 +70,29 @@ export interface TabItem {
   };
 }
 
+/** The options `Tab` takes. */
 export interface TabProps extends BaseComponentProps {
+  /**
+   * In display order. The first tab is open at first, unless the URL names
+   * another (see `persistState`).
+   */
   items: TabItem[];
+  /** Defaults to `neutral`. */
   color?: EnumOption<Color>;
+  /** Defaults to `medium`. */
   size?: EnumOption<Size>;
+  /** Defaults to `pill`. */
   variant?: EnumOption<TabVariant>;
+  /**
+   * Defaults to `horizontal`. A `vertical` list sits beside the content, and
+   * above it on a narrow screen.
+   */
   orientation?: EnumOption<AxeOrientation>;
+  /**
+   * Discards the content of a tab when another opens, once the user confirms
+   * leaving unsaved changes. Defaults to `true`; `false` keeps the content of
+   * every tab.
+   */
   unmountOnHide?: boolean;
   /**
    * Keeps the open tab in the page URL, under `stateKey` (`?tab=<slot>`), so
@@ -160,43 +190,92 @@ export const TabSchema = z.object({
     label: "Tabs",
     group: "content",
   }),
-  color: ui(z.nativeEnum(Color).optional(), {
-    label: "Colour",
-    group: "appearance",
-    widget: "select",
-  }),
-  size: ui(z.nativeEnum(Size).optional(), {
-    label: "Size",
-    group: "appearance",
-    widget: "segmented",
-  }),
-  variant: ui(z.nativeEnum(TabVariant).optional(), {
-    label: "Variant",
-    group: "appearance",
-    widget: "segmented",
-  }),
-  orientation: ui(z.nativeEnum(AxeOrientation).optional(), {
-    label: "Orientation",
-    group: "layout",
-    widget: "segmented",
-  }),
+  color: ui(
+    z
+      .nativeEnum(Color)
+      .optional()
+      .describe("Colour of the open tab; neutral when left out."),
+    {
+      label: "Colour",
+      group: "appearance",
+      widget: "select",
+    },
+  ),
+  size: ui(
+    z
+      .nativeEnum(Size)
+      .optional()
+      .describe("How large the tabs are; medium when left out."),
+    {
+      label: "Size",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
+  variant: ui(
+    z
+      .nativeEnum(TabVariant)
+      .optional()
+      .describe(
+        "Pill, the default, or link, which sizes each tab to its label.",
+      ),
+    {
+      label: "Variant",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
+  orientation: ui(
+    z
+      .nativeEnum(AxeOrientation)
+      .optional()
+      .describe(
+        "Horizontal, the default, or vertical, with the tabs beside their content.",
+      ),
+    {
+      label: "Orientation",
+      group: "layout",
+      widget: "segmented",
+    },
+  ),
   fit: ui(
     z.boolean().optional().describe("Each tab only as wide as its label."),
     { label: "Fit the tabs", group: "layout", widget: "switch" },
   ),
-  unmountOnHide: ui(z.boolean().optional(), {
-    label: "Unmount hidden tabs",
-    group: "behavior",
-    widget: "switch",
-  }),
+  unmountOnHide: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Discards the content of a tab when another opens; on when left out.",
+      ),
+    {
+      label: "Unmount hidden tabs",
+      group: "behavior",
+      widget: "switch",
+    },
+  ),
   persistState: ui(
-    z.boolean().optional().describe("Remember the open tab across visits."),
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Keeps the open tab in the page address, so a link or a reload opens it.",
+      ),
     { label: "Remember the open tab", group: "behavior", widget: "switch" },
   ),
-  stateKey: ui(z.string().optional(), {
-    label: "State key",
-    group: "behavior",
-  }),
+  stateKey: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Name of the parameter that holds the open tab in the page address; `tab` when left out.",
+      ),
+    {
+      label: "State key",
+      group: "behavior",
+    },
+  ),
 }) satisfies BlockOptionsFor<TabProps>;
 
 const TAB_SAMPLE_BODY: BlockSample = {

@@ -10,13 +10,25 @@ const HTTP_CONFLICT = 409;
 
 const IDENTITY_ALREADY_LINKED_MESSAGE = "error.oauth.identity_already_linked";
 
+/** The provider account {@link linkExternalIdentity} binds to a user. */
 export interface ExternalIdentityInput {
+  /** Provider identifier, as declared in the instance OAuth configuration. */
   provider: string;
+  /**
+   * Immutable account identifier on the provider side. Never the e-mail: users
+   * change their provider e-mail without changing account.
+   */
   providerAccountId: string;
+  /**
+   * E-mail the provider reported, stored in lowercase. No account is ever
+   * looked up by it.
+   */
   email: string;
 }
 
+/** What {@link linkExternalIdentity} did. */
 export interface ExternalIdentityLinkResult {
+  /** False when the account was already bound to this user, whose last login is refreshed. */
   wasCreated: boolean;
 }
 
@@ -47,6 +59,8 @@ function assertIdentityOwnedBy(
  * @param identity Provider account to bind
  * @returns Whether the binding was created by this call, as opposed to an
  *          existing one being refreshed
+ * @throws HTTPResult 409 (`error.oauth.identity_already_linked`) when the
+ *         provider account is bound to another user
  */
 export async function linkExternalIdentity(
   userId: string,

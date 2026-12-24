@@ -30,6 +30,9 @@
  *
  * While the realtime stream is down, a page with a `maxRate` reads its blocks
  * every `maxRate` seconds instead (`refreshLivePageBlocks()`), until it is back.
+ *
+ * Declaring the page throws on a rate that is not a positive number, a period
+ * that does not read like `30m`, `24h` or `7d`, and an empty `rememberKey`.
  */
 export interface PageLiveOptions {
   /**

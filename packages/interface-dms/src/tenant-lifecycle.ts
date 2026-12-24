@@ -87,13 +87,18 @@ async function releaseAttempt(
  * never retire this invocation's identity. Each call takes its own admission,
  * so work never calls this again for the same tenant.
  *
+ * While a barrier is held, the call rejects with an `HTTPResult` 409
+ * (`$dms.refusals.tenant.admission_paused`) and may be tried again once the
+ * barrier is released. Once admission is closed, it rejects with an `Error`.
+ * Neither runs `work` or keeps an admission.
+ *
  * A success, and a deliberate refusal (an HTTP 4xx), are the exceptions: work
  * that awaits every effect has none left in flight once it finishes or
  * refuses, so keeping the admission would only block the tenant's deletion
- * forever. The release is tried {@link RELEASE_ATTEMPTS} times, with a pause
- * between tries. If every try fails, the admission stays, the failure is
- * logged and the call rejects, so the blocked deletion is reported instead of
- * hidden: with an `AggregateError` of the refusal and a
+ * forever. The release is tried {@link RELEASE_ATTEMPTS} times, with a pause of
+ * 200 ms, then 400 ms, between tries. If every try fails, the admission stays,
+ * the failure is logged and the call rejects, so the blocked deletion is
+ * reported instead of hidden: with an `AggregateError` of the refusal and a
  * {@link TenantLifecycleReleaseError} after a refusal, with the
  * {@link TenantLifecycleReleaseError} after a success.
  *
@@ -168,7 +173,18 @@ export async function releaseTenantLifecycleAttempt(
  *
  * An admission of a process that runs rejects it. When every admission left was
  * taken by processes that stopped, such as a killed server, it waits until
- * each is seen to have stopped, a minute by default, then retires them.
+ * each is seen to have stopped, a minute by default, then retires them. The
+ * wait is the `provisioningLease.staleAfterMs` of the DMS config, and the call
+ * rejects as soon as one of those processes shows that it runs. A process that
+ * runs but cannot reach the database for that long counts as stopped, and a
+ * write it sends afterwards can land after the deletion.
+ *
+ * An admission taken by a version of this package that did not name its process
+ * is never retired here: use {@link releaseTenantLifecycleAttempt}.
+ *
+ * Keep the tenant's `tenant_lifecycle` and `invite_resolutions` rows after the
+ * deletion. Without the first, admission opens again. Without the second, an
+ * ended invitation can be decided again.
  */
 export async function closeTenantLifecycleAdmission(
   tenantId: string,
@@ -192,6 +208,11 @@ export async function closeTenantLifecycleAdmission(
  * of a process it cannot tell stopped. It resolves at once when no other process
  * holds one, and stops watching one that is released.
  *
+ * An admission can remain once it resolves, so observe the tenant before you
+ * rely on there being none. It rejects when the database fails, and can then be
+ * called again. A process that runs but cannot reach the database for its lease
+ * counts as stopped, and a write it sends afterwards can still land.
+ *
  * Call it before {@link pauseTenantLifecycleAdmission}: under a barrier, every
  * write is refused while it waits.
  */
@@ -206,9 +227,19 @@ export async function retireStoppedTenantLifecycleAttempts(
 
 /** A non-destructive snapshot; no attempt expires or is retired by observation. */
 export interface TenantLifecycleObservation {
+  /**
+   * Changes with every admission, release, barrier and closure. Pass it to
+   * {@link pauseTenantLifecycleAdmission} as `expectedRevision`.
+   */
   revision: string;
+  /** The barrier that refuses new work now, `null` when there is none. */
   barrierId: string | null;
+  /**
+   * The admissions still held: work that runs, and work that failed with
+   * effects that may be indeterminate.
+   */
   activeAttemptIds: string[];
+  /** Whether the tenant refuses new work for good, ahead of its deletion. */
   closed: boolean;
 }
 
@@ -233,6 +264,9 @@ export async function observeTenantLifecycle(
  * observation and intent check, not a blind retry. Unknown outcomes throw.
  * Existing attempts keep running; only an empty observation while this barrier
  * remains owned permits inventory validation. No Stripe calls under a barrier.
+ *
+ * Resolves `false` when the revision moved, a barrier is held already or
+ * admission is closed. An empty `barrierId` throws.
  */
 export async function pauseTenantLifecycleAdmission(
   tenantId: string,

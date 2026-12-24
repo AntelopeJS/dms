@@ -13,6 +13,7 @@ export const tenantsTableName = "tenants";
 /** Index group that orders tenants by `createdAt`, then `_id`, so ties page stably. */
 export const TENANT_CREATED_AT_THEN_ID_INDEX = "createdAtThenId";
 
+/** A tenant of the backend. The table has a single instance for all of them. */
 @RegisterTable(tenantsTableName, CORE_SCHEMA_NAME)
 export class Tenant extends Table {
   /**
@@ -25,10 +26,15 @@ export class Tenant extends Table {
   @Field("date")
   declare createdAt: Date;
 
+  /**
+   * The tenant id that `GetModel` takes for a table with one instance per
+   * tenant.
+   */
   @Index({ group: TENANT_CREATED_AT_THEN_ID_INDEX })
   @Field("string")
   declare _id: string;
 
+  /** Display name. Invitation emails use it as the workspace name. */
   @Field("string")
   declare name: string;
 

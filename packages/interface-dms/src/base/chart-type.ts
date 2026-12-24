@@ -1,3 +1,4 @@
+/** The type a chart block draws. Each `Chart*` builder sets its own. */
 export enum ChartType {
   LINE = "line",
   AREA = "area",

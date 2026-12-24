@@ -39,13 +39,16 @@ export type MatrixCells = Record<string, MatrixCellState>;
  * the route says something of.
  */
 export interface MatrixRow {
+  /** A cell it does not name has no tone, and is editable when its column is. */
   $cells?: MatrixCells;
   [field: string]: JsonValue | MatrixCells | undefined;
 }
 
 /** One edited cell, as `saveUrl` receives it. */
 export interface MatrixChange {
+  /** The row's value under the block's `rowIdKey`, as a text. */
   rowId: string;
+  /** The key of the column in the block's `columns`. */
   columnId: string;
   value: JsonValue;
   /** The value the edit started from. The route compares it with what it stores under `conflicts: "detect"`. */

@@ -32,6 +32,7 @@ export interface FormFieldLink {
 
 /** A field shown, not edited, with what tells why or where to change it. */
 export interface FormFieldReadonly {
+  /** Tells in a word why the value is not edited here. */
   badge?: FormFieldBadge;
   link?: FormFieldLink;
 }
@@ -75,10 +76,10 @@ export interface FieldConditionTests {
  * field is empty.
  */
 export type FieldTest = {
-  [Test in keyof FieldConditionTests]: { field: string } & Pick<
-    FieldConditionTests,
-    Test
-  >;
+  [Test in keyof FieldConditionTests]: {
+    /** Id of the other field; a column's key in a table view. */
+    field: string;
+  } & Pick<FieldConditionTests, Test>;
 }[keyof FieldConditionTests];
 
 /**
@@ -93,13 +94,28 @@ export type FieldCondition =
   | { not: FieldCondition };
 
 export interface FormField {
+  /** Key of the value in the payload and in the loaded record. */
   id: string;
+  /**
+   * Name of the field (i18n key or literal). Without it the list of unsaved
+   * changes names the field by its `id`.
+   */
   label?: string;
+  /**
+   * Help text under the label (i18n key or literal). Not shown on a field of a
+   * group, nor when nothing in the form can be changed.
+   */
   description?: string;
-  /** A grey help line under the control (i18n key or literal). */
+  /**
+   * A grey help line under the control (i18n key or literal). Hidden while the
+   * field cannot be edited.
+   */
   hint?: string;
+  /** Checks the value and gives the field its input. */
   type: DataType;
+  /** Input shown in place of `type.inputComponent()`; `type` still checks the value. */
   inputComponent?: ComponentInfoSerialized;
+  /** The value shows but cannot be edited, whatever a watch sets. */
   disabled?: boolean;
   /**
    * The value is shown, not edited: `true`, or with a pill (`badge`) and a
@@ -112,6 +128,11 @@ export interface FormField {
    * record exists: `true` shows it empty all the same.
    */
   showEmptyOnCreate?: boolean;
+  /**
+   * An empty value is refused: no value, an empty text or an empty list. A
+   * boolean shown as a checkbox must be `true`; shown as a switch, off is an
+   * answer.
+   */
   required?: boolean;
   /** The value of a new record: the field starts with it. */
   defaultValue?: DefaultValue;
@@ -123,6 +144,10 @@ export interface FormField {
    * value as a default the user strayed from.
    */
   offersDefault?: boolean;
+  /**
+   * The value is an object of one value per language (`{ "en-GB": "Hello" }`),
+   * and the field opens an input for each.
+   */
   localized?: boolean;
   /**
    * The language a localized field falls back to (its `@Localized`
@@ -131,22 +156,26 @@ export interface FormField {
   fallbackLocale?: string;
   /**
    * Shown only while the condition holds, from the moment the form opens:
-   * hidden, the field is neither required nor sent. A table view's data
-   * routes hold to it as well (see `ColumnOptions.visibleWhen`).
+   * hidden, the field is not required. A value it still holds is sent like any
+   * other, so the route that receives the form decides what to do with it. A
+   * table view's data routes drop it (see `ColumnOptions.visibleWhen`).
    */
   visibleWhen?: FieldCondition;
   /**
    * Shown read-only while the condition holds, from the moment the form
-   * opens: its value is not sent. A table view's data routes hold to it as
-   * well (see `ColumnOptions.disabledWhen`).
+   * opens. A value it holds is sent like any other. A table view's data routes
+   * drop it (see `ColumnOptions.disabledWhen`).
    */
   disabledWhen?: FieldCondition;
 }
 
+/** A {@link FormField} as the frontend receives it. */
 export interface FormFieldSerialized extends Omit<
   FormField,
   "type" | "inputComponent"
 > {
+  /** `inputComponent`, or else the input of the data type. */
   component: ComponentInfoSerialized;
+  /** Registered id of the data type; `"unknown"` for an unregistered class. */
   type: string;
 }

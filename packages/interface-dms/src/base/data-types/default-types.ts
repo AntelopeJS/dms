@@ -32,6 +32,10 @@ export const BOOLEAN_DISPLAYS = ["switch", "checkbox", "card"] as const;
 
 export type { SelectDisplay, BooleanDisplay } from "./default/inputs";
 
+/**
+ * The data types the DMS registers, and the options each takes as its only
+ * constructor argument. `StatusType` is registered too, outside this namespace.
+ */
 export namespace DefaultDataTypes {
   export import NumberTypeOptions = defaultOptions.NumberTypeOptions;
   export import PriceTypeOptions = defaultOptions.PriceTypeOptions;

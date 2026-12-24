@@ -13,7 +13,8 @@ export interface VerifiedRequestIdentity {
   /**
    * The caller the credential stands for, in a form no `User._id` takes
    * (`environment:<id>`). The DMS compares it with the identity the request
-   * already carries and reads nothing else from it.
+   * already carries. The audit trail records the writes of the request under
+   * it, as the id and the name of a `system` actor.
    */
   id: string;
   /** The tenant the credential was issued for, read from the credential's stored record. */

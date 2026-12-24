@@ -1,3 +1,7 @@
+/**
+ * A colour of the design system. A chart draws `accent` as `primary` and
+ * `neutral` in the text colour.
+ */
 export type ColorName =
   | "primary"
   | "secondary"
@@ -28,6 +32,10 @@ export type ChartColorToken = `${ColorName}-${ChartColorShade}`;
 /** A globally defined CSS custom property, bare or wrapped in var(). */
 export type ChartCssColor = `--${string}` | `var(--${string})`;
 
+/**
+ * A colour name, a shade, a global CSS variable, or a hex, `rgb()` or `hsl()`
+ * colour.
+ */
 export type ChartColorValue =
   | ColorName
   | ChartColorToken
@@ -36,4 +44,8 @@ export type ChartColorValue =
   | `rgb${string}`
   | `hsl${string}`;
 
+/**
+ * One colour draws every series; the series take the colours of a list in
+ * order, starting over when it runs out.
+ */
 export type ChartColor = ChartColorValue | ChartColorValue[];

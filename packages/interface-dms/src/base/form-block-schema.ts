@@ -30,15 +30,39 @@ const FormFieldSchema = ui(
       label: "Key",
       derivedFrom: "label",
     }),
-    label: ui(z.string().optional(), { label: "Label" }),
-    description: ui(z.string().optional(), {
-      label: "Help text",
-      widget: "textarea",
-    }),
-    hint: ui(z.string().optional(), {
-      label: "Hint under the control",
-      widget: "textarea",
-    }),
+    label: ui(
+      z
+        .string()
+        .optional()
+        .describe(
+          "Name of the field, shown next to it. The list of unsaved changes shows the key without it.",
+        ),
+      { label: "Label" },
+    ),
+    description: ui(
+      z
+        .string()
+        .optional()
+        .describe(
+          "Text under the label. A form nobody can edit does not show it.",
+        ),
+      {
+        label: "Help text",
+        widget: "textarea",
+      },
+    ),
+    hint: ui(
+      z
+        .string()
+        .optional()
+        .describe(
+          "Grey line under the control. It does not show while the field cannot be edited.",
+        ),
+      {
+        label: "Hint under the control",
+        widget: "textarea",
+      },
+    ),
     type: ui(
       requiredOpaqueOption<DataType>().describe("The field's data type."),
       {
@@ -46,41 +70,94 @@ const FormFieldSchema = ui(
         widget: "dataType",
       },
     ),
-    inputComponent: ui(opaqueOption<ComponentInfoSerialized>().optional(), {
-      hidden: true,
-    }),
-    disabled: ui(z.boolean().optional(), {
-      label: "Disabled",
-      widget: "switch",
-    }),
-    readonly: ui(opaqueOption<FormField["readonly"]>().optional(), {
-      label: "Read-only",
-      widget: "json",
-      advanced: true,
-    }),
-    showEmptyOnCreate: ui(z.boolean().optional(), {
-      label: "Shown empty on create",
-      widget: "switch",
-      advanced: true,
-    }),
-    required: ui(z.boolean().optional(), {
-      label: "Required",
-      widget: "switch",
-    }),
-    defaultValue: ui(opaqueOption<DefaultValue>().optional(), {
-      label: "Default value",
-      widget: "json",
-      typedBy: "type",
-    }),
-    offersDefault: ui(z.boolean().optional(), {
-      label: "Offer the default",
-      widget: "switch",
-      advanced: true,
-    }),
-    localized: ui(z.boolean().optional(), {
-      label: "Translatable",
-      widget: "switch",
-    }),
+    inputComponent: ui(
+      opaqueOption<ComponentInfoSerialized>()
+        .optional()
+        .describe("The input shown in place of the one the data type picks."),
+      {
+        hidden: true,
+      },
+    ),
+    disabled: ui(
+      z
+        .boolean()
+        .optional()
+        .describe("Shows the value without letting anyone change it."),
+      {
+        label: "Disabled",
+        widget: "switch",
+      },
+    ),
+    readonly: ui(
+      opaqueOption<FormField["readonly"]>()
+        .optional()
+        .describe(
+          "Shows the value, not an input. An object adds a pill (`badge`) or a link to where the value is changed (`link`).",
+        ),
+      {
+        label: "Read-only",
+        widget: "json",
+        advanced: true,
+      },
+    ),
+    showEmptyOnCreate: ui(
+      z
+        .boolean()
+        .optional()
+        .describe(
+          "Keeps an empty read-only field on a form that creates a record. Without it, the form leaves that field out.",
+        ),
+      {
+        label: "Shown empty on create",
+        widget: "switch",
+        advanced: true,
+      },
+    ),
+    required: ui(
+      z
+        .boolean()
+        .optional()
+        .describe(
+          "The form cannot be sent while the field is empty. A checkbox must be ticked.",
+        ),
+      {
+        label: "Required",
+        widget: "switch",
+      },
+    ),
+    defaultValue: ui(
+      opaqueOption<DefaultValue>()
+        .optional()
+        .describe("The value the field starts with on a new record."),
+      {
+        label: "Default value",
+        widget: "json",
+        typedBy: "type",
+      },
+    ),
+    offersDefault: ui(
+      z
+        .boolean()
+        .optional()
+        .describe(
+          "Shows the default value while the field holds another one, with a button to put it back.",
+        ),
+      {
+        label: "Offer the default",
+        widget: "switch",
+        advanced: true,
+      },
+    ),
+    localized: ui(
+      z
+        .boolean()
+        .optional()
+        .describe("Holds one value per language instead of a single value."),
+      {
+        label: "Translatable",
+        widget: "switch",
+      },
+    ),
   }) satisfies BlockOptionsFor<FormField>,
   { label: "Field" },
 );
@@ -91,17 +168,51 @@ const FieldGroupSchema = ui(
       label: "Key",
       derivedFrom: "label",
     }),
-    label: ui(z.string().optional(), { label: "Title" }),
-    description: ui(z.string().optional(), {
-      label: "Help text",
-      widget: "textarea",
-    }),
-    fields: ui(z.array(FormFieldSchema), { label: "Fields" }),
-    orientation: ui(z.enum(FIELD_ORIENTATIONS).optional(), {
-      label: "Field orientation",
-      widget: "segmented",
-    }),
-    order: ui(z.number().optional(), { label: "Order" }),
+    label: ui(
+      z.string().optional().describe("Title the fields of the group share."),
+      { label: "Title" },
+    ),
+    description: ui(
+      z
+        .string()
+        .optional()
+        .describe(
+          "Text under the group's title. A form nobody can edit does not show it.",
+        ),
+      {
+        label: "Help text",
+        widget: "textarea",
+      },
+    ),
+    fields: ui(
+      z
+        .array(FormFieldSchema)
+        .describe(
+          "The fields of the group. Their own help text does not show.",
+        ),
+      { label: "Fields" },
+    ),
+    orientation: ui(
+      z
+        .enum(FIELD_ORIENTATIONS)
+        .optional()
+        .describe(
+          "Lays the fields side by side (`horizontal`, the default) or one above the other (`vertical`).",
+        ),
+      {
+        label: "Field orientation",
+        widget: "segmented",
+      },
+    ),
+    order: ui(
+      z
+        .number()
+        .optional()
+        .describe(
+          "Groups with an order trade places, lowest first. Fields and groups without one stay where they are.",
+        ),
+      { label: "Order" },
+    ),
   }) satisfies BlockOptionsFor<FieldGroup>,
   { label: "Group" },
 );
@@ -114,12 +225,28 @@ const FormSectionSchema = ui(
       label: "Key",
       derivedFrom: "label",
     }),
-    label: ui(z.string(), { label: "Title" }),
-    description: ui(z.string().optional(), {
-      label: "Help text",
-      widget: "textarea",
-    }),
-    icon: ui(z.string().optional(), { label: "Icon", widget: "icon" }),
+    label: ui(
+      z
+        .string()
+        .describe(
+          "Title of the section's card and of its entry in the navigation.",
+        ),
+      { label: "Title" },
+    ),
+    description: ui(
+      z.string().optional().describe("Line under the section's title."),
+      {
+        label: "Help text",
+        widget: "textarea",
+      },
+    ),
+    icon: ui(
+      z
+        .string()
+        .optional()
+        .describe("Icon of the section in the side navigation."),
+      { label: "Icon", widget: "icon" },
+    ),
     navGroup: ui(
       z
         .string()
@@ -139,31 +266,63 @@ const SUBMIT_MESSAGES = "Custom submit messages";
  *
  * Left out, the form says its own, in the reader's language — or, on a failure,
  * whatever the server answered. They sit behind one switch, and what they
- * suggest is those same words in English, for an author to start from.
+ * suggest is those same words in English, for an author to start from. A reason
+ * the server gives wins over `errorMessage` too, which shows only when it is an
+ * i18n key.
  */
 export const SubmitMessageOptions = {
-  successMessage: ui(z.string().optional(), {
-    label: "Success message",
-    group: "content",
-    placeholder: "Data has been successfully saved",
-    optIn: SUBMIT_MESSAGES,
-  }),
-  errorMessage: ui(z.string().optional(), {
-    label: "Error message",
-    group: "content",
-    placeholder: "An unknown error occurred",
-    optIn: SUBMIT_MESSAGES,
-  }),
+  successMessage: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Message shown once the form is saved. A standard message without it.",
+      ),
+    {
+      label: "Success message",
+      group: "content",
+      placeholder: "Data has been successfully saved",
+      optIn: SUBMIT_MESSAGES,
+    },
+  ),
+  errorMessage: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Translation key of the message shown when saving fails and the server gives no reason. Plain text does not show.",
+      ),
+    {
+      label: "Error message",
+      group: "content",
+      placeholder: "An unknown error occurred",
+      optIn: SUBMIT_MESSAGES,
+    },
+  ),
 };
 
 /** The options `Form` accepts, without loading its runtime or models. */
 export const FormSchema = z.object({
-  title: ui(z.string().optional(), { label: "Title", group: "content" }),
-  description: ui(z.string().optional(), {
-    label: "Description",
-    group: "content",
-    widget: "textarea",
-  }),
+  title: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Heading of the form. The form shows neither heading nor description without it.",
+      ),
+    { label: "Title", group: "content" },
+  ),
+  description: ui(
+    z
+      .string()
+      .optional()
+      .describe("Text under the title. It shows only when there is a title."),
+    {
+      label: "Description",
+      group: "content",
+      widget: "textarea",
+    },
+  ),
   fields: ui(
     FormEntriesSchema.optional().describe(
       "The fields and field groups the form renders.",
@@ -200,29 +359,59 @@ export const FormSchema = z.object({
       advanced: true,
     },
   ),
-  fetchUrlMethod: ui(z.nativeEnum(HttpMethod).optional(), {
-    label: "Load method",
-    group: "data",
-    widget: "select",
-    advanced: true,
-  }),
-  submitUrl: ui(z.string().optional(), {
-    label: "Submit to",
-    group: "data",
-    widget: "url",
-    advanced: true,
-  }),
-  submitUrlMethod: ui(z.nativeEnum(HttpMethod).optional(), {
-    label: "Submit method",
-    group: "data",
-    widget: "select",
-    advanced: true,
-  }),
+  fetchUrlMethod: ui(
+    z
+      .nativeEnum(HttpMethod)
+      .optional()
+      .describe("HTTP method that loads the initial values, `GET` by default."),
+    {
+      label: "Load method",
+      group: "data",
+      widget: "select",
+      advanced: true,
+    },
+  ),
+  submitUrl: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Endpoint the form sends its values to. The form has no save button without it.",
+      ),
+    {
+      label: "Submit to",
+      group: "data",
+      widget: "url",
+      advanced: true,
+    },
+  ),
+  submitUrlMethod: ui(
+    z
+      .nativeEnum(HttpMethod)
+      .optional()
+      .describe(
+        "HTTP method that sends the values, `PUT` by default. A form that loaded a record sends only what changed, except with `POST`.",
+      ),
+    {
+      label: "Submit method",
+      group: "data",
+      widget: "select",
+      advanced: true,
+    },
+  ),
   ...SubmitMessageOptions,
-  submitLabel: ui(z.string().optional(), {
-    label: "Submit button label",
-    group: "content",
-  }),
+  submitLabel: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        'Text of the save button. "Create" by default on a create form, "Save changes" on the others.',
+      ),
+    {
+      label: "Submit button label",
+      group: "content",
+    },
+  ),
   saveMode: ui(
     z
       .enum(FORM_SAVE_MODES)
@@ -272,11 +461,19 @@ export const FormSchema = z.object({
       .describe("Field of the loaded record that ends the page's breadcrumb."),
     { label: "Record label field", group: "data", advanced: true },
   ),
-  fieldsOrientation: ui(z.enum(FIELD_ORIENTATIONS).optional(), {
-    label: "Field orientation",
-    group: "layout",
-    widget: "segmented",
-  }),
+  fieldsOrientation: ui(
+    z
+      .enum(FIELD_ORIENTATIONS)
+      .optional()
+      .describe(
+        "Puts each label beside its field (`horizontal`, the default) or above it (`vertical`).",
+      ),
+    {
+      label: "Field orientation",
+      group: "layout",
+      widget: "segmented",
+    },
+  ),
   redirectOnSuccess: ui(
     z.string().optional().describe("The page to open once the form is sent."),
     {
@@ -284,11 +481,19 @@ export const FormSchema = z.object({
       group: "behavior",
     },
   ),
-  submitDefaults: ui(z.record(z.string(), z.unknown()).optional(), {
-    label: "Payload defaults",
-    group: "advanced",
-    widget: "json",
-  }),
+  submitDefaults: ui(
+    z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe(
+        "Values sent with the form even when it has no field for them. The value of a field wins over the one given here.",
+      ),
+    {
+      label: "Payload defaults",
+      group: "advanced",
+      widget: "json",
+    },
+  ),
   slotId: ui(
     z.string().optional().describe("Lets another module contribute fields."),
     {

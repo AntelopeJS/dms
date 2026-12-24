@@ -3,7 +3,9 @@ import { inviteAvailabilityResolvers } from "./internal/availability";
 
 /**
  * Decides, per request, whether members can be invited into the tenant right
- * now. Returning `undefined` leaves the invite action available.
+ * now. Returning `undefined` leaves the invite action available, `{ reason }`
+ * disables it with that reason (a `$`-prefixed one is an i18n key), and
+ * `{ hidden: true }` hides it.
  */
 export type InviteAvailabilityResolver = CustomButtonAvailability;
 
@@ -15,6 +17,9 @@ export type InviteAvailabilityResolver = CustomButtonAvailability;
  * The resolver runs while the members page layout is built, once per request.
  * It only shapes the UI: a module that must refuse the invitation itself does
  * so from `Hook.INVITE_BEING_CREATED` and `Hook.MEMBER_BEING_ADDED`.
+ *
+ * Resolvers run in registration order, and the first one that returns a value
+ * decides. One that throws is logged and skipped.
  *
  * The registration is bound to the registering module and lifted when it
  * stops.

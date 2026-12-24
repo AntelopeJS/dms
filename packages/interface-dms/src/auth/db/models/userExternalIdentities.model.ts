@@ -7,6 +7,8 @@ import {
 /**
  * Deterministic row id of a provider account binding. Being the primary key,
  * it is what makes the binding unique — see the table's TSDoc.
+ * `linkExternalIdentity` writes this id, so build a lookup id with this
+ * function rather than by hand.
  */
 export function buildExternalIdentityId(
   provider: string,
@@ -15,6 +17,11 @@ export function buildExternalIdentityId(
   return `${provider}:${providerAccountId}`;
 }
 
+/**
+ * Reads and writes the provider accounts bound to users. Every tenant shares
+ * them, so its model takes no tenant id. Bind an account with
+ * `linkExternalIdentity`, which refuses one that another user owns.
+ */
 export class UserExternalIdentityModel extends BasicDataModel(
   UserExternalIdentity,
   USER_EXTERNAL_IDENTITIES_TABLE_NAME,
@@ -44,6 +51,11 @@ export class UserExternalIdentityModel extends BasicDataModel(
       );
   }
 
+  /**
+   * Unbinds every provider account of a user, as the deletion of an account
+   * must. A binding left behind keeps its provider account from being bound to
+   * anyone else.
+   */
   deleteByUserId(userId: string): Promise<void> {
     return this.table
       .getAll(userId, "userId")

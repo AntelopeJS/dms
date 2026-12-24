@@ -4,8 +4,14 @@ export type MaybePromise<T> = T | Promise<T>;
 
 /** An image stored by key, as the image data type and `User.avatar` hold it. */
 export interface ImageValue {
+  /** Resource key of the file in its storage. */
   key: string;
+  /** Alternative text of the image. */
   alt?: string;
+  /**
+   * Marks the main image of a list, which a table cell shows first. Validation
+   * refuses a list that marks two.
+   */
   principal?: boolean;
 }
 
