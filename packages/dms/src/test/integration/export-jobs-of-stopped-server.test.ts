@@ -1,9 +1,18 @@
 import { randomUUID } from "node:crypto";
+import { writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { ExportStatus } from "@antelopejs/interface-dms/base/types/export-status";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
 import { expect } from "chai";
 import { MongoClient } from "mongodb";
 import { Client } from "pg";
+import { getExportJobStatus, runExportJob } from "../../utils";
+import { registerUser } from "../helpers/auth";
+import { resetDatabase } from "../helpers/db";
+import { defined } from "../helpers/defined";
 import { usePostgres } from "../helpers/postgres-server";
 import {
   exportStatusOf,
@@ -15,6 +24,7 @@ import {
   type ReplicaOptions,
   ReplicaProcess,
 } from "../helpers/replica-process";
+import { requestContextFixture } from "../helpers/request-context";
 import {
   dockerAvailable,
   LIVE_SUITE_NOTE,
@@ -134,3 +144,47 @@ describe("[integration] export jobs of a stopped server on MongoDB", function ()
     });
   },
 );
+
+describe("[integration] an export that completes after its server was judged stopped", () => {
+  beforeEach(resetDatabase);
+
+  it("reads as completed, without the error of the job it was failed as (fails when the status answers the error the job still stores)", async () => {
+    const { userId } = await registerUser({ owner: true });
+    const user = defined(await GetModel(UserModel).get(userId));
+    const ctx = requestContextFixture();
+    const resumed = Promise.withResolvers<void>();
+    const { jobId } = await runExportJob({
+      ctx,
+      user,
+      scope: "resumed",
+      filename: "rows",
+      extension: "csv",
+      contentType: "text/csv",
+      generate: async ({ localPath }) => {
+        await resumed.promise;
+        await writeFile(localPath, "name\nAda\n");
+      },
+    });
+    const jobs = GetModel(ExportJobModel, DEFAULT_TENANT_ID);
+    await jobs.markAsFailed(jobId, new Error("judged stopped"));
+    const statusOf = () => getExportJobStatus(ctx, user, jobId);
+    expect(await statusOf()).to.include({
+      status: ExportStatus.failed,
+      error: "judged stopped",
+    });
+
+    resumed.resolve();
+    const deadline = Date.now() + JUDGED_WITHIN_MS;
+    while (
+      (await statusOf()).status === ExportStatus.failed &&
+      Date.now() < deadline
+    ) {
+      await sleep(POLL_MS);
+    }
+
+    expect(await statusOf()).to.include({
+      status: ExportStatus.completed,
+      error: undefined,
+    });
+  });
+});

@@ -135,6 +135,7 @@ export interface ExportJobTicket {
 export interface ExportJobStatus {
   status: ExportStatus;
   progress: number;
+  /** Present once failed. */
   error?: string;
   filename?: string;
   extension?: string;
