@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.32.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.32.0...v0.32.1)
+
+### 🩹 Fixes
+
+- **realtime:** PING the Redis broker's subscriber every 15 s ([#1992](https://github.com/AntelopeJS/dms/pull/1992))
+- **dms:** Accept dms-frontend 0.14 ([#1994](https://github.com/AntelopeJS/dms/pull/1994))
+
+### ❤️ Contributors
+
+- dada-sudo
+- Antony Rizzitelli
+
 ## v0.32.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.16...v0.32.0)
