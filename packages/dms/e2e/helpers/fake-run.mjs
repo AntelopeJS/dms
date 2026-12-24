@@ -36,10 +36,10 @@ import { down } from "../stack.mjs";
 let runs = 0;
 const REGISTRY_WAIT_MS = 10_000;
 
-/** A backend that answers every request with its pid and the database it was started on, and reports both to the test's registry once it listens, with the \`ajs project\` command that started it and the module folder its configuration loads the module from (\`DMS_MODULE_ROOT\`, else none). The report stays open while the backend runs, so its end tells the registry the backend is gone. Its frontend manifest gives its module's path only in development and to a caller with the run's bootstrap secret, as the DMS does. */
+/** A backend that answers every request with its pid, the database it was started on and that its `default` tenant is provisioned, and reports the first two to the test's registry once it listens, with the \`ajs project\` command that started it and the module folder its configuration loads the module from (\`DMS_MODULE_ROOT\`, else none). The report stays open while the backend runs, so its end tells the registry the backend is gone. Its frontend manifest gives its module's path only in development and to a caller with the run's bootstrap secret, as the DMS does. */
 const FAKE_BACKEND = `
 const http = require("node:http");
-const self = JSON.stringify({ pid: process.pid, database: process.env.MONGO_DATABASE });
+const self = JSON.stringify({ pid: process.pid, database: process.env.MONGO_DATABASE, provisioned: true });
 const development = process.argv.includes("dev");
 const server = http.createServer((request, response) => {
   response.setHeader("content-type", "application/json");
@@ -58,7 +58,7 @@ server.listen(Number(process.env.PORT), "127.0.0.1", () => {
 });
 `;
 
-/** A MongoDB driver that records the databases dropped through it and holds a provisioned `default` tenant in every database. */
+/** A MongoDB driver that records the databases dropped through it. */
 const FAKE_DRIVER = `
 const dropped = [];
 Object.defineProperty(globalThis, "fakeMongoDropped", { value: dropped, configurable: true });
@@ -68,7 +68,6 @@ class MongoClient {
   db(name) {
     return {
       admin: () => ({}),
-      collection: () => ({ findOne: async () => ({ _id: "default", provisioningPending: false }) }),
       dropDatabase: async () => { dropped.push(name); },
     };
   }
