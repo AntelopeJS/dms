@@ -105,7 +105,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/file-storage-local",
-        version: "0.3.0",
+        version: "0.3.1",
       },
       config: {
         storagePath: ".antelope/file-storage",
