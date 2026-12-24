@@ -1,0 +1,58 @@
+import { type Db, MongoClient } from "mongodb";
+
+const PROFILE_ALL = 2;
+const PROFILE_OFF = 0;
+const READ_OPERATIONS = ["query", "command"];
+const PROFILER_COLLECTION = "system.profile";
+const DMS_TABLE_NAMESPACE = "__[a-z_]+$";
+
+export interface DatabaseRead {
+  table: string;
+  commandJson: string;
+}
+
+export async function withDatabases<T>(
+  use: (all: Db[]) => Promise<T>,
+): Promise<T> {
+  const url = process.env.TEST_MONGO_URL;
+  if (!url) throw new Error("TEST_MONGO_URL is not set");
+  const client = await MongoClient.connect(url);
+  try {
+    const { databases } = await client.db().admin().listDatabases();
+    return await use(databases.map(({ name }) => client.db(name)));
+  } finally {
+    await client.close();
+  }
+}
+
+export async function databaseReads(
+  work: () => Promise<void>,
+): Promise<DatabaseRead[]> {
+  return withDatabases(async (all) => {
+    const profile = (level: number) =>
+      Promise.all(all.map((db) => db.command({ profile: level })));
+    const since = new Date();
+    await profile(PROFILE_ALL);
+    try {
+      await work();
+    } finally {
+      await profile(PROFILE_OFF);
+    }
+    const operations = await Promise.all(
+      all.map((db) =>
+        db
+          .collection(PROFILER_COLLECTION)
+          .find({
+            ns: { $regex: DMS_TABLE_NAMESPACE },
+            op: { $in: READ_OPERATIONS },
+            ts: { $gte: since },
+          })
+          .toArray(),
+      ),
+    );
+    return operations.flat().map(({ ns, command }) => ({
+      table: String(ns).split("__").at(-1) ?? "",
+      commandJson: JSON.stringify(command),
+    }));
+  });
+}

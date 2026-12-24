@@ -2,7 +2,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { type Db, MongoClient } from "mongodb";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -35,6 +34,7 @@ import {
   type RegisteredUser,
   registerUser,
 } from "../helpers/auth";
+import { databaseReads, withDatabases } from "../helpers/database-reads";
 import { resetDatabase } from "../helpers/db";
 import { findUserByEmail } from "../helpers/fixtures";
 import { registerTestPage } from "../helpers/page-access";
@@ -45,9 +45,6 @@ const SECOND_TENANT = "page-member-second";
 const PREVIEWED_PAGE = "page-member-previewed";
 const PREVIEWED_ACTION = `pages.${PREVIEWED_PAGE}.export`;
 const HTTP_OK = 200;
-const PROFILE_ALL = 2;
-const PROFILE_OFF = 0;
-const READ_OPERATIONS = ["query", "command"];
 
 interface Caller {
   userId: string;
@@ -66,48 +63,15 @@ function registerResolver(resolver: PermissionsResolverFn): () => void {
   return () => resolverInternal.RegisterPermissionsResolver.unregister(info);
 }
 
-async function withDatabases<T>(use: (all: Db[]) => Promise<T>): Promise<T> {
-  const url = process.env.TEST_MONGO_URL;
-  if (!url) throw new Error("TEST_MONGO_URL is not set");
-  const client = await MongoClient.connect(url);
-  try {
-    const { databases } = await client.db().admin().listDatabases();
-    return await use(databases.map(({ name }) => client.db(name)));
-  } finally {
-    await client.close();
-  }
-}
-
 async function memberReads(
   userId: string,
   work: () => Promise<void>,
 ): Promise<number> {
-  return withDatabases(async (all) => {
-    const profile = (level: number) =>
-      Promise.all(all.map((db) => db.command({ profile: level })));
-    const since = new Date();
-    await profile(PROFILE_ALL);
-    try {
-      await work();
-    } finally {
-      await profile(PROFILE_OFF);
-    }
-    const operations = await Promise.all(
-      all.map((db) =>
-        db
-          .collection("system.profile")
-          .find({
-            ns: { $regex: `${tenantMembersTableName}$` },
-            op: { $in: READ_OPERATIONS },
-            ts: { $gte: since },
-          })
-          .toArray(),
-      ),
-    );
-    return operations
-      .flat()
-      .filter(({ command }) => JSON.stringify(command).includes(userId)).length;
-  });
+  const reads = await databaseReads(work);
+  return reads.filter(
+    ({ table, commandJson }) =>
+      table === tenantMembersTableName && commandJson.includes(userId),
+  ).length;
 }
 
 async function editFromAnotherProcess(
