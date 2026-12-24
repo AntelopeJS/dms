@@ -72,10 +72,24 @@ export interface ScanResult {
   categories: Map<string, CategoryRecord>;
 }
 
-const RESERVED_ROOTS = new Map([
-  ["pagesCategory", { id: "pages", fullSlug: "/" }],
-  ["modulesCategory", { id: "modules", fullSlug: "/modules" }],
-  ["settingsCategory", { id: "settings", fullSlug: "/settings" }],
+interface ExportedCategory {
+  id: string;
+  urlSlug: string;
+  parentName?: string;
+}
+
+const EXPORTED_CATEGORIES = new Map<string, ExportedCategory>([
+  ["pagesCategory", { id: "pages", urlSlug: "/" }],
+  ["modulesCategory", { id: "modules", urlSlug: "modules" }],
+  ["settingsCategory", { id: "settings", urlSlug: "settings" }],
+  [
+    "workspaceSettingsCategory",
+    { id: "workspace", urlSlug: "workspace", parentName: "settingsCategory" },
+  ],
+  [
+    "accountSettingsCategory",
+    { id: "user", urlSlug: "user", parentName: "settingsCategory" },
+  ],
 ]);
 
 export const CATEGORY_FACTORIES = new Set(["Category", "RootCategory"]);
@@ -429,7 +443,7 @@ class SourceScanner {
     }
     const declaredIn = decl.getSourceFile();
     if (declaredIn.isInNodeModules() || declaredIn.isDeclarationFile()) {
-      return this.resolveReserved(idNode.getText());
+      return this.resolveExported(idNode.getText());
     }
     if (Node.isVariableDeclaration(decl)) {
       return this.resolveVarCategory(decl);
@@ -437,19 +451,22 @@ class SourceScanner {
     return undefined;
   }
 
-  private resolveReserved(name: string): CategoryRecord | undefined {
-    const reserved = RESERVED_ROOTS.get(name);
-    if (!reserved) {
+  private resolveExported(name: string): CategoryRecord | undefined {
+    const exported = EXPORTED_CATEGORIES.get(name);
+    if (!exported) {
       return undefined;
     }
+    const { id, urlSlug, parentName } = exported;
+    const parent = parentName ? this.resolveExported(parentName) : undefined;
     const record: CategoryRecord = {
-      ref: reserved.id,
-      id: reserved.id,
-      fullSlug: reserved.fullSlug,
-      displayName: reserved.id,
+      ref: parent ? `${parent.ref}.${id}` : id,
+      id,
+      fullSlug: joinSlug(parent?.fullSlug ?? "", urlSlug),
+      displayName: id,
+      parentRef: parent?.ref,
       importName: name,
       importModule: DMS_PAGE_MODULE,
-      section: reserved.id === "pages",
+      section: id === "pages",
     };
     this.categories.set(record.ref, record);
     return record;
