@@ -65,10 +65,10 @@ export const rowActionsSchema = z.object({
     note: "Opens the creation form filled in from the row. Needs the `add` permission.",
   }),
   archive: rowActionOption("Archive", 8, {
-    note: "Moves a row to the archive. Offered with `archiveMode`.",
+    note: "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
   }),
   restore: rowActionOption("Restore", 9, {
-    note: "Takes a row out of the archive. Offered with `archiveMode`.",
+    note: "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
   }),
   copyLink: rowActionOption("Copy link", 10, {
     note: "Copies a link that opens the row. Needs the `view` permission.",

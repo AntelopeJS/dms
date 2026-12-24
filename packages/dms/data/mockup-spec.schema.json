@@ -14570,7 +14570,7 @@
                           }
                         }
                       ],
-                      "description": "Moves a row to the archive. Offered with `archiveMode`.",
+                      "description": "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
                       "default": true
                     },
                     "restore": {
@@ -14595,7 +14595,7 @@
                           }
                         }
                       ],
-                      "description": "Takes a row out of the archive. Offered with `archiveMode`.",
+                      "description": "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
                       "default": true
                     },
                     "copyLink": {

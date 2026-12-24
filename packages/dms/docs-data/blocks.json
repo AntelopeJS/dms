@@ -33865,7 +33865,7 @@
                 }
               ],
               "default": true,
-              "description": "Moves a row to the archive. Offered with `archiveMode`.",
+              "description": "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
               "ui": {
                 "label": "Archive",
                 "order": 8,
@@ -33905,7 +33905,7 @@
                 }
               ],
               "default": true,
-              "description": "Takes a row out of the archive. Offered with `archiveMode`.",
+              "description": "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
               "ui": {
                 "label": "Restore",
                 "order": 9,
