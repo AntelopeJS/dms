@@ -14,6 +14,7 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
 import {
+  AiExclusionModel,
   markTenantBeingDeleted,
   settleObservedWrites,
   unmarkTenantBeingDeleted,
@@ -33,6 +34,7 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(TenantMemberModel, tenantId);
   await deleteAllRowsForTenant(UserInviteModel, tenantId);
   await deleteAllRowsForTenant(RoleModel, tenantId);
+  await deleteAllRowsForTenant(AiExclusionModel, tenantId);
   await deleteAllExportsForTenant(tenantId);
   await settleObservedWrites();
   await PurgeWorkspace(tenantId);
