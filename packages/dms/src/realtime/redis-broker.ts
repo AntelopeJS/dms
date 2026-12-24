@@ -19,6 +19,15 @@ const getSharedClient = async (): Promise<RedisClient> => {
 };
 
 const REDIS_CHANNEL = "dms:realtime";
+/**
+ * How often the subscriber PINGs Redis. A subscriber never writes otherwise,
+ * so a session that died without a close (a master gone behind a proxy that
+ * keeps the session open) goes unnoticed until the proxy times it out, an hour
+ * behind redis-ha's HAProxy. A PING is valid in subscriber mode; with the
+ * client's `socketTimeout`, one left unanswered drops the session, and ioredis
+ * reconnects and resubscribes.
+ */
+export const SUBSCRIBER_HEARTBEAT_MS = 15_000;
 const SCAN_BATCH_SIZE = 100;
 
 const buildKvStore = (
@@ -96,6 +105,7 @@ export class RedisBroker implements RealtimeBroker {
   private readonly local = new InMemoryBroker();
   private publisher?: RedisClient;
   private subscriber?: RedisClient;
+  private heartbeat?: ReturnType<typeof setInterval>;
   private initPromise?: Promise<void>;
 
   /** @param resolveClient Answers the shared Redis client; defaults to the redis interface's. */
@@ -129,6 +139,11 @@ export class RedisBroker implements RealtimeBroker {
       this.dispatchMessage(message),
     );
     await this.subscriber.subscribe(REDIS_CHANNEL);
+    const subscriber = this.subscriber;
+    this.heartbeat = setInterval(() => {
+      subscriber.ping().catch(() => undefined);
+    }, SUBSCRIBER_HEARTBEAT_MS);
+    this.heartbeat.unref();
   }
 
   private dispatchMessage(message: string): void {
@@ -160,6 +175,7 @@ export class RedisBroker implements RealtimeBroker {
   }
 
   async close(): Promise<void> {
+    clearInterval(this.heartbeat);
     if (this.subscriber) {
       await this.subscriber.unsubscribe(REDIS_CHANNEL);
       await this.subscriber.quit();
