@@ -346,6 +346,10 @@ class SourceScanner {
     };
     this.categories.set(root.ref, root);
     this.moduleRoots.set(id, { root, def: this.buildModuleDefault(arg, root) });
+    const declaration = call.getParent();
+    if (Node.isVariableDeclaration(declaration)) {
+      this.byDecl.set(declaration, root);
+    }
   }
 
   private buildModuleDefault(
