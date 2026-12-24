@@ -80,7 +80,26 @@ async function verifySegments(ctx, tab, theme) {
   ]);
 }
 
-/** DmsSegmentedControl's selected segment, in every size and layout, at the default and a larger theme radius. */
+/**
+ * The widths each segmented control on the page takes as each of its enabled
+ * segments is picked in turn, in px.
+ *
+ * @param {Tab} tab
+ */
+async function widthsBySelection(tab) {
+  const controls = [];
+  for (const track of await tab.page.locator(TRACKS).all()) {
+    const widths = [];
+    for (const segment of await track.locator('[role="radio"]:enabled').all()) {
+      await segment.click();
+      widths.push(await track.evaluate((element) => element.getBoundingClientRect().width));
+    }
+    if (widths.length) controls.push({ name: await track.getAttribute("aria-label"), widths });
+  }
+  return controls;
+}
+
+/** DmsSegmentedControl's selected segment and width, in every size and layout. */
 export const journeys = [
   {
     id: "segmented-selected-segment-inset",
@@ -94,6 +113,24 @@ export const journeys = [
       await verifySegments(ctx, tab, "default radius");
       await tab.page.evaluate((radius) => document.documentElement.style.setProperty("--ui-radius", radius), LARGE_RADIUS);
       await verifySegments(ctx, tab, "larger theme radius");
+    },
+  },
+  {
+    id: "segmented-width-by-selection",
+    title: "a segmented control keeps one width whichever segment is selected, in every size",
+    entryPoint: SHOWCASE,
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await ctx.tab("admin");
+      await tab.signIn("admin");
+      await tab.goto(SHOWCASE);
+      await tab.page.locator(TRACKS).first().waitFor();
+      const controls = await widthsBySelection(tab);
+      await ctx.verify("no segmented control of the showcase changes width with its selection", [
+        ctx.holds("the showcase draws segmented controls", controls.length >= 5, `${controls.length} controls`),
+        ...controls.map(({ name, widths }) =>
+          ctx.holds(`${name} keeps one width`, new Set(widths).size === 1, `${widths.join(", ")}px`),
+        ),
+      ]);
     },
   },
 ];
