@@ -20,19 +20,47 @@
   "font": {
     "sans": {
       "$type": "fontFamily",
-      "$value": ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+      "$value": [
+        "Geist Mono",
+        "Geist Mono Fallback",
+        "ui-monospace",
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ]
     },
     "heading": {
       "$type": "fontFamily",
-      "$value": ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+      "$value": [
+        "Geist Mono",
+        "Geist Mono Fallback",
+        "ui-monospace",
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ]
     },
     "data": {
       "$type": "fontFamily",
-      "$value": ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+      "$value": [
+        "Geist Mono",
+        "Geist Mono Fallback",
+        "ui-monospace",
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ]
     },
     "label": {
       "$type": "fontFamily",
-      "$value": ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+      "$value": [
+        "Geist Mono",
+        "Geist Mono Fallback",
+        "ui-monospace",
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ]
     }
   }
 }

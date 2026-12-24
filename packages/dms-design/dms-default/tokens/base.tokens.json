@@ -19,7 +19,14 @@
       ]
     },
     "mono": {
-      "$value": ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+      "$value": [
+        "Geist Mono",
+        "Geist Mono Fallback",
+        "ui-monospace",
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ]
     }
   },
   "text": {
