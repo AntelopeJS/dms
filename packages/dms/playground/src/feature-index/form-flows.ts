@@ -22,6 +22,12 @@ export const resourceAndWatchFeatures: PlaygroundFeature[] = [
   },
   {
     area: AREA,
+    feature: "A field shown from an amount on, by combined conditions",
+    api: "FormField.visibleWhen: { any: [{ field, atLeast }, { field, in }] }",
+    demo: WATCHES,
+  },
+  {
+    area: AREA,
     feature: "A watch behind a permission, a condition as one object",
     api: ".watch(…, { requirePermission, onParam: { key, value } })",
     demo: WATCHES,
