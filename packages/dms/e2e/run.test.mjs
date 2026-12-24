@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isSameProcess } from "./identity.mjs";
 import { restartablePort } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 import { apiRequest, onboard, startRun } from "./run.mjs";
 import globalSetup, { currentRun } from "./global-setup.mjs";
 import { journeySuffix, loadRun, recordedBackends } from "./run-state.mjs";
@@ -42,7 +43,7 @@ function upOf(evidence) {
 }
 
 await test("a node:test file starts the checkout's playground with its dashboard on the port it asks for, calls its backend anonymously and as the onboarded administrator, and leaves no process once it stops (catches a port option the dashboard ignores, or a stop that leaves the backend, the mail sink or mongod running)", async (t) => {
-  const port = await restartablePort([]);
+  const port = await restartablePort(reservedPorts({}));
   const { run, stop } = await startRun({ prepare: false, port });
   t.after(async () => {
     await down(loadRun(run.dir));
