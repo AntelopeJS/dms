@@ -1,12 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { layOutFrontendBuild } from "./build-cache.mjs";
-import {
-  awaitDashboard,
-  dashboardModulesFile,
-  recordDashboardModules,
-} from "./dashboard.mjs";
+import { awaitDashboard, recordDashboardModules } from "./dashboard.mjs";
 import { existingBuildRoots } from "./build-inputs.mjs";
 import { describeFailure } from "./failure.mjs";
 import { assertFrontendBound } from "./frontend-bound.mjs";
@@ -25,7 +21,6 @@ import {
 } from "./processes.mjs";
 import { waitForBackend, waitForDashboard, waitForOwnPort } from "./waits.mjs";
 import {
-  backendsFolder,
   createRunFolders,
   databaseName,
   forgetBackend,
@@ -546,7 +541,7 @@ export async function up(options) {
  * @param {RunState} state The run
  * @returns {Promise<string[]>} One line per drop, or the one saying why it failed
  */
-function dropRunData(state) {
+export function dropRunData(state) {
   const drop = isPostgres(state.mongoUrl) ? dropRunSchemas : dropRunDatabases;
   return drop(
     state.mongoUrl,
@@ -555,64 +550,4 @@ function dropRunData(state) {
   ).catch((/** @type {unknown} */ error) => [
     `could not drop the run's databases: ${describeFailure(error)}`,
   ]);
-}
-
-/**
- * Stops every process the run recorded, every backend it started and their
- * descendants, each only while its pid still runs the process the run
- * started, drops the run's databases, and removes everything but
- * `evidence/`, `logs/` and `run.json`, from which the secrets and passwords
- * are removed.
- *
- * @param {import("./run-state.mjs").RunState} state The run
- * @returns {Promise<string[]>} One line per action
- */
-export async function down(state) {
-  const browser = state.browser ? [state.browser] : [];
-  const app = state.processes.filter((entry) => entry.name !== "mongod");
-  const lines = await stopRecorded([
-    ...app,
-    ...browser,
-    ...liveBackends(state),
-  ]);
-  const mongod = state.processes.find((entry) => entry.name === "mongod");
-  if (mongod && !isSameProcess(mongod)) {
-    lines.push(`mongod already stopped; its data goes with ${state.mongo}`);
-  } else if (state.mongoUrl) {
-    lines.push(...(await dropRunData(state)));
-  }
-  lines.push(...(await stopRecorded(state.processes)));
-  for (const folder of [
-    state.root,
-    state.home,
-    state.mongo,
-    state.baseRoot,
-    state.cache,
-    apiTargetFile(state.dir),
-    dashboardModulesFile(state.dir),
-    backendsFolder(state.dir),
-  ]) {
-    if (folder && existsSync(folder)) {
-      rmSync(folder, { recursive: true, force: true });
-      lines.push(`removed ${folder}`);
-    }
-  }
-  state.processes = [];
-  state.mongoUrl = "";
-  state.browser = undefined;
-  state.secrets = {};
-  state.adminPassword = "";
-  state.tokens = {};
-  state.ready = false;
-  saveRun({
-    ...state,
-    accounts: Object.fromEntries(
-      Object.entries(state.accounts ?? {}).map(([name, account]) => [
-        name,
-        { email: account.email },
-      ]),
-    ),
-    stoppedAt: new Date().toISOString(),
-  });
-  return [...new Set(lines)];
 }

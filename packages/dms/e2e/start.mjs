@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { checkoutOf } from "./git.mjs";
 import { loadRun } from "./run-state.mjs";
-import { down, up } from "./stack.mjs";
+import { down } from "./down.mjs";
+import { up } from "./stack.mjs";
 import { loadSuiteConfig, runPrepare } from "./journeys-config.mjs";
 
 /**

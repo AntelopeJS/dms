@@ -30,7 +30,7 @@ import {
   saveRun,
 } from "../run-state.mjs";
 import { reservedPorts } from "../reserved-ports.mjs";
-import { down } from "../stack.mjs";
+import { down } from "../down.mjs";
 
 /** How many runs the tests made, which tells their databases apart */
 let runs = 0;
