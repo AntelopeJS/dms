@@ -9,7 +9,8 @@ import { hashInviteToken } from "./invite-token";
 import { inviteResolutionsTableName } from "./table-names";
 import type { InviteDecision } from "../models/inviteResolutions.model";
 
-function decisionId(tenantId: string, inviteId: string): string {
+/** @internal */
+export function decisionId(tenantId: string, inviteId: string): string {
   return createHash("sha256")
     .update(JSON.stringify([tenantId, inviteId]))
     .digest("hex");
@@ -53,12 +54,15 @@ export class InviteResolutionsModel extends BasicDataModel(
     return row ? InviteResolutionsModel.fromDatabase(row) : undefined;
   }
 
-  /** Reads the canonical decision even after a lost insert acknowledgement. */
-  async decide(input: InviteDecision): Promise<InviteResolution> {
-    const { tenantId, invite, reason, userId, replacement, extensionKeys } =
-      input;
+  async tryRecord({
+    tenantId,
+    invite,
+    reason,
+    userId,
+    replacement,
+    extensionKeys,
+  }: InviteDecision): Promise<Error | undefined> {
     const id = decisionId(tenantId, invite._id);
-    let insertError: unknown;
     try {
       await this.insert({
         tenantId,
@@ -78,9 +82,16 @@ export class InviteResolutionsModel extends BasicDataModel(
         decidedAt: new Date(),
       });
     } catch (error) {
-      insertError = error;
+      return error instanceof Error ? error : new Error(String(error));
     }
-    const resolution = await this.get(id);
+    return undefined;
+  }
+
+  /** Reads the canonical decision even after a lost insert acknowledgement. */
+  async decide(input: InviteDecision): Promise<InviteResolution> {
+    const { tenantId, invite } = input;
+    const insertError = await this.tryRecord(input);
+    const resolution = await this.get(decisionId(tenantId, invite._id));
     if (
       !resolution ||
       resolution.tenantId !== tenantId ||
@@ -130,6 +141,23 @@ export class InviteResolutionsModel extends BasicDataModel(
       throw insertError ?? new Error("Invite withdrawal was not persisted");
     }
     return { resolution, claimed: resolution.revision === revision };
+  }
+
+  async complete(id: string): Promise<void> {
+    await this.update(id, { completed: true, revision: randomUUID() });
+  }
+
+  async claim(resolution: InviteResolution): Promise<boolean> {
+    const outcome = await this.table
+      .atomicMutation(resolution._id, {
+        type: "update",
+        revisionField: "revision",
+        expectedRevision: resolution.revision,
+        nextRevision: randomUUID(),
+        patch: {},
+      })
+      .run();
+    return outcome === "applied";
   }
 
   /** Advances a membership stage only against the exact observed revision. */

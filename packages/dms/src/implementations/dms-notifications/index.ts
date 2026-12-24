@@ -24,6 +24,7 @@ import { userIdsHoldingAnyRole } from "../../db";
 import type { UserNotification } from "../../db/tables";
 import { getRealtimeBroker, buildUserNotificationTopic } from "../../realtime";
 import { runInBatches } from "../../utils/run-in-batches/index";
+import { sharedRead } from "../../utils/shared-reads/index";
 import {
   categoryRegistry,
   emailChannelSlot,
@@ -263,15 +264,20 @@ export namespace internal {
     },
   };
 
+  const readPreferences = sharedRead(async (userId) => {
+    const stored = await GetModel(
+      UserNotificationPreferencesModel,
+    ).getOrCreatePreferences(userId);
+    return stored.preferences ?? {};
+  });
+
   /** A user's stored preferences, read once per delivery and only when needed. */
   function preferencesReader(
     userId: string,
   ): () => Promise<Record<string, boolean>> {
     let read: Promise<Record<string, boolean>> | undefined;
     return () => {
-      read ??= GetModel(UserNotificationPreferencesModel)
-        .getOrCreatePreferences(userId)
-        .then((stored) => stored.preferences ?? {});
+      read ??= readPreferences(userId);
       return read;
     };
   }

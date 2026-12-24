@@ -1,3 +1,4 @@
+import { CollaborationSubject } from "@antelopejs/interface-dms/notifications";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import axios, { type AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -25,6 +26,7 @@ const HTTP_OK = 200;
 const ROLES = pageRoutePath("/settings/workspace/roles");
 const MEMBERS = pageRoutePath("/settings/workspace/members");
 const INVITES = pageRoutePath("/settings/workspace/invites");
+const INBOX = pageRoutePath("/settings/user/notifications");
 
 const CreatedBody = z.object({ id: z.string() });
 const InvitesBody = z.object({
@@ -33,6 +35,23 @@ const InvitesBody = z.object({
 const LinkBody = z.object({ url: z.string() });
 const MembersBody = z.object({
   results: z.array(z.object({ email: z.string(), isTenantOwner: z.boolean() })),
+});
+
+const OverviewBody = z.object({
+  roles: z.array(
+    z.object({
+      _id: z.string(),
+      memberCount: z.number(),
+      members: z.array(z.object({ name: z.string() })),
+      inviteCount: z.number(),
+    }),
+  ),
+});
+const FacetsBody = z.object({
+  messageKeys: z.array(z.string()),
+  subjects: z.array(
+    z.object({ categoryId: z.string(), subjectId: z.string() }),
+  ),
 });
 
 const INVITEES = [
@@ -141,5 +160,37 @@ suite(
         ]);
       });
     }
+
+    it("counts who joined and who may join among the holders of their role, and lists each kind of notification once (fails when PostgreSQL cannot group by a list of roles or compare whole notifications)", async () => {
+      await admin.post(`${MEMBERS}/invite`, {
+        emails: ["pending@postgres-invites.test"],
+        roles: [roleId],
+        language: "en",
+        asTenantOwner: false,
+      });
+
+      const { roles } = parseBody(
+        OverviewBody,
+        await admin.get(`${ROLES}/overview`),
+      );
+      expect(roles.filter(({ _id }) => _id === roleId)).to.deep.equal([
+        {
+          _id: roleId,
+          memberCount: 1,
+          members: [{ name: "Invited member" }],
+          inviteCount: 1,
+        },
+      ]);
+
+      const facets = parseBody(FacetsBody, await admin.get(`${INBOX}/facets`));
+      expect(facets.messageKeys).to.include(
+        "dms.notifications.messages.invite_accepted.title",
+      );
+      expect(
+        facets.subjects.filter(
+          ({ subjectId }) => subjectId === CollaborationSubject.id,
+        ),
+      ).to.have.length(1);
+    });
   },
 );

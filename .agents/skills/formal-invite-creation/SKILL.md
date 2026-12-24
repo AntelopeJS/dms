@@ -27,9 +27,9 @@ Java 11 or later comes from `$JAVA`, else `java` on PATH, else the `eclipse-temu
 
 | Configuration | Callers, retirers | States | Wall time |
 | --- | --- | --- | --- |
-| `Callers` (CI and full) | 4, 0 | 3,047,598 | about 80 s |
-| `Retirers.ci` | 3 (one resend), 2 | 1,797,864 | about 25 s |
-| `Retirers` (full) | the same, 3 attempts | 1,798,200 | about 25 s |
+| `Callers` (CI and full) | 4, 0 | 3,494,202 | about 80 s |
+| `Retirers.ci` | 3 (one resend), 2 | 2,186,964 | about 25 s |
+| `Retirers` (full) | the same, 3 attempts | 2,187,492 | about 25 s |
 
 One run each, Docker Java 21, 4 workers. The runner's own rerun for a finding adds time.
 
@@ -74,8 +74,8 @@ A step order is a modeling error when the code cannot produce it, for example on
 | `CiStart`, `CiGet`, `CiEmail`, `CiDec`, `FuStart`, `FuOnly`, `FuOther`, `FuKeep` | `currentInviteOf`, `followUndecided`, `isOnlyInviteOfEmail` (`invites.ts`) |
 | `DParent`, `DExist`, `DOnly`, `DDecide`, `DAnswer` | `decideInvite`, `assertInviteReady`, `assertOnlyInviteOfEmail`, `assertSameDecision` (`invite-resolution.ts`), `replaceInvite` (`invites.ts`) |
 | `RList`, `RNext`, `RSelf` | `retryAfterRefusal`, `removeIfCancelled` (`invites.ts`) |
-| `CRead`, `EAdvance`, `EInsert`, `EApplied`, `ENext`, `CDelete`, `CMark` | `completeAdmittedInviteResolution`, `ensureInviteReplacement` (`internal/invite-resolution.ts`, `internal/invite-replacement.ts`) |
-| `RtPick`, `RtParent`, `RtDecide` | a cancel, an acceptance or an expiry through `decideInvite` (`invite-resolution.ts`) |
+| `CRead`, `EAdvance`, `EInsert`, `EApplied`, `ENext`, `CDelete`, `CMark` | `completeAdmittedInviteResolution` and its `completeStoredInviteResolution`, `ensureInviteReplacement`, `InviteResolutionsModel.complete` (`internal/invite-resolution.ts`, `internal/invite-replacement.ts`, `db/internal/inviteResolutions.model.ts`) |
+| `RtPick`, `RtParent`, `RtDecide` | a cancel or an acceptance through `decideInvite` (`invite-resolution.ts`); an expiry through the same reads and `InviteResolutionsModel.tryRecord`, for a page of invites at a time (`packages/dms/src/crons/cleanup-user-invites.ts`) |
 
 The sync commit is `0de3a0372` on AntelopeJS/dms `next`.
 

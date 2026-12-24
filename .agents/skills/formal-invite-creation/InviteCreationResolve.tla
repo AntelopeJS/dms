@@ -170,7 +170,7 @@ CDelete(a) ==
 
 CMark(a) ==
   /\ pc[a] = "cMark"
-  /\ dec' = [dec EXCEPT ![tgt[a]].done = TRUE]
+  /\ dec' = [dec EXCEPT ![tgt[a]].done = TRUE, ![tgt[a]].rev = dec[tgt[a]].rev + 1]
   /\ Move(a, after[a])
   /\ UNCHANGED <<att, rows, ex, cur, rv, snap, ctx, after, tgt, seen, queue, removed, res>>
 

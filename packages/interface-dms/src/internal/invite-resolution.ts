@@ -2,11 +2,22 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { InviteResolutionsModel } from "../db/internal/inviteResolutions.model";
 import type { InviteResolution } from "../db/tables/inviteResolutions.table";
 import { UserInviteModel } from "../db/models/user_invites.model";
+import type { UserInvite } from "../db/tables/user_invites.table";
 import { ExecuteHooks, Hook } from "../hooks";
 import { listInviteExtensions } from "../invite-extensions/internal/registry";
 import { DeliverInviteExtensions } from "../invite-extensions/internal/delivery";
 import { ensureInviteMembership } from "./invite-membership";
 import { ensureInviteReplacement } from "./invite-replacement";
+
+/** @internal */
+export function inviteExtensionKeys(invite: UserInvite): string[] {
+  return [
+    ...new Set([
+      ...Object.keys(invite.extensions ?? {}),
+      ...listInviteExtensions().map((extension) => extension.key),
+    ]),
+  ];
+}
 
 function requireExtensions(resolution: InviteResolution): void {
   const available = new Set(
@@ -36,9 +47,18 @@ async function deliverAcceptance(resolution: InviteResolution): Promise<void> {
 export async function completeAdmittedInviteResolution(
   resolution: InviteResolution,
 ): Promise<void> {
-  const model = GetModel(InviteResolutionsModel, resolution.tenantId);
-  const current = await model.get(resolution._id);
+  const current = await GetModel(
+    InviteResolutionsModel,
+    resolution.tenantId,
+  ).get(resolution._id);
   if (!current) throw new Error("Invite decision disappeared");
+  await completeStoredInviteResolution(current);
+}
+
+/** @internal */
+export async function completeStoredInviteResolution(
+  current: InviteResolution,
+): Promise<void> {
   const invites = GetModel(UserInviteModel, current.tenantId);
   if (current.completed) {
     await invites.delete(current.invite._id);
@@ -53,8 +73,11 @@ export async function completeAdmittedInviteResolution(
     reason: current.reason,
     extensions: current.invite.extensions,
     deliveryId: current._id,
+    invitedBy: current.invite.invitedBy,
   });
   await ensureInviteReplacement(current);
   await invites.delete(current.invite._id);
-  await model.update(current._id, { completed: true });
+  await GetModel(InviteResolutionsModel, current.tenantId).complete(
+    current._id,
+  );
 }
