@@ -4,18 +4,27 @@ import type { ConfigObject } from "./values";
  * An import the emitter must add: `import { <name> } from "<module>"`. Either a
  * package `module` specifier (fixed, file-independent) or a `targetFile` absolute
  * path resolved to a relative specifier against the emitting file (e.g. a `$ref`
- * to a local resource class).
+ * to a local resource class). An import carries one of the two.
  */
 export interface ImportRef {
+  /**
+   * The symbol the code uses, such as `KpiCard`. For a dotted name, such as
+   * `DefaultDataTypes.StringType`, the part before the first dot is imported.
+   */
   name: string;
+  /** A package specifier, written the same in every file. */
   module?: string;
+  /** Absolute path of the project file that exports the symbol. */
   targetFile?: string;
 }
 
 /** A named region of a container block (e.g. a Tab's slots). */
 export interface SlotDescriptor {
+  /** What `AddBlockInput.slot` takes to place a child in this region. */
   id: string;
+  /** The region's name for a person. */
   label?: string;
+  /** What the region is for. */
   description?: string;
 }
 
@@ -25,8 +34,11 @@ export interface SlotDescriptor {
  * of the block's config to enumerate them.
  */
 export interface DynamicSlots {
+  /** The option that lists the regions, such as `items`. */
   optionPath: string;
+  /** The key of each entry that holds the slot id, such as `slot`. */
   idKey: string;
+  /** The key of each entry that holds its label, such as `label`. */
   labelKey?: string;
 }
 
@@ -55,16 +67,24 @@ export type FieldAspect = "listable" | "searchable" | "sortable" | "filterable";
 
 /** How a builder UI should present one option. */
 export interface OptionUi {
+  /** The option's name for a person; an editor falls back to its key. */
   label?: string;
   widget?: OptionWidget;
   /** Section the option belongs to: `content` | `data` | `appearance` | … */
   group?: string;
+  /**
+   * Sort order within the group, lowest first. Options without one follow, in
+   * the order they are declared.
+   */
   order?: number;
   /** Not editable from a config panel — transport-only or code-only. */
   hidden?: boolean;
   placeholder?: string;
+  /** The lowest value a number input or a slider offers. */
   min?: number;
+  /** The highest value a number input or a slider offers. */
   max?: number;
+  /** The increment of a number input or a slider. */
   step?: number;
   /** Dotted path to the option whose value scopes this one. */
   scope?: string;
@@ -133,11 +153,14 @@ export type OptionType =
  * marks one that holds a nested component.
  */
 export interface OptionSchema {
+  /** An inferred union reads `object`; `oneOf` tells it from a plain object. */
   type: OptionType;
   optional?: boolean;
   nullable?: boolean;
   description?: string;
+  /** The value the block takes when the option is left out. */
   default?: unknown;
+  /** The only values the option accepts. */
   enum?: Array<string | number | boolean>;
   /** Object shape, keyed by property name. */
   properties?: Record<string, OptionSchema>;
@@ -163,8 +186,14 @@ export interface OptionSchema {
    * accurate as far as it goes; the value has more structure below it.
    */
   truncated?: boolean;
+  /** Absent from an inferred schema. */
   ui?: OptionUi;
+  /** The option takes a DataType instance: pass a `DataTypeValue`. */
   "x-dataType"?: boolean;
+  /**
+   * The option holds a block: pass a `BlockValue`. Children are not options;
+   * they are added with `AddBlockInput.parent`.
+   */
   "x-component"?: boolean;
   /**
    * The option is handed a table's DataAPI class — a relation's
@@ -180,7 +209,13 @@ export interface OptionSchema {
  */
 export type ConfigSchema = Record<string, OptionSchema>;
 
-/** How a block type's emit shape was determined. */
+/**
+ * How a block type's emit shape was determined. `annotated`: the DMS declared
+ * the block type, and its declaration replaces an inferred one of the same
+ * name. `inferred`: the builder read the factory's TypeScript signature. An
+ * empty or shallow inferred schema means the type could not be described
+ * further, not that the factory takes no options.
+ */
 export type ConfigOrigin = "inferred" | "annotated";
 
 /**
@@ -195,23 +230,41 @@ export type BlockGroup =
   | "visualization"
   | (string & {});
 
-/** A block factory the builder can emit and configure. Keyed on `type`. */
+/**
+ * A block factory the builder can emit and configure. Keyed on `type`. An
+ * `inferred` one has no label, icon, group, description, slots or defaults,
+ * and always reads as a container.
+ */
 export interface BlockTypeDescriptor {
-  /** Factory export name, e.g. `KpiCard` — the catalog key. */
+  /**
+   * Factory export name, e.g. `KpiCard` — the catalog key, and what
+   * `AddBlockInput.type` takes.
+   */
   type: string;
+  /** The import the builder adds to a page that uses the factory. */
   import: ImportRef;
   /** Frontend component name the factory emits, e.g. `dms-kpi-card`. */
   componentName?: string;
   /** Human label for the palette; falls back to `type`. */
   label?: string;
+  /** The palette's icon for the block. */
   icon?: string;
   group?: BlockGroup;
-  /** Whether the block accepts `.child(...)`. */
+  /**
+   * Whether the block accepts `.child(...)`. `SetPageBlocks` refuses children
+   * under a block that does not; `AddBlock` does not check it.
+   */
   container: boolean;
-  /** Block types accepted as children; any type when absent. */
+  /**
+   * Block types accepted as children; any type when absent. `SetPageBlocks`
+   * refuses another type; `AddBlock` does not check it.
+   */
   allowedChildren?: string[];
+  /** The regions the block always has; absent when it has none of its own. */
   slots?: SlotDescriptor[];
+  /** Set instead of `slots` when the block's own options name its regions. */
   dynamicSlots?: DynamicSlots;
+  /** The options object the factory takes. */
   config: ConfigSchema;
   /** Option values the factory applies when the caller omits them. */
   defaults?: ConfigObject;
@@ -224,7 +277,9 @@ export interface BlockTypeDescriptor {
    * in.
    */
   fixedOptions?: ConfigObject;
+  /** Where `config` comes from: the DMS's declaration or the factory's types. */
   configOrigin: ConfigOrigin;
+  /** What the block shows, for a person or an agent choosing one. */
   description?: string;
   /**
    * True when the factory takes a leading controller-class argument before its
@@ -250,17 +305,24 @@ export interface BlockInitialChild {
   options: ConfigObject;
 }
 
-/** A DataType usable as a Form field's `type`. */
+/** A DataType usable as a Form field's `type`, or a table column's. */
 export interface DataTypeDescriptor {
-  /** Registered id, e.g. `string` | `number` | `select`. */
+  /**
+   * Registered id, e.g. `string` | `number` | `select`: what
+   * `DataTypeValue.$dataType` takes.
+   */
   id: string;
+  /** The import the builder adds for the DataType's class. */
   import: ImportRef;
+  /** The options the DataType's constructor takes. */
   config: ConfigSchema;
+  /** Never set: the builder reads no description from a DataType's class. */
   description?: string;
 }
 
 /** The full set of block types and DataTypes the builder can emit. */
 export interface BlockCatalog {
+  /** The declared block types first, then the inferred ones. */
   blocks: BlockTypeDescriptor[];
   dataTypes: DataTypeDescriptor[];
   /**
@@ -270,7 +332,11 @@ export interface BlockCatalog {
    * rather than carrying its own copy of the list.
    */
   reservedFieldNames: string[];
-  /** Cache key; invalidated on module-source change. */
+  /**
+   * ISO time at which the builder built the catalog, and its cache key. The
+   * builder keeps the catalog until `RefreshSourceIndex` is called without a
+   * `page`.
+   */
   generatedAt: string;
 }
 
@@ -289,6 +355,7 @@ export interface DataSourceDescriptor {
   responseKind: string;
   /** The path a block fetches, as declared. */
   path: string;
+  /** `GET` when absent. */
   method?: string;
   /** Parameters it takes, in the same vocabulary as a block's options. */
   params?: ConfigSchema;

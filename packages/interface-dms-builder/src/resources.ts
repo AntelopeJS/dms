@@ -3,16 +3,23 @@ import type { CategoryRef, PageRef } from "./addressing";
 import type { MutationOpts, OpResult } from "./results";
 import type { ConfigObject, DataTypeValue } from "./values";
 
-/** A resource's stable ref — its `name`, e.g. `"product"`. */
+/**
+ * A resource's stable ref — its `name`, e.g. `"product"`. It is in kebab case:
+ * `"order-line"` for a resource created as `OrderLine`. The ref of a mapped
+ * relation is `<connection>/<schema>/<name>`.
+ */
 export type ResourceRef = string;
 
 /** A field's address within a resource: `<resourceRef>#<fieldName>`. */
 export type FieldPath = string;
 
-/** The paths of the files a resource is composed of. */
+/** The absolute paths of the files a resource is composed of. */
 export interface ResourceFiles {
+  /** Declares the table class and the model. */
   database: string;
+  /** Declares the DataAPI controller, which serves the table over HTTP. */
   dataApi: string;
+  /** The barrel that exports the two others. */
   index: string;
 }
 
@@ -58,9 +65,16 @@ export type FieldAspectsPatch = Omit<
 
 /** The title and layout of a group of form fields, as `@ColumnGroup(id, config)` takes them. */
 export interface ColumnGroupSpec {
+  /** Heading of the group; an empty one is refused. `$`-prefixed: an i18n key. */
   label: string;
+  /** Text under the heading. `$`-prefixed: an i18n key. */
   description?: string;
+  /** How the fields of the group are laid out, `horizontal` by default. */
   orientation?: "horizontal" | "vertical";
+  /**
+   * The groups giving an order trade places among themselves, lowest first. A
+   * group without one, or a field outside every group, keeps its place.
+   */
   order?: number;
 }
 
@@ -73,7 +87,10 @@ export type ColumnGroupsPatch = Record<string, ColumnGroupSpec | null>;
  * (DataAPI) decorator stacks; the consumer never touches raw decorators.
  */
 export interface FieldAspects extends ColumnPresentation {
-  /** The field's DataType value, e.g. `{ $dataType: "string" }`. */
+  /**
+   * The field's DataType value, e.g. `{ $dataType: "string" }`. A `price` states
+   * its `unit` in `config`: `minor` for whole minor units, or `major`.
+   */
   dataType: DataTypeValue;
   /** Column header label; defaults to the field name. */
   label?: string;
@@ -136,7 +153,10 @@ export interface FieldAspects extends ColumnPresentation {
 
 /** A field in a `CreateResource`/`AddField` request. */
 export interface FieldSpec extends FieldAspects {
-  /** Field name — immutable; rename = `RemoveField` + `AddField`. */
+  /**
+   * Field name — immutable; rename = `RemoveField` + `AddField`. A name in the
+   * catalog's `reservedFieldNames` is `invalid_config`.
+   */
   name: string;
 }
 
@@ -146,7 +166,8 @@ export interface FieldSpec extends FieldAspects {
  * and no list/create/delete). Each name maps to the paired `TableViewRoutes`
  * members the engine emits:
  *
- * - **`list`** — the paginated table listing (`list` + `count`).
+ * - **`list`** — the paginated table listing (`list`, `count`, `countBatch` and
+ *   `summary`).
  * - **`get`** — read a single row (detail / view).
  * - **`create`** — create a row (`new`), and import the rows of a CSV file (`import`).
  * - **`edit`** — update a row.
@@ -178,6 +199,9 @@ export type ResourceRoute =
  *   src root.
  * - **`{ page }`** — nested inside that page's feature folder:
  *   `src/<page-dir>/<name>/`, so the page imports `./<name>/data-api`.
+ *
+ * A `dir` that leaves the src tree, an unknown category and an unknown page are
+ * `invalid_config`.
  */
 export type ResourceLocation =
   | string
@@ -189,10 +213,18 @@ export type ResourceLocation =
  * wires the nearest barrel.
  */
 export interface CreateResourceInput {
-  /** Unique resource name — duplicate → `duplicate_name`. */
+  /**
+   * Unique resource name — duplicate → `duplicate_name`, and so is a target
+   * folder that exists. A name with no letter or digit is `invalid_config`.
+   *
+   * Every generated name comes from it: `product` gives the table class
+   * `Product`, the model `ProductModel`, the controller `productDataAPI` on
+   * `/api/product`, and the table `products`.
+   */
   name: string;
+  /** Not read: nothing generated holds it. */
   displayName?: string;
-  /** DB schema; defaults to `CORE_SCHEMA_NAME`. */
+  /** DB schema; defaults to `CORE_SCHEMA_NAME` (`dms-core`). */
   schema?: string;
   fields: FieldSpec[];
   /** `@Fixture` seed rows; each row must supply its own `_id`. */
@@ -203,7 +235,7 @@ export interface CreateResourceInput {
    * Which DataAPI routes to expose. Omit for the full set (list/get/create/edit/
    * delete/select/archive/export); pass a subset to serve only those endpoints —
    * an omitted route's HTTP endpoint is simply not registered. Must be non-empty
-   * when provided.
+   * when provided, else `invalid_config`.
    */
   routes?: ResourceRoute[];
   /**
@@ -223,25 +255,36 @@ export interface ResourceFieldStructure extends Partial<FieldAspects> {
   name: string;
   /** True when the field's decorator stack could not be reversed. */
   opaque?: boolean;
-  /** Set when `opaque === true`. */
+  /**
+   * Set when `opaque === true`: what the builder could not read, such as an
+   * unsupported decorator or a missing `@Column`.
+   */
   opaqueReason?: string;
 }
 
 /** A resource's full structure. `version` is a content hash of both files. */
 export interface ResourceStructure {
   ref: ResourceRef;
+  /** The table class, such as `Product`. */
   className: string;
   tableName: string;
+  /** Base route of the DataAPI, such as `/api/product`. */
   route: string;
+  /** The database schema the table is registered in, `dms-core` by default. */
   schema: string;
   files: ResourceFiles;
+  /**
+   * In the order the DataAPI controller declares them, without the `_id` and
+   * `model` members every resource has.
+   */
   fields: ResourceFieldStructure[];
   /** The `@ColumnGroup` decorators of the DataAPI controller, by id, when it has any. */
   columnGroups?: Record<string, ColumnGroupSpec>;
   /**
    * The exposed DataAPI routes when the resource serves a subset; omitted when it
    * serves the full set (`TableViewRoutes.All`). Best-effort — absent for a
-   * hand-edited route map the engine could not map back to semantic names.
+   * hand-edited route map the engine could not map back to semantic names. Empty
+   * for a relation mapped for stats only, which serves no route.
    */
   routes?: ResourceRoute[];
   version: string;
@@ -250,10 +293,14 @@ export interface ResourceStructure {
 /** A lightweight resource listing entry. */
 export interface ResourceSummary {
   ref: ResourceRef;
+  /** The table class, such as `Product`. */
   className: string;
   tableName: string;
+  /** Base route of the DataAPI, such as `/api/product`. */
   route: string;
+  /** Counts `_id` too, which `ResourceStructure.fields` leaves out. */
   fieldCount: number;
+  /** As the `ResourceFiles` of the same names, without the barrel. */
   files: { database: string; dataApi: string };
   /** The project module the resource lives in, when it is not the project's own. */
   sourceModule?: string;
@@ -270,6 +317,12 @@ export interface DeleteResourceOpts extends MutationOpts {
   keepData?: boolean;
 }
 
+/**
+ * Writes a resource: its table class and model, its DataAPI controller, and the
+ * barrel that exports them. In a module mapped onto an external database it is
+ * `invalid_config`, since no table is created there: `MapResources` maps a
+ * relation instead.
+ */
 export const CreateResource =
   InterfaceFunction<
     (
@@ -288,6 +341,9 @@ export interface EditableResourceMeta {
 /**
  * Patch a resource's DataAPI surface. Only what a route map can express is
  * patchable — a resource's fields are edited with `AddField`/`ConfigureField`.
+ * Empty `routes` are `invalid_config`, and so are write routes on a relation
+ * mapped from a connection with `read` access. A controller with no route map is
+ * `unsupported`.
  */
 export const ConfigureResource =
   InterfaceFunction<
@@ -302,11 +358,21 @@ export const ConfigureResource =
  * Delete a resource's files and, unless `keepData`, its table rows. Refused
  * with `referential_integrity` while another resource references it (a
  * relation field pointing at it); `blockedBy` lists those resources.
+ *
+ * Every import of the resource is removed too, and its folder once empty. When
+ * the rows could not be deleted, the call succeeds with a `data_not_dropped`
+ * warning. The rows of a relation mapped from an external database are kept,
+ * with a `data_kept` warning.
  */
 export const DeleteResource =
   InterfaceFunction<
     (ref: ResourceRef, opts?: DeleteResourceOpts) => Promise<OpResult>
   >();
+/**
+ * Adds a field to the table class and to the DataAPI controller. A name either
+ * already declares is `duplicate_name`. A resource mapped from an external
+ * database is `invalid_config`, since its columns belong to that database.
+ */
 export const AddField =
   InterfaceFunction<
     (
@@ -315,6 +381,16 @@ export const AddField =
       opts?: MutationOpts,
     ) => Promise<OpResult<{ path: FieldPath }>>
   >();
+/**
+ * Writes a field again from its current aspects with `patch` over them. An
+ * opaque field is `opaque_target`.
+ *
+ * The table's file changes only when the patch sets `dataType` or `indexed`. A
+ * `dataType` sent also resets how the column is declared (`dbField`), and a
+ * `price` sent without a `unit` keeps the one written. A `dbField` in the patch
+ * is not written, and is `invalid_config` on a resource mapped from an external
+ * database.
+ */
 export const ConfigureField =
   InterfaceFunction<
     (
@@ -336,12 +412,18 @@ export const ConfigureColumnGroups =
       opts?: MutationOpts,
     ) => Promise<OpResult>
   >();
+/**
+ * Removes a field, an opaque one too, from the table class and the DataAPI
+ * controller. The rows already stored are not changed.
+ */
 export const RemoveField =
   InterfaceFunction<
     (path: FieldPath, opts?: MutationOpts) => Promise<OpResult>
   >();
+/** The resources the source of the project and of its local modules declares. */
 export const ListResources =
   InterfaceFunction<() => Promise<ResourceSummary[]>>();
+/** Reads a resource back from its files. */
 export const GetResourceStructure =
   InterfaceFunction<
     (ref: ResourceRef) => Promise<OpResult<ResourceStructure>>

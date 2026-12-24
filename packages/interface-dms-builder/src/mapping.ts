@@ -17,7 +17,18 @@ export type DisplayTone =
 /** One value of a badge column: the value the database holds, its label and the tone it is drawn in. */
 export interface BadgeItem {
   value: string;
+  /** The DMS writes the value in plain words, and keeps a code in capitals, such as `EUR`. */
   label: string;
+  /**
+   * The DMS picks it from the value, whatever its case:
+   *
+   * - `success`: `paid`, `active`, `done`, `completed`, `shipped`, `delivered`, `approved`.
+   * - `warning`: `pending`, `draft`, `processing`, `waiting`, `review`.
+   * - `error`: `failed`, `cancelled`, `canceled`, `refunded`, `rejected`, `error`, `blocked`.
+   * - `info`: `new`, `open`.
+   *
+   * The other values take `primary`, `secondary`, `info` and `neutral` in turn.
+   */
   tone: DisplayTone;
 }
 
@@ -29,6 +40,15 @@ export interface BadgeItem {
  * stores its amounts: `minor`, a whole number of minor units (1234 is €12.34), or `major`, a
  * decimal amount (12.34). Left out, the Builder writes `minor` when the database declares the
  * column an integer and `major` otherwise, and always writes the unit on the price type it emits.
+ *
+ * The `items` of a badge are not written: the DMS reads the values from the column's rows when it
+ * serves the page, and a badge written that way reads back with no item. Their number only helps
+ * propose the tabs of a relation not mapped before, when it leaves `tabs` out.
+ *
+ * In a relation with a currency column, such as `currency` or `order_currency`, the `currency` of
+ * a price is written only when the comment of the price's column states the same code. Otherwise
+ * the page reads the code from the currency column, when there is one only and it is mapped, or
+ * the price takes the project's currency.
  */
 export type ColumnDisplay =
   | { kind: "badge"; items: BadgeItem[] }
@@ -36,12 +56,19 @@ export type ColumnDisplay =
 
 /** Tabs above a TableView: "All", then one tab per value of the column's badge. */
 export interface TabsChoice {
-  /** A column of the relation whose `display` is a badge, and which is `filterable`. */
+  /**
+   * A column of the relation whose `display` is a badge. One that is not `filterable` is made so,
+   * with a `field_flag_set` warning.
+   */
   column: string;
 }
 
 /** One column of a mapped relation, as the integrator chose to show it. */
 export interface MappedField extends Omit<ColumnPresentation, "display"> {
+  /**
+   * The column's name in the database. A name the relation does not have refuses the relation, and
+   * `_id` is skipped.
+   */
   column: string;
   /** One of the column's `accepts`; the first when omitted. */
   declared?: string;
@@ -56,13 +83,24 @@ export interface MappedField extends Omit<ColumnPresentation, "display"> {
    * before, else its name humanized.
    */
   label?: string;
+  /** Listed by the list route of the relation's controller. Default true. */
   listable?: boolean;
+  /**
+   * Whether the TableView can filter the column. Default false. A view, a footer figure, a tab or
+   * a grouping that needs it sets it, with a `field_flag_set` warning.
+   */
   filterable?: boolean;
+  /**
+   * Whether the TableView can sort by the column. Default false. A view or a grouping that needs
+   * it sets it, with a `field_flag_set` warning.
+   */
   sortable?: boolean;
+  /** Whether the search of the TableView reads the column. Default false. */
   searchable?: boolean;
   /**
    * How the column is drawn: a badge needs a `string` declaration and a price a `number` one. A
-   * relation column takes none.
+   * relation column takes none, and neither does the primary key. A badge or a price sent on a
+   * column it does not suit is not written, with a `display_dropped` warning.
    *
    * Left out, a column of a relation mapped before keeps the display its controller holds, and a
    * column of a relation not mapped before takes the one the analysis proposes (D1, D2), read from
@@ -137,14 +175,20 @@ export interface MappedResource {
    * it as a resource, and it gets no TableView or page. Forced false without a key.
    */
   tableView: boolean;
-  /** False serves the TableView without new, edit and delete, every field read-only. */
+  /**
+   * False serves the TableView without new, edit and delete, every field read-only.
+   *
+   * True, on a relation with a TableView, is `invalid_config` when dms-database grants the
+   * connection `read` access. When the database account may insert, update and delete no row of
+   * the relation, true is mapped as false, with a `relation_read_only` warning.
+   */
   writable: boolean;
   /** The columns to declare; key columns are added when left out. */
   fields: MappedField[];
   /**
    * Tabs on the TableView's rows by a badge column, written to the page's TableView over any
-   * `tabs` it holds. The column must be filterable and drawn as a badge, whether it was sent or
-   * taken as its `display` default.
+   * `tabs` it holds. The column must be drawn as a badge, whether it was sent or taken as its
+   * `display` default, else the tabs are left out with a `display_dropped` warning.
    *
    * Left out, a page already mapped keeps the tabs it has, and a relation not mapped before is
    * tabbed by the column the analysis proposes (T1) among its filterable badge columns, when one
@@ -159,6 +203,7 @@ export interface MappedResource {
 export interface ExcludedRelation {
   /** `"schema.name"`. */
   relation: string;
+  /** Saved in the module's `package.json`, under `dmsBuilder.database.excludedTables`. */
   reason: string;
 }
 
@@ -185,24 +230,33 @@ export interface MapResourcesInput {
   approvedPageRemovals?: PageRef[];
 }
 
-/** A column a TableView does not show, and why. */
+/** A column a TableView does not show, and why. The table class declares it, the controller does not. */
 export interface LeftOutColumn {
+  /** `"schema.name"`. */
   relation: string;
   column: string;
+  /**
+   * A sentence for a person: the column's name is not an identifier, a controller member has that
+   * name, or a TableView does not show its type.
+   */
   reason: string;
 }
 
 /** What was written for one mapped relation. */
 export interface MappedResult {
+  /** `"schema.name"`. */
   relation: string;
   /** The resource queries name it by, TableView or not. */
   ref: ResourceRef;
+  /** Absent for a relation without a TableView, and when the page could not be written. */
   page?: PageRef;
+  /** The three files of the resource, as `ResourceFiles` names them. The page's file is not here. */
   files: string[];
 }
 
 /** What `MapResources` wrote, and what it left off the TableViews. */
 export interface MapResourcesResult {
+  /** The relations written. One that was refused is in a `relation_skipped` warning instead. */
   resources: MappedResult[];
   leftOut: LeftOutColumn[];
   /** The connection's category in the module, which the pages are in and stats pages go under. */
@@ -227,6 +281,14 @@ export interface MapResourcesPreview {
  *
  * A relation already mapped is rewritten from the new choices: its table class and controller,
  * and its page, which is created, kept or removed as `tableView` says.
+ *
+ * A relation with a refused choice is left out with a `relation_skipped` warning, and the others
+ * are written. The call fails when every relation is refused, when one is listed twice, and when
+ * two share a class name.
+ *
+ * The pages go in the category `pages.<connection>`, which the call creates when it is missing.
+ * The module's `package.json` records the connection and the `excluded` relations. The write routes
+ * of each controller answer 403 while dms-database reports `read` access for the connection.
  */
 export const MapResources =
   InterfaceFunction<

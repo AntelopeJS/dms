@@ -2,6 +2,7 @@ import type { BlockPath } from "./addressing";
 
 /** A single file mutation staged by an operation. */
 export interface FileChange {
+  /** Absolute path of the file, or of a deleted folder. */
   path: string;
   kind: "create" | "modify" | "delete";
   /**
@@ -13,13 +14,26 @@ export interface FileChange {
 
 /** A config validation failure, addressed by a JSON pointer. */
 export type ValidationIssue = {
+  /**
+   * A JSON pointer into the operation's input, such as `/where/0/op`. Empty when
+   * the failure is not tied to one key. `AddQuery` and `ConfigureQuery` point
+   * into the query's `params`, except for `/name`, `/endpoint`, `/compare` and
+   * `/template`.
+   */
   pointer: string;
+  /** What is wrong, for a person. It often names the operation that lists the valid values. */
   message: string;
 };
 
-/** A TypeScript diagnostic from the in-memory typecheck gate. */
+/**
+ * A TypeScript diagnostic from the in-memory typecheck gate. A relative import
+ * of a file that belongs to another module is reported the same way, with a
+ * message that names that module.
+ */
 export type TypecheckError = {
+  /** Absolute path; not always a file the operation wrote, as the whole project is checked. */
   file: string;
+  /** Counted from 1; 0 when the diagnostic has no line. */
   line: number;
   message: string;
 };
@@ -64,7 +78,10 @@ type DisplayNotProposedCode = "display_not_proposed";
  */
 type ModuleNotLoadedCode = "module_not_loaded";
 
-/** A setting the page held no longer holds, because another change removed what it needed. */
+/**
+ * A setting the page held no longer holds, because another change removed what it needed, such
+ * as a default display the table no longer offers.
+ */
 type SettingDroppedCode = "setting_dropped";
 
 /** A relation of a batch was left out because one of its choices was refused; the others were written. */
@@ -87,6 +104,22 @@ type PageDescriptionMissingCode = "page_description_missing";
 
 /** A non-fatal advisory attached to an otherwise successful operation. */
 export interface OpWarning {
+  /**
+   * What happened. The named codes say it above their types; the others are:
+   *
+   * - `index_clamped`: `AddBlock` or `MoveBlock` got an index outside the
+   *   siblings, so the block went to the nearest end.
+   * - `datatype_fallback`: the builder maps the DataType of a field to no
+   *   database type, so the column is declared a string, or a query filter
+   *   compares it as one.
+   * - `data_not_dropped`: `DeleteResource` deleted the source files but could
+   *   not delete the rows of the table, which may remain.
+   *
+   * `GetMapping` raises `relation_missing`, `UpdateDesign` the logo and SVG
+   * codes, and `MapResources` the codes about a mapped relation, its columns or
+   * its module. `ConfigureTableView` also raises `setting_dropped` and
+   * `field_flag_set`.
+   */
   code:
     | QueryOpaqueCode
     | QueryKeptCode
@@ -112,7 +145,17 @@ export interface OpWarning {
   message: string;
 }
 
-/** The scope a duplicate name collides within. */
+/**
+ * The scope a duplicate name collides within, which says what to rename.
+ *
+ * - `page`: a top-level block of the page, or the route of another page.
+ * - `siblings`: another child of the same container block.
+ * - `category`: another category.
+ * - `resource`: another resource, or another field of the resource.
+ * - `query`: a member of the page's class, a route path the page already serves
+ *   (`name` then holds the endpoint), or a member of the resource's model.
+ * - `module`: no operation answers it.
+ */
 export type DuplicateScope =
   | "page"
   | "siblings"
@@ -121,7 +164,27 @@ export type DuplicateScope =
   | "query"
   | "module";
 
-/** Every way an operation can fail. */
+/**
+ * Every way an operation can fail.
+ *
+ * - `not_found`: `ref` is a page, category, block, resource, field or query that
+ *   does not exist. List them again for a valid ref.
+ * - `duplicate_name`: `name` is already taken within `scope`. Choose another.
+ * - `invalid_config`: the input did not validate. Correct each of `issues`.
+ * - `opaque_target`: the target exists, but the builder cannot rewrite its code.
+ *   `path` is a `FieldPath` for a field and a `QueryRef` for a query. A person
+ *   changes that code by hand.
+ * - `unsupported`: the engine does not handle the request as sent. `detail` says
+ *   why, for a person: show it, or change the request.
+ * - `referential_integrity`: `blockedBy` lists the refs that still depend on what
+ *   the call would delete. Change or delete those first.
+ * - `stale`: the source is not the one `expectedVersion` was read from, or it
+ *   changed on disk while the operation ran. `ref` is the file's path for a page
+ *   or a design, and the resource's ref for a resource. Read the structure again
+ *   and decide again before a retry.
+ * - `typecheck_failed`: the edit would not compile, so nothing was written.
+ *   `diagnostics` cover the whole project, not only the files edited.
+ */
 export type BuilderError =
   | { code: "not_found"; ref: string }
   | { code: "duplicate_name"; name: string; scope: DuplicateScope }
@@ -132,13 +195,24 @@ export type BuilderError =
   | { code: "stale"; ref: string; currentVersion: string }
   | { code: "typecheck_failed"; diagnostics: TypecheckError[] };
 
-/** The result of a builder operation. On success, carries the staged changes. */
+/**
+ * The result of a builder operation. On success, carries the staged changes. An
+ * expected failure, such as an unknown ref, is answered with `ok: false` and not
+ * thrown.
+ *
+ * `changes` has one entry per file and is empty for a read. `warnings` is absent
+ * when there are none.
+ */
 export type OpResult<T = void> =
   | { ok: true; data: T; changes: FileChange[]; warnings?: OpWarning[] }
   | { ok: false; error: BuilderError };
 
 /** Optional trailing options for version-checked mutations; category mutations do not accept them. */
 export interface MutationOpts {
-  /** The page or resource structure's `version` last read → `stale` on mismatch. */
+  /**
+   * The page or resource structure's `version` last read → `stale` on mismatch.
+   * `UpdateDesign` takes the design structure's. Without it, a change made since
+   * the caller's read is not noticed.
+   */
   expectedVersion?: string;
 }

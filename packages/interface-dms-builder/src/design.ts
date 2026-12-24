@@ -35,9 +35,13 @@ export type DesignTokenFile = "base" | "light" | "dark";
 /** Where the dashboard shows a logo. */
 export type LogoSlot = "default" | "collapsed" | "email" | "favicon";
 
-/** A logo file sent with an update, for one slot in one color mode. */
+/**
+ * A logo file sent with an update, for one slot in one color mode. Of two
+ * uploads for the same slot and mode, the last one wins.
+ */
 export interface LogoUpload {
   slot: LogoSlot;
+  /** A slot with a `dark` file needs a `light` one too. */
   mode: ColorMode;
   /**
    * `image/svg+xml`, `image/png`, `image/jpeg`, `image/webp`, or
@@ -46,6 +50,7 @@ export interface LogoUpload {
    * shows.
    */
   contentType: string;
+  /** The file's bytes, 512 KiB at most once decoded. */
   base64Content: string;
 }
 
@@ -59,9 +64,22 @@ export interface LogoUpload {
 export interface DesignDocument {
   /**
    * `theme.json` without the two paths the builder writes, `vision` and
-   * `resolver`: `brand` (the name, and the logos in `brand/`),
-   * `colorModes` (`["light"]`, `["dark"]` or both, both when absent),
-   * `roles`, `inputRoles` and `$extensions`.
+   * `resolver`:
+   * - `brand`: the name, and the logo of each slot in each mode, a file of
+   *   `brand/`.
+   * - `colorModes`: `["light"]`, `["dark"]` or both, both when absent.
+   * - `roles`: the palette of each color role.
+   * - `inputRoles`: the role each DMS input role follows.
+   * - `components`: the settings of the atoms the system tunes, by atom
+   *   (`button`, `badge`, `input`, `card`, `label`, `sidebar`, `nav`,
+   *   `iconWell`, `surface`, `chart`, `canvas`), then by scope, then by
+   *   setting, as `{ chart: { "*": { grid: "dashed" } } }`. The scope `*` is
+   *   the whole atom. `button` and `badge` also take a color role (`primary`),
+   *   or a role and a fill (`primary-solid`). `COMPONENT_ATOMS`,
+   *   `SETTING_STEPS` and `SETTING_CHOICES` of `@antelopejs/dms-design` list
+   *   the settings of each atom and their values. Any other value is refused.
+   * - `$extensions["com.antelopejs.dms"].seeds`: the color or the palette the
+   *   editor made each role's own palette from, with the steps edited by hand.
    */
   theme: DesignJsonObject;
   /** The text of `vision.md`, the brand vision an agent reads before it designs. */
@@ -102,7 +120,9 @@ export interface MovedThemeValue {
 export interface KeptThemeValue {
   /** The file of the layer it is in, relative to the layer. */
   from: string;
+  /** The declaration, the import or the kind of file that stays. */
   what: string;
+  /** Why it stays, in a sentence for a person. */
   reason: string;
 }
 
@@ -116,6 +136,10 @@ export interface KeptThemeValue {
 export interface ThemeLayerMigration {
   /** Absolute path of the layer. */
   layer: string;
+  /**
+   * From `GetDesign`, what an update with `migrateThemeLayer` would move. From
+   * `UpdateDesign`, what it moved.
+   */
   moved: MovedThemeValue[];
   kept: KeptThemeValue[];
 }
@@ -141,7 +165,8 @@ export type DesignStructure = {
   /**
    * The values the project's frontend layer still holds from its theme, which
    * an update with `migrateThemeLayer` moves into the platform's design
-   * system: absent when the layer holds none.
+   * system: absent when the layer holds none, and when the read names a
+   * `mockup`.
    */
   themeLayer?: ThemeLayerMigration;
 } & (
@@ -160,7 +185,8 @@ export interface DesignUpdate {
   /**
    * The user action this change carries out, in a few words ("Use the
    * client's violet for the buttons"). Every write names one: the backend log
-   * shows it, and the editor labels its history entry with it.
+   * shows it, and the editor labels its history entry with it. One line of 200
+   * characters at most.
    */
   action: string;
   /**
@@ -175,11 +201,14 @@ export interface DesignUpdate {
    * `invalid_config` for any other value.
    */
   preset?: string;
-  /** Merged into `theme.json`. `vision` and `resolver` are the builder's to write. */
+  /**
+   * Merged into `theme.json`. `vision` and `resolver` are the builder's to
+   * write. An empty object changes nothing.
+   */
   theme?: DesignJsonObject;
-  /** The text of `vision.md`; `null` removes the vision. */
+  /** The text of `vision.md`, 2000 characters at most; `null` removes it. */
   vision?: string | null;
-  /** Merged into each token file. */
+  /** Merged into each token file. A group left without a token is removed. */
   tokens?: Partial<Record<DesignTokenFile, DesignJsonObject>>;
   /**
    * Logo files written to the system's `brand/`, each named after its content
@@ -202,6 +231,11 @@ export interface DesignUpdate {
  * is named.
  */
 export interface DesignTarget {
+  /**
+   * The mockup's name. Its system is the one the `design` field of its spec
+   * names, or the platform's when the field is absent or names none that
+   * exists.
+   */
   mockup?: string;
 }
 
@@ -246,11 +280,22 @@ export const GetDesign =
  * written. The system is the one the `mockup` uses, or the platform's without
  * one; an update to the platform's system changes the live dashboard at once.
  *
- * A token whose font family starts with a font the builder hosts gets that
- * font's files, downloaded once into the system's `fonts/`; one no token uses
- * any more is deleted. A download that fails is refused with `unsupported`,
- * nothing written. SVG logos are written sanitized, with an `svg_sanitized`
- * warning when anything that runs or fetches was taken out.
+ * A `fontFamily` token gets the files of its first family, downloaded once into
+ * the system's `fonts/` with their license. A font of the catalog
+ * `@antelopejs/dms-design` exports comes from Fontsource. A font that devices
+ * carry, such as Georgia, is used as named. Any other family comes from Google
+ * Fonts: its upright Latin faces, under the SIL Open Font License, for three
+ * new families at most per update. A token that names one downloaded font
+ * alone gets the fallbacks of its category. A font no token names any more has
+ * its files deleted, and a file the author put in `fonts/` stays. A family
+ * Google Fonts does not have is refused with `unsupported`, nothing written,
+ * and so is a download that fails or takes too long: 20 seconds for one file,
+ * 30 for everything from Google Fonts.
+ *
+ * SVG logos are written sanitized, with an `svg_sanitized` warning when
+ * anything that runs or fetches was taken out. A logo file the builder wrote
+ * is deleted once no slot uses it. The files an update leaves empty are
+ * removed.
  *
  * Refused with `not_found` when the mockup does not exist; with
  * `invalid_config` when the update is not shaped like a {@link DesignUpdate},
@@ -269,6 +314,10 @@ export const UpdateDesign =
 
 /** The project's frontend layer: the frontend module its Vue components, pages and plugins live in. */
 export interface FrontendLayer {
+  /**
+   * The name of the frontend module the project registers. For a layer this
+   * operation writes, the project's package name followed by `-frontend`.
+   */
   name: string;
   /** Absolute path of the layer's source directory. */
   sourcePath: string;
