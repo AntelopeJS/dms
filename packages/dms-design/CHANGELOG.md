@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.1.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.5...dms-design-v0.1.0)
+
+### 🔥 Performance
+
+- **dms:** Draw canvases, tables and pages with less work ([#1950](https://github.com/AntelopeJS/dms/pull/1950))
+
+### 🩹 Fixes
+
+- **dms:** Hold a page's layout while Geist loads ([#1957](https://github.com/AntelopeJS/dms/pull/1957))
+
+### 🏡 Chore
+
+- **deps:** Make lint and docs pass under tooling-configs 0.12.0 ([#1952](https://github.com/AntelopeJS/dms/pull/1952))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#1951](https://github.com/AntelopeJS/dms/pull/1951))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.5
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.4...dms-design-v0.0.5)

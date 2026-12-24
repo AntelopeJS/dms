@@ -80,7 +80,7 @@ export class SalesPage extends PageController("sales", {
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/core`                          | `~1.26.0` | `1.26.2`    |
-| `@antelopejs/dms-design`                    | `^0.0.5`  | `0.0.5`     |
+| `@antelopejs/dms-design`                    | `^0.1.0`  | `0.1.0`     |
 | `@antelopejs/dms-eslint-plugin`             | `~0.0.6`  | `0.0.6`     |
 | `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
 | `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`     |
