@@ -197,6 +197,25 @@ describe("[integration] data tools on /dms/mcp read the blocks of a page as it d
       "no_period",
     );
   });
+
+  it("refuses a comparison without its window, and takes the one the page names over all time (fails a reader that drops the comparison in silence)", async () => {
+    for (const period of [
+      { ...WEEK, comparison: "previous-period" },
+      { ...WEEK, compareFrom: TWO_DAYS.compareFrom },
+    ]) {
+      const { isError, blocks } = await callToolBlocks(
+        token,
+        "data_read_rows",
+        { page: await pageOf(token), table: "days", period },
+      );
+      expect(isError, blocks[0]?.text).to.equal(true);
+      expect(blocks[0]?.text).to.include("compareFrom");
+    }
+    const overAllTime = await read(token, "days", {
+      period: { preset: "all", comparison: "previous-period" },
+    });
+    expect(overAllTime.isError, overAllTime.text).to.equal(false);
+  });
 });
 
 describe("[integration] data tools on /dms/mcp keep from an agent the blocks it may not read", function () {

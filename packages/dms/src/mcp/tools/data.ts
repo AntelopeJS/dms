@@ -96,8 +96,15 @@ const PERIOD = z
         : from !== undefined && to !== undefined,
     { message: 'Give both `from` and `to`, or `preset: "all"` alone.' },
   )
+  .refine(
+    ({ preset, comparison = "none", compareFrom, compareTo }) =>
+      compareFrom === undefined && compareTo === undefined
+        ? preset === "all" || comparison === "none"
+        : compareFrom !== undefined && compareTo !== undefined,
+    { message: "Give both `compareFrom` and `compareTo` to compare." },
+  )
   .describe(
-    "On a block that `followsPeriod`, the window to read: `from` and `to` as ISO instants in the user's time zone, both included, and `compareFrom` and `compareTo` to compare with another.",
+    'On a block that `followsPeriod`, the window to read. Work out `from` and `to` yourself, even for a preset: ISO instants in the user\'s time zone, both included. Only `preset: "all"` takes neither. To compare, give `compareFrom` and `compareTo` too. Name the `preset` and the `comparison` only when these windows are exactly theirs.',
   );
 
 /** How a table's rows are picked, as data_read_rows and data_load take it. */
