@@ -38,6 +38,8 @@ export declare const THEME_TOKENS: Readonly<Record<string, readonly string[]>>;
 export declare const WHITE_AND_BLACK_TOKENS: Readonly<
   Record<string, Readonly<Record<string, string>>>
 >;
+/** The halo steps of the DMS default, by ascending width in px; each names its class and its variable. */
+export declare const HALO_STEPS: readonly { name: string; width: number }[];
 /** The shadow classes each shadow utility accepts. */
 export declare const SHADOW_STEPS: Readonly<Record<string, readonly string[]>>;
 /** One layer of a shadow step, in px. */
