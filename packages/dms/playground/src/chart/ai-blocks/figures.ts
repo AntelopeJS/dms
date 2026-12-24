@@ -19,8 +19,8 @@ import {
   type PeriodRequest,
   type PeriodWindow,
 } from "@antelopejs/interface-dms/period-request";
-import { declareSource } from "../data-source";
-import { queryText } from "../query-text";
+import { declareSource } from "../../data-source";
+import { queryText } from "../../query-text";
 import { type AiOrder, AiOrderModel, aiOrdersDataAPI } from "./orders";
 import { FIGURES_ROUTE, PageAiBlocks } from "./page";
 

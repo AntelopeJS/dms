@@ -15,7 +15,7 @@ import type { KeyValueListItem } from "@antelopejs/interface-dms/base/key-value-
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { z } from "zod";
-import { queryText } from "../query-text";
+import { queryText } from "../../query-text";
 import { AI_BLOCKS_PAGE_ID, ANALYST_ROUTE, PageAiBlocks } from "./page";
 
 const TOKEN_TTL_MS = 60_000;

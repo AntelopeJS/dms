@@ -13,7 +13,6 @@ import "./matrix";
 import "./tabs";
 import "./grid";
 import "./chart";
-import "./ai-blocks";
 import "./blocks";
 import "./multi-component";
 import "./navigation";

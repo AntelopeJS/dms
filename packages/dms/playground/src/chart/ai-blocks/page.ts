@@ -12,7 +12,7 @@ import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import { HttpMethod } from "@antelopejs/interface-dms/base/types/http";
 import type { Component } from "@antelopejs/interface-dms/component";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
-import { pageCategory } from "../chart/category";
+import { pageCategory } from "../category";
 import { aiOrdersDataAPI } from "./orders";
 
 export const AI_BLOCKS_PAGE_ID = "ai-blocks";
