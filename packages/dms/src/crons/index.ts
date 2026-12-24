@@ -6,6 +6,7 @@ import { scheduleSweepExpiredSessions } from "./sweep-expired-sessions";
 import { scheduleSweepStaleExports } from "./sweep-stale-exports";
 
 export * from "./cleanup-user-invites";
+export * from "./failure-log";
 export * from "./purge-expired-proposals";
 export * from "./sweep-expired-proposals";
 export * from "./sweep-expired-sessions";

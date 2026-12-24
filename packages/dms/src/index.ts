@@ -56,9 +56,11 @@ import {
 } from "./config";
 import {
   CLEANUP_USER_INVITES_CRON_NAME,
+  logCronFailure,
   registerDmsCrons,
   runCleanupUserInvites,
   runSweepStaleExports,
+  setCronsStopping,
   SWEEP_STALE_EXPORTS_CRON_NAME,
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
@@ -368,6 +370,7 @@ function onModulesStarted(): void {
 }
 
 export async function start(): Promise<void> {
+  setCronsStopping(false);
   assertPermissionGuardsResolve();
   await allowClientOrigin();
   await configureRealtime(globalRealtimeConfig);
@@ -388,14 +391,14 @@ export async function start(): Promise<void> {
     SWEEP_STALE_EXPORTS_CRON_NAME,
     runSweepStaleExports,
   ).catch((error: unknown) => {
-    Logging.Error(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
+    logCronFailure(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
   });
   releaseExportScratch = holdExportScratch();
   cronTasks = registerDmsCrons();
 
   void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
     (error: unknown) => {
-      Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
+      logCronFailure(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
     },
   );
   await registerAutomationNodes(MEMBER_ACTIONS);
@@ -405,6 +408,7 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  setCronsStopping(true);
   Events.ModulesStarted.unregister(onModulesStarted);
   stopUserErasures?.();
   stopUserErasures = undefined;
