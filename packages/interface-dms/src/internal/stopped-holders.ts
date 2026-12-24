@@ -27,24 +27,49 @@ function otherHolderOf(attemptId: string): string | undefined {
   return attempt && holder !== LIFECYCLE_HOLDER_ID ? holder : undefined;
 }
 
+type HolderState = "running" | "stopped" | "undecided";
+
 /**
- * Waits until every process of `holders` is seen to have stopped: its row
- * unchanged for its `staleAfterMs`. False as soon as one shows it runs, or has
- * no row to show it with.
+ * Judges processes by their rows: stopped once the row stays unchanged for its
+ * `staleAfterMs`, running when it changes or is missing.
+ */
+function holderJudge(): (holder: string) => Promise<HolderState> {
+  const model = GetModel(LifecycleHolderModel);
+  const firstReads = new Map<
+    string,
+    { revision: string; answeredAt: number }
+  >();
+  return async (holder) => {
+    const askedAt = performance.now();
+    const row = await model.get(holder);
+    if (!row) return "running";
+    const first = firstReads.get(holder);
+    if (!first) {
+      firstReads.set(holder, {
+        revision: row.revision,
+        answeredAt: performance.now(),
+      });
+      return "undecided";
+    }
+    if (first.revision !== row.revision) return "running";
+    return askedAt - first.answeredAt < row.staleAfterMs
+      ? "undecided"
+      : "stopped";
+  };
+}
+
+/**
+ * Waits until every process of `holders` is seen to have stopped. False as soon
+ * as one counts as running.
  */
 async function haveStopped(holders: readonly string[]): Promise<boolean> {
-  const model = GetModel(LifecycleHolderModel);
-  const revisions = new Map<string, string>();
-  const startedAt = performance.now();
+  const judge = holderJudge();
   for (;;) {
     let waiting = false;
     for (const holder of holders) {
-      const row = await model.get(holder);
-      if (!row) return false;
-      const seen = revisions.get(holder) ?? row.revision;
-      if (seen !== row.revision) return false;
-      revisions.set(holder, seen);
-      waiting ||= performance.now() - startedAt < row.staleAfterMs;
+      const state = await judge(holder);
+      if (state === "running") return false;
+      waiting ||= state === "undecided";
     }
     if (!waiting) return true;
     await delay(POLL_MS);
@@ -73,4 +98,29 @@ export async function retireStoppedAttempts(
     await model.finish(tenantId, attemptId);
   }
   return true;
+}
+
+/** @internal */
+export async function retireEachStoppedAttempt(
+  model: TenantLifecycleModel,
+  tenantId: string,
+): Promise<void> {
+  const judge = holderJudge();
+  const { activeAttemptIds } = await model.state(tenantId);
+  let watched = activeAttemptIds.flatMap((id) => {
+    const holder = otherHolderOf(id);
+    return holder ? { id, holder } : [];
+  });
+  while (watched.length > 0) {
+    const undecided: typeof watched = [];
+    for (const attempt of watched) {
+      const state = await judge(attempt.holder);
+      if (state === "stopped") await model.finish(tenantId, attempt.id);
+      if (state === "undecided") undecided.push(attempt);
+    }
+    if (undecided.length === 0) return;
+    await delay(POLL_MS);
+    const open = new Set((await model.state(tenantId)).activeAttemptIds);
+    watched = undecided.filter(({ id }) => open.has(id));
+  }
 }

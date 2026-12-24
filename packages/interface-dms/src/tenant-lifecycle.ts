@@ -5,6 +5,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantLifecycleModel } from "./db/internal/tenantLifecycle.model";
 import {
   heldAttemptId,
+  retireEachStoppedAttempt,
   retireStoppedAttempts,
 } from "./internal/stopped-holders";
 import { isFunction, isObject } from "./utils/internal/type-check";
@@ -145,8 +146,9 @@ export async function runTenantLifecycleOperation<T>(
  * other attempt that {@link observeTenantLifecycle} lists retains its admission
  * because its effects may be indeterminate: retire it only after confirming
  * that its work left no write in flight, since deletion may then overtake it.
- * {@link closeTenantLifecycleAdmission} retires by itself those of a process
- * that stopped.
+ * {@link closeTenantLifecycleAdmission} and
+ * {@link retireStoppedTenantLifecycleAttempts} retire those of a process that
+ * stopped.
  *
  * Resolves true when it retired the admission. Resolves false, and writes
  * nothing, when the tenant holds no such admission: the attempt was already
@@ -178,6 +180,28 @@ export async function closeTenantLifecycleAdmission(
     if (!(await retireStoppedAttempts(model, tenantId))) throw blocked;
     await model.close(tenantId);
   }
+}
+
+/**
+ * Retires the admissions that stopped processes, such as a killed server, left
+ * on a tenant that stays in use. It neither closes nor pauses admission.
+ *
+ * It looks only at the admissions open when it is called, and judges each on its
+ * own. It retires one whose process shows no sign of running for its lease, a
+ * minute by default. It leaves one of this process, of a process that runs, or
+ * of a process it cannot tell stopped. It resolves at once when no other process
+ * holds one, and stops watching one that is released.
+ *
+ * Call it before {@link pauseTenantLifecycleAdmission}: under a barrier, every
+ * write is refused while it waits.
+ */
+export async function retireStoppedTenantLifecycleAttempts(
+  tenantId: string,
+): Promise<void> {
+  await retireEachStoppedAttempt(
+    GetModel(TenantLifecycleModel, tenantId),
+    tenantId,
+  );
 }
 
 /** A non-destructive snapshot; no attempt expires or is retired by observation. */

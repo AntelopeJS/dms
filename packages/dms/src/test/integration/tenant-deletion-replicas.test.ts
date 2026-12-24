@@ -16,16 +16,25 @@ const LIVE_WRITE_MS = LEASE.staleAfterMs + 3000;
 const Deletion = z.object({ deleted: z.boolean() });
 
 type RawRow = Document & { _id: string };
+type LifecycleRow = RawRow & {
+  activeAttemptIds: string[];
+  closed: boolean;
+  barrierId?: string | null;
+};
 
 const members = (db: Db) => db.collection<RawRow>("dms-tenant__tenant_members");
 
-const openAdmissions = async (db: Db) => {
-  const row = await db
-    .collection<RawRow & { activeAttemptIds: string[] }>(
-      "dms-tenant__tenant_lifecycle",
-    )
+const admission = (db: Db) =>
+  db
+    .collection<LifecycleRow>("dms-tenant__tenant_lifecycle")
     .findOne({ _instance: WORKSPACE });
-  return row?.activeAttemptIds.length ?? 0;
+
+const openAdmissions = async (db: Db) =>
+  (await admission(db))?.activeAttemptIds.length ?? 0;
+
+const isOpen = async (db: Db) => {
+  const row = await admission(db);
+  return row !== null && !row.closed && !row.barrierId;
 };
 
 function leave(replica: ReplicaProcess, holdMs = 0) {
@@ -43,7 +52,7 @@ async function deleteWorkspace(replica: ReplicaProcess): Promise<boolean> {
   return parseBody(Deletion, response).deleted;
 }
 
-describe("[integration] a workspace is deleted whatever happened to a server", function () {
+describe("[integration] a workspace after a server was killed", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
   let database: string;
@@ -116,5 +125,39 @@ describe("[integration] a workspace is deleted whatever happened to a server", f
 
     await left;
     expect(await deleteWorkspace(deleter), deleter.log).to.equal(true);
+  });
+
+  it("retires the admission of a killed server while another writes, the workspace open throughout (fails when the write that runs keeps it, or is retired too)", async () => {
+    const killed = await startReplica({
+      REPLICA_HOST_KILL_ON_WRITE: "tenant_members:delete",
+    });
+    const writer = await startReplica();
+    const caller = await startReplica();
+    await joinWorkspace();
+    await leave(killed).catch(() => undefined);
+    await killed.kill();
+    const [dead] = (await admission(db))?.activeAttemptIds ?? [];
+    const written = leave(writer, LIVE_WRITE_MS).catch(() => undefined);
+    await writer.printed("replica-host leaving");
+    expect(await openAdmissions(db)).to.equal(2);
+    expect(await isOpen(db)).to.equal(true);
+
+    const startedAt = performance.now();
+    const retired = axios.post(
+      `${caller.baseUrl}/replica/retire-stopped`,
+      undefined,
+      { params: { tenantId: WORKSPACE } },
+    );
+    await leave(caller);
+    expect(await isOpen(db)).to.equal(true);
+    expect(await openAdmissions(db)).to.equal(2);
+    await retired;
+
+    expect(performance.now() - startedAt).to.be.at.least(LEASE.staleAfterMs);
+    const row = await admission(db);
+    expect(row?.activeAttemptIds).to.have.length(1).and.not.include(dead);
+    expect(await isOpen(db)).to.equal(true);
+    await written;
+    expect(await openAdmissions(db)).to.equal(0);
   });
 });
