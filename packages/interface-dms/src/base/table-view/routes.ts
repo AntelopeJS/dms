@@ -458,9 +458,10 @@ export namespace TableViewRoutes {
    * change: a field left out keeps its stored value, `null` (or an empty
    * value) clears it. A mandatory field may be left out but not cleared.
    *
-   * A row the `edit` action's `rule` refuses answers 403. Staged file uploads
-   * are promoted before the write, and the files the row no longer names are
-   * removed after it.
+   * A row the `edit` action's `rule` refuses answers 403, and so does a row that
+   * names a file uploaded through a table view of another data controller.
+   * Staged file uploads are promoted before the write, and the files the row no
+   * longer names are removed after it.
    */
   export const Edit = createEditRoute(DefaultRoutes.Edit);
   /**
@@ -475,7 +476,8 @@ export namespace TableViewRoutes {
    * `DELETE <location>/delete?id=<id>`: deletes the rows whose `rowIdKey`
    * (`_id` by default) is one of the `id`s, and the files they name. Rows the
    * action's `rule` refuses are kept, or fail the whole request with a 400 under
-   * `strictRuleValidation`.
+   * `strictRuleValidation`. A row that names a file uploaded through a table view
+   * of another data controller answers 403.
    */
   export const Delete = withRealtimeMutation(
     { eventType: "deleted", extractIds: extractMultiParamId },

@@ -14,7 +14,7 @@ import { isBoolean } from "../../../utils/internal/type-check";
  * @internal
  */
 export const DERIVE_CONTROLLER_DOCS =
-  'the DMS docs, "Show the same data in two writing screens: derive the controller" (https://dms.antelopejs.com/docs/components/derived-controller)';
+  'the DMS docs, "Show the same data in two writing screens: derive the controller" (https://dms.antelopejs.com/docs/data/data-controller#derived-controllers)';
 
 /** What a TableView can write, from the routes and forms its controller offers. */
 type TableViewWriteCapabilities = Pick<

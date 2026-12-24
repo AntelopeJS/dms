@@ -225,7 +225,8 @@ export interface TableViewOptions<
    */
   tabsFrom?: { column: string };
   /**
-   * When false, disables realtime broadcast/presence for this resource.
+   * When false, disables realtime broadcast/presence for this resource, and
+   * keeps the `dms.record-*` automation triggers from firing for it.
    * Defaults to true (realtime is opt-out).
    */
   realtime?: boolean;
