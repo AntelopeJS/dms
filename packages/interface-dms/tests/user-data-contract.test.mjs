@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import { Readable } from "node:stream";
+import { internal as runtime } from "@antelopejs/interface-core/internal";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import {
   RegisterTable,
@@ -22,6 +23,8 @@ import { assertUserDataContract } from "../dist/user-data-contract.js";
 /** @typedef {Record<string, string | object>} Row */
 
 const PLATFORM_SCHEMA = "test-platform";
+
+runtime.testStubMode = true;
 
 /** @type {Array<() => void>} */
 let releases = [];
@@ -393,11 +396,12 @@ await test("lets a USER_DELETED handler that throws reject the check; fails an i
   assert.equal(result, "erasure failed");
 });
 
-await test("hands USER_DELETED the user it stored; fails an implementation that deletes another user", async () => {
+await test("hands USER_DELETED the user it stored, deleted after the store; fails an implementation that deletes another user, or dates the deletion before the data", async () => {
   /** @type {import("../dist/hooks.js").UserDeletedHookPayload[]} */
   const payloads = [];
   /** @type {string[]} */
   const stored = [];
+  let storedAt = Number.POSITIVE_INFINITY;
   onUserDeleted((payload) => {
     payloads.push(payload);
   });
@@ -407,14 +411,18 @@ await test("hands USER_DELETED the user it stored; fails an implementation that 
     /** @param {Subject} subject */
     store: async ({ userId }) => {
       stored.push(userId);
+      storedAt = Date.now();
     },
   });
+  const deletedAt = payloads[0]?.deletedAt;
+  assert.ok(deletedAt && deletedAt.getTime() >= storedAt);
   assert.deepEqual(payloads, [
     {
       userId: stored[0],
       email: `${stored[0]}@example.test`,
       tenantIds: [DEFAULT_TENANT_ID],
       reason: "self",
+      deletedAt,
     },
   ]);
 });

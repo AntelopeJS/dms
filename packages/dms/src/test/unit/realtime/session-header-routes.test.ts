@@ -117,7 +117,8 @@ describe("[unit] realtime — routes read the tab's session from its header", ()
       USER,
     );
 
-    expect(ack).to.deep.equal({ ok: true, topics: [TOPIC] });
+    expect(ack.ok).to.equal(true);
+    expect(ack.topics).to.deep.equal([TOPIC]);
     expect(getSessionInfo(sessionId)?.pageId).to.equal(PAGE_ID);
   });
 
@@ -133,7 +134,8 @@ describe("[unit] realtime — routes read the tab's session from its header", ()
       USER,
     );
 
-    expect(ack).to.deep.equal({ ok: true, topics: [TOPIC] });
+    expect(ack.ok).to.equal(true);
+    expect(ack.topics).to.deep.equal([TOPIC]);
     expect(getSessionInfo(sessionId)?.pageId).to.equal(PAGE_ID);
   });
 

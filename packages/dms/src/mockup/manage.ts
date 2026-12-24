@@ -4,6 +4,7 @@ import { removeHistory, renameHistory } from "./history";
 import { join } from "node:path";
 import {
   ANNOTATIONS_FILE,
+  BUILD_FILE,
   EXPORT_PDF_FILE,
   MISSING_FILE,
   mockupDirectory,
@@ -172,7 +173,7 @@ function copiedSpecText(
 /**
  * Copies mockup `name` as `target`, or as the first free `<name>-copy` when
  * `target` is not given. The copy has the files of the original but its
- * comments and its exported PDF, and starts as a draft.
+ * comments, its build and its exported PDF, and starts as a draft.
  */
 export async function duplicateMockup(
   mockupsDir: string,
@@ -198,7 +199,7 @@ export async function duplicateMockup(
     await cp(mockupDirectory(mockupsDir, name), staging, {
       recursive: true,
       filter: (source) =>
-        ![ANNOTATIONS_FILE, EXPORT_PDF_FILE].some(
+        ![ANNOTATIONS_FILE, BUILD_FILE, EXPORT_PDF_FILE].some(
           (file) => source === join(mockupDirectory(mockupsDir, name), file),
         ),
     });

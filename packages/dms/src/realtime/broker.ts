@@ -55,18 +55,60 @@ export interface KvStore {
 export interface RealtimeBroker {
   publish(event: RealtimeEvent): Promise<void>;
   subscribe(topic: string, handler: RealtimeEventHandler): Unsubscribe;
+  unchangedSince(topic: string, view: TenantView): number | undefined;
   getKvStore?(): KvStore | undefined;
   close?(): Promise<void>;
 }
 
+const MAX_DATED_CHANGES = 10_000;
+
+class TopicHistory {
+  private readonly changedAt = new Map<string, number>();
+  private unknownSince = Date.now();
+
+  record({ topic, tenantId }: RealtimeEvent): void {
+    this.date(changeKey(topic, tenantId));
+    this.date(changeKey(topic, EVERY_TENANT));
+  }
+
+  unchangedSince(topic: string, view: TenantView): number {
+    return Math.max(
+      this.unknownSince,
+      this.changedAt.get(changeKey(topic, undefined)) ?? 0,
+      this.changedAt.get(changeKey(topic, view)) ?? 0,
+    );
+  }
+
+  restart(): void {
+    this.changedAt.clear();
+    this.unknownSince = Date.now();
+  }
+
+  private date(key: string): void {
+    this.changedAt.delete(key);
+    this.changedAt.set(key, Date.now());
+    if (this.changedAt.size <= MAX_DATED_CHANGES) return;
+    for (const [oldest, at] of this.changedAt) {
+      this.changedAt.delete(oldest);
+      this.unknownSince = at;
+      return;
+    }
+  }
+}
+
+const changeKey = (topic: string, view: TenantView): string =>
+  JSON.stringify(view === EVERY_TENANT ? [topic] : [topic, view ?? null]);
+
 export class InMemoryBroker implements RealtimeBroker {
   private readonly emitter = new EventEmitter();
+  private readonly history = new TopicHistory();
 
   constructor() {
     this.emitter.setMaxListeners(NO_LISTENER_LIMIT);
   }
 
   async publish(event: RealtimeEvent): Promise<void> {
+    this.history.record(event);
     for (const handler of this.emitter.listeners(event.topic)) {
       try {
         const result: unknown = handler(event);
@@ -84,6 +126,14 @@ export class InMemoryBroker implements RealtimeBroker {
   subscribe(topic: string, handler: RealtimeEventHandler): Unsubscribe {
     this.emitter.on(topic, handler);
     return () => this.emitter.off(topic, handler);
+  }
+
+  unchangedSince(topic: string, view: TenantView): number {
+    return this.history.unchangedSince(topic, view);
+  }
+
+  restartHistory(): void {
+    this.history.restart();
   }
 
   async close(): Promise<void> {

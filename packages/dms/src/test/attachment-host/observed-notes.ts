@@ -17,7 +17,9 @@ import {
 } from "@antelopejs/interface-dms/audit-trail";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { AuthTenantMember } from "@antelopejs/interface-dms/guards";
+import { GetEventStream } from "@antelopejs/interface-event-store";
 import { z } from "zod";
 import {
   ObservedLocalizedNoteModel,
@@ -28,6 +30,7 @@ import {
   OBSERVED_NOTES_TABLE,
 } from "./observed-notes-table";
 import { renameNoteAfterHops } from "./observed-notes-service";
+import { ObservedNoteView } from "./observed-notes-stream";
 
 export {
   OBSERVED_LEDGER_TABLE,
@@ -237,12 +240,15 @@ export class ObservedLocalizedController extends Controller(
   }
 }
 
-/** Inserts a note and its entry in the module's ledger, which the audit trail leaves out. */
+/** Inserts a note, its entry in the module's ledger and its event in the module's log, both of which the audit trail leaves out. */
 async function insertLedgeredNote(): Promise<string> {
   const [id] = await GetModel(ObservedNoteModel).insert({
     title: "Ledgered",
   });
   await GetModel(ObservedLedgerModel).insert({ noteId: id });
+  await GetEventStream(ObservedNoteView, DEFAULT_TENANT_ID).append([
+    { at: new Date(), noteId: id },
+  ]);
   return id;
 }
 

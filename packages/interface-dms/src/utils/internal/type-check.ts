@@ -51,10 +51,13 @@ export const isBoolean = createTypeGuard<boolean>("boolean");
 export const isUndefined = createTypeGuard<undefined>("undefined");
 /** @internal */
 export const isObject = createTypeGuard<object>("object");
-/** @internal */
+/**
+ * Whether a value is a function. What it answers is not known, hence `void`.
+ *
+ * @internal
+ */
 export const isFunction =
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- The published function predicate promises no result shape for arbitrary callable values.
-  createTypeGuard<(...args: unknown[]) => unknown>("function");
+  createTypeGuard<(...args: unknown[]) => void>("function");
 /**
  * Whether a value is a class: a function with an object `prototype`, which
  * arrow functions, methods and bound functions lack. A generator function has
@@ -99,15 +102,14 @@ export const isDate = (value: unknown): value is Date =>
   value instanceof Date && !Number.isNaN(value.getTime());
 
 /** @internal */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published JSON predicate accepts arbitrary values and rejects nonstrings before parsing.
 export const isJSON = (value: unknown): boolean => {
-  if (!isString(value)) {
-    return false;
+  if (isString(value)) {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return isObject(parsed) && !isNull(parsed);
+    } catch {
+      return false;
+    }
   }
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return isObject(parsed) && !isNull(parsed);
-  } catch {
-    return false;
-  }
+  return false;
 };

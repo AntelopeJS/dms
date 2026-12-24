@@ -28,6 +28,7 @@ import {
   type TableStyleSlots,
 } from "./useTableColumns";
 import { useTableStates } from "./useTableStates";
+import { columnLabel } from "./types";
 import {
   ALWAYS_PINNED_LEFT_COLUMN_IDS,
   ALWAYS_PINNED_RIGHT_COLUMN_IDS,
@@ -212,7 +213,7 @@ export const useTable = <T extends Data>(props: UseTableProps<T>) => {
     return table
       .getAllColumns()
       .map((col) => ({
-        label: col.columnDef.meta?.label,
+        label: columnLabel(col),
         column: col,
       }))
       .filter((col): col is LabeledColumn<T> => !!col.label);

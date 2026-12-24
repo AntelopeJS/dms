@@ -8,5 +8,7 @@ export type {
 } from "../../watch-actions";
 export { WatchFunctionParamMap } from "../../watch-actions";
 
-// oxlint-disable-next-line typescript/no-redundant-type-constituents -- Consumers augment WatchFunctionParamMap by declaration merging; intersecting its keys with string excludes non-string keys.
-export type WatchFunctionId = keyof watchActions.WatchFunctionParamMap & string;
+export type WatchFunctionId = Extract<
+  keyof watchActions.WatchFunctionParamMap,
+  string
+>;

@@ -47,7 +47,7 @@ describe("the Studio's return page", () => {
     expect(await recorded()).toBe("/orders");
   });
 
-  it("keeps the page recorded while the user moves inside the Studio (fails on a recording of every navigation, which makes Back to app lead into the Studio)", async () => {
+  it("keeps the page recorded while the user moves inside the Studio (fails on a recording of every navigation, which makes App lead into the Studio)", async () => {
     middleware({ path: "/studio" }, from("/orders"));
     middleware({ path: "/studio/new" }, from("/studio"));
     middleware({ path: "/studio/demo" }, from("/studio/new"));

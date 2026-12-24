@@ -41,6 +41,8 @@ const USER_ID = "user-1";
 const PAGE_ID = "shop.orders";
 const LOCATION = "/api/orders";
 const ROW_TOPIC = `tableview:row:${LOCATION}`;
+const LIVE_RATE_SECONDS = 15;
+const LAST_EVENT_AGE_MS = 60_000;
 const SUBSCRIBE_PREFIX = `${BASE_URL}/api/realtime/subscribe/`;
 
 interface Tab {
@@ -54,9 +56,12 @@ interface Tab {
 let browser: FakeBrowser;
 let server: FakeRealtimeServer;
 let stored = 0;
+let writtenAt = 0;
+let isOlderServer = false;
 let pageReads: number[] = [];
 let holdSubscribes = false;
 let heldSubscribes: Array<() => void> = [];
+let holdAnswers = false;
 let tabs: Tab[] = [];
 const realFetch = globalThis.fetch;
 
@@ -75,6 +80,7 @@ const pageOf = (sessionId: string): string | null =>
 /** A write commits, then withRealtimeMutation publishes its event. */
 const write = (): void => {
   stored += 1;
+  writtenAt = Date.now();
   for (const session of server.sessions) {
     if (server.closedSessions.includes(session.id)) continue;
     if (pageOf(session.id) !== PAGE_ID) continue;
@@ -89,6 +95,7 @@ const write = (): void => {
 
 const releaseSubscribes = async (): Promise<void> => {
   holdSubscribes = false;
+  holdAnswers = false;
   for (const release of heldSubscribes.splice(0)) release();
   await settle();
 };
@@ -114,8 +121,19 @@ const openBareTab = async (): Promise<Tab> => {
   return tab;
 };
 
-/** A tab on page P whose page shows the record through `useApiData`. */
-const openPageTab = async (): Promise<Tab> => {
+type RecordView = "page" | "card";
+
+interface PageTabOptions {
+  view?: RecordView;
+  maxRate?: number;
+  isHydrating?: boolean;
+}
+
+const openPageTab = async ({
+  view = "page",
+  maxRate,
+  isHydrating = false,
+}: PageTabOptions = {}): Promise<Tab> => {
   const browserTab = browser.openTab();
   browserTab.activate();
   const loggedIn = ref(true);
@@ -123,6 +141,7 @@ const openPageTab = async (): Promise<Tab> => {
   vi.resetModules();
   const { useRealDataEngine } = await import("./fixtures/dataEngine");
   useRealDataEngine();
+  vi.stubGlobal("isDmsHydrating", () => isHydrating);
   vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
   const realtime =
     await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
@@ -133,12 +152,26 @@ const openPageTab = async (): Promise<Tab> => {
     await import("../layers/dms-ui/app/entries/composables/live/usePageDataRefresh");
   const { useApiData } =
     await import("../layers/dms-core/app/composables/auth/useApiData");
+  const { useChartFetch } =
+    await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+  const { createPageLiveController } =
+    await import("../layers/dms-ui/app/entries/composables/live/pageLiveController");
+  const { setCurrentPageLive } =
+    await import("../layers/dms-ui/app/entries/composables/live/currentPageLive");
+  if (maxRate !== undefined)
+    setCurrentPageLive(createPageLiveController(PAGE_ID, { maxRate }));
   let data!: Ref<{ version: number } | null>;
   const Page = defineComponent({
     setup() {
       const page = usePageRealtime(PAGE_ID);
       usePageDataRefresh(page);
-      data = useApiData<{ version: number }>("/api/record").data;
+      data =
+        view === "page"
+          ? useApiData<{ version: number }>("/api/record").data
+          : useChartFetch<{ version: number }>({
+              fetchUrl: "/api/record",
+              realtimeTopic: ROW_TOPIC,
+            }).data;
       return () => h("div");
     },
   });
@@ -165,7 +198,7 @@ const closeTab = async (tab: Tab): Promise<void> => {
 };
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   vi.stubEnv("SSR", false);
   for (const [name, value] of Object.entries({
     ref,
@@ -191,8 +224,11 @@ beforeEach(() => {
     },
   }));
   stored = 0;
+  writtenAt = Date.now() - LAST_EVENT_AGE_MS;
+  isOlderServer = false;
   pageReads = [];
   holdSubscribes = false;
+  holdAnswers = false;
   heldSubscribes = [];
   tabs = [];
   browser = createFakeBrowser();
@@ -207,7 +243,12 @@ beforeEach(() => {
         await new Promise<void>((resolve) => heldSubscribes.push(resolve));
       }
       await backend(input, init);
-      return Response.json({ ok: true, topics: [ROW_TOPIC] });
+      const answer = { ok: true, topics: [ROW_TOPIC] };
+      const changedAgo = { [ROW_TOPIC]: Date.now() - writtenAt };
+      if (holdAnswers) {
+        await new Promise<void>((resolve) => heldSubscribes.push(resolve));
+      }
+      return Response.json(isOlderServer ? answer : { ...answer, changedAgo });
     },
   );
 });
@@ -262,3 +303,105 @@ describe("a save made while the page's subscription is not in place", () => {
     expect(tab.shown()).toBe(1);
   });
 });
+
+describe.each<RecordView>(["page", "card"])(
+  "the %s's reads beside the load",
+  (view) => {
+    it("reads an event that came before the subscription, once", async () => {
+      holdSubscribes = true;
+      const tab = await openPageTab({ view });
+
+      write();
+      await releaseSubscribes();
+
+      expect(tab.shown()).toBe(1);
+      expect(pageReads).toEqual([0, 1]);
+    });
+
+    it("reads an event that came between the subscription and its answer, once (fails when only the server's answer dates events)", async () => {
+      holdAnswers = true;
+      const tab = await openPageTab({ view });
+
+      write();
+      await settle();
+      await releaseSubscribes();
+
+      expect(tab.shown()).toBe(1);
+      expect(pageReads).toEqual([0, 1]);
+    });
+
+    it("reads nothing more when no event came (fails when the subscription alone owes a read)", async () => {
+      holdSubscribes = true;
+      const tab = await openPageTab({ view });
+
+      await releaseSubscribes();
+
+      expect(tab.api.pageTopics.value).toEqual([ROW_TOPIC]);
+      expect(pageReads).toEqual([0]);
+    });
+
+    it("reads nothing more when it read after the event (fails when only the page's opening counts as a read)", async () => {
+      const { refreshPageBlocks } =
+        await import("../layers/dms-ui/app/utils/blockRefresh");
+      holdSubscribes = true;
+      await openPageTab({ view });
+
+      write();
+      await settle();
+      const refreshed = refreshPageBlocks();
+      await settle();
+      await refreshed;
+      expect(pageReads).toEqual([0, 1]);
+      await releaseSubscribes();
+
+      expect(pageReads).toEqual([0, 1]);
+    });
+
+    it("reads an event within one interval on a live page, once (fails when it reads beside the load, or not at all)", async () => {
+      holdSubscribes = true;
+      const tab = await openPageTab({ view, maxRate: LIVE_RATE_SECONDS });
+
+      write();
+      await releaseSubscribes();
+      expect(pageReads).toEqual([0]);
+
+      await vi.advanceTimersByTimeAsync(LIVE_RATE_SECONDS * 1000);
+      expect(tab.shown()).toBe(1);
+      await vi.advanceTimersByTimeAsync(LIVE_RATE_SECONDS * 3000);
+      expect(pageReads).toEqual([0, 1]);
+    });
+
+    it("reads nothing more on a live page when no event came", async () => {
+      await openPageTab({ view, maxRate: LIVE_RATE_SECONDS });
+      await vi.advanceTimersByTimeAsync(LIVE_RATE_SECONDS * 3000);
+      expect(pageReads).toEqual([0]);
+    });
+
+    it("reads an event that came while the server rendered the page (fails when a hydrating page counts as read at hydration)", async () => {
+      writtenAt = Date.now() + 1000;
+      await vi.advanceTimersByTimeAsync(2000);
+      await openPageTab({ view, isHydrating: true });
+      expect(pageReads).toHaveLength(2);
+    });
+
+    it("reads nothing more as it hydrates when no event came", async () => {
+      await openPageTab({ view, isHydrating: true });
+      expect(pageReads).toEqual([0]);
+    });
+
+    it("reads nothing more for an event older than the page it navigated to", async () => {
+      writtenAt = Date.now() + 1000;
+      await vi.advanceTimersByTimeAsync(2000);
+      await openPageTab({ view });
+      expect(pageReads).toHaveLength(1);
+    });
+
+    it("reads once more under a server that does not say when its topics changed", async () => {
+      isOlderServer = true;
+      holdSubscribes = true;
+      await openPageTab({ view });
+      await releaseSubscribes();
+      expect(pageReads).toHaveLength(2);
+    });
+  },
+);

@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useMockupSectionEditing } from "../../composables/block-preview/useMockupSectionEditing";
 import type { MockupCategory } from "../../utils/mockup";
-import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
+import type { MockupPageBuild } from "../../utils/mockupBuilt";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
   groupSections,
@@ -17,8 +17,8 @@ import {
   topMoveIndex,
 } from "../../utils/mockupPageTree";
 import type { MockupSpecPage } from "../../utils/mockupSpec";
+import MockupBuiltIcon from "./MockupBuiltIcon.vue";
 import MockupIconInput from "./MockupIconInput.vue";
-import MockupPageBuiltMarker from "./MockupPageBuiltMarker.vue";
 import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 
 /**
@@ -33,8 +33,8 @@ const props = defineProps<{
   pages: readonly MockupSpecPage[];
   categories: readonly MockupCategory[];
   current: string | undefined;
-  /** The built page each page copies or extends, by page id: its status dot follows the title, or "new" for a page without one. */
-  built: ReadonlyMap<string, MockupBuiltRelation>;
+  /** The build status of each page a build handles, by page id: its icon follows the title. */
+  builds: ReadonlyMap<string, MockupPageBuild>;
 }>();
 const emit = defineEmits<{
   open: [page: string];
@@ -108,6 +108,16 @@ function isSectionDropAt(category: number): boolean {
 }
 
 const isLast = computed(() => props.pages.length <= 1);
+
+/** The build status of a page: the pages that extend one page are drawn as the first of them, whose status is theirs. */
+function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
+  const target = specPagePlace(page).extends;
+  const lead =
+    target === undefined
+      ? page
+      : props.pages.find((other) => specPagePlace(other).extends === target);
+  return props.builds.get(lead?.id ?? page.id);
+}
 </script>
 
 <template>
@@ -245,10 +255,7 @@ const isLast = computed(() => props.pages.length <= 1);
             >
               <span class="flex min-w-0 items-center">
                 <span class="truncate">{{ page.title }}</span>
-                <MockupPageBuiltMarker
-                  :relation="built.get(page.id)"
-                  class="shrink-0"
-                />
+                <MockupBuiltIcon :build="buildOf(page)" class="ms-1.5" />
                 <span
                   v-if="page.id === home"
                   class="text-dimmed ms-1 shrink-0 text-xs"
@@ -359,9 +366,9 @@ const isLast = computed(() => props.pages.length <= 1);
               >
                 <span class="flex min-w-0 items-center">
                   <span class="truncate">{{ child.page.title }}</span>
-                  <MockupPageBuiltMarker
-                    :relation="built.get(child.page.id)"
-                    class="shrink-0"
+                  <MockupBuiltIcon
+                    :build="buildOf(child.page)"
+                    class="ms-1.5"
                   />
                   <UIcon
                     v-if="isHiddenPage(child.page)"

@@ -13,9 +13,14 @@ import {
 const MODULE_ROOT = resolve(__dirname, "../../..");
 const PROVIDERS = join(MODULE_ROOT, ".antelope/cache/@antelopejs");
 const INSTALLED_API = join(MODULE_ROOT, "node_modules/@antelopejs/api");
+const INSTALLED_MONGODB = join(MODULE_ROOT, "node_modules/@antelopejs/mongodb");
 const INSTALLED_POSTGRES = join(
   MODULE_ROOT,
   "node_modules/@antelopejs/postgres",
+);
+const INSTALLED_EVENT_STORE = join(
+  MODULE_ROOT,
+  "node_modules/@antelopejs/event-store-database",
 );
 const AJS = join(MODULE_ROOT, "node_modules/@antelopejs/core", bin.ajs);
 const SECRET = "r".repeat(32);
@@ -26,6 +31,13 @@ export const LEASE = {
   renewEveryMs: 500,
   staleAfterMs: 3000,
   pollEveryMs: 250,
+};
+
+/** The erasure timing a replica runs on, short enough for a test to outlast. */
+export const ERASURE = {
+  pollEveryMs: 250,
+  firstRetryMs: 500,
+  holdMs: 3000,
 };
 
 const PortKit = z.object({
@@ -74,7 +86,7 @@ function databaseModule(database: string, options: ReplicaDatabase) {
   }
   return {
     mongodb: {
-      ...provider("mongodb"),
+      source: { type: "local", path: INSTALLED_MONGODB },
       config: {
         url: options.mongoUrl ?? process.env.TEST_MONGO_URL,
         database,
@@ -103,6 +115,7 @@ function projectConfig(
           htmlRender: { serviceSecret: SECRET },
           frontend: { bootstrapSecret: SECRET },
           provisioningLease: LEASE,
+          userErasure: ERASURE,
         },
       },
       "replica-host": {
@@ -112,6 +125,9 @@ function projectConfig(
         },
       },
       ...databaseModule(database, options),
+      "event-store-database": {
+        source: { type: "local", path: INSTALLED_EVENT_STORE },
+      },
       "auth-jwt": { ...provider("auth-jwt"), config: { secret: SECRET } },
       api: {
         source: { type: "local", path: INSTALLED_API },
@@ -223,6 +239,12 @@ export class ReplicaProcess {
     if (this.count(line) < times) {
       throw new Error(`Replica exited with ${this.exit}:\n${this.output}`);
     }
+  }
+
+  /** Asks the process to stop, and resolves once its shutdown ended. */
+  async stop(): Promise<void> {
+    if (this.running) this.child.kill("SIGTERM");
+    while (this.running) await setTimeout(READY_POLL_MS);
   }
 
   /** Ends the process without any shutdown running. */

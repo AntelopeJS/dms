@@ -101,14 +101,18 @@ describe("the Studio layout", () => {
     expect(host.querySelector("article")).not.toBeNull();
   });
 
-  it("draws, on the New mockup page, a back button to the list, then New mockup (fails on a crumb without the way back, or one that goes to the app)", async () => {
+  it("draws, on the New mockup page, a link to the list, then New mockup, the current place (fails on a path without the way back, or one that goes to the app)", async () => {
     const host = await mountLayout({ place: "new" });
     const header = host.querySelector("[data-dms-studio-header]");
     const back = header?.querySelector("[data-dms-studio-crumb-mockups]");
     expect(back?.getAttribute("to")).toBe("/studio");
     expect(back?.textContent?.trim()).toBe("dms.mockup.studio.mockups");
     expect(back?.hasAttribute("aria-current")).toBe(false);
-    expect(header?.textContent).toContain("dms.mockup.studio.new_mockup");
+    expect(
+      header
+        ?.querySelector('[data-dms-studio-path] [aria-current="page"]')
+        ?.textContent?.trim(),
+    ).toBe("dms.mockup.studio.new_mockup");
   });
 
   it("shows the page's description as a muted line under the header, only when it has one (fails on an empty line for a page without one)", async () => {
@@ -137,27 +141,39 @@ describe("the Studio layout", () => {
 
   it("draws no DMS sidebar or header (fails on a layout that wraps the page in the dashboard frame)", async () => {
     const host = await mountLayout({ place: "list" });
-    expect(host.querySelector("nav")).toBeNull();
+    expect(host.querySelector("nav:not([data-dms-studio-path])")).toBeNull();
     expect(host.querySelectorAll("header")).toHaveLength(1);
   });
 });
 
-describe("Back to app", () => {
-  function backToApp(host: HTMLElement): string | null | undefined {
-    return host
-      .querySelector("[data-dms-studio-back-to-app]")
-      ?.getAttribute("to");
+describe("App, the way out of the Studio", () => {
+  function appLink(host: HTMLElement): string | null | undefined {
+    return host.querySelector("[data-dms-studio-app]")?.getAttribute("to");
   }
+
+  it.each(["list", "new"] as const)(
+    "is the first control of the header on the %s page (fails when it stays at the right end)",
+    async (page) => {
+      const host = await mountLayout({ place: page });
+      expect(
+        host
+          .querySelector(
+            "[data-dms-studio-header] button, [data-dms-studio-header] a",
+          )
+          ?.hasAttribute("data-dms-studio-app"),
+      ).toBe(true);
+    },
+  );
 
   it("leads to the page the user entered the Studio from (fails on a link that always leads home)", async () => {
     const host = await mountLayout({ place: "list" });
     useStudioReturn().value = "/orders?tab=open";
     await nextTick();
-    expect(backToApp(host)).toBe("/orders?tab=open");
+    expect(appLink(host)).toBe("/orders?tab=open");
   });
 
   it("leads home while nothing was recorded, as after a direct visit (fails on a link without a target)", async () => {
     const host = await mountLayout({ place: "list" });
-    expect(backToApp(host)).toBe("/");
+    expect(appLink(host)).toBe("/");
   });
 });

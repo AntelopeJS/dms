@@ -1,12 +1,13 @@
 import { writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describeFailure } from "./failure.mjs";
-import { importFrom } from "./mongo.mjs";
+import { importFrom, isCallable, isObjectLike } from "./mongo.mjs";
 import { timed } from "./timing.mjs";
 
 /**
  * @typedef {import("playwright-core").Browser} Browser
  * @typedef {import("playwright-core").BrowserContext} BrowserContext
+ * @typedef {import("playwright-core").BrowserType} BrowserType
  * @typedef {import("playwright-core").Locator} Locator
  * @typedef {import("playwright-core").Page} Page
  * @typedef {{ ok: boolean, url: string, error: string | null, aria: string }} Outcome
@@ -41,15 +42,23 @@ const HYDRATED = `document.readyState !== "loading" && [...document.querySelecto
 const LANDED = `${HYDRATED} && !location.pathname.startsWith("/auth") && document.querySelector("[data-dms-page-content]")?.childElementCount > 0`;
 
 /**
+ * @param {unknown} value
+ * @returns {value is BrowserType} True for an object with a `launch` function
+ */
+function isBrowserType(value) {
+  return isObjectLike(value) && "launch" in value && isCallable(value.launch);
+}
+
+/**
  * Launches the headless Chromium that playwright-core pins.
  *
  * @param {string[]} from Folders to resolve playwright-core from
  * @returns {Promise<Browser>} The Playwright browser
  */
 export async function launchBrowser(from) {
-  /** @type {typeof import("playwright-core")} */
-  // oxlint-disable-next-line typescript/no-unsafe-assignment -- importFrom resolves playwright-core by path from the project under test at run time and answers its namespace as any, which the JSDoc type binds to Playwright's own declarations.
   const { chromium } = await importFrom("playwright-core", from);
+  if (!isBrowserType(chromium))
+    throw new TypeError("playwright-core exports no chromium");
   return chromium.launch({ headless: true });
 }
 

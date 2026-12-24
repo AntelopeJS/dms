@@ -222,9 +222,9 @@ const bridge = usePreviewFrame({
     syncWhenActive();
   },
   onSelect: () => undefined,
-  onLayout: (blocks, renderId) => {
+  onLayout: (blocks, renderId, _items, content) => {
     if (asked && renderId !== asked.render) return;
-    emit("report", props.page.id, { blocks });
+    emit("report", props.page.id, { blocks, content });
   },
   onDrawn: (scope, renderId) => {
     if (!asked || scope !== asked.scope || renderId !== asked.render) return;

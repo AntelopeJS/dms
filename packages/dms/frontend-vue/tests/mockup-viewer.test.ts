@@ -431,7 +431,9 @@ describe("one viewer", () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     expect(
-      viewer.host.querySelector("[data-dms-mockup-back]")?.getAttribute("to"),
+      viewer.host
+        .querySelector("[data-dms-studio-crumb-mockups]")
+        ?.getAttribute("to"),
     ).toBe("/studio");
   });
 

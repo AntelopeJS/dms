@@ -52,8 +52,9 @@ export type CaptureScheme = z.infer<typeof captureSchemeSchema>;
 
 /**
  * What a browser says of the image it drew of one page: the viewer's color
- * scheme, the key of what drew it, the page's height, and where each block
- * sat, as its preview reported them.
+ * scheme, the key of what drew it, the page's height, where each block sat,
+ * and the box of the page's own content, its header and blocks without the
+ * dashboard's sidebar and top bar, as its preview reported them.
  */
 const captureFieldsSchema = z.object({
   scheme: captureSchemeSchema,
@@ -63,6 +64,7 @@ const captureFieldsSchema = z.object({
     .regex(/^[\w.~-]+$/),
   height: z.number().min(0).max(MAX_HEIGHT).optional(),
   blocks: z.array(blockSchema).max(MAX_BLOCKS).optional(),
+  content: rectSchema.optional(),
 });
 
 const captureBodySchema = captureFieldsSchema.extend({ image: z.string() });
@@ -97,8 +99,8 @@ const DATA_URL_HEADS = new Map<string, ImageType>(
 );
 
 /**
- * A capture read from a request body: its key, height and blocks, and its
- * image from a WebP or PNG data URL of at most {@link MAX_PAGE_CAPTURE_BYTES}
+ * A capture read from a request body: its key, height, blocks and content,
+ * and its image from a WebP or PNG data URL of at most {@link MAX_PAGE_CAPTURE_BYTES}
  * whose first bytes are the type's own. Undefined when any of it is wrong.
  */
 export function parsePageCapture(body: unknown): PageCapture | undefined {
@@ -155,6 +157,7 @@ function keep(page: string, capture: PageCapture): Kept {
         capture.key,
         capture.height,
         capture.blocks,
+        capture.content,
         imageDigest,
       ]),
     )
@@ -243,6 +246,7 @@ export class PageCaptureStore {
           key: kept.key,
           height: kept.height,
           blocks: kept.blocks,
+          content: kept.content,
           contentType: kept.contentType,
           imageDigest: kept.imageDigest,
         }),
@@ -464,6 +468,7 @@ function answerOf(captures: ReadonlyMap<string, Kept>): PageCapturesView {
         key: kept.key,
         ...(kept.height !== undefined && { height: kept.height }),
         ...(kept.blocks !== undefined && { blocks: kept.blocks }),
+        ...(kept.content !== undefined && { content: kept.content }),
         src: `data:${kept.contentType};base64,${kept.bytes.toString("base64")}`,
       },
     });

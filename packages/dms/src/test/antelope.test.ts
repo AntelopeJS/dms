@@ -48,6 +48,14 @@ const INSTALLED_API = {
   type: "local" as const,
   path: "node_modules/@antelopejs/api",
 };
+const INSTALLED_MONGODB = {
+  type: "local" as const,
+  path: "node_modules/@antelopejs/mongodb",
+};
+const INSTALLED_EVENT_STORE = {
+  type: "local" as const,
+  path: "node_modules/@antelopejs/event-store-database",
+};
 
 function providerSource(
   path: string | undefined,
@@ -95,6 +103,7 @@ export default defineConfig({
         },
         mcp: { enabled: true, mcpJson: false, codexConfig: false },
         ai: { analyst: "data", actions: true },
+        userErasure: { pollEveryMs: 250, firstRetryMs: 250, holdMs: 3000 },
       },
     },
     "attachment-host": {
@@ -132,12 +141,15 @@ export default defineConfig({
       },
     },
     mongodb: {
-      source: providerSource(
-        LOCAL_MONGODB_PATH,
-        "@antelopejs/mongodb",
-        HARNESS_MODULES.mongodb,
-      ),
+      source: LOCAL_MONGODB_PATH
+        ? providerSource(
+            LOCAL_MONGODB_PATH,
+            "@antelopejs/mongodb",
+            HARNESS_MODULES.mongodb,
+          )
+        : INSTALLED_MONGODB,
     },
+    "event-store-database": { source: INSTALLED_EVENT_STORE },
     "auth-jwt": {
       source: {
         type: "package",

@@ -23,10 +23,12 @@ import {
   DEFAULT_DELIVERY,
   DEFAULT_EXPORT_HISTORY_LIMIT,
   deleteExportFromStorage,
+  eraseOrphanedExport,
   EXPORT_TTL_MS,
   getDeliverer,
   getExportLocalScratchPath,
   readJobResult,
+  removeExport,
   streamExportFromStorage,
   uploadExportToStorage,
 } from "./export-jobs";
@@ -98,6 +100,7 @@ async function processExportJob<TContext>(
   generate: RunExportJobOptions<TContext>["generate"],
 ): Promise<void> {
   const localPath = getExportLocalScratchPath(job.jobId, job.extension);
+  const removeScratchFile = (): void => fs.rmSync(localPath, { force: true });
 
   let uploadedResourceKey: string | undefined;
   const abortController = new AbortController();
@@ -131,7 +134,14 @@ async function processExportJob<TContext>(
       reportProgress,
       signal: abortController.signal,
     });
-    generatePromise.catch(() => undefined);
+    fireAndForget(
+      generatePromise
+        .catch(() => undefined)
+        .then(() => {
+          if (abortController.signal.aborted) removeScratchFile();
+        }),
+      `removal of the scratch file of export job ${job.jobId}`,
+    );
     const abortPromise = new Promise<never>((_, reject) => {
       abortController.signal.addEventListener(
         "abort",
@@ -152,15 +162,17 @@ async function processExportJob<TContext>(
     uploadedResourceKey = resourceKey;
     throwIfAborted();
     await model.markAsCompleted(job.jobId, resourceKey, result ?? undefined);
+    await eraseOrphanedExport(model, job.jobId, resourceKey);
 
     uploadedResourceKey = undefined;
     await deliverExportJob(model, job.jobId, resourceKey);
   } catch (error: unknown) {
-    fs.rmSync(localPath, { force: true });
+    removeScratchFile();
 
     await model.markAsFailed(job.jobId, error, uploadedResourceKey);
 
     if (uploadedResourceKey) {
+      await eraseOrphanedExport(model, job.jobId, uploadedResourceKey);
       await deleteExportFromStorage(uploadedResourceKey);
     }
     throw error;
@@ -330,17 +342,8 @@ export async function downloadExportJob(
 
   const cleanup = (): void => {
     fireAndForget(
-      Promise.allSettled([
-        deleteExportFromStorage(resourceKey),
-        model.delete(jobId),
-      ]).then((results) => {
-        for (const result of results) {
-          if (result.status === "rejected") {
-            Logging.Error(`Export job ${jobId} cleanup failed:`, result.reason);
-          }
-        }
-      }),
-      "export job cleanup",
+      removeExport(model, record),
+      `cleanup of export job ${jobId}`,
     );
   };
 

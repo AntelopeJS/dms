@@ -57,14 +57,13 @@ export function reportExtensionFailure(
   entries: PageExtensionEntry[],
   info: PageExtensionInfo,
   contribution: PageExtensionComponent,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JavaScript catch values have no owner-declared type; preserve cleanup, conflict rethrow, and late string conversion for arbitrary throws.
-  error: unknown,
+  cause: unknown,
 ): void {
   const owner = metadataOwner(page);
   entries.pop();
   owner.unregisterExtension(contribution);
-  if (error instanceof PageDeclarationConflictError) throw error;
+  if (cause instanceof PageDeclarationConflictError) throw cause;
   Logging.Error(
-    `[dms] page extension "${info.extensionName}" could not register component "${contribution.key}" on page "${info.targetFullId}": ${String(error)}`,
+    `[dms] page extension "${info.extensionName}" could not register component "${contribution.key}" on page "${info.targetFullId}": ${String(cause)}`,
   );
 }

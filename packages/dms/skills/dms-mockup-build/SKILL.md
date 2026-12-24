@@ -1,6 +1,6 @@
 ---
 name: dms-mockup-build
-description: Builds the real AntelopeJS DMS pages from an approved mockup (mockups/<name>/spec.json): PageControllers through the builder MCP or TypeScript, real data in place of the fixtures, custom components for the sketches (or updates the live page a converted mockup page names), then a verify and fix loop against the mockup (page_verify, at most three rounds) that reports every page left failing. Use when the user wants to build or implement a mockup, or turn its spec into pages.
+description: Builds the real AntelopeJS DMS pages from an approved mockup (mockups/<name>/spec.json): PageControllers through the builder MCP or TypeScript, real data in place of the fixtures, custom components for the sketches (or updates the live page a converted mockup page names), then a verify and fix loop against the mockup (page_verify, at most three rounds) that reports every page left failing. Use when the user wants to build or implement a mockup, turn its spec into pages, or hands over a build started in the Studio.
 ---
 
 # Building pages from a mockup
@@ -13,8 +13,20 @@ The spec is the contract: the pages it lists, their blocks in its order, their o
 - **`page_verify`** among your tools (the DMS development MCP): it opens each page in a headless browser and reports its render against the mockup, its data, errors, interactions and permissions, and, with `mockup`, checks that the backend runs every catalog module the mockup lists (its top-level `failures`). It drives step 4. Without it, step 4 falls back to the visual comparison, with **a browser tool** that opens a URL and takes a screenshot (a browser MCP, agent-browser, Playwright) when you have one.
 - **`mockup_apply_to_page`** among your tools: it writes a converted mockup page back to its live page and lists what it left to wire, as _Pages converted from a live page_ says.
 - **`mockup_install_modules`** among your tools: it installs the catalog modules the mockup lists that the project lacks, only with `approved: true` after the user said yes ([SPEC.md](../dms-mockup/SPEC.md) _Installing the modules_). MCP mode refuses it. Without it, the user installs them from the dashboard's Modules page or the viewer's module store.
+- **`mockup_build_run`** and **`mockup_report_build`** among your tools: they read a build the user started in the Studio and report its pages, as _A build started in the Studio_ says.
 - **The asking tool**: `ask_user` in the dms-assistant chat, your harness's question tool elsewhere, else one closed question in chat.
 - **Reading files**: the spec, a page class or a module's files with your file tools, one file per call (`Read`, `Glob` and `Grep` in Claude Code), never with chained shell commands (`cd … && ls … && wc …`): auto review stops on each shell command for the user's approval. A harness with no file tool runs one plain command per call (`cat <file>`), never chained with `&&` or `;`.
+
+## A build started in the Studio
+
+The Studio's build page shows the user what a build changes, page by page; they tick the pages and start it. Call `mockup_build_run` with `{ "mockup": "<name>" }` before anything else. Skip this section when `run` is `null`, when every page of it is `built` or `failed` (that build is over and approves nothing more), or when you have no such tool and the user did not say they started the build. Any other `run` changes the steps below:
+
+- **It is the approval of the plan**, the module installs and the open annotations included: map the mockup as step 2 says, then go from the mapping to step 3, with no plan to present and the spec built as it stands. In an agent without the tools, the user's word that they started the build in the Studio, with the pages it names, is that approval.
+- **It is the scope.** Build the pages of `run.pages` that are neither `built` nor `failed`, and leave every other page of the spec as it is. With them go the catalog modules of the mockup, each custom module one of these pages is in, the models these pages read and those the models point to, and the sections, layouts, sidebar widgets, top bar actions and dock widgets the app lacks. A link to a page that is outside the run and not built takes the route that page will have; name it in the report.
+- **Ask only a real question**: a page that turned stale since the user started, or a choice that changes what is built and that neither the spec nor the project settles. Build the pages the question does not touch first.
+- **Report each page as you go** with `mockup_report_build`: `building` before the first write that serves it (its models and modules included), `checking` when step 4 verifies it, `building` again when you fix it, then `built` once it passes, with `path`, its route as `list_pages` answers it, or `failed` with its error after the last round, or when you leave it unbuilt.
+
+The run is over when every page of it is `built` or `failed`: call `mockup_build_run` again before the report of step 5, and settle the pages that are neither.
 
 ## 1. Read the mockup
 
@@ -81,7 +93,7 @@ The plan lists per page:
 - **Data (`liveRoutes`):** per fixture, its route from `liveRoutes` on a converted page, else the resource or query it binds to; the resources and queries to create.
 - **Components (`CustomComponent`):** a `CustomComponent` for each sketch other than a live sketch, or its `Placeholder` in MCP mode, with the states each one draws; the sidebar widgets, the top bar actions' popovers and the dock widgets' cards, once for the app.
 
-Write nothing before the user approves it.
+Write nothing before the user approves it. A build started in the Studio is approved already.
 
 ## 3. Build
 
@@ -148,7 +160,7 @@ A page compared by its tree fails until the user confirms it.
 
 ## 5. Report
 
-Open with one summary line, the same in the dms-assistant chat and in any harness: `<passing>/<planned> pages pass, <n> errors`, such as `3/3 pages pass, 0 errors`, even when nothing was built (`0/3 pages pass, 3 errors`). `<planned>` counts the pages of the approved plan, built or not; `<n>` counts the failure lines and differences of the last verify, one per distinct block or check, accepted differences and live sketches' lines excluded, plus one for each failing page that has none (a typecheck error, a page the user has not confirmed, a stale page left unbuilt). When `page_verify` did not compare some pages with the mockup, end the line with how they were compared: without `page_verify`, `(compared visually, page_verify is not available)`, or `(compared by tree, page_verify is not available)` without a browser tool; otherwise `(<k> of <planned> compared visually: <why>)` or `(<k> of <planned> compared by tree: <why>)`, where `<why>` is the `unavailable` text or the answer without `pages`.
+Open with one summary line, the same in the dms-assistant chat and in any harness: `<passing>/<planned> pages pass, <n> errors`, such as `3/3 pages pass, 0 errors`, even when nothing was built (`0/3 pages pass, 3 errors`). `<planned>` counts the pages of the approved plan, or of the run started in the Studio, built or not; `<n>` counts the failure lines and differences of the last verify, one per distinct block or check, accepted differences and live sketches' lines excluded, plus one for each failing page that has none (a typecheck error, a page the user has not confirmed, a stale page left unbuilt). When `page_verify` did not compare some pages with the mockup, end the line with how they were compared: without `page_verify`, `(compared visually, page_verify is not available)`, or `(compared by tree, page_verify is not available)` without a browser tool; otherwise `(<k> of <planned> compared visually: <why>)` or `(<k> of <planned> compared by tree: <why>)`, where `<why>` is the `unavailable` text or the answer without `pages`.
 
 Then list every page still failing after the last round, never fewer: its route, each failure line or difference, the error behind it (the console text, the failed request with its status, the typecheck error, a stale page with both versions), and your own screenshots of the visual comparison, project-relative, when you took some. Then the `notes` that qualify a pass (a role checked as the owner, writes held back), and the differences the user accepted, each with its reason.
 

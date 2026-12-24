@@ -42,6 +42,8 @@ export interface FakeRequest {
     digest?: string;
     offset?: MockupAnnotation["offset"];
     place?: Pick<MockupAnnotation, "page" | "path" | "offset" | "state">;
+    /** The pages a build starts with, or runs again. */
+    pages?: string[];
   };
 }
 

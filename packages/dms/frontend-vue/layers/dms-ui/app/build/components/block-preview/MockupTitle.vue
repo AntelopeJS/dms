@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
+import type { MockupShortcutId } from "../../utils/mockupShortcuts";
+import MockupPlaceLink from "./MockupPlaceLink.vue";
 
 /**
  * The mockup's title in the top bar, with a menu whose Rename turns it into an
  * input: Enter and a click away save, Escape puts the title back, and an empty
  * title is refused. The folder name is never renamed here.
  */
-const props = defineProps<{ title: string }>();
-const emit = defineEmits<{ rename: [title: string] }>();
+const props = defineProps<{
+  title: string;
+  diagramLink?: { to: string; tip: string; shortcut?: MockupShortcutId };
+}>();
+const emit = defineEmits<{ rename: [title: string]; leave: [] }>();
 
 const MAX_TITLE_LENGTH = 120;
 
@@ -68,7 +73,8 @@ function onBlur(): void {
 
 <template>
   <h1
-    class="text-highlighted mx-1 flex min-w-0 shrink text-sm font-semibold"
+    class="text-highlighted flex max-w-72 min-w-14 shrink items-center text-sm font-semibold"
+    :aria-current="diagramLink ? undefined : 'page'"
     data-dms-mockup-title
   >
     <span v-if="isEditing" ref="field" class="block">
@@ -85,16 +91,27 @@ function onBlur(): void {
         @blur="onBlur"
       />
     </span>
-    <UDropdownMenu v-else :items="items" :content="menuContent">
-      <UButton
-        color="neutral"
-        variant="ghost"
-        class="text-highlighted data-[state=open]:bg-elevated -mx-1 max-w-72 min-w-0 gap-1.5 rounded-md px-1 py-0.5 text-sm"
-        data-dms-mockup-title-menu
-      >
-        <span class="truncate">{{ title }}</span>
-        <UIcon name="i-ph-caret-down" class="text-muted size-3.5 shrink-0" />
-      </UButton>
-    </UDropdownMenu>
+    <template v-else>
+      <MockupPlaceLink
+        v-if="diagramLink"
+        place="diagram"
+        :label="title"
+        v-bind="diagramLink"
+        @follow="emit('leave')"
+      />
+      <UDropdownMenu :items="items" :content="menuContent">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          class="text-highlighted data-[state=open]:bg-elevated gap-1.5 rounded-md px-1 py-0.5 text-sm font-semibold"
+          :class="diagramLink ? 'shrink-0' : 'min-w-0'"
+          :aria-label="diagramLink && t('dms.mockup.title_menu')"
+          data-dms-mockup-title-menu
+        >
+          <span v-if="!diagramLink" class="truncate">{{ title }}</span>
+          <UIcon name="i-ph-caret-down" class="text-muted size-3.5 shrink-0" />
+        </UButton>
+      </UDropdownMenu>
+    </template>
   </h1>
 </template>

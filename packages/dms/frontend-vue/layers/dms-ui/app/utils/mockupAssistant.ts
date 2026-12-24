@@ -17,7 +17,7 @@ export const MOCKUP_ASSISTANT_PROMPT_EVENT = "dms:assistant-prompt";
 
 /**
  * What a request comes from: a custom zone's "Ask the AI to change it", the
- * editor's "Build it", or its "Resolve with AI" over the open comments.
+ * build page, or the editor's "Resolve with AI" over the open comments.
  */
 export type MockupAssistantPromptSource =
   "custom-zone" | "build" | "resolve-comments";
@@ -71,7 +71,8 @@ export interface MockupAssistantPrompt {
  * The event the DMS assistant dispatches on `window` when a run it makes for
  * a mockup starts, and again when it ends: a build, or a resolve of the open
  * comments. While one runs, the editor's "Build it" or "Resolve with AI"
- * reads that it does, and a click still dispatches
+ * reads that it does, and "Open the conversation" on the build page or a
+ * click on "Resolve with AI" still dispatches
  * {@link MOCKUP_ASSISTANT_PROMPT_EVENT}, which opens the conversation.
  *
  * ```typescript

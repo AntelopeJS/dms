@@ -10,6 +10,7 @@ import {
   MILLISECONDS_PER_SECOND,
 } from "@antelopejs/interface-dms/utils/internal/time";
 import type { DmsAiConfig } from "./ai-config";
+import type { UserErasureConfig } from "./user-erasure-config";
 
 export interface OAuthProviderCredentials {
   clientId: string;
@@ -184,7 +185,8 @@ export interface LoginPrefillConfig {
 }
 
 /**
- * How replicas share the default tenant's first provisioning. Replicas compare
+ * How replicas share the default tenant's first provisioning, and show each
+ * other they still run before a workspace deletion. Replicas compare
  * no clocks: a holder is judged stopped when its token stays unchanged for
  * `staleAfterMs` of the observer's own time.
  */
@@ -281,7 +283,7 @@ export type DmsHtmlRenderConfig = Omit<HtmlRenderConfig, "renderEndpoint"> &
 
 /** The record-level audit trail. */
 export interface AuditConfig {
-  /** How many days an audit event is kept before the nightly purge deletes it. Defaults to 365. */
+  /** How many days an audit event is kept before the nightly purge of the event store deletes it. Defaults to 365. */
   retentionDays?: number;
 }
 
@@ -315,6 +317,7 @@ export interface Config {
    */
   docsPreview?: boolean;
   provisioningLease?: Partial<ProvisioningLeaseConfig>;
+  userErasure?: Partial<UserErasureConfig>;
   mcp?: McpConfig;
   ai?: DmsAiConfig;
   builder?: BuilderConfig;
@@ -398,10 +401,10 @@ export function assertAuditConfig(config: Config): void {
   );
 }
 
-/** How long audit events are kept, in milliseconds. */
-export function getAuditRetentionMs(): number {
+/** How many days audit events are kept. */
+export function getAuditRetentionDays(): number {
   const days = RETENTION_DAYS.safeParse(globalConfig.audit?.retentionDays);
-  return (days.data ?? DEFAULT_AUDIT_RETENTION_DAYS) * MILLISECONDS_PER_DAY;
+  return days.data ?? DEFAULT_AUDIT_RETENTION_DAYS;
 }
 
 const DEFAULT_PROVISIONING_LEASE: ProvisioningLeaseConfig = {

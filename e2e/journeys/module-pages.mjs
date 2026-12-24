@@ -199,6 +199,8 @@ export const journeys = [
     async run(/** @type {Ctx} */ ctx) {
       const watcher = await signedIn(ctx, "watcher");
       await watcher.goto(USERS);
+      await watcher.click({ role: "combobox", name: "Page size" });
+      await watcher.click({ role: "option", name: "25" });
       const writer = await ctx.tab("admin", "writer");
       const name = ctx.unique("Realtime User");
       await createUser(writer, name, ctx.email("realtime-user"));

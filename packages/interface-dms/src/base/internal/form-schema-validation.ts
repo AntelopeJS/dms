@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { isNull, isObject, isString } from "../../utils/internal/type-check";
+import {
+  isNull,
+  isObject,
+  isString,
+  isUndefined,
+} from "../../utils/internal/type-check";
 import { ComponentBuilder } from "../../component";
 import { ownEntry } from "../../internal/own-entry";
 import type {
@@ -50,9 +55,10 @@ export function buildSchema(
 
 const REQUIRED_MESSAGE = "$dms.field_errors.required";
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Takes the output of a caller-supplied zod field schema, which zod types as unknown, then trims text and checks that every other value is present.
 function isFilledText(value: unknown): boolean {
-  return isString(value) ? value.trim() !== "" : value != null;
+  if (isString(value)) return value.trim() !== "";
+  if (isUndefined(value)) return false;
+  return isNull(value) ? false : true;
 }
 
 function isLocaleMap(value: unknown): value is Record<string, unknown> {

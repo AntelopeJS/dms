@@ -64,6 +64,10 @@ export enum Hook {
    */
   MEMBER_BEING_CHANGED = "member:being-changed",
   MEMBER_ADDED = "member:added",
+  /**
+   * Members are leaving a workspace. Fired just before their rows are deleted,
+   * and again when a server stop cut the deletion of an account there.
+   */
   MEMBER_REMOVED = "member:removed",
   USER_REGISTERED = "user:registered",
   /**
@@ -71,8 +75,16 @@ export enum Hook {
    * (`reason: "self"`). Fired once the DMS has removed what it keeps about
    * them (memberships, sessions, notifications, sign-in links and the user
    * row); a module keeping per-user or per-tenant rows of its own deletes
-   * them here, `tenantIds` naming the workspaces the user belonged to. A
-   * failing handler is logged and does not bring the account back.
+   * them here, `tenantIds` naming the workspaces the user belonged to.
+   *
+   * A handler that throws does not bring the account back, nor stop the
+   * handlers after it. The DMS runs it again, after a restart too, until it
+   * succeeds. A module that is no longer installed has 30 days to come back.
+   *
+   * A handler must therefore accept to run twice, to run after a try that
+   * stopped halfway, and to run long after the deletion. By then a new account
+   * may use the same email: match on `userId`, and leave alone what carries
+   * only the email and is newer than `deletedAt`.
    */
   USER_DELETED = "user:deleted",
 }
@@ -228,6 +240,12 @@ export interface UserDeletedHookPayload {
   /** The workspaces the user was a member of, left before the deletion. */
   tenantIds: string[];
   reason: UserDeletionReason;
+  /**
+   * When the account was deleted, the same on every run of a handler. What
+   * carries `email` and is newer may belong to a new account. Absent when the
+   * installed DMS is older than this field.
+   */
+  deletedAt?: Date;
 }
 
 export interface UserRegisteredHookPayload {

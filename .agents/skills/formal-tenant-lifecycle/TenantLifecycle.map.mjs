@@ -24,6 +24,7 @@ const ATTEMPT = new Map([
   ["admitFailed", "Not admitted, the database failed"],
   ["refusedPaused", "Refused 409, paused"],
   ["refusedClosed", "Refused, closed"],
+  ["stopped", "Process stopped"],
 ]);
 
 const OWNER = new Map([
@@ -50,6 +51,7 @@ const DELETER = new Map([
   ["closeRead", "Closing"],
   ["closeCas", "Closing"],
   ["closeReread", "Testing that nothing is active"],
+  ["retire", "Retiring stopped admissions"],
   ["blocked", "Close rejected, data kept"],
   ["deleting", "Deleting tenant data"],
 ]);
@@ -119,6 +121,8 @@ const STEPS = {
   ResumeStale: "another write moved the revision, it reads again",
   ResumeUnknownLanded: "the resume lands, its answer is unknown",
   ResumeUnknownLost: "the resume is lost, its answer is unknown",
+  Stop: "the invocation's process stops",
+  Retire: "a stopped process's admission is retired",
   CloseStart: "the deletion closes admission",
   CloseRead: "the close reads the row",
   CloseApplied: "closed is written",

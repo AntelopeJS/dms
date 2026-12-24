@@ -20,6 +20,13 @@ import {
 } from "../../utils/type-check";
 import { isJsonObject, type JsonObject } from "../../build/utils/json";
 import { isRecord } from "../../build/utils/record";
+import {
+  NO_SUBSCRIPTION,
+  type PageSubscription,
+  readSubscription,
+  recordTopicChanges,
+  recordTopicEvent,
+} from "../../build/utils/pageSubscription";
 import type { JsonValue } from "../../types/json";
 
 const REALTIME_CONNECTION_PATH = "/api/realtime/connection";
@@ -209,6 +216,7 @@ const handleEvent =
       return;
     }
     if (isRealtimeEvent(data)) {
+      recordTopicEvent(data.topic);
       dispatchToHandlers(state, data.topic, data);
     }
   };
@@ -386,28 +394,13 @@ const connectTab = (
   };
 };
 
-/** The topics a page subscription answered, none when it answered none. */
-const readPageTopics = async (response: Response): Promise<string[]> => {
-  let answer: unknown;
-  try {
-    answer = await response.json();
-  } catch {
-    return [];
-  }
-  const topics = isRecord(answer) ? answer.topics : undefined;
-  return Array.isArray(topics)
-    ? topics.filter((topic): topic is string => isString(topic))
-    : [];
-};
-
-/** Subscribes the session to `pageId`, or to no page; returns its topics. */
 const callPageEndpoint = async (
   state: UserRealtimeState,
   pageId: string | null,
   baseUrl: string,
-): Promise<string[]> => {
+): Promise<PageSubscription> => {
   const sessionId = state.sessionId.value;
-  if (!sessionId) return [];
+  if (!sessionId) return NO_SUBSCRIPTION;
   const headers = { [SESSION_HEADER]: sessionId };
   const url = pageId
     ? `${baseUrl}${REALTIME_SUBSCRIBE_PATH_PREFIX}${pageId}`
@@ -417,7 +410,7 @@ const callPageEndpoint = async (
     headers,
     credentials: "include",
   });
-  return pageId && response.ok ? readPageTopics(response) : [];
+  return pageId && response.ok ? readSubscription(response) : NO_SUBSCRIPTION;
 };
 
 const applyDesiredPage = async (
@@ -428,11 +421,12 @@ const applyDesiredPage = async (
   const sessionId = state.sessionId.value;
   if (state.appliedPageId.value === desired) return;
   if (!sessionId) return;
-  const topics = await callPageEndpoint(state, desired, baseUrl);
+  const subscription = await callPageEndpoint(state, desired, baseUrl);
 
   if (state.sessionId.value !== sessionId) return;
   state.appliedPageId.value = desired;
-  state.pageTopics.value = topics;
+  recordTopicChanges(subscription);
+  state.pageTopics.value = subscription.topics;
 };
 
 /**

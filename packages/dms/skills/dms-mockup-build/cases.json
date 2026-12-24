@@ -81,6 +81,22 @@
       }
     },
     {
+      "id": "plugin-dms-mockup-build-started-in-studio",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "/dms-mockup-build Build the mockup \"order-desk\". I started this build in the Studio and approve it for these pages only: \"Orders\", \"Order\". The dms MCP and the builder MCP are running.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms-best-practices",
+          "dms-page-design"
+        ],
+        "mustMention": ["mockup_build_run", "mockup_report_build"]
+      }
+    },
+    {
       "id": "plugin-dms-mockup-build-no-verify-casual",
       "area": "dms",
       "style": "casual",

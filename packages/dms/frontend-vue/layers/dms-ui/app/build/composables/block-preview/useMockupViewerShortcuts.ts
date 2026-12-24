@@ -38,6 +38,8 @@ interface ViewerShortcutsOptions {
   chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
+  /** Leaves the build page, back to the Overview. */
+  closeBuild: () => void;
   /** Closes the floating panel in view, History or Health; false when none is open. */
   closePanel: () => boolean;
   mode: Readonly<Ref<MockupMode>>;
@@ -88,10 +90,11 @@ function hasSelection(editing: MockupEditing): boolean {
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
  * Escape a field of the inspector left, and by an Escape the preview frame
- * reports. Outside the Pages mode, undo and redo take back the design
+ * reports. In the Design system mode, undo and redo take back the design
  * system's writes, the tools and the zoom keys act on that mode's canvas, and
- * no key reaches the hidden page. Escape steps back from
- * the innermost thing going on: an armed block, the comment tool, a pin, a
+ * no key reaches the hidden page; the build page takes the search, the sheet
+ * and the Escape that leaves it. Escape steps back from the innermost thing
+ * going on: an armed block, the comment tool, a pin, a
  * selected item (its block stays selected), the selection, an isolated page
  * of the Overview, and in Preview, the comment tool or a pin before Preview
  * itself. An open floating panel closes before any of them. The actions on a
@@ -183,6 +186,7 @@ export function useMockupViewerShortcuts(
     redo: always(redo),
     back_to_current: always(history.backToCurrent),
     close_page: always(options.closePage),
+    close_build: always(options.closeBuild),
     fit_all: always(() => zoomed().fitAll()),
     reset_zoom: always(() => zoomed().reset()),
     preview: always(
@@ -199,7 +203,8 @@ export function useMockupViewerShortcuts(
   };
 
   const view = computed((): MockupView => {
-    if (!isPages.value) return "design";
+    if (options.mode.value === "design") return "design";
+    if (options.mode.value === "build") return "build";
     if (options.isDatabase.value) return "database";
     if (options.isOverview.value) {
       return options.isReadOnly.value ? "overview_version" : "overview";

@@ -20,6 +20,7 @@ import {
 import { claimsOf } from "../helpers/data-tools";
 import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
+import { erasuresEnded } from "../helpers/db";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -277,7 +278,7 @@ describe("[integration] audit trail of a deleted member", () => {
     );
     expect(deletion.status, JSON.stringify(deletion.data)).to.equal(HTTP_OK);
 
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await erasuresEnded();
     const [erased, kept] = await auditEventsOf(AUDITED_CONTACTS_TABLE, id);
     expect(erased.actor).to.deep.equal({
       kind: "user",

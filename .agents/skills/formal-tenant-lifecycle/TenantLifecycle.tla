@@ -1,16 +1,12 @@
 --------------------------- MODULE TenantLifecycle ---------------------------
-(***************************************************************************)
-(* The tenant lifecycle row of @antelopejs/interface-dms: one row per      *)
-(* tenant that admits producers, holds a temporary barrier and closes      *)
-(* admission for good before deletion. Each await on the database is one   *)
-(* step. A read is `state()`, and a write is one `atomicMutation`, a       *)
-(* compare-and-set on `revision` that is atomic on its own.                *)
-(*                                                                         *)
-(* model.ts is packages/interface-dms/src/db/internal/                     *)
-(* tenantLifecycle.model.ts, lifecycle.ts is packages/interface-dms/src/   *)
-(* tenant-lifecycle.ts and deleted.ts is packages/dms/src/hooks/           *)
-(* tenant-deleted.ts.                                                      *)
-(***************************************************************************)
+(* The tenant lifecycle row of @antelopejs/interface-dms: one row per tenant
+   that admits producers, holds a temporary barrier and closes admission for
+   good before deletion. Each await on the database is one step. A read is
+   `state()`, and a write is one atomic `atomicMutation` on `revision`.
+
+   model.ts is packages/interface-dms/src/db/internal/tenantLifecycle.model.ts,
+   lifecycle.ts is packages/interface-dms/src/tenant-lifecycle.ts and
+   deleted.ts is packages/dms/src/hooks/tenant-deleted.ts. *)
 EXTENDS FiniteSets, Naturals
 
 CONSTANTS
@@ -20,7 +16,7 @@ CONSTANTS
   MaxFaults, \* database calls that throw, or answer "unknown"
   NoBarrier  \* barrierId null
 
-(* RELEASE_ATTEMPTS of lifecycle.ts:9. Every release tries `finish` this often.
+(* RELEASE_ATTEMPTS of lifecycle.ts:13. Every release tries `finish` this often.
    check.mjs fails with BROKEN ReleaseAttempts when the two differ. *)
 ReleaseAttempts == 3
 
@@ -52,10 +48,10 @@ NoSnap == [rev |-> 0, active |-> {}]
 AttemptSteps == {
   "idle", "admitRead", "admitCas", "work", "finishRead", "finishCas",
   "releaseRead", "releaseCas", "done", "refused", "failed",
-  "uncertain", "admitFailed", "refusedPaused", "refusedClosed"}
+  "uncertain", "admitFailed", "refusedPaused", "refusedClosed", "stopped"}
 PauseSteps == {"idle", "observed", "pauseRead", "pauseCas", "held", "lost", "pauseFailed"}
 ResumeSteps == {"idle", "resumeRead", "resumeCas", "resumed", "resumeRefused", "resumeFailed"}
-DeleterSteps == {"idle", "closeRead", "closeCas", "closeReread", "blocked", "deleting"}
+DeleterSteps == {"idle", "closeRead", "closeCas", "closeReread", "retire", "blocked", "deleting"}
 
 TypeOK ==
   /\ row \in Rows
@@ -70,7 +66,7 @@ TypeOK ==
   /\ pausedAdmit \in BOOLEAN
   /\ owed \in [Attempts -> BOOLEAN]
 
-(* state() initializes the row once (model.ts:22-43). A loser of that insert
+(* state() initializes the row once (model.ts:23-44). A loser of that insert
    reads the winner's row and writes nothing, so the model starts with it. *)
 Init ==
   /\ row = [rev |-> 0, closed |-> FALSE, barrier |-> NoBarrier, active |-> {}]
@@ -88,7 +84,7 @@ Init ==
 CanFault == faults < MaxFaults
 Fault == faults' = faults + 1
 
-(* transition() sends expectedRevision and a fresh nextRevision (model.ts:49-57). *)
+(* transition() sends expectedRevision and a fresh nextRevision (model.ts:50-58). *)
 Applies(c) == row.rev = snap[c].rev
 Patch(r, field, value) == [r EXCEPT !.rev = @ + 1, ![field] = value]
 Remember(c) == snap' = [snap EXCEPT ![c] = [rev |-> row.rev, active |-> row.active]]
@@ -98,7 +94,7 @@ AllResumed ==
   /\ \A o \in Owners : resuming[o] \in {"resumed", "resumeRefused"}
   /\ \E o \in Owners : resuming[o] = "resumed"
 
-(* ---- runTenantLifecycleOperation (lifecycle.ts:93-124) and model.admit ---- *)
+(* ---- runTenantLifecycleOperation (lifecycle.ts:97-128) and model.admit ---- *)
 
 MoveAttempt(a, to) == attempt' = [attempt EXCEPT ![a] = to]
 
@@ -111,7 +107,7 @@ Start(a) ==
   /\ UNCHANGED <<row, snap, faults, pausedAdmit>>
   /\ AttemptOthersKeep
 
-(* The closed throw (model.ts:67), then the barrier's 409 (model.ts:68-72). *)
+(* The closed throw (model.ts:68), then the barrier's 409 (model.ts:69-73). *)
 AdmitRead(a) ==
   /\ attempt[a] = "admitRead"
   /\ IF row.closed
@@ -133,7 +129,7 @@ Admitted(a) ==
   /\ row' = Patch(row, "active", snap[a].active \cup {a})
   /\ pausedAdmit' = (pausedAdmit \/ row.barrier # NoBarrier)
 
-(* model.ts:73-78, then lifecycle.ts:102 calls work. *)
+(* model.ts:74-79, then lifecycle.ts:106 calls work. *)
 AdmitApplied(a) ==
   /\ attempt[a] = "admitCas"
   /\ Applies(a)
@@ -143,7 +139,7 @@ AdmitApplied(a) ==
   /\ UNCHANGED <<faults, owed>>
   /\ AttemptOthersKeep
 
-(* The while (true) of model.ts:65 reads again. *)
+(* The while (true) of model.ts:66 reads again. *)
 AdmitStale(a) ==
   /\ attempt[a] = "admitCas"
   /\ ~Applies(a)
@@ -152,7 +148,7 @@ AdmitStale(a) ==
   /\ UNCHANGED <<row, faults, pausedAdmit, owed>>
   /\ AttemptOthersKeep
 
-(* "unknown" throws (model.ts:58-59) before work runs, whether the write landed or not. *)
+(* "unknown" throws (model.ts:59-60) before work runs, whether the write landed or not. *)
 AdmitUnknownLanded(a) ==
   /\ attempt[a] = "admitCas"
   /\ Applies(a)
@@ -171,28 +167,28 @@ AdmitUnknownLost(a) ==
   /\ UNCHANGED <<row, pausedAdmit, owed>>
   /\ AttemptOthersKeep
 
-(* lifecycle.ts:102 resolves, and lifecycle.ts:121-122 finishes. *)
+(* lifecycle.ts:106 resolves, and lifecycle.ts:125-126 finishes. *)
 WorkSucceeds(a) ==
   /\ attempt[a] = "work"
   /\ MoveAttempt(a, "finishRead")
   /\ UNCHANGED <<row, snap, faults, pausedAdmit, owed>>
   /\ AttemptOthersKeep
 
-(* lifecycle.ts:106-118: a 4xx, by isClientErrorStatus (lifecycle.ts:21-23). *)
+(* lifecycle.ts:110-122: a 4xx, by isClientErrorStatus (lifecycle.ts:25-27). *)
 WorkRefuses(a) ==
   /\ attempt[a] = "work"
   /\ MoveAttempt(a, "releaseRead")
   /\ UNCHANGED <<row, snap, faults, pausedAdmit, owed>>
   /\ AttemptOthersKeep
 
-(* lifecycle.ts:103-119: any other throw keeps the admission. *)
+(* lifecycle.ts:107-123: any other throw keeps the admission. *)
 WorkFails(a) ==
   /\ attempt[a] = "work"
   /\ MoveAttempt(a, "failed")
   /\ UNCHANGED <<row, snap, faults, pausedAdmit, owed>>
   /\ AttemptOthersKeep
 
-(* model.finish (model.ts:113-122). Each caller runs it from its own steps. *)
+(* model.finish (model.ts:114-123). Each caller runs it from its own steps. *)
 ReadRow(a, cas, end) ==
   /\ IF a \in row.active
        THEN MoveAttempt(a, cas) /\ Remember(a)
@@ -242,7 +238,7 @@ UnknownIsLost(a, end) ==
 FinishRead(a) == attempt[a] = "finishRead" /\ ReadRow(a, "finishCas", "done")
 FinishApplied(a) == attempt[a] = "finishCas" /\ RemoveLands(a, "done")
 FinishStale(a) == attempt[a] = "finishCas" /\ RemoveConflicts(a, "finishRead")
-(* releaseAttempt (lifecycle.ts:53-71) tries `finish` RELEASE_ATTEMPTS times
+(* releaseAttempt (lifecycle.ts:57-75) tries `finish` RELEASE_ATTEMPTS times
    and finish is idempotent, so a throw or an unknown answer reads the row
    again. The attempts run out only after RELEASE_ATTEMPTS faults, which the
    assumption above rules out. *)
@@ -269,7 +265,7 @@ Observe(o) ==
   /\ UNCHANGED <<row, snap, resuming, faults>>
   /\ OwnerOthersKeep
 
-(* model.ts:90-92: false on a closed row, any barrier or a moved revision. *)
+(* model.ts:91-93: false on a closed row, any barrier or a moved revision. *)
 PauseRead(o) ==
   /\ pausing[o] = "observed"
   /\ IF row.closed \/ row.barrier # NoBarrier \/ row.rev # expected[o]
@@ -296,7 +292,7 @@ PauseApplied(o) ==
   /\ UNCHANGED <<resuming, expected, faults>>
   /\ OwnerOthersKeep
 
-(* One compare-and-set only (model.ts:82, 93): a stale pause answers false. *)
+(* One compare-and-set only (model.ts:83, 94): a stale pause answers false. *)
 PauseStale(o) ==
   /\ pausing[o] = "pauseCas"
   /\ ~Applies(o)
@@ -332,7 +328,7 @@ ResumeStart(o) ==
   /\ UNCHANGED <<row, snap, pausing, expected, faults>>
   /\ OwnerOthersKeep
 
-(* model.ts:102-103: false on a closed row or another owner's barrier. *)
+(* model.ts:103-104: false on a closed row or another owner's barrier. *)
 ResumeRead(o) ==
   /\ resuming[o] = "resumeRead"
   /\ IF row.closed \/ row.barrier \notin {NoBarrier, o}
@@ -348,8 +344,8 @@ ResumeReadFaults(o) ==
   /\ UNCHANGED <<row, snap, pausing, expected>>
   /\ OwnerOthersKeep
 
-(* model.ts:104. With no barrier held it still moves the revision, which
-   revokes a delayed pause (model.ts:96). *)
+(* model.ts:105. With no barrier held it still moves the revision, which
+   revokes a delayed pause (model.ts:97). *)
 ResumeApplied(o) ==
   /\ resuming[o] = "resumeCas"
   /\ Applies(o)
@@ -385,6 +381,17 @@ ResumeUnknownLost(o) ==
   /\ UNCHANGED <<row, pausing, expected>>
   /\ OwnerOthersKeep
 
+(* The process of an admitted attempt ends, with no call left in flight. *)
+Stop(a) ==
+  /\ attempt[a] \in {"admitCas", "work", "finishRead", "finishCas",
+                     "releaseRead", "releaseCas", "failed", "uncertain"}
+  /\ MoveAttempt(a, "stopped")
+  /\ Forget(a)
+  /\ UNCHANGED <<row, faults, pausedAdmit, owed>>
+  /\ AttemptOthersKeep
+
+Stopped(attempts) == \A a \in attempts : attempt[a] = "stopped"
+
 (* ---- closeTenantLifecycleAdmission, then the deletion (deleted.ts:20-26) -- *)
 
 DeleterOthersKeep == UNCHANGED <<attempt, pausing, resuming, expected, pausedAdmit, owed>>
@@ -397,7 +404,7 @@ CloseStart ==
   /\ UNCHANGED <<row, snap, faults>>
   /\ DeleterOthersKeep
 
-(* model.ts:127-128: an already closed row skips the write. *)
+(* model.ts:128-129: an already closed row skips the write. *)
 CloseRead ==
   /\ deleter = "closeRead"
   /\ IF row.closed
@@ -415,7 +422,7 @@ CloseApplied ==
   /\ UNCHANGED <<closes, faults>>
   /\ DeleterOthersKeep
 
-(* The `continue` of model.ts:129. *)
+(* The `continue` of model.ts:130. *)
 CloseStale ==
   /\ deleter = "closeCas"
   /\ ~Applies("deleter")
@@ -424,17 +431,28 @@ CloseStale ==
   /\ UNCHANGED <<row, closes, faults>>
   /\ DeleterOthersKeep
 
-(* model.ts:131-137: quiescence is tested on a fresh read after closing. A
+(* model.ts:132-138: quiescence is tested on a fresh read after closing. A
    resolved close lets cleanupTenantData delete (deleted.ts:21-25), a rejected
    one preserves the data. *)
 CloseReread ==
   /\ deleter = "closeReread"
-  /\ deleter' = IF row.closed /\ row.active = {} THEN "deleting" ELSE "blocked"
+  /\ deleter' = IF row.closed /\ row.active = {} THEN "deleting"
+                ELSE IF row.closed /\ Stopped(row.active) THEN "retire"
+                ELSE "blocked"
   /\ UNCHANGED <<row, snap, closes, faults>>
   /\ DeleterOthersKeep
 
+(* retireStoppedAttempts, then the close again. *)
+Retire(a) ==
+  /\ deleter = "retire"
+  /\ a \in row.active
+  /\ row' = Patch(row, "active", row.active \ {a})
+  /\ deleter' = IF row.active = {a} THEN "closeRead" ELSE "retire"
+  /\ UNCHANGED <<snap, closes, faults>>
+  /\ DeleterOthersKeep
+
 CloseReadFaults ==
-  /\ deleter \in {"closeRead", "closeReread"}
+  /\ deleter \in {"closeRead", "closeReread", "retire"}
   /\ CanFault /\ Fault
   /\ deleter' = "blocked"
   /\ UNCHANGED <<row, snap, closes>>
@@ -478,6 +496,7 @@ OwnerStep(o) ==
 DeleterStep ==
   \/ CloseStart \/ CloseRead \/ CloseApplied \/ CloseStale \/ CloseReread
   \/ CloseReadFaults \/ CloseUnknownLanded \/ CloseUnknownLost
+  \/ (\E a \in Attempts : Retire(a))
 
 Busy ==
   \/ \E a \in Attempts : AttemptStep(a)
@@ -490,7 +509,7 @@ Quiescent == ~ENABLED <<Busy>>_vars
 
 Done == Quiescent /\ UNCHANGED vars
 
-Next == Busy \/ Done
+Next == Busy \/ (\E a \in Attempts : Stop(a)) \/ Done
 
 Spec == Init /\ [][Next]_vars
 
@@ -529,7 +548,7 @@ FailureRetains ==
 ResumeAdmits ==
   Quiescent =>
     \A a \in Attempts :
-      owed[a] => attempt[a] \in {"done", "refused", "failed", "refusedClosed"}
+      owed[a] => attempt[a] \in {"done", "refused", "failed", "refusedClosed", "stopped"}
 
 (* ---- the temporal form, run by Live.cfg outside the shared runner ---------- *)
 
@@ -541,7 +560,7 @@ FairSpec ==
 
 AdmittedOrClosed(a) == attempt[a] \in {"work", "finishRead", "finishCas", "releaseRead",
                                         "releaseCas", "done", "refused", "failed",
-                                        "refusedClosed"}
+                                        "refusedClosed", "stopped"}
 
 EventuallyQuiescent == <>Quiescent
 

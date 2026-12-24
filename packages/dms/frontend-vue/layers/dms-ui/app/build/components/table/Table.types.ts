@@ -14,6 +14,7 @@ import type {
   Table,
   VisibilityState,
 } from "@tanstack/vue-table";
+import type { TableColumnMeta } from "../../composables/table/types";
 import type { LabeledColumn } from "../../composables/table/useTableColumns";
 import type { SortValueKind } from "../../composables/table-view/utils/sortableColumns";
 import type {
@@ -81,6 +82,7 @@ export type TableReorder = TableViewDisplayReorder;
 export type TableViewsPlacement = "band" | "header";
 
 export type TableColumn<T> = ColumnDef<T> & {
+  meta?: TableColumnMeta;
   type?: DataTypeConfig;
   /** Wrap the default cell renderer without clipping; custom cell slots own their layout. */
   cellWrap?: boolean;

@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
+import { Logging } from "@antelopejs/interface-core/logging";
 import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
+import { CROSS_INSTANCE, type Stream } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   CreateReadUrl,
@@ -12,7 +14,6 @@ import {
   DeleteFile,
   FileExists,
 } from "@antelopejs/interface-file-storage";
-import { TenantModel } from "@antelopejs/interface-dms/db";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { ExportStatus } from "@antelopejs/interface-dms/base/types";
 import {
@@ -37,6 +38,7 @@ import {
   EXPORT_TTL_MS,
   type StreamedExport,
 } from "@antelopejs/interface-dms/base/export-jobs";
+import { getRowInstance } from "@antelopejs/interface-dms/utils/internal/row-instance";
 import { MILLISECONDS_PER_HOUR } from "@antelopejs/interface-dms/utils/internal/time";
 
 export type {
@@ -287,94 +289,147 @@ export async function deleteExportFromStorage(
   }
 }
 
-const UPDATED_AT_INDEX = "updatedAt";
 const EPOCH_LOWER_BOUND = new Date(0);
 const EXPORT_DELETE_BATCH_SIZE = 10;
-const EXPORT_SWEEP_PAGE_SIZE = 100;
-const TENANT_SWEEP_BATCH_SIZE = 5;
+const EXPORT_PAGE_SIZE = 100;
 
-async function removeExportRecord(
+type ExportFileOwner = Pick<ExportJob, "_id" | "resultPath">;
+
+/**
+ * Deletes the stored file of a job, then the job. A file the storage refuses
+ * to delete is logged and keeps its job, by which a later sweep finds it. A job
+ * whose file changed since `record` was read stays too.
+ *
+ * @returns Whether this call deleted the job
+ */
+export async function removeExport(
   model: ExportJobModel,
-  record: ExportJob,
-): Promise<void> {
+  record: ExportFileOwner,
+): Promise<boolean> {
   if (record.resultPath) {
-    await deleteExportFromStorage(record.resultPath);
+    try {
+      await deleteExportFromStorage(record.resultPath);
+    } catch (error) {
+      Logging.Error(
+        `[DMS] the storage refused to delete the file '${record.resultPath}' of export '${record._id}', which a later sweep tries again:`,
+        error,
+      );
+      return false;
+    }
   }
-  await model.delete(record._id);
+  const deleted = await model.table
+    .getAll(record._id)
+    .filter((row) =>
+      row
+        .key("resultPath")
+        .default(null)
+        .eq(record.resultPath ?? null),
+    )
+    .delete()
+    .run();
+  return deleted > 0;
 }
 
-async function removeStaleRecords(
+function anonymousJob({ _id, resultPath }: ExportFileOwner) {
+  return {
+    _id,
+    status: ExportStatus.failed,
+    updatedAt: EPOCH_LOWER_BOUND,
+    resultPath,
+  };
+}
+
+async function eraseExport(
   model: ExportJobModel,
-  threshold: Date,
+  record: ExportFileOwner,
 ): Promise<void> {
+  if (await removeExport(model, record)) return;
+  const current = await model.get(record._id);
+  if (!current) return;
+  if (current.resultPath !== record.resultPath) {
+    return eraseExport(model, current);
+  }
+  await model.table.get(record._id).replace(anonymousJob(record)).run();
+}
+
+export async function eraseOrphanedExport(
+  model: ExportJobModel,
+  jobId: string,
+  resultPath: string,
+): Promise<void> {
+  if (await model.get(jobId)) return;
+  const job = anonymousJob({ _id: jobId, resultPath });
+  await model.table.insert(job, { conflict: "replace" }).run();
+  await removeExport(model, job);
+}
+
+async function forEachExport(
+  jobs: Stream<ExportJob>,
+  work: (record: ExportJob) => Promise<void>,
+): Promise<void> {
+  let cursor = "";
   while (true) {
-    const staleRecords = await model.table
-      .between(UPDATED_AT_INDEX, EPOCH_LOWER_BOUND, threshold)
-      .filter((record) =>
-        record
-          .key("status")
-          .eq(ExportStatus.completed)
-          .or(record.key("status").eq(ExportStatus.failed)),
-      )
-      .slice(0, EXPORT_SWEEP_PAGE_SIZE)
+    const page = await jobs
+      .filter((record) => record.key("_id").gt(cursor))
+      .orderBy("_id")
+      .slice(0, EXPORT_PAGE_SIZE)
       .run();
-    await runInBatches(staleRecords, EXPORT_DELETE_BATCH_SIZE, (record) =>
-      removeExportRecord(model, record),
-    );
-    if (staleRecords.length < EXPORT_SWEEP_PAGE_SIZE) return;
+    await runInBatches(page, EXPORT_DELETE_BATCH_SIZE, work);
+    if (page.length < EXPORT_PAGE_SIZE) return;
+    cursor = page[page.length - 1]._id;
   }
 }
 
-async function sweepStaleExportsForTenant(
-  tenantId: string,
-  ttlMs: number,
-): Promise<void> {
-  const threshold = new Date(Date.now() - ttlMs);
-  const model = GetModel(ExportJobModel, tenantId);
-  await removeStaleRecords(model, threshold);
-}
-
+/**
+ * Deletes the finished jobs not updated for `ttlMs`, their stored files first,
+ * those of deleted workspaces included. A job whose file the storage refuses to
+ * delete stays for the next sweep.
+ */
 export async function sweepStaleExportsAllTenants(
   ttlMs: number,
 ): Promise<void> {
-  const tenantModel = GetModel(TenantModel);
-  const tenants = await tenantModel.getAll();
-  await runInBatches(tenants, TENANT_SWEEP_BATCH_SIZE, (tenant) =>
-    sweepStaleExportsForTenant(tenant._id, ttlMs),
-  );
+  const threshold = new Date(Date.now() - ttlMs);
+  const stale = GetModel(ExportJobModel, CROSS_INSTANCE)
+    .table.between("updatedAt", EPOCH_LOWER_BOUND, threshold)
+    .filter((record) =>
+      record
+        .key("status")
+        .eq(ExportStatus.completed)
+        .or(record.key("status").eq(ExportStatus.failed)),
+    );
+  await forEachExport(stale, async (record) => {
+    await removeExport(
+      GetModel(ExportJobModel, getRowInstance(record)),
+      record,
+    );
+  });
 }
 
 /**
  * Deletes the export jobs a user started in a tenant, their stored files
- * first: an account deletion leaves none behind.
+ * first. A job whose file the storage refuses to delete stays for the next
+ * sweep, without the user: nobody can list it or download the file.
  */
 export async function deleteUserExportsInTenant(
   tenantId: string,
   userId: string,
 ): Promise<void> {
   const model = GetModel(ExportJobModel, tenantId);
-  const records = await model.table.getAll(userId, "userId").run();
-  await runInBatches(records, EXPORT_DELETE_BATCH_SIZE, (record) =>
-    removeExportRecord(model, record),
+  await forEachExport(model.table.getAll(userId, "userId"), (record) =>
+    eraseExport(model, record),
   );
 }
 
+/**
+ * Deletes every export job of a tenant, their stored files first. A job whose
+ * file the storage refuses to delete stays for the next sweep, without its
+ * user: nobody can list it or download the file.
+ */
 export async function deleteAllExportsForTenant(
   tenantId: string,
 ): Promise<void> {
   const model = GetModel(ExportJobModel, tenantId);
-  let offset = 0;
-  while (true) {
-    const records = await model.table
-      .slice(offset, offset + EXPORT_SWEEP_PAGE_SIZE)
-      .run();
-    await runInBatches(records, EXPORT_DELETE_BATCH_SIZE, async (record) => {
-      if (record.resultPath) await deleteExportFromStorage(record.resultPath);
-    });
-    if (records.length < EXPORT_SWEEP_PAGE_SIZE) break;
-    offset += EXPORT_SWEEP_PAGE_SIZE;
-  }
-  await model.table.delete().run();
+  await forEachExport(model.table, (record) => eraseExport(model, record));
 }
 
 function sanitizeFilenameSegment(segment: string): string {

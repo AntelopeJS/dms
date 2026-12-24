@@ -10,7 +10,11 @@ import {
   TENANT_SCHEMA_NAME,
 } from "@antelopejs/interface-dms/constants";
 import { forgetWrittenMembers } from "@antelopejs/interface-dms/db/internal/shared-member";
-import { announceSetupToken, grantAiReadToExistingRoles } from "./db";
+import {
+  announceSetupToken,
+  grantAiReadToExistingRoles,
+  settleObservedWrites,
+} from "./db";
 
 import {
   configureRealtime,
@@ -61,14 +65,16 @@ import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   readRowsBeforeOptedInWrites,
   recordObservedWrite,
-  settleObservedWrites,
 } from "./implementations/dms/audit-observer";
 import {
+  eraseFormerMembers,
   registerInviteExtensionCleanup,
   registerAuditTrailErasure,
+  registerMemberErasure,
   registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
+  startUserErasures,
 } from "./hooks";
 import {
   cancelScheduledBroadcast,
@@ -87,6 +93,7 @@ import {
   startPendingExtensionReport,
   stopPendingExtensionReport,
 } from "./page-extensions";
+import { accountDeletionSteps } from "./pages/account";
 import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
 import {
@@ -106,6 +113,7 @@ import {
 import { allowClientOrigin } from "./config/client-origin-cors";
 import {
   ensureDefaultTenantExists,
+  holdLifecycleAdmissions,
   provisionDefaultTenant,
   registerExistingTenantInstances,
 } from "./utils";
@@ -117,6 +125,9 @@ let staleExportsSweep: Promise<void> = Promise.resolve();
 let stopReadingRowsBeforeWrites: () => void = () => undefined;
 let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
+let stopUserErasures: (() => void) | undefined;
+let formerMembersErasure: Promise<void> | undefined;
+let stopHoldingAdmissions: () => Promise<void> = () => Promise.resolve();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
@@ -140,6 +151,7 @@ export async function construct(config: Config): Promise<void> {
   registerTenantDeletedCleanup(observeTenantDeletion);
   registerAuditTrailExport();
   registerAuditTrailErasure();
+  registerMemberErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
@@ -336,6 +348,13 @@ export function destroy(): void {
 
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
+  stopUserErasures ??= startUserErasures(accountDeletionSteps);
+  formerMembersErasure ??= eraseFormerMembers().catch((error: unknown) => {
+    Logging.Error(
+      "[DMS] could not look for the members deleted before:",
+      error,
+    );
+  });
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -351,6 +370,7 @@ export async function start(): Promise<void> {
   await configureRealtime(globalRealtimeConfig);
   await RegisterSchema(CORE_SCHEMA_NAME);
   await RegisterSchema(TENANT_SCHEMA_NAME);
+  stopHoldingAdmissions = await holdLifecycleAdmissions();
   await ensureDefaultTenantExists();
   await announceSetupToken((await GetRuntimeInfo()).dev);
   await registerExistingTenantInstances();
@@ -381,14 +401,19 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  Events.ModulesStarted.unregister(onModulesStarted);
+  stopUserErasures?.();
+  stopUserErasures = undefined;
   WriteObservers.unregister(recordObservedWrite);
   WriteObservers.unregister(forgetWrittenMembers);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
-  Events.ModulesStarted.unregister(onModulesStarted);
+  await formerMembersErasure;
+  formerMembersErasure = undefined;
   provisioningWait.abort();
   await defaultTenantProvisioning;
   await staleExportsSweep;
+  await stopHoldingAdmissions();
   UnsettleHook(Hook.DATABASE_INITIALIZED);
   stopPendingExtensionReport();
   await stopModuleUpdateWatcher();

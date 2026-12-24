@@ -1,0 +1,90 @@
+import { h, type VNodeChild } from "vue";
+import { icon, type IconName } from "./icons";
+
+type ButtonLook = "main" | "outline" | "quiet";
+
+interface ButtonOptions {
+  /** What it does, in words: its text, or its name when it only shows an icon. */
+  label: string;
+  onClick: (event: MouseEvent) => void;
+  look?: ButtonLook;
+  icon?: IconName;
+  /** Shows the icon alone, the label as its name and its tip. */
+  isIconOnly?: boolean;
+  isDisabled?: boolean;
+  /** Whether what it toggles is on; none for a button that toggles nothing. */
+  isPressed?: boolean;
+  class?: string;
+}
+
+/**
+ * The controls of the file. It opens on a customer's machine with none of the
+ * dashboard's scripts, so it draws them itself, from the design tokens the
+ * Studio's own are drawn from.
+ */
+export function button(options: ButtonOptions, ...content: VNodeChild[]) {
+  const { label, look = "quiet", isIconOnly = false } = options;
+  return h(
+    "button",
+    {
+      type: "button",
+      class: [
+        "cf-button",
+        `cf-button-${look}`,
+        isIconOnly && "cf-button-icon",
+        options.class,
+      ],
+      disabled: options.isDisabled,
+      "aria-label": isIconOnly ? label : undefined,
+      title: isIconOnly ? label : undefined,
+      "aria-pressed": options.isPressed,
+      onClick: options.onClick,
+    },
+    [
+      options.icon && icon(options.icon),
+      !isIconOnly && h("span", label),
+      ...content,
+    ],
+  );
+}
+
+/** A link that looks as a button does: one that opens the mail client. */
+export function buttonLink(options: {
+  label: string;
+  href: string;
+  look: ButtonLook;
+  icon: IconName;
+}) {
+  return h(
+    "a",
+    { class: ["cf-button", `cf-button-${options.look}`], href: options.href },
+    [icon(options.icon), h("span", options.label)],
+  );
+}
+
+interface ZoomOptions {
+  zoom: number;
+  texts: Readonly<Record<"zoom_in" | "zoom_out" | "fit", string>>;
+  step: (direction: 1 | -1) => void;
+  fit: () => void;
+}
+
+/** The zoom of the diagram, or of a page: less, how much, more, and the whole of it. */
+export function zoomControls({ zoom, texts, step, fit }: ZoomOptions) {
+  return h("div", { class: "cf-zoom" }, [
+    button({
+      label: texts.zoom_out,
+      icon: "minus",
+      isIconOnly: true,
+      onClick: () => step(-1),
+    }),
+    h("output", { class: "cf-zoom-value" }, `${Math.round(zoom * 100)}%`),
+    button({
+      label: texts.zoom_in,
+      icon: "plus",
+      isIconOnly: true,
+      onClick: () => step(1),
+    }),
+    button({ label: texts.fit, icon: "fit", isIconOnly: true, onClick: fit }),
+  ]);
+}

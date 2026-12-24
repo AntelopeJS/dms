@@ -458,4 +458,5 @@ export const MOCKUP_UI_STUBS = {
   UColorPicker: UContainer,
   USlider: UContainer,
   USkeleton: UContainer,
+  USeparator: UContainer,
 } satisfies Record<string, Component>;

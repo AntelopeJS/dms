@@ -183,6 +183,24 @@ describe("capturing a frame", () => {
     expect(svg).toContain('class="dark"');
   });
 
+  it("draws a page whose markup holds a name XML refuses, such as the data:collapsed of a chart's legend, and keeps the prefixes the chart's own SVG declares (fails when one legend leaves the whole page without an image)", async () => {
+    const frame = frameWith(`
+      <div class="legend" title="Orders">Orders</div>
+      <svg xmlns:data="ApexChartsNS"><g data:angle="0"></g></svg>`);
+    const legend = defined(frame.querySelector(".legend"));
+    legend.setAttribute("data:collapsed", "false");
+
+    await capturePreviewFrame(frame, keepSvg);
+
+    const [{ svg }] = drawn;
+    const image = new DOMParser().parseFromString(svg, "image/svg+xml");
+    expect(image.querySelector("parsererror")).toBeNull();
+    expect(image.querySelector(".legend")?.getAttribute("title")).toBe(
+      "Orders",
+    );
+    expect(svg).toContain('data:angle="0"');
+  });
+
   it("waits while a data block is loading, and draws it once it has answered (fails when the capture draws the loading state)", async () => {
     const frame = frameWith(`<div data-dms-block-state="loading">Wait</div>`);
     let isDone = false;

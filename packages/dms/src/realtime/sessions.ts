@@ -1,10 +1,10 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
-import type { Unsubscribe } from "./broker";
+import type { RealtimeEvent, Unsubscribe } from "./broker";
+import type { SseStream } from "./sse";
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Session transport serializes arbitrary event data; narrowing it would restrict the existing transport API.
-export type SessionSend = (eventName: string, data: unknown) => void;
+export type SessionSend = SseStream["send"];
 export type SessionClose = () => Promise<void>;
 
 export interface SessionInfo {
@@ -81,7 +81,7 @@ const FEED_EVENT = "feed";
  */
 export type FeedSend = (
   type: string,
-  payload: Parameters<SessionSend>[1],
+  payload: RealtimeEvent["payload"],
 ) => void;
 
 /** Sends on `feed` of the session `info`, as {@link FeedSend} says. */

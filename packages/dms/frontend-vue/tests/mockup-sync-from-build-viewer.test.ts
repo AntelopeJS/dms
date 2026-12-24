@@ -16,8 +16,6 @@ const SYNC_ROUTE = "/api/mockup/sync-from-build";
 const SYNC = "[data-dms-mockup-sync-build]";
 const OVERVIEW_SYNC = (id: string) =>
   `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-overview-sync]`;
-const OVERVIEW_DIFFERS = (id: string) =>
-  `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-built-differs]`;
 const sentSchema = z.object({
   mockup: z.string(),
   page: z.string(),
@@ -43,7 +41,14 @@ function copyOf(
 /** Antony's Home: copied from the built page, extended in the mockup, its built file unchanged. */
 const EXTENDED_HOME = copyOf({
   editedLocally: true,
-  localBlocks: [{ pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" }],
+  localBlocks: [
+    {
+      change: "added",
+      pointer: "/pages/0/tree/1",
+      type: "KpiCard",
+      id: "promo",
+    },
+  ],
 });
 
 const pages = () => [
@@ -61,7 +66,9 @@ const pages = () => [
       current: "v2",
       builtChanged: true,
       editedLocally: true,
-      localBlocks: [{ pointer: "/pages/3/tree/0", type: "KpiCard" }],
+      localBlocks: [
+        { change: "added", pointer: "/pages/3/tree/0", type: "KpiCard" },
+      ],
     },
   }),
   mockupPage({
@@ -153,10 +160,10 @@ describe("Sync from build in the top bar", () => {
     expect(button()?.getAttribute("data-dms-mockup-built-status")).toBe(
       "edited_locally",
     );
-    expect(reasonOf(SYNC)).toBe("dms.mockup.built_cause_edited");
+    expect(reasonOf(SYNC)).toContain("dms.mockup.built_hint_edited_locally");
   });
 
-  it("offers it on every page related to a built page, with the status and the cause of each, and on no other page (fails when a page in sync loses the action, or one that differs shows no cause)", async () => {
+  it("offers it on every page related to a built page, with the status and the hint of each, and disabled on a page to create (fails when a page in sync loses the action, or one that differs does not say how)", async () => {
     const shown = async (page: string) => {
       viewer?.unmount();
       await mount({ page });
@@ -172,23 +179,24 @@ describe("Sync from build in the top bar", () => {
     });
     expect(await shown("moved")).toEqual({
       status: "built_changed",
-      hint: "dms.mockup.built_cause_built",
+      hint: "dms.mockup.built_hint_built_changed",
     });
     expect(await shown("orders-plus")).toEqual({
       status: "both_changed",
-      hint: "dms.mockup.built_cause_both",
+      hint: "dms.mockup.built_hint_both_changed",
     });
     expect(await shown("notes")).toEqual({
-      status: undefined,
-      hint: undefined,
+      status: "to_create",
+      hint: "dms.mockup.built_hint_to_create",
     });
+    expect(button()?.hasAttribute("disabled")).toBe(true);
   });
 
   it("shows the action disabled, the reason in its tooltip, while the built page cannot be read (fails when the action disappears instead)", async () => {
     await mount({ page: "gone" });
 
     expect(button()?.hasAttribute("disabled")).toBe(true);
-    expect(reasonOf(SYNC)).toBe("dms.mockup.resync_blocked_builder_off");
+    expect(reasonOf(SYNC)).toContain("dms.mockup.resync_blocked_builder_off");
     await click();
     expect(runtime.confirms.asked).toEqual([]);
   });
@@ -303,18 +311,13 @@ describe("Sync from build in the Overview", () => {
     expect(button()).toBeNull();
   });
 
-  it("shows under Open on Home copied and extended in the mockup, with the warning on its title, and on no page related to no built page (fails when the Overview offers it only once the built page changed)", async () => {
+  it("shows under Open on Home copied and extended in the mockup, and on no page related to no built page (fails when the Overview offers it only once the built page changed)", async () => {
     await mount({});
 
     await click('[data-dms-mockup-overview-frame="home"]');
     expect(find(OVERVIEW_SYNC("home"))?.textContent?.trim()).toBe(
       "dms.mockup.resync",
     );
-    expect(
-      find(OVERVIEW_DIFFERS("home"))?.getAttribute(
-        "data-dms-mockup-built-differs",
-      ),
-    ).toBe("built_cause_edited");
 
     await click('[data-dms-mockup-overview-frame="notes"]');
     expect(

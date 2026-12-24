@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import {
   createExportJobs,
+  type ExportOutcome,
   type ExportWork,
   type PrintedExport,
 } from "../../../mcp/mockup-export";
@@ -19,16 +20,15 @@ const PRINTED: PrintedExport = {
   schema: true,
 };
 
-/** An export the test drives: it draws a screen, then ends, when told to. */
-function controlledWork() {
+function controlledWork(outcome: ExportOutcome = { printed: PRINTED }) {
   let draw: (drawn: number) => void = () => undefined;
   let signal: AbortSignal | undefined;
   let settle: { finish: () => void; fail: (error: Error) => void } | undefined;
   const work: ExportWork = (onDrawn, abort) => {
     draw = onDrawn;
     signal = abort;
-    return new Promise<PrintedExport>((resolve, reject) => {
-      settle = { finish: () => resolve(PRINTED), fail: reject };
+    return new Promise<ExportOutcome>((resolve, reject) => {
+      settle = { finish: () => resolve(outcome), fail: reject };
     });
   };
   return {
@@ -108,6 +108,33 @@ describe("mockup export jobs", () => {
     export_.finish();
     await started.finished;
     expect(jobs.status(mockupName("other"), started.id)).to.equal(undefined);
+  });
+
+  it("keeps the pictures of a done job for the viewer, by the job's own id and mockup, and leaves them out of its view (fails when a status answer carries every PNG, or a replaced job's id opens the next one's pictures)", async () => {
+    const jobs = createExportJobs();
+    const orders = Buffer.from("orders");
+    const first = controlledWork({
+      printed: PRINTED,
+      shots: new Map([["orders", orders]]),
+    });
+    const started = jobs.start(FLEET, 2, first.work);
+    if (started === undefined) throw new Error("the job did not start");
+    expect(jobs.shot(FLEET, started.id, "orders")).to.equal(undefined);
+    first.finish();
+    expect(await started.finished).to.deep.equal({
+      status: "done",
+      ...PRINTED,
+    });
+    expect(jobs.shot(FLEET, started.id, "orders")).to.equal(orders);
+    expect(jobs.shot(FLEET, started.id, "vehicles")).to.equal(undefined);
+    expect(jobs.shot(mockupName("other"), started.id, "orders")).to.equal(
+      undefined,
+    );
+    const next = controlledWork({ printed: PRINTED });
+    const second = jobs.start(FLEET, 2, next.work);
+    next.finish();
+    await second?.finished;
+    expect(jobs.shot(FLEET, started.id, "orders")).to.equal(undefined);
   });
 
   it("aborts the running jobs as the module stops, and waits until each one ended (fails when a capture outlives the module)", async () => {

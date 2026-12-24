@@ -9,6 +9,7 @@ import {
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
 import {
+  answerPageTopics,
   startTableRealtime,
   stopTableRealtime,
   publishTableEvent,
@@ -26,6 +27,8 @@ import type {
   TableViewDisplayContext,
 } from "../layers/dms-ui/app/composables/table-view/types";
 
+const ROW_TOPIC = "tableview:row:/api/orders";
+const REPORT_TOPIC = "orders:report";
 const apps: Array<{ unmount: () => void }> = [];
 const requests: string[] = [];
 const countIds: string[][] = [];
@@ -84,6 +87,7 @@ beforeEach(async () => {
   usePreferences().removePreference("tables");
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER);
   await startTableRealtime();
+  answerPageTopics("orders", [ROW_TOPIC, REPORT_TOPIC]);
 });
 
 afterEach(async () => {
@@ -131,7 +135,9 @@ const boardConfig: Partial<TableViewConfig<Data>> = {
   ],
 };
 
-async function mount(config: Partial<TableViewConfig<Data>>) {
+async function mount(
+  config: NonNullable<Parameters<typeof mountTableView>[0]>,
+) {
   const result = await mountTableView(config);
   apps.push(result.app);
   await settleTable();
@@ -219,6 +225,24 @@ it("reads the list again once the session subscribes to the page", async () => {
     await useUserRealtime().setPage("orders");
     await settleTable();
     expect(requests).toContain("/api/orders/list");
+  } finally {
+    await useUserRealtime().setPage(null);
+  }
+});
+
+it("reads the list once more, not twice, when it follows two topics of the page (fails when each topic owes a read of its own)", async () => {
+  await mount({
+    ...boardConfig,
+    defaultDisplay: "table",
+    realtimeTopic: REPORT_TOPIC,
+  });
+  requests.length = 0;
+  try {
+    await useUserRealtime().setPage("orders");
+    await settleTable();
+    expect(requests.filter((url) => url === "/api/orders/list")).toHaveLength(
+      1,
+    );
   } finally {
     await useUserRealtime().setPage(null);
   }

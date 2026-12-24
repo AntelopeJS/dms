@@ -7,7 +7,7 @@ import {
   type WorldPoint,
 } from "../../components/flow-canvas/canvasCamera";
 import type { PreviewRect } from "./blockPreviewMessages";
-import type { ViewportRoom } from "./canvasRoom";
+import { roomOf, type CanvasCover, type ViewportRoom } from "./canvasRoom";
 import { MOCKUP_WIDTHS } from "./mockup";
 import type { OverviewArrow } from "./mockupOverviewArrows";
 import type { PagePoint } from "./mockupPins";
@@ -22,10 +22,16 @@ export const OVERVIEW_MIN_HEIGHT = 800;
 export const OVERVIEW_MAX_COLUMNS = 8;
 
 /** The space between two frames of a row, in the frames' own pixels. */
-const COLUMN_GAP = 160;
+export const COLUMN_GAP = 160;
 
-/** The space between two rows, which holds the titles of the row below. */
-const ROW_GAP = 400;
+/** The room under a row that the arrows run across in, with their labels. */
+export const ARROWS_ROOM = 440;
+
+/** The room over a row that the titles of its frames take. */
+export const TITLES_ROOM = 400;
+
+/** The space between two rows. */
+export const ROW_GAP = ARROWS_ROOM + TITLES_ROOM;
 
 /**
  * The least zoom, in the percent the zoom control shows, at which a frame
@@ -52,10 +58,16 @@ export interface OverviewPage {
   height?: number;
 }
 
-/** How many pages each row holds: all of them up to the limit, else rows as even as can be. */
-function columnsFor(count: number): number {
-  if (count <= OVERVIEW_MAX_COLUMNS) return Math.max(count, 1);
-  return Math.ceil(count / Math.ceil(count / OVERVIEW_MAX_COLUMNS));
+/** The items in rows of at most `most`, as even as can be. */
+export function splitEvenly<Item>(
+  items: readonly Item[],
+  most: number,
+): Item[][] {
+  const rows = Math.ceil(items.length / most);
+  const length = Math.ceil(items.length / rows);
+  return Array.from({ length: rows }, (_, row) =>
+    items.slice(row * length, (row + 1) * length),
+  );
 }
 
 /**
@@ -65,11 +77,10 @@ function columnsFor(count: number): number {
  * each row starting below the tallest frame of the row above.
  */
 export function layoutFrames(pages: readonly OverviewPage[]): OverviewFrame[] {
-  const columns = columnsFor(pages.length);
   const frames: OverviewFrame[] = [];
   let top = 0;
-  for (let start = 0; start < pages.length; start += columns) {
-    const row = pages.slice(start, start + columns).map((page, column) => ({
+  for (const rowPages of splitEvenly(pages, OVERVIEW_MAX_COLUMNS)) {
+    const row = rowPages.map((page, column) => ({
       id: page.id,
       rect: {
         x: column * (OVERVIEW_FRAME_WIDTH + COLUMN_GAP),
@@ -134,20 +145,33 @@ export function layoutIsolation(
   return laid.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
-/** The space above a labelled section's first row, which holds its label over its pages' titles. */
-export const SECTION_GAP = 800;
+/** What a frame's title takes over it on the screen. */
+const FRAME_TITLE_SCREEN_HEIGHT = 28;
+
+/**
+ * The factor a frame's title is drawn at on the canvas: its own size on the
+ * screen, `1 / zoom`, until that would reach the arrows over it.
+ */
+export function frameTitleScale(zoom: number): number {
+  return Math.min(1 / zoom, TITLES_ROOM / FRAME_TITLE_SCREEN_HEIGHT);
+}
+
+/** The space a labelled section's first row takes besides {@link ROW_GAP}, which holds its label over its pages' titles. */
+export const SECTION_GAP = 640;
 
 /** What a section's label takes above its first row on the screen: its text, and the clearance that leaves the row's page titles free. */
 export const SECTION_LABEL_SCREEN_HEIGHT = 64;
 
+/** What a zone keeps free over its label, in the same pixels. */
+export const ZONE_LABEL_INSET = 8;
+
 /**
  * The factor a section's label is drawn at on the canvas: its own size on
- * the screen, `1 / zoom`, until that would reach into the section above,
- * then the most the room between the two sections holds, so the label never
- * overlaps a frame.
+ * the screen, `1 / zoom`, until that would reach the arrows under the section
+ * above.
  */
 export function sectionLabelScale(zoom: number): number {
-  const room = SECTION_GAP + ROW_GAP;
+  const room = SECTION_GAP + TITLES_ROOM;
   return Math.min(1 / zoom, room / SECTION_LABEL_SCREEN_HEIGHT);
 }
 
@@ -158,10 +182,15 @@ export interface OverviewSection<Label> {
   pages: readonly OverviewPage[];
 }
 
-/** A section's label on the canvas: drawn above the first row of its pages, which starts at `y`. */
+/** A section's label on the canvas: drawn above the first row of its pages, which starts at `x` and `y`. */
 export interface OverviewSectionLabel<Label> {
   label: Label;
+  x: number;
   y: number;
+  /** The most the label takes across. */
+  width: number;
+  /** The box drawn around its pages and its label; none for a section laid out in rows across the whole canvas. */
+  zone?: PreviewRect;
   /** The pages laid out under it. */
   pages: string[];
 }
@@ -193,7 +222,9 @@ export function layoutSections<Label>(
     if (section.label !== undefined)
       labels.push({
         label: section.label,
+        x: 0,
         y: top,
+        width: OVERVIEW_FRAME_WIDTH * 2,
         pages: laid.map((frame) => frame.id),
       });
     frames.push(...laid);
@@ -259,6 +290,31 @@ export function fitCamera(
     y: y + room.height / 2 - (bounds.y + bounds.height / 2) * zoom,
     zoom,
   };
+}
+
+/**
+ * The camera that shows the whole of `bounds` clear of `covers`. A cover in a
+ * corner takes its strip of the viewport only when the fit without it draws
+ * `bounds`, with `margin` around it, under the cover.
+ */
+export function fitClear(
+  bounds: PreviewRect,
+  size: ViewportSize,
+  covers: readonly CanvasCover[],
+  { padding, margin }: { padding: number; margin: number },
+): CanvasView {
+  const fitPast = (kept: readonly CanvasCover[]) =>
+    fitCamera(bounds, roomOf(size, kept), padding);
+  const wide = fitPast(covers.filter(({ isCorner }) => !isCorner));
+  const drawn = {
+    x: wide.x + bounds.x * wide.zoom - margin,
+    y: wide.y + bounds.y * wide.zoom - margin,
+    width: bounds.width * wide.zoom + margin * 2,
+    height: bounds.height * wide.zoom + margin * 2,
+  };
+  return covers.some((cover) => cover.isCorner && overlaps(drawn, cover))
+    ? fitPast(covers)
+    : wide;
 }
 
 function panToShow(

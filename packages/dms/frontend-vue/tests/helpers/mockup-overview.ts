@@ -6,8 +6,12 @@ import {
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
+  type PreviewRect,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
-import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type {
+  MockupPageState,
+  MockupState,
+} from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import { FakeMockupFeed } from "./mockup-feed-backend";
@@ -80,17 +84,19 @@ export async function mountOverviewViewer(
 
 /**
  * Unmounts `viewer` and mounts a new one on the URL and the runtime it left,
- * as the dashboard rebuilds the page on a step of the browser's history.
+ * as the dashboard rebuilds the page on a step of the browser's history: on
+ * `count` pages, or on `state`.
  */
 export async function remountOverviewViewer(
   viewer: MountedViewer,
   count: number,
+  state: MockupState = mockupState({ pages: overviewPages(count) }),
 ): Promise<MountedViewer> {
   viewer.unmount();
   sizeCallbacks.length = 0;
   FakeMockupFeed.instances = [];
   const next = await mountViewer();
-  await next.publish("state", mockupState({ pages: overviewPages(count) }));
+  await next.publish("state", state);
   await next.say({ type: "ready" });
   return next;
 }
@@ -222,17 +228,20 @@ export function liveFrames(
     /**
      * Has the live frame of `page` say its page is drawn and final, as its
      * preview does once the last render it was handed has settled: its blocks
-     * laid out, then `drawn`, both naming that render.
+     * laid out, in the box of its `content` when given, then `drawn`, both
+     * naming that render.
      */
     drawFrom: async (
       page: string,
       blocks: PreviewBlockRect[],
+      content?: PreviewRect,
     ): Promise<void> => {
       const target = windowOf(page);
       const rendered = postedTo(target).messages.findLast(
         (posted) => posted.type === "render",
       );
-      say(target, { type: "layout", blocks, renderId: rendered?.renderId });
+      const renderId = rendered?.renderId;
+      say(target, { type: "layout", blocks, content, renderId });
       if (rendered?.scope !== undefined) {
         say(target, {
           type: "drawn",
@@ -356,13 +365,8 @@ export function overviewDriver(current: () => MountedViewer) {
     overview,
     press,
     pointer,
-    /**
-     * Closes the page with its ✕, back to the Overview, has the browser report
-     * its viewport's size, as it does once it is drawn, and boots its live
-     * frames unless told not to.
-     */
     openOverview: async (options: { boot?: boolean } = {}): Promise<void> => {
-      find('[data-dms-mockup-back="diagram"]')?.click();
+      find('[data-dms-mockup-crumb="diagram"]')?.click();
       await flush();
       await measure();
       if (options.boot ?? true) await frames.bootLive();

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
+import { getRowInstance } from "@antelopejs/interface-dms/utils/internal/row-instance";
 import { McpActionProposal, mcpActionProposalsTableName } from "../tables";
 
 const EXPIRES_AT_INDEX = "expiresAt";
@@ -87,15 +88,32 @@ export class McpActionProposalModel extends BasicDataModel(
       .filter((stored) => stored !== undefined);
   }
 
-  /** The proposals that expired before `before` unspent: neither run nor recorded as not run. */
-  async expiredUnspent(before: Date): Promise<McpActionProposal[]> {
-    const rows = await this.table
+  private expiredUnspentRows(before: Date) {
+    return this.table
       .between(EXPIRES_AT_INDEX, EPOCH, before)
       .filter((row) => row.key("usedAt").default(null).eq(null))
       .run();
+  }
+
+  /** The proposals that expired before `before` unspent: neither run nor recorded as not run. */
+  async expiredUnspent(before: Date): Promise<McpActionProposal[]> {
+    const rows = await this.expiredUnspentRows(before);
     return rows
       .map((stored) => McpActionProposalModel.fromDatabase(stored))
       .filter((stored) => stored !== undefined);
+  }
+
+  async tenantsWithExpiredUnspent(before: Date): Promise<Set<string>> {
+    const rows = await this.expiredUnspentRows(before);
+    return new Set(rows.map((row) => getRowInstance(row)));
+  }
+
+  /** Deletes every proposal made for a user, in every tenant through a cross-instance model. */
+  async purgeUser(userId: string): Promise<void> {
+    await this.table
+      .filter((row) => row.key("userId").eq(userId))
+      .delete()
+      .run();
   }
 
   /** Deletes the proposals that expired before `threshold`. */

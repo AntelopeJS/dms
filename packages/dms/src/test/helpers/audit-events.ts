@@ -1,4 +1,3 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { expect } from "chai";
@@ -8,6 +7,7 @@ import { AuditEventModel } from "../../db/models";
 const WAIT_MS = 5000;
 const POLL_MS = 25;
 const HISTORY_LIMIT = 50;
+const TRAIL_LIMIT = 100;
 const AUDIT_COLLECTION_SUFFIX = "audit_events";
 
 type CollectionValidator = Record<string, { $exists: boolean }>;
@@ -18,7 +18,7 @@ export async function auditEventsOf(
   recordId: string,
   tenantId = DEFAULT_TENANT_ID,
 ): Promise<StoredAuditEvent[]> {
-  const { events } = await GetModel(AuditEventModel, tenantId).page({
+  const { events } = await new AuditEventModel(tenantId).page({
     tenantId,
     table,
     recordId,
@@ -31,7 +31,7 @@ export async function auditEventsOf(
 export async function auditEventsOfTenant(
   tenantId: string,
 ): Promise<StoredAuditEvent[]> {
-  const { events } = await GetModel(AuditEventModel, tenantId).page({
+  const { events } = await new AuditEventModel(tenantId).page({
     tenantId,
     limit: HISTORY_LIMIT,
   });
@@ -43,7 +43,7 @@ export async function auditEventsOfTable(
   table: string,
   tenantId = DEFAULT_TENANT_ID,
 ): Promise<StoredAuditEvent[]> {
-  const { events } = await GetModel(AuditEventModel, tenantId).page({
+  const { events } = await new AuditEventModel(tenantId).page({
     tenantId,
     table,
     limit: HISTORY_LIMIT,
@@ -66,6 +66,29 @@ export async function waitForAuditEvents(
   }
   expect(events, `events of ${recordId}`).to.have.length(count);
   return events;
+}
+
+/**
+ * The events of a tenant's trail that `wanted` keeps, newest first, once there
+ * are `count`: an agent's actions are recorded in the background. Answers what
+ * it found when `waitMs` passed first.
+ */
+export async function tenantEventsOnce(
+  tenantId: string,
+  count: number,
+  wanted: (event: StoredAuditEvent) => boolean,
+  waitMs = WAIT_MS,
+): Promise<StoredAuditEvent[]> {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    const { events } = await new AuditEventModel(tenantId).page({
+      tenantId,
+      limit: TRAIL_LIMIT,
+    });
+    const found = events.filter(wanted);
+    if (found.length >= count || Date.now() >= deadline) return found;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
 }
 
 /** Waits until a table has `count` events in a tenant, and answers them. */

@@ -1,0 +1,112 @@
+import { computed, ref, type Ref, shallowRef, watch } from "vue";
+import {
+  type CustomerComment,
+  readComments,
+} from "../../customer-file/customerComments";
+import {
+  type ImportAnswer,
+  importedComment,
+} from "../../customer-file/customerImport";
+import { mockupEndpoint } from "../../utils/mockup";
+import type { PinCanvas } from "../../utils/mockupPins";
+
+/** What an import did: how many comments it added, updated and knew already, and those on a page the mockup no longer has. */
+export interface CustomerImportReport {
+  added: number;
+  updated: number;
+  unchanged: number;
+  missing: CustomerComment[];
+}
+
+/**
+ * The viewer's import of a customer's comments, from the text of a mail or
+ * the file attached to it. Each comes back as a note the team can hand to the
+ * AI, pinned where the customer put it. The text comes from outside, so
+ * nothing of it is sent unless all of it is what the file writes, for this
+ * mockup: `problem` says in words why it is not.
+ */
+export function useMockupCustomerImport(
+  name: string,
+  canvases: Readonly<Ref<readonly PinCanvas[]>>,
+) {
+  const { t } = useI18n();
+  const { $authFetch } = useAuthFetch();
+  const presenter = useApiErrorPresenter();
+  const isOpen = ref(false);
+  const text = ref("");
+  const isImporting = ref(false);
+  const report = shallowRef<CustomerImportReport>();
+  watch(isOpen, () => {
+    text.value = "";
+    report.value = undefined;
+  });
+  watch(text, () => {
+    report.value = undefined;
+  });
+
+  const reading = computed(() =>
+    text.value.trim() ? readComments(text.value) : undefined,
+  );
+  const comments = computed(() =>
+    reading.value?.ok && reading.value.mockup === name
+      ? reading.value.comments
+      : [],
+  );
+  const problem = computed(() => {
+    const read = reading.value;
+    if (!read) return undefined;
+    if (!read.ok) return t(`dms.mockup.customer_import.${read.reason}`);
+    return read.mockup === name
+      ? undefined
+      : t("dms.mockup.customer_import.other_mockup", { mockup: read.mockup });
+  });
+
+  async function run(): Promise<void> {
+    const sent = comments.value;
+    if (!sent.length || isImporting.value) return;
+    isImporting.value = true;
+    try {
+      const answer = await $authFetch<ImportAnswer>(
+        mockupEndpoint(name, "/annotations/import"),
+        {
+          method: "POST",
+          body: {
+            comments: sent.map((comment) =>
+              importedComment(comment, canvases.value),
+            ),
+          },
+        },
+      );
+      const missing = new Set(answer.missing);
+      report.value = {
+        added: answer.added.length,
+        updated: answer.updated.length,
+        unchanged: answer.unchanged.length,
+        missing: sent.filter((comment) => missing.has(comment.id)),
+      };
+    } catch (error) {
+      presenter.presentError(
+        error instanceof Error ? error : new Error(String(error)),
+        { fallbackKey: "dms.mockup.customer_import.failed" },
+      );
+    } finally {
+      isImporting.value = false;
+    }
+  }
+
+  return {
+    isOpen,
+    text,
+    comments,
+    problem,
+    isImporting,
+    report,
+    run,
+    /** Reads the file a customer attached in place of the text. */
+    async drop([file]: readonly File[]): Promise<void> {
+      if (file) text.value = await file.text();
+    },
+  };
+}
+
+export type MockupCustomerImport = ReturnType<typeof useMockupCustomerImport>;

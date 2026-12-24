@@ -2,16 +2,17 @@ import { MY_AI_AGENTS_PATH } from "@antelopejs/interface-dms/ai";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
-import { ListAuditEvents } from "../../implementations/dms/audit-trail";
 import {
   AGENT_TASKS_PAGE,
   AGENT_TASKS_ROUTE,
 } from "../attachment-host/agent-tasks";
+import { tenantEventsOnce } from "./audit-events";
 import { callTool, clientOf, type Person } from "./data-tools";
 import { actionId, HTTP_OK, idOf, proposed, type World } from "./action-world";
 
 const APPROVALS_PAGE = MY_AI_AGENTS_PATH;
 const TASK_LIST = `${AGENT_TASKS_ROUTE}/list?limit=100`;
+const FIRST_EVENT_WAIT_MS = 1000;
 
 export const APPROVALS_URL = pageRoutePath(APPROVALS_PAGE, "/approvals");
 export const APPROVALS_PAGE_PATH = APPROVALS_PAGE;
@@ -65,16 +66,22 @@ export function executeOnce(token: string, proposalId: string) {
   );
 }
 
-/** The `action` events of one record, as the audit log shows who decided and where. */
+/**
+ * The `action` events of one record, as the audit log shows who decided and
+ * where, after a first one had the time to be recorded.
+ */
 export async function actionEventsOf(tenantId: string, recordId: string) {
-  const { events } = await ListAuditEvents({ tenantId, limit: 100 });
-  return events
-    .filter((event) => event.action === "action" && event.recordId === recordId)
-    .map((event) => ({
-      outcome: event.outcome,
-      actorKind: event.actor.kind,
-      surface: event.origin.surface,
-    }));
+  const events = await tenantEventsOnce(
+    tenantId,
+    1,
+    (event) => event.action === "action" && event.recordId === recordId,
+    FIRST_EVENT_WAIT_MS,
+  );
+  return events.map((event) => ({
+    outcome: event.outcome,
+    actorKind: event.actor.kind,
+    surface: event.origin.surface,
+  }));
 }
 
 /** Proposes archiving the agent task `label` with `token`, the owner's by default. */
