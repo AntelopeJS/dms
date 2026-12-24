@@ -180,8 +180,8 @@ A `docs/<path>` link is `https://dms.antelopejs.com/docs/<path>`.
 - Every page has a `description`, one sentence saying what it is for: copied from its mockup page when it was built from one, else written as **dms-page-design** _Name every page_ says.
 - A page that extends another keeps the target's title, icon and description, read from the project, never invented.
 - Every `CustomComponent` has `.meta({ name, description, icon })` with `$` keys present in every locale file.
-- Every automation node a module registers names itself, its description and each schema property's `title` and `description` with `$` keys present in every locale file (`docs/building/backend-services`, Texts in the builder).
-- An automation action with side effects (email, notification, write) declares `dryRun(input, ctx)`: it checks the input as `execute` would and acts on nothing, so a builder Test run sends nothing (`docs/building/backend-services`, Test runs).
+- Every automation node a module registers names itself, its description and each schema property's `title` and `description` with `$` keys present in every locale file (`https://dms.antelopejs.com/docs/modules/automation/extending`).
+- An automation action with side effects (email, notification, write) declares `dryRun(input, ctx)`: it checks the input as `execute` would and acts on nothing, so a builder Test run sends nothing (`https://dms.antelopejs.com/docs/backend-services/automation-nodes#test-runs`).
 - Locale values escape vue-i18n's special characters as literals (`{'@'}`, `{'{'}`, `{'}'}`, `{'|'}`): a raw `@` or brace breaks the message's compilation (`docs/building/localization`, Special characters).
 - Data comes from routes (`fetchUrl`) rather than options computed at registration; a custom block reads its route with `useApiData` (server-rendered, refreshed with the page) and writes with `$authFetch`.
 - Verified live, as **dms-builder-mcp** _Verify_ says, or in the browser without the MCP (**dms-project**). The build typechecks `src/` only.

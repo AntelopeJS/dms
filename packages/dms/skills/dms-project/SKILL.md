@@ -84,7 +84,7 @@ and send minor units to the blocks above. A project that stores decimal amounts 
 `unit: "major"` on each price and on each block that shows them until it migrates its data;
 this release ships no data migration. At startup the DMS logs a warning naming each `TableView`
 price column without a `unit`: write the unit on each one until none is named
-(`https://dms.antelopejs.com/docs/components/money`).
+(`https://dms.antelopejs.com/docs/data/money`).
 
 The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), an **event store** for the audit
 trail (`@antelopejs/event-store-database`, no config), and **auth-jwt**. It does not start without one of
