@@ -104,17 +104,6 @@ export default defineScenes([
     output: "packages/dms/docs/images/captures/notification-bell.webp",
   },
   {
-    id: "notification-preferences",
-    route: "/settings/user/notifications",
-    steps: [
-      {
-        action: "click",
-        selector: 'button[aria-label="Show System notifications"]',
-      },
-    ],
-    output: "packages/dms/docs/images/captures/notification-preferences.webp",
-  },
-  {
     id: "role-editor",
     route: "/settings/workspace/roles",
     steps: [
@@ -184,11 +173,6 @@ export default defineScenes([
     signedOut: true,
     steps: [{ action: "wait", selector: 'input[name="email"]' }],
     output: "packages/dms/docs/images/captures/sign-in.webp",
-  },
-  {
-    id: "pricing",
-    route: "/pricing",
-    output: "packages/dms/docs/images/captures/pricing.webp",
   },
   {
     id: "mockups-page",
