@@ -224,8 +224,9 @@ export type ActionTarget =
       type: "quickAction";
       /**
        * Key of the quick action to run: `category:id`, or the bare id when no
-       * other category uses it. The action is left out for users the quick
-       * action is not served to.
+       * other category uses it. A page header leaves the button out for users
+       * the quick action is not served to. Elsewhere the button stays, and a
+       * click does nothing.
        */
       id: string;
     }
@@ -373,8 +374,9 @@ export type ActionTargetSerialized =
       type: "quickAction";
       /**
        * Key of the quick action to run: `category:id`, or the bare id when no
-       * other category uses it. The action is left out for users the quick
-       * action is not served to.
+       * other category uses it. A page header leaves the button out for users
+       * the quick action is not served to. Elsewhere the button stays, and a
+       * click does nothing.
        */
       id: string;
     }
