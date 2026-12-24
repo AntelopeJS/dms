@@ -312,6 +312,68 @@ export interface BlockSampleChild {
   children?: BlockSampleChild[];
 }
 
+/**
+ * One field of the rows a block's answer reads as.
+ *
+ * @experimental
+ */
+export interface BlockReadField {
+  /** The property of the answer, or of each entry of its `list`. */
+  field: string;
+  /** What a person calls it; the field's name when absent. */
+  header?: string;
+  /** Its data type id (`"number"`, `"string"`). */
+  type?: string;
+}
+
+/**
+ * The answer of a block's own arrangement: one row, or a list of them. Only
+ * the fields named reach an AI agent.
+ *
+ * @experimental
+ */
+export interface BlockReadRows {
+  /** The answer's property holding the rows; the answer is the one row when absent. */
+  list?: string;
+  fields: BlockReadField[];
+}
+
+/**
+ * How a block's answer reads as rows: one of the arrangements the built-in
+ * blocks fetch (see {@link BlockResponseShape}), or the block's own.
+ *
+ * @experimental
+ */
+export type BlockReadAnswer =
+  | "value"
+  | "series"
+  | "items"
+  | "card"
+  | BlockReadRows;
+
+/**
+ * Where a block reads its answer from: the option holding its URL, or the one
+ * URL its component always fetches. An option named `x` is read with the
+ * method the option `xMethod` holds, and follows the `periodScope` option, as
+ * the built-in blocks' `fetchUrl` does.
+ *
+ * @experimental
+ */
+export type BlockReadSource = { option: string } | { url: string };
+
+/**
+ * What the AI data tools read of a block, as the member sees it: they fetch
+ * its source as that member and hand its answer over as rows.
+ *
+ * @experimental
+ */
+export interface BlockRead {
+  source: BlockReadSource;
+  answer: BlockReadAnswer;
+  /** What the rows are, told to the agent; the type's `meta.description` when absent. */
+  description?: string;
+}
+
 /** A block type as declared next to its factory. */
 export interface BlockTypeDefinition {
   /** Factory export name — the catalog key, e.g. `KpiCard`. */
@@ -351,6 +413,15 @@ export interface BlockTypeDefinition {
    * rather than keeping its own copy of those defaults.
    */
   initialChildren?: BlockInitialChild[];
+  /**
+   * What the AI data tools read of the block. Absent, a block whose source
+   * option states its `responseShape` is read by it, and any other is not
+   * read. Reading one still needs its route declared with `computedFrom`: see
+   * `RegisterDataSource`.
+   *
+   * @experimental
+   */
+  read?: BlockRead;
   /**
    * What the mockup's Components tab draws the block with: options over its defaults,
    * its children, and the fixtures its options name as "fixture:<key>", as in a mockup spec.
