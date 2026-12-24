@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computed, reactive } from "vue";
 import {
   isFieldMarkedRequired,
   withConditionFields,
@@ -44,6 +45,20 @@ describe("withConditionFields", () => {
   it("matches an empty field on null", () => {
     const empty = withConditionFields(fields, { stage: "lead" }, {});
     expect(empty.hidden.has("vatNumber")).to.equal(false);
+  });
+
+  it("shows a field once a value its nested condition read as absent is typed (fails when the read of an absent field is not tracked)", () => {
+    const values = reactive<Record<string, number>>({});
+    const approver = {
+      id: "approver",
+      visibleWhen: { not: { not: { field: "amount", atLeast: 1000 } } },
+    };
+    const isHidden = computed(() =>
+      withConditionFields([approver], values, {}).hidden.has("approver"),
+    );
+    expect(isHidden.value).to.equal(true);
+    values.amount = 1000;
+    expect(isHidden.value).to.equal(false);
   });
 
   it("keeps the fields the watches hide or disable", () => {

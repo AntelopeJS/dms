@@ -76,6 +76,20 @@ const COPIES = [
     ],
   },
   {
+    source: "internal/field-condition.ts",
+    copy: "build/composables/form/fieldCondition.generated.ts",
+    replace: [
+      [
+        'from "../../component-options/form-field"',
+        'from "../../../composables/form/types/field"',
+      ],
+      [
+        'from "../../utils/internal/type-check"',
+        'from "#dms-core/app/utils/type-check"',
+      ],
+    ],
+  },
+  {
     source: "matrix-types.ts",
     copy: "types/matrix.generated.ts",
     replace: [
