@@ -42,12 +42,12 @@ translation takes the page's route and query parameters (`"Download {locale}.jso
 `availability` reads `context.query` and the route parameters in `context.params` (`:id`),
 asked again when either changes (a detail page hides "Edit" for a missing record) — no need to build
 the header in Vue with `usePageHeaderActions` to carry the scope —
-`node_modules/@antelopejs/interface-dms/docs/3.base/11.page-layouts.md#buttons-that-follow-the-page-url`. An `availability`
+`https://dms.antelopejs.com/docs/building/page-layouts#buttons-that-follow-the-page-url`. An `availability`
 answering `{ hidden: true }` leaves the button out for that query (`{ reason }` only
 disables it): no Vue header to hide "Add key" on a read-only workspace. `order` on a
 header button and `usePageHeaderActions(render, { order })` interleave served buttons with a
 component's client-side ones (default `0`, served first on a tie: `order: -1` puts a Vue
-"Export" before a served "Add key") — `node_modules/@antelopejs/interface-dms/docs/3.base/11.page-layouts.md#ordering-the-header`.
+"Export" before a served "Add key") — `https://dms.antelopejs.com/docs/building/page-layouts#header-actions`.
 
 A button or row action (`customButtons`, `rowActions.custom`, a page's `headerActions`)
 points at an `ActionTarget`. A detail or record panel (an inspector, a request, a run) is a
@@ -150,7 +150,8 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   workspace, maintenance) is a layout banner (`RegisterLayoutBanner`) with
   `scope: LayoutBannerScope.EVERYWHERE`.
 - A route that must word a text reads the request's `x-content-language` header (the language on
-  screen), never `users.language` (the profile's, for mails).
+  screen), never `users.language` (the profile's, for mails). A route that a form or a Kanban board
+  calls gets `*` there: read `users.language` in that one.
 - A status the backend computes (health, outage) is a `Banner({ fetchUrl })`: the route answers a
   `BannerContent` (its buttons may run `api` / modal / quick-action targets with `confirm`) or
   `null` for no banner.

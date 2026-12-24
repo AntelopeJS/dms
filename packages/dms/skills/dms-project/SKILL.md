@@ -13,20 +13,20 @@ This is the **most common** way to use the DMS: a normal AntelopeJS **project** 
 the DMS as a dependency and registers *its own* admin pages, data, and logic — rather than a
 distributable DMS module (to ship a reusable extension instead, see **dms-module** — same APIs,
 different packaging). For the model see **dms**; for `ajs` CLI / module-loading mechanics
-the **ajs-cli** skill; full walkthrough: `docs/02.building/01.project-setup.md`.
+the **ajs-cli** skill; full walkthrough: `https://dms.antelopejs.com/docs/building/project-setup`.
 
 ## Starting a new application
 
 Use [template-dms](https://github.com/AntelopeJS/template-dms) for a new project: the DMS, the
 Builder and the AI assistant with no sample data, run with Docker Compose:
 `npx @antelopejs/core project init <dir> --template dms` (needs Git on `PATH`).
-Follow `docs/01.getting-started/03.quickstart.md` through first-admin setup (the onboarding
+Follow `https://dms.antelopejs.com/docs/getting-started/quickstart` through first-admin setup (the onboarding
 address with the setup token that the `dms` log prints) before adding pages. Use
 [template-dms-demo](https://github.com/AntelopeJS/template-dms-demo) (`--template dms-demo`)
-to explore Helio and every module; the tutorial in `docs/01.getting-started/04.tutorial.md` runs it. Use
+to explore Helio and every module; the tutorial in `https://dms.antelopejs.com/docs/getting-started/tutorial` runs it. Use
 [template-dms-adonis](https://github.com/AntelopeJS/template-dms-adonis) only when
 AdonisJS must own the process (`--template dms-adonis`; **embedded** mode, below; walkthrough:
-`docs/01.getting-started/07.adonisjs.md`). Evaluate these existing templates before proposing another.
+`https://dms.antelopejs.com/docs/getting-started/adonisjs`). Evaluate these existing templates before proposing another.
 
 Preserve the package names declared by the template. Both templates ship `.claude/settings.json`, which makes Claude Code offer the
 **antelopejs** plugin; elsewhere, install it once with `claude plugin marketplace add
@@ -51,7 +51,7 @@ project needs no `frontend-vue/` of its own.
 Declare the modules to load. Your code is the `local` module; the DMS and its infra are packages
 (or git, from a checkout). The `<latest>` pins below are placeholders, not installable versions.
 Copy the complete module stack and compatible ranges from `template-dms-demo/antelope.config.ts`;
-`docs/02.building/01.project-setup.md` explains the local module and lifecycle.
+`https://dms.antelopejs.com/docs/building/project-setup` explains the local module and lifecycle.
 
 ```ts
 import { defineConfig } from "@antelopejs/interface-core/config";
@@ -90,7 +90,7 @@ The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), an **even
 trail (`@antelopejs/event-store-database`, no config), and **auth-jwt**. It does not start without one of
 them. The DMS's
 `auth.jwtSecret` (its session tokens) and auth-jwt's `secret` are **independent secrets** — set
-both; remaining DMS keys: `docs/02.building/02.configuration.md`. Optional infrastructure (redis,
+both; remaining DMS keys: `https://dms.antelopejs.com/docs/building/configuration`. Optional infrastructure (redis,
 file storage, email), the standalone `data-api` note, and `envOverrides` / `environments` are in
 [REFERENCE.md](REFERENCE.md).
 
@@ -162,7 +162,7 @@ move the registration into a pure `export function frontendModule()` in `src/fro
 (no runtime imports), call `AddFrontendModule(frontendModule())` from `start()`, and declare it. A
 **project** attaches the layer from `start()`; a **distributable module** attaches it in `construct`
 (see **dms-module**).
-Full layer authoring: `docs/02.building/08.frontend-layer.md`.
+Full layer authoring: `https://dms.antelopejs.com/docs/frontend/frontend-modules`.
 
 ## What you register (delegates to the other skills)
 
@@ -189,7 +189,7 @@ Start the backend first and wait for its ready line, **then** the frontend: the 
 backend's layers into `~/.antelopejs/dms-frontend/` at startup, and a frontend started too early
 serves stale or empty copies. Every `ajs dms` command and flag, a frontend module's files, and
 building or deploying the frontend server belong to the **dms-frontend** skill (shipped by
-`@antelopejs/dms-frontend`); production is `docs/02.building/11.deployment.md`.
+`@antelopejs/dms-frontend`); production is `https://dms.antelopejs.com/docs/building/deployment`.
 
 ### Never from inside the DMS
 

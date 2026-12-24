@@ -40,7 +40,8 @@ const DOCS = {
   "dms-pages": "[Pages and components](/docs/building/pages-and-components)",
   "dms-builder-mcp":
     "[MCP server](/docs/ai-and-claude-code/mcp-and-tools/mcp-server)",
-  "dms-external-database": "[Existing database](/docs/existing-database)",
+  "dms-external-database":
+    "[Existing database](/docs/getting-started/existing-database)",
   "dms-mockup": "[Mockups](/docs/ai-and-claude-code/mockups)",
   "dms-mockup-build": "[Mockups](/docs/ai-and-claude-code/mockups)",
 };
