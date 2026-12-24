@@ -138,8 +138,9 @@ export interface RowActionConfig<
    * Asked before the action runs: a fixed dialog, or `{ from }`, a URL
    * (`{{row.id}}` and the row's `{{row.field}}` filled in) answering the
    * dialog the server words for that row — what it takes with it, or why it cannot go.
-   * Delete and archive ask a generic confirmation without it; a `from`
-   * dialog applies to one row, several rows at once keep the generic one.
+   * Delete and archive ask a generic confirmation without it. On several rows,
+   * a URL that names a row field gives way to the generic one, and a URL that
+   * names none receives their ids as `?ids=a&ids=b`.
    */
   confirm?: ActionConfirm;
 }

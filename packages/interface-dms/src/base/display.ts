@@ -231,7 +231,8 @@ export interface BlockItemsSource {
    * at every width.
    *
    * Optional. Defaults to `columns`, or 4 (StatGroup); 5 (KeyValueList);
-   * `columns`, or 3 (NavCardGrid); `maxItems`, or 3 (ActivityFeed).
+   * `columns`, or 3 (NavCardGrid); `visibleItems`, `maxItems`, or 3
+   * (ActivityFeed).
    */
   skeletonCount?: number;
 }

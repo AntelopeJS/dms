@@ -109,6 +109,10 @@ export type FormSchemaSource = FormFieldOrGroup[] | FormProps | FormBuilder;
  * The schema a form validates its values with, for the route that receives
  * them to check the same rules. It covers the fields of the `sections` too.
  *
+ * Call `safeParseAsync`: a type can check its value asynchronously, and
+ * `safeParse` then throws. The schema ignores `visibleWhen`, `disabledWhen`
+ * and the watches, so a required field stays required while it is hidden.
+ *
  * @throws When `source` is neither a list, a form nor options holding `fields`
  * or `sections`.
  */

@@ -144,7 +144,9 @@ export interface KanbanOptions {
    * @Column with a non-multiple SelectType (one column per item), a
    * BooleanType (two columns), or a StatusType (one column per status). This
    * is the default; users can switch to any other eligible field from the
-   * board.
+   * board. Declare each of these columns `filterable: true`: a column of the
+   * board lists its cards with a filter on the field, and the list route
+   * ignores a filter on a column that is not filterable.
    */
   groupByField: string;
   /**

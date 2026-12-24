@@ -446,7 +446,7 @@ export const TableViewSchema = z.object({
       .array(displaySchema)
       .optional()
       .describe(
-        "The displays the user can switch between, in order. Left out, the table, plus the board and the grouped rows when they are set.",
+        "The displays the user can switch between. The table opens in the first one, unless a default display is set. Left out, the table, plus the board and the grouped rows when they are set.",
       ),
     { label: "Displays", group: "advanced" },
   ),

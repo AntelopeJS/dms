@@ -48,7 +48,10 @@ export type CalendarTimelineScale = (typeof CALENDAR_TIMELINE_SCALES)[number];
 
 /** What every view has. */
 interface CalendarViewBase {
-  /** Defaults to `type`. Two views of one type need their own ids. */
+  /**
+   * Defaults to `type`. Two views of one type need their own ids: a view whose
+   * id an earlier one has is dropped.
+   */
   id?: string;
   /** Defaults to the name of the type ("Week", "List"). */
   label?: BlockText;

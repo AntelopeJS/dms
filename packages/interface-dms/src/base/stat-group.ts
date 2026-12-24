@@ -71,7 +71,7 @@ export interface StatGroupProps extends BaseComponentProps, BlockItemsSource {
    * group's usual steps for its column count (`xl` for three).
    */
   columnsFrom?: StatGroupColumnsFrom;
-  /** Accessible name of the group. */
+  /** Accessible name of the group. Only the `joined` layout reads it. */
   label?: string;
 }
 

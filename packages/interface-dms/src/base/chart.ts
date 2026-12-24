@@ -20,7 +20,11 @@ export { ChartType } from "./chart-type";
 export namespace ChartEvents {
   /** Sent by the donut, pie and radial bar charts. */
   export const SEGMENT_CLICK = "DmsComponent.Chart.SegmentClick";
-  /** Sent by every other chart type. */
+  /**
+   * Sent by every other chart type except a radar. A line, an area and a range
+   * area send it only when `rawOptions` sets `markers.size`,
+   * `tooltip.shared: false` and `tooltip.intersect: true`.
+   */
   export const POINT_CLICK = "DmsComponent.Chart.PointClick";
 }
 
@@ -465,7 +469,8 @@ export interface RadialBarChartProps extends CircularChartProps {
   /** Size of the empty centre, as a percentage. Defaults to `"60%"`. */
   hollowSize?: string;
   /**
-   * Writes the average of the rings in the centre, under the chart's `title`.
+   * Writes the average of the rings in the centre, with all its decimals, under
+   * the chart's `title` as written: a `$` key is not translated there.
    * Defaults to `false`.
    */
   showTotal?: boolean;

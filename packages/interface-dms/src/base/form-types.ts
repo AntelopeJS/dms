@@ -22,7 +22,7 @@ export namespace FormEvents {
   export const SUBMIT_ERROR = "DmsComponent.Form.SubmitError";
   /**
    * A field's value, as `{ fieldId, value, initial }`: once for each field
-   * with the values the form starts from (defaults, loaded record), then on
+   * that holds a value as the form opens (a default, the loaded record), then on
    * each change. A watch keyed on `fieldId` alone therefore runs at load.
    * `initial` is `true` while the field still holds the value it started
    * from and never held another.

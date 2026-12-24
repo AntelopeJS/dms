@@ -31,7 +31,7 @@ export type TableViewQuickFilterMode =
  * values of a column: a select's items, a boolean's two labels, a tags
  * column's `suggestions`, or the rows a relation points to. The picked value
  * is the column's filter, the very one the filters row edits: kept with the
- * table's state, counted as an active filter and cleared by "Reset filters".
+ * table's state, counted as an active filter and cleared by "Clear filters".
  * In the `compact` layout, which has no filters row, the button names the
  * column and its value ("Role: Admin") next to a clear button.
  */

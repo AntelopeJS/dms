@@ -79,7 +79,7 @@ export interface BlockSaveConfirm {
 }
 
 /**
- * What a save route answers. A `confirm` answer writes nothing: the block asks the user, then posts the same changes again with `force`, or takes them back. A change named in neither `errors` nor `conflicts` counts as written. A non-2xx answer refuses every change of the request. A block adds its own fields (the rows or events it wrote).
+ * What a save route answers. A `confirm` answer writes nothing: the block asks the user, then posts the same changes again with `force`, or takes them back. A change named in neither `errors` nor `conflicts` counts as written. A non-2xx answer refuses every change of the request. A 4xx gives its reason as a sentence in the `text` of its body: the dashboard reads `message` there as a translation key. A block adds its own fields (the rows or events it wrote).
  */
 export interface BlockSaveResponse<Current = unknown> {
   /** The changes the route refused. It wins over `conflicts` for a change named in both. */
