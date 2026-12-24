@@ -382,7 +382,10 @@ class SourceScanner {
       warnSkipped(cls);
       return;
     }
-    const category = this.resolvePageCategory(optsArg);
+    const category = this.resolveParent(
+      getIdentifierProperty(optsArg, "category"),
+      optsArg,
+    );
     const urlSlug = readOption(optsArg, "urlSlug", isString) ?? id;
     const ref = joinSlug(category?.fullSlug ?? "", urlSlug);
     this.pages.set(ref, {
@@ -403,14 +406,14 @@ class SourceScanner {
     });
   }
 
-  private resolvePageCategory(
-    opts: ObjectLiteralExpression,
+  private resolveParent(
+    category: Identifier | undefined,
+    moduleOptions: ObjectLiteralExpression,
   ): CategoryRecord | undefined {
-    const categoryId = getIdentifierProperty(opts, "category");
-    if (categoryId) {
-      return this.resolveCategoryRef(categoryId);
+    if (category) {
+      return this.resolveCategoryRef(category);
     }
-    const moduleId = stringConstant(getObjectProperty(opts, "module"));
+    const moduleId = stringConstant(getObjectProperty(moduleOptions, "module"));
     return moduleId ? this.resolveModuleRoot(moduleId) : undefined;
   }
 
@@ -488,7 +491,7 @@ class SourceScanner {
     decl: Node,
     { id, factory, optionsFor, parent: parentName }: CategoryCall,
   ): CategoryRecord {
-    const parent = parentName ? this.resolveCategoryRef(parentName) : undefined;
+    const parent = this.resolveParent(parentName, optionsFor("module"));
     const urlSlug =
       readOption(optionsFor("urlSlug"), "urlSlug", isString) ?? id;
     const record: CategoryRecord = {
