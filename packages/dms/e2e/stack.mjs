@@ -15,6 +15,7 @@ import { apiTargetFile, writeTarget } from "./forwarder.mjs";
 import { currentNamespaces, isSameProcess } from "./identity.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 import { dropRunDatabases, startMongod } from "./mongo.mjs";
+import { dropRunSchemas, isPostgres } from "./postgres.mjs";
 import {
   BLOCKED_PORTS,
   restartablePort,
@@ -554,7 +555,8 @@ export async function down(state) {
   if (mongod && !isSameProcess(mongod)) {
     lines.push(`mongod already stopped; its data goes with ${state.mongo}`);
   } else if (state.mongoUrl) {
-    const dropped = await dropRunDatabases(
+    const drop = isPostgres(state.mongoUrl) ? dropRunSchemas : dropRunDatabases;
+    const dropped = await drop(
       state.mongoUrl,
       state.databasePrefix,
       resolutionFolders(state),
@@ -580,6 +582,7 @@ export async function down(state) {
     }
   }
   state.processes = [];
+  state.mongoUrl = "";
   state.browser = undefined;
   state.secrets = {};
   state.adminPassword = "";

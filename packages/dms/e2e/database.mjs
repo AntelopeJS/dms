@@ -15,7 +15,7 @@ import { liveBackends, record } from "./stack.mjs";
 function ownedMongod(state) {
   if (!state.ownsMongo) {
     throw new Error(
-      "this run uses --mongo-url: it does not own the server, so it neither stops nor starts it",
+      "this run uses --mongo-url or a databaseUrl: it does not own the server, so it neither stops nor starts it",
     );
   }
   const mongod = state.processes.find((entry) => entry.name === "mongod");

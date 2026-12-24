@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { arrayOf, decode, isNumber, isString, objectOf } from "./json.mjs";
 import { dropDatabase, dropRunDatabases, mongodBinary } from "./mongo.mjs";
+import { dropRunSchemas } from "./postgres.mjs";
 
 const isDriverLog = objectOf({
   label: isString,
@@ -83,6 +84,32 @@ await test("the run's databases are dropped and every other one is kept", async 
   ]);
   assert.deepEqual(driverLog().dropped, ["verify_run1_a", "verify_run1_b"]);
   assert.equal(driverLog().closed, 1);
+});
+
+await test("a run on PostgreSQL drops the schemas the server lists for its prefix, quoted as it lists them, and closes its client (catches a drop that leaves a schema or the connection behind)", async (t) => {
+  const folder = project(t, {
+    pg: `
+const sent = [];
+Object.defineProperty(globalThis, "fakePg", { value: sent, configurable: true });
+exports.Client = class {
+  async connect() {}
+  async end() { sent.push("end"); }
+  async query(sql, values) {
+    if (!values) sent.push(sql);
+    return { rows: values ? ["a", "b"].map((id) => ({ name: '"' + values[0] + id + '"' })) : [] };
+  }
+};
+`,
+  });
+  await dropRunSchemas("postgres://x", "verify_run1", [folder]);
+  assert.deepEqual(
+    Object.getOwnPropertyDescriptor(globalThis, "fakePg")?.value,
+    [
+      'DROP SCHEMA "verify_run1a" CASCADE',
+      'DROP SCHEMA "verify_run1b" CASCADE',
+      "end",
+    ],
+  );
 });
 
 await test("one database is dropped by name", async (t) => {
