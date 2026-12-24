@@ -150,9 +150,11 @@ function fallbackRules(family: string, faces: readonly FallbackFace[]): string {
     .join("");
 }
 
-const FALLBACK_CSS =
-  fallbackRules("Geist Fallback", GEIST_FACES) +
-  fallbackRules("Geist Mono Fallback", GEIST_MONO_FACES);
+/** Empty in the browser's build, which leaves the faces out of the entry every page loads. */
+const FALLBACK_CSS = import.meta.env.SSR
+  ? fallbackRules("Geist Fallback", GEIST_FACES) +
+    fallbackRules("Geist Mono Fallback", GEIST_MONO_FACES)
+  : "";
 
 /**
  * Server only: both only matter until the first paint has its font. A
