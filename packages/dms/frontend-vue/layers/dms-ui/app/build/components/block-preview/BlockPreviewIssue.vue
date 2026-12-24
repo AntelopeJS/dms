@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PreviewIssue } from "../../utils/blockPreview";
+import UnknownComponent from "../blocks/UnknownComponent.vue";
 
 defineOptions({ inheritAttrs: false });
 
@@ -15,7 +16,11 @@ const message = computed(() =>
 </script>
 
 <template>
+  <UnknownComponent v-if="issue.key === 'unknown_component'" :name="issue.name">
+    <slot v-for="slot in Object.keys($slots)" :key="slot" :name="slot" />
+  </UnknownComponent>
   <UAlert
+    v-else
     color="warning"
     variant="subtle"
     icon="i-ph-warning"

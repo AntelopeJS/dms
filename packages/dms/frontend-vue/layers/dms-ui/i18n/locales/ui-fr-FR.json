@@ -915,6 +915,10 @@
       "sketch_label": "Nouveau composant",
       "sketch_caption_help": "À propos de ce nouveau composant"
     },
+    "unknown_component": {
+      "message": "Cette partie de la page ne peut pas être affichée.",
+      "check": "Vérifiez le componentName envoyé par le backend, et qu’un module frontend installé enregistre un composant sous ce nom."
+    },
     "mockup": {
       "pages_count": "{count} pages",
       "column_name": "Nom",
