@@ -81,7 +81,7 @@ export function createTargetHandlers(
     },
     api: async (target, label, rowData, extras) => {
       const url = targetUrl(target.url, rowData);
-      await handleApiTarget(target, url, label, rowData, extras?.selection);
+      await handleApiTarget(target, url, label, rowData, extras);
     },
     exportJob: async (target, _label, rowData) => {
       const url = targetUrl(target.url, rowData);

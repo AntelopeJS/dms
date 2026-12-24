@@ -184,6 +184,8 @@ export interface ComponentInfo<
   componentName: string;
   options?: T;
   children?: ChildType[];
+  /** The name a refresh reloads the block by: see {@link ComponentBuilder.refreshName}. */
+  refreshName?: string;
 }
 
 // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Serialized children preserve consumer metadata keys in the published contract.
@@ -362,6 +364,7 @@ export interface WatchOptions<F extends string> {
 export class ComponentBuilder<T = unknown> extends Component<T> {
   private readonly _componentName: string;
   private _options?: T;
+  private _refreshName?: string;
   private _children: BaseComponentChild[] = [];
   private _watches: WatchAction[] = [];
   private _childWatches = new Map<string, WatchAction[]>();
@@ -382,7 +385,23 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
       this._componentName,
       this.mergeWatchesIntoOptions(this._options, this._watches),
       () => this._children,
+      this._refreshName,
     );
+  }
+
+  /**
+   * Names the block, so a refresh can reload it and leave the rest of the
+   * page alone: `BlockFunctions.REFRESH_PAGE` with `params: { blocks }`, a
+   * page header button's `refreshBlocks`, or `refreshPageBlocks(blocks)` in a
+   * frontend component. Blocks sharing a name reload together. The name goes
+   * on the block that reads a route, not on a container around it; a
+   * `CustomComponent` answers to it once it calls `usePageLiveRefresh`.
+   *
+   * @example KpiCard({ fetchUrl: "/api/sales/total" }).refreshName("totals")
+   */
+  refreshName(name: string): this {
+    this._refreshName = name;
+    return this;
   }
 
   /**

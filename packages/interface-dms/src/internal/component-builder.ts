@@ -37,11 +37,13 @@ export function builderInfo<T>(
   componentName: string,
   options: T | undefined,
   children: () => ComponentBuilder<T>["_children"],
+  refreshName: string | undefined,
 ): ComponentInfo<T, Component<T>, BaseComponentChild> {
   return {
     componentName,
     options,
     children: children().length > 0 ? children() : undefined,
+    ...(refreshName && { refreshName }),
   };
 }
 

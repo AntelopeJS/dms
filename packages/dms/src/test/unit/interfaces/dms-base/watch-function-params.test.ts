@@ -26,7 +26,10 @@ describe("WatchFunctionParamMap augmentation", () => {
         FromWatchActions<typeof FormFunctions.SET_FIELD_DISABLED>,
         { targetField: string; setDisabled: boolean }
       >,
-      Same<FromBaseWatch<typeof BlockFunctions.REFRESH_PAGE>, undefined>,
+      Same<
+        FromBaseWatch<typeof BlockFunctions.REFRESH_PAGE>,
+        { blocks?: string | string[] } | undefined
+      >,
       Same<
         FromBaseTypes<typeof TableViewFunctions.CUSTOM_PAGE_FORM_SUCCESS>,
         { url: string; preserveQuery?: string[] }

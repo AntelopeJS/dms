@@ -118,7 +118,7 @@ export function handleComponentTarget(
     selection: run.selection,
     onSuccessCallback: () => {
       instance?.close();
-      config.refreshCallback?.();
+      config.refreshCallback?.(run.refreshBlocks);
     },
   });
   const titleFor = (row?: Data) =>

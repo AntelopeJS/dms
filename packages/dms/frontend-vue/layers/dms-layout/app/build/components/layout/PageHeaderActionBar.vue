@@ -171,6 +171,7 @@ function customButtonOf(
     confirm: action.confirm,
     disabled: action.disabled,
     disabledReason: action.disabledReason,
+    refreshBlocks: action.refreshBlocks,
   };
 }
 

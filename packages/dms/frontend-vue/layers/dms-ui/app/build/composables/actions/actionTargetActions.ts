@@ -74,6 +74,7 @@ export function createCustomActions(
         button.label,
         undefined,
         button.confirm,
+        { refreshBlocks: button.refreshBlocks },
       ),
     );
   };

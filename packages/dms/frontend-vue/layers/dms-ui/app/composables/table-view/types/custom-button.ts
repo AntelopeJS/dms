@@ -22,4 +22,6 @@ export interface CustomButton {
    * the toolbar; still pressed by id by a quick action.
    */
   placement?: "toolbar" | "header";
+  /** A page header button: the blocks it reloads, the whole page without it. */
+  refreshBlocks?: string | string[];
 }

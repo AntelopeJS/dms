@@ -105,7 +105,9 @@ row's ⋯ button — `docs/components/tables/columns-and-displays#pinned-rows`.
   nothing is fetched while one is unresolved), `row` (an action's row), `response` (a form's
   redirect). The same page tokens work in every URL and link option.
 - `.watch(FormEvents.SUBMIT_SUCCESS, BlockFunctions.REFRESH_PAGE)` makes the page's data blocks
-  (table views included) re-fetch after a form saves.
+  (table views included) re-fetch after a form saves. To re-fetch only some, name them with
+  `.refreshName("facts")` and pass `{ params: { blocks: "facts" } }`; a header button takes
+  `refreshBlocks`.
 - `periodScope` binds a card, chart, list block, `Meter` or `TableView.fromSource` to a
   `PeriodSelector`, which keeps its period in the page URL (`?<id>.period=`). Its selected
   comparison drives the cards: `KpiCard` names it ("vs previous year") and prints the route's

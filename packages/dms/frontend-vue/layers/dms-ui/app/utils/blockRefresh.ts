@@ -1,4 +1,9 @@
-import { isFunction, isObject } from "#dms-core/app/utils/type-check";
+import {
+  isFunction,
+  isObject,
+  isString,
+  isUndefined,
+} from "#dms-core/app/utils/type-check";
 import { markPageRead } from "../build/composables/live/pageReadClock";
 
 /**
@@ -20,11 +25,62 @@ export const LIVE_BLOCK_REFRESH_EVENT = "DmsComponent.Block.LiveRefresh";
  * every one settled.
  */
 export interface PageBlocksRefreshDetail {
+  /** The names of the blocks to read again; the whole page without it. */
+  blocks?: readonly string[];
   waitUntil(work: Promise<unknown>): void;
 }
 
+const isNameList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(isString);
+
 function isRefreshDetail(detail: unknown): detail is PageBlocksRefreshDetail {
-  return detail !== null && isObject(detail) && isFunction(detail.waitUntil);
+  return (
+    detail !== null &&
+    isObject(detail) &&
+    isFunction(detail.waitUntil) &&
+    (isUndefined(detail.blocks) || isNameList(detail.blocks))
+  );
+}
+
+function readRefreshDetail(event: Event): PageBlocksRefreshDetail | undefined {
+  const detail: unknown =
+    event instanceof CustomEvent ? event.detail : undefined;
+  return isRefreshDetail(detail) ? detail : undefined;
+}
+
+interface RefreshListener {
+  /** The refresh name of the block that listens, when it has one. */
+  name: () => string | undefined;
+}
+
+/** What `refreshPageBlocks()` reaches on the page. */
+const listeners = new Set<RefreshListener>();
+
+const quoted = (names: readonly string[]): string =>
+  names.map((name) => `"${name}"`).join(", ");
+
+/**
+ * The names a refresh is limited to, `undefined` for the whole page. A name no
+ * mounted block has is a mistake to fix in development, where it is only
+ * reported; in production the whole page reloads, so nothing stays stale.
+ */
+function namesToRefresh(
+  blocks: string | readonly string[] | undefined,
+): readonly string[] | undefined {
+  const names = [blocks ?? []].flat().filter(isString);
+  if (names.length === 0) return undefined;
+  const mounted = new Set([...listeners].flatMap(({ name }) => name() ?? []));
+  const unknown = names.filter((name) => !mounted.has(name));
+  if (unknown.length === 0) return names;
+  if (!import.meta.env.DEV) return undefined;
+  console.warn(
+    `[dms] No block on this page to refresh under the name ${quoted(unknown)}. ` +
+      (mounted.size > 0
+        ? `Names on this page: ${quoted([...mounted])}. `
+        : "No block of this page has a refresh name. ") +
+      "In production the whole page would reload.",
+  );
+  return names;
 }
 
 /** The watch functions every block can name (see interface-dms). */
@@ -43,10 +99,27 @@ export const BlockFunctions = {
  * @returns Resolves once the page's data refresh (its `useApiData` reads)
  *   is done, failed reads included: they keep their `error`
  */
-export function refreshPageBlocks(): Promise<void> {
+export function refreshPageBlocks(): Promise<void>;
+/**
+ * Asks only the blocks that took one of the names with `.refreshName()` to
+ * read their data again, paused or not. The page's `useApiData` reads and its
+ * header buttons, which have no name, are left alone. For a name no mounted
+ * block has, development logs a warning and production reads the whole page
+ * again.
+ *
+ * @param blocks The names of the blocks; without one, the whole page
+ * @returns Resolves once those blocks have read, failed reads included
+ */
+export function refreshPageBlocks(
+  blocks: string | readonly string[] | undefined,
+): Promise<void>;
+export function refreshPageBlocks(
+  blocks?: string | readonly string[],
+): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   const pending: Array<Promise<unknown>> = [];
   const detail: PageBlocksRefreshDetail = {
+    blocks: namesToRefresh(blocks),
     waitUntil: (work) => void pending.push(work),
   };
   window.dispatchEvent(new CustomEvent(BLOCK_REFRESH_EVENT, { detail }));
@@ -61,9 +134,7 @@ export function waitForPageBlocksRefresh(
   event: Event,
   work: Promise<unknown>,
 ): void {
-  if (!(event instanceof CustomEvent)) return;
-  const detail: unknown = event.detail;
-  if (isRefreshDetail(detail)) detail.waitUntil(work);
+  readRefreshDetail(event)?.waitUntil(work);
 }
 
 /**
@@ -79,14 +150,26 @@ export function refreshLivePageBlocks(): void {
 }
 
 /**
- * Calls `handler` on each `refreshPageBlocks()`; returns the unsubscribe. Every
+ * Calls `handler` on each `refreshPageBlocks()`; returns the unsubscribe. A
+ * call that names blocks reaches only the handlers whose `name` it gives. Every
  * handler receives the same event for one call, which tells one refresh
  * reaching several blocks from several refreshes.
  */
 export function onPageBlocksRefresh(
   handler: (event: Event) => void,
+  name: RefreshListener["name"] = () => undefined,
 ): () => void {
-  return listen(BLOCK_REFRESH_EVENT, handler);
+  const listener: RefreshListener = { name };
+  const stop = listen(BLOCK_REFRESH_EVENT, (event) => {
+    const blocks = readRefreshDetail(event)?.blocks;
+    const own = name();
+    if (!blocks || (own && blocks.includes(own))) handler(event);
+  });
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    stop();
+  };
 }
 
 /** Calls `handler` on each `refreshLivePageBlocks()`; returns the unsubscribe. */

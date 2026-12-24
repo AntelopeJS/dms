@@ -4,6 +4,7 @@ import {
   createApp,
   defineComponent,
   h,
+  inject,
   provide,
   ref,
   type App,
@@ -18,6 +19,7 @@ import TargetComponentTree from "../layers/dms-ui/app/entries/components/contain
 import type { ActionTarget } from "../layers/dms-ui/app/composables/table-view/types/action-target";
 import type { ModalOptions } from "../layers/dms-ui/app/composables/containers/types";
 import type { useDrawer } from "../layers/dms-ui/app/composables/containers/useDrawer";
+import { BLOCK_REFRESH_NAME_KEY } from "../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers";
 import { defined } from "./helpers/defined";
 
 const received: Array<Record<string, string> | undefined> = [];
@@ -162,6 +164,32 @@ describe("the component a header button's container opens", () => {
     host.component("DmsRecursiveComponent", RecursiveComponent);
     host.mount(document.createElement("div"));
     expect(received).toEqual([{ id: "s1" }, { id: "s1" }]);
+    host.unmount();
+  });
+
+  it("answers to its refresh name when it is opened without a container block", async () => {
+    let name: string | undefined;
+    vi.stubGlobal("resolveDmsComponent", () => ({
+      setup: () => {
+        name = inject(BLOCK_REFRESH_NAME_KEY)?.();
+        return () => h("div");
+      },
+    }));
+    mountTargets().handleCustomButton({
+      label: "Lines",
+      target: {
+        type: "drawer",
+        component: { componentName: "Lines", refreshName: "lines" },
+      },
+    });
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    const { component, componentOptions } = defined(opened[0]);
+    const host = createApp({
+      render: () => h(component, componentOptions),
+    });
+    host.component("DmsRecursiveComponent", RecursiveComponent);
+    host.mount(document.createElement("div"));
+    expect(name).toBe("lines");
     host.unmount();
   });
 });
