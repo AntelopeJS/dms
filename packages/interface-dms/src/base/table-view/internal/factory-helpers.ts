@@ -13,7 +13,8 @@ import {
   VIEW_ARCHIVED_ACTION,
 } from "./auth";
 import { TableViewMeta } from "../meta";
-import { assertKnownColumns, offeredDisplays } from "./validation";
+import { assertKnownColumns } from "./known-columns";
+import { offeredDisplays } from "./validation";
 import {
   CARDS_DISPLAY_ID,
   type FormContainerPageConfig,

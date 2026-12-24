@@ -4,13 +4,12 @@ import {
   AccessMode,
   DataAPIMeta,
 } from "@antelopejs/interface-data-api/metadata";
-import { z } from "zod";
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
 import { ownEntry } from "../../../internal/own-entry";
-import { fieldTestsOf } from "../../internal/field-condition";
-import { FieldConditionSchema } from "../../internal/field-condition-schema";
+import { assertKnownColumns } from "./known-columns";
 import { validateBadgeTones } from "./validation-badge-tones";
+import { validateColumnConditions } from "./validation-column-conditions";
 import { validateGroupOrder } from "./group-order";
 import { validateGroupedPinned } from "./grouped-pinned";
 import {
@@ -30,35 +29,6 @@ import {
   type TableViewViewsOptions,
 } from "../options";
 
-/** @internal */
-export function validateColumnConditions(
-  controllerName: string,
-  meta: Pick<TableViewMeta, "columns">,
-): void {
-  for (const [key, column] of Object.entries(meta.columns)) {
-    for (const option of ["visibleWhen", "disabledWhen"] as const) {
-      const condition = column[option];
-      if (!condition) continue;
-      const issue = FieldConditionSchema.safeParse(condition).error?.issues[0];
-      if (issue) {
-        const path = z.core.toDotPath([option, ...issue.path]);
-        throw new Error(
-          `TableView ${path} of column "${key}" on ${controllerName} ${issue.message}`,
-        );
-      }
-      for (const { path, test } of fieldTestsOf(condition, option)) {
-        const where = `${path} of column "${key}"`;
-        assertKnownColumns(controllerName, meta, where, [test.field]);
-        if (test.field === key) {
-          throw new Error(
-            `TableView ${where} on ${controllerName} must name another column`,
-          );
-        }
-      }
-    }
-  }
-}
-
 /**
  * `pageSize` is a whole number of rows, from 1 up to {@link MAX_TABLE_PAGE_SIZE}.
  *
@@ -77,26 +47,6 @@ export function validatePageSize(
     throw new Error(
       `TableView pageSize on ${controllerName} must be a whole number from 1 to ${MAX_TABLE_PAGE_SIZE} (got ${pageSize})`,
     );
-  }
-}
-
-/**
- * Throws when a table view option names a column the controller lacks.
- *
- * @internal
- */
-export function assertKnownColumns(
-  controllerName: string,
-  meta: Pick<TableViewMeta, "columns">,
-  option: string,
-  keys: string[],
-): void {
-  for (const key of keys) {
-    if (!meta.columns[key]) {
-      throw new Error(
-        `TableView ${option} on ${controllerName} references unknown column "${key}"`,
-      );
-    }
   }
 }
 
