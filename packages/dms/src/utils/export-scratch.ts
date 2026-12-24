@@ -76,8 +76,8 @@ async function deleteLeftFiles(signal: AbortSignal): Promise<void> {
  * that nothing touches any more. Containers and other projects can share the
  * temporary directory, so neither a process ID nor the database tells whose
  * process stopped. The files of earlier versions, which had no directory to
- * touch, go once they are older than a stored export gets. The jobs of the
- * servers that stopped fail.
+ * touch, go once they are older than a stored export gets. While it runs, the
+ * jobs of the servers that stop fail.
  *
  * @returns Stops touching the directory of this process, and deletes it
  */
