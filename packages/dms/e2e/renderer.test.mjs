@@ -196,6 +196,7 @@ await test("a run takes the playground and the renderer from the journeys config
   assert.deepEqual(await targetOf({}, checkout), {
     playground: resolve(checkout, "/dms/playground"),
     renderer: checkout,
+    mongoUrl: undefined,
   });
 });
 
@@ -209,7 +210,11 @@ await test("the renderer and playground options win over the journeys config", a
       { playground: "/other/playground", renderer: "/other/ui" },
       checkout,
     ),
-    { playground: "/other/playground", renderer: "/other/ui" },
+    {
+      playground: "/other/playground",
+      renderer: "/other/ui",
+      mongoUrl: undefined,
+    },
   );
 });
 
@@ -220,6 +225,7 @@ await test("a journeys config without a renderer serves the published one", asyn
   assert.deepEqual(await targetOf({}, checkout), {
     playground: resolve(checkout, "packages/dms/playground"),
     renderer: undefined,
+    mongoUrl: undefined,
   });
 });
 

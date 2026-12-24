@@ -3,6 +3,7 @@ import { awaitDashboard } from "./dashboard.mjs";
 import { apiTargetFile, readTarget, writeTarget } from "./forwarder.mjs";
 import { dropDatabase } from "./mongo.mjs";
 import { resolutionFolders } from "./launch.mjs";
+import { isPostgres } from "./postgres.mjs";
 import { killRecorded, stopRecorded } from "./processes.mjs";
 import {
   ensureApi,
@@ -63,12 +64,14 @@ export async function restartBackend(state, build) {
 
 /**
  * Drops the databases the run no longer uses: neither the one it serves
- * nor the one `up` started on, which `down` drops.
+ * nor the one `up` started on, which `down` drops, as it does every schema
+ * of a run on PostgreSQL.
  *
  * @param {RunState} state
  * @param {string[]} databases
  */
 async function dropUnused(state, databases) {
+  if (isPostgres(state.mongoUrl)) return;
   for (const database of new Set(databases)) {
     if (database === state.databasePrefix || database === state.database) {
       continue;

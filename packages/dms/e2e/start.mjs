@@ -31,12 +31,12 @@ export function startOptions(options, cwd) {
 }
 
 /**
- * The playground and the renderer checkout a run starts: the options, then
- * the journeys config.
+ * The playground, the renderer checkout and the database server a run starts
+ * with: the options, then the journeys config.
  *
- * @param {Pick<StartOptions, "playground" | "renderer" | "config">} options
+ * @param {Pick<StartOptions, "playground" | "renderer" | "mongoUrl" | "config">} options
  * @param {string} cwd Where the run starts from, which finds the journeys config
- * @returns {Promise<{ playground: string, renderer: string | undefined }>}
+ * @returns {Promise<{ playground: string, renderer: string | undefined, mongoUrl: string | undefined }>}
  */
 export async function targetOf(options, cwd) {
   const config =
@@ -46,6 +46,7 @@ export async function targetOf(options, cwd) {
   return {
     playground: options.playground ?? config?.playground ?? "playground",
     renderer: options.renderer ?? config?.renderer,
+    mongoUrl: options.mongoUrl ?? config?.databaseUrl,
   };
 }
 
