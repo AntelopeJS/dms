@@ -22,6 +22,7 @@ import { stringify } from "csv-stringify/sync";
 import { z } from "zod";
 import { getClientBaseUrl } from "../config";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
+import { haveStopped } from "@antelopejs/interface-dms/internal/stopped-holders";
 import type { ExportJob } from "@antelopejs/interface-dms/db/tables/exportJobs.table";
 import { builtInEmailSubject } from "./email-subjects";
 import { sendHtmlEmail } from "./html-email";
@@ -393,6 +394,26 @@ export async function sweepStaleExportsAllTenants(
       record,
     );
   });
+}
+
+/** Fails the pending jobs, in every tenant, of the servers that stopped. */
+export async function failLeftExports(signal: AbortSignal): Promise<void> {
+  const pending = GetModel(ExportJobModel, CROSS_INSTANCE).table.filter((job) =>
+    job.key("status").eq(ExportStatus.pending),
+  );
+  const holders = new Set((await pending.run()).map((job) => job.holderId));
+  const failWhenStopped = async (holderId?: string): Promise<void> => {
+    if (!holderId || !(await haveStopped([holderId], signal))) return;
+    await pending
+      .filter((job) => job.key("holderId").eq(holderId))
+      .update({
+        status: ExportStatus.failed,
+        error: "The server stopped during the export",
+        updatedAt: new Date(),
+      })
+      .run();
+  };
+  await Promise.all([...holders].map(failWhenStopped));
 }
 
 /**

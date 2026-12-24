@@ -60,9 +60,14 @@ function holderJudge(): (holder: string) => Promise<HolderState> {
 
 /**
  * Waits until every process of `holders` is seen to have stopped. False as soon
- * as one counts as running.
+ * as one counts as running, or once `signal` aborts.
+ *
+ * @internal
  */
-async function haveStopped(holders: readonly string[]): Promise<boolean> {
+export async function haveStopped(
+  holders: readonly string[],
+  signal?: AbortSignal,
+): Promise<boolean> {
   const judge = holderJudge();
   for (;;) {
     let waiting = false;
@@ -73,6 +78,7 @@ async function haveStopped(holders: readonly string[]): Promise<boolean> {
     }
     if (!waiting) return true;
     await delay(POLL_MS);
+    if (signal?.aborted) return false;
   }
 }
 
