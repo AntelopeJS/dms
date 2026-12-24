@@ -25,6 +25,7 @@ import type {
 import type { Stream, ValueProxy } from "@antelopejs/interface-database";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { readExportJobContext } from "@antelopejs/interface-dms/base/internal/export-jobs";
+import type { TableViewExportRequest } from "@antelopejs/interface-dms/base/table-view/internal/data-functions";
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
 import {
   DEFAULT_EXPORT_FORMAT,
@@ -325,16 +326,15 @@ export async function generateTableViewExport({
   writer.close();
 }
 
-// oxlint-disable-next-line eslint/max-params -- Export routes bind this positional implementation with controller, request, list options, format, delivery, selected ids and user.
-export async function startExport(
-  controller: DataControllerInstance,
-  ctx: RequestContext,
-  listParams: Parameters.ListParameters,
-  format?: string,
-  delivery?: string,
-  ids?: string[],
-  user?: User,
-) {
+export async function startExport({
+  controller,
+  ctx,
+  listParams,
+  format,
+  delivery,
+  ids,
+  user,
+}: TableViewExportRequest) {
   if (!user) {
     throw Object.assign(new Error("Authentication required"), { code: 401 });
   }

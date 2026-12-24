@@ -19,8 +19,7 @@ RegisterDataSource({
   id: "playground.sales",
   title: "Sales",
   description: "Daily sales of the playground dashboard",
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- DataSourceDefinition.responseShape is the external RegisterDataSource contract.
-  responseShape: "card",
+  responseKind: "card",
   path: "/api/dashboard/sales",
   period: { from: "from", to: "to" },
 });
@@ -28,8 +27,7 @@ RegisterDataSource({
 RegisterDataSource({
   id: "playground.top-routes",
   title: "Slowest routes",
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- DataSourceDefinition.responseShape is the external RegisterDataSource contract.
-  responseShape: "items",
+  responseKind: "items",
   path: "/api/dashboard/top/routes",
 });
 
@@ -133,7 +131,7 @@ export class BlocksCatalogApiController extends Controller(
         label: source.title,
         value: source.path,
         type: "mono",
-        detail: `${source.id} · answers ${source.responseShape}${source.period ? " · takes a period" : ""}`,
+        detail: `${source.id} · answers ${source.responseKind}${source.period ? " · takes a period" : ""}`,
       })),
     };
   }

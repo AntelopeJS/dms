@@ -2,6 +2,7 @@ import * as dataType from "../../component-options/data-type";
 
 export type {
   DataCompareMode,
+  DataTypeFilterRequest,
   DataTypeSerialized,
   FilterComponent,
 } from "../../component-options/data-type";

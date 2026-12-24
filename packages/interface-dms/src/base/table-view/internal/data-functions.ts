@@ -1,7 +1,10 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import type { DataControllerInstance } from "@antelopejs/interface-data-api";
+import type { Parameters } from "@antelopejs/interface-data-api/components";
 import type { FieldValues } from "@antelopejs/interface-data-api/metadata";
+import type { User } from "../../../auth/db";
 import type { TableViewImportRefusal } from "../data-functions";
+import type { TableViewFooterSummary } from "../options";
 
 /**
  * One data row of an import file, as the body a `new` request would carry.
@@ -32,6 +35,37 @@ export interface TableViewImportRead {
  * @internal
  */
 export type FooterSummaryValues = Record<string, number>;
+
+/**
+ * The footer summaries to compute, by summary id, and the list request whose
+ * rows they cover.
+ *
+ * @internal
+ */
+export interface TableViewSummaryRequest {
+  controller: DataControllerInstance;
+  ctx: RequestContext;
+  listParams: Parameters.ListParameters;
+  summaries: Record<string, TableViewFooterSummary>;
+  user?: User;
+  permissions?: Set<string>;
+}
+
+/**
+ * The table export to start: the list request whose rows it holds, narrowed
+ * to `ids` when the selection sent some.
+ *
+ * @internal
+ */
+export interface TableViewExportRequest {
+  controller: DataControllerInstance;
+  ctx: RequestContext;
+  listParams: Parameters.ListParameters;
+  format?: string;
+  delivery?: string;
+  ids?: string[];
+  user?: User;
+}
 
 /**
  * The most distinct values of one column a table view draws as badges; a

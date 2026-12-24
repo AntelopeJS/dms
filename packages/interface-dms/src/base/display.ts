@@ -1,8 +1,7 @@
 import { z } from "zod";
 import {
   type BlockOptionsFor,
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published BlockResponseShape import name in this subpath's declarations.
-  type BlockResponseShape,
+  type BlockResponseKind,
   ui,
 } from "./block-registry";
 import type { EnumOption } from "./types/enum-option";
@@ -103,7 +102,7 @@ export const blockCardOption = (isOnByDefault: boolean) =>
 /**
  * The `fetchUrl` option of a block, picked in the editor's source list.
  * `periodOption` names the block's option holding the period scope the
- * source follows, for a block that can follow one. `responseShape` names
+ * source follows, for a block that can follow one. `responseKind` names
  * the arrangement the block reads, for a block a no-code editor can generate
  * a source for: such a source is offered to whoever builds the page, where
  * one only a developer can write is left to the developer view.
@@ -111,15 +110,13 @@ export const blockCardOption = (isOnByDefault: boolean) =>
 export const blockFetchUrlOption = (
   description: string,
   periodOption?: string,
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the published BlockResponseShape type name.
-  responseShape?: BlockResponseShape,
+  responseKind?: BlockResponseKind,
 ) => {
   const hints: Parameters<typeof ui>[1] = {
     label: "Data source",
     group: "data",
     widget: "dataSource",
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published BlockOptionUi property controls source compatibility and cannot be renamed.
-    ...(responseShape ? { responseShape } : { advanced: true }),
+    ...(responseKind ? { responseKind } : { advanced: true }),
   };
   if (periodOption) hints.periodOption = periodOption;
   return ui(z.string().optional().describe(description), hints);

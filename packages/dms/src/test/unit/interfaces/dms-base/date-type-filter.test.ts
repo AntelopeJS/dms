@@ -24,64 +24,64 @@ describe("[unit] interfaces/dms-base — date filters", () => {
   const dateType = new DefaultDataTypes.DateType();
 
   it("compares a stored date with an instant itself, and before a picked day", () => {
-    const after = dateType.filter(
+    const after = dateType.filter({
       context,
-      field(),
-      "startedAt",
-      "2026-09-28T09:30:00.000Z",
-      "greater_than",
+      proxy: field(),
+      key: "startedAt",
+      value: "2026-09-28T09:30:00.000Z",
+      mode: "greater_than",
       row,
-    );
+    });
     expect(after).to.deep.equal(
       whenSet(field().gt(new Date("2026-09-28T09:30:00.000Z"))),
     );
 
-    const before = dateType.filter(
+    const before = dateType.filter({
       context,
-      field(),
-      "startedAt",
-      "2026-09-28",
-      "less_than",
+      proxy: field(),
+      key: "startedAt",
+      value: "2026-09-28",
+      mode: "less_than",
       row,
-    );
+    });
     expect(before).to.deep.equal(whenSet(field().lt(new Date("2026-09-28"))));
   });
 
   it("reads a picked day as the whole day: greater than starts the next day", () => {
-    const after = dateType.filter(
+    const after = dateType.filter({
       context,
-      field(),
-      "issuedAt",
-      "2026-10-15",
-      "greater_than",
+      proxy: field(),
+      key: "issuedAt",
+      value: "2026-10-15",
+      mode: "greater_than",
       row,
-    );
+    });
     expect(after).to.deep.equal(
       whenSet(field().ge(new Date("2026-10-16T00:00:00.000Z"))),
     );
   });
 
   it("leaves an empty date out of before, after and between", () => {
-    const before = dateType.filter(
+    const before = dateType.filter({
       context,
-      field(),
-      "lastActivityAt",
-      "2026-09-29T09:30:00.000Z",
-      "less_than",
+      proxy: field(),
+      key: "lastActivityAt",
+      value: "2026-09-29T09:30:00.000Z",
+      mode: "less_than",
       row,
-    );
+    });
     expect(before).to.deep.equal(
       whenSet(field().lt(new Date("2026-09-29T09:30:00.000Z"))),
     );
 
-    const between = dateType.filter(
+    const between = dateType.filter({
       context,
-      field(),
-      "lastActivityAt",
-      "2026-10-01,2026-10-15",
-      "is_between",
+      proxy: field(),
+      key: "lastActivityAt",
+      value: "2026-10-01,2026-10-15",
+      mode: "is_between",
       row,
-    );
+    });
     expect(between).to.deep.equal(
       whenSet(
         field()
@@ -93,14 +93,14 @@ describe("[unit] interfaces/dms-base — date filters", () => {
 
   it("refuses a value that is no date", () => {
     expect(() =>
-      dateType.filter(
+      dateType.filter({
         context,
-        field(),
-        "startedAt",
-        "soon",
-        "greater_than",
+        proxy: field(),
+        key: "startedAt",
+        value: "soon",
+        mode: "greater_than",
         row,
-      ),
+      }),
     ).to.throw(/expects a date value/);
   });
 });

@@ -145,8 +145,7 @@ export const KpiCardSchema = z.object({
       label: "Data source",
       group: "data",
       widget: "dataSource",
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published BlockOptionUi property controls source compatibility and cannot be renamed.
-      responseShape: "value",
+      responseKind: "value",
       periodOption: "periodScope",
     },
   ),

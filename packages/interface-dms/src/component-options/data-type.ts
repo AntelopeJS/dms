@@ -45,6 +45,21 @@ export interface DataCompareMode {
   ): ValueProxyOrValue<boolean>;
 }
 
+/** One filter a {@link DataType} applies to the rows of a list. */
+export interface DataTypeFilterRequest {
+  context: RequestContext;
+  /** The stored value of the filtered field. */
+  proxy: ValueProxy<unknown>;
+  /** The name of the filtered field. */
+  key: string;
+  /** The value the field is compared with. */
+  value: FilterValue[0];
+  /** The id of the compare mode. */
+  mode: string;
+  /** The whole row, for a filter that reads another field of it. */
+  row: Parameters<DataCompareMode["filter"]>[4];
+}
+
 /** Whether a data type lists the compare mode registered under `mode`. */
 function listsCompareMode(type: DataType, mode: string): boolean {
   return type.compareModes.some(
@@ -60,15 +75,8 @@ export abstract class DataType {
     public readonly options?: Record<string, unknown>,
   ) {}
 
-  // oxlint-disable-next-line eslint/max-params -- Data-type implementations and callers share this positional filter contract.
-  public filter(
-    context: RequestContext,
-    proxy: ValueProxy<unknown>,
-    key: string,
-    value: FilterValue[0],
-    mode: string,
-    row: Parameters<DataCompareMode["filter"]>[4],
-  ): ValueProxyOrValue<boolean> {
+  public filter(request: DataTypeFilterRequest): ValueProxyOrValue<boolean> {
+    const { context, proxy, key, value, mode, row } = request;
     const compareMode = dataCompareModes.get(mode);
     if (!compareMode || !listsCompareMode(this, mode)) return false;
     return compareMode.filter(context, proxy, key, String(value), row);
@@ -155,7 +163,12 @@ export abstract class DataType {
  * @returns The filter to hand to data-api's `Filter`
  */
 export function dataTypeFilter(type: DataType): DataAPIMeta["filters"][string] {
-  return type.filter.bind(type);
+  return (
+    context,
+    proxy,
+    key,
+    ...[value, mode, row]: [...FilterValue, row: DataTypeFilterRequest["row"]]
+  ) => type.filter({ context, proxy, key, value, mode, row });
 }
 
 /**

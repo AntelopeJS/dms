@@ -46,13 +46,13 @@ describe("[unit] interfaces/dms-base — options for a page built without code: 
 
   it("offers a meter's source with the arrangement it reads", () => {
     const source = configOf("Meter").fetchUrl?.ui;
-    expect(source?.responseShape).to.equal("value");
+    expect(source?.responseKind).to.equal("value");
     expect(source?.advanced).to.equal(undefined);
   });
 
   it("keeps a source no editor can generate for the developer view", () => {
     const source = configOf("ActivityFeed").fetchUrl?.ui;
-    expect(source?.responseShape).to.equal(undefined);
+    expect(source?.responseKind).to.equal(undefined);
     expect(source?.advanced).to.equal(true);
   });
 });

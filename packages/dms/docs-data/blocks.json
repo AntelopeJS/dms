@@ -5271,7 +5271,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -6001,7 +6001,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -6704,7 +6704,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -7475,7 +7475,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "card",
+            "responseKind": "card",
             "periodOption": "periodScope"
           }
         },
@@ -7946,7 +7946,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -8542,7 +8542,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -9133,7 +9133,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -9657,7 +9657,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -10425,7 +10425,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -11014,7 +11014,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -11361,7 +11361,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -11933,7 +11933,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -12308,7 +12308,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -12979,7 +12979,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "series",
+            "responseKind": "series",
             "periodOption": "periodScope"
           }
         },
@@ -17998,7 +17998,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "value",
+            "responseKind": "value",
             "periodOption": "periodScope"
           }
         },
@@ -19865,7 +19865,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "value",
+            "responseKind": "value",
             "periodOption": "periodScope"
           }
         },
@@ -34481,7 +34481,7 @@
             "label": "Data source",
             "group": "data",
             "widget": "dataSource",
-            "responseShape": "items",
+            "responseKind": "items",
             "periodOption": "periodScope"
           }
         },

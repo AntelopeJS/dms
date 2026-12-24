@@ -1,7 +1,11 @@
 /** Stable legal and bank identifier data types. @packageDocumentation */
 import { z } from "zod";
 import { FormComponents } from "../../form-schema";
-import { DataType, RegisterDataType } from "../core";
+import {
+  DataType,
+  type DataTypeFilterRequest,
+  RegisterDataType,
+} from "../core";
 import type { ValueProxyOrValue } from "@antelopejs/interface-database";
 import { DefaultDataCompareTypes } from "../compare-types";
 import {
@@ -28,8 +32,6 @@ const IDENTIFIER_COMPARE_TYPES = [
   DefaultDataCompareTypes.IsNotEmpty,
 ];
 
-type FilterArguments = Parameters<DataType["filter"]>;
-
 /**
  * Filters an identifier column on the text `read` makes of the typed value,
  * so `is` and `contains` find the stored compact identifier. `is` and
@@ -39,20 +41,13 @@ type FilterArguments = Parameters<DataType["filter"]>;
 function filterIdentifier(
   type: DataType,
   read: (value: string) => string | undefined,
-  [context, proxy, key, value, mode, row]: FilterArguments,
+  request: DataTypeFilterRequest,
 ): ValueProxyOrValue<boolean> {
-  const text = identifierFilterText(String(value), read);
+  const { proxy, mode } = request;
+  const text = identifierFilterText(String(request.value), read);
   if (mode === "is") return proxy.eq(text);
   if (mode === "is_not") return proxy.ne(text);
-  return DataType.prototype.filter.call(
-    type,
-    context,
-    proxy,
-    key,
-    text,
-    mode,
-    row,
-  );
+  return DataType.prototype.filter.call(type, { ...request, value: text });
 }
 
 /**
@@ -91,8 +86,8 @@ export class IbanType extends DataType {
     });
   }
 
-  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
-    return filterIdentifier(this, readIban, args);
+  override filter(request: DataTypeFilterRequest): ValueProxyOrValue<boolean> {
+    return filterIdentifier(this, readIban, request);
   }
 
   getValidation() {
@@ -119,8 +114,8 @@ export class BicType extends DataType {
     });
   }
 
-  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
-    return filterIdentifier(this, readBic, args);
+  override filter(request: DataTypeFilterRequest): ValueProxyOrValue<boolean> {
+    return filterIdentifier(this, readBic, request);
   }
 
   getValidation() {
@@ -148,11 +143,11 @@ export class VatNumberType extends DataType {
     });
   }
 
-  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+  override filter(request: DataTypeFilterRequest): ValueProxyOrValue<boolean> {
     return filterIdentifier(
       this,
       (value) => readVatNumber(value, this.options.defaultCountry),
-      args,
+      request,
     );
   }
 
@@ -191,11 +186,11 @@ export class CompanyNumberType extends DataType {
     });
   }
 
-  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+  override filter(request: DataTypeFilterRequest): ValueProxyOrValue<boolean> {
     return filterIdentifier(
       this,
       (value) => readCompanyNumber(value, this.options.country),
-      args,
+      request,
     );
   }
 
