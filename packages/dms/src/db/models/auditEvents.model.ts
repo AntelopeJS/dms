@@ -2,6 +2,7 @@ import {
   type EventCondition,
   type EventMatch,
   type EventPath,
+  GetEventRollup,
   GetEventStream,
   type NewEvent,
 } from "@antelopejs/interface-event-store";
@@ -17,7 +18,7 @@ import {
 import { tenantMembersTableName } from "@antelopejs/interface-dms/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { runInBatches } from "../../utils/run-in-batches/index";
-import { AuditEventRow } from "../tables";
+import { AuditActorDays, AuditEventRow } from "../tables";
 import {
   AUDIT_VALUE_FIELDS,
   type AuditRedaction,
@@ -30,6 +31,7 @@ type AuditCondition = EventCondition<EventPath<AuditEventRow>>;
 const VALUES_PAGE_SIZE = 1000;
 const REWRITES_AT_ONCE = 10;
 const IDS_PER_REWRITE = 1000;
+const LARGEST_SHARE_READ_BY_ACTOR = 0.25;
 
 /**
  * The events to rewrite, those that take the same values together: a rewrite
@@ -66,10 +68,10 @@ const TEXT_OPERATORS = {
   not_contains: "notContains",
 } as const;
 
-function textCondition(
-  field: EventPath<AuditEventRow>,
+function textCondition<Field extends string>(
+  field: Field,
   filter: AuditTextFilter | undefined,
-): AuditCondition[] {
+): EventCondition<Field>[] {
   if (filter === undefined) return [];
   if (isString(filter)) return [{ field, op: "eq", value: filter }];
   return [{ field, op: TEXT_OPERATORS[filter.mode], value: filter.value }];
@@ -83,11 +85,17 @@ function choiceCondition(
   return [{ field, op: TEXT_OPERATORS[filter.mode], value: filter.value }];
 }
 
-function matchOf(query: AuditEventQuery): EventMatch<AuditEventRow> {
+function matchOf(
+  query: AuditEventQuery,
+  actorIds: string[] | undefined,
+): EventMatch<AuditEventRow> {
   return {
     from: query.from,
     to: query.to,
     filter: [
+      ...(actorIds
+        ? [{ field: "actorId", op: "in", value: actorIds } as const]
+        : []),
       ...textCondition("table", query.table),
       ...textCondition("recordId", query.recordId),
       ...textCondition("actorId", query.actorId),
@@ -166,7 +174,11 @@ export class AuditEventModel {
    * counted up to {@link AUDIT_EVENT_COUNT_LIMIT}.
    */
   async page(query: AuditEventQuery): Promise<AuditEventPage> {
-    const match = matchOf(query);
+    const actorIds = await this.actorsToReadBy(query.actorName);
+    if (actorIds?.length === 0) {
+      return { events: [], total: 0, totalCapped: false };
+    }
+    const match = matchOf(query, actorIds);
     const [{ events }, counted] = await Promise.all([
       this.events.read({ ...match, offset: query.offset, limit: query.limit }),
       this.events.count({ ...match, limit: AUDIT_EVENT_COUNT_LIMIT + 1 }),
@@ -189,6 +201,25 @@ export class AuditEventModel {
     })) {
       yield page.map((row) => storedEventOf(row, this.tenantId));
     }
+  }
+
+  private async actorsToReadBy(
+    filter: AuditTextFilter | undefined,
+  ): Promise<string[] | undefined> {
+    if (filter === undefined) return undefined;
+    const days = GetEventRollup(AuditActorDays, this.tenantId);
+    const [actors, [trail]] = await Promise.all([
+      days.read({
+        filter: textCondition("name", filter),
+        groupBy: ["actorId"],
+      }),
+      days.read({ groupBy: [] }),
+    ]);
+    const matching = actors.reduce((sum, { events }) => sum + events, 0);
+    if (matching > trail.events * LARGEST_SHARE_READ_BY_ACTOR) return undefined;
+    return actors.flatMap(({ actorId }) =>
+      isString(actorId) ? [actorId] : [],
+    );
   }
 
   /** Every name the member `userId` wrote under, as their events hold it. */
