@@ -8,9 +8,8 @@ import { ExportStatus } from "@antelopejs/interface-dms/base/types/export-status
 import axios from "axios";
 import { expect } from "chai";
 import { type Document, MongoClient } from "mongodb";
-import { z } from "zod";
-import { parseBody } from "../helpers/parse-body";
 import { itOnPosix } from "../helpers/posix";
+import { startExport } from "../helpers/replica-exports";
 import { LEASE, ReplicaProcess } from "../helpers/replica-process";
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -19,17 +18,7 @@ const POLL_MS = 50;
 const DELETION_DEADLINE_MS = 5 * LEASE.staleAfterMs;
 const TWO_DAYS_AGO = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
-const RunningExport = z.object({ jobId: z.string(), localPath: z.string() });
-
-type RunningExport = z.infer<typeof RunningExport>;
 type RawExportJob = Document & { _id: string; status: ExportStatus };
-
-async function startExport(replica: ReplicaProcess): Promise<RunningExport> {
-  const response = await axios.post(`${replica.baseUrl}/replica/export`);
-  const running = parseBody(RunningExport, response);
-  expect(existsSync(running.localPath), "no scratch file").to.equal(true);
-  return running;
-}
 
 async function until(condition: () => Promise<boolean>): Promise<void> {
   const deadline = Date.now() + DELETION_DEADLINE_MS;
@@ -101,24 +90,6 @@ describe("[integration] a server stops while it exports", function () {
       ExportStatus.completed,
     );
     await other.stop();
-  });
-
-  it("fails the job of a killed server after the next start, and not the one another server runs (fails when nobody ends the job, or when every job pending at the start ends)", async () => {
-    const database = newDatabase();
-    const killed = await startReplica(database);
-    const left = await startExport(killed);
-    const running = await startExport(await startReplica(database));
-    await killed.kill();
-
-    const next = await startReplica(database);
-    const statusOfLeft = () => statusOf(database, left.jobId);
-    await until(async () => (await statusOfLeft()) !== ExportStatus.pending);
-    await sleep(LEASE.staleAfterMs);
-
-    expect(await statusOfLeft(), next.log).to.equal(ExportStatus.failed);
-    expect(await statusOf(database, running.jobId), next.log).to.equal(
-      ExportStatus.pending,
-    );
   });
 
   itOnPosix(
