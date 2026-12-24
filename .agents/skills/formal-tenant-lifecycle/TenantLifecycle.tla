@@ -566,20 +566,4 @@ ResumeAdmits ==
     \A a \in Attempts :
       owed[a] => attempt[a] \in {"done", "refused", "failed", "refusedClosed", "stopped"}
 
-(* ---- the temporal form, run by Live.cfg outside the shared runner ---------- *)
-
-FairSpec ==
-  /\ Spec
-  /\ \A a \in Attempts : WF_vars(AttemptStep(a))
-  /\ \A o \in Owners : WF_vars(OwnerStep(o))
-  /\ WF_vars(DeleterStep)
-
-AdmittedOrClosed(a) == attempt[a] \in {"work", "finishRead", "finishCas", "releaseRead",
-                                        "releaseCas", "done", "refused", "failed",
-                                        "refusedClosed", "stopped"}
-
-EventuallyQuiescent == <>Quiescent
-
-ResumeAdmitsLive == \A a \in Attempts : owed[a] ~> AdmittedOrClosed(a)
-
 ==============================================================================
