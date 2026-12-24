@@ -1,12 +1,9 @@
-import type { ControllerClass } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { Grid } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import {
-  internal as pageInternal,
   PageMetadata,
-  RegisterPage,
   RootPageController,
 } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
@@ -20,6 +17,7 @@ import {
   type Person,
 } from "../helpers/data-tools";
 import { resetDatabase } from "../helpers/db";
+import { registerTestPage } from "../helpers/page-access";
 
 const TEST_TIMEOUT_MS = 60_000;
 const HIDDEN_ROUTE = "/api/exclusions-list/hidden";
@@ -71,8 +69,6 @@ class OtherPage extends RootPageController("exclusions-list-other", {
   static content = tableOver("other", OTHER_ROUTE);
 }
 
-const PAGES: ControllerClass[] = [PlainPage, NestedPage, OtherPage];
-
 async function listed(person: Person) {
   const answer = await clientOf(person).get(`${AI_EXCLUSIONS_ROUTE}/entries`);
   return Entries.parse(answer.data).results;
@@ -80,9 +76,14 @@ async function listed(person: Person) {
 
 describe("[integration] the list of the fields hidden from AI", function () {
   this.timeout(TEST_TIMEOUT_MS);
+  const removals: Array<() => void> = [];
+
   before(async () => {
     await resetDatabase();
-    for (const page of PAGES) RegisterPage()(page);
+    for (const page of [PlainPage, NestedPage, OtherPage]) {
+      GetMetadata(page, PageMetadata).SetComponent("content", page.content);
+      removals.push(await registerTestPage(page));
+    }
   });
 
   beforeEach(() => {
@@ -90,10 +91,7 @@ describe("[integration] the list of the fields hidden from AI", function () {
   });
 
   after(() => {
-    for (const page of PAGES) {
-      const { pageInfo } = GetMetadata(page, PageMetadata);
-      if (pageInfo) pageInternal.RegisterPage.unregister(pageInfo);
-    }
+    for (const remove of removals) remove();
   });
 
   it("builds no page while the workspace hides no field (fails when an empty list looks the pages up)", async () => {
