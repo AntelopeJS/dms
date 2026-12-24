@@ -9,8 +9,10 @@ tags: [auth, permissions, rbac, users, roles, tenants]
 # Auth & permissions
 
 Authentication answers "who is calling"; permissions answer "may they see or do this". Depth:
-`docs/03.auth-and-tenancy/02.auth-and-permissions.md` (gating + RBAC) and
-`01.authentication.md` (shipped flows: JWT rotation, invites, 2FA, recovery). The surface is
+`https://dms.antelopejs.com/docs/auth-and-tenancy/protect-routes` (guards, other credentials),
+`https://dms.antelopejs.com/docs/auth-and-tenancy/auth-and-permissions` (pages, roles, gates) and
+`https://dms.antelopejs.com/docs/auth-and-tenancy/authentication` (sign-in, 2FA, recovery; `login-providers`,
+`sessions`, `users` and `invites` sit beside it). The surface is
 split across `@antelopejs/interface-dms/auth` (identity decorators),
 `@antelopejs/interface-dms/guards` (permission & tenant guards), and `@antelopejs/interface-dms/permissions`
 (permission registry).
@@ -54,9 +56,9 @@ true` (no auth), `authOnly: true` (login only), `memberAccess: true` (every sign
 holds the page, its components and actions without a role grant), default (login **and** the auto-derived page
 permission), `permission: …` (a specific `Partial<Permission> | Action`),
 `noComponentPermissions: true` (skip per-component permission derivation), `ownerOnly: true`
-(platform owner only, as a module page: never grantable, absent from Roles). Routes under a
-controller that a page or `DataController` wraps **inherit** its auth — don't re-add login
-checks; only add finer ones (ownership, a specific permission).
+(platform owner only, as a module page: never grantable, absent from Roles). A route you declare
+under a page controller **inherits** the page's auth: only add finer checks (ownership, a specific
+permission). A method you add to a `DataController` inherits nothing: guard it yourself.
 
 ## What DMS guards and what you guard
 
@@ -68,7 +70,8 @@ An unguarded route is open on purpose: DMS never adds a guard you did not ask fo
 - the page layout route
 - custom routes declared under a page controller, which inherit the page permission
 
-**You guard** with `@AuthUser()` or `@AuthUserWithPermission(...)` on the handler:
+**You guard** with `@AuthUserWithPermission(...)`, `@AuthTenantMember()` or `@AuthTenantOwner()` on the handler.
+`@AuthUser()` checks no membership: a person removed from the workspace passes it until their access token expires.
 
 - a `Form`'s `submitUrl`
 - the `fetchUrl` of a `Chart`, `KpiCard`, `Grid` or `CustomComponent`
@@ -79,7 +82,9 @@ An unguarded route is open on purpose: DMS never adds a guard you did not ask fo
 
 A `permission` option on an action only **hides** it in the UI. The route it calls stays open until its handler carries the guard.
 
-Tenant data needs `@TenantScopedModel`. Without it a query reads every tenant's rows.
+Tenant data needs `@TenantScopedModel` **and** a guard. The scoped model refuses nobody: without a guard, a visitor
+reads the rows of the `default` workspace. A plain `@Model` on a table of the tenant schema reads and writes rows that
+belong to no workspace.
 
 ## Permissions & RBAC
 
@@ -126,10 +131,11 @@ there too); `RoleModel`, `UserInviteModel`, `TenantModel`, `TenantMemberModel` u
 `https://dms.antelopejs.com/docs/backend-services/hooks`.
 
 The DMS is **multi-tenant by default** (single-tenant apps live in the `default` tenant).
-Primitives, covered in `docs/03.auth-and-tenancy/03.multi-tenant.md`: `@TenantScopedModel`
+Primitives, covered in `https://dms.antelopejs.com/docs/auth-and-tenancy/multi-tenant`: `@TenantScopedModel`
 (`dms/tenant-scoped-model`) scopes a model to the request's tenant, `getRequestTenantId`
 (`dms/request-tenant`) reads it (the verified credential's tenant, `default` without one), `applyTenantOwnership`
 (`dms/tenant-ownership`) upserts a user's tenant membership (roles + owner flag),
 `inviteUserToTenant` (`dms/invites`, expiry `INVITE_EXPIRY_DAYS`), and `CROSS_INSTANCE`
-(`@antelopejs/interface-database`) for cross-tenant queries. SaaS mode (Stripe billing,
-public registration, plans gating permissions) is `docs/03.auth-and-tenancy/04.saas-mode.md`.
+(`@antelopejs/interface-database`) for cross-tenant queries. Creation, export, deletion and a pause of
+the writes: `https://dms.antelopejs.com/docs/auth-and-tenancy/tenant-lifecycle`. Stripe billing, public
+registration and plans that gate permissions: `https://dms.antelopejs.com/docs/modules/saas/introduction`.

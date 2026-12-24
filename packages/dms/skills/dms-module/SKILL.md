@@ -122,9 +122,8 @@ recorded.
 
 Call `recordBusinessEvent({ table, recordId, name })` for an event that is not a write (an
 invoice sent). Call `RecordAuditEvent` with the actor and origin of `currentAuditSource()` only to
-add the values of a write its table did not opt in to, leaving out any secret field. Fields:
-`docs/03.auth-and-tenancy/07.audit-trail.md`; values, `outsideWrites` and the `RecordAuditEvent`
-example: `docs/03.auth-and-tenancy/08.audit-trail-values.md`.
+add the values of a write its table did not opt in to, leaving out any secret field. Fields, values,
+`outsideWrites` and the `RecordAuditEvent` example: `https://dms.antelopejs.com/docs/auth-and-tenancy/audit-trail`.
 
 ## Navigation & access — module pages are owner-only
 
