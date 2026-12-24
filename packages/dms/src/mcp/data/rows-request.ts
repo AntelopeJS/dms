@@ -4,6 +4,7 @@ import {
   ARCHIVED_QUERY_KEY,
   DEFAULT_FILTER_MODE,
   FILTER_QUERY_PREFIX,
+  PERIOD_QUERY_KEYS,
   RANGE_QUERY_KEYS,
   SEARCH_QUERY_KEY,
   SHOW_ARCHIVED_QUERY_KEY,
@@ -197,6 +198,34 @@ function withQuery(location: string, query: URLSearchParams): string {
   return `${location.slice(0, mark)}?${merged.toString()}`;
 }
 
+/**
+ * The period the rows are read over. A block is refused without the one its
+ * selector would send: its route would answer every period, which is not the
+ * figure on screen.
+ */
+function forwardPeriod(
+  table: DataTable,
+  query: URLSearchParams,
+  forwarded: URLSearchParams,
+): void {
+  const asked = PERIOD_QUERY_KEYS.filter((key) => query.has(key));
+  const isFollowing = table.source?.periodScope !== undefined;
+  if (asked.length > 0 && !isFollowing) {
+    throw badRequest(
+      "no_period",
+      "This table follows no period of its page: read it without `period`.",
+    );
+  }
+  if (asked.length === 0 && isFollowing && table.block !== undefined) {
+    const { preset, comparison } = table.block.period ?? {};
+    throw badRequest(
+      "period_required",
+      `This block follows the period picked on its page, which opens on "${preset ?? "its first preset"}" compared with "${comparison ?? "its first comparison"}": give the \`period\` to read, and say which one the answer covers.`,
+    );
+  }
+  for (const key of asked) forwarded.set(key, query.get(key) ?? "");
+}
+
 function sourceRequest(
   source: DataSource,
   query: URLSearchParams,
@@ -227,18 +256,22 @@ function sourceRequest(
 }
 
 /**
- * The request reading one page of a table's rows. A filter, a sort or a
- * search the table does not serve, and a search shorter than the list route
- * applies, is refused rather than dropped, so a bad one never reads as a
- * valid unfiltered answer. A table in archive mode is
- * always sent which rows it lists, active ones unless `archived` asks for the
- * archived ones; a source table's route is sent only what it handles itself.
+ * The request reading one page of a table's rows. A block no agent may read
+ * is refused. A filter, a sort or a search the table does not serve, and a
+ * search shorter than the list route applies, is refused rather than dropped,
+ * so a bad one never reads as a valid unfiltered answer. A table in archive
+ * mode is always sent which rows it lists, active ones unless `archived` asks
+ * for the archived ones; a source table's route is sent only what it handles
+ * itself.
  */
 export function rowsRequest(
   table: DataTable,
   query: URLSearchParams,
 ): RowsRequest {
+  const refusal = table.block?.refusal;
+  if (refusal !== undefined) throw badRequest(refusal.reason, refusal.detail);
   const forwarded = new URLSearchParams();
+  forwardPeriod(table, query, forwarded);
   forwardFilters(table, query, forwarded);
   forwardSort(table, query, forwarded);
   forwardSearch(table, query, forwarded);

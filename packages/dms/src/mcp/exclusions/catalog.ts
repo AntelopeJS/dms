@@ -76,6 +76,15 @@ function isDmsPage(path: string): boolean {
   );
 }
 
+/** The tables of a page an agent may read: hiding a field of a block that none reads changes nothing. */
+async function readableTables(
+  reader: MemberReader,
+  path: string,
+): Promise<DataTable[]> {
+  const { tables } = await describePage(reader, path);
+  return tables.filter(({ block }) => block?.refusal === undefined);
+}
+
 /**
  * Reads the DMS's routes as the signed-in user, exactly as the data tools
  * read them as that member, but without the workspace's exclusions: the
@@ -119,7 +128,7 @@ async function lookUpVisiblePages(
   const described = await Promise.all(
     pages.map(async (page) => {
       try {
-        return { page, tables: (await describePage(reader, page.path)).tables };
+        return { page, tables: await readableTables(reader, page.path) };
       } catch (error) {
         if (error instanceof DataRefusal) return { page, tables: [] };
         throw error;
