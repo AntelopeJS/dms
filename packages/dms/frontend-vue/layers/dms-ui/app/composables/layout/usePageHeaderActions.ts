@@ -50,7 +50,11 @@ export interface PageHeaderActionsHost {
   actionsOrder: Readonly<Ref<number>>;
   /** Places the page's actions among the served buttons. */
   setActionsOrder: (order: number) => void;
-  /** Once the page in the slot has set up and set its actions. */
+  /**
+   * Once the page in the slot has set up and set its actions. A server render
+   * also waits for the lazy components still loading, then one macrotask for
+   * what they draw to set up.
+   */
   isReady: Readonly<Ref<boolean>>;
   /** Called right after the page in the slot rendered (its sync setup ran). */
   markSlotRendered: () => void;
@@ -65,6 +69,31 @@ const PAGE_HEADER_ACTIONS_KEY: InjectionKey<PageHeaderActionsHost> = Symbol(
 );
 
 const SERVER_READY_TIMEOUT_MS = 5000;
+
+/** The lazy components whose file the server is loading, for any request. */
+const loadingComponents = new Set<Promise<unknown>>();
+
+/**
+ * Holds the header actions of the server's renders back until a lazy
+ * component's file is in: what it draws may ask for actions, and runs only
+ * once loaded.
+ *
+ * The load is shared by every request that reaches the component while it
+ * runs, and only the first one starts it, so it holds them all.
+ *
+ * @param load The load of the component's file
+ * @returns That load
+ * @internal
+ */
+export const holdPageHeaderActionsWhileLoading = <T>(
+  load: Promise<T>,
+): Promise<T> => {
+  if (!import.meta.env.SSR) return load;
+  loadingComponents.add(load);
+  const loaded = () => loadingComponents.delete(load);
+  void load.then(loaded, loaded);
+  return load;
+};
 
 /**
  * Called by a layout that renders a page header: shares the actions state
@@ -85,7 +114,13 @@ export const providePageHeaderActions = (): PageHeaderActionsHost => {
     resolveReady();
   };
   const settle = () => {
-    if (slotRendered && pending === 0) markReady();
+    if (!slotRendered || pending > 0) return;
+    if (loadingComponents.size === 0) {
+      markReady();
+      return;
+    }
+    const recheck = () => setTimeout(settle);
+    void Promise.allSettled(loadingComponents).then(recheck, recheck);
   };
   if (import.meta.env.SSR) setTimeout(markReady, SERVER_READY_TIMEOUT_MS);
 
