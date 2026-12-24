@@ -48,7 +48,7 @@ describe("the dashboard fonts", () => {
     expect(defined(links[0]).href).not.toMatch(/^\/fonts\//);
   });
 
-  it("declares the family the DMS default's stack names right after Geist, from fonts of the device alone (fails when the token and the rules name two families, so the text waits in an unscaled font)", async () => {
+  it("declares the families the DMS default's stacks name right after Geist and Geist Mono, from fonts of the device alone (fails when a token and the rules name two families, so its text waits in an unscaled font)", async () => {
     const css = (await serverHeads("/dashboard"))
       .flatMap(({ style }) => style)
       .map(({ innerHTML }) => innerHTML)
@@ -57,14 +57,15 @@ describe("the dashboard fonts", () => {
       ([, family]) => family,
     );
     for (const { font } of [baseTokens, lightTokens]) {
-      const [text, fallback] = font.sans.$value;
-      expect(text).toBe("Geist");
-      expect(new Set(families)).toEqual(new Set([fallback]));
+      const [text, textFallback] = font.sans.$value;
+      const [mono, monoFallback] = font.mono.$value;
+      expect([text, mono]).toEqual(["Geist", "Geist Mono"]);
+      expect(new Set(families)).toEqual(new Set([textFallback, monoFallback]));
     }
     expect(css).not.toContain("url(");
   });
 
-  it("stands in for Geist on Latin text only (fails when a face has no unicode-range, so it draws ⌘ or Greek, which Geist lacks, for good)", async () => {
+  it("stands in for Geist and Geist Mono on the text both have (fails when a face has no unicode-range, so it draws ⌘, Greek or Ĳ, which one of them lacks, for good)", async () => {
     const css = (await serverHeads("/dashboard"))
       .flatMap(({ style }) => style)
       .map(({ innerHTML }) => innerHTML)
@@ -80,7 +81,7 @@ describe("the dashboard fonts", () => {
           Number.parseInt(defined(to), 16),
         ];
       });
-      const drawn = ["A", "é", "’", "Ł", "€", "⌘", "α", "✓"].filter(
+      const drawn = ["A", "é", "’", "Ł", "€", "Ĳ", "⌘", "α", "✓"].filter(
         (character) => {
           const code = defined(character.codePointAt(0));
           return spans.some(
