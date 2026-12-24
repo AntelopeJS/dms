@@ -36,7 +36,6 @@ import type { TableViewGuards } from "../../types/guards";
  * rules and the guards name.
  */
 export interface TableViewOptions<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > extends TableViewInlineEditOption {
   /**
