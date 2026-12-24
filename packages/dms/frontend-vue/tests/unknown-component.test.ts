@@ -84,6 +84,7 @@ async function view(node: ComponentInfo) {
   app.component("DmsRecursiveComponent", RecursiveComponent);
   const host = document.createElement("div");
   app.mount(host);
+  await vi.dynamicImportSettled();
   await nextTick();
   const drawn = {
     html: host.innerHTML,

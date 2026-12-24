@@ -9,6 +9,10 @@ export const FIXTURE_DATA_KEY: InjectionKey<boolean> = Symbol(
   "dms-preview-fixture-data",
 );
 
+export const IN_BLOCK_PREVIEW_KEY: InjectionKey<boolean> = Symbol(
+  "dms-in-block-preview",
+);
+
 /** The query `/dms-preview` reads to draw a mockup on its fixtures alone, and its value. */
 export const FIXTURES_ONLY_QUERY = "fixtures";
 export const FIXTURES_ONLY_VALUE = "only";

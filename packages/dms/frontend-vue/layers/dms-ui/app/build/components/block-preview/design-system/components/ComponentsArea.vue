@@ -34,6 +34,7 @@ import {
   GRAPH_KIND_ICON,
 } from "../../../../utils/componentsGraph";
 import { atomKey } from "../../../../utils/atomKey";
+import { IN_BLOCK_PREVIEW_KEY } from "../../../../utils/previewFixturesOnly";
 import {
   type ProjectComposition,
   usedElsewhere,
@@ -175,6 +176,7 @@ onBeforeUnmount(() => {
   takeKeyboard.value = undefined;
 });
 
+provide(IN_BLOCK_PREVIEW_KEY, true);
 provide(COMPONENTS_PROJECT, {
   compositions: compositions.list,
   placesOf,
