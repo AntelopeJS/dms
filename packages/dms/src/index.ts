@@ -113,6 +113,7 @@ import {
 import { allowClientOrigin } from "./config/client-origin-cors";
 import {
   ensureDefaultTenantExists,
+  holdExportScratch,
   holdLifecycleAdmissions,
   provisionDefaultTenant,
   registerExistingTenantInstances,
@@ -129,6 +130,7 @@ let stopUserErasures: (() => void) | undefined;
 let formerMembersErasure: Promise<void> | undefined;
 let formerMembersSearch = new AbortController();
 let stopHoldingAdmissions: () => Promise<void> = () => Promise.resolve();
+let releaseExportScratch: () => Promise<void> = () => Promise.resolve();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
@@ -393,6 +395,7 @@ export async function start(): Promise<void> {
   ).catch((error: unknown) => {
     Logging.Error(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
   });
+  releaseExportScratch = holdExportScratch();
   cronTasks = registerDmsCrons();
 
   void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
@@ -420,6 +423,7 @@ export async function stop(): Promise<void> {
   provisioningWait.abort();
   await defaultTenantProvisioning;
   await staleExportsSweep;
+  await releaseExportScratch();
   await stopHoldingAdmissions();
   UnsettleHook(Hook.DATABASE_INITIALIZED);
   stopPendingExtensionReport();

@@ -1,6 +1,7 @@
 export * from "./ensure-default-tenant";
 export * from "./export-jobs";
 export * from "./export-jobs-run";
+export * from "./export-scratch";
 export * from "./lifecycle-holder";
 export * from "./run-in-batches";
 export * from "./tenant-export-archive";

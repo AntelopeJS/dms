@@ -100,6 +100,7 @@ describe("[integration] a server stops while it exports", function () {
     expect(await statusOf(otherDatabase, running.jobId), other.log).to.equal(
       ExportStatus.completed,
     );
+    await other.stop();
   });
 
   itOnPosix(
