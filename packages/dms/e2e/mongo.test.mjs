@@ -6,6 +6,7 @@ import test from "node:test";
 import { arrayOf, decode, isNumber, isString, objectOf } from "./json.mjs";
 import { dropDatabase, dropRunDatabases, mongodBinary } from "./mongo.mjs";
 import { dropRunSchemas } from "./postgres.mjs";
+import { up } from "./stack.mjs";
 
 const isDriverLog = objectOf({
   label: isString,
@@ -110,6 +111,37 @@ exports.Client = class {
       "end",
     ],
   );
+});
+
+await test("a start that fails on a server the run does not own drops the run's schemas before it throws (catches a failed start that leaves its schemas behind)", async (t) => {
+  const folder = project(t, {
+    pg: `
+const sent = [];
+Object.defineProperty(globalThis, "failedStartPg", { value: sent, configurable: true });
+exports.Client = class {
+  async connect() {}
+  async end() {}
+  async query(sql, values) {
+    if (!values) sent.push(sql);
+    return { rows: values ? [{ name: '"' + values[0] + '_core"' }] : [] };
+  }
+};
+`,
+  });
+  writeFileSync(join(folder, "antelope.config.ts"), "");
+  await assert.rejects(
+    up({
+      playground: folder,
+      runs: join(folder, "runs"),
+      mongoUrl: "postgres://x",
+    }),
+  );
+  /** @type {unknown} */
+  const sent = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "failedStartPg",
+  )?.value;
+  assert.match(String(sent), /^DROP SCHEMA "verify_\w+_core" CASCADE$/u);
 });
 
 await test("one database is dropped by name", async (t) => {

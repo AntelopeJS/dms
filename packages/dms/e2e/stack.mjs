@@ -508,7 +508,8 @@ async function buildAndStart(state, useCache) {
  * `/api/onboarding/informations` and `/dms-preview` answer 200. The frontend
  * build comes from the build cache when an earlier run built the same inputs
  * (see `buildInputs`), unless `buildCache` is false. On failure
- * it stops what it started and keeps the logs.
+ * it stops what it started, drops what it made on a server it does not own,
+ * and keeps the logs.
  *
  * @param {UpOptions} options Where the playground and the runs are
  * @returns {Promise<import("./run-state.mjs").RunState>} The ready run
@@ -523,7 +524,13 @@ export async function up(options) {
   } catch (error) {
     state.error = String(error?.message ?? error);
     saveRun(state);
-    await stopRecorded(state.processes);
+    await stopRecorded([...state.processes, ...liveBackends(state)]);
+    if (!state.ownsMongo) {
+      for (const line of await dropRunData(state))
+        process.stderr.write(`dms-e2e: ${line}\n`);
+      state.mongoUrl = "";
+      saveRun(state);
+    }
     recordTiming(state, "up", stop(), false);
     throw error;
   }
@@ -531,6 +538,23 @@ export async function up(options) {
   saveRun(state);
   recordTiming(state, "up", stop(), true);
   return state;
+}
+
+/**
+ * Drops the run's databases, or its schemas on PostgreSQL, from its server.
+ *
+ * @param {RunState} state The run
+ * @returns {Promise<string[]>} One line per drop, or the one saying why it failed
+ */
+function dropRunData(state) {
+  const drop = isPostgres(state.mongoUrl) ? dropRunSchemas : dropRunDatabases;
+  return drop(
+    state.mongoUrl,
+    state.databasePrefix,
+    resolutionFolders(state),
+  ).catch((/** @type {unknown} */ error) => [
+    `could not drop the run's databases: ${describeFailure(error)}`,
+  ]);
 }
 
 /**
@@ -555,15 +579,7 @@ export async function down(state) {
   if (mongod && !isSameProcess(mongod)) {
     lines.push(`mongod already stopped; its data goes with ${state.mongo}`);
   } else if (state.mongoUrl) {
-    const drop = isPostgres(state.mongoUrl) ? dropRunSchemas : dropRunDatabases;
-    const dropped = await drop(
-      state.mongoUrl,
-      state.databasePrefix,
-      resolutionFolders(state),
-    ).catch((/** @type {unknown} */ error) => [
-      `could not drop the run's databases: ${describeFailure(error)}`,
-    ]);
-    lines.push(...dropped);
+    lines.push(...(await dropRunData(state)));
   }
   lines.push(...(await stopRecorded(state.processes)));
   for (const folder of [
