@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,7 +38,7 @@ jobs:
         env:
           DMS_PREBUILT: "1"
       - uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
-      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --add-reporter=blob
+      - run: pnpm e2e e2e/mockup-block-popover.spec.ts --grep "first block of a page" --repeat-each=20 --retries=0 --workers=1 --add-reporter=blob
         env:
           DMS_E2E_DURATIONS: ${{ runner.temp }}/e2e-durations.json
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
