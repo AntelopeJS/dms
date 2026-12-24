@@ -1,5 +1,9 @@
 import type { AsyncComponentLoader, Component } from "vue";
 import { isFunction } from "#dms-core/app/utils/type-check";
+import {
+  blocksDrawIdentities,
+  IdentityCell,
+} from "#dms-ui/app/entries/composables/data-types/identityCell";
 import { preloadPhoneFormat } from "#dms-ui/app/entries/composables/data-types/phoneFormat";
 
 function withChildren(info: ComponentInfo | undefined): ComponentInfo[] {
@@ -45,14 +49,16 @@ function hasAsyncLoader(
 }
 
 function loadPageLayoutComponents(layout: PageLayout | null | undefined) {
+  const blocks = pageLayoutComponents(layout);
+  const components = collectPageLayoutComponentNames(layout).map((name) =>
+    resolveDmsComponent(name),
+  );
+  if (blocksDrawIdentities(blocks)) components.push(IdentityCell);
   return Promise.all([
-    ...collectPageLayoutComponentNames(layout).flatMap((name) => {
-      const component = resolveDmsComponent(name);
-      return component && hasAsyncLoader(component)
-        ? [component.__asyncLoader()]
-        : [];
-    }),
-    preloadPhoneFormat(pageLayoutComponents(layout)),
+    ...components.flatMap((component) =>
+      component && hasAsyncLoader(component) ? [component.__asyncLoader()] : [],
+    ),
+    preloadPhoneFormat(blocks),
   ]);
 }
 
@@ -60,7 +66,7 @@ export const PAGE_COMPONENTS_WAIT_MS = 3_000;
 
 /**
  * Start fetching the chunks of every component a page layout references, and
- * of the phone formatter its blocks use, in parallel, instead of letting each
+ * of the phone formatter and the identity cell its blocks use, in parallel, instead of letting each
  * <Component :is> trigger its own fetch when it mounts (which waterfalls for
  * nested children).
  * No-op on the server: SSR resolves async components during render.

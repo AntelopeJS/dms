@@ -24,6 +24,7 @@ import {
   registerDisplayOnlyTypes,
 } from "./defaultMediaTypes";
 import { renderIdentity, renderPills } from "./defaultIdentityCells";
+import { IDENTITY_TYPE } from "./identityCell";
 import { renderRelativeDate, renderMissingDate } from "./defaultDateCells";
 
 /**
@@ -32,7 +33,7 @@ import { renderRelativeDate, renderMissingDate } from "./defaultDateCells";
  */
 const registerCellTypes = (registerDataType: (dataType: DataType) => void) => {
   registerDataType({
-    id: "identity",
+    id: IDENTITY_TYPE,
     formatter: {
       default: (value, _locale, options, row) =>
         renderIdentity(value, options, row),

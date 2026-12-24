@@ -456,7 +456,7 @@ describe("identity sub-line", () => {
     return defined(registered.get("identity"));
   };
 
-  it("composes a subtitle the row gives as a composed text, in its tone", () => {
+  it("composes a subtitle the row gives as a composed text, in its tone", async () => {
     const identity = identityFormatter();
     const cell = render(() =>
       identity.default(
@@ -466,8 +466,10 @@ describe("identity sub-line", () => {
         { ownerState: { text: "$saas.joined", tone: "success" } },
       ),
     );
+    await vi.waitFor(() =>
+      expect(text(cell.querySelector(".text-xs"))).toBe("Joined"),
+    );
     const sub = cell.querySelector(".text-xs");
-    expect(text(sub)).toBe("Joined");
     expect(sub?.className).toContain("text-success");
   });
 
