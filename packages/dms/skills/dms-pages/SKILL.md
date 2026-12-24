@@ -17,7 +17,7 @@ This skill ships with `@antelopejs/dms` and describes the version installed with
 
 ## Design values
 
-A colour, font, corner radius or shadow the user asks for is a token of the design system in use (`design/` for `default`, `design-systems/<name>/` for another), with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in that folder as `docs/extending-the-dashboard/theming-and-branding` says when the builder MCP does not answer.
+A colour, font, corner radius or shadow the user asks for is a token of the design system in use (`design/` for `default`, `design-systems/<name>/` for another), with or without a mockup. Change it with the `design_*` tools as **dms-builder-mcp** _Design system_ says, or in that folder as `docs/design-system/overview` says when the builder MCP does not answer.
 
 - **A shadow** is a token of the elevation scale, `shadow.xs` to `shadow.xl`, or `dms.shadow-card` (cards), `dms.shadow-pop` (menus, popovers, toasts), `dms.shadow-modal` (modals and drawers) or `dms.shadow-cmdk` (the command palette). A softer or stronger shadow points the token at another step of the scale, in the system's `tokens/light.tokens.json` and `tokens/dark.tokens.json` alike: `{ "dms": { "shadow-card": { "$value": "{shadow.xs}" } } }`. Write no shadow value of your own. More shadows are classes for custom Vue. The halos (`shadow-halo-sm` on a status dot, `shadow-halo` on a badge or an active step, `shadow-halo-lg` on a drop zone, `shadow-halo-xl` on a completed state) and `shadow-glow` go around an element: formulas in its current text colour, which a token would freeze to one colour. `shadow-edge` and `shadow-edge-end` go on a pinned table column: `shadow.edge` and `shadow.edge-end` tokens in both mode files.
 - **A series, channel or segment colour** is the data palette, `dms.data.1` to `dms.data.8`, drawn in that order (`bg-data-3`, `text-data-3`). To recolour one, set that `color` token in both mode files: `{ "dms": { "data": { "3": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.388, 0.357, 1] } } } } }`.
@@ -83,7 +83,7 @@ export class SubmitRecipePage extends PageController("submit-recipe", {
 
 [REFERENCE.md](REFERENCE.md) has the block catalog (`Form`, `TableView`, the charts, layout containers, dashboard widgets, `CustomComponent`), nesting rules, the behavioral DSL (permissioned `.action()`s, `.watch()` reactivity) and patterns by topic.
 
-**Custom UI is only the missing block.** A part with no DMS equivalent becomes one `CustomComponent` (from `@antelopejs/interface-dms/base/custom`) carrying `.meta({ name, description, icon })` with `$` keys, its Vue composed from the registry atoms, as **dms-best-practices** _A custom block's Vue_ says (`docs/components/custom-component`).
+**Custom UI is only the missing block.** A part with no DMS equivalent becomes one `CustomComponent` (from `@antelopejs/interface-dms/base/custom`) carrying `.meta({ name, description, icon })` with `$` keys, its Vue composed from the registry atoms, as **dms-best-practices** _A custom block's Vue_ says (`docs/extending-the-dashboard/custom-component`).
 
 ## Feeding blocks with data
 

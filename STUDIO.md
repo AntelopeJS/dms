@@ -171,6 +171,6 @@ On the server, [`engine/design.ts`](packages/dms/src/implementations/dms-builder
 | [`DesignAtomSample.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/design-system/components/DesignAtomSample.vue), [`AtomVariants.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/design-system/components/AtomVariants.vue) | Its sample and its variant list on the card |
 | [`ui-en-GB.json`](packages/dms/frontend-vue/layers/dms-ui/i18n/locales/ui-en-GB.json), [`ui-fr-FR.json`](packages/dms/frontend-vue/layers/dms-ui/i18n/locales/ui-fr-FR.json) | The `atom_*`, `card_*`, `choice_*` and `value_*` labels |
 | [`design-input.ts`](packages/dms/src/implementations/dms-builder/engine/design-input.ts), [`design-choices.ts`](packages/dms/src/utils/design-context/design-choices.ts) | What `design_update` accepts and what the agents' context lists |
-| [`11.design-system.md`](packages/interface-dms-builder/docs/11.design-system.md), [`SKILL.md`](packages/dms/skills/dms-mockup/SKILL.md) | The section of the atom for module authors, and the mockup skill |
+| [`2.theme-settings.md`](packages/dms/docs/05.design-system/2.theme-settings.md), [`SKILL.md`](packages/dms/skills/dms-mockup/SKILL.md) | The section of the atom for module authors, and the mockup skill |
 
 A preset that sets the atom also changes its `theme.json` and adds a reference image under [`e2e/reference/baselines`](e2e/reference/baselines).

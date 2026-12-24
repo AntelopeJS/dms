@@ -94,7 +94,7 @@ No tool moves the ★. The platform owner moves it from a system's Design system
 
 A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over the design system. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change and no `mockup`, which writes the ★ system, and report what its answer's `themeLayer.kept` left in the layer.
 
-`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit the folder of the design system in use as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
+`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit the folder of the design system in use as https://dms.antelopejs.com/docs/design-system/overview says.
 
 ## Errors
 

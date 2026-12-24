@@ -70,18 +70,18 @@ table reads a deep-linked row beyond its first page through `fetchRowUrl: "/api/
 A drawer a module opens itself through `useDrawer()` keeps the size the user gives it under
 its `sizeKey`, by default its `containerId`, else its component's name — pass `sizeKey` only
 when one component opens drawers that must not share a size, or when the component is
-anonymous — `docs/frontend-composables/ui-toolkit`. On a row of a list the module draws
+anonymous — `docs/extending-the-dashboard/ui-toolkit`. On a row of a list the module draws
 itself, `rowHeader: { title, positionLabel, navigation }` draws the DMS's row header (position,
 previous / next, J and K; `titleClass`, `titleBreakAfter`, `subtitle`, `subtitleClass` and
 `component` / `componentOptions` under the position line shape it — never a header component of
 the module's own); `patch({ componentOptions, componentKey, rowHeader })` steps it — never
 import the layer's `RowHeader` component —
-`docs/frontend-composables/ui-toolkit#a-drawer-on-a-row-of-your-own`.
+`docs/extending-the-dashboard/ui-toolkit#a-drawer-on-a-row-of-your-own`.
 A drawer's body is a flex column: a body component with a growing root (`flex flex-1 flex-col`)
 fills it and ends with `<DmsContainerFooter>` for its buttons — never measure the drawer nor use
 `--dms-form-foot-*`; a code editor taking the height left (`DmsInputCode fill`, in a stacked
 `DmsFieldRow fill`) — never count its lines from the drawer's size —
-`docs/frontend-composables/ui-toolkit#a-body-that-fills-the-drawer-and-its-footer`.
+`docs/extending-the-dashboard/ui-toolkit#a-body-that-fills-the-drawer-and-its-footer`.
 A `useDrawer()` body injects what the component calling `useDrawer()` (in its setup) provides —
 never pass a context as a prop to provide it again in the body.
 A `sidePanel` target (non-modal, docked on the right) still works, but is meant for global,
