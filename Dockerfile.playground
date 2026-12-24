@@ -13,7 +13,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
-COPY vendor ./vendor
 RUN pnpm fetch --store-dir=/pnpm/store
 
 FROM deps AS build

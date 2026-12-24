@@ -6,9 +6,6 @@ settings:
 
 overrides:
   unstorage>ioredis: ^6.1.1
-  '@antelopejs/interface-event-store': file:vendor/antelopejs-interface-event-store-0.1.0.tgz
-  '@antelopejs/event-store-database': file:vendor/antelopejs-event-store-database-0.1.0.tgz
-  '@antelopejs/mongodb': file:vendor/antelopejs-mongodb-1.9.3.tgz
 
 importers:
 
@@ -111,8 +108,8 @@ importers:
         specifier: ~0.2.2
         version: 0.2.3(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-event-store':
-        specifier: file:../../vendor/antelopejs-interface-event-store-0.1.0.tgz
-        version: file:vendor/antelopejs-interface-event-store-0.1.0.tgz(@antelopejs/interface-core@0.5.5)
+        specifier: ~0.1.0
+        version: 0.1.0(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-file-storage':
         specifier: ~0.1.10
         version: 0.1.11(@antelopejs/interface-core@0.5.5)
@@ -184,23 +181,23 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/api':
-        specifier: ~1.8.0
-        version: 1.8.1(@antelopejs/core@1.26.2(mocha@12.0.3))
+        specifier: ~1.9.0
+        version: 1.9.0(@antelopejs/core@1.26.2(mocha@12.0.3))
       '@antelopejs/core':
         specifier: ~1.26.0
         version: 1.26.2(mocha@12.0.3)
       '@antelopejs/event-store-database':
-        specifier: file:../../vendor/antelopejs-event-store-database-0.1.0.tgz
-        version: file:vendor/antelopejs-event-store-database-0.1.0.tgz
+        specifier: ~0.1.0
+        version: 0.1.0
       '@antelopejs/mongodb':
-        specifier: file:../../vendor/antelopejs-mongodb-1.9.3.tgz
-        version: file:vendor/antelopejs-mongodb-1.9.3.tgz(socks@2.8.11)
+        specifier: ~1.9.4
+        version: 1.9.4(socks@2.8.11)
       '@antelopejs/mysql':
         specifier: ~0.2.13
         version: 0.2.14(@types/node@26.6.12)
       '@antelopejs/postgres':
-        specifier: ~0.4.3
-        version: 0.4.12
+        specifier: ~0.4.13
+        version: 0.4.13
       '@antelopejs/rethinkdb':
         specifier: ~1.10.6
         version: 1.10.11
@@ -629,8 +626,8 @@ importers:
         specifier: ~0.13.3
         version: 0.13.5(@antelopejs/core@1.26.2(mocha@12.0.3))
       '@antelopejs/event-store-database':
-        specifier: file:../../../vendor/antelopejs-event-store-database-0.1.0.tgz
-        version: file:vendor/antelopejs-event-store-database-0.1.0.tgz
+        specifier: ~0.1.0
+        version: 0.1.0
       '@antelopejs/tooling-configs':
         specifier: ~0.12.0
         version: 0.12.0(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.48)(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.57.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.6.0)(oxfmt@0.84.0)(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(pixelmatch@8.0.0)(playwright-core@1.66.1)(sharp@0.35.6)
@@ -658,9 +655,6 @@ importers:
 
   packages/interface-dms:
     dependencies:
-      '@antelopejs/interface-event-store':
-        specifier: file:../../vendor/antelopejs-interface-event-store-0.1.0.tgz
-        version: file:vendor/antelopejs-interface-event-store-0.1.0.tgz(@antelopejs/interface-core@0.5.5)
       randomstring:
         specifier: ^1.3.1
         version: 1.3.4
@@ -686,6 +680,9 @@ importers:
       '@antelopejs/interface-database-decorators':
         specifier: ~0.6.0
         version: 0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
+      '@antelopejs/interface-event-store':
+        specifier: ~0.1.0
+        version: 0.1.0(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-file-storage':
         specifier: ~0.1.10
         version: 0.1.11(@antelopejs/interface-core@0.5.5)
@@ -750,8 +747,9 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@antelopejs/api@1.8.1':
-    resolution: {integrity: sha512-UQ+OHmuGKJh4DOB3M0pDnUdeIGHJc4lsm4REFvPuXua2TodnW54grZWVZAQtZz8OcDHyDiPTUgGo4+61+Jvgmw==}
+  '@antelopejs/api@1.9.0':
+    resolution: {integrity: sha512-IRhEq+9Mt4UalpM//xofgzsLIyR7apHv/SUp57o6YohM/sKWsWqyTNNkoOPDDVKEjKyGvXcGzzVpy8BM26YO/g==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@antelopejs/core': ~1.26.0
     peerDependenciesMeta:
@@ -775,10 +773,9 @@ packages:
     peerDependencies:
       '@antelopejs/core': ~1.26.0
 
-  '@antelopejs/event-store-database@file:vendor/antelopejs-event-store-database-0.1.0.tgz':
-    resolution: {integrity: sha512-Wd4JZpINzBb6n2zur3kt5Le+LU00jeeGFwtB0KoO7JAzxC1T18yJfeTW6irPj88XKD+sJJTWm4Cs3j1gbagNrA==, tarball: file:vendor/antelopejs-event-store-database-0.1.0.tgz}
-    version: 0.1.0
-    engines: {node: '>=22'}
+  '@antelopejs/event-store-database@0.1.0':
+    resolution: {integrity: sha512-6Nfjk02pJMA3i7d5hVeHTWBMm1BttUBnJuc13Y3WG8C8TBHjVPBiaqzy3NOEE7DhQRNb0+ew4krKr1U2b70tug==}
+    engines: {node: '>=24'}
 
   '@antelopejs/interface-api-util@0.4.0':
     resolution: {integrity: sha512-zeZKfyVrZ4O1//3Dj2Uz0HipnwfP7PAETgQAGGHHO9sxtr5q2Wqvrs/rw/cn4/ly4RbfO3JxOSEdJuYTebFIQg==}
@@ -830,9 +827,9 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/interface-event-store@file:vendor/antelopejs-interface-event-store-0.1.0.tgz':
-    resolution: {integrity: sha512-VlmIaGCq4m2POVgws2OOP2FxCXy+J1WPN5vmIpPKkhp7QmtsX/ut1smYqYFGMZkgva3fetKhyi2jjjV8QzatKQ==, tarball: file:vendor/antelopejs-interface-event-store-0.1.0.tgz}
-    version: 0.1.0
+  '@antelopejs/interface-event-store@0.1.0':
+    resolution: {integrity: sha512-W66KbrwFYXsST1ec41pSBUxDPvhHgbI6I2laeZfdixiY25T42PFPhdnwAcLbbNzxQN0wHhLq1QSs0/8dwB7U5Q==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
@@ -854,17 +851,16 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.3.tgz':
-    resolution: {integrity: sha512-9AGl6UowJ8n1ybjDIXzpE75f7pRroww449eMdcd4zvf2xR5G71QJg34m5PbYi5ytOECpS9z/HkZ9oSF12uIUQg==, tarball: file:vendor/antelopejs-mongodb-1.9.3.tgz}
-    version: 1.9.3
+  '@antelopejs/mongodb@1.9.4':
+    resolution: {integrity: sha512-Tp08PR/D/2tlI4RfgKJELsL3g9MtZVCTWPE6PSUoN3g/KAZM50c+LONRTyclNeRcyswkCY/0sM7dATqx6cW7HA==}
     engines: {node: '>=20.19.0'}
 
   '@antelopejs/mysql@0.2.14':
     resolution: {integrity: sha512-DY8TwBt6H0+co+ARPb2KtlCmlyqWX85Zw7xWRMPBtg6CuK0OVNwaxiFd96/LXiDN/YH1vQ6HaVfxCFIMqL4GCQ==}
     engines: {node: '>=22'}
 
-  '@antelopejs/postgres@0.4.12':
-    resolution: {integrity: sha512-mMgbWua0CuOdtxNx98lNk538wlAG5q7oEyS9ho6WfuR2mNW4q/GmHcqTdU5Cqzij0taKaVdZZmXi1JPL4VU56g==}
+  '@antelopejs/postgres@0.4.13':
+    resolution: {integrity: sha512-9AxD0Ahd4URb5xFGZAjJDIhIxg8lMZebEgvP3BK7y3Qsrk0GsaVPKFxXhHxxH5olAjNqR7YL1UX0w4RyvPIhdQ==}
     engines: {node: '>=22'}
 
   '@antelopejs/rethinkdb@1.10.11':
@@ -8069,7 +8065,7 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@antelopejs/api@1.8.1(@antelopejs/core@1.26.2(mocha@12.0.3))':
+  '@antelopejs/api@1.9.0(@antelopejs/core@1.26.2(mocha@12.0.3))':
     dependencies:
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-api-util': 0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)
@@ -8116,11 +8112,11 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/event-store-database@file:vendor/antelopejs-event-store-database-0.1.0.tgz':
+  '@antelopejs/event-store-database@0.1.0':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)
-      '@antelopejs/interface-event-store': file:vendor/antelopejs-interface-event-store-0.1.0.tgz(@antelopejs/interface-core@0.5.5)
+      '@antelopejs/interface-event-store': 0.1.0(@antelopejs/interface-core@0.5.5)
 
   '@antelopejs/interface-api-util@0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)':
     dependencies:
@@ -8168,7 +8164,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.5
 
-  '@antelopejs/interface-event-store@file:vendor/antelopejs-interface-event-store-0.1.0.tgz(@antelopejs/interface-core@0.5.5)':
+  '@antelopejs/interface-event-store@0.1.0(@antelopejs/interface-core@0.5.5)':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
 
@@ -8203,7 +8199,7 @@ snapshots:
       rethinkdb-ts: 3.0.0
     optional: true
 
-  '@antelopejs/mongodb@file:vendor/antelopejs-mongodb-1.9.3.tgz(socks@2.8.11)':
+  '@antelopejs/mongodb@1.9.4(socks@2.8.11)':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)
@@ -8234,7 +8230,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@antelopejs/postgres@0.4.12':
+  '@antelopejs/postgres@0.4.13':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)
