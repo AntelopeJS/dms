@@ -10,7 +10,7 @@
     "@antelopejs/core": "~1.26.0",
     "@antelopejs/dms": "workspace:*",
     "@antelopejs/dms-frontend": "~0.14.0",
-    "@antelopejs/tooling-configs": "~0.12.0",
+    "@antelopejs/tooling-configs": "https://pkg.pr.new/@antelopejs/tooling-configs@07f8730",
     "@playwright/test": "~1.66.0",
     "dependency-cruiser": "^18.7.0",
     "fast-check": "^4.10.2",
