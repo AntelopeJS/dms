@@ -6,6 +6,7 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { EXPORT_TTL_MS } from "@antelopejs/interface-dms/base/export-jobs";
 import { LIFECYCLE_HOLDER_ID } from "@antelopejs/interface-dms/db/internal/lifecycleHolder.model";
 import { getProvisioningLeaseConfig } from "../config";
+import { failLeftExports } from "./export-jobs";
 
 const PROCESS_DIRECTORY = /^dms-exports-(?<staleAfterMs>\d+)-[\da-f-]{36}$/;
 const EARLIER_VERSION_FILE = /^dms-export-[\da-f-]{36}\./;
@@ -75,7 +76,8 @@ async function deleteLeftFiles(signal: AbortSignal): Promise<void> {
  * that nothing touches any more. Containers and other projects can share the
  * temporary directory, so neither a process ID nor the database tells whose
  * process stopped. The files of earlier versions, which had no directory to
- * touch, go once they are older than a stored export gets.
+ * touch, go once they are older than a stored export gets. The jobs of the
+ * servers that stopped fail.
  *
  * @returns Stops touching the directory of this process, and deletes it
  */
@@ -95,16 +97,18 @@ export function holdExportScratch(): () => Promise<void> {
         );
       });
   }, getProvisioningLeaseConfig().renewEveryMs).unref();
-  const deletion = deleteLeftFiles(stopping.signal).catch((error: unknown) => {
-    Logging.Error(
-      "[DMS] could not look for the export files that stopped servers left:",
-      error,
-    );
-  });
+  const cleanups = [deleteLeftFiles, failLeftExports].map((cleanUp) =>
+    cleanUp(stopping.signal).catch((error: unknown) => {
+      Logging.Error(
+        "[DMS] could not clean up the exports of stopped servers:",
+        error,
+      );
+    }),
+  );
   return async () => {
     clearInterval(timer);
     stopping.abort();
-    await Promise.all([renewal, deletion]);
+    await Promise.all([renewal, ...cleanups]);
     await fs.promises
       .rm(directory, { recursive: true, force: true })
       .catch((error: unknown) => {

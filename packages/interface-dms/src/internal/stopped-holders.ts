@@ -30,9 +30,14 @@ function otherHolderOf(attemptId: string): string | undefined {
 /**
  * Waits until every process of `holders` is seen to have stopped: its row
  * unchanged for its `staleAfterMs`. False as soon as one shows it runs, or has
- * no row to show it with.
+ * no row to show it with, or once `signal` aborts.
+ *
+ * @internal
  */
-async function haveStopped(holders: readonly string[]): Promise<boolean> {
+export async function haveStopped(
+  holders: readonly string[],
+  signal?: AbortSignal,
+): Promise<boolean> {
   const model = GetModel(LifecycleHolderModel);
   const revisions = new Map<string, string>();
   const startedAt = performance.now();
@@ -48,6 +53,7 @@ async function haveStopped(holders: readonly string[]): Promise<boolean> {
     }
     if (!waiting) return true;
     await delay(POLL_MS);
+    if (signal?.aborted) return false;
   }
 }
 

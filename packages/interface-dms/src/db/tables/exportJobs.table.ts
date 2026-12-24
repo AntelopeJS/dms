@@ -57,6 +57,10 @@ export class ExportJob extends Table {
   @Field("boolean")
   declare retainUntilExpiry: boolean;
 
+  /** The process that runs the job, by its `lifecycle_holders` id. */
+  @Field("string")
+  declare holderId?: string;
+
   @Field("string")
   declare status: ExportStatus;
 

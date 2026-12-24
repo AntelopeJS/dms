@@ -1,6 +1,7 @@
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { type ExportJobResultSummary, ExportStatus } from "../../export-status";
 import { ExportJob } from "../tables/exportJobs.table";
+import { LIFECYCLE_HOLDER_ID } from "./lifecycleHolder.model";
 import { exportJobsTableName } from "./table-names";
 
 interface NewExportJobInput {
@@ -39,6 +40,7 @@ export class ExportJobModel extends BasicDataModel(
       delivery: input.delivery,
       deliveryPath: input.deliveryPath,
       retainUntilExpiry: input.retainUntilExpiry,
+      holderId: LIFECYCLE_HOLDER_ID,
       status: ExportStatus.pending,
       progress: 0,
       createdAt: now,
