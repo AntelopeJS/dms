@@ -363,6 +363,11 @@ function redrawIfResizedWhileIdle() {
   .apexcharts-tooltip-marker::before {
   content: none;
 }
+.dms-apex
+  .apexcharts-series:not(:has(> path))
+  > .apexcharts-series-markers-wrap {
+  opacity: 1;
+}
 /* Donut centre label as a mono eyebrow (Apex has no text-transform). */
 .dms-apex .apexcharts-pie .apexcharts-datalabel-label {
   letter-spacing: var(--tracking-widest);
