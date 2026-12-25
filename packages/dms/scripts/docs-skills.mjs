@@ -15,14 +15,11 @@ const pagePath = join(
   packageRoot,
   "docs",
   "08.ai-and-claude-code",
-  "4.coding-agent",
-  "2.skill-catalog.md",
+  "3.skill-catalog.md",
 );
 
 const REGION = "dms";
 const skillsDir = join(packageRoot, "skills");
-const REACH =
-  "Claude Code gets these skills from `agent-skills sync`, which a template's postinstall runs, or which you run with `/antelopejs:sync-skills`. Codex gets them the same way, and the plugin's hooks also run the sync for it. The in-app assistant loads them itself.";
 
 /**
  * The markdown links of the pages that cover a skill, by skill name.
@@ -36,10 +33,9 @@ const DOCS = {
   "dms-auth":
     "[Auth and permissions](/docs/auth-and-tenancy/auth-and-permissions)",
   "dms-best-practices":
-    "[Best practices](/docs/ai-and-claude-code/coding-agent/best-practices)",
+    "[Best practices](/docs/ai-and-claude-code/best-practices)",
   "dms-pages": "[Pages and components](/docs/building/pages-and-components)",
-  "dms-builder-mcp":
-    "[MCP server](/docs/ai-and-claude-code/mcp-and-tools/mcp-server)",
+  "dms-builder-mcp": "[MCP server](/docs/ai-and-claude-code/mcp-server)",
   "dms-external-database":
     "[Existing database](/docs/getting-started/existing-database)",
   "dms-mockup": "[Mockups](/docs/ai-and-claude-code/mockups)",
@@ -152,8 +148,6 @@ function render() {
     return `| ${cells.join(" | ")} |`;
   });
   return [
-    REACH,
-    "",
     "| Skill | Does | Use when | Docs |",
     "| --- | --- | --- | --- |",
     ...rows,

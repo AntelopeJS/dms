@@ -163,7 +163,7 @@ codex plugin marketplace add AntelopeJS/agent-skills
 codex plugin add antelopejs@antelopejs
 ```
 
-Then run `ajs project dev` once. It adds a `dms` server to `.mcp.json` and `.codex/config.toml`, so your agent gets the builder, database, page and mockup tools the dashboard assistant uses. See [Install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install).
+Then run `ajs project dev` once. It adds a `dms` server to `.mcp.json` and `.codex/config.toml`, so your agent gets the builder, database, page and mockup tools the dashboard assistant uses. See [Install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/install).
 
 <img src="./docs/media/harness.gif" width="100%" data-illustration alt="Claude Code in a terminal mocks up a support desk, and the mockup opens in the dashboard.">
 
@@ -357,7 +357,7 @@ pnpm frontend:dev
 
 Do not lower the modules' interface requirements or delete the lockfile. The reinstall keeps the MongoDB database and the playground's file storage.
 
-Two scripts keep the documentation data in step with the code (the [block preview page](https://dms.antelopejs.com/docs/ai-and-claude-code/mcp-and-tools/block-preview-page) must be enabled for the screenshots):
+Two scripts keep the documentation data in step with the code (the screenshots need the `/dms-preview` page, which [`docsPreview`](https://dms.antelopejs.com/docs/building/configuration) or development mode serves):
 
 ```bash
 pnpm --dir packages/dms docs:catalog       # docs-data/blocks.json from ListBlockTypes(); CI runs docs:catalog:check, which also fails unless each block type has exactly one page holding its `::block-playground` and `::block-options`

@@ -113,7 +113,7 @@ Each DMS release declares the renderer releases it runs on in `engines["@antelop
 
 The runtime guides live in [`docs/`](./docs). The canonical contract reference belongs to [`@antelopejs/interface-dms`](../interface-dms/docs/index.md), not this runtime package.
 
-The package ships eleven Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`, `dms-best-practices`, `dms-builder-mcp`, `dms-external-database`, `dms-mockup`, `dms-mockup-build`, `dms-page-design` and `dms-pages`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`. To use them, [install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install).
+The package ships eleven Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`, `dms-best-practices`, `dms-builder-mcp`, `dms-external-database`, `dms-mockup`, `dms-mockup-build`, `dms-page-design` and `dms-pages`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`. To use them, [install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/install).
 
 ## Contributing
 
