@@ -206,7 +206,6 @@ describe("resources and their fields, what a data source reads from and the sour
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "amount",

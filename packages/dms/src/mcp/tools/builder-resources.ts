@@ -197,7 +197,6 @@ const createResource = defineTool({
   effect: "builder",
   input: z.object({
     name: z.string(),
-    displayName: z.string().optional(),
     schema: z.string().optional(),
     fields: z.array(FIELD_SPEC),
     seeds: z.array(JsonObjectSchema).optional(),

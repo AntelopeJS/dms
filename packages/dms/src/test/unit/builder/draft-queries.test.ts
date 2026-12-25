@@ -297,7 +297,6 @@ describe("queries in a page draft: a block and the data it reads are one write, 
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "amount",

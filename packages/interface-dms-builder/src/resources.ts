@@ -222,8 +222,6 @@ export interface CreateResourceInput {
    * `/api/product`, and the table `products`.
    */
   name: string;
-  /** Not read: nothing generated holds it. */
-  displayName?: string;
   /** DB schema; defaults to `CORE_SCHEMA_NAME` (`dms-core`). */
   schema?: string;
   fields: FieldSpec[];

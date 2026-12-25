@@ -82,7 +82,6 @@ export class ShopPage extends PageController(
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "status",
