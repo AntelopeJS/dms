@@ -123,10 +123,10 @@ export async function withinWaitingLimit<Answer>(
 
 /**
  * Waits for the member's answer on the proposal's row, wherever it came from,
- * until the proposal expires or the request closes.
+ * until the proposal expires or is deleted, or the request closes.
  *
- * @returns The answer, `undefined` when none came before the proposal expired,
- * or `"closed"` when the request closed first
+ * @returns The answer, `undefined` when none came before the proposal expired
+ * or was deleted, or `"closed"` when the request closed first
  */
 export async function waitForAnswer(
   channel: McpChannel,
@@ -138,8 +138,9 @@ export async function waitForAnswer(
   const { signal } = channel;
   while (now() < proposal.expiresAt.getTime()) {
     await sleep(ANSWER_POLL_MS, undefined, { signal }).catch(() => undefined);
-    const answer = answerOf(await model.find(proposal._id));
-    if (answer !== undefined) return answer;
+    const stored = await model.find(proposal._id);
+    const answer = answerOf(stored);
+    if (answer !== undefined || stored === undefined) return answer;
     if (signal.aborted) return "closed";
   }
   return answerOf(await model.find(proposal._id));
