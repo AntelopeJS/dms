@@ -1,5 +1,6 @@
 import { isFunction } from "../../../dms-core/app/utils/type-check";
 import type { User } from "#dms-core/app/types/user";
+import { useEmailValidationRoute } from "../build/composables/useEmailValidationRoute";
 
 type PostLoginDestination = string | (() => string | undefined);
 
@@ -13,7 +14,10 @@ interface PostLoginRedirectOptions {
   replace?: boolean;
 }
 
-/** Refresh authenticated state before resolving and opening the destination. */
+/**
+ * Refresh authenticated state before resolving and opening the destination. A
+ * user whose email waits for its validation goes through that page first.
+ */
 export async function usePostLoginRedirect(
   redirectUrl?: PostLoginDestination,
   options: PostLoginRedirectOptions = {},
@@ -24,6 +28,7 @@ export async function usePostLoginRedirect(
   const { addCurrentAccount } = useMultiAccount();
   const siteLayout = useSiteLayout();
   const homepage = useHomepage();
+  const emailValidationRoute = useEmailValidationRoute();
 
   await userSession.fetch();
   if (!user.value) {
@@ -39,6 +44,7 @@ export async function usePostLoginRedirect(
     await dmsApp.$i18n.setLocale(user.value.language);
   }
 
-  const destination = isFunction(redirectUrl) ? redirectUrl() : redirectUrl;
-  await navigateDms(destination || homepage, options);
+  const destination =
+    (isFunction(redirectUrl) ? redirectUrl() : redirectUrl) || homepage;
+  await navigateDms(emailValidationRoute(destination) ?? destination, options);
 }

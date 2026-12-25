@@ -6,6 +6,15 @@ import { getAuthConfig } from "../config";
 
 const EMAIL_VERIFICATION_RATE_LIMIT_MS = 60 * 1000;
 
+export function hasLiveValidationCode(user: User): boolean {
+  return (
+    !!user.validationToken &&
+    !!user.validationRequestedAt &&
+    Date.now() - user.validationRequestedAt.getTime() <
+      getAuthConfig().emailValidationTokenLifetime
+  );
+}
+
 export async function requestEmailVerification(
   userModel: UserModel,
   user: User,

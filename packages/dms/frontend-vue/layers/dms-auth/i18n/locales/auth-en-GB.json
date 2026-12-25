@@ -74,7 +74,7 @@
     },
     "validate": {
       "title": "Email validation",
-      "description": "To confirm your e-mail address, enter the 6-digit code we sent you.",
+      "description": "To confirm your e-mail address, enter the 6-character code we sent you.",
       "error_title": "Validation error",
       "request_validation_in": "Request new validation in {time} seconds",
       "request_validation": "Request new validation",

@@ -44,6 +44,9 @@ export const authSchema = {
   verifyEmail: z.object({
     token: z.string(),
   }),
+  requestEmailVerification: z
+    .object({ keep_live_code: z.boolean().optional() })
+    .optional(),
   forgot: z.object({
     email: z.string().email(),
   }),
