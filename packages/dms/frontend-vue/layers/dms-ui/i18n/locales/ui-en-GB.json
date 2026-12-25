@@ -710,7 +710,7 @@
         },
         "two_factor_lockout": {
           "title": "{count} wrong two-factor codes on your account",
-          "description": "Someone gave your password, then {count} wrong two-factor codes within {minutes} minutes; codes are refused for a while. Don't recognise this? Your password is known: change it in Security."
+          "description": "{count} wrong two-factor codes came within {minutes} minutes, at sign-in or on the Security page; codes are refused for a while. Don't recognise this? Someone knows your password or uses one of your sessions: change your password in Security, which signs your other sessions out."
         },
         "roles_changed": {
           "title": "Your roles are now {roles}",

@@ -240,8 +240,8 @@ export interface TwoFactorLockoutAlert {
 }
 
 /**
- * Warns that someone gave the account's password, then too many two-factor
- * codes.
+ * Warns that the account's wrong two-factor codes reached their limit, at
+ * sign-in or on the Security page.
  *
  * @param burstId Identity of the burst, so it is reported once
  */

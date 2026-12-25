@@ -1,6 +1,13 @@
 import { assert } from "@antelopejs/interface-api-util";
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { generateGoogleQR, generateUrl } from "2fa";
+import { SignInAttemptsModel } from "../../../db/models";
+import {
+  claimAccountTry,
+  TWO_FACTOR_TRIES,
+  warnOfTwoFactorLockout,
+} from "../../../hooks";
 import {
   notifyBackupCodesRegenerated,
   notifyTwoFactorDisabled,
@@ -248,6 +255,34 @@ function clearTwoFactorLeftovers(user: User): void {
 }
 
 /**
+ * Checks the code that proves a signed-in user holds a second factor. It counts
+ * with the codes given at sign-in: past the account's budget every code is
+ * refused with 429, and the wrong code that fills it warns the owner. A right
+ * code forgets the count.
+ *
+ * @param isRight Checks the code, once a try is left for it
+ */
+async function assertSecondFactor(
+  user: User,
+  isRight: () => Promise<boolean>,
+  now = new Date(),
+): Promise<void> {
+  const tries = await claimAccountTry(user._id, TWO_FACTOR_TRIES, now);
+  const isAccepted = await isRight();
+  if (!isAccepted && tries >= TWO_FACTOR_TRIES.limit) {
+    fireAndForget(
+      warnOfTwoFactorLockout(user._id, now),
+      "two-factor lockout notification",
+    );
+  }
+  assert(isAccepted, HTTP_UNAUTHORIZED, "error.invalid_2fa_code");
+  await GetModel(SignInAttemptsModel).forgetAccountTries(
+    user._id,
+    TWO_FACTOR_TRIES.kind,
+  );
+}
+
+/**
  * Removes one method after a code from that same method proves possession.
  *
  * @param user The signed-in user
@@ -260,10 +295,8 @@ export async function disableTwoFactorMethod(
   userModel: UserModel,
 ): Promise<SuccessResult> {
   const { method, code } = body;
-  assert(
-    await verifyTwoFactorCode(userModel, user, method, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
+  await assertSecondFactor(user, () =>
+    verifyTwoFactorCode(userModel, user, method, code),
   );
   const methods = methodsOf(user).filter((entry) => entry !== method);
   user.twoFactorMethods = methods;
@@ -304,10 +337,8 @@ export async function regenerateBackupCodes(
 ): Promise<BackupCodesResult> {
   const { code } = body;
   assert(methodsOf(user).length > 0, HTTP_BAD_REQUEST, "error.2fa_not_enabled");
-  assert(
-    await isValidCodeForAnyMethod(userModel, user, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
+  await assertSecondFactor(user, () =>
+    isValidCodeForAnyMethod(userModel, user, code),
   );
   const previousCount = user.twoFactorBackupCodes?.length ?? 0;
   const backupCodes = issueBackupCodes(user);

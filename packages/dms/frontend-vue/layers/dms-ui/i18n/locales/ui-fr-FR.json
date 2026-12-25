@@ -710,7 +710,7 @@
         },
         "two_factor_lockout": {
           "title": "{count} codes d'authentification à deux facteurs erronés sur votre compte",
-          "description": "Quelqu'un a saisi votre mot de passe, puis {count} codes d'authentification à deux facteurs erronés en moins de {minutes} minutes ; les codes sont refusés pour un temps. Vous ne reconnaissez pas ces tentatives ? Votre mot de passe est connu : changez-le dans Sécurité."
+          "description": "{count} codes d'authentification à deux facteurs erronés ont été saisis en moins de {minutes} minutes, à la connexion ou dans Sécurité ; les codes sont refusés pour un temps. Vous ne reconnaissez pas ces tentatives ? Quelqu'un connaît votre mot de passe ou utilise l'une de vos sessions : changez votre mot de passe dans Sécurité, ce qui déconnecte vos autres sessions."
         },
         "roles_changed": {
           "title": "Vos rôles sont désormais : {roles}",
