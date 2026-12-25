@@ -66,7 +66,10 @@ const Passthrough = defineComponent({
       h("span", slots.default?.()),
 });
 
-function installRuntime(query: Record<string, string>, mustValidateEmail = true) {
+function installRuntime(
+  query: Record<string, string>,
+  mustValidateEmail = true,
+) {
   installAuthSettingsRuntime();
   Object.entries({ computed, ref, reactive, watch, onMounted }).forEach(
     ([key, value]) => vi.stubGlobal(key, value),
