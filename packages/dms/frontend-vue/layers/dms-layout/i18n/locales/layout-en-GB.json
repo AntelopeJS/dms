@@ -590,6 +590,7 @@
         "warning": {
           "members": "Anyone with this access can change any member’s roles and make anyone an owner, themselves included. It amounts to owner-level access.",
           "invites": "Anyone with this access can invite people, or change pending invitations, with any role or as owners. It amounts to owner-level access.",
+          "invites_page": "Anyone with this access can copy the sign-up link of any pending invitation, even one that gives the ownership, and send it again or cancel it. It amounts to owner-level access.",
           "roles": "Anyone with this access can change what every role grants, their own included, but can only grant permissions they hold.",
           "roles_add": "Anyone with this access can create roles, granting only permissions they hold.",
           "roles_delete": "Anyone with this access can delete a role and move its members to any other role, a stronger one included."
