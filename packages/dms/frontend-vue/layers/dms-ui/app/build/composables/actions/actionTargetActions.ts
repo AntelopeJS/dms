@@ -1,6 +1,10 @@
-import { isConfirmFrom } from "#dms-core/app/types/confirm-dialog";
+import {
+  type ActionConfirm,
+  isConfirmFrom,
+} from "#dms-core/app/types/confirm-dialog";
 import { namesRowField } from "#dms-core/app/utils/url-interpolation";
 import type { CustomButton } from "../../../composables/table-view/types/custom-button";
+import type { ActionTarget } from "../../../composables/table-view/types/action-target";
 import type { CustomRowAction } from "../../../types/row-action";
 import type { ActionTargetsConfig } from "./useActionTargets";
 import type { createActionTargetRunner } from "./actionTargetConfirmation";
@@ -25,6 +29,38 @@ import {
 } from "./actionTargetContainers";
 import type { createSidePanelHandler } from "./actionTargetSidePanel";
 import { detach } from "../detach";
+
+/** What started an action besides its button or its row. */
+export interface ActionStart {
+  /** The page's address named it: nobody pressed anything on the page. */
+  isFromLink?: boolean;
+}
+
+/** The targets that do something by themselves, rather than open or show it. */
+const ACTING_TARGETS: ReadonlySet<ActionTarget["type"]> = new Set([
+  "api",
+  "exportJob",
+  "download",
+  "quickAction",
+]);
+
+/**
+ * The confirmation an action runs after: its own, or one the DMS asks before
+ * a link makes an action act that asks nothing itself.
+ */
+function confirmOf(
+  { label, target }: Pick<CustomButton, "label" | "target">,
+  declared: ActionConfirm | undefined,
+  start?: ActionStart,
+): ActionConfirm | undefined {
+  if (declared || !start?.isFromLink || !ACTING_TARGETS.has(target.type))
+    return declared;
+  return {
+    title: "$dms.link_action.title",
+    description: "$dms.link_action.description",
+    confirmLabel: label,
+  };
+}
 
 function rowRun(
   action: CustomRowAction,
@@ -57,7 +93,7 @@ export function createCustomActions(
   toast: ReturnType<typeof useToast>,
   processI18n: ReturnType<typeof useTranslation>["processI18n"],
 ) {
-  const handleCustomButton = (button: CustomButton) => {
+  const handleCustomButton = (button: CustomButton, start?: ActionStart) => {
     if (button.disabled) {
       toast.add({
         color: Color.warning,
@@ -73,24 +109,34 @@ export function createCustomActions(
         button.target,
         button.label,
         undefined,
-        button.confirm,
+        confirmOf(button, button.confirm, start),
         { refreshBlocks: button.refreshBlocks },
       ),
     );
   };
-  const handleCustomRowAction = (action: CustomRowAction, rowData?: Data) => {
+  const handleCustomRowAction = (
+    action: CustomRowAction,
+    rowData?: Data,
+    start?: ActionStart,
+  ) => {
     const { target, confirm, row, textParams, selection } = rowRun(
       action,
       rowData,
       rowIdOf,
     );
     detach(
-      handleActionTarget(target, action.label, row, confirm, {
-        deepLink: isDeepLinkAction(action),
-        textParams,
-        selection,
-        keepsRow: !!selection,
-      }),
+      handleActionTarget(
+        target,
+        action.label,
+        row,
+        confirmOf(action, confirm, start),
+        {
+          deepLink: isDeepLinkAction(action),
+          textParams,
+          selection,
+          keepsRow: !!selection,
+        },
+      ),
     );
   };
   const handleBulkCustomAction = (

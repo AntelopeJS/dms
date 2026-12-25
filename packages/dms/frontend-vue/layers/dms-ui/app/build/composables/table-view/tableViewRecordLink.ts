@@ -41,8 +41,9 @@ export function useTableViewRecordLink<T extends Data>(
       });
     },
     open: (row) => {
-      if (deepLinkAction) handleCustomRowAction(deepLinkAction, row);
-      else scope.displayActions.displayRowActions.open(row);
+      if (deepLinkAction)
+        handleCustomRowAction(deepLinkAction, row, { isFromLink: true });
+      else scope.displayActions.openLinkedItem(row);
     },
     showMissing: (id) => {
       if (deepLinkAction) handleMissingRow(deepLinkAction, id);

@@ -892,6 +892,10 @@
       "held_sorted": "tri autre que celui par défaut",
       "held_scrolled": "défilé vers le bas"
     },
+    "link_action": {
+      "title": "Lancer cette action ?",
+      "description": "Un lien a ouvert cette page et demande de la lancer. Continuez seulement si vous vous y attendiez."
+    },
     "record_link": {
       "not_found_title": "Cette entrée n’est plus disponible",
       "not_found_description": "Le lien mène à une entrée supprimée, ou que cette liste ne peut pas afficher.",
