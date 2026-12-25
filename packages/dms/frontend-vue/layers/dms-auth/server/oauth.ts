@@ -9,10 +9,11 @@ import {
 } from "./backend-answers";
 import { rememberDevice } from "./known-device";
 import { sessionFrom } from "./session";
-import type {
-  NoHandoff,
-  NoWorkspaceHandoff,
-  TwoFactorHandoff,
+import {
+  type NoHandoff,
+  type NoWorkspaceHandoff,
+  sanitizeRedirectPath,
+  type TwoFactorHandoff,
 } from "../shared/oauth";
 import {
   isNumber,
@@ -113,22 +114,6 @@ export function isValidOAuthProvider(provider: unknown): provider is string {
   return isString(provider) && PROVIDER.test(provider);
 }
 
-function safePath(value: string | null): string {
-  if (
-    !isString(value) ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.includes("\\")
-  )
-    return "";
-  try {
-    const decoded = decodeURIComponent(value);
-    return decoded.startsWith("//") || decoded.includes("\\") ? "" : value;
-  } catch {
-    return "";
-  }
-}
-
 function redirect(location: string): Response {
   return new Response(null, { status: 302, headers: { location } });
 }
@@ -182,7 +167,7 @@ export async function oauthStart(event: DmsServerEvent): Promise<Response> {
       {
         state: result.state,
         expiresAt: Date.now() + FLOW_LIFETIME_MS,
-        redirect: safePath(query.get("redirect")),
+        redirect: sanitizeRedirectPath(query.get("redirect")),
         language: query.get("language") ?? "",
         invite: query.get("invite") ?? "",
       } satisfies OAuthFlow,
