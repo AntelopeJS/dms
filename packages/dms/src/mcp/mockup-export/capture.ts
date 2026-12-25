@@ -1,6 +1,10 @@
 import { loadWorkspace, ownerAccount, Sessions } from "../page-verify";
 import { launchBrowser } from "../page-verify/browser";
-import type { BrowserContext, PdfOptions } from "../page-verify/playwright";
+import type {
+  BrowserContext,
+  Page,
+  PdfOptions,
+} from "../page-verify/playwright";
 import { frameDrawn, shootFrame, studioUrl } from "../page-verify/studio-frame";
 import type { ScreenShots } from "./document";
 
@@ -22,12 +26,42 @@ export interface CaptureRequest {
   saasTenant?: string;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
+  /** The i18n keys (`$…`) the dashboard is asked to translate. */
+  keys?: readonly string[];
+}
+
+/**
+ * Adds to `words` what the dashboard drawn in `page` reads for each of `keys`;
+ * a key it has no text for is left out.
+ */
+async function readKeys(
+  page: Page,
+  keys: readonly string[],
+  words: Map<string, string>,
+): Promise<void> {
+  const read = await page.evaluate((asked: readonly string[]) => {
+    type Root = Element & {
+      __vue_app__: {
+        config: { globalProperties: { $i18n: { t(key: string): string } } };
+      };
+    };
+    const root = [...document.querySelectorAll("body *")].find(
+      (element): element is Root => "__vue_app__" in element,
+    );
+    const i18n = root?.__vue_app__.config.globalProperties.$i18n;
+    return asked.map((key) => i18n?.t(key.slice(1)));
+  }, keys);
+  for (const [index, key] of keys.entries()) {
+    const text = read[index];
+    if (text !== undefined && text !== key.slice(1)) words.set(key, text);
+  }
 }
 
 async function capturePage(
   context: BrowserContext,
   request: CaptureRequest,
   target: CaptureRequest["pages"][number],
+  words: Map<string, string>,
 ): Promise<Buffer | undefined> {
   const page = await context.newPage();
   try {
@@ -42,6 +76,9 @@ async function capturePage(
       { waitUntil: "load" },
     );
     if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
+    if (request.keys?.length && words.size === 0) {
+      await readKeys(page, request.keys, words);
+    }
     return await shootFrame(page, VIEWPORT, { blank: BLANK });
   } catch {
     return undefined;
@@ -64,13 +101,18 @@ export interface CaptureControl {
  * and takes a PNG of its frame: the page with the dashboard's sidebar and
  * header, as the viewer shows it on sample data. Then answers what `use`
  * makes of the PNGs in the same browser. A page the viewer does not draw in
- * time, or that fails to load, has no PNG. Reports each page through
+ * time, or that fails to load, has no PNG. `use` also gets what the first
+ * drawn page reads for `request.keys`. Reports each page through
  * `control.onDrawn`, and rejects once `control.signal` aborts.
  */
 export async function captureScreens<Result>(
   request: CaptureRequest,
   control: CaptureControl,
-  use: (shots: ScreenShots, context: BrowserContext) => Promise<Result>,
+  use: (
+    shots: ScreenShots,
+    context: BrowserContext,
+    words: ReadonlyMap<string, string>,
+  ) => Promise<Result>,
 ): Promise<Result> {
   const workspace = await loadWorkspace();
   const browser = await launchBrowser();
@@ -85,14 +127,15 @@ export async function captureScreens<Result>(
       writes: [],
     });
     const shots = new Map<string, Buffer>();
+    const words = new Map<string, string>();
     for (const [index, target] of request.pages.entries()) {
       control.signal.throwIfAborted();
-      const shot = await capturePage(context, request, target);
+      const shot = await capturePage(context, request, target, words);
       if (shot) shots.set(target.id, shot);
       control.onDrawn(index + 1);
     }
     control.signal.throwIfAborted();
-    return await use(shots, context);
+    return await use(shots, context, words);
   } finally {
     await browser.close();
     await sessions.close();

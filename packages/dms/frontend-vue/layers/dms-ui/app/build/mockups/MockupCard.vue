@@ -12,6 +12,7 @@ import {
 import { badgeOf, pageRowsOf, stageOf } from "../utils/mockupCard";
 import type { CardImageState } from "../utils/mockupCardImage";
 import { mockupViewerPath } from "../utils/mockupLinks";
+import { displayTitle } from "../utils/mockupTitles";
 import type { SketchScheme } from "../utils/sketch";
 import MockupThumbnail from "./MockupThumbnail.vue";
 
@@ -52,6 +53,7 @@ const SOURCE_KEYS: Record<MockupSource, string> = {
 };
 
 const { t, locale } = useI18n();
+const { processI18n } = useTranslation();
 
 const badge = computed(() => badgeOf(stageOf(props.mockup)));
 function differingBuild(
@@ -63,6 +65,7 @@ function differingBuild(
 const pageRows = computed(() =>
   pageRowsOf(props.mockup).map((row) => ({
     ...row,
+    title: displayTitle(row.title, (text) => processI18n(text)),
     build: differingBuild(row.related),
   })),
 );

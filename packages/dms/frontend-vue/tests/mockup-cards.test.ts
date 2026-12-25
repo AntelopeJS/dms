@@ -501,3 +501,30 @@ it("lists a mockup whose spec does not read, saying why, so it can still be dele
     card(root, "stations-map").querySelector("[data-dms-mockup-unreadable]"),
   ).toBe(null);
 });
+
+it("names a page whose title is a translation key by its translation, on the card and in the sync dialog (fails when the key is drawn)", async () => {
+  confirm.mockResolvedValue(false);
+  const keyed = {
+    ...draft,
+    name: "keyed",
+    relatedPages: [
+      {
+        id: "home",
+        title: "$dms.mockup.cancel",
+        built: copyOf("/", { builtChanged: true }),
+      },
+    ],
+  };
+  const root = await mountCards([keyed]);
+
+  const row = card(root, "keyed").querySelector(
+    '[data-dms-mockup-related-page="home"]',
+  );
+  expect(text(row ?? root, "[data-dms-mockup-page]")).toBe(
+    en.dms.mockup.cancel,
+  );
+  row?.querySelector<HTMLElement>("[data-dms-mockup-resync]")?.click();
+  await nextTick();
+  expect(confirm.mock.calls[0]?.[0].title).toContain(en.dms.mockup.cancel);
+  expect(confirm.mock.calls[0]?.[0].title).not.toContain("$");
+});

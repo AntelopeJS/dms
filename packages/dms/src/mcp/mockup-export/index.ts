@@ -24,6 +24,8 @@ import {
   type ExportPlan,
   planExport,
   planScreens,
+  planTitleKeys,
+  translatedPlan,
 } from "./plan";
 
 export * from "./document";
@@ -149,12 +151,12 @@ export function startExport(request: ExportRequest): Promise<ExportStart> {
   const { name, mockupsDir } = request;
   return startJob(request, async ({ plan, screens, capture }, control) => {
     const { pdf, drawn } = await captureScreens(
-      capture,
+      { ...capture, keys: planTitleKeys(plan) },
       control,
-      async (shots, context) => ({
+      async (shots, context, words) => ({
         drawn: new Set(shots.keys()),
         pdf: await printSheet(context, {
-          html: exportDocument(plan, name, shots),
+          html: exportDocument(translatedPlan(plan, words), name, shots),
           pdf: {
             format: "A4",
             printBackground: true,

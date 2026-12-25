@@ -122,6 +122,8 @@ export interface PdfOptions {
 }
 
 export interface Page extends Frame {
+  evaluate<R>(fn: () => R): Promise<R>;
+  evaluate<R, A>(fn: (arg: A) => R, arg: A): Promise<R>;
   setViewportSize(size: { width: number; height: number }): Promise<void>;
   setContent(html: string, options: { waitUntil: "load" }): Promise<void>;
   pdf(options: PdfOptions): Promise<Buffer>;
