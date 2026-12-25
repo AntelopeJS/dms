@@ -333,3 +333,15 @@ await test("a run of 80,000 digits that ends in no unit imports in under 3 secon
     ["12px", "12px", "1.5px", "0.5px", "15px"],
   );
 });
+
+await test("a bare namespace variable declared 60,000 times imports in under 3 seconds, and is left out only when the namespace has a member; an import that searches every declaration for each takes about 40 and fails it", () => {
+  const elapsed = importMs(`@theme { ${"--color: #ff0000;".repeat(60_000)} }`);
+  assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
+  const ids = (/** @type {string} */ css) =>
+    importTailwind(`@theme { ${css} }`).rows.map(({ id }) => id);
+  assert.deepEqual(ids("--color: #ff0000; --colors-a: #ff0000;"), [
+    "--color",
+    "--colors-a",
+  ]);
+  assert.deepEqual(ids("--color: #ff0000; --color-a: #ff0000;"), ["--color-a"]);
+});

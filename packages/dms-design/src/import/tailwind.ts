@@ -285,9 +285,22 @@ function sourceName(each: Declared): string {
   return `${each.context === "dark" ? ".dark" : ":root"} ${prop}`;
 }
 
+/** The namespaces that have a variable of their own in `found`, such as `--color-red` for `color`. */
+function namespacesWithMembers(
+  found: readonly Declared[],
+): ReadonlySet<Namespace> {
+  return new Set(
+    NAMESPACES.filter((namespace) =>
+      found.some(({ declaration }) =>
+        declaration.prop.startsWith(`--${namespace}-`),
+      ),
+    ),
+  );
+}
+
 function bareNamespace(
   each: Declared,
-  found: readonly Declared[],
+  withMembers: ReadonlySet<Namespace>,
 ): string | undefined {
   const { prop } = each.declaration;
   const namespace = namespaceOf(prop);
@@ -297,9 +310,7 @@ function bareNamespace(
     prop !== `--${namespace}`
   )
     return undefined;
-  return found.some((other) => other.declaration.prop.startsWith(`${prop}-`))
-    ? namespace
-    : undefined;
+  return withMembers.has(namespace) ? namespace : undefined;
 }
 
 class TailwindReader {
@@ -307,14 +318,14 @@ class TailwindReader {
 
   constructor(
     readonly collector: Collector,
-    private readonly found: readonly Declared[],
+    private readonly withMembers: ReadonlySet<Namespace>,
     private readonly vocabulary: Vocabulary | undefined,
   ) {}
 
   read(each: Declared): void {
     const { prop, value } = each.declaration;
     const source = sourceName(each);
-    const bare = bareNamespace(each, this.found);
+    const bare = bareNamespace(each, this.withMembers);
     if (bare !== undefined) {
       this.collector.skip(
         source,
@@ -413,7 +424,11 @@ export function importTailwind(css: string): ImportProposal {
       .filter((each) => each.theme === undefined)
       .map((each) => each.declaration.prop),
   );
-  const reader = new TailwindReader(collector, found, vocabulary);
+  const reader = new TailwindReader(
+    collector,
+    namespacesWithMembers(found),
+    vocabulary,
+  );
   for (const each of found) reader.read(each);
   reader.linkAliases();
   const placer = new Placer(vocabulary);
