@@ -9,6 +9,8 @@ import {
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import DmsChartSkeleton from "../../build/components/chart/internal/ChartSkeleton.vue";
+import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
+import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import {
   hasDrawablePoints,
   resolveBlockState,
@@ -162,7 +164,7 @@ const staticDonut = computed<DonutRecord[]>(() => {
 
 const isNested = computed(() => !!nestedContext);
 
-const { data, isLoading, error } = useChartFetch<ChartResponse>({
+const { data, isLoading, error, refresh } = useChartFetch<ChartResponse>({
   fetchUrl: isNested.value ? undefined : props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
@@ -336,6 +338,19 @@ const isAwaitingData = computed(() =>
 
 const isRefreshing = computed(() => hasData.value && isAwaitingData.value);
 
+/** The first load failed; a nested chart leaves it to its card. */
+const hasError = computed(
+  () =>
+    !nestedContext &&
+    !isLoading.value &&
+    data.value === null &&
+    Boolean(error.value),
+);
+
+const notFound = computed(() =>
+  hasError.value ? readFetchNotFound(error.value) : null,
+);
+
 const blockAttributes = useBlockStateAttributes("Chart", () =>
   resolveBlockState({
     loading: isAwaitingData.value,
@@ -409,6 +424,15 @@ const cardUi = atomTheme("card", DMS_CARD)();
         v-else-if="isAwaitingData"
         :height="frameHeight"
         :circular="isCircular"
+      />
+      <DmsBlockStatus
+        v-else-if="hasError"
+        :state="notFound ? 'not-found' : 'error'"
+        :not-found="notFound"
+        :card="false"
+        class="grid place-content-center"
+        :style="{ minHeight: frameHeight }"
+        @retry="refresh()"
       />
       <DmsEmptyState
         v-else
