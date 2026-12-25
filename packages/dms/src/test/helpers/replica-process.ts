@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { bin } from "@antelopejs/core/package.json";
+import type { ModuleDeclaration } from "@antelopejs/interface-core/modules";
 import { setTimeout } from "node:timers/promises";
 import { z } from "zod";
 import {
@@ -23,8 +24,9 @@ const INSTALLED_EVENT_STORE = join(
   "node_modules/@antelopejs/event-store-database",
 );
 const AJS = join(MODULE_ROOT, "node_modules/@antelopejs/core", bin.ajs);
-const SECRET = "r".repeat(32);
+export const REPLICA_SECRET = "r".repeat(32);
 const READY_POLL_MS = 250;
+const CONFIG_FILE = "antelope.config.ts";
 
 /** The lease timing a replica runs on, short enough for a test to outlast. */
 export const LEASE = {
@@ -64,6 +66,10 @@ type ReplicaDatabase =
 /** Where a replica keeps its rows, and what else its process is handed. */
 export type ReplicaOptions = ReplicaDatabase & {
   env?: Record<string, string>;
+  /** Entries of its config's `modules`, besides the ones every replica loads. */
+  modules?: Record<string, ModuleDeclaration>;
+  /** Its config is what a function returns, not an object. */
+  builtByFunction?: boolean;
 };
 
 function provider(name: keyof typeof HARNESS_MODULES) {
@@ -97,7 +103,7 @@ function databaseModule(database: string, options: ReplicaDatabase) {
 
 function projectConfig(
   database: string,
-  options: ReplicaDatabase,
+  options: ReplicaOptions,
   port: number,
   directory: string,
 ) {
@@ -111,9 +117,9 @@ function projectConfig(
         source: { type: "local", path: MODULE_ROOT },
         config: {
           clientBaseUrl: UNREACHABLE_CLIENT_BASE_URL,
-          auth: { jwtSecret: SECRET },
-          htmlRender: { serviceSecret: SECRET },
-          frontend: { bootstrapSecret: SECRET },
+          auth: { jwtSecret: REPLICA_SECRET },
+          htmlRender: { serviceSecret: REPLICA_SECRET },
+          frontend: { bootstrapSecret: REPLICA_SECRET },
           provisioningLease: LEASE,
           userErasure: ERASURE,
         },
@@ -128,7 +134,10 @@ function projectConfig(
       "event-store-database": {
         source: { type: "local", path: INSTALLED_EVENT_STORE },
       },
-      "auth-jwt": { ...provider("auth-jwt"), config: { secret: SECRET } },
+      "auth-jwt": {
+        ...provider("auth-jwt"),
+        config: { secret: REPLICA_SECRET },
+      },
       api: {
         source: { type: "local", path: INSTALLED_API },
         config: {
@@ -148,6 +157,7 @@ function projectConfig(
         ...provider("nodemailer"),
         config: { host: "127.0.0.1", port: 1 },
       },
+      ...options.modules,
     },
   };
 }
@@ -179,9 +189,14 @@ export class ReplicaProcess {
   ): Promise<ReplicaProcess> {
     const directory = await mkdtemp(join(tmpdir(), "dms-replica-"));
     const port = await replicaPort();
+    const config = JSON.stringify(
+      projectConfig(database, options, port, directory),
+      null,
+      2,
+    );
     await writeFile(
-      join(directory, "antelope.config.ts"),
-      `export default ${JSON.stringify(projectConfig(database, options, port, directory))};\n`,
+      join(directory, CONFIG_FILE),
+      `export default ${options.builtByFunction ? `() => (${config})` : config};\n`,
     );
     const child = spawn(
       process.execPath,
@@ -201,6 +216,10 @@ export class ReplicaProcess {
   /** The base URL its API answers on. */
   get baseUrl(): string {
     return `http://127.0.0.1:${this.port}`;
+  }
+
+  get configFile(): string {
+    return join(this.directory, CONFIG_FILE);
   }
 
   get running(): boolean {
