@@ -198,6 +198,12 @@ export async function serve(): Promise<ViteDevServer> {
     cacheDir: cacheDir(),
     logLevel: "silent",
     configFile: false,
+    resolve: {
+      alias: ["dms-core", "dms-ui"].map((layer) => ({
+        find: `#${layer}`,
+        replacement: join(LAYER, "layers", layer),
+      })),
+    },
     plugins: [
       ui({
         router: "inertia",
@@ -218,6 +224,22 @@ export function origin(server: ViteDevServer): URL {
   const [local] = server.resolvedUrls?.local ?? [];
   if (local === undefined) throw new Error("the server listens on no URL");
   return new URL(local);
+}
+
+export async function loadIntoClientGraph(
+  server: ViteDevServer,
+  layerFiles: readonly string[],
+): Promise<void> {
+  const page = join(dirs.root, "page.ts");
+  writeFileSync(
+    page,
+    layerFiles
+      .map((file) => `import ${JSON.stringify(fsUrl(join(LAYER, file)))};`)
+      .join("\n"),
+  );
+  const { client } = server.environments;
+  await client.transformRequest(fsUrl(page));
+  await client.waitForRequestsIdle();
 }
 
 /** The `/@fs/` URL under which Vite serves the file or folder at the absolute `path`. */
