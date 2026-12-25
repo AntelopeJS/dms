@@ -136,14 +136,33 @@ export function readAccount(
   );
 }
 
+/** The other accounts stored for the user of `session`. */
+export function accountsReplacedBy(
+  event: DmsServerEvent,
+  session: DmsSession,
+  accountId?: string,
+): StoredAccount[] {
+  const { userId } = descriptor(session, "");
+  if (!userId) return [];
+  return Object.values(readAccounts(event)).flatMap((account) =>
+    account.userId === userId && account.accountId !== accountId
+      ? (readAccount(event, account.accountId) ?? [])
+      : [],
+  );
+}
+
 export function storeAccount(
   event: DmsServerEvent,
   session: DmsSession,
   accountId?: string,
+  replaced: readonly StoredAccount[] = [],
 ): AccountDescriptor {
   const id = accountId ?? randomUUID();
   const account = descriptor(session, id);
-  writeAccountIndex(event, { ...readAccounts(event), [id]: account });
+  const kept = Object.entries(readAccounts(event)).filter(
+    ([stored]) => !replaced.some((other) => other.accountId === stored),
+  );
+  writeAccountIndex(event, { ...Object.fromEntries(kept), [id]: account });
   event.cookies.writeSealed(
     accountCookieName(id),
     { refreshToken: session.refreshToken, ...account },
@@ -167,10 +186,11 @@ export function persistAccountSession(
   event: DmsServerEvent,
   session: DmsSession,
   accountId?: string,
+  replaced?: readonly StoredAccount[],
 ): AccountDescriptor {
   const id = accountId ?? session.accountId ?? randomUUID();
   session.accountId = id;
-  const account = storeAccount(event, session, id);
+  const account = storeAccount(event, session, id, replaced);
   assertAccountInvariant(session, account.accountId);
   event.session.write(session);
   return account;

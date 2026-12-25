@@ -178,17 +178,22 @@ function createSwitchAccount(
   };
 }
 
+/** Settles once no validation is under way. */
+let validating: Promise<void> | undefined;
+
 function createValidateAllAccounts(
   accounts: AccountsRef,
   getCurrentUserId: () => string | undefined,
 ) {
   return async function validateAllAccounts() {
     const currentUserId = getCurrentUserId();
-    await Promise.allSettled(
-      accounts.value
+    validating = Promise.allSettled([
+      validating,
+      ...accounts.value
         .filter((a) => a.userId !== currentUserId)
         .map((account) => validateAccount(account)),
-    );
+    ]).then(() => undefined);
+    await validating;
     dropDuplicates(accounts);
   };
 }
@@ -213,6 +218,7 @@ export function useMultiAccount() {
   const removeAccount = async (userId: string): Promise<void> => {
     const account = accounts.value.find((item) => item.userId === userId);
     if (account) {
+      await validating;
       await $fetch("/auth/remove-account", {
         method: "POST",
         body: { accountId: account.accountId },

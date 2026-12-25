@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
 import type { DmsPublicSession, DmsServerEvent, DmsSession } from "#dms/server";
-import { isPersistent, persistAccountSession, removeAccount } from "./accounts";
+import {
+  type AccountDescriptor,
+  accountsReplacedBy,
+  isPersistent,
+  persistAccountSession,
+  readAccount,
+  removeAccount,
+  type StoredAccount,
+} from "./accounts";
 import { type SessionTokens, sessionUser, tokenPair } from "./backend-answers";
 import { isNumber, isString } from "../../dms-core/app/utils/type-check";
 
@@ -117,8 +125,8 @@ function singleFlight(
 /** The backend refresh of `refreshToken`, shared by the requests that ask together. */
 function refreshTokens(
   event: DmsServerEvent,
-  accessToken: DmsSession["accessToken"],
   refreshToken: string,
+  accessToken?: DmsSession["accessToken"],
 ): Promise<SessionTokens> {
   return singleFlight(refreshToken, async () =>
     tokenPair.parse(
@@ -141,17 +149,67 @@ async function revoke(
   accessToken: string,
   refreshToken: string,
 ) {
-  const logout = (token: string) =>
-    event.backend("/api/auth/logout", {
-      method: "POST",
-      token,
-      body: { token: refreshToken },
-    });
-  const refused = await logout(accessToken).then(() => false, isRefusal);
-  if (refused)
-    await refreshTokens(event, accessToken, refreshToken)
-      .then((tokens) => logout(tokens.access_token))
-      .catch(() => {});
+  const refused = await logout(event, accessToken, refreshToken).then(
+    () => false,
+    isRefusal,
+  );
+  if (refused) await revokeRenewed(event, refreshToken, accessToken);
+}
+
+function logout(
+  event: DmsServerEvent,
+  accessToken: string,
+  refreshToken: string,
+) {
+  return event.backend("/api/auth/logout", {
+    method: "POST",
+    token: accessToken,
+    body: { token: refreshToken },
+  });
+}
+
+/** Revokes the backend session `refreshToken` belongs to, with a renewed access token. */
+async function revokeRenewed(
+  event: DmsServerEvent,
+  refreshToken: string,
+  accessToken?: string,
+) {
+  await refreshTokens(event, refreshToken, accessToken)
+    .then((tokens) => logout(event, tokens.access_token, refreshToken))
+    .catch(() => {});
+}
+
+async function revokeAccount(event: DmsServerEvent, account?: StoredAccount) {
+  if (account?.refreshToken) await revokeRenewed(event, account.refreshToken);
+}
+
+/**
+ * Signs in with `session` and stores its account. An account this browser
+ * already stored for the same user is replaced: its backend session ends.
+ */
+export async function openAccountSession(
+  event: DmsServerEvent,
+  session: DmsSession,
+  accountId?: string,
+): Promise<AccountDescriptor> {
+  const replaced = accountsReplacedBy(event, session, accountId);
+  const account = persistAccountSession(event, session, accountId, replaced);
+  await Promise.all(replaced.map((other) => revokeAccount(event, other)));
+  return account;
+}
+
+/**
+ * Forgets a stored account and ends its backend session, unless the browser is
+ * signed in with it.
+ */
+export async function forgetAccount(
+  event: DmsServerEvent,
+  accountId: Parameters<typeof readAccount>[1],
+) {
+  const account = readAccount(event, accountId);
+  removeAccount(event, accountId);
+  if (event.session.read()?.accountId !== accountId)
+    await revokeAccount(event, account);
 }
 
 /**
@@ -182,8 +240,8 @@ export async function renewSession(
   try {
     const tokens = await refreshTokens(
       event,
-      session.accessToken,
       refreshToken,
+      session.accessToken,
     );
     const user = sessionUser.parse(
       await event.backend("/api/auth/me", { token: tokens.access_token }),

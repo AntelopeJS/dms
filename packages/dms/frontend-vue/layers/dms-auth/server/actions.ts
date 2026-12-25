@@ -21,7 +21,12 @@ import {
   tokenPair,
 } from "./backend-answers";
 import { deviceTokens, rememberDevice } from "./known-device";
-import { isRefusal, sessionFrom } from "./session";
+import {
+  forgetAccount,
+  isRefusal,
+  openAccountSession,
+  sessionFrom,
+} from "./session";
 
 const PENDING_LOGIN = "dms_pending_login";
 const PENDING_LOGIN_PATH = "/auth/verify-2fa";
@@ -68,7 +73,10 @@ async function establishWith(
     event.cookies.clear(PENDING_LOGIN, { path: PENDING_LOGIN_PATH });
   const { tokens } = outcome;
   rememberDevice(event, tokens.device_token);
-  const account = persistAccountSession(event, sessionFrom(tokens, persistent));
+  const account = await openAccountSession(
+    event,
+    sessionFrom(tokens, persistent),
+  );
   return { user: tokens.user, account };
 }
 
@@ -177,11 +185,11 @@ export async function establish(event: DmsServerEvent) {
   return establishWith(event, input.endpoint, input.payload ?? {});
 }
 
-/** `POST /auth/remove-account`: forgets a stored account. */
+/** `POST /auth/remove-account`: forgets a stored account and signs it out. */
 export async function removeStoredAccount(event: DmsServerEvent) {
   const input = await readJsonObject(event);
   if (!input) return invalidBody();
-  removeAccount(event, input.accountId);
+  await forgetAccount(event, input.accountId);
   return { success: true };
 }
 
@@ -228,7 +236,7 @@ export async function switchAccount(event: DmsServerEvent) {
       await event.backend("/api/auth/me", { token: tokens.access_token }),
     );
     const session = sessionFrom({ ...tokens, user }, isPersistent(account));
-    const descriptor = persistAccountSession(event, session, accountId);
+    const descriptor = await openAccountSession(event, session, accountId);
     return { success: true, user, account: descriptor };
   } catch (error) {
     if (isRefusal(error)) removeAccount(event, accountId);

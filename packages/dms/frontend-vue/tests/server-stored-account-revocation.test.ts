@@ -8,6 +8,7 @@ import {
   EXPIRED_EMAIL,
   GONE_EMAIL,
   REVOKED_EMAIL,
+  answerOverrides,
   calls,
 } from "./helpers/server-routes-fixtures";
 
@@ -49,6 +50,16 @@ class Browser {
     return this.ask("/auth/login", {
       body: { email, password: "secret", keep_login: true },
     });
+  }
+
+  /** The body that names the stored account of cookie id `account`. */
+  static naming(account: string) {
+    return {
+      accountId: account.replace(
+        /^(.{8})(.{4})(.{4})(.{4})(.{12})$/,
+        "$1-$2-$3-$4-$5",
+      ),
+    };
   }
 
   /** The stored accounts, by the id each account cookie is named after. */
@@ -108,12 +119,7 @@ describe("a stored account whose session the backend revoked", () => {
       await tab.signIn("ada@example.test");
       const [revoked, kept] = tab.accounts();
       const answer = await tab.ask(`/auth/${action}`, {
-        body: {
-          accountId: revoked.replace(
-            /^(.{8})(.{4})(.{4})(.{4})(.{12})$/,
-            "$1-$2-$3-$4-$5",
-          ),
-        },
+        body: Browser.naming(revoked),
       });
       expect(answer, action).toMatchObject(refusal);
       expect(tab.signedIn(), action).toBe(true);
@@ -168,6 +174,51 @@ describe("a sign-out with an expired access token", () => {
       "/api/auth/refresh",
     ]);
     expect(tab.signedIn()).toBe(false);
+    expect(tab.accounts()).toEqual([kept]);
+  });
+});
+
+describe("a stored account the browser lets go of", () => {
+  const fixture = createServerRoutesFixture();
+  const ended = ({ calls: made }: { calls: typeof calls }) =>
+    made.filter((call) => call.path === "/api/auth/logout");
+
+  it("has its backend session ended when it is removed, and the session in use is kept", async () => {
+    const tab = new Browser(fixture.moduleRoutes.url);
+    await tab.signIn("ada@example.test");
+    await tab.signIn(REVOKED_EMAIL);
+    const [removed, kept] = tab.accounts();
+    const answer = await tab.ask("/auth/remove-account", {
+      body: Browser.naming(removed),
+    });
+    expect(ended(answer)).toMatchObject([{ body: { token: "refresh-1" } }]);
+    expect(tab.accounts()).toEqual([kept]);
+    expect(tab.signedIn()).toBe(true);
+  });
+
+  it("has its backend session ended when the same user signs in again, and no other user's", async () => {
+    const tab = new Browser(fixture.moduleRoutes.url);
+    await tab.signIn(GONE_EMAIL);
+    await tab.signIn("ada@example.test");
+    const [other, earlier] = tab.accounts();
+    const again = await tab.signIn("ada@example.test");
+    expect(ended(again)).toMatchObject([{ body: { token: "refresh-1" } }]);
+    expect(tab.accounts()).toHaveLength(2);
+    expect(tab.accounts()).toContain(other);
+    expect(tab.accounts()).not.toContain(earlier);
+    expect(tab.indexed().toSorted()).toEqual(tab.accounts().toSorted());
+  });
+
+  it("is removed from the browser when the backend cannot be reached", async () => {
+    const tab = new Browser(fixture.moduleRoutes.url);
+    await tab.signIn("ada@example.test");
+    await tab.signIn(GONE_EMAIL);
+    const [removed, kept] = tab.accounts();
+    answerOverrides.set("/api/auth/refresh", { status: 502, body: {} });
+    const answer = await tab
+      .ask("/auth/remove-account", { body: Browser.naming(removed) })
+      .finally(() => answerOverrides.clear());
+    expect(answer.status).toBe(200);
     expect(tab.accounts()).toEqual([kept]);
   });
 });

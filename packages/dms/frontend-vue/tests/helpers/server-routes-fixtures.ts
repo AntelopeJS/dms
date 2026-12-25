@@ -60,15 +60,24 @@ interface BackendBody {
 /** Answers a test puts in place of the backend's own, by path. */
 const answerOverrides = new Map<string, BackendReply>();
 
-function signedIn(serial: string, refreshToken: string): BackendReply {
+function signedIn(
+  serial: string,
+  refreshToken: string,
+  user = USER,
+): BackendReply {
   return {
     status: 200,
     body: {
       access_token: accessToken("t1", serial),
       refresh_token: refreshToken,
-      user: USER,
+      user,
     },
   };
+}
+
+/** The account of its own that `email` signs in to. */
+function userOf(email: string) {
+  return { ...USER, _id: `user-of-${email}`, email };
 }
 
 /** What the backend answers a login that signs in a known account. */
@@ -84,9 +93,12 @@ function knownLoginAnswer(body: BackendBody): BackendReply | undefined {
         methods: ["totp"],
       },
     };
-  if (body.email === REVOKED_EMAIL) return signedIn("login", "revoked");
-  if (body.email === EXPIRED_EMAIL) return signedIn("expired", "refresh-1");
-  if (body.email === GONE_EMAIL) return signedIn("expired", "revoked-gone");
+  if (body.email === REVOKED_EMAIL)
+    return signedIn("login", "revoked", userOf(REVOKED_EMAIL));
+  if (body.email === EXPIRED_EMAIL)
+    return signedIn("expired", "refresh-1", userOf(EXPIRED_EMAIL));
+  if (body.email === GONE_EMAIL)
+    return signedIn("expired", "revoked-gone", userOf(GONE_EMAIL));
   return undefined;
 }
 

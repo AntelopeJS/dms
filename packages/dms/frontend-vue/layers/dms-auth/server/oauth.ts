@@ -1,14 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import type { DmsServerEvent } from "#dms/server";
 import { privateSecret } from "../../../server/private-options";
-import { persistAccountSession } from "./accounts";
 import {
   type LoginOutcome,
   loginOutcome,
   oauthAuthorization,
 } from "./backend-answers";
 import { rememberDevice } from "./known-device";
-import { sessionFrom } from "./session";
+import { openAccountSession, sessionFrom } from "./session";
 import {
   type NoHandoff,
   type NoWorkspaceHandoff,
@@ -202,7 +201,7 @@ function validCallback(flow: OAuthFlow | undefined, query: URLSearchParams) {
   );
 }
 
-function storeOAuthResult(
+async function storeOAuthResult(
   event: DmsServerEvent,
   provider: string,
   outcome: LoginOutcome,
@@ -231,7 +230,7 @@ function storeOAuthResult(
     );
   else {
     rememberDevice(event, outcome.tokens.device_token);
-    persistAccountSession(event, sessionFrom(outcome.tokens));
+    await openAccountSession(event, sessionFrom(outcome.tokens));
   }
 }
 
@@ -255,7 +254,7 @@ async function completeOAuth(
         },
       }),
     );
-    storeOAuthResult(event, provider, outcome);
+    await storeOAuthResult(event, provider, outcome);
     return redirect(
       flow.redirect && outcome.kind === "session"
         ? `${COMPLETE}?redirect=${encodeURIComponent(flow.redirect)}`

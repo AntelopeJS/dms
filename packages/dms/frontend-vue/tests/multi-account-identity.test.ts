@@ -204,3 +204,32 @@ describe("useMultiAccount account identity", () => {
     ]);
   });
 });
+
+describe("useMultiAccount account removal", () => {
+  it("waits for the account's validation, whose late answer would store it again", async () => {
+    const requests: string[] = [];
+    let answerValidation = (_: { valid: boolean }) => {};
+    vi.stubGlobal("$fetch", (url: string) => {
+      requests.push(url);
+      return url === "/auth/validate-account"
+        ? new Promise((settle) => (answerValidation = settle))
+        : Promise.resolve({});
+    });
+    seed(seeded({ userId: "user-other", email: "other@example.com" }));
+    const { removeAccount, validateAllAccounts } = useMultiAccount();
+
+    const validation = validateAllAccounts();
+    const removal = removeAccount("user-other");
+    await new Promise((settle) => setTimeout(settle));
+    expect(requests).toEqual(["/auth/validate-account"]);
+    answerValidation({ valid: true });
+    await Promise.all([validation, removal]);
+
+    expect(requests).toEqual([
+      "/auth/validate-account",
+      "/auth/remove-account",
+    ]);
+    await nextTick();
+    expect(storedUserIds()).toEqual([]);
+  });
+});
