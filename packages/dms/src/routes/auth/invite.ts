@@ -18,6 +18,7 @@ import {
   assertInviteReady,
   completeInviteResolution,
   decideInvite,
+  loadInviteForAction,
 } from "@antelopejs/interface-dms/invite-resolution";
 
 const HTTP_BAD_REQUEST = 400;
@@ -122,22 +123,29 @@ export async function resolveValidInvite(
   return { invite, tenantId };
 }
 
-/** Persists acceptance before granting membership; adverse decisions never reach effects. */
+/**
+ * Persists acceptance before granting membership; adverse decisions never
+ * reach effects. The invitation is read again: an admin may have edited it
+ * since `resolved` was read, while the joining account was being written.
+ */
 export async function consumeInvite(
   userModel: UserModel,
   userId: string,
-  resolved: ResolvedInvite,
+  { tenantId, invite: { _id: inviteId } }: ResolvedInvite,
 ): Promise<void> {
   const user = await userModel.get(userId);
   assert(user, HTTP_INTERNAL_ERROR, `Joining user not found: ${userId}`);
   const joining = fixedAuditPrincipal({
-    tenantId: resolved.tenantId,
+    tenantId,
     actor: { kind: "user", id: user._id, name: user.name },
     origin: { surface: "dashboard" },
   });
   await runWithRequestPrincipal(joining, async () => {
+    const invite = await loadInviteForAction(tenantId, inviteId);
+    assert(invite, HTTP_BAD_REQUEST, INVALID_TOKEN_MESSAGE);
     const resolution = await decideInvite({
-      ...resolved,
+      tenantId,
+      invite,
       reason: "accepted",
       userId,
     });

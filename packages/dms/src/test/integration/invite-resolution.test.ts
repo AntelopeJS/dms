@@ -26,6 +26,7 @@ import { createUserInviteToken } from "@antelopejs/interface-dms/invites";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { Form } from "@antelopejs/interface-dms/base/form";
 import { consumeInvite } from "../../routes/authentication";
+import { registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import {
   hasDeliveryId,
@@ -177,6 +178,29 @@ describe("Invite terminal decisions (MongoDB adapter), replays and edits", () =>
   beforeEach(setUpInvite);
 
   afterEach(() => unregisterExtension());
+
+  it("grants what the invitation holds once accepted, not what the signup first read (fails when the first read is kept)", async () => {
+    const { userId } = await registerUser();
+    await invites.update(invite._id, {
+      asTenantOwner: true,
+      roles_ids: ["initial-role", "edited-role"],
+    });
+    const firstRead = await invites.get(invite._id);
+    assert.ok(firstRead);
+    await invites.update(invite._id, {
+      asTenantOwner: false,
+      roles_ids: ["edited-role"],
+    });
+
+    await consumeInvite(GetModel(UserModel), userId, {
+      tenantId: TENANT,
+      invite: firstRead,
+    });
+
+    const member = await GetModel(TenantMemberModel, TENANT).getByUser(userId);
+    assert.deepEqual(member?.roleIds, ["edited-role"]);
+    assert.equal(member?.isTenantOwner, false);
+  });
 
   it("preserves admin edits during a failed acceptance replay", async () => {
     const resolution = await decideInvite({
