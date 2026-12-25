@@ -7,11 +7,8 @@ import {
 import { clearFailedPasswords, recordFailedPassword } from "../../hooks";
 import type { ClientOrigin } from "../../utils";
 import { authSchema } from "../../validation";
-import {
-  assertLoginAllowed,
-  clearLoginFailures,
-  recordLoginFailure,
-} from "../../utils";
+import { takeLoginTry } from "../../utils";
+import { knownDevice } from "./device-token";
 import { upgradePasswordHash } from "./password-hash-upgrade";
 import { type LoginOutcome, resolveLoginOutcome } from "./session-response";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
@@ -26,16 +23,18 @@ export async function login(
   userAgent: string,
   origin: ClientOrigin,
 ): Promise<LoginOutcome> {
-  const { email, password } = body;
+  const { email, password, device_tokens: deviceTokens } = body;
   const normalizedEmail = email.toLowerCase();
-  assertLoginAllowed(normalizedEmail, origin.ip);
   const user = await userModel.getByEmail(normalizedEmail);
+  const endCount = takeLoginTry({
+    email: normalizedEmail,
+    ip: origin.ip,
+    deviceId: knownDevice(user, deviceTokens),
+  });
   const isPasswordValid = await (user ?? new User()).testHashAsync(
     "password",
     password,
   );
-  if (isPasswordValid) assertLoginAllowed(normalizedEmail, origin.ip);
-  else recordLoginFailure(normalizedEmail, origin.ip);
 
   assert(user, HTTP_UNAUTHORIZED, INVALID_CREDENTIALS_MESSAGE);
   fireAndForget(
@@ -45,7 +44,7 @@ export async function login(
     "failed password bookkeeping",
   );
   assert(isPasswordValid, HTTP_UNAUTHORIZED, INVALID_CREDENTIALS_MESSAGE);
-  clearLoginFailures(normalizedEmail);
+  endCount();
   fireAndForget(
     upgradePasswordHash(userModel, user, password),
     "password hash upgrade",

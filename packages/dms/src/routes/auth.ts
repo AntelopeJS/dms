@@ -23,6 +23,7 @@ import type { OAuthAuthorizeUrl } from "./auth/oauth";
 import type { LoginOutcome } from "./auth/session-response";
 import type {
   AuthResponse,
+  PasswordResetResponse,
   TenantAssignmentRequiredResponse,
   TwoFactorRequiredResponse,
 } from "./auth/types";
@@ -238,7 +239,7 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/reset-password")
-  resetPassword(@JSONBody() body: unknown): Promise<void> {
+  resetPassword(@JSONBody() body: unknown): Promise<PasswordResetResponse> {
     return authRoutes.resetPassword(
       this.userModel,
       this.sessionModel,

@@ -23,7 +23,7 @@ import { createClient } from "../../helpers/http";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
-const RESET_CODE = "OLDRST";
+const RESET_CODE = "OLDRSTCODE";
 const NEW_PASSWORD = "InviteePassw0rd!";
 const TEST_TIMEOUT_MS = 20 * 1000;
 

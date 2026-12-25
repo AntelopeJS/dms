@@ -6,6 +6,8 @@ import { passwordSchema } from "./password";
 const MAX_OAUTH_EXCHANGE_VALUE_LENGTH = 2048;
 const MAX_LANGUAGE_TAG_LENGTH = 35;
 const MAX_INVITE_TOKEN_LENGTH = 256;
+const MAX_DEVICE_TOKENS = 10;
+const MAX_DEVICE_TOKEN_LENGTH = 1024;
 const INVALID_2FA_TOKEN = "error.invalid_2fa_token";
 
 const twoFactorToken = z
@@ -24,6 +26,10 @@ export const authSchema = {
     email: z.string().email(),
     password: z.string().transform(normalizePassword),
     keep_login: z.boolean().optional(),
+    device_tokens: z
+      .array(z.string().max(MAX_DEVICE_TOKEN_LENGTH))
+      .max(MAX_DEVICE_TOKENS)
+      .optional(),
   }),
   oauthCallback: z.object({
     code: z.string().min(1).max(MAX_OAUTH_EXCHANGE_VALUE_LENGTH),

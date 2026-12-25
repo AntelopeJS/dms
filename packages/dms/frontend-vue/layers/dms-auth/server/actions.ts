@@ -15,10 +15,12 @@ import {
 } from "./accounts";
 import {
   loginOutcome,
+  passwordReset,
   type SessionTokens,
   sessionUser,
   tokenPair,
 } from "./backend-answers";
+import { deviceTokens, rememberDevice } from "./known-device";
 import { isRefusal, sessionFrom } from "./session";
 
 const PENDING_LOGIN = "dms_pending_login";
@@ -65,6 +67,7 @@ async function establishWith(
   if (event.cookies.readSealed(PENDING_LOGIN, isPendingLogin))
     event.cookies.clear(PENDING_LOGIN, { path: PENDING_LOGIN_PATH });
   const { tokens } = outcome;
+  rememberDevice(event, tokens.device_token);
   const account = persistAccountSession(event, sessionFrom(tokens, persistent));
   return { user: tokens.user, account };
 }
@@ -72,6 +75,7 @@ async function establishWith(
 /**
  * `POST /auth/login`: signs in with a password. Only a login that asked to be
  * kept signed in outlives the browser; any other ends when the browser closes.
+ * The backend is told which accounts this browser signed in to before.
  */
 export async function login(event: DmsServerEvent) {
   const input = await readJsonObject(event);
@@ -79,9 +83,27 @@ export async function login(event: DmsServerEvent) {
   return establishWith(
     event,
     "/api/auth/login",
-    input,
+    { ...input, device_tokens: deviceTokens(event) },
     input.keep_login === true,
   );
+}
+
+/**
+ * `POST /auth/reset-password`: sets a new password with the emailed code. The
+ * browser is then known to the account, and signs in with that password even
+ * while strangers spend the account's sign-in tries.
+ */
+export async function resetPassword(event: DmsServerEvent) {
+  const input = await readJsonObject(event);
+  if (!input) return invalidBody();
+  const answer = passwordReset.parse(
+    await event.backend("/api/auth/reset-password", {
+      method: "POST",
+      body: input,
+    }),
+  );
+  rememberDevice(event, answer.device_token);
+  return { success: true };
 }
 
 /** `POST /auth/register`: the signup page itself is `/auth/signup`. */

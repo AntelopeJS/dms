@@ -12,17 +12,14 @@ import {
   watch,
   type App,
 } from "vue";
-import {
-  installAuthSettingsRuntime,
-  PinInput,
-} from "./helpers/auth-settings-runtime";
+import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
-import { UButton } from "./helpers/mockup-ui-stubs";
+import { UButton, UInput } from "./helpers/mockup-ui-stubs";
 
 const { default: ForgotValidationPage } =
   await import("../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue");
 
-const WRONG_CODE = "ABC123";
+const WRONG_CODE = "ABCDE23456";
 const CODE_REFUSAL = {
   statusCode: 400,
   data: "error.invalid_or_expired_token",
@@ -38,18 +35,31 @@ const Form = defineComponent({
   props: { state: { type: Object, required: true } },
   emits: ["submit"],
   setup: (props, { emit, expose, slots }) => {
-    const submit = () => emit("submit", { data: props.state });
-    expose({ submit });
+    const errors = ref<{ name: string; message: string }[]>([]);
+    expose({
+      setErrors: (next: typeof errors.value) => {
+        errors.value = next;
+      },
+      getErrors: () => errors.value,
+      validate: () => Promise.resolve(props.state),
+    });
     return () =>
       h(
         "form",
         {
           onSubmit: (event: Event) => {
             event.preventDefault();
-            submit();
+            emit("submit", { data: props.state });
           },
         },
-        slots.default?.(),
+        [
+          slots.default?.(),
+          h(
+            "div",
+            { "data-testid": "code-error" },
+            errors.value.map(({ message }) => message),
+          ),
+        ],
       );
   },
 });
@@ -99,7 +109,8 @@ function mountPage() {
   app.component("UForm", Form);
   app.component("UAlert", Alert);
   app.component("UButton", UButton);
-  app.component("UPinInput", PinInput);
+  app.component("UFormField", Passthrough);
+  app.component("UInput", UInput);
   app.component("DmsLink", Passthrough);
   app.component("UIcon", Passthrough);
   app.component("I18nT", Passthrough);
@@ -113,7 +124,8 @@ async function settle() {
   }
 }
 
-const codeError = () => host.querySelector('[id^="otp-"]')?.textContent ?? "";
+const codeError = () =>
+  host.querySelector('[data-testid="code-error"]')?.textContent ?? "";
 const formError = () => host.querySelector('[data-testid="form-error"]');
 
 function resendButton(): HTMLButtonElement {
@@ -125,11 +137,10 @@ function resendButton(): HTMLButtonElement {
 }
 
 async function typeCode(code: string) {
-  const input = defined(
-    host.querySelector<HTMLInputElement>('[data-testid="code"]'),
-  );
+  const input = defined(host.querySelector<HTMLInputElement>("input"));
   input.value = code;
   input.dispatchEvent(new Event("input"));
+  defined(host.querySelector("form")).dispatchEvent(new Event("submit"));
   await settle();
 }
 

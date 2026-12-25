@@ -14,14 +14,10 @@ import { resetDatabase } from "../../helpers/db";
 import { createClient } from "../../helpers/http";
 
 const NEW_PASSWORD = "Recovered26!";
-const WRONG_CODE = "000000";
-const MAX_ATTEMPTS = 5;
-const PARALLEL_GUESSES = 12;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_MULTIPLE_CHOICES = 300;
-const PAST_RATE_LIMIT_MS = 2 * 60 * 1000;
 
 interface TokenPair {
   accessToken: string;
@@ -53,10 +49,6 @@ function resetPassword(email: string, token: string) {
     token,
     password: NEW_PASSWORD,
   });
-}
-
-async function storedCode(email: string): Promise<string | null | undefined> {
-  return (await GetModel(UserModel).getByEmail(email))?.forgotPasswordToken;
 }
 
 async function meStatus(accessToken: string): Promise<number> {
@@ -177,83 +169,5 @@ describe("[integration] auth/password reset", () => {
     expect(reset.status, JSON.stringify(reset.data)).to.be.below(
       HTTP_MULTIPLE_CHOICES,
     );
-  });
-
-  describe("attempt limit", () => {
-    it("still takes the right code after one try fewer than the limit", async () => {
-      const code = await requestCode(user.email);
-      for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt++) {
-        expect((await validateCode(user.email, WRONG_CODE)).status).to.equal(
-          HTTP_BAD_REQUEST,
-        );
-      }
-
-      expect((await validateCode(user.email, code)).status).to.be.below(
-        HTTP_MULTIPLE_CHOICES,
-      );
-      expect((await resetPassword(user.email, code)).status).to.be.below(
-        HTTP_MULTIPLE_CHOICES,
-      );
-    });
-
-    it("withdraws the code after too many wrong ones", async () => {
-      const code = await requestCode(user.email);
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        expect((await validateCode(user.email, WRONG_CODE)).status).to.equal(
-          HTTP_BAD_REQUEST,
-        );
-      }
-
-      expect((await validateCode(user.email, code)).status).to.equal(
-        HTTP_BAD_REQUEST,
-      );
-      expect((await resetPassword(user.email, code)).status).to.equal(
-        HTTP_BAD_REQUEST,
-      );
-      expect(await storedCode(user.email)).to.equal(null);
-      expect(await loginUser(user.email, user.password)).to.have.property(
-        "accessToken",
-      );
-    });
-
-    it("counts wrong codes sent at the same time against one budget", async () => {
-      const code = await requestCode(user.email);
-      await Promise.all(
-        Array.from({ length: PARALLEL_GUESSES }, () =>
-          validateCode(user.email, WRONG_CODE),
-        ),
-      );
-
-      expect((await resetPassword(user.email, code)).status).to.equal(
-        HTTP_BAD_REQUEST,
-      );
-    });
-
-    it("lets a new code be requested once the previous one was withdrawn", async () => {
-      await requestCode(user.email);
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        await validateCode(user.email, WRONG_CODE);
-      }
-      await GetModel(UserModel).update(user.userId, {
-        forgotPasswordRequestedAt: new Date(Date.now() - PAST_RATE_LIMIT_MS),
-      });
-
-      const code = await requestCode(user.email);
-      expect((await resetPassword(user.email, code)).status).to.be.below(
-        HTTP_MULTIPLE_CHOICES,
-      );
-    });
-
-    it("refuses a withdrawn code as it refuses an unknown address", async () => {
-      await requestCode(user.email);
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        await validateCode(user.email, WRONG_CODE);
-      }
-
-      const withdrawn = await validateCode(user.email, WRONG_CODE);
-      const unknown = await validateCode("nobody@test.local", WRONG_CODE);
-      expect(withdrawn.status).to.equal(unknown.status);
-      expect(withdrawn.data).to.deep.equal(unknown.data);
-    });
   });
 });

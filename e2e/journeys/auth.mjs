@@ -15,7 +15,7 @@ const FIRST_CHECK_MESSAGES = [
   { locale: "en", required: /This field is required\./, invalid: /Enter a valid email address\./ },
   { locale: "fr", required: /Ce champ est obligatoire\./, invalid: /Saisissez une adresse e-mail valide\./ },
 ];
-const RESET_CODE = /verification code is:\s*([A-Z0-9]{6})/;
+const RESET_CODE = /verification code is:\s*([A-Z0-9]{10})/;
 
 function login(/** @type {Ctx} */ ctx, /** @type {string} */ label, /** @type {string} */ email, /** @type {string} */ password) {
   return ctx.api(label, { method: "POST", path: "/api/auth/login", as: "anon", body: { email, password } });
@@ -74,9 +74,8 @@ async function requestResetCode(/** @type {Ctx} */ ctx, /** @type {Tab} */ tab, 
 }
 
 async function typeCode(/** @type {Tab} */ tab, /** @type {string} */ code) {
-  for (const [index, character] of Array.from(code).entries()) {
-    await tab.fill({ role: "textbox", name: `pin input ${index + 1} of 6` }, character);
-  }
+  await tab.fill({ role: "textbox", name: "Verification code" }, code);
+  await tab.click({ role: "button", name: "Continue" });
 }
 
 /** Sign-in, sign-out, the sign-in redirect and password recovery. */
@@ -241,7 +240,7 @@ export const journeys = [
       const admin = ctx.adminCredentials();
       const tab = await ctx.tab("stranger");
       const code = await requestResetCode(ctx, tab, admin.email);
-      const wrong = code === "AAAAAA" ? "BBBBBB" : "AAAAAA";
+      const wrong = code === "AAAAAAAAAA" ? "BBBBBBBBBB" : "AAAAAAAAAA";
       await typeCode(tab, wrong);
       await ctx.verify("the wrong code does not open the new password form", [
         tab.visible({ role: "heading", name: "Reset your password" }, { hidden: true, timeoutMs: 5_000 }),

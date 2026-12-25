@@ -7,7 +7,7 @@ const MAX_KEYS = 2;
 
 function failTimes(limiter: AttemptLimiter, key: string, count: number) {
   for (let failure = 0; failure < count; failure++) {
-    limiter.recordFailure(key, 0);
+    limiter.take(key, 0);
   }
 }
 
@@ -16,7 +16,7 @@ describe("[unit] utils/attempt-limiter", () => {
     const limiter = new AttemptLimiter(LIMIT, WINDOW_MS, MAX_KEYS);
     failTimes(limiter, "a", LIMIT - 1);
     expect(limiter.isBlocked("a", 0)).to.equal(false);
-    limiter.recordFailure("a", 0);
+    limiter.take("a", 0);
     expect(limiter.isBlocked("a", 0)).to.equal(true);
     expect(limiter.isBlocked("b", 0)).to.equal(false);
   });

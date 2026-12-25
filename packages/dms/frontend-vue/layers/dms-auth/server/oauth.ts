@@ -7,6 +7,7 @@ import {
   loginOutcome,
   oauthAuthorization,
 } from "./backend-answers";
+import { rememberDevice } from "./known-device";
 import { sessionFrom } from "./session";
 import type {
   NoHandoff,
@@ -238,7 +239,10 @@ function storeOAuthResult(
       },
       handoff,
     );
-  else persistAccountSession(event, sessionFrom(outcome.tokens));
+  else {
+    rememberDevice(event, outcome.tokens.device_token);
+    persistAccountSession(event, sessionFrom(outcome.tokens));
+  }
 }
 
 async function completeOAuth(
