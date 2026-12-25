@@ -15,4 +15,6 @@ export class Attachment extends Table {
   @Field("string") declare storage: string;
   @Field("string") declare resourceKey: string;
   @Field("string") declare claimsJson: string;
+  /** Whether a second document took the file: no cleanup deletes it then. */
+  @Field("boolean") declare shared?: boolean;
 }

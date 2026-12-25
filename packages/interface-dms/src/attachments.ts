@@ -90,8 +90,10 @@ type AttachmentSaver = <T>(
  * is validated before save. Failed saves never move or delete promoted objects:
  * another save may reference them. Retained objects keep their declared visibility.
  * Removed files are deleted after successful persistence; cleanup errors are logged.
- * This is not reference-counted cleanup: callers own the risk of shared keys.
  * A submitted file whose bytes never reached the storage is refused with a 400.
+ * A submitted file that `before` does not hold and that a save stored already is
+ * recorded as shared: no cleanup deletes it, since another document may hold it.
+ * A new file declared as an image or a PDF that holds markup is refused with a 400.
  * A declared attachment field that nests more than 64 levels deep (the body is
  * level 1) is refused with a 400 `{ message: "$dms.refusals.body.too_deep", params: { maxDepth: 64 } }`
  * before any file is touched.

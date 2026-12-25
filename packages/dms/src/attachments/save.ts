@@ -3,10 +3,12 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   DeleteFile,
+  FileExists,
   type FileMetadata,
   GetFileMetadata,
   isStagedKey,
   PromoteFile,
+  stripStagingPrefix,
 } from "@antelopejs/interface-file-storage";
 import type {
   AttachmentSaveRequest,
@@ -18,14 +20,25 @@ import {
   isObject,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
-import { findConstraintViolation } from "./constraints";
+import {
+  findConstraintViolation,
+  findScriptableViolation,
+  rejectUpload,
+} from "./constraints";
+import { holdsOtherContent } from "./file-content";
 import { isFileNotFoundError } from "./file-not-found";
 import {
   type AttachmentReference,
   collectAttachments,
   containsAttachment,
 } from "./fields";
-import { denyAttachment, findAttachment, loadAttachment } from "./registry";
+import {
+  attachmentId,
+  denyAttachment,
+  findAttachment,
+  loadAttachment,
+  shareAttachment,
+} from "./registry";
 import { readStoredClaims } from "./stored-claims";
 
 const BAD_REQUEST = 400;
@@ -55,6 +68,41 @@ function assertConstraints(
 ): void {
   if (findConstraintViolation(reference.field.constraints, metadata))
     denyAttachment();
+}
+
+/** Refuses a newly uploaded file whose type or content the field does not take. */
+async function assertUploadedContent(
+  { mimetype }: FileMetadata,
+  key: string,
+  { field }: AttachmentReference,
+): Promise<void> {
+  const violation = findScriptableViolation(field.constraints, { mimetype });
+  if (violation) rejectUpload(violation);
+  if (await holdsOtherContent(mimetype, key, field.storage))
+    rejectUpload({
+      message: "$dms.refusals.upload.content_mismatch",
+      params: { mimetype },
+    });
+}
+
+/**
+ * Marks as shared each submitted file that was saved before and that this document did not hold,
+ * such as one a duplicated row copies. {@link cleanRemoved} then keeps it, whichever document
+ * drops it first.
+ */
+async function shareTakenFiles(
+  { fields, before }: AttachmentSaveRequest,
+  submitted: AttachmentReference[],
+): Promise<void> {
+  const idOf = ({ key, field }: AttachmentReference) =>
+    attachmentId(key, field.storage);
+  const own = new Set(collectAttachments(fields, before).map(idOf));
+  for (const ref of submitted.filter((item) => !own.has(idOf(item)))) {
+    const isNew =
+      isStagedKey(ref.key) &&
+      !(await FileExists(stripStagingPrefix(ref.key), ref.field.storage));
+    if (!isNew) await shareAttachment(ref.key, ref.field.storage);
+  }
 }
 
 async function validateReference(
@@ -139,6 +187,7 @@ async function promoteReferences(
     for (const ref of refs.filter((ref) => ref.field.id === field.id)) {
       const { key, metadata } = await storedReference(ref);
       assertConstraints(metadata, ref);
+      if (isStagedKey(ref.key)) await assertUploadedContent(metadata, key, ref);
       mapping.set(ref.key, key);
     }
     if (Object.hasOwn(document, field.key))
@@ -154,11 +203,9 @@ async function cleanRemoved(
   const after = collectAttachments(request.fields, document);
   for (const ref of collectAttachments(request.fields, request.before)) {
     try {
-      if (
-        containsAttachment(after, ref) ||
-        !(await findAttachment(ref.key, ref.field.storage))
-      )
-        continue;
+      if (containsAttachment(after, ref)) continue;
+      const attachment = await findAttachment(ref.key, ref.field.storage);
+      if (!attachment || attachment.shared) continue;
       await DeleteFile(ref.key, ref.field.storage);
     } catch (error) {
       Logging.Error("Native file cleanup failed", error);
@@ -206,6 +253,7 @@ export async function SaveComponentFiles<T>(
 ): Promise<T> {
   assertBodyDepth(request);
   const refs = await prepareReferences(request);
+  await shareTakenFiles(request, refs);
   const saved = await save(await promoteReferences(request, refs));
   await cleanRemoved(request, saved.document);
   return saved.result;

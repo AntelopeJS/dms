@@ -834,7 +834,9 @@
         "rejected": "Envoi refusé : le fichier dépasse la taille autorisée ou n'a pas un type autorisé.",
         "file_too_large": "Envoi refusé : le fichier dépasse la taille maximale de {maxSize} octets de ce champ.",
         "type_not_allowed": "Envoi refusé : le type \"{mimetype}\" n'est pas autorisé pour ce champ (autorisés : {allowed}).",
-        "file_not_stored": "Un fichier envoyé n'a jamais été enregistré. Envoyez-le de nouveau."
+        "file_not_stored": "Un fichier envoyé n'a jamais été enregistré. Envoyez-le de nouveau.",
+        "scriptable_type": "Envoi refusé : un fichier de type « {mimetype} » peut exécuter un script, et ce champ ne liste pas ce type.",
+        "content_mismatch": "Envoi refusé : le contenu du fichier ne correspond pas à son type, « {mimetype} »."
       },
       "profile": {
         "invalid": "Le profil est invalide.",
