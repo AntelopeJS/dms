@@ -20,7 +20,7 @@ import {
   type JsonWritable,
   type JsonWritableObject,
 } from "./json";
-import { isUnsafeOptionKey } from "./renderSafety";
+import { unsafeKeyOf, unsafePartKey } from "./renderSafety";
 import { LIVE_API_PREFIX } from "./previewFixturesOnly";
 import {
   findRefusedOption,
@@ -375,7 +375,7 @@ function issueFor(
   if (refused) {
     return { key: refused.issue, name: match.name, value: refused.value };
   }
-  const option = Object.keys(options).find(isUnsafeOptionKey);
+  const option = unsafeKeyOf(options) ?? unsafePartKey(options);
   return option
     ? { key: "unsafe_option", name: match.name, value: option }
     : undefined;

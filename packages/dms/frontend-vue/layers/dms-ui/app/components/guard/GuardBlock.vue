@@ -51,8 +51,6 @@ const DEFAULT_FALLBACKS: Record<
   }),
 };
 
-const refusedFallbackOption = computed(() => unsafeOptionKey(props.fallback));
-
 const fallback = computed<GuardFallback | null>(() => {
   const current = state.value;
   if (!current) return null;
@@ -62,6 +60,8 @@ const fallback = computed<GuardFallback | null>(() => {
     ...current.override,
   };
 });
+
+const refusedFallbackOption = computed(() => unsafeOptionKey(fallback.value));
 </script>
 
 <template>

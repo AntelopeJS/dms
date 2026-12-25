@@ -8,11 +8,14 @@
  */
 
 import type { Component } from "vue";
+import type { ComponentInfo } from "../../../../dms-core/app/types/page";
 import {
   isFunction,
   isObject,
+  isString,
 } from "../../../../dms-core/app/utils/type-check";
 import { ATOM_ATTRIBUTE } from "../atoms/marker";
+import { isPlainObject } from "../composables/unsaved-changes/formValue";
 
 const CONTENT_SINKS = new Set([
   "innerhtml",
@@ -54,6 +57,72 @@ export function isUnsafeOptionKey(key: string): boolean {
     FORCED_BINDING.test(key) ||
     (EVENT_ATTRIBUTE.test(key) && !LISTENER.test(key))
   );
+}
+
+/**
+ * The options Nuxt UI binds whole onto a part it draws inside a component: a
+ * button's avatar, an item's badge, the close button of an alert.
+ */
+const BOUND_PARTS: ReadonlySet<string> = new Set([
+  "avatar",
+  "badge",
+  "chip",
+  "clear",
+  "close",
+  "content",
+  "kbds",
+  "popover",
+  "toggle",
+  "tooltip",
+]);
+type BoundOptions = NonNullable<ComponentInfo["options"]>;
+
+const LINK_ATTRIBUTES = new Set(["href", "src", "to"]);
+
+/** Whether `key` is `to`, `href` or `src` in another case, which a check of the link's own option misses and the browser reads as it. */
+function isMiscasedLink(key: string): boolean {
+  const name = key.toLowerCase();
+  return name !== key && LINK_ATTRIBUTES.has(name);
+}
+
+/** Whether every element an `as` option names is one of the {@link SAFE_TAGS} or an image. */
+function isSafeAs(as: Parameters<typeof isString>[0]): boolean {
+  if (isString(as)) return as === "img" || isSafeTag(as);
+  return isObject(as) && as !== null ? Object.values(as).every(isSafeAs) : true;
+}
+
+/** The first key of `options` that {@link isUnsafeOptionKey} refuses, or that writes a link past its check. */
+export function unsafeKeyOf(options: BoundOptions): string | undefined {
+  return Object.keys(options).find(
+    (key) => isUnsafeOptionKey(key) || isMiscasedLink(key),
+  );
+}
+
+/**
+ * The first option bound onto a part of a component, at any depth of
+ * `options`, that {@link unsafeKeyOf} refuses, or that names an element a part
+ * may not be drawn as.
+ */
+export function unsafePartKey(options: BoundOptions): string | undefined {
+  const seen = new Set<object>();
+  const pending: object[] = [options];
+  for (let level = pending.pop(); level; level = pending.pop()) {
+    if (seen.has(level)) continue;
+    seen.add(level);
+    for (const [name, value] of Object.entries(level)) {
+      if (!Array.isArray(value) && !isPlainObject(value)) continue;
+      pending.push(value);
+      if (!BOUND_PARTS.has(name)) continue;
+      for (const part of [value].flat()) {
+        if (!isPlainObject(part)) continue;
+        const key =
+          unsafeKeyOf(part) ??
+          ("as" in part && !isSafeAs(part.as) ? "as" : undefined);
+        if (key) return `${name}.${key}`;
+      }
+    }
+  }
+  return undefined;
 }
 
 /**

@@ -233,6 +233,51 @@ describe("a submit URL or a prototype key page data hands a nested component", (
   });
 });
 
+describe("an option bound onto a part of a component", () => {
+  const UNSAFE_PARTS = [
+    { avatar: { src: "x", onerror: "window.__pwn = 1" } },
+    { avatar: { src: "/x.js", as: { img: "script" } } },
+    { avatar: { chip: { innerHTML: XSS } } },
+    { kbds: [{ value: "K", onmouseover: "window.__pwn = 1" }] },
+  ];
+  const AVATAR = { src: "/ada.png", alt: "Ada", as: { root: "span" } };
+  const emptyStateWith = (action: ComponentInfo["options"]) =>
+    serverRenderedHost(EmptyState, {
+      title: "No orders",
+      actions: [{ label: "Send", ...action }],
+    });
+
+  it("leaves out a button with an unsafe part, and keeps one with an avatar (fails when only the button's own keys are read)", async () => {
+    for (const part of UNSAFE_PARTS)
+      expect((await emptyStateWith(part)).querySelector("button")).toBeNull();
+    const kept = await emptyStateWith({ avatar: AVATAR });
+    expect(kept.querySelector("button")?.textContent).toBe("Send");
+  });
+
+  it("leaves out a button whose link is written in another case, which its check does not read", async () => {
+    for (const key of ["HREF", "Href", "TO"]) {
+      const host = await emptyStateWith({ as: "a", [key]: SCRIPT_URLS[0] });
+      expect(host.querySelector("button, a")).toBeNull();
+    }
+  });
+
+  it("draws an issue in place of a component given an unsafe part, in an item of a list too", async () => {
+    const drawn = (options: ComponentInfo["options"]) =>
+      serverRenderedHost(ExpandedRowDetail, {
+        config: { component: { componentName: "OptionSinksCard", options } },
+        rowProps: { row: {} },
+      });
+    for (const part of UNSAFE_PARTS)
+      for (const options of [part, { items: [{ label: "A", ...part }] }]) {
+        const host = await drawn(options);
+        expect(host.querySelector(".card")).toBeNull();
+        expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+      }
+    const kept = await drawn({ items: [{ avatar: AVATAR, style: "bold" }] });
+    expect(kept.querySelector(".card")).not.toBeNull();
+  });
+});
+
 describe("a CSS length page data hands a block", () => {
   it("keeps a grid's lengths when they are lengths (fails when every value is replaced by the default)", async () => {
     const markup = await serverMarkup(GridBlock, {
