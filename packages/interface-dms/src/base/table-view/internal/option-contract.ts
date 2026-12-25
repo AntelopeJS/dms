@@ -189,6 +189,7 @@ export interface TableViewOptions<
    * Maps URL query parameters to hidden filters applied to the table data.
    * These filters are not persisted in preferences, and not visible in the UI
    * unless one sets `visible: true`: it then shows as a removable chip.
+   * A row that the user adds takes the filter's value. An edited row does not.
    * @example { email: { field: "email", visible: true, label: "$app.email" } }
    */
   queryParamFilters?: QueryParamFilters;
@@ -196,7 +197,8 @@ export interface TableViewOptions<
    * Maps DMS route parameters (extracted from the page slug, e.g. `:id`) to
    * hidden filters applied to the table data. Filters are not visible in the
    * UI nor persisted in preferences. Useful for detail pages where the table
-   * must be scoped by a path param such as the parent entity id.
+   * must be scoped by a path param such as the parent entity id. A row that the
+   * user adds takes the filter's value. An edited row does not.
    */
   routeParamFilters?: RouteParamFilters;
   /**

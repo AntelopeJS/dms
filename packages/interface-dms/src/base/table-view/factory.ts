@@ -229,7 +229,6 @@ function buildTableViewForms<T extends ControllerClass>(
             slotId: options.formSlots?.new,
           }),
           edit: resourceForm(controller, "edit", {
-            submitDefaults,
             slotId: options.formSlots?.edit,
           }),
           view: viewForm,
