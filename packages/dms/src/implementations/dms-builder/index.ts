@@ -118,10 +118,10 @@ import { createResource } from "./engine/resource-ops";
 import {
   addField,
   configureField,
-  configureResource,
   deleteResource,
   removeField,
 } from "./engine/resource-ops-delete";
+import { configureResource } from "./engine/resource-routes";
 import { buildResourceStructure } from "./engine/resource-structure";
 import { configureColumnGroups } from "./engine/column-groups-write";
 import { getDesign, updateDesign } from "./engine/design";

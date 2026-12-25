@@ -64,6 +64,7 @@ import {
   notFound,
   opaque,
   openPage,
+  resolveContainer,
   unsupported,
 } from "./ops";
 const DMS_PAGE_MODULE = "@antelopejs/interface-dms/page";
@@ -173,14 +174,12 @@ export function moveBlock(
     return commit(transaction, undefined, warnings);
   }
   siblings.write();
-  const destResolved = resolveBlockTarget(cls, destParsed.segments);
-  if (!destResolved.ok || !destResolved.target.editable) {
+  const container = resolveContainer(cls, dest.parent, childId);
+  if (!("target" in container)) {
     transaction.rollback();
-    return destResolved.ok === false && destResolved.reason === "not_found"
-      ? notFound(dest.parent)
-      : opaque(dest.parent);
+    return container;
   }
-  const children = new ContainerChildren(destResolved.target);
+  const children = new ContainerChildren(container.target);
   const { index, warnings } = clampIndex(dest.index, children.count);
   children.put(index, moved);
   children.write();

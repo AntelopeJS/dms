@@ -34,8 +34,8 @@ export const RESOURCE_ROUTES: readonly ResourceRoute[] = [
   "export",
 ];
 
-const EXPORT_ROUTES_SPREAD = "...TableViewRoutes.ExportRoutes";
-const ALL_ROUTES_EXPR = "TableViewRoutes.All";
+const EXPORT_ROUTES_EXPR = "TableViewRoutes.ExportRoutes";
+export const ALL_ROUTES_EXPR = "TableViewRoutes.All";
 
 /**
  * The members of `TableViewRoutes` each route writes. Every key of
@@ -94,6 +94,30 @@ export function isResourceRoute(value: string): value is ResourceRoute {
   return RESOURCE_ROUTES.some((route) => route === value);
 }
 
+export interface RouteMember {
+  key?: string;
+  text: string;
+}
+
+/**
+ * The members a selection writes in a route map literal: a spread of
+ * `TableViewRoutes.All` for every route, and one per key otherwise.
+ */
+export function routeMembers(routes: readonly ResourceRoute[]): RouteMember[] {
+  if (RESOURCE_ROUTES.every((route) => routes.includes(route))) {
+    return [{ text: `...${ALL_ROUTES_EXPR}` }];
+  }
+  return RESOURCE_ROUTES.filter((route) => routes.includes(route)).flatMap(
+    (route) =>
+      route === "export"
+        ? [{ text: `...${EXPORT_ROUTES_EXPR}` }]
+        : ROUTE_MEMBERS[route].map(([key, member]) => ({
+            key,
+            text: `${key}: TableViewRoutes.${member}`,
+          })),
+  );
+}
+
 /**
  * The route map for a selection: `TableViewRoutes.All` for every route — so the
  * next route the DMS adds to `All` is served without the builder knowing its
@@ -102,23 +126,12 @@ export function isResourceRoute(value: string): value is ResourceRoute {
 export function routeMapExpr(
   routes: readonly ResourceRoute[] | undefined,
 ): string {
-  const selected = RESOURCE_ROUTES.filter(
-    (route) => !routes || routes.includes(route),
+  const members = routeMembers(routes ?? RESOURCE_ROUTES).map(
+    ({ text }) => text,
   );
-  if (selected.length === RESOURCE_ROUTES.length) {
-    return ALL_ROUTES_EXPR;
-  }
-  const parts: string[] = [];
-  for (const route of selected) {
-    if (route === "export") {
-      parts.push(EXPORT_ROUTES_SPREAD);
-      continue;
-    }
-    for (const [key, member] of ROUTE_MEMBERS[route]) {
-      parts.push(`${key}: TableViewRoutes.${member}`);
-    }
-  }
-  return `{ ${parts.join(", ")} }`;
+  return members[0] === `...${ALL_ROUTES_EXPR}`
+    ? ALL_ROUTES_EXPR
+    : `{ ${members.join(", ")} }`;
 }
 
 /**

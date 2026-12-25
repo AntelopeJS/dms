@@ -342,6 +342,11 @@ export interface EditableResourceMeta {
  * Empty `routes` are `invalid_config`, and so are write routes on a relation
  * mapped from a connection with `read` access. A controller with no route map is
  * `unsupported`.
+ *
+ * The map keeps its custom keys, a spread that adds only custom keys, and a
+ * handler written by hand for a route still in the list. A handler for a route
+ * that leaves the list goes with it. A computed map, a constant that holds custom
+ * members, and a spread that serves a `ResourceRoute` are `unsupported`.
  */
 export const ConfigureResource =
   InterfaceFunction<
@@ -380,8 +385,8 @@ export const AddField =
     ) => Promise<OpResult<{ path: FieldPath }>>
   >();
 /**
- * Writes a field again from its current aspects with `patch` over them. An
- * opaque field is `opaque_target`.
+ * Writes a field again from its current aspects with `patch` over them, and keeps
+ * its comments. An opaque field is `opaque_target`.
  *
  * The table's file changes only when the patch sets `dataType` or `indexed`. A
  * `dataType` sent also resets how the column is declared (`dbField`), and a
