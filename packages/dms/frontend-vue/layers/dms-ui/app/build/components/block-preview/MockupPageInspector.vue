@@ -145,7 +145,7 @@ const FIELD_UI = {
     </UFormField>
     <UFormField :label="t('dms.mockup.page_description')" :ui="FIELD_UI">
       <UTextarea
-        :model-value="description"
+        :model-value="displayTitle(description, processI18n)"
         :rows="2"
         autoresize
         class="w-full"

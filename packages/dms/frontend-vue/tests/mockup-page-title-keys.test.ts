@@ -12,11 +12,16 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
-const WORDS = new Map([["$helio", "Helio"]]);
+const WORDS = new Map([
+  ["$helio", "Helio"],
+  ["$helio.about", "About Helio"],
+]);
 
 const SPEC: MockupSpecDocument = {
   version: 1,
-  pages: [{ id: "orders", title: "$helio", tree: [] }],
+  pages: [
+    { id: "orders", title: "$helio", description: "$helio.about", tree: [] },
+  ],
 };
 
 const STATE = mockupState({
@@ -72,7 +77,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("a page title that is a translation key", () => {
+const description = () => {
+  const field = viewer.host.querySelector<HTMLTextAreaElement>(
+    "textarea[data-dms-mockup-page-description], [data-dms-mockup-page-description] textarea",
+  );
+  if (!field) throw new Error("no description field");
+  return field;
+};
+
+describe("a page title or description that is a translation key", () => {
   it("is listed by its translation (fails when the key is drawn)", () => {
     expect(row()?.textContent).toContain("Helio");
     expect(row()?.textContent).not.toContain("$helio");
@@ -89,5 +102,17 @@ describe("a page title that is a translation key", () => {
     await rename(() => "Solar");
 
     expect(runtime.file.spec.pages[0]?.title).toBe("Solar");
+  });
+
+  it("shows the description's translation in the inspector and keeps the key when the field is left as it opened (fails when the field holds the key or leaving it writes the translation)", async () => {
+    const version = runtime.file.version;
+
+    expect(description().value).toBe("About Helio");
+    description().dispatchEvent(new FocusEvent("focus"));
+    description().dispatchEvent(new Event("change"));
+    description().dispatchEvent(new FocusEvent("blur"));
+    await saved();
+
+    expect(runtime.file.version).toBe(version);
   });
 });
