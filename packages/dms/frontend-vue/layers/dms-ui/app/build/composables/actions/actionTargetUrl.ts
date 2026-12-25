@@ -31,8 +31,8 @@ export function downloadTargetFilename(
  * The page an `api` target's `redirect` names once its request answered
  * `response`: its page and `{{response.X}}` tokens filled as a form's
  * `redirectOnSuccess` is, then its row tokens. `undefined`, with a console
- * warning, while a token is left, such as a field the response lacks, or when
- * the filled path leads to another site.
+ * warning, while a token is left, such as a field the response lacks, when no
+ * address comes out, or when the filled path leads to another site.
  */
 export function apiRedirectPath(
   redirect: string,
@@ -44,9 +44,9 @@ export function apiRedirectPath(
     response,
   });
   const path = rowData ? interpolateUrl(withResponse, rowData) : withResponse;
-  if (hasUrlVariables(path)) {
+  if (!path || hasUrlVariables(path)) {
     console.warn(
-      `[dms] The redirect "${redirect}" names a value the response lacks: staying on the page.`,
+      `[dms] The redirect "${redirect}" could not be filled: staying on the page.`,
     );
     return undefined;
   }
