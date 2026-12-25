@@ -6,6 +6,7 @@ import type {
 } from "@antelopejs/interface-dms/auth/db";
 import { notifyPasswordChanged, generateAuthKey } from "../../../utils";
 import { generateSessionHandoffToken } from "../../../implementations/dms-auth/services";
+import { revokeAgentAccess } from "../../../hooks";
 import { SESSION_HANDOFF_ENDPOINT } from "../../../config/session-handoff";
 import { securitySchema } from "../../../validation";
 import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
@@ -132,8 +133,8 @@ export async function revokeSession(
 }
 
 /**
- * Signs out every session, this one included, and rotates the auth key so
- * tokens already issued stop verifying.
+ * Signs out every session, this one included, rotates the auth key so tokens
+ * already issued stop verifying, and ends the account's agent connections.
  */
 export async function revokeAllSessions(
   user: User,
@@ -144,6 +145,7 @@ export async function revokeAllSessions(
   await sessionModel.deleteByUserId(user._id);
   user.authKey = generateAuthKey();
   await userModel.update(user);
+  await revokeAgentAccess(user._id);
   return { success: true, count: sessions.length };
 }
 
@@ -172,9 +174,10 @@ async function handOffCurrentSession(
 
 /**
  * Signs out every session but the caller's: rotates the auth key, so every
- * token issued so far stops verifying, deletes the other sessions, and hands
- * the caller's session a way back in (`sessionHandoff`). Whatever else the
- * caller changed on `user` is saved with the new key.
+ * token issued so far stops verifying, deletes the other sessions, ends the
+ * account's agent connections, and hands the caller's session a way back in
+ * (`sessionHandoff`). Whatever else the caller changed on `user` is saved with
+ * the new key.
  *
  * @param user The signed-in user
  * @param context User model, session model and the caller's session
@@ -190,6 +193,7 @@ export async function revokeOtherSessions(
     context.sessionModel,
     context.session.sessionId,
   );
+  await revokeAgentAccess(user._id);
   const sessionHandoff = await handOffCurrentSession(user, context);
   return { success: true, count, sessionHandoff };
 }
