@@ -159,7 +159,7 @@ export function buildTooltip(
     tooltip.x = { formatter: categoryTitle };
   }
   tooltip.y = {
-    ...(input.yAxisFormatter ? { formatter: input.yAxisFormatter } : {}),
+    ...(input.yAxisFormatter && { formatter: input.yAxisFormatter }),
     title: {
       formatter: (seriesName: string) =>
         seriesName ? `${escapeChartText(seriesName)}: ` : "",

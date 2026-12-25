@@ -29,11 +29,12 @@ function chartOf(input: Partial<UseApexChartInput>): Chart {
 }
 
 /** The `name` the library draws as SVG text (a heatmap axis), as handed over. */
-function firstSeriesName(chart: Chart): unknown {
+function firstSeriesName(chart: Chart): string {
   const series = chart.series.value;
   if (!Array.isArray(series)) throw new Error("the chart drew no series");
   const first: unknown = series[0];
   if (!isObject(first)) throw new Error("the first series is not an object");
+  if (!isString(first.name)) throw new Error("the first series has no name");
   return first.name;
 }
 
@@ -45,7 +46,7 @@ function circularLabels(chart: Chart): unknown[] {
 }
 
 /** A string callback found at `key` in a section the library writes as HTML. */
-function formatterIn(section: Record<string, unknown>, key: string) {
+function formatterIn(section: ReturnType<typeof sectionIn>, key: string) {
   const fn = Object.hasOwn(section, key) ? section[key] : undefined;
   if (!isFunction(fn)) throw new Error(`no ${key} formatter`);
   return (value: string): string => {
