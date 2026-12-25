@@ -11,6 +11,7 @@ import type { FormBuilder } from "../../form-types";
 import { FormPageLayout } from "../../layouts";
 import type { TableViewMeta } from "../meta";
 import type { TableViewOptions, TableViewOptionsSerialized } from "../options";
+import { warnIfKanbanColumnUnfilterable } from "./kanban-filterable";
 import {
   applyFormPageSubmitDefaults,
   applyFormRedirect,
@@ -29,10 +30,7 @@ import {
   registerTableViewCustomTopics,
   registerTableViewPageTopics,
 } from "./realtime";
-import {
-  assertRowScopedFormSlugs,
-  warnIfKanbanColumnUnfilterable,
-} from "./validation";
+import { assertRowScopedFormSlugs } from "./validation";
 import { claimWritingTableView } from "./writer";
 
 interface CreationState<T extends ControllerClass> {
