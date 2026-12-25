@@ -37,6 +37,8 @@ export type SectionDrop =
 /** The title being typed: a new section's, or the one of the category `category`. */
 export interface SectionNaming {
   category?: string;
+  /** The title the field opened with: keeping it saves nothing. */
+  shown?: string;
 }
 
 interface SectionEditingOptions {
@@ -45,6 +47,8 @@ interface SectionEditingOptions {
   /** Hands a change to the spec's write path, or to the page that holds it. */
   edit: (edit: MockupSectionEdit) => void;
   t: (key: string) => string;
+  /** A category title in the reader's language: one that is an i18n key, translated. */
+  localize: (title: string) => string;
 }
 
 export interface MockupSectionEditing {
@@ -58,7 +62,11 @@ export interface MockupSectionEditing {
   isNaming: (category?: string) => boolean;
   startNew: () => void;
   startRename: (category: EditedCategory) => void;
-  /** Saves the typed title: a new section, or the category renamed. An empty title saves nothing. */
+  /**
+   * Saves the typed title: a new section, or the category renamed. An empty
+   * title saves nothing, and neither does the one the field opened with, so a
+   * title that is an i18n key stays one.
+   */
   commitName: () => void;
   cancelName: () => void;
   setIcon: (category: string, icon: string) => void;
@@ -193,15 +201,15 @@ export function useMockupSectionEditing(
   const drop = ref<SectionDrop>();
 
   function startRename(category: EditedCategory): void {
-    naming.value = { category: category.id };
-    draft.value = category.title;
+    draft.value = options.localize(category.title);
+    naming.value = { category: category.id, shown: draft.value };
   }
 
   function commitName(): void {
     const at = naming.value;
     const title = draft.value.trim();
     naming.value = undefined;
-    if (!at || !title) return;
+    if (!at || !title || title === at.shown?.trim()) return;
     options.edit(
       at.category === undefined
         ? { kind: "addCategory", title }
