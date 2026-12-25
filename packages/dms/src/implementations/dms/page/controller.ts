@@ -13,9 +13,7 @@ import {
   type FrontendManifest,
   type ManifestModuleEntry,
   buildFrontendManifest,
-  assertFrontendReadyAllowed,
-  parseFrontendReady,
-  recordFrontendReady,
+  receiveFrontendReady,
 } from "../../../store/frontend";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -91,9 +89,7 @@ export class DMSController extends Controller("/dms") {
 
   @Post("/frontend/ready")
   frontendReady(@JSONBody() body: JsonValue | undefined): void {
-    assertFrontendReadyAllowed(this.bootstrapHeader);
-    const { modules, version } = parseFrontendReady(body);
-    recordFrontendReady(modules, version);
+    receiveFrontendReady(this.bootstrapHeader, body);
   }
 
   @Get("/permissions")
