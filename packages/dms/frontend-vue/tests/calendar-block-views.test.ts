@@ -9,6 +9,7 @@ import {
   STANDUP,
   WEEK_EVENTS,
 } from "./fixtures/calendarData";
+import type { CalendarEvent } from "../layers/dms-ui/app/types/calendar.generated";
 import { CalendarRoute } from "./fixtures/calendarRoute";
 import {
   all,
@@ -302,5 +303,55 @@ describe("the legend, the search and a quickFilter narrow the events", () => {
     await settle();
     expect(titlesIn(el)).toEqual(every);
     expect(seen.lastRead.query.quickFilter_location).toBeUndefined();
+  });
+});
+
+describe("an event whose dates are out of any calendar", () => {
+  const odd = (fields: Partial<CalendarEvent>): CalendarEvent => ({
+    id: "odd",
+    title: "Odd",
+    start: "2026-10-01T09:00:00Z",
+    ...fields,
+  });
+  const weekWith = async (event: CalendarEvent) => {
+    const { el } = await mountCalendar(route([BACKEND, event]), {
+      views: ["week"],
+    });
+    return titlesIn(el);
+  };
+
+  it("leaves the other events of the week drawn; fails on day arithmetic that throws past the last date, or walks every day of the event", async () => {
+    const daily = { frequency: "daily" } as const;
+    for (const event of [
+      odd({ start: "+275760-09-13T00:00:00Z" }),
+      odd({ recurrence: { ...daily, interval: 1e15 } }),
+      odd({ start: "-271821-04-20T00:00:00Z", end: "2026-10-26T10:00:00Z" }),
+      odd({ allDay: true, start: "0101-01-01", end: "9999-12-31" }),
+    ])
+      expect(await weekWith(event)).toContain("Backend sync11:00");
+  });
+
+  it("draws a series of occurrences that last for centuries a bounded number of times", async () => {
+    const series = odd({
+      allDay: true,
+      start: "2000-01-01",
+      end: "9000-01-01",
+      recurrence: { frequency: "daily" },
+    });
+    expect((await weekWith(series)).length).toBeLessThan(500);
+  });
+
+  it("keeps every day of a year of a daily series", async () => {
+    const { el } = await mountCalendar(
+      route([
+        odd({
+          allDay: true,
+          start: "2020-01-01",
+          recurrence: { frequency: "daily" },
+        }),
+      ]),
+      { views: ["month"] },
+    );
+    expect(titlesIn(el)).toHaveLength(42);
   });
 });
