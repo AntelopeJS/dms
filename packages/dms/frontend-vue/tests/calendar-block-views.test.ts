@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BACKEND,
   CATEGORIES,
@@ -19,6 +19,8 @@ import {
   one,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
+import { defined } from "./helpers/defined";
+import { stubObjectUrls } from "./helpers/object-urls";
 
 useCalendarHarness();
 
@@ -353,5 +355,48 @@ describe("an event whose dates are out of any calendar", () => {
       { views: ["month"] },
     );
     expect(titlesIn(el)).toHaveLength(42);
+  });
+});
+
+const urls = stubObjectUrls();
+
+describe("the .ics export of what the calendar shows", () => {
+  async function exported(...events: CalendarEvent[]): Promise<string> {
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
+    const { el } = await mountCalendar(route(events), {
+      views: ["week"],
+      toolbar: { exportIcs: true },
+    });
+    one(el, "[aria-label='dms.calendar.toolbar.export_ics']").click();
+    const { image } = defined(urls.created.at(-1));
+    return image.text();
+  }
+
+  it("keeps an entity that names no character as it is written; fails on an export one description stops", async () => {
+    const text = await exported(
+      { ...SPRINT, description: "&#99999999; &#x110000; &#233;&amp;" },
+      BACKEND,
+    );
+    expect(text).toContain("DESCRIPTION:&#99999999\\; &#x110000\\; é&\r\n");
+    expect(text).toContain("SUMMARY:Backend sync\r\n");
+  });
+
+  it("writes every line break of a value as text, a lone carriage return too; fails on a value that ends its line", async () => {
+    const text = await exported({
+      ...SPRINT,
+      title: "A\rATTENDEE:b\r\nC\nD",
+    });
+    expect(text).toContain("SUMMARY:A\\nATTENDEE:b\\nC\\nD\r\n");
+    expect(text.replaceAll("\r\n", "")).not.toContain("\r");
+  });
+
+  it("reads a text of many opening brackets at once; fails on a search of tags that starts over at each bracket", async () => {
+    const started = performance.now();
+    const text = await exported(
+      { ...SPRINT, description: "<".repeat(200_000) },
+      BACKEND,
+    );
+    expect(text).toContain("SUMMARY:Backend sync\r\n");
+    expect(performance.now() - started).toBeLessThan(5_000);
   });
 });

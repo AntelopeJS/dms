@@ -58,7 +58,7 @@ const RICH_TEXT_PROSE_CLASSES =
 const isEmpty = computed(() => {
   const value = props.modelValue;
   if (!value) return true;
-  return value.replace(/<[^>]*>/g, "").trim() === "";
+  return value.replace(/<[^<>]*>/g, "").trim() === "";
 });
 
 const sanitizedFragment = computed(() =>
