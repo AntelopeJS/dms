@@ -1,13 +1,21 @@
-import type { ModuleSourcePackage } from "@antelopejs/interface-core/config";
+import type {
+  AntelopeConfig,
+  AntelopeModuleConfig,
+  ModuleSourcePackage,
+} from "@antelopejs/interface-core/config";
 import {
   ListModuleDeclarations,
+  type ModuleDeclaration,
+  type ModuleDeclarationChanges,
+  type ModuleDefinition,
   RemoveModuleDeclaration,
   SaveModuleDeclaration,
 } from "@antelopejs/interface-core/modules";
-import type {
-  ModuleDeclaration,
-  ModuleDeclarationChanges,
-} from "@antelopejs/interface-core/modules";
+import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import {
+  type CoreModule,
+  loadProjectConfig,
+} from "../utils/load-project-config";
 import type { StoreCatalogEntry, StoreDeclaration } from "./types";
 
 const PACKAGE_SOURCE_TYPE = "package" as const;
@@ -49,6 +57,82 @@ export async function listCatalogDeclarations(
     });
   }
   return result;
+}
+
+/** What a start hands a module besides its source. */
+export type StartDefinition = Pick<
+  ModuleDefinition,
+  "config" | "importOverrides" | "disabledExports"
+>;
+
+type ImportOverride = Awaited<
+  ReturnType<InstanceType<CoreModule["ConfigLoader"]>["load"]>
+>["modules"][string]["importOverrides"][number];
+
+/** `LoadModule` takes providers by interface: it has no place for a connection id. */
+function providersByInterface(overrides: readonly ImportOverride[]) {
+  const providers = new Map<string, Set<string>>();
+  for (const { interface: name, source } of overrides) {
+    if (source === undefined) continue;
+    providers.set(name, (providers.get(name) ?? new Set()).add(source));
+  }
+  return Object.fromEntries(
+    [...providers].map(([name, sources]) => [name, [...sources]]),
+  );
+}
+
+function isLongForm(
+  entry: string | AntelopeModuleConfig,
+): entry is AntelopeModuleConfig {
+  return entry instanceof Object;
+}
+
+async function loadCore(): Promise<CoreModule> {
+  try {
+    return await import("@antelopejs/core");
+  } catch (error) {
+    throw new Error(
+      "The store cannot load @antelopejs/core, which reads antelope.config.ts as a start does. Install it in the project, then try again.",
+      { cause: error },
+    );
+  }
+}
+
+/**
+ * The entry `key` as a start would run it, for the launch environment: its
+ * `environments` override, `antelope.<key>.json` and `envOverrides` applied.
+ * A disabled entry reads as an enabled one, so it can be loaded before the
+ * file says it is.
+ */
+export async function startDefinition(key: string): Promise<StartDefinition> {
+  const core = await loadCore();
+  const { env, projectPath } = await GetRuntimeInfo();
+  const environment = env || core.DEFAULT_ENV;
+  const enable = ({ modules }: Partial<AntelopeConfig> = {}) => {
+    if (!modules || !Object.hasOwn(modules, key)) return;
+    const entry = modules[key];
+    if (isLongForm(entry)) delete entry.disabled;
+  };
+  const config = await loadProjectConfig(core, {
+    projectPath,
+    environment,
+    adjust: (source) => {
+      enable(source);
+      enable(source.environments?.[environment]);
+      return source;
+    },
+  });
+  const entry = Object.hasOwn(config.modules, key)
+    ? config.modules[key]
+    : undefined;
+  if (!entry) {
+    throw new Error(`antelope.config.ts loads no module "${key}"`);
+  }
+  return {
+    config: entry.config,
+    importOverrides: providersByInterface(entry.importOverrides),
+    disabledExports: entry.disabledExports,
+  };
 }
 
 /** Whether antelope.config.ts has an entry under `key`, whatever its source. */

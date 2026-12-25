@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { readdirSync, readFileSync } from "node:fs";
-import fs from "node:fs/promises";
-import path from "node:path";
-import { parseEnv } from "node:util";
 import { z } from "zod";
+import {
+  type CoreModule,
+  loadProjectConfig,
+} from "../../../utils/load-project-config";
 import { findConfigFile } from "./modules";
 import { resolveProjectRoot } from "./project";
 import { isString } from "./scalar-guards";
@@ -38,10 +38,6 @@ type Resolution = z.infer<typeof ResolutionSchema>;
 const DMS_DATABASE_ID = "dms-database";
 const DMS_DATABASE_PACKAGE = "@antelopejs/dms-database";
 const CORE_PACKAGE = "@antelopejs/core";
-const LOAD_TIMEOUT_MS = 15_000;
-
-type CoreModule = typeof import("@antelopejs/core");
-type FileSystem = ConstructorParameters<CoreModule["ConfigLoader"]>[0];
 
 /** What the builder reads from a thrown value. */
 const ThrownSchema = z
@@ -54,31 +50,6 @@ function thrown(cause: unknown): Thrown {
   return ThrownSchema.parse(cause);
 }
 
-function refuseWrite(): Promise<never> {
-  return Promise.reject(
-    new Error("the builder reads the project configuration only"),
-  );
-}
-
-/** The files core's loader reads, through `node:fs`; it never writes while it resolves. */
-const READ_ONLY_FILE_SYSTEM: FileSystem = {
-  readFile: (file) => fs.readFile(file),
-  readFileString: (file, encoding = "utf8") => fs.readFile(file, encoding),
-  readdir: (directory) => fs.readdir(directory),
-  stat: (file) => fs.stat(file),
-  exists: (file) =>
-    fs.access(file).then(
-      () => true,
-      () => false,
-    ),
-  access: (file) => fs.access(file),
-  writeFile: refuseWrite,
-  mkdir: refuseWrite,
-  rm: refuseWrite,
-  copyFile: refuseWrite,
-  rename: refuseWrite,
-};
-
 let launchEnvironment: string | undefined;
 
 /**
@@ -89,109 +60,6 @@ let launchEnvironment: string | undefined;
  */
 export function recordLaunchEnvironment(environment: string | undefined): void {
   launchEnvironment = environment;
-}
-
-/**
- * Removes the variables core's loader added from the project's `.env`. A value it replaced, or
- * removed, stays as it left it: core records the values it set from `.env`, and the next start
- * replaces exactly those, so an older value put back would outlive every restart.
- */
-function removeAdded(before: NodeJS.ProcessEnv): void {
-  for (const name of Object.keys(process.env)) {
-    if (!Object.hasOwn(before, name)) {
-      delete process.env[name];
-    }
-  }
-}
-
-type ConfigLoading = ReturnType<
-  InstanceType<CoreModule["ConfigLoader"]>["load"]
->;
-
-/** Calls core's loader, removing what it added before anything else runs. */
-function startLoad(
-  core: CoreModule,
-  environment: string,
-  before: NodeJS.ProcessEnv,
-): ConfigLoading {
-  try {
-    return new core.ConfigLoader(READ_ONLY_FILE_SYSTEM).load(
-      resolveProjectRoot(),
-      environment,
-      findConfigFile(),
-    );
-  } finally {
-    removeAdded(before);
-  }
-}
-
-const ENV_FILE = /^\.env(\..+)?$/;
-
-function envFileNames(file: string): string[] {
-  try {
-    return Object.keys(parseEnv(readFileSync(file, "utf8")));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * The names the project's env files define: every `.env`, `.env.<suffix>` beside its
- * configuration, which the configuration's own loaders (`process.loadEnvFile`, dotenv) read.
- */
-function projectEnvNames(): Set<string> {
-  const configPath = findConfigFile();
-  if (configPath === undefined) {
-    return new Set();
-  }
-  const directory = path.dirname(configPath);
-  let files: string[];
-  try {
-    files = readdirSync(directory).filter((name) => ENV_FILE.test(name));
-  } catch {
-    files = [];
-  }
-  return new Set(
-    files.flatMap((name) => envFileNames(path.join(directory, name))),
-  );
-}
-
-/**
- * Removes the variables a load added that the project's env files define, as the configuration's
- * own loaders set them; a variable other code sets meanwhile, and none of them defines, stays.
- */
-function dropAdded(before: NodeJS.ProcessEnv): void {
-  for (const name of projectEnvNames()) {
-    if (!Object.hasOwn(before, name)) {
-      delete process.env[name];
-    }
-  }
-}
-
-/**
- * Loads the configuration and adds no variable to `process.env`. Core reads the project's `.env`
- * synchronously, before the loader's first `await`, so what it added is removed before any other
- * code runs; a value it replaced from `.env` is the one core records and the next start replaces.
- * A configuration may also load a `.env` itself (`process.loadEnvFile`, which the builder writes
- * when it maps a variable) while it is evaluated, later: once the load settles, the variables it
- * added are removed too. `loadEnvFile` never overwrites a variable already set, so no other is
- * changed.
- */
-function loadLeavingEnv(core: CoreModule, environment: string): ConfigLoading {
-  const before = { ...process.env };
-  return startLoad(core, environment, before).finally(() => dropAdded(before));
-}
-
-function withTimeout<T>(work: Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const expired = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`it took over ${LOAD_TIMEOUT_MS / 1000} s`)),
-      LOAD_TIMEOUT_MS,
-    );
-    timer.unref();
-  });
-  return Promise.race([work, expired]).finally(() => clearTimeout(timer));
 }
 
 /** Loads the project configuration with core's own `ConfigLoader`, or says why it could not. */
@@ -207,7 +75,11 @@ async function loadResolution(): Promise<Resolution> {
   }
   try {
     const environment = launchEnvironment ?? core.DEFAULT_ENV;
-    const config = await withTimeout(loadLeavingEnv(core, environment));
+    const config = await loadProjectConfig(core, {
+      projectPath: resolveProjectRoot(),
+      configPath: findConfigFile(),
+      environment,
+    });
     const modules = ResolutionSchema.safeParse({
       kind: "loaded",
       environment,
