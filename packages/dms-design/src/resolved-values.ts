@@ -85,9 +85,12 @@ export function evaluate(
   expression: string,
   values: ValueReader,
 ): string | undefined {
-  const substitute = (reference: string, name: string, fallback?: string) =>
-    values.read(name) ??
-    (values.variables.has(name) ? reference : (fallback ?? reference));
+  const substitute = (reference: string, name: string, fallback?: string) => {
+    const value = values.read(name);
+    if (value === undefined)
+      return values.variables.has(name) ? reference : (fallback ?? reference);
+    return value.includes("var(") ? reference : value;
+  };
   let substituted = expression;
   for (let before = ""; before !== substituted;) {
     before = substituted;
