@@ -391,11 +391,9 @@ export interface MixedChartSeriesDef {
   /** Used when the series of the data has an empty name. */
   name: string;
   /** Wins over the `type` of the series. */
-  type:
-    | ChartType.LINE
-    | ChartType.AREA
-    | ChartType.COLUMN
-    | ChartType.RANGE_AREA;
+  type: EnumOption<
+    ChartType.LINE | ChartType.AREA | ChartType.COLUMN | ChartType.RANGE_AREA
+  >;
   /** Used when the series of the data sets no `color`. */
   color?: ChartColorValue;
 }
