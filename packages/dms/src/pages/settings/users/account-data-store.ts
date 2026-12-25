@@ -20,24 +20,17 @@ import {
   Hook,
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
-import {
-  DeleteFile,
-  IsFileNotFoundError,
-} from "@antelopejs/interface-file-storage";
 import { ADMISSION_PAUSED } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
 import { observeTenantLifecycle } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
 import {
-  MemberAiCredentialModel,
-  SignInAttemptsModel,
-  UserEmailChangesModel,
-  UserKnownDevicesModel,
   UserNotificationPreferencesModel,
   UserNotificationsModel,
 } from "../../../db";
 import {
   type AccountDeletionSteps,
+  deletePersonalRows,
   deleteUserAndErase,
   eraseActorName,
   runAsErasedMember,
@@ -283,29 +276,12 @@ async function leaveTenants(user: User): Promise<void> {
   for (const { tenantId } of memberships) await leaveTenant(user._id, tenantId);
 }
 
-/** Deletes the avatar file. One already gone was deleted before a stop. */
-async function deleteAvatar({ avatar }: User): Promise<void> {
-  if (!avatar?.key) return;
-  try {
-    await DeleteFile(avatar.key);
-  } catch (error) {
-    if (!IsFileNotFoundError(error)) throw error;
-  }
-}
-
 /** Deletes every row keyed on the user but their own, and their avatar. */
 async function deleteAccountContent(user: User): Promise<void> {
-  await GetModel(UserNotificationsModel).purgeUser(user._id);
-  await GetModel(UserNotificationPreferencesModel).purgeUser(user._id);
-  await GetModel(UserKnownDevicesModel).purgeUser(user._id);
-  await GetModel(SignInAttemptsModel).purgeUser(user._id);
-  await GetModel(UserEmailChangesModel).purgeUser(user._id);
-  await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
   await GetModel(SessionModel).deleteByUserId(user._id);
   announceSignInsEnded(user._id);
-  await GetModel(MemberAiCredentialModel).delete(user._id);
+  await deletePersonalRows(user);
   await eraseActorName(user);
-  await deleteAvatar(user);
 }
 
 /** The steps of a deletion, for the request and for the instance that finishes one a stop cut. */

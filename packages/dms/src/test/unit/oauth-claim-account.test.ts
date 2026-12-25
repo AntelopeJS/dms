@@ -1,5 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
+  SessionModel,
   type User,
   UserExternalIdentityModel,
 } from "@antelopejs/interface-dms/auth/db";
@@ -120,5 +121,25 @@ describe("[unit] oauth claim of an unvalidated account", () => {
     await claim();
 
     expect(await connections.listByUser("user-1")).to.deep.equal([]);
+  });
+
+  it("leaves no session of the previous holder open", async () => {
+    const sessions = GetModel(SessionModel);
+    const now = new Date();
+    await sessions.insert({
+      userId: "user-1",
+      userAgent: "",
+      ip: "",
+      browser: "Unknown",
+      os: "Unknown",
+      deviceType: "desktop",
+      location: "",
+      createdAt: now,
+      lastActiveAt: now,
+    });
+
+    await claim();
+
+    expect(await sessions.getByUserId("user-1")).to.deep.equal([]);
   });
 });
