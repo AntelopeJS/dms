@@ -21,6 +21,7 @@ const HANDOFF_ENDPOINT = "/api/auth/session-handoff";
 const REVOKED_EMAIL = "revoked@example.test";
 const EXPIRED_EMAIL = "expired@example.test";
 const GONE_EMAIL = "gone@example.test";
+const NO_WORKSPACE_EMAIL = "no-workspace@example.test";
 const UUID =
   /[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/g;
 
@@ -92,6 +93,14 @@ function knownLoginAnswer(body: BackendBody): BackendReply | undefined {
         requires_2fa: true,
         two_factor_token: "challenge-1",
         methods: ["totp"],
+      },
+    };
+  if (body.email === NO_WORKSPACE_EMAIL)
+    return {
+      status: 200,
+      body: {
+        requires_tenant_assignment: true,
+        tenant_assignment_token: "assignment-1",
       },
     };
   if (body.email === REVOKED_EMAIL)
@@ -345,6 +354,7 @@ export {
   REVOKED_EMAIL,
   EXPIRED_EMAIL,
   GONE_EMAIL,
+  NO_WORKSPACE_EMAIL,
   USER,
   answerOverrides,
   backendAnswer,
