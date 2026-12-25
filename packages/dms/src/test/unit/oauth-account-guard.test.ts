@@ -1,4 +1,3 @@
-import { IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -7,9 +6,6 @@ import type { OAuthPolicy, ProviderIdentity } from "../../routes/oauth";
 import { resolveOAuthUser } from "../../routes/oauth";
 import { SingleAccountUserModel } from "../helpers/recording-user-model";
 import { plainPasswordUserFixture } from "../helpers/user-fixture";
-
-const HTTP_FORBIDDEN = 403;
-const ACCOUNT_NOT_VALIDATED = "error.oauth.account_not_validated";
 
 const WORKSPACE_ID = "oauth-guard-workspace";
 const PROVIDER = "google";
@@ -84,7 +80,7 @@ async function attemptResolve(existingUser: User): Promise<ResolveAttempt> {
 }
 
 describe("[unit] auth/oauth — claiming an existing account", () => {
-  it("refuses an unvalidated account that already belongs to a workspace", async () => {
+  it("reclaims an unvalidated account that belongs to a workspace", async () => {
     const provisioned = buildUnvalidatedAccount(
       "oauth-guard-provisioned",
       "provisioned@acme.dev",
@@ -93,15 +89,11 @@ describe("[unit] auth/oauth — claiming an existing account", () => {
 
     const attempt = await attemptResolve(provisioned);
 
-    const refusal = attempt.error;
-    if (!IsHTTPResult(refusal)) {
-      expect.fail("expected an HTTPResult refusal");
-    }
-    expect(refusal.getStatus()).to.equal(HTTP_FORBIDDEN);
-    expect(refusal.getBody()).to.equal(ACCOUNT_NOT_VALIDATED);
-    expect(attempt.updatedUsers).to.deep.equal([]);
-    expect(provisioned.password).to.equal(HOLDER_PASSWORD);
-    expect(provisioned.authKey).to.equal(HOLDER_AUTH_KEY);
+    expect(attempt.error).to.equal(undefined);
+    expect(attempt.result?.user._id).to.equal(provisioned._id);
+    expect(provisioned.isValidated).to.equal(true);
+    expect(provisioned.password).to.not.equal(HOLDER_PASSWORD);
+    expect(provisioned.authKey).to.not.equal(HOLDER_AUTH_KEY);
   });
 
   it("still reclaims a genuine draft: unvalidated and in no workspace", async () => {

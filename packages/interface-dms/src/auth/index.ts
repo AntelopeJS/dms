@@ -385,7 +385,8 @@ export interface AdminInviteEmailContext {
  * dashboard's `/auth/signup` with `token`, and the text says that the
  * invitation expires after 7 days. It creates no invitation:
  * `inviteUserToTenant` creates one and sends this email. It resolves once the
- * mail provider accepts the email.
+ * mail provider accepts the email. A caller that created the token says so
+ * with `callerEmailsLink`.
  *
  * @param token The token of the invitation, which the signup link carries
  * @param inviteeName The invitee's name, which the signup link carries too

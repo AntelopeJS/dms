@@ -14,7 +14,6 @@ const NO_MATCH: OAuthAccountMatch = {
   hasAccountWithSameEmail: false,
   isSameEmailAccountValidated: false,
   hasValidInvitation: false,
-  belongsToWorkspace: false,
 };
 
 const CLOSED_POLICY: OAuthPolicy = {
@@ -114,23 +113,6 @@ function registerLinkedAccountCases(): void {
         CLOSED_POLICY,
       );
       expect(resolution).to.equal("claim-unvalidated");
-    });
-
-    it("never reclaims an unvalidated account that holds a workspace seat, even with an invitation", () => {
-      expectRefusal(
-        () =>
-          decideOAuthResolution(
-            {
-              ...sameEmailMatch,
-              isSameEmailAccountValidated: false,
-              hasValidInvitation: true,
-              belongsToWorkspace: true,
-            },
-            VERIFIED_IDENTITY,
-            CLOSED_POLICY,
-          ),
-        "error.oauth.account_not_validated",
-      );
     });
 
     it("never reclaims a validated account, invitation or not", () => {

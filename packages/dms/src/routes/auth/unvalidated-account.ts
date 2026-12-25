@@ -9,13 +9,13 @@ import { generateAuthKey } from "../../utils";
 
 /**
  * Hands an unvalidated account to the person an invitation was addressed to,
- * by a password sign-up or a provider sign-in, and validates it.
+ * by a password sign-up or a provider sign-in.
  *
  * Whoever created that row never proved they own the address, so every
  * credential it carries is wiped rather than inherited: an outstanding
  * recovery token, a live session, a second factor, a bound provider account or
- * an agent connection. The caller sets the password itself: the new one, or
- * none.
+ * an agent connection. The caller sets the password, the new one or none, and
+ * `isValidated`, true once the new holder proved the address.
  *
  * The write order is deliberate with no transaction available: bindings and
  * agent connections go first, so no failure window ever leaves the account
@@ -34,7 +34,6 @@ export async function takeOverUnvalidatedAccount(
   await revokeAgentAccess(account._id);
 
   account.authKey = generateAuthKey();
-  account.isValidated = true;
   account.validationToken = null;
   account.validationRequestedAt = null;
   account.forgotPasswordToken = null;

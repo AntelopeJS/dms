@@ -14,6 +14,7 @@ import { userFixture } from "../helpers/user-fixture";
 
 const HTTP_BAD_REQUEST = 400;
 const EMAIL_TAKEN = "error.email_already_used";
+const EMAILED_LINK_REQUIRED = "error.invite_email_link_required";
 const INVALID_TOKEN = "error.invalid_token";
 
 const WORKSPACE_ID = "signup-guard-workspace";
@@ -126,7 +127,7 @@ function expectRefusal(attempt: SignupAttempt, message: string): void {
 }
 
 describe("[unit] auth/signup — overwriting an existing account", () => {
-  it("refuses an unvalidated account that already belongs to a workspace", async () => {
+  it("refuses an unvalidated account that belongs to a workspace through a copied link", async () => {
     const provisioned = buildAccount(
       "signup-guard-provisioned",
       "provisioned@acme.dev",
@@ -134,11 +135,14 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
     );
     const heldPassword = provisioned.password;
     await joinWorkspace(provisioned._id);
-    const { token } = await seedUserInvite({ email: provisioned.email });
+    const { token } = await seedUserInvite({
+      email: provisioned.email,
+      isLinkEmailed: false,
+    });
 
     const attempt = await attemptSignup(provisioned, token);
 
-    expectRefusal(attempt, EMAIL_TAKEN);
+    expectRefusal(attempt, EMAILED_LINK_REQUIRED);
     expect(attempt.updatedUsers).to.deep.equal([]);
     expect(provisioned.name).to.equal(HOLDER_NAME);
     expect(provisioned.password).to.equal(heldPassword);
@@ -152,7 +156,10 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       false,
     );
     await joinWorkspace(provisioned._id);
-    const { token } = await seedUserInvite({ email: provisioned.email });
+    const { token } = await seedUserInvite({
+      email: provisioned.email,
+      isLinkEmailed: false,
+    });
 
     const attempt = await attemptSignup(
       provisioned,
@@ -160,7 +167,7 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       "Mixed-Case@Acme.dev",
     );
 
-    expectRefusal(attempt, EMAIL_TAKEN);
+    expectRefusal(attempt, EMAILED_LINK_REQUIRED);
     expect(attempt.updatedUsers).to.deep.equal([]);
   });
 

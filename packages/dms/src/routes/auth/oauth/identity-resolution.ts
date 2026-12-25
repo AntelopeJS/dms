@@ -1,7 +1,5 @@
 import { assert } from "@antelopejs/interface-api-util";
-import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   type User,
   UserExternalIdentityModel,
@@ -76,6 +74,7 @@ export async function claimUnvalidatedAccount(
   user.name = identity.name;
   user.language = language;
   user.password = null;
+  user.isValidated = true;
   await takeOverUnvalidatedAccount(userModel, user);
   return user;
 }
@@ -200,19 +199,12 @@ export async function resolveOAuthUser(
     ? undefined
     : await userModel.getByEmail(email);
 
-  const belongsToWorkspace =
-    !!sameEmailUser &&
-    (await GetModel(TenantMemberModel, CROSS_INSTANCE).existsByUser(
-      sameEmailUser._id,
-    ));
-
   const resolution = decideOAuthResolution(
     {
       hasLinkedAccount: Boolean(linkedUser),
       hasAccountWithSameEmail: Boolean(sameEmailUser),
       isSameEmailAccountValidated: Boolean(sameEmailUser?.isValidated),
       hasValidInvitation: request.hasValidInvitation,
-      belongsToWorkspace,
     },
     identity,
     request.policy,

@@ -51,7 +51,9 @@ export async function resendPendingInvite(
   inviter?: InviteResender,
 ): Promise<InviteEmailOutcome> {
   const invite = await loadPendingInvite(tenantId, inviteId);
-  const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId);
+  const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
+    callerEmailsLink: true,
+  });
 
   const emailDelivery = await deliverTenantInviteEmail({
     tenantId,
@@ -68,7 +70,8 @@ export async function resendPendingInvite(
 /**
  * Reissues a pending invitation with a fresh token and answers its signup
  * link, without an email. Only the digest of a token is stored, so the link
- * an earlier email carried cannot be read back, and stops working.
+ * an earlier email carried cannot be read back, and stops working. Whoever
+ * copies the link may use it, so it does not prove the address.
  */
 export async function copyInviteLink(
   tenantId: string,
