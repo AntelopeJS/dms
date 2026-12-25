@@ -5,7 +5,7 @@ import type {
   ComponentSettings,
   ShadowStyle,
 } from "@antelopejs/dms-design";
-import design from "virtual:dms-design";
+import dmsSettings from "virtual:dms-design/settings";
 import { z } from "zod";
 import { type AtomName, atomKey } from "./atomKey";
 import { DMS_ATOM_DEFAULTS } from "./designAtomDefaults";
@@ -37,23 +37,23 @@ const NOT_TUNED: AtomCatalogEntry = {
 };
 
 function isTunedName(name: string): name is ComponentAtomName {
-  return Object.hasOwn(design.atoms, name);
+  return Object.hasOwn(dmsSettings.atoms, name);
 }
 
 /** Whether a setting of an atom is a named choice, such as the layout of the sidebar. */
 export function isChoiceSetting(key: string): key is ChoiceKey {
-  return Object.hasOwn(design.settingChoices, key);
+  return Object.hasOwn(dmsSettings.settingChoices, key);
 }
 
 function tunedEntry(name: ComponentAtomName): AtomCatalogEntry {
-  const atom = design.atoms[name];
+  const atom = dmsSettings.atoms[name];
   if (atom === undefined) return NOT_TUNED;
   const settings = Object.fromEntries(
     atom.keys.map((key) => {
       if (key === "fill") return [key, atom.fills];
       if (key === "color") return [key, DESIGN_ROLES];
-      if (isChoiceSetting(key)) return [key, design.settingChoices[key]];
-      return [key, design.settingSteps[key]];
+      if (isChoiceSetting(key)) return [key, dmsSettings.settingChoices[key]];
+      return [key, dmsSettings.settingSteps[key]];
     }),
   );
   return {
@@ -74,7 +74,7 @@ export function choiceSettings(
 
 /** The shadow styles of the cards and the controls, the first being the DMS default's. */
 export const SHADOW_STYLES: readonly ShadowStyle[] =
-  design.settingChoices.cardShadow;
+  dmsSettings.settingChoices.cardShadow;
 
 /** Each canvas atom's settings: the closed list of `@antelopejs/dms-design`, nothing for the atoms it does not tune yet. */
 export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {

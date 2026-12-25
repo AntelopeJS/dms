@@ -1,10 +1,4 @@
-import {
-  type ColorMode,
-  COMPONENT_ATOMS,
-  DESIGN_PRESETS,
-  SETTING_CHOICES,
-  SETTING_STEPS,
-} from "@antelopejs/dms-design";
+import type { ColorMode } from "@antelopejs/dms-design";
 import type { DmsDesign } from "../../layers/dms-layout/app/theme/design";
 
 const BOTH_COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
@@ -28,10 +22,6 @@ const design = {
   },
   inputRoles: { assistant: "secondary" },
   ui: {},
-  atoms: Object.fromEntries(COMPONENT_ATOMS),
-  settingSteps: SETTING_STEPS,
-  settingChoices: SETTING_CHOICES,
-  presets: DESIGN_PRESETS,
   brand: {},
   get preview() {
     return preview;

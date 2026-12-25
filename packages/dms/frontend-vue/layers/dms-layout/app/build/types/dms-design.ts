@@ -37,13 +37,6 @@ export interface DmsDesign {
   readonly inputRoles: Readonly<Record<string, Role>>;
   /** What the design system's atom settings add to the Nuxt UI `ui` app config, by key. */
   readonly ui: ComponentUi;
-  /** The closed list of atoms a design system tunes, for the mockup editor. */
-  readonly atoms: Readonly<Partial<Record<ComponentAtomName, ComponentAtom>>>;
-  /** The steps of each stepped setting, for the mockup editor. */
-  readonly settingSteps: typeof SETTING_STEPS;
-  /** The values of each named choice, such as the layout of the sidebar, for the mockup editor. */
-  readonly settingChoices: typeof SETTING_CHOICES;
-  readonly presets: typeof DESIGN_PRESETS;
   readonly brand: DmsDesignBrand;
   /**
    * Whether this build shows the design to its author on this machine: the
@@ -53,6 +46,20 @@ export interface DmsDesign {
    * inlined; a production build is never a preview.
    */
   readonly preview: boolean;
+}
+
+/**
+ * The default export of `virtual:dms-design/settings`: what any design system
+ * can tune, the same for every project, for the mockup editor.
+ */
+export interface DmsDesignSettings {
+  /** The closed list of atoms a design system tunes. */
+  readonly atoms: Readonly<Partial<Record<ComponentAtomName, ComponentAtom>>>;
+  /** The steps of each stepped setting. */
+  readonly settingSteps: typeof SETTING_STEPS;
+  /** The values of each named choice, such as the layout of the sidebar. */
+  readonly settingChoices: typeof SETTING_CHOICES;
+  readonly presets: typeof DESIGN_PRESETS;
 }
 
 /**

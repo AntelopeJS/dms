@@ -1,9 +1,19 @@
 import type { ColorMode } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
-import { type ComputedRef, computed } from "vue";
+import { type ComputedRef, computed, shallowRef } from "vue";
 import { isPreviewPath } from "#dms-core/app/entries/utils/previewFrame";
 import { onlyColorMode } from "#dms-ui/app/entries/utils/colorModes";
 import { isStudioPath } from "#dms-ui/app/entries/utils/studioPath";
+
+const hotPlatformDesign = shallowRef(design);
+if (import.meta.hot) {
+  import.meta.hot.accept(
+    "virtual:dms-design",
+    (updated?: Record<string, typeof design>) => {
+      if (updated?.default) hotPlatformDesign.value = updated.default;
+    },
+  );
+}
 
 /**
  * The color mode the live dashboard is fixed in, or undefined while it follows
@@ -17,7 +27,7 @@ export const useForcedColorMode = (): ComputedRef<ColorMode | undefined> => {
   return computed(() =>
     isStudioPath(route.path) || isPreviewPath(route.path)
       ? undefined
-      : onlyColorMode(design.colorModes),
+      : onlyColorMode(hotPlatformDesign.value.colorModes),
   );
 };
 

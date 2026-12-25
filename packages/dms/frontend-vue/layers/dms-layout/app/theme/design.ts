@@ -17,7 +17,10 @@ import type {
   DmsDesignLogo,
 } from "#dms-layout/app/build/types/dms-design";
 
-export type { DmsDesign } from "#dms-layout/app/build/types/dms-design";
+export type {
+  DmsDesign,
+  DmsDesignSettings,
+} from "#dms-layout/app/build/types/dms-design";
 
 export function designUiColors({ uiColors, inputRoles }: DmsDesign) {
   const colors: Record<string, string> = {};

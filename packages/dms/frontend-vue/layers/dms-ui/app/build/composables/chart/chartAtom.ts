@@ -1,4 +1,4 @@
-import design from "virtual:dms-design";
+import dmsSettings from "virtual:dms-design/settings";
 import {
   MONO_FONT_FALLBACK,
   probeCssColor,
@@ -7,7 +7,7 @@ import {
   readChartVariable,
 } from "./chartProbe";
 
-const CHOICES = design.settingChoices;
+const CHOICES = dmsSettings.settingChoices;
 
 export type ChartLegendMarker = (typeof CHOICES.legendMarker)[number];
 export type ChartGridStyle = (typeof CHOICES.grid)[number];
