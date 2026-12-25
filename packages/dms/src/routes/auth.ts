@@ -166,7 +166,6 @@ export class AuthController extends Controller("/api/auth") {
   @Post("/refresh")
   refresh(@JSONBody() body: unknown): Promise<AuthResponse> {
     return authRoutes.refresh(
-      this.userModel,
       this.sessionModel,
       assertValidation(body, (value) => authSchema.refresh.parse(value)),
     );
@@ -175,7 +174,6 @@ export class AuthController extends Controller("/api/auth") {
   @Post("/switch-tenant")
   switchTenant(@JSONBody() body: unknown): Promise<AuthResponse> {
     return authRoutes.switchTenant(
-      this.userModel,
       this.sessionModel,
       assertValidation(body, (value) =>
         authRoutes.switchTenantSchema.parse(value),

@@ -4,13 +4,10 @@ import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   generateAccessToken,
   generateRefreshToken,
-  validateRefreshToken,
 } from "@antelopejs/interface-dms/auth";
-import type {
-  SessionModel,
-  UserModel,
-} from "@antelopejs/interface-dms/auth/db";
+import type { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
+import { verifyRefreshToken } from "../../implementations/dms-auth";
 import { announceSignInsEnded } from "../../realtime";
 import type { AuthResponse } from "./types";
 
@@ -31,35 +28,27 @@ async function assertMembership(
 }
 
 export async function switchTenant(
-  userModel: UserModel,
   sessionModel: SessionModel,
   body: ReturnType<typeof switchTenantSchema.parse>,
 ): Promise<AuthResponse> {
   const { refreshToken, tenantId } = body;
 
-  const tokenPayload = await validateRefreshToken(refreshToken);
-  assert(tokenPayload.sessionId, 401, "error.invalid_token");
-
-  const user = await userModel.get(tokenPayload.id);
-  assert(user, 401, "error.invalid_token");
+  const { user, claims } = await verifyRefreshToken(refreshToken);
 
   await assertMembership(user._id, tenantId);
 
-  const accessTokenData = await generateAccessToken(
-    tenantId,
-    user,
-    tokenPayload.sessionId,
-  );
+  const { sessionId } = claims;
+  const accessTokenData = await generateAccessToken(tenantId, user, sessionId);
 
   const refreshTokenData = await generateRefreshToken(
     tenantId,
     user,
-    tokenPayload.sessionId,
+    sessionId,
   );
   const nextRefreshToken = refreshTokenData.token;
 
   const isExchanged = await sessionModel.exchangeRefreshToken(
-    tokenPayload.sessionId,
+    sessionId,
     refreshToken,
     nextRefreshToken,
   );
