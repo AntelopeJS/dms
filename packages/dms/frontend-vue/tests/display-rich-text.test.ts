@@ -74,7 +74,7 @@ describe("DisplayRichText", () => {
     );
   });
 
-  it("drops scripts and event handlers", () => {
+  it("drops a handler and a script but keeps the image that carried them (fails when the image is dropped with the handler)", () => {
     const host = mountRichText(
       '<p onclick="steal()">Safe<script>steal()</script><img src="x" onerror="steal()"></p>',
     );
@@ -82,14 +82,58 @@ describe("DisplayRichText", () => {
     expect(host.firstElementChild?.innerHTML).toBe('<p>Safe<img src="x"></p>');
   });
 
-  it("drops an atom's marker, so a record's text cannot pass for an atom (fails when the sanitiser keeps data attributes)", () => {
+  it("keeps content markup but drops form controls, ids and names (fails when a form control survives, or when an image or table is dropped)", () => {
     const host = mountRichText(
-      '<p><span data-dms-atom="card" data-dms-atom-variant="elevated" data-note="kept">Fake</span></p>',
+      '<form action="/api/tables/members/delete" method="post" id="dms-public-options">' +
+        '<button formaction="/api/x">Go</button>' +
+        '<input name="id" value="1"></form>' +
+        '<p id="dms-payload">Kept</p>' +
+        '<a name="dms-ssr-icons" href="https://example.com/a">Link</a>' +
+        '<span class="x" data-dms-atom="card">text</span> <b>bold</b> <i>italic</i>' +
+        '<img src="https://img.example/p.png" alt="photo" width="80">' +
+        "<table><tbody><tr><th scope=\"col\">H</th><td colspan='2'>C</td></tr></tbody></table>",
     );
 
     expect(host.firstElementChild?.innerHTML).toBe(
-      '<p><span data-note="kept">Fake</span></p>',
+      'Go<p>Kept</p><a href="https://example.com/a">Link</a><span>text</span> <b>bold</b> <i>italic</i>' +
+        '<img src="https://img.example/p.png" alt="photo" width="80">' +
+        '<table><tbody><tr><th scope="col">H</th><td colspan="2">C</td></tr></tbody></table>',
     );
+    expect(host.querySelector("form, input, button")).toBeNull();
+    expect(
+      host.firstElementChild?.querySelector(
+        "[id], [name], [class], [data-dms-atom]",
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps the alignment as the only inline style (fails when every style is kept)", () => {
+    const host = mountRichText(
+      '<p style="text-align:center">Centered</p>' +
+        '<p style="position:fixed;inset:0;z-index:9999">Overlay</p>',
+    );
+
+    expect(host.firstElementChild?.innerHTML).toBe(
+      '<p style="text-align: center;">Centered</p><p>Overlay</p>',
+    );
+  });
+
+  it("gives a link that opens a new tab the editor's rel (fails when the stored rel is displayed as it is)", () => {
+    const host = mountRichText(
+      '<p><a href="https://example.com" target="_blank">x</a></p>',
+    );
+
+    const link = host.querySelector("a");
+    expect(link?.getAttribute("target")).toBe("_blank");
+    expect(link?.getAttribute("rel")).toBe("noopener noreferrer nofollow");
+  });
+
+  it("displays a link without its address when the dashboard does not follow it (fails when every address is kept)", () => {
+    const host = mountRichText(
+      '<p><a href="javascript:alert(1)">x</a><a href="java&#9;script:alert(1)">y</a></p>',
+    );
+
+    expect(host.firstElementChild?.innerHTML).toBe("<p><a>x</a><a>y</a></p>");
   });
 
   it("keeps text that looks like markup as text", () => {
