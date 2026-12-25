@@ -312,3 +312,24 @@ await test("arithmetic of 100,000 terms before 100,000 spaces imports in under 3
   const elapsed = importMs(`@theme { --spacing-x: calc(${terms}); }`);
   assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
 });
+
+await test("a run of 80,000 digits that ends in no unit imports in under 3 seconds, and 12, 12., 1.5 and .5 keep their value; a pattern that splits the digits every way takes about 25 and fails it", () => {
+  const elapsed = importMs(`@theme { --spacing-x: ${"1".repeat(80_000)}x; }`);
+  assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
+  const lengths = {
+    a: "12px",
+    b: "12.px",
+    c: "1.5px",
+    d: ".5px",
+    e: "1.5e1px",
+  };
+  const css = Object.entries(lengths).map(
+    ([id, text]) => `--spacing-${id}: ${text};`,
+  );
+  assert.deepEqual(
+    importTailwind(`@theme { ${css.join(" ")} }`).rows.map(
+      ({ values }) => values.base?.kind === "literal" && values.base.css,
+    ),
+    ["12px", "12px", "1.5px", "0.5px", "15px"],
+  );
+});

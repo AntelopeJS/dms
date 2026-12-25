@@ -6,9 +6,9 @@ import type {
   ShadowLayer,
 } from "../token-values";
 
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
-const LENGTH = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem)?$/iu;
-const DURATION = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/iu;
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu;
+const LENGTH = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(px|rem)?$/iu;
+const DURATION = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(ms|s)$/iu;
 
 function splitTopLevel(text: string, separator: RegExp): string[] {
   const parts: string[] = [];
