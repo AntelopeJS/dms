@@ -44,6 +44,7 @@ import {
   type PresenceActor,
   subscribeRealtime,
   type TenantView,
+  viewedPresenceEntry,
   getConnectionInfo,
   getSessionInfo,
   getSessionSubscriptions,
@@ -206,7 +207,10 @@ const applySessionTopics = async (
       topic,
       tenantViewOn(info, topic),
     );
-    info.send(SNAPSHOT_EVENT, { topic, entries });
+    info.send(SNAPSHOT_EVENT, {
+      topic,
+      entries: entries.map(viewedPresenceEntry),
+    });
   }
 };
 
@@ -216,20 +220,15 @@ const cleanupSession = async (sessionId: string): Promise<void> => {
   await getPresenceTracker().releaseAllForSession(sessionId);
 };
 
-const isSessionOf = (
-  info: SessionInfo,
-  requester: RealtimeRequester,
-): boolean =>
-  info.user?._id === requester.userId && info.tenantId === requester.tenantId;
-
 /**
  * Puts the session on `pageId`, once it is known to be the requester's own.
+ * Another user's session is left as it is.
  *
- * A session keeps the user and tenant it was opened with, while the browser
- * may have switched workspace (or account) since, in this tab or another: its
- * page requests then carry the new identity. Subscribing the old session would
- * deliver the previous workspace's events to the new one's page, so the
- * session is ended instead, and the client opens one in the current workspace.
+ * A session keeps the tenant it was opened with, while the browser may have
+ * switched workspace since, in this tab or another: its page requests then
+ * carry the new tenant. Subscribing the old session would deliver the previous
+ * workspace's events to the new one's page, so the session is ended instead,
+ * and the client opens one in the current workspace.
  */
 export const ensureSessionOnPage = async (
   sessionId: string,
@@ -237,8 +236,8 @@ export const ensureSessionOnPage = async (
   requester: RealtimeRequester,
 ): Promise<boolean> => {
   const info = getSessionInfo(sessionId);
-  if (!info) return false;
-  if (!isSessionOf(info, requester)) {
+  if (!info || info.user?._id !== requester.userId) return false;
+  if (info.tenantId !== requester.tenantId) {
     await info.close();
     return false;
   }
@@ -421,10 +420,12 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
 
   @Post("/unsubscribe")
   async unsubscribePage(
-    @Parameter(SESSION_HEADER, "header") sessionId: string,
+    @Parameter(SESSION_HEADER, "header") sessionId: string | undefined,
+    @AuthRawUser() user: User,
   ): Promise<RealtimeAck> {
-    const info = getSessionInfo(sessionId);
-    if (!sessionId || !info) return { ok: false };
+    const info = sessionId ? getSessionInfo(sessionId) : undefined;
+    if (!sessionId || !info || info.user?._id !== user._id)
+      return { ok: false };
     if (info.pageId) {
       await getPresenceTracker().releaseAllForSession(sessionId);
     }
