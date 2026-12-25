@@ -29,7 +29,10 @@ import {
   registerTableViewCustomTopics,
   registerTableViewPageTopics,
 } from "./realtime";
-import { assertRowScopedFormSlugs } from "./validation";
+import {
+  assertRowScopedFormSlugs,
+  warnIfKanbanColumnUnfilterable,
+} from "./validation";
 import { claimWritingTableView } from "./writer";
 
 interface CreationState<T extends ControllerClass> {
@@ -53,6 +56,12 @@ export function tableViewCreated<T extends ControllerClass>(
     throw new Error("Parent page info not found");
   }
   const parentInfo = parentPage.pageInfo;
+  warnIfKanbanColumnUnfilterable(
+    parentInfo.fullId,
+    controller.name,
+    meta,
+    options.kanban,
+  );
 
   const customPages =
     options.formContainer?.type === "page"

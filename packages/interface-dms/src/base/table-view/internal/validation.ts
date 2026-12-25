@@ -230,6 +230,32 @@ export function validateKanbanOptions(
   validateKanbanField(controllerName, meta, kanban.groupByField);
 }
 
+const warnedUnfilterableBoards = new Set<string>();
+
+/**
+ * Warns, once per page, table and column, about a kanban board grouped on a
+ * column that is not filterable: its columns read their rows with
+ * `filter_<field>`, so each would list every row.
+ *
+ * @internal
+ */
+export function warnIfKanbanColumnUnfilterable(
+  pageId: string,
+  controllerName: string,
+  meta: TableViewMeta,
+  kanban: KanbanOptions | undefined,
+): void {
+  if (!kanban) return;
+  const { groupByField } = kanban;
+  if (GetMetadata(meta.target, DataAPIMeta).filters[groupByField]) return;
+  const key = `${pageId} ${controllerName} ${groupByField}`;
+  if (warnedUnfilterableBoards.has(key)) return;
+  warnedUnfilterableBoards.add(key);
+  Logging.Warn(
+    `[DMS] Page "${pageId}": the kanban board of TableView on ${controllerName} groups on "${groupByField}", which is not filterable: every column would list every row. Declare the column \`filterable: true\`.`,
+  );
+}
+
 /** Display ids the DMS keeps for its built-in displays. */
 const RESERVED_DISPLAY_IDS: readonly string[] = [
   TABLE_DISPLAY_ID,
