@@ -8,6 +8,8 @@ import {
   IsFileNotFoundError,
 } from "@antelopejs/interface-file-storage";
 import {
+  attachmentId,
+  AttachmentModel,
   MemberAiCredentialModel,
   SignInAttemptsModel,
   UserEmailChangesModel,
@@ -16,9 +18,14 @@ import {
   UserNotificationsModel,
 } from "../../db";
 
-/** Deletes the avatar file. One already gone was deleted before a stop. */
+/**
+ * Deletes the avatar file, unless another account may hold it too. One already
+ * gone was deleted before a stop.
+ */
 async function deleteAvatar({ avatar }: Pick<User, "avatar">): Promise<void> {
   if (!avatar?.key) return;
+  const file = await GetModel(AttachmentModel).get(attachmentId(avatar.key));
+  if (file?.shared) return;
   try {
     await DeleteFile(avatar.key);
   } catch (error) {
