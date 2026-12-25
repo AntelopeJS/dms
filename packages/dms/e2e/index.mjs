@@ -13,7 +13,7 @@ export * from "./fixtures.mjs";
 /**
  * @typedef {import("./journey.mjs").JourneyContext} Ctx What a journey drives the run through
  * @typedef {import("./tab.mjs").Tab} Tab A browser tab of a journey
- * @typedef {import("./journey.mjs").Check} Check A check a journey records: `name` is what `knownFailures` lists, `detail` what was observed
+ * @typedef {import("./journey.mjs").Check} Check A check a journey records
  * @typedef {import("./journey-load.mjs").Journey} Journey A journey a feature's module exports
  * @typedef {import("./suite.mjs").SuiteOptions} SuiteOptions What a journeys suite runs
  * @typedef {import("./journeys-config.mjs").JourneysConfig} JourneysConfig The default export of `e2e/journeys.config.ts`
