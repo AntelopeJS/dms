@@ -13,6 +13,7 @@ import { createServerRoutesFixture } from "./helpers/server-routes-fixture";
 import {
   RELAY_SECRET,
   ESTABLISH_ENDPOINT,
+  HANDOFF_ENDPOINT,
   USER,
   calls,
   cookiesOf,
@@ -309,6 +310,12 @@ function registerAccountRouteTests(
       body: { endpoint: ESTABLISH_ENDPOINT, payload: { token: "x" } },
     });
     expect(established.status).toBe(200);
+    expect(established.calls[0].relay).toBeUndefined();
+    const reopened = await fixture.askDms("/auth/establish", {
+      body: { endpoint: HANDOFF_ENDPOINT, payload: { token: "x" } },
+    });
+    expect(reopened.status).toBe(200);
+    expect(reopened.calls[0].relay).toBe(RELAY_SECRET);
     const refused = await fixture.askDms("/auth/establish", {
       body: { endpoint: "/api/auth/login", payload: {} },
     });

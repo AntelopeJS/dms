@@ -17,6 +17,7 @@ import {
 const RELAY_SECRET = "relay-secret-for-tests-only";
 const RENDER_SECRET = "render-secret-for-tests-only";
 const ESTABLISH_ENDPOINT = "/api/saas/register/finalize";
+const HANDOFF_ENDPOINT = "/api/auth/session-handoff";
 const REVOKED_EMAIL = "revoked@example.test";
 const EXPIRED_EMAIL = "expired@example.test";
 const GONE_EMAIL = "gone@example.test";
@@ -126,6 +127,7 @@ function backendAnswer(
       "/api/auth/signup",
       "/api/auth/verify-2fa",
       ESTABLISH_ENDPOINT,
+      HANDOFF_ENDPOINT,
       "/api/auth/oauth/github/callback",
     ].includes(path)
   )
@@ -339,6 +341,7 @@ export {
   RELAY_SECRET,
   RENDER_SECRET,
   ESTABLISH_ENDPOINT,
+  HANDOFF_ENDPOINT,
   REVOKED_EMAIL,
   EXPIRED_EMAIL,
   GONE_EMAIL,

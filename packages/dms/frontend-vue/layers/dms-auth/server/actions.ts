@@ -21,6 +21,7 @@ import {
   tokenPair,
 } from "./backend-answers";
 import { deviceTokens, rememberDevice } from "./known-device";
+import { relayHeaders } from "./oauth";
 import {
   forgetAccount,
   isRefusal,
@@ -31,6 +32,8 @@ import {
 const PENDING_LOGIN = "dms_pending_login";
 const PENDING_LOGIN_PATH = "/auth/verify-2fa";
 const PENDING_LOGIN_LIFETIME_S = 300;
+/** The DMS's own establish endpoint, which answers the frontend server only. */
+const SESSION_HANDOFF_ENDPOINT = "/api/auth/session-handoff";
 
 const BACKEND_API_PATH =
   /^\/api\/[A-Za-z0-9][\w.~-]*(?:\/[A-Za-z0-9][\w.~-]*)*$/;
@@ -60,7 +63,12 @@ async function establishWith(
   persistent = true,
 ) {
   const outcome = loginOutcome.parse(
-    await event.backend(endpoint, { method: "POST", body: payload }),
+    await event.backend(endpoint, {
+      method: "POST",
+      body: payload,
+      headers:
+        endpoint === SESSION_HANDOFF_ENDPOINT ? relayHeaders(event) : undefined,
+    }),
   );
   if (outcome.kind === "2fa")
     event.cookies.writeSealed(

@@ -13,6 +13,7 @@ import {
   authorizedClient,
   loginUser,
   parseAuthBody,
+  redeemSessionHandoff,
   type RegisteredUser,
   registerUser,
 } from "../../helpers/auth";
@@ -61,10 +62,6 @@ async function refreshStatus(refreshToken: string): Promise<number> {
   return response.status;
 }
 
-async function redeem(handoff: SessionHandoff) {
-  return createClient().post(handoff.endpoint, handoff.payload);
-}
-
 describe("[integration] auth/auth key rotation", () => {
   let user: RegisteredUser;
   let thisDevice: AxiosInstance;
@@ -86,7 +83,7 @@ describe("[integration] auth/auth key rotation", () => {
     expect(await meStatus(user.accessToken)).to.equal(HTTP_UNAUTHORIZED);
 
     assert.isDefined(handoff);
-    const redeemed = await redeem(handoff);
+    const redeemed = await redeemSessionHandoff(handoff);
     expect(redeemed.status, JSON.stringify(redeemed.data)).to.equal(HTTP_OK);
     const session = parseAuthBody(redeemed);
     expect(session.user?.email).to.equal(user.email);
@@ -119,6 +116,21 @@ describe("[integration] auth/auth key rotation", () => {
     await expectRotated(body.sessionHandoff);
   });
 
+  it("hands a session back to the frontend server only, however the path is written", async () => {
+    const response = await thisDevice.delete(`${SECURITY}/other-sessions`);
+    const { sessionHandoff: handoff } = parseBody(
+      SessionsRevokedBody,
+      response,
+    );
+    assert.isDefined(handoff);
+    for (const path of [handoff.endpoint, "/api//auth/session-handoff/"]) {
+      const direct = await createClient().post(path, handoff.payload);
+      expect(direct.status, path).to.equal(HTTP_UNAUTHORIZED);
+      expect(direct.data, path).to.not.have.property("refresh_token");
+    }
+    expect((await redeemSessionHandoff(handoff)).status).to.equal(HTTP_OK);
+  });
+
   it("hands a session back once only", async () => {
     const response = await thisDevice.delete(`${SECURITY}/other-sessions`);
     const { sessionHandoff: handoff } = parseBody(
@@ -126,7 +138,7 @@ describe("[integration] auth/auth key rotation", () => {
       response,
     );
     assert.isDefined(handoff);
-    expect((await redeem(handoff)).status).to.equal(HTTP_OK);
+    expect((await redeemSessionHandoff(handoff)).status).to.equal(HTTP_OK);
 
     const { sessionId } = await validateSessionHandoffToken(
       handoff.payload.token,
@@ -134,6 +146,8 @@ describe("[integration] auth/auth key rotation", () => {
     await GetModel(SessionModel).update(sessionId, {
       refreshTokenRotatedAt: new Date(Date.now() - PAST_GRACE_MS),
     });
-    expect((await redeem(handoff)).status).to.equal(HTTP_UNAUTHORIZED);
+    expect((await redeemSessionHandoff(handoff)).status).to.equal(
+      HTTP_UNAUTHORIZED,
+    );
   });
 });

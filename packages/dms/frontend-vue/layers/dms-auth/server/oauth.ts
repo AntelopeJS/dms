@@ -135,7 +135,8 @@ function isOAuthFailure(error: unknown): error is OAuthFailure {
   );
 }
 
-function relayHeaders(event: DmsServerEvent) {
+/** What tells the backend a call comes from the frontend server, not a browser. */
+export function relayHeaders(event: DmsServerEvent) {
   const secret = privateSecret(
     event,
     "oauth",

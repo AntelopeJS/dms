@@ -14,11 +14,11 @@ import { z } from "zod";
 import { removeTenantMember } from "../../pages/members";
 import {
   authorizedClient,
+  redeemSessionHandoff,
   type RegisteredUser,
   registerUser,
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
-import { createClient } from "../helpers/http";
 import { parseBody } from "../helpers/parse-body";
 
 const SECURITY = pageRoutePath("/settings/user/security");
@@ -102,9 +102,9 @@ describe("[integration] access without a membership", () => {
   });
 
   it("refuses a removed member the trade of a session handoff", async () => {
-    const { endpoint, payload } = await signOutOthers(client);
+    const handoff = await signOutOthers(client);
     await leaveWorkspace();
-    const response = await createClient().post(endpoint, payload);
+    const response = await redeemSessionHandoff(handoff);
     expect(response.status).to.equal(HTTP_FORBIDDEN);
     expect(JSON.stringify(response.data)).to.include(NOT_A_MEMBER);
   });
@@ -118,8 +118,8 @@ describe("[integration] access without a membership", () => {
     ]) {
       expect((await client.get(url)).status, url).to.equal(HTTP_OK);
     }
-    const { endpoint, payload } = await signOutOthers(client);
-    const response = await createClient().post(endpoint, payload);
+    const handoff = await signOutOthers(client);
+    const response = await redeemSessionHandoff(handoff);
     expect(response.status).to.equal(HTTP_OK);
   });
 });
