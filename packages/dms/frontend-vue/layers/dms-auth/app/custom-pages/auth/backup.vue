@@ -36,6 +36,7 @@ const twoFactorTarget = computed(() => ({
     token: token.value,
     methods: route.query.methods,
     invite: route.query.invite,
+    provider: route.query.provider,
   }),
 }));
 

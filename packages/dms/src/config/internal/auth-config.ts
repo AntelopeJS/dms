@@ -28,6 +28,13 @@ export interface OAuthConfig {
    */
   linkByVerifiedEmail?: boolean;
   /**
+   * Asks for a code from the account before {@link linkByVerifiedEmail} binds
+   * a provider identity to it for the first time: of its second factor, or
+   * else one emailed to its address. Turn off only when the instance sends no
+   * email. Defaults to `true`.
+   */
+  confirmLinkByCode?: boolean;
+  /**
    * Public origin the provider redirects back to. Defaults to `clientBaseUrl`;
    * set it when the browser-facing origin differs from the configured one.
    */

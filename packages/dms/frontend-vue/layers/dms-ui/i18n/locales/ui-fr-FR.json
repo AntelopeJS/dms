@@ -652,6 +652,10 @@
           "title": "Connexion {provider} liée",
           "description": "Vous pouvez désormais vous connecter avec {provider}. Ce n'était pas vous ? Changez votre mot de passe et vérifiez vos méthodes de connexion dans Sécurité."
         },
+        "login_method_removed": {
+          "title": "Connexion {provider} déliée",
+          "description": "{provider} n'ouvre plus votre compte. Ce n'était pas vous ? Changez votre mot de passe et vérifiez vos méthodes de connexion dans Sécurité."
+        },
         "password_reset": {
           "title": "Mot de passe réinitialisé par code e-mail",
           "description": "Le code a été envoyé à {email}. Ce n'était pas vous ? Quelqu'un a accès à cette boîte mail : sécurisez-la d'abord, puis réinitialisez à nouveau votre mot de passe."
@@ -697,8 +701,8 @@
           "title_one": "Mise à jour disponible pour {count} module"
         },
         "backup_code_used": {
-          "title": "Un code de secours a servi à vous connecter — il en reste {left}",
-          "title_none": "Votre dernier code de secours a servi à vous connecter",
+          "title": "Un code de secours a été utilisé — il en reste {left}",
+          "title_none": "Votre dernier code de secours a été utilisé",
           "description": "Si c'était vous, rien à faire. Ce n'était pas vous ? Changez votre mot de passe et générez de nouveaux codes de secours dans Sécurité.",
           "description_low": "Il vous en reste peu : générez dès maintenant de nouveaux codes de secours dans Sécurité. Ce n'était pas vous ? Changez aussi votre mot de passe.",
           "description_none": "Il ne vous reste aucun code de secours : générez-en de nouveaux dans Sécurité dès maintenant pour ne pas risquer de perdre l'accès. Ce n'était pas vous ? Changez aussi votre mot de passe."

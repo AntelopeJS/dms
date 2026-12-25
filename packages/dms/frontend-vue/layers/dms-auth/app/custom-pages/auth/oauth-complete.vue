@@ -30,7 +30,11 @@ const HANDOFF_ACTIONS: HandoffActions = {
     navigateDms(
       {
         path: "/auth/2fa",
-        query: { token: handoff.token, methods: handoff.methods.join(",") },
+        query: {
+          token: handoff.token,
+          methods: handoff.methods.join(","),
+          provider: handoff.linkProvider,
+        },
       },
       REPLACE,
     ),

@@ -45,6 +45,7 @@
     },
     "2fa": {
       "title": "Two-factor verification",
+      "link_title": "Link {provider} to your account",
       "description_totp": "Enter the 6-digit code from your authenticator app.",
       "description_email": "Enter the 6-digit code sent to your email.",
       "send_email": "Send verification code by email",
@@ -254,6 +255,8 @@
           "delete_confirm_description": "This can't be undone. You're signed out everywhere and can't sign in with this account again.",
           "delete_confirm_button": "Delete permanently",
           "delete_password": "Current password",
+          "delete_code": "Verification code",
+          "delete_code_help": "Your account has no password: enter a code from your two-factor method, or one sent to your email.",
           "impact_memberships": "Workspaces you leave",
           "impact_sessions": "Devices signed out",
           "impact_notifications": "Notifications deleted",
@@ -294,6 +297,8 @@
         "password_description_without_current": "Use at least 8 characters with a mix of uppercase letters, numbers and symbols.",
         "email_title": "Sign-in email",
         "email_description": "Changing it needs your current password, and a code sent to the new address before it takes effect.",
+        "providers_title": "Sign-in providers",
+        "providers_description": "Accounts of other services that sign in to this one. Unlink any you don't recognise or no longer use.",
         "status": {
           "two_factor": "Two-factor",
           "methods_both": "App + email codes",
@@ -361,6 +366,26 @@
           "enter_code": "Enter code",
           "cancel_change": "Cancel change",
           "cancelled": "Email change cancelled"
+        },
+        "providers": {
+          "linked": "Linked {date}",
+          "only_way_in": "Your only way to sign in: set a password first",
+          "unlink": "Unlink…",
+          "unlink_named": "Unlink {provider}",
+          "unlink_title": "Unlink {provider}?",
+          "unlink_description": "It no longer signs in to your account, and your other devices are signed out.",
+          "unlink_confirm": "Unlink",
+          "unlinked": "{provider} unlinked",
+          "error": "The provider couldn't be unlinked."
+        },
+        "proof": {
+          "title": "Confirm it's you",
+          "description_factor": "This change needs a code from one of your two-factor methods.",
+          "description_email": "Your account has no password, so this change needs a code sent to {email}.",
+          "confirm": "Confirm",
+          "use_backup": "Use a backup code",
+          "use_code": "Use a verification code",
+          "backup_label": "Backup code"
         },
         "totp": {
           "scan_title": "Scan with your app",

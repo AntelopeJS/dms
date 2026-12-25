@@ -219,12 +219,6 @@ describe("[unit] settings/security — password change asks for the current pass
       result.sessionHandoff?.payload.token,
     );
   });
-
-  it("lets an account without a password set its first one", async () => {
-    const harness = buildHarness(null);
-    await passwordChange(harness, { password: NEW_PASSWORD });
-    expect(harness.user.password).to.equal(NEW_PASSWORD);
-  });
 });
 
 describe("[unit] settings/security — email change asks for the current password", () => {

@@ -13,6 +13,11 @@ import { resetDatabase } from "../../helpers/db";
 import { captureEmailsInSuite } from "../../helpers/emails";
 import { createClient } from "../../helpers/http";
 import { sessionAccessToken } from "../../helpers/session-token";
+import {
+  allowNextEmailCode,
+  lastEmailedCode,
+  TWO_FACTOR,
+} from "../../helpers/two-factor";
 
 const SECURITY = pageRoutePath("/settings/user/security");
 const PROFILE = pageRoutePath("/settings/user/profile");
@@ -96,6 +101,17 @@ async function signedInClient(): Promise<AxiosInstance> {
   return authorizedClient(await sessionAccessToken(DEFAULT_TENANT_ID, user));
 }
 
+async function emailedCode(client: AxiosInstance): Promise<string> {
+  const user = await GetModel(UserModel).getByEmail(EMAIL);
+  assert.exists(user);
+  await allowNextEmailCode(user._id);
+  expectAnswer(
+    await client.post(`${TWO_FACTOR}/request-email-code`, {}),
+    HTTP_OK,
+  );
+  return lastEmailedCode();
+}
+
 describe("[integration] auth/account without a password", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -148,6 +164,7 @@ describe("[integration] auth/account without a password", function () {
         expectAnswer(
           await client.post(`${SECURITY}/password`, {
             password: FIRST_PASSWORD,
+            code: await emailedCode(client),
           }),
           HTTP_OK,
         );
@@ -173,15 +190,18 @@ describe("[integration] auth/account without a password", function () {
 
       it("sets up a second factor", async () => {
         expectAnswer(
-          await client.post(`${SECURITY}/two-factor/enable-totp`, {}),
+          await client.post(`${SECURITY}/two-factor/enable-totp`, {
+            code: await emailedCode(client),
+          }),
           HTTP_OK,
         );
       });
 
-      it("is deleted on its e-mail alone", async () => {
+      it("is deleted with a code sent to its e-mail", async () => {
         expectAnswer(
           await client.post(`${PROFILE}/account-deletion`, {
             confirmation: EMAIL,
+            code: await emailedCode(client),
           }),
           HTTP_OK,
         );

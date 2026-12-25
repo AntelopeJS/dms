@@ -22,6 +22,11 @@ export interface TwoFactorRequiredResponse {
   requires_2fa: true;
   two_factor_token: string;
   methods: string[];
+  /**
+   * Name of the provider the answer links to the account, when the challenge
+   * asks for that and not for a second factor.
+   */
+  link_provider?: string;
 }
 
 export interface TenantAssignmentRequiredResponse {

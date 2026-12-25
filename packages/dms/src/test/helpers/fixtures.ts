@@ -103,3 +103,22 @@ export async function listUserInvitesByEmail(
   const invites = await GetModel(UserInviteModel, DEFAULT_TENANT_ID).getAll();
   return invites.filter((invite) => invite.email === email);
 }
+
+/** Rewrites an account as a provider sign-up writes it: `password: null`. */
+export async function dropPassword(userId: string): Promise<void> {
+  const model = GetModel(UserModel);
+  const user = await model.get(userId);
+  if (!user) throw new Error(`User not found: ${userId}`);
+  const { _id, email, name, authKey, language, owner, isValidated } = user;
+  await model.delete(userId);
+  await model.insert({
+    _id,
+    email,
+    name,
+    authKey,
+    language,
+    owner,
+    isValidated,
+    password: null,
+  });
+}

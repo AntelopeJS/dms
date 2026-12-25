@@ -408,10 +408,16 @@ const TENANT_ASSIGNMENT_PURPOSE = "tenant-assignment";
 export function generateTwoFactorToken(
   tenantId: string,
   user: User,
+  claims: JwtPayload = {},
 ): TokenResult {
   const token = signUserToken(
     user,
-    { tenantId, purpose: TWO_FACTOR_TOKEN_PURPOSE, jti: randomUUID() },
+    {
+      ...claims,
+      tenantId,
+      purpose: TWO_FACTOR_TOKEN_PURPOSE,
+      jti: randomUUID(),
+    },
     Math.floor(TWO_FACTOR_TOKEN_LIFETIME_MS / 1000),
   );
 

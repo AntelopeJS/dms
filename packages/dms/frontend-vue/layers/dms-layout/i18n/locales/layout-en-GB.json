@@ -717,6 +717,8 @@
             "backup_codes_generated": "New backup codes generated",
             "login_method_added": "{provider} sign-in linked",
             "login_method_added_unnamed": "Sign-in method linked",
+            "login_method_removed": "{provider} sign-in unlinked",
+            "login_method_removed_unnamed": "Sign-in method unlinked",
             "account_created": "Account created",
             "workspace_joined": "Joined {workspace}",
             "workspace_joined_unnamed": "Joined a workspace",

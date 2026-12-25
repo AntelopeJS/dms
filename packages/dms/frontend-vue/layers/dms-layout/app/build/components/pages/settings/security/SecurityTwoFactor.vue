@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
-import type { Ref } from "vue";
+import { type Ref, useTemplateRef } from "vue";
+import {
+  INVALID_CODE_KEY,
+  isCodeError,
+} from "../../../../composables/settings/security/codeRefusal";
+import { useEmailedCode } from "../../../../composables/settings/security/useEmailedCode";
 import { useSecurityFormat } from "../../../../composables/settings/security/useSecurityFormat";
 import {
   SECURITY_ENDPOINT,
@@ -10,7 +15,9 @@ import {
 import { useRevealedBackupCodes } from "../../../../composables/settings/security/useRevealedBackupCodes";
 import SecurityBackupCodesModal from "./SecurityBackupCodesModal.vue";
 import SecurityCodeModal from "./SecurityCodeModal.vue";
+import { DIALOG_SWAP_MS } from "./SecurityDialogFrame.vue";
 import SecurityPasswordModal from "./SecurityPasswordModal.vue";
+import SecurityProofModal from "./SecurityProofModal.vue";
 import SecurityTotpSetupModal from "./SecurityTotpSetupModal.vue";
 import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 
@@ -28,24 +35,21 @@ interface MethodEnabledResponse {
   backupCodes?: string[];
 }
 
+interface EmailSetupResponse {
+  success: true;
+}
+
 interface BackupCodesResponse {
   backupCodes: string[];
 }
 
 const TWO_FACTOR_URL = `${SECURITY_ENDPOINT}/two-factor`;
-const INVALID_CODE_KEY = "page.settings.two_factor.invalid_code";
-
-const CODE_ERRORS = {
-  "error.invalid_2fa_code": "code",
-  "error.2fa_code_expired": "code",
-} as const;
 const INVALID_PASSWORD_KEY =
   "page.settings.security.errors.invalid_current_password";
 const PASSWORD_ERRORS = {
   "error.invalid_current_password": "currentPassword",
 } as const;
 
-const DIALOG_SWAP_MS = 300;
 const METHODS: MethodConfig[] = [
   {
     key: "totp",
@@ -91,6 +95,8 @@ const passwordError = ref<string>();
 const pendingMethod = ref<TwoFactorMethod | null>(null);
 const removingMethod = ref<MethodConfig | null>(null);
 const isRegenerateOpen = ref(false);
+const proof = useTemplateRef<InstanceType<typeof SecurityProofModal>>("proof");
+const sendEmailCode = useEmailedCode();
 
 const status = computed(() => overview.value?.twoFactor ?? null);
 const email = computed(() => overview.value?.email ?? "");
@@ -161,14 +167,6 @@ function showCodes(
   setTimeout(() => (isCodesOpen.value = true), DIALOG_SWAP_MS);
 }
 
-/** Whether the API refused the typed code itself (not the request). */
-function isCodeError(error: Parameters<typeof resolveFieldErrors>[0]): boolean {
-  return (
-    resolveFieldErrors(error, { fields: ["code"], codes: CODE_ERRORS }).fields
-      .length > 0
-  );
-}
-
 function isPasswordError(
   error: Parameters<typeof resolveFieldErrors>[0],
 ): boolean {
@@ -226,24 +224,28 @@ const passwordRefusal: FieldRefusal = {
   messageKey: INVALID_PASSWORD_KEY,
 };
 
-/** Closes the password dialog, then opens `next` once it has left. */
-function leavePasswordDialog(next?: () => void): void {
-  if (!isPasswordOpen.value) {
-    next?.();
-    return;
-  }
+/** Closes the password dialog, and waits until it has left. */
+async function leavePasswordDialog(): Promise<void> {
+  if (!isPasswordOpen.value) return;
   isPasswordOpen.value = false;
-  if (next) setTimeout(next, DIALOG_SWAP_MS);
+  await new Promise((resolve) => setTimeout(resolve, DIALOG_SWAP_MS));
 }
 
 async function startTotp(currentPassword?: string): Promise<void> {
   await run(
     async () => {
-      totpSetup.value = await $authFetch<TotpSetup>(
-        `${TWO_FACTOR_URL}/enable-totp`,
-        { method: "POST", body: { currentPassword } },
+      const setup = await proof.value?.prove(
+        (code) =>
+          $authFetch<TotpSetup>(`${TWO_FACTOR_URL}/enable-totp`, {
+            method: "POST",
+            body: { currentPassword, code },
+          }),
+        leavePasswordDialog,
       );
-      leavePasswordDialog(() => (isTotpOpen.value = true));
+      if (!setup) return;
+      totpSetup.value = setup;
+      await leavePasswordDialog();
+      isTotpOpen.value = true;
     },
     "page.settings.two_factor.setup_error",
     passwordRefusal,
@@ -272,11 +274,17 @@ async function confirmTotp(code: string): Promise<void> {
 async function startEmail(currentPassword?: string): Promise<void> {
   await run(
     async () => {
-      await $authFetch(`${TWO_FACTOR_URL}/enable-email`, {
-        method: "POST",
-        body: { currentPassword },
-      });
-      leavePasswordDialog(() => (isEmailSetupOpen.value = true));
+      const sent = await proof.value?.prove(
+        (code) =>
+          $authFetch<EmailSetupResponse>(`${TWO_FACTOR_URL}/enable-email`, {
+            method: "POST",
+            body: { currentPassword, code },
+          }),
+        leavePasswordDialog,
+      );
+      if (!sent) return;
+      await leavePasswordDialog();
+      isEmailSetupOpen.value = true;
     },
     "page.settings.two_factor.setup_error",
     passwordRefusal,
@@ -347,20 +355,6 @@ async function confirmRemove(code: string): Promise<void> {
     INVALID_CODE_KEY,
     codeRefusal(removeCodeError),
   );
-}
-
-async function sendEmailCode(): Promise<void> {
-  try {
-    await $authFetch(`${TWO_FACTOR_URL}/request-email-code`, {
-      method: "POST",
-    });
-    toast.add({
-      title: t("page.settings.two_factor.email_code_sent"),
-      color: "success",
-    });
-  } catch (error) {
-    fail(error, "page.settings.two_factor.email_code_error");
-  }
 }
 
 async function confirmRegenerate(code: string): Promise<void> {
@@ -581,6 +575,7 @@ async function markSaved(): Promise<void> {
       :loading="isProcessing"
       @confirm="confirmPassword"
     />
+    <SecurityProofModal ref="proof" />
     <SecurityTotpSetupModal
       v-model:open="isTotpOpen"
       v-model:error="totpCodeError"

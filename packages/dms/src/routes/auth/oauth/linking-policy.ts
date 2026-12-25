@@ -47,8 +47,9 @@ export interface OAuthAccountMatch {
  * 1. an already linked provider account always wins, because provider e-mails
  *    change while provider account ids do not;
  * 2. an account holding the same e-mail is only adopted when the provider
- *    vouches for that e-mail and the local account is validated, making control
- *    of the mailbox the single prerequisite for linking — the same bar the
+ *    vouches for that e-mail and the local account is validated. The provider
+ *    may have checked the address long ago, so the caller binds the identity
+ *    once a code from the account itself came back — the same bar the
  *    password-reset flow already sets;
  * 3. an unvalidated account holding that e-mail is never adopted as it stands,
  *    because nobody proved they own it. An invitation reclaims it instead, with

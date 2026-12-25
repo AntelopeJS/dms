@@ -45,6 +45,7 @@
     },
     "2fa": {
       "title": "Vérification à deux facteurs",
+      "link_title": "Lier {provider} à votre compte",
       "description_totp": "Entrez le code à 6 chiffres de votre application d'authentification.",
       "description_email": "Entrez le code à 6 chiffres envoyé à votre adresse e-mail.",
       "send_email": "Envoyer le code par e-mail",
@@ -254,6 +255,8 @@
           "delete_confirm_description": "C'est définitif. Vous êtes déconnecté partout et ne pourrez plus vous connecter avec ce compte.",
           "delete_confirm_button": "Supprimer définitivement",
           "delete_password": "Mot de passe actuel",
+          "delete_code": "Code de vérification",
+          "delete_code_help": "Votre compte n'a pas de mot de passe : saisissez un code de votre méthode à deux facteurs, ou un code envoyé par e-mail.",
           "impact_memberships": "Espaces que vous quittez",
           "impact_sessions": "Appareils déconnectés",
           "impact_notifications": "Notifications supprimées",
@@ -294,6 +297,8 @@
         "password_description_without_current": "Au moins 8 caractères mêlant majuscules, chiffres et symboles.",
         "email_title": "E-mail de connexion",
         "email_description": "Le modifier demande votre mot de passe actuel, puis un code envoyé à la nouvelle adresse avant qu'elle ne prenne effet.",
+        "providers_title": "Fournisseurs de connexion",
+        "providers_description": "Les comptes d'autres services qui ouvrent celui-ci. Déliez ceux que vous ne reconnaissez pas ou n'utilisez plus.",
         "status": {
           "two_factor": "Authentification à deux facteurs",
           "methods_both": "Codes appli + e-mail",
@@ -361,6 +366,26 @@
           "enter_code": "Saisir le code",
           "cancel_change": "Annuler le changement",
           "cancelled": "Changement d'e-mail annulé"
+        },
+        "providers": {
+          "linked": "Lié le {date}",
+          "only_way_in": "Votre seul moyen de connexion : définissez d'abord un mot de passe",
+          "unlink": "Délier…",
+          "unlink_named": "Délier {provider}",
+          "unlink_title": "Délier {provider} ?",
+          "unlink_description": "Il n'ouvrira plus votre compte, et vos autres appareils seront déconnectés.",
+          "unlink_confirm": "Délier",
+          "unlinked": "{provider} délié",
+          "error": "Le fournisseur n'a pas pu être délié."
+        },
+        "proof": {
+          "title": "Confirmez que c'est vous",
+          "description_factor": "Ce changement demande un code de l'une de vos méthodes à deux facteurs.",
+          "description_email": "Votre compte n'a pas de mot de passe : ce changement demande un code envoyé à {email}.",
+          "confirm": "Confirmer",
+          "use_backup": "Utiliser un code de secours",
+          "use_code": "Utiliser un code de vérification",
+          "backup_label": "Code de secours"
         },
         "totp": {
           "scan_title": "Scannez avec votre application",

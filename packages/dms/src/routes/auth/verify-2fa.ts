@@ -14,6 +14,11 @@ import {
 import type { ClientOrigin } from "../../utils";
 import { authSchema } from "../../validation";
 import { joinThroughInvite, resolveInviteOfAccount } from "./invite";
+import {
+  bindLoginProvider,
+  challengeMethods,
+  pendingLinkOf,
+} from "./link-challenge";
 import { pickInitialTenantId } from "./pick-tenant";
 import { completeSignIn } from "./session-response";
 import { answerTwoFactorChallenge } from "./two-factor-throttle";
@@ -25,6 +30,8 @@ type VerifyMethod = "totp" | "email" | "backup";
 interface VerifyMethodParams {
   user: Awaited<ReturnType<typeof validateTwoFactorToken>>["user"];
   code: string;
+  /** The methods that answer the challenge. */
+  methods: string[];
   userModel: UserModel;
 }
 
@@ -32,12 +39,8 @@ const verifyMethods: Record<
   VerifyMethod,
   (params: VerifyMethodParams) => Promise<void>
 > = {
-  async totp({ user, code, userModel }) {
-    assert(
-      user.twoFactorMethods?.includes("totp"),
-      401,
-      "error.2fa_method_not_enabled",
-    );
+  async totp({ user, code, methods, userModel }) {
+    assert(methods.includes("totp"), 401, "error.2fa_method_not_enabled");
     assert(user.twoFactorSecret, 401, "error.2fa_not_configured");
     assert(
       await acceptTotpCode(userModel, user, user.twoFactorSecret, code),
@@ -46,12 +49,8 @@ const verifyMethods: Record<
     );
   },
 
-  async email({ user, code, userModel }) {
-    assert(
-      user.twoFactorMethods?.includes("email"),
-      401,
-      "error.2fa_method_not_enabled",
-    );
+  async email({ user, code, methods, userModel }) {
+    assert(methods.includes("email"), 401, "error.2fa_method_not_enabled");
     assert(user.twoFactorEmailCode, 401, "error.2fa_code_expired");
     assert(!isEmailCodeExpired(user), 401, "error.2fa_code_expired");
     assert(
@@ -74,6 +73,7 @@ const verifyMethods: Record<
 /**
  * Answer a two-factor challenge. A challenge given to a user who belonged to
  * no workspace carries an empty tenant, looked up again once the code is right.
+ * A challenge issued for a provider account binds it once the code is right.
  * With the token of an invitation, the account joins its workspace first.
  */
 export async function verify2FA(
@@ -83,14 +83,17 @@ export async function verify2FA(
   userAgent: string,
   origin: ClientOrigin,
 ): Promise<AuthResponse | TenantAssignmentRequiredResponse> {
-  const { token, code, method, invite } = body;
+  const { token, code, method } = body;
 
   const { user, tenantId } = await validateTwoFactorToken(token);
 
+  const link = pendingLinkOf(token);
+  const invite = body.invite ?? link?.invite;
+  const methods = challengeMethods(user, link);
   const verifier = verifyMethods[method];
   assert(verifier, 400, "error.invalid_2fa_method");
   await answerTwoFactorChallenge(user._id, token, () =>
-    verifier({ user, code, userModel }),
+    verifier({ user, code, methods, userModel }),
   );
   if (method === "backup") {
     fireAndForget(
@@ -99,6 +102,7 @@ export async function verify2FA(
     );
   }
 
+  if (link) await bindLoginProvider(user, link);
   if (invite) {
     const resolved = await resolveInviteOfAccount(invite, user);
     const member = await joinThroughInvite(userModel, user, resolved);

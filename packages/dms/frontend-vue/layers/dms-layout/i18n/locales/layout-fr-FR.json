@@ -717,6 +717,8 @@
             "backup_codes_generated": "Nouveaux codes de secours générés",
             "login_method_added": "Connexion {provider} associée",
             "login_method_added_unnamed": "Méthode de connexion associée",
+            "login_method_removed": "Connexion {provider} déliée",
+            "login_method_removed_unnamed": "Méthode de connexion déliée",
             "account_created": "Compte créé",
             "workspace_joined": "Arrivée dans {workspace}",
             "workspace_joined_unnamed": "Arrivée dans un espace de travail",

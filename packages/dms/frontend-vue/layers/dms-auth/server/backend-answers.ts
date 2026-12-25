@@ -49,6 +49,7 @@ const twoFactorChallenge = z
     requires_2fa: z.literal(true),
     two_factor_token: nonEmptyText,
     methods: z.array(z.string()),
+    link_provider: z.string().optional(),
   })
   .passthrough();
 

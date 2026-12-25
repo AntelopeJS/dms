@@ -38,7 +38,8 @@ import {
 import { announceSignInsEnded } from "../../../realtime";
 import { deleteUserExportsInTenant } from "../../../utils";
 import { accountDeletionSchema } from "../../../validation";
-import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
+import { hasPassword } from "./current-password";
+import { canEmailProof, proveIdentity } from "./identity-proof";
 import {
   type AccountExport,
   type AccountInviteSource,
@@ -61,6 +62,8 @@ export interface AccountDeletionResult {
 export interface AccountDeletionImpact {
   email: string;
   hasPassword: boolean;
+  /** Whether the code asked of an account without a password can be emailed. */
+  canEmailCode: boolean;
   memberships: number;
   sessions: number;
   notifications: number;
@@ -204,6 +207,7 @@ export async function loadDeletionImpact(
   return {
     email: user.email,
     hasPassword: await hasPassword(user),
+    canEmailCode: await canEmailProof(user),
     memberships: memberships.length,
     sessions: sessions.length,
     notifications: notifications.all,
@@ -349,11 +353,11 @@ export async function requireStoredUser(user: User): Promise<User> {
 }
 
 /**
- * Checks the password, the typed e-mail and the blockers, then deletes the
+ * Checks the typed e-mail, who is asking and the blockers, then deletes the
  * account of the signed-in user. A last owner is refused with 409.
  *
  * @param user The signed-in user
- * @param input `{ password?, confirmation }`
+ * @param input `{ password?, code?, confirmation }`
  */
 export async function requestAccountDeletion(
   user: User,
@@ -361,12 +365,15 @@ export async function requestAccountDeletion(
 ): Promise<AccountDeletionResult> {
   const userModel = GetModel(UserModel);
   const stored = await requireStoredUser(user);
-  await assertCurrentPasswordIfSet(userModel, stored, input.password);
   assert(
     isDeletionConfirmed(stored, input.confirmation),
     HTTP_BAD_REQUEST,
     `${DATA_I18N}.delete_error_confirmation`,
   );
+  await proveIdentity(userModel, stored, {
+    currentPassword: input.password,
+    code: input.code,
+  });
   await deleteAccount(stored);
   return { success: true };
 }

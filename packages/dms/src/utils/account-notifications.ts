@@ -40,6 +40,11 @@ const templates = {
     "i-ph-plugs-connected",
     "warning",
   ),
+  loginMethodRemoved: securityTemplate(
+    "login_method_removed",
+    "i-ph-plugs",
+    "warning",
+  ),
   passwordReset: securityTemplate("password_reset", "i-ph-key", "warning"),
   emailChanged: securityTemplate(
     "email_changed",
@@ -151,6 +156,15 @@ export function notifyLoginMethodAdded(
   providerName: string,
 ): Promise<void> {
   return emitNotification(userId, templates.loginMethodAdded, {
+    params: { provider: providerName },
+  });
+}
+
+export function notifyLoginMethodRemoved(
+  userId: string,
+  providerName: string,
+): Promise<void> {
+  return emitNotification(userId, templates.loginMethodRemoved, {
     params: { provider: providerName },
   });
 }

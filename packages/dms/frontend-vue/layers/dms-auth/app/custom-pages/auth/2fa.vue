@@ -73,6 +73,7 @@ const backupTarget = computed(() => ({
     token: token.value,
     methods: route.query.methods,
     invite: route.query.invite,
+    provider: route.query.provider,
   }),
 }));
 
@@ -158,7 +159,11 @@ function switchMethod(method: TwoFactorMethod) {
 <template>
   <StageCard
     :icon="METHOD_ICONS[activeMethod]"
-    :title="$t('page.2fa.title')"
+    :title="
+      route.query.provider
+        ? $t('page.2fa.link_title', { provider: route.query.provider })
+        : $t('page.2fa.title')
+    "
     :description="$t(METHOD_DESCRIPTION_KEYS[activeMethod])"
   >
     <form class="mt-5.5 grid gap-4" @submit.prevent="verify">
