@@ -49,6 +49,7 @@ import { isLiveConnection } from "./member-tokens";
 import { AgentConnectionModel } from "../../db/models";
 import { DatabaseUnavailable, readBeforeDeadline } from "./database-deadline";
 import { INVITE_EXPIRY_DAYS } from "@antelopejs/interface-dms/invites";
+import { INVITE_FULL_NAME_MAX_LENGTH } from "../../validation";
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_UNAUTHORIZED = 401;
@@ -572,7 +573,7 @@ export async function sendAdminInviteEmail(
   const language = resolveAdminInviteLanguage(context.language);
   const names: AdminInviteEmailNames = {
     workspaceName: context.workspaceName,
-    inviterName: context.inviterName,
+    inviterName: context.inviterName?.slice(0, INVITE_FULL_NAME_MAX_LENGTH),
     platformName: getConfig().meta?.title || undefined,
   };
 

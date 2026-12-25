@@ -5,7 +5,11 @@ import { expect } from "chai";
 import { getAuthConfig } from "../../config";
 import { inviteMembers, resendPendingInvite } from "../../pages/members";
 import { resetDatabase } from "../helpers/db";
-import { captureEmailsInSuite, sentEmails } from "../helpers/emails";
+import {
+  captureEmailsInSuite,
+  lastRenderedEmail,
+  sentEmails,
+} from "../helpers/emails";
 import { httpRejectionOf } from "../helpers/http-rejection";
 
 const TENANT = "invite-email-limit";
@@ -39,6 +43,17 @@ describe("[integration] the invitation emails of one person", () => {
   });
   afterEach(() => {
     getAuthConfig().inviteEmailsPerHour = previous;
+  });
+
+  it("name them in 200 characters at most (fails when an account's name is written whole)", async () => {
+    await inviteMembers(
+      { emails: ["grace@test.local"], language: "en", asTenantOwner: false },
+      { tenantId: TENANT, userId, name: "Ada ".repeat(1_000) },
+      undefined,
+    );
+
+    const email = await lastRenderedEmail("EmailAdminInvite");
+    expect(email?.props).to.include({ inviterName: "Ada ".repeat(50) });
   });
 
   it("stop at one address, however often it is sent again, and leave its link", async () => {
