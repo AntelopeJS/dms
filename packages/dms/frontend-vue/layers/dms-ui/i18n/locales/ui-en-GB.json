@@ -1043,6 +1043,8 @@
       "new_database_empty": "The database has no table to draw.",
       "new_create": "Create the mockup",
       "new_failed": "The mockup could not be created.",
+      "new_link_title": "Send this request to the assistant?",
+      "new_link_description": "A link filled in the title or the description. The assistant follows them in your project: read them first.",
       "new_own_agent_note": "No DMS assistant is connected: the viewer opens with a prompt to copy into your own agent.",
       "new_summary": {
         "title": "What you will get",

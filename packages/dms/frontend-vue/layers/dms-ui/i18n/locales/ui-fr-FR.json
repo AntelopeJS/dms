@@ -1043,6 +1043,8 @@
       "new_database_empty": "La base de données n’a aucune table à dessiner.",
       "new_create": "Créer la maquette",
       "new_failed": "La maquette n’a pas pu être créée.",
+      "new_link_title": "Envoyer cette demande à l’assistant ?",
+      "new_link_description": "Un lien a rempli le titre ou la description. L’assistant les suit dans votre projet : lisez-les d’abord.",
       "new_own_agent_note": "Aucun assistant DMS n’est connecté : le visualiseur s’ouvre avec un prompt à copier dans votre propre agent.",
       "new_summary": {
         "title": "Ce que vous obtiendrez",
