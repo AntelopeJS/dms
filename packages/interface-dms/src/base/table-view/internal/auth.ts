@@ -7,11 +7,8 @@ import type {
 } from "@antelopejs/interface-data-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "../../../db";
-import {
-  GetEffectiveUserPermissions,
-  GrantsEveryPermission,
-  HasAnyPermission,
-} from "../../../permissions";
+import { loadMemberPermissions } from "../../../internal/member-permissions";
+import { GrantsEveryPermission, HasAnyPermission } from "../../../permissions";
 import { getRequestTenantId } from "../../../request-tenant";
 import { AssertTenantAccess } from "../../../tenant-access";
 import { AuthUser } from "../../../auth";
@@ -56,6 +53,7 @@ export const GATE_BYPASSABLE_ACTIONS = [
 ];
 
 const HTTP_FORBIDDEN = 403;
+const NOT_A_MEMBER = "error.not_a_member";
 
 const authorizedRequestUsers = new WeakMap<object, User>();
 
@@ -101,7 +99,8 @@ function isGateBypassableAction(
 
 /**
  * The caller's effective permission set, once the tenant access gate admits
- * them and they hold a permission `actionId` carries on a mounted table view.
+ * them, they are a member of the tenant or a platform owner, and they hold a
+ * permission `actionId` carries on a mounted table view.
  * An action no mounted table view declares is served to a holder of `*`
  * alone. Throws a 403 otherwise.
  *
@@ -126,16 +125,11 @@ export async function authorizeAction(
     }
     await AssertTenantAccess(user._id, tenantId);
   }
-  const roleModel = GetModel(RoleModel, tenantId);
-  const memberModel = GetModel(TenantMemberModel, tenantId);
-  const member = await memberModel.getByUser(user._id);
-  const roleIds = member?.roleIds ?? [];
-  const permissions = await GetEffectiveUserPermissions(
-    user,
-    tenantId,
-    roleIds,
-    roleModel,
-  );
+  const permissions = await loadMemberPermissions(user, tenantId, {
+    memberModel: GetModel(TenantMemberModel, tenantId),
+    roleModel: GetModel(RoleModel, tenantId),
+  });
+  if (!permissions) throw new HTTPResult(HTTP_FORBIDDEN, NOT_A_MEMBER);
   if (permissionIds.length === 0) {
     if (!GrantsEveryPermission(permissions)) {
       throw new HTTPResult(HTTP_FORBIDDEN, {

@@ -7,6 +7,7 @@ import {
 import type { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { validateSessionHandoffToken } from "../../implementations/dms-auth/services";
 import { authSchema } from "../../validation";
+import { assertBelongsToTenant } from "./tenant-membership";
 import type { AuthResponse } from "./types";
 
 const HTTP_UNAUTHORIZED = 401;
@@ -14,7 +15,8 @@ const HTTP_UNAUTHORIZED = 401;
 /**
  * Trades a session handoff token for a fresh token pair of its session. The
  * handoff sits in the session's refresh slot, so the trade rotates it out and
- * the same token buys nothing twice.
+ * the same token buys nothing twice. Like a refresh, it is refused with 403
+ * once the user no longer belongs to the session's workspace.
  *
  * @param sessionModel Sessions model
  * @param body `{ token }`
@@ -27,6 +29,7 @@ export async function redeemSessionHandoff(
   const { token } = body;
   const { user, tenantId, sessionId } =
     await validateSessionHandoffToken(token);
+  await assertBelongsToTenant(user, tenantId);
   const refreshTokenData = await generateRefreshToken(
     tenantId,
     user,

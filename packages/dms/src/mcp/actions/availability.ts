@@ -4,8 +4,8 @@ import {
   AI_READ_PERMISSION_ID,
 } from "@antelopejs/interface-dms/ai";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
 import {
-  GetEffectiveUserPermissions,
   HasPermission,
   RegisterPermission,
 } from "@antelopejs/interface-dms/permissions";
@@ -34,17 +34,12 @@ export function registerAiPermissions(): void {
 
 /** The member's effective permissions in their tenant, as the routes compute them. */
 export async function permissionsOf(member: McpMember): Promise<Set<string>> {
-  const userId = String(member.user._id);
-  const tenantMember = await GetModel(
-    TenantMemberModel,
-    member.tenantId,
-  ).getByUser(userId);
-  return GetEffectiveUserPermissions(
-    member.user,
-    member.tenantId,
-    tenantMember?.roleIds ?? [],
-    GetModel(RoleModel, member.tenantId),
-  );
+  const { user, tenantId } = member;
+  const permissions = await loadMemberPermissions(user, tenantId, {
+    memberModel: GetModel(TenantMemberModel, tenantId),
+    roleModel: GetModel(RoleModel, tenantId),
+  });
+  return permissions ?? new Set();
 }
 
 /** Whether the member holds "Read through an AI agent" now. Read anew on every request. */

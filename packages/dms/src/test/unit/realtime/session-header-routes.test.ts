@@ -35,6 +35,7 @@ import { userFixture } from "../../helpers/user-fixture";
 const USER = userFixture({
   _id: "session-header-user",
   email: "h@example.com",
+  owner: true,
 });
 const TENANT = "session-header-tenant";
 const PAGE_ID = "pages.session-header-page";

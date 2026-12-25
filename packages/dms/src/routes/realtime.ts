@@ -3,6 +3,7 @@ import {
   Context,
   Controller,
   Get,
+  HTTPResult,
   JSONBody,
   Parameter,
   Post,
@@ -15,7 +16,10 @@ import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
 import { AuthRawUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
+import { belongsToTenant } from "../implementations/dms-auth/services";
 import { isPlatformPage, userCanAccessPage } from "../implementations/dms/page";
+import { extractSessionClaims } from "../pages/account";
 import {
   addDevReloadListener,
   DEV_RELOAD_TOPIC,
@@ -50,6 +54,7 @@ import {
   unregisterConnection,
   unregisterSession,
 } from "../realtime";
+import { endSessionWithoutAccess, watchStreamAccess } from "./realtime-access";
 
 const REALTIME_BASE = "/api/realtime";
 const HELLO_EVENT = "hello";
@@ -176,6 +181,10 @@ const applySessionTopics = async (
     unsubscribe();
     subscriptions.delete(topic);
   }
+  const ownMenuTopic =
+    info.tenantId &&
+    info.user &&
+    buildMemberMenuTopic(info.tenantId, info.user._id);
   const added = [...desired].filter((topic) => !subscriptions.has(topic));
   for (const topic of added) {
     subscriptions.set(
@@ -183,6 +192,11 @@ const applySessionTopics = async (
       subscribeRealtime(topic, (event) => {
         if (!isEventForTenant(event, tenantViewOn(info, topic))) return;
         info.send(event.topic, event);
+        if (topic !== ownMenuTopic) return;
+        fireAndForget(
+          endSessionWithoutAccess(sessionId),
+          "realtime access check",
+        );
       }),
     );
   }
@@ -241,7 +255,8 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
   /**
    * One stream per browser, shared by its tabs: a tab opens its session on it
    * with `POST /session`, and the stream carries each session's frames inside
-   * a `session` event that names it. Ending the stream ends its sessions.
+   * a `session` event that names it. Ending the stream ends its sessions. The
+   * server ends it once the sign-in session it was opened with is gone.
    */
   @Get("/connection")
   async connectionStream(
@@ -252,6 +267,7 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     const stream = openSseStream(ctx);
     registerConnection(connectionId, {
       userId: user._id,
+      signInSessionId: extractSessionClaims(ctx).sessionId,
       send: stream.send,
       close: stream.close,
     });
@@ -264,8 +280,10 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
         ts: Date.now(),
       }),
     );
+    const stopWatching = watchStreamAccess(connectionId, user._id);
     stream.onClose(async () => {
       stopDevReload();
+      stopWatching();
       const sessionIds = unregisterConnection(connectionId);
       await Promise.all(
         sessionIds.map((sessionId) =>
@@ -283,7 +301,8 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
    * Its frames may reach the browser before this answer does. The connection
    * comes in the `x-realtime-connection` header, which the dashboard's proxy
    * relays by name, like `x-realtime-session`. A connection this instance does
-   * not know answers `ok: false`: the browser then reopens its connection.
+   * not know answers `ok: false`: the browser then reopens its connection. A
+   * user who does not belong to the tenant is refused with 403.
    */
   @Post("/session")
   async openSession(
@@ -304,6 +323,7 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     registerSession(sessionId, {
       user,
       tenantId,
+      signInSessionId: extractSessionClaims(ctx).sessionId,
       connectionId,
       send,
       close: async () => {
@@ -311,6 +331,10 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
         await cleanupSession(sessionId);
       },
     });
+    if (!(await belongsToTenant(user, tenantId))) {
+      await cleanupSession(sessionId);
+      throw new HTTPResult(403, "error.not_a_member");
+    }
     void applySessionTopics(sessionId).catch((error: unknown) => {
       if (!getSessionInfo(sessionId)) return;
       Logging.Warn("Realtime: applySessionTopics failed", error);

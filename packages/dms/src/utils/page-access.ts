@@ -1,15 +1,16 @@
 import { IsAction } from "@antelopejs/interface-dms/component";
-import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import type {
+  RoleModel,
+  TenantMemberModel,
+} from "@antelopejs/interface-dms/db";
 import {
   isInsideModule,
   isOwnerOnly,
   type PageInfo,
 } from "@antelopejs/interface-dms/page";
-import {
-  GetEffectiveUserPermissions,
-  HasPermission,
-} from "@antelopejs/interface-dms/permissions";
+import { HasPermission } from "@antelopejs/interface-dms/permissions";
 import { CheckTenantAccess } from "@antelopejs/interface-dms/tenant-access";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
 import { gateAllowsSurface } from "@antelopejs/interface-dms/internal/tenant-access";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 
@@ -45,6 +46,11 @@ export function isPlatformPage(fullId: string): boolean {
   return info !== undefined && isInsideModule(info);
 }
 
+/**
+ * Whether `user` opens the page in the tenant. A user who is not its member
+ * opens what a visitor who is not signed in opens, unless they are a platform
+ * owner.
+ */
 export async function userCanAccessPage(
   user: User | undefined,
   fullId: string,
@@ -56,16 +62,14 @@ export async function userCanAccessPage(
   if (!info) return false;
 
   if (!user) return !isOwnerOnly(info) && info.publicAccess === true;
+  const permissions = await loadMemberPermissions(user, tenantId, {
+    memberModel,
+    roleModel,
+  });
+  if (!permissions) return info.publicAccess === true && !isOwnerOnly(info);
   const access = await CheckTenantAccess(user._id, tenantId);
 
   if (!gateAllowsSurface(info, !access.allowed)) return false;
-  const roleIds = await getRoleIdsForUser(memberModel, user);
-  const permissions = await GetEffectiveUserPermissions(
-    user,
-    tenantId,
-    roleIds,
-    roleModel,
-  );
   return permissionsOpenPage(info, {
     permissions,
     isOwner: user.owner === true,
@@ -91,11 +95,3 @@ export async function permissionsOpenPage(
 }
 
 export const WILDCARD_PERMISSION = "*";
-
-export async function getRoleIdsForUser(
-  memberModel: TenantMemberModel,
-  user: User,
-): Promise<string[]> {
-  const member = await memberModel.getByUser(user._id);
-  return member?.roleIds ?? [];
-}

@@ -2,7 +2,6 @@ import {
   pagesBySlug,
   resolvePagePermissionId,
   WILDCARD_PERMISSION,
-  getRoleIdsForUser,
   isPlatformPage as isPlatformPageHelper,
   userCanAccessPage as userCanAccessPageHelper,
 } from "../../../utils";
@@ -12,11 +11,11 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import { TenantMemberModel, RoleModel } from "@antelopejs/interface-dms/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import {
-  GetEffectiveUserPermissions,
   GrantsEveryPermission,
   HasPermission,
 } from "@antelopejs/interface-dms/permissions";
 import { CheckTenantAccess } from "@antelopejs/interface-dms/tenant-access";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
 import { gateAllowsSurface } from "@antelopejs/interface-dms/internal/tenant-access";
 import { isOwnerOnly } from "@antelopejs/interface-dms/page";
 import { categoriesByFullId } from "./state";
@@ -177,18 +176,24 @@ export async function assertPlatformOwner(
   assert(isOwner, HTTP_FORBIDDEN, ERROR_UNAUTHORIZED);
 }
 
+/**
+ * What the caller may open in the tenant. A signed-in user who is not its
+ * member reads it as a visitor does, unless they are a platform owner.
+ */
 export async function buildAccessContext(
   user: User | undefined,
   memberModel: TenantMemberModel,
   roleModel: RoleModel,
   tenantId: string,
 ): Promise<RequestAccessContext> {
-  const isAuthenticated = !!user;
-  if (!user) {
+  const permissions =
+    user &&
+    (await loadMemberPermissions(user, tenantId, { memberModel, roleModel }));
+  if (!permissions) {
     const anonymous: AccessContext = {
       permissions: new Set(),
       isOwner: false,
-      isAuthenticated,
+      isAuthenticated: false,
     };
     return {
       gated: anonymous,
@@ -198,17 +203,10 @@ export async function buildAccessContext(
       entryAccess: new Map(),
     };
   }
-  const roleIds = await getRoleIdsForUser(memberModel, user);
-  const permissions = await GetEffectiveUserPermissions(
-    user,
-    tenantId,
-    roleIds,
-    roleModel,
-  );
   const ungated: AccessContext = {
     permissions,
     isOwner: user.owner === true,
-    isAuthenticated,
+    isAuthenticated: true,
   };
 
   const access = await CheckTenantAccess(user._id, tenantId);

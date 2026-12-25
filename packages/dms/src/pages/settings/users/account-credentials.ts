@@ -13,6 +13,7 @@ import {
 } from "../../../utils";
 import { generateSessionHandoffToken } from "../../../implementations/dms-auth/services";
 import { revokeAgentAccess } from "../../../hooks";
+import { announceSignInsEnded } from "../../../realtime";
 import { SESSION_HANDOFF_ENDPOINT } from "../../../config/session-handoff";
 import { securitySchema } from "../../../validation";
 import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
@@ -135,6 +136,7 @@ export async function revokeSession(
     "error.unauthorized",
   );
   await sessionModel.delete(id);
+  announceSignInsEnded(user._id);
   return { success: true, count: 1 };
 }
 
@@ -156,6 +158,7 @@ export async function revokeAllSessions(
   });
   const sessions = await sessionModel.getByUserId(user._id);
   await sessionModel.deleteByUserId(user._id);
+  announceSignInsEnded(user._id);
   await revokeAgentAccess(user._id);
   return { success: true, count: sessions.length };
 }
@@ -169,6 +172,7 @@ async function deleteOtherSessions(
     (session) => session._id !== currentSessionId,
   );
   for (const session of others) await sessionModel.delete(session._id);
+  announceSignInsEnded(user._id);
   return others.length;
 }
 

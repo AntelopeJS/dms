@@ -1,5 +1,5 @@
-import { GetEffectiveUserPermissions } from "../../permissions";
 import type { ComponentFilterContext } from "../../component";
+import { loadMemberPermissions } from "../../internal/member-permissions";
 import { gateAllowsSurface } from "../../internal/tenant-access";
 import { filterComponents } from "../layout-filter";
 import type { PageMetadata } from "../metadata";
@@ -111,14 +111,13 @@ export function permissionLoader(
 ) {
   return async (): Promise<Set<string>> => {
     if (!user) return new Set<string>();
-    const roleIds = (await memberModel.getByUser(user._id))?.roleIds ?? [];
-    return GetEffectiveUserPermissions(
+    const permissions = await loadMemberPermissions(
       user,
       tenantId,
-      roleIds,
-      roleModel,
+      { memberModel, roleModel },
       resolverContext,
     );
+    return permissions ?? new Set<string>();
   };
 }
 

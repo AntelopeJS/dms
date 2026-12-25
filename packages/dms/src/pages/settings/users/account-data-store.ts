@@ -42,6 +42,7 @@ import {
   eraseActorName,
   runAsErasedMember,
 } from "../../../hooks";
+import { announceSignInsEnded } from "../../../realtime";
 import { deleteUserExportsInTenant } from "../../../utils";
 import { accountDeletionSchema } from "../../../validation";
 import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
@@ -301,6 +302,7 @@ async function deleteAccountContent(user: User): Promise<void> {
   await GetModel(UserEmailChangesModel).purgeUser(user._id);
   await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
   await GetModel(SessionModel).deleteByUserId(user._id);
+  announceSignInsEnded(user._id);
   await GetModel(MemberAiCredentialModel).delete(user._id);
   await eraseActorName(user);
   await deleteAvatar(user);

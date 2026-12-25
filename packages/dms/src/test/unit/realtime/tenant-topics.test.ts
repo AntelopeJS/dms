@@ -29,7 +29,11 @@ import { helloConnectionId, parseFrameData } from "../../helpers/sse-frames";
 import { userFixture } from "../../helpers/user-fixture";
 import { defined } from "../../helpers/defined";
 
-const USER = userFixture({ _id: "tenant-topics-user", email: "u@example.com" });
+const USER = userFixture({
+  _id: "tenant-topics-user",
+  email: "u@example.com",
+  owner: true,
+});
 const PAGE_ID = "tenant-topics-page";
 const TOPIC = "tenant-topics:orders";
 const TENANT_A = "tenant-a";

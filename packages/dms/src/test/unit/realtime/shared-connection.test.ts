@@ -28,10 +28,12 @@ import { defined } from "../../helpers/defined";
 const USER = userFixture({
   _id: "shared-connection-user",
   email: "u@example.com",
+  owner: true,
 });
 const OTHER_USER = userFixture({
   _id: "shared-connection-other",
   email: "o@example.com",
+  owner: true,
 });
 
 type FakeStream = RecordedSseStream;
