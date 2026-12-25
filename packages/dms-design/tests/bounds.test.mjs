@@ -15,6 +15,8 @@ const REFERENCE_DEPTH =
   "is more than 64 references deep: a chain of references holds at most 64";
 const SOURCE_COUNT =
   "takes the resolver document past 10000 sources, the most it may expand to";
+const TOKEN_COUNT =
+  "expands to more than 200000 tokens and groups, the most a resolver document may";
 const ALIAS_DEPTH =
   "is more than 64 aliases deep: a chain of aliases holds at most 64";
 const SHADOW_LAYERS =
@@ -225,4 +227,36 @@ await test("a shadow holds 64 layers, those of the shadows it references counted
   assert.deepEqual(issuesOf(doubled(7)), [
     { file: "base.tokens.json", path: "s7", message: SHADOW_LAYERS },
   ]);
+});
+
+await test("sources that reference one file again and again expand to 200,000 tokens and groups, and are refused once past that; a reader that counts the references alone, and keeps ten million tokens, fails it", () => {
+  const thousand = Object.fromEntries(
+    Array.from({ length: 1000 }, (_, index) => [`t${index}`, { $value: 1 }]),
+  );
+  const repeated = (/** @type {number} */ times) => () =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: {},
+        resolutionOrder: [
+          {
+            type: "set",
+            name: "base",
+            sources: Array.from({ length: times }, () => ({
+              $ref: "base.tokens.json",
+            })),
+          },
+        ],
+      },
+      "base.tokens.json": { $type: "number", ...thousand },
+    });
+  assert.doesNotThrow(repeated(200));
+  for (const times of [201, 1000])
+    assert.deepEqual(issuesOf(repeated(times)), [
+      {
+        file: "design.resolver.json",
+        message: TOKEN_COUNT,
+      },
+    ]);
 });
