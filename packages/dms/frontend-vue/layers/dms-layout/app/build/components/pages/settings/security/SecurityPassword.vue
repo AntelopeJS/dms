@@ -70,6 +70,11 @@ const isNewTouched = ref(false);
 const isConfirmTouched = ref(false);
 
 const hasPassword = computed(() => overview.value?.hasPassword ?? true);
+const description = computed(() =>
+  overview.value?.hasPassword
+    ? "$page.settings.security.password_description_with_current"
+    : "$page.settings.security.password_description",
+);
 const otherSessions = computed(() =>
   Math.max(0, (overview.value?.activeSessions ?? 1) - 1),
 );
@@ -184,7 +189,7 @@ async function submit(): Promise<void> {
     id="password"
     class="scroll-mt-6"
     title="$page.settings.security.password_title"
-    description="$page.settings.security.password_description"
+    :description="description"
   >
     <SecurityEditPanel
       v-model:open="isEditing"

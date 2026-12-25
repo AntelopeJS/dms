@@ -10,6 +10,9 @@ import {
   watch,
   type App,
 } from "vue";
+import { router } from "@inertiajs/vue3";
+import english from "../layers/dms-auth/i18n/locales/auth-en-GB.json";
+import french from "../layers/dms-auth/i18n/locales/auth-fr-FR.json";
 import { usePasswordStrength } from "../layers/dms-ui/app/composables/usePasswordStrength";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
@@ -136,6 +139,8 @@ async function mountAndOpen(): Promise<void> {
 }
 
 beforeEach(() => {
+  overview.value = { hasPassword: true, activeSessions: 1 };
+  vi.spyOn(router, "replace").mockImplementation(() => {});
   installAuthSettingsRuntime();
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
@@ -173,8 +178,36 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   host.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+/** The section's description, as each locale words it. */
+function descriptions(): string[] {
+  const key = defined(
+    host.querySelector("[description]")?.getAttribute("description"),
+  );
+  return [english, french].map((locale) => {
+    const texts = locale.page.settings.security;
+    return key.endsWith("_with_current")
+      ? texts.password_description_with_current
+      : texts.password_description;
+  });
+}
+
+it.each([
+  [true, true],
+  [false, false],
+])(
+  "asks for the current password in its description only when one is set: %s",
+  async (hasPassword, asks) => {
+    overview.value = { hasPassword, activeSessions: 1 };
+    await mountAndOpen();
+    const [en, fr] = descriptions();
+    expect(en?.includes("current password")).toBe(asks);
+    expect(fr?.includes("mot de passe actuel")).toBe(asks);
+  },
+);
 
 it("flags every empty field on submit, the first one focused, and sends nothing", async () => {
   await mountAndOpen();
