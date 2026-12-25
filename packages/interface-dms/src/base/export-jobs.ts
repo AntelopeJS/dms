@@ -164,9 +164,10 @@ export interface RunExportJobOptions<TContext = unknown> {
    * Writes the file to `localPath`. It runs in the background: `runExportJob`
    * returns its ticket without waiting for it. When it throws or runs past
    * `maxExecutionTimeMs`, the DMS deletes what it wrote and marks the job
-   * failed. When its server stops first, the next DMS that starts on the same
-   * database marks the job failed, once that server has been silent for
-   * `provisioningLease.staleAfterMs`, a minute by default.
+   * failed. When its server stops first, a DMS running on the same database
+   * marks the job failed, once that server has been silent for
+   * `provisioningLease.staleAfterMs`, a minute by default. When none runs, the
+   * next one to start does it.
    *
    * A returned summary is stored on the job and surfaced to its consumers.
    * `void` rather than `undefined`, which would reject the generators that
