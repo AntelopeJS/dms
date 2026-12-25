@@ -29,6 +29,7 @@ import type { ClassDeclaration, SourceFile } from "ts-morph";
 import { resolveBlockTarget } from "./block-target";
 import { errorText } from "./map-resources-pages";
 import {
+  blockNameIssue,
   checkVersion,
   commit,
   isError,
@@ -42,7 +43,7 @@ import {
   pageDescriptionWarnings,
   stagePage,
 } from "./ops-blocks";
-import { isIdentifier, parseBlockPath } from "./paths";
+import { parseBlockPath } from "./paths";
 import { runQueryPreview } from "./query-preview";
 import { blockWriteIssues } from "./block-write-checks";
 import { findResourceRecord } from "./resource-index";
@@ -116,11 +117,9 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
     const names = new Set<string>();
     blocks.forEach((block, index) => {
       const at = `${pointer}/${index}`;
-      if (!isIdentifier(block.name)) {
-        issues.push({
-          pointer: `${at}/name`,
-          message: `"${String(block.name)}" is not a valid block name; expected an identifier`,
-        });
+      const misnamed = blockNameIssue(block.name, `${at}/name`);
+      if (misnamed) {
+        issues.push(misnamed);
       } else if (names.has(block.name)) {
         issues.push({
           pointer: `${at}/name`,

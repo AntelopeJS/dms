@@ -168,7 +168,6 @@ const MISNAMED: (Operation & { pointer: string })[] = [
 let app: Fixture;
 let emptyPage = "";
 
-/** The page holding `statics` by name, with `imports` beside the ones it was created with. */
 function pageOf(statics: Record<string, string>, imports = ""): string {
   const members = Object.entries(statics)
     .map(([name, value]) => `  static ${name} = ${value};\n`)

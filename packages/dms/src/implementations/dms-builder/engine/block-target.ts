@@ -68,6 +68,13 @@ function unwrapBlock(
       detail: unwrapped.opaqueReason ?? "",
     };
   }
+  if (rootExpr.getSourceFile() !== expr.getSourceFile()) {
+    return {
+      ok: false,
+      reason: "opaque",
+      detail: "declared in another file",
+    };
+  }
   return {
     ok: true,
     chain,

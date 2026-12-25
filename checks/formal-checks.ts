@@ -184,7 +184,7 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/mcp/tools/mockup-apply-to-page.ts",
       "packages/dms/src/mcp/tools/index.ts",
       "packages/dms/src/mockup/apply-to-page.ts",
-      "packages/dms/src/implementations/dms-builder/engine/configure-target.ts",
+      "packages/dms/src/implementations/dms-builder/engine/ops.ts",
     ],
     files: [
       ".agents/skills/formal-block-writes-judge-request-targets/**",
