@@ -5,7 +5,8 @@ import { defineScenes } from "@antelopejs/tooling-configs/capture";
  * runs first and creates the administrator every other scene signs in as,
  * except the signed-out sign-in page. The label of the last onboarding button
  * depends on the frontend's build mode, so the onboarding only waits for the
- * title of that step.
+ * title of that step. The mockup overview waits for the last of its seventeen
+ * page previews, so the shot holds them all.
  */
 export default defineScenes([
   {
@@ -178,7 +179,13 @@ export default defineScenes([
   {
     id: "mockup-overview",
     route: "/studio/helio-ops",
-    steps: [{ action: "wait", selector: "[data-dms-mockup-overview-frame]" }],
+    steps: [
+      { action: "wait", selector: "[data-dms-mockup-overview-frame]" },
+      {
+        action: "wait",
+        selector: "[data-dms-mockup-overview-capture] >> nth=16",
+      },
+    ],
     output: "packages/dms/docs/images/captures/mockup-overview.webp",
   },
   {
