@@ -381,7 +381,7 @@ export function dataApiFieldText(
   symbols.push("Access", "AccessMode");
   const ts = field.dbField?.ts ?? dbTypeFor(field.dataType).ts;
   return {
-    text: fieldDeclaration(decorators, `${field.name}: ${ts}`),
+    text: fieldDeclaration(decorators, `${propertyName(field.name)}: ${ts}`),
     symbols,
   };
 }

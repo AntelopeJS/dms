@@ -188,6 +188,54 @@ function createsChangesAndRemovesFields(): void {
     }
   });
 
+  it("refuses adding a field whose name is not a plain identifier, so a crafted name cannot inject members into the generated DataAPI class (fails when AddField emits field.name into data-api.ts unquoted)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const crafted =
+      "pwned: string; static evil = ((globalThis as any).__DMS_FIELD_INJECTION__ = true); declare junk";
+    const result = await AddField("order", {
+      name: crafted,
+      dataType: { $dataType: "string" },
+    });
+
+    expect(result.ok, "the crafted field name was accepted").to.equal(false);
+    if (!result.ok && result.error.code === "invalid_config") {
+      const message = result.error.issues
+        .map((issue) => issue.message)
+        .join(" ");
+      expect(message, "the refusal names the field").to.contain("pwned");
+    } else {
+      throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
+    }
+    expect(
+      app.read("order/data-api.ts"),
+      "nothing of the crafted name reached the generated file",
+    ).to.not.contain("static evil");
+  });
+
+  it("refuses creating a resource whose field name is not a plain identifier (fails when CreateResource emits field.name into data-api.ts unquoted)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const crafted =
+      "pwned: string; static evil = ((globalThis as any).__DMS_FIELD_INJECTION__ = true); declare junk";
+    const result = await CreateResource({
+      name: "widget",
+      fields: [{ name: crafted, dataType: { $dataType: "string" } }],
+    });
+
+    expect(result.ok, "the crafted field name was accepted").to.equal(false);
+    if (!result.ok && result.error.code === "invalid_config") {
+      const message = result.error.issues
+        .map((issue) => issue.message)
+        .join(" ");
+      expect(message, "the refusal names the field").to.contain("pwned");
+    } else {
+      throw new Error(`expected invalid_config, got ${JSON.stringify(result)}`);
+    }
+    expect(
+      app.exists("widget/data-api.ts"),
+      "no resource file was written",
+    ).to.equal(false);
+  });
+
   it("drops a field from the table when it is removed", async function () {
     this.timeout(OP_TIMEOUT);
     expectOk(await RemoveField("order#status"), "RemoveField");
