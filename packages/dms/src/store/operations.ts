@@ -1,7 +1,11 @@
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
+import {
+  LoadModule,
+  type ModuleDeclarationChanges,
+  type ModuleDefinition,
+} from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
-import { removeFrontendModulesUnder } from "./internal/frontend/frontend-modules";
 import { setStoreOperationRunning } from "./activity";
 import { findCatalogEntry } from "./catalog";
 import { signalModulesChanged } from "./changes";
@@ -29,6 +33,7 @@ import {
   listRuntimeModules,
   loadStoreModule,
   packageRuntimeId,
+  pinnedDefinition,
   type StoreModuleLoad,
   unloadStoreModule,
 } from "./runtime";
@@ -53,10 +58,12 @@ interface OperationContext {
   projectPath: string;
   /** The module's key in antelope.config.ts, existing or about to be. */
   key: string;
-  /** The entry as it was before the operation, restored if it fails. */
+  /** The entry as it was before the operation. */
   declaration?: StoreDeclaration;
-  /** The entry the operation wrote, if it got that far. */
-  written: boolean;
+  /** The module as it ran before the operation, run again if it fails. */
+  previous?: ModuleDefinition;
+  /** Whether the operation started to load the module, undone on failure. */
+  loadStarted: boolean;
   /** Modules the owner picked for the interfaces the release misses. */
   dependencies: StoreDependencyChoice[];
   /** Keys of the dependencies this operation loaded, undone on failure. */
@@ -113,6 +120,7 @@ async function load(
   config?: StoreModuleLoad["config"],
 ): Promise<void> {
   setStep("load");
+  context.loadStarted = true;
   await loadStoreModule(context.key, {
     package: context.catalogEntry.package,
     range,
@@ -121,22 +129,22 @@ async function load(
   removedLayers.delete(context.id);
 }
 
-async function unload(context: OperationContext): Promise<void> {
-  setStep("unload");
-  const module = await describeRuntimeModule(context.key);
-  if (!module || !isLive(module)) return;
-  await unloadStoreModule(context.key);
-  const removed = removeFrontendModulesUnder(module.localPath);
+async function takeDown(context: OperationContext): Promise<void> {
+  const removed = await unloadStoreModule(context.key);
   if (removed.length > 0) removedLayers.set(context.id, removed);
 }
 
-async function writeEntry(
+async function unload(context: OperationContext): Promise<void> {
+  setStep("unload");
+  await takeDown(context);
+}
+
+async function save(
   context: OperationContext,
-  write: () => Promise<void>,
+  changes: ModuleDeclarationChanges,
 ): Promise<void> {
   setStep("save");
-  context.written = true;
-  await write();
+  await saveDeclaration(context.key, changes);
 }
 
 /**
@@ -196,9 +204,7 @@ async function runInstall(context: OperationContext): Promise<void> {
   await installDependencies(context, release);
   const range = caretRange(release);
   await load(context, range);
-  await writeEntry(context, () =>
-    saveDeclaration(context.key, declarationFor(context, range)),
-  );
+  await save(context, declarationFor(context, range));
 }
 
 async function runUpdate(context: OperationContext): Promise<void> {
@@ -212,29 +218,24 @@ async function runUpdate(context: OperationContext): Promise<void> {
   const range = caretRange(release);
   await unload(context);
   if (!declaration.disabled) await load(context, range, declaration.config);
-  await writeEntry(context, () =>
-    saveDeclaration(context.key, declarationFor(context, range)),
-  );
+  await save(context, declarationFor(context, range));
 }
 
 async function runEnable(context: OperationContext): Promise<void> {
   const declaration = requireDeclaration(context);
   await load(context, declaration.range, declaration.config);
-  await writeEntry(context, () =>
-    saveDeclaration(context.key, { disabled: undefined }),
-  );
+  await save(context, { disabled: undefined });
 }
 
 async function runDisable(context: OperationContext): Promise<void> {
   await unload(context);
-  await writeEntry(context, () =>
-    saveDeclaration(context.key, { disabled: true }),
-  );
+  await save(context, { disabled: true });
 }
 
 async function runUninstall(context: OperationContext): Promise<void> {
   await unload(context);
-  await writeEntry(context, () => removeDeclaration(context.key));
+  setStep("save");
+  await removeDeclaration(context.key);
 }
 
 /** Brings the runtime in line with antelope.config.ts for one module. */
@@ -278,22 +279,10 @@ const PRECONDITIONS: Record<
   apply: (entry) => entry !== undefined,
 };
 
-/** Puts the entry back as it was before the operation wrote it. */
-async function restoreDeclaration(context: OperationContext): Promise<void> {
-  const previous = context.declaration;
-  if (!previous) {
-    await removeDeclaration(context.key);
-    return;
-  }
-  await saveDeclaration(context.key, {
-    source: declarationFor(context, previous.range).source,
-    disabled: previous.disabled ? true : undefined,
-  });
-}
-
 /**
- * Leaves the platform as the operation found it: the config entry as it was,
- * and the previous version running again when it ran before.
+ * Leaves the platform as the operation found it: what it loaded is taken down,
+ * and the module runs again as it did when it ran before. Its config entry
+ * needs nothing: an operation writes it last, so one that failed did not.
  */
 async function rollback(context: OperationContext): Promise<void> {
   await rollbackModule(context);
@@ -304,17 +293,11 @@ async function rollback(context: OperationContext): Promise<void> {
 }
 
 async function rollbackModule(context: OperationContext): Promise<void> {
-  if (context.written) await restoreDeclaration(context);
-  const previous = context.declaration;
-  const live = isLive(await describeRuntimeModule(context.key));
-  if (!previous && live) await unloadStoreModule(context.key);
-  if (previous && !previous.disabled && !live) {
-    await loadStoreModule(context.key, {
-      package: context.catalogEntry.package,
-      range: previous.range,
-      config: previous.config,
-    });
-  }
+  if (context.loadStarted) await takeDown(context);
+  if (!context.previous) return;
+  if (isLive(await describeRuntimeModule(context.key))) return;
+  await LoadModule(context.key, context.previous, true);
+  removedLayers.delete(context.id);
 }
 
 async function execute(
@@ -371,7 +354,8 @@ async function prepareContext(
     projectPath,
     key,
     declaration,
-    written: false,
+    previous: await pinnedDefinition(key),
+    loadStarted: false,
     dependencies: options.dependencies ?? [],
     installedDependencies: [],
   };
