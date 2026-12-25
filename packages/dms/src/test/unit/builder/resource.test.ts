@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "chai";
 import {
   AddField,
@@ -247,6 +249,50 @@ function createsChangesAndRemovesFields(): void {
   });
 }
 
+function keepsAResourceInItsFolder(): void {
+  it("refuses a resource whose name leads out of the folder it is created in, whichever folder that is, and writes nothing (fails when the name is joined to the folder unchecked)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const fields = [{ name: "title", dataType: { $dataType: "string" } }];
+    const barrel = app.read("index.ts");
+    for (const { name, location } of [
+      { name: "../stray" },
+      { name: "../../stray", location: "order" },
+      { name: "nested/../../stray" },
+    ]) {
+      const result = await CreateResource({ name, location, fields });
+      expect(result.ok, name).to.equal(false);
+      expect(!result.ok && result.error.code, name).to.equal("invalid_config");
+    }
+    expect(fs.existsSync(path.join(app.root, "stray"))).to.equal(false);
+    expect(app.read("index.ts")).to.equal(barrel);
+  });
+
+  it("refuses a resource placed through a link that leaves the sources, and creates one in a nested folder of them (fails when the path is compared before its links are followed, or when every nested name is refused)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const fields = [{ name: "title", dataType: { $dataType: "string" } }];
+    const outside = path.join(app.root, "elsewhere");
+    const link = path.join(app.root, "src", "linked");
+    fs.mkdirSync(outside);
+    fs.symlinkSync(outside, link, "junction");
+    try {
+      const refused = await CreateResource({
+        name: "stray",
+        location: "linked",
+        fields,
+      });
+      expect(!refused.ok && refused.error.code).to.equal("invalid_config");
+      expect(fs.existsSync(path.join(outside, "stray"))).to.equal(false);
+    } finally {
+      fs.rmSync(link);
+    }
+    expectOk(
+      await CreateResource({ name: "nested/invoice", fields }),
+      "CreateResource in a nested folder",
+    );
+    expect(app.exists("nested/invoice/database.ts")).to.equal(true);
+  });
+}
+
 describe("resources and their fields, what a data source reads from and the source editor offers as measures, groupings and filters, including the aspects that decide whether a field may be sorted or filtered on at all", () => {
   before(async function () {
     this.timeout(120_000);
@@ -270,4 +316,5 @@ describe("resources and their fields, what a data source reads from and the sour
 
   emitsTheResourceAndAddsFields();
   createsChangesAndRemovesFields();
+  keepsAResourceInItsFolder();
 });

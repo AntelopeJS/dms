@@ -249,3 +249,42 @@ describe("building a module scaffolded from the project's tsconfig", () => {
     expect(entry).to.match(/^exports\.construct = construct;$/m);
   });
 });
+
+describe("scaffolding a module only in the project's own source folders", () => {
+  inProjectRoot();
+
+  it("refuses a path that follows a link out of the project, and one in node_modules or a hidden folder (fails when the path is compared before its links are followed)", () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "dms-outside-"));
+    try {
+      fs.mkdirSync(path.join(root, "node_modules"));
+      for (const link of ["linked", path.join("node_modules", "pkg")]) {
+        fs.symlinkSync(outside, path.join(root, link), "junction");
+      }
+      for (const target of [
+        "linked/m",
+        "linked/deep/m",
+        "node_modules/pkg/m",
+        "node_modules/m",
+        ".git/m",
+      ]) {
+        expect(() => scaffoldLocalModule("m", target), target).to.throw(
+          "is no source folder of the project",
+        );
+      }
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("scaffolds through a link that stays in the project (fails when every link is refused)", () => {
+    fs.mkdirSync(path.join(root, "packages"));
+    fs.symlinkSync(
+      path.join(root, "packages"),
+      path.join(root, "modules"),
+      "junction",
+    );
+    expect(scaffoldLocalModule("m", "modules/m").root).to.equal(
+      path.join(root, "modules", "m"),
+    );
+  });
+});

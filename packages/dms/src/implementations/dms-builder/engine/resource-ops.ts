@@ -166,17 +166,22 @@ function resolveResourcePlacement(
   if (!isString(baseDir)) {
     return baseDir;
   }
-  const mapped = mappedConnectionOfFile(baseDir);
+  const folder = resolveWithinSrc(baseDir, input.name);
+  if (folder === undefined) {
+    return invalidConfig<CreateData>(
+      `resource name "${input.name}" leaves the folder it is created in; choose the folder with location`,
+    );
+  }
+  const mapped = mappedConnectionOfFile(folder);
   if (mapped) {
     return invalidConfig<CreateData>(
-      `module "${moduleOfFile(baseDir)?.id}" mirrors the "${mapped}" database, where no table is created; map its relations with MapResources`,
+      `module "${moduleOfFile(folder)?.id}" mirrors the "${mapped}" database, where no table is created; map its relations with MapResources`,
     );
   }
   const barrel = findNearestBarrel(project, baseDir);
   if (!barrel) {
     return unsupported<CreateData>("no root barrel (src/index.ts) found");
   }
-  const folder = path.join(baseDir, input.name);
   return {
     folder,
     files: {

@@ -7,6 +7,7 @@ import { DATA_PAGE_SIZE, EVERY_LANGUAGE } from "../data/constants";
 import type { ActionTable } from "./catalogue";
 import { LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
 import { reachesHidden } from "./hidden";
+import { ActionRefusal } from "./refusal";
 
 const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;
@@ -122,13 +123,27 @@ function valueAt(row: ActionRow, path: string): JsonValue | undefined {
   return value;
 }
 
-/** A target URL with its `{{row.<field>}}` tokens filled from the row; `{{row.id}}` reads the row id. */
+/** A path segment a URL drops, or climbs out of its parent with. */
+const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
+
+function dotSegments(url: string): number {
+  const [path = ""] = url.split(/[?#]/, 1);
+  return path.split("/").filter((segment) => DOT_SEGMENT.test(segment)).length;
+}
+
+/**
+ * A target URL with its `{{row.<field>}}` tokens filled from the row;
+ * `{{row.id}}` reads the row id.
+ *
+ * @throws ActionRefusal when a value makes a path segment `.` or `..`, which
+ * would send the request to another route than the action's.
+ */
 export function fillRowTokens(
   url: string,
   row: ActionRow,
   rowId: string,
 ): string {
-  return url.replace(
+  const filled = url.replace(
     new RegExp(ROW_TOKEN.source, "g"),
     (_token, path: string) => {
       if (path === "id") return encodeURIComponent(rowId);
@@ -137,6 +152,13 @@ export function fillRowTokens(
       );
     },
   );
+  if (dotSegments(filled) > dotSegments(url)) {
+    throw new ActionRefusal(
+      "bad_row_value",
+      `The row ${rowId} holds "." or ".." in a field the action's address reads, so the action cannot run on it: a member corrects the field in the dashboard first.`,
+    );
+  }
+  return filled;
 }
 
 /** `url` with the selection appended as `ids=`. */
