@@ -3,6 +3,7 @@ import { ownValue } from "#dms-core/app/utils/own-value";
 import { isVNode, type VNodeChild } from "vue";
 import { isString, isNumber } from "#dms-core/app/utils/type-check";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
+import { recordValue } from "../../composables/data-types/cellHelpers";
 import type { FormField } from "../../../composables/form/types/field";
 import {
   isEmptyFormValue,
@@ -47,7 +48,11 @@ function wordValue(
   if (dataType?.displayComponent && !dataType.formatter) return undefined;
   const formatter = dataType?.formatter?.default;
   if (formatter) {
-    const worded = formatter(raw, locale.value, props.field.component.options);
+    const worded = formatter(
+      recordValue(raw),
+      locale.value,
+      props.field.component.options,
+    );
     return isVNode(worded) || isString(worded) ? worded : undefined;
   }
   if (isString(raw) || isNumber(raw)) return String(raw);

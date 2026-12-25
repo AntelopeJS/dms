@@ -38,6 +38,34 @@ export function childOf(value: Parameters<DataTypeFormatter>[0]): VNodeChild {
   return String(value);
 }
 
+const NODE_MARK = "__v_isVNode";
+
+function holdsNodeMark(value: NonNullable<Row>): boolean {
+  const seen = new Set<object>();
+  const pending: object[] = [value];
+  for (let level = pending.pop(); level; level = pending.pop()) {
+    if (Object.hasOwn(level, NODE_MARK)) return true;
+    if (seen.has(level)) continue;
+    seen.add(level);
+    for (const child of Object.values(level))
+      if (isObject(child) && child !== null) pending.push(child);
+  }
+  return false;
+}
+
+/**
+ * `value`, which a record holds, as data to draw. A value that would pass for
+ * a node of Vue, or holds one, is drawn as `[object Object]`: Vue draws an
+ * object marked as a node as the element it names, wherever it comes from.
+ */
+export function recordValue(
+  value: Parameters<DataTypeFormatter>[0],
+): Parameters<DataTypeFormatter>[0] {
+  return isObject(value) && value !== null && holdsNodeMark(value)
+    ? Object.prototype.toString.call(value)
+    : value;
+}
+
 export const readRowField = (
   row: Row,
   field: string | undefined,
