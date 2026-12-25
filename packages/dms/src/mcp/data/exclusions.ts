@@ -55,8 +55,9 @@ export async function readExcludedFields(
 /**
  * A table as the data tools serve it: the columns its workspace excludes
  * marked redacted, besides those its code marks `ai: false`, and its
- * free-text search off when any column is redacted, since a search may match
- * the hidden field.
+ * free-text search off when its workspace excludes any field of its route,
+ * listed or not, or any column is redacted, since a search may match the
+ * hidden field.
  */
 export function withExclusions(
   table: DataTable,
@@ -71,7 +72,7 @@ export function withExclusions(
   const hasRedacted = columns.some((column) => column.redacted === true);
   return {
     ...table,
-    searchable: table.searchable && !hasRedacted,
+    searchable: table.searchable && !hasRedacted && fields.size === 0,
     columns,
   };
 }

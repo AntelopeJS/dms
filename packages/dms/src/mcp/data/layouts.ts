@@ -83,6 +83,7 @@ const TableViewOptionsSchema = z.object({
   caption: z.string().optional().catch(undefined),
   columns: z.array(z.unknown()),
   searchable: z.boolean().optional().catch(undefined),
+  searchableByAi: z.boolean().optional().catch(undefined),
   archiveMode: z.boolean().optional().catch(undefined),
   rowActions: z
     .object({ showArchived: z.boolean().optional().catch(undefined) })
@@ -148,6 +149,7 @@ export interface DataTable {
   location: string;
   /** The table's caption, a translation key when it starts with `$`. */
   caption?: string;
+  /** Whether an agent may search it: its route searches, and no field hidden from AI is among those it could match. */
   searchable: boolean;
   columns: DataColumn[];
   archive?: { canView: boolean };
@@ -212,18 +214,27 @@ function listedColumns(columns: unknown[]): DataColumn[] {
   return listed;
 }
 
+/** Whether a column, listed or not, is kept from AI by its code. */
+function hidesColumn(columns: unknown[]): boolean {
+  return columns.some(
+    (entry) => ColumnSchema.safeParse(entry).data?.ai === false,
+  );
+}
+
 function tableOf(
   id: string,
   options: z.infer<typeof TableViewOptionsSchema>,
 ): DataTable {
   const columns = listedColumns(options.columns);
+  const searchable =
+    options.searchableByAi !== false && !hidesColumn(options.columns);
   if (options.source !== undefined) {
     const source = sourceOf(options.source);
     return {
       id,
       location: options.location,
       caption: options.caption,
-      searchable: source.search,
+      searchable: searchable && source.search,
       columns: columns.map((column) => ({
         ...column,
         sortable: column.sortable && source.sort,
@@ -235,7 +246,7 @@ function tableOf(
     id,
     location: options.location,
     caption: options.caption,
-    searchable: options.searchable === true,
+    searchable: searchable && options.searchable === true,
     columns,
     archive:
       options.archiveMode === true

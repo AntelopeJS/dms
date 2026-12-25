@@ -10,17 +10,17 @@ const TECHNICAL_TABLES: readonly RegExp[] = [
   /^_/,
 ];
 
-/** Columns named like a secret, which no page shows (F2). */
+/** Words of a column named like a secret, which no page shows (F2), read in its name's snake_case. */
 const SECRET_COLUMNS: readonly RegExp[] = [
-  /^password$/,
-  /^passwd$/,
-  /^pwd$/,
+  /password|passwd|passphrase/,
+  /(?:^|_)(?:pwd|salt|secret|token)(?:_|$)/,
+  /(?:access|api|auth|bearer|refresh|session)_?tokens?(?:_|$)/,
+  /(?:^|_)(?:access|api|encryption|private|signing)_?key(?:_|$)/,
   /_hash$/,
-  /^salt$/,
-  /^token$/,
-  /^secret$/,
-  /^api_key$/,
 ];
+
+/** What a column says about a secret without holding it: when it changed, how many there are, whether there is one. */
+const ABOUT_A_SECRET = /^(?:has|is)_|_(?:at|count|date|on)$/;
 
 /** Columns that name a row for a person: a person's or a thing's name, a title. */
 const HUMAN_LABELS: readonly string[] = [
@@ -46,6 +46,14 @@ const IMPLIED_REFERENCE = /^(.+?)(?:_id|_ref|_code|id)$/;
 /** A camelCase boundary, as a document field spells `orderRef`: read as `order_ref`. */
 const CAMEL_BOUNDARY = /([a-z0-9])([A-Z])/g;
 
+/** A name's words in lower case, joined by `_`, however the database spells it. */
+function snakeCase(name: string): string {
+  return name
+    .replace(CAMEL_BOUNDARY, "$1_$2")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "_");
+}
+
 /** A comment's first sentence titles a page or a column when it is at most this long (L2). */
 const TITLE_LENGTH = 40;
 const SENTENCE_END = /[.\n]/;
@@ -63,7 +71,11 @@ export function isHumanLabelName(name: string): boolean {
 }
 
 export function isSecretColumn(name: string): boolean {
-  return SECRET_COLUMNS.some((pattern) => pattern.test(name.toLowerCase()));
+  const snake = snakeCase(name);
+  return (
+    !ABOUT_A_SECRET.test(snake) &&
+    SECRET_COLUMNS.some((pattern) => pattern.test(snake))
+  );
 }
 
 /** The preferred label among candidates, and whether the choice was a tie broken by order. */

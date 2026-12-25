@@ -12,6 +12,7 @@ import type { TableViewFormPageUrls } from "./option-forms";
 import type { TableViewExpandableSerialized } from "./option-expandable";
 import type { TableViewFooterSerialized } from "./option-footer";
 import type { TableViewEmptyStatesSerialized } from "./option-empty-states";
+import type { TableViewSearchSerialized } from "./option-search";
 import type { TableViewSourceSerialized } from "../source";
 import type { TableViewOptions } from "./option-contract";
 
@@ -20,22 +21,25 @@ import type { TableViewOptions } from "./option-contract";
  * forms, buttons, tabs and views the caller lacks the permission for, and sends
  * `false` for a built-in row action.
  */
-export interface TableViewOptionsSerialized extends Omit<
-  TableViewOptions,
-  | "columns"
-  | "customButtons"
-  | "rowActions"
-  | "kanban"
-  | "displays"
-  | "formSlots"
-  | "forms"
-  | "expandable"
-  | "tabs"
-  | "tabsFrom"
-  | "views"
-  | "footer"
-  | "emptyStates"
-> {
+export interface TableViewOptionsSerialized
+  extends
+    Omit<
+      TableViewOptions,
+      | "columns"
+      | "customButtons"
+      | "rowActions"
+      | "kanban"
+      | "displays"
+      | "formSlots"
+      | "forms"
+      | "expandable"
+      | "tabs"
+      | "tabsFrom"
+      | "views"
+      | "footer"
+      | "emptyStates"
+    >,
+    TableViewSearchSerialized {
   /**
    * Whether the controller mounts the three routes of
    * `TableViewRoutes.ExportRoutes`, and the caller may export.
@@ -43,8 +47,6 @@ export interface TableViewOptionsSerialized extends Omit<
   enableTableExport: boolean;
   /** Whether the controller mounts both the `import` and the `new` routes, and the caller may add rows. */
   enableTableImport: boolean;
-  /** Whether the controller declares `@Searchable` fields to search in. */
-  searchable: boolean;
   customButtons?: CustomButtonSerialized[];
   /**
    * Filters set when the table opens. One without a `value` opens the filters

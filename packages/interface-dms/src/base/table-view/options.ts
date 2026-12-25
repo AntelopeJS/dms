@@ -48,6 +48,8 @@ export type { TableViewPaginationMode } from "./internal/option-filtering";
 
 export type { TableViewReorderOptions } from "./internal/option-filtering";
 
+export type { TableViewSearchSerialized } from "./internal/option-search";
+
 export type { TableViewSummaryOperation } from "./internal/option-footer";
 
 export type { TableViewSummaryFormat } from "./internal/option-footer";

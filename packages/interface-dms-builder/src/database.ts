@@ -150,7 +150,7 @@ export interface ConnectionDetails {
   user: string;
   /** Whether the URL holds one, in its user part or as a `password` parameter. */
   hasPassword: boolean;
-  /** The URL parameters, `sslmode` among them, without `password`. */
+  /** The URL parameters, `sslmode` among them, without those that hold a password or a token. */
   options: Record<string, string>;
 }
 

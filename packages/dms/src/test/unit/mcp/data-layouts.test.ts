@@ -75,4 +75,33 @@ describe("[unit] data tools describe a table view's columns", () => {
       },
     ]);
   });
+
+  it("offers no search on a table whose search could match a field hidden from AI that it does not list, or that its server names (fails when only the listed columns are read)", () => {
+    const unlisted = { ...column("cost", false, false), listable: false };
+    const source = { fetchUrl: "/api/feed", capabilities: { search: true } };
+    const columns = [column("code")];
+    const cases = [
+      { options: { columns }, searchable: true },
+      { options: { columns, source }, searchable: true },
+      { options: { columns: [...columns, unlisted] }, searchable: false },
+      { options: { columns, searchableByAi: false }, searchable: false },
+      { options: { columns: [unlisted], source }, searchable: false },
+    ];
+    for (const { options, searchable } of cases) {
+      const [table] = servedTables({
+        components: {
+          content: {
+            componentName: TABLE_VIEW_COMPONENT_NAME,
+            options: {
+              location: "/api/products",
+              searchable: true,
+              ...options,
+            },
+            children: [],
+          },
+        },
+      });
+      expect(table?.searchable, JSON.stringify(options)).to.equal(searchable);
+    }
+  });
 });
