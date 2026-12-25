@@ -1,11 +1,14 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import type { SiteLayoutPayload } from "../../implementations/dms/page";
 import { internal } from "../../implementations/dms-notifications";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { SendableNotification } from "@antelopejs/interface-dms/notifications/sendable";
 import type { NotificationSubjectInfo } from "@antelopejs/interface-dms/notifications/types";
 import { authorizedClient, registerUser } from "../helpers/auth";
+import { defined } from "../helpers/defined";
 import { createClient } from "../helpers/http";
 import { resetDatabase } from "../helpers/db";
 import { parseBody } from "../helpers/parse-body";
@@ -56,6 +59,10 @@ const SiteLayoutBody = z.object({
     ),
   }),
 }) satisfies z.ZodType<SiteLayoutSlice>;
+
+const AccountSummaryBody = z.object({
+  items: z.array(z.object({ id: z.string(), value: z.unknown() })),
+});
 
 interface PageLayoutResponse {
   components: PageLayout["components"];
@@ -133,6 +140,25 @@ describe("[integration] a member without a role and their own settings", () => {
         response.status,
         `${path}: ${JSON.stringify(response.data)}`,
       ).to.equal(HTTP_OK);
+    }
+  });
+
+  it("reads their account summary with a stored language that is no language tag (fails when naming the language throws)", async () => {
+    const users = GetModel(UserModel);
+    const { language } = defined(await users.get(memberId));
+    await users.update(memberId, { language: "not a tag" });
+    try {
+      const response = await member.get(
+        pageRoutePath(SETTINGS_OVERVIEW, "/account-summary"),
+      );
+      expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+      expect(
+        parseBody(AccountSummaryBody, response).items.find(
+          ({ id }) => id === "language",
+        )?.value,
+      ).to.equal("not a tag");
+    } finally {
+      await users.update(memberId, { language });
     }
   });
 

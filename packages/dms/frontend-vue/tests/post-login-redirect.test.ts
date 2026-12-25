@@ -15,7 +15,9 @@ function stubEmailValidation(mustValidateEmail: boolean) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: { setLocale } }));
+  vi.stubGlobal("useDmsApp", () => ({
+    $i18n: { setLocale, locales: { value: [{ code: "en" }, { code: "fr" }] } },
+  }));
   vi.stubGlobal("useDmsUserSession", () => ({
     fetch: refreshUser,
     user: { value: { language: "fr" } },
@@ -50,6 +52,25 @@ describe("post-login redirect", () => {
       defined(refreshLayout.mock.invocationCallOrder[0]),
     );
   });
+
+  it.each([
+    { language: "fr-CA", locale: "fr" },
+    { language: "not a tag", locale: undefined },
+    { language: "de", locale: undefined },
+  ])(
+    "shows the interface in a language it has for a stored $language",
+    async ({ language, locale }) => {
+      vi.stubGlobal("useDmsUserSession", () => ({
+        fetch: refreshUser,
+        user: { value: { language } },
+      }));
+
+      await usePostLoginRedirect("/reports");
+
+      expect(setLocale.mock.calls).toEqual(locale ? [[locale]] : []);
+      expect(navigateTo).toHaveBeenCalledWith("/reports", {});
+    },
+  );
 
   it("preserves explicit login destinations", async () => {
     await usePostLoginRedirect("/reports");
