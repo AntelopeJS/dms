@@ -373,7 +373,7 @@
           "unlink": "Délier…",
           "unlink_named": "Délier {provider}",
           "unlink_title": "Délier {provider} ?",
-          "unlink_description": "Il n'ouvrira plus votre compte, et vos autres appareils seront déconnectés.",
+          "unlink_description": "Il n'ouvrira plus votre compte, et vos autres appareils seront déconnectés. Vos agents IA devront être connectés à nouveau.",
           "unlink_confirm": "Délier",
           "unlinked": "{provider} délié",
           "error": "Le fournisseur n'a pas pu être délié."

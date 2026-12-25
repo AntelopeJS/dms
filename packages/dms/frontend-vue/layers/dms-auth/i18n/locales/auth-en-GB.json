@@ -373,7 +373,7 @@
           "unlink": "Unlink…",
           "unlink_named": "Unlink {provider}",
           "unlink_title": "Unlink {provider}?",
-          "unlink_description": "It no longer signs in to your account, and your other devices are signed out.",
+          "unlink_description": "It no longer signs in to your account, and your other devices are signed out. Your AI agents will need to be connected again.",
           "unlink_confirm": "Unlink",
           "unlinked": "{provider} unlinked",
           "error": "The provider couldn't be unlinked."
