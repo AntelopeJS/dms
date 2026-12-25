@@ -188,7 +188,12 @@ describe("[unit] settings/security — password change asks for the current pass
     expect(harness.user.password).to.equal(NEW_PASSWORD);
     expect(harness.user.passwordChangedAt).to.be.instanceOf(Date);
     expect(harness.user.authKey).to.not.equal(ORIGINAL_AUTH_KEY);
-    expect(harness.userModel.updateCalls).to.equal(1);
+    expect(harness.userModel.written).to.deep.equal([
+      {
+        id: USER_ID,
+        columns: ["passwordChangedAt", "authKey", "_internal"],
+      },
+    ]);
   });
 
   it("signs out every other session and hands this one back a way in", async () => {

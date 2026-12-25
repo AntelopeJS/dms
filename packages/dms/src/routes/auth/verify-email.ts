@@ -8,6 +8,7 @@ import {
   FAILURES_PER_ACCOUNT,
   hasLiveValidationCode,
   LOGIN_WINDOW_MS,
+  writeUser,
 } from "../../utils";
 import { authSchema } from "../../validation";
 
@@ -43,11 +44,11 @@ export async function verifyEmail(
   );
   assert(hasLiveValidationCode(user), 400, "error.token_expired");
 
-  user.isValidated = true;
-  user.validationToken = null;
-  user.validationRequestedAt = null;
-
-  await userModel.update(user);
+  await writeUser(userModel, user, {
+    isValidated: true,
+    validationToken: null,
+    validationRequestedAt: null,
+  });
   await GetModel(SignInAttemptsModel).forgetAccountTries(
     user._id,
     EMAIL_VALIDATION_TRIES.kind,

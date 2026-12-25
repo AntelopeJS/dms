@@ -3,6 +3,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getAuthConfig } from "../../config";
 import { SignInAttemptsModel } from "../../db/models";
+import { writeUser } from "../../utils";
 
 const HTTP_BAD_REQUEST = 400;
 const INVALID_CODE_MESSAGE = "error.invalid_or_expired_token";
@@ -63,9 +64,7 @@ export async function assertResetCode(
     tries <= MAX_RESET_CODE_ATTEMPTS &&
     normalizeResetCode(code) === user.forgotPasswordToken;
   if (!isMatch && tries >= MAX_RESET_CODE_ATTEMPTS) {
-    const account: User = user;
-    account.forgotPasswordToken = null;
-    await userModel.update(account);
+    await writeUser(userModel, user, { forgotPasswordToken: null });
   }
   assert(isMatch, HTTP_BAD_REQUEST, INVALID_CODE_MESSAGE);
   await attempts.clearResetCodeAttempts(user._id);

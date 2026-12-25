@@ -4,6 +4,7 @@ import type { UserModel } from "@antelopejs/interface-dms/auth/db";
 import randomstring from "randomstring";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { SignInAttemptsModel } from "../../db/models";
+import { writeUser } from "../../utils";
 import { authSchema } from "../../validation";
 
 const RATE_LIMIT_MS = 60 * 1000;
@@ -27,13 +28,13 @@ export async function forgotPassword(
     }
   }
 
-  user.forgotPasswordToken = randomstring.generate({
-    length: 6,
-    capitalization: "uppercase",
+  await writeUser(userModel, user, {
+    forgotPasswordToken: randomstring.generate({
+      length: 6,
+      capitalization: "uppercase",
+    }),
+    forgotPasswordRequestedAt: new Date(),
   });
-  user.forgotPasswordRequestedAt = new Date();
-
-  await userModel.update(user);
   await GetModel(SignInAttemptsModel).clearResetCodeAttempts(user._id);
 
   fireAndForget(

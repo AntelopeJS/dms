@@ -19,6 +19,7 @@ import {
   generateCode,
   hashCode,
   hashesMatch,
+  writeUser,
 } from "../../../utils";
 import { securitySchema } from "../../../validation";
 import { assertCurrentPassword } from "./current-password";
@@ -156,11 +157,12 @@ export async function confirmEmailChange(
     pending.email,
     user._id,
   );
-  user.email = available;
-  user.isValidated = true;
-  user.validationToken = null;
-  user.validationRequestedAt = null;
-  await userModel.update(user);
+  await writeUser(userModel, user, {
+    email: available,
+    isValidated: true,
+    validationToken: null,
+    validationRequestedAt: null,
+  });
   await changes.close(user._id);
   fireAndForget(
     notifyEmailChanged(user._id, available),

@@ -4,7 +4,12 @@ import type {
   User,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { notifyPasswordChanged, generateAuthKey } from "../../../utils";
+import {
+  generateAuthKey,
+  notifyPasswordChanged,
+  type UserChanges,
+  writeUser,
+} from "../../../utils";
 import { generateSessionHandoffToken } from "../../../implementations/dms-auth/services";
 import { revokeAgentAccess } from "../../../hooks";
 import { SESSION_HANDOFF_ENDPOINT } from "../../../config/session-handoff";
@@ -135,16 +140,21 @@ export async function revokeSession(
 /**
  * Signs out every session, this one included, rotates the auth key so tokens
  * already issued stop verifying, and ends the account's agent connections.
+ *
+ * @param changes What else to write on the account, in the same write
  */
 export async function revokeAllSessions(
   user: User,
   sessionModel: SessionModel,
   userModel: UserModel,
+  changes: UserChanges = {},
 ): Promise<SessionsRevokedResult> {
+  await writeUser(userModel, user, {
+    ...changes,
+    authKey: generateAuthKey(),
+  });
   const sessions = await sessionModel.getByUserId(user._id);
   await sessionModel.deleteByUserId(user._id);
-  user.authKey = generateAuthKey();
-  await userModel.update(user);
   await revokeAgentAccess(user._id);
   return { success: true, count: sessions.length };
 }
@@ -176,18 +186,21 @@ async function handOffCurrentSession(
  * Signs out every session but the caller's: rotates the auth key, so every
  * token issued so far stops verifying, deletes the other sessions, ends the
  * account's agent connections, and hands the caller's session a way back in
- * (`sessionHandoff`). Whatever else the caller changed on `user` is saved with
- * the new key.
+ * (`sessionHandoff`).
  *
  * @param user The signed-in user
  * @param context User model, session model and the caller's session
+ * @param changes What else to write on the account, in the same write
  */
 export async function revokeOtherSessions(
   user: User,
   context: PasswordChangeContext,
+  changes: UserChanges = {},
 ): Promise<SessionsRevokedResult> {
-  user.authKey = generateAuthKey();
-  await context.userModel.update(user);
+  await writeUser(context.userModel, user, {
+    ...changes,
+    authKey: generateAuthKey(),
+  });
   const count = await deleteOtherSessions(
     user,
     context.sessionModel,
@@ -214,9 +227,10 @@ export async function changePassword(
   const { currentPassword, password } = body;
   await assertCurrentPasswordIfSet(context.userModel, user, currentPassword);
   const passwordChangedAt = new Date();
-  await user.setHashAsync("password", password);
-  user.passwordChangedAt = passwordChangedAt;
-  const revoked = await revokeOtherSessions(user, context);
+  const revoked = await revokeOtherSessions(user, context, {
+    password,
+    passwordChangedAt,
+  });
   fireAndForget(
     notifyPasswordChanged(user._id),
     "password change notification",

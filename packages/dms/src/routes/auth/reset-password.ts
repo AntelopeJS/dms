@@ -20,11 +20,12 @@ export async function resetPassword(
   const { email, token, password } = body;
   const user = await assertResetCode(userModel, email, token);
 
-  user.forgotPasswordToken = null;
-  user.forgotPasswordRequestedAt = null;
-  await user.setHashAsync("password", password);
-  user.passwordChangedAt = new Date();
-  await revokeAllSessions(user, sessionModel, userModel);
+  await revokeAllSessions(user, sessionModel, userModel, {
+    password,
+    passwordChangedAt: new Date(),
+    forgotPasswordToken: null,
+    forgotPasswordRequestedAt: null,
+  });
 
   fireAndForget(
     notifyPasswordReset(user._id, user.email),

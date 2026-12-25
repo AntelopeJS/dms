@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
 import { validateTwoFactorToken } from "@antelopejs/interface-dms/auth";
 import type {
@@ -7,9 +6,9 @@ import type {
 } from "@antelopejs/interface-dms/auth/db";
 import {
   notifyBackupCodeUsed,
+  acceptBackupCode,
+  acceptEmailCode,
   acceptTotpCode,
-  consumeEmailCode,
-  emailCodeMatches,
   isEmailCodeExpired,
 } from "../../utils";
 import type { ClientOrigin } from "../../utils";
@@ -54,21 +53,20 @@ const verifyMethods: Record<
     );
     assert(user.twoFactorEmailCode, 401, "error.2fa_code_expired");
     assert(!isEmailCodeExpired(user), 401, "error.2fa_code_expired");
-    assert(emailCodeMatches(user, code), 401, "error.invalid_2fa_code");
-
-    consumeEmailCode(user);
-    await userModel.update(user);
+    assert(
+      await acceptEmailCode(userModel, user, code),
+      401,
+      "error.invalid_2fa_code",
+    );
   },
 
   async backup({ user, code, userModel }) {
     assert(user.twoFactorBackupCodes?.length > 0, 401, "error.no_backup_codes");
-
-    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
-    const matchIndex = user.twoFactorBackupCodes.indexOf(codeHash);
-    assert(matchIndex >= 0, 401, "error.invalid_backup_code");
-
-    user.twoFactorBackupCodes.splice(matchIndex, 1);
-    await userModel.update(user);
+    assert(
+      await acceptBackupCode(userModel, user, code),
+      401,
+      "error.invalid_backup_code",
+    );
   },
 };
 

@@ -30,6 +30,8 @@ export interface RegionalPreferences {
   dateFormat: UserDateFormat | null;
 }
 
+type RegionalChanges = Partial<Pick<User, keyof RegionalPreferences>>;
+
 type RegionalKey = Exclude<keyof RegionalPreferences, "language">;
 
 const REGIONAL_KEYS: RegionalKey[] = [
@@ -40,28 +42,26 @@ const REGIONAL_KEYS: RegionalKey[] = [
 ];
 
 function assignPreference<K extends RegionalKey>(
-  user: User,
+  target: Pick<RegionalChanges, RegionalKey>,
   key: K,
   value: RegionalPreferences[K] | undefined,
 ): void {
-  if (value === undefined) return;
-  const target: Pick<User, RegionalKey> = user;
-  target[key] = value;
+  if (value !== undefined) target[key] = value;
 }
 
 /**
- * Writes the submitted preferences onto the user row, leaving the ones the
- * body does not name untouched. The caller saves the whole row.
+ * Puts the submitted preferences on `target`, leaving the ones the body does
+ * not name untouched.
  *
- * @param user The stored user, updated in place
+ * @param target The changes to save on an account, or the account itself
  * @param input Validated body of the Language & region page
  */
 export function applyRegionalPreferences(
-  user: User,
+  target: RegionalChanges,
   input: RegionalPreferencesInput,
 ): void {
-  if (input.language) user.language = input.language;
-  for (const key of REGIONAL_KEYS) assignPreference(user, key, input[key]);
+  if (input.language) target.language = input.language;
+  for (const key of REGIONAL_KEYS) assignPreference(target, key, input[key]);
 }
 
 /** The preferences of `user`, unset ones as null. */
