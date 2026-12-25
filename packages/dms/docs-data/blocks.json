@@ -5589,6 +5589,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -5752,6 +5762,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "fillOpacity": {
           "type": "number",
           "optional": true,
@@ -5799,6 +5825,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "fillOpacity",
           "stacked"
         ]
@@ -6317,6 +6344,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -6480,6 +6517,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "stacked": {
           "type": "boolean",
           "optional": true,
@@ -6549,6 +6602,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "stacked",
           "barWidth",
           "roundedCorners",
@@ -7020,6 +7074,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -7182,6 +7246,22 @@
             "group": "appearance",
             "advanced": true
           }
+        },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
         }
       },
       "defaults": {
@@ -7206,7 +7286,8 @@
           "comparisonStyle",
           "smooth",
           "curve",
-          "xaxisType"
+          "xaxisType",
+          "autoYRange.padding"
         ]
       }
     },
@@ -8268,6 +8349,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -8431,6 +8522,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "stacked": {
           "type": "boolean",
           "optional": true,
@@ -8486,6 +8593,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "stacked",
           "columnWidth",
           "roundedCorners"
@@ -9947,6 +10055,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -10110,6 +10228,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "strokeWidth": {
           "type": "number",
           "optional": true,
@@ -10145,6 +10279,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "strokeWidth"
         ]
       }
@@ -10712,6 +10847,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -10875,6 +11020,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "seriesDefs": {
           "type": "array",
           "items": {
@@ -10929,7 +11090,8 @@
           "comparisonStyle",
           "smooth",
           "curve",
-          "xaxisType"
+          "xaxisType",
+          "autoYRange.padding"
         ]
       }
     },
@@ -11790,6 +11952,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "fillOpacity": {
           "type": "number",
           "optional": true,
@@ -11827,6 +12005,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "fillOpacity"
         ]
       }
@@ -12555,6 +12734,16 @@
               "color": {
                 "type": "string",
                 "optional": true
+              },
+              "strokeWidth": {
+                "type": "number",
+                "optional": true,
+                "description": "Line width of this series in pixels."
+              },
+              "strokeDashArray": {
+                "type": "number",
+                "optional": true,
+                "description": "Dash length of this series in pixels; zero draws it solid."
               }
             }
           },
@@ -12718,6 +12907,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "fillOpacity": {
           "type": "number",
           "optional": true,
@@ -12755,6 +12960,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "fillOpacity"
         ]
       }
@@ -13386,6 +13592,22 @@
             "advanced": true
           }
         },
+        "autoYRange": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number",
+              "optional": true,
+              "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+            }
+          },
+          "optional": true,
+          "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+          "ui": {
+            "label": "Auto Y range",
+            "group": "appearance"
+          }
+        },
         "pointSize": {
           "type": "number",
           "optional": true,
@@ -13431,6 +13653,7 @@
           "smooth",
           "curve",
           "xaxisType",
+          "autoYRange.padding",
           "pointSize",
           "showLabels"
         ]

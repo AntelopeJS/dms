@@ -4999,6 +4999,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -5111,6 +5119,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "fillOpacity": {
                   "type": "number",
@@ -5402,6 +5420,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -5514,6 +5540,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "stacked": {
                   "type": "boolean",
@@ -5818,6 +5854,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -5930,6 +5974,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 }
               }
             },
@@ -6345,6 +6399,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -6457,6 +6519,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "stacked": {
                   "type": "boolean",
@@ -7210,6 +7282,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -7322,6 +7402,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "strokeWidth": {
                   "type": "number",
@@ -7609,6 +7699,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -7721,6 +7819,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "seriesDefs": {
                   "type": "array",
@@ -8296,6 +8404,16 @@
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
                 },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
+                },
                 "fillOpacity": {
                   "type": "number",
                   "description": "Opacity of the fill, from 0 (invisible) to 1."
@@ -8741,6 +8859,14 @@
                       },
                       "color": {
                         "type": "string"
+                      },
+                      "strokeWidth": {
+                        "type": "number",
+                        "description": "Line width of this series in pixels."
+                      },
+                      "strokeDashArray": {
+                        "type": "number",
+                        "description": "Dash length of this series in pixels; zero draws it solid."
                       }
                     },
                     "required": [
@@ -8853,6 +8979,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "fillOpacity": {
                   "type": "number",
@@ -9252,6 +9388,16 @@
                     }
                   },
                   "description": "Ticks, label rotation and date format of the X axis."
+                },
+                "autoYRange": {
+                  "type": "object",
+                  "properties": {
+                    "padding": {
+                      "type": "number",
+                      "description": "Room left beyond each bound, as a fraction of its value; 0.08 when left out."
+                    }
+                  },
+                  "description": "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it."
                 },
                 "pointSize": {
                   "type": "number",

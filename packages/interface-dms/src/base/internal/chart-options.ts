@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type BlockOptionsFor, narrowString, ui } from "../block-registry";
 import {
   type ChartAnnotation,
+  type ChartAutoYRange,
   type ChartColorValue,
   CHART_LEGEND_POSITIONS,
   type ChartSeries,
@@ -23,6 +24,15 @@ const yRangeSchema = z.object({
   min: z.number(),
   max: z.number(),
 }) satisfies BlockOptionsFor<YRange>;
+
+const autoYRangeSchema = z.object({
+  padding: z
+    .number()
+    .optional()
+    .describe(
+      "Room left beyond each bound, as a fraction of its value; 0.08 when left out.",
+    ),
+}) satisfies BlockOptionsFor<ChartAutoYRange>;
 
 const xValueSchema = z.union([z.string(), z.number(), z.date()]);
 
@@ -70,6 +80,17 @@ export const chartSeriesSchema = z.object({
   data: z.array(chartPointSchema),
   type: z.nativeEnum(ChartType).optional(),
   color: narrowString<ChartColorValue>().optional(),
+}) satisfies BlockOptionsFor<ChartSeries>;
+
+const strokedSeriesSchema = chartSeriesSchema.extend({
+  strokeWidth: z
+    .number()
+    .optional()
+    .describe("Line width of this series in pixels."),
+  strokeDashArray: z
+    .number()
+    .optional()
+    .describe("Dash length of this series in pixels; zero draws it solid."),
 }) satisfies BlockOptionsFor<ChartSeries>;
 
 const donutRecordSchema = z.object({
@@ -242,6 +263,26 @@ export const baseChartOptions = {
 };
 
 /**
+ * The `staticDataset` option of a chart drawn on an X and a Y axis.
+ *
+ * @internal
+ */
+export const staticSeriesOption = (series: typeof chartSeriesSchema) =>
+  ui(
+    z
+      .array(series)
+      .optional()
+      .describe(
+        "Series shown when no data source is set or it answers no data.",
+      ),
+    {
+      label: "Static series",
+      group: "advanced",
+      widget: "json",
+    },
+  );
+
+/**
  * The options of the charts drawn on an X and a Y axis.
  *
  * @internal
@@ -261,19 +302,7 @@ export const xyChartOptions = {
       widget: "switch",
     },
   ),
-  staticDataset: ui(
-    z
-      .array(chartSeriesSchema)
-      .optional()
-      .describe(
-        "Series shown when no data source is set or it answers no data.",
-      ),
-    {
-      label: "Static series",
-      group: "advanced",
-      widget: "json",
-    },
-  ),
+  staticDataset: staticSeriesOption(strokedSeriesSchema),
   yRange: ui(
     yRangeSchema
       .optional()
@@ -448,5 +477,23 @@ export const roundedCornersOption = () =>
       label: "Rounded corners",
       group: "appearance",
       widget: "switch",
+    },
+  );
+
+/**
+ * The `autoYRange` option of a chart whose value axis can widen.
+ *
+ * @internal
+ */
+export const autoYRangeOption = () =>
+  ui(
+    autoYRangeSchema
+      .optional()
+      .describe(
+        "Widens the axis to take in the reference lines, with round bounds; `yRange` wins over it.",
+      ),
+    {
+      label: "Auto Y range",
+      group: "appearance",
     },
   );
