@@ -8,7 +8,7 @@ import { notifyPasswordChanged, generateAuthKey } from "../../../utils";
 import { generateSessionHandoffToken } from "../../../implementations/dms-auth/services";
 import { SESSION_HANDOFF_ENDPOINT } from "../../../config/session-handoff";
 import { securitySchema } from "../../../validation";
-import { assertCurrentPasswordIfSet } from "./current-password";
+import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
 import { findPendingEmail } from "./email-change";
 import {
   formatSession,
@@ -234,16 +234,17 @@ export async function getSecurityOverview(
   user: User,
   sessionModel: SessionModel,
 ): Promise<SecurityOverview> {
-  const [sessions, pendingEmail] = await Promise.all([
+  const [sessions, pendingEmail, isPasswordSet] = await Promise.all([
     sessionModel.getByUserId(user._id),
     findPendingEmail(user._id),
+    hasPassword(user),
   ]);
   const twoFactor = getTwoFactorStatus(user);
   return {
     email: user.email,
     pendingEmail,
     isValidated: !!user.isValidated,
-    hasPassword: !!user.password,
+    hasPassword: isPasswordSet,
     passwordChangedAt: user.passwordChangedAt ?? null,
     accountCreatedAt: user.createdAt,
     twoFactor,
