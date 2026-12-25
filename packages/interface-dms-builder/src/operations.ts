@@ -335,7 +335,8 @@ export const AddBlock =
 /**
  * Merges `patch` into a block's options: a key left out stays as it is, and one
  * set to `undefined` is removed. Each key sent replaces the whole option, a
- * nested object included.
+ * nested object included. The options keep their comments, except those on an
+ * option or a list element that goes.
  *
  * A block whose options are not an object literal, that leads to no factory of
  * the catalog, or that names a constant declared in another file, is
