@@ -32,6 +32,7 @@ import {
   updateUserByEmail,
 } from "../../helpers/fixtures";
 import { createClient } from "../../helpers/http";
+import { RealtimeClient } from "../../helpers/realtime-client";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -44,6 +45,38 @@ const validateResetCode = (email: string) =>
     email,
     token: RESET_CODE,
   });
+
+async function signUpInvited(email: string): Promise<void> {
+  const { token } = await seedUserInvite({ email });
+  const response = await createClient().post("/api/auth/signup", {
+    name: "Invitee",
+    email,
+    password: NEW_PASSWORD,
+    token,
+  });
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+}
+
+/** Runs `effect` once the sessions of an account are deleted the first time. */
+function afterFirstSignOut(effect: () => Promise<void>): () => void {
+  const original = Object.getOwnPropertyDescriptor(
+    SessionModel.prototype,
+    "deleteByUserId",
+  );
+  if (!original) throw new Error("SessionModel has no deleteByUserId");
+  const restore = () => {
+    Object.defineProperty(SessionModel.prototype, "deleteByUserId", original);
+  };
+  SessionModel.prototype.deleteByUserId = async function (
+    this: SessionModel,
+    userId: string,
+  ) {
+    restore();
+    await this.deleteByUserId(userId);
+    await effect();
+  };
+  return restore;
+}
 
 describe("[integration] auth/sign-up over an unvalidated account", function () {
   this.timeout(TEST_TIMEOUT_MS);
@@ -81,16 +114,7 @@ describe("[integration] auth/sign-up over an unvalidated account", function () {
     expect(resetCode.status, JSON.stringify(resetCode.data)).to.equal(HTTP_OK);
   });
 
-  const signUp = async (email = earlier.email) => {
-    const { token } = await seedUserInvite({ email });
-    const response = await createClient().post("/api/auth/signup", {
-      name: "Invitee",
-      email,
-      password: NEW_PASSWORD,
-      token,
-    });
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-  };
+  const signUp = (email = earlier.email) => signUpInvited(email);
 
   it("signs the invitee in with their password alone", async () => {
     await signUp();
@@ -173,5 +197,29 @@ describe("[integration] auth/sign-up over an unvalidated account", function () {
     expect(
       knownDevice(await findUserByEmail(other.email), [earlierDevice ?? ""]),
     ).to.equal(undefined);
+  });
+});
+
+describe("[integration] auth/a sign-up over an unvalidated account in use", () => {
+  captureEmailsInSuite();
+  beforeEach(resetDatabase);
+
+  it("ends a stream the earlier holder opens during the sign-up", async () => {
+    await registerUser({ owner: true });
+    const earlier = await registerUser();
+    await updateUserByEmail(earlier.email, { isValidated: false });
+    const streams: RealtimeClient[] = [];
+    const restore = afterFirstSignOut(async () => {
+      const { accessToken } = await loginUser(earlier.email, earlier.password);
+      streams.push(await RealtimeClient.open(accessToken));
+    });
+    try {
+      await signUpInvited(earlier.email);
+      expect(streams).to.have.length(1);
+      expect(await streams[0]?.ends()).to.equal(true);
+    } finally {
+      restore();
+      for (const stream of streams) stream.close();
+    }
   });
 });

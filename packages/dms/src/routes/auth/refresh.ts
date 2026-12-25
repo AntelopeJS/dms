@@ -8,6 +8,7 @@ import type {
   SessionModel,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
+import { announceSignInsEnded } from "../../realtime";
 import { authSchema } from "../../validation";
 import { assertBelongsToTenant } from "./tenant-membership";
 import type { AuthResponse } from "./types";
@@ -45,6 +46,7 @@ export async function refresh(
     token,
     refreshTokenData.token,
   );
+  if (!refreshToken) announceSignInsEnded(user._id);
   assert(refreshToken, 401, "error.session_expired");
 
   return {

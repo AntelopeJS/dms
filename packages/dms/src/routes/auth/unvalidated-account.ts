@@ -72,5 +72,6 @@ export async function takeOverUnvalidatedAccount(
   await userModel.update(account);
 
   await GetModel(SessionModel).deleteByUserId(account._id);
+  announceSignInsEnded(account._id);
   await revokeAgentAccess(account._id);
 }

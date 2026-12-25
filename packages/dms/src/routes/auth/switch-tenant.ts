@@ -11,6 +11,7 @@ import type {
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
+import { announceSignInsEnded } from "../../realtime";
 import type { AuthResponse } from "./types";
 
 const HTTP_FORBIDDEN = 403;
@@ -62,6 +63,7 @@ export async function switchTenant(
     refreshToken,
     nextRefreshToken,
   );
+  if (!isExchanged) announceSignInsEnded(user._id);
   assert(isExchanged, 401, "error.session_expired");
 
   return {
