@@ -3,7 +3,9 @@ import { defineScenes } from "@antelopejs/tooling-configs/capture";
 /**
  * The screenshots of the DMS docs, taken on the Helio demo. The onboarding
  * runs first and creates the administrator every other scene signs in as,
- * except the signed-out sign-in page.
+ * except the signed-out sign-in page. The label of the last onboarding button
+ * depends on the frontend's build mode, so the onboarding only waits for the
+ * title of that step.
  */
 export default defineScenes([
   {
@@ -33,14 +35,7 @@ export default defineScenes([
         action: "click",
         selector: 'button:has-text("Create administrator account")',
       },
-      { action: "wait", selector: 'button:has-text("Open the dashboard")' },
-      { action: "click", selector: 'button:has-text("Open the dashboard")' },
-      { action: "wait", selector: 'label:has-text("Don\'t show on startup")' },
-      { action: "click", selector: 'label:has-text("Don\'t show on startup")' },
-      {
-        action: "click",
-        selector: '[role="dialog"] button[aria-label="Close"]',
-      },
+      { action: "wait", selector: 'text="Helio is ready"' },
     ],
   },
   {
