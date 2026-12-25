@@ -120,7 +120,7 @@ AfterStart ==
    staleAfterMs apart sees the same token (ensure.ts:171-184, 199-200). Time
    is not modeled. The model assumes that a holder whose renewals land never
    looks stale, because renewEveryMs is well below staleAfterMs
-   (packages/dms/src/config/internal/state.ts:388-392). *)
+   (packages/dms/src/config/internal/state.ts:313-317). *)
 Stale ==
   ~\E h \in Replicas :
      /\ pc[h] \in HolderPhases
