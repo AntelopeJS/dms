@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { JsonValueSchema } from "../../../../mcp/json";
 
 const REFERENCE = resolve(
   __dirname,
@@ -13,10 +12,10 @@ const DriverStepSchema = z.strictObject({
   id: z.string(),
   entry: z
     .object({
-      source: z.record(z.string(), JsonValueSchema),
+      source: z.record(z.string(), z.json()),
       disabledExports: z.array(z.string()),
     })
-    .catchall(JsonValueSchema),
+    .catchall(z.json()),
 });
 
 /** The AddModule step the skill shows for the module `id`, as written there. */
