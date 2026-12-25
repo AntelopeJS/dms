@@ -150,7 +150,7 @@ function failure(
 }
 
 function trimmedPath(path: string): string {
-  return path.replace(/\/+$/, "") || "/";
+  return path.replace(/(?<!\/)\/+$/, "") || "/";
 }
 
 function answers(ref: string, segments: readonly string[]): boolean {

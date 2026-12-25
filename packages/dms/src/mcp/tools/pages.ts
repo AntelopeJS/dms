@@ -11,7 +11,7 @@ const PARAM_PREFIX = ":";
 /** A route as `/a/b`: no query, no hash, one leading slash, no trailing one. */
 export function normalizeRoute(path: string): string {
   const pathOnly = path.split(/[?#]/, 1)[0] ?? path;
-  return `/${pathOnly.replace(/^\/+|\/+$/g, "")}`;
+  return `/${pathOnly.replace(/^\/+|(?<!\/)\/+$/g, "")}`;
 }
 
 /** The query and hash of `path` (`?name=x#top`), as written: empty when it has neither. */

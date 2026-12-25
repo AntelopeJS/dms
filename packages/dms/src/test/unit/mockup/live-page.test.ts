@@ -426,6 +426,13 @@ describe("[unit] the page a dashboard path shows", () => {
     expect(resolvePageRef("/", pages)).to.equal("/");
   });
 
+  it("reads a path of 100,000 slashes in under 2 seconds (fails on a pattern that looks for the end of the path again from each slash, 6 seconds or more)", () => {
+    const started = performance.now();
+    const path = `/projects${"/".repeat(100_000)}a`;
+    expect(resolvePageRef(path, pages)).to.equal(undefined);
+    expect(performance.now() - started).to.be.lessThan(2000);
+  });
+
   it("matches a parameter against one non-empty segment, never more", () => {
     expect(resolvePageRef("/projects/7/edit", pages)).to.equal(undefined);
     expect(resolvePageRef("/projects", pages)).to.equal(undefined);
