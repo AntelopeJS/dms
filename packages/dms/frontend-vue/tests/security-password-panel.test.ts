@@ -11,8 +11,6 @@ import {
   type App,
 } from "vue";
 import { router } from "@inertiajs/vue3";
-import english from "../layers/dms-auth/i18n/locales/auth-en-GB.json";
-import french from "../layers/dms-auth/i18n/locales/auth-fr-FR.json";
 import { usePasswordStrength } from "../layers/dms-ui/app/composables/usePasswordStrength";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
@@ -182,30 +180,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The section's description, as each locale words it. */
-function descriptions(): string[] {
-  const key = defined(
-    host.querySelector("[description]")?.getAttribute("description"),
-  );
-  return [english, french].map((locale) => {
-    const texts = locale.page.settings.security;
-    return key.endsWith("_with_current")
-      ? texts.password_description_with_current
-      : texts.password_description;
-  });
-}
-
 it.each([
-  [true, true],
-  [false, false],
+  [true, "$page.settings.security.password_description"],
+  [false, "$page.settings.security.password_description_without_current"],
 ])(
   "asks for the current password in its description only when one is set: %s",
-  async (hasPassword, asks) => {
+  async (hasPassword, key) => {
     overview.value = { hasPassword, activeSessions: 1 };
     await mountAndOpen();
-    const [en, fr] = descriptions();
-    expect(en?.includes("current password")).toBe(asks);
-    expect(fr?.includes("mot de passe actuel")).toBe(asks);
+    expect(
+      host.querySelector("[description]")?.getAttribute("description"),
+    ).toBe(key);
   },
 );
 

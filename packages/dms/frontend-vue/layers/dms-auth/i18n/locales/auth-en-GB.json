@@ -285,8 +285,8 @@
         "sessions_active": "{count} active",
         "status_title": "Security status",
         "password_title": "Password",
-        "password_description": "Use at least 8 characters with a mix of uppercase letters, numbers and symbols.",
-        "password_description_with_current": "Use at least 8 characters with a mix of uppercase letters, numbers and symbols. You'll need your current password.",
+        "password_description": "Use at least 8 characters with a mix of uppercase letters, numbers and symbols. You'll need your current password.",
+        "password_description_without_current": "Use at least 8 characters with a mix of uppercase letters, numbers and symbols.",
         "email_title": "Sign-in email",
         "email_description": "Changing it needs your current password, and a code sent to the new address before it takes effect.",
         "status": {

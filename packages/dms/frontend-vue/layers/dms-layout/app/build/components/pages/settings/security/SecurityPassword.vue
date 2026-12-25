@@ -72,8 +72,8 @@ const isConfirmTouched = ref(false);
 const hasPassword = computed(() => overview.value?.hasPassword ?? true);
 const description = computed(() =>
   overview.value?.hasPassword
-    ? "$page.settings.security.password_description_with_current"
-    : "$page.settings.security.password_description",
+    ? "$page.settings.security.password_description"
+    : "$page.settings.security.password_description_without_current",
 );
 const otherSessions = computed(() =>
   Math.max(0, (overview.value?.activeSessions ?? 1) - 1),
