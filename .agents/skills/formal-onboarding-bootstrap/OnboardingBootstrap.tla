@@ -154,15 +154,15 @@ PollReadUsers(p) ==
 (* refuses while neither shows an owner.                                    *)
 OAuthReadState ==
   /\ oauth = "idle"
-  /\ oauth' = IF onboarded \/ ownerRows /= {}      \* identity-resolution.ts:118-121
+  /\ oauth' = IF onboarded \/ ownerRows /= {}      \* identity-resolution.ts:89-92
               THEN "create"
-              ELSE "refused"                       \* identity-resolution.ts:130-134
+              ELSE "refused"                       \* identity-resolution.ts:101-105
   /\ UNCHANGED <<ownerRows, onboarded, rpc, answer, ppc, tokenRow>>
 
 (* It creates the account with owner: false. *)
 OAuthCreatesUser ==
   /\ oauth = "create"
-  /\ oauth' = "done"                  \* identity-resolution.ts:136-145
+  /\ oauth' = "done"                  \* identity-resolution.ts:107-116
   /\ UNCHANGED <<ownerRows, onboarded, rpc, answer, ppc, tokenRow>>
 
 (* Every request has answered. *)

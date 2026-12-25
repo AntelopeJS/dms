@@ -18,6 +18,7 @@ import { authSchema } from "../../validation";
 import { consumeInvite, resolveValidInvite } from "./invite";
 import { issueAuthResponse } from "./session-response";
 import type { AuthResponse } from "./types";
+import { takeOverUnvalidatedAccount } from "./unvalidated-account";
 
 const DEFAULT_LANGUAGE = "en";
 
@@ -93,7 +94,7 @@ async function upsertSignupUser(
   let userId: string | undefined;
   if (existingUser) {
     row._id = existingUser._id;
-    await userModel.update(row);
+    await takeOverUnvalidatedAccount(userModel, row);
     userId = row._id;
   } else {
     row.owner = false;

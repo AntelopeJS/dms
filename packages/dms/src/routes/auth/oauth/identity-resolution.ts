@@ -9,6 +9,7 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { SystemStateModel } from "../../../db";
 import { generateAuthKey } from "../../../utils";
+import { takeOverUnvalidatedAccount } from "../unvalidated-account";
 import type { OAuthPolicy } from "./config";
 import { decideOAuthResolution, type OAuthResolution } from "./linking-policy";
 import type { ProviderIdentity } from "./providers";
@@ -62,23 +63,9 @@ async function findUserByIdentity(
 }
 
 /**
- * Take over an unvalidated account an invitation was addressed to.
- *
- * Whoever created that row never proved they own the address, so every
- * credential it carries is wiped rather than inherited: a leftover password,
- * an outstanding recovery token, a live session, a second factor or a
- * previously bound provider account must not survive into the invitee's
- * account — a retained second factor would lock the invitee out, and a
- * retained provider binding would let the previous holder keep signing in.
- * This mirrors what a password signup does when it overwrites an unvalidated
- * account.
- *
- * The write order is deliberate with no transaction available: bindings go
- * first, so no failure window ever leaves the account validated while the
- * previous holder is still linked. A failure in between leaves either the
- * untouched unvalidated account (minus its bindings) or a validated,
- * credential-less account the invitee re-enters through the same flow or
- * password recovery — the previous holder gains nothing in any window.
+ * Take over an unvalidated account an invitation was addressed to, as
+ * {@link takeOverUnvalidatedAccount} does. The account keeps no password: the
+ * provider signs the invitee in.
  */
 export async function claimUnvalidatedAccount(
   userModel: UserModel,
@@ -86,26 +73,10 @@ export async function claimUnvalidatedAccount(
   identity: ProviderIdentity,
   language: string,
 ): Promise<User> {
-  await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
-
   user.name = identity.name;
   user.language = language;
   user.password = null;
-  user.authKey = generateAuthKey();
-  user.isValidated = true;
-  user.validationToken = null;
-  user.validationRequestedAt = null;
-  user.forgotPasswordToken = null;
-  user.forgotPasswordRequestedAt = null;
-  user.twoFactorMethods = [];
-  user.twoFactorSecret = null;
-  user.twoFactorPendingSecret = null;
-  user.twoFactorBackupCodes = [];
-  user.twoFactorEmailCode = null;
-  user.twoFactorEmailCodeRequestedAt = null;
-  user.updatedAt = new Date();
-
-  await userModel.update(user);
+  await takeOverUnvalidatedAccount(userModel, user);
   return user;
 }
 
