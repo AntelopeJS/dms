@@ -473,3 +473,35 @@ describe("[integration] auth/two-factor codes", function () {
     });
   });
 });
+
+describe("[integration] auth/two-factor codes", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+
+  captureEmailsInSuite();
+
+  beforeEach(resetTwoFactorUser);
+
+  it("sends one code to requests made at once, and that code works (fails when the wait is stored after the send)", async () => {
+    await startEmailSetup();
+    await allowNextEmailCode(user.userId);
+    renderedEmails.length = 0;
+
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        client.post(`${TWO_FACTOR}/request-email-code`),
+      ),
+    );
+
+    expect(
+      answers.map(({ status }) => status).sort((a, b) => a - b),
+    ).to.deep.equal([
+      HTTP_OK,
+      ...Array.from({ length: 4 }, () => HTTP_TOO_MANY_REQUESTS),
+    ]);
+    expect(emailedCodeCount()).to.equal(1);
+    const confirmed = await client.post(`${TWO_FACTOR}/confirm-email`, {
+      code: await lastEmailedCode(),
+    });
+    expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
+  });
+});
