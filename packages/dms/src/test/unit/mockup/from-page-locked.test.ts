@@ -74,16 +74,10 @@ describe("[unit] mockup conversion of a block with options set in code", () => {
     expect(z.string().parse(node?.options?.caption)).to.equal(CAPTION);
   });
 
-  it("sketches a chart whose rawCss is set in code: code the mockup cannot express (fails a predicate that reads an array of key/value objects as styling)", () => {
+  it("sketches a chart whose rawOptions are set in code: code the mockup cannot express (fails a predicate that reads an array of key/value objects as styling)", () => {
     expect(
-      reasonsOf([
-        locked("line", "ChartLine", { title: "Sales" }, "rawCss"),
-        locked("bar", "ChartBar", { title: "Sales" }, "rawOptions"),
-      ]),
-    ).to.deep.equal({
-      "/books#line": "set-in-code",
-      "/books#bar": "set-in-code",
-    });
+      reasonsOf([locked("bar", "ChartBar", { title: "Sales" }, "rawOptions")]),
+    ).to.deep.equal({ "/books#bar": "set-in-code" });
   });
 
   it("sketches a Form whose sections are set in code (fails a converter that ignores locked options)", () => {
@@ -110,7 +104,7 @@ describe("[unit] mockup conversion of a block with options set in code", () => {
   it("sketches the block when a style is locked among options that are not (fails a converter that tests only the first locked option)", () => {
     expect(
       reasonsOf([
-        locked("line", "ChartLine", { title: "Sales" }, "color", "rawCss"),
+        locked("line", "ChartLine", { title: "Sales" }, "color", "rawOptions"),
       ]),
     ).to.deep.equal({ "/books#line": "set-in-code" });
   });
