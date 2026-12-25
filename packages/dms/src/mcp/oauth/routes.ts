@@ -57,6 +57,16 @@ const documentAuthorizations = new CallLimiter({
   maxKeys: 10_000,
 });
 
+/**
+ * Authorizations of registered clients one address may start: 120 at once,
+ * then 1 a second. Each keeps a request until its member answers or it expires.
+ */
+const registeredAuthorizations = new CallLimiter({
+  burst: 120,
+  perSecond: 1,
+  maxKeys: 10_000,
+});
+
 const OAUTH_CALL_LIMIT = { burst: 60, perSecond: 1, maxKeys: 10_000 };
 /** Token and revocation calls one address may make: 60 at once, then 1 a second. */
 const tokenCalls = new CallLimiter(OAUTH_CALL_LIMIT);
@@ -142,17 +152,18 @@ export class OAuthController extends Controller(OAUTH_ROUTE_PREFIX) {
   }
 
   /**
-   * Starts an authorization. One that names a metadata document is counted
-   * per address, because it may fetch the document and keep its client as a
-   * registration does.
+   * Starts an authorization, counted per address. One that names a metadata
+   * document has a smaller budget of its own, because it may fetch the document
+   * and keep its client as a registration does.
    */
   @Get(AUTHORIZE_PATH)
   async authorize(@Context() ctx: RequestContext): Promise<HTTPResult> {
     const clientIds = ctx.url.searchParams.getAll("client_id");
-    if (clientIds.some(isClientIdUrl)) {
-      const throttled = throttledBy(documentAuthorizations, ctx);
-      if (throttled) return throttled;
-    }
+    const limiter = clientIds.some(isClientIdUrl)
+      ? documentAuthorizations
+      : registeredAuthorizations;
+    const throttled = throttledBy(limiter, ctx);
+    if (throttled) return throttled;
     return startAuthorization(ctx.url.searchParams);
   }
 
