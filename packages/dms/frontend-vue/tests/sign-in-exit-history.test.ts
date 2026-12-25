@@ -80,6 +80,7 @@ function installRuntime() {
   vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useHomepage", () => HOMEPAGE);
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: { dms: {} } }));
   vi.stubGlobal("useDmsApp", () => ({
     runWithContext: <Result>(fn: () => Result) => fn(),
     $i18n: { setLocale: vi.fn() },
