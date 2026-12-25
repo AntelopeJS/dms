@@ -13,6 +13,7 @@ import {
 } from "@antelopejs/interface-dms/invites";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
+import { emailSubjectLine } from "../utils";
 import { requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { sendNotificationAction } from "./send-notification";
@@ -121,7 +122,7 @@ const sendEmailAction: ActionType<SendEmailInput, SendEmailOutput> = {
   async execute(input, ctx) {
     const result = await Send({
       to: input.to,
-      subject: input.subject,
+      subject: emailSubjectLine(input.subject),
       html: await emailBody(input),
     });
     if (!result.success) {

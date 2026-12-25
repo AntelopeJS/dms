@@ -1,6 +1,7 @@
 import { GenerateHtml } from "@antelopejs/interface-dms/html-render";
 import { Send } from "@antelopejs/interface-email";
 import { expect } from "chai";
+import { sendHtmlEmail } from "../../utils";
 import {
   captureEmailsInSuite,
   renderedEmails,
@@ -38,6 +39,21 @@ describe("[integration] email capture, in a suite that asks for it", () => {
       { template: TEMPLATE.name, props: PROPS, language: undefined },
     ]);
     expect(sentEmails).to.deep.equal([EMAIL]);
+  });
+});
+
+describe("[integration] the subject of an email", () => {
+  captureEmailsInSuite();
+
+  it("stays on one line whatever the names in it hold", async () => {
+    await sendHtmlEmail({
+      ...EMAIL,
+      subject: "Ada\r\nBcc: other@test.local\n\nhello invited you",
+    });
+
+    expect(sentEmails.at(-1)?.subject).to.equal(
+      "Ada Bcc: other@test.local hello invited you",
+    );
   });
 });
 

@@ -854,7 +854,8 @@
         "read_only": "La connexion \"{connection}\" est en lecture seule : le projet n'autorise aucune modification de ses tables."
       },
       "tenant": {
-        "admission_paused": "L'admission du cycle de vie de l'espace est suspendue"
+        "admission_paused": "L'admission du cycle de vie de l'espace est suspendue",
+        "member_add_overtaken": "Un autre membre était ajouté en même temps. Réessayez."
       },
       "member": {
         "unknown_roles": "Rôle inconnu {roles} dans l'espace de travail « {tenantId} ».",
