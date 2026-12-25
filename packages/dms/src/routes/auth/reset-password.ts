@@ -3,7 +3,7 @@ import type {
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { revokeAllSessions } from "../../pages/account";
-import { notifyPasswordReset } from "../../utils";
+import { NO_PASSWORD_RESET, notifyPasswordReset } from "../../utils";
 import { authSchema } from "../../validation";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { assertResetCode } from "./reset-code";
@@ -23,8 +23,7 @@ export async function resetPassword(
   await revokeAllSessions(user, sessionModel, userModel, {
     password,
     passwordChangedAt: new Date(),
-    forgotPasswordToken: null,
-    forgotPasswordRequestedAt: null,
+    ...NO_PASSWORD_RESET,
   });
 
   fireAndForget(

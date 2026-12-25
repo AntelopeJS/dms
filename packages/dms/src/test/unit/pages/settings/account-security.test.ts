@@ -191,7 +191,13 @@ describe("[unit] settings/security — password change asks for the current pass
     expect(harness.userModel.written).to.deep.equal([
       {
         id: USER_ID,
-        columns: ["passwordChangedAt", "authKey", "_internal"],
+        columns: [
+          "passwordChangedAt",
+          "forgotPasswordToken",
+          "forgotPasswordRequestedAt",
+          "authKey",
+          "_internal",
+        ],
       },
     ]);
   });

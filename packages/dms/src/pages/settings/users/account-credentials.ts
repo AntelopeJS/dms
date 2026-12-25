@@ -6,6 +6,7 @@ import type {
 } from "@antelopejs/interface-dms/auth/db";
 import {
   generateAuthKey,
+  NO_PASSWORD_RESET,
   notifyPasswordChanged,
   type UserChanges,
   writeUser,
@@ -213,7 +214,8 @@ export async function revokeOtherSessions(
 
 /**
  * Changes the password once the current one is proven and signs out every
- * other session (see {@link revokeOtherSessions}).
+ * other session (see {@link revokeOtherSessions}). A reset code sent earlier
+ * stops working.
  *
  * @param user The signed-in user
  * @param body `{ currentPassword, password }`
@@ -230,6 +232,7 @@ export async function changePassword(
   const revoked = await revokeOtherSessions(user, context, {
     password,
     passwordChangedAt,
+    ...NO_PASSWORD_RESET,
   });
   fireAndForget(
     notifyPasswordChanged(user._id),

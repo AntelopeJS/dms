@@ -5,6 +5,12 @@ export type UserChanges = Partial<
   Omit<User, "_id" | "setHashAsync" | "testHashAsync">
 >;
 
+/** Ends the password reset an account may have under way. */
+export const NO_PASSWORD_RESET = {
+  forgotPasswordToken: null,
+  forgotPasswordRequestedAt: null,
+} satisfies UserChanges;
+
 /**
  * Sets `changes` on `user` and writes those columns alone: `user` was read
  * earlier, so the rest of it may be out of date by now. A password is hashed
