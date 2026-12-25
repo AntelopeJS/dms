@@ -6,9 +6,10 @@
  *
  * @packageDocumentation
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   browserTimeZone,
+  isKnownTimeZone,
   regionalDateTimeFormat,
   regionalDayKey,
   setReaderTimeZoneSource,
@@ -137,5 +138,42 @@ describe("a server render for a browser in another zone", () => {
         new Date(NOW.getFullYear(), NOW.getMonth(), 1),
       );
     }
+  });
+});
+
+describe("the formats kept for the zones browsers name", () => {
+  const MANY = 1200;
+  const zoneAt = (index: number) =>
+    `+${String(Math.floor(index / 60)).padStart(2, "0")}:${String(index % 60).padStart(2, "0")}`;
+
+  it("start over once there are many, so a server does not keep one for every value a cookie held", () => {
+    let made = 0;
+    class CountedFormat extends Intl.DateTimeFormat {
+      constructor(
+        ...options: ConstructorParameters<typeof Intl.DateTimeFormat>
+      ) {
+        made++;
+        super(...options);
+      }
+    }
+    vi.stubGlobal(
+      "Intl",
+      Object.create(Intl, { DateTimeFormat: { value: CountedFormat } }),
+    );
+    const madeBy = (read: (index: number) => void) => {
+      const before = made;
+      read(0);
+      return made - before;
+    };
+    for (const read of [
+      (index: number) => isKnownTimeZone(`Nowhere/${index}`),
+      (index: number) => zonedClock(zoneAt(index)).wall(NOW),
+    ]) {
+      read(0);
+      expect(madeBy(read)).toBe(0);
+      for (let index = 1; index < MANY; index++) read(index);
+      expect(madeBy(read)).toBe(1);
+    }
+    vi.unstubAllGlobals();
   });
 });
