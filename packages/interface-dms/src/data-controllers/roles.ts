@@ -16,11 +16,14 @@ import { TagsType } from "../base/data-types/field-types";
 import { Searchable } from "../base/searchable";
 import { Column, Exported, Select, TableViewRoutes } from "../base/table-view";
 import { ReadonlyBehaviorType } from "../base/types";
-import { withRequiredPermissions } from "../internal/permission-requirements";
+import {
+  rolePermissionsSchema,
+  withRequiredPermissions,
+} from "../internal/permission-requirements";
 
-const permissionsSchema = new TagsType()
-  .getValidation()
-  .transform(withRequiredPermissions);
+const permissionsSchema = rolePermissionsSchema.transform(
+  withRequiredPermissions,
+);
 
 /**
  * The roles of the request's tenant, on `/api/tables/roles`, with every default

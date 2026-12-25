@@ -1,5 +1,19 @@
+import { z } from "zod";
 import { GetPermission } from "../permissions";
 import { permissionIdAncestors } from "./permission-ids";
+
+const PERMISSION_ID_MAX_LENGTH = 256;
+const ROLE_MAX_PERMISSIONS = 5000;
+
+/**
+ * The permissions a request gives a role. Bounded, since the ids a dotted id
+ * sits under hold, together, as many characters as the square of its length.
+ *
+ * @internal
+ */
+export const rolePermissionsSchema = z
+  .array(z.string().min(1).max(PERMISSION_ID_MAX_LENGTH))
+  .max(ROLE_MAX_PERMISSIONS);
 
 /**
  * A role's permission set completed with everything its permissions need:
