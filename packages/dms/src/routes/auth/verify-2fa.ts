@@ -1,12 +1,6 @@
 import crypto from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
-import {
-  createSession,
-  generateAccessToken,
-  generateRefreshToken,
-  sanitizeUser,
-  validateTwoFactorToken,
-} from "@antelopejs/interface-dms/auth";
+import { validateTwoFactorToken } from "@antelopejs/interface-dms/auth";
 import type {
   SessionModel,
   UserModel,
@@ -19,10 +13,11 @@ import {
   isEmailCodeExpired,
 } from "../../utils";
 import type { ClientOrigin } from "../../utils";
-import { recordSignIn } from "../../hooks";
 import { authSchema } from "../../validation";
+import { pickInitialTenantId } from "./pick-tenant";
+import { completeSignIn } from "./session-response";
 import { answerTwoFactorChallenge } from "./two-factor-throttle";
-import type { AuthResponse } from "./types";
+import type { AuthResponse, TenantAssignmentRequiredResponse } from "./types";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 type VerifyMethod = "totp" | "email" | "backup";
@@ -77,18 +72,20 @@ const verifyMethods: Record<
   },
 };
 
+/**
+ * Answer a two-factor challenge. A challenge given to a user who belonged to
+ * no workspace carries an empty tenant, looked up again once the code is right.
+ */
 export async function verify2FA(
   userModel: UserModel,
   sessionModel: SessionModel,
   body: ReturnType<typeof authSchema.verify2FA.parse>,
   userAgent: string,
   origin: ClientOrigin,
-): Promise<AuthResponse> {
+): Promise<AuthResponse | TenantAssignmentRequiredResponse> {
   const { token, code, method } = body;
 
-  const twoFactorPayload = await validateTwoFactorToken(token);
-  const { user, tenantId } = twoFactorPayload;
-  assert(tenantId, 401, "error.invalid_token");
+  const { user, tenantId } = await validateTwoFactorToken(token);
 
   const verifier = verifyMethods[method];
   assert(verifier, 400, "error.invalid_2fa_method");
@@ -101,29 +98,12 @@ export async function verify2FA(
       "backup code used notification",
     );
   }
-  await recordSignIn(user, userAgent, origin);
 
-  const sessionId = await createSession(
+  return completeSignIn(
     sessionModel,
-    user._id,
-    userAgent,
-    origin.ip,
-  );
-
-  const accessTokenData = await generateAccessToken(tenantId, user, sessionId);
-  const refreshTokenData = await generateRefreshToken(
-    tenantId,
+    tenantId || (await pickInitialTenantId(user._id)),
     user,
-    sessionId,
+    userAgent,
+    origin,
   );
-
-  await sessionModel.replaceRefreshToken(sessionId, refreshTokenData.token);
-
-  return {
-    token_type: "Bearer",
-    access_token: accessTokenData.token,
-    expires_in: accessTokenData.expiresIn,
-    refresh_token: refreshTokenData.token,
-    user: await sanitizeUser(user),
-  };
 }
