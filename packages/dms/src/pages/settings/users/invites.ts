@@ -364,6 +364,7 @@ export class InvitesSettingsController extends PageController("invites", {
           label: "$page.settings.invites.action.resend",
           icon: "i-ph-paper-plane-tilt",
           isVisible: true,
+          permission: "edit",
           showLabel: true,
           variant: ButtonVariant.outline,
           target: {
@@ -454,12 +455,12 @@ export class InvitesSettingsController extends PageController("invites", {
   resendInvite(
     @Parameter("id", "param") id: string,
     @Context() ctx: RequestContext,
-    @AuthUserWithPermission(InvitesSettingsController) user: User,
+    @AuthUserWithPermission(invitesTableEditAction()) user: User,
   ): Promise<InviteEmailOutcome> {
     return resendPendingInvite(getRequestTenantId(ctx), id, {
       name: user.name,
       userId: user._id,
-      permissionId: INVITES_PERMISSION_ID,
+      permissionId: invitesTableEditAction().permissionId,
     });
   }
 

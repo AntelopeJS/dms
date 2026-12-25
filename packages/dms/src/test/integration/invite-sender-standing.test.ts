@@ -13,7 +13,11 @@ import {
   registerUser,
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
-import { captureEmailsInSuite, lastRenderedEmail } from "../helpers/emails";
+import {
+  captureEmailsInSuite,
+  lastRenderedEmail,
+  renderedEmails,
+} from "../helpers/emails";
 import { listUserInvitesByEmail } from "../helpers/fixtures";
 import { createClient } from "../helpers/http";
 import { parseBody } from "../helpers/parse-body";
@@ -23,7 +27,7 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const INVITEE = "planted@test.local";
 const INVITER_ROLE = "invite-sender-inviter";
-const RESENDER_ROLE = "invite-sender-resender";
+const READER_ROLE = "invite-sender-reader";
 const EDITOR_ROLE = "invite-sender-editor";
 const MEMBERS_PAGE = "/settings/workspace/members";
 const INVITES_PAGE = "/settings/workspace/invites";
@@ -124,8 +128,8 @@ describe("[integration] an invitation and the standing of its sender", () => {
         ],
       },
       {
-        _id: RESENDER_ROLE,
-        name: "Resender",
+        _id: READER_ROLE,
+        name: "Reader",
         permissions: ["settings.workspace", "settings.workspace.invites"],
       },
       {
@@ -170,7 +174,7 @@ describe("[integration] an invitation and the standing of its sender", () => {
   it("is refused once its sender loses the role that let them invite, and works when they get it back", async () => {
     const token = await inviteOwner(sender);
 
-    await giveRoles(sender.userId, [RESENDER_ROLE]);
+    await giveRoles(sender.userId, [READER_ROLE]);
     await expectRefused(token, REVOKED);
 
     await giveRoles(sender.userId, [INVITER_ROLE]);
@@ -189,15 +193,27 @@ describe("[integration] an invitation and the standing of its sender", () => {
 
   it("follows the member who last resent it", async () => {
     await inviteOwner(owner);
-    const resender = await memberWith([RESENDER_ROLE]);
+    const resender = await memberWith([EDITOR_ROLE]);
     await onPending(resender, "resend");
     const token = await emailedToken();
 
-    await giveRoles(resender.userId, []);
+    await giveRoles(resender.userId, [READER_ROLE]);
     await expectRefused(token, REVOKED);
 
-    await giveRoles(resender.userId, [RESENDER_ROLE]);
+    await giveRoles(resender.userId, [EDITOR_ROLE]);
     await expectJoined(token);
+  });
+
+  it("stays refused for a sender who kept only the page of invitations, and is sent again by nobody without the right to edit it (fails when the page permission is enough to resend)", async () => {
+    const token = await inviteOwner(sender);
+    await giveRoles(sender.userId, [READER_ROLE]);
+    renderedEmails.length = 0;
+
+    const refused = await requestOnPending(sender, "resend");
+
+    expect(refused.status).to.equal(HTTP_FORBIDDEN);
+    expect(renderedEmails).to.deep.equal([]);
+    await expectRefused(token, REVOKED);
   });
 
   it("follows the right to edit invitations of the member who copied its link (fails when the page permission stands for it)", async () => {
@@ -206,7 +222,7 @@ describe("[integration] an invitation and the standing of its sender", () => {
     const copied = await onPending(editor, "link");
     const token = tokenOf(parseBody(LinkBody, copied).url);
 
-    await giveRoles(editor.userId, [RESENDER_ROLE]);
+    await giveRoles(editor.userId, [READER_ROLE]);
     await expectRefused(token, REVOKED);
 
     await giveRoles(editor.userId, [EDITOR_ROLE]);
@@ -215,7 +231,7 @@ describe("[integration] an invitation and the standing of its sender", () => {
 
   it("gives its link only to a member who may edit invitations, and keeps the emailed one working (fails when the page permission is enough)", async () => {
     const emailed = await inviteOwner(owner);
-    const reader = await memberWith([RESENDER_ROLE]);
+    const reader = await memberWith([READER_ROLE]);
 
     const refused = await requestOnPending(reader, "link");
 
