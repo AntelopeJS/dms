@@ -4,12 +4,16 @@ import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   type InviteResolutionReason,
+  RoleModel,
+  TenantMemberModel,
   type UserInvite,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import { InviteResolutionsModel } from "@antelopejs/interface-dms/db/internal/inviteResolutions.model";
-import type { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
+import { HasPermission } from "@antelopejs/interface-dms/permissions";
 import {
   assertInviteReady,
   completeInviteResolution,
@@ -20,11 +24,12 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_INTERNAL_ERROR = 500;
 const INVALID_TOKEN_MESSAGE = "error.invalid_token";
 const INVITE_EXPIRED_MESSAGE = "error.invite_expired";
+const INVITE_REVOKED_MESSAGE = "error.invite_revoked";
 
 /** Why a link to an invitation that no longer exists stopped working. */
 const RETIRED_INVITE_MESSAGES: Record<InviteResolutionReason, string> = {
   accepted: "error.invite_used",
-  cancelled: "error.invite_revoked",
+  cancelled: INVITE_REVOKED_MESSAGE,
   replaced: "error.invite_replaced",
   resent: "error.invite_replaced",
   expired: INVITE_EXPIRED_MESSAGE,
@@ -80,6 +85,22 @@ async function loadLiveInvite(
   return inviteWithTenant;
 }
 
+/** Whether the person who sent the invitation could still send it today. */
+async function canSenderStillInvite({
+  invite,
+  tenantId,
+}: ResolvedInvite): Promise<boolean> {
+  if (!invite.senderPermission) return true;
+  const sender =
+    invite.invitedBy && (await GetModel(UserModel).get(invite.invitedBy));
+  if (!sender) return false;
+  const permissions = await loadMemberPermissions(sender, tenantId, {
+    memberModel: GetModel(TenantMemberModel, tenantId),
+    roleModel: GetModel(RoleModel, tenantId),
+  });
+  return !!permissions && HasPermission(permissions, invite.senderPermission);
+}
+
 /** Resolves an invitation for the joining email; consumption arbitrates its terminal outcome. */
 export async function resolveValidInvite(
   token: string,
@@ -92,6 +113,11 @@ export async function resolveValidInvite(
     INVITE_EXPIRED_MESSAGE,
   );
   await assertInviteReady(tenantId, invite);
+  assert(
+    await canSenderStillInvite({ invite, tenantId }),
+    HTTP_BAD_REQUEST,
+    INVITE_REVOKED_MESSAGE,
+  );
   return { invite, tenantId };
 }
 

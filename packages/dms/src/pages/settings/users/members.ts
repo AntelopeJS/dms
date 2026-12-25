@@ -419,7 +419,12 @@ export class MembersSettingsController extends PageController("members", {
     const extensions = CollectInviteExtensionPayloads(body);
     const results = await inviteMembers(
       payload,
-      { tenantId: getRequestTenantId(ctx), userId: user._id, name: user.name },
+      {
+        tenantId: getRequestTenantId(ctx),
+        userId: user._id,
+        name: user.name,
+        permissionId: membersTableAddAction.permissionId,
+      },
       extensions,
     );
     if (countSuccessfulInvites(results) === 0) throw batchFailure(results);

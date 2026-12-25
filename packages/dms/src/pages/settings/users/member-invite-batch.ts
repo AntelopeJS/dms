@@ -44,6 +44,8 @@ export interface InviteBatchSender {
   tenantId: string;
   userId: string;
   name: string;
+  /** Id of the permission that lets them invite. */
+  permissionId?: string;
 }
 
 const HTTP_CONFLICT = 409;
@@ -100,6 +102,7 @@ function buildInviteOptions(
     awaitEmailDelivery: true,
     inviterName: sender.name,
     invitedBy: sender.userId,
+    senderPermission: sender.permissionId,
     extensions,
   };
 }

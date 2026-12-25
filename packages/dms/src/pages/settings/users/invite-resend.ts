@@ -26,6 +26,8 @@ export const INVITE_RESEND_EMAIL_FAILED_WARNING =
 export interface InviteResender {
   name?: string;
   userId?: string;
+  /** Id of the permission that lets them resend it. */
+  permissionId?: string;
 }
 
 /** A pending invitation's signup link, for the inviter to share by hand. */
@@ -63,6 +65,7 @@ export async function resendPendingInvite(
   );
   const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
     callerEmailsLink: true,
+    senderPermission: inviter?.permissionId,
   });
 
   const emailDelivery = await deliverTenantInviteEmail({
@@ -86,7 +89,7 @@ export async function resendPendingInvite(
 export async function copyInviteLink(
   tenantId: string,
   inviteId: string,
-  invitedBy?: string,
+  inviter?: Omit<InviteResender, "name">,
 ): Promise<InviteLinkResponse> {
   const invite = await loadPendingInvite(tenantId, inviteId);
   assert(
@@ -94,7 +97,9 @@ export async function copyInviteLink(
     HTTP_GONE,
     "$page.settings.invites.error.expired",
   );
-  const { token } = await reissueUserInvite(tenantId, invite, invitedBy);
+  const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
+    senderPermission: inviter?.permissionId,
+  });
   const url = buildAdminInviteSignupLink(getClientBaseUrl() ?? "", {
     email: invite.email,
     token,

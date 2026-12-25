@@ -65,7 +65,7 @@ export interface AccountDeletionImpact {
   sessions: number;
   notifications: number;
   externalIdentities: number;
-  /** Invitations the user sent: they stay valid. */
+  /** Invitations the user sent: they expire with the account. */
   invitesSent: number;
   /** Non-empty: the account cannot be deleted yet. */
   blockers: DeletionBlocker[];
@@ -309,7 +309,7 @@ export function selfDeletionPayload(
  * preferences, known devices and failed sign-ins, a pending email change,
  * sign-in links of providers, sessions — which signs the user out everywhere
  * — and the user row, with its two-factor data. The invitations the user sent
- * stay valid: they belong to the workspace. `registerMemberErasure` takes the
+ * expire, and an admin can resend them. `registerMemberErasure` takes the
  * user out of the rows kept for other people. The caller has checked the
  * password and the confirmation; the blockers are checked again here, and
  * each tenant's owners right before leaving it. Nothing is stored or deleted

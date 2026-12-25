@@ -449,6 +449,7 @@ export class InvitesSettingsController extends PageController("invites", {
     return resendPendingInvite(getRequestTenantId(ctx), id, {
       name: user.name,
       userId: user._id,
+      permissionId: INVITES_PERMISSION_ID,
     });
   }
 
@@ -458,7 +459,10 @@ export class InvitesSettingsController extends PageController("invites", {
     @Context() ctx: RequestContext,
     @AuthUserWithPermission(InvitesSettingsController) user: User,
   ): Promise<InviteLinkResponse> {
-    return copyInviteLink(getRequestTenantId(ctx), id, user._id);
+    return copyInviteLink(getRequestTenantId(ctx), id, {
+      userId: user._id,
+      permissionId: INVITES_PERMISSION_ID,
+    });
   }
 
   @Delete("/:id/cancel")
