@@ -114,10 +114,13 @@ export class PasswordType extends DataType {
   }
 }
 
+/** Every scheme but those that run a script when their link is followed. */
+const SCRIPTLESS_SCHEME = /^(?!(?:javascript|vbscript)$)/;
+
 /**
  * The `url` data type: a full URL, its scheme included
- * (`https://example.com`). It filters with `is` (the default), `is_not`,
- * `is_empty` and `is_not_empty`.
+ * (`https://example.com`). It refuses a `javascript:` or `vbscript:` URL. It
+ * filters with `is` (the default), `is_not`, `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -144,7 +147,7 @@ export class UrlType extends DataType {
   }
 
   getValidation() {
-    return z.string().url();
+    return z.string().url({ protocol: SCRIPTLESS_SCHEME });
   }
 }
 

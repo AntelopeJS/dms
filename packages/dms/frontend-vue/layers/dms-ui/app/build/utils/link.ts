@@ -47,6 +47,19 @@ export function linkKind(to: string): LinkKind {
     : "external";
 }
 
+/**
+ * Whether `filled`, a page of this site as `template` writes it, leads to
+ * another site once its tokens are filled: `/{{response.slug}}` with a value
+ * that starts with a slash reads as `//host`.
+ */
+export function leavesSite(template: string, filled: string): boolean {
+  return (
+    template.startsWith("/") &&
+    linkKind(template) === "internal" &&
+    linkKind(filled) !== "internal"
+  );
+}
+
 /** Attributes that open an external link safely in a new tab. */
 export const EXTERNAL_LINK_ATTRIBUTES = {
   target: "_blank",

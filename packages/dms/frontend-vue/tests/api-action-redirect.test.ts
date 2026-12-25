@@ -144,6 +144,18 @@ describe("an api target's redirect", () => {
     );
   });
 
+  it.each(["/evil.example", "\\evil.example", "\t/evil.example"])(
+    "stays on the page when the value %j the response gives would lead to another site (fails when the redirect is checked before its tokens are filled)",
+    async (slug) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      answer = { slug };
+      mountTargets().handleCustomButton(createButton("/{{response.slug}}"));
+      await vi.waitFor(() => expect(toastAdd).toHaveBeenCalled());
+      await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+      expect(navigateDms).not.toHaveBeenCalled();
+    },
+  );
+
   it("fills a confirmed row action's redirect with the row and the response", async () => {
     const action: CustomRowAction = {
       label: "Duplicate",

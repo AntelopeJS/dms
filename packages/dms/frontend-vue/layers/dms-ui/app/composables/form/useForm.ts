@@ -6,6 +6,7 @@ import type { FormData, FormFieldValue } from "./types/value";
 import { isFieldGroup } from "./types/field";
 import { resolveResponseToast } from "../../build/utils/responseWarning";
 import { isJsonObject } from "../../build/utils/json";
+import { leavesSite } from "../../build/utils/link";
 import { resolveLinkVariables } from "../../build/utils/urlVariables";
 import type { I18nTranslate } from "#dms-core/app/composables/translation/useTranslation";
 import { fieldErrorMessage } from "#dms-core/app/composables/useFieldErrors";
@@ -323,6 +324,12 @@ function createFormSubmission(context: ReturnType<typeof createSavedForm>) {
         props.redirectOnSuccess,
         buildUrlContext(isJsonObject(response) ? response : undefined),
       );
+      if (leavesSite(props.redirectOnSuccess, target)) {
+        console.warn(
+          `[dms] The redirect "${props.redirectOnSuccess}" would leave the dashboard with the value the response gives: staying on the page.`,
+        );
+        return;
+      }
       await navigateDms(target);
     }
   };
