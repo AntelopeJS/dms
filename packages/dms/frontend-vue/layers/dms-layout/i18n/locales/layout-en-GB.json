@@ -325,6 +325,7 @@
           },
           "roles_required": "At least one role is required when the user is not an owner",
           "already_member": "Already a member of this workspace",
+          "too_many_emails": "Too many invitation emails in the last hour. Try again later.",
           "header_button": "Invite members",
           "partial_title": "Invitations sent: {sent}",
           "partial_description": "{count} address was skipped: already a member or refused. | {count} addresses were skipped: already members or refused.",

@@ -12,9 +12,11 @@ import {
   type InviteEmailOutcome,
   inviteEmailOutcome,
 } from "./invite-email-outcome";
+import { takeInviteEmail, TOO_MANY_INVITE_EMAILS } from "./invite-email-limit";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const INVITE_NOT_FOUND = "$page.settings.invites.error.not_found";
 
 export const INVITE_RESEND_EMAIL_FAILED_WARNING =
@@ -44,6 +46,9 @@ async function loadPendingInvite(
  * Reissues a pending invitation with a fresh token and emails the new link,
  * waiting for the email so the inviter learns when it did not leave. The
  * reissued invitation is kept either way.
+ *
+ * @throws HTTPResult 429, the earlier link untouched, past the invitation
+ * emails a person may send in an hour
  */
 export async function resendPendingInvite(
   tenantId: string,
@@ -51,6 +56,11 @@ export async function resendPendingInvite(
   inviter?: InviteResender,
 ): Promise<InviteEmailOutcome> {
   const invite = await loadPendingInvite(tenantId, inviteId);
+  assert(
+    !inviter?.userId || takeInviteEmail(inviter.userId, invite.email),
+    HTTP_TOO_MANY_REQUESTS,
+    TOO_MANY_INVITE_EMAILS,
+  );
   const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
     callerEmailsLink: true,
   });

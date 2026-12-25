@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import type { AuthConfig } from "../../config";
 import {
+  clientNetwork,
   resolveClientIp,
   resolveRequestClientIp,
   trustedProxyCount,
@@ -182,5 +183,25 @@ describe("[unit] resolveRequestClientIp", () => {
         authConfig({ trustedProxies: 1 }),
       ),
     ).to.equal(CDN_EDGE);
+  });
+});
+
+describe("[unit] clientNetwork", () => {
+  it("counts the addresses of one IPv6 /64 as one client", () => {
+    const network = "2001:db8:0:7";
+    for (const address of [
+      "2001:db8:0:7::1",
+      "2001:0db8:0000:0007:ffff:ffff:ffff:ffff",
+      "2001:DB8::7:1:2:3:4",
+    ]) {
+      expect(clientNetwork(address), address).to.equal(network);
+    }
+    expect(clientNetwork("2001:db8:0:8::1")).to.not.equal(network);
+    expect(clientNetwork("::1")).to.equal("0:0:0:0");
+  });
+
+  it("keeps an IPv4 address, and an unknown one, as it is", () => {
+    expect(clientNetwork(CLIENT_ADDRESS)).to.equal(CLIENT_ADDRESS);
+    expect(clientNetwork("")).to.equal("");
   });
 });

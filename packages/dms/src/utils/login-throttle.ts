@@ -1,5 +1,6 @@
 import { assert } from "@antelopejs/interface-api-util";
 import { AttemptLimiter } from "./attempt-limiter";
+import { clientNetwork } from "./client-ip";
 
 const HTTP_TOO_MANY_REQUESTS = 429;
 const TOO_MANY_ATTEMPTS_MESSAGE = "error.too_many_sign_in_attempts";
@@ -7,7 +8,7 @@ const TOO_MANY_ATTEMPTS_MESSAGE = "error.too_many_sign_in_attempts";
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 /** Wrong passwords one address (account) may take per window. */
 export const FAILURES_PER_ACCOUNT = 10;
-/** Failed sign-ins one client address may make per window, all accounts. */
+/** Failed sign-ins one client network may make per window, all accounts. */
 const FAILURES_PER_CLIENT = 50;
 const MAX_TRACKED_KEYS = 10_000;
 
@@ -43,7 +44,7 @@ export interface LoginAttempt {
  * password.
  *
  * A device that signed in to the account before spends its own budget. All
- * the others share the account's, and their client address's: whoever spends
+ * the others share the account's, and their client network's: whoever spends
  * those blocks no device the account knows.
  *
  * @returns Ends the count: call it once the password proved right
@@ -58,15 +59,16 @@ export function takeLoginTry(
     deviceTries.take(deviceId, now);
     return () => deviceTries.reset(deviceId);
   }
+  const client = clientNetwork(ip);
   assertAllowed(
     !accountTries.isBlocked(email, now) &&
-      (ip === "" || !clientTries.isBlocked(ip, now)),
+      (client === "" || !clientTries.isBlocked(client, now)),
   );
   accountTries.take(email, now);
-  if (ip !== "") clientTries.take(ip, now);
+  if (client !== "") clientTries.take(client, now);
   return () => {
     accountTries.reset(email);
-    if (ip !== "") clientTries.giveBack(ip);
+    if (client !== "") clientTries.giveBack(client);
   };
 }
 

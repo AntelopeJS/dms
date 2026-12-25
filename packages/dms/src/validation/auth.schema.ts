@@ -1,6 +1,6 @@
 import * as z from "zod";
-import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
+import { MAX_EMAIL_LENGTH, signInPasswordSchema } from "./current-password";
 import { passwordSchema } from "./password";
 
 const MAX_OAUTH_EXCHANGE_VALUE_LENGTH = 2048;
@@ -23,8 +23,8 @@ export const authSchema = {
     token: z.string(),
   }),
   login: z.object({
-    email: z.string().email(),
-    password: z.string().transform(normalizePassword),
+    email: z.string().max(MAX_EMAIL_LENGTH).email(),
+    password: signInPasswordSchema,
     keep_login: z.boolean().optional(),
     device_tokens: z
       .array(z.string().max(MAX_DEVICE_TOKEN_LENGTH))

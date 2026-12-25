@@ -301,6 +301,7 @@
           "success": "Invitations envoyées",
           "email_failed": "Certains e-mails d'invitation n'ont pas pu être envoyés. Les invitations ont bien été créées : renvoyez-les depuis la liste des invitations en attente une fois l'envoi des e-mails rétabli.",
           "already_member": "Déjà membre de cet espace",
+          "too_many_emails": "Trop d’e-mails d’invitation au cours de la dernière heure. Réessayez plus tard.",
           "field": {
             "email": "Adresse e-mail",
             "firstname": "Prénom",

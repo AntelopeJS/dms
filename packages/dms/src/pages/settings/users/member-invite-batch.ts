@@ -14,6 +14,7 @@ import {
   resolveInviteeNameParts,
   uniqueInviteEmails,
 } from "../../../validation";
+import { takeInviteEmail, TOO_MANY_INVITE_EMAILS } from "./invite-email-limit";
 import * as z from "zod";
 
 /** What happened to one address of an invite request. */
@@ -105,10 +106,14 @@ function buildInviteOptions(
 
 async function inviteOne(
   email: string,
+  senderId: string,
   options: Omit<InviteUserToTenantOptions, "email">,
 ): Promise<InviteEmailResult> {
   if (await isAlreadyMember(options.tenantId, email)) {
     return { email, outcome: "already_member" };
+  }
+  if (!takeInviteEmail(senderId, email)) {
+    return { email, outcome: "failed", message: TOO_MANY_INVITE_EMAILS };
   }
   try {
     const result = await inviteUserToTenant({ ...options, email });
@@ -141,7 +146,7 @@ export async function inviteMembers(
   const options = buildInviteOptions(payload, sender, extensions);
   const results: InviteEmailResult[] = [];
   for (const email of uniqueInviteEmails(payload.emails)) {
-    results.push(await inviteOne(email, options));
+    results.push(await inviteOne(email, sender.userId, options));
   }
   return results;
 }

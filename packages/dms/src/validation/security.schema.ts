@@ -1,19 +1,10 @@
 import * as z from "zod";
-import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
+import { currentPasswordSchema } from "./current-password";
 import { VALIDATION_KEYS } from "./field-refusal";
 import { passwordSchema } from "./password";
 
-/** Longest current password accepted for verification; bounds hashing work. */
-const MAX_CURRENT_PASSWORD_LENGTH = 1024;
-
 const EMAIL_CHANGE_CODE_PATTERN = /^\d{6}$/;
-
-const currentPasswordSchema = z
-  .string()
-  .min(1)
-  .max(MAX_CURRENT_PASSWORD_LENGTH)
-  .transform(normalizePassword);
 
 /**
  * Bodies of the account security routes. Changing a credential always asks

@@ -65,6 +65,12 @@ export interface AuthConfig {
   refreshTokenLifetime: number;
   userSensitiveKeys: string[];
   mustValidateEmail: boolean;
+  /**
+   * Invitation emails one person may send within an hour from the members and
+   * invitations pages, all workspaces together. Counted per instance.
+   * Defaults to 500; `Infinity` removes the limit.
+   */
+  inviteEmailsPerHour?: number;
   oauth?: OAuthConfig;
   /**
    * Number of reverse proxies in front of the DMS API that append to

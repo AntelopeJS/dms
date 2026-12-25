@@ -3,9 +3,12 @@ import { assert } from "@antelopejs/interface-api-util";
 import { z } from "zod";
 import { getAuthConfig } from "../../../config";
 import { signToken, verifyToken } from "../../../utils";
+import { ConsumedNonces } from "./consumed-nonces";
 
 const HTTP_BAD_REQUEST = 400;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_INTERNAL_ERROR = 500;
+const TOO_MANY_LOGINS_MESSAGE = "error.rate_limited";
 const INVALID_STATE_MESSAGE = "error.oauth.invalid_state";
 const JWT_SECRET_MISSING_MESSAGE = "error.oauth.jwt_secret_missing";
 
@@ -26,33 +29,18 @@ type OAuthStateClaims = z.infer<typeof oauthStateClaims>;
 const MILLISECONDS_IN_SECOND = 1000;
 const CONSUMED_NONCE_TTL_MS = STATE_LIFETIME_SECONDS * MILLISECONDS_IN_SECOND;
 
-const consumedNonces = new Map<string, number>();
-
-function sweepConsumedNonces(now: number): void {
-  for (const [nonce, expiresAt] of consumedNonces) {
-    if (expiresAt <= now) {
-      consumedNonces.delete(nonce);
-    }
-  }
-}
+const MAX_CONSUMED_NONCES = 100_000;
 
 /**
- * Burn a state's nonce so the same state cannot complete two logins. The
- * registry is in-memory and per-process — like the route rate limiter — so a
- * replay on another instance of a multi-instance deployment is not caught;
- * signature, expiry and the browser cookie check still apply there.
+ * The states that completed a login. The registry is in-memory and
+ * per-process, like the route rate limiter, so a replay on another instance of
+ * a multi-instance deployment is not caught; signature, expiry and the browser
+ * cookie check still apply there.
  */
-function consumeNonce(nonce: string): boolean {
-  const now = Date.now();
-  sweepConsumedNonces(now);
-
-  if (consumedNonces.has(nonce)) {
-    return false;
-  }
-
-  consumedNonces.set(nonce, now + CONSUMED_NONCE_TTL_MS);
-  return true;
-}
+const consumedNonces = new ConsumedNonces(
+  CONSUMED_NONCE_TTL_MS,
+  MAX_CONSUMED_NONCES,
+);
 
 function getStateSecret(): string {
   const { jwtSecret } = getAuthConfig();
@@ -126,5 +114,7 @@ export function assertValidOAuthState(
     HTTP_BAD_REQUEST,
     INVALID_STATE_MESSAGE,
   );
-  assert(consumeNonce(claims.nonce), HTTP_BAD_REQUEST, INVALID_STATE_MESSAGE);
+  const outcome = consumedNonces.consume(claims.nonce, Date.now());
+  assert(outcome !== "full", HTTP_TOO_MANY_REQUESTS, TOO_MANY_LOGINS_MESSAGE);
+  assert(outcome === "consumed", HTTP_BAD_REQUEST, INVALID_STATE_MESSAGE);
 }

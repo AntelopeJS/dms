@@ -116,3 +116,27 @@ describe("[integration] auth/two-factor codes given on the Security page", funct
     expect((await regenerate(code)).status).to.equal(HTTP_OK);
   });
 });
+
+describe("[integration] auth/two-factor codes that confirm the email method", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+
+  captureEmailsInSuite();
+
+  it("refuses every code once the account took 10 wrong ones", async () => {
+    await resetDatabase();
+    const user = await registerUser({ owner: true });
+    const client = authorizedClient(user.accessToken);
+    await client.post(`${TWO_FACTOR}/enable-email`, {
+      currentPassword: user.password,
+    });
+    const code = await lastEmailedCode();
+    const wrongCode = code === "000000" ? "000001" : "000000";
+    const confirm = (tried: string) =>
+      client.post(`${TWO_FACTOR}/confirm-email`, { code: tried });
+    for (let attempt = 0; attempt < ATTEMPTS_PER_ACCOUNT; attempt++) {
+      expect((await confirm(wrongCode)).status).to.equal(HTTP_UNAUTHORIZED);
+    }
+
+    expect((await confirm(code)).status).to.equal(HTTP_TOO_MANY_REQUESTS);
+  });
+});

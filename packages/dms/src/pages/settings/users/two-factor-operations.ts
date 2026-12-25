@@ -240,11 +240,7 @@ export async function confirmEmailSetup(
     HTTP_BAD_REQUEST,
     "error.2fa_code_expired",
   );
-  assert(
-    await acceptEmailCode(userModel, user, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
-  );
+  await assertSecondFactor(user, () => acceptEmailCode(userModel, user, code));
   const { backupCodes, changes } = enableMethod(user, "email");
   await writeUser(userModel, user, changes);
   fireAndForget(

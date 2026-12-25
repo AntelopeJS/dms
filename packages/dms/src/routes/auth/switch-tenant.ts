@@ -6,10 +6,9 @@ import {
   generateRefreshToken,
   validateRefreshToken,
 } from "@antelopejs/interface-dms/auth";
-import {
-  isCurrentRefreshToken,
-  type SessionModel,
-  type UserModel,
+import type {
+  SessionModel,
+  UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
 import type { AuthResponse } from "./types";
@@ -45,17 +44,6 @@ export async function switchTenant(
 
   await assertMembership(user._id, tenantId);
 
-  const session = await sessionModel.get(tokenPayload.sessionId);
-  assert(session, 401, "error.session_expired");
-  assert(
-    isCurrentRefreshToken(session, refreshToken),
-    401,
-    "error.session_expired",
-  );
-  sessionModel
-    .update(tokenPayload.sessionId, { lastActiveAt: new Date() })
-    .catch(() => {});
-
   const accessTokenData = await generateAccessToken(
     tenantId,
     user,
@@ -69,10 +57,12 @@ export async function switchTenant(
   );
   const nextRefreshToken = refreshTokenData.token;
 
-  await sessionModel.replaceRefreshToken(
+  const isExchanged = await sessionModel.exchangeRefreshToken(
     tokenPayload.sessionId,
+    refreshToken,
     nextRefreshToken,
   );
+  assert(isExchanged, 401, "error.session_expired");
 
   return {
     token_type: "Bearer",
