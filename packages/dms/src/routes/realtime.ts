@@ -182,10 +182,7 @@ const applySessionTopics = async (
     unsubscribe();
     subscriptions.delete(topic);
   }
-  const ownMenuTopic =
-    info.tenantId &&
-    info.user &&
-    buildMemberMenuTopic(info.tenantId, info.user._id);
+  const accessTopics = new Set(menuTopicsFor(info.tenantId, info.user?._id));
   const added = [...desired].filter((topic) => !subscriptions.has(topic));
   for (const topic of added) {
     subscriptions.set(
@@ -193,7 +190,7 @@ const applySessionTopics = async (
       subscribeRealtime(topic, (event) => {
         if (!isEventForTenant(event, tenantViewOn(info, topic))) return;
         info.send(event.topic, event);
-        if (topic !== ownMenuTopic) return;
+        if (!accessTopics.has(topic)) return;
         fireAndForget(
           endSessionWithoutAccess(sessionId),
           "realtime access check",

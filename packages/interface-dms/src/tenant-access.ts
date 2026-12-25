@@ -63,6 +63,8 @@ export namespace internal {
  * - A gate that throws fails the request (fail-closed).
  * - The registration is automatically removed when the registering module is
  *   unloaded.
+ * - When a gate's answer changes for a tenant, call `NotifyMenuChanged(tenantId)`:
+ *   its open pages are checked again at once instead of within a minute.
  * - Call during your module's `construct()` so the gate is active before the
  *   API starts serving requests.
  *
