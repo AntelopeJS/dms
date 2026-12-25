@@ -28,6 +28,14 @@ export namespace internal {
     (info: NotificationEmailChannelInfo) => void
   >();
 
+  /** Tells the category a module unloads from the one registered under its id. */
+  export const categoryIdentity =
+    new RegistrationIdentity<NotificationCategoryInfo>("notification-category");
+
+  /** Tells the subject a module unloads from the one registered under its id. */
+  export const subjectIdentity =
+    new RegistrationIdentity<NotificationSubjectInfo>("notification-subject");
+
   /** Tells the registration a module unloads from the one that replaced it. */
   export const emailChannelIdentity =
     new RegistrationIdentity<NotificationEmailChannelInfo>(
