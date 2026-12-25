@@ -48,7 +48,7 @@ export interface ModuleInfo {
   /**
    * Unique among the registered modules, else `RegisterModule` throws. Pages
    * name it in `MenuOptions.module`. It is also the URL segment under
-   * `/modules`.
+   * `/modules`. Not `store`: `/modules/store` is the page of the module store.
    */
   id: string;
   /** Name on the catalog and in the menu. Accepts a `$` i18n key. */

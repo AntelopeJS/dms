@@ -13,7 +13,7 @@ export * from "./fixtures.mjs";
 /**
  * @typedef {import("./journey.mjs").JourneyContext} Ctx What a journey drives the run through
  * @typedef {import("./tab.mjs").Tab} Tab A browser tab of a journey
- * @typedef {import("./journey.mjs").Check} Check A check a journey records
+ * @typedef {import("./journey.mjs").Check} Check A check a journey records: `name` is what `knownFailures` lists, `detail` what was observed
  * @typedef {import("./journey-load.mjs").Journey} Journey A journey a feature's module exports
  * @typedef {import("./suite.mjs").SuiteOptions} SuiteOptions What a journeys suite runs
  * @typedef {import("./journeys-config.mjs").JourneysConfig} JourneysConfig The default export of `e2e/journeys.config.ts`
@@ -48,11 +48,12 @@ function suiteWorkers(value) {
  * The Playwright config of a suite: two workers, or as many as
  * `DMS_E2E_WORKERS` says, each against a run of its
  * own that the global setup starts (one worker when `DMS_E2E_RUN` names
- * the run to drive), one retry on every event, which reports a pass on retry as flaky, a test timeout
- * above the kit's own waits,
- * the CI reporters, and the weighted-shards reporter that cuts `--shard` by
- * the seconds in the `test-weights.json` beside the journeys config. It is plain
- * Playwright config, so `defineConfig(e2eConfig(), overrides)` adjusts it.
+ * the run to drive), one retry on every event, which reports a pass on retry
+ * as flaky, a test timeout of 15 minutes, above the kit's own waits,
+ * `forbidOnly` when `CI` is set, the CI reporters, and the weighted-shards
+ * reporter that cuts `--shard` by the seconds in the `test-weights.json`
+ * beside the journeys config. It is plain Playwright config, so
+ * `defineConfig(e2eConfig(), overrides)` adjusts it.
  * The suite's journeys come from `e2e/journeys.config.ts` and
  * `e2e/journeys/`, or the journeys config `config` names and the
  * `journeys/` folder beside it.

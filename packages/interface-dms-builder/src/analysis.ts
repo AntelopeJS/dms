@@ -351,7 +351,7 @@ export const AnalyseDatabase =
 
 /**
  * An analysis job's progress, then its proposal. A finished job is kept until the next one on
- * its connection, or a restart.
+ * its connection, or a restart. An id with no job is `not_found`.
  */
 export const GetAnalysis =
   InterfaceFunction<(id: string) => Promise<OpResult<AnalysisState>>>();
@@ -380,6 +380,7 @@ export interface MappedRelation {
 /**
  * The relations a module maps for a connection, as their current choices, to change and map again.
  * A relation the database no longer shows gets a `relation_missing` warning.
+ * `invalid_config` for a connection the builder does not have.
  */
 export const GetMapping =
   InterfaceFunction<

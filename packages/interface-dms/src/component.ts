@@ -419,15 +419,14 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   }
 
   /**
-   * Finalize the options during `serialize()` — once, when the page carrying
-   * the component registers. For work whose result does not depend on the
-   * request: signing an upload token, precomputing a schema. The per-request
-   * counterpart is {@link onFilter}. Transforms compose in registration order,
-   * receive the current options and return the new ones.
+   * Finalizes the options once, in `serialize()`, when the page holding the
+   * component registers, for work that does not depend on the request, such
+   * as signing an upload token or precomputing a schema. {@link onFilter} runs
+   * per request. Transforms compose in registration order, receive the current
+   * options and return the new ones.
    *
-   * `serializeSync()` skips transforms: it is how a component gets embedded
-   * into another component's options, and the host's transform finalizes
-   * everything it embeds.
+   * `serializeSync()`, which embeds a component in another's options, skips
+   * transforms. The host's transform finalizes what it embeds.
    */
   transformOptions(
     transform: (options: T | undefined) => MaybePromise<T | undefined>,
@@ -553,11 +552,12 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
    * Declares an {@link Action}, replacing one of the same `id`. Its permission
    * registers with the page.
    *
-   * The actions of a block that no page mounts register under the page or the
-   * block that opens or embeds it. There, two actions of the same id share one
-   * grant. When one has the id of a component of the page, an error is logged
-   * and none of the block's actions grants anything. The same holds, without
-   * the error, for a block that a page extension's component embeds.
+   * A block no page mounts registers its actions under the page or block that
+   * opens or embeds it, and two actions of one id share a grant. If one has
+   * the id of a component of the page, the DMS logs an error and no action of
+   * the block grants anything. A block that a page extension's component
+   * embeds fails the same way, unlogged. Once a page mounts the block, its
+   * actions resolve there, and a grant under the first host lapses.
    */
   action(id: string, definition: ActionDefinition): this {
     this._actions[id] = new Action(id, definition, this);

@@ -28,13 +28,17 @@ export interface ModuleEntryInput {
    * Plain configuration values; merged key by key into an existing entry. A
    * scalar or an array replaces what the entry holds. Refused with
    * `invalid_config` where the entry holds a value the builder cannot read,
-   * such as a variable, a spread or a computed name.
+   * such as a variable, a spread or a computed name. The `access` of a
+   * connection is written as sent, so a caller that acts for an agent refuses a
+   * step that raises it.
    */
   config?: ConfigObject;
   /**
    * Config path under the module's `config`, e.g. `url`, to the variable that
    * supplies it. Each variable is also added to `.env.example` when the project
-   * has one. A variable that already supplies another path is refused.
+   * has one. A variable that already supplies another path is refused. A
+   * MongoDB driver takes `url` and `database`; the other drivers read the
+   * database from the path of `url`.
    */
   env?: Record<string, string>;
   /**
@@ -43,11 +47,17 @@ export interface ModuleEntryInput {
    * connections of its interface, so a plain import reaches it.
    */
   importOverrides?: ImportOverrideInput[];
-  /** Merged into the module's own. */
+  /**
+   * Merged into the module's own. The driver of an external database takes `-1`
+   * for `@antelopejs/interface-database`, which keeps the project's own
+   * database the default.
+   */
   exportPriority?: Record<string, number>;
   /**
-   * Interfaces the module implements that core must never offer from it, such as the raw-client
-   * interface of a database module serving an external database. Added to the module's own.
+   * Interfaces the module implements that core must never offer from it, such
+   * as the raw-client interface of a database module serving an external
+   * database (`@antelopejs/interface-mongodb` or
+   * `@antelopejs/interface-rethinkdb`). Added to the module's own.
    */
   disabledExports?: string[];
 }
@@ -188,6 +198,9 @@ export interface ProjectConfigResult {
  * `defineConfig({ … })` (or plain object) literal with a literal `modules`. With `variables`,
  * `.env` is written first, once a dry run accepted the steps, and put back when the configuration
  * cannot be written.
+ *
+ * A refused step is `invalid_config`, and a project with no
+ * `antelope.config.ts` is `unsupported`.
  */
 export const ConfigureProject =
   InterfaceFunction<

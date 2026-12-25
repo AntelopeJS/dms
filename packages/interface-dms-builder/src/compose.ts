@@ -25,7 +25,9 @@ export interface ComposeQuery extends Omit<AddQueryInput, "name"> {
 
 /** One block of a composed page; a container carries its blocks in `children`. */
 export interface ComposeBlock {
-  /** Unique among its siblings. */
+  /**
+   * Unique among its siblings. Must be an identifier, else `invalid_config`.
+   */
   name: string;
   /** A block type from the catalog, e.g. `GridRow`, `KpiCard`, `ChartCard`. */
   type: string;
@@ -126,6 +128,9 @@ export interface ComposePageData {
  * refusal is `invalid_config` whose issues carry a JSON pointer into the input
  * (`/blocks/2/children/0/query/params/...`) per refused block, or
  * `typecheck_failed` when the whole would not compile.
+ *
+ * A block that would write to a table mapped from a connection with `read`
+ * access is `invalid_config`, as in `AddBlock`.
  */
 export const ComposePage =
   InterfaceFunction<
