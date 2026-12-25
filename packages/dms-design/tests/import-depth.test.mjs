@@ -297,3 +297,18 @@ await test("a source longer than 16,000,000 characters is refused with a DesignE
     );
   }
 });
+
+const IMPORT_MS = 3000;
+
+/** @param {string} css */
+const importMs = (css) => {
+  const started = performance.now();
+  importTailwind(css);
+  return performance.now() - started;
+};
+
+await test("arithmetic of 100,000 terms before 100,000 spaces imports in under 3 seconds; a reader that looks at the spaces again after each term takes about 20 and fails it", () => {
+  const terms = `${"1+".repeat(100_000)}1${" ".repeat(100_000)}`;
+  const elapsed = importMs(`@theme { --spacing-x: calc(${terms}); }`);
+  assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
+});
