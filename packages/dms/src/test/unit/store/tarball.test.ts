@@ -1,17 +1,24 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { expect } from "chai";
-import { readPublishedFiles } from "../../../store";
+import { readPublishedFiles, readTarFile } from "../../../store";
 
 const TAR_BLOCK = 512;
 
-/** A one-file ustar archive, as `npm pack` writes it. */
-function tarball(name: string, content: string): Buffer {
+const octalSize = (content: string): string =>
+  content.length.toString(8).padStart(11, "0");
+
+/** A one-file ustar archive, as `npm pack` writes it, or with another text as the file's size. */
+function tarball(
+  name: string,
+  content: string,
+  size = octalSize(content),
+): Buffer {
   const header = Buffer.alloc(TAR_BLOCK);
   header.write(name, 0);
-  header.write(`${content.length.toString(8).padStart(11, "0")}\0`, 124);
+  header.write(`${size}\0`, 124);
   header.write("0", 156);
   const body = Buffer.alloc(Math.ceil(content.length / TAR_BLOCK) * TAR_BLOCK);
   body.write(content);
@@ -68,5 +75,25 @@ describe("[unit] store/tarball — published files", () => {
     const [destination] = (await readFile(log, "utf8")).split("\n");
     expect(path.isAbsolute(destination ?? "")).to.equal(false);
     expect(destination).to.not.include(root);
+  });
+});
+
+describe("[unit] store/tarball — a malformed archive", () => {
+  for (const size of ["-1000", "12x", "999"]) {
+    it(`ends with an error on a file whose size is "${size}" (fails a reader that steps by it: a negative size never moves past the header)`, () => {
+      const archive = gunzipSync(tarball("package/other.json", "{}", size));
+
+      expect(() => readTarFile(archive, "dms.json")).to.throw(
+        "The archive is malformed",
+      );
+    });
+  }
+
+  it("reads a size written with a trailing space, or left blank for an empty entry, as npm's own archives hold them", () => {
+    const spaced = gunzipSync(tarball("package/dms.json", "{}", "0000002 "));
+    const blank = gunzipSync(tarball("package/empty", "", ""));
+
+    expect(readTarFile(spaced, "dms.json")?.toString()).to.equal("{}");
+    expect(readTarFile(blank, "dms.json")).to.equal(undefined);
   });
 });

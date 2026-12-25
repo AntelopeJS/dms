@@ -24,8 +24,7 @@ import {
 } from "@antelopejs/interface-dms/base/data-types";
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
-import { ownValue } from "../../utils";
-import { textOfSpreadsheetCell } from "../../utils/spreadsheet-text";
+import { ownValue, textOfSpreadsheetCell } from "../../utils";
 import {
   type DecodedCell,
   decodeCell,

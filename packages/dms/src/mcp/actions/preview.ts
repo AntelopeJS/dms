@@ -98,6 +98,12 @@ function shown(value: JsonValue): string {
   return value === null ? "(empty)" : JSON.stringify(value);
 }
 
+/** What starts a new line in a plain text, or reorders the ones it holds. */
+const LINE_CONTROLS = /[\p{Cc}\p{Zl}\p{Zp}\u202A-\u202E\u2066-\u2069]+/gu;
+
+/** A label or a sentence kept on the one line it is written on. */
+const onOneLine = (text: string): string => text.replace(LINE_CONTROLS, " ");
+
 function placeOf(preview: ActionPreview): string {
   const page = preview.page.title ?? preview.page.path;
   return preview.table.title === page
@@ -133,7 +139,7 @@ export function previewText(preview: ActionPreview): string {
     lines.push(`Rows: ${names}${more > 0 ? ` and ${more} more` : ""}.`);
   }
   lines.push(...previewDetails(preview), ...dialogLines(preview.dialog));
-  return lines.join("\n");
+  return lines.map(onOneLine).join("\n");
 }
 
 /** What the action writes, one line each: an edit's changes by row, an add's values and the dialog fields the agent filled in. */
@@ -154,5 +160,5 @@ export function previewDetails(preview: ActionPreview): string[] {
   for (const field of preview.fields ?? []) {
     lines.push(`${field.label ?? field.id}: ${shown(field.value)}`);
   }
-  return lines;
+  return lines.map(onOneLine);
 }
