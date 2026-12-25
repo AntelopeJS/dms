@@ -9,7 +9,7 @@
     "dms",
     "interface"
   ],
-  "homepage": "https://dms.antelopejs.com/docs/modules/builder/extending",
+  "homepage": "https://dms.antelopejs.com/docs/shipping/builder-interface",
   "bugs": {
     "url": "https://github.com/AntelopeJS/dms/issues"
   },
@@ -23,8 +23,7 @@
     "LICENSE",
     "README.md",
     "dist",
-    "!dist/.tsbuildinfo",
-    "docs"
+    "!dist/.tsbuildinfo"
   ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -46,7 +45,7 @@
   },
   "scripts": {
     "build": "rimraf dist && antelopejs-tsc",
-    "typecheck": "antelopejs-tsc --noEmit && tsc --noEmit -p ./docs/tsconfig.json",
+    "typecheck": "antelopejs-tsc --noEmit",
     "release": "pnpm run typecheck && release-it",
     "prepack": "pnpm run build",
     "knip": "knip"

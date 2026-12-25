@@ -37,7 +37,7 @@ The playground is `packages/dms/playground`. Build first (`pnpm --dir packages/d
 
 Stop both processes before you finish.
 
-Prefer the e2e kit when a journey already reaches the page you need: it boots the playground, its own MongoDB and the dashboard for you, on ports the OS picks. `pnpm e2e e2e/<spec>.spec.ts --workers=1` runs one spec; `pnpm e2e --grep @smoke` the smoke journeys; `pnpm exec playwright test -c e2e/playwright.dev.config.ts` the journeys that need the development dashboard (`frontend: "dev"`). `DMS_E2E_PREBUILT=1` skips the `prepare` commands on a checkout an earlier run built. After a failure, open the evidence folder the report names: a screenshot and an ARIA snapshot per step, and the backend log. The kit's reference is `packages/dms/docs/02.building/16.e2e-kit.md`.
+Prefer the e2e kit when a journey already reaches the page you need: it boots the playground, its own MongoDB and the dashboard for you, on ports the OS picks. `pnpm e2e e2e/<spec>.spec.ts --workers=1` runs one spec; `pnpm e2e --grep @smoke` the smoke journeys; `pnpm exec playwright test -c e2e/playwright.dev.config.ts` the journeys that need the development dashboard (`frontend: "dev"`). `DMS_E2E_PREBUILT=1` skips the `prepare` commands on a checkout an earlier run built. After a failure, open the evidence folder that the HTML report names in its `evidence` annotation: the screenshots, the ARIA snapshots and `checks.json`. The guide of the kit is `packages/dms/docs/09.shipping/03.end-to-end-tests.md`, and the comments of `packages/dms/e2e/types.mjs` describe each option.
 
 ### Drive the browser
 

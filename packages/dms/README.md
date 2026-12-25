@@ -39,7 +39,7 @@ ajs project modules add @antelopejs/dms @antelopejs/event-store-database
 pnpm add -D @antelopejs/dms-frontend
 ```
 
-`@antelopejs/event-store-database` keeps the [audit trail](https://dms.antelopejs.com/docs/auth-and-tenancy/audit-trail#where-events-are-stored) in the project's database. The DMS also needs an API module, a module that implements the database interface, and an authentication module. [Installation](https://dms.antelopejs.com/docs/getting-started/installation) lists them. Its settings belong in the `config` block of `@antelopejs/dms` in `antelope.config.ts` ([Configuration](https://dms.antelopejs.com/docs/building/configuration)). In production, set `clientBaseUrl` and strong values for `auth.jwtSecret`, `htmlRender.serviceSecret` and `frontend.bootstrapSecret`. The DMS refuses to start without the first three. Use Redis for realtime across several backend instances.
+`@antelopejs/event-store-database` keeps the [audit trail](https://dms.antelopejs.com/docs/auth-and-tenancy/audit-trail#where-events-are-stored) in the project's database. The DMS also needs an API module, a module that implements the database interface, and an authentication module. [Installation](https://dms.antelopejs.com/docs/getting-started/installation) lists them. Its settings belong in the `config` block of `@antelopejs/dms` in `antelope.config.ts` ([Configuration](https://dms.antelopejs.com/docs/shipping/configuration)). In production, set `clientBaseUrl` and strong values for `auth.jwtSecret`, `htmlRender.serviceSecret` and `frontend.bootstrapSecret`. The DMS refuses to start without the first three. Use Redis for realtime across several backend instances.
 
 ## Quick start
 
@@ -104,14 +104,14 @@ Each DMS release declares the renderer releases it runs on in `engines["@antelop
 ## Documentation
 
 - [Getting started](https://dms.antelopejs.com/docs/getting-started/introduction): installation, quickstart, tutorial, architecture
-- [Building](https://dms.antelopejs.com/docs/building/project-setup): configuration, pages and components, navigation, localization, deployment
+- [Building](https://dms.antelopejs.com/docs/building/project-setup): pages and components, navigation, localization
 - [Auth and tenancy](https://dms.antelopejs.com/docs/auth-and-tenancy/authentication)
 - [Components](https://dms.antelopejs.com/docs/components/overview): every block, with a live preview
-- [Interfaces](https://dms.antelopejs.com/docs/interfaces): the `@antelopejs/interface-dms` reference
+- [Configure and ship](https://dms.antelopejs.com/docs/shipping/configuration): configuration, modules, checks, deployment and the interface packages
 - [AI and Claude Code](https://dms.antelopejs.com/docs/ai-and-claude-code/overview): the skill suite and the AI assistant
 - [Modules](https://dms.antelopejs.com/docs/modules) and [Frontend](https://dms.antelopejs.com/docs/frontend)
 
-The runtime guides live in [`docs/`](./docs). The canonical contract reference belongs to [`@antelopejs/interface-dms`](../interface-dms/docs/index.md), not this runtime package.
+The runtime guides live in [`docs/`](./docs). The reference of the contracts is in the type declarations of [`@antelopejs/interface-dms`](../interface-dms), not in this runtime package.
 
 The package ships eleven Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`, `dms-best-practices`, `dms-builder-mcp`, `dms-external-database`, `dms-mockup`, `dms-mockup-build`, `dms-page-design` and `dms-pages`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`. To use them, [install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/install).
 

@@ -15,11 +15,11 @@ tags: [module, packaging, distribution, interfaces, frontend, inertia]
 
 For the mental model see the **dms** skill; for the framework underneath
 (`ImplementInterface`, the `ajs` CLI) see the **antelopejs** skill. A DMS module is an
-ordinary AntelopeJS module that (1) depends on **`@antelopejs/dms`**, (2) registers a
+ordinary AntelopeJS module that (1) depends on **`@antelopejs/interface-dms`**, (2) registers a
 module + pages on load, and (3) attaches a Vue 3 module via `AddFrontendModule` for any custom
 frontend. A consumer installs it and adds it to their `antelope.config.ts` as a
 `package`/`git` module — not as the project's `local` module. The official modules are the
-reference implementations; full walkthrough: `https://dms.antelopejs.com/docs/building/distributable-module`.
+reference implementations; full walkthrough: `https://dms.antelopejs.com/docs/shipping/distributable-module`.
 See [REFERENCE.md](REFERENCE.md) for the directory layout, the full `package.json` manifest,
 defining the module's own interface, and the scaffolding checklist.
 
@@ -28,9 +28,10 @@ defining the module's own interface, and the scaffolding checklist.
 The `antelopeJs` block is what makes it a DMS module ([REFERENCE.md](REFERENCE.md) has the full
 manifest, including the `exports` entries for an interface subpath).
 `implements` lists only the interfaces the module *provides* — the official modules keep it `[]`
-when they provide none (`dms-lang`, `dms-saas`); consumed interfaces are plain `dependencies`
-(no manifest field). Typical dependencies: `@antelopejs/dms` plus
-`@antelopejs/interface-{core,api,api-util,auth,database,database-decorators}`. The frontend is
+when they provide none (`dms-lang`); consumed interfaces are plain `dependencies`
+(no manifest field). Typical dependencies:
+`@antelopejs/interface-{core,dms,api,api-util,auth,database,database-decorators}`. `@antelopejs/dms`
+is in `devDependencies`, for the playground and the checks: the project brings the DMS. The frontend is
 attached by the `AddFrontendModule` call in `construct` and declared as `"dmsFrontend": "dist/frontend-module.js"`
 in `package.json`: `ajs dms dev`, `build` and `start` read that declaration, not the backend, and leave
 out a module without it.

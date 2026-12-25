@@ -90,7 +90,7 @@ The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), an **even
 trail (`@antelopejs/event-store-database`, no config), and **auth-jwt**. It does not start without one of
 them. The DMS's
 `auth.jwtSecret` (its session tokens) and auth-jwt's `secret` are **independent secrets** — set
-both; remaining DMS keys: `https://dms.antelopejs.com/docs/building/configuration`. Optional infrastructure (redis,
+both; remaining DMS keys: `https://dms.antelopejs.com/docs/shipping/configuration`. Optional infrastructure (redis,
 file storage, email), the standalone `data-api` note, and `envOverrides` / `environments` are in
 [REFERENCE.md](REFERENCE.md).
 
@@ -189,7 +189,7 @@ Start the backend first and wait for its ready line, **then** the frontend: the 
 backend's layers into `~/.antelopejs/dms-frontend/` at startup, and a frontend started too early
 serves stale or empty copies. Every `ajs dms` command and flag, a frontend module's files, and
 building or deploying the frontend server belong to the **dms-frontend** skill (shipped by
-`@antelopejs/dms-frontend`); production is `https://dms.antelopejs.com/docs/building/deployment`.
+`@antelopejs/dms-frontend`); production is `https://dms.antelopejs.com/docs/shipping/deployment`.
 
 ### Never from inside the DMS
 

@@ -89,7 +89,7 @@ page-independent panels such as an assistant dock —
 `https://dms.antelopejs.com/docs/components/tables/row-drawers#side-panel`.
 A button downloading a file the user's session may read (`/api/...`) takes a `download`
 target, `{ url, filename? }`, with the same `{{row.field}}` / `{{query.X}}` tokens — never a Vue
-header button or an `api` target for it — `node_modules/@antelopejs/interface-dms/docs/3.base/2.types.md`.
+header button or an `api` target for it — `https://dms.antelopejs.com/docs/building/actions-and-reactivity#action-targets`.
 
 A row that must stay on top of a table under any sort (a base language, a default
 workspace) takes `pinnedRows: { field: "isBase", equals: true }` — never sort on the
