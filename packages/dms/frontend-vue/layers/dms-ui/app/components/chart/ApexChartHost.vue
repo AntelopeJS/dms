@@ -162,6 +162,23 @@ function markedRaw(copy: ApexInput): ApexInput {
 }
 
 /**
+ * Per-series stroke widths that read as the widest one in arithmetic. The
+ * ApexCharts radar sizes its polygons with `radius - stroke.width`, which is
+ * `NaN` for a list of two widths or more, and draws nothing.
+ */
+function readWidthsAsWidest(input: ApexInput): ApexInput {
+  const stroke = isObject(input) && "stroke" in input ? input.stroke : null;
+  if (!stroke || !isObject(stroke) || !("width" in stroke)) return input;
+  const widths = stroke.width;
+  if (Array.isArray(widths)) {
+    Object.defineProperty(widths, "valueOf", {
+      value: () => Math.max(...widths.map(Number)),
+    });
+  }
+  return input;
+}
+
+/**
  * The options handed to Apex, its parent resize observer off. That observer
  * redraws on any change of the host's size, height included, and a circular
  * chart changes the height itself: Apex draws it at its configured height,
@@ -176,14 +193,13 @@ function markedRaw(copy: ApexInput): ApexInput {
 function optionsInput(added: Props["options"] = {}): ApexInput {
   const { options } = props;
   const chart = isObject(options.chart) ? options.chart : {};
-  return markedRaw(
-    toApexInput({
-      ...options,
-      ...added,
-      yaxis: options.yaxis ?? [],
-      chart: { ...chart, redrawOnParentResize: false },
-    }),
-  );
+  const input = toApexInput({
+    ...options,
+    ...added,
+    yaxis: options.yaxis ?? [],
+    chart: { ...chart, redrawOnParentResize: false },
+  });
+  return markedRaw(readWidthsAsWidest(input));
 }
 
 /**
