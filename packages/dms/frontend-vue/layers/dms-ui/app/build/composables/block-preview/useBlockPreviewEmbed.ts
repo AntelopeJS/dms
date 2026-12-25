@@ -30,7 +30,7 @@ import {
   type PreviewInboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
-import { admitted } from "./previewAdmission";
+import { useAdmission } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { documentRect, fontOf } from "./previewGeometry";
 import { layoutReporter, observeBlocks } from "./previewLayoutReports";
@@ -364,6 +364,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const theme = ref(options.initialState?.theme);
   const locale = ref(options.initialState?.locale);
   const transparent = ref(options.initialState?.transparent ?? false);
+  const admit = useAdmission(options);
   const renderScope = createRenderScope();
   const hold = createPageHold(options, renderScope.scope);
   const drawn = createDrawnReport(options, hold.release);
@@ -431,14 +432,12 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     },
   };
 
-  function onObserved(): void {
-    reportLayout();
-  }
+  const onObserved = () => reportLayout();
 
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;
     const message = parsePreviewMessage(event.data);
-    if (message) handlers[message.type](admitted(message, event, options));
+    if (message) handlers[message.type](admit(message, event));
   }
 
   useZoomForwarding(options.isMockupPage ?? false);
