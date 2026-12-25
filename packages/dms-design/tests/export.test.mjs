@@ -188,3 +188,27 @@ await test("DESIGN.md puts the sections its caller adds after the public variabl
     ),
   );
 });
+
+await test("importing refuses a document whose file paths leave the design directory, are absolute or are not in their plain form, and keeps a nested one; an import that returns the paths as the document gives them fails it", () => {
+  const importing = (/** @type {string} */ path) => () =>
+    importDtcg(
+      JSON.stringify({
+        version: "2025.10",
+        resolutionOrder: [],
+        $defs: { "com.antelopejs.dms.files": { [path]: {} } },
+        $extensions: { [EXPORT_EXTENSION]: { theme: {} } },
+      }),
+    );
+  for (const path of [
+    "../outside.json",
+    "tokens/../../outside.json",
+    "/outside.json",
+    "..\\outside.json",
+    "tokens/../base.json",
+  ])
+    assert.deepEqual(
+      issuesOf(importing(path)).map(({ file }) => file),
+      [path],
+    );
+  assert.ok(Object.hasOwn(importing("tokens/base.json")(), "tokens/base.json"));
+});
