@@ -10,7 +10,7 @@
     "eslint-plugin",
     "eslintplugin"
   ],
-  "homepage": "https://dms.antelopejs.com/docs/building/design-system-lint",
+  "homepage": "https://dms.antelopejs.com/docs/shipping/lint-and-checks",
   "bugs": {
     "url": "https://github.com/AntelopeJS/dms/issues"
   },

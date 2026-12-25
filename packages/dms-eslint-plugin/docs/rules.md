@@ -1,20 +1,22 @@
 ---
 title: "Design-system lint rules"
-description: The sixteen rules of the DMS design-system lint, each with what it reports, the class or variable its message names, what passes, and the fix `eslint --fix` applies.
+description: The seventeen rules of the DMS design-system lint, each with what it reports, the class or variable its message names, what passes, and the fix `eslint --fix` applies.
 mode: reference
 ---
 
-Each rule of the [design-system lint](/docs/building/design-system-lint) has a section below, and the documentation link an editor shows beside a message opens it. `no-raw-border-width`, `no-full-radius`, `no-mono-outside-code`, part of `no-fixed-surface-shadow` and `no-fixed-card-frame` write the class or the value they name, so `eslint --fix` applies their fix.
+Each rule of the [design-system lint](https://dms.antelopejs.com/docs/shipping/lint-and-checks) has a section below, and the documentation link an editor shows beside a message opens it. `no-raw-border-width`, `no-full-radius`, `no-mono-outside-code`, part of `no-fixed-surface-shadow` and `no-fixed-card-frame` write the class or the value they name, so `eslint --fix` applies their fix.
 
 A value that reads a CSS variable passes the scale rules: `text-[var(--x)]`, `text-(--x)` and `[font-size:var(--x)]` alike. So do `inherit` and the other CSS-wide keywords. A shadow passes when each of its layers is a variable, or when its four lengths are zero. Class names built at run time and styles computed in a script are not read.
 
-A class rule reads a string of a script as a class list only in a [class position](/docs/building/design-system-lint-class-positions). A string anywhere else, such as a message, an object key or a [tailwind-merge](https://github.com/dcastil/tailwind-merge) group, is no class list, so `"border"` in `new Error("border")` is left alone.
+[Scales](scales.md) lists the steps that the messages name.
+
+A class rule reads a string of a script as a class list only in a [class position](class-positions.md). A string anywhere else, such as a message, an object key or a [tailwind-merge](https://github.com/dcastil/tailwind-merge) group, is no class list, so `"border"` in `new Error("border")` is left alone.
 
 ## `no-raw-control`
 
 `dms/no-raw-control` reports `<button>`, `<a>`, `<input>`, `<select>`, `<textarea>`, `<table>`, `<label>`, `<details>`, `<dialog>`, `<progress>`, `<hr>` and `<kbd>` in a template. It names the Nuxt UI atom, such as `UButton`, `ULink` or `UInput`. For an `<input>` with a `type`, it names the atom of that type, such as `UCheckbox` or `USlider`. A `<component>` counts as each element its `is` names: a static `is`, a string bound to `:is`, each branch of a conditional or a logical expression, as in `:is="link ? 'a' : 'button'"`, and a name the script binds. A top-level `const` of the script that holds a string, a conditional of strings, `computed(() => …)` of one (every `return` of a block body counts) or `ref(…)` or `shallowRef(…)` of one, with the initial value, resolves, so `:is="labelTag"` with `const labelTag = computed(() => (props.labelFor ? "label" : "div"))` reports the `<label>`. A name the rule cannot read, such as a prop, an import, a `let` or a variable of a `v-for`, is not checked.
 
-A few DMS atoms need a raw control to work. `DmsRowButton` is a whole-row `<button>`, `DmsDropZone` a `<label>` and an `<input type="file">`, `DmsRadioRow` a `<label>` and an `<input type="radio">`, `DmsFieldRow` a `<label>`, and `DmsGridTable` a `<table>`. Each marks that raw element with a static `data-dms-atom` that holds its key (`rowButton`, `dropZone`, `radioRow`, `fieldRow`, `gridTable`), and the rule accepts it. A bound `:data-dms-atom`, the key of another atom and a control that atom does not use do not count. The message for `<button>`, `<label>`, `<input type="file">`, `<input type="radio">` and `<table>` names the atom beside the Nuxt UI one. `ATOM_CONTROLS` of the [vocabulary](/docs/building/design-system-lint#the-vocabulary) lists them, and the layer's lint fails when `DMS_ATOMS` lacks one.
+A few DMS atoms need a raw control to work. `DmsRowButton` is a whole-row `<button>`, `DmsDropZone` a `<label>` and an `<input type="file">`, `DmsRadioRow` a `<label>` and an `<input type="radio">`, `DmsFieldRow` a `<label>`, and `DmsGridTable` a `<table>`. Each marks that raw element with a static `data-dms-atom` that holds its key (`rowButton`, `dropZone`, `radioRow`, `fieldRow`, `gridTable`), and the rule accepts it. A bound `:data-dms-atom`, the key of another atom and a control that atom does not use do not count. The message for `<button>`, `<label>`, `<input type="file">`, `<input type="radio">` and `<table>` names the atom beside the Nuxt UI one. `ATOM_CONTROLS` of the [vocabulary](../README.md#the-vocabulary) lists them, and the layer's lint fails when `DMS_ATOMS` lacks one.
 
 ## `no-undo-class`
 
@@ -63,13 +65,13 @@ It names the role with the same shade (`bg-(--ui-color-neutral-100)`), the theme
 
 ## `no-raw-effect`
 
-`dms/no-raw-effect` reports `backdrop-blur-<step>`, `backdrop-filter-[blur(8px)]`, `bg-linear-*`, `bg-radial*`, `bg-conic*`, `from-*`, `via-*`, `to-*` and other blurs and gradients that read no themed variable. Write `backdrop-blur-(--dms-blur-<purpose>)` and `bg-(image:--dms-<purpose>-image)` ([Blurs and images](/docs/design-system/theme-settings#blurs-and-images-for-your-components)); a new purpose is a formula in `dms-effects.ts`. E-mail files are exempt.
+`dms/no-raw-effect` reports `backdrop-blur-<step>`, `backdrop-filter-[blur(8px)]`, `bg-linear-*`, `bg-radial*`, `bg-conic*`, `from-*`, `via-*`, `to-*` and other blurs and gradients that read no themed variable. Write `backdrop-blur-(--dms-blur-<purpose>)` and `bg-(image:--dms-<purpose>-image)` ([Blurs and images](https://dms.antelopejs.com/docs/design-system/theme-settings#blurs-and-images-for-your-components)); a new purpose is a formula in `dms-effects.ts`. E-mail files are exempt.
 
 ## `no-unknown-variable`
 
 `dms/no-unknown-variable` reports a `var(--x)` that names no variable of the compiled design: in a class (`bg-(--x)`, `text-(length:--x)`, `bg-[var(--x)]`, `[color:var(--x)]`, `shadow-[var(--a),var(--b)]`), in every declaration and in any string of a script. It reports at the name. A variable is known when:
 
-- The design ships it. `DESIGN_VARIABLES` of the [vocabulary](/docs/building/design-system-lint#the-vocabulary) holds the variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, and the `--tw-` and `--reka-` prefixes of the variables Tailwind and Reka UI, Nuxt UI's primitives, set at run time.
+- The design ships it. `DESIGN_VARIABLES` of the [vocabulary](../README.md#the-vocabulary) holds the variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, and the `--tw-` and `--reka-` prefixes of the variables Tailwind and Reka UI, Nuxt UI's primitives, set at run time.
 - `settings.dms.variables` lists it. The setting is an array of names, where a trailing `*` matches a prefix: a project's tokens, a layer's own stylesheet, a library's `--vf-*`.
 - The file declares it: `--x:` in a style, a `<style>` block or a `.css` file, a `[--x:…]` class, a `:style` key, or a string that names it alone, as `setProperty("--x", value)` does.
 
@@ -85,7 +87,7 @@ A name that an interpolation of a template literal cuts, as in `` `var(--ui-${to
 
 `dms/no-raw-border-width` reports a literal border width. A design system themes the width of its borders, so code reaches it through `--border-width-thin` (1 px by default) and `--border-width-thick` (twice thin), and through their classes `border-thin`, `border-thick`, `border-{x,y,t,r,b,l,s,e}-{thin,thick}` and `divide-{x,y}-{thin,thick}`.
 
-In a class, in a template or in a [class position](/docs/building/design-system-lint-class-positions) of a script, it reports `border`, `border-x`, `border-y`, `border-t`, `border-r`, `border-b`, `border-l`, `border-s`, `border-e`, a number (`border-2`, `border-b-4`), an arbitrary length (`border-[1.5px]`, `border-t-[2px]`), `divide-x`, `divide-y`, and their number and length forms, with any variant prefix and important mark (`hover:border`, `[&>kbd]:border-b-2`, `!border`, `border!`). A zero is no width and passes: `border-0`, `border-t-0`, `divide-y-0`, `border-[0px]`. A width that reads a variable passes (`border-(length:--x)`, `border-[calc(var(--border-width-thin)*1.5)]`), and `no-unknown-variable` judges the variable. A colour or a style passes: `border-default`, `border-(--ui-border)`, `border-primary/35`, `border-dashed`.
+In a class, in a template or in a [class position](class-positions.md) of a script, it reports `border`, `border-x`, `border-y`, `border-t`, `border-r`, `border-b`, `border-l`, `border-s`, `border-e`, a number (`border-2`, `border-b-4`), an arbitrary length (`border-[1.5px]`, `border-t-[2px]`), `divide-x`, `divide-y`, and their number and length forms, with any variant prefix and important mark (`hover:border`, `[&>kbd]:border-b-2`, `!border`, `border!`). A zero is no width and passes: `border-0`, `border-t-0`, `divide-y-0`, `border-[0px]`. A width that reads a variable passes (`border-(length:--x)`, `border-[calc(var(--border-width-thin)*1.5)]`), and `no-unknown-variable` judges the variable. A colour or a style passes: `border-default`, `border-(--ui-border)`, `border-primary/35`, `border-dashed`.
 
 In a declaration it reports `border-width`, every `border-*-width` longhand (`border-top-width`, `border-inline-start-width` and the others), and the length of the `border` and `border-<side>` shorthands, in a `style` attribute, a `:style` object, a `<style>` block, a `.css` file and a script style object. `0`, `none`, a variable and the CSS-wide keywords pass.
 
@@ -104,7 +106,7 @@ The variant prefix and the important mark stay on the fixed class: `hover:border
 
 `dms/no-full-radius` reports a full radius outside an avatar. A design system themes the pill radius, `--radius-pill` (`calc(infinity * 1px)` by default), and code reaches it through `rounded-pill` and `rounded-{s,e,t,r,b,l,ss,se,ee,es,tl,tr,br,bl}-pill`. A true circle belongs to an avatar alone.
 
-In a class, in a template or in a [class position](/docs/building/design-system-lint-class-positions) of a script, it reports `rounded-full` and every side and corner form (`rounded-s-full`, `rounded-tl-full`), with any variant prefix and important mark. In a declaration it reports `border-radius` and each corner longhand set to a full radius: 9999 px and up, `calc(infinity * 1px)`, or 50% and up. A shorthand is read value by value, so `border-radius: 9999px 0 0 9999px` reports its first and last value. An arbitrary class such as `rounded-[9999px]` is [`no-off-scale-radius`](#no-off-scale-radius)'s, and names `rounded-pill` too.
+In a class, in a template or in a [class position](class-positions.md) of a script, it reports `rounded-full` and every side and corner form (`rounded-s-full`, `rounded-tl-full`), with any variant prefix and important mark. In a declaration it reports `border-radius` and each corner longhand set to a full radius: 9999 px and up, `calc(infinity * 1px)`, or 50% and up. A shorthand is read value by value, so `border-radius: 9999px 0 0 9999px` reports its first and last value. An arbitrary class such as `rounded-[9999px]` is [`no-off-scale-radius`](#no-off-scale-radius)'s, and names `rounded-pill` too.
 
 The fix writes `rounded-full` as `rounded-pill`, `rounded-s-full` as `rounded-s-pill`, and a full radius of a declaration as `var(--radius-pill)`, with the prefix and the important mark kept.
 
@@ -118,9 +120,9 @@ An avatar keeps its circle, so the rule passes:
 
 `dms/no-mono-outside-code` reports `font-mono` outside code content. `font-mono` and `--font-mono` are the code font. A label, an ID, a count or a piece of metadata takes `font-label` (`--font-label`, the mono font in the DMS default), and a value or an amount takes `font-data` (`--font-data`, the body font in the DMS default).
 
-It reports the class `font-mono`, in a template or in a [class position](/docs/building/design-system-lint-class-positions) of a script, with any variant prefix and important mark, the arbitrary forms that read the variable (`font-(--font-mono)`, `font-[var(--font-mono)]`, `font-(family-name:--font-mono)`), and `@apply font-mono` in a stylesheet or a `<style>` block.
+It reports the class `font-mono`, in a template or in a [class position](class-positions.md) of a script, with any variant prefix and important mark, the arbitrary forms that read the variable (`font-(--font-mono)`, `font-[var(--font-mono)]`, `font-(family-name:--font-mono)`), and `@apply font-mono` in a stylesheet or a `<style>` block.
 
-Code content passes. A class on a template element `code`, `pre`, `kbd` or `samp` is left alone, because Tailwind's preflight already gives those elements the mono font. The element must carry the class itself: a `<span class="font-mono">` inside a `<code>` reports, and so does a component named `Code`. A class string in a [class position](/docs/building/design-system-lint-class-positions) of a script and a slot of `tv()` report, since they name no element.
+Code content passes. A class on a template element `code`, `pre`, `kbd` or `samp` is left alone, because Tailwind's preflight already gives those elements the mono font. The element must carry the class itself: a `<span class="font-mono">` inside a `<code>` reports, and so does a component named `Code`. A class string in a [class position](class-positions.md) of a script and a slot of `tv()` report, since they name no element.
 
 The fix writes `font-label`, the same font in the DMS default. The rule also offers an ESLint suggestion that writes `font-data`, so an editor shows both and applies the one that fits the text. The message says so: font-mono is the code font; put code in `<code>`, `<pre>`, `<kbd>` or `<samp>`; use font-label for labels, IDs, counts and metadata, font-data for values and amounts.
 
@@ -137,12 +139,12 @@ Semantic classes inside the sidebar pass, since the scope remaps them: `text-mut
 
 ## `no-fixed-surface-shadow`
 
-`dms/no-fixed-surface-shadow` reports a resting shadow step (`shadow`, `shadow-2xs`, `shadow-xs`, `shadow-sm`) on a card or a control, which the [surface atom](/docs/design-system/theme-settings#icon-wells-borders-and-shadows) themes. A card takes `shadow-(--dms-card-shadow)` and a control `shadow-(--dms-control-shadow)`, which `eslint --fix` writes where the step leaves no choice. [Surface shadows](/docs/building/design-system-lint-surface-shadows) lists the marks, the steps and the fixes.
+`dms/no-fixed-surface-shadow` reports a resting shadow step (`shadow`, `shadow-2xs`, `shadow-xs`, `shadow-sm`) on a card or a control, which the [surface atom](https://dms.antelopejs.com/docs/design-system/theme-settings#icon-wells-borders-and-shadows) themes. A card takes `shadow-(--dms-card-shadow)` and a control `shadow-(--dms-control-shadow)`, which `eslint --fix` writes where the step leaves no choice. [Surface shadows](surface-shadows.md) lists the marks, the steps and the fixes.
 
 ## `no-fixed-card-frame`
 
-`dms/no-fixed-card-frame` reports a corner radius or an all-sides border width that a card sets for itself, since a design system themes both: `--dms-radius-card` for the corners and `--dms-card-border-width`, which the [surface atom](/docs/design-system/theme-settings#icon-wells-borders-and-shadows) sets, for the border. A card takes `rounded-(--dms-radius-card)` and `border-(length:--dms-card-border-width)`, or `ring-(length:--dms-card-border-width)` when a ring draws its frame, which `eslint --fix` writes. [Card frames](/docs/building/design-system-lint-card-frames) lists the marks, the classes and declarations it reads, and what passes.
+`dms/no-fixed-card-frame` reports a corner radius or an all-sides border width that a card sets for itself, since a design system themes both: `--dms-radius-card` for the corners and `--dms-card-border-width`, which the [surface atom](https://dms.antelopejs.com/docs/design-system/theme-settings#icon-wells-borders-and-shadows) sets, for the border. A card takes `rounded-(--dms-radius-card)` and `border-(length:--dms-card-border-width)`, or `ring-(length:--dms-card-border-width)` when a ring draws its frame, which `eslint --fix` writes. [Card frames](card-frames.md) lists the marks, the classes and declarations it reads, and what passes.
 
 ## E-mail files and the token rules
 
-`no-raw-border-width`, `no-full-radius`, `no-mono-outside-code`, `no-fixed-surface-shadow` and `no-fixed-card-frame` report nothing in an [e-mail file](/docs/building/e-mail-lint): a mail client reads no variable, so it cannot read a token class either.
+`no-raw-border-width`, `no-full-radius`, `no-mono-outside-code`, `no-fixed-surface-shadow` and `no-fixed-card-frame` report nothing in an [e-mail file](e-mail-files.md): a mail client reads no variable, so it cannot read a token class either.

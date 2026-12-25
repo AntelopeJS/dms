@@ -4,7 +4,7 @@ description: What the no-fixed-surface-shadow rule reads as a card or a control,
 mode: reference
 ---
 
-`dms/no-fixed-surface-shadow` reports a fixed shadow step on a card or a control. A design system themes the shadow of its cards, `--dms-card-shadow`, and of its controls, `--dms-control-shadow`, `--dms-control-shadow-flat` and `--dms-control-shadow-tile`, in its [surface atom](/docs/design-system/theme-settings#icon-wells-borders-and-shadows). A card or a control that writes `shadow-xs` draws the soft shadow under every design, so a design with `surface.cardShadow: "hard"` or `controlShadow: "hard"` still draws the soft one there.
+`dms/no-fixed-surface-shadow` reports a fixed shadow step on a card or a control. A design system themes the shadow of its cards, `--dms-card-shadow`, and of its controls, `--dms-control-shadow`, `--dms-control-shadow-flat` and `--dms-control-shadow-tile`, in its [surface atom](https://dms.antelopejs.com/docs/design-system/theme-settings#icon-wells-borders-and-shadows). A card or a control that writes `shadow-xs` draws the soft shadow under every design, so a design with `surface.cardShadow: "hard"` or `controlShadow: "hard"` still draws the soft one there.
 
 ## Marks
 
@@ -17,7 +17,7 @@ A surface with a conditional mark, such as `hover:border-accented`, has no mark.
 
 ## Steps and fixes
 
-A fixed step is a resting step, `shadow`, `shadow-2xs`, `shadow-xs` or `shadow-sm`, its variable spelling such as `shadow-(--shadow-xs)`, or `shadow-(--dms-shadow-card)`, with any variant prefix. The rule reports each one in a string that marks a surface, in a [class position](/docs/building/design-system-lint-class-positions) of a template or a script and in `@apply`, and names the class to use:
+A fixed step is a resting step, `shadow`, `shadow-2xs`, `shadow-xs` or `shadow-sm`, its variable spelling such as `shadow-(--shadow-xs)`, or `shadow-(--dms-shadow-card)`, with any variant prefix. The rule reports each one in a string that marks a surface, in a [class position](class-positions.md) of a template or a script and in `@apply`, and names the class to use:
 
 - On a card, `shadow`, `shadow-2xs`, `shadow-xs`, `shadow-sm` and `shadow-(--dms-shadow-card)` take `shadow-(--dms-card-shadow)`, and `eslint --fix` writes it.
 - On a control, `shadow-xs` takes `shadow-(--dms-control-shadow)`, and `eslint --fix` writes it. `shadow`, `shadow-2xs` and `shadow-sm` have no fix: the message names `shadow-(--dms-control-shadow)` and `shadow-(--dms-control-shadow-tile)`, the active tile of a switch or a tab.
@@ -38,4 +38,4 @@ In a style attribute, a `<style>` block or a stylesheet, the rule reads a `box-s
 - A `background` that reads `var(--dms-surface-card)` marks a card.
 - A `background` that reads `var(--dms-bg-field)`, or a `border` that reads `var(--ui-border-accented)`, marks a control.
 
-It reports the same way, with `var(--dms-card-shadow)` and `var(--dms-control-shadow)` for the fix. A `:style` object binding is not read, and an `@apply` line is read with the classes of its rule block. An [e-mail file](/docs/building/e-mail-lint) reports nothing, since a mail client reads no variable.
+It reports the same way, with `var(--dms-card-shadow)` and `var(--dms-control-shadow)` for the fix. A `:style` object binding is not read, and an `@apply` line is read with the classes of its rule block. An [e-mail file](e-mail-files.md) reports nothing, since a mail client reads no variable.
