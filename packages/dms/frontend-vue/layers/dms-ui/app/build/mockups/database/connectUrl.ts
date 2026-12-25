@@ -1,5 +1,7 @@
 import { ENGINES, type DatabaseEngine } from "./engines";
 
+/** Its host is a DNS name whose SRV records list the servers, so its URL holds no port. */
+const SRV_SCHEME = "mongodb+srv:";
 const SSL_PARAMETER = "sslmode";
 const SSL_DEFAULT_MODE = "require";
 /** The `sslmode` values the SSL switch stands for; a strict one, or any other, is kept as it is. */
@@ -16,7 +18,9 @@ const UNWRITABLE_DATABASE = /[?#]/;
 /** How to reach a database, field by field. `options` holds the URL parameters no field covers. */
 export interface ConnectionFields {
   host: string;
+  /** Empty, and never written, in an SRV URL. */
   port: string;
+  srv: boolean;
   database: string;
   user: string;
   password: string;
@@ -79,9 +83,11 @@ function parseConnectionUrl(
     url.searchParams,
   );
   const ssl = sslFromMode(mode);
+  const srv = url.protocol === SRV_SCHEME;
   return {
     host: decodeURIComponent(url.hostname),
-    port: url.port || ENGINES[engine].port,
+    port: srv ? "" : url.port || ENGINES[engine].port,
+    srv,
     database: decodeURI(url.pathname.replace(/^\//, "")),
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
@@ -158,12 +164,13 @@ function parameters(fields: ConnectionFields): string {
   return query ? `?${query}` : "";
 }
 
-/** The URL the fields describe, the value written into `.env`, with the engine's first scheme. */
+/** The URL the fields describe, the value written into `.env`: an SRV one, or one with the engine's first scheme. */
 export function connectionUrl(
   engine: DatabaseEngine,
   fields: ConnectionFields,
 ): string {
-  const [scheme] = ENGINES[engine].schemes;
-  const port = fields.port.trim() ? `:${fields.port.trim()}` : "";
+  const scheme = fields.srv ? SRV_SCHEME : ENGINES[engine].schemes[0];
+  const port =
+    !fields.srv && fields.port.trim() ? `:${fields.port.trim()}` : "";
   return `${scheme}//${credentials(fields)}${hostText(fields.host)}${port}/${encodeURI(fields.database)}${parameters(fields)}`;
 }
