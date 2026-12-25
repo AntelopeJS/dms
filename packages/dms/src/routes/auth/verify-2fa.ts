@@ -13,6 +13,7 @@ import {
 } from "../../utils";
 import type { ClientOrigin } from "../../utils";
 import { authSchema } from "../../validation";
+import { joinThroughInvite, resolveInviteOfAccount } from "./invite";
 import { pickInitialTenantId } from "./pick-tenant";
 import { completeSignIn } from "./session-response";
 import { answerTwoFactorChallenge } from "./two-factor-throttle";
@@ -73,6 +74,7 @@ const verifyMethods: Record<
 /**
  * Answer a two-factor challenge. A challenge given to a user who belonged to
  * no workspace carries an empty tenant, looked up again once the code is right.
+ * With the token of an invitation, the account joins its workspace first.
  */
 export async function verify2FA(
   userModel: UserModel,
@@ -81,7 +83,7 @@ export async function verify2FA(
   userAgent: string,
   origin: ClientOrigin,
 ): Promise<AuthResponse | TenantAssignmentRequiredResponse> {
-  const { token, code, method } = body;
+  const { token, code, method, invite } = body;
 
   const { user, tenantId } = await validateTwoFactorToken(token);
 
@@ -94,6 +96,18 @@ export async function verify2FA(
     fireAndForget(
       notifyBackupCodeUsed(user._id, user.twoFactorBackupCodes?.length ?? 0),
       "backup code used notification",
+    );
+  }
+
+  if (invite) {
+    const resolved = await resolveInviteOfAccount(invite, user);
+    const member = await joinThroughInvite(userModel, user, resolved);
+    return completeSignIn(
+      sessionModel,
+      resolved.tenantId,
+      member,
+      userAgent,
+      origin,
     );
   }
 

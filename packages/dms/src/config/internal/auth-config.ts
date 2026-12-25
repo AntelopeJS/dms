@@ -66,6 +66,13 @@ export interface AuthConfig {
   userSensitiveKeys: string[];
   mustValidateEmail: boolean;
   /**
+   * People who already have an account accept an invitation by signing in from
+   * its link, instead of joining the workspace as soon as they are invited.
+   * The link of an invitation that was not emailed then opens no new account.
+   * Defaults to `false`.
+   */
+  requireInviteAcceptance?: boolean;
+  /**
    * Invitation emails one person may send within an hour from the members and
    * invitations pages, all workspaces together. Counted per instance.
    * Defaults to 500; `Infinity` removes the limit.

@@ -67,6 +67,7 @@
     "invite_revoked": "This invitation was revoked. Please request a new one.",
     "invite_replaced": "This invitation was replaced by a newer email. Please open the latest one.",
     "invite_used": "This invitation was already used. Please log in.",
+    "invite_login_required": "Log in to join, or open the link from the invitation email to create an account.",
     "invite_email_link_required": "This address already has an account. Open the link from the invitation email instead, or ask for the invitation to be sent again.",
     "onboarding_already_completed": "Onboarding already completed.",
     "admin_already_set": "An administrator account already exists.",
@@ -633,7 +634,7 @@
         },
         "inviteUser": {
           "name": "Invite user",
-          "description": "Invite an email address to a workspace: existing users who validated their address are added as members directly, otherwise an invite is created (and its signup email sent unless Send the email is off)",
+          "description": "Invite an email address to a workspace: existing users who validated their address are added as members directly, unless the project asks them to accept, otherwise an invite is created (and its signup email sent unless Send the email is off)",
           "fields": {
             "tenantId": "Workspace to invite into; defaults to the default workspace",
             "language": "Language of the invitation email and of the account it creates; defaults to en",

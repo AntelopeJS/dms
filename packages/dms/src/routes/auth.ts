@@ -77,7 +77,9 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/validate-invite-token")
-  validateInviteToken(@JSONBody() body: unknown): Promise<void> {
+  validateInviteToken(
+    @JSONBody() body: unknown,
+  ): Promise<authRoutes.InviteLinkAnswer> {
     return authRoutes.validateInviteToken(
       assertValidation(body, (value) =>
         authSchema.validateInviteToken.parse(value),

@@ -13,6 +13,7 @@ import {
 } from "@antelopejs/interface-dms/invites";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
+import { getAuthConfig } from "../config";
 import { emailSubjectLine } from "../utils";
 import { requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
@@ -247,7 +248,8 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
       "info",
       `test run: "${input.email}" not invited to tenant "${tenantId}"`,
     );
-    if (existing.isValidated) return { kind: "added", userId: existing.userId };
+    if (existing.isValidated && !getAuthConfig().requireInviteAcceptance)
+      return { kind: "added", userId: existing.userId };
     return { kind: "invited" };
   },
   async execute(input, ctx) {
@@ -267,6 +269,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
         email: input.email,
         roleIds: input.roleIds ?? [],
         asTenantOwner: input.asTenantOwner ?? false,
+        requireAcceptance: getAuthConfig().requireInviteAcceptance,
         sendEmail: input.sendEmail ?? true,
         ...invitationDetails(input),
       }),

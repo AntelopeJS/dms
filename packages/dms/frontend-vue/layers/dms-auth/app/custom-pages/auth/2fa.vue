@@ -72,6 +72,7 @@ const backupTarget = computed(() => ({
   query: withAccountsFlag(route.query, {
     token: token.value,
     methods: route.query.methods,
+    invite: route.query.invite,
   }),
 }));
 
@@ -116,6 +117,7 @@ async function verify() {
         token: token.value,
         code,
         method: activeMethod.value,
+        invite: route.query.invite,
       },
     });
 

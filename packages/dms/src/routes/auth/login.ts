@@ -10,12 +10,18 @@ import { authSchema } from "../../validation";
 import { takeLoginTry } from "../../utils";
 import { knownDevice } from "./device-token";
 import { upgradePasswordHash } from "./password-hash-upgrade";
+import { joinThroughInvite, resolveInviteOfAccount } from "./invite";
 import { type LoginOutcome, resolveLoginOutcome } from "./session-response";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 const HTTP_UNAUTHORIZED = 401;
 const INVALID_CREDENTIALS_MESSAGE = "error.invalid_credentials";
 
+/**
+ * Signs in with a password. `invite` is the token of an invitation the account
+ * accepts by signing in; an account with a second factor joins only once
+ * `verify2FA` receives that token again with the code.
+ */
 export async function login(
   userModel: UserModel,
   sessionModel: SessionModel,
@@ -23,7 +29,7 @@ export async function login(
   userAgent: string,
   origin: ClientOrigin,
 ): Promise<LoginOutcome> {
-  const { email, password, device_tokens: deviceTokens } = body;
+  const { email, password, invite, device_tokens: deviceTokens } = body;
   const normalizedEmail = email.toLowerCase();
   const user = await userModel.getByEmail(normalizedEmail);
   const endCount = takeLoginTry({
@@ -50,5 +56,17 @@ export async function login(
     "password hash upgrade",
   );
 
-  return resolveLoginOutcome(sessionModel, user, userAgent, origin);
+  if (!invite)
+    return resolveLoginOutcome(sessionModel, user, userAgent, origin);
+  const resolved = await resolveInviteOfAccount(invite, user);
+  if (user.twoFactorMethods?.length > 0)
+    return resolveLoginOutcome(sessionModel, user, userAgent, origin);
+  const member = await joinThroughInvite(userModel, user, resolved);
+  return resolveLoginOutcome(
+    sessionModel,
+    member,
+    userAgent,
+    origin,
+    resolved.tenantId,
+  );
 }

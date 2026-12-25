@@ -7,7 +7,8 @@ export interface InviteUserToTenantOptions {
   tenantId: string;
   /**
    * Address to look up among the accounts, and to invite unless one has
-   * validated it. Its case and surrounding spaces do not matter.
+   * validated it, see {@link InviteUserToTenantOptions.requireAcceptance}. Its
+   * case and surrounding spaces do not matter.
    */
   email: string;
   /** Names the invitee in the email. Unused when the call adds a member. */
@@ -29,6 +30,13 @@ export interface InviteUserToTenantOptions {
    * which takes the ownership away from a person who is already an owner.
    */
   asTenantOwner?: boolean;
+  /**
+   * Invite the address of an account too, instead of adding the account at
+   * once: it joins by signing in from the link, and the result is the same for
+   * an address with an account and one without. A member keeps being updated in
+   * place.
+   */
+  requireAcceptance?: boolean;
   /**
    * Opt-in: dispatch `sendAdminInviteEmail` after the invite row is created.
    * The result then holds no token: only the email carries the link, so
@@ -81,8 +89,9 @@ export interface InvitedUserResult {
 }
 
 /**
- * `added` when an account has validated the address, or is a member already:
- * it is a member now, and no invitation exists. `invited` otherwise, also for
+ * `added` when an account has validated the address, unless the call passed
+ * `requireAcceptance`, or is a member already: it is a member now, and no
+ * invitation exists. `invited` otherwise, also for
  * an account that has not validated the address: the invitation waits for its
  * owner, and grants nothing until then.
  */

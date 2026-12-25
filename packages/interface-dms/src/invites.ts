@@ -53,7 +53,8 @@ const HTTP_CONFLICT = 409;
  *   token is generated. Invite extensions are delivered on the spot: there is
  *   no invitation for them to wait on, and the admin filled their fields in the
  *   same modal either way. An extension that fails there is logged, since the
- *   user is already a member.
+ *   user is already a member. With `requireAcceptance`, only a person who is a
+ *   member already is added this way.
  * - Otherwise, also for an account that has not validated the address, a
  *   `user_invites` row is created and (when `sendEmail` is true)
  *   `sendAdminInviteEmail` is dispatched: in the background by default, or
@@ -138,7 +139,8 @@ async function planInvite(
   const member =
     existingUser &&
     (await GetModel(TenantMemberModel, tenantId).getByUser(existingUser._id));
-  if (existingUser && (existingUser.isValidated || member)) {
+  const isAddedAtOnce = existingUser?.isValidated && !options.requireAcceptance;
+  if (existingUser && (isAddedAtOnce || member)) {
     const userId = existingUser._id;
     const patch = { roleIds, isTenantOwner: asTenantOwner };
     return {

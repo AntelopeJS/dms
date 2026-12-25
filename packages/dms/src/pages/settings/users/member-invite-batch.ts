@@ -14,6 +14,7 @@ import {
   resolveInviteeNameParts,
   uniqueInviteEmails,
 } from "../../../validation";
+import { getAuthConfig } from "../../../config";
 import { takeInviteEmail, TOO_MANY_INVITE_EMAILS } from "./invite-email-limit";
 import * as z from "zod";
 
@@ -98,6 +99,7 @@ function buildInviteOptions(
     language: payload.language,
     roleIds: payload.roles ?? [],
     asTenantOwner: payload.asTenantOwner,
+    requireAcceptance: getAuthConfig().requireInviteAcceptance,
     sendEmail: true,
     awaitEmailDelivery: true,
     inviterName: sender.name,

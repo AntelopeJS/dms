@@ -22,7 +22,7 @@ import {
   isTenantAssignmentRequired,
   noWorkspaceRoute,
 } from "../../build/utils/noWorkspaceRoute";
-import { isObject } from "#dms-core/app/utils/type-check";
+import { isTwoFactorRequired } from "../../build/utils/twoFactorChallenge";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
@@ -53,17 +53,6 @@ const validate = useAuthFieldRules(() => ({
   password: state.password ? undefined : REQUIRED_MESSAGE,
 }));
 useLiveFormErrors(form, state);
-
-function isTwoFactorRequired(
-  response: unknown,
-): response is TwoFactorRequiredResponse {
-  return (
-    !!response &&
-    isObject(response) &&
-    "requires_2fa" in response &&
-    response.requires_2fa === true
-  );
-}
 
 async function handleTwoFactorRedirect(response: TwoFactorRequiredResponse) {
   await navigateDms({

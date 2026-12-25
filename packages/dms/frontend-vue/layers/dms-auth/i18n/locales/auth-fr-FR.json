@@ -37,7 +37,11 @@
       "invitation_used_title": "Cette invitation a déjà été utilisée",
       "invitation_used_description": "Un compte a déjà été créé avec cette invitation. Connectez-vous pour continuer.",
       "description": "Vous avez été invité. Choisissez votre nom et un mot de passe pour nous rejoindre.",
-      "submit": "Créer mon compte"
+      "submit": "Créer mon compte",
+      "join_title": "Rejoignez avec votre compte",
+      "join_description": "Vous avez été invité. Connectez-vous pour rejoindre l'espace de travail.",
+      "join_submit": "Se connecter et rejoindre",
+      "join_new_here": "Pas encore de compte ? Ouvrez le lien de votre e-mail d'invitation pour en créer un."
     },
     "2fa": {
       "title": "Vérification à deux facteurs",

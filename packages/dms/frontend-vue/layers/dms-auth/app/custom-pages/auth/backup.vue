@@ -35,6 +35,7 @@ const twoFactorTarget = computed(() => ({
   query: withAccountsFlag(route.query, {
     token: token.value,
     methods: route.query.methods,
+    invite: route.query.invite,
   }),
 }));
 
@@ -68,6 +69,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         token: token.value,
         code: payload.data.code,
         method: "backup",
+        invite: route.query.invite,
       },
     });
 

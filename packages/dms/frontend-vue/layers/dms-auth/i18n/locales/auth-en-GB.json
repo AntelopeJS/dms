@@ -37,7 +37,11 @@
       "invitation_used_title": "This invitation was already used",
       "invitation_used_description": "An account was already created with this invitation. Log in to continue.",
       "description": "You've been invited. Choose your name and a password to join.",
-      "submit": "Create my account"
+      "submit": "Create my account",
+      "join_title": "Join with your account",
+      "join_description": "You've been invited. Sign in to join the workspace.",
+      "join_submit": "Sign in and join",
+      "join_new_here": "No account yet? Open the link in your invitation email to create one."
     },
     "2fa": {
       "title": "Two-factor verification",
