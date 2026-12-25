@@ -22,7 +22,6 @@ import type {
 import type { CalendarDropTarget } from "./calendarDragModel";
 import {
   calendarActionRow,
-  isOccurrenceEditable,
   shortcutAction,
   shortcutLetters,
   type CalendarFormDefaults,
@@ -158,8 +157,7 @@ export function useCalendarInteractions(setup: CalendarInteractionSetup) {
   function open(occurrence: CalendarOccurrence): void {
     if (occurrence.details === false) return;
     const direct =
-      raw.editing?.details?.editDirectly === true &&
-      isOccurrenceEditable(occurrence, options.value.editable);
+      raw.editing?.details?.editDirectly === true && occurrence.canEdit;
     details.value = {
       occurrence,
       mode: direct ? "edit" : "view",
