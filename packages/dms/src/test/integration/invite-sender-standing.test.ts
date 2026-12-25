@@ -20,9 +20,11 @@ import { parseBody } from "../helpers/parse-body";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
 const INVITEE = "planted@test.local";
 const INVITER_ROLE = "invite-sender-inviter";
 const RESENDER_ROLE = "invite-sender-resender";
+const EDITOR_ROLE = "invite-sender-editor";
 const MEMBERS_PAGE = "/settings/workspace/members";
 const INVITES_PAGE = "/settings/workspace/invites";
 const REVOKED = "error.invite_revoked";
@@ -81,14 +83,21 @@ async function inviteOwner(sender: RegisteredUser): Promise<string> {
   return emailedToken();
 }
 
-async function onPending(
+async function requestOnPending(
   sender: RegisteredUser,
   action: "link" | "resend",
 ): Promise<AxiosResponse> {
   const [pending] = await listUserInvitesByEmail(INVITEE);
-  const answer = await authorizedClient(sender.accessToken).post(
+  return authorizedClient(sender.accessToken).post(
     pageRoutePath(INVITES_PAGE, `/${pending?._id}/${action}`),
   );
+}
+
+async function onPending(
+  sender: RegisteredUser,
+  action: "link" | "resend",
+): Promise<AxiosResponse> {
+  const answer = await requestOnPending(sender, action);
   expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
   return answer;
 }
@@ -118,6 +127,18 @@ describe("[integration] an invitation and the standing of its sender", () => {
         _id: RESENDER_ROLE,
         name: "Resender",
         permissions: ["settings.workspace", "settings.workspace.invites"],
+      },
+      {
+        _id: EDITOR_ROLE,
+        name: "Editor",
+        permissions: [
+          "settings.workspace",
+          "settings.workspace.invites",
+          "settings.workspace.invites.table",
+          "settings.workspace.invites.table.list",
+          "settings.workspace.invites.table.view",
+          "settings.workspace.invites.table.edit",
+        ],
       },
     ]);
     sender = await memberWith([INVITER_ROLE]);
@@ -166,17 +187,40 @@ describe("[integration] an invitation and the standing of its sender", () => {
     await expectRefused(token, REVOKED);
   });
 
-  it("follows the member who last resent it or copied its link", async () => {
+  it("follows the member who last resent it", async () => {
     await inviteOwner(owner);
     const resender = await memberWith([RESENDER_ROLE]);
-    const copied = await onPending(resender, "link");
-    const token = tokenOf(parseBody(LinkBody, copied).url);
+    await onPending(resender, "resend");
+    const token = await emailedToken();
 
     await giveRoles(resender.userId, []);
     await expectRefused(token, REVOKED);
 
     await giveRoles(resender.userId, [RESENDER_ROLE]);
     await expectJoined(token);
+  });
+
+  it("follows the right to edit invitations of the member who copied its link (fails when the page permission stands for it)", async () => {
+    await inviteOwner(owner);
+    const editor = await memberWith([EDITOR_ROLE]);
+    const copied = await onPending(editor, "link");
+    const token = tokenOf(parseBody(LinkBody, copied).url);
+
+    await giveRoles(editor.userId, [RESENDER_ROLE]);
+    await expectRefused(token, REVOKED);
+
+    await giveRoles(editor.userId, [EDITOR_ROLE]);
+    await expectJoined(token);
+  });
+
+  it("gives its link only to a member who may edit invitations, and keeps the emailed one working (fails when the page permission is enough)", async () => {
+    const emailed = await inviteOwner(owner);
+    const reader = await memberWith([RESENDER_ROLE]);
+
+    const refused = await requestOnPending(reader, "link");
+
+    expect(refused.status).to.equal(HTTP_FORBIDDEN);
+    await expectJoined(emailed);
   });
 
   it("does not ask for a permission the module that sent it did not name", async () => {

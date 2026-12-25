@@ -3,31 +3,28 @@ import type { InviteRoleOptions } from "./member-role-options";
 import type { RoleEditorPermissionNode } from "./role-editor";
 
 /**
- * What granting an action or a page really allows, when that is more than its
- * label says: managing members or invitations lets the holder make anyone an owner,
+ * What granting an action really allows, when that is more than its label
+ * says: managing members or invitations lets the holder make anyone an owner,
  * and managing roles lets the holder change what other members may do. The
  * roles editor warns about it instead of the server refusing it.
  */
 interface PermissionWarning {
-  holder: PermissionHolder;
+  action: Action;
   /** i18n key of the warning. */
   warning: string;
 }
 
-/** An action, or the id of a page's own permission. */
-type PermissionHolder = Pick<Action, "permissionId">;
-
 const permissionWarnings: PermissionWarning[] = [];
 
 /**
- * Declare the warning the roles editor shows on `holder`, and on every role
- * whose permissions include it. Declared next to the action or page itself.
+ * Declare the warning the roles editor shows on `action`, and on every role
+ * whose permissions include it. Declared next to the action itself.
  */
 export function declarePermissionWarning(
-  holder: PermissionHolder,
+  action: Action,
   warning: string,
 ): void {
-  permissionWarnings.push({ holder, warning });
+  permissionWarnings.push({ action, warning });
 }
 
 /**
@@ -36,8 +33,8 @@ export function declarePermissionWarning(
  */
 export function resolvePermissionWarnings(): Map<string, string> {
   return new Map(
-    permissionWarnings.flatMap(({ holder, warning }): [string, string][] => {
-      const id = holder.permissionId;
+    permissionWarnings.flatMap(({ action, warning }): [string, string][] => {
+      const id = action.permissionId;
       return id ? [[id, warning]] : [];
     }),
   );
