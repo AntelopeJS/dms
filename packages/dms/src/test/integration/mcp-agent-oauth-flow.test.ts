@@ -177,6 +177,13 @@ async function refreshThenRevoke(
   expect(await myConnections(reader)).to.deep.equal([]);
 }
 
+const registerFrom = (address: string) =>
+  createClient().post(
+    OAUTH_REGISTER,
+    { client_name: "Agent", redirect_uris: [REDIRECT_URI] },
+    { headers: { "x-forwarded-for": address } },
+  );
+
 describe("[integration] an agent connects to /dms/mcp through OAuth", function () {
   this.timeout(60_000);
   let reader: Person;
@@ -256,12 +263,6 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
     const previous = getAuthConfig().trustedProxies;
     getAuthConfig().trustedProxies = 1;
     try {
-      const registerFrom = (address: string) =>
-        createClient().post(
-          OAUTH_REGISTER,
-          { client_name: "Agent", redirect_uris: [REDIRECT_URI] },
-          { headers: { "x-forwarded-for": address } },
-        );
       let status = HTTP_CREATED;
       for (
         let call = 0;
@@ -272,6 +273,25 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
       }
       expect(status).to.equal(HTTP_TOO_MANY_REQUESTS);
       expect((await registerFrom("203.0.113.2")).status).to.equal(HTTP_CREATED);
+    } finally {
+      getAuthConfig().trustedProxies = previous;
+    }
+  });
+
+  it("counts the registrations of an IPv6 address with those of its /64 network, and no other's (fails if each address of a network has a budget)", async () => {
+    const previous = getAuthConfig().trustedProxies;
+    getAuthConfig().trustedProxies = 1;
+    try {
+      for (let call = 0; call < REGISTRATION_BURST; call++) {
+        const { status } = await registerFrom("2001:db8:7:1::1");
+        expect(status).to.equal(HTTP_CREATED);
+      }
+      expect((await registerFrom("2001:db8:7:1:ffff::2")).status).to.equal(
+        HTTP_TOO_MANY_REQUESTS,
+      );
+      expect((await registerFrom("2001:db8:7:2::1")).status).to.equal(
+        HTTP_CREATED,
+      );
     } finally {
       getAuthConfig().trustedProxies = previous;
     }
