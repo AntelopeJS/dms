@@ -5,6 +5,7 @@ import {
   Access,
   AccessMode,
   Computed,
+  Filter,
   ModelReference,
   Sortable,
 } from "@antelopejs/interface-data-api/metadata";
@@ -56,6 +57,7 @@ class InvoiceAPI extends DataController(
   declare _id: string;
 
   @Exported()
+  @Filter((_ctx, row, _key, value) => row.lt(Number(value)))
   @Sortable()
   @Access(AccessMode.ReadOnly)
   declare position: number;
@@ -101,12 +103,15 @@ const listParams: Parameters.ListParameters = {
   sortDirection: "asc",
 };
 
-async function exportAll(ids?: string[]): Promise<Collected> {
+async function exportAll(
+  ids?: string[],
+  filters?: Parameters.ListParameters["filters"],
+): Promise<Collected> {
   const { writer, collected } = collectingWriter();
   await generateTableViewExport({
     controller,
     ctx,
-    listParams,
+    listParams: { ...listParams, filters },
     writer,
     ids,
     user: USER,
@@ -159,6 +164,19 @@ describe("[unit] implementations/dms-base/table-view — export batching", () =>
 
     expect(exportedIds).to.have.lengthOf(ROW_COUNT);
     expect(new Set(exportedIds).size).to.equal(ROW_COUNT);
+  });
+
+  it("exports only the named rows its filters list, the ones a route sets included (fails an export that reads the ids past the filters)", async () => {
+    const all = await exportAll();
+    const named = all.rows.filter(({ position }) => position % 2 === 0);
+    const collected = await exportAll(
+      named.map(({ _id }) => _id),
+      { position: ["5", "lt"] },
+    );
+
+    expect(collected.rows.map(({ position }) => position)).to.deep.equal([
+      0, 2, 4,
+    ]);
   });
 
   it("exports the computed fields of every row, listed or selected", async () => {

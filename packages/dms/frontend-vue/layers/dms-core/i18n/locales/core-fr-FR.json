@@ -944,7 +944,8 @@
         "not_a_save_request": "Ce n'est pas une demande d'enregistrement.",
         "filter_invalid": "Le filtre « {name} » doit nommer une colonne et porter un mode et une valeur, comme « is:paid », et non « {text} ».",
         "page_invalid": "« {name} » doit être un nombre entier, et « limit » au moins 1, et non « {text} ».",
-        "sort_direction_invalid": "Le sens du tri doit être « asc » ou « desc », et non « {text} »."
+        "sort_direction_invalid": "Le sens du tri doit être « asc » ou « desc », et non « {text} ».",
+        "column_not_editable": "La colonne « {column} » ne peut pas être modifiée."
       }
     }
   }

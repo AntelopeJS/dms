@@ -318,6 +318,42 @@ describe("[integration] the table view of an opted-in table records its own writ
     owner = await registerOwner();
   });
 
+  it("records nothing for an id no row holds, nor for a row already archived (fails a trail that records the ids a delete, an archive or a restore was handed)", async () => {
+    const created = await owner.post(`${OUTSIDE_AUDITED_LOCATION}/new`, {
+      name: "Ritchie",
+    });
+    const { _id } = RowCreated.parse(created.data);
+    await eventsOfRow(_id, 1);
+    const unknown = "no-such-row";
+    const ids = `ids=${_id}&ids=${unknown}`;
+    const archive = () =>
+      owner.put(`${OUTSIDE_AUDITED_LOCATION}/archive?${ids}`);
+
+    for (const write of [
+      archive,
+      archive,
+      () => owner.put(`${OUTSIDE_AUDITED_LOCATION}/restore?${ids}`),
+      () =>
+        owner.delete(
+          `${OUTSIDE_AUDITED_LOCATION}/delete?id=${_id}&id=${unknown}`,
+        ),
+    ]) {
+      expect((await write()).status).to.equal(HTTP_OK);
+      await settle();
+    }
+
+    const events = await auditEventsOf(OUTSIDE_AUDITED_TABLE, _id);
+    expect(events.map((event) => event.action)).to.deep.equal([
+      "create",
+      "archive",
+      "restore",
+      "delete",
+    ]);
+    expect(await auditEventsOf(OUTSIDE_AUDITED_TABLE, unknown)).to.deep.equal(
+      [],
+    );
+  });
+
   it("leaves one event for a write of its own table view, with no hidden value", async () => {
     const created = await owner.post(`${OUTSIDE_AUDITED_LOCATION}/new`, {
       name: "Hopper",

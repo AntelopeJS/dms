@@ -29,6 +29,7 @@ import type { ExportJob } from "@antelopejs/interface-dms/db/tables/exportJobs.t
 import { builtInEmailSubject } from "./email-subjects";
 import { sendHtmlEmail } from "./html-email";
 import { runInBatches } from "./run-in-batches";
+import { spreadsheetText } from "./spreadsheet-text";
 import {
   type Deliverer,
   type ExportJobDeliveryOptions,
@@ -65,7 +66,9 @@ class CsvWriter implements ExportWriter {
   constructor(private readonly filePath: string) {}
 
   writeHeaders(headers: string[]): void {
-    const headerLine = stringify([headers], { header: false });
+    const headerLine = stringify([headers.map(spreadsheetText)], {
+      header: false,
+    });
     fs.writeFileSync(this.filePath, `﻿${headerLine}`);
   }
 
@@ -75,6 +78,7 @@ class CsvWriter implements ExportWriter {
       columns: headers,
       cast: {
         date: (value: Date) => value.toISOString(),
+        string: spreadsheetText,
       },
     });
     fs.appendFileSync(this.filePath, csvRowContent);

@@ -35,6 +35,7 @@ import {
 } from "@antelopejs/interface-dms/page";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import {
+  ArchiveField,
   Column,
   TableView,
   TableViewRoutes,
@@ -53,6 +54,7 @@ export class OutsideAudited extends Table.with(LocalizationModifier) {
   @Field("string") declare city?: string;
   @Field("string") declare apiKey?: string;
   @Field("string", { hiddenFromAi: true }) declare internalNote?: string;
+  @Field("boolean") declare isArchived?: boolean;
 }
 
 export class OutsideAuditedModel extends BasicDataModel(
@@ -99,6 +101,10 @@ export class OutsideAuditedDataController extends DataController(
   @Column({ name: "Internal note", type: new DefaultDataTypes.StringType() })
   @Access(AccessMode.ReadWrite)
   declare internalNote: string;
+
+  /** Without `archiveMode`, no built-in row rule guards its archive and delete routes. */
+  @ArchiveField()
+  declare isArchived: boolean;
 }
 
 @RegisterPage()

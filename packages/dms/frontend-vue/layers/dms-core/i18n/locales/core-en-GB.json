@@ -944,7 +944,8 @@
         "not_a_save_request": "This is not a save request.",
         "filter_invalid": "The filter \"{name}\" must name a column and hold a mode and a value, such as \"is:paid\", not \"{text}\".",
         "page_invalid": "\"{name}\" must be a whole number, and \"limit\" at least 1, not \"{text}\".",
-        "sort_direction_invalid": "The sort direction must be \"asc\" or \"desc\", not \"{text}\"."
+        "sort_direction_invalid": "The sort direction must be \"asc\" or \"desc\", not \"{text}\".",
+        "column_not_editable": "The column \"{column}\" cannot be edited."
       }
     }
   }
