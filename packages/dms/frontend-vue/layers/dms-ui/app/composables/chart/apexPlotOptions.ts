@@ -7,6 +7,7 @@ import {
   type ChartAtom,
 } from "../../build/composables/chart/chartAtom";
 import {
+  readThemeBorder,
   readThemeDimmed,
   readThemeHighlighted,
   readThemeTrack,
@@ -119,6 +120,14 @@ function buildDonutPlot(
   };
 }
 
+/** The radar's rings and spokes, which Apex paints near white by itself. */
+function buildRadarPlot(): PlotOptions {
+  const color = readThemeBorder();
+  return {
+    radar: { polygons: { strokeColors: color, connectorColors: color } },
+  };
+}
+
 function buildRadialBarPlot(props: UseApexChartInput): PlotOptions {
   return {
     radialBar: {
@@ -158,6 +167,7 @@ const PLOT_BUILDERS: Partial<Record<ChartType, PlotBuilder>> = {
   column: (props, atom) =>
     buildBarPlotOptions(props, atom, false, props.columnWidth),
   donut: buildDonutPlot,
+  radar: buildRadarPlot,
   radialBar: buildRadialBarPlot,
   heatmap: buildHeatmapPlot,
 };
