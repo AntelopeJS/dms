@@ -131,7 +131,7 @@ A rename of a hook breaks the tests that select it: search `e2e/` and `packages/
 
 ## Tests and journeys
 
-Vitest files under [`packages/dms/frontend-vue/tests`](packages/dms/frontend-vue/tests) mount the viewer with the helpers of [`helpers/mockup-runtime.ts`](packages/dms/frontend-vue/tests/helpers/mockup-runtime.ts). A journey is one entry of the `journeys` array a file of [`e2e/journeys`](e2e/journeys) exports, run in a browser against the playground by [`zz-journeys.spec.ts`](e2e/zz-journeys.spec.ts). [The e2e kit](packages/dms/docs/02.building/16.e2e-kit.md) documents both.
+Vitest files under [`packages/dms/frontend-vue/tests`](packages/dms/frontend-vue/tests) mount the viewer with the helpers of [`helpers/mockup-runtime.ts`](packages/dms/frontend-vue/tests/helpers/mockup-runtime.ts). A journey is one entry of the `journeys` array a file of [`e2e/journeys`](e2e/journeys) exports, run in a browser against the playground by [`zz-journeys.spec.ts`](e2e/zz-journeys.spec.ts). [Test your module end to end](packages/dms/docs/09.shipping/03.end-to-end-tests.md) explains both.
 
 | Part | Vitest | Browser |
 | --- | --- | --- |

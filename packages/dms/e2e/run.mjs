@@ -15,7 +15,7 @@ export { loadRun, saveRun } from "./run-state.mjs";
 /**
  * Starts a run of the checkout's playground, as the global setup of a
  * Playwright suite does, for any test runner: a copy of the playground on
- * free ports, its own MongoDB, a mail sink and the dashboard of the skill
+ * free ports, its own MongoDB, a mail sink and the dashboard of the journeys
  * config's `renderer` or of the playground. `stop` stops every process the
  * run started and keeps its `evidence/` and `logs/`. Loads no Playwright.
  * The processes run detached, so a SIGINT or SIGTERM to this process stops
@@ -23,7 +23,7 @@ export { loadRun, saveRun } from "./run-state.mjs";
  *
  * @param {RunOptions} [options] How to start it
  * @returns {Promise<StartedRun>} The ready run
- * @throws When the skill, its prepare commands or the stack fail; nothing it started is left running
+ * @throws When the journeys config, its prepare commands or the stack fail; nothing it started is left running
  */
 export async function startRun(options = {}) {
   const {

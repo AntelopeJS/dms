@@ -5,7 +5,7 @@ import {
 
 /**
  * What an AI agent reads of the DMS's data through `/dms/mcp` (the "Read"
- * capability): nothing, the structure and counts only (a computed result goes
+ * capability): nothing, the structure only (the counts and a computed result go
  * to the user, never to the agent), or the rows minus the fields hidden from
  * AI.
  */

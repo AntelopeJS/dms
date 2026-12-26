@@ -219,6 +219,12 @@ export const RepairDatabaseConnections =
  * The DMS's MCP tool `database_project` answers it as it is, so an agent plans a connect batch
  * from the same module ids and driver ranges as an owner-authenticated entry.
  *
+ * A connect batch for `ConfigureProject` holds, in order, the driver of
+ * `drivers`, a local module for the tables pinned to it, the catalog connection
+ * on `self`, the same connection on `dmsDatabase` with its `access` when the
+ * project has both `dmsDatabase` and `ownDatabase`, and one pin per entry of
+ * `databasePins`.
+ *
  * `invalid_config` when the configuration does not say plainly which database is the default, or
  * holds the entry of a module to pin in a way the builder cannot write a pin into, such as a
  * version string or a spread.

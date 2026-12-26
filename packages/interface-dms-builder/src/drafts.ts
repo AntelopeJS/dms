@@ -115,6 +115,9 @@ export interface PageLayoutPreview {
  * each with a pointer into the draft such as `/blocks/2/children/0/type`.
  * `$expr` is refused anywhere in the draft. The `version` answered is the next
  * `expectedVersion`.
+ *
+ * A block the draft adds or changes to write to a table mapped from a
+ * connection with `read` access is `invalid_config`, as in `AddBlock`.
  */
 export const SetPageBlocks =
   InterfaceFunction<

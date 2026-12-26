@@ -7,7 +7,7 @@
     "dms",
     "interface"
   ],
-  "homepage": "https://dms.antelopejs.com/docs/interfaces",
+  "homepage": "https://dms.antelopejs.com/docs/shipping/interface-package",
   "bugs": {
     "url": "https://github.com/AntelopeJS/dms/issues"
   },
@@ -21,7 +21,6 @@
     "dist",
     "!dist/**/*.map",
     "!dist/.tsbuildinfo",
-    "docs",
     "package.json",
     "README.md",
     "CHANGELOG.md",

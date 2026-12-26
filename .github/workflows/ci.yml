@@ -34,12 +34,11 @@ jobs:
         packages/dms-design/README.md
         packages/dms-design/docs
         packages/dms-eslint-plugin/README.md
+        packages/dms-eslint-plugin/docs
         packages/interface-dms/README.md
-        packages/interface-dms/docs
         packages/interface-dms-builder/README.md
-        packages/interface-dms-builder/docs
         STUDIO.md
-      docs-typescript-project: packages/interface-dms/docs/tsconfig.json
+      docs-typescript-project: packages/interface-dms/tsconfig.docs.json
       extra-commands: |
         pnpm --dir packages/interface-dms check:exports
         pnpm --dir packages/interface-dms check:proxies

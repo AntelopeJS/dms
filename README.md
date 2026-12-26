@@ -357,7 +357,7 @@ pnpm frontend:dev
 
 Do not lower the modules' interface requirements or delete the lockfile. The reinstall keeps the MongoDB database and the playground's file storage.
 
-Two scripts keep the documentation data in step with the code (the screenshots need the `/dms-preview` page, which [`docsPreview`](https://dms.antelopejs.com/docs/building/configuration) or development mode serves):
+Two scripts keep the documentation data in step with the code (the screenshots need the `/dms-preview` page, which [`docsPreview`](https://dms.antelopejs.com/docs/shipping/configuration#top-level-options) or development mode serves):
 
 ```bash
 pnpm --dir packages/dms docs:catalog       # docs-data/blocks.json from ListBlockTypes(); CI runs docs:catalog:check, which also fails unless each block type has exactly one page holding its `::block-playground` and `::block-options`

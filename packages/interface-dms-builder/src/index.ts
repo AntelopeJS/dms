@@ -7,8 +7,9 @@
  *
  * Each operation is saved on its own. It edits the source in memory and
  * typechecks the whole project before it writes, so a type error anywhere
- * outside `node_modules` can refuse it. The backend then reloads. An expected
- * failure comes back as an `OpResult` with `ok: false`.
+ * outside `node_modules` can refuse it. `ConfigureProject` checks only the
+ * modules it scaffolds. The backend then reloads. An expected failure comes
+ * back as an `OpResult` with `ok: false`.
  *
  * @packageDocumentation
  */

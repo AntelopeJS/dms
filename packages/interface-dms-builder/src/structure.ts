@@ -89,10 +89,13 @@ export interface EditablePageMeta {
 }
 
 /**
- * A single block in a page's tree. A block the builder cannot parse is a node
- * too, with `editable: false`: a shared reference, a computed expression, a
- * factory it does not know. `ConfigureBlock` on it, `AddBlock` under it and
- * `MoveBlock` onto it fail with `opaque_target`.
+ * A single block in a page's tree. A block the builder cannot fully understand
+ * is a node too, with `editable: false`. `ConfigureBlock` on it, `AddBlock`
+ * under it and `MoveBlock` onto it fail with `opaque_target` when its options
+ * are not an object literal or when it leads to no factory of the catalog. They
+ * work on a block that spreads its options or names a constant of the same
+ * file. A static member the builder cannot follow to a block, such as
+ * `[shared][0]`, has no node, and a draft leaves it in place.
  */
 export interface BlockNode {
   path: BlockPath;
@@ -218,8 +221,9 @@ export interface EditableCategoryMeta {
   section?: boolean;
   /**
    * `"footer"` pins a section in the sidebar footer, above Modules; `null`
-   * clears it, back to the scrolling menu. Refused on what is not a section
-   * once the patch is applied. Turning a section back into a category drops it.
+   * clears it, back to the scrolling menu. Refused with `invalid_config` on
+   * what is not a section once the patch is applied. Turning a section back
+   * into a category drops it.
    */
   placement?: "footer" | null;
 }

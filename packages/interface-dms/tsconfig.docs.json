@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "composite": false,
+    "incremental": false,
+    "tsBuildInfoFile": null,
+    "noEmit": true,
+    "paths": {
+      "@antelopejs/interface-dms": ["./src/index.ts"],
+      "@antelopejs/interface-dms/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

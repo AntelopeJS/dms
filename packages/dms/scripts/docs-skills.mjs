@@ -29,7 +29,7 @@ const DOCS = {
   dms: "[Architecture](/docs/getting-started/architecture)",
   "dms-project":
     "[Project setup](/docs/building/project-setup), [AdonisJS](/docs/getting-started/adonisjs)",
-  "dms-module": "[Distributable module](/docs/building/distributable-module)",
+  "dms-module": "[Distributable module](/docs/shipping/distributable-module)",
   "dms-auth":
     "[Auth and permissions](/docs/auth-and-tenancy/auth-and-permissions)",
   "dms-best-practices":

@@ -94,13 +94,13 @@ export interface CreateCategoryInput {
   /**
    * Writes a sidebar section (`RootCategory`): a header at the top of the
    * sidebar, beside Pages, listing the pages created in it. Its ref is its
-   * name. A section takes no `parent`.
+   * name. A section takes no `parent`, else `invalid_config`.
    */
   section?: boolean;
   /**
    * `"footer"` pins the section in the sidebar footer, above Modules, instead
-   * of the scrolling menu. Needs `section: true`: a category folded under a
-   * parent has no footer.
+   * of the scrolling menu. Needs `section: true`, else `invalid_config`: a
+   * category folded under a parent has no footer.
    */
   placement?: "footer";
 }
@@ -121,7 +121,11 @@ export interface AddBlockInput {
    * nearest end, with an `index_clamped` warning.
    */
   index?: number;
-  /** Unique among siblings — duplicate → `duplicate_name`. */
+  /**
+   * Unique among siblings, else `duplicate_name`. A top-level name is a class
+   * member, so it must be an identifier: another one, such as `my-card`,
+   * rejects the call.
+   */
   name: string;
   /**
    * Child metadata emitted alongside `slot` in the third argument of `.child()`
@@ -174,6 +178,10 @@ export interface BlockWriteOpts extends MutationOpts {
    * `/patch` in `ConfigureBlock` and `/blocks/0/config` in `ComposePage`. A
    * patch that touches a URL of a block whose options the builder cannot read
    * is refused at `/path`.
+   *
+   * A `fetchUrl` read with GET is not judged. `$expr` is refused only in a URL
+   * that is judged, so a caller that must refuse it elsewhere does so before
+   * the call.
    */
   agent?: boolean;
 }
@@ -195,6 +203,8 @@ export const ListPages = InterfaceFunction<() => Promise<PageSummary[]>>();
 /**
  * The categories the source of the project and of its local modules declares, and
  * the DMS's own that this source names, such as `settings` once a page is put in it.
+ * One no file names yet, such as `pages` in an empty project, is absent, and
+ * `CreatePage` answers `not_found` for it.
  */
 export const ListCategories =
   InterfaceFunction<() => Promise<CategorySummary[]>>();
@@ -309,7 +319,13 @@ export const ConfigureCategory =
 export const DeleteCategory =
   InterfaceFunction<(ref: CategoryRef) => Promise<OpResult>>();
 
-/** Adds a block to a page and answers its path, such as `/revenue#grid/total`. */
+/**
+ * Adds a block to a page and answers its path, such as `/revenue#grid/total`.
+ *
+ * Over a table mapped from a connection with `read` access, a `ResourceForm`
+ * that creates or edits rows is `invalid_config`, and so is any other block
+ * while the table still serves write routes.
+ */
 export const AddBlock =
   InterfaceFunction<
     (
@@ -319,7 +335,16 @@ export const AddBlock =
   >();
 /**
  * Merges `patch` into a block's options: a key left out stays as it is, and one
- * set to `undefined` is removed. An opaque block is `opaque_target`.
+ * set to `undefined` is removed. Each key sent replaces the whole option, a
+ * nested object included.
+ *
+ * A block whose options are not an object literal, or that leads to no factory
+ * of the catalog, is `opaque_target`. A block that names a constant imported
+ * from another file is not edited: the answer is `ok: true` with an empty
+ * `diff`, and no file changes.
+ *
+ * `invalid_config` refuses to turn a `ResourceForm` over a table mapped from a
+ * connection with `read` access into one that creates or edits rows.
  */
 export const ConfigureBlock =
   InterfaceFunction<

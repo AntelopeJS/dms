@@ -51,6 +51,7 @@ export type FilterOp = "eq" | "ne" | "gt" | "ge" | "lt" | "le";
  * positionally to the model method. The model method neither knows nor cares
  * where the value came from — its own parameter is named from the template, so
  * `name`/`in` here only shape the route and are recovered from it on read-back.
+ * A boolean is true for the text `true` only.
  *
  * Two filters may bind one name only when they agree on its type and on `in`. In
  * a query that binds exactly two date values from the query string, a request may

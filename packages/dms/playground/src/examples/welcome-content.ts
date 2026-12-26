@@ -10,7 +10,7 @@ export const DOCS_LINKS = {
   quickstart: `${DMS_DOCS_URL}/getting-started/quickstart`,
   pages: `${DMS_DOCS_URL}/building/pages-and-components`,
   frontendModules: `${DMS_DOCS_URL}/frontend/frontend-modules`,
-  deployment: `${DMS_DOCS_URL}/building/deployment`,
+  deployment: `${DMS_DOCS_URL}/shipping/deployment`,
 };
 
 /**

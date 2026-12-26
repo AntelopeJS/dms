@@ -101,7 +101,8 @@ export interface DefaultLayoutOptions {
    *
    * The page reads the record again on each event of its realtime topics. Once
    * a record it showed is gone, a toast says so and the page opens its
-   * `MenuOptions.parent`. Without one the user can open, it stays.
+   * `MenuOptions.parent`. Without one the user can open, it stays. A record is
+   * gone when the loader answers `undefined`, not when it throws.
    */
   record?: PageRecordLoader;
 }

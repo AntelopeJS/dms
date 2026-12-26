@@ -5,8 +5,8 @@
  */
 export interface DmsAiConfig {
   /**
-   * The Read capability. `structure`: agents see the structure and counts of
-   * the data, and a computed result goes to the user only. `data`: agents
+   * The Read capability. `structure`: agents see the structure of the data,
+   * and the counts and a computed result go to the user only. `data`: agents
    * read rows, minus the fields hidden from AI. `false`, the default: in
    * production the member side of `/dms/mcp` and its OAuth routes are off; in
    * development agents read as with `data`.

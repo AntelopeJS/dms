@@ -281,7 +281,8 @@ export function RootPageController(
  * The registration is bound to the **registering** module, not to the category
  * it targets: a provider whose category is not (or no longer) registered lies
  * dormant and resolves again as soon as the category appears, so module start
- * order and hot reloads need no coordination.
+ * order and hot reloads need no coordination. It is removed when that module
+ * unloads.
  *
  * @param categoryFullId Dot-separated `fullId` of the parent category.
  * @param resolver Called once per site-layout request.

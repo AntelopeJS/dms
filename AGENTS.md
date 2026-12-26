@@ -74,7 +74,7 @@ Each package extends the root `tsconfig.json`. It pairs `module: commonjs` with 
 
 Consumers must compile with `moduleResolution` set to `bundler`, `node16` or `nodenext`, because the packages publish their subpaths through `exports` only.
 
-The docs tsconfig in `packages/interface-dms/docs` maps `@antelopejs/interface-dms/*` onto `src`, so the docs check needs no build.
+`packages/interface-dms/tsconfig.docs.json` maps `@antelopejs/interface-dms/*` onto `src`, so the check of the code blocks in the docs needs no build.
 
 ## Design values
 

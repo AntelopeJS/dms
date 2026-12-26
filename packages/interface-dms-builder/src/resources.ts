@@ -143,10 +143,10 @@ export interface FieldAspects extends ColumnPresentation {
     decorators?: string[];
   };
   /**
-   * The `@Column` options the builder does not model — `defaultValue`,
-   * `description`, anything a hand-written field carries. They are read back
-   * and written again untouched, so configuring a field never silently drops
-   * what the builder did not put there.
+   * The `@Column` options the builder does not model, such as `defaultValue`,
+   * or a presentation option written as code. They are read back and written
+   * again untouched, so configuring a field never silently drops what the
+   * builder did not put there.
    */
   columnExtras?: ConfigObject;
 }
@@ -246,8 +246,8 @@ export interface CreateResourceInput {
 
 /**
  * A field as reported by `GetResourceStructure`. Aspects are present for
- * cleanly-reversed fields; an `opaque` field (hand-edited / unknown decorator /
- * relation) carries only `name` + `opaqueReason`.
+ * cleanly-reversed fields; an `opaque` field, whose code the builder cannot
+ * read, such as an unknown decorator, carries only `name` + `opaqueReason`.
  */
 export interface ResourceFieldStructure extends Partial<FieldAspects> {
   name: string;

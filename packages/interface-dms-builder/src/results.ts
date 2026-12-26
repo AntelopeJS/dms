@@ -8,6 +8,7 @@ export interface FileChange {
   /**
    * The change as unified diff hunks (`@@ -a,b +c,d @@`, then lines prefixed with a space, `-`
    * or `+`), with no file headers; empty for a deleted file or folder.
+   * `binary file, <size> bytes` for a file written as bytes, such as an image.
    */
   diff: string;
 }
@@ -180,8 +181,10 @@ export type DuplicateScope =
  *   the call would delete. Change or delete those first.
  * - `stale`: the source is not the one `expectedVersion` was read from, or it
  *   changed on disk while the operation ran. `ref` is the file's path for a page
- *   or a design, and the resource's ref for a resource. Read the structure again
- *   and decide again before a retry.
+ *   or a design, and the resource's ref for a resource. When a change landed
+ *   while a page or resource operation ran, `ref` is the path of the changed
+ *   file and `currentVersion` the hash of that file alone. Read the structure
+ *   again and decide again before a retry.
  * - `typecheck_failed`: the edit would not compile, so nothing was written.
  *   `diagnostics` cover the whole project, not only the files edited.
  */
@@ -207,7 +210,12 @@ export type OpResult<T = void> =
   | { ok: true; data: T; changes: FileChange[]; warnings?: OpWarning[] }
   | { ok: false; error: BuilderError };
 
-/** Optional trailing options for version-checked mutations; category mutations do not accept them. */
+/**
+ * Optional trailing options for version-checked mutations. The creations of a
+ * page, a category, a resource and a frontend layer, `ConfigureCategory`,
+ * `DeleteCategory`, and the operations on the project and its databases do not
+ * accept them.
+ */
 export interface MutationOpts {
   /**
    * The page or resource structure's `version` last read → `stale` on mismatch.
