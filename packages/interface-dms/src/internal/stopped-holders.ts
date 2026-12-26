@@ -31,9 +31,12 @@ type HolderState = "running" | "stopped" | "undecided";
 
 /**
  * Judges processes by their rows: stopped once the row stays unchanged for its
- * `staleAfterMs`, running when it changes or is missing.
+ * `staleAfterMs`, running when it changed or is missing. A judge kept across
+ * calls watches a row that changed again from its new revision.
+ *
+ * @internal
  */
-function holderJudge(): (holder: string) => Promise<HolderState> {
+export function holderJudge(): (holder: string) => Promise<HolderState> {
   const model = GetModel(LifecycleHolderModel);
   const firstReads = new Map<
     string,
@@ -44,14 +47,13 @@ function holderJudge(): (holder: string) => Promise<HolderState> {
     const row = await model.get(holder);
     if (!row) return "running";
     const first = firstReads.get(holder);
-    if (!first) {
+    if (first?.revision !== row.revision) {
       firstReads.set(holder, {
         revision: row.revision,
         answeredAt: performance.now(),
       });
-      return "undecided";
+      return first ? "running" : "undecided";
     }
-    if (first.revision !== row.revision) return "running";
     return askedAt - first.answeredAt < row.staleAfterMs
       ? "undecided"
       : "stopped";

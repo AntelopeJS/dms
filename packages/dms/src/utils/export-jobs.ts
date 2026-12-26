@@ -1,5 +1,6 @@
 import { ownValue } from "./own-value";
 import fs from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
@@ -20,9 +21,10 @@ import {
 } from "@antelopejs/interface-dms/html-render";
 import { stringify } from "csv-stringify/sync";
 import { z } from "zod";
-import { getClientBaseUrl } from "../config";
+import { getClientBaseUrl, getProvisioningLeaseConfig } from "../config";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
-import { haveStopped } from "@antelopejs/interface-dms/internal/stopped-holders";
+import { LIFECYCLE_HOLDER_ID } from "@antelopejs/interface-dms/db/internal/lifecycleHolder.model";
+import { holderJudge } from "@antelopejs/interface-dms/internal/stopped-holders";
 import type { ExportJob } from "@antelopejs/interface-dms/db/tables/exportJobs.table";
 import { builtInEmailSubject } from "./email-subjects";
 import { sendHtmlEmail } from "./html-email";
@@ -396,24 +398,62 @@ export async function sweepStaleExportsAllTenants(
   });
 }
 
-/** Fails the pending jobs, in every tenant, of the servers that stopped. */
-export async function failLeftExports(signal: AbortSignal): Promise<void> {
-  const pending = GetModel(ExportJobModel, CROSS_INSTANCE).table.filter((job) =>
-    job.key("status").eq(ExportStatus.pending),
-  );
-  const holders = new Set((await pending.run()).map((job) => job.holderId));
-  const failWhenStopped = async (holderId?: string): Promise<void> => {
-    if (!holderId || !(await haveStopped([holderId], signal))) return;
-    await pending
-      .filter((job) => job.key("holderId").eq(holderId))
-      .update({
-        status: ExportStatus.failed,
+type HolderJudge = ReturnType<typeof holderJudge>;
+
+/** Fails `job` unless it left `pending`, as when another server just failed it. */
+async function failIfPending(job: ExportJob): Promise<boolean> {
+  const model = GetModel(ExportJobModel, getRowInstance(job));
+  const outcome = await model.table
+    .atomicMutation(job._id, {
+      type: "update",
+      revisionField: "status",
+      expectedRevision: ExportStatus.pending,
+      nextRevision: ExportStatus.failed,
+      patch: {
         error: "The server stopped during the export",
         updatedAt: new Date(),
-      })
-      .run();
-  };
-  await Promise.all([...holders].map(failWhenStopped));
+      },
+    })
+    .run();
+  return outcome === "applied";
+}
+
+async function failExportsOfStoppedServers(judge: HolderJudge): Promise<void> {
+  const pending = await GetModel(ExportJobModel, CROSS_INSTANCE)
+    .table.filter((job) => job.key("status").eq(ExportStatus.pending))
+    .run();
+  const jobsByHolder = Map.groupBy(pending, (job) => job.holderId);
+  for (const [holderId, jobs] of jobsByHolder) {
+    if (!holderId || holderId === LIFECYCLE_HOLDER_ID) continue;
+    if ((await judge(holderId)) !== "stopped") continue;
+    let failed = 0;
+    for (const job of jobs) failed += Number(await failIfPending(job));
+    if (failed > 0) {
+      Logging.Warn(
+        `[DMS] the server '${holderId}' stopped, which fails its ${failed} pending export(s)`,
+      );
+    }
+  }
+}
+
+/**
+ * Fails the pending jobs, in every tenant, of the servers that stopped, looking
+ * for them every `pollEveryMs` until `signal` aborts.
+ */
+export async function failLeftExports(signal: AbortSignal): Promise<void> {
+  const judge = holderJudge();
+  const { pollEveryMs } = getProvisioningLeaseConfig();
+  while (!signal.aborted) {
+    await failExportsOfStoppedServers(judge).catch((error: unknown) => {
+      Logging.Error(
+        "[DMS] could not fail the exports of stopped servers:",
+        error,
+      );
+    });
+    await delay(pollEveryMs, undefined, { signal, ref: false }).catch(
+      () => undefined,
+    );
+  }
 }
 
 /**
