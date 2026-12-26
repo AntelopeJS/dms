@@ -42,6 +42,8 @@ const ALIAS_DEPTH = 64;
 
 const ALIAS_DEPTH_MESSAGE = `is more than ${ALIAS_DEPTH} aliases deep: a chain of aliases holds at most ${ALIAS_DEPTH}`;
 
+const SHADOW_LAYERS = 64;
+
 type RawPart =
   | ColorValue
   | DimensionValue
@@ -243,6 +245,13 @@ class AliasResolver {
         if (layer === undefined) return undefined;
         layers.push(layer);
       }
+      if (layers.length > SHADOW_LAYERS) {
+        this.report(
+          source,
+          `has more than ${SHADOW_LAYERS} layers, those of the shadows it references included: a shadow holds at most ${SHADOW_LAYERS}`,
+        );
+        return undefined;
+      }
     }
     return { type: "shadow", value: layers };
   }
@@ -405,7 +414,7 @@ export function resolveTokens(
  * replacing an earlier one of the same path whole; then every alias is
  * replaced by the value it names. Throws a {@link DesignError} listing every
  * alias that names no token, has the wrong type, loops or ends a chain of
- * more than 64 aliases.
+ * more than 64 aliases, and every shadow of more than 64 layers.
  */
 export function resolveDesign(
   sources: readonly DesignSource[],

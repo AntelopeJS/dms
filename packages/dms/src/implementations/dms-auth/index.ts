@@ -49,6 +49,7 @@ import { isLiveConnection } from "./member-tokens";
 import { AgentConnectionModel } from "../../db/models";
 import { DatabaseUnavailable, readBeforeDeadline } from "./database-deadline";
 import { INVITE_EXPIRY_DAYS } from "@antelopejs/interface-dms/invites";
+import { INVITE_FULL_NAME_MAX_LENGTH } from "../../validation";
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_UNAUTHORIZED = 401;
@@ -393,12 +394,24 @@ export function generateRefreshToken(
   };
 }
 
+/**
+ * The claims of a refresh token, and the user its `key` MAC was checked
+ * against. Sign what the token buys for that very user: one read again may
+ * hold a key rotated since, which would outlive the rotation.
+ *
+ * @throws HTTPResult(401) for any token that is not a live refresh token
+ */
+export async function verifyRefreshToken(
+  token: string,
+): Promise<{ claims: VerifiedSessionClaims; user: User }> {
+  const claims = verifiedClaims(token, [REFRESH_TOKEN_PURPOSE]);
+  return { claims, user: await verifiedUser(claims) };
+}
+
 export async function validateRefreshToken(
   token: string,
 ): Promise<VerifiedSessionClaims> {
-  const claims = verifiedClaims(token, [REFRESH_TOKEN_PURPOSE]);
-  await verifiedUser(claims);
-  return claims;
+  return (await verifyRefreshToken(token)).claims;
 }
 
 const TWO_FACTOR_TOKEN_LIFETIME_MS = 5 * 60 * 1000;
@@ -560,7 +573,7 @@ export async function sendAdminInviteEmail(
   const language = resolveAdminInviteLanguage(context.language);
   const names: AdminInviteEmailNames = {
     workspaceName: context.workspaceName,
-    inviterName: context.inviterName,
+    inviterName: context.inviterName?.slice(0, INVITE_FULL_NAME_MAX_LENGTH),
     platformName: getConfig().meta?.title || undefined,
   };
 

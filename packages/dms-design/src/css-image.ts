@@ -16,7 +16,7 @@ import {
 const GRADIENT = /^(?:repeating-)?(?:linear|radial|conic)-gradient\((.*)\)$/isu;
 const GEOMETRY_WORD =
   /^(?:to|circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner|at|from|in)$/iu;
-const LENGTH = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[a-z]+|%)?$/iu;
+const LENGTH = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[a-z]+|%)?$/iu;
 const CALC = /^calc\(.*\)$/isu;
 
 const TRANSITION_HINT = "hint";

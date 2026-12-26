@@ -81,6 +81,31 @@ const UNSUPPORTED_PROPERTIES = new Map([
   ],
 ]);
 
+const TOKEN_COUNT = 200_000;
+
+/** Counts the tokens and groups visited by the reads that share it, up to the most a resolver document may expand to. */
+export class TokenBudget {
+  #visited = 0;
+
+  /** Counts one more, and answers whether it may be visited. */
+  take(): boolean {
+    this.#visited += 1;
+    return this.#visited <= TOKEN_COUNT;
+  }
+
+  get isSpent(): boolean {
+    return this.#visited > TOKEN_COUNT;
+  }
+
+  /** The problem to report on `file` once {@link isSpent}. */
+  issue(file: string): DesignIssue {
+    return {
+      file,
+      message: `expands to more than ${TOKEN_COUNT} tokens and groups, the most a resolver document may`,
+    };
+  }
+}
+
 interface DocumentPlace {
   readonly file: string;
   readonly at: Pointer;
@@ -88,6 +113,7 @@ interface DocumentPlace {
     readonly file: string;
     readonly homes: ReadonlyMap<string, Pointer>;
   };
+  readonly budget: TokenBudget;
 }
 
 interface Walk {
@@ -95,6 +121,7 @@ interface Walk {
   readonly placeOf: (path: readonly string[]) => Pointer;
   readonly issues: DesignIssue[];
   readonly tokens: SourceToken[];
+  readonly budget: TokenBudget;
 }
 
 interface Inherited extends DmsMetadata {
@@ -288,6 +315,7 @@ function visitGroup(
   };
   for (const [key, child] of Object.entries(group)) {
     if (key.startsWith("$")) continue;
+    if (!walk.budget.take()) return;
     const childPath = [...path, key];
     if (!NAME.test(key)) {
       report(
@@ -312,7 +340,7 @@ function visitGroup(
 export function readTokens(
   document: JsonValue,
   issues: DesignIssue[],
-  { file, at, overrides }: DocumentPlace,
+  { file, at, overrides, budget }: DocumentPlace,
 ): SourceToken[] {
   if (!isJsonObject(document)) {
     issues.push({
@@ -330,6 +358,7 @@ export function readTokens(
     },
     issues,
     tokens: [],
+    budget,
   };
   visitGroup(walk, document, [], ROOT);
   return walk.tokens;

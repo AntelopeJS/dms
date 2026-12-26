@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import type { Role } from "@antelopejs/interface-dms/db";
 import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -26,7 +28,10 @@ const DELETE_ANCESTORS = [
 ];
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
+const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
+const ID_LENGTH = 256;
+const ROLE_PERMISSIONS = 5000;
 
 const CreatedRoleBody = z.object({
   id: z.string(),
@@ -185,4 +190,43 @@ describe("[integration] role permissions and their ancestors", () => {
     const list = await member.get(`${ROLES_TABLE}/list`);
     expect(list.status, JSON.stringify(list.data)).to.equal(HTTP_OK);
   });
+});
+
+describe("[integration] the permissions a role is saved with", () => {
+  let owner: AxiosInstance;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    owner = authorizedClient((await registerUser({ owner: true })).accessToken);
+  });
+
+  const emptyRole = async () =>
+    createdRoleId(
+      await owner.post(`${ROLES}/create`, { name: `Empty ${randomUUID()}` }),
+    );
+  type RoleWrite = Pick<Role, "name" | "permissions">;
+  const writes = {
+    "the editor's create": async (role: RoleWrite) =>
+      owner.post(`${ROLES}/create`, role),
+    "the editor's update": async (role: RoleWrite) =>
+      owner.put(`${ROLES}/${await emptyRole()}`, role),
+    "the table's new": async (role: RoleWrite) =>
+      owner.post(`${ROLES_TABLE}/new`, role),
+    "the table's edit": async (role: RoleWrite) =>
+      owner.put(`${ROLES_TABLE}/edit`, role, {
+        params: { id: await emptyRole() },
+      }),
+  };
+  for (const [route, write] of Object.entries(writes)) {
+    it(`takes ${ROLE_PERMISSIONS} ids of ${ID_LENGTH} characters at most through ${route} (fails on a route that expands an id of any length)`, async () => {
+      const longest = "a.".repeat(ID_LENGTH / 2 - 1).padEnd(ID_LENGTH, "a");
+      const ids = Array.from({ length: ROLE_PERMISSIONS }, (_, at) => `x${at}`);
+      const statusOf = async (permissions: string[]) =>
+        (await write({ name: randomUUID(), permissions })).status;
+
+      expect(await statusOf([longest])).to.be.oneOf([HTTP_OK, HTTP_NO_CONTENT]);
+      expect(await statusOf([`${longest}a`])).to.equal(HTTP_BAD_REQUEST);
+      expect(await statusOf([...ids, "x"])).to.equal(HTTP_BAD_REQUEST);
+    });
+  }
 });

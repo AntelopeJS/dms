@@ -27,6 +27,8 @@ import { userFixture } from "../../../helpers/user-fixture";
 const TENANT = "homepage-stand-in-tenant";
 const MEMBER = userFixture({ _id: "homepage-stand-in-member" });
 const NOT_FOUND = 404;
+const MANY_SLASHES = "/".repeat(100_000);
+const MANY_SLASHES_MS = 2000;
 
 class ReportPage extends PageController("homepage-stand-in-report", {
   displayName: "Report",
@@ -103,6 +105,13 @@ describe("[unit] dms/page — the homepage address with no page served there", (
     } finally {
       applyConfig({ homepage: "/" });
     }
+  });
+
+  it("reads a path of 100,000 slashes in under 2 seconds (fails on a pattern that looks for the end of the path again from each slash, 6 seconds or more)", async () => {
+    const started = performance.now();
+    expect(await standInAt(`a${MANY_SLASHES}a`)).to.equal(undefined);
+    expect(await standInAt(MANY_SLASHES)).to.not.equal(undefined);
+    expect(performance.now() - started).to.be.lessThan(MANY_SLASHES_MS);
   });
 
   it("answers nothing when a page is served at the homepage (fails on hiding the project's own homepage)", async () => {

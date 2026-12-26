@@ -174,7 +174,7 @@ export async function servePageLayout(
 }
 
 function normalizePageSlug(slug: string): string {
-  return `/${slug.replace(/^\/+|\/+$/g, "")}`;
+  return `/${slug.replace(/^\/+|(?<!\/)\/+$/g, "")}`;
 }
 
 /**

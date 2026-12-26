@@ -8,7 +8,11 @@ import {
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { expect } from "chai";
-import { parseAuthBody, registerUser } from "../../helpers/auth";
+import {
+  authorizedClient,
+  parseAuthBody,
+  registerUser,
+} from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { createClient } from "../../helpers/http";
 
@@ -65,6 +69,27 @@ function meetAtMembershipCheck(count: number) {
   };
 }
 
+/** Gives the account another key right after its first read, as a password change landing then does. */
+function rotateKeyAfterFirstRead() {
+  const original = Object.getOwnPropertyDescriptor(UserModel.prototype, "get");
+  let isRotated = false;
+  UserModel.prototype.get = async function (this: UserModel, id: string) {
+    const user = (await this.getAll()).find(({ _id }) => _id === id);
+    if (user && !isRotated) {
+      isRotated = true;
+      await this.update(id, { authKey: "rotated-key" });
+    }
+    return user;
+  };
+  return () => {
+    if (original) {
+      Object.defineProperty(UserModel.prototype, "get", original);
+    } else {
+      Reflect.deleteProperty(UserModel.prototype, "get");
+    }
+  };
+}
+
 describe("[integration] auth/switch-tenant and the refresh token", () => {
   let token: string;
 
@@ -90,6 +115,25 @@ describe("[integration] auth/switch-tenant and the refresh token", () => {
     const { session } = await sessionOf(kept);
     expect(session && isCurrentRefreshToken(session, kept)).to.equal(true);
   });
+
+  for (const { route, renew } of [
+    { route: "switch", renew: switchTenant },
+    { route: "refresh", renew: refresh },
+  ]) {
+    it(`opens nothing with the tokens of a ${route} overtaken by a key rotation (fails when they are signed for a user read again)`, async () => {
+      const restore = rotateKeyAfterFirstRead();
+      const answer = await renew(token).finally(restore);
+
+      const renewed = parseAuthBody(answer);
+      const me = await authorizedClient(renewed.access_token).get(
+        "/api/auth/me",
+      );
+      expect(me.status).to.equal(HTTP_UNAUTHORIZED);
+      expect((await refresh(renewed.refresh_token)).status).to.equal(
+        HTTP_UNAUTHORIZED,
+      );
+    });
+  }
 
   it("leaves the token of a refresh that came first alone", async () => {
     const renewed = parseAuthBody(await refresh(token)).refresh_token;

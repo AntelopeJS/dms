@@ -8,7 +8,7 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { applyConfig, getAuthConfig } from "../../../config";
 import { UserEmailChangesModel } from "../../../db/models";
-import { hashCode, totpStepAt } from "../../../utils";
+import { hashCode, sendNewEmailCode, totpStepAt } from "../../../utils";
 import {
   beforeAccountWrite,
   beforeCodeCheck,
@@ -191,11 +191,14 @@ describe("[integration] auth/account writes keep what another request wrote mean
   it("a new emailed code", async () => {
     await enableEmailMethod();
     await allowNextEmailCode(user.userId);
-    expectKept(
-      await raced(user.userId, () =>
-        client.post(`${TWO_FACTOR}/request-email-code`),
-      ),
-    );
+    const read = await storedUser(user.userId);
+    await writeMeanwhile(user.userId);
+
+    await sendNewEmailCode(GetModel(UserModel), read);
+
+    const stored = await storedUser(user.userId);
+    expect(stored.twoFactorEmailCode).to.be.a("string");
+    expectKept(stored);
   });
 
   it("new backup codes", async () => {

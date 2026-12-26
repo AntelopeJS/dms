@@ -18,7 +18,7 @@ import {
 import { resolvePath } from "./relative-path";
 import { contextsRefusal } from "./modifier-contexts";
 import { readJson, schemaIssues, type SourceFiles } from "./source-files";
-import { readTokens, type SourceToken } from "./token-documents";
+import { readTokens, type SourceToken, TokenBudget } from "./token-documents";
 
 /**
  * The tokens of one source of the resolver, with the axis context they apply
@@ -120,6 +120,7 @@ function homeOf(landing: Landing, place: Pointer, key: string): Home {
 }
 
 class ResolverReader {
+  readonly budget = new TokenBudget();
   readonly #files = new Map<string, JsonValue | undefined>();
   readonly #inlineNames = new Map<string, Pointer>();
   #depth = 0;
@@ -270,13 +271,14 @@ class ResolverReader {
         `takes the resolver document past ${SOURCE_COUNT} sources, the most it may expand to`,
       );
     }
-    if (this.#sources > SOURCE_COUNT) return [];
+    if (this.#sources > SOURCE_COUNT || this.budget.isSpent) return [];
     if (!isReference(entry)) {
       return [
         readTokens(entry, this.source.issues, {
           file: this.file,
           at,
           overrides: { file: this.file, homes: new Map() },
+          budget: this.budget,
         }),
       ];
     }
@@ -305,6 +307,7 @@ class ResolverReader {
             [...landing.overrides].map(([key, home]) => [key, home.at]),
           ),
         },
+        budget: this.budget,
       }),
     ];
   }
@@ -527,5 +530,6 @@ export function readResolver(
     reader.orderLayers(entry, index),
   );
   reader.checkDeclared();
+  if (reader.budget.isSpent) source.issues.push(reader.budget.issue(file));
   return layers;
 }

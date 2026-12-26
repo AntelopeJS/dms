@@ -8,9 +8,14 @@ import {
   TWO_FACTOR_RATE_LIMIT_MS,
 } from "./auth-constants";
 import { generateCode, hashCode, hashesMatch } from "./one-time-code";
-import { writeUser } from "./user-writes";
 
 export type TwoFactorMethod = "totp" | "email";
+
+/** The code last emailed, hashed, and when it was asked for. */
+type EmailCode = Pick<
+  User,
+  "twoFactorEmailCode" | "twoFactorEmailCodeRequestedAt"
+>;
 
 const HTTP_TOO_MANY_REQUESTS = 429;
 const MS_PER_SECOND = 1000;
@@ -33,9 +38,30 @@ export function assertEmailCodeNotRateLimited(
 }
 
 /**
+ * Replaces the emailed code the account stores, and the wait it started, by
+ * `next`, unless the stored code is no longer `current`.
+ *
+ * @returns Whether the code was replaced
+ */
+async function replaceEmailCode(
+  userModel: UserModel,
+  userId: string,
+  current: string | null,
+  next: EmailCode,
+): Promise<boolean> {
+  const replaced = await userModel.table
+    .getAll(userId)
+    .filter((row) => row.key("twoFactorEmailCode").default(null).eq(current))
+    .update(next)
+    .run();
+  return replaced > 0;
+}
+
+/**
  * Emails the user a new code, at most once a minute, and saves it hashed.
- * The code and the start of the wait are stored only once the email left: a
- * failed send throws and leaves the previous code, and no wait.
+ * The code and the start of the wait are stored before the send, so one of
+ * several requests made at once sends. A failed send throws, and puts back the
+ * previous code and its wait.
  */
 export async function sendNewEmailCode(
   userModel: UserModel,
@@ -44,11 +70,29 @@ export async function sendNewEmailCode(
 ): Promise<void> {
   assertEmailCodeNotRateLimited(user, now);
   const code = generateCode();
-  await send2FAEmail(user, code);
-  await writeUser(userModel, user, {
-    twoFactorEmailCode: hashCode(user._id, code),
+  const previous: EmailCode = {
+    twoFactorEmailCode: user.twoFactorEmailCode ?? null,
+    twoFactorEmailCodeRequestedAt: user.twoFactorEmailCodeRequestedAt ?? null,
+  };
+  const codeHash = hashCode(user._id, code);
+  const issued: EmailCode = {
+    twoFactorEmailCode: codeHash,
     twoFactorEmailCodeRequestedAt: new Date(now),
-  });
+  };
+  const isFirst = await replaceEmailCode(
+    userModel,
+    user._id,
+    previous.twoFactorEmailCode,
+    issued,
+  );
+  assert(isFirst, HTTP_TOO_MANY_REQUESTS, "error.rate_limited");
+  try {
+    await send2FAEmail(user, code);
+  } catch (error) {
+    await replaceEmailCode(userModel, user._id, codeHash, previous);
+    throw error;
+  }
+  Object.assign(user, issued);
 }
 
 export function isEmailCodeExpired(user: User, now = Date.now()): boolean {

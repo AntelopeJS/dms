@@ -13,7 +13,10 @@ import { RegisterDataController } from "@antelopejs/interface-data-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { withRequiredPermissions } from "@antelopejs/interface-dms/internal/permission-requirements";
+import {
+  rolePermissionsSchema,
+  withRequiredPermissions,
+} from "@antelopejs/interface-dms/internal/permission-requirements";
 import {
   type ConfirmDialogSerialized,
   TableViewMeta,
@@ -85,7 +88,6 @@ import {
   sanitizePreviewPermissions,
 } from "./role-preview";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
-import { z } from "zod";
 
 RegisterDataController()(roleSettingDataAPI);
 
@@ -120,17 +122,17 @@ registerTableViewActions(rolesEditor, {
 const rolesMeta = GetMetadata(roleSettingDataAPI, TableViewMeta);
 rolesMeta.addComponentBuilder(rolesEditor);
 
-/** A row's `permissions` as a list of ids; undefined when it is not one. */
+/** A row's `permissions`; undefined when they are not a list of ids a role may hold. */
 function parsePermissionList(
   value: JsonValue | undefined,
 ): string[] | undefined {
-  return z.array(z.string()).safeParse(value).data;
+  return rolePermissionsSchema.safeParse(value).data;
 }
 
 /**
  * Refuses a write through the roles table routes that grants `*` or what the
- * caller does not hold, as the editor routes do. A body whose `permissions` is
- * not a list is left to the route's validation.
+ * caller does not hold, as the editor routes do. A body whose `permissions`
+ * are not a list of ids a role may hold is left to the route's validation.
  */
 async function assertTableGrant(
   ctx: RequestContext,
