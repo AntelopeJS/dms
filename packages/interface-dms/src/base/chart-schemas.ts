@@ -16,6 +16,7 @@ import type {
   ScatterChartProps,
 } from "./chart";
 import {
+  autoYRangeOption,
   baseChartOptions,
   chartSeriesSchema,
   circularChartOptions,
@@ -23,6 +24,7 @@ import {
   mixedSeriesDefSchema,
   roundedCornersOption,
   stackedOption,
+  staticSeriesOption,
   xyChartOptions,
 } from "./internal/chart-options";
 import { AxeOrientation } from "./types";
@@ -30,6 +32,7 @@ import { AxeOrientation } from "./types";
 /** The options `ChartLine` accepts; the factory supplies `type`. */
 export const ChartLineSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
   strokeWidth: ui(
     z
       .number()
@@ -49,6 +52,7 @@ export const ChartLineSchema = z.object({
 /** The options `ChartArea` accepts; the factory supplies `type`. */
 export const ChartAreaSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
   fillOpacity: fillOpacityOption(),
   stacked: stackedOption(),
 }) satisfies BlockOptionsFor<Omit<AreaChartProps, "type">>;
@@ -56,12 +60,14 @@ export const ChartAreaSchema = z.object({
 /** The options `ChartRangeArea` accepts; the factory supplies `type`. */
 export const ChartRangeAreaSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
   fillOpacity: fillOpacityOption(),
 }) satisfies BlockOptionsFor<Omit<RangeAreaChartProps, "type">>;
 
 /** The options `ChartBar` accepts; the factory supplies `type`. */
 export const ChartBarSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
   stacked: stackedOption(),
   barWidth: ui(
     z
@@ -95,6 +101,7 @@ export const ChartBarSchema = z.object({
 /** The options `ChartColumn` accepts; the factory supplies `type`. */
 export const ChartColumnSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
   stacked: stackedOption(),
   columnWidth: ui(
     z
@@ -115,6 +122,8 @@ export const ChartColumnSchema = z.object({
 /** The options `ChartScatter` accepts; the factory supplies `type`. */
 export const ChartScatterSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
+  staticDataset: staticSeriesOption(chartSeriesSchema),
   pointSize: ui(
     z
       .number()
@@ -145,6 +154,7 @@ export const ChartScatterSchema = z.object({
 /** The options `ChartMixed` accepts; the factory supplies `type`. */
 export const ChartMixedSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
   seriesDefs: ui(
     z
       .array(mixedSeriesDefSchema)
@@ -163,12 +173,15 @@ export const ChartMixedSchema = z.object({
 /** The options `ChartRadar` accepts; the factory supplies `type`. */
 export const ChartRadarSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
+  staticDataset: staticSeriesOption(chartSeriesSchema),
   fillOpacity: fillOpacityOption(),
 }) satisfies BlockOptionsFor<Omit<RadarChartProps, "type">>;
 
 /** The options `ChartCandlestick` accepts; the factory supplies `type`. */
 export const ChartCandlestickSchema = z.object({
   ...xyChartOptions,
+  autoYRange: autoYRangeOption(),
 }) satisfies BlockOptionsFor<Omit<CandlestickChartProps, "type">>;
 
 /** The options `ChartDonut` accepts; the factory supplies `type`. */
