@@ -1,5 +1,6 @@
 import { defineAsyncComponent, h, type Component } from "vue";
 import { isPreviewFrame } from "./layers/dms-core/app/entries/utils/previewFrame";
+import { holdPageHeaderActionsWhileLoading } from "./layers/dms-ui/app/composables/layout/pageHeaderLoads";
 
 interface VueModule {
   default: Component;
@@ -25,7 +26,11 @@ const PENDING_BLOCK: Component = () =>
 export function lazyComponent(loader: () => Promise<VueModule>): Component {
   const isPreview = isPreviewFrame();
   return defineAsyncComponent({
-    loader: async () => (await loader()).default,
+    loader: async () => {
+      const load = loader();
+      if (import.meta.env.SSR) holdPageHeaderActionsWhileLoading(load);
+      return (await load).default;
+    },
     suspensible: !isPreview,
     ...(isPreview && { loadingComponent: PENDING_BLOCK, delay: 0 }),
   });
