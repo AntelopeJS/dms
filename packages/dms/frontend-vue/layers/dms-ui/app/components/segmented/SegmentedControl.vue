@@ -55,6 +55,8 @@ const theme = tv({
     root: "ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.75 ring ring-inset",
     item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
     icon: "size-3.5",
+    label:
+      "inline-flex flex-col items-center after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]",
     count: "text-3xs font-semibold",
   },
   variants: {
@@ -252,7 +254,9 @@ function itemUi(item: SegItem, index: number) {
         :class="ui.icon()"
         :aria-hidden="true"
       />
-      {{ item.label }}
+      <span v-if="item.label" :class="ui.label()" :data-label="item.label">
+        {{ item.label }}
+      </span>
       <span
         v-if="item.count !== undefined"
         :class="countBadge.base({ class: itemUi(item, index).count() })"
