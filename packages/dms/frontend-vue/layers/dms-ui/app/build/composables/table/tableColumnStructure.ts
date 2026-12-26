@@ -11,6 +11,7 @@ import type { TableColumnMeta } from "./types";
 import type { TableColumnContext } from "./tableColumnTypes";
 
 import { buildHeaderRenderer } from "./tableColumnHeaders";
+import { isBulkAction } from "../actions/bulkSelection";
 
 const EXPAND_COLUMN_SIZE = 52;
 
@@ -121,7 +122,8 @@ export const addRowSelectionColumn = <T extends Data>(
     normalizeActionConfig(config.rowActions?.delete).isEnabled ||
     normalizeActionConfig(config.rowActions?.archive).isEnabled ||
     normalizeActionConfig(config.rowActions?.restore).isEnabled ||
-    config.canExport === true;
+    config.canExport === true ||
+    config.rowActions?.custom?.some(isBulkAction);
 
   if (!config.rowActions?.hasSelection || !hasBulkAction) {
     return;
