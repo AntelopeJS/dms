@@ -1,6 +1,7 @@
 import type { DataTypeFormatter } from "../composables/data-types/useDataType";
 
 import { get } from "@nuxt/ui/runtime/utils/index.js";
+import { isSafeLink } from "./safe-link";
 
 const ROW_TOKEN = /\{\{\s*row\.([^{}\s]+)\s*\}\}/g;
 
@@ -36,14 +37,7 @@ const rowValue = (
 
 const ENCODED_COLON = /%3A/gi;
 
-const SCHEME_PATTERN = /^\s*([a-z][a-z0-9+.-]*):/i;
-const SAFE_SCHEMES: ReadonlySet<string> = new Set(["http", "https", "mailto"]);
 const REFUSED_URL = "";
-
-function hasSafeScheme(url: string): boolean {
-  const scheme = SCHEME_PATTERN.exec(url)?.[1];
-  return scheme === undefined || SAFE_SCHEMES.has(scheme.toLowerCase());
-}
 
 const fillRowTokens = (
   url: string,
@@ -59,15 +53,15 @@ const fillRowTokens = (
 /**
  * Fills the `{{row.field}}` tokens of a URL template with encoded row values,
  * a field the row lacks left empty. A template that is a single token takes
- * the field as the whole URL, unencoded. A result with a scheme other than
- * http, https or mailto comes back empty.
+ * the field as the whole URL, unencoded. A result the dashboard does not
+ * follow ({@link isSafeLink}) comes back empty.
  */
 export const interpolateUrl = (
   url: string,
   data: NonNullable<Parameters<DataTypeFormatter>[3]>,
 ): string => {
   const interpolated = fillRowTokens(url, data);
-  return hasSafeScheme(interpolated) ? interpolated : REFUSED_URL;
+  return isSafeLink(interpolated) ? interpolated : REFUSED_URL;
 };
 
 /**
