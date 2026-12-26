@@ -34,7 +34,6 @@ export interface AttachmentSaveResult<T> {
    * The document as saved. A file of `before` it no longer names is deleted, so
    * return every declared attachment field.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Saved document fields are consumer-defined in this published attachment callback contract.
   document: Record<string, unknown>;
   /** What `SaveComponentFiles` answers its caller. */
   result: T;
@@ -52,7 +51,6 @@ export interface AttachmentSaveRequest {
   componentIds: string[];
   fields: AttachmentField[];
   /** The values the client sent, a new file named by its staging key. */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Submitted component fields remain an open dictionary in the published save request.
   submitted: Record<string, unknown>;
   /** The document the server holds before the save; `{}` for a new one. */
   before: AttachmentSaveResult<unknown>["document"];

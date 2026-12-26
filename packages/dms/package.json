@@ -151,14 +151,14 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/api": "~1.9.0",
-    "@antelopejs/core": "~1.26.0",
+    "@antelopejs/api": "~1.10.0",
+    "@antelopejs/core": "~1.27.0",
     "@antelopejs/event-store-database": "~0.1.0",
-    "@antelopejs/mongodb": "~1.9.4",
-    "@antelopejs/mysql": "~0.2.13",
-    "@antelopejs/postgres": "~0.4.13",
-    "@antelopejs/rethinkdb": "~1.10.6",
-    "@antelopejs/tooling-configs": "~0.12.0",
+    "@antelopejs/mongodb": "~1.10.0",
+    "@antelopejs/mysql": "~0.2.14",
+    "@antelopejs/postgres": "~0.4.15",
+    "@antelopejs/rethinkdb": "~1.10.14",
+    "@antelopejs/tooling-configs": "~0.13.0",
     "@playwright/test": "~1.66.0",
     "@types/chai": "^5.0.0",
     "@types/jsdom": "^30.0.0",
@@ -178,9 +178,9 @@
     "mongodb": "^7.1.1",
     "mongodb-memory-server-core": "^11.0.1",
     "mysql2": "^3.26.4",
-    "oxfmt": "^0.81.0",
-    "oxlint": "1.96.0",
-    "oxlint-tsgolint": "^7.0.2001",
+    "oxfmt": "^0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "^7.0.2008",
     "pg": "^8.22.0",
     "release-it": "^21.0.0",
     "release-it-changelogen": "^0.1.0",
@@ -238,7 +238,7 @@
     "playwright-core": "~1.66.0"
   },
   "peerDependencies": {
-    "@antelopejs/core": "~1.26.0",
+    "@antelopejs/core": "~1.27.0",
     "@playwright/test": "^1.65.0",
     "typescript": ">=5.8.0 <7.0.0"
   },
