@@ -332,9 +332,7 @@
       },
       "input": {
         "show_password": "Afficher le mot de passe",
-        "hide_password": "Masquer le mot de passe",
-        "show": "Afficher",
-        "hide": "Masquer"
+        "hide_password": "Masquer le mot de passe"
       },
       "validation": {
         "password_mismatch": "Les mots de passe ne correspondent pas",
