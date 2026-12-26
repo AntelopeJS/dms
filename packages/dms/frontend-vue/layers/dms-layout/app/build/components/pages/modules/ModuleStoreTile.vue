@@ -94,10 +94,12 @@ const versionLabel = computed(() => {
       <!-- The npm package the module comes from. -->
       <div
         v-else-if="!isInstalledHere"
-        class="text-dimmed border-thin font-label flex h-7.5 min-w-0 items-center rounded-md border-(--ui-border) bg-(--dms-bg-muted) px-2.5 text-xs"
-        :title="props.entry.package"
+        class="text-dimmed border-thin font-label flex h-7.5 min-w-0 items-center gap-1 rounded-md border-(--ui-border) bg-(--dms-bg-muted) ps-2.5 text-xs"
       >
-        <span class="truncate">{{ props.entry.package }}</span>
+        <span class="min-w-0 flex-1 truncate" :title="props.entry.package">
+          {{ props.entry.package }}
+        </span>
+        <DmsCopyButton :value="props.entry.package" />
       </div>
 
       <ModuleStoreRequirements v-if="!isInstalledHere" :entry="props.entry" />
