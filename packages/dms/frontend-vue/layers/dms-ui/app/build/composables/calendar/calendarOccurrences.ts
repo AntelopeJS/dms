@@ -202,6 +202,7 @@ function permissionsOf(
     ) &&
     event.editable !== false;
   return {
+    canEdit: editable,
     canMove: editable && event.startEditable !== false,
     canResize: editable && event.durationEditable !== false,
     canDelete: editable && event.deletable !== false,

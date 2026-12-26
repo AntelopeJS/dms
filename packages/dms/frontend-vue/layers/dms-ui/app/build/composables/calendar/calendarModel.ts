@@ -116,6 +116,8 @@ export interface CalendarOccurrence {
   paint: CalendarPaint;
   canMove: boolean;
   canResize: boolean;
+  /** Whether its details offer the form. */
+  canEdit: boolean;
   canDelete: boolean;
   /** Where a click opens it; `false` nothing. */
   details: CalendarDetailsContainer | false;

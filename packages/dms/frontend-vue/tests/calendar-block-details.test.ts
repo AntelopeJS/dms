@@ -46,6 +46,42 @@ describe("the details of an event", () => {
     },
   );
 
+  it.each([
+    { room: "open", editDirectly: false, form: false, edit: true },
+    { room: "open", editDirectly: true, form: true, edit: false },
+    { room: "closed", editDirectly: false, form: false, edit: false },
+    { room: "closed", editDirectly: true, form: false, edit: false },
+  ])(
+    "of an event on the $room room, editDirectly $editDirectly: form $form, Edit $edit; fails on details that ignore a read-only resource",
+    async ({ room, editDirectly, form, edit }) => {
+      const booked = new CalendarRoute({
+        events: [{ ...WEEK_EVENTS[0], resourceIds: [room] }],
+        categories: CATEGORIES,
+      });
+      const { el, overlay } = await mountCalendar(booked, {
+        views: ["week"],
+        resources: {
+          items: [
+            { id: "open", label: "Open" },
+            { id: "closed", label: "Closed", editable: false },
+          ],
+        },
+        editing: { details: { editDirectly } },
+      });
+      await clickAt(one(el, SPRINT_CHIP), { x: 0, y: 0 });
+      const [opened] = overlay.opened;
+      if (!opened) throw new Error("Nothing opened.");
+
+      const body = await renderOpenedBody(opened);
+      expect(body.querySelector("[data-calendar-event-form]") !== null).toBe(
+        form,
+      );
+      expect(body.querySelector("[data-calendar-details-edit]") !== null).toBe(
+        edit,
+      );
+    },
+  );
+
   it("open a new event's form in a drawer of the same kind as the read view; fails on a create that opens a modal while events open in a drawer", async () => {
     const { el, overlay } = await mountCalendar(route(), { views: ["week"] });
     await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });

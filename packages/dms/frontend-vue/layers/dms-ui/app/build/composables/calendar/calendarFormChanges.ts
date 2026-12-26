@@ -278,15 +278,3 @@ export function shortcutAction(
       isActionOffered(action, row),
   );
 }
-
-/** Whether the occurrence can be edited in the form. */
-export function isOccurrenceEditable(
-  occurrence: CalendarOccurrence,
-  editable: boolean,
-): boolean {
-  if (!editable) return false;
-  return (
-    occurrence.event.editable !== false &&
-    occurrence.category?.editable !== false
-  );
-}
