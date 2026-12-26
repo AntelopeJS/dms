@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.0.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.6...dms-eslint-plugin-v0.0.7)
+
+### 📖 Documentation
+
+- **dms:** Write Configure and ship on 8 pages and remove the Interfaces section ([#2051](https://github.com/AntelopeJS/dms/pull/2051))
+
+### 📦 Build
+
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#1951](https://github.com/AntelopeJS/dms/pull/1951))
+
+### ✅ Tests
+
+- **e2e:** Check canvas chrome, pinned cells and empty table state on rendered elements ([#2003](https://github.com/AntelopeJS/dms/pull/2003))
+
+#### ⚠️ Breaking Changes
+
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.6
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.5...dms-eslint-plugin-v0.0.6)
