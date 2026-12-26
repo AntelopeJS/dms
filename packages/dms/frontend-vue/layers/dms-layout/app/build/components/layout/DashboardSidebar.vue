@@ -183,6 +183,7 @@ provide(
     sections: () => props.navigation?.sections ?? [],
     edit: requestSectionEdit,
     t,
+    localize: processI18n,
   }),
 );
 

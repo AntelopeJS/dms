@@ -43,6 +43,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 const renaming = ref<string>();
 const draft = ref("");
 
@@ -76,6 +77,7 @@ const editing = useMockupSectionEditing({
   sections: () => sections.value,
   edit: writeSection,
   t,
+  localize: processI18n,
 });
 
 function startRename(page: MockupSpecPage): void {
@@ -170,7 +172,11 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
               section.category && editing.startRename(section.category)
             "
           >
-            {{ section.category?.title ?? t("dms.mockup.section_default") }}
+            {{
+              section.category
+                ? processI18n(section.category.title)
+                : t("dms.mockup.section_default")
+            }}
           </span>
           <UDropdownMenu
             v-if="section.category"

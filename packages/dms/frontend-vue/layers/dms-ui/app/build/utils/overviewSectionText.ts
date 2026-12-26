@@ -12,5 +12,7 @@ export function overviewSectionText(
 ): string {
   if (module) return processI18n(module.title);
   if (isSettings) return t("dms.mockup.overview_settings");
-  return category?.title ?? t("dms.mockup.section_default");
+  return category
+    ? processI18n(category.title)
+    : t("dms.mockup.section_default");
 }
