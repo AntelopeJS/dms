@@ -7,7 +7,7 @@ catalog. Live pages are in [LIVE.md](LIVE.md). A `docs/<path>` link is
 ## Block catalog
 
 Every block is a registered type (`ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types`
-lists them with their option schemas); `docs/components` has one page per block.
+lists them with their option schemas); `https://dms.antelopejs.com/docs/components/overview` names the page of each one.
 
 | Group            | Blocks                                                                                                                                                                                                                                                                                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -217,7 +217,7 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   `RelationType({ dataApiController: SiteController, filterBy: { field: "customer", from: "customer" } })`
   lists only the picked customer's sites, searches again when it changes and clears a pick made for
   the previous one — no custom picker. `field` must be filterable on the related controller (it
-  throws at registration otherwise) — `https://dms.antelopejs.com/docs/components/data-types`.
+  throws at registration otherwise) — `https://dms.antelopejs.com/docs/data/data-types`.
 - A field whose value follows another one (stage → probability) takes a watch running
   `FormFunctions.SET_FIELD_VALUE` with `{ targetField, valueMap: { won: 100, lost: 0 } }` (or a fixed
   `value`) on `FIELD_CHANGE` keyed on the source `fieldId` — never a custom component. It writes on a
@@ -261,12 +261,13 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
 ## DataTypes
 
 A field's `type` is a **DataType instance**: `new DefaultDataTypes.StringType({ … })`. The
-catalog (19 built in, `@antelopejs/interface-dms/base/data-types`): `String`, `Number`, `Date`,
+catalog (29 built in, `@antelopejs/interface-dms/base/data-types`): `String`, `Number`, `Date`,
 `Boolean`, `Select`, `Price`, `Percentage`, `Email`, `Color`, `Password`, `Url`, `Phone`,
-`Relation`, `CascaderRelation`, `Address`, `RichText`, `StringTime`,
-`File`, `Image` (each as `<Name>Type`), plus `StatusType` via the `data-types` barrel. The
+`Iban`, `Bic`, `VatNumber`, `CompanyNumber`, `Relation`, `CascaderRelation`, `Address`,
+`RichText`, `StringTime`, `File`, `Image`, `Array`, `KeyValue`, `Secret`, `Code`, `Tags`
+(each as `<Name>Type`), plus `StatusType` via the `data-types` barrel. The
 same types drive TableView columns and filters — options per type are in
-`https://dms.antelopejs.com/docs/components/data-types`. `PriceType` stores whole minor units; write its unit every time:
+`https://dms.antelopejs.com/docs/data/data-types`. `PriceType` stores whole minor units; write its unit every time:
 `new DefaultDataTypes.PriceType({ currency: "EUR", unit: "minor" })`; its form field reads the
 amount in the main unit (12.34) and sends 1234, and `step` defaults to 1, one cent. Custom types: subclass `DataType`, decorate with
-`@RegisterDataType("id")` (frontend side: `docs/extending-the-dashboard/custom-data-types`).
+`@RegisterDataType("id")` (frontend side: `https://dms.antelopejs.com/docs/data/custom-data-types#draw-the-type`).

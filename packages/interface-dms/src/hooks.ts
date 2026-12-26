@@ -84,7 +84,8 @@ export enum Hook {
    * A workspace is being deleted. The module that deletes it fires the hook:
    * the DMS deletes no workspace by itself. The DMS handles the hook by
    * deleting the members, invitations, roles, exports and events of the
-   * workspace, so another handler may find them gone. `MEMBER_REMOVED` and
+   * workspace, its fields hidden from AI and the actions agents proposed in it,
+   * so another handler may find them gone. `MEMBER_REMOVED` and
    * `INVITE_DELETED` do not fire for them.
    *
    * A handler that throws rejects the dispatch, and the handlers after it do
