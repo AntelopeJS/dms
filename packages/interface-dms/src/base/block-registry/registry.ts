@@ -99,6 +99,7 @@ function jsonPointer(path: PropertyKey[]): string {
 
 /** A validation failure, addressed by a JSON pointer into the options object. */
 export interface BlockOptionIssue {
+  /** `""` for the whole object, or when the block type is unknown. */
   pointer: string;
   message: string;
   /** The zod issue behind the message, with its code and params; absent for an issue the registry raises itself. */

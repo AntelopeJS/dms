@@ -15,7 +15,9 @@ import { ToE164 } from "../internal/phone-number";
 const INVALID_PHONE_MESSAGE = "$dms.field_errors.invalid_phone";
 
 /**
- * The `email` data type.
+ * The `email` data type. A text that is no address is refused. It filters with
+ * `contains` (the default), `is`, `is_not`, `not_contains`, `is_empty` and
+ * `is_not_empty`.
  *
  * @docsApi
  */
@@ -48,7 +50,9 @@ export class EmailType extends DataType {
 }
 
 /**
- * The `color` data type.
+ * The `color` data type: a hex colour of six digits (`#1f6feb`). The short form
+ * (`#fff`) and a colour name are refused. It filters with `is` (the default),
+ * `is_not`, `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -79,7 +83,8 @@ export class ColorType extends DataType {
 }
 
 /**
- * The `password` data type.
+ * The `password` data type. It does not hash the value: the code that stores it
+ * must. It has no compare mode, so a column of this type cannot be filtered.
  *
  * @docsApi
  */
@@ -110,7 +115,9 @@ export class PasswordType extends DataType {
 }
 
 /**
- * The `url` data type.
+ * The `url` data type: a full URL, its scheme included
+ * (`https://example.com`). It filters with `is` (the default), `is_not`,
+ * `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -142,7 +149,13 @@ export class UrlType extends DataType {
 }
 
 /**
- * The `phone` data type.
+ * The `phone` data type. With `requiredPrefix` or `defaultCountry`, a number
+ * that is not possible in its country is refused and a valid one is stored in
+ * E.164: "0494 66 94 43" becomes "+32494669443" with `defaultCountry: "BE"`. The
+ * schema is then asynchronous, so parse it with `safeParseAsync`.
+ *
+ * It filters with `contains` (the default), `is`, `is_not`, `not_contains`,
+ * `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */

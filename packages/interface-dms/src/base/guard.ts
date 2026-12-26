@@ -36,6 +36,7 @@ export interface GuardOptions {
    * no value: the children show.
    */
   fetchUrl: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
   /** Id of the `PeriodSelector` the route is read with, again on each change. */
   periodScope?: string;

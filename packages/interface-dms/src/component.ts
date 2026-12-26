@@ -1,8 +1,3 @@
-import type {
-  ControllerClass,
-  RequestContext,
-} from "@antelopejs/interface-api";
-import type { User } from "./auth/db";
 import type { ComponentMetadata } from "./component-anatomy";
 import type { ComponentFilter } from "./component-filter";
 import {
@@ -10,12 +5,7 @@ import {
   type ComponentPlacement,
   DEFAULT_PLACEMENT,
 } from "./component-placement";
-import type {
-  WatchAction,
-  WatchActionCondition,
-  WatchFunctionParams,
-} from "./watch-actions";
-import type { Tone } from "./tones";
+import type { WatchAction, WatchOptions } from "./watch-actions";
 import {
   appendChild,
   builderInfo,
@@ -53,20 +43,23 @@ import {
 import type { Permission } from "./permissions";
 import type { CreatedPage, MaybePromise } from "./types";
 import { brandClass } from "./utils/internal/brand";
+import type {
+  ActionDefinition,
+  ButtonPermission,
+  ComponentButton,
+  NavBadgeSource,
+  ComponentInfoSerialized,
+  BaseComponentChild,
+  ComponentInfoPromise,
+} from "./component-parts";
 
-export interface ActionDefinition {
-  title: string;
-  icon?: string;
-  description?: string;
-  /**
-   * Other actions of the same component this one needs, by id: a table's
-   * `edit` needs its `view`, the read that loads the row into the form. The
-   * roles editor grants them with it, and a role is saved with them.
-   */
-  dependencies?: string[];
-  defaultGranted?: boolean;
-}
+export type * from "./component-parts";
 
+/**
+ * A capability of a component with its own permission, such as "add a row" or
+ * "export". `ComponentBuilder.action` creates it. A page's `permission` and
+ * `AuthUserWithPermission` accept one.
+ */
 export class Action {
   constructor(
     public readonly id: string,
@@ -80,10 +73,15 @@ export class Action {
     return componentPermissionId(this, getPermissionIdRef);
   }
 
+  /**
+   * The component's permission id followed by `.<id>`. Undefined until a page
+   * holding the component registers, so read it from `onCreated` or later.
+   */
   get permissionId(): string | undefined {
     return actionPermissionId(this, this.componentPermissionId);
   }
 
+  /** The permission to register, undefined while `permissionId` is. */
   toPermission(): Permission | undefined {
     return toActionPermission(this, this.componentPermissionId);
   }
@@ -95,60 +93,15 @@ export class Action {
  */
 export const IsAction = brandClass(Action, "Action");
 
+/**
+ * Resolves the permission id of a component. The page module sets `get`. A
+ * module reads `Action.permissionId` or `GetPermissionId` instead.
+ */
 export const getPermissionIdRef = {
   get(_component: Component): string | undefined {
     return undefined;
   },
 };
-
-/**
- * The permission a button requires: one of its own component's actions by id
- * (e.g. `"add"`), or an `Action` of any component.
- */
-export type ButtonPermission = string | Action;
-
-/**
- * A named affordance of a component that is not one of its actions — a table
- * view's toolbar button. Registered so a quick action can expose it and inherit
- * its permission instead of restating it.
- */
-export interface ComponentButton {
-  id: string;
-  /**
-   * One of the component's actions by name, or an `Action`. Absent, with
-   * `permissionId`, when everyone who reaches the component may press it.
-   */
-  permission?: ButtonPermission;
-  /** Absolute permission id the button requires; wins over `permission`. */
-  permissionId?: string;
-}
-
-/**
- * A navigation badge's count with the tone it is drawn in: `error` for what
- * needs acting on now, `warning` for what to check, `primary` for an action
- * available, `success` for good news. Without a tone, or `neutral`, the badge
- * keeps its grey look.
- */
-export interface NavBadgeCount {
-  count: number;
-  tone?: Tone;
-}
-
-/**
- * A count a component publishes as the navigation badge of a page, read when
- * the menu loads (see {@link Component.navBadge}). A table view's tab declared
- * with `navBadge` publishes one.
- */
-export interface NavBadgeSource {
-  /** The page the badge goes to; the component's own page when absent. */
-  page?: ControllerClass;
-  /**
-   * The count for the caller of `ctx`: a number, drawn neutral, or a
-   * {@link NavBadgeCount} that also gives its tone. It throws when the caller
-   * may not read it.
-   */
-  count: (ctx: RequestContext, user: User) => Promise<number | NavBadgeCount>;
-}
 
 /**
  * The permission id `permission` stands for on the component whose own
@@ -163,53 +116,17 @@ export function resolveButtonPermissionId(
   return resolvePermissionId(permission, componentPermissionId);
 }
 
+/**
+ * Events a frontend component sends once it calls
+ * `useComponentEvent(componentId)`, as the DMS forms, tables, charts and cards
+ * do. Name one as the `event` of a watch, or in the `on` of a page setup
+ * function.
+ */
 export namespace ComponentEvents {
+  /** Sent once the component is mounted. */
   export const LOAD = "DmsComponent.Load";
+  /** Sent just before the component unmounts. */
   export const UNLOAD = "DmsComponent.Unload";
-}
-
-export interface ComponentChild<T = unknown, C = Component<T>> {
-  id: string;
-  component: C;
-  slot?: string;
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published component children carry consumer-defined metadata in addition to their identity and component.
-  [key: string]: unknown;
-}
-
-export interface ComponentInfo<
-  T = unknown,
-  C = Component<T>,
-  ChildType = ComponentChild<T, C>,
-> {
-  componentName: string;
-  options?: T;
-  children?: ChildType[];
-  /** The name a refresh reloads the block by: see {@link ComponentBuilder.refreshName}. */
-  refreshName?: string;
-}
-
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Serialized children preserve consumer metadata keys in the published contract.
-export type ChildSerialized = {
-  id: string;
-  component: ComponentInfoSerialized;
-  slot?: string;
-  [key: string]: unknown;
-};
-
-export type ComponentInfoSerialized<T = unknown> = Omit<
-  ComponentInfo<T>,
-  "children"
-> & {
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Serialized child metadata remains open to consumer-defined keys.
-  children?: ChildSerialized[];
-};
-
-export interface BaseComponentChild {
-  id: string;
-  component: Component;
-  slot?: string;
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The base child contract preserves arbitrary metadata forwarded by child serialization.
-  [key: string]: unknown;
 }
 
 /** A component position below one of a page's static root components. */
@@ -220,20 +137,19 @@ export class ComponentTarget {
   ) {}
 }
 
-/** A page component itself or one of its nested positions. */
-export type ComponentTargetInput = Component | ComponentTarget;
-
 export type { ComponentMetadata } from "./component-anatomy";
 export type {
   ComponentFilter,
   ComponentFilterContext,
 } from "./component-filter";
 export * from "./component-placement";
+export type { WatchOptions } from "./watch-actions";
 
-export type ComponentInfoPromise<T = unknown> = MaybePromise<
-  ComponentInfo<T, Component<T>, BaseComponentChild>
->;
-
+/**
+ * A component of a page: what the frontend draws, with its actions, its
+ * placement and its per-request filter. {@link ComponentBuilder} builds one
+ * step by step. Use this class when the {@link ComponentInfo} already exists.
+ */
 export class Component<T = unknown> {
   protected _componentInfo: ComponentInfoPromise<T>;
   protected _metadata: ComponentMetadata;
@@ -288,10 +204,15 @@ export class Component<T = unknown> {
     return this._onPageCreated;
   }
 
+  /**
+   * The filter run for each request, once the caller has the component's own
+   * permission.
+   */
   get onFilterCallback() {
     return this._onFilter;
   }
 
+  /** Undefined until `before`, `after` or `order` is called. */
   get placement(): ComponentPlacement | undefined {
     return this._placement;
   }
@@ -350,17 +271,25 @@ export class Component<T = unknown> {
     return serializedInfo(componentInfo, componentInfo.options);
   }
 
+  /**
+   * What `serialize()` answers, without a promise.
+   *
+   * @throws TypeError when the info of the component or of a child is a promise
+   */
   serializeSync(): ComponentInfoSerialized<T> {
     return serializeInfoSync(this.componentInfo);
   }
 }
 
-export interface WatchOptions<F extends string> {
-  params?: WatchFunctionParams<F>;
-  onParam?: WatchActionCondition | WatchActionCondition[];
-  requirePermission?: string;
-}
-
+/**
+ * Builds a {@link Component} step by step. Assign it to a static field of a
+ * page class, which `@RegisterPage()` reads.
+ *
+ * @example
+ * new ComponentBuilder<CounterOptions>("acme-counter")
+ *   .options({ title: "Orders", fetchUrl: "/api/orders/count" })
+ *   .meta({ name: "Orders", icon: "i-ph-hash" });
+ */
 export class ComponentBuilder<T = unknown> extends Component<T> {
   private readonly _componentName: string;
   private _options?: T;
@@ -375,6 +304,10 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     (options: T | undefined) => MaybePromise<T | undefined>
   > = [];
 
+  /**
+   * @param componentName Name the frontend registers the component under; also
+   * its name in the roles editor until `meta()` sets one
+   */
   constructor(componentName: string) {
     super(initialInfo<T>(componentName), { name: componentName });
     this._componentName = componentName;
@@ -405,6 +338,8 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   }
 
   /**
+   * Sets the options, replacing the ones set before.
+   *
    * Caller-supplied `watchActions` is stripped: watches are declared through
    * `.watch()`/`.watchOn()` only; the options field is the internal transport
    * the builder fills at serialization time.
@@ -414,6 +349,10 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
+  /**
+   * Merges `opts` over the options, one level deep. Logs a warning and changes
+   * nothing when no options are set.
+   */
   mergeOptions(opts: Partial<T>): this {
     mergeBuilderOptions(
       () => this._options,
@@ -433,6 +372,12 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
    * Append a child whose permission id extends this position with `id`.
    * Reusing one component instance registers every position, while APIs that
    * accept the instance itself resolve its first registered position.
+   *
+   * A repeated `id` logs a warning and keeps both children. A child whose `id`
+   * is also one of this component's actions is never served.
+   *
+   * @param metadata Its `slot`, and any key the parent reads on the child, such
+   * as a column span; every key is kept on the serialized child
    */
   child<C>(
     id: string,
@@ -452,11 +397,22 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
+  /**
+   * Merges `meta` over the component's metadata: its name, description and icon
+   * in the roles editor, and its place in the mockup's design system.
+   */
   meta(meta: Partial<ComponentMetadata>): this {
     this._metadata = { ...this._metadata, ...meta };
     return this;
   }
 
+  /**
+   * Runs `callback` once each time a page holding the component registers, when
+   * its permission ids exist. A second call replaces the first callback.
+   *
+   * A throw fails the page for a component the page declares itself. For a
+   * nested one it is logged, unless it is a `PageDeclarationConflictError`.
+   */
   onCreated(callback: (page: CreatedPage) => void): this {
     this._onPageCreated = callback;
     return this;
@@ -484,6 +440,11 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
    * Sets the component's one module filter. A second call replaces the first.
    * A built-in block's own filters, such as the `edit` grant of a `Matrix` or
    * `Calendar`, run before it.
+   *
+   * A block that a drawer, a modal or a side panel opens, or that a built-in
+   * block's options embed, such as a table's card, runs its filter too. While
+   * no page mounts it, its `permissionId` is the one of the first page or block
+   * to open or embed it.
    */
   onFilter(callback: ComponentFilter<T>): this {
     this._userOnFilter = callback;
@@ -513,6 +474,10 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
+  /**
+   * Runs the frontend function registered as `functionId` each time this
+   * component sends `event`. See {@link WatchAction.functionId}.
+   */
   watch<F extends string>(
     event: string,
     functionId: F,
@@ -523,6 +488,10 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
+  /**
+   * Declares a watch on the child `childId`, as `watch` on that child would.
+   * Call `child()` first; an unknown id logs a warning.
+   */
   watchOn<F extends string>(
     childId: string,
     event: string,
@@ -538,6 +507,12 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
+  /**
+   * Narrows the watches for each request; `callback` returns the ones to keep.
+   * It runs after `onFilter`, and not at all when the component has no watch.
+   * `requirePermission` then applies to what it returns. A second call replaces
+   * the first callback.
+   */
   watchFilter(
     callback: (
       permissions: Set<string>,
@@ -574,11 +549,25 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     );
   }
 
+  /**
+   * Declares an {@link Action}, replacing one of the same `id`. Its permission
+   * registers with the page.
+   *
+   * The actions of a block that no page mounts register under the page or the
+   * block that opens or embeds it. There, two actions of the same id share one
+   * grant. When one has the id of a component of the page, an error is logged
+   * and none of the block's actions grants anything. The same holds, without
+   * the error, for a block that a page extension's component embeds.
+   */
   action(id: string, definition: ActionDefinition): this {
     this._actions[id] = new Action(id, definition, this);
     return this;
   }
 
+  /**
+   * Names a button of the component, which a quick action can then press. A
+   * repeated `id` logs a warning and replaces the first button.
+   */
   button(id: string, info: Omit<ComponentButton, "id">): this {
     setButton(
       () => this._buttons,
@@ -591,12 +580,12 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
 
   /**
    * Publishes a count as the navigation badge of a page: the component's own
-   * page, or `source.page`. The DMS counts it per caller when it serves the
-   * menu, for the pages the caller can open; a count that throws (a caller
+   * page, or `source.page`. The DMS counts it per caller on each page visit,
+   * for the pages the caller can open; a count that throws (a caller
    * who may not read it) or is zero shows no badge, and a page's static
    * `MenuOptions.badge` wins over it. The counts published for one page add
    * up, drawn in the strongest of their tones (error, warning, primary,
-   * success, then neutral).
+   * secondary, success, info, then neutral).
    *
    * @example
    * component.navBadge({

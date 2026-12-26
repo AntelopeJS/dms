@@ -3,15 +3,8 @@ import "../component";
 import "../uploads";
 import { z } from "zod";
 import { getDataTypeId } from "./data-types/core";
-import type { DefaultDataTypes } from "./data-types/default-types";
-import type { CompanyNumberCountry } from "./data-types/default/options";
+import type * as ComponentOptions from "./form-component-options";
 import type * as RelationPickers from "./form-relation-options";
-import type {
-  AxeOrientation,
-  DefaultValue,
-  EnumOption,
-  MoneyUnit,
-} from "./types";
 import "./internal/form-block-schema";
 import {
   FormBuilder,
@@ -38,17 +31,22 @@ export * from "./form-block-schema";
 
 /** Options of {@link adaptFieldValidationSchema}. */
 export interface FieldValidationOptions {
+  /** The value is a map of values by locale, each checked by the schema. */
   localized?: boolean;
+  /** Without it the value may be `null` or absent. */
   required?: boolean;
   /**
    * The language a localized field falls back to: a value holding any
-   * language must hold this one, reported on `[fallbackLocale]`.
+   * language must hold this one, reported on `[fallbackLocale]`. Read only
+   * with `localized`.
    */
   fallbackLocale?: string;
 }
 
 /**
- * Adapts a Zod schema to handle localization and optional/required state
+ * Adapts a Zod schema to handle localization and optional/required state. A
+ * required text or list must also hold something: an empty one is refused. The
+ * `Column` decorator applies the same rules to a data controller's fields.
  */
 export function adaptFieldValidationSchema(
   baseSchema: z.ZodTypeAny,
@@ -84,6 +82,10 @@ export function isAcceptanceField(field: FormField): boolean {
   return ACCEPTANCE_COMPONENTS.has(component.componentName);
 }
 
+/**
+ * The schema of the values a list of fields submits. It is one flat object: a
+ * grouped field sits in it under its own `id`.
+ */
 export function buildFormSchema(
   fields: FormFieldOrGroup[],
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
@@ -100,8 +102,16 @@ export function formEntries(
   ];
 }
 
+/** What {@link formSchema} reads the fields of a form from. */
 export type FormSchemaSource = FormFieldOrGroup[] | FormProps | FormBuilder;
 
+/**
+ * The schema a form validates its values with, for the route that receives
+ * them to check the same rules. It covers the fields of the `sections` too.
+ *
+ * @throws When `source` is neither a list, a form nor options holding `fields`
+ * or `sections`.
+ */
 export function formSchema(
   source: FormSchemaSource,
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
@@ -111,6 +121,11 @@ export function formSchema(
   throw new Error("formSchema: unsupported source");
 }
 
+/**
+ * The entries as the frontend receives them: each field's data type becomes
+ * its registered id (`"unknown"` for an unregistered class) and its input is
+ * settled, `inputComponent` or else the one of the type.
+ */
 export function serializeFormFields(
   fields: FormFieldOrGroup[],
 ): FormFieldOrGroupSerialized[] {
@@ -133,323 +148,103 @@ export const Form = (options?: FormProps): FormBuilder => {
   return createForm(options, fields, schema, serializedFields);
 };
 
+/**
+ * The inputs a form field can show, one function each. A data type calls them
+ * for its default input. Set one as `inputComponent` of a field or a column to
+ * show another. Every `placeholder`, `label` and `description` among their
+ * options is an i18n key with `$`, or a literal.
+ */
 export namespace FormComponents {
-  /**
-   * How wide a single-line input sits in its row. `"compact"` sizes it for a
-   * short value (a count, a code: 11rem) from the `sm` breakpoint up, while a
-   * phone keeps the full row; `"full"` fills the row. Left out, the input is
-   * compact when its bounds keep the value short -- a number whose `min` /
-   * `max` fit in 6 digits, a text whose `maxLength` is 16 or less -- and
-   * fills the row otherwise.
-   */
-  export type InputWidth = "compact" | "full";
-
-  export interface RichTextOptions {
-    placeholder?: string;
-  }
-
-  export interface SelectOption {
-    label: string;
-    value: string | number;
-    /** A line under the label, where the display shows one (cards, radio). */
-    description?: string;
-    disabled?: boolean;
-    icon?: string;
-    iconColor?: string;
-    textColor?: string;
-  }
-
+  /** See `InputWidth` of `base/form-component-options`. */
+  export type InputWidth = ComponentOptions.InputWidth;
+  export interface RichTextOptions extends ComponentOptions.RichTextOptions {}
+  /** One option of a select, whatever display shows it. */
+  export interface SelectOption extends ComponentOptions.SelectOption {}
   /** The text a boolean control shows beside it, or a card's title and body. */
-  export interface BooleanControlOptions {
-    label?: string;
-    description?: string;
-  }
-
-  export interface BooleanCardOptions extends BooleanControlOptions {
-    icon?: string;
-  }
-
-  export interface ChoiceCardsOptions {
-    items: SelectOption[];
-    multiple?: boolean;
-    /**
-     * Cards per row once the field is 480px wide (one column below it), so
-     * three options sit on one row instead of wrapping 2 + 1. Defaults to 2.
-     */
-    columns?: number;
-  }
-
-  export interface SegmentedSelectOptions {
-    items: SelectOption[];
-  }
-
+  export interface BooleanControlOptions
+    extends ComponentOptions.BooleanControlOptions {}
+  /** Options of {@link InputBooleanCard}. */
+  export interface BooleanCardOptions
+    extends ComponentOptions.BooleanCardOptions {}
+  /** Options of {@link InputChoiceCards}. */
+  export interface ChoiceCardsOptions
+    extends ComponentOptions.ChoiceCardsOptions {}
+  /** Options of {@link InputSegmentedSelect}, which picks a single option. */
+  export interface SegmentedSelectOptions
+    extends ComponentOptions.SegmentedSelectOptions {}
   /** A field of the rows a repeater edits: one column. */
-  export interface RepeaterColumn {
-    id: string;
-    /** Eyebrow header of the column. */
-    label?: string;
-    /** Data type id of the field. */
-    type?: string;
-    component: ComponentInfoSerialized;
-    required?: boolean;
-    /** The cell's value in a row the user adds or `min` creates. */
-    defaultValue?: DefaultValue;
-  }
-
-  export interface RepeaterOptions {
-    columns: RepeaterColumn[];
-    /** Rows reordered by a drag handle. */
-    sortable?: boolean;
-    min?: number;
-    max?: number;
-    /** Label of the "+ Add …" button (i18n key or literal). */
-    addLabel?: string;
-  }
-
+  export interface RepeaterColumn extends ComponentOptions.RepeaterColumn {}
+  /** Options of {@link InputRepeater}. */
+  export interface RepeaterOptions extends ComponentOptions.RepeaterOptions {}
   /** The value column of a key-value editor. */
-  export interface KeyValueColumn {
-    type?: string;
-    component: ComponentInfoSerialized;
-  }
-
-  export interface KeyValueOptions {
-    value: KeyValueColumn;
-    /** Each pair has a box turning it on or off. */
-    toggleable?: boolean;
-    addLabel?: string;
-    keyLabel?: string;
-    valueLabel?: string;
-  }
-
-  export interface SecretOptions {
-    revealable?: boolean;
-    copyable?: boolean;
-    /** POSTed (after a confirmation) to get a new value, `{ value }`. */
-    rotateUrl?: string;
-    placeholder?: string;
-  }
-
-  export interface CopyableTextOptions {
-    placeholder?: string;
-  }
-
+  export interface KeyValueColumn extends ComponentOptions.KeyValueColumn {}
+  /** Options of {@link InputKeyValue}. */
+  export interface KeyValueOptions extends ComponentOptions.KeyValueOptions {}
+  /** Options of {@link InputSecret}. */
+  export interface SecretOptions extends ComponentOptions.SecretOptions {}
+  /** Options of {@link InputCopyableText}. */
+  export interface CopyableTextOptions
+    extends ComponentOptions.CopyableTextOptions {}
   /** A suggestion of a code editor's autocomplete. */
-  export interface CodeCompletion {
-    label: string;
-    detail?: string;
-    icon?: string;
-  }
-
-  export interface CodeOptions {
-    language: string;
-    lineNumbers?: boolean;
-    minLines?: number;
-    maxLines?: number;
-    /** GET, answering `{ items: CodeCompletion[] }` or a list of them. */
-    completionsUrl?: string;
-    completions?: CodeCompletion[];
-    placeholder?: string;
-  }
-
-  export interface TagsOptions {
-    itemType?: string;
-    max?: number;
-    suggestions?: string[];
-    placeholder?: string;
-  }
-
-  export interface InputEmailOptions {
-    placeholder?: string;
-  }
-
-  export interface InputColorOptions {
-    placeholder?: string;
-  }
-
-  export interface InputPasswordOptions {
-    placeholder?: string;
-    minLength?: number;
-    confirmPassword?: boolean;
-    confirmPlaceholder?: string;
-  }
-
-  export interface InputNumberOptions {
-    min?: number;
-    max?: number;
-    step?: number;
-    placeholder?: string;
-    /** Unit written after the field ("days"): an i18n key with `$`, or a literal. */
-    suffix?: string;
-    /** ISO 4217 code of a price field; unset, the DMS config's `currency`, else EUR. */
-    currency?: string;
-    /** How a price field stores amounts; `"minor"` shows 1234 as 12.34 in EUR. */
-    unit?: MoneyUnit;
-    /**
-     * `InputNumber` only. By default (`true`) a value typed outside `min` /
-     * `max` is clamped into range when the field loses focus. `false` keeps
-     * it as typed and shows "too small" / "too large" under the field, which
-     * blocks the submit; the steppers still stop at the bounds.
-     */
-    clamp?: boolean;
-    /** See {@link InputWidth}: `"compact"` for a short number with no `max`. */
-    width?: InputWidth;
-  }
-
-  export interface InputTimeOptions {
-    min?: number;
-    max?: number;
-    placeholder?: string;
-  }
-
-  export interface InputPhoneOptions {
-    placeholder?: string;
-    requiredPrefix?: boolean;
-    defaultCountry?: string;
-  }
-
+  export interface CodeCompletion extends ComponentOptions.CodeCompletion {}
+  /** Options of {@link InputCode}. */
+  export interface CodeOptions extends ComponentOptions.CodeOptions {}
+  /** Options of {@link InputTags}. */
+  export interface TagsOptions extends ComponentOptions.TagsOptions {}
+  export interface InputEmailOptions
+    extends ComponentOptions.InputEmailOptions {}
+  export interface InputColorOptions
+    extends ComponentOptions.InputColorOptions {}
+  export interface InputPasswordOptions
+    extends ComponentOptions.InputPasswordOptions {}
+  /** See `InputNumberOptions` of `base/form-component-options`. */
+  export interface InputNumberOptions
+    extends ComponentOptions.InputNumberOptions {}
+  export interface InputTimeOptions extends ComponentOptions.InputTimeOptions {}
+  export interface InputPhoneOptions
+    extends ComponentOptions.InputPhoneOptions {}
   /** A legal or bank identifier `InputIdentifier` reads. */
-  export type IdentifierKind = "iban" | "bic" | "vat_number" | "company_number";
+  export type IdentifierKind = ComponentOptions.IdentifierKind;
+  /** See `InputIdentifierOptions` of `base/form-component-options`. */
+  export type InputIdentifierOptions = ComponentOptions.InputIdentifierOptions;
+  export interface InputTextOptions extends ComponentOptions.InputTextOptions {}
+  /** Options of {@link InputRadioGroup}. */
+  export interface RadioGroupOptions
+    extends ComponentOptions.RadioGroupOptions {}
+  /** Options of {@link InputSelect}. */
+  export interface SelectOptions extends ComponentOptions.SelectOptions {}
 
-  /**
-   * The options of `InputIdentifier`, by `identifier`: which identifier the
-   * field holds, and so which rule it checks. A company number needs its
-   * `country`; only a VAT number takes a `defaultCountry`.
-   */
-  export type InputIdentifierOptions =
-    | {
-        identifier: "iban" | "bic";
-        placeholder?: string;
-        defaultCountry?: never;
-        country?: never;
-      }
-    | {
-        identifier: "vat_number";
-        placeholder?: string;
-        /** The country a number typed without its code is read in. */
-        defaultCountry?: string;
-        country?: never;
-      }
-    | {
-        identifier: "company_number";
-        placeholder?: string;
-        defaultCountry?: never;
-        /** The country whose register the number belongs to. */
-        country: CompanyNumberCountry;
-      };
-
-  export interface InputTextOptions {
-    placeholder?: string;
-    maxLength?: number;
-    minLength?: number;
-    /** Shows the characters typed, out of `maxLength` when set ("4 / 60"). */
-    showCount?: boolean;
-    /** See {@link InputWidth}. */
-    width?: InputWidth;
-    /**
-     * How the value reads where it is shown, not edited: a URL as the image
-     * it points to (`UrlType`'s `preview`). The input itself ignores it.
-     */
-    preview?: "avatar" | "image";
-  }
-
-  export interface RadioGroupOptions {
-    items: SelectOption[];
-    orientation?: EnumOption<AxeOrientation>;
-  }
-
-  export interface SelectOptions {
-    items: SelectOption[];
-    placeholder?: string;
-    multiple?: boolean;
-    deselectable?: boolean;
-  }
-
+  /** See `RelationFilterBy` of `base/form-relation-options`. */
   export interface RelationFilterBy extends RelationPickers.RelationFilterBy {}
+  /** Options of {@link InputRelation}. */
   export interface RelationOptions extends RelationPickers.RelationOptions {}
+  /** Which field of a row fills each part of an {@link InputCascader}. */
   export interface CascaderRelationKeyMapping
     extends RelationPickers.CascaderRelationKeyMapping {}
+  /** Options of {@link InputCascader}. */
   export interface CascaderRelationOptions
     extends RelationPickers.CascaderRelationOptions {}
-
-  export interface SliderOptions {
-    min?: number;
-    max?: number;
-    step?: number;
-  }
-
-  export interface TextareaOptions {
-    placeholder?: string;
-    rows?: number;
-    maxLength?: number;
-    /** Shows the characters typed, out of `maxLength` when set ("4 / 60"). */
-    showCount?: boolean;
-  }
-
-  export interface CalendarOptions {
-    range?: boolean;
-    multiple?: boolean;
-    minDate?: string;
-    maxDate?: string;
-  }
-
-  export interface DatePickerRangeOptions {
-    minDate?: string;
-    maxDate?: string;
-  }
-
-  export interface AddressOptions {
-    placeholder?: {
-      streetName?: string;
-      houseNumber?: string;
-      boxNumber?: string;
-      addressLine2?: string;
-      postalCode?: string;
-      city?: string;
-      countrySubdivision?: string;
-      countryCode?: string;
-    };
-    /**
-     * Address autocomplete (defaults to the public Photon geocoder when
-     * enabled). Set `url` to use a self-hosted / alternative provider.
-     */
-    autocomplete?: DefaultDataTypes.AddressAutocomplete;
-    /**
-     * ISO 3166-1 alpha-2 code shown while the address has no country, and
-     * whose places the suggestions list first.
-     */
-    defaultCountry?: string;
-  }
-
-  export interface FileOptions {
-    multiple?: boolean;
-    constraints?: {
-      maxSize?: number;
-      allowedMimetypes?: string[];
-    };
-    path?: string;
-    storage?: string;
-    attachmentField?: string;
-    visibility?: "private" | "public";
-  }
+  /** Options of {@link InputSlider}. */
+  export interface SliderOptions extends ComponentOptions.SliderOptions {}
+  /** Options of {@link InputTextarea}. */
+  export interface TextareaOptions extends ComponentOptions.TextareaOptions {}
+  /** Options of {@link Calendar} and {@link DatePicker}. */
+  export interface CalendarOptions extends ComponentOptions.CalendarOptions {}
+  export interface DatePickerRangeOptions
+    extends ComponentOptions.DatePickerRangeOptions {}
+  /** Options of {@link InputAddress}. */
+  export interface AddressOptions extends ComponentOptions.AddressOptions {}
+  export interface FileOptions extends ComponentOptions.FileOptions {}
+  /** See `ImageResizeOptions` of `base/form-component-options`. */
+  export interface ImageResizeOptions
+    extends ComponentOptions.ImageResizeOptions {}
+  /** See `ImageOptions` of `base/form-component-options`. */
+  export interface ImageOptions extends ComponentOptions.ImageOptions {}
 
   /**
-   * Client-side downscaling applied before upload. `cover` crops the image
-   * (centered) to the `maxWidth`/`maxHeight` aspect ratio before scaling down,
-   * `contain` (default) only scales down while preserving the source ratio.
-   * Images already within bounds are uploaded untouched; this is a UX-level
-   * bound, not a server-enforced guarantee.
+   * A box to tick. A required boolean field that shows it must be ticked: only
+   * `true` passes.
    */
-  export interface ImageResizeOptions {
-    maxWidth: number;
-    maxHeight: number;
-    fit?: "cover" | "contain";
-  }
-
-  export interface ImageOptions extends FileOptions {
-    max?: number;
-    resize?: ImageResizeOptions;
-  }
-
   export function InputCheckbox(
     options?: BooleanControlOptions,
   ): ComponentInfoSerialized<BooleanControlOptions> {
@@ -519,47 +314,65 @@ export namespace FormComponents {
     return formComponent("dms-input-tags", options);
   }
 
+  /**
+   * A text field for an e-mail address. `EmailType` checks the address, not the
+   * input.
+   */
   export function InputEmail(
     options?: InputEmailOptions,
   ): ComponentInfoSerialized<InputEmailOptions> {
     return formComponent("dms-input-email", options);
   }
 
+  /** A text field for a hex colour (`#1f6feb`), with a colour picker. */
   export function InputColor(
     options?: InputColorOptions,
   ): ComponentInfoSerialized<InputColorOptions> {
     return formComponent("dms-input-color", options);
   }
 
+  /** A masked text field, with a button showing the characters typed. */
   export function InputPassword(
     options?: InputPasswordOptions,
   ): ComponentInfoSerialized<InputPasswordOptions> {
     return formComponent("dms-input-password", options);
   }
 
+  /** A number field with stepper buttons (`NumberType`, `PriceType`). */
   export function InputNumber(
     options?: InputNumberOptions,
   ): ComponentInfoSerialized<InputNumberOptions> {
     return formComponent("dms-input-number", options);
   }
+  /** A percentage whose value is a fraction: 25 typed is stored as `0.25`. */
   export function InputPercentage(
     options?: InputNumberOptions,
   ): ComponentInfoSerialized<InputNumberOptions> {
     return formComponent("dms-input-percentage", options);
   }
 
+  /**
+   * A duration typed as text ("1:30", "1h30", "90 min"), held in milliseconds.
+   * A text it cannot read empties the value and shows an error.
+   */
   export function InputTime(
     options?: InputTimeOptions,
   ): ComponentInfoSerialized<InputTimeOptions> {
     return formComponent("dms-input-time", options);
   }
 
+  /** A text field of one line. {@link InputTextarea} takes several. */
   export function InputText(
     options?: InputTextOptions,
   ): ComponentInfoSerialized<InputTextOptions> {
     return formComponent("dms-input-text", options);
   }
 
+  /**
+   * A phone number behind a country selector. The value is in E.164
+   * ("+32494669443") once the text reads as a number, and the text as typed
+   * until then.
+   */
   export function InputPhone(
     options?: InputPhoneOptions,
   ): ComponentInfoSerialized<InputPhoneOptions> {
@@ -577,84 +390,112 @@ export namespace FormComponents {
     return formComponent("dms-input-identifier", options);
   }
 
+  /** The options of a select as radio buttons, a single one picked. */
   export function InputRadioGroup<T extends RadioGroupOptions>(
     options: T,
   ): ComponentInfoSerialized<T> {
     return formComponent("dms-radio-group", options);
   }
 
+  /** The options of a select in a dropdown, one picked or several. */
   export function InputSelect<T extends SelectOptions>(
     options: T,
   ): ComponentInfoSerialized<T> {
     return formComponent("dms-input-select", options);
   }
 
+  /** A picker of related rows, searched on the server (`RelationType`). */
   export function InputRelation<T extends RelationOptions>(
     options: T,
   ): ComponentInfoSerialized<T> {
     return formComponent("dms-input-relation", options);
   }
 
+  /**
+   * A picker over a table that references itself, browsed level by level
+   * (`CascaderRelationType`).
+   */
   export function InputCascader<T extends CascaderRelationOptions>(
     options: T,
   ): ComponentInfoSerialized<T> {
     return formComponent("dms-input-cascader", options);
   }
 
+  /** A number picked on a slider. No data type shows it by default. */
   export function InputSlider(
     options?: SliderOptions,
   ): ComponentInfoSerialized<SliderOptions> {
     return formComponent("dms-input-slider", options);
   }
 
+  /**
+   * An on/off switch, which `BooleanType` shows by default. Off is an answer: a
+   * required field shown as a switch accepts it.
+   */
   export function InputSwitch(
     options?: BooleanControlOptions,
   ): ComponentInfoSerialized<BooleanControlOptions> {
     return formComponent("dms-input-switch", options);
   }
 
+  /** A text field of several lines (`StringType({ textarea: true })`). */
   export function InputTextarea(
     options?: TextareaOptions,
   ): ComponentInfoSerialized<TextareaOptions> {
     return formComponent("dms-input-textarea", options);
   }
 
+  /** A calendar drawn in the form itself; {@link DatePicker} opens one. */
   export function Calendar(
     options?: CalendarOptions,
   ): ComponentInfoSerialized<CalendarOptions> {
     return formComponent("dms-input-calendar", options);
   }
 
+  /** A button showing the picked date, which opens a calendar (`DateType`). */
   export function DatePicker(
     options?: CalendarOptions,
   ): ComponentInfoSerialized<CalendarOptions> {
     return formComponent("dms-date-picker", options);
   }
 
+  /**
+   * Two date pickers side by side, the first and the last day. The value is the
+   * pair `[start, end]`, where a {@link DatePicker} with `range` holds
+   * `{ start, end }`.
+   */
   export function DatePickerRange(
     options?: DatePickerRangeOptions,
   ): ComponentInfoSerialized<DatePickerRangeOptions> {
     return formComponent("dms-date-picker-range", options);
   }
 
+  /** A postal address, one field per part of it (`AddressType`). */
   export function InputAddress<T extends AddressOptions>(
     options?: T,
   ): ComponentInfoSerialized<T> {
     return formComponent("dms-input-address", options);
   }
 
+  /** An editor of formatted text, whose value is HTML (`RichTextType`). */
   export function RichText(
     options?: RichTextOptions,
   ): ComponentInfoSerialized<RichTextOptions> {
     return formComponent("dms-rich-text", options);
   }
 
+  /** An upload field, whose value is the key of the stored file (`FileType`). */
   export function File(
     options?: FileOptions,
   ): ComponentInfoSerialized<FileOptions> {
     return formComponent("dms-input-file", options);
   }
 
+  /**
+   * An upload field previewing its images. Its value is an `ImageValue`: the key
+   * of the stored file, its alternative text and whether it is the main image
+   * (`ImageType`).
+   */
   export function Image(
     options?: ImageOptions,
   ): ComponentInfoSerialized<ImageOptions> {
@@ -665,14 +506,17 @@ export namespace FormComponents {
 declare module "./types/watch" {
   interface WatchFunctionParamMap {
     [FormFunctions.SET_FIELD_DISABLED]: {
+      /** Id of the field. */
       targetField: string;
       setDisabled: boolean;
     };
     [FormFunctions.SET_FIELD_HIDDEN]: {
+      /** Id of the field. */
       targetField: string;
       setHidden: boolean;
     };
     [FormFunctions.SET_FIELD_REQUIRED]: {
+      /** Id of the field. */
       targetField: string;
       setRequired: boolean;
     };

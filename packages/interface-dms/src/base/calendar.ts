@@ -79,7 +79,10 @@ export interface CalendarTime {
   dayStart?: string;
   /** Last hour of time grids. Defaults to `24:00`. */
   dayEnd?: string;
-  /** Shows week numbers in `month`, in `week` and in the mini calendar. Defaults to `false`. */
+  /**
+   * Shows week numbers in `month`, in every time grid (`day`, `week`, `days`,
+   * `resources`) and in the mini calendar. Defaults to `false`.
+   */
   weekNumbers?: boolean;
 }
 
@@ -116,17 +119,25 @@ export interface CalendarDetails {
 export interface CalendarEditing {
   /** Creates events from the calendar. `true` for the defaults, `false` for none. Defaults to `true` when `source.saveUrl` is set. */
   create?: boolean | CalendarCreate;
-  /** The fields of the details form. Defaults to the built-in fields. */
+  /**
+   * The fields of the details form, in order. A built-in field left out is not
+   * in the form. Defaults to the built-in fields, with `categoryId` only when
+   * there are categories and `resourceIds` only when there are resources.
+   */
   fields?: CalendarField[];
+  /** Defaults to a drawer that opens on the read view. */
   details?: CalendarDetails;
 }
 
 /**
  * An action on an event, offered in its details.
  * `{{row.X}}` takes a field of the event (`id`, `title`, `start`, `end`,
- * `categoryId`, `location`) or a key of its `data`.
+ * `allDay`, `categoryId`, `location`) or a key of its `data`. On an occurrence
+ * of a recurring event, `id` is the id of the series and `occurrence` the day
+ * the occurrence starts.
  */
 export interface CalendarEventActionSerialized {
+  /** Unique among the event actions. */
   id: string;
   label: BlockText;
   /** The name of an icon drawn before the label. Defaults to none. */
@@ -148,6 +159,7 @@ export interface CalendarEventActionSerialized {
  * take the range and the view shown.
  */
 export interface CalendarCustomButtonSerialized {
+  /** Unique among the custom buttons. */
   id: string;
   label: BlockText;
   /** The name of an icon drawn before the label. Defaults to none. */
@@ -161,12 +173,18 @@ export interface CalendarCustomButtonSerialized {
  * sent to `source.fetchUrl` as `quickFilter_<field>`.
  */
 export interface CalendarQuickFilter {
+  /**
+   * An event field wins over a key of `data` with the same name. Two filters
+   * cannot read the same field.
+   */
   field: string;
+  /** Shown while no value is picked. */
   label: BlockText;
   /** The name of an icon drawn before the label. Defaults to a funnel. */
   icon?: string;
   /** The text of the entry that clears the filter. Defaults to "All". */
   allLabel?: BlockText;
+  /** An event stays shown when its field holds one of the values picked. */
   options: CalendarFieldOption[];
   /** The filter takes several choices at once. Defaults to `false`. */
   multiple?: boolean;
@@ -174,13 +192,17 @@ export interface CalendarQuickFilter {
 
 /** The parts of the toolbar. Each defaults to `true`, except `datePicker`, `refresh`, `exportIcs` and `print`. */
 export interface CalendarToolbar {
+  /** The title and the description of the block. */
   title?: boolean;
+  /** A button that goes to the current day. */
   today?: boolean;
+  /** The previous and next buttons. */
   navigation?: boolean;
   /** Hidden when the block offers one view. */
   viewSwitcher?: boolean;
   /** A click on the period opens a calendar to jump to a day. */
   datePicker?: boolean;
+  /** A button that reads `source.fetchUrl` again. */
   refresh?: boolean;
   /** Downloads the events shown as an `.ics` file. */
   exportIcs?: boolean;
@@ -254,22 +276,40 @@ export interface CalendarSaving {
 
 /** The options of the block as it receives them, with its action targets serialized. */
 export interface CalendarPropsSerialized {
+  /** Drawn in the toolbar: `toolbar: false` and `toolbar.title: false` hide it. */
   title?: BlockText;
+  /** Drawn under the title, and hidden with it. */
   description?: BlockText;
+  /** Without it, the calendar holds no event and cannot be edited. */
   source?: CalendarSource;
   /** Defaults to `["month", "week", "day", "list"]`. A string is a view of that type. */
   views?: (CalendarViewType | CalendarView)[];
   /** The id of a view. Defaults to the first view. */
   defaultView?: string;
+  /**
+   * Applies to every view. The `hiddenDays`, `dayStart` and `dayEnd` of a view
+   * win for that view.
+   */
   time?: CalendarTime;
+  /**
+   * Merged with the categories that `source.fetchUrl` answers. The response
+   * wins for an id that both declare.
+   */
   categories?: CalendarCategory[];
+  /**
+   * Without `source.saveUrl`, only `fields` and `details.container` apply: the
+   * details open to be read.
+   */
   editing?: CalendarEditing;
+  /** Offered in the details of an event. */
   eventActions?: CalendarEventActionSerialized[];
+  /** Drawn in the toolbar: `toolbar: false` hides them. */
   customButtons?: CalendarCustomButtonSerialized[];
+  /** Drawn in the toolbar. An event is shown when it meets every filter in use. */
   quickFilters?: CalendarQuickFilter[];
   /** Adds a search over titles, subtitles, places and descriptions, sent as `q`. Defaults to `false`. */
   search?: boolean;
-  /** Defaults to every part (see {@link CalendarToolbar}). `false` hides the toolbar. */
+  /** `false` hides the toolbar. Absent, each part follows its own default (see {@link CalendarToolbar}). */
   toolbar?: false | CalendarToolbar;
   /** Defaults to the mini calendar and the categories. `false` hides the sidebar. */
   sidebar?: false | CalendarSidebar;
@@ -277,18 +317,34 @@ export interface CalendarPropsSerialized {
    * `fill` takes the height left to the calendar: the last block of a
    * `fillHeight` page, or a container with a height (a drawer, a modal body).
    * Any other value is a CSS length. Defaults to `fill` on a `fillHeight`
-   * page, and to `44rem` elsewhere.
+   * page and in a drawer or a modal, and to `44rem` elsewhere. `fill` with no
+   * height to take is `44rem` too.
    */
   height?: string;
-  /** @experimental */
+  /**
+   * The items and groups are merged with the ones `source.fetchUrl` answers.
+   * The response wins for an id that both declare.
+   *
+   * @experimental
+   */
   resources?: CalendarResourcesOptions;
-  /** @experimental */
+  /**
+   * Defaults to asking whether an edit changes the occurrence or its series.
+   *
+   * @experimental
+   */
   recurrence?: CalendarRecurrenceOptions;
-  /** @experimental */
+  /**
+   * Defaults to writing each change at once, with an Undo for 6 seconds. A
+   * change of a recurring event gets no Undo.
+   *
+   * @experimental
+   */
   saving?: CalendarSaving;
   /**
    * Opens the form of a new event on a slot that `propose.url` answers, when
-   * the page's query carries `propose.param`. Defaults to none.
+   * the page's query carries `propose.param`. Opens nothing for a caller who
+   * cannot create events. Defaults to none.
    *
    * @experimental
    */
@@ -337,7 +393,9 @@ export interface CalendarProps
   extends
     BaseComponentProps,
     Omit<CalendarPropsSerialized, "eventActions" | "customButtons"> {
+  /** Offered in the details of an event. */
   eventActions?: CalendarEventAction[];
+  /** Drawn in the toolbar: `toolbar: false` hides them. */
   customButtons?: CalendarCustomButton[];
 }
 

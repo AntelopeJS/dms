@@ -16,6 +16,16 @@ export interface FormContainerPageTexts {
 
 /** One form of a page-mode table view: its texts, and the page it opens on. */
 export interface FormContainerPageConfig extends FormContainerPageTexts {
+  /**
+   * Slug of the form's page, relative to the page of the table. Defaults to
+   * `<key>/new`, `<key>/:id/edit` or `<key>/:id/view`, `<key>` being the key the
+   * table view is mounted under; a slug set here gets no key. The one of `edit`
+   * and `details` must hold `:id`, the row's id, or registering the page throws.
+   *
+   * With `customPage`, a slug starting with `/` is the whole path, and each
+   * leading `..` drops one segment of the table's page. A page the DMS creates
+   * is always under the table's page, so it takes neither.
+   */
   urlSlug?: string;
   /**
    * When true, the DMS will not auto-create a form page for this action.
@@ -38,6 +48,11 @@ export interface FormContainerPages<
  * Where the add, edit and details forms of a table view open, and their
  * titles: `pages` names them in every container ("New task", "Edit task",
  * "Task details"); a page-mode entry also sets the page's URL.
+ *
+ * In `page` mode the DMS registers a hidden page per form under the page of the
+ * table, open to whoever holds the permission of the matching action. Two table
+ * views of one page whose forms resolve to the same URL make the registration of
+ * the page fail.
  */
 export type FormContainer =
   | {
@@ -54,6 +69,7 @@ export type FormContainer =
     }
   | {
       type: "modal";
+      /** `3xl` by default, which is also the narrowest a modal opens. */
       size?: ModalSize;
       pages?: FormContainerPages<FormContainerPageTexts>;
     }
@@ -77,5 +93,6 @@ export type TableViewFormSetup = (form: FormBuilder) => void;
 export interface TableViewFormPageUrls {
   new: string;
   edit: string;
+  /** The details form (`pages.details`). */
   view: string;
 }

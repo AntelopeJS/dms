@@ -122,7 +122,7 @@ export const SectionSchema = z.object({
     label: "Title",
     group: "content",
   }),
-  description: ui(z.string().optional(), {
+  description: ui(z.string().optional().describe("Line under the heading."), {
     label: "Description",
     group: "content",
     widget: "textarea",
@@ -141,27 +141,46 @@ export const SectionSchema = z.object({
 
 /** The options `FieldRow` accepts. */
 export const FieldRowSchema = z.object({
-  label: ui(z.string().optional(), { label: "Label", group: "content" }),
-  description: ui(z.string().optional(), {
-    label: "Help text",
-    group: "content",
-    widget: "textarea",
-  }),
-  layout: ui(z.enum(FIELD_ROW_LAYOUTS).optional(), {
-    label: "Layout",
-    group: "layout",
-    widget: "segmented",
-  }),
-  required: ui(z.boolean().optional(), {
-    label: "Required mark",
-    group: "appearance",
-    widget: "switch",
-  }),
-  disabled: ui(z.boolean().optional(), {
-    label: "Disabled",
-    group: "appearance",
-    widget: "switch",
-  }),
+  label: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Names the row. Without a label and a help text, the control takes the full width.",
+      ),
+    { label: "Label", group: "content" },
+  ),
+  description: ui(
+    z.string().optional().describe("Small muted text under the label."),
+    { label: "Help text", group: "content", widget: "textarea" },
+  ),
+  layout: ui(
+    z
+      .enum(FIELD_ROW_LAYOUTS)
+      .optional()
+      .describe(
+        "`inline` puts a compact control on the right, `form` a full-width control beside the label, `stack` the control under it. Defaults to `inline`.",
+      ),
+    { label: "Layout", group: "layout", widget: "segmented" },
+  ),
+  required: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Draws a red asterisk after the label. It checks nothing. Defaults to `false`.",
+      ),
+    { label: "Required mark", group: "appearance", widget: "switch" },
+  ),
+  disabled: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Dims the row. The control in it stays usable. Defaults to `false`.",
+      ),
+    { label: "Disabled", group: "appearance", widget: "switch" },
+  ),
 }) satisfies BlockOptionsFor<FieldRowProps>;
 
 function fieldRowSample(

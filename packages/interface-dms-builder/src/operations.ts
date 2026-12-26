@@ -13,41 +13,81 @@ import type {
 } from "./structure";
 import type { ConfigObject } from "./values";
 
-/** Reconcile scope for `RefreshSourceIndex`. Omit to reconcile everything. */
+/** What `RefreshSourceIndex` keeps. Omit it to drop the source index and the catalog. */
 export interface RefreshScope {
+  /**
+   * Any page keeps the cached block catalog. The source index is dropped whole
+   * all the same, not for this page alone.
+   */
   page?: PageRef;
 }
 
 /** Input for `CreatePage`. Attaches to an EXISTING category only in v1. */
 export interface CreatePageInput {
-  /** Unique route id/slug — duplicate → `duplicate_name`. */
+  /**
+   * Unique route id/slug — duplicate → `duplicate_name`. Lowercase letters,
+   * digits and single dashes, else `invalid_config`.
+   */
   name: string;
+  /** The label the menu shows, written as sent. A text starting with `$` is an i18n key. */
   displayName: string;
+  /** The category the page goes in; an unknown one is `not_found`. */
   category: CategoryRef;
+  /** The icon the menu shows beside the page, by name, such as `i-ph-chart-line`. */
   icon?: string;
+  /**
+   * Sorts the page among the others of its category, lowest first. A page
+   * without one sorts as 0, and equal orders sort by display name.
+   */
   order?: number;
+  /**
+   * What the page is for; its menu entry and its header show it. Without one,
+   * the result warns `page_description_missing`.
+   */
   description?: string;
+  /**
+   * Changes parts of the permission that guards the page. The DMS registers one
+   * for every page, with the page's id, `displayName` and `icon`.
+   */
   permission?: PagePermission;
   /**
    * Override the default category-relative placement with an explicit folder
    * relative to the src root; the page lands at `src/<dir>/<name>/page.ts` and
-   * the nearest barrel is wired. Must stay within the src tree.
+   * the nearest barrel is wired. Must stay within the src tree, else
+   * `unsupported`.
+   *
+   * Left out, the page goes to `<category folder>/<name>/page.ts` when the
+   * project declares the category with an `index.ts` beside it, and to
+   * `src/<name>.ts` otherwise.
    */
   dir?: string;
   /**
    * The project module to write into, by its id in the project configuration. Unset, the
    * project's own module. A module is one of the project's local modules with an `src/index.ts`;
    * what it writes may only use declarations from that same module.
+   *
+   * Unset with a `category` that is the root another local module registers, the page goes into
+   * that module. A category declared in another module than the one written into is
+   * `invalid_config`.
    */
   module?: string;
 }
 
 /** Input for `CreateCategory`. */
 export interface CreateCategoryInput {
+  /**
+   * Last segment of the category's ref. Lowercase letters, digits and single
+   * dashes, else `invalid_config`; a name already taken is `duplicate_name`. A
+   * section cannot be named `pages`, `modules` or `settings`.
+   */
   name: string;
+  /** The label the menu shows, written as sent. A text starting with `$` is an i18n key. */
   displayName: string;
+  /** The category it goes under, the root `pages` by default; an unknown one is `not_found`. */
   parent?: CategoryRef;
+  /** The icon the menu shows beside the category, by name, such as `i-ph-folder`. */
   icon?: string;
+  /** Its place among its siblings in the menu, lowest first. */
   order?: number;
   /** As `CreatePageInput.module`. */
   module?: string;
@@ -67,11 +107,19 @@ export interface CreateCategoryInput {
 
 /** Input for `AddBlock`. */
 export interface AddBlockInput {
+  /** The page to add to. `parent` is resolved on it, whatever page that path names. */
   page: PageRef;
-  /** Omit = top-level static; else must be an editable container. */
+  /**
+   * Omit = top-level static; else must be an editable container. An opaque one
+   * is `opaque_target`.
+   */
   parent?: BlockPath;
+  /** The container slot the block fills. Ignored for a top-level block. */
   slot?: string;
-  /** Position among siblings; default = append. */
+  /**
+   * Position among siblings; default = append. One out of range is moved to the
+   * nearest end, with an `index_clamped` warning.
+   */
   index?: number;
   /** Unique among siblings — duplicate → `duplicate_name`. */
   name: string;
@@ -80,22 +128,33 @@ export interface AddBlockInput {
    * — `{ colSpan: 2 }` for a grid child. Ignored for a top-level block.
    */
   meta?: ConfigObject;
-  /** A block type from the catalog. */
+  /** A block type from the catalog; an unknown one is `unsupported`. */
   type: string;
+  /** The block's options. A value that is not plain JSON takes an encoding of `ConfigValue`. */
   config: ConfigObject;
   /**
    * Required for controller-leading block types (catalog `controllerArg: true`,
    * e.g. `TableView`): the resource whose DataAPI class is the leading argument.
    * The engine emits it as the imported class identifier. Rejected for other
-   * block types.
+   * block types. Both mismatches are `invalid_config`.
    */
   controller?: ResourceRef;
 }
 
 /** Destination for `MoveBlock`. */
 export interface MoveDest {
+  /**
+   * The container to move the block into. Without it, the move is
+   * `unsupported`. It is resolved on the page of the moved block, whatever page
+   * the path names.
+   */
   parent?: BlockPath;
+  /** Not read: the block keeps its own slot and child metadata. */
   slot?: string;
+  /**
+   * Position among the destination's children once the block is taken out. One
+   * out of range is moved to the nearest end, with an `index_clamped` warning.
+   */
   index: number;
 }
 
@@ -109,6 +168,12 @@ export interface BlockWriteOpts extends MutationOpts {
    * version check: a `ConfigureBlock` patch on the options it merges into, a
    * `ComposePage` block with its query's route in the option `query.into`
    * names.
+   *
+   * A TableView's `kanban` or `grouped` display that its registration would
+   * throw on is refused too. The pointers start with `/config` in `AddBlock`,
+   * `/patch` in `ConfigureBlock` and `/blocks/0/config` in `ComposePage`. A
+   * patch that touches a URL of a block whose options the builder cannot read
+   * is refused at `/path`.
    */
   agent?: boolean;
 }
@@ -119,36 +184,58 @@ export interface ConfigureBlockOpts extends BlockWriteOpts {
   replace?: boolean;
   /**
    * Patch the block's child metadata (`slot`, `colSpan`, …) as well. A key set
-   * to `undefined` is removed. Rejected on a top-level block, which has no
-   * `.child()` call to carry it.
+   * to `undefined` is removed. Rejected as `unsupported` on a top-level block,
+   * which has no `.child()` call to carry it.
    */
   meta?: ConfigObject;
 }
 
+/** The pages the source of the project and of its local modules declares, as the files stand now. */
 export const ListPages = InterfaceFunction<() => Promise<PageSummary[]>>();
+/**
+ * The categories the source of the project and of its local modules declares, and
+ * the DMS's own that this source names, such as `settings` once a page is put in it.
+ */
 export const ListCategories =
   InterfaceFunction<() => Promise<CategorySummary[]>>();
+/**
+ * The block types and data types the builder can write, answered as the catalog
+ * itself, not an `OpResult`. The answer is cached until `RefreshSourceIndex` is
+ * called without a `page`.
+ */
 export const GetCatalog = InterfaceFunction<() => Promise<BlockCatalog>>();
 
 /**
- * The sources a developer declared beside their own routes, optionally narrowed
- * to those a given block can read.
+ * The sources a developer declared beside their own routes, answered as the
+ * list itself, not an `OpResult`. `response` keeps only the sources whose
+ * `responseKind` equals it, which are those a given block can read.
  *
  * Separate from the catalog because they come and go with module loads, and a
  * caller asking for them wants what is registered now.
  */
 export const ListDataSources =
   InterfaceFunction<(response?: string) => Promise<DataSourceDescriptor[]>>();
+/** Reads the metadata, the block tree and the queries of a page from its file. */
 export const GetPageStructure =
   InterfaceFunction<(ref: PageRef) => Promise<OpResult<PageStructure>>>();
 
 /**
- * Force reconcile against disk (e.g. after a dms-assistant Code mode excursion). Deduped:
- * mtime-gated, scoped, and coalesced — safe to over-call.
+ * Drops the builder's index of the project's source and, without `scope.page`,
+ * its block catalog (e.g. after a dms-assistant Code mode excursion). The call
+ * reads nothing: the next read scans the whole project again.
+ *
+ * A read rescans by itself when a file it scanned before has changed or is gone.
+ * It misses a new file that no scanned file imports yet, and a change to the
+ * components the catalog describes.
  */
 export const RefreshSourceIndex =
   InterfaceFunction<(scope?: RefreshScope) => Promise<void>>();
 
+/**
+ * Writes a page file and wires it into the nearest `index.ts` barrel. The page
+ * uses `DefaultLayout({ fullWidth: true })`. A project with no barrel to wire is
+ * `unsupported`. `filepath` is the absolute path of the file.
+ */
 export const CreatePage =
   InterfaceFunction<
     (
@@ -161,6 +248,16 @@ export const CreatePage =
  * categories moves its URL — reported as a `route_changed` warning, since
  * nothing redirects the old one. It also carries the version of the page file
  * it wrote, which a draft held across the patch saves against.
+ *
+ * A key left out stays as it is, and one set to `undefined` or `null` is removed
+ * from the page's options. A key sent with the value a read of the page answers,
+ * such as `null` for an option the builder cannot read, is left as written.
+ * Options that are not a plain object literal are `unsupported`.
+ *
+ * A new `category` also moves the file to where `CreatePage` would put it, when
+ * that category has an `index.ts` beside it. An unknown category is `not_found`,
+ * a category the project's source does not declare is `unsupported`, and one that
+ * holds a page of the same name is `duplicate_name`.
  */
 export const ConfigurePage =
   InterfaceFunction<
@@ -170,13 +267,31 @@ export const ConfigurePage =
       opts?: MutationOpts,
     ) => Promise<OpResult<{ ref: PageRef; version: string }>>
   >();
+/**
+ * Removes a page's class with the constants, imports and generated model methods
+ * only it used. The file is deleted once nothing but imports is left in it: a
+ * page file written by hand can also declare a category that other pages import.
+ */
 export const DeletePage =
   InterfaceFunction<(ref: PageRef, opts?: MutationOpts) => Promise<OpResult>>();
 
+/**
+ * Writes a category to `<name>.category.ts` beside the module's `src/index.ts`,
+ * which imports it. The ref is `<parent>.<name>`, such as `pages.reports`, and
+ * the bare name for a section. A project with no `src/index.ts` is `unsupported`.
+ */
 export const CreateCategory =
   InterfaceFunction<
     (input: CreateCategoryInput) => Promise<OpResult<{ ref: CategoryRef }>>
   >();
+/**
+ * Patches a category's options; a key left out stays as it is. The ref answered
+ * is a new one when the patch switches `section`.
+ *
+ * `unsupported` refuses a `parent` other than the current one, a category built
+ * in the DMS or not declared in the project's source, and options that are not a
+ * plain object literal.
+ */
 export const ConfigureCategory =
   InterfaceFunction<
     (
@@ -184,9 +299,17 @@ export const ConfigureCategory =
       patch: Partial<EditableCategoryMeta>,
     ) => Promise<OpResult<{ ref: CategoryRef }>>
   >();
+/**
+ * Removes a category's declaration, and its file once nothing but imports is
+ * left in it. A category that still holds pages, its own or those of its
+ * subcategories, or child categories is `referential_integrity`: `blockedBy`
+ * lists their refs. A category built in the DMS or not declared in the project's
+ * source is `unsupported`.
+ */
 export const DeleteCategory =
   InterfaceFunction<(ref: CategoryRef) => Promise<OpResult>>();
 
+/** Adds a block to a page and answers its path, such as `/revenue#grid/total`. */
 export const AddBlock =
   InterfaceFunction<
     (
@@ -194,6 +317,10 @@ export const AddBlock =
       opts?: BlockWriteOpts,
     ) => Promise<OpResult<{ path: BlockPath }>>
   >();
+/**
+ * Merges `patch` into a block's options: a key left out stays as it is, and one
+ * set to `undefined` is removed. An opaque block is `opaque_target`.
+ */
 export const ConfigureBlock =
   InterfaceFunction<
     (
@@ -202,10 +329,16 @@ export const ConfigureBlock =
       opts?: ConfigureBlockOpts,
     ) => Promise<OpResult>
   >();
+/**
+ * Moves a nested block within its container or into another container of the
+ * page. A top-level block is `unsupported`, and an opaque destination is
+ * `opaque_target`.
+ */
 export const MoveBlock =
   InterfaceFunction<
     (path: BlockPath, dest: MoveDest, opts?: MutationOpts) => Promise<OpResult>
   >();
+/** Deletes a block with the blocks nested in it. An opaque block can be removed too. */
 export const RemoveBlock =
   InterfaceFunction<
     (path: BlockPath, opts?: MutationOpts) => Promise<OpResult>

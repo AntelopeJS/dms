@@ -1,6 +1,6 @@
 /**
  * Combined display name of an invitee, or `undefined` when the invite carries
- * no name.
+ * no name. The invitation email names the invitee with it.
  */
 export function inviteeDisplayName(
   firstname?: string | null,

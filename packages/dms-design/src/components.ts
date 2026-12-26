@@ -27,22 +27,35 @@ export type ShadowStyle = (typeof SHADOW_STYLES)[number];
  * the setting.
  */
 export const SETTING_CHOICES = {
+  /** How the sidebar sits in the window: `flush` with it, or as a `floating` panel. */
   layout: ["flush", "floating"],
+  /** The style of the active menu item, in a page's menus, the sidebar and the horizontal bar. */
   active: ["tinted", "solid", "outline"],
+  /** The corners of the icon wells. */
   corners: ["rounded", "circle", "square"],
+  /** The width of a card's border. */
   border: ["thin", "thick", "none"],
   cardShadow: SHADOW_STYLES,
+  /** The shadow of buttons, fields and the active tab. */
   controlShadow: SHADOW_STYLES,
+  /** The corner of the bars; `default` is 4 px whatever `ui.radius` is. */
   barRadius: ["default", ...SETTING_STEPS.radius],
   legendMarker: ["square", "circle"],
   grid: ["solid", "dashed", "none"],
+  /** How bars and donut slices are filled. */
   seriesFill: ["flat", "gradient", "outlined", "hatched"],
   donutThickness: ["regular", "thin", "thick"],
+  /** The width of the lines, of the comparison line and of the sparkline. */
   lineWidth: ["regular", "thin", "thick"],
+  /** The font of the axes and of the data labels: `font.label` or `font.data`. */
   labelFont: ["label", "data"],
+  /** The layer drawn behind the pages. `wash` and `aurora` draw the tokens `dms.canvas.gradient-1` and `dms.canvas.gradient-2`. */
   backdrop: ["glow", "none", "wash", "aurora"],
+  /** The fill of the primary solid button. `gradient` draws the token `dms.accent-gradient` over it, and `glow` adds the accent glow. */
   primaryFill: ["solid", "gradient", "glow"],
+  /** How much of its color a card, the sidebar, the header or a menu keeps over what is behind it. */
   translucency: ["opaque", "frosted", "glass"],
+  /** The backdrop blur of the surfaces `translucency` applies to. */
   blur: ["none", "sm", "md", "lg", "xl"],
 } as const;
 

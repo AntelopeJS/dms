@@ -20,6 +20,10 @@ export type DatabaseEngine = keyof typeof DATABASE_ENGINE_SCHEMES;
 /** The database to check: its engine, and a URL of that engine's scheme. */
 export interface DatabaseCheckInput {
   engine: DatabaseEngine;
+  /**
+   * A MySQL, MongoDB or RethinkDB URL that names no database gets no access once
+   * the account has signed in, and a `reason` that says so.
+   */
   url: string;
 }
 
@@ -27,11 +31,16 @@ export interface DatabaseCheckInput {
 export interface DatabaseAccess {
   /** Whether a server answered, even to refuse the sign-in. */
   reachable: boolean;
-  /** The round trip of the first query the signed-in account made. */
+  /**
+   * The round trip of the first query the signed-in account made, in
+   * milliseconds rounded up. Absent when no account signed in.
+   */
   latencyMs?: number;
   /** The account the server reports. */
   user?: string;
+  /** The account may read at least one relation, or it sees none. */
   canRead: boolean;
+  /** The account may insert, update or delete in at least one relation, or create a table. */
   canWrite: boolean;
   /** A short sentence for the person who connects, whenever the database cannot be read. Never holds the URL, the password or a query. */
   reason?: string;
@@ -39,6 +48,7 @@ export interface DatabaseAccess {
 
 /** One of the builder's catalog connections, with what its provider's `Info()` answers about it. */
 export interface CatalogConnectionEntry {
+  /** The id the DMS's entry gives the connection in its `importOverrides`. */
   id: string;
   /** The engine's name, e.g. `postgresql`. */
   engine?: string;
@@ -58,13 +68,17 @@ export interface CatalogConnectionEntry {
  * bindings.
  */
 export interface DatabasePin {
+  /** Id of the module that needs the pin. */
   module: string;
+  /** Id of the module to pin it to, the project's own database. */
   provider: string;
 }
 
 /** A driver module of an engine, and the range of its versions a project can install. */
 export interface DriverPackage {
+  /** The npm package, such as `@antelopejs/postgres`. */
   package: string;
+  /** A semver range, such as `>=0.4.1 <0.5.0`. */
   version: string;
 }
 
@@ -92,12 +106,15 @@ export interface DatabaseProject {
 /** A local module of the project, by its id in the configuration and its folder. */
 export interface ConnectionModule {
   id: string;
+  /** As the configuration writes it, not resolved to an absolute path. */
   path: string;
 }
 
 /** What a connection wired into the configuration, by module id. */
 export interface ConnectionWiring {
+  /** The connection's id. */
   connection: string;
+  /** Id of the module that provides the connection's database. */
   driver: string;
   /** The local modules holding its tables: read through the driver, their record naming the connection. */
   modules: ConnectionModule[];
@@ -117,21 +134,30 @@ export interface ConnectionWiring {
   variables: string[];
 }
 
-/** A connection's details as its URL holds them, the password left out. */
+/**
+ * A connection's details as its URL holds them, the password left out. The URL is
+ * the one the project's `.env` sets.
+ */
 export interface ConnectionDetails {
+  /** Without the colon, such as `postgresql`. */
   scheme: string;
   host: string;
+  /** Empty when the URL names none. */
   port: string;
+  /** Read from the URL's path; empty when it has none. */
   database: string;
+  /** From the user part of the URL, not from a `user` parameter. */
   user: string;
+  /** Whether the URL holds one, in its user part or as a `password` parameter. */
   hasPassword: boolean;
-  /** The URL parameters, `sslmode` among them. */
+  /** The URL parameters, `sslmode` among them, without `password`. */
   options: Record<string, string>;
 }
 
 /** A connection's wiring, and its details when its URL can be read. */
 export interface DatabaseConnection {
   wiring: ConnectionWiring;
+  /** Absent when no variable supplies the URL, `.env` does not set it, or it holds no URL. */
   details?: ConnectionDetails;
 }
 
@@ -163,6 +189,10 @@ export const ListDatabaseConnections =
  * is not an engine and a URL of that engine's scheme fails with `invalid_config`, naming the fields
  * and never their values. The engine's client package must be installed in the project.
  *
+ * Without that package, the answer is `reachable: false` and `reason` names the package to
+ * install. The check ends within 15 seconds: a database that has not answered by then is
+ * `reachable: false` too.
+ *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */
 export const CheckDatabaseConnection =
@@ -172,7 +202,9 @@ export const CheckDatabaseConnection =
 
 /**
  * Adds what the configuration of each connection made before the connect flow registered it with
- * dms-database is missing. Succeeds with no file when nothing is.
+ * dms-database is missing. Succeeds with no file when nothing is. It never writes a connection's
+ * `access`, so the one a person chose is kept. A project with no `antelope.config.ts` is
+ * `unsupported`.
  *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */
@@ -186,6 +218,10 @@ export const RepairDatabaseConnections =
  *
  * The DMS's MCP tool `database_project` answers it as it is, so an agent plans a connect batch
  * from the same module ids and driver ranges as an owner-authenticated entry.
+ *
+ * `invalid_config` when the configuration does not say plainly which database is the default, or
+ * holds the entry of a module to pin in a way the builder cannot write a pin into, such as a
+ * version string or a spread.
  */
 export const GetDatabaseProject =
   InterfaceFunction<() => Promise<OpResult<DatabaseProject>>>();
@@ -202,7 +238,11 @@ export const GetDatabaseConnection =
 
 /**
  * Takes a connection out of the configuration: its catalog connections, its tables module and
- * that module's folder, and its driver when it was added for this connection alone.
+ * that module's folder, and its driver when it was added for this connection alone. The driver's
+ * variables leave `.env` and `.env.example` with it. The database itself is not touched.
+ *
+ * A removal is all or nothing: when the configuration cannot be written, the folder and `.env` are
+ * put back. A connection no module declares is `unsupported`.
  *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */
@@ -215,8 +255,12 @@ export const RemoveDatabaseConnection =
   >();
 
 /**
- * Writes a connection's URL into the variable that supplies it. A URL with no password keeps the
- * current one. Answers the variable's name.
+ * Writes a connection's URL into the variable that supplies it, in the project's `.env`. It takes
+ * effect at the next start. Answers the variable's name.
+ *
+ * A URL that names a user and no password keeps the current password, for the same host, port and
+ * user only: any other is `invalid_config`. So is a URL of another scheme, and a variable the
+ * environment that started the project sets to another value, which wins over `.env`.
  *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */
@@ -228,7 +272,8 @@ export const SetDatabaseConnectionUrl =
 /**
  * The `interface-database` and `interface-database-catalog` bindings of the module entry `module`,
  * read from `antelope.config.ts` as written, whether core loads the module or not: a
- * `disabled: true` entry answers too. `not_found` when no entry has that id. An entry, its
+ * `disabled: true` entry answers too. `not_found` when no entry has that id, and `unsupported`
+ * when the project has no `antelope.config.ts`. An entry, its
  * `importOverrides` or a binding written in a way the builder cannot read, such as a variable or a
  * spread, fails with `invalid_config` rather than leaving a binding out. Writes nothing.
  *

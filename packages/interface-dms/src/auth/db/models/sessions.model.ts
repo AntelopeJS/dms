@@ -53,7 +53,9 @@ function openRefreshToken(sealed: string, predecessor: string): string | null {
 }
 
 /**
- * Whether a presented refresh token is the session's current one.
+ * Whether a presented refresh token is the session's current one. The two
+ * hashes are compared in constant time. A session that holds no token yet
+ * answers false.
  *
  * @param session The session the token claims
  * @param presentedToken Token the client presented
@@ -77,14 +79,26 @@ function recoverSuccessor(
   return openRefreshToken(session.sealedRefreshToken, presentedToken);
 }
 
+/**
+ * Reads, rotates and revokes sessions. Every tenant shares them, so their model
+ * takes no tenant id.
+ */
 export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
   /**
    * Atomically rotates a token or resolves its immediate predecessor within
    * the rotation grace window. Any other token is a replay of a superseded
    * one: the session is deleted.
    *
+   * The grace window lasts 15 seconds. A client that presents the immediate
+   * predecessor within it gets the current token back, so two tabs that refresh
+   * at once both stay signed in. The predecessor after that window counts as a
+   * replay. A rotation also sets `lastActiveAt`.
+   *
+   * @param sessionId The session the presented token names
    * @param presentedToken A token whose signature the caller verified and
    * whose claims name `sessionId`
+   * @param refreshToken The new token, which becomes the current one
+   * @param rotatedAt When the rotation happens, now by default
    * @returns The session's current token, or `null` when the presented one
    * is refused
    */
@@ -120,7 +134,11 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
     return null;
   }
 
-  /** Replaces a refresh token without retaining predecessor eligibility. */
+  /**
+   * Replaces a refresh token without retaining predecessor eligibility. Only
+   * the sha256 of the new token is stored. The token it replaces gets no grace
+   * window.
+   */
   async replaceRefreshToken(
     sessionId: string,
     refreshToken: string,
@@ -158,6 +176,7 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
       );
   }
 
+  /** Signs the user out of every device, their access tokens included. */
   deleteByUserId(userId: string): Promise<void> {
     return this.table
       .getAll(userId, "userId")

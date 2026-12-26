@@ -20,20 +20,17 @@ import {
 import type { Component, ComponentBuilder } from "../../component";
 import { isString } from "../../utils/internal/type-check";
 import { decoratedClass } from "../../utils/internal/decorated-class";
-import type { ColumnDisplay } from "./column-display";
 import { buildTableConfig, decorateColumn } from "./internal/meta-helpers";
 import { filterArchiveField } from "./internal/archive-filter";
 import { DataType, serializeType } from "../data-types";
 import { installTableViewMeta } from "../data-types/internal/table-view-meta-slot";
-import {
-  type FieldCondition,
-  type FieldGroup,
-  type FormBuilder,
-  type FormField,
-  type FormFieldOrGroup,
+import type {
+  FieldGroup,
+  FormBuilder,
+  FormField,
+  FormFieldOrGroup,
 } from "../form-types";
 import {
-  type DefaultValue,
   FormMode,
   type ReadonlyBehavior,
   ReadonlyBehaviorType,
@@ -46,6 +43,9 @@ import type {
   TableViewRowActionOptions,
 } from "./options";
 import { brandClass } from "../../utils/internal/brand";
+import type { ColumnGroupConfig, ColumnOptions } from "./column-options";
+
+export type * from "./column-options";
 
 const FORM_MODE_BY_VIEW_MODE: Record<"view" | "edit" | "new", FormMode> = {
   view: FormMode.view,
@@ -79,80 +79,6 @@ class WeakRefList<T extends object> {
   }
 }
 
-export interface ColumnGroupConfig {
-  label: string;
-  description?: string;
-  orientation?: "horizontal" | "vertical";
-  order?: number;
-}
-
-export interface ColumnOptions {
-  name: string;
-  description?: string;
-  type: DataType;
-  order?: number;
-  isVisible?: boolean;
-  defaultValue?: DefaultValue;
-  readonlyBehavior?: ReadonlyBehavior;
-  /**
-   * A create form leaves out a read-only column that holds nothing yet (a
-   * value the server sets): `true` shows it empty all the same. To leave it
-   * out whatever it holds, use `readonlyBehavior: { new: "hidden" }`.
-   */
-  showEmptyOnCreate?: boolean;
-  validate?: boolean;
-  filterable?: boolean;
-  inputComponent?: Component;
-  group?: string;
-  /** Wrap grid cell content without a line limit. Omit to keep single-line clipping. */
-  cellWrap?: boolean;
-  /**
-   * Default width of the grid column, in px (150 when omitted). The grid
-   * spreads any room left between its columns in proportion.
-   */
-  size?: number;
-  /**
-   * How table cells (and expanded-row fields) draw the value: a registered
-   * {@link ColumnDisplay} and its typed options. The column keeps `type` for
-   * its forms, filters, validation and exports. The frontend formatter also
-   * receives the row, so a display can compose sibling fields.
-   * @example new DefaultDisplays.IdentityDisplay({ subtitleField: "email" })
-   */
-  display?: ColumnDisplay<object>;
-  /**
-   * The column's form field shows only while the condition holds on the
-   * other columns, as each form opens and as it is filled in. The data
-   * routes hold to it too: a hidden field is not mandatory (`@Mandatory`
-   * applies while it shows), the value sent for it is ignored, and an edit
-   * that hides it clears the value it stored. An edit reads the condition
-   * on the row as it will be stored.
-   * @example visibleWhen: { field: "stage", in: ["lost"] }
-   * @example visibleWhen: { any: [{ field: "amount", atLeast: 100000 }, { field: "owner", empty: true }] }
-   */
-  visibleWhen?: FieldCondition;
-  /**
-   * The column's form field is read-only while the condition holds on the
-   * other columns; the data routes ignore the value sent for it then.
-   * @example disabledWhen: { field: "stage", in: ["won", "lost"] }
-   */
-  disabledWhen?: FieldCondition;
-  /**
-   * `false` keeps the column's values from every AI agent, in every
-   * workspace: the DMS's MCP data tools mark the column `redacted`, leave its
-   * values out of every row they answer or load, and refuse a filter or a
-   * sort on it and a search of its table. The table itself shows it as usual.
-   * It hides this one column. To hide a field in every table view over its
-   * model, declare it `@Field(type, { hiddenFromAi: true })` in
-   * `@antelopejs/interface-database-decorators`: a column that reads such a
-   * field, directly, through `@Joined` or through `@Foreign`, including a
-   * relation whose related row carries a `@Joined` field of the target's
-   * data controller that reads one, serializes `ai: false` with no option
-   * set. A computed field is opaque, so a column over one sets `ai: false`
-   * itself, as does a column of `TableView.fromSource`, which has no model.
-   */
-  ai?: boolean;
-}
-
 /**
  * Whether a TableView built over a controller writes through its data routes
  * (`write`: at least one of add, duplicate, edit, delete, archive or restore
@@ -181,6 +107,10 @@ const WRITE_ACTION_IDS = new Set([
   "restore",
 ]);
 
+/**
+ * What the decorators and the table views of a data controller declared. Read
+ * it with `GetMetadata(controller, TableViewMeta)`.
+ */
 export class TableViewMeta {
   public static key = Symbol();
 
@@ -190,9 +120,16 @@ export class TableViewMeta {
 
   constructor(public readonly target: DecoratorTarget) {}
 
+  /**
+   * The options of the table view that writes over the controller, or of the
+   * last one built while none writes.
+   */
   public options: TableViewOptions<any> = {};
+  /** What each `@Column` declared, by field name. */
   public readonly columns: Record<string, ColumnOptions> = {};
+  /** What each `@ColumnGroup` declared, by group id. */
   public readonly groups: Record<string, ColumnGroupConfig> = {};
+  /** The field `@ArchiveField` marks; absent when no field carries it. */
   public archiveField?: string;
   /**
    * Row rules the data routes enforce on every write: those of the writing
@@ -200,7 +137,16 @@ export class TableViewMeta {
    * set explicitly with `setControllerRowActionRules`.
    */
   public controllerRowActionRules?: TableViewRowActionOptions<any>;
+  /**
+   * The guards the write routes run: those of the first table view over the
+   * controller that declares some, unless set with `setControllerGuards`.
+   */
   public controllerGuards?: TableViewGuards<any>;
+  /**
+   * Whether the view, list and select actions still answer while a tenant
+   * access gate denies the tenant. One table view asking for it turns it on for
+   * the whole controller.
+   */
   public bypassTenantAccessGate = false;
   private readonly componentBuilderRefs = new WeakRefList<
     ComponentBuilder<TableViewOptionsSerialized>
@@ -267,6 +213,10 @@ export class TableViewMeta {
     return this.resourceFormRefs.live();
   }
 
+  /**
+   * Records a form that submits to this controller, once per builder. The form
+   * is held weakly: it leaves `resourceFormBuilders` once nothing else uses it.
+   */
   public addResourceFormBuilder(builder: FormBuilder): void {
     this.resourceFormRefs.add(builder);
   }
@@ -301,24 +251,38 @@ export class TableViewMeta {
     return [...new Set(ids)];
   }
 
+  /**
+   * Sets the rules the write routes enforce. A table view that writes over the
+   * controller and is built later replaces them.
+   */
   public setControllerRowActionRules(rules: TableViewRowActionOptions<any>) {
     this.controllerRowActionRules = rules;
   }
 
+  /**
+   * Sets the guards the write routes run, in place of those already set. A
+   * table view built later does not replace them.
+   */
   public setControllerGuards(guards: TableViewGuards<any>) {
     this.controllerGuards = guards;
   }
 
+  /** Turns `bypassTenantAccessGate` on; nothing turns it off again. */
   public setBypassTenantAccessGate() {
     this.bypassTenantAccessGate = true;
   }
 
   private gateBypassRegistrations = new Set<boolean>();
 
+  /**
+   * Whether some table views over the controller ask for
+   * `bypassTenantAccessGate` and others do not. The DMS then logs a warning.
+   */
   public get hasMixedGateBypassRegistrations(): boolean {
     return this.gateBypassRegistrations.size > 1;
   }
 
+  /** Records whether one table view asked for `bypassTenantAccessGate`. */
   public recordGateBypassRegistration(requested: boolean): void {
     this.gateBypassRegistrations.add(requested);
   }
@@ -389,6 +353,12 @@ export class TableViewMeta {
     };
   }
 
+  /**
+   * The fields of the generated form for `mode`, in the columns' order. A
+   * column without an input is left out, and so is a read-only one whose
+   * `readonlyBehavior` is `hidden` for that form. Every field of `view` is
+   * locked.
+   */
   public getFormFields(mode: "view" | "edit" | "new"): FormFieldOrGroup[] {
     const metadata = GetMetadata(this.target, DataAPIMeta);
     const formMode = FORM_MODE_BY_VIEW_MODE[mode];
@@ -465,14 +435,20 @@ export class TableViewMeta {
     return buildTableConfig(this, serializeType);
   }
 
+  /**
+   * The `location` of the controller's routes and its columns as the frontend
+   * receives them, in their order. Built again at each read.
+   */
   public get config() {
     return this.buildConfig();
   }
 
+  /** Declares the column of a field, in place of one declared before. */
   public setColumn(key: string, options: ColumnOptions) {
     this.columns[key] = options;
   }
 
+  /** Declares a group of form fields, in place of one of the same id. */
   public setGroup(id: string, config: ColumnGroupConfig) {
     this.groups[id] = config;
   }
@@ -496,10 +472,12 @@ export class TableViewMeta {
       : undefined;
   }
 
+  /** Called by `TableView`: replaces the options recorded before. */
   public setOptions(options: TableViewOptions<any>) {
     this.options = options;
   }
 
+  /** Called by `@ArchiveField`: replaces the field marked before. */
   public setArchiveField(field: string) {
     this.archiveField = field;
   }
@@ -511,6 +489,16 @@ export class TableViewMeta {
  */
 export const IsTableViewMeta = brandClass(TableViewMeta, "TableViewMeta");
 
+/**
+ * Makes a field of a data controller a column of its table views, and a field
+ * of their forms.
+ *
+ * It registers the validation of `type` on the write routes unless `validate`
+ * is `false`, and the filter of `type` when `filterable` is `true`. A relation
+ * type also registers the join to its table.
+ *
+ * @throws TypeError on a member named by a symbol.
+ */
 export const Column = MakeMethodAndPropertyDecorator(
   (target, key, descriptor, options: ColumnOptions) => {
     const meta = GetMetadata(decoratedClass(target), TableViewMeta);
@@ -518,12 +506,26 @@ export const Column = MakeMethodAndPropertyDecorator(
   },
 );
 
+/**
+ * Class decorator of a data controller: declares the group of form fields that
+ * columns join by naming `id` in their `group`.
+ */
 export function ColumnGroup(id: string, config: ColumnGroupConfig) {
   return (target: Class) => {
     GetMetadata(target, TableViewMeta).setGroup(id, config);
   };
 }
 
+/**
+ * Marks the boolean field that holds whether a row is archived. A table view
+ * with `archiveMode` requires it.
+ *
+ * It makes the field listable, and read-only unless the field declares an
+ * `@Access`. It also registers a filter that compares the field with `true` or
+ * `false`; `TableView` throws when another `@Filter` replaces it.
+ *
+ * @throws TypeError on a member named by a symbol.
+ */
 export const ArchiveField = MakeMethodAndPropertyDecorator((target, key) => {
   if (!isString(key)) {
     throw new TypeError(
@@ -540,12 +542,22 @@ export const ArchiveField = MakeMethodAndPropertyDecorator((target, key) => {
   if (!field?.mode) Access(AccessMode.ReadOnly)(target, key);
 });
 
+/**
+ * Adds the field to the rows the select route answers, which relation pickers
+ * read. `requiredFields` lists the stored fields a computed field reads, as in
+ * `@Listable`.
+ */
 export const Select = MakeMethodAndPropertyDecorator(
   (target, key, descriptor, requiredFields?: boolean | string[]) => {
     return Listable(requiredFields, "select")(target, key, descriptor ?? {});
   },
 );
 
+/**
+ * Adds the field to the exported file, under the field's key. A field without
+ * it is not exported. `requiredFields` lists the stored fields a computed field
+ * reads, as in `@Listable`.
+ */
 export const Exported = MakeMethodAndPropertyDecorator(
   (target, key, descriptor, requiredFields?: boolean | string[]) => {
     return Listable(requiredFields, "export")(target, key, descriptor ?? {});

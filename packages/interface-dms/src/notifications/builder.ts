@@ -42,31 +42,55 @@ function filled<Set extends string, Next extends keyof NotificationData>(
   return builder as NotificationBuilder<Set | Next>;
 }
 
+/**
+ * Collects the content of a notification, one call per field, in any order. A
+ * second call replaces the value. `Set` names the fields given so far: the code
+ * does not compile when `build` is called before the four `RequiredFields` are.
+ */
 export class NotificationBuilder<Set extends string = never> {
   private data: Partial<NotificationData> = {};
 
+  /** Required. An icon name, such as `i-ph-truck`. */
   icon(value: string): NotificationBuilder<Set | "icon"> {
     return filled(this, this.data, "icon", value);
   }
 
+  /**
+   * Required. A text, or a translation key that starts with `$` and takes the
+   * values given to `params`.
+   */
   title(value: string): NotificationBuilder<Set | "title"> {
     return filled(this, this.data, "title", value);
   }
 
+  /**
+   * Required. A text, or a translation key that starts with `$` and takes the
+   * values given to `params`.
+   */
   description(value: string): NotificationBuilder<Set | "description"> {
     return filled(this, this.data, "description", value);
   }
 
+  /**
+   * Required. Decides the preference a user turns the notification off with.
+   * Pass a built-in subject or one `NotificationSubject` returned.
+   */
   subject(
     subject: NotificationSubjectInfo,
   ): NotificationBuilder<Set | "subject"> {
     return filled(this, this.data, "subject", subject);
   }
 
+  /** Dashboard path a click opens, such as `/settings/user/profile`. */
   linkTo(value: string): NotificationBuilder<Set | "linkTo"> {
     return filled(this, this.data, "linkTo", value);
   }
 
+  /**
+   * Values the translation keys of the title and the description take. Next to
+   * a user's name, give their id under the same key followed by `Id` (`buyer`
+   * and `buyerId`): the DMS replaces both when the account is deleted.
+   */
   params(
     value: Record<string, string | number>,
   ): NotificationBuilder<Set | "params"> {
@@ -78,6 +102,12 @@ export class NotificationBuilder<Set extends string = never> {
     return filled(this, this.data, "tone", value);
   }
 
+  /**
+   * Copies the content into a notification ready to send. A later call on the
+   * builder does not change it.
+   *
+   * @throws Error naming the required fields that are missing or `undefined`
+   */
   build(
     this: RequiredFields extends Set ? NotificationBuilder<Set> : never,
   ): SendableNotification {

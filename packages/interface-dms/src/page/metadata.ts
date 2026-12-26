@@ -24,6 +24,12 @@ import { installPageMetadata } from "./internal/category-resolution";
 import { pageController } from "./internal/page-controller";
 import { isObject } from "../utils/internal/type-check";
 
+/**
+ * The page a controller class carries: its info, its layout and its components.
+ * `GetMetadata(ThePageClass, PageMetadata)` reads it, and `onCreated` receives
+ * it. `PageController` and `@RegisterPage()` fill it in. Call its methods only
+ * to generate pages from code: `SetInfo`, `SetComponent`, then `Register`.
+ */
 export class PageMetadata {
   public static key = Symbol();
 
@@ -120,8 +126,10 @@ export class PageMetadata {
     }));
   }
 
+  /** Undefined until `SetInfo` runs, as is `layout`. */
   public pageInfo?: PageInfo;
   public layout?: ComponentInfo;
+  /** The page's own components by key, without the ones extensions add. */
   public components: Record<string, Component> = {};
   /**
    * Tenant guard options the page's layout route was registered with. Recorded
@@ -138,7 +146,11 @@ export class PageMetadata {
     NativeUploadFieldRegistration[]
   >();
 
-  /** Exact live positions of a component, including mounts on multiple pages. */
+  /**
+   * Permission ids of every position the component holds on this page, none
+   * when the page does not hold it. `GetComponentPermissionIds` answers for
+   * every page.
+   */
   public ComponentPermissionIds(component: Component): string[] {
     return metadata.componentPermissionIds(this, component);
   }
@@ -164,16 +176,33 @@ export class PageMetadata {
   private skipComponentPermissions = false;
   private moduleScoped = false;
 
+  /** @param target The page's controller class */
   constructor(public readonly target: DecoratorTarget) {}
 
+  /**
+   * Merges the info, layout and components of `parent` into this page, one
+   * level deep. A value `parent` holds wins over this page's.
+   */
   inherit(parent: PageMetadata) {
     metadata.inherit(this, parent);
   }
 
+  /**
+   * Adds a component under the key `id`, which ends its permission id. It
+   * replaces the one already there. Takes effect at the next `Register()`.
+   */
   public SetComponent(id: string, component: Component) {
     this.components[id] = component;
   }
 
+  /**
+   * Computes `pageInfo` and `layout` from the options, with what the page
+   * inherits from its category.
+   *
+   * @param fullSlug The whole path of the page, its parents' included
+   * @param pageLayout Wins over the `layout` of the options and of the
+   * ancestors
+   */
   public SetInfo(
     id: string,
     fullSlug: string,
@@ -183,6 +212,15 @@ export class PageMetadata {
     metadata.setPageInfo(this, id, fullSlug, menuOptions, pageLayout);
   }
 
+  /**
+   * Registers the page: its menu entry, its permissions and those of its
+   * components, its layout route and the check on its controller's routes. It
+   * runs the `onCreated` of each component, then applies the extensions waiting
+   * for the page. It replaces a page registered under the same `fullId`.
+   *
+   * It rejects, and takes down what it registered, when `SetInfo` was not
+   * called or when a component fails.
+   */
   public async Register() {
     const pageInfo = this.pageInfo;
     if (!pageInfo) {
@@ -421,20 +459,6 @@ export class PageMetadata {
     return metadata.actionPermissions(component, this.pageInfo);
   }
 
-  /**
-   * Claim a component's permissions now, and hand back the serialization to
-   * await later.
-   *
-   * The split is what keeps the registration attributable: `RegisterPermission`
-   * reads the responsible module off the call stack, and every component after
-   * the first used to register from a continuation of the previous one's
-   * `serialize()` — where that stack is gone, so the core had no module to
-   * sweep them from.
-   *
-   * A component's children are prepared with it, each under the permission id
-   * of its position: they take part in per-request filtering under that id, so
-   * a child that never claimed it would have its `onFilter` skipped.
-   */
   private prepareComponent(component: Component, key: string) {
     return metadata.prepareComponent(this, component, key);
   }
@@ -483,28 +507,10 @@ export class PageMetadata {
     metadata.registerComponentNode(this, node);
   }
 
-  /**
-   * Run a component's `onCreated` hook, once per registration whatever the
-   * number of positions the same instance occupies — the hook registers side
-   * effects (a table view's form sub-pages, a chart's realtime topic), and
-   * running it twice registers them twice.
-   *
-   * A nested component's hook is isolated the way `addExtension` isolates an
-   * extension's: it never ran before this walk existed, so letting it abort a
-   * page that used to register would turn a quietly inert component into a
-   * screen that no longer serves. The page's own components keep aborting it —
-   * a half-registered page is worse than none.
-   */
   private notifyPageCreated(node: ComponentTreeNode) {
     metadata.notifyPageCreated(this, node);
   }
 
-  /**
-   * A page's permission ids are derived from its `fullId`, so a metadata
-   * instance that has already been replaced (dev hot reload re-registers the
-   * page under a new class) shares them with the live one. Only the current
-   * owner — or nobody, when the page is gone for good — may take them down.
-   */
   private ownsPagePermissions() {
     return metadata.ownsPagePermissions(this);
   }
@@ -574,17 +580,6 @@ export class PageMetadata {
     metadata.rebuildLayoutComponents(this);
   }
 
-  /**
-   * Give the page's controller its own copy of every route property it
-   * inherited, before decorating them.
-   *
-   * A page whose controller extends another page's — each page-mode form of a
-   * TableView extends the page carrying it — inherits that page's route
-   * properties by reference: `ControllerMeta.inherit` copies the map, not its
-   * entries. Decorating `user` here then rewrote the parent page's own guard
-   * too, so the page's `/pagelayout` route ended up asking for the permission
-   * of its last form (`<table>.view`), and a form page for the one after it.
-   */
   private ownRouteProperties() {
     metadata.ownRouteProperties(this.target);
   }

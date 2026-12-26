@@ -1,8 +1,16 @@
 import type { Component, ComponentInfoSerialized } from "../component";
 
-/** The whole window: a near full-screen modal, a drawer as wide as the window. */
+/**
+ * A drawer as wide as the window; a modal as wide as `5xl` and nearly as high as
+ * the window.
+ */
 type FullModalSize = "full";
 
+/**
+ * How wide a modal or a side drawer opens, from `sm` (384px) to `5xl` (1024px).
+ * A modal is never narrower than `3xl` (768px): it opens at that width for a
+ * smaller size, and without one.
+ */
 export type ModalSize =
   | "sm"
   | "md"
@@ -92,11 +100,12 @@ export interface DrawerTargetOptions extends Omit<
 > {
   /**
    * Width a `left` or `right` drawer opens at from `lg`, before the user
-   * resizes it: a modal's width at that size (`sm` 384px … `5xl` 1024px),
-   * `full` the whole window. Without one it opens at 600px. Capped to the window; below `lg` an
-   * unsized one is 440px wide, and on a phone every side drawer, sized or
-   * not, leaves a 2rem strip of backdrop (only `full` fills the screen).
-   * A `top` or `bottom` drawer ignores it.
+   * resizes it: `sm` 384px, `md` 448px, `lg` 512px, `xl` 576px, `2xl` 672px,
+   * `3xl` 768px, `4xl` 896px, `5xl` 1024px, `full` the whole window. Without
+   * one it opens at 600px. Capped to the window; below `lg` an unsized one is
+   * 440px wide, and on a phone every side drawer, sized or not, leaves a 2rem
+   * strip of backdrop (only `full` fills the screen). A `top` or `bottom`
+   * drawer ignores it.
    */
   size?: ModalSize;
   /**
@@ -137,6 +146,10 @@ export interface DownloadActionTarget {
   filename?: string;
 }
 
+/**
+ * What pressing a button or a row action does. It carries no confirmation: the
+ * action that holds the target does, in its `confirm`.
+ */
 export type ActionTarget =
   | ({
       /**
@@ -148,7 +161,9 @@ export type ActionTarget =
        */
       type: "drawer";
       component: Component;
+      /** `$`-prefixed: an i18n key. Defaults to the action's label. */
       title?: string;
+      /** Line under the title. `$`-prefixed: an i18n key. */
       description?: string;
       /**
        * Edge the drawer slides in from (`bottom` by default). A `left` or
@@ -159,9 +174,12 @@ export type ActionTarget =
     } & DrawerTargetOptions)
   | {
       type: "modal";
+      /** `3xl` by default, which is also the narrowest a modal opens. */
       size?: ModalSize;
       component: Component;
+      /** `$`-prefixed: an i18n key. Defaults to the action's label. */
       title?: string;
+      /** Line under the title. `$`-prefixed: an i18n key. */
       description?: string;
     }
   | ({
@@ -198,6 +216,7 @@ export type ActionTarget =
       type: "external";
       /** Takes the same `{{row.field}}` and page URL tokens as `page`. */
       url: string;
+      /** Without it the address replaces the dashboard in the current tab. */
       newTab?: boolean;
     }
   | DownloadActionTarget
@@ -214,6 +233,10 @@ export type ActionTarget =
       type: "api";
       /** Takes the page URL tokens and `{{row.field}}`, as a `page` target. */
       url: string;
+      /**
+       * `POST` by default. The table reloads its rows after the request, unless
+       * it is a `GET`.
+       */
       method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
       /**
        * JSON body sent with the request. The values of the action's confirm
@@ -236,28 +259,65 @@ export type ActionTarget =
        * @example "/sales/invoices/{{response._id}}"
        */
       redirect?: string;
+      /**
+       * Toast shown once the request succeeded: an i18n key (`$`-prefixed) or a
+       * literal, receiving the row's fields, and `count` when the action ran on
+       * a selection. A `warning` in the JSON response is shown instead.
+       */
       successMessage: string;
     }
   | {
       type: "exportJob";
       /** Takes the page URL tokens and `{{row.field}}`, as a `page` target. */
       url: string;
+      /** Method of the request that starts the job; `POST` by default. */
       method?: "GET" | "POST";
-      /** As `url`, plus `{{job.id}}`: the id of the job the start answered. */
+      /**
+       * As `url`, plus `{{job.id}}`: the id of the job the start answered.
+       * Defaults to `url` without its final `/start`, then `/status/<job id>`.
+       */
       statusUrl?: string;
-      /** As `url`, plus `{{job.id}}`: the id of the job the start answered. */
+      /**
+       * As `url`, plus `{{job.id}}`: the id of the job the start answered.
+       * Defaults to `url` without its final `/start`, then `/download/<job id>`.
+       */
       downloadUrl?: string;
+      /**
+       * Texts of the toast that follows the job, each an i18n key
+       * (`$`-prefixed) or a literal unless said otherwise.
+       */
       labels?: {
+        /** Title while the job runs. Defaults to "Export data". */
         title?: string;
+        /** Text while the job runs. Defaults to "Exporting...". */
         exporting?: string;
+        /** Text while the file downloads. Defaults to "Downloading...". */
         downloading?: string;
+        /** Title once the file is saved. Defaults to "Export completed". */
         successTitle?: string;
+        /**
+         * Text once the file is saved. Defaults to "Data has been successfully
+         * exported".
+         */
         successMessage?: string;
+        /**
+         * Text of a failure the server does not explain. An i18n key only: a
+         * literal is not shown. Defaults to "Error".
+         */
         errorTitle?: string;
+        /**
+         * Label of the button that starts the job again after a failure. An
+         * i18n key only: the button is left out for a literal. Defaults to
+         * "Retry".
+         */
         retry?: string;
       };
     };
 
+/**
+ * An {@link ActionTarget} as the frontend receives it: the component of a
+ * drawer, a modal or a side panel is serialized, and nothing else differs.
+ */
 export type ActionTargetSerialized =
   | ({
       /**
@@ -269,7 +329,9 @@ export type ActionTargetSerialized =
        */
       type: "drawer";
       component: ComponentInfoSerialized;
+      /** `$`-prefixed: an i18n key. Defaults to the action's label. */
       title?: string;
+      /** Line under the title. `$`-prefixed: an i18n key. */
       description?: string;
       /**
        * Edge the drawer slides in from (`bottom` by default). A `left` or
@@ -280,9 +342,12 @@ export type ActionTargetSerialized =
     } & DrawerTargetOptions)
   | {
       type: "modal";
+      /** `3xl` by default, which is also the narrowest a modal opens. */
       size?: ModalSize;
       component: ComponentInfoSerialized;
+      /** `$`-prefixed: an i18n key. Defaults to the action's label. */
       title?: string;
+      /** Line under the title. `$`-prefixed: an i18n key. */
       description?: string;
     }
   | ({
@@ -315,7 +380,12 @@ export type ActionTargetSerialized =
     }
   | {
       type: "api";
+      /** Takes the page URL tokens and `{{row.field}}`, as a `page` target. */
       url: string;
+      /**
+       * `POST` by default. The table reloads its rows after the request, unless
+       * it is a `GET`.
+       */
       method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
       /**
        * JSON body sent with the request. The values of the action's confirm
@@ -337,21 +407,57 @@ export type ActionTargetSerialized =
        * @example "/sales/invoices/{{response._id}}"
        */
       redirect?: string;
+      /**
+       * Toast shown once the request succeeded: an i18n key (`$`-prefixed) or a
+       * literal, receiving the row's fields, and `count` when the action ran on
+       * a selection. A `warning` in the JSON response is shown instead.
+       */
       successMessage: string;
     }
   | {
       type: "exportJob";
+      /** Takes the page URL tokens and `{{row.field}}`, as a `page` target. */
       url: string;
+      /** Method of the request that starts the job; `POST` by default. */
       method?: "GET" | "POST";
+      /**
+       * As `url`, plus `{{job.id}}`: the id of the job the start answered.
+       * Defaults to `url` without its final `/start`, then `/status/<job id>`.
+       */
       statusUrl?: string;
+      /**
+       * As `url`, plus `{{job.id}}`: the id of the job the start answered.
+       * Defaults to `url` without its final `/start`, then `/download/<job id>`.
+       */
       downloadUrl?: string;
+      /**
+       * Texts of the toast that follows the job, each an i18n key
+       * (`$`-prefixed) or a literal unless said otherwise.
+       */
       labels?: {
+        /** Title while the job runs. Defaults to "Export data". */
         title?: string;
+        /** Text while the job runs. Defaults to "Exporting...". */
         exporting?: string;
+        /** Text while the file downloads. Defaults to "Downloading...". */
         downloading?: string;
+        /** Title once the file is saved. Defaults to "Export completed". */
         successTitle?: string;
+        /**
+         * Text once the file is saved. Defaults to "Data has been successfully
+         * exported".
+         */
         successMessage?: string;
+        /**
+         * Text of a failure the server does not explain. An i18n key only: a
+         * literal is not shown. Defaults to "Error".
+         */
         errorTitle?: string;
+        /**
+         * Label of the button that starts the job again after a failure. An
+         * i18n key only: the button is left out for a literal. Defaults to
+         * "Retry".
+         */
         retry?: string;
       };
     };

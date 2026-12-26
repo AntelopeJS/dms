@@ -1,3 +1,4 @@
+/** The field a row is identified by when a table view sets no `rowIdKey`. */
 export const DEFAULT_ROW_ID_FIELD = "_id";
 
 /** The most rows a table lists per page, whoever picks the size. */
@@ -93,7 +94,7 @@ export type { TableViewExpandableOptions } from "./internal/option-expandable";
 
 export type { TableViewExpandableSerialized } from "./internal/option-expandable";
 
-export type { TableViewOptionsSerialized } from "./internal/option-contract";
+export type { TableViewOptionsSerialized } from "./internal/option-serialized";
 
 export type { FormContainerPageTexts } from "./internal/option-forms";
 

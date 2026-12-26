@@ -10,30 +10,22 @@ import type {
 import type { RoleModel, TenantMemberModel } from "../db";
 import type { Permission } from "../permissions";
 import type { PermissionsResolverContext } from "../permissions-resolver";
-import type { Tone } from "../tones";
 import type { MaybePromise } from "../types";
+import type { PageLiveOptions } from "./live-options";
+import type {
+  MenuItemType,
+  MenuItemVariant,
+  MenuItemStatus,
+  MenuItemQuery,
+} from "./menu-items";
+
+export type * from "./menu-items";
+
+export type * from "./live-options";
+
+export * from "./module-info";
 
 export type { MaybePromise };
-
-export type MenuItemType = "label" | "link";
-
-/**
- * Semantic look of a menu entry. `accent` renders the entry in the theme's
- * primary color, for call-to-action entries such as "New project".
- */
-export type MenuItemVariant = "default" | "accent";
-
-/**
- * Semantic state dot rendered at the end of a menu entry. Maps to the theme's
- * semantic colors, so a consumer never ships raw classes.
- */
-export type MenuItemStatus = "success" | "warning" | "error" | "neutral";
-
-/** Query parameters appended to a menu entry's link. */
-export type MenuItemQuery = Record<string, string>;
-
-/** Values for the `:name` segments of the page slug a menu entry links to. */
-export type MenuItemParams = Record<string, string>;
 
 /** Cleanup callback returned by a PageSetupFunction. Called on page unmount. */
 export type PageSetupCleanup = () => void;
@@ -45,13 +37,24 @@ export type PageSetupCleanup = () => void;
  */
 export interface PageSetupContext {
   pageInfo: PageInfo;
+  /** The caller's effective permission ids, current at each read. */
   permissions: Set<string>;
+  /**
+   * Calls `handler` with the event's `data` each time the component whose id is
+   * `component` sends `event`. A page's own component has its static field name
+   * as id. The subscription ends with the page, or when the returned function
+   * is called.
+   */
   on(
     component: string,
     event: string,
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The public event bus carries contributor-defined event data; narrowing it would break handlers for arbitrary event payloads.
     handler: (data: unknown) => void,
   ): () => void;
+  /**
+   * Sends `event` as if `component` had sent it, so the watches on that
+   * component run too. Does nothing during server rendering.
+   */
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The public event bus forwards arbitrary contributor payloads without imposing a shared event schema.
   emit(component: string, event: string, data?: unknown): void;
 }
@@ -68,10 +71,17 @@ export type PageSetupFunction = (
   context: PageSetupContext,
 ) => MaybePromise<PageSetupCleanup | void>;
 
+/**
+ * What a page needs to open, checked by the frontend. A page that fails one of
+ * them shows "Page not found", unless `redirectTo` is set.
+ */
 export interface PageValidation {
   /** Query parameters the page needs, each with a non-empty value. */
   requiredQueryParams?: string[];
-  /** Id of a validation function the frontend registers. */
+  /**
+   * Id of a validation function the frontend registers. The page passes while
+   * no function is registered under it.
+   */
   customFunctionId?: string;
   /**
    * Where a page that fails its validation sends the user, in place of the
@@ -79,183 +89,79 @@ export interface PageValidation {
    * opened without its `?id` belongs to. The history entry is replaced, so
    * Back does not return to the invalid URL, and a server render answers a
    * redirect. It may name the page URL with `{{params.X}}` and `{{query.X}}`
-   * tokens; a query pair whose token has no value is left out.
+   * tokens; a query pair whose token has no value is left out. A path leading
+   * back to the page itself is ignored.
    */
   redirectTo?: string;
 }
 
-export const MODULE_URL_PREFIX = "/modules";
-
-/**
- * State a module reports on the modules catalog, rendered as a pill on its
- * tile: `live` (working normally, the default), `beta` (usable, still
- * changing), `update` (a newer version is available) or `attention`
- * (something needs a platform owner, such as a failing job).
- */
-export type ModuleStatus = "live" | "beta" | "update" | "attention";
-
-/**
- * Tone of one readout line: `success` (healthy figure), `info` (neutral
- * fact), `warning` (worth a look) or `error` (something is failing).
- */
-export type ModuleReadoutTone = Extract<
-  Tone,
-  "success" | "info" | "warning" | "error"
->;
-
-/**
- * One short line of a module's live readout on the catalog
- * (`42 tables · 1.9 GB`). `text` may be an i18n key prefixed with `$`.
- */
-export interface ModuleReadoutLine {
-  text: string;
-  tone?: ModuleReadoutTone;
-}
-
-/**
- * Request the catalog hooks of a module run for. The catalog is owner-only,
- * so `user` is a platform owner; `tenantId` is the tenant the request is
- * scoped to.
- */
-export interface ModuleCatalogContext {
-  user: User | undefined;
-  tenantId: string;
-}
-
-export interface ModuleInfo {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  landingPage?: string;
-  /** Version shown on the catalog tile (`1.4.0`). */
-  version?: string;
-  /**
-   * Catalog category the module is filed under (`Content`, `Developer`…).
-   * May be an i18n key prefixed with `$`. Modules without one are grouped
-   * under a generic "Other" category.
-   */
-  catalogCategory?: string;
-  /**
-   * Reports the module's current state on the catalog. Called on each catalog
-   * load; a hook that throws or does not answer in time is ignored and the
-   * module shows as `live`.
-   */
-  status?: (context: ModuleCatalogContext) => MaybePromise<ModuleStatus>;
-  /**
-   * Returns a few short lines (two read best) saying what the module is doing
-   * right now. Called on each catalog load; a hook that throws or does not
-   * answer in time is ignored and the tile shows no readout.
-   */
-  readout?: (
-    context: ModuleCatalogContext,
-  ) => MaybePromise<ModuleReadoutLine[]>;
-  /**
-   * Optional category that groups the module's "loose" pages (pages declared
-   * with `module` but no explicit `category`) under a real, controllable
-   * heading instead of the default "Pages" label. When omitted, loose pages
-   * fall back to the generic "Pages" grouping.
-   */
-  defaultCategory?: {
-    displayName?: string;
-    icon?: string;
-    order?: number;
-    urlSlug?: string;
-  };
-}
-
 /**
  * How an entry opens to every signed-in member without a role grant (see
- * `MenuOptions.memberAccess`): `true` for the entry and everything declared
- * under it, `"self"` for the entry alone.
+ * `MenuOptions.memberAccess`): `true` for the entry and the pages declared
+ * directly under it, `"self"` for the entry alone.
  */
 export type MemberAccess = boolean | "self";
 
 /**
- * The Direct / Pause valve of a page's realtime (`MenuOptions.live`). It adds
- * no transport: blocks keep their `realtimeTopic` and tables their
- * `realtime`, and the page only decides when the events they receive turn
- * into requests.
- *
- * - **Direct** (the default): a block or table refetches on its events as
- *   usual, at most once per `maxRate` seconds. The last event of a burst is
- *   never lost: it refetches when the interval ends.
- * - **Pause**: nothing is requested on an event. Each block and table counts
- *   the events it receives, and resuming refetches once each one that missed
- *   any. A rolling period (`last-hour`, `last-24h`) stops sliding meanwhile,
- *   and a calendar period (`today`, `last-7-days`...) waits to move past
- *   midnight.
- *
- * What the user asks for always reads, paused or not: a page header button, a
- * form saved with `BlockFunctions.REFRESH_PAGE`, a table's row actions.
- *
- * The user switches with a `LiveToggle()` block, or the L key while one is on
- * the page; the choice is kept per page in the browser (per `rememberKey` when set),
- * and `?live=0` in the URL opens the page paused. The page also pauses by
- * itself while its browser tab is hidden, and while a component holds it
- * (`usePageLive().hold(reason)`); it resumes when that ends, unless the user
- * paused it. A table declared with `liveHold` keeps its rows while paused and
- * offers to show what is new.
- *
- * Paused, an event counts as the rows it names in `payload.ids` (each row once
- * per pause, as a table view's own row events do), else as `payload.count`
- * when it is a positive integer (a batch of N requests), else as one.
- *
- * While the realtime stream is down, a page with a `maxRate` reads its blocks
- * every `maxRate` seconds instead (`refreshLivePageBlocks()`), until it is back.
+ * Options of a page or a category: its menu entry, its URL and who reaches it.
+ * `Category` and `PageController` throw without a `category` or a `module`.
  */
-export interface PageLiveOptions {
-  /**
-   * Shortest interval, in seconds, between two refetches of one block in
-   * Direct, and the polling interval while the realtime stream is down.
-   * Unset, a block refetches on each event, as without `live`, and the page
-   * does not poll.
-   */
-  maxRate?: number;
-  /**
-   * A slower cadence while the page shows a long period: once the period of
-   * its `PeriodSelector` spans `period` or more, `maxRate` gives way to this
-   * one, for the gate and the polling alike. A week of data barely moves in 5 s.
-   *
-   * ```ts
-   * live: { maxRate: 10, slowRateAfter: { period: "7d", maxRate: 60 } }
-   * ```
-   */
-  slowRateAfter?: PageLiveSlowRate;
-  /**
-   * Shares the remembered Direct / Pause choice between the pages declaring
-   * the same key, e.g. the pages of one module (`rememberKey: "api"`). Unset, each
-   * page remembers its own.
-   */
-  rememberKey?: string;
-}
-
-/**
- * A length of time: a positive whole number of minutes, hours or days
- * (`"30m"`, `"24h"`, `"7d"`).
- */
-export type PageLivePeriod = `${number}${"m" | "h" | "d"}`;
-
-/** The slower cadence of a live page showing a long period. */
-export interface PageLiveSlowRate {
-  /** The shortest period the slower cadence applies to. */
-  period: PageLivePeriod;
-  /** Shortest interval, in seconds, between two refetches of one block. */
-  maxRate: number;
-}
-
 export interface MenuOptions {
+  /**
+   * Label in the menu and the breadcrumb, and title of the entry's permission.
+   * Accepts a `$` i18n key.
+   */
   displayName: string;
+  /**
+   * The entry this one is filed under: a category, or the controller of a page.
+   * With `module`, it must sit under that module's root, else the declaration
+   * throws.
+   */
   category?: CategoryInfo | ControllerClass;
+  /**
+   * Id of a module `RegisterModule` already registered; an unknown one throws.
+   * Without a `category`, the entry goes under the module's default category,
+   * or under its root when it declares none. An entry of a module cannot sit
+   * under the settings root.
+   */
   module?: string;
+  /**
+   * URL segment, added to the parent's path. Defaults to `id`. `"/"` adds no
+   * segment, and a `:name` segment is a route parameter.
+   */
   urlSlug?: string;
   /** What the page holds; a listed page without one is warned about. */
   description?: string;
+  /**
+   * Rank among siblings, lowest first; `0` when absent. Equal ranks sort by
+   * `displayName`, then by `id`.
+   */
   order?: number;
+  /** Icon name (`i-ph-gauge`), also given to the entry's permission. */
   icon?: string;
+  /**
+   * Keeps the entry out of the menu, along with everything declared under it.
+   * Its URL still opens.
+   */
   hidden?: boolean;
+  /**
+   * A permission replaces the fields it sets on the derived one, its `id`
+   * included. An `Action` ties the entry to that action's permission, and the
+   * entry registers none of its own.
+   */
   permission?: Partial<Permission> | Action;
+  /**
+   * Serves the page to anyone, signed in or not, with all its components and
+   * without running their filters. A page inherits it from the category it is
+   * filed under, not from one further up.
+   */
   publicAccess?: boolean;
+  /**
+   * Serves the page to any signed-in user, with all its components and without
+   * running their filters. Neither the page nor its components register a
+   * permission. A page inherits it from the category it is filed under, not
+   * from one further up.
+   */
   authOnly?: boolean;
   /**
    * Every signed-in member of the tenant reaches the entry, its components and
@@ -265,17 +171,30 @@ export interface MenuOptions {
    * the grant is implied. Unlike `authOnly`, the tenant access gate still
    * applies and the permission ids still exist.
    *
-   * `true` is inherited by everything declared under the entry, page or
-   * category. `"self"` opens the entry alone: what is declared under it keeps
-   * needing its own grant. The settings root is `"self"`, so every member opens
-   * the settings overview while the workspace pages under it stay gated.
+   * `true` is inherited by the pages declared directly under the entry, not by
+   * a category under it, which declares its own. `"self"` opens the entry
+   * alone: what is declared under it keeps needing its own grant. The settings
+   * root is `"self"`, so every member opens the settings overview while the
+   * workspace pages under it stay gated.
    * Meant for personal surfaces every member owns: their profile, security,
    * notifications and preferences.
    */
   memberAccess?: MemberAccess;
+  /**
+   * Read on the first-level entries of the main menu and of a module's own.
+   * `RootCategory` defaults it to `"label"`.
+   */
   type?: MenuItemType;
   validation?: PageValidation;
+  /**
+   * Id of the {@link PageSetupFunction} the frontend runs when the page mounts.
+   * An id no function is registered under logs a console warning.
+   */
   setupId?: string;
+  /**
+   * Registers no permission for the page's components and their actions.
+   * Whoever opens the page gets all its components, whose filters do not run.
+   */
   noComponentPermissions?: boolean;
   /**
    * Only platform owners reach the entry, as on a module page: no role can be
@@ -291,11 +210,16 @@ export interface MenuOptions {
    */
   query?: MenuItemQuery;
   variant?: MenuItemVariant;
+  /**
+   * Status dot, trailing on a leaf entry and on the leading icon of an entry
+   * with children, which needs an `icon` to show it.
+   */
   status?: MenuItemStatus;
   /**
    * Short count or label rendered at the end of the menu entry (`3`, `new`).
    * Takes the trailing slot, so a leaf entry shows either a badge or a
-   * status dot — the badge wins.
+   * status dot — the badge wins. It also wins over the counts components
+   * publish with `navBadge`.
    */
   badge?: string;
   /** Draws a first-level entry in the sidebar footer, above "Modules". */
@@ -359,11 +283,29 @@ export interface MenuOptions {
   parent?: ControllerClass;
 }
 
+/**
+ * A category as `Category`, `RootCategory` and `RegisterModule` return it: its
+ * options, with its place in the menu and in the URLs resolved.
+ */
 export interface CategoryInfo extends Omit<MenuOptions, "category" | "parent"> {
+  /** Id among its siblings, the last segment of `fullId`. */
   id: string;
+  /**
+   * The ids from the root down, joined by dots (`pages.crm.contacts`). It is
+   * also the entry's permission id, unless `permission` sets another.
+   */
   fullId: string;
+  /**
+   * URL path from the root, made of each entry's `urlSlug` (`/crm/contacts`).
+   * Its `:name` segments are kept as declared.
+   */
   fullSlug: string;
+  /** The parent, resolved from the options; undefined on a root entry. */
   category: CategoryInfo | ControllerClass | undefined;
+  /**
+   * Set on a module's root and on the modules catalog. Only platform owners
+   * reach what is declared under it.
+   */
   isModuleRoot?: boolean;
   /**
    * Whether the category adds no segment of its own to the URL, because its
@@ -377,90 +319,18 @@ export interface CategoryInfo extends Omit<MenuOptions, "category" | "parent"> {
   urlTransparent?: boolean;
 }
 
+/**
+ * A page as it registers: its options, with its place and the access options
+ * it inherits from its category resolved.
+ */
 export interface PageInfo extends CategoryInfo {
+  /**
+   * Backend path that serves the page's layout: `/dms/pages`, then `fullSlug`,
+   * then `/pagelayout`.
+   */
   layoutUrl: string;
   /** Full slug of the page declared as `parent`, resolved at registration. */
   parentSlug?: string;
-}
-
-/**
- * A menu entry produced by a dynamic menu provider. It is not a page: it links
- * to an already registered page (`fullSlug`), optionally narrowed by `params`
- * and `query`, so one page can back any number of entries.
- */
-export interface DynamicMenuItem {
-  /**
-   * Unique among siblings; appended to the parent's `fullId` with a dot.
-   * Top-level entries use the provider category as their parent.
-   * Duplicate sibling ids are skipped with a warning; the first admitted entry wins.
-   * Dots separate the levels of a `fullId`, so an id may not contain one — an
-   * entry that does is skipped with a warning.
-   */
-  id: string;
-  displayName: string;
-  /**
-   * Full slug of the registered page the entry links to. The entry is listed
-   * only when the caller can access that page, so an entry never offers a link
-   * its target would refuse.
-   */
-  fullSlug: string;
-  /**
-   * Values for the `:name` segments of `fullSlug`, URL-encoded into the entry's
-   * link. They must fill every segment and nothing else: an entry that leaves a
-   * segment unfilled, or names a parameter the slug does not have, is skipped
-   * with a warning.
-   */
-  params?: MenuItemParams;
-  query?: MenuItemQuery;
-  description?: string;
-  icon?: string;
-  order?: number;
-  variant?: MenuItemVariant;
-  /**
-   * Status dot, trailing on leaves and on the leading icon for parents.
-   * An entry with children and a status should declare an icon.
-   */
-  status?: MenuItemStatus;
-  /** Short count or label rendered at the end of the entry (`3`, `new`). */
-  badge?: string;
-  /**
-   * Permission required to see the entry, as a raw id — unlike `MenuOptions`,
-   * which takes a whole permission or an `Action`. Unset means always visible.
-   *
-   * It is matched against the permission set the caller's browser actually
-   * receives, the way the browser matches it — the wildcard or a literal grant,
-   * never a `defaultGranted` fallback — so the sidebar never offers an entry
-   * whose controls would be inert. While a tenant access gate denies the
-   * tenant, that set only holds the surfaces flagged `bypassTenantAccessGate`,
-   * so a recovery entry declares its permission under its target page, as in
-   * `<recoveryPageFullId>.settle`.
-   */
-  permissionId?: string;
-  /**
-   * Nested menu entries, each admitted on its own target access and permission.
-   * An unadmitted parent drops its subtree. Omitted and empty arrays mean a leaf.
-   * The maximum depth is 3, counting provider entries as level 1.
-   * Deeper entries are dropped with a warning.
-   */
-  children?: readonly DynamicMenuItem[];
-}
-
-/**
- * Resolves the dynamic entries of a category for one request. `permissions` is
- * the caller's effective permission set as the parent category sees it: empty
- * when a tenant access gate denies the tenant, unless the category is flagged
- * `bypassTenantAccessGate`, in which case the real permissions are kept.
- * `user` is undefined for an unauthenticated request.
- */
-export type DynamicMenuResolver = (
-  user: User | undefined,
-  tenantId: string,
-  permissions: Set<string>,
-) => MaybePromise<DynamicMenuItem[]>;
-
-export interface DynamicMenuProviderInfo {
-  categoryFullId: string;
-  resolver: DynamicMenuResolver;
 }
 
 /**
@@ -471,8 +341,17 @@ export interface DynamicMenuProviderInfo {
 export interface PageExtensionComponent {
   key: string;
   component: Component;
+  /** `end` when the component declares no `before` or `after`. */
   side: PlacementSide;
+  /**
+   * The anchor split at its dots, as `["content", "tasks"]`. Absent when `side`
+   * is `end`.
+   */
   anchorPath?: readonly string[];
+  /**
+   * Rank among the components placed at one spot, lowest first; `0` when the
+   * component sets none.
+   */
   order: number;
 }
 
@@ -482,13 +361,25 @@ export interface PageExtensionComponent {
  * when the extending module stops.
  */
 export interface PageExtensionInfo {
+  /**
+   * Name of the decorated class. It orders the components of several extensions
+   * at one spot when their `order` is equal, and names the extension in logs.
+   */
   extensionName: string;
+  /** `fullId` of the extended page, which may not be registered yet. */
   targetFullId: string;
+  /** In the order the class declares them. */
   components: PageExtensionComponent[];
 }
 
+/** What a page draws, as the DMS serves it to one caller. */
 export interface PageLayout<T = unknown> {
+  /**
+   * The page's components, top to bottom, each under the name of the static
+   * field that declares it. An extension's components are among them.
+   */
   components: Record<string, ComponentInfoSerialized<T>>;
+  /** The frame around the components, such as the one of `DefaultLayout()`. */
   layout?: ComponentInfo<T>;
   /**
    * Set when the page declares components and the caller may see none of
@@ -500,8 +391,11 @@ export interface PageLayout<T = unknown> {
 
 /** What a page layout is asked for: its caller, and the page URL it is drawn at. */
 export interface PageLayoutRequest {
+  /** Undefined for an unauthenticated request, which holds no permission. */
   user: User | undefined;
+  /** Model of `tenantId`, where the roles of `user` are read. */
   memberModel: TenantMemberModel;
+  /** Model of `tenantId`, where the permissions of those roles are read. */
   roleModel: RoleModel;
   tenantId: string;
   /** The query of the page URL, handed to header-button availability. */
@@ -515,6 +409,16 @@ export interface PageLayoutRequest {
   resolverContext?: PermissionsResolverContext;
 }
 
+/**
+ * Builds a page's layout for one caller. It leaves out the components the
+ * caller has no permission for and runs the filter of each one it keeps. A page
+ * with `publicAccess`, `authOnly` or `noComponentPermissions` skips both and
+ * serves every component.
+ *
+ * It does not check that the caller may open the page. It throws a 403 while a
+ * tenant access gate refuses a signed-in caller, unless the page declares
+ * `bypassTenantAccessGate`, `publicAccess` or `authOnly`.
+ */
 export type PageLayoutHandler = (
   request: PageLayoutRequest,
 ) => Promise<PageLayout>;

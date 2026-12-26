@@ -55,6 +55,7 @@ export type StatGroupLayout = (typeof STAT_GROUP_LAYOUTS)[number];
 
 /** The options `StatGroup` takes. */
 export interface StatGroupProps extends BaseComponentProps, BlockItemsSource {
+  /** Cells shown when no data source is set, in order. */
   items?: StatGroupItem[];
   /**
    * `joined`: one card split in cells by hairlines (security status strip).

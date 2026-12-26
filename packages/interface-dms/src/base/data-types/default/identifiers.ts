@@ -74,7 +74,13 @@ function identifierSchema(
 /**
  * The `iban` data type: an IBAN, checked against its check digits (ISO
  * 13616, modulo 97) and stored without spaces in upper case
- * (`BE68539007547034`).
+ * (`BE68539007547034`). Spaces, dots, dashes and slashes typed in it are
+ * dropped. The length each country gives its IBAN is not checked. A refused
+ * value carries `$dms.field_errors.invalid_iban`.
+ *
+ * It filters with `contains` (the default), `is`, `is_not`, `not_contains`,
+ * `is_empty` and `is_not_empty`. The value of a filter is read as a typed one:
+ * `BE68 5390` finds `BE68539007547034`.
  *
  * @docsApi
  */
@@ -102,7 +108,12 @@ export class IbanType extends DataType {
 
 /**
  * The `bic` data type: a BIC of 8 or 11 characters (ISO 9362), stored
- * without spaces in upper case.
+ * without spaces in upper case. It holds four characters for the party, two
+ * letters for the country, two characters for the location and an optional
+ * branch of three. Spaces, dots, dashes and slashes typed in it are dropped. A
+ * refused value carries `$dms.field_errors.invalid_bic`.
+ *
+ * It filters as {@link IbanType} does.
  *
  * @docsApi
  */
@@ -130,7 +141,16 @@ export class BicType extends DataType {
 
 /**
  * The `vat_number` data type: a VAT number of the EU, Northern Ireland or
- * Great Britain, stored as VIES writes it (`BE0123456749`).
+ * Great Britain, stored as VIES writes it (`BE0123456749`). Spaces, dots, dashes
+ * and slashes typed in it are dropped. A refused value carries
+ * `$dms.field_errors.invalid_vat_number`.
+ *
+ * The number must have the format of its country. Greece is `EL`, and a typed
+ * `GR` is read as `EL`; Northern Ireland is `XI`. The check digits are checked
+ * for Belgium, Germany, France (a key of digits only), Italy and Luxembourg. The
+ * DMS does not ask VIES whether the number is registered.
+ *
+ * It filters as {@link IbanType} does.
  *
  * @docsApi
  */
@@ -167,7 +187,16 @@ export class VatNumberType extends DataType {
 
 /**
  * The `company_number` data type: the registration number of a company in
- * its country's register, stored as digits only.
+ * its country's register, stored as digits only. Spaces, dots, dashes and
+ * slashes typed in it are dropped, and so is the code of its `country` typed in
+ * front (`BE 0123.456.749`). A refused value carries
+ * `$dms.field_errors.invalid_company_number`.
+ *
+ * A Belgian number is checked modulo 97, and one of nine digits, written before
+ * 2005, gets its leading zero. A French SIREN is checked with the Luhn
+ * algorithm.
+ *
+ * It filters as {@link IbanType} does, and compares the digits as text.
  *
  * @docsApi
  */

@@ -50,9 +50,9 @@ export interface MatrixOptions extends Pick<
   saveUrl?: string;
   /** When changes reach `saveUrl`: at once (`immediate`, the default) or when the user saves (`staged`). */
   saveMode?: BlockSaveMode;
-  /** In `staged` mode, the user reviews the list of changes before they are saved. */
+  /** In `staged` mode, the user reviews the list of changes before they are saved. Defaults to `false`. */
   review?: boolean;
-  /** Seconds the user can undo a saved change for. */
+  /** Seconds the user can undo a saved change for. Defaults to 6. `0` offers no Undo. */
   undoSeconds?: number;
   /** `detect` makes each change carry the value it replaces, and `saveUrl` can answer a conflict. `overwrite` is the default. */
   conflicts?: BlockConflictMode;
@@ -88,6 +88,7 @@ const MatrixSaveRequestSchema = z.object({
 
 /** One column filter of the list query: `filter_<column>=<mode>:<value>`. */
 export interface MatrixListFilter {
+  /** Id of the column, as the block's `columns` key it. */
   column: string;
   /** The compare mode the column's DataType sent, such as `is`, `is_not` or `contains`. */
   mode: string;

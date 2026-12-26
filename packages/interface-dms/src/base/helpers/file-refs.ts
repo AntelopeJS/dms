@@ -1,8 +1,11 @@
 import { type DataType, getDataTypeId } from "../data-types";
 import { isObject, isString } from "../../utils/internal/type-check";
 
+/** A stored file a `file` or `image` column of a row names. */
 export interface FileRef {
+  /** Key of the file in the file storage, not a URL. */
   key: string;
+  /** The `storage` option of the column's type; absent when it sets none. */
   storage?: string;
 }
 
@@ -71,6 +74,7 @@ function refIdentity(ref: FileRef): string {
   return `${ref.storage ?? ""}:${ref.key}`;
 }
 
+/** Whether the type of any column is `file` or `image`. */
 export function hasFileColumns(columns: Record<string, FileColumn>): boolean {
   return Object.values(columns).some((column) => {
     const typeId = getDataTypeId(column.type);
@@ -78,6 +82,12 @@ export function hasFileColumns(columns: Record<string, FileColumn>): boolean {
   });
 }
 
+/**
+ * Every file key `row` holds in its `file` and `image` columns, duplicates
+ * included. Lists and nested objects are read too. A `file` value gives the
+ * string itself, an `image` value its `key`. It reads the row alone: another
+ * row may use the same file.
+ */
 export function collectFileRefs(
   columns: Record<string, FileColumn>,
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published helper accepts application-defined rows; extractors inspect only file columns without parsing other fields.
@@ -98,6 +108,7 @@ export function collectFileRefs(
   return refs;
 }
 
+/** Keeps the first of the refs that share both `storage` and `key`. */
 export function dedupeRefs(refs: FileRef[]): FileRef[] {
   const seen = new Set<string>();
   return refs.filter((ref) => {
@@ -108,6 +119,10 @@ export function dedupeRefs(refs: FileRef[]): FileRef[] {
   });
 }
 
+/**
+ * The refs of `before` that `after` no longer holds, without duplicates. Refs
+ * match on `storage` and `key` together. Another row may still use the files.
+ */
 export function diffRemovedRefs(
   before: FileRef[],
   after: FileRef[],
@@ -162,6 +177,12 @@ const VALUE_REMAPPERS = new Map<string, ValueRemapper>([
   [FILE_TYPE_ID, remapFileValue],
 ]);
 
+/**
+ * A copy of `record` whose file keys are the ones `mapKey` answers. `mapKey`
+ * receives each key of a `file` or `image` column with the `storage` its type
+ * sets. Lists, nested objects and the other fields of an image keep their
+ * place.
+ */
 export async function remapRecordFileKeys(
   columns: Record<string, FileColumn>,
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published remapping contract preserves arbitrary application fields, not just file values.

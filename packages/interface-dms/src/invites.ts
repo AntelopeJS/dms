@@ -10,7 +10,7 @@ import { normalizeEmail, UserModel } from "./auth/db";
 import randomstring from "randomstring";
 import { fireAndForget } from "./utils/fire-and-forget";
 import { MILLISECONDS_PER_DAY } from "./utils/internal/time";
-import { ExecuteHooks, Hook, type InviteReplacementReason } from "./hooks";
+import { ExecuteHooks, Hook } from "./hooks";
 import type { InviteExtensionPayloads } from "./invite-extensions";
 import { DeliverInviteExtensions } from "./invite-extensions/internal/delivery";
 import { completeAdmittedInviteResolution } from "./internal/invite-resolution";
@@ -28,56 +28,23 @@ import {
   deliverTenantInviteEmail,
   sendTenantInviteEmail,
 } from "./internal/invites";
+import type {
+  InviteUserToTenantOptions,
+  InvitedUserResult,
+  InviteUserToTenantResult,
+  CreateUserInviteTokenOptions,
+  CreateUserInviteTokenResult,
+} from "./invite-options";
+
+export type * from "./invite-options";
 
 export { inviteeDisplayName } from "./invitee-display-name";
 
+/** Characters in the token an invitation's link carries. */
 export const INVITE_TOKEN_LENGTH = 64;
+/** Days an invitation stays valid. Reissuing it starts them again. */
 export const INVITE_EXPIRY_DAYS = 7;
 const HTTP_CONFLICT = 409;
-
-export interface InviteUserToTenantOptions {
-  tenantId: string;
-  email: string;
-  firstname?: string | null;
-  lastname?: string | null;
-  language?: string;
-  roleIds?: string[];
-  asTenantOwner?: boolean;
-  /** Opt-in: dispatch `sendAdminInviteEmail` after the invite row is created. */
-  sendEmail?: boolean;
-  /**
-   * With `sendEmail`, wait for the email instead of sending it in the
-   * background, and report its outcome as the result's `emailDelivery`. The
-   * invitation is kept either way, so the caller can tell the inviter to
-   * resend it when the email did not leave.
-   */
-  awaitEmailDelivery?: boolean;
-  /** Who sends the invitation, named in its email. */
-  inviterName?: string;
-  /** Id of the user who sends the invitation, shown next to it in the list. */
-  invitedBy?: string | null;
-  /** Module payloads collected in the invite modal, keyed by extension key. */
-  extensions?: InviteExtensionPayloads;
-}
-
-/** Whether a tenant invitation's email left. */
-export type InviteEmailDelivery = "sent" | "failed";
-
-export interface InvitedUserResult {
-  kind: "invited";
-  inviteId: string;
-  /** See {@link CreateUserInviteTokenResult.token}. */
-  token?: string;
-  /**
-   * Outcome of the invitation email. Set only when the call passed both
-   * `sendEmail` and `awaitEmailDelivery`.
-   */
-  emailDelivery?: InviteEmailDelivery;
-}
-
-export type InviteUserToTenantResult =
-  | { kind: "added"; userId: string }
-  | InvitedUserResult;
 
 /**
  * Invite a user (existing or not) to a tenant.
@@ -85,7 +52,8 @@ export type InviteUserToTenantResult =
  * - If the email belongs to an existing user, they are added directly via
  *   `applyTenantOwnership` and no token is generated. Invite extensions are
  *   delivered on the spot: there is no invitation for them to wait on, and the
- *   admin filled their fields in the same modal either way.
+ *   admin filled their fields in the same modal either way. An extension that
+ *   fails there is logged, since the user is already a member.
  * - Otherwise a `user_invites` row is created and (when `sendEmail` is true)
  *   `sendAdminInviteEmail` is dispatched: in the background by default, or
  *   awaited with `awaitEmailDelivery`, its outcome then reported as
@@ -94,6 +62,13 @@ export type InviteUserToTenantResult =
  * The caller is responsible for any pre-checks specific to its context
  * (e.g. "already a member" → 409 for the DMS users route). This helper is
  * intentionally side-effect-light: it does not throw on duplicates.
+ *
+ * A pending invitation of the same address is replaced. The call goes through
+ * `changeTenantMembers`, so it is refused while the tenant's admission is
+ * paused or closed.
+ *
+ * @throws HTTPResult(409) when a concurrent call invited the address with other
+ * content
  */
 export async function inviteUserToTenant(
   options: InviteUserToTenantOptions,
@@ -221,41 +196,11 @@ async function deliverToExistingMember(
   }
 }
 
-export interface CreateUserInviteTokenOptions {
-  tenantId: string;
-  email: string;
-  firstname?: string | null;
-  lastname?: string | null;
-  language: string;
-  roleIds: string[];
-  asTenantOwner: boolean;
-  /** Id of the user who sends the invitation; `null` when nobody signed in did. */
-  invitedBy?: string | null;
-  extensions?: InviteExtensionPayloads;
-  /**
-   * How to report the deletion of an invitation this one displaces. Defaults
-   * to `replaced`; a resend passes `resent`, which reissues the same
-   * invitation and must not have contributors undo what it carries.
-   */
-  replacementReason?: InviteReplacementReason;
-  /** Exact incarnation to replace, including a retained snapshot during a retry. */
-  replacesInvite?: UserInvite;
-}
-
-export interface CreateUserInviteTokenResult {
-  inviteId: string;
-  /**
-   * The token the invitation's link carries. Only its digest is stored, so
-   * only the call that minted it receives it: a call that yields to an
-   * invitation a concurrent call created gets its `inviteId` alone.
-   */
-  token?: string;
-}
-
 /**
  * Low-level: create a `user_invites` row + token for a tenant. Replaces any
  * existing invite for the same email (within the tenant). Fires
- * INVITE_DELETED / INVITE_BEING_CREATED / INVITE_CREATED hooks.
+ * INVITE_DELETED / INVITE_BEING_CREATED / INVITE_CREATED hooks. It sends no
+ * email and never looks for an account with the address.
  *
  * Concurrent calls that all find no invite for the email keep one, also when
  * another call replaces the invite in between: a call that loses returns the

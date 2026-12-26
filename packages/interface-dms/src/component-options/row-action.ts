@@ -16,6 +16,12 @@ interface FieldOperatorDefArray {
 
 type FieldOperatorDef = FieldOperatorDefSingle | FieldOperatorDefArray;
 
+/**
+ * The comparisons a {@link FieldRule} can make, by the key it writes them
+ * under. Values are compared with `===`: a text never equals a number, and a
+ * field the row lacks passes `notEquals` and `notIn`. `isArray` tells the
+ * operators that compare with a list of values.
+ */
 export const FIELD_OPERATORS = {
   equals: {
     isArray: false,
@@ -54,6 +60,7 @@ export type FieldRule<T extends object, Op extends FieldOperatorKey> = {
   >;
 }[keyof T];
 
+/** A {@link FieldRule} on any field, with any one of the operators. */
 export type AnyFieldRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row generic permits arbitrary application fields; the caller's T owns their value types.
   T extends object = Record<string, unknown>,
@@ -61,6 +68,7 @@ export type AnyFieldRule<
   [Op in FieldOperatorKey]: FieldRule<T, Op>;
 }[FieldOperatorKey];
 
+/** Accepts a row every rule of the list accepts. */
 export type AndRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
@@ -68,6 +76,7 @@ export type AndRule<
   and: RowActionRule<T>[];
 };
 
+/** Accepts a row at least one rule of the list accepts. */
 export type OrRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
@@ -75,6 +84,7 @@ export type OrRule<
   or: RowActionRule<T>[];
 };
 
+/** Accepts a row the rule refuses. */
 export type NotRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
@@ -87,6 +97,10 @@ export type LogicalRule<
   T extends object = Record<string, unknown>,
 > = AndRule<T> | OrRule<T> | NotRule<T>;
 
+/**
+ * A condition on the fields of a row: one comparison, or several combined with
+ * `and`, `or` and `not`. A row action runs only on the rows its rule accepts.
+ */
 export type RowActionRule<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
@@ -97,6 +111,7 @@ export interface RowActionConfig<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > {
+  /** `false` turns the action off; an action configured without it is on. */
   isEnabled?: boolean;
   /**
    * Whether the action is an icon on the row (`true`) or an entry of its ⋯
@@ -104,6 +119,10 @@ export interface RowActionConfig<
    * built-in action is in the menu.
    */
   isVisible?: boolean;
+  /**
+   * The rows the action is offered on; every row without it. The edit, delete,
+   * archive and restore routes check it again on each row.
+   */
   rule?: RowActionRule<T>;
   /**
    * Why `rule` keeps the action off a row (`$`: i18n key, receiving the row's
@@ -130,7 +149,10 @@ export interface RowActionConfigSerialized extends Omit<
   RowActionConfig,
   "confirm"
 > {
+  /** Its fields and its component are serialized. */
   confirm?: ActionConfirmSerialized;
+  /** Set for delete, archive and restore only. */
   successMessage?: string;
+  /** Set for the add action only. */
   placement?: ButtonPlacement;
 }

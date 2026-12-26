@@ -19,11 +19,25 @@ import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import { HttpMethod } from "./types/http";
 import { TONES, type Tone } from "./types/tone";
 
+/**
+ * The options `KpiCard` takes. Its `fetchUrl` answers
+ * `{ value?, delta?, previousValue?, sparkline?, caption? }`; a non-empty
+ * `caption` shows in place of `description` and `compareLabel`.
+ */
 export interface KpiCardProps extends BaseComponentProps {
+  /**
+   * Heading of the card, and the block's name. A `$`-prefixed i18n key is
+   * translated.
+   */
   title: string;
   /** "stat" = compact DMS look: mono uppercase label, bare icon. */
   variant?: "default" | "stat";
+  /**
+   * Line under the value. `compareLabel` takes its place while a comparison
+   * shows.
+   */
   description?: string;
+  /** Defaults to `i-ph-chart-bar`. */
   icon?: string;
   /**
    * Tints the whole card in the tone's colour: its surface, its border and,
@@ -36,6 +50,7 @@ export interface KpiCardProps extends BaseComponentProps {
    * page URL, as in `BlockItemsSource.fetchUrl`.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
   /**
    * Id of the `PeriodSelector` driving the card. The comparison it selects
@@ -49,6 +64,7 @@ export interface KpiCardProps extends BaseComponentProps {
    * through the page's `live` gate. The page registers them.
    */
   realtimeTopic?: string | string[];
+  /** Defaults to `compact`. */
   valueFormat?: ValueFormat;
   /**
    * ISO 4217 code of the amount ("USD"). Defaults to the project's currency:
@@ -61,7 +77,12 @@ export interface KpiCardProps extends BaseComponentProps {
    * `"major"` reads 48210 the same way.
    */
   unit?: MoneyUnit;
+  /** Also applies to the "vs" figure. */
   valuePrecision?: ValuePrecision;
+  /**
+   * Shows the change the route answers as `delta`. Defaults to `true`; nothing
+   * shows while no comparison is selected.
+   */
   showDelta?: boolean;
   /**
    * Shows the figure the value is compared against ("vs €42,900"), formatted
@@ -69,8 +90,21 @@ export interface KpiCardProps extends BaseComponentProps {
    * `false` keeps a card compact.
    */
   showPreviousValue?: boolean;
+  /**
+   * Draws the `sparkline` of the data beside the change. Defaults to `false`.
+   */
   showSparkline?: boolean;
+  /**
+   * `auto`, the default, follows the change, or the slope of the line when
+   * there is none: `primary` when it improves, `error` when it worsens,
+   * `neutral` when it is flat.
+   */
   sparklineAccent?: ChartColorValue | "auto";
+  /**
+   * Treat an increase as bad, for a metric where lower is better (errors,
+   * latency): a rising delta shows in the error colour, a falling one in the
+   * success colour. The `auto` sparkline colour follows.
+   */
   invert?: boolean;
   /**
    * The caption of the change. Optional: a card with a `periodScope` and no
@@ -79,11 +113,16 @@ export interface KpiCardProps extends BaseComponentProps {
    * without a comparison, `description` shows in its place.
    */
   compareLabel?: string;
+  /**
+   * Shown when `fetchUrl` is not set. The other `static*` options are read only
+   * when this one is set.
+   */
   staticValue?: number;
   /** The change in percent, as a fetched `delta`: 12.5 reads +12.5 %. */
   staticDelta?: number;
   /** The figure compared against, as a fetched `previousValue`. */
   staticPreviousValue?: number;
+  /** Points of the sparkline, oldest first. `showSparkline` draws it. */
   staticSparkline?: number[];
 }
 
@@ -150,11 +189,19 @@ export const KpiCardSchema = z.object({
       periodOption: "periodScope",
     },
   ),
-  fetchUrlMethod: ui(z.nativeEnum(HttpMethod).optional(), {
-    label: "HTTP method",
-    group: "advanced",
-    widget: "select",
-  }),
+  fetchUrlMethod: ui(
+    z
+      .nativeEnum(HttpMethod)
+      .optional()
+      .describe(
+        "HTTP method of the request to the data source; GET when left out.",
+      ),
+    {
+      label: "HTTP method",
+      group: "advanced",
+      widget: "select",
+    },
+  ),
   periodScope: ui(
     z
       .string()
@@ -163,11 +210,17 @@ export const KpiCardSchema = z.object({
     { label: "Period scope", group: "advanced" },
   ),
   realtimeTopic: blockRealtimeTopicOption(),
-  valueFormat: ui(z.enum(VALUE_FORMATS).optional(), {
-    label: "Value format",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  valueFormat: ui(
+    z
+      .enum(VALUE_FORMATS)
+      .optional()
+      .describe("How the value is written; compact (48.2K) when left out."),
+    {
+      label: "Value format",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   currencyCode: ui(
     z
       .string()
@@ -178,11 +231,19 @@ export const KpiCardSchema = z.object({
     { label: "Currency", group: "appearance" },
   ),
   unit: blockMoneyUnitOption(),
-  showDelta: ui(z.boolean().optional(), {
-    label: "Show variation",
-    group: "appearance",
-    widget: "switch",
-  }),
+  showDelta: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Shows the change against the comparison period; on when left out.",
+      ),
+    {
+      label: "Show variation",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
   showPreviousValue: ui(
     z
       .boolean()
@@ -190,16 +251,29 @@ export const KpiCardSchema = z.object({
       .describe("Show the figure the value is compared against."),
     { label: "Show comparison value", group: "appearance", widget: "switch" },
   ),
-  showSparkline: ui(z.boolean().optional(), {
-    label: "Show sparkline",
-    group: "appearance",
-    widget: "switch",
-  }),
-  sparklineAccent: ui(narrowString<ChartColorValue | "auto">().optional(), {
-    label: "Sparkline colour",
-    group: "appearance",
-    widget: "color",
-  }),
+  showSparkline: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Draws the recent values as a small line; off when left out."),
+    {
+      label: "Show sparkline",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
+  sparklineAccent: ui(
+    narrowString<ChartColorValue | "auto">()
+      .optional()
+      .describe(
+        "Colour of the small line. Auto, the default, turns it to the error colour when the value worsens.",
+      ),
+    {
+      label: "Sparkline colour",
+      group: "appearance",
+      widget: "color",
+    },
+  ),
   invert: ui(
     z
       .boolean()
@@ -220,21 +294,43 @@ export const KpiCardSchema = z.object({
     z.number().optional().describe("Value shown when no data source is set."),
     { label: "Static value", group: "advanced", widget: "number" },
   ),
-  staticDelta: ui(z.number().optional(), {
-    label: "Static variation",
-    group: "advanced",
-    widget: "number",
-  }),
-  staticPreviousValue: ui(z.number().optional(), {
-    label: "Static comparison value",
-    group: "advanced",
-    widget: "number",
-  }),
-  staticSparkline: ui(z.array(z.number()).optional(), {
-    label: "Static sparkline",
-    group: "advanced",
-    widget: "json",
-  }),
+  staticDelta: ui(
+    z
+      .number()
+      .optional()
+      .describe("The change in percent, such as 12.5; needs a static value."),
+    {
+      label: "Static variation",
+      group: "advanced",
+      widget: "number",
+    },
+  ),
+  staticPreviousValue: ui(
+    z
+      .number()
+      .optional()
+      .describe(
+        "The figure the static value is compared against; needs a static value.",
+      ),
+    {
+      label: "Static comparison value",
+      group: "advanced",
+      widget: "number",
+    },
+  ),
+  staticSparkline: ui(
+    z
+      .array(z.number())
+      .optional()
+      .describe(
+        "Points of the small line, oldest first; needs a static value.",
+      ),
+    {
+      label: "Static sparkline",
+      group: "advanced",
+      widget: "json",
+    },
+  ),
 }) satisfies BlockOptionsFor<KpiCardProps>;
 
 const KPI_CARD_SAMPLE_OPTIONS = {

@@ -5,14 +5,20 @@ export interface GetGuardArgs<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
   T extends object = Record<string, unknown>,
 > {
+  /** Value of the row's `rowIdKey` (`_id` by default). */
   id: string;
   current: T;
 }
 
+/**
+ * What an edit guard receives. A row that does not exist answers 404 before the
+ * guard runs, and a body that is not a JSON object answers 400.
+ */
 export interface EditGuardArgs<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
   T extends object = Record<string, unknown>,
 > {
+  /** Value of the row's `rowIdKey` (`_id` by default). */
   id: string;
   /**
    * The fields the edit writes. The guard may amend it in place (stamp a
@@ -20,6 +26,7 @@ export interface EditGuardArgs<
    * validates it as it would the request's.
    */
   body: Partial<T>;
+  /** The row as the database holds it before the edit. */
   current: T;
 }
 
@@ -30,17 +37,31 @@ export interface EditGuardArgs<
  * carried no body: no confirmation with fields was answered.
  */
 export interface DeleteGuardArgs {
+  /**
+   * `rowIdKey` values of the rows asked for, the ones the action's `rule` then
+   * refuses included.
+   */
   ids: string[];
+  /** What the confirmation's `fields` hold, by field id. */
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Confirmation fields are application-defined; narrowing this published payload would reject existing guards.
   values?: Record<string, unknown>;
 }
 
 /** What an archive or restore guard receives; see {@link DeleteGuardArgs}. */
 export interface BulkGuardArgs {
+  /**
+   * `rowIdKey` values of the rows asked for, the ones the action's `rule` then
+   * refuses included.
+   */
   ids: string[];
+  /** What the confirmation's `fields` hold, by field id. */
   values?: NonNullable<DeleteGuardArgs["values"]>;
 }
 
+/**
+ * What a `new` guard receives. A body that is not a JSON object answers 400
+ * before the guard runs.
+ */
 export interface NewGuardArgs<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
   T extends object = Record<string, unknown>,
@@ -91,6 +112,9 @@ export type GuardFn<
  * The guards of a table view. `T` is its data controller instance — the type
  * `TableView()` infers from the controller — so it types both the row a
  * guard reads and the `this` it runs with.
+ *
+ * Every table view over one controller shares its routes, and so the guards of
+ * the first one built with any: the guards of a later one are ignored.
  */
 export interface TableViewGuards<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
@@ -98,9 +122,18 @@ export interface TableViewGuards<
 > {
   /** Runs after view authorization and loading, before response and presence acquisition. Not used by exports. */
   get?: GuardFn<GetGuardArgs<T>, T>;
+  /** Runs before the row's `rule` is checked and before the write. */
   edit?: GuardFn<EditGuardArgs<T>, T, [written: T & { _id: string }]>;
+  /** Runs once per request, however many rows it deletes. */
   delete?: GuardFn<DeleteGuardArgs, T>;
+  /** Runs once per request, however many rows it archives. */
   archive?: GuardFn<BulkGuardArgs, T>;
+  /** Runs once per request, however many rows it restores. */
   restore?: GuardFn<BulkGuardArgs, T>;
+  /**
+   * Runs for a row added by hand, and for each row of an imported file. An
+   * import a later row makes fail deletes the rows it created, whose
+   * {@link AfterWrite} has run by then.
+   */
   new?: GuardFn<NewGuardArgs<T>, T, [written: T & { _id: string }]>;
 }

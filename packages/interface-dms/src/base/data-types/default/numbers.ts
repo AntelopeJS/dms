@@ -20,7 +20,9 @@ import {
 } from "./options";
 
 /**
- * The `number` data type.
+ * The `number` data type. It filters with `is` (the default), `is_not`,
+ * `greater_than`, `greater_than_or_equal_to`, `less_than`,
+ * `less_than_or_equal_to`, `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -69,7 +71,8 @@ export class NumberType extends DataType {
 }
 
 /**
- * The `string` data type.
+ * The `string` data type. It filters with `contains` (the default), `is`,
+ * `is_not`, `not_contains`, `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -162,7 +165,13 @@ const DAY_COMPARISONS = {
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * The `date` data type.
+ * The `date` data type. It accepts a `Date` or an ISO text (`2026-01-31`,
+ * `2026-01-31T10:00:00Z`) and stores a `Date`.
+ *
+ * It filters with `is` (the default), `less_than`, `greater_than`,
+ * `is_between`, `is_empty` and `is_not_empty`. `is` and `is_between` compare
+ * whole UTC days, and so do the other two for a value without a time: a date is
+ * greater than `2026-01-31` from the next day on.
  *
  * @docsApi
  */

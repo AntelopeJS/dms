@@ -34,6 +34,7 @@ export interface BlockSaveOptions {
 
 /** What a block posts to its save route. A block adds its own fields (the range it shows, its query). */
 export interface BlockSaveRequest<Change> {
+  /** The answer names a change by its place in this list, from 0. */
   changes: Change[];
   /** The user accepted the route's `confirm` question: the route writes without asking it again. */
   force?: boolean;
@@ -47,6 +48,7 @@ export interface BlockSaveRequest<Change> {
 export interface BlockSaveRefusal {
   /** The change, by its place in the request's `changes`. */
   index: number;
+  /** The reason told to the user. The block keeps the change as the user made it, to retry or to discard. */
   message: BlockText;
   /** The field the refusal is about: a form shows the message under it. */
   field?: string;
@@ -62,13 +64,17 @@ export interface BlockSaveConflict<Current = unknown> {
   index: number;
   /** What the route stores now. Discard shows it. */
   current: Current;
+  /** What the user reads about the conflict. Defaults to a text saying that someone else changed it meanwhile. */
   message?: BlockText;
 }
 
 /** A question the route asks before it writes. */
 export interface BlockSaveConfirm {
+  /** Title of the dialog. A route that asks again although the request carries `force` refuses the changes, and this text is the reason shown. */
   title: BlockText;
+  /** Text under the title. */
   message?: BlockText;
+  /** Label of the button that goes on with the save. Defaults to "Continue". */
   confirmLabel?: BlockText;
 }
 
@@ -76,8 +82,11 @@ export interface BlockSaveConfirm {
  * What a save route answers. A `confirm` answer writes nothing: the block asks the user, then posts the same changes again with `force`, or takes them back. A change named in neither `errors` nor `conflicts` counts as written. A non-2xx answer refuses every change of the request. A block adds its own fields (the rows or events it wrote).
  */
 export interface BlockSaveResponse<Current = unknown> {
+  /** The changes the route refused. It wins over `conflicts` for a change named in both. */
   errors?: BlockSaveRefusal[];
+  /** The changes made over a value that moved meanwhile. Each waits for the user to choose Overwrite or Discard. */
   conflicts?: BlockSaveConflict<Current>[];
+  /** Read first: with it, the block ignores `errors` and `conflicts`. */
   confirm?: BlockSaveConfirm;
   /** A toast after the save, in place of the count of changes saved. */
   message?: BlockText;

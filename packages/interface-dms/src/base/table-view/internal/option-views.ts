@@ -17,7 +17,9 @@ export interface TableViewTabFilter {
 
 /** A sort a view applies: the column, newest or largest first with `desc`. */
 export interface TableViewSort {
+  /** A `@Sortable()` column. */
   field: string;
+  /** Ascending without it. */
   desc?: boolean;
 }
 
@@ -40,7 +42,8 @@ export interface TableViewColumnsOptions {
    * Columns this table view opens hidden, as a column declared
    * `isVisible: false` does but for this table view only: another table view
    * over the same controller still shows them. They stay in the column
-   * picker, filterable and in the forms.
+   * picker, filterable and in the forms. Registration refuses a name the
+   * controller has no column for.
    */
   hidden?: string[];
 }
@@ -111,6 +114,7 @@ export interface TableViewView extends TableViewViewState {
   id: string;
   /** `$`-prefixed: an i18n key. */
   label: string;
+  /** Drawn before the label; the view has no icon without it. */
   icon?: string;
   /** Colors the view's icon and counter. */
   tone?: Tone;
@@ -148,13 +152,19 @@ export type TableViewViewsLayout = "tabs" | "strip" | "menu";
 
 /** The views a table offers. */
 export interface TableViewViewsOptions {
-  /** The views the module declares, in order. */
+  /**
+   * The views the module declares, in order. Registration refuses two views of
+   * one id, and a view that filters on a column that is not `filterable`, sorts
+   * on one that is not `@Sortable()`, names an unknown column or opens a
+   * display the table does not offer.
+   */
   items: TableViewView[];
   /** Defaults to `tabs`. */
   layout?: TableViewViewsLayout;
   /**
    * View opened on arrival when the URL names none. Without it the table
-   * opens in its own default state.
+   * opens in its own default state. Registration refuses an id that is none of
+   * the `items`.
    */
   defaultView?: string;
   /**
@@ -170,6 +180,7 @@ export interface TableViewViewsSerialized extends Omit<
   TableViewViewsOptions,
   "items"
 > {
+  /** The views the caller holds the permission of, in order. */
   items: TableViewViewSerialized[];
 }
 
@@ -180,12 +191,17 @@ export interface TableViewViewsSerialized extends Omit<
  * its own position, with its own label and icon.
  */
 export interface TableViewTab {
+  /** Used in the URL (`?tab=<id>`). `"all"` replaces the implicit "all" tab. */
   id: string;
+  /** `$`-prefixed: an i18n key. */
   label: string;
   /** Hidden filter the tab applies, on a single column. */
   filter?: TableViewTabFilter;
+  /** Drawn before the label; the tab has no icon without it. */
   icon?: string;
+  /** Color of the label while another tab is open. */
   textColor?: ColorValue;
+  /** Color of the icon while another tab is open. */
   iconColor?: ColorValue;
   /**
    * Turns the tab into a link to another page, typically a sibling list
@@ -215,7 +231,9 @@ export interface TableViewTab {
    * count of zero shows no badge. `true` draws it neutral; `{ tone }` draws
    * it in that tone (`{ tone: "warning" }` for a tab of rows to check).
    * The badge counts the tab over the whole page, whatever view, filters,
-   * search or URL filters narrow the tab's own counter.
+   * search or URL filters narrow the tab's own counter. A link tab to a path, or
+   * counting from a location, logs a warning and publishes nothing. A
+   * `TableView.fromSource` table publishes no badge.
    */
   navBadge?: boolean | TableViewTabNavBadge;
 }

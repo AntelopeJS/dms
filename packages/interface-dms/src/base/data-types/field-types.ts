@@ -6,6 +6,7 @@ import { DataType, getDataTypeId, RegisterDataType } from "./core";
 
 /** A field of the rows an `ArrayType` holds, with a column header. */
 export interface ArrayItemField {
+  /** Gives the cells of the column their input and checks their value. */
   type: DataType;
   /** Header of its column (i18n key or literal); the key by default. */
   label?: string;
@@ -28,10 +29,16 @@ export type ArrayTypeOptions = {
   of: Record<string, ArrayItemFieldInput>;
   /** Rows reordered by a drag handle. */
   sortable?: boolean;
+  /**
+   * Fewest rows; a shorter list is refused. The form creates the missing rows
+   * as it opens, and rows cannot be removed below it.
+   */
   min?: number;
+  /** Most rows; a longer list is refused. The add button disappears there. */
   max?: number;
   /** Label of the "+ Add …" button (i18n key or literal). */
   addLabel?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -44,11 +51,13 @@ export type KeyValueTypeOptions = {
    * `{ value, enabled }`.
    */
   toggleable?: boolean;
+  /** Label of the add button (i18n key or literal). "Add a row" without it. */
   addLabel?: string;
-  /** Header of the key column (i18n key or literal). */
+  /** Header of the key column (i18n key or literal). "Name" without it. */
   keyLabel?: string;
-  /** Header of the value column (i18n key or literal). */
+  /** Header of the value column (i18n key or literal). "Value" without it. */
   valueLabel?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -66,7 +75,9 @@ export type SecretTypeOptions = {
    * nothing is offered while one has no value.
    */
   rotateUrl?: string;
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -84,12 +95,15 @@ export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 
 /** The options `CodeType` takes. */
 export type CodeTypeOptions = {
+  /** `"json"` also refuses a text that does not parse. */
   language: CodeLanguage;
   /** A gutter numbering the lines. Default `true`. */
   lineNumbers?: boolean;
-  /** Height of the editor, in lines, before it grows with its text. */
+  /**
+   * Height of the editor, in lines, before it grows with its text. Default 6.
+   */
   minLines?: number;
-  /** Lines shown before the editor scrolls. */
+  /** Lines shown before the editor scrolls. Default 20. */
   maxLines?: number;
   /**
    * GET, answering `{ items }` (or a list) of `{ label, detail?, icon? }`:
@@ -98,8 +112,11 @@ export type CodeTypeOptions = {
    * requested while one has no value.
    */
   completionsUrl?: string;
+  /** Suggested beside the language's keywords and `completionsUrl`'s. */
   completions?: FormComponents.CodeCompletion[];
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 
@@ -113,10 +130,16 @@ export type TagItemType = (typeof TAG_ITEM_TYPES)[number];
 export type TagsTypeOptions = {
   /** `string` (default) or `email`: an address that is not one is refused. */
   itemType?: TagItemType;
+  /**
+   * Most tags. The form ignores the ones added past it, and a longer list is
+   * refused.
+   */
   max?: number;
   /** Offered as the user types. */
   suggestions?: string[];
+  /** i18n key with `$`, or a literal. */
   placeholder?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
 };
 

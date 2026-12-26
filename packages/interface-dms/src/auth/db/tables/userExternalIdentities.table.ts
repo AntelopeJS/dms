@@ -23,9 +23,12 @@ export const USER_EXTERNAL_IDENTITIES_TABLE_NAME = "user_external_identities";
  * Scoped to authentication only: integrations that connect a provider for
  * product features (repository access, deployments) own their own storage and
  * must never be inferred from this table.
+ *
+ * Every tenant shares the rows, so their model takes no tenant id.
  */
 @RegisterTable(USER_EXTERNAL_IDENTITIES_TABLE_NAME, CORE_SCHEMA_NAME)
 export class UserExternalIdentity extends Table {
+  /** `<provider>:<providerAccountId>`, as `buildExternalIdentityId` writes it. */
   @Field("string")
   declare _id: string;
 
@@ -54,11 +57,13 @@ export class UserExternalIdentity extends Table {
   @Field("string")
   declare email: string;
 
+  /** When the provider account was bound. A later login does not change it. */
   @Index()
   @CreationTime()
   @Field("date")
   declare createdAt: Date;
 
+  /** Last login through the provider. `linkExternalIdentity` writes it on each call. */
   @Field("date")
   declare lastLoginAt: Date;
 }

@@ -20,6 +20,14 @@ function sentData(
     : { ...data, tenantId: options.tenantId };
 }
 
+/**
+ * A notification ready to send, as `NotificationBuilder.build` returns it. Its
+ * content is frozen and names no recipient, so it can be sent several times.
+ *
+ * Every method stores one copy per recipient. It skips a user who turned the
+ * subject off, unless the subject is locked (see `TogglePermission`). A skipped
+ * copy is no error: the promise resolves and does not tell.
+ */
 export class SendableNotification {
   private readonly data: NotificationData;
 
@@ -42,6 +50,7 @@ export class SendableNotification {
     );
   }
 
+  /** Sends to each user of the list, once even when their id is repeated. */
   async toUsers(userIds: string[], options: SendOptions = {}): Promise<void> {
     await internal.SendToUsers(
       userIds,
@@ -52,7 +61,10 @@ export class SendableNotification {
     );
   }
 
-  /** Sends a durable event once per recipient under `idempotencyKey`, including after dismissal. */
+  /**
+   * Sends a durable event once per recipient under `idempotencyKey`, including
+   * after dismissal. The argument wins over a key in `options`.
+   */
   async toUsersIdempotently(
     userIds: string[],
     idempotencyKey: string,
@@ -61,7 +73,10 @@ export class SendableNotification {
     await this.toUsers(userIds, { ...options, idempotencyKey });
   }
 
-  /** Sends to the holders of any of `roleIds`, in `options.tenantId` only when set. */
+  /**
+   * Sends to the holders of any of `roleIds`, in `options.tenantId` only when
+   * set. An empty list, or roles nobody holds, sends nothing.
+   */
   async toRoles(
     roleIds: string[],
     options: RoleSendOptions = {},
@@ -69,6 +84,7 @@ export class SendableNotification {
     await internal.SendToRoles(roleIds, sentData(this.data, options), options);
   }
 
+  /** Sends to every user of the platform, whatever `options.tenantId` says. */
   async broadcast(options: SendOptions = {}): Promise<void> {
     await internal.SendToAll(
       sentData(this.data, options),

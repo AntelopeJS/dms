@@ -268,7 +268,12 @@ function recordTableView<T extends ControllerClass>(
 declare module "../types/watch" {
   interface WatchFunctionParamMap {
     [TableViewFunctions.CUSTOM_PAGE_FORM_SUCCESS]: {
+      /**
+       * Dashboard path to open. Its `{{params.X}}` and `{{query.X}}` tokens
+       * are filled from the URL of the page being left.
+       */
       url: string;
+      /** Query parameters copied from the page being left to the new URL. */
       preserveQuery?: string[];
     };
   }

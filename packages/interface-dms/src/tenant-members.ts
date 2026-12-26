@@ -10,6 +10,7 @@ export interface TenantMembersWrite<T> {
    * created, edited or retired.
    */
   changes: MemberChange[];
+  /** Runs once every handler accepted every change; not at all otherwise. */
   write: () => Promise<T>;
 }
 

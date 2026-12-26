@@ -18,7 +18,8 @@ export type SlotOptions = FormPropsSerialized & {
 
 /**
  * Rewrites the options of every form declaring the slot. Returning the
- * input unchanged is how a resolver says it has nothing to contribute.
+ * input unchanged is how a resolver says it has nothing to contribute. A throw
+ * is logged, and the form is served without the contribution.
  */
 export type ComponentSlotResolver = (
   options: SlotOptions,
@@ -33,9 +34,13 @@ export type ComponentSlotResolver = (
  * turn an import into a throw, and the reload would leave the slot owned by a
  * resolver whose module is gone.
  *
+ * Only a form opens a slot. A `slotId` in the options of another component is
+ * ignored.
+ *
  * @param slotId Id components declare through their `slotId` option
  * @param resolver Called once per declaring component, per layout request
- * @returns Releases the slot
+ * @returns Releases the slot, unless a later claim owns it. Call it when the
+ * claiming module stops
  */
 export function RegisterComponentSlot(
   slotId: string,

@@ -192,6 +192,13 @@ async function filterAccessibleChildren(
   );
 }
 
+/**
+ * The components `permissions` grants, each with its children filtered the same
+ * way, its own filter run and its watches narrowed.
+ *
+ * @param components The page's serialized components by key
+ * @param basePath The page's permission id, which each key extends
+ */
 export async function filterComponents(
   components: Record<string, ComponentInfoSerialized>,
   basePath: string,

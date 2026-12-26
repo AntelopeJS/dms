@@ -1,14 +1,16 @@
 /**
- * Config values (`AddBlockInput.config`, `ConfigureBlock` patches) are plain
- * JSON by default. Two sentinel object shapes emit non-literal TypeScript:
- * {@link DataTypeValue} for a DataType instance and {@link ExprValue} for a raw
+ * Config values (`AddBlockInput.config`, `ConfigureBlock` patches, a page's
+ * `permission`) are plain JSON by default, written as literals. Four sentinel
+ * object shapes emit non-literal TypeScript: {@link DataTypeValue} for a
+ * DataType instance, {@link RefValue} for a class of a generated resource,
+ * {@link BlockValue} for a nested block and {@link ExprValue} for a raw
  * expression. Anywhere a catalog field is marked `x-dataType`, pass a
  * {@link DataTypeValue} — not a raw `$expr`.
  *
  * A value of a block's configuration: plain data, never a function or a class
  * instance. `undefined` stands for an absent member, which the builder skips
- * when it writes. The sentinel objects {@link DataTypeValue}, {@link ExprValue},
- * {@link RefValue} and {@link BlockValue} are {@link ConfigObject}s.
+ * when it writes, and which removes the key in a `ConfigureBlock` patch. The
+ * sentinel objects are {@link ConfigObject}s.
  */
 export type ConfigValue =
   | string
@@ -34,16 +36,23 @@ export interface ConfigObject {
  * ```
  */
 export type DataTypeValue = {
-  /** A `DataTypeDescriptor.id` from the catalog, e.g. `"string"` | `"select"`. */
+  /**
+   * A `DataTypeDescriptor.id` from the catalog, e.g. `"string"` | `"select"`.
+   * Any other id is refused with `invalid_config`.
+   */
   $dataType: string;
-  /** The DataType's options; omit for a no-arg `new <DataType>()`. */
+  /**
+   * The DataType's options; omit for a no-arg `new <DataType>()`. A `price`
+   * without a `unit` is written with `unit: "minor"`.
+   */
   config?: ConfigObject;
 };
 
 /**
  * A raw TypeScript expression, emitted verbatim. Required for values the builder
- * cannot model structurally. The referenced symbol must already be importable in
- * the target file; the builder does not add its import.
+ * cannot model structurally. The referenced symbol must already be in scope in
+ * the target file; the builder does not add its import. Page drafts and query
+ * parameters refuse it.
  *
  * dms-assistant's MCP mode rejects `$expr`, because arbitrary code defeats the
  * structured guarantees. Only dms-assistant's Code mode, which edits project
@@ -66,7 +75,8 @@ export type ExprValue = {
  * `as` selects which of the resource's classes: `"dataApi"` (default, the
  * `DataController`), `"table"` (the `Table`), or `"model"` (the `BasicDataModel`).
  * The resource must exist (unknown → `invalid_config`). Unlike `$expr`, this is
- * **allowed in MCP mode**.
+ * **allowed in MCP mode**. A reference to `"table"` or `"model"` reads back as
+ * code, so `BlockNode.lockedOptions` lists its option from then on.
  */
 export type RefValue = {
   $ref: {
@@ -92,8 +102,12 @@ export type RefValue = {
  */
 export type BlockValue = {
   $block: {
-    /** A `BlockTypeDescriptor.type` from the catalog. */
+    /**
+     * A `BlockTypeDescriptor.type` from the catalog. Any other type is refused
+     * with `invalid_config`.
+     */
     type: string;
+    /** The block's options; omit for a factory call with no argument. */
     config?: ConfigObject;
   };
 };

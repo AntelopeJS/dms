@@ -8,8 +8,11 @@ import type { Component, ComponentInfoSerialized } from "../../../component";
  * `{ search }`, the text searched. Action labels receive no parameter.
  */
 export interface TableViewEmptyState {
+  /** An empty text keeps the built-in title. */
   title: string;
+  /** Text under the title. Without it, nothing shows there. */
   description?: string;
+  /** Defaults to the icon of the built-in state. */
   icon?: string;
   /** Link buttons, after the ones the table adds itself. */
   actions?: BlockLinkAction[];
@@ -30,7 +33,8 @@ export interface TableViewEmptyState {
  * keeps "Clear search", "Clear filters" or "Clear filters and search"),
  * `error` when the list failed (it keeps "Try again"). The grid and the
  * `cards` display draw them; the kanban board and a module's own display do
- * not.
+ * not. An `error` wins over `filtered`, which wins over `firstRun`. The archive
+ * keeps the built-in texts when it has no row.
  */
 export interface TableViewEmptyStates {
   firstRun?: TableViewEmptyState;

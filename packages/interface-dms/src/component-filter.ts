@@ -37,7 +37,9 @@ export interface ComponentFilterContext {
 
 /**
  * Adapts a component's serialized options to one request, after its
- * permission has been granted.
+ * permission has been granted. `permissionId` is the id of the component's
+ * position, its parents' ids included. The permission of one of its actions is
+ * `<permissionId>.<action id>`.
  */
 export type ComponentFilter<T> = (
   permissions: Set<string>,

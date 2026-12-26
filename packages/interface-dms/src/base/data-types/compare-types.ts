@@ -29,6 +29,16 @@ function primitiveKind(value: Primitive): string {
   return "object";
 }
 
+/**
+ * The compare modes the DMS registers, for a data type to list in its
+ * `compareModes`. The id each is registered under appears in a filter query
+ * (`filter_status=is:draft`).
+ *
+ * `is`, `is_not`, `include`, `exclude` and the ordering modes read the text of
+ * the filter as the number, boolean, date or `null` it spells, and as text
+ * otherwise. A date is compared as epoch milliseconds, so a type that stores
+ * `Date` values overrides `DataType.filter`, as `DateType` does.
+ */
 export namespace DefaultDataCompareTypes {
   @RegisterDataCompareMode("is")
   export class Is implements DataCompareMode {
@@ -68,6 +78,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * Leaves out a row whose field is empty. Throws when the value is neither a
+   * number nor a date.
+   */
   @RegisterDataCompareMode("greater_than")
   export class GreaterThan implements DataCompareMode {
     filter(
@@ -92,6 +106,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * Leaves out a row whose field is empty. Throws when the value is neither a
+   * number nor a date.
+   */
   @RegisterDataCompareMode("less_than")
   export class LessThan implements DataCompareMode {
     filter(
@@ -116,6 +134,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * Leaves out a row whose field is empty. Throws when the value is neither a
+   * number nor a date.
+   */
   @RegisterDataCompareMode("greater_than_or_equal_to")
   export class GreaterThanOrEqualTo implements DataCompareMode {
     filter(
@@ -140,6 +162,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * Leaves out a row whose field is empty. Throws when the value is neither a
+   * number nor a date.
+   */
   @RegisterDataCompareMode("less_than_or_equal_to")
   export class LessThanOrEqualTo implements DataCompareMode {
     filter(
@@ -164,6 +190,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * The field is `null` or missing. An empty text and an empty list are values,
+   * so they do not count as empty. Takes no value.
+   */
   @RegisterDataCompareMode("is_empty", true)
   export class IsEmpty implements DataCompareMode {
     filter(
@@ -177,6 +207,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * The field holds a value, an empty text or an empty list included. Takes no
+   * value.
+   */
   @RegisterDataCompareMode("is_not_empty", true)
   export class IsNotEmpty implements DataCompareMode {
     filter(
@@ -197,6 +231,10 @@ export namespace DefaultDataCompareTypes {
     return isNumber(bound) ? bound : undefined;
   }
 
+  /**
+   * Takes two numbers or dates split by a comma (`10,20`), both included. Leaves
+   * out a row whose field is empty. Throws for any other value.
+   */
   @RegisterDataCompareMode("is_between")
   export class IsBetween implements DataCompareMode {
     filter(
@@ -226,6 +264,10 @@ export namespace DefaultDataCompareTypes {
     return (proxy as ValueProxy<unknown[]>).default([]);
   }
 
+  /**
+   * The list the field holds has the value. A missing list counts as empty, so
+   * its row is left out.
+   */
   @RegisterDataCompareMode("include")
   export class Include implements DataCompareMode {
     filter(
@@ -242,6 +284,10 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * The list the field holds does not have the value. A missing list counts as
+   * empty, so its row is kept.
+   */
   @RegisterDataCompareMode("exclude")
   export class Exclude implements DataCompareMode {
     filter(
@@ -260,10 +306,15 @@ export namespace DefaultDataCompareTypes {
 
   const REGEX_SPECIAL_CHARS = /[.*+?^${}()|[\]\\]/g;
 
+  /**
+   * Escapes the characters a regular expression gives a meaning to, so a text a
+   * user typed matches itself inside a pattern.
+   */
   export function escapeRegex(str: string): string {
     return str.replace(REGEX_SPECIAL_CHARS, "\\$&");
   }
 
+  /** The text of the field holds the value, upper and lower case alike. */
   @RegisterDataCompareMode("contains")
   export class Contains implements DataCompareMode {
     filter(
@@ -279,6 +330,7 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /** Reverses {@link Contains}, which ignores case. */
   @RegisterDataCompareMode("not_contains")
   export class NotContains implements DataCompareMode {
     filter(
@@ -294,6 +346,11 @@ export namespace DefaultDataCompareTypes {
     }
   }
 
+  /**
+   * One text of the list the field holds contains the value, upper and lower
+   * case alike. {@link Include} needs the whole text to be equal. A missing list
+   * counts as empty, so its row is left out.
+   */
   @RegisterDataCompareMode("array_contains_string")
   export class ArrayContainsString implements DataCompareMode {
     filter(

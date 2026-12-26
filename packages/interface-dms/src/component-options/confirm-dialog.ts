@@ -6,9 +6,14 @@ import type { FormField, FormFieldSerialized } from "./form-field";
 
 /** One dependent a confirmed action affects, listed in its dialog. */
 export interface ConfirmDialogImpact {
+  /** Drawn before the label; an icon name (`i-ph-file`). */
   icon: string;
   /** `$`-prefixed: an i18n key, receiving the dialog's `params`. */
   label: string;
+  /**
+   * How many are affected, drawn at the end of the line. A string is a text,
+   * interpolated like the label. Without it the line shows no count.
+   */
   count?: number | string;
 }
 
@@ -48,6 +53,7 @@ export type ConfirmDialogSecondaryTarget =
 export interface ConfirmDialogSecondaryAction {
   /** Text of the button, interpolated like the dialog's other texts. */
   label: string;
+  /** Drawn before the label; the button has no icon without it. */
   icon?: string;
   /**
    * Its URL is filled in with the dialog's `params` and, on a row action,
@@ -66,17 +72,33 @@ export interface ConfirmDialogSecondaryAction {
  */
 export interface ConfirmDialog {
   title: string;
+  /**
+   * Text under the title. Without it, deleting, archiving or restoring keeps
+   * the text of the built-in dialog.
+   */
   description?: string;
-  /** Values the texts are interpolated with, besides the row's fields. */
+  /**
+   * Values the texts are interpolated with, besides the row's fields: a key
+   * here wins over the row's. Deleting, archiving and restoring also give the
+   * texts `count`, how many rows they run on. A numeric `count` pluralizes the
+   * i18n keys.
+   */
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published interpolation payloads accept application-defined values; no fixed message schema exists here.
   params?: Record<string, unknown>;
-  /** Header icon. */
+  /** Header icon. Defaults to one chosen by `color`. */
   icon?: string;
-  /** Color of the confirm button and the header icon well. */
+  /**
+   * Color of the confirm button and the header icon well. Defaults to
+   * `primary`, or to the color of the built-in dialog when a row is deleted,
+   * archived or restored.
+   */
   color?: ButtonColor;
-  /** Text of the confirm button. */
+  /**
+   * Text of the confirm button. Defaults to "Confirm", or to the text of the
+   * built-in dialog when a row is deleted, archived or restored.
+   */
   confirmLabel?: string;
-  /** Text of the cancel button. */
+  /** Text of the cancel button. Defaults to "Cancel". */
   cancelLabel?: string;
   /** What the action takes with it, listed above the buttons. */
   impact?: ConfirmDialogImpact[];
@@ -127,6 +149,7 @@ export interface ConfirmDialog {
  * action's target URL.
  */
 export interface ConfirmDialogFrom {
+  /** The URL, read with GET. The action does not run when it fails. */
   from: string;
 }
 

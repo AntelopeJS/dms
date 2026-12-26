@@ -11,6 +11,14 @@ import {
 } from "./internal/registry";
 import type { CategoryInfo, ModuleInfo } from "./types";
 
+/**
+ * Registers a module and creates the root its pages sit under, `modules.<id>`
+ * at `/modules/<id>`. Call it before the class of any page that names the
+ * module, which throws on a module it does not find.
+ *
+ * @returns The module's root category
+ * @throws Error when a module is already registered under the same id
+ */
 export function RegisterModule(opts: ModuleInfo): CategoryInfo {
   if (moduleRootCategories.has(opts.id)) {
     throw new Error(`Module "${opts.id}" is already registered.`);
@@ -45,6 +53,11 @@ export function RegisterModule(opts: ModuleInfo): CategoryInfo {
   return moduleRoot;
 }
 
+/**
+ * The root of the application's own pages. It adds no segment to the URL, so a
+ * page under it opens at `/<urlSlug>`. Your own root categories sort in the
+ * menu against its `order` of 1.
+ */
 export const pagesCategory = RootCategory("pages", {
   displayName: "$menu.section.pages",
   urlSlug: "/",
@@ -52,6 +65,10 @@ export const pagesCategory = RootCategory("pages", {
   type: "label",
 });
 
+/**
+ * The modules catalog page (`/modules`). `RegisterModule` creates the root of
+ * each module under it, and only platform owners reach what it holds.
+ */
 export const modulesCategory = RootPageController(
   "modules",
   {

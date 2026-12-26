@@ -4,9 +4,14 @@ import type { ConfigObject } from "./values";
 
 /** One `importOverrides` entry: a pin when `id` is absent, a named connection when it is set. */
 export interface ImportOverrideInput {
+  /** The interface's package name, such as `@antelopejs/interface-database`. */
   interface: string;
   /** The module that provides it; omitted for a connection to a standalone interface. */
   source?: string;
+  /**
+   * The connection's name. An entry the module already holds for the same
+   * interface and `id` with another `source` is refused.
+   */
   id?: string;
 }
 
@@ -19,11 +24,24 @@ export interface ImportOverrideInput {
 export interface ModuleEntryInput {
   /** The module's source, as `antelope.config.ts` spells it. */
   source?: ConfigObject;
-  /** Plain configuration values; merged key by key into an existing entry. */
+  /**
+   * Plain configuration values; merged key by key into an existing entry. A
+   * scalar or an array replaces what the entry holds. Refused with
+   * `invalid_config` where the entry holds a value the builder cannot read,
+   * such as a variable, a spread or a computed name.
+   */
   config?: ConfigObject;
-  /** Config path under the module's `config`, e.g. `url`, to the variable that supplies it. */
+  /**
+   * Config path under the module's `config`, e.g. `url`, to the variable that
+   * supplies it. Each variable is also added to `.env.example` when the project
+   * has one. A variable that already supplies another path is refused.
+   */
   env?: Record<string, string>;
-  /** Added to the module's own; a pin that contradicts an existing one is refused. */
+  /**
+   * Added to the module's own; a pin that contradicts an existing one is
+   * refused. An override without an `id` is written before the named
+   * connections of its interface, so a plain import reaches it.
+   */
   importOverrides?: ImportOverrideInput[];
   /** Merged into the module's own. */
   exportPriority?: Record<string, number>;
@@ -37,13 +55,16 @@ export interface ModuleEntryInput {
 /** Adds a module entry. Refused when the id exists. */
 export interface AddModuleStep {
   op: "AddModule";
+  /** The key of the new entry under `modules`. */
   id: string;
+  /** Needs a `source`. */
   entry: ModuleEntryInput;
 }
 
 /** Merges into an existing module entry. */
 export interface ConfigureModuleStep {
   op: "ConfigureModule";
+  /** The key of the entry under `modules`. */
   id: string;
   entry: ModuleEntryInput;
 }
@@ -53,7 +74,10 @@ export interface ConfigureModuleStep {
  * takes it: a root of the dashboard's modules at `/modules/<id>`, which only the platform owner reaches.
  */
 export interface LocalModuleRoot {
-  /** A slug no `RegisterModule` call of the project registers yet: it is the root's path segment. */
+  /**
+   * A slug no `RegisterModule` call of the project registers yet: it is the root's path segment.
+   * Lowercase letters, digits and dashes only.
+   */
   id: string;
   title: string;
   icon: string;
@@ -72,10 +96,15 @@ export interface LocalModuleRoot {
  */
 export interface CreateLocalModuleStep {
   op: "CreateLocalModule";
+  /** The key of the new entry under `modules`. Refused when it exists. */
   id: string;
+  /** Stays inside the project. Refused when something exists there. */
   path: string;
+  /** Its `source` is ignored: the step writes the entry's own, for `path`. */
   entry?: ModuleEntryInput;
+  /** The connection whose tables the module holds. */
   connection?: string;
+  /** The DMS module root the module registers; none when absent. */
   root?: LocalModuleRoot;
 }
 
@@ -85,16 +114,20 @@ export interface CreateLocalModuleStep {
  */
 export interface RemoveModuleStep {
   op: "RemoveModule";
+  /** The key of the entry under `modules`. */
   id: string;
 }
 
 /** Removes the named connection `id` to `interface` from every module's `importOverrides`. */
 export interface RemoveConnectionStep {
   op: "RemoveConnection";
+  /** The interface's package name, such as `@antelopejs/interface-database`. */
   interface: string;
+  /** The connection's name, as {@link ImportOverrideInput} sets it. */
   id: string;
 }
 
+/** One edit of `antelope.config.ts`, told apart by its `op`. */
 export type ProjectConfigStep =
   | AddModuleStep
   | ConfigureModuleStep
@@ -116,9 +149,15 @@ export interface CreateLocalModuleOpts extends ProjectConfigOpts {
   root?: LocalModuleRoot;
 }
 
-/** A variable's development value, sent with the batch that maps it. */
+/**
+ * A variable's development value, sent with the batch that maps it. Refused in a git repository
+ * that does not ignore `.env`, and when the environment that started the project holds another
+ * value for the variable.
+ */
 export interface ProjectVariable {
+  /** One of the variables the steps map in their `env`. */
   name: string;
+  /** Refused when empty, or when it holds `"` or a line break. */
   value: string;
 }
 
@@ -136,6 +175,10 @@ export interface ConfigureProjectOpts extends ProjectConfigOpts {
 
 /** The files a project-config operation wrote, or would write. */
 export interface ProjectConfigResult {
+  /**
+   * Absolute paths, `.env.example` among them when it gets a line. A `.env`
+   * the call wrote is not listed.
+   */
   files: string[];
 }
 

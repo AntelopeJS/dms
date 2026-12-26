@@ -71,10 +71,13 @@ export interface BannerContent {
   title?: BlockText;
   /** A string or a `ComposedText`, like `title`. */
   description?: BlockText;
+  /** Colour of the banner, which also picks its icon. Defaults to `info`. */
   tone?: BannerTone;
   /** Overrides the tone's icon. */
   icon?: string;
+  /** Defaults to `md`. */
   size?: BannerSize;
+  /** Buttons on the right; the last one is drawn as the main action. */
   actions?: BannerAction[];
   /** Adds a close button; the dismissal is remembered. */
   dismissible?: boolean;
@@ -105,6 +108,7 @@ export interface BannerProps extends BaseComponentProps, BannerContent {
    * to refresh: see `BlockFunctions.REFRESH_PAGE`.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
   /** Id of the PeriodSelector whose period is sent to `fetchUrl`. */
   periodScope?: string;
@@ -154,16 +158,28 @@ export function Banner(options?: BannerProps): ComponentBuilder<BannerProps> {
 
 /** The options `Banner` accepts. */
 export const BannerSchema = z.object({
-  title: ui(blockTextSchema().optional(), {
-    label: "Title",
-    group: "content",
-    widget: "text",
-  }),
-  description: ui(blockTextSchema().optional(), {
-    label: "Description",
-    group: "content",
-    widget: "textarea",
-  }),
+  title: ui(
+    blockTextSchema()
+      .optional()
+      .describe(
+        "First line of the banner; text may start with `$` to name a translation key.",
+      ),
+    {
+      label: "Title",
+      group: "content",
+      widget: "text",
+    },
+  ),
+  description: ui(
+    blockTextSchema()
+      .optional()
+      .describe("Line under the title, explaining the notice."),
+    {
+      label: "Description",
+      group: "content",
+      widget: "textarea",
+    },
+  ),
   actions: blockActionsOption(
     "Buttons on the right; the last one is the main action.",
   ),

@@ -24,7 +24,9 @@ export type LiveToggleVariant = (typeof LIVE_TOGGLE_VARIANTS)[number];
 export const LIVE_TOGGLE_SIZES = ["xs", "sm", "md"] as const;
 export type LiveToggleSize = (typeof LIVE_TOGGLE_SIZES)[number];
 
+/** The options `LiveToggle` takes. */
 export interface LiveToggleProps extends BaseComponentProps {
+  /** Defaults to `right`. */
   align?: LiveToggleAlign;
   /**
    * Shows how long ago the page last read its data ("updated 12 s ago"),
@@ -81,11 +83,17 @@ export function LiveToggle(
 
 /** The options `LiveToggle` accepts. */
 export const LiveToggleSchema = z.object({
-  align: ui(z.enum(LIVE_TOGGLE_ALIGNS).optional(), {
-    label: "Alignment",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  align: ui(
+    z
+      .enum(LIVE_TOGGLE_ALIGNS)
+      .optional()
+      .describe("Where the toggle sits in its row; right when left out."),
+    {
+      label: "Alignment",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   showUpdatedAt: ui(
     z
       .boolean()
@@ -93,16 +101,32 @@ export const LiveToggleSchema = z.object({
       .describe("Shows how long ago the page last read its data."),
     { label: "Show the last update", group: "appearance", widget: "switch" },
   ),
-  variant: ui(z.enum(LIVE_TOGGLE_VARIANTS).optional(), {
-    label: "Variant",
-    group: "appearance",
-    widget: "segmented",
-  }),
-  size: ui(z.enum(LIVE_TOGGLE_SIZES).optional(), {
-    label: "Size",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  variant: ui(
+    z
+      .enum(LIVE_TOGGLE_VARIANTS)
+      .optional()
+      .describe(
+        "Segmented, the default, shows Live and Pause side by side; pill shows a Live tag beside a Pause button.",
+      ),
+    {
+      label: "Variant",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
+  size: ui(
+    z
+      .enum(LIVE_TOGGLE_SIZES)
+      .optional()
+      .describe(
+        "How large the toggle is; the size of the page toolbar around it, or small, when left out.",
+      ),
+    {
+      label: "Size",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   missedLabel: ui(
     z
       .string()

@@ -9,4 +9,5 @@ export type { Tone } from "../../tones";
  */
 export const ICON_TONES = [...TONES, "muted"] as const;
 
+/** See {@link ICON_TONES}. */
 export type IconTone = (typeof ICON_TONES)[number];

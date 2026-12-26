@@ -35,7 +35,9 @@ export type MeterSize = (typeof METER_SIZES)[number];
 
 /** One stacked fill of a meter. */
 export interface MeterSegment {
+  /** Amount in the unit of the meter's `max`. */
   value: number;
+  /** Defaults to `primary`. */
   tone?: MeterTone;
   /**
    * Legend text ("6 members"): a literal, a `$`-prefixed i18n key, or a
@@ -69,6 +71,7 @@ export interface MeterProps extends BaseComponentProps {
   warnAt?: number;
   /** Percent of `max` from which the fill turns error. */
   errorAt?: number;
+  /** Defaults to `sm`. */
   size?: MeterSize;
   /**
    * Endpoint answering an object with any of `{ value, max, segments, hint,
@@ -78,6 +81,7 @@ export interface MeterProps extends BaseComponentProps {
    * the page URL, as in `BlockItemsSource.fetchUrl`.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
   /**
    * Id of the `PeriodSelector` the figures follow, as in
@@ -147,11 +151,16 @@ export const MeterSchema = z.object({
     label: "Label",
     group: "content",
   }),
-  hint: ui(blockTextSchema().optional(), {
-    label: "Hint",
-    group: "content",
-    widget: "text",
-  }),
+  hint: ui(
+    blockTextSchema()
+      .optional()
+      .describe('Dimmed note after the label, such as "8 in use, 2 free".'),
+    {
+      label: "Hint",
+      group: "content",
+      widget: "text",
+    },
+  ),
   value: ui(z.number().optional().describe("How much of the bar is filled."), {
     label: "Value",
     group: "data",
@@ -163,30 +172,62 @@ export const MeterSchema = z.object({
     widget: "number",
     min: 0,
   }),
-  segments: ui(z.array(MeterSegmentSchema).optional(), {
-    label: "Segments",
-    group: "data",
-  }),
-  legend: ui(z.boolean().optional(), {
-    label: "Show legend",
-    group: "appearance",
-    widget: "switch",
-  }),
-  format: ui(z.enum(METER_FORMATS).optional(), {
-    label: "Value text",
-    group: "appearance",
-    widget: "segmented",
-  }),
-  valueLabel: ui(blockTextSchema().optional(), {
-    label: "Custom value text",
-    group: "content",
-    widget: "text",
-  }),
-  tone: ui(toneEnum(METER_TONES).optional(), {
-    label: "Tone",
-    group: "appearance",
-    widget: "select",
-  }),
+  segments: ui(
+    z
+      .array(MeterSegmentSchema)
+      .optional()
+      .describe(
+        "Several amounts stacked in one bar, in order; they replace the value.",
+      ),
+    {
+      label: "Segments",
+      group: "data",
+    },
+  ),
+  legend: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("Names the segments under the bar; off when left out."),
+    {
+      label: "Show legend",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
+  format: ui(
+    z
+      .enum(METER_FORMATS)
+      .optional()
+      .describe(
+        "How the amount is written beside the label; as a fraction (8 / 10) when left out.",
+      ),
+    {
+      label: "Value text",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
+  valueLabel: ui(
+    blockTextSchema()
+      .optional()
+      .describe("Text shown in place of the written amount."),
+    {
+      label: "Custom value text",
+      group: "content",
+      widget: "text",
+    },
+  ),
+  tone: ui(
+    toneEnum(METER_TONES)
+      .optional()
+      .describe("Colour of the bar for a single value; primary when left out."),
+    {
+      label: "Tone",
+      group: "appearance",
+      widget: "select",
+    },
+  ),
   warnAt: ui(
     z
       .number()
@@ -217,11 +258,17 @@ export const MeterSchema = z.object({
       max: 100,
     },
   ),
-  size: ui(z.enum(METER_SIZES).optional(), {
-    label: "Size",
-    group: "appearance",
-    widget: "segmented",
-  }),
+  size: ui(
+    z
+      .enum(METER_SIZES)
+      .optional()
+      .describe("Height of the bar: 4, 6 (when left out) or 8 pixels."),
+    {
+      label: "Size",
+      group: "appearance",
+      widget: "segmented",
+    },
+  ),
   fetchUrl: blockFetchUrlOption(
     "Where the figures come from.",
     "periodScope",

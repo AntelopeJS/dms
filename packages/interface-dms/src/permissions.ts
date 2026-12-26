@@ -9,19 +9,41 @@ import {
   type PermissionsResolverContext,
 } from "./permissions-resolver";
 
+/** What {@link RegisterPermission} takes. */
 export interface Permission {
+  /**
+   * Dot-separated. For a page or one of its components, the page's `fullId`,
+   * each component id down to it, then the action id. A grant counts for
+   * nothing without the registered ids above it (`pages` for `pages.sales`).
+   */
   id: string;
+  /** Label in the roles editor. Accepts an i18n key. */
   title: string;
+  /**
+   * Shown on the cards of the roles editor's areas, `i-ph-squares-four` without
+   * one.
+   */
   icon?: string;
+  /** Shown on the same cards as `icon`. Accepts an i18n key. */
   description?: string;
   /**
    * Permission ids this one needs to be of any use. The roles editor grants
    * them with it, and a role is saved with them and the ids they sit under.
+   * Revoking one of them there revokes this one too. An id that nothing
+   * registered counts as held.
    */
   dependencies?: string[];
+  /**
+   * Whether every caller holds the permission without a role. The roles editor
+   * then hides it, and no permissions resolver can take it away.
+   */
   defaultGranted?: boolean;
 }
 
+/**
+ * One level of the registered permissions, keyed by the next dot-separated
+ * segment of their ids. `data` is absent on a level that only holds children.
+ */
 export type PermissionTree = {
   data?: Permission;
   children: Record<string, PermissionTree>;
@@ -36,13 +58,19 @@ export namespace internal {
   >();
 }
 
+/**
+ * Adds a permission to the grantable tree, for a capability that has no page or
+ * component behind it: those register their own. Pass the same value as `id`
+ * and `permission.id`, since lookups read the first and the tree the second.
+ */
 export const RegisterPermission = (id: string, permission: Permission) => {
   internal.RegisterPermission.register(id, permission);
 };
 
 /**
  * Drop a permission from the grantable tree. Used when a registration is undone
- * while the process keeps running — a page extension whose module stopped.
+ * while the process keeps running — a page extension whose module stopped. A
+ * permission left registered stays offered in the roles editor.
  */
 export const UnregisterPermission = (id: string) => {
   internal.RegisterPermission.unregister(id);
@@ -50,21 +78,31 @@ export const UnregisterPermission = (id: string) => {
 
 const moduleScopedPermissionIds = new Set<string>();
 
+/**
+ * Makes `id`, and every id under it, refused to everyone but the holders of
+ * `*`, whatever their roles grant. Pages and categories inside a module or
+ * declared `ownerOnly` are marked when they register, so call it only for ids
+ * built another way.
+ */
 export function MarkModuleScopedPermission(id: string): void {
   moduleScopedPermissionIds.add(id);
 }
 
+/** Removes the mark of this exact id. A mark on an id above it still counts. */
 export function UnmarkModuleScopedPermission(id: string): void {
   moduleScopedPermissionIds.delete(id);
 }
 
+/** Whether `id`, or an id it sits under, is marked as module-scoped. */
 export function IsModuleScopedPermission(id: string): boolean {
   return [id, ...permissionIdAncestors(id)].some((candidate) =>
     moduleScopedPermissionIds.has(candidate),
   );
 }
+/** Resolves to `undefined` for an id that nothing registered. */
 export const GetPermission =
   InterfaceFunction<(id: string) => Permission | undefined>();
+/** Every registered permission, keyed by the first segment of its id. */
 export const GetPermissions =
   InterfaceFunction<() => Record<string, PermissionTree>>();
 
@@ -129,7 +167,8 @@ export async function GetEffectiveUserPermissions(
 /**
  * Whether `permissions` grants every permission id: it holds the `*` that
  * {@link GetUserPermissions} gives the platform owner, or that a permissions
- * resolver added. A role that stores `*` grants nothing through it.
+ * resolver added. A role that stores `*` grants nothing through it. Call it
+ * where no single id is at stake, as for an action that declares no permission.
  */
 export function GrantsEveryPermission(
   permissions: ReadonlySet<string>,
@@ -143,6 +182,10 @@ export function GrantsEveryPermission(
  * it sits under) and `dependencies` are held too — a table's delete action
  * grants nothing without its table, its page and its list, its edit nothing
  * without the view that loads the row.
+ *
+ * An ancestor or a dependency that nothing registered counts as held. A
+ * module-scoped id is granted by the `*` wildcard only, even when it is
+ * `defaultGranted`.
  */
 export async function HasPermission(
   permissions: Set<string>,

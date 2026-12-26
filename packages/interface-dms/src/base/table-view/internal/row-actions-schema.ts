@@ -4,12 +4,20 @@ import type { CustomRowAction, RowActionRule } from "../../types/row-action";
 import type { TableViewRowActionOptions } from "../options";
 
 const rowActionConfigSchema = z.object({
-  isEnabled: z.boolean().optional(),
-  isVisible: z.boolean().optional(),
-  rule: ui(opaqueOption<RowActionRule>().optional(), {
-    label: "Rule",
-    widget: "json",
-  }),
+  isEnabled: z
+    .boolean()
+    .optional()
+    .describe("Turns the action off when `false`. On by default."),
+  isVisible: z
+    .boolean()
+    .optional()
+    .describe("Draws the action as an icon on the row, not in its ⋯ menu."),
+  rule: ui(
+    opaqueOption<RowActionRule>()
+      .optional()
+      .describe("Which rows offer the action: a rule on their fields."),
+    { label: "Rule", widget: "json" },
+  ),
 });
 
 interface RowActionDefaults {
@@ -55,16 +63,26 @@ export const rowActionsSchema = z.object({
     note: "Offered while ghost delete is on.",
   }),
   copyLink: rowActionOption("Copy link", 10),
-  hasSelection: ui(z.boolean().optional(), {
-    label: "Row selection",
-    order: 11,
-    group: "features",
-    widget: "switch",
-  }),
-  custom: ui(opaqueOption<CustomRowAction[]>().optional(), {
-    label: "Custom actions",
-    hidden: true,
-  }),
+  hasSelection: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "A checkbox on each row, to delete, archive, restore or export several at once. Off by default.",
+      ),
+    {
+      label: "Row selection",
+      order: 11,
+      group: "features",
+      widget: "switch",
+    },
+  ),
+  custom: ui(
+    opaqueOption<CustomRowAction[]>()
+      .optional()
+      .describe("Actions a module adds to the rows."),
+    { label: "Custom actions", hidden: true },
+  ),
   menuLabel: ui(
     z
       .string()

@@ -18,6 +18,7 @@ export type ComponentAccess = "own" | "withheld";
  */
 export interface ComponentTreeNode {
   component: Component;
+  /** The page's permission id, then the path of ids down to the position. */
   permissionId: string;
   /** 0 for the component the page declares, 1 for its children, and so on. */
   depth: number;
