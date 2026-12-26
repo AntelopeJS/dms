@@ -5,7 +5,7 @@ import {
 } from "@antelopejs/interface-database-decorators";
 import { AiExclusion, aiExclusionsTableName } from "../tables";
 
-class AiExclusionModel extends BasicDataModel(
+export class AiExclusionModel extends BasicDataModel(
   AiExclusion,
   aiExclusionsTableName,
 ) {}

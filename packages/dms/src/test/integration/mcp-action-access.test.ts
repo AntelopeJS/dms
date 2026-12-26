@@ -1,4 +1,7 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { expect } from "chai";
+import { McpActionProposalModel } from "../../db";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
 import {
   restoreAiConfig,
@@ -7,9 +10,11 @@ import {
 } from "../helpers/action-tools";
 import {
   callTool,
+  freshTenantId,
   listedTools,
   newMember,
   SALES_PAGE,
+  sameUserIn,
 } from "../helpers/data-tools";
 import {
   ACT,
@@ -148,6 +153,26 @@ async function requiresThePageAndTableAPermission(): Promise<void> {
   expect(refusalCode(answer)).to.equal("no_page");
 }
 
+async function leavesNoProposalOfADeletedWorkspace(): Promise<void> {
+  const deleted = await newMember(freshTenantId("deleted"), "owner");
+  const other = await sameUserIn(deleted, freshTenantId("kept"), "owner");
+  const proposalsIn = (tenantId: string) =>
+    GetModel(McpActionProposalModel, tenantId).getAll();
+  for (const owner of [deleted, other]) {
+    const { token } = await actionTokenOf(owner, "read-write");
+    await proposed(token, {
+      actionId: await actionId(token, SALES_PAGE, "add"),
+      input: { values: { label: "zq-new", amount: 1 } },
+    });
+    expect(await proposalsIn(owner.tenantId)).to.have.length(1);
+  }
+
+  await ExecuteHooks(Hook.TENANT_DELETED, deleted.tenantId);
+
+  expect(await proposalsIn(deleted.tenantId)).to.deep.equal([]);
+  expect(await proposalsIn(other.tenantId)).to.have.length(1);
+}
+
 describe("[integration] /dms/mcp dashboard actions: access and catalogue", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -199,4 +224,9 @@ describe("[integration] /dms/mcp dashboard actions: access and catalogue", funct
       requiresThePageAndTableAPermission,
     );
   });
+
+  it(
+    "leaves no proposal of a deleted workspace, and those of another (fails when the deletion leaves them to the nightly purge, or deletes them by member)",
+    leavesNoProposalOfADeletedWorkspace,
+  );
 });
