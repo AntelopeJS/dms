@@ -73,6 +73,7 @@
   },
   "scripts": {
     "build": "pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build && rimraf dist && antelopejs-tsc && tsc-alias && tsc -p e2e/tsconfig.types.json",
+    "compile": "pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design exec antelopejs-tsc && antelopejs-tsc",
     "dev": "ajs project run --inspect -w -p playground",
     "frontend:dev": "pnpm --dir playground frontend:dev",
     "frontend:build": "pnpm --dir playground frontend:build",

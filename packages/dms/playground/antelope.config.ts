@@ -3,9 +3,10 @@ import { defineConfig } from "@antelopejs/interface-core/config";
 const preferredApiPort = process.env.PORT ?? "5010";
 const dmsClientUrl = process.env.DMS_CLIENT_BASE_URL;
 const dmsModuleRoot = process.env.DMS_MODULE_ROOT ?? "..";
+const dmsReloadCommand = process.env.DMS_PREBUILT ? [] : ["pnpm compile"];
 const dmsInstallCommand = process.env.DMS_PREBUILT
   ? []
-  : ["pnpm build", "pnpm --dir playground build"];
+  : [...dmsReloadCommand, "pnpm --dir playground compile"];
 
 export default defineConfig({
   name: "test",
@@ -21,6 +22,7 @@ export default defineConfig({
         path: dmsModuleRoot,
         watchDir: ["src"],
         installCommand: dmsInstallCommand,
+        reloadCommand: dmsReloadCommand,
       },
       config: {
         homepage: "/examples/overview",
@@ -52,7 +54,7 @@ export default defineConfig({
         type: "local",
         path: ".",
         watchDir: ["src"],
-        reloadCommand: ["pnpm exec tsc"],
+        reloadCommand: ["pnpm compile"],
       },
     },
     mongodb: {
