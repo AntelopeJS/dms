@@ -1,6 +1,5 @@
 import { IsHTTPResult } from "@antelopejs/interface-api";
 import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import cron, { type ScheduledTask } from "node-cron";
@@ -21,6 +20,7 @@ import { completeInviteResolution } from "@antelopejs/interface-dms/invite-resol
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
 import { getRowInstance } from "@antelopejs/interface-dms/utils/internal/row-instance";
 import { shareReads } from "../utils";
+import { logCronFailure } from "./failure-log";
 
 export const CLEANUP_USER_INVITES_CRON_NAME = "cleanup-user-invites";
 const CLEANUP_USER_INVITES_SCHEDULE = "0 3 * * *";
@@ -55,7 +55,7 @@ async function removeInvitesOf(
         if (current.completed || (await model.claim(current)))
           await completeStoredInviteResolution(current);
       } catch (error) {
-        Logging.Error(incompleteMessage(current), error);
+        logCronFailure(incompleteMessage(current), error);
         failures.push(error);
       }
     }
@@ -71,7 +71,7 @@ async function removeInvitesOf(
     );
   } catch (error) {
     if (!failures.includes(error))
-      Logging.Error(
+      logCronFailure(
         `Invite resolutions of workspace '${tenantId}' remain incomplete:`,
         error,
       );
@@ -90,7 +90,7 @@ async function completeResolutions(
   for (const resolution of resolutions) {
     if (onlyRemovesInvite(resolution)) continue;
     await completeInviteResolution(resolution).catch((error: unknown) => {
-      Logging.Error(incompleteMessage(resolution), error);
+      logCronFailure(incompleteMessage(resolution), error);
     });
   }
 }
@@ -138,7 +138,7 @@ async function settleExpiredRows(rows: UserInvite[]): Promise<void> {
   const decidedMeanwhile = await storedResolutions([...failures.keys()]);
   for (const [id, error] of failures) {
     if (!decidedMeanwhile.has(id))
-      Logging.Error("Invite expiry decision failed:", error);
+      logCronFailure("Invite expiry decision failed:", error);
   }
   await completeResolutions(
     expired.flatMap(({ id }) => {
@@ -195,7 +195,7 @@ export function scheduleCleanupUserInvites(): ScheduledTask {
   return cron.schedule(CLEANUP_USER_INVITES_SCHEDULE, () => {
     void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
       (error: unknown) => {
-        Logging.Error(
+        logCronFailure(
           `Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`,
           error,
         );

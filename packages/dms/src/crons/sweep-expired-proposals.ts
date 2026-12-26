@@ -1,5 +1,4 @@
 import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
@@ -13,6 +12,7 @@ import {
   type Proposer,
   unrunEventsOf,
 } from "../db";
+import { logCronFailure } from "./failure-log";
 
 export const SWEEP_EXPIRED_PROPOSALS_CRON_NAME = "sweep-expired-proposals";
 
@@ -92,7 +92,7 @@ export function scheduleSweepExpiredProposals(): ScheduledTask {
       SWEEP_EXPIRED_PROPOSALS_CRON_NAME,
       runSweepExpiredProposals,
     ).catch((error: unknown) => {
-      Logging.Error(
+      logCronFailure(
         `Cron '${SWEEP_EXPIRED_PROPOSALS_CRON_NAME}' failed:`,
         error,
       );

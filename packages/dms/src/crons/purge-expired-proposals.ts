@@ -1,9 +1,9 @@
 import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import cron, { type ScheduledTask } from "node-cron";
 import { McpActionProposalModel, PROPOSAL_UNDO_WINDOW_MS } from "../db";
+import { logCronFailure } from "./failure-log";
 
 export const PURGE_EXPIRED_PROPOSALS_CRON_NAME = "purge-expired-proposals";
 
@@ -28,7 +28,7 @@ export function schedulePurgeExpiredProposals(): ScheduledTask {
       PURGE_EXPIRED_PROPOSALS_CRON_NAME,
       runPurgeExpiredProposals,
     ).catch((error: unknown) => {
-      Logging.Error(
+      logCronFailure(
         `Cron '${PURGE_EXPIRED_PROPOSALS_CRON_NAME}' failed:`,
         error,
       );
