@@ -1,6 +1,7 @@
 import { assert } from "@antelopejs/interface-api-util";
 import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getAuthConfig } from "../../config";
+import { hasLiveValidationCode } from "../../utils";
 import { authSchema } from "../../validation";
 
 export async function verifyEmail(
@@ -19,13 +20,7 @@ export async function verifyEmail(
     400,
     "error.invalid_token",
   );
-  assert(
-    user.validationRequestedAt &&
-      Date.now() - user.validationRequestedAt.getTime() <
-        config.emailValidationTokenLifetime,
-    400,
-    "error.token_expired",
-  );
+  assert(hasLiveValidationCode(user), 400, "error.token_expired");
 
   user.isValidated = true;
   user.validationToken = null;

@@ -20,6 +20,7 @@ beforeEach(() => {
   }));
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: { value: false } }));
   vi.stubGlobal("usePermissions", () => ({ loadPermissions: vi.fn() }));
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: { dms: {} } }));
 });
 
 afterEach(() => {
@@ -138,5 +139,71 @@ describe("auth middleware", () => {
       path: "/auth",
       query: { redirect: "/projects/project" },
     });
+  });
+});
+
+describe("auth middleware, for a signed-in user whose email is not validated", () => {
+  function signInUnvalidated(mustValidateEmail: boolean) {
+    vi.stubGlobal("useDmsRuntimeConfig", () => ({
+      public: { dms: { mustValidateEmail } },
+    }));
+    vi.stubGlobal("useDmsUserSession", () => ({
+      loggedIn: { value: true },
+      user: { value: { isValidated: false } },
+    }));
+  }
+
+  it("goes to the validation of a private page's link, though the page the layout hides from them raised a 404", async () => {
+    signInUnvalidated(true);
+    pageError.value = { statusCode: 404 };
+    const middleware = await loadMiddleware();
+
+    await middleware(privateRoute, privateRoute);
+
+    expect(navigateDms.mock.calls).toEqual([
+      [{ path: "/auth/validate", query: { redirect: "/projects/project" } }],
+    ]);
+  });
+
+  it("comes back to the page they asked for, when the route moved on while the middleware waited", async () => {
+    signInUnvalidated(true);
+    const to = { ...privateRoute };
+    vi.stubGlobal("useSiteLayout", () => ({
+      siteLayout: { value: undefined },
+      loadSiteLayout: async () => {
+        to.path = to.fullPath = "/first-public-page";
+      },
+      findMatchingRoute: () => ({ metadata: {} }),
+    }));
+    const middleware = await loadMiddleware();
+
+    await middleware(to, privateRoute);
+
+    expect(navigateDms).toHaveBeenCalledWith({
+      path: "/auth/validate",
+      query: { redirect: "/projects/project" },
+    });
+  });
+
+  it("reads a public page", async () => {
+    signInUnvalidated(true);
+    vi.stubGlobal("useSiteLayout", () => ({
+      siteLayout: { value: {} },
+      findMatchingRoute: () => ({ metadata: { publicAccess: true } }),
+    }));
+    const middleware = await loadMiddleware();
+
+    await middleware(privateRoute, privateRoute);
+
+    expect(navigateDms).not.toHaveBeenCalled();
+  });
+
+  it("opens the page where emails are not validated", async () => {
+    signInUnvalidated(false);
+    const middleware = await loadMiddleware();
+
+    await middleware(privateRoute, privateRoute);
+
+    expect(navigateDms).not.toHaveBeenCalled();
   });
 });

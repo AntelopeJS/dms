@@ -44,7 +44,7 @@ import {
 } from "../../../hooks";
 import { deleteUserExportsInTenant } from "../../../utils";
 import { accountDeletionSchema } from "../../../validation";
-import { assertCurrentPassword } from "./current-password";
+import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
 import {
   type AccountExport,
   type AccountInviteSource,
@@ -168,6 +168,7 @@ export async function loadAccountExport(user: User): Promise<AccountExport> {
     ]);
   return buildAccountExport({
     user,
+    hasPassword: await hasPassword(user),
     notificationPreferences: preferences?.preferences ?? {},
     memberships,
     notifications,
@@ -208,7 +209,7 @@ export async function loadDeletionImpact(
     ]);
   return {
     email: user.email,
-    hasPassword: !!user.password,
+    hasPassword: await hasPassword(user),
     memberships: memberships.length,
     sessions: sessions.length,
     notifications: notifications.all,
@@ -382,9 +383,7 @@ export async function requestAccountDeletion(
 ): Promise<AccountDeletionResult> {
   const userModel = GetModel(UserModel);
   const stored = await requireStoredUser(user);
-  if (stored.password) {
-    await assertCurrentPassword(userModel, stored, input.password);
-  }
+  await assertCurrentPasswordIfSet(userModel, stored, input.password);
   assert(
     isDeletionConfirmed(stored, input.confirmation),
     HTTP_BAD_REQUEST,

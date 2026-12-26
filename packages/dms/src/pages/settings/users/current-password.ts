@@ -32,6 +32,27 @@ async function claimAttempt(userId: string, now: Date): Promise<void> {
   assertTriesLeft(tries, 0);
 }
 
+export async function hasPassword(user: User): Promise<boolean> {
+  if (!user.password) return false;
+  const isHashOfNull = await user.testHashAsync("password", null);
+  return !isHashOfNull;
+}
+
+async function assertPasswordOf(
+  stored: User,
+  password: string | undefined,
+  now: Date,
+): Promise<void> {
+  assert(password, HTTP_BAD_REQUEST, INVALID_CURRENT_PASSWORD);
+  await claimAttempt(stored._id, now);
+  assert(
+    await stored.testHashAsync("password", password),
+    HTTP_BAD_REQUEST,
+    INVALID_CURRENT_PASSWORD,
+  );
+  await GetModel(SignInAttemptsModel).clearCurrentPasswordAttempts(stored._id);
+}
+
 /**
  * Proves the caller knows the account password. The stored row is re-read:
  * the guard's copy may predate a change made by another session. Every check
@@ -50,15 +71,12 @@ export async function assertCurrentPassword(
   now = new Date(),
 ): Promise<void> {
   const stored = await userModel.get(user._id);
-  assert(stored?.password, HTTP_BAD_REQUEST, "error.password_not_set");
-  assert(password, HTTP_BAD_REQUEST, INVALID_CURRENT_PASSWORD);
-  await claimAttempt(stored._id, now);
   assert(
-    await stored.testHashAsync("password", password),
+    stored && (await hasPassword(stored)),
     HTTP_BAD_REQUEST,
-    INVALID_CURRENT_PASSWORD,
+    "error.password_not_set",
   );
-  await GetModel(SignInAttemptsModel).clearCurrentPasswordAttempts(stored._id);
+  await assertPasswordOf(stored, password, now);
 }
 
 /**
@@ -71,6 +89,6 @@ export async function assertCurrentPasswordIfSet(
   password: string | undefined,
 ): Promise<void> {
   const stored = await userModel.get(user._id);
-  if (!stored?.password) return;
-  await assertCurrentPassword(userModel, user, password);
+  if (!stored || !(await hasPassword(stored))) return;
+  await assertPasswordOf(stored, password, new Date());
 }

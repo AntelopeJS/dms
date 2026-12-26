@@ -205,8 +205,16 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/request-email-verification")
-  requestEmailVerification(@AuthRawUser() user: User): Promise<void> {
-    return authRoutes.requestEmailVerification(this.userModel, user);
+  async requestEmailVerification(
+    @AuthRawUser() user: User,
+    @JSONBody() body: unknown,
+  ): Promise<void> {
+    const request = assertValidation(body, (value) =>
+      authSchema.requestEmailVerification.parse(value),
+    );
+    if (request?.keep_live_code && authRoutes.hasLiveValidationCode(user))
+      return;
+    await authRoutes.requestEmailVerification(this.userModel, user);
   }
 
   @Post("/forgot-password")

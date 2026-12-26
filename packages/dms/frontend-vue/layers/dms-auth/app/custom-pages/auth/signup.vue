@@ -80,7 +80,6 @@ function closedInvitationOf(
 }
 
 const { locale, locales, setLocale } = useI18n();
-const config = useDmsRuntimeConfig();
 const homepage = useHomepage();
 const dmsApp = useDmsApp();
 const { formError, clearFormError, showError } = useAuthFormError();
@@ -173,11 +172,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     });
     isRegistered.value = true;
 
-    await dmsApp.runWithContext(() =>
-      usePostLoginRedirect(
-        config.public.dms.mustValidateEmail ? "/auth/validate" : homepage,
-      ),
-    );
+    await dmsApp.runWithContext(() => usePostLoginRedirect(homepage));
   } catch (error: unknown) {
     const closed = closedInvitationOf(error);
     if (closed) {

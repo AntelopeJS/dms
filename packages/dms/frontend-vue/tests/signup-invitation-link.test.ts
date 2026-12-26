@@ -57,7 +57,7 @@ function installRuntime() {
     setLocale,
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
-    public: { dms: { mustValidateEmail: false } },
+    public: { dms: { mustValidateEmail: true } },
   }));
   vi.stubGlobal("useHomepage", () => "/");
   vi.stubGlobal("useDmsApp", () => ({
@@ -210,7 +210,7 @@ it.each<Query>([{}, { lang: "en" }, { lang: "de" }, { lang: ["fr", "en"] }])(
   },
 );
 
-it("checks the invitation no more once the registration consumed it (fails when the sign-in's move to the new account's data reads the check again, which answers that the invitation is used)", async () => {
+it("opens the homepage with no validation round, and checks the invitation no more once the registration consumed it (fails when the sign-in's move to the new account's data reads the check again, which answers that the invitation is used)", async () => {
   const register = vi.fn().mockResolvedValue({});
   vi.stubGlobal("$fetch", register);
   const Form = defineComponent({
@@ -234,7 +234,8 @@ it("checks the invitation no more once the registration consumed it (fails when 
   const runtime = browserRuntime(app);
   const scopeTo = (scope: string) =>
     app.runWithContext(() => engine.setDmsAsyncDataScope(scope));
-  vi.stubGlobal("usePostLoginRedirect", async () => scopeTo("account-2"));
+  const openDashboard = vi.fn(async () => scopeTo("account-2"));
+  vi.stubGlobal("usePostLoginRedirect", openDashboard);
   route.query = { token: "invite-token", email: "new@local.test" };
   app.config.globalProperties.$t = (key: string) => key;
   for (const name of [
@@ -263,6 +264,7 @@ it("checks the invitation no more once the registration consumed it (fails when 
     expect.objectContaining({ method: "POST" }),
   );
   expect(runtime.asyncDataScope).toBe("account-2");
+  expect(openDashboard).toHaveBeenCalledWith("/");
   expect(authFetch).toHaveBeenCalledTimes(1);
   expect(host.textContent).toContain(FORM_TITLE);
   expect(host.querySelector('[data-testid="signup-checking-invitation"]')).toBe(

@@ -8,6 +8,12 @@ const addCurrentAccount = vi.fn();
 const setLocale = vi.fn();
 const navigateTo = vi.fn();
 
+function stubEmailValidation(mustValidateEmail: boolean) {
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({
+    public: { dms: { mustValidateEmail } },
+  }));
+}
+
 beforeEach(() => {
   vi.stubGlobal("useDmsApp", () => ({ $i18n: { setLocale } }));
   vi.stubGlobal("useDmsUserSession", () => ({
@@ -17,6 +23,7 @@ beforeEach(() => {
   vi.stubGlobal("useMultiAccount", () => ({ addCurrentAccount }));
   vi.stubGlobal("useSiteLayout", () => ({ refresh: refreshLayout }));
   vi.stubGlobal("useHomepage", () => "/");
+  stubEmailValidation(false);
   vi.stubGlobal("navigateDms", navigateTo);
 });
 
@@ -53,6 +60,40 @@ describe("post-login redirect", () => {
     await usePostLoginRedirect("/reports", { replace: true });
     expect(navigateTo).toHaveBeenCalledWith("/reports", { replace: true });
   });
+
+  it("opens the email's validation, then the destination, for a user the renewed session says is not validated", async () => {
+    stubEmailValidation(true);
+    const session = { value: { isValidated: true } };
+    vi.stubGlobal("useDmsUserSession", () => ({
+      fetch: async () => {
+        session.value = { isValidated: false };
+      },
+      user: session,
+    }));
+    await usePostLoginRedirect("/reports?tab=2", { replace: true });
+    expect(navigateTo.mock.calls).toEqual([
+      [
+        { path: "/auth/validate", query: { redirect: "/reports?tab=2" } },
+        { replace: true },
+      ],
+    ]);
+  });
+
+  it.each([
+    ["the email is validated", true, true],
+    ["emails are not validated here", false, false],
+  ])(
+    "opens the destination when %s",
+    async (_, mustValidateEmail, isValidated) => {
+      stubEmailValidation(mustValidateEmail);
+      vi.stubGlobal("useDmsUserSession", () => ({
+        fetch: refreshUser,
+        user: { value: { isValidated } },
+      }));
+      await usePostLoginRedirect("/reports");
+      expect(navigateTo.mock.calls).toEqual([["/reports", {}]]);
+    },
+  );
 
   it("falls back to the homepage when no page is accessible", async () => {
     await usePostLoginRedirect(() => undefined);
