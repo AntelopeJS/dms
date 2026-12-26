@@ -8,6 +8,7 @@ import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import ULink from "@nuxt/ui/components/Link.vue";
 import type { Row } from "./cellHelpers";
 import { formatRecordLabel } from "../table-view/utils/formTexts";
+import { safeLinkTarget } from "../../utils/link";
 
 type CellOptions = Parameters<DataTypeFormatter>[2];
 
@@ -29,7 +30,8 @@ function createLinkRenderer(options: LinkRendererOptions) {
   return (value: CellValue, _locale: string) => {
     if (!value || !isString(value)) return String(value);
 
-    const href = options.hrefPrefix ? `${options.hrefPrefix}${value}` : value;
+    const href = safeLinkTarget(`${options.hrefPrefix ?? ""}${value}`);
+    if (!href) return value;
 
     return h(
       ULink,

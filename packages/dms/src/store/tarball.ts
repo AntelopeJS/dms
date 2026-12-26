@@ -12,6 +12,7 @@ const TAR_TYPE_OFFSET = 156;
 const TAR_PREFIX_OFFSET = 345;
 const TAR_PREFIX_LENGTH = 155;
 const OCTAL = 8;
+const OCTAL_DIGITS = /^[0-7]*$/;
 /** Every file of an npm tarball sits under this folder. */
 const PACKAGE_ROOT = "package/";
 const TEMP_PREFIX = "dms-store-pack-";
@@ -30,17 +31,24 @@ function readString(block: Buffer, offset: number, length: number): string {
   return raw.subarray(0, end === -1 ? raw.length : end).toString("utf-8");
 }
 
+/** The size a header gives, 0 when the field is blank. */
+function readSize(block: Buffer): number {
+  const digits = readString(block, TAR_SIZE_OFFSET, TAR_SIZE_LENGTH).trim();
+  if (!OCTAL_DIGITS.test(digits)) {
+    throw new Error(
+      `The archive is malformed: a file's size is ${JSON.stringify(digits)}`,
+    );
+  }
+  return digits === "" ? 0 : Number.parseInt(digits, OCTAL);
+}
+
 function readHeader(block: Buffer): TarHeader | undefined {
   const name = readString(block, 0, TAR_NAME_LENGTH);
   if (!name) return undefined;
   const prefix = readString(block, TAR_PREFIX_OFFSET, TAR_PREFIX_LENGTH);
   return {
     name: prefix ? `${prefix}/${name}` : name,
-    size:
-      Number.parseInt(
-        readString(block, TAR_SIZE_OFFSET, TAR_SIZE_LENGTH).trim(),
-        OCTAL,
-      ) || 0,
+    size: readSize(block),
     type: readString(block, TAR_TYPE_OFFSET, 1),
   };
 }
@@ -49,6 +57,8 @@ function readHeader(block: Buffer): TarHeader | undefined {
  * One file of an uncompressed tar archive, by its path inside the npm
  * `package/` folder. Only plain ustar headers are read: npm writes no other
  * kind for the short paths the store asks for.
+ *
+ * @throws Error when a header before the file gives a size that is no octal number
  */
 export function readTarFile(
   archive: Buffer,

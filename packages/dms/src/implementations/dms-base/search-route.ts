@@ -18,10 +18,10 @@ import type {
   DataAPIMeta,
   StoredRow,
 } from "@antelopejs/interface-data-api/metadata";
-import type {
-  Stream,
+import {
+  type Stream,
   ValueProxy,
-  ValueProxyOrValue,
+  type ValueProxyOrValue,
 } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -264,13 +264,14 @@ function resolveIdsField(
  * paging through every row. The filters, search, archive view and row rules
  * still apply: it only narrows what the caller may already read.
  */
-function applyIdsRestriction(
+export function applyIdsRestriction(
   query: Stream<StoredRow>,
   ids: string[],
   field: string,
 ): Stream<StoredRow> {
+  const named = ValueProxy.constant<unknown[]>(ids);
   return query.filter((row: ValueProxy<StoredRow>) =>
-    ids.map((id): Condition => row.key(field).eq(id)).reduce(either, false),
+    named.includes(row.key(field)),
   );
 }
 

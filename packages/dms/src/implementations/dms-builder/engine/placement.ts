@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Project, SourceFile } from "ts-morph";
 import { relativeModule } from "./emit";
-import { isInsideFolder } from "./file-paths";
+import { isInsideFolder, landsInFolder } from "./file-paths";
 import { resolveRootBarrel } from "./writable";
 
 export function srcDir(project: Project, module?: string): string | undefined {
@@ -11,14 +11,14 @@ export function srcDir(project: Project, module?: string): string | undefined {
 
 /**
  * Resolve `dir` (relative to the src root) to an absolute path, refusing any
- * value that escapes the src tree.
+ * value that escapes the src tree, through a link in it too.
  */
 export function resolveWithinSrc(
   base: string,
   dir: string,
 ): string | undefined {
   const resolved = path.normalize(path.join(base, dir));
-  if (!isInsideFolder(base, resolved)) {
+  if (!isInsideFolder(base, resolved) || !landsInFolder(base, resolved)) {
     return undefined;
   }
   return resolved;

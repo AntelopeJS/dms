@@ -2,7 +2,10 @@ import type { ControllerClass } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import type { FormBuilder } from "../../form-types";
-import { hasSearchableFields } from "../../internal/searchable";
+import {
+  hasSearchableFields,
+  searchesHiddenFields,
+} from "../../internal/searchable";
 import type { TableViewMeta } from "../meta";
 import type { TableViewOptions, TableViewOptionsSerialized } from "../options";
 import {
@@ -134,6 +137,7 @@ function serializeTableViewOptions<T extends ControllerClass>(
     views: serializeTableViewViews(options.views),
     layout: options.layout,
     searchable: hasSearchableFields(controller),
+    ...(searchesHiddenFields(controller) && { searchableByAi: false }),
     searchPlaceholder: options.searchPlaceholder,
     searchShortcut: options.searchShortcut,
     quickFilters: options.quickFilters,

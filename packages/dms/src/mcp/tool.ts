@@ -11,7 +11,8 @@ import type { McpMember } from "./member";
  * What a tool changes. `read` changes nothing in the project; `builder`
  * rewrites the project's pages, resources and queries through the builder
  * engine, which typechecks each edit before it writes; `project` changes the
- * project past its sources: its configuration, `.env`, installed modules;
+ * project past its sources: its configuration, `.env`, installed modules, or
+ * its records, written as the pages' own forms write them;
  * `data` reads or changes the project's data as the member who calls it, and
  * is served to member tokens only.
  */

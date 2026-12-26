@@ -121,6 +121,7 @@ interface MatrixRefusalParams {
   filter_invalid: { name: string; text: string };
   page_invalid: { name: string; text: string };
   sort_direction_invalid: { text: string };
+  column_not_editable: { column: string };
 }
 
 const HTTP_BAD_REQUEST = 400;
@@ -212,10 +213,29 @@ export function readMatrixQuery(query: URLSearchParams): MatrixListQuery {
  * Reads the body a `Matrix` posts to its `saveUrl`. A body that is no save
  * request (a change with no cell, a value JSON cannot carry, an unknown
  * `conflicts` mode) is refused with a 400.
+ *
+ * Pass the grid the route saves for as `grid`: a change of a column the grid
+ * does not declare, or declares `editable: false`, is refused with a 400 too.
+ * The route itself checks what it alone knows: a cell it lists as `readOnly`,
+ * and the value a column takes.
+ *
+ * @example
+ * ```typescript
+ * const request = readSaveRequest(body, StockPage.grid);
+ * ```
  */
-export function readSaveRequest(body: unknown): MatrixSaveRequest {
+export function readSaveRequest(
+  body: unknown,
+  grid?: Pick<MatrixBuilder, "editableColumns">,
+): MatrixSaveRequest {
   const parsed = MatrixSaveRequestSchema.safeParse(body);
   if (!parsed.success) refuse("not_a_save_request", undefined);
+  const refused =
+    grid &&
+    parsed.data.changes.find(
+      ({ columnId }) => !grid.editableColumns.includes(columnId),
+    );
+  if (refused) refuse("column_not_editable", { column: refused.columnId });
   return parsed.data;
 }
 
@@ -288,8 +308,14 @@ export class MatrixBuilder extends ComponentBuilder<MatrixOptionsSerialized> {
     this,
   );
 
-  constructor() {
+  /** The ids of the columns whose cells the user can edit. */
+  readonly editableColumns: readonly string[];
+
+  constructor(columns: Record<string, MatrixColumn> = {}) {
     super(MATRIX_COMPONENT_NAME);
+    this.editableColumns = Object.keys(columns).filter(
+      (id) => columns[id]?.editable !== false,
+    );
     this._actions[BLOCK_EDIT_ACTION] = this.editAction;
   }
 }
@@ -321,7 +347,7 @@ export class MatrixBuilder extends ComponentBuilder<MatrixOptionsSerialized> {
  * @docsApi
  */
 export function Matrix(options: MatrixOptions): MatrixBuilder {
-  return configureSourceTable(new MatrixBuilder(), options, {
+  return configureSourceTable(new MatrixBuilder(options.columns), options, {
     where: `Matrix(${options.fetchUrl})`,
     meta: { name: "Matrix", icon: MATRIX_ICON },
     columnFields: (column) => ({ editable: column.editable !== false }),

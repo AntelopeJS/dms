@@ -51,6 +51,7 @@ const NO_BLOCK_OPTIONS = [
   "builder_configure_query",
   "builder_remove_query",
   "builder_configure_project",
+  "page_verify_submit",
   "builder_map_resources",
   "builder_set_connection_access",
   "design_update",

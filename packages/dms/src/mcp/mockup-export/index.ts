@@ -1,15 +1,20 @@
 import { join } from "node:path";
+import { structureOnly } from "../../config";
 import {
+  compileSpecWithModules,
   EXPORT_PDF_FILE,
   listAnnotationsInSpec,
   loadModuleContext,
   type MockupName,
   mockupDirectory,
   moduleStates,
+  type MockupSpec,
   parseSpec,
+  projectCompile,
   readSpecText,
   writeAtomically,
 } from "../../mockup";
+import { analyzePages } from "../mockup-verify/analysis";
 import {
   type CaptureControl,
   type CaptureRequest,
@@ -58,12 +63,40 @@ interface DrawnExport {
   capture: CaptureRequest;
 }
 
-async function planRequest({
-  name,
-  mockupsDir,
-  origin,
-  options,
-}: ExportRequest): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
+/**
+ * The pages a PDF in the project shows no picture of: with `ai.analyst:
+ * "structure"`, those that draw a registered page's real blocks, since the
+ * agent that sees no row value can read the project's files.
+ */
+async function withheldPages(
+  { name, mockupsDir }: ExportRequest,
+  spec: MockupSpec,
+): Promise<ReadonlySet<string>> {
+  if (!structureOnly()) return new Set();
+  const compiled = await compileSpecWithModules(
+    name,
+    spec,
+    undefined,
+    undefined,
+    await projectCompile(mockupsDir),
+  );
+  return new Set(
+    analyzePages(spec, compiled).flatMap((page) =>
+      page.drawsLiveBlocks ? [page.id] : [],
+    ),
+  );
+}
+
+/**
+ * What an export prints and which pages it draws, or why it cannot start.
+ *
+ * @param writesFile Whether the pictures end in a file of the project.
+ */
+export async function planRequest(
+  request: ExportRequest,
+  writesFile: boolean,
+): Promise<({ ok: true } & DrawnExport) | RefusedStart> {
+  const { name, mockupsDir, origin, options } = request;
   const text = await readSpecText(mockupsDir, name);
   if (text === undefined) {
     return {
@@ -93,16 +126,21 @@ async function planRequest({
   }
   const { plan } = planned;
   const screens = planScreens(plan);
+  const withheld = writesFile
+    ? await withheldPages(request, read.spec)
+    : new Set<string>();
   return {
     ok: true,
     plan,
     screens: screens.map((screen) => screen.pageId),
     capture: {
       name,
-      pages: screens.map((screen) => ({
-        id: screen.pageId,
-        hasBlocks: screen.blocks.length > 0,
-      })),
+      pages: screens
+        .filter((screen) => !withheld.has(screen.pageId))
+        .map((screen) => ({
+          id: screen.pageId,
+          hasBlocks: screen.blocks.length > 0,
+        })),
       ...(plan.tenant && { saasTenant: plan.tenant.id }),
       origin,
     },
@@ -111,14 +149,15 @@ async function planRequest({
 
 async function startJob(
   request: ExportRequest,
+  writesFile: boolean,
   work: (drawn: DrawnExport, control: CaptureControl) => Promise<ExportOutcome>,
 ): Promise<ExportStart> {
   try {
-    const planned = await planRequest(request);
+    const planned = await planRequest(request, writesFile);
     if (!planned.ok) return planned;
     const job = exportJobs.start(
       request.name,
-      planned.screens.length,
+      planned.capture.pages.length,
       (onDrawn, signal) => work(planned, { onDrawn, signal }),
     );
     return job
@@ -149,38 +188,42 @@ async function startJob(
  */
 export function startExport(request: ExportRequest): Promise<ExportStart> {
   const { name, mockupsDir } = request;
-  return startJob(request, async ({ plan, screens, capture }, control) => {
-    const { pdf, drawn } = await captureScreens(
-      { ...capture, keys: planTitleKeys(plan) },
-      control,
-      async (shots, context, words) => ({
-        drawn: new Set(shots.keys()),
-        pdf: await printSheet(context, {
-          html: exportDocument(translatedPlan(plan, words), name, shots),
-          pdf: {
-            format: "A4",
-            printBackground: true,
-            displayHeaderFooter: true,
-            headerTemplate: "<span></span>",
-            footerTemplate: exportFooter(plan),
-            preferCSSPageSize: true,
-          },
+  return startJob(
+    request,
+    true,
+    async ({ plan, screens, capture }, control) => {
+      const { pdf, drawn } = await captureScreens(
+        { ...capture, keys: planTitleKeys(plan) },
+        control,
+        async (shots, context, words) => ({
+          drawn: new Set(shots.keys()),
+          pdf: await printSheet(context, {
+            html: exportDocument(translatedPlan(plan, words), name, shots),
+            pdf: {
+              format: "A4",
+              printBackground: true,
+              displayHeaderFooter: true,
+              headerTemplate: "<span></span>",
+              footerTemplate: exportFooter(plan),
+              preferCSSPageSize: true,
+            },
+          }),
         }),
-      }),
-    );
-    control.signal.throwIfAborted();
-    await writeAtomically(
-      join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
-      pdf,
-    );
-    return {
-      printed: {
-        screens,
-        undrawn: screens.filter((id) => !drawn.has(id)),
-        schema: plan.schema !== undefined,
-      },
-    };
-  });
+      );
+      control.signal.throwIfAborted();
+      await writeAtomically(
+        join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
+        pdf,
+      );
+      return {
+        printed: {
+          screens,
+          undrawn: screens.filter((id) => !drawn.has(id)),
+          schema: plan.schema !== undefined,
+        },
+      };
+    },
+  );
 }
 
 /**
@@ -199,14 +242,17 @@ export function startDrawing({
     includeSchema: false,
     ...(saasTenant !== undefined && { saasTenant }),
   };
-  return startJob({ ...request, options }, ({ screens, capture }, control) =>
-    captureScreens(capture, control, async (shots) => ({
-      shots,
-      printed: {
-        screens,
-        undrawn: screens.filter((id) => !shots.has(id)),
-        schema: false,
-      },
-    })),
+  return startJob(
+    { ...request, options },
+    false,
+    ({ screens, capture }, control) =>
+      captureScreens(capture, control, async (shots) => ({
+        shots,
+        printed: {
+          screens,
+          undrawn: screens.filter((id) => !shots.has(id)),
+          schema: false,
+        },
+      })),
   );
 }

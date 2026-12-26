@@ -22,7 +22,7 @@ import type {
   DataAPIMeta,
   StoredRow,
 } from "@antelopejs/interface-data-api/metadata";
-import type { Stream, ValueProxy } from "@antelopejs/interface-database";
+import type { Stream } from "@antelopejs/interface-database";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { readExportJobContext } from "@antelopejs/interface-dms/base/internal/export-jobs";
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
@@ -42,7 +42,7 @@ import {
   publishTableViewMutation,
 } from "../../realtime/table-view/index";
 import {
-  applyArchiveFilter,
+  applyIdsRestriction,
   buildFilteredQuery,
   countWithSearch as countWithSearchFunc,
   type ListScope,
@@ -119,111 +119,17 @@ function getPluckFields(
   return pluckFields;
 }
 
-/** The rows an export names by id, and the archive view the user may see of them. */
-interface IdsExportScope {
-  model: ReturnType<typeof Query.GetModel>;
-  ids: string[];
-  idField: string;
-  archive: { field: string; isNotEqual: boolean } | undefined;
-}
-
-async function resolveIdsExportScope(
-  controller: DataControllerInstance,
-  controllerMetadata: DataAPIMeta,
-  ctx: RequestContext,
-  ids: string[],
-  user: User | undefined,
-): Promise<IdsExportScope> {
-  const model = Query.GetModel(controller, controllerMetadata);
-  const tableViewMetadata = getTableViewMetaFor(controller);
-  const idField = storedRowIdKey(controller);
-  const archiveField = tableViewMetadata.archiveField;
-  if (!archiveField) {
-    return { model, ids, idField, archive: undefined };
-  }
-  const filtersWithArchive = await applyArchiveFilter(
-    controller,
-    ctx,
-    user,
-    undefined,
-    undefined,
-  );
-  const archiveConstraint = filtersWithArchive?.[archiveField];
-  return {
-    model,
-    ids,
-    idField,
-    archive: archiveConstraint
-      ? { field: archiveField, isNotEqual: archiveConstraint[1] === "ne" }
-      : undefined,
-  };
-}
-
-function buildIdsExportQuery({ model, ids, idField, archive }: IdsExportScope) {
-  let query = model.table.getAll(ids, idField);
-  if (archive) {
-    query = query.filter((row: ValueProxy<StoredRow>) =>
-      archive.isNotEqual
-        ? row.key(archive.field).ne(true)
-        : row.key(archive.field).eq(true),
-    );
-  }
-  return { query, queryTotal: query.count(), model, mergedBy: undefined };
-}
-
-/** What the export reads from. */
-interface ExportQueryInput {
-  controller: DataControllerInstance;
-  controllerMetadata: DataAPIMeta;
-  ctx: RequestContext;
-  listParams: Parameters.ListParameters;
-  ids: string[] | undefined;
-  user: User | undefined;
-}
-
-/** What an export reads, its filters resolved: the rows its ids name, or the rows its list request selects. */
-type ExportScope =
-  | { kind: "ids"; scope: IdsExportScope }
-  | { kind: "list"; scope: ListScope };
-
-async function resolveExportScope({
-  controller,
-  controllerMetadata,
-  ctx,
-  listParams,
-  ids,
-  user,
-}: ExportQueryInput): Promise<ExportScope> {
-  if (ids && ids.length > 0) {
-    return {
-      kind: "ids",
-      scope: await resolveIdsExportScope(
-        controller,
-        controllerMetadata,
-        ctx,
-        ids,
-        user,
-      ),
-    };
-  }
-  return {
-    kind: "list",
-    scope: await resolveListScope(controller, ctx, listParams, user),
-  };
-}
-
-/** The unrun queries an export pages through: its rows, their count, and the filters and sort its pages keep. */
-function buildExportQuery(scope: ExportScope) {
-  if (scope.kind === "ids") {
-    return buildIdsExportQuery(scope.scope);
-  }
-  const built = buildFilteredQuery(scope.scope);
-  return {
-    query: built.query,
-    queryTotal: built.queryTotal,
-    model: built.model,
-    mergedBy: { filters: built.filters, sortKey: scope.scope.params.sortKey },
-  };
+/**
+ * The unrun queries an export pages through: the rows its list request
+ * selects, narrowed to the ones its ids name when it names any, their count,
+ * and the filters and sort its pages keep.
+ */
+function buildExportQuery(scope: ListScope, ids: string[] | undefined) {
+  const { query, queryTotal, model, filters } = buildFilteredQuery(scope);
+  const mergedBy = { filters, sortKey: scope.params.sortKey };
+  if (!ids || ids.length === 0) return { query, queryTotal, model, mergedBy };
+  const named = applyIdsRestriction(query, ids, storedRowIdKey(scope.thisObj));
+  return { query: named, queryTotal: named.count(), model, mergedBy };
 }
 
 function getControllerKey(controller: DataControllerInstance): string {
@@ -278,14 +184,8 @@ export async function generateTableViewExport({
   writer.writeHeaders(headers);
 
   const { query, queryTotal, model, mergedBy } = buildExportQuery(
-    await resolveExportScope({
-      controller,
-      controllerMetadata,
-      ctx,
-      listParams,
-      ids,
-      user,
-    }),
+    await resolveListScope(controller, ctx, listParams, user),
+    ids,
   );
   const writePrices = await minorPriceWriter(controller, ctx, user);
 
@@ -299,8 +199,8 @@ export async function generateTableViewExport({
       {
         offset: i,
         limit: EXPORT_BATCH_SIZE,
-        filters: mergedBy?.filters,
-        sortKey: mergedBy?.sortKey,
+        filters: mergedBy.filters,
+        sortKey: mergedBy.sortKey,
         pluck: listParams.noPluck ? undefined : selectedFields,
         noForeign: true,
       },

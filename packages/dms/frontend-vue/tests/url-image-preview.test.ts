@@ -78,6 +78,15 @@ describe("a URL shown read-only", () => {
     expect(link?.getAttribute("href")).toBe(PHOTO);
   });
 
+  it.each(["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,1"])(
+    "is plain text when a stored %j would open no page (fails when any stored address becomes a link)",
+    (value) => {
+      const cell = renderUrl(value);
+      expect(cell.querySelector("a, button")).toBeNull();
+      expect(cell.textContent).toBe(value);
+    },
+  );
+
   it("is a round thumbnail with `preview: avatar`", () => {
     const cell = renderUrl(PHOTO, { preview: "avatar" });
     expect(cell.querySelector("img")?.getAttribute("src")).toBe(PHOTO);

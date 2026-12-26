@@ -84,9 +84,14 @@ export class StringTimeType extends DataType {
   }
 }
 
+/** The most files one value of a multiple file or image field holds, unless its type says so with `max`. */
+const DEFAULT_MAX_FILES = 100;
+
 export interface FileTypeOptions extends Record<string, unknown> {
   /** Several files can be uploaded, and the value is the list of their keys. */
   multiple?: boolean;
+  /** The most files a `multiple` field takes. 100 when left out. */
+  max?: number;
   /**
    * What a file must respect. The DMS checks it as the file is uploaded, and
    * again on the stored file when the value is saved.
@@ -212,7 +217,7 @@ export class FileType extends DataType {
     );
 
     if (this.options.multiple) {
-      return z.array(fileSchema);
+      return z.array(fileSchema).max(this.options.max ?? DEFAULT_MAX_FILES);
     }
 
     return fileSchema;
@@ -224,7 +229,7 @@ export type { ImageValue };
 export interface ImageTypeOptions extends Record<string, unknown> {
   /** Several images can be uploaded, and the value is the list of them. */
   multiple?: boolean;
-  /** Most images, with `multiple` only. A longer list is refused. */
+  /** The most images a `multiple` field takes, 100 when left out. A longer list is refused. */
   max?: number;
   /**
    * What a file must respect. The DMS checks it as the file is uploaded, and
@@ -327,13 +332,11 @@ export class ImageType extends DataType {
       return imageSchema;
     }
 
-    const arraySchema =
-      this.options.max !== undefined
-        ? z.array(imageSchema).max(this.options.max)
-        : z.array(imageSchema);
-
-    return arraySchema.refine(hasAtMostOnePrincipal, {
-      message: "Only one image can be marked as principal",
-    });
+    return z
+      .array(imageSchema)
+      .max(this.options.max ?? DEFAULT_MAX_FILES)
+      .refine(hasAtMostOnePrincipal, {
+        message: "Only one image can be marked as principal",
+      });
   }
 }

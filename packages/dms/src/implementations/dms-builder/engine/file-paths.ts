@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 /**
@@ -19,6 +20,23 @@ export function isInsideFolder(
     !relative.startsWith(`..${paths.sep}`) &&
     !paths.isAbsolute(relative)
   );
+}
+
+/** `target` with the links of its deepest existing ancestor followed. */
+function followed(target: string): string {
+  if (fs.existsSync(target)) return fs.realpathSync(target);
+  const parent = path.dirname(target);
+  return parent === target
+    ? target
+    : path.join(followed(parent), path.basename(target));
+}
+
+/**
+ * Whether a file written at `candidate`, which may not exist yet, lands in
+ * `folder` once every link on its way is followed.
+ */
+export function landsInFolder(folder: string, candidate: string): boolean {
+  return isInsideFolder(followed(folder), followed(candidate));
 }
 
 /**

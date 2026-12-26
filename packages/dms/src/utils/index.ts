@@ -4,6 +4,7 @@ export * from "./export-jobs-run";
 export * from "./export-scratch";
 export * from "./lifecycle-holder";
 export * from "./run-in-batches";
+export * from "./spreadsheet-text";
 export * from "./tenant-export-archive";
 export * from "@antelopejs/interface-dms/utils/internal/row-instance";
 export * from "@antelopejs/interface-dms/utils/internal/time";

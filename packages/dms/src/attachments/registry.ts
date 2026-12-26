@@ -25,6 +25,13 @@ export async function findAttachment(key: string, storage?: string) {
   return GetModel(AttachmentModel).get(attachmentId(key, storage));
 }
 
+/** Records that several saved documents may hold the file, so that no cleanup deletes it. */
+export async function shareAttachment(key: string, storage?: string) {
+  await GetModel(AttachmentModel).update(attachmentId(key, storage), {
+    shared: true,
+  });
+}
+
 export async function loadAttachment(key: string, storage?: string) {
   const attachment = await findAttachment(key, storage);
   if (!attachment) denyAttachment();

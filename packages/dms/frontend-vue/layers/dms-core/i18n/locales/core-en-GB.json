@@ -834,7 +834,9 @@
         "rejected": "Upload rejected: the file exceeds the allowed size or type.",
         "file_too_large": "Upload rejected: the file exceeds this field's maximum size of {maxSize} bytes.",
         "type_not_allowed": "Upload rejected: type \"{mimetype}\" is not allowed for this field (allowed: {allowed}).",
-        "file_not_stored": "A submitted file was never stored. Upload it again."
+        "file_not_stored": "A submitted file was never stored. Upload it again.",
+        "scriptable_type": "Upload rejected: a file of type \"{mimetype}\" can run a script, and this field does not list that type.",
+        "content_mismatch": "Upload rejected: the content of the file is not of its type, \"{mimetype}\"."
       },
       "profile": {
         "invalid": "The profile is invalid.",
@@ -942,7 +944,8 @@
         "not_a_save_request": "This is not a save request.",
         "filter_invalid": "The filter \"{name}\" must name a column and hold a mode and a value, such as \"is:paid\", not \"{text}\".",
         "page_invalid": "\"{name}\" must be a whole number, and \"limit\" at least 1, not \"{text}\".",
-        "sort_direction_invalid": "The sort direction must be \"asc\" or \"desc\", not \"{text}\"."
+        "sort_direction_invalid": "The sort direction must be \"asc\" or \"desc\", not \"{text}\".",
+        "column_not_editable": "The column \"{column}\" cannot be edited."
       }
     }
   }

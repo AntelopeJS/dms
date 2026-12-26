@@ -20,6 +20,9 @@ export class MatrixRosterController extends Controller(ROSTER_API) {
     @JSONBody() body: unknown,
     @AuthUserWithPermission(PageMatrixRoster.grid.editAction) _user: User,
   ): MatrixSaveResponse {
-    return saveMatrixChanges(readSaveRequest(body), rosterStore).response;
+    return saveMatrixChanges(
+      readSaveRequest(body, PageMatrixRoster.grid),
+      rosterStore,
+    ).response;
   }
 }

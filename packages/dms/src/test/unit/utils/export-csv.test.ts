@@ -36,4 +36,28 @@ describe("[unit] utils/export-jobs — CSV writer", () => {
         `Ada,"London, UK",hello\n`,
     );
   });
+
+  it("writes a text a spreadsheet would run as a formula as text, a header included, and leaves a negative amount and a phone number alone (fails a writer that writes the cell as stored, or that quotes every leading sign)", () => {
+    const filePath = path.join(dir, "export.csv");
+    const headers = ["=h", "a", "b", "c", "d", "e", "f", "g"];
+    const writer = getExporter("csv").createWriter(filePath);
+
+    writer.writeHeaders(headers);
+    writer.appendRow(headers, {
+      "=h": "=A1",
+      a: "\t=A1",
+      b: "-2+3",
+      c: "-12.34",
+      d: -5,
+      e: "'=A1",
+      f: "+1 (555) 123-4582",
+      g: "+1-A1",
+    });
+    writer.close();
+
+    expect(readText(filePath)).to.equal(
+      `${BYTE_ORDER_MARK}'=h,a,b,c,d,e,f,g\n` +
+        `'=A1,'\t=A1,'-2+3,-12.34,-5,''=A1,+1 (555) 123-4582,'+1-A1\n`,
+    );
+  });
 });
