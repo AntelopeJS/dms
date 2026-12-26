@@ -1,6 +1,7 @@
 import {
   EventField,
   Filterable,
+  RegisterEventRollup,
   RegisterEventStream,
   TimeField,
   WorkspaceEvent,
@@ -20,13 +21,15 @@ import { getAuditRetentionDays } from "../../config";
 
 export const auditEventsTableName = "audit_events";
 
+const auditRetention = () => ({ days: getAuditRetentionDays() });
+
 /**
  * One write of one record, in the tenant's audit trail. The rows written before
  * the event store are events of this stream, so a field keeps the name and the
  * type of its column. The index serves a record's history, newest first.
  */
 @RegisterEventStream(auditEventsTableName, {
-  retention: () => ({ days: getAuditRetentionDays() }),
+  retention: auditRetention,
   storedIn: { schema: TENANT_SCHEMA_NAME },
   indexes: [["table", "recordId", "at"]],
 })
@@ -73,3 +76,14 @@ export class AuditEventRow extends WorkspaceEvent {
 
   @TimeField() declare at: Date;
 }
+
+export const AuditActorDays = RegisterEventRollup(
+  AuditEventRow,
+  "audit_actor_days",
+  {
+    every: "day",
+    groupBy: { actorId: "actorId", name: "actor.name" },
+    figures: { events: "count" },
+    retention: auditRetention,
+  },
+);

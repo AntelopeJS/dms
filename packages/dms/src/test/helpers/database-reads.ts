@@ -9,6 +9,7 @@ const DMS_TABLE_NAMESPACE = "__[a-z_]+$";
 export interface DatabaseRead {
   table: string;
   commandJson: string;
+  examined: number;
 }
 
 export async function withDatabases<T>(
@@ -50,9 +51,12 @@ export async function databaseReads(
           .toArray(),
       ),
     );
-    return operations.flat().map(({ ns, command }) => ({
-      table: String(ns).split("__").at(-1) ?? "",
-      commandJson: JSON.stringify(command),
-    }));
+    return operations
+      .flat()
+      .map(({ ns, command, docsExamined = 0, keysExamined = 0 }) => ({
+        table: String(ns).split("__").at(-1) ?? "",
+        commandJson: JSON.stringify(command),
+        examined: Number(docsExamined) + Number(keysExamined),
+      }));
   });
 }
