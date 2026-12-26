@@ -18,8 +18,8 @@ importers:
         specifier: workspace:*
         version: link:packages/dms
       '@antelopejs/dms-frontend':
-        specifier: ~0.14.0
-        version: 0.14.0(@antelopejs/core@1.27.0(mocha@12.0.3))
+        specifier: ~0.15.0
+        version: 0.15.0(@antelopejs/core@1.27.0(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.13.0
         version: 0.13.0(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.48)(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.57.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.6.0)(oxfmt@0.84.0)(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(pixelmatch@8.0.0)(playwright-core@1.66.1)(sharp@0.35.6)
@@ -526,8 +526,8 @@ importers:
         specifier: ~1.27.0
         version: 1.27.0(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: ~0.14.0
-        version: 0.14.0(@antelopejs/core@1.27.0(mocha@12.0.3))
+        specifier: ~0.15.0
+        version: 0.15.0(@antelopejs/core@1.27.0(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.13.0
         version: 0.13.0(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.48)(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.57.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.6.0)(oxfmt@0.84.0)(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(pixelmatch@8.0.0)(playwright-core@1.66.1)(sharp@0.35.6(@types/node@26.6.12))
@@ -623,8 +623,8 @@ importers:
         specifier: workspace:*
         version: link:../../dms-eslint-plugin
       '@antelopejs/dms-frontend':
-        specifier: ~0.14.0
-        version: 0.14.0(@antelopejs/core@1.27.0(mocha@12.0.3))
+        specifier: ~0.15.0
+        version: 0.15.0(@antelopejs/core@1.27.0(mocha@12.0.3))
       '@antelopejs/event-store-database':
         specifier: ~0.1.0
         version: 0.1.2
@@ -766,12 +766,12 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-frontend@0.14.0':
-    resolution: {integrity: sha512-+faFlbpg4p6MKA75PEt3vFZwHaiWvnHGYtyBXToDQzP/05kNnRfYnYxnMxFlYWgrVgxPiapIAHJvvHCgcTb2kg==}
+  '@antelopejs/dms-frontend@0.15.0':
+    resolution: {integrity: sha512-ZUyTwnWJd6F+h0nhHvvqbE/F397vP+u3pVVYonOf6YTPsHGqYwjVYxpPaPgEzOFrPQTQQaZSM/4i2vEMcXIc0g==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
-      '@antelopejs/core': ~1.26.0
+      '@antelopejs/core': ~1.27.0
 
   '@antelopejs/event-store-database@0.1.2':
     resolution: {integrity: sha512-J7cptVqXUTvM1TqjsMBJw4ixLBNnIsjWP1LQxLRTN7Qj1IG/3IIk8DC+J4EklK0BtRMpfhDGjcdS2btWpsnglg==}
@@ -7834,7 +7834,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-frontend@0.14.0(@antelopejs/core@1.27.0(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.15.0(@antelopejs/core@1.27.0(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.27.0(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.29
