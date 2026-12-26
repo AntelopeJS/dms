@@ -57,15 +57,26 @@ export async function hasDeclaration(key: string): Promise<boolean> {
   return Object.hasOwn(declarations, key);
 }
 
+async function writeConfig(write: () => Promise<void>): Promise<void> {
+  try {
+    await write();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`antelope.config.ts could not be written: ${reason}`, {
+      cause: error,
+    });
+  }
+}
+
 export function saveDeclaration(
   key: string,
   changes: ModuleDeclarationChanges,
 ): Promise<void> {
-  return SaveModuleDeclaration(key, changes);
+  return writeConfig(() => SaveModuleDeclaration(key, changes));
 }
 
 export function removeDeclaration(key: string): Promise<void> {
-  return RemoveModuleDeclaration(key);
+  return writeConfig(() => RemoveModuleDeclaration(key));
 }
 
 /**
