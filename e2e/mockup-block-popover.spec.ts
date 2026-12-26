@@ -177,9 +177,16 @@ async function clickAt(
   );
 }
 
+/** Opens the page and waits for its frame to take clicks: until the viewer has it drawn, a click on it falls through to the canvas. */
 async function openPage(page: Page, id: string, marker: string) {
   await page.goto(`/studio/${MOCKUP}?page=${id}`);
   await expect(page.locator(CANVAS)).toBeVisible();
+  await expect(
+    page.locator("[data-dms-mockup-activation]"),
+    "the frame takes clicks",
+  ).toHaveAttribute("data-dms-mockup-activation", "drawn", {
+    timeout: FRAME_TIMEOUT_MS,
+  });
   return drawnPreview(page, marker);
 }
 
