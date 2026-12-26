@@ -1,5 +1,121 @@
 # Changelog
 
+## v0.33.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.32.1...v0.33.0)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Share AutomationRegistrationLifecycle with the modules ([ea49de4](https://github.com/AntelopeJS/dms/commit/ea49de40acca882121a98083fb1a92c9117e2f1b))
+- **interface-dms:** Retire the admissions a killed server left on an open workspace ([#2009](https://github.com/AntelopeJS/dms/pull/2009))
+- **interface-dms:** Combine and compare in a FieldCondition ([#2021](https://github.com/AntelopeJS/dms/pull/2021))
+- **dms:** Let a refresh name the blocks it reloads ([#2018](https://github.com/AntelopeJS/dms/pull/2018))
+- **dms:** Tell users, developers and the server logs about an unknown component ([#2019](https://github.com/AntelopeJS/dms/pull/2019))
+- **e2e:** Run the kit on a database server the journeys config names ([#2026](https://github.com/AntelopeJS/dms/pull/2026))
+- **dms:** Warn when two children of a block share a slot ([#2047](https://github.com/AntelopeJS/dms/pull/2047))
+- **dms:** Warn when a board groups on an unfilterable column ([#2048](https://github.com/AntelopeJS/dms/pull/2048))
+- **interface-dms:** Offer autoYRange and the series stroke on the charts that draw them ([#2049](https://github.com/AntelopeJS/dms/pull/2049))
+- **dms:** Login provider management, invitation acceptance and account limits ([#2075](https://github.com/AntelopeJS/dms/pull/2075))
+
+### 🔥 Performance
+
+- **dms:** Load the mockup engine only in development ([#2015](https://github.com/AntelopeJS/dms/pull/2015))
+- **dms:** Check the credential once per request ([#2001](https://github.com/AntelopeJS/dms/pull/2001))
+- **dms:** Read invites, role holders and notification facets in a fixed number of queries ([#2013](https://github.com/AntelopeJS/dms/pull/2013))
+- **dms:** Find an actor's audit events without reading the trail ([#2017](https://github.com/AntelopeJS/dms/pull/2017))
+- **dms:** List the fields hidden from AI without building every page ([#2020](https://github.com/AntelopeJS/dms/pull/2020))
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#1989](https://github.com/AntelopeJS/dms/pull/1989))
+- **live:** Count the same requests in a paused page's breakdown as in its count ([#1999](https://github.com/AntelopeJS/dms/pull/1999))
+- **dms:** List pages under workspaceSettingsCategory and accountSettingsCategory in the builder ([#1998](https://github.com/AntelopeJS/dms/pull/1998))
+- **dms:** Delete a workspace's ai_exclusions and mcp_action_proposals rows with it ([#1996](https://github.com/AntelopeJS/dms/pull/1996))
+- **dms:** List a category declared with module inside its module in the builder ([#2005](https://github.com/AntelopeJS/dms/pull/2005))
+- **dms:** Erase members deleted earlier from what the audit trail says was written ([#2007](https://github.com/AntelopeJS/dms/pull/2007))
+- **e2e:** Start a PostgreSQL project under the e2e kit ([#2002](https://github.com/AntelopeJS/dms/pull/2002))
+- **dms:** Delete the export files of a stopped server ([#2008](https://github.com/AntelopeJS/dms/pull/2008))
+- **chart:** Show the only point of a line chart when it is the last one ([#2000](https://github.com/AntelopeJS/dms/pull/2000))
+- **auth:** Keep the show toggle off the end of a new password ([#2006](https://github.com/AntelopeJS/dms/pull/2006))
+- **dms:** Hold a page's layout while Geist Mono loads ([#2011](https://github.com/AntelopeJS/dms/pull/2011))
+- **dms:** Keep the shortcuts page in place once the layout is detected ([#2016](https://github.com/AntelopeJS/dms/pull/2016))
+- **dms:** Fail the export job of a stopped server after the next start ([#2027](https://github.com/AntelopeJS/dms/pull/2027))
+- **dms:** Log no cron failure for a run that a stop cuts ([#2030](https://github.com/AntelopeJS/dms/pull/2030))
+- **dms:** Render header buttons on a page's first server render ([#2034](https://github.com/AntelopeJS/dms/pull/2034))
+- **dms-ui:** Keep a segmented control one width whichever segment is selected ([#2033](https://github.com/AntelopeJS/dms/pull/2033))
+- **dms:** Fail a stopped server's export job while another server runs ([#2037](https://github.com/AntelopeJS/dms/pull/2037))
+- **dms:** Keep a notification registration when an ignored one unloads ([#2039](https://github.com/AntelopeJS/dms/pull/2039))
+- **calendar:** Offer no edit form on an event of a read-only resource (W727f4e01-128) ([#2042](https://github.com/AntelopeJS/dms/pull/2042))
+- **dms:** Keep a mongodb+srv address as typed in the connect form ([#2041](https://github.com/AntelopeJS/dms/pull/2041))
+- **dms:** Keep disabledExports in builder_configure_project ([#2040](https://github.com/AntelopeJS/dms/pull/2040))
+- **dms:** Draw the checkbox column for custom bulk actions ([#2045](https://github.com/AntelopeJS/dms/pull/2045))
+- **dms:** Draw the error and a retry on a chart whose route fails ([#2046](https://github.com/AntelopeJS/dms/pull/2046))
+- **dms:** Name a StatGroup in both layouts ([#2050](https://github.com/AntelopeJS/dms/pull/2050))
+- **dms:** Draw the error and a retry on a stat KPI card whose route fails ([#2053](https://github.com/AntelopeJS/dms/pull/2053))
+- **interface-dms:** The builder can set the series types of ChartMixed ([#2054](https://github.com/AntelopeJS/dms/pull/2054))
+- **chart:** Draw a radar whose series set their own stroke width ([#2055](https://github.com/AntelopeJS/dms/pull/2055))
+- **chart:** Draw a radar's grid in the chart grid color ([#2057](https://github.com/AntelopeJS/dms/pull/2057))
+- **studio:** Translate mockup category titles that are keys ([#2058](https://github.com/AntelopeJS/dms/pull/2058))
+- **studio:** Translate page titles that are keys ([#2059](https://github.com/AntelopeJS/dms/pull/2059))
+- **docs:** Get the capture script through the demo onboarding ([#2052](https://github.com/AntelopeJS/dms/pull/2052))
+- **dms:** Show a clearer warning on Member invitations in the roles editor ([#2060](https://github.com/AntelopeJS/dms/pull/2060))
+- **store:** Leave the platform as it was when antelope.config.ts cannot be written ([#2061](https://github.com/AntelopeJS/dms/pull/2061))
+- **builder:** Keep an author's code when AddBlock and MoveBlock write a container ([#2062](https://github.com/AntelopeJS/dms/pull/2062))
+- **auth:** Let provider accounts set a password, and open the email validation page ([#2063](https://github.com/AntelopeJS/dms/pull/2063))
+- **store:** Load a module with its entry's import overrides, as a start does ([#2064](https://github.com/AntelopeJS/dms/pull/2064))
+- **builder:** Keep an author's code in four more operations ([#2065](https://github.com/AntelopeJS/dms/pull/2065))
+- **auth:** Keep the sidebar email current and drop a password sentence that does not apply ([#2066](https://github.com/AntelopeJS/dms/pull/2066))
+- **builder:** Keep the author's comments in the options ConfigureBlock patches ([#2067](https://github.com/AntelopeJS/dms/pull/2067))
+- **dms-ui:** Apply a design edit without reloading the open dashboard ([#2068](https://github.com/AntelopeJS/dms/pull/2068))
+- **dms:** Clearer rules for sign-up, second factor, page access and builder inputs ([#2071](https://github.com/AntelopeJS/dms/pull/2071))
+- **dms:** Keep sessions, sign-in limits and account writes consistent ([#2072](https://github.com/AntelopeJS/dms/pull/2072))
+- **dms:** Tie realtime sessions to their user and make agent sign-in clearer ([#2073](https://github.com/AntelopeJS/dms/pull/2073))
+- **dms:** Align the builder, files, exports and saved data with the rules of their page ([#2074](https://github.com/AntelopeJS/dms/pull/2074))
+- **dms:** Show stored links, rich text and chart labels as what they are ([#2076](https://github.com/AntelopeJS/dms/pull/2076))
+- **dms:** Bound inputs and tighten checks on roles, invitations and sessions ([#2077](https://github.com/AntelopeJS/dms/pull/2077))
+- **dms:** Check stored values, addresses and sessions in the dashboard ([#2078](https://github.com/AntelopeJS/dms/pull/2078))
+
+### 💅 Refactors
+
+- **interface-dms:** Remove the chart options width and rawCss, and CreateResourceInput.displayName ([#2043](https://github.com/AntelopeJS/dms/pull/2043))
+
+### 📖 Documentation
+
+- **dms:** Plan a smaller sidebar for the DMS docs ([#1997](https://github.com/AntelopeJS/dms/pull/1997))
+- **interface-dms:** Describe every public option in the source ([#2022](https://github.com/AntelopeJS/dms/pull/2022))
+- **dms:** Rewrite Getting started and Building on 18 pages ([#2028](https://github.com/AntelopeJS/dms/pull/2028))
+- **dms:** Give the design system its own section ([#2025](https://github.com/AntelopeJS/dms/pull/2025))
+- **dms:** Rewrite Components on 22 pages ([#2031](https://github.com/AntelopeJS/dms/pull/2031))
+- **dms:** Merge the pages on AI and agents into 18 ([#2032](https://github.com/AntelopeJS/dms/pull/2032))
+- **dms:** Rewrite Data and Backend services on 12 pages ([#2035](https://github.com/AntelopeJS/dms/pull/2035))
+- **dms:** Rewrite Auth and tenancy on 11 pages ([#2038](https://github.com/AntelopeJS/dms/pull/2038))
+- **dms:** Write Configure and ship on 8 pages and remove the Interfaces section ([#2051](https://github.com/AntelopeJS/dms/pull/2051))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#2056](https://github.com/AntelopeJS/dms/pull/2056))
+- **deps:** Update the AntelopeJS module locks ([#2069](https://github.com/AntelopeJS/dms/pull/2069))
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#2044](https://github.com/AntelopeJS/dms/pull/2044))
+
+### ✅ Tests
+
+- **e2e:** Check canvas chrome, pinned cells and empty table state on rendered elements ([#2003](https://github.com/AntelopeJS/dms/pull/2003))
+- **e2e:** Run the restartable port guard in CI and fix the call it rejects ([#2036](https://github.com/AntelopeJS/dms/pull/2036))
+
+#### ⚠️ Breaking Changes
+
+- **interface-dms:** Combine and compare in a FieldCondition ([#2021](https://github.com/AntelopeJS/dms/pull/2021))
+- **interface-dms:** Remove the chart options width and rawCss, and CreateResourceInput.displayName ([#2043](https://github.com/AntelopeJS/dms/pull/2043))
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.32.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.32.0...v0.32.1)
