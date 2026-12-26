@@ -81,7 +81,11 @@ const internals = new Map(
     ],
     "invites.ts": ["invite-handout", "invites"],
     "permission-gate.ts": ["permission-gate"],
-    "permissions.ts": ["permission-ids", "permission-requirements"],
+    "permissions.ts": [
+      "member-permissions",
+      "permission-ids",
+      "permission-requirements",
+    ],
     "tenant-access.ts": ["tenant-access"],
     "tenant-ownership.ts": ["member-changes", "tenant-ownership"],
     "uploads.ts": ["uploads"],

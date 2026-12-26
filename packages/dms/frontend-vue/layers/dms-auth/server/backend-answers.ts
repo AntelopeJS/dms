@@ -36,11 +36,12 @@ export const tokenPair = z.object({
  */
 const sessionTokens = tokenPair.extend({
   user: sessionUser.optional(),
+  device_token: nonEmptyText.optional(),
   requires_2fa: z.literal(false).optional(),
   requires_tenant_assignment: z.literal(false).optional(),
 });
 
-/** A token pair and the user a sign-in answer adds to it. */
+/** A token pair, and the user and the device token a sign-in answer adds to it. */
 export type SessionTokens = z.infer<typeof sessionTokens>;
 
 const twoFactorChallenge = z
@@ -87,6 +88,9 @@ export const loginOutcome = z.union([
     tokens,
   })),
 ]);
+
+/** `POST /api/auth/reset-password`: the token that marks the device as known. */
+export const passwordReset = z.object({ device_token: nonEmptyText });
 
 /**
  * `GET /api/auth/oauth/:provider/authorize-url`: the provider's sign-in page,

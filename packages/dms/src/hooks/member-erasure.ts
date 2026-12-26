@@ -26,11 +26,15 @@ import {
   eraseFromNotifications,
 } from "./internal/notified-member";
 
-/** Deletes what the user let an agent do in their name, in every workspace. */
+/**
+ * Deletes what the user let an agent do in their name, in every workspace. The
+ * approvals go first: a code exchange under way opens its connection, then
+ * drops it when its approval is gone.
+ */
 export async function revokeAgentAccess(userId: string): Promise<void> {
-  await GetModel(MemberTokenModel).purgeUser(userId);
-  await GetModel(AgentConnectionModel).purgeUser(userId);
   await GetModel(OAuthAuthorizationModel).purgeUser(userId);
+  await GetModel(AgentConnectionModel).purgeUser(userId);
+  await GetModel(MemberTokenModel).purgeUser(userId);
   await GetModel(McpActionProposalModel, CROSS_INSTANCE).purgeUser(userId);
 }
 

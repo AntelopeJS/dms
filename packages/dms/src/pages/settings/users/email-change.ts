@@ -19,6 +19,8 @@ import {
   generateCode,
   hashCode,
   hashesMatch,
+  NO_PASSWORD_RESET,
+  writeUser,
 } from "../../../utils";
 import { securitySchema } from "../../../validation";
 import { assertCurrentPassword } from "./current-password";
@@ -125,7 +127,8 @@ export async function requestEmailChange(
 
 /**
  * Moves the account to the pending address once its code comes back, and
- * marks it validated: the code proves the user reads it. The address is
+ * marks it validated: the code proves the user reads it. A password reset
+ * asked for at the previous address ends there. The address is
  * checked again: another account may have taken it meanwhile. After
  * {@link MAX_CODE_ATTEMPTS} tries the code is burnt and a new one must be
  * asked.
@@ -156,11 +159,13 @@ export async function confirmEmailChange(
     pending.email,
     user._id,
   );
-  user.email = available;
-  user.isValidated = true;
-  user.validationToken = null;
-  user.validationRequestedAt = null;
-  await userModel.update(user);
+  await writeUser(userModel, user, {
+    email: available,
+    isValidated: true,
+    validationToken: null,
+    validationRequestedAt: null,
+    ...NO_PASSWORD_RESET,
+  });
   await changes.close(user._id);
   fireAndForget(
     notifyEmailChanged(user._id, available),

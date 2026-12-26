@@ -2,6 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
+import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import type { AxiosInstance, AxiosResponse } from "axios";
 import { assert, expect } from "chai";
 import { SystemStateModel } from "../../../db";
@@ -88,6 +89,10 @@ function signIn(password: string): Promise<AxiosResponse> {
 async function signedInClient(): Promise<AxiosInstance> {
   const user = await GetModel(UserModel).getByEmail(EMAIL);
   assert.exists(user);
+  await applyTenantOwnership(GetModel(UserModel), user._id, DEFAULT_TENANT_ID, {
+    roleIds: [],
+    isTenantOwner: false,
+  });
   return authorizedClient(await sessionAccessToken(DEFAULT_TENANT_ID, user));
 }
 

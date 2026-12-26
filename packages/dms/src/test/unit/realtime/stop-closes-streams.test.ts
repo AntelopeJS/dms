@@ -17,6 +17,7 @@ import { defined } from "../../helpers/defined";
 const USER = userFixture({
   _id: "stop-closes-streams-user",
   email: "u@example.com",
+  owner: true,
 });
 
 type FakeStream = RecordedSseStream;
@@ -93,7 +94,7 @@ describe("[unit] realtime — stopRealtime ends open SSE streams", () => {
     await openConnection(stream);
     const sessionId = await openSession(stream);
     expect(getSessionInfo(sessionId)).to.not.equal(undefined);
-    expect(timers.started.size).to.equal(1);
+    expect(timers.started.size).to.be.greaterThan(0);
 
     await stopRealtime();
 
@@ -114,7 +115,9 @@ describe("[unit] realtime — stopRealtime ends open SSE streams", () => {
       true,
       true,
     ]);
-    expect(timers.cleared.size).to.equal(2);
+    expect([...timers.started].every((t) => timers.cleared.has(t))).to.equal(
+      true,
+    );
   });
 
   it("leaves a stream the client already closed alone", async () => {

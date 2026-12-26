@@ -58,8 +58,8 @@ export namespace internal {
  * permission in the tenant of the token. A caller without the
  * permission is refused with 403, with the body
  * `{ message: "$dms.refusals.permissions.missing_permission", params: { permissionId } }`.
- * It does not check the membership: a user who is not a member of the tenant
- * passes when the permission is `defaultGranted`.
+ * A user who is neither a member of the tenant nor a platform owner is refused
+ * with 403 `error.not_a_member`, whatever the permission.
  *
  * Declared on a property of a controller, it guards every route of that
  * controller, whether or not a handler reads the property.

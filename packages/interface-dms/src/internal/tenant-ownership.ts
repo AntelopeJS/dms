@@ -101,6 +101,5 @@ export async function mirrorPlatformOwner(
   const user = await userModel.get(userId);
   if (!user) return;
   if (user.owner === isTenantOwner) return;
-  user.owner = isTenantOwner;
-  await userModel.update(user);
+  await userModel.update(userId, { owner: isTenantOwner });
 }

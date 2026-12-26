@@ -33,7 +33,7 @@ import type {
   FormContainerPageTexts,
   ConfirmDialogSerialized,
 } from "@antelopejs/interface-dms/base/table-view";
-import { requestEmailVerification } from "../../../utils";
+import { requestEmailVerification, writeUser } from "../../../utils";
 import {
   memberInviteSchema,
   memberOwnershipSchema,
@@ -515,9 +515,10 @@ export class MembersSettingsController extends PageController("members", {
     const member = await requireMember(getRequestTenantId(ctx), memberId);
     const user = await userModel.get(member.userId);
     assert(user, HTTP_NOT_FOUND, USER_NOT_FOUND);
-    user.isValidated = true;
-    user.validationToken = null;
-    user.validationRequestedAt = null;
-    await userModel.update(user);
+    await writeUser(userModel, user, {
+      isValidated: true,
+      validationToken: null,
+      validationRequestedAt: null,
+    });
   }
 }

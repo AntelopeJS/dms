@@ -185,7 +185,7 @@ function close(server: Server): Promise<void> {
   });
 }
 
-interface Answer {
+export interface Answer {
   status: number;
   location: string | null;
   body: unknown;
@@ -323,6 +323,7 @@ function renderToken(): string {
 }
 
 export {
+  signedIn,
   RELAY_SECRET,
   RENDER_SECRET,
   ESTABLISH_ENDPOINT,

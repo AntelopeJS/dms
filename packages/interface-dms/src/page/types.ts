@@ -96,7 +96,7 @@ export interface PageValidation {
 }
 
 /**
- * How an entry opens to every signed-in user without a role grant (see
+ * How an entry opens to every member without a role grant (see
  * `MenuOptions.memberAccess`): `true` for the entry and the pages declared
  * directly under it, `"self"` for the entry alone.
  */
@@ -158,7 +158,7 @@ export interface MenuOptions {
    */
   publicAccess?: boolean;
   /**
-   * Serves the page to any signed-in user, with all its components and without
+   * Serves the page to every member of the tenant, with all its components and without
    * running their filters. Neither the page nor its components register a
    * permission, but the routes of a table view still check one: they answer 403
    * to the members, whose roles cannot be granted it in the roles editor. A page
@@ -166,14 +166,13 @@ export interface MenuOptions {
    */
   authOnly?: boolean;
   /**
-   * Every signed-in user reaches the entry, its components and their actions
+   * Every member of the tenant reaches the entry, its components and their actions
    * without a role grant: their permissions are registered as
    * `defaultGranted`, so they never wait on a role and the role editor does not
    * list them. Guards, menus and table views keep checking them as usual — only
    * the grant is implied. Unlike `authOnly`, the tenant access gate still
-   * applies and the permission ids still exist. The membership is not checked: a
-   * user removed from the tenant opens the entry until their access token
-   * expires.
+   * applies and the permission ids still exist. A user
+   * removed from the tenant loses the entry at once.
    *
    * `true` is inherited by the pages declared directly under the entry, not by
    * a category under it, which declares its own. `"self"` opens the entry

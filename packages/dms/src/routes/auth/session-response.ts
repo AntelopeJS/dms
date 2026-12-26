@@ -9,6 +9,7 @@ import {
 import type { SessionModel, User } from "@antelopejs/interface-dms/auth/db";
 import type { ClientOrigin } from "../../utils";
 import { recordSignIn } from "../../hooks";
+import { issueDeviceToken } from "./device-token";
 import { pickInitialTenantId } from "./pick-tenant";
 import type {
   AuthResponse,
@@ -60,6 +61,7 @@ export async function issueAuthResponse(
     expires_in: accessTokenData.expiresIn,
     refresh_token: refreshTokenData.token,
     user: await sanitizeUser(user),
+    device_token: issueDeviceToken(user),
   };
 }
 

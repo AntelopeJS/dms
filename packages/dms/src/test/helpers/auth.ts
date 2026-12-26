@@ -28,6 +28,7 @@ const AuthBody = z.object({
   expires_in: z.number(),
   refresh_token: z.string(),
   user: UserBody.optional(),
+  device_token: z.string().optional(),
 }) satisfies z.ZodType<AuthResponse>;
 
 const TwoFactorRequiredBody = z.object({

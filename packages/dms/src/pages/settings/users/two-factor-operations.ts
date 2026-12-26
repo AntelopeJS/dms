@@ -12,15 +12,16 @@ import {
   notifyBackupCodesRegenerated,
   notifyTwoFactorDisabled,
   notifyTwoFactorEnabled,
+  acceptEmailCode,
   acceptTotpCode,
   assertEmailCodeNotRateLimited,
   assertTwoFactorMethod,
-  consumeEmailCode,
-  emailCodeMatches,
   isEmailCodeExpired,
   sendNewEmailCode,
   type TwoFactorMethod,
+  type UserChanges,
   verifyTwoFactorCode,
+  writeUser,
 } from "../../../utils";
 import { authSchema, securitySchema } from "../../../validation";
 import { assertCurrentPasswordIfSet } from "./current-password";
@@ -128,8 +129,7 @@ export async function startTotpSetup(
   await assertMayAddMethod(user, body, userModel);
   const secret = await generateTotpSecret();
   const otpAuthUrl = generateUrl(DMS_ISSUER, user.email, secret);
-  user.twoFactorPendingSecret = secret;
-  await userModel.update(user);
+  await writeUser(userModel, user, { twoFactorPendingSecret: secret });
   return {
     manualKey:
       new URL(otpAuthUrl).searchParams.get(OTP_AUTH_SECRET_PARAM) ?? secret,
@@ -138,25 +138,32 @@ export async function startTotpSetup(
   };
 }
 
-function issueBackupCodes(user: User): string[] {
-  const codes = generateBackupCodes();
-  user.twoFactorBackupCodes = codes.hashed;
-  user.twoFactorBackupCodesGeneratedAt = new Date();
-  user.twoFactorBackupCodesSavedAt = null;
-  return codes.plaintext;
+/** Backup codes to show the user once, and what the account stores of them. */
+interface IssuedBackupCodes {
+  backupCodes?: string[];
+  changes: UserChanges;
+}
+
+function issueBackupCodes(): Required<IssuedBackupCodes> {
+  const { plaintext, hashed } = generateBackupCodes();
+  return {
+    backupCodes: plaintext,
+    changes: {
+      twoFactorBackupCodes: hashed,
+      twoFactorBackupCodesGeneratedAt: new Date(),
+      twoFactorBackupCodesSavedAt: null,
+    },
+  };
 }
 
 /** The first method, or a user left without codes, gets a fresh set. */
-function enableMethod(
-  user: User,
-  method: TwoFactorMethod,
-): string[] | undefined {
-  const methods = methodsOf(user);
-  if (!methods.includes(method)) methods.push(method);
-  user.twoFactorMethods = methods;
-  const isFirstMethod = methods.length === 1;
+function enableMethod(user: User, method: TwoFactorMethod): IssuedBackupCodes {
+  const twoFactorMethods = [...new Set([...methodsOf(user), method])];
+  const isFirstMethod = twoFactorMethods.length === 1;
   const hasNoCodes = (user.twoFactorBackupCodes || []).length === 0;
-  return isFirstMethod || hasNoCodes ? issueBackupCodes(user) : undefined;
+  const issued: IssuedBackupCodes =
+    isFirstMethod || hasNoCodes ? issueBackupCodes() : { changes: {} };
+  return { ...issued, changes: { ...issued.changes, twoFactorMethods } };
 }
 
 /**
@@ -177,10 +184,12 @@ export async function confirmTotpSetup(
     HTTP_UNAUTHORIZED,
     "error.invalid_2fa_code",
   );
-  user.twoFactorSecret = user.twoFactorPendingSecret;
-  user.twoFactorPendingSecret = null;
-  const backupCodes = enableMethod(user, "totp");
-  await userModel.update(user);
+  const { backupCodes, changes } = enableMethod(user, "totp");
+  await writeUser(userModel, user, {
+    ...changes,
+    twoFactorSecret: user.twoFactorPendingSecret,
+    twoFactorPendingSecret: null,
+  });
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "totp"),
     "two-factor enabled notification",
@@ -232,13 +241,12 @@ export async function confirmEmailSetup(
     "error.2fa_code_expired",
   );
   assert(
-    emailCodeMatches(user, code),
+    await acceptEmailCode(userModel, user, code),
     HTTP_UNAUTHORIZED,
     "error.invalid_2fa_code",
   );
-  consumeEmailCode(user);
-  const backupCodes = enableMethod(user, "email");
-  await userModel.update(user);
+  const { backupCodes, changes } = enableMethod(user, "email");
+  await writeUser(userModel, user, changes);
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "email"),
     "two-factor enabled notification",
@@ -246,13 +254,14 @@ export async function confirmEmailSetup(
   return { success: true, backupCodes };
 }
 
-function clearTwoFactorLeftovers(user: User): void {
-  user.twoFactorBackupCodes = [];
-  user.twoFactorBackupCodesGeneratedAt = null;
-  user.twoFactorBackupCodesSavedAt = null;
-  user.twoFactorEmailCode = null;
-  user.twoFactorEmailCodeRequestedAt = null;
-}
+/** What an account without a method left keeps of its two-factor data: nothing. */
+const NO_TWO_FACTOR = {
+  twoFactorBackupCodes: [],
+  twoFactorBackupCodesGeneratedAt: null,
+  twoFactorBackupCodesSavedAt: null,
+  twoFactorEmailCode: null,
+  twoFactorEmailCodeRequestedAt: null,
+} satisfies UserChanges;
 
 /**
  * Checks the code that proves a signed-in user holds a second factor. It counts
@@ -299,10 +308,11 @@ export async function disableTwoFactorMethod(
     verifyTwoFactorCode(userModel, user, method, code),
   );
   const methods = methodsOf(user).filter((entry) => entry !== method);
-  user.twoFactorMethods = methods;
-  if (method === "totp") user.twoFactorSecret = null;
-  if (methods.length === 0) clearTwoFactorLeftovers(user);
-  await userModel.update(user);
+  await writeUser(userModel, user, {
+    ...(methods.length === 0 && NO_TWO_FACTOR),
+    ...(method === "totp" && { twoFactorSecret: null }),
+    twoFactorMethods: methods,
+  });
   fireAndForget(
     notifyTwoFactorDisabled(user._id, method),
     "two-factor disabled notification",
@@ -341,8 +351,8 @@ export async function regenerateBackupCodes(
     isValidCodeForAnyMethod(userModel, user, code),
   );
   const previousCount = user.twoFactorBackupCodes?.length ?? 0;
-  const backupCodes = issueBackupCodes(user);
-  await userModel.update(user);
+  const { backupCodes, changes } = issueBackupCodes();
+  await writeUser(userModel, user, changes);
   fireAndForget(
     notifyBackupCodesRegenerated(user._id, previousCount),
     "backup codes regenerated notification",
@@ -367,8 +377,7 @@ export async function markBackupCodesSaved(
     HTTP_BAD_REQUEST,
     "error.no_backup_codes",
   );
-  user.twoFactorBackupCodesSavedAt = new Date();
-  await userModel.update(user);
+  await writeUser(userModel, user, { twoFactorBackupCodesSavedAt: new Date() });
   return getTwoFactorStatus(user);
 }
 

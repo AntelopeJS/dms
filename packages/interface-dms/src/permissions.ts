@@ -187,6 +187,9 @@ export function GrantsEveryPermission(
  * An ancestor or a dependency that nothing registered counts as held. A
  * module-scoped id is granted by the `*` wildcard only, even when it is
  * `defaultGranted`.
+ *
+ * Check the membership first: a `defaultGranted` permission is granted on any
+ * set, the empty one of a user outside the tenant included.
  */
 export async function HasPermission(
   permissions: Set<string>,

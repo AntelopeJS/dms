@@ -17,6 +17,8 @@ export interface SessionInfo {
    * events, whichever tenant the session was opened in.
    */
   isOnPlatformPage?: boolean;
+  /** The sign-in session of the request that opened this one. */
+  signInSessionId?: string;
   /** The browser connection the session rides on, shared by its tabs. */
   connectionId: string;
   send: SessionSend;
@@ -34,6 +36,8 @@ export interface SessionInfo {
  */
 export interface ConnectionInfo {
   userId: string;
+  /** The sign-in session of the request that opened the stream. */
+  signInSessionId?: string;
   send: SessionSend;
   /** Ends the stream; its close handlers end the sessions riding on it. */
   close: SessionClose;
@@ -195,6 +199,11 @@ export function unregisterConnection(connectionId: string): string[] {
   const state = connections.get(connectionId);
   connections.delete(connectionId);
   return state ? [...state.sessionIds] : [];
+}
+
+/** The sessions riding on the connection, by id. */
+export function getConnectionSessionIds(connectionId: string): string[] {
+  return [...(connections.get(connectionId)?.sessionIds ?? [])];
 }
 
 /** The `dms:navigate` event a leader tab routes to. */

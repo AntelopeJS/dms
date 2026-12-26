@@ -7,10 +7,8 @@ import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
-import {
-  GetEffectiveUserPermissions,
-  HasPermission,
-} from "@antelopejs/interface-dms/permissions";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
+import { HasPermission } from "@antelopejs/interface-dms/permissions";
 import {
   AgentConnectionModel,
   MemberTokenModel,
@@ -97,16 +95,11 @@ export async function mayGrantWrite(
   tenantId: string,
 ): Promise<boolean> {
   if (!aiConfig().actions) return false;
-  const member = await GetModel(TenantMemberModel, tenantId).getByUser(
-    String(user._id),
-  );
-  const permissions = await GetEffectiveUserPermissions(
-    user,
-    tenantId,
-    member?.roleIds ?? [],
-    GetModel(RoleModel, tenantId),
-  );
-  return HasPermission(permissions, AGENT_WRITE_PERMISSION_ID);
+  const permissions = await loadMemberPermissions(user, tenantId, {
+    memberModel: GetModel(TenantMemberModel, tenantId),
+    roleModel: GetModel(RoleModel, tenantId),
+  });
+  return !!permissions && HasPermission(permissions, AGENT_WRITE_PERMISSION_ID);
 }
 
 /**

@@ -39,6 +39,7 @@ export * from "./two-factor-codes";
 export * from "./upload-constraints";
 export * from "./upload-token";
 export * from "./user-activity";
+export * from "./user-writes";
 export * from "./user-agent";
 export * from "./query-text";
 export * from "./regular-file";

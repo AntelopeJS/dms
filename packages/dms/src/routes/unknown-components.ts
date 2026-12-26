@@ -70,7 +70,7 @@ export class UnknownComponentsController extends Controller(
       HTTP_TOO_MANY_REQUESTS,
       "error.rate_limited",
     );
-    userReports.recordFailure(user._id, now);
+    userReports.take(user._id, now);
     const { page, component } = validateFields(body, reportSchema);
     const registered = findPageByFullId(page);
     if (registered && isFirstReport(page, component)) {

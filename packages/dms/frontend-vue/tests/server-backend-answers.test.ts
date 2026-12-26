@@ -107,6 +107,7 @@ const SIGN_IN_ROUTES = [
 const BODY_ROUTES = [
   "/auth/login",
   "/auth/register",
+  "/auth/reset-password",
   "/auth/request-2fa-email",
   "/auth/verify-2fa",
   "/auth/establish",
