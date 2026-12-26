@@ -4,12 +4,14 @@ import {
   onMounted,
   onScopeDispose,
   shallowRef,
+  watch,
   type ComputedRef,
 } from "vue";
 import {
   currentPageLive,
   isServerPageLive,
 } from "../../build/composables/live/currentPageLive";
+import type { LiveEvent } from "../../build/composables/live/missedTally";
 import type { PageLiveController } from "../../build/composables/live/pageLiveController";
 import type { PageLiveNote, PageLiveNoteInput } from "#dms-core/app/types/live";
 
@@ -56,12 +58,20 @@ export interface PageLiveState {
   missedDetail: ComputedRef<PageLiveNote | null>;
   /**
    * Gives the toggle a breakdown of what was missed, shown after the count
-   * ("Paused · 40 new requests · 2 in 5xx"): a component following the page's
-   * topic tallies what it cares about while paused and says it here, e.g.
+   * ("Paused · 40 new requests · 2 in 5xx"): a component tallies what it
+   * cares about from `onMissed` and says it here, e.g.
    * `setMissedDetail({ text: "$api.live.in_5xx", params: { count: 2 }, tone: "error" })`.
    * Cleared on resume; `null` clears it.
    */
   setMissedDetail: (detail: PageLiveNoteInput | null) => void;
+  /**
+   * Calls `handler` once with each event `missedCount` counts, until the
+   * component goes. That includes an event received just before the pause
+   * that no block had read yet, which `useRealtimeTopic` handed over while
+   * the page was still live. It hears every topic the page's blocks follow, so
+   * check `event.topic`.
+   */
+  onMissed: (handler: (event: LiveEvent) => void) => void;
   /** The realtime stream is down and the page reads its blocks on a clock. */
   isPolling: ComputedRef<boolean>;
 }
@@ -113,8 +123,19 @@ export function usePageLive(): PageLiveState {
     missedCount: computed(() => shown()?.missedCount.value ?? 0),
     missedDetail: computed(() => shown()?.missedDetail.value ?? null),
     setMissedDetail: (detail) => currentPageLive()?.setMissedDetail(detail),
+    onMissed: followMissedEvents,
     isPolling: computed(() => shown()?.isPolling.value ?? false),
   };
+}
+
+function followMissedEvents(handler: (event: LiveEvent) => void): void {
+  watch(
+    currentPageLive,
+    (controller, _previous, onCleanup) => {
+      if (controller) onCleanup(controller.onMissed(handler));
+    },
+    { immediate: true, flush: "sync" },
+  );
 }
 
 interface PageLiveHold {

@@ -28,7 +28,7 @@ Part of [REFERENCE.md](REFERENCE.md). A `docs/<path>` link is `https://dms.antel
   Paused, an event counts as its `payload.ids` rows or its `payload.count`, so a module may batch
   publishes with `{ count }`. A hidden tab and `?live=0` pause the page too.
 - A custom component follows that state with `usePageLive()` (`hold(reason)` / `release()`,
-  `setMissedDetail()`); one that reads its own data on a topic calls
+  `onMissed()` to tally what was missed, then `setMissedDetail()`); one that reads its own data on a topic calls
   `usePageLiveRefresh(refresh, { realtimeTopic, idleRefresh })` — never a throttle of its own.
   `refreshPageBlocks()` (user actions) always reads; `refreshLivePageBlocks()` (timers, feeds) is
   held while paused. A table view's write (row/bulk action, its form saved) already

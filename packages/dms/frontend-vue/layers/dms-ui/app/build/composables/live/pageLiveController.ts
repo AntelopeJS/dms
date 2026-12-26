@@ -110,6 +110,11 @@ export interface PageLiveController {
   hold(owner: symbol, reason: PageLiveNoteInput): void;
   release(owner: symbol): void;
   setMissedDetail(detail: PageLiveNoteInput | null): void;
+  /**
+   * Calls `listener` once with each event `missedCount` counts, as it is
+   * counted. Returns the unsubscribing.
+   */
+  onMissed(listener: (event: LiveEvent) => void): () => void;
   setHidden(isHidden: boolean): void;
   setStreamConnected(isConnected: boolean): void;
   /** The span of a period the page shows, `null` once it is gone. */
@@ -148,6 +153,7 @@ class PageLive implements PageLiveController {
   private readonly tally = new MissedTally();
   private readonly subscribers = new Set<SubscriberState>();
   private readonly periodSpans = new Map<symbol, number>();
+  private readonly missedListeners = new Set<(event: LiveEvent) => void>();
   private readonly poller: LivePoller;
   private readonly storageKey: string;
   private isStreamConnected = true;
@@ -214,6 +220,11 @@ class PageLive implements PageLiveController {
 
   setMissedDetail(detail: PageLiveNoteInput | null): void {
     this.detail.value = detail === null ? null : toLiveNote(detail);
+  }
+
+  onMissed(listener: (event: LiveEvent) => void): () => void {
+    this.missedListeners.add(listener);
+    return () => this.missedListeners.delete(listener);
   }
 
   setHidden(isHidden: boolean): void {
@@ -386,7 +397,8 @@ class PageLive implements PageLiveController {
     isPageMissed: boolean,
   ): void {
     state.tally.add(event);
-    if (isPageMissed) this.tally.add(event);
+    if (!isPageMissed || !this.tally.add(event) || !event) return;
+    for (const listener of this.missedListeners) listener(event);
   }
 }
 
