@@ -166,6 +166,21 @@ describe("grid", () => {
   );
 });
 
+describe("radar grid", () => {
+  it("draws the rings and spokes of a radar in the chart grid color (fails when Apex keeps its near-white default)", () => {
+    const polygons = at(
+      optionsUnder({ "--dms-chart-grid": OUTLINE }, { type: "radar" }),
+      "plotOptions",
+      "radar",
+      "polygons",
+    );
+    expect(polygons).toMatchObject({
+      strokeColors: OUTLINE,
+      connectorColors: OUTLINE,
+    });
+  });
+});
+
 describe("donut thickness", () => {
   function donutUnder(
     thickness: string,
