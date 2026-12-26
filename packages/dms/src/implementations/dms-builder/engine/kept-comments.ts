@@ -44,7 +44,8 @@ function codeOf(...nodes: ts.Node[]): string {
     .join(" ");
 }
 
-function hasComments(node: ts.Node): boolean {
+/** Whether a comment sits on a token of `node`, before it or between two. */
+export function hasComments(node: ts.Node): boolean {
   return tokensOf(node).some(
     (token) => token.getFullText().trim() !== token.getText(),
   );

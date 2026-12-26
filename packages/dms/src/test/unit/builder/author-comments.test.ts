@@ -5,6 +5,7 @@ import type {
   ConfigObject,
 } from "@antelopejs/interface-dms-builder";
 import {
+  ConfigureBlock,
   ConfigureField,
   CreateCategory,
   CreatePage,
@@ -166,6 +167,8 @@ const SAVES: Save[] = [
 ];
 
 let app: Fixture;
+/** The page of the suite, holding the commented row. */
+let page = "";
 
 function draftOf(node: BlockNode): BlockDraft {
   const { name, type, controller, config, slot, meta, children } = node;
@@ -178,6 +181,79 @@ function draftOf(node: BlockNode): BlockDraft {
     meta,
     children: children?.map(draftOf),
   };
+}
+
+function describeConfigureBlock(): void {
+  describe("ConfigureBlock (fails when a replaced option value is written from the patch alone)", () => {
+    const card = `${PAGE}#row/orders`;
+    beforeEach(() => app.write(PAGE_FILE, page));
+
+    function pageWith(from: string, to: string): string {
+      expect(page, "the page holds what changes").to.contain(from);
+      return page.replace(from, () => to);
+    }
+
+    it("an element of a list goes, with its own comment alone", async () => {
+      expectOk(
+        await ConfigureBlock(card, { staticSparkline: [2, 3, 4] }),
+        "ConfigureBlock",
+      );
+
+      expect(app.read(PAGE_FILE)).to.equal(
+        pageWith(
+          `
+        1, // monday
+        2, // tuesday
+        3,
+`,
+          `
+        2, // tuesday
+        3,
+        4,
+`,
+        ),
+      );
+    });
+
+    it("a replacing patch keeps the comments of what stays", async () => {
+      expectOk(
+        await ConfigureBlock(
+          card,
+          { title: "Income", staticSparkline: [1, 3] },
+          { replace: true },
+        ),
+        "ConfigureBlock",
+      );
+
+      expect(app.read(PAGE_FILE)).to.equal(
+        pageWith(
+          `"Orders", // the short name`,
+          `"Income", // the short name`,
+        ).replace(`\n        2, // tuesday`, ""),
+      );
+    });
+
+    it("a replacing patch drops an option, with its own comment alone", async () => {
+      expectOk(
+        await ConfigureBlock(card, { title: "Orders" }, { replace: true }),
+        "ConfigureBlock",
+      );
+
+      expect(app.read(PAGE_FILE)).to.not.contain("newest last");
+      expect(app.read(PAGE_FILE)).to.contain(`"Orders", // the short name`);
+    });
+
+    it("an option goes, with its own comment alone", async () => {
+      expectOk(
+        await ConfigureBlock(`${PAGE}#row`, { spacing: undefined }),
+        "ConfigureBlock",
+      );
+
+      expect(app.read(PAGE_FILE)).to.equal(
+        pageWith(`\n    // breathing room\n    spacing: "4px", // tight`, ""),
+      );
+    });
+  });
 }
 
 describe("[unit] a save keeps the comments of the code it rewrites", function () {
@@ -205,19 +281,14 @@ describe("[unit] a save keeps the comments of the code it rewrites", function ()
       }),
       "CreateResource",
     );
+    page = `import { HStack, KpiCard } from "@antelopejs/interface-dms/base";\n${app
+      .read(PAGE_FILE)
+      .replace(/\{\}\n$/, () => `{\n${ROW}}\n`)}`;
   });
 
   after(() => destroyFixture());
 
   describe("SetPageBlocks (fails when a block is written again from its options alone)", () => {
-    let page = "";
-
-    before(() => {
-      page = `import { HStack, KpiCard } from "@antelopejs/interface-dms/base";\n${app
-        .read(PAGE_FILE)
-        .replace(/\{\}\n$/, () => `{\n${ROW}}\n`)}`;
-    });
-
     for (const { name, edit, changes } of SAVES) {
       it(`${name}`, async () => {
         app.write(PAGE_FILE, page);
@@ -238,6 +309,8 @@ describe("[unit] a save keeps the comments of the code it rewrites", function ()
       });
     }
   });
+
+  describeConfigureBlock();
 
   describe("ConfigureField (fails when the declaration is replaced with its doc comment)", () => {
     let database = "";
