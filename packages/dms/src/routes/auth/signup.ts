@@ -18,6 +18,7 @@ import { authSchema } from "../../validation";
 import { consumeInvite, resolveValidInvite } from "./invite";
 import { issueAuthResponse } from "./session-response";
 import type { AuthResponse } from "./types";
+import { takeOverUnvalidatedAccount } from "./unvalidated-account";
 
 const DEFAULT_LANGUAGE = "en";
 
@@ -27,17 +28,20 @@ type ValidationFields = Pick<
 >;
 
 /**
- * An invitation signup is the address's validation, whatever
+ * A signup through an emailed invitation is the address's validation, whatever
  * `auth.mustValidateEmail` says: the link reached the invitee through that
- * very mailbox, and an admin who copied it by hand vouches for the address. A
- * second round would only mail the invitee what the invitation already
- * proved. A draft taken over drops the token of the round it had started.
+ * very mailbox, and a second round would only mail them what the invitation
+ * already proved. Any other link, such as one an admin copied, proves nothing
+ * about the address, so the account stays to validate. A draft taken over
+ * drops the token of the round it had started.
  */
-const INVITE_SIGNUP_VALIDATION: ValidationFields = {
-  isValidated: true,
-  validationToken: null,
-  validationRequestedAt: null,
-};
+function signupValidation(invite: UserInvite): ValidationFields {
+  return {
+    isValidated: invite.isLinkEmailed ?? false,
+    validationToken: null,
+    validationRequestedAt: null,
+  };
+}
 
 /**
  * The language a signup account starts in: the one the invitee chose on the
@@ -78,7 +82,7 @@ async function signupRow({
     name,
     email: email.toLowerCase(),
     authKey: generateAuthKey(),
-    ...INVITE_SIGNUP_VALIDATION,
+    ...signupValidation(invite),
     language: signupLanguage(lang, invite),
   });
   await row.setHashAsync("password", password);
@@ -93,7 +97,7 @@ async function upsertSignupUser(
   let userId: string | undefined;
   if (existingUser) {
     row._id = existingUser._id;
-    await userModel.update(row);
+    await takeOverUnvalidatedAccount(userModel, row);
     userId = row._id;
   } else {
     row.owner = false;
@@ -109,16 +113,14 @@ async function upsertSignupUser(
 
 /**
  * Load the account already holding this e-mail, refusing the signup unless
- * that account is a draft the invitee may take over.
+ * the invitee may take it over.
  *
- * Overwriting an existing row is meant for an abandoned signup draft: an
- * invitee who started once, never validated, and comes back through a fresh
- * invitation. An account that already belongs to a workspace — any workspace,
- * hence CROSS_INSTANCE — is not that: rewriting it would hand its name, its
- * password and a live session to whoever holds an invitation for that address,
- * and the rotated authKey would sign its holder out everywhere. `isValidated`
- * cannot separate the two on its own, because a module can provision a real
- * account without ever running e-mail validation.
+ * Nobody proved they own the address of an unvalidated account, so whoever
+ * opens the link emailed to it takes the account over, with its workspaces and
+ * none of its credentials. Any other link proves nothing about the address. It
+ * opens an abandoned draft, but never an account that belongs to a workspace,
+ * any workspace, hence CROSS_INSTANCE: that would hand a real account to
+ * whoever may invite its address.
  *
  * The address is lower-cased for the lookup, as `login` does: accounts are
  * stored that way and the `email` index matches exactly, so reading it as
@@ -126,23 +128,23 @@ async function upsertSignupUser(
  *
  * @param userModel Users model
  * @param email E-mail the signup claims
- * @returns The draft to overwrite, or undefined when the e-mail is free
+ * @param invite Invitation the signup came through
+ * @returns The account to overwrite, or undefined when the e-mail is free
  */
 async function resolveOverwritableAccount(
   userModel: UserModel,
   email: string,
+  invite: UserInvite,
 ): Promise<Awaited<ReturnType<UserModel["getByEmail"]>>> {
   const existingUser = await userModel.getByEmail(email.toLowerCase());
-  const belongsToWorkspace =
-    !!existingUser &&
+  if (!existingUser) return undefined;
+  assert(!existingUser.isValidated, 400, "error.email_already_used");
+  const needsEmailedLink =
+    !invite.isLinkEmailed &&
     (await GetModel(TenantMemberModel, CROSS_INSTANCE).existsByUser(
       existingUser._id,
     ));
-  assert(
-    !existingUser || (!existingUser.isValidated && !belongsToWorkspace),
-    400,
-    "error.email_already_used",
-  );
+  assert(!needsEmailedLink, 400, "error.invite_email_link_required");
   return existingUser;
 }
 
@@ -165,7 +167,11 @@ export async function signup(
     lang,
     invite: existingInvite,
   });
-  const existingUser = await resolveOverwritableAccount(userModel, email);
+  const existingUser = await resolveOverwritableAccount(
+    userModel,
+    email,
+    existingInvite,
+  );
   const user = await upsertSignupUser(userModel, existingUser, row);
 
   await consumeInvite(userModel, user._id, resolvedInvite);

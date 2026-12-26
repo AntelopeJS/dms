@@ -291,7 +291,9 @@ export const validateRefreshToken =
  * factor. It is valid for 5 minutes, which `expiresIn` gives in milliseconds.
  * It opens no session, and the authentication decorators refuse it.
  *
- * @param tenantId The tenant to open the session in once the code checks out
+ * @param tenantId The tenant to open the session in once the code checks out.
+ * The DMS passes an empty one for a user who belongs to no tenant: a right
+ * code then gets a tenant-assignment token.
  */
 export const generateTwoFactorToken =
   InterfaceFunction<
@@ -320,7 +322,8 @@ export const validateTwoFactorToken = InterfaceFunction<
  * Issues the token of a user whose credentials are valid but who belongs to no
  * tenant yet, so that a flow can pick or create one. It names no tenant. It is
  * valid for 15 minutes, which `expiresIn` gives in milliseconds. The
- * authentication decorators refuse it.
+ * authentication decorators refuse it. The flow asks for no second factor:
+ * check the one of a user with `twoFactorMethods` first.
  */
 export const generateTenantAssignmentToken =
   InterfaceFunction<(user: User) => { token: string; expiresIn: number }>();
@@ -385,7 +388,8 @@ export interface AdminInviteEmailContext {
  * dashboard's `/auth/signup` with `token`, and the text says that the
  * invitation expires after 7 days. It creates no invitation:
  * `inviteUserToTenant` creates one and sends this email. It resolves once the
- * mail provider accepts the email.
+ * mail provider accepts the email. A caller that created the token says so
+ * with `callerEmailsLink`.
  *
  * @param token The token of the invitation, which the signup link carries
  * @param inviteeName The invitee's name, which the signup link carries too

@@ -120,7 +120,13 @@ describe("Automation actions in a test run", () => {
       kind: "invited",
     });
 
-    await GetModel(UserModel).table.insert({ _id: USER, email: EMAIL }).run();
+    const users = GetModel(UserModel);
+    await users.table.insert({ _id: USER, email: EMAIL }).run();
+    assert.deepEqual(await dryRun(INVITE_USER_ACTION_ID, { email: EMAIL }), {
+      kind: "invited",
+    });
+
+    await users.update(USER, { isValidated: true });
     assert.deepEqual(await dryRun(INVITE_USER_ACTION_ID, { email: EMAIL }), {
       kind: "added",
       userId: USER,

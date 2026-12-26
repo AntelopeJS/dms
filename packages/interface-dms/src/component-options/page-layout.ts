@@ -43,7 +43,9 @@ export interface PageHeaderButton extends CustomButton {
  * URL names it (`context.params`, `context.query`), for the caller
  * (`context.user`, `context.tenantId`). Answers `undefined` when there is
  * none to show (not found, not the caller's). A throw is logged, and the page
- * is served without the buttons acting on the record.
+ * is served without the buttons acting on the record. It runs for everyone who
+ * can open the page, a visitor of a `publicAccess` page included, and the page
+ * URL is the caller's: the loader checks that the record is theirs to read.
  *
  * @example ({ params }) => GetModel(SiteModel).get(params?.id ?? "")
  */

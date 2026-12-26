@@ -6,6 +6,10 @@ import DmsOtpInput from "#dms-ui/app/entries/components/form/OtpInput";
 import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import { useAuthFormError } from "../../build/composables/useAuthFormError";
 import { AUTH_LINK_CLASS } from "../../build/utils/authStyles";
+import {
+  isTenantAssignmentRequired,
+  noWorkspaceRoute,
+} from "../../build/utils/noWorkspaceRoute";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
@@ -106,7 +110,7 @@ async function verify() {
   clearFormError();
   codeError.value = undefined;
   try {
-    await $fetch("/auth/verify-2fa", {
+    const response: unknown = await $fetch("/auth/verify-2fa", {
       method: "POST",
       body: {
         token: token.value,
@@ -114,6 +118,14 @@ async function verify() {
         method: activeMethod.value,
       },
     });
+
+    if (isTenantAssignmentRequired(response)) {
+      await navigateDms(
+        noWorkspaceRoute({ token: response.tenant_assignment_token }),
+        { replace: true },
+      );
+      return;
+    }
 
     await usePostLoginRedirect(undefined, { replace: true });
   } catch (error: unknown) {

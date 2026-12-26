@@ -110,6 +110,14 @@ export class UserInvite extends Table {
   declare invitedBy?: string | null;
 
   /**
+   * Whether the link went to the address by email, and to nobody else: opening
+   * it then proves that its reader reads that address. Absent counts as not
+   * emailed, so the link proves nothing.
+   */
+  @Field("boolean")
+  declare isLinkEmailed?: boolean;
+
+  /**
    * Payloads modules attached to the invitation through
    * `RegisterInviteExtension`, keyed by extension key. Delivered to their
    * owners when the invitee joins, and gone with the row when it does not.

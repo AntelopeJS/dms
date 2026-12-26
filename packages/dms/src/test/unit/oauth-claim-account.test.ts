@@ -4,6 +4,7 @@ import {
   UserExternalIdentityModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
+import { AgentConnectionModel } from "../../db/models";
 import { claimUnvalidatedAccount } from "../../routes/oauth";
 import type { ProviderIdentity } from "../../routes/oauth";
 import { RecordingUserModel } from "../helpers/recording-user-model";
@@ -98,5 +99,26 @@ describe("[unit] oauth claim of an unvalidated account", () => {
     await claim();
 
     expect(await identityModel.getByUserId("user-1")).to.deep.equal([]);
+  });
+
+  it("leaves no agent connection of the previous holder behind", async () => {
+    const connections = GetModel(AgentConnectionModel);
+    const now = new Date();
+    await connections.insert({
+      _id: "previous-holder-agent",
+      userId: "user-1",
+      tenantId: "previous-workspace",
+      clientId: "agent",
+      clientName: "Agent",
+      scope: "read",
+      refreshTokenHash: "hash",
+      createdAt: now,
+      lastUsedAt: now,
+      expiresAt: new Date(now.getTime() + 60_000),
+    });
+
+    await claim();
+
+    expect(await connections.listByUser("user-1")).to.deep.equal([]);
   });
 });

@@ -341,6 +341,7 @@
         "action": {
           "validate_email": "Mark as verified",
           "validate_email_success": "Email validated successfully",
+          "validate_email_owners_only": "Only a platform owner can mark an address as verified.",
           "validate_email_confirm_title": "Mark {name}’s email as verified?",
           "validate_email_confirm_description": "They won’t need to confirm their address. Only do this if you know it belongs to them.",
           "change_roles": "Change roles",

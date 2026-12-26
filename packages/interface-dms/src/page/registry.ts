@@ -57,6 +57,11 @@ export function GetPagePermissionIdsReaching(
 /**
  * The handler that builds the layout of the page registered at `slug`.
  *
+ * The handler leaves out the blocks and the buttons the caller has no
+ * permission for, and does not check that the caller can open the page: on an
+ * `authOnly`, `noComponentPermissions` or `publicAccess` page it answers every
+ * block. A module that calls it checks the page's access first.
+ *
  * @param slug The page's full slug, its `:name` segments as declared
  * @returns The handler, or undefined when no page registered that slug
  */

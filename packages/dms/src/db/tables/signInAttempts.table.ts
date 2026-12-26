@@ -13,9 +13,9 @@ export { SignInAttemptKind } from "../../types";
 export const signInAttemptsTableName = "sign_in_attempts";
 
 /**
- * Failed password attempts, password re-checks, password-reset and two-factor
- * code tries, kept in the database rather than in memory so every instance
- * behind a load balancer counts the same burst.
+ * Failed password attempts, password re-checks, password-reset, two-factor and
+ * email-validation code tries, kept in the database rather than in memory so
+ * every instance behind a load balancer counts the same burst.
  */
 @RegisterTable(signInAttemptsTableName, CORE_SCHEMA_NAME)
 export class SignInAttempt extends Table {

@@ -177,19 +177,24 @@ function invitationDetails(input: InviteUserInput): InvitationDetails {
 interface ExistingMembership {
   userId?: string;
   member: boolean;
+  isValidated: boolean;
 }
 
-/** The user an address belongs to, and whether they already are a member. */
+/** The user an address belongs to, whether they validated it, and whether they already are a member. */
 async function existingMembership(
   email: string,
   tenantId: string,
 ): Promise<ExistingMembership> {
   const user = await GetModel(UserModel).getByEmail(email);
-  if (!user) return { member: false };
+  if (!user) return { member: false, isValidated: false };
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(
     user._id,
   );
-  return { userId: user._id, member: Boolean(member) };
+  return {
+    userId: user._id,
+    member: Boolean(member),
+    isValidated: user.isValidated === true,
+  };
 }
 
 const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
@@ -241,7 +246,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
       "info",
       `test run: "${input.email}" not invited to tenant "${tenantId}"`,
     );
-    if (existing.userId) return { kind: "added", userId: existing.userId };
+    if (existing.isValidated) return { kind: "added", userId: existing.userId };
     return { kind: "invited" };
   },
   async execute(input, ctx) {

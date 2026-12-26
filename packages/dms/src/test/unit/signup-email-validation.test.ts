@@ -8,7 +8,7 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { applyConfig, getAuthConfig } from "../../config";
 import { signup } from "../../routes/authentication";
-import { seedUserInvite } from "../helpers/fixtures";
+import { seedUserInvite, type UserInviteSeed } from "../helpers/fixtures";
 import { RecordingUserModel } from "../helpers/recording-user-model";
 import { storedUserFixture } from "../helpers/user-fixture";
 
@@ -24,6 +24,7 @@ function setEmailValidation(mustValidateEmail: boolean): void {
 interface SignupScenario {
   email: string;
   existingDraft?: User;
+  invite?: Pick<UserInviteSeed, "isLinkEmailed">;
 }
 
 function buildDraft(email: string): User {
@@ -95,6 +96,7 @@ async function signUpThroughInvite(scenario: SignupScenario): Promise<User> {
 
   const { token } = await seedUserInvite({
     email: scenario.email,
+    ...scenario.invite,
   });
 
   await signup(
@@ -146,6 +148,22 @@ describe("[unit] auth/signup — email validation of an invited account", () => 
       expectValidated(
         await signUpThroughInvite({ email: "validation-on@acme.dev" }),
       );
+    });
+
+    it("leaves an account signed up through a copied link to verify", async () => {
+      const account = await signUpThroughInvite({
+        email: "validation-on-copied@acme.dev",
+        invite: { isLinkEmailed: false },
+      });
+      expect(account.isValidated).to.equal(false);
+    });
+
+    it("leaves an account signed up through an invitation without a mark to verify", async () => {
+      const account = await signUpThroughInvite({
+        email: "validation-on-unmarked@acme.dev",
+        invite: { isLinkEmailed: undefined },
+      });
+      expect(account.isValidated).to.equal(false);
     });
 
     it("marks a taken-over draft verified and drops its pending token", async () => {

@@ -124,7 +124,9 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/verify-2fa")
-  verify2FA(@JSONBody() body: unknown): Promise<AuthResponse> {
+  verify2FA(
+    @JSONBody() body: unknown,
+  ): Promise<AuthResponse | TenantAssignmentRequiredResponse> {
     return authRoutes.verify2FA(
       this.userModel,
       this.sessionModel,

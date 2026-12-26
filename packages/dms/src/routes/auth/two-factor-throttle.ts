@@ -3,33 +3,24 @@ import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { SignInAttemptsModel, type TwoFactorTries } from "../../db/models";
-import { notifyTwoFactorLockout } from "../../utils";
 import { verifyUserToken } from "../../implementations/dms-auth/services";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
-import { ATTEMPT_RETENTION_MS } from "../../hooks";
+import {
+  ATTEMPT_RETENTION_MS,
+  TWO_FACTOR_TRIES,
+  warnOfTwoFactorLockout,
+} from "../../hooks";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const CHALLENGE_SPENT_MESSAGE = "error.too_many_2fa_attempts";
-const ACCOUNT_LOCKED_MESSAGE = "error.too_many_2fa_attempts_account";
 const CHALLENGE_USED_MESSAGE = "error.2fa_challenge_used";
 const INVALID_TWO_FACTOR_TOKEN = "error.invalid_2fa_token";
-const MS_PER_MINUTE = 60 * 1000;
 /**
  * Codes one two-factor challenge accepts, right or wrong. Past them the
  * challenge is spent and the password has to be given again for a new one.
  */
 export const TWO_FACTOR_ATTEMPTS_PER_CHALLENGE = 5;
-/**
- * Wrong codes one account may take per window, across all its challenges:
- * signing in again with the password starts a new challenge, not a new count.
- */
-export const TWO_FACTOR_ATTEMPTS_PER_ACCOUNT = 10;
-/**
- * The window the account's wrong codes are counted over: an hour, longer than
- * the password throttle's, since whoever reaches this step knows the password.
- */
-export const TWO_FACTOR_WINDOW_MS = 60 * MS_PER_MINUTE;
 
 /**
  * The challenge a verified two-factor token stands for: its `jti`, which the
@@ -42,14 +33,14 @@ function challengeKey(token: string): string {
 }
 
 function windowStart(now: Date): Date {
-  return new Date(now.getTime() - TWO_FACTOR_WINDOW_MS);
+  return new Date(now.getTime() - TWO_FACTOR_TRIES.windowMs);
 }
 
 function assertTriesLeft(tries: TwoFactorTries, pending: number): void {
   assert(
-    tries.accountTries + pending <= TWO_FACTOR_ATTEMPTS_PER_ACCOUNT,
+    tries.accountTries + pending <= TWO_FACTOR_TRIES.limit,
     HTTP_TOO_MANY_REQUESTS,
-    ACCOUNT_LOCKED_MESSAGE,
+    TWO_FACTOR_TRIES.message,
   );
   assert(
     tries.challengeTries + pending <= TWO_FACTOR_ATTEMPTS_PER_CHALLENGE,
@@ -105,23 +96,7 @@ async function closeChallenge(
     now,
   );
   assert(isClaimed, HTTP_UNAUTHORIZED, CHALLENGE_USED_MESSAGE);
-  await attempts.clearTwoFactorAttempts(userId);
-}
-
-async function warnOfLockout(userId: string, now: Date): Promise<void> {
-  const oldest = await GetModel(SignInAttemptsModel).oldestTwoFactorAttempt(
-    userId,
-    windowStart(now),
-  );
-  if (oldest === undefined) return;
-  await notifyTwoFactorLockout(
-    userId,
-    {
-      count: TWO_FACTOR_ATTEMPTS_PER_ACCOUNT,
-      windowMinutes: TWO_FACTOR_WINDOW_MS / MS_PER_MINUTE,
-    },
-    oldest,
-  );
+  await attempts.forgetAccountTries(userId, TWO_FACTOR_TRIES.kind);
 }
 
 /**
@@ -147,9 +122,9 @@ export async function answerTwoFactorChallenge(
   try {
     await checkCode();
   } catch (error) {
-    if (tries.accountTries >= TWO_FACTOR_ATTEMPTS_PER_ACCOUNT) {
+    if (tries.accountTries >= TWO_FACTOR_TRIES.limit) {
       fireAndForget(
-        warnOfLockout(userId, now),
+        warnOfTwoFactorLockout(userId, now),
         "two-factor lockout notification",
       );
     }

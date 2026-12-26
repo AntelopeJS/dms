@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { SignInAttempt, signInAttemptsTableName } from "../tables";
+import type { AccountTryKind } from "../../types";
 import type { SignInAttemptKind } from "../tables/signInAttempts.table";
 
 function derivedId(...parts: string[]): string {
@@ -125,7 +126,7 @@ export class SignInAttemptsModel extends BasicDataModel(
   ): Promise<TwoFactorTries> {
     const [challengeTries, accountTries] = await Promise.all([
       this.twoFactorAttempts(userId, challenge).count().run(),
-      this.recordedSince(userId, since, "two_factor").count().run(),
+      this.countAccountTries(userId, "two_factor", since),
     ]);
     return { challengeTries, accountTries };
   }
@@ -140,11 +141,6 @@ export class SignInAttemptsModel extends BasicDataModel(
       .slice(0, 1)
       .run();
     return oldest?._id;
-  }
-
-  /** Forgets the account's two-factor tries once a right code is given. */
-  async clearTwoFactorAttempts(userId: string): Promise<void> {
-    await this.deleteRecorded(userId, "two_factor");
   }
 
   /**
@@ -207,32 +203,38 @@ export class SignInAttemptsModel extends BasicDataModel(
   }
 
   /**
-   * Counts the account password given again by a signed-in session. Recorded
-   * before the password is compared, so concurrent tries on several instances
-   * share one budget: the n-th insert always counts at least n.
+   * Counts a try of `kind` against the account. Recorded before what was typed
+   * is checked, so concurrent tries on several instances share one budget: the
+   * n-th insert always counts at least n.
    *
    * @param since Start of the window the tries are counted over
    * @returns The tries since `since`, this one included
    */
-  async recordCurrentPasswordAttempt(
+  async recordAccountTry(
     userId: string,
+    kind: AccountTryKind,
     since: Date,
     now: Date,
   ): Promise<number> {
-    await this.table
-      .insert({ userId, kind: "current_password", createdAt: now })
-      .run();
-    return this.countCurrentPasswordAttempts(userId, since);
+    await this.table.insert({ userId, kind, createdAt: now }).run();
+    return this.countAccountTries(userId, kind, since);
   }
 
-  /** The account password re-checks made since `since`. */
-  countCurrentPasswordAttempts(userId: string, since: Date): Promise<number> {
-    return this.recordedSince(userId, since, "current_password").count().run();
+  /** The tries of `kind` the account took since `since`. */
+  countAccountTries(
+    userId: string,
+    kind: AccountTryKind,
+    since: Date,
+  ): Promise<number> {
+    return this.recordedSince(userId, since, kind).count().run();
   }
 
-  /** Forgets the password re-checks once the right password is given. */
-  async clearCurrentPasswordAttempts(userId: string): Promise<void> {
-    await this.deleteRecorded(userId, "current_password");
+  /** Forgets the account's tries of `kind` once the right one is given. */
+  async forgetAccountTries(
+    userId: string,
+    kind: AccountTryKind,
+  ): Promise<void> {
+    await this.deleteRecorded(userId, kind);
   }
 
   async pruneBefore(userId: string, before: Date): Promise<void> {

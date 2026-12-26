@@ -341,6 +341,7 @@
         "action": {
           "validate_email": "Marquer comme vérifié",
           "validate_email_success": "E-mail validé avec succès",
+          "validate_email_owners_only": "Seul un propriétaire de la plateforme peut marquer une adresse comme vérifiée.",
           "validate_email_confirm_title": "Marquer l’e-mail de {name} comme vérifié ?",
           "validate_email_confirm_description": "Cette personne n’aura pas à confirmer son adresse. Ne le faites que si vous savez qu’elle lui appartient.",
           "change_roles": "Modifier les rôles",

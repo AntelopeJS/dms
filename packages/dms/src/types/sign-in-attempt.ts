@@ -4,7 +4,8 @@
  * was tried against a two-factor challenge. `two_factor_used`: a two-factor
  * challenge opened its session, and opens no other. `current_password`: a
  * signed-in session gave the account password again (Security page, account
- * deletion).
+ * deletion). `email_validation`: a code was tried to validate the account's
+ * address.
  */
 export type SignInAttemptKind =
   | "failed"
@@ -12,4 +13,11 @@ export type SignInAttemptKind =
   | "reset_code"
   | "two_factor"
   | "two_factor_used"
-  | "current_password";
+  | "current_password"
+  | "email_validation";
+
+/** The tries counted for the account as a whole, whoever makes them. */
+export type AccountTryKind = Extract<
+  SignInAttemptKind,
+  "two_factor" | "current_password" | "email_validation"
+>;

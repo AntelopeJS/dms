@@ -35,6 +35,7 @@ import {
   type ResourceRecord,
   resourceRefResolver,
 } from "./resource-index";
+import { isIdentifier } from "./paths";
 import { findCategoryRecord, findPageRecord } from "./source-index";
 import {
   commit,
@@ -317,6 +318,11 @@ export function refError(error: UnknownReferenceError): OpResult<never> {
 }
 
 export function reservedFieldError(name: string): OpResult<never> | undefined {
+  if (!isIdentifier(name)) {
+    return invalidConfig<never>(
+      `field name ${JSON.stringify(name)} is not a plain identifier; a field name must be a bare JavaScript identifier (a letter, "_" or "$", then letters, digits, "_" or "$"), because it is emitted as a property name in the generated resource classes`,
+    );
+  }
   if (RESERVED_FIELD_NAMES.has(name)) {
     return invalidConfig<never>(
       `field name "${name}" is reserved by the DataController (route or model property); choose another`,

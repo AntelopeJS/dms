@@ -5,7 +5,7 @@ import {
   type AdminInviteEmailContext,
   sendAdminInviteEmail,
 } from "@antelopejs/interface-dms/auth";
-import { TenantModel } from "@antelopejs/interface-dms/db";
+import { TenantModel, UserInviteModel } from "@antelopejs/interface-dms/db";
 import { inviteUserToTenant } from "@antelopejs/interface-dms/invites";
 
 const WORKSPACE_ID = "tenant-invite-email-workspace";
@@ -60,7 +60,12 @@ describe("[unit] interfaces/dms — tenant invitation emails", () => {
     expect(result.emailDelivery).to.equal("sent");
     expect(sent).to.have.length(1);
     expect(sent[0].email).to.equal(INVITEE_EMAIL);
-    expect(sent[0].token).to.equal(result.token);
+    const invites = GetModel(UserInviteModel, WORKSPACE_ID);
+    const opened = await invites.getByToken(sent[0].token);
+    expect(opened?._id).to.equal(result.inviteId);
+    expect(result, "a link the caller could show").to.not.have.property(
+      "token",
+    );
     expect(sent[0].inviteeName).to.equal("Ada Lovelace");
     expect(sent[0].context).to.deep.equal({
       workspaceName: WORKSPACE_NAME,

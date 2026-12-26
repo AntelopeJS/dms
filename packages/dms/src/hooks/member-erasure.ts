@@ -26,14 +26,18 @@ import {
   eraseFromNotifications,
 } from "./internal/notified-member";
 
-/** Deletes what the user let an agent do in their name. It already stopped working with the account. */
-async function eraseAgentAccess({
-  userId,
-}: UserDeletedHookPayload): Promise<void> {
+/** Deletes what the user let an agent do in their name, in every workspace. */
+export async function revokeAgentAccess(userId: string): Promise<void> {
   await GetModel(MemberTokenModel).purgeUser(userId);
   await GetModel(AgentConnectionModel).purgeUser(userId);
   await GetModel(OAuthAuthorizationModel).purgeUser(userId);
   await GetModel(McpActionProposalModel, CROSS_INSTANCE).purgeUser(userId);
+}
+
+async function eraseAgentAccess({
+  userId,
+}: UserDeletedHookPayload): Promise<void> {
+  await revokeAgentAccess(userId);
 }
 
 /** Deletes the exports the user started in the workspaces they left before the deletion. */

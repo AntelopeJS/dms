@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
   createApp,
@@ -15,7 +15,10 @@ import {
   type Component,
 } from "vue";
 import { usePostLoginRedirect } from "../layers/dms-auth/app/composables/usePostLoginRedirect";
-import type { DmsFrontendRuntime } from "#dms/frontend-module";
+import {
+  type DmsFrontendRuntime,
+  setupFrontendModules,
+} from "#dms/frontend-module";
 import type { withAccountsFlag } from "../layers/dms-auth/app/utils/accountsFlow";
 import {
   installAuthSettingsRuntime,
@@ -184,4 +187,42 @@ it("replaces the backup code page with the destination", async () => {
     expect.objectContaining({ method: "POST" }),
   );
   expect(navigate).toHaveBeenCalledWith(HOMEPAGE, { replace: true });
+});
+
+describe("a right second factor on an account without a workspace", () => {
+  const ASSIGNMENT = {
+    requires_tenant_assignment: true,
+    tenant_assignment_token: "assignment-1",
+  };
+  const PAGES = [
+    { page: TwoFactorPage, path: "/auth/2fa" },
+    { page: BackupCodePage, path: "/auth/backup" },
+  ];
+
+  it.each(PAGES)(
+    "leaves $path for the workspace page with the assignment token",
+    async ({ page, path }) => {
+      await setupFrontendModules([
+        {
+          name: "workspace-signup",
+          options: { public: {} },
+          module: {
+            setup: (sdk) => sdk.registerPage("auth/no-workspace", Passthrough),
+          },
+        },
+      ]);
+      route = { path, query: { token: "spent-token", methods: "totp" } };
+      fetchApi.mockResolvedValueOnce(ASSIGNMENT);
+      mountPage(page);
+      await settle();
+      await submit("123456");
+
+      expect(navigate.mock.calls).toEqual([
+        [
+          { path: "/auth/no-workspace", query: { token: "assignment-1" } },
+          { replace: true },
+        ],
+      ]);
+    },
+  );
 });
