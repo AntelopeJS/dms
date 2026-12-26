@@ -8,9 +8,8 @@ import { ExportStatus } from "@antelopejs/interface-dms/base/types/export-status
 import axios from "axios";
 import { expect } from "chai";
 import { type Document, MongoClient } from "mongodb";
-import { z } from "zod";
-import { parseBody } from "../helpers/parse-body";
 import { itOnPosix } from "../helpers/posix";
+import { startExport } from "../helpers/replica-exports";
 import { LEASE, ReplicaProcess } from "../helpers/replica-process";
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -19,17 +18,7 @@ const POLL_MS = 50;
 const DELETION_DEADLINE_MS = 5 * LEASE.staleAfterMs;
 const TWO_DAYS_AGO = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
-const RunningExport = z.object({ jobId: z.string(), localPath: z.string() });
-
-type RunningExport = z.infer<typeof RunningExport>;
 type RawExportJob = Document & { _id: string; status: ExportStatus };
-
-async function startExport(replica: ReplicaProcess): Promise<RunningExport> {
-  const response = await axios.post(`${replica.baseUrl}/replica/export`);
-  const running = parseBody(RunningExport, response);
-  expect(existsSync(running.localPath), "no scratch file").to.equal(true);
-  return running;
-}
 
 async function until(condition: () => Promise<boolean>): Promise<void> {
   const deadline = Date.now() + DELETION_DEADLINE_MS;

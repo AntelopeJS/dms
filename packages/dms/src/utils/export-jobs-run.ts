@@ -257,7 +257,7 @@ function toExportJobStatus(record: ExportJob): ExportJobStatus {
   return {
     status: record.status,
     progress: record.progress,
-    error: record.error,
+    error: record.status === ExportStatus.failed ? record.error : undefined,
     filename: record.filename,
     extension: record.extension,
     result: readJobResult(record),

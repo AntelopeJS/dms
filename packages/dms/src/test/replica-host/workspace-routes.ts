@@ -10,10 +10,7 @@ import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { retireStoppedTenantLifecycleAttempts } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
-
-function queryOf({ url }: RequestContext, name: string): string {
-  return url.searchParams.get(name) ?? "";
-}
+import { queryOf } from "./query";
 
 /** Makes a replica write and delete in a workspace when a test asks it to. */
 export class ReplicaWorkspaceController extends Controller("replica") {

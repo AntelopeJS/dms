@@ -3,13 +3,19 @@ import { writeFile } from "node:fs/promises";
 import {
   Context,
   Controller,
+  Get,
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
-import { runExportJob } from "@antelopejs/interface-dms/base/export-jobs";
+import {
+  type ExportJobStatus,
+  getExportJobStatus,
+  runExportJob,
+} from "@antelopejs/interface-dms/base/export-jobs";
 import { defined } from "../helpers/defined";
+import { queryOf } from "./query";
 
 const mayFinish = Promise.withResolvers<void>();
 
@@ -19,7 +25,7 @@ export class ReplicaExportController extends Controller("replica") {
   @Post("export")
   async export(
     @Context() ctx: RequestContext,
-  ): Promise<{ jobId: string; localPath: string }> {
+  ): Promise<{ jobId: string; userId: string; localPath: string }> {
     const users = GetModel(UserModel);
     const userId = randomUUID();
     await users.insert({ _id: userId, email: `${userId}@export.test` });
@@ -37,7 +43,14 @@ export class ReplicaExportController extends Controller("replica") {
         await mayFinish.promise;
       },
     });
-    return { jobId, localPath: await written.promise };
+    return { jobId, userId, localPath: await written.promise };
+  }
+
+  /** The status of a job, as the user who started it reads it. */
+  @Get("export")
+  async exportStatus(@Context() ctx: RequestContext): Promise<ExportJobStatus> {
+    const user = await GetModel(UserModel).get(queryOf(ctx, "userId"));
+    return getExportJobStatus(ctx, defined(user), queryOf(ctx, "jobId"));
   }
 
   @Post("finish-export")
