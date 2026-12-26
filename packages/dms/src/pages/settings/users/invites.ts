@@ -482,6 +482,10 @@ if (!invitesTableEditAction) {
 }
 
 declarePermissionWarning(
+  { permissionId: INVITES_PERMISSION_ID },
+  "$page.settings.roles.warning.invites_page",
+);
+declarePermissionWarning(
   invitesTableEditAction,
   "$page.settings.roles.warning.invites",
 );

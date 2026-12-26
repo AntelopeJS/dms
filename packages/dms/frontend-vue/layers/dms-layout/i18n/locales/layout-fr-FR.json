@@ -590,6 +590,7 @@
         "warning": {
           "members": "Toute personne ayant cet accès peut modifier les rôles de n’importe quel membre et nommer n’importe qui propriétaire, elle-même comprise. Cela revient à un accès de propriétaire.",
           "invites": "Toute personne ayant cet accès peut inviter quelqu’un, ou modifier une invitation en attente, avec n’importe quel rôle ou comme propriétaire. Cela revient à un accès de propriétaire.",
+          "invites_page": "Toute personne ayant cet accès peut copier le lien d’inscription de n’importe quelle invitation en attente, même une qui donne la propriété, et la renvoyer ou l’annuler. Cela revient à un accès de propriétaire.",
           "roles": "Toute personne ayant cet accès peut modifier ce que chaque rôle accorde, y compris le sien, mais ne peut accorder que les permissions qu’elle a.",
           "roles_add": "Toute personne ayant cet accès peut créer des rôles, en n’accordant que les permissions qu’elle a.",
           "roles_delete": "Toute personne ayant cet accès peut supprimer un rôle et déplacer ses membres vers n’importe quel autre rôle, y compris un rôle plus fort."

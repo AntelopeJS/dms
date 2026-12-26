@@ -20,6 +20,7 @@ const HTTP_OK = 200;
 const EXPECTED_WARNINGS = {
   "settings.workspace.members.table.edit": `${WARNINGS}.members`,
   "settings.workspace.members.table.add": `${WARNINGS}.invites`,
+  "settings.workspace.invites": `${WARNINGS}.invites_page`,
   "settings.workspace.invites.table.edit": `${WARNINGS}.invites`,
   "settings.workspace.roles.table.edit": `${WARNINGS}.roles`,
   "settings.workspace.roles.table.add": `${WARNINGS}.roles_add`,
@@ -66,6 +67,14 @@ describe("[integration] owner-level permission warnings", () => {
         "settings.workspace.roles.table.edit",
       ],
     });
+    const [inviteViewers] = await roles.insert({
+      name: "Invitation viewers",
+      permissions: [
+        "settings",
+        "settings.workspace",
+        "settings.workspace.invites",
+      ],
+    });
     const [readers] = await roles.insert({
       name: "Readers",
       permissions: [
@@ -83,6 +92,9 @@ describe("[integration] owner-level permission warnings", () => {
     const byId = new Map(response.data.roles.map((role) => [role._id, role]));
     expect(byId.get(roleEditors)?.warnings).to.deep.equal([
       `${WARNINGS}.roles`,
+    ]);
+    expect(byId.get(inviteViewers)?.warnings).to.deep.equal([
+      `${WARNINGS}.invites_page`,
     ]);
     expect(byId.get(readers)?.warnings).to.equal(undefined);
   });
