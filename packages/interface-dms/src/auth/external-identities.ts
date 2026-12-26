@@ -55,6 +55,9 @@ function assertIdentityOwnedBy(
  * (repository access, deployments) keep their own storage and must never be
  * derived from these rows.
  *
+ * It checks neither the e-mail nor who owns the provider account, so the caller
+ * proves both first.
+ *
  * @param userId Owning user
  * @param identity Provider account to bind
  * @returns Whether the binding was created by this call, as opposed to an

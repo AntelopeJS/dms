@@ -284,7 +284,7 @@ export type DmsHtmlRenderConfig = Omit<HtmlRenderConfig, "renderEndpoint"> &
 
 /** The record-level audit trail. */
 export interface AuditConfig {
-  /** How many days an audit event is kept before the nightly purge of the event store deletes it. Defaults to 365. */
+  /** How many days an audit event is kept before the event store deletes it. Defaults to 365. */
   retentionDays?: number;
 }
 

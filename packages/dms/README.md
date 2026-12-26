@@ -105,7 +105,7 @@ Each DMS release declares the renderer releases it runs on in `engines["@antelop
 
 - [Getting started](https://dms.antelopejs.com/docs/getting-started/introduction): installation, quickstart, tutorial, architecture
 - [Building](https://dms.antelopejs.com/docs/building/project-setup): configuration, pages and components, navigation, localization, deployment
-- [Auth and tenancy](https://dms.antelopejs.com/docs/auth-and-tenancy/overview)
+- [Auth and tenancy](https://dms.antelopejs.com/docs/auth-and-tenancy/authentication)
 - [Components](https://dms.antelopejs.com/docs/components/overview): every block, with a live preview
 - [Interfaces](https://dms.antelopejs.com/docs/interfaces): the `@antelopejs/interface-dms` reference
 - [AI and Claude Code](https://dms.antelopejs.com/docs/ai-and-claude-code/overview): the skill suite and the AI assistant

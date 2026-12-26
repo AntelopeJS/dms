@@ -35,6 +35,9 @@ export interface TenantMembershipPatch {
  * user who was not a member, `Hook.MEMBER_BEING_ADDED` fires before the write
  * and `Hook.MEMBER_ADDED` after it. On the `default` tenant, the ownership is
  * copied to `User.owner`, except in SaaS mode.
+ *
+ * It does not authorize the caller, and it does not check that the tenant keeps
+ * an owner.
  */
 export async function applyTenantOwnership(
   userModel: UserModel,

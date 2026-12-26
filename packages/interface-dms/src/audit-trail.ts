@@ -244,7 +244,8 @@ export const AUDIT_EVENT_COUNT_LIMIT = 10_000;
  * after the write: the fields listed, every field with `"all"`, or none with
  * `"none"`, the default. A secret, hashed or encrypted field, a field its
  * model declares `hiddenFromAi` and a column with `ai: false` never have their
- * value recorded, even when listed.
+ * value recorded, even when listed. A column protects the writes of its own
+ * table view only, so declare a sensitive field `hiddenFromAi` on its model.
  */
 export interface TableViewAuditOptions {
   fields?: string[] | "all" | "none";
@@ -333,7 +334,9 @@ export const RecordAuditEvents =
 
 /**
  * Lists a tenant's audit events, newest first, narrowed by `query`. An event
- * recorded a few seconds ago may be missing.
+ * recorded a few seconds ago may be missing. It checks no permission and
+ * answers for any `tenantId`: check the caller, and take the tenant from
+ * `getRequestTenantId`.
  */
 export const ListAuditEvents =
   InterfaceFunction<(query: AuditEventQuery) => Promise<AuditEventPage>>();

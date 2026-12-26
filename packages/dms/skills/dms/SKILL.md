@@ -58,7 +58,7 @@ skill (shipped with `@antelopejs/core`).
   workspace's audit trail (Settings › Workspace › Audit log), a `TableView`'s with its opted-in
   values, and another write's with them only when its table's `TableView` sets
   `audit.outsideWrites`. Wrap a cron in `runAsCron`, record an event that is not a write with
-  `recordBusinessEvent` (`/audit-trail`), see **dms-module** and `docs/03.auth-and-tenancy/07.audit-trail.md`.
+  `recordBusinessEvent` (`/audit-trail`), see **dms-module** and `https://dms.antelopejs.com/docs/auth-and-tenancy/audit-trail`.
 - **It's interfaces all the way down.** Everything you consume is imported from an
   `@antelopejs/interface-dms/...` subpath; a distributable module exposes its own API from a companion
   `@antelopejs/interface-<name>` package listed in `antelopeJs.implements`.

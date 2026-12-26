@@ -65,7 +65,9 @@ export namespace internal {
  * - The registration is automatically removed when the registering module is
  *   unloaded. No call removes it earlier.
  * - A resolver cannot take away a `defaultGranted` permission, which
- *   `HasPermission` grants whatever the set holds.
+ *   `HasPermission` grants whatever the set holds. Nor can it take away the
+ *   permissions to use the AI and to hide fields from it, which the DMS gives
+ *   the owners of a tenant after every other resolver.
  * - Call during your module's `construct()` so the resolver is active before
  *   the API starts serving requests.
  *
