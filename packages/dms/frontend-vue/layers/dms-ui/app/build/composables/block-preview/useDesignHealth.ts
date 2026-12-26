@@ -22,6 +22,7 @@ import type { MockupIssue, MockupWarning } from "../../utils/mockup";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import { pointerPlaceName } from "../../utils/mockupOutline";
+import { withDisplayTitles } from "../../utils/mockupTitles";
 import type { MockupMode } from "../../utils/mockupModes";
 import type { DesignSystem } from "./useDesignSystem";
 
@@ -83,6 +84,7 @@ interface DesignHealthOptions {
  */
 export function useDesignHealth(options: DesignHealthOptions) {
   const { design } = options;
+  const { processI18n } = useTranslation();
   const isOpen = ref(false);
   const focus = shallowRef<HealthFocus>();
   const computedInks = shallowRef<CompiledValues>();
@@ -122,9 +124,13 @@ export function useDesignHealth(options: DesignHealthOptions) {
     if (finding.kind !== "spec-issue" && finding.kind !== "spec-warning") {
       return "";
     }
+    const spec = options.spec.value;
     return pointerPlaceName(
       finding.block ?? finding.path,
-      options.spec.value,
+      spec && {
+        ...spec,
+        pages: withDisplayTitles(spec.pages, (text) => processI18n(text)),
+      },
       options.catalog.value,
     );
   }

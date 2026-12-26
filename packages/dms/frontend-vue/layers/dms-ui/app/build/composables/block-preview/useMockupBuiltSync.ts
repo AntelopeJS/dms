@@ -6,6 +6,7 @@ import {
   type MockupBuiltRelation,
   syncBlockedKey,
 } from "../../utils/mockupBuilt";
+import { displayTitle } from "../../utils/mockupTitles";
 
 /** A page Sync from build overwrites: its id, its title, and how it stands against its built page. */
 export interface MockupSyncPage {
@@ -28,6 +29,7 @@ export function useMockupBuiltSync() {
   const { $authFetch } = useAuthFetch();
   const { confirm } = useConfirm();
   const { t } = useI18n();
+  const { processI18n } = useTranslation();
   const syncing = ref<string>();
 
   async function sync(
@@ -42,7 +44,9 @@ export function useMockupBuiltSync() {
     let url: string | undefined;
     try {
       const isSynced = await confirm({
-        title: t("dms.mockup.resync_confirm_title", { title: page.title }),
+        title: t("dms.mockup.resync_confirm_title", {
+          title: displayTitle(page.title, (text) => processI18n(text)),
+        }),
         description: t("dms.mockup.resync_confirm_description"),
         body: () => h(MockupSyncLostBlocks, { blocks: page.built.localBlocks }),
         icon: "i-ph-arrows-clockwise",
