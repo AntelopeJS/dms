@@ -96,13 +96,6 @@ import {
 import { accountDeletionSteps } from "./pages/account";
 import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
-import {
-  BUILDER_PAGES,
-  defaultMockupsDir,
-  endMockupEngine,
-  startMockupEngine,
-  stopMockupEngine,
-} from "./mockup";
 import { deriveOAuthRelaySecret } from "./routes/oauth";
 import { frontendModule } from "./frontend-module";
 import {
@@ -134,6 +127,7 @@ let releaseExportScratch: () => Promise<void> = () => Promise.resolve();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
+let mockup: typeof import("./mockup") | undefined;
 
 export async function construct(config: Config): Promise<void> {
   const { dev, env, projectPath } = await GetRuntimeInfo();
@@ -168,11 +162,12 @@ export async function construct(config: Config): Promise<void> {
   }
   if (dev) {
     registerDevReloadRoute();
-    startMockupEngine(
+    mockup = await import("./mockup");
+    mockup.startMockupEngine(
       undefined,
-      isBuilderEnabled(dev) ? BUILDER_PAGES : undefined,
+      isBuilderEnabled(dev) ? mockup.BUILDER_PAGES : undefined,
     );
-    await (await import("./mcp")).startMockupExport(defaultMockupsDir());
+    await (await import("./mcp")).startMockupExport(mockup.defaultMockupsDir());
   }
 
   mcp = await import("./mcp");
@@ -346,7 +341,7 @@ export function destroy(): void {
   mcp?.stopMcp();
   cancelDeferredNotifications();
   closeDevReloadStreams();
-  endMockupEngine();
+  mockup?.endMockupEngine();
 }
 
 function onModulesStarted(): void {
@@ -444,7 +439,7 @@ export async function stop(): Promise<void> {
     await stopRealtime();
     cancelDeferredNotifications();
     closeDevReloadStreams();
-    stopMockupEngine();
+    mockup?.stopMockupEngine();
     await (await import("./mcp")).stopMockupExport();
   }
 }

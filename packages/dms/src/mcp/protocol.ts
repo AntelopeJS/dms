@@ -7,7 +7,6 @@ import {
 } from "./access";
 import type { McpClient } from "./bridge";
 import type { McpChannel } from "./channel";
-import { withDesignContext } from "./design-context";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { sessionCapabilities } from "./session-capabilities";
@@ -214,7 +213,9 @@ async function callTool(
   });
   const result =
     tool.designContext === true && ran.isError !== true
-      ? await withDesignContext(
+      ? await (
+          await import("./design-context")
+        ).withDesignContext(
           ran,
           caller.sessionId,
           mockupNamed(parsed.data.arguments, tool.mockupArgument),
