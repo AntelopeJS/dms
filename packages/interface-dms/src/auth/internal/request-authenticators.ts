@@ -1,9 +1,11 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { IncomingMessage } from "node:http";
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import type {
   RequestAuthenticator,
   RequestPrincipal,
 } from "../request-authenticators";
+import type { User } from "../db";
 import { isString } from "../../utils/internal/type-check";
 import { requestAuditPrincipal } from "./request-audit-source";
 
@@ -27,6 +29,31 @@ const requestPrincipals = new WeakMap<
   RequestAuthenticationState
 >();
 const pendingAuthentications = new WeakMap<IncomingMessage, Promise<unknown>>();
+
+const sharingRequests = new AsyncLocalStorage<IncomingMessage>();
+const sharedUsers = new WeakMap<
+  IncomingMessage,
+  { token: string; user: Promise<User> }
+>();
+
+/** @internal */
+export function withSharedUser<T>(ctx: RequestContext, check: () => T): T {
+  return sharingRequests.run(ctx.rawRequest, check);
+}
+
+/** @internal */
+export function readSharedUser(
+  token: string,
+  read: () => Promise<User>,
+): Promise<User> {
+  const request = sharingRequests.getStore();
+  if (!request) return read();
+  const shared = sharedUsers.get(request);
+  if (shared?.token === token) return shared.user;
+  const user = read();
+  sharedUsers.set(request, { token, user });
+  return user;
+}
 
 /**
  * The 401 every refused authentication answers, whatever the reason.
@@ -144,7 +171,9 @@ export async function resolveRequestTenant(
     }
     const authorization = request.headers.authorization;
     const token = authorization?.match(BEARER_SCHEME)?.[1];
-    const identity = token ? await verifyToken(token) : undefined;
+    const identity = token
+      ? await withSharedUser(ctx, () => verifyToken(token))
+      : undefined;
     if (identity) {
       bindVerifiedRequestPrincipal(ctx, identity);
       return identity.tenantId;

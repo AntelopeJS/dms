@@ -3,6 +3,7 @@ import {
   AGENT_TOKEN_CLAIM,
   type AgentTokenClaim,
 } from "@antelopejs/interface-dms/auth/internal/agent-claim";
+import { readSharedUser } from "@antelopejs/interface-dms/auth/internal/request-authenticators";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
@@ -96,9 +97,11 @@ async function validateUserToken(
     ACCESS_TOKEN_PURPOSE,
     AGENT_ACCESS_TOKEN_PURPOSE,
   ]);
-  const user = await (claims.purpose === AGENT_ACCESS_TOKEN_PURPOSE
-    ? userOfLiveConnection(claims)
-    : userOfLiveSession(claims));
+  const user = await readSharedUser(data.rawToken, () =>
+    claims.purpose === AGENT_ACCESS_TOKEN_PURPOSE
+      ? userOfLiveConnection(claims)
+      : userOfLiveSession(claims),
+  );
 
   void recordUserActivity(GetModel(UserModel), user).catch((error: unknown) => {
     Logging.Warn(

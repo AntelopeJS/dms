@@ -15,6 +15,7 @@ import {
 import { getRequestTenantId } from "../../../request-tenant";
 import { AssertTenantAccess } from "../../../tenant-access";
 import { AuthUser } from "../../../auth";
+import { unauthorized } from "../../../auth/internal/request-authenticators";
 import type { User } from "../../../auth/db";
 import { isControllerClass } from "../../../utils/internal/controller-class";
 import { getTableViewMetaFor } from "./meta";
@@ -68,6 +69,13 @@ export function getAuthorizedRequestUser(
   ctx: RequestContext,
 ): User | undefined {
   return authorizedRequestUsers.get(ctx.rawRequest);
+}
+
+/** @internal */
+export function requireAuthorizedRequestUser(ctx: RequestContext): User {
+  const user = getAuthorizedRequestUser(ctx);
+  if (!user) throw unauthorized();
+  return user;
 }
 
 const missingPermissionRefusal = (permissionIds: string[]) =>

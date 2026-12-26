@@ -7,6 +7,7 @@ import { isClass, isString } from "../../utils/internal/type-check";
 import {
   bindVerifiedRequestPrincipal,
   holdLaterAuthenticationsUntilSettled,
+  withSharedUser,
 } from "./request-authenticators";
 
 const CLASS_PROVIDER_DESCRIPTION = "authentication-class-provider";
@@ -53,7 +54,7 @@ export function CreateJwtAuthDecorator<
       const validate = validator ?? callbacks.validator;
       const authenticate = async (ctx: RequestContext): Promise<R> => {
         const data = await callbacks.authenticator(bearerToken(ctx));
-        const result = await validate(data);
+        const result = await withSharedUser(ctx, () => validate(data));
         if (!validator && data && isVerifiedUser(result)) {
           bindVerifiedRequestPrincipal(ctx, {
             userId: result._id,

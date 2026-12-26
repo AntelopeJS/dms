@@ -1,6 +1,6 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { authenticateRequestPrincipal } from "@antelopejs/interface-dms/auth/internal/request-principal";
+import { requireAuthorizedRequestUser } from "@antelopejs/interface-dms/base/table-view/internal/auth";
 import type { AfterWrite } from "@antelopejs/interface-dms/base/types/guards";
 import {
   type TenantMember,
@@ -16,8 +16,8 @@ import {
   notifyRolesChanged,
 } from "../../../hooks";
 
-async function requestActor(ctx: RequestContext): Promise<NotificationActor> {
-  const { user } = await authenticateRequestPrincipal(ctx);
+function requestActor(ctx: RequestContext): NotificationActor {
+  const user = requireAuthorizedRequestUser(ctx);
   return { id: user._id, name: user.name || user.email };
 }
 
@@ -91,7 +91,7 @@ export async function announceMemberEdit(
   tenantId: string,
   before: MemberBeforeEdit,
 ): Promise<AfterWrite> {
-  const actor = await requestActor(ctx);
+  const actor = requestActor(ctx);
   return () => announceEdit(tenantId, before, actor);
 }
 
@@ -104,6 +104,6 @@ export async function announceMemberRemovals(
   tenantId: string,
   members: readonly TenantMember[],
 ): Promise<AfterWrite> {
-  const actor = await requestActor(ctx);
+  const actor = requestActor(ctx);
   return () => announceRemovals(tenantId, members, actor);
 }

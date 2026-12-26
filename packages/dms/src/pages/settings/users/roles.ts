@@ -13,13 +13,13 @@ import { RegisterDataController } from "@antelopejs/interface-data-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { authenticateRequestPrincipal } from "@antelopejs/interface-dms/auth/internal/request-principal";
 import { withRequiredPermissions } from "@antelopejs/interface-dms/internal/permission-requirements";
 import {
   type ConfirmDialogSerialized,
   TableViewMeta,
   type TableViewOptionsSerialized,
 } from "@antelopejs/interface-dms/base/table-view";
+import { requireAuthorizedRequestUser } from "@antelopejs/interface-dms/base/table-view/internal/auth";
 import { registerTableViewActions } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import {
   type Action,
@@ -138,9 +138,8 @@ async function assertTableGrant(
   kept?: string[],
 ): Promise<void> {
   if (!permissions) return;
-  const { user } = await authenticateRequestPrincipal(ctx);
   await assertGrantable(
-    await resolveActor(ctx, user),
+    await resolveActor(ctx, requireAuthorizedRequestUser(ctx)),
     await withRequiredPermissions(permissions),
     kept,
   );
@@ -163,7 +162,7 @@ rolesMeta.setControllerGuards({
       getRequestTenantId(ctx),
       ids,
       values,
-      values ? (await authenticateRequestPrincipal(ctx)).user._id : undefined,
+      values ? requireAuthorizedRequestUser(ctx)._id : undefined,
     ),
 });
 
