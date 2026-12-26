@@ -28,6 +28,13 @@ export interface OAuthConfig {
    */
   linkByVerifiedEmail?: boolean;
   /**
+   * Asks for a code from the account before {@link linkByVerifiedEmail} binds
+   * a provider identity to it for the first time: of its second factor, or
+   * else one emailed to its address. Turn off only when the instance sends no
+   * email. Defaults to `true`.
+   */
+  confirmLinkByCode?: boolean;
+  /**
    * Public origin the provider redirects back to. Defaults to `clientBaseUrl`;
    * set it when the browser-facing origin differs from the configured one.
    */
@@ -65,6 +72,19 @@ export interface AuthConfig {
   refreshTokenLifetime: number;
   userSensitiveKeys: string[];
   mustValidateEmail: boolean;
+  /**
+   * People who already have an account accept an invitation by signing in from
+   * its link, instead of joining the workspace as soon as they are invited.
+   * The link of an invitation that was not emailed then opens no new account.
+   * Defaults to `false`.
+   */
+  requireInviteAcceptance?: boolean;
+  /**
+   * Invitation emails one person may send within an hour from the members and
+   * invitations pages, all workspaces together. Counted per instance.
+   * Defaults to 500; `Infinity` removes the limit.
+   */
+  inviteEmailsPerHour?: number;
   oauth?: OAuthConfig;
   /**
    * Number of reverse proxies in front of the DMS API that append to

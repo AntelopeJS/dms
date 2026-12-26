@@ -67,6 +67,7 @@
     "invite_revoked": "This invitation was revoked. Please request a new one.",
     "invite_replaced": "This invitation was replaced by a newer email. Please open the latest one.",
     "invite_used": "This invitation was already used. Please log in.",
+    "invite_login_required": "Log in to join, or open the link from the invitation email to create an account.",
     "invite_email_link_required": "This address already has an account. Open the link from the invitation email instead, or ask for the invitation to be sent again.",
     "onboarding_already_completed": "Onboarding already completed.",
     "admin_already_set": "An administrator account already exists.",
@@ -91,6 +92,9 @@
     "2fa_not_configured": "Two-factor authentication is not configured on your account.",
     "2fa_method_not_enabled": "This two-factor method is not enabled on your account.",
     "2fa_email_not_enabled": "Two-factor authentication by email is not enabled on your account.",
+    "proof_code_required": "This change needs a verification code.",
+    "login_provider_not_found": "This provider is no longer linked to your account.",
+    "last_login_method": "This is your only way to sign in. Set a password first.",
     "2fa_code_expired": "This two-factor code has expired. Please request a new one.",
     "invalid_2fa_code": "The two-factor code is invalid.",
     "invalid_2fa_method": "This two-factor method is not supported.",
@@ -633,7 +637,7 @@
         },
         "inviteUser": {
           "name": "Invite user",
-          "description": "Invite an email address to a workspace: existing users who validated their address are added as members directly, otherwise an invite is created (and its signup email sent unless Send the email is off)",
+          "description": "Invite an email address to a workspace: existing users who validated their address are added as members directly, unless the project asks them to accept, otherwise an invite is created (and its signup email sent unless Send the email is off)",
           "fields": {
             "tenantId": "Workspace to invite into; defaults to the default workspace",
             "language": "Language of the invitation email and of the account it creates; defaults to en",
@@ -854,7 +858,8 @@
         "read_only": "Connection \"{connection}\" is read-only: the project allows no changes to its tables."
       },
       "tenant": {
-        "admission_paused": "Tenant lifecycle admission is paused"
+        "admission_paused": "Tenant lifecycle admission is paused",
+        "member_add_overtaken": "Another member was being added at the same time. Try again."
       },
       "member": {
         "unknown_roles": "Unknown role {roles} in workspace \"{tenantId}\".",

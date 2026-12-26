@@ -11,6 +11,7 @@ import {
   type User,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
+import { getAuthConfig } from "../../config";
 import { generateAuthKey } from "../../utils";
 import type { ClientOrigin } from "../../utils";
 import { rememberSignInDevice } from "../../hooks";
@@ -159,6 +160,11 @@ export async function signup(
 
   const resolvedInvite = await resolveValidInvite(token, email);
   const { invite: existingInvite, tenantId } = resolvedInvite;
+  assert(
+    existingInvite.isLinkEmailed || !getAuthConfig().requireInviteAcceptance,
+    400,
+    "error.invite_login_required",
+  );
 
   const row = await signupRow({
     name,

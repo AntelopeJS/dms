@@ -27,6 +27,11 @@ export interface ResolvedOAuthUser {
    * reclaimed from an unvalidated row. Drives the registration lifecycle.
    */
   isRegistration: boolean;
+  /**
+   * Whether the account was found by its address alone: the provider account
+   * is not bound to it yet.
+   */
+  isFirstLink?: boolean;
 }
 
 export interface OAuthResolutionRequest {
@@ -151,6 +156,7 @@ const RESOLUTION_HANDLERS: Record<OAuthResolution, OAuthResolutionHandler> = {
   "link-existing": (context) => ({
     user: requireResolvedUser(context.sameEmailUser),
     isRegistration: false,
+    isFirstLink: true,
   }),
   "claim-unvalidated": async (context) => ({
     user: await claimUnvalidatedAccount(

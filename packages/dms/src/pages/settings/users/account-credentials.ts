@@ -16,8 +16,9 @@ import { revokeAgentAccess } from "../../../hooks";
 import { announceSignInsEnded } from "../../../realtime";
 import { SESSION_HANDOFF_ENDPOINT } from "../../../config/session-handoff";
 import { securitySchema } from "../../../validation";
-import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
+import { hasPassword } from "./current-password";
 import { findPendingEmail } from "./email-change";
+import { proveIdentity } from "./identity-proof";
 import {
   formatSession,
   type SessionClaims,
@@ -217,12 +218,12 @@ export async function revokeOtherSessions(
 }
 
 /**
- * Changes the password once the current one is proven and signs out every
+ * Changes the password once {@link proveIdentity} passed and signs out every
  * other session (see {@link revokeOtherSessions}). A reset code sent earlier
  * stops working.
  *
  * @param user The signed-in user
- * @param body `{ currentPassword, password }`
+ * @param body `{ password }` and the proof
  * @param context User model and the session context
  */
 export async function changePassword(
@@ -230,8 +231,8 @@ export async function changePassword(
   body: ReturnType<typeof securitySchema.changePassword.parse>,
   context: PasswordChangeContext,
 ): Promise<PasswordChangeResult> {
-  const { currentPassword, password } = body;
-  await assertCurrentPasswordIfSet(context.userModel, user, currentPassword);
+  const { password } = body;
+  await proveIdentity(context.userModel, user, body);
   const passwordChangedAt = new Date();
   const revoked = await revokeOtherSessions(user, context, {
     password,

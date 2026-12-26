@@ -270,12 +270,14 @@ async function approved(
     if (answered === "closed" || answered === "full")
       throw approvalPending(requested);
     if (answered === undefined) {
-      const stored = (await model.find(proposal._id)) ?? requested;
-      await spendUnrun(member, stored, "expired", "expired", now());
-      throw new ActionRefusal(
-        "expired",
-        "The member did not approve before the proposal expired.",
-      );
+      const expired = await model.find(proposal._id);
+      if (expired !== undefined) {
+        await spendUnrun(member, expired, "expired", "expired", now());
+        throw new ActionRefusal(
+          "expired",
+          "The member did not approve before the proposal expired.",
+        );
+      }
     }
   }
   const stored = await model.find(proposal._id);

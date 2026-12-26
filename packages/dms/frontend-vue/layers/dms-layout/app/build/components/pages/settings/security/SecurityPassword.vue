@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from "vue";
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
 import { useSecurityFormat } from "../../../../composables/settings/security/useSecurityFormat";
 import {
@@ -7,6 +8,7 @@ import {
 } from "../../../../composables/settings/security/useSecurityOverview";
 import SecurityEditPanel from "./SecurityEditPanel.vue";
 import SecurityPanelField from "./SecurityPanelField.vue";
+import SecurityProofModal from "./SecurityProofModal.vue";
 import {
   type SessionHandoff,
   useSessionHandoff,
@@ -49,6 +51,7 @@ const currentPassword = ref("");
 const newPassword = ref("");
 const confirmPassword = ref("");
 const isCurrentInvalid = ref(false);
+const proof = useTemplateRef<InstanceType<typeof SecurityProofModal>>("proof");
 
 const isSubmitted = ref(false);
 
@@ -152,13 +155,19 @@ async function submit(): Promise<void> {
   isSaving.value = true;
   isCurrentInvalid.value = false;
   try {
-    const response = await $authFetch<PasswordChangeResponse>(PASSWORD_URL, {
-      method: "POST",
-      body: {
-        currentPassword: hasPassword.value ? currentPassword.value : undefined,
-        password: newPassword.value,
-      },
-    });
+    const response = await proof.value?.prove((code) =>
+      $authFetch<PasswordChangeResponse>(PASSWORD_URL, {
+        method: "POST",
+        body: {
+          currentPassword: hasPassword.value
+            ? currentPassword.value
+            : undefined,
+          password: newPassword.value,
+          code,
+        },
+      }),
+    );
+    if (!response) return;
     await adoptSessionHandoff(response.sessionHandoff);
     announceSuccess(response);
     isEditing.value = false;
@@ -329,5 +338,6 @@ async function submit(): Promise<void> {
         </p>
       </template>
     </SecurityEditPanel>
+    <SecurityProofModal ref="proof" />
   </DmsSectionPanel>
 </template>

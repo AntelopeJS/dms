@@ -18,6 +18,10 @@ const READABLE_REFUSALS = new Map([
     "the workspace's admission is paused: its member changes are refused",
   ],
   [
+    "$dms.refusals.tenant.member_add_overtaken",
+    "another member was being added at the same time: run it again",
+  ],
+  [
     "$dms.refusals.member.unknown_roles",
     'unknown role {roles} in workspace "{tenantId}"',
   ],

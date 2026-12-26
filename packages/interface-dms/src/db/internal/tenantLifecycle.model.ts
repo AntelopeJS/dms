@@ -142,6 +142,31 @@ export class TenantLifecycleModel extends BasicDataModel(
     }
   }
 
+  /**
+   * Gives `addId` the turn to add a member, when `previous` still has it. The
+   * turn admits nothing: its caller already holds an admission.
+   *
+   * @returns Whether `addId` has the turn
+   */
+  async takeMemberAdd(
+    tenantId: string,
+    addId: string,
+    previous: string | null,
+  ): Promise<boolean> {
+    const state = await this.state(tenantId);
+    if ((state.memberAddId ?? null) !== previous) return false;
+    return this.transition(state, { memberAddId: addId });
+  }
+
+  /** Ends the turn of `addId`, unless another addition took it over. */
+  async endMemberAdd(tenantId: string, addId: string): Promise<void> {
+    while (true) {
+      const state = await this.state(tenantId);
+      if (state.memberAddId !== addId) return;
+      if (await this.transition(state, { memberAddId: null })) return;
+    }
+  }
+
   /** The tenant's row, without initializing one. */
   private async existing(
     tenantId: string,

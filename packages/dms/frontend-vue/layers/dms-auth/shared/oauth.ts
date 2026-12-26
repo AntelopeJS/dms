@@ -4,6 +4,8 @@ export interface TwoFactorHandoff {
   kind: "2fa";
   token: string;
   methods: string[];
+  /** Name of the provider the code links to an account that predates it. */
+  linkProvider?: string;
 }
 
 export interface NoWorkspaceHandoff {

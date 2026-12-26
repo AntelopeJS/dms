@@ -29,7 +29,7 @@ import {
   TOKEN_PATH,
 } from "../../implementations/dms-auth/services";
 import { getAuthConfig } from "../../config";
-import { resolveRequestClientIp } from "../../utils";
+import { clientNetwork, resolveRequestClientIp } from "../../utils";
 import { CallLimiter } from "../data";
 import { JsonValueSchema } from "../json";
 
@@ -84,20 +84,22 @@ function wellKnownPath(path: string): string {
 }
 
 /**
- * The client address a call is counted under, as the sign-in throttle reads
- * it: `auth.clientIpHeader`, else the `trustedProxies` hops of
- * `X-Forwarded-For`, else the socket peer. Behind the dashboard's server,
- * each agent keeps a budget of its own.
+ * What a call is counted under, as the sign-in throttle counts it: the
+ * {@link clientNetwork} of the address `auth.clientIpHeader` gives, else of the
+ * `trustedProxies` hops of `X-Forwarded-For`, else of the socket peer. Behind
+ * the dashboard's server, each agent keeps a budget of its own.
  */
 function addressOf(ctx: RequestContext): string {
   const { headers, socket } = ctx.rawRequest;
-  return resolveRequestClientIp(
-    {
-      socketAddress: socket.remoteAddress,
-      forwardedFor: [headers["x-forwarded-for"]].flat().join(","),
-      headers,
-    },
-    getAuthConfig(),
+  return clientNetwork(
+    resolveRequestClientIp(
+      {
+        socketAddress: socket.remoteAddress,
+        forwardedFor: [headers["x-forwarded-for"]].flat().join(","),
+        headers,
+      },
+      getAuthConfig(),
+    ),
   );
 }
 

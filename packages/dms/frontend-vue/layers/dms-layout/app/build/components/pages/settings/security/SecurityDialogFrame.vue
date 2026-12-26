@@ -1,5 +1,8 @@
 <script lang="ts">
 export type SecurityDialogTone = "primary" | "error" | "warning";
+
+/** How long a dialog takes to leave, before another one opens. */
+export const DIALOG_SWAP_MS = 300;
 </script>
 
 <script setup lang="ts">

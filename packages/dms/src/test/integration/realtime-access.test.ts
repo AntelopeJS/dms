@@ -1,5 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { validateRefreshToken } from "@antelopejs/interface-dms/auth";
+import { SessionModel, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
@@ -13,12 +14,15 @@ import {
   registerUser,
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
+import { createClient } from "../helpers/http";
 import { parseBody } from "../helpers/parse-body";
 import { RealtimeClient } from "../helpers/realtime-client";
 
 const SECURITY = pageRoutePath("/settings/user/security");
 const HTTP_OK = 200;
+const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const PAST_GRACE_MS = 60_000;
 
 const Sessions = z.array(z.object({ _id: z.string(), isCurrent: z.boolean() }));
 
@@ -89,6 +93,34 @@ describe("[integration] realtime streams and the access behind them", () => {
       await notify("after-the-sign-out");
       expect(await kept.receives("after-the-sign-out")).to.equal(true);
       expect(ended.frames().join("\n")).to.not.include("after-the-sign-out");
+    });
+  }
+
+  const refreshRoutes = {
+    refresh: (token: string) => ({ token }),
+    "switch-tenant": (refreshToken: string) => ({
+      refreshToken,
+      tenantId: DEFAULT_TENANT_ID,
+    }),
+  };
+
+  for (const [route, bodyOf] of Object.entries(refreshRoutes)) {
+    it(`ends the stream of a session that ${route} ends, and keeps the others`, async () => {
+      const { accessToken, refreshToken } = otherDevice;
+      const kept = await open(user.accessToken);
+      const ended = await open(accessToken);
+      const present = () =>
+        createClient().post(`/api/auth/${route}`, bodyOf(refreshToken));
+      expect((await present()).status).to.equal(HTTP_OK);
+      const { sessionId } = await validateRefreshToken(refreshToken);
+      await GetModel(SessionModel).update(sessionId ?? "", {
+        refreshTokenRotatedAt: new Date(Date.now() - PAST_GRACE_MS),
+      });
+
+      expect((await present()).status).to.equal(HTTP_UNAUTHORIZED);
+
+      expect(await ended.ends()).to.equal(true);
+      expect(kept.isOpen()).to.equal(true);
     });
   }
 

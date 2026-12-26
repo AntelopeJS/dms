@@ -94,6 +94,13 @@ const LOOKS: Record<AccountActivityType, EventLook> = {
     icon: "i-ph-plugs-connected",
     tone: "info",
     pageId: ACTIVITY_PAGE_IDS.security,
+    anchor: "login-providers",
+  },
+  login_method_removed: {
+    icon: "i-ph-plugs",
+    tone: "warning",
+    pageId: ACTIVITY_PAGE_IDS.security,
+    anchor: "login-providers",
   },
   account_created: {
     icon: "i-ph-user-circle-plus",
@@ -172,6 +179,8 @@ const TITLES: Partial<
     signedIn(event.device ? { device: event.device } : sessionDevice(event)),
   login_method_added: (event) =>
     named("login_method_added", "provider", event.provider),
+  login_method_removed: (event) =>
+    named("login_method_removed", "provider", event.provider),
   workspace_joined: (event) =>
     named("workspace_joined", "workspace", event.workspace),
   invite_sent: (event) => named("invite_sent", "email", event.email),

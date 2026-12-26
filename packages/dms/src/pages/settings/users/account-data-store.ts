@@ -20,24 +20,17 @@ import {
   Hook,
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
-import {
-  DeleteFile,
-  IsFileNotFoundError,
-} from "@antelopejs/interface-file-storage";
 import { ADMISSION_PAUSED } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
 import { observeTenantLifecycle } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
 import {
-  MemberAiCredentialModel,
-  SignInAttemptsModel,
-  UserEmailChangesModel,
-  UserKnownDevicesModel,
   UserNotificationPreferencesModel,
   UserNotificationsModel,
 } from "../../../db";
 import {
   type AccountDeletionSteps,
+  deletePersonalRows,
   deleteUserAndErase,
   eraseActorName,
   runAsErasedMember,
@@ -45,7 +38,8 @@ import {
 import { announceSignInsEnded } from "../../../realtime";
 import { deleteUserExportsInTenant } from "../../../utils";
 import { accountDeletionSchema } from "../../../validation";
-import { assertCurrentPasswordIfSet, hasPassword } from "./current-password";
+import { hasPassword } from "./current-password";
+import { canEmailProof, proveIdentity } from "./identity-proof";
 import {
   type AccountExport,
   type AccountInviteSource,
@@ -68,11 +62,13 @@ export interface AccountDeletionResult {
 export interface AccountDeletionImpact {
   email: string;
   hasPassword: boolean;
+  /** Whether the code asked of an account without a password can be emailed. */
+  canEmailCode: boolean;
   memberships: number;
   sessions: number;
   notifications: number;
   externalIdentities: number;
-  /** Invitations the user sent: they stay valid. */
+  /** Invitations the user sent: they expire with the account. */
   invitesSent: number;
   /** Non-empty: the account cannot be deleted yet. */
   blockers: DeletionBlocker[];
@@ -211,6 +207,7 @@ export async function loadDeletionImpact(
   return {
     email: user.email,
     hasPassword: await hasPassword(user),
+    canEmailCode: await canEmailProof(user),
     memberships: memberships.length,
     sessions: sessions.length,
     notifications: notifications.all,
@@ -283,29 +280,12 @@ async function leaveTenants(user: User): Promise<void> {
   for (const { tenantId } of memberships) await leaveTenant(user._id, tenantId);
 }
 
-/** Deletes the avatar file. One already gone was deleted before a stop. */
-async function deleteAvatar({ avatar }: User): Promise<void> {
-  if (!avatar?.key) return;
-  try {
-    await DeleteFile(avatar.key);
-  } catch (error) {
-    if (!IsFileNotFoundError(error)) throw error;
-  }
-}
-
 /** Deletes every row keyed on the user but their own, and their avatar. */
 async function deleteAccountContent(user: User): Promise<void> {
-  await GetModel(UserNotificationsModel).purgeUser(user._id);
-  await GetModel(UserNotificationPreferencesModel).purgeUser(user._id);
-  await GetModel(UserKnownDevicesModel).purgeUser(user._id);
-  await GetModel(SignInAttemptsModel).purgeUser(user._id);
-  await GetModel(UserEmailChangesModel).purgeUser(user._id);
-  await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
   await GetModel(SessionModel).deleteByUserId(user._id);
   announceSignInsEnded(user._id);
-  await GetModel(MemberAiCredentialModel).delete(user._id);
+  await deletePersonalRows(user);
   await eraseActorName(user);
-  await deleteAvatar(user);
 }
 
 /** The steps of a deletion, for the request and for the instance that finishes one a stop cut. */
@@ -333,7 +313,7 @@ export function selfDeletionPayload(
  * preferences, known devices and failed sign-ins, a pending email change,
  * sign-in links of providers, sessions — which signs the user out everywhere
  * — and the user row, with its two-factor data. The invitations the user sent
- * stay valid: they belong to the workspace. `registerMemberErasure` takes the
+ * expire, and an admin can resend them. `registerMemberErasure` takes the
  * user out of the rows kept for other people. The caller has checked the
  * password and the confirmation; the blockers are checked again here, and
  * each tenant's owners right before leaving it. Nothing is stored or deleted
@@ -373,11 +353,11 @@ export async function requireStoredUser(user: User): Promise<User> {
 }
 
 /**
- * Checks the password, the typed e-mail and the blockers, then deletes the
+ * Checks the typed e-mail, who is asking and the blockers, then deletes the
  * account of the signed-in user. A last owner is refused with 409.
  *
  * @param user The signed-in user
- * @param input `{ password?, confirmation }`
+ * @param input `{ password?, code?, confirmation }`
  */
 export async function requestAccountDeletion(
   user: User,
@@ -385,12 +365,15 @@ export async function requestAccountDeletion(
 ): Promise<AccountDeletionResult> {
   const userModel = GetModel(UserModel);
   const stored = await requireStoredUser(user);
-  await assertCurrentPasswordIfSet(userModel, stored, input.password);
   assert(
     isDeletionConfirmed(stored, input.confirmation),
     HTTP_BAD_REQUEST,
     `${DATA_I18N}.delete_error_confirmation`,
   );
+  await proveIdentity(userModel, stored, {
+    currentPassword: input.password,
+    code: input.code,
+  });
   await deleteAccount(stored);
   return { success: true };
 }

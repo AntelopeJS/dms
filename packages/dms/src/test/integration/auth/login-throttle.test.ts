@@ -191,6 +191,20 @@ describe("[integration] auth/login throttle", function () {
     });
   });
 
+  it("counts the addresses of one IPv6 network as one client", async () => {
+    const network = `2001:db8:0:${next()}`;
+    for (let attempt = 0; attempt < FAILURES_PER_CLIENT; attempt++) {
+      spendClientTries(`${network}::${attempt + 1}`, 1);
+    }
+    const user = await registerUser();
+    expect(await signIn(user.email, user.password, `${network}::ff`)).to.equal(
+      HTTP_TOO_MANY_REQUESTS,
+    );
+    expect(
+      await signIn(user.email, user.password, `2001:db8:1:${next()}::1`),
+    ).to.equal(HTTP_OK);
+  });
+
   it("reads a bounded burst however many failures are stored", async () => {
     const user = await registerUser();
     const attempts = GetModel(SignInAttemptsModel);

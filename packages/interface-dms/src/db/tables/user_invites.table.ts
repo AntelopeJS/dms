@@ -110,6 +110,13 @@ export class UserInvite extends Table {
   declare invitedBy?: string | null;
 
   /**
+   * Permission the sender must still hold in the tenant for the invitation to
+   * be accepted. Absent when the sender's rights were never asked for.
+   */
+  @Field("string")
+  declare senderPermission?: string | null;
+
+  /**
    * Whether the link went to the address by email, and to nobody else: opening
    * it then proves that its reader reads that address. Absent counts as not
    * emailed, so the link proves nothing.

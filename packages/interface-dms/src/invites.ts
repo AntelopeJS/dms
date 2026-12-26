@@ -53,7 +53,8 @@ const HTTP_CONFLICT = 409;
  *   token is generated. Invite extensions are delivered on the spot: there is
  *   no invitation for them to wait on, and the admin filled their fields in the
  *   same modal either way. An extension that fails there is logged, since the
- *   user is already a member.
+ *   user is already a member. With `requireAcceptance`, only a person who is a
+ *   member already is added this way.
  * - Otherwise, also for an account that has not validated the address, a
  *   `user_invites` row is created and (when `sendEmail` is true)
  *   `sendAdminInviteEmail` is dispatched: in the background by default, or
@@ -114,6 +115,7 @@ async function withToken(
   if (!yielded) return undefined;
   return reissueUserInvite(options.tenantId, yielded, options.invitedBy, {
     callerEmailsLink: true,
+    senderPermission: options.senderPermission,
   });
 }
 
@@ -137,7 +139,8 @@ async function planInvite(
   const member =
     existingUser &&
     (await GetModel(TenantMemberModel, tenantId).getByUser(existingUser._id));
-  if (existingUser && (existingUser.isValidated || member)) {
+  const isAddedAtOnce = existingUser?.isValidated && !options.requireAcceptance;
+  if (existingUser && (isAddedAtOnce || member)) {
     const userId = existingUser._id;
     const patch = { roleIds, isTenantOwner: asTenantOwner };
     return {
@@ -162,6 +165,7 @@ async function planInvite(
         roleIds,
         asTenantOwner,
         invitedBy,
+        senderPermission: options.senderPermission,
         extensions,
         callerEmailsLink: options.sendEmail || options.callerEmailsLink,
       });
@@ -198,14 +202,19 @@ export async function createUserInviteToken(
  *
  * @param invitedBy Id of the user who reissues it, recorded as its inviter
  * @param options What the caller does with the new link, whatever it did with
- * the earlier one, see {@link CreateUserInviteTokenOptions.callerEmailsLink}
+ * the earlier one, see {@link CreateUserInviteTokenOptions.callerEmailsLink},
+ * and the permission that lets `invitedBy` reissue it, see
+ * {@link CreateUserInviteTokenOptions.senderPermission}
  * @throws HTTPResult(409) when the invitation it lost to was retired meanwhile
  */
 export async function reissueUserInvite(
   tenantId: string,
   invite: UserInvite,
   invitedBy?: string | null,
-  options: Pick<CreateUserInviteTokenOptions, "callerEmailsLink"> = {},
+  options: Pick<
+    CreateUserInviteTokenOptions,
+    "callerEmailsLink" | "senderPermission"
+  > = {},
 ): Promise<Required<CreateUserInviteTokenResult>> {
   const { inviteId, token } = await createUserInviteToken({
     tenantId,
@@ -219,6 +228,7 @@ export async function reissueUserInvite(
     extensions: invite.extensions ?? undefined,
     replacementReason: "resent",
     invitedBy,
+    senderPermission: options.senderPermission,
     callerEmailsLink: options.callerEmailsLink,
   });
   if (token !== undefined) return { inviteId, token };
@@ -465,6 +475,7 @@ function mintInvite(options: CreateUserInviteTokenOptions): MintedInvite {
     asTenantOwner: options.asTenantOwner,
     expiresAt: new Date(Date.now() + INVITE_EXPIRY_DAYS * MILLISECONDS_PER_DAY),
     invitedBy: options.invitedBy ?? null,
+    senderPermission: options.senderPermission ?? null,
     isLinkEmailed: options.callerEmailsLink ?? false,
     extensions: options.extensions ?? null,
     creationResolutionId: "",

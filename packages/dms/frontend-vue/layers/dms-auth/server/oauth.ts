@@ -71,7 +71,11 @@ function isOAuthHandoff(
 ): value is TwoFactorHandoff | NoWorkspaceHandoff {
   if (!isObject(value) || value === null) return false;
   if (value.kind === "2fa")
-    return isString(value.token) && isTextList(value.methods);
+    return (
+      isString(value.token) &&
+      isTextList(value.methods) &&
+      (value.linkProvider === undefined || isString(value.linkProvider))
+    );
   return (
     value.kind === "no-workspace" &&
     isString(value.token) &&
@@ -226,6 +230,7 @@ function storeOAuthResult(
         kind: "2fa",
         token: outcome.answer.two_factor_token,
         methods: outcome.answer.methods,
+        linkProvider: outcome.answer.link_provider,
       },
       handoff,
     );

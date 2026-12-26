@@ -22,6 +22,7 @@ export * from "./email-subjects";
 export * from "./failed-sign-ins";
 export * from "./hs256-token";
 export * from "./html-email";
+export * from "./login-provider-labels";
 export * from "./login-throttle";
 export * from "./notification-emitter";
 export * from "./notification-registry";

@@ -1,6 +1,7 @@
 export * from "./authorize-url";
 export * from "./callback";
 export * from "./config";
+export * from "./consumed-nonces";
 export * from "./identity-resolution";
 export * from "./linking-policy";
 export * from "./providers";

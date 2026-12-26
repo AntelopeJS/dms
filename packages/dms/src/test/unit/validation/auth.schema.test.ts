@@ -27,6 +27,25 @@ describe("[unit] validation/auth.schema", () => {
     });
   });
 
+  describe("what a login makes the server hash and count", () => {
+    const LONGEST_PASSWORD = 1024;
+    const LONGEST_EMAIL = 320;
+    const parse = (email: string, length: number) =>
+      authSchema.login.safeParse({ email, password: "a".repeat(length) });
+
+    it("refuses a password longer than any other route accepts", () => {
+      const email = "user@test.local";
+      expect(parse(email, LONGEST_PASSWORD).success).to.equal(true);
+      expect(parse(email, LONGEST_PASSWORD + 1).success).to.equal(false);
+    });
+
+    it("refuses an address longer than one can be", () => {
+      const domain = `@${Array.from({ length: 5 }, () => "d".repeat(60)).join(".")}.test`;
+      const local = "a".repeat(LONGEST_EMAIL - domain.length + 1);
+      expect(parse(`${local}${domain}`, 1).success).to.equal(false);
+    });
+  });
+
   describe("signup", () => {
     const validPayload = {
       name: "Alice",

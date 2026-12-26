@@ -1,4 +1,4 @@
-import { isIP, isIPv4 } from "node:net";
+import { isIP, isIPv4, isIPv6 } from "node:net";
 import type { ClientAddressSource } from "@antelopejs/interface-dms/client-ip";
 import type { AuthConfig } from "../config";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
@@ -16,6 +16,34 @@ function normalizeAddress(address: string): string {
   const isMappedIPv4 =
     address.toLowerCase().startsWith(IPV4_MAPPED_PREFIX) && isIPv4(unmapped);
   return isMappedIPv4 ? unmapped : address;
+}
+
+const IPV6_GROUPS = 8;
+const IPV6_NETWORK_GROUPS = 4;
+const HEX = 16;
+
+const ipv6Groups = (part: string): string[] =>
+  part === "" ? [] : part.split(":");
+
+/**
+ * What one client counts as when its tries are limited: its IPv4 address, or
+ * the /64 network of its IPv6 one, since a single client is handed the whole
+ * network and may use any address of it.
+ *
+ * @param address A client address as {@link resolveRequestClientIp} answers it
+ */
+export function clientNetwork(address: string): string {
+  if (!isIPv6(address)) return address;
+  const [head = "", tail] = address.split("::");
+  const [start, end] = [ipv6Groups(head), ipv6Groups(tail ?? "")];
+  const zeros = Array.from(
+    { length: Math.max(0, IPV6_GROUPS - start.length - end.length) },
+    () => "0",
+  );
+  return [...start, ...zeros, ...end]
+    .slice(0, IPV6_NETWORK_GROUPS)
+    .map((group) => Number.parseInt(group, HEX).toString(HEX))
+    .join(":");
 }
 
 function forwardedAddressesNearestFirst(

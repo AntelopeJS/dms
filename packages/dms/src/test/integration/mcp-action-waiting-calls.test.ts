@@ -23,6 +23,7 @@ import {
   archiveProposal,
 } from "../helpers/dashboard-approval";
 import { clientOf } from "../helpers/data-tools";
+import { pageRoutePath } from "@antelopejs/interface-dms/page";
 
 const WAITING_CALLS = 10;
 const LABELS = Array.from(
@@ -156,5 +157,24 @@ describe("[integration] /dms/mcp dashboard actions: the calls that wait for a me
     }
     const asked = await ask(last, () => Promise.resolve());
     expect(answerOf(asked.messages).ok).to.equal(true);
+  });
+
+  it("answers at once a waiting call whose member ends their agents' access (fails if the call waits for the expiry of a proposal that is gone)", async () => {
+    await addTask(w, "W-ended");
+    const { proposalId } = await archiveProposal(w, "W-ended");
+
+    const ended = await waitedExecute(
+      w.agentToken.token,
+      "ended",
+      proposalId,
+      async () => {
+        const signedOut = await clientOf(w.owner).delete(
+          pageRoutePath("/settings/user/security", "/other-sessions"),
+        );
+        expect(signedOut.status).to.equal(HTTP_OK);
+      },
+    );
+
+    expect(answerOf(ended.messages).error?.code).to.equal("no_proposal");
   });
 });

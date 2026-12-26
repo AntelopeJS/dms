@@ -6,6 +6,7 @@ import {
 } from "@antelopejs/interface-dms/auth";
 import type { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { validateSessionHandoffToken } from "../../implementations/dms-auth/services";
+import { announceSignInsEnded } from "../../realtime";
 import { authSchema } from "../../validation";
 import { assertBelongsToTenant } from "./tenant-membership";
 import type { AuthResponse } from "./types";
@@ -40,6 +41,7 @@ export async function redeemSessionHandoff(
     token,
     refreshTokenData.token,
   );
+  if (!refreshToken) announceSignInsEnded(user._id);
   assert(refreshToken, HTTP_UNAUTHORIZED, "error.session_expired");
   const accessTokenData = await generateAccessToken(tenantId, user, sessionId);
   return {

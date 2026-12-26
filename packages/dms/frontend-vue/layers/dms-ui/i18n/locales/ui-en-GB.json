@@ -652,6 +652,10 @@
           "title": "{provider} sign-in linked",
           "description": "You can now sign in with {provider}. Not you? Change your password and review your sign-in methods in Security."
         },
+        "login_method_removed": {
+          "title": "{provider} sign-in unlinked",
+          "description": "{provider} no longer signs in to your account. Not you? Change your password and review your sign-in methods in Security."
+        },
         "password_reset": {
           "title": "Password reset with an email code",
           "description": "The code was sent to {email}. Not you? Someone can read that mailbox: secure it first, then reset your password again."
@@ -697,8 +701,8 @@
           "title_one": "Update available for {count} module"
         },
         "backup_code_used": {
-          "title": "A backup code was used to sign in — {left} left",
-          "title_none": "Your last backup code was used to sign in",
+          "title": "A backup code was used — {left} left",
+          "title_none": "Your last backup code was used",
           "description": "If it was you, there is nothing to do. Not you? Change your password and generate new backup codes in Security.",
           "description_low": "You are running out: generate new backup codes in Security now. Not you? Change your password too.",
           "description_none": "You have no backup codes left: generate new ones in Security now, or you could lock yourself out. Not you? Change your password too."

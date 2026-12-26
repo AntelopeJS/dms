@@ -289,7 +289,10 @@ describe("[integration] what the DMS keeps of a deleted member", () => {
     expect(stillSent.invitedBy).to.equal(null);
     expect(
       await linkAnswer(defined(sent.token), stillSent.email),
-    ).to.have.property("status", HTTP_OK);
+    ).to.deep.equal({
+      status: HTTP_BAD_REQUEST,
+      data: "error.invite_expired",
+    });
   });
 
   it("finds the member under any param name a module gives (fails when a name with a dot or a dollar is read as a path)", async () => {

@@ -12,9 +12,11 @@ import {
   type InviteEmailOutcome,
   inviteEmailOutcome,
 } from "./invite-email-outcome";
+import { takeInviteEmail, TOO_MANY_INVITE_EMAILS } from "./invite-email-limit";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const INVITE_NOT_FOUND = "$page.settings.invites.error.not_found";
 
 export const INVITE_RESEND_EMAIL_FAILED_WARNING =
@@ -24,6 +26,8 @@ export const INVITE_RESEND_EMAIL_FAILED_WARNING =
 export interface InviteResender {
   name?: string;
   userId?: string;
+  /** Id of the permission that lets them resend it. */
+  permissionId?: string;
 }
 
 /** A pending invitation's signup link, for the inviter to share by hand. */
@@ -44,6 +48,9 @@ async function loadPendingInvite(
  * Reissues a pending invitation with a fresh token and emails the new link,
  * waiting for the email so the inviter learns when it did not leave. The
  * reissued invitation is kept either way.
+ *
+ * @throws HTTPResult 429, the earlier link untouched, past the invitation
+ * emails a person may send in an hour
  */
 export async function resendPendingInvite(
   tenantId: string,
@@ -51,8 +58,14 @@ export async function resendPendingInvite(
   inviter?: InviteResender,
 ): Promise<InviteEmailOutcome> {
   const invite = await loadPendingInvite(tenantId, inviteId);
+  assert(
+    !inviter?.userId || takeInviteEmail(inviter.userId, invite.email),
+    HTTP_TOO_MANY_REQUESTS,
+    TOO_MANY_INVITE_EMAILS,
+  );
   const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
     callerEmailsLink: true,
+    senderPermission: inviter?.permissionId,
   });
 
   const emailDelivery = await deliverTenantInviteEmail({
@@ -76,7 +89,7 @@ export async function resendPendingInvite(
 export async function copyInviteLink(
   tenantId: string,
   inviteId: string,
-  invitedBy?: string,
+  inviter?: Omit<InviteResender, "name">,
 ): Promise<InviteLinkResponse> {
   const invite = await loadPendingInvite(tenantId, inviteId);
   assert(
@@ -84,7 +97,9 @@ export async function copyInviteLink(
     HTTP_GONE,
     "$page.settings.invites.error.expired",
   );
-  const { token } = await reissueUserInvite(tenantId, invite, invitedBy);
+  const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
+    senderPermission: inviter?.permissionId,
+  });
   const url = buildAdminInviteSignupLink(getClientBaseUrl() ?? "", {
     email: invite.email,
     token,

@@ -7,7 +7,8 @@ export interface InviteUserToTenantOptions {
   tenantId: string;
   /**
    * Address to look up among the accounts, and to invite unless one has
-   * validated it. Its case and surrounding spaces do not matter.
+   * validated it, see {@link InviteUserToTenantOptions.requireAcceptance}. Its
+   * case and surrounding spaces do not matter.
    */
   email: string;
   /** Names the invitee in the email. Unused when the call adds a member. */
@@ -30,6 +31,13 @@ export interface InviteUserToTenantOptions {
    */
   asTenantOwner?: boolean;
   /**
+   * Invite the address of an account too, instead of adding the account at
+   * once: it joins by signing in from the link, and the result is the same for
+   * an address with an account and one without. A member keeps being updated in
+   * place.
+   */
+  requireAcceptance?: boolean;
+  /**
    * Opt-in: dispatch `sendAdminInviteEmail` after the invite row is created.
    * The result then holds no token: only the email carries the link, so
    * opening it proves the address.
@@ -51,6 +59,8 @@ export interface InviteUserToTenantOptions {
    * recorded when the call adds a member.
    */
   invitedBy?: string | null;
+  /** See {@link CreateUserInviteTokenOptions.senderPermission}. */
+  senderPermission?: string;
   /** Module payloads collected in the invite modal, keyed by extension key. */
   extensions?: InviteExtensionPayloads;
 }
@@ -79,8 +89,9 @@ export interface InvitedUserResult {
 }
 
 /**
- * `added` when an account has validated the address, or is a member already:
- * it is a member now, and no invitation exists. `invited` otherwise, also for
+ * `added` when an account has validated the address, unless the call passed
+ * `requireAcceptance`, or is a member already: it is a member now, and no
+ * invitation exists. `invited` otherwise, also for
  * an account that has not validated the address: the invitation waits for its
  * owner, and grants nothing until then.
  */
@@ -108,6 +119,12 @@ export interface CreateUserInviteTokenOptions {
   asTenantOwner: boolean;
   /** Id of the user who sends the invitation; `null` when nobody signed in did. */
   invitedBy?: string | null;
+  /**
+   * Id of the permission that let `invitedBy` send the invitation. It is then
+   * accepted only while they hold that permission in the tenant. Without it,
+   * the sender's permissions are not looked at.
+   */
+  senderPermission?: string;
   /**
    * Module payloads, keyed by extension key. They are stored unchecked: the
    * schema of each extension validates its own when the invitee joins.

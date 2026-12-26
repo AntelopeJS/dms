@@ -3,6 +3,7 @@ export * from "./audit-trail-export";
 export * from "./former-members";
 export * from "./internal/account-tries";
 export { eraseActorName } from "./internal/notified-member";
+export * from "./internal/personal-rows";
 export * from "./internal/sign-in-monitor";
 export * from "./internal/workspace-notifications";
 export * from "./invite-extensions";

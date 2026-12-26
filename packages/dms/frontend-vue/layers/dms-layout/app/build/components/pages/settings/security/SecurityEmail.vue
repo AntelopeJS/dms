@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from "vue";
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
 import { useSecurityFormat } from "../../../../composables/settings/security/useSecurityFormat";
 import {
@@ -8,10 +9,15 @@ import {
 import SecurityEditPanel from "./SecurityEditPanel.vue";
 import SecurityCodeModal from "./SecurityCodeModal.vue";
 import SecurityPanelField from "./SecurityPanelField.vue";
+import SecurityProofModal from "./SecurityProofModal.vue";
 import DmsPasswordInput from "#dms-ui/app/entries/components/form/PasswordInput";
 import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { REQUIRED_MESSAGE } from "#dms-core/app/composables/useFormValidation";
 import { useFormDirty } from "#dms-ui/app/composables/unsaved-changes/useFormDirty";
+
+interface EmailChangeRequested {
+  pendingEmail: string;
+}
 
 const EMAIL_URL = `${SECURITY_ENDPOINT}/email`;
 const CONFIRM_URL = `${EMAIL_URL}/confirm`;
@@ -55,6 +61,7 @@ const isCurrentInvalid = ref(false);
 const isCodeOpen = ref(false);
 const isConfirming = ref(false);
 const codeError = ref<string>();
+const proof = useTemplateRef<InstanceType<typeof SecurityProofModal>>("proof");
 
 const isSubmitted = ref(false);
 
@@ -163,13 +170,17 @@ async function submit(): Promise<void> {
   isCurrentInvalid.value = false;
   isEmailTaken.value = false;
   try {
-    await $authFetch(EMAIL_URL, {
-      method: "POST",
-      body: {
-        email: trimmedEmail.value,
-        currentPassword: currentPassword.value,
-      },
-    });
+    const requested = await proof.value?.prove((code) =>
+      $authFetch<EmailChangeRequested>(EMAIL_URL, {
+        method: "POST",
+        body: {
+          email: trimmedEmail.value,
+          currentPassword: currentPassword.value,
+          code,
+        },
+      }),
+    );
+    if (!requested) return;
     isEditing.value = false;
     toast.add({
       title: t("page.settings.security.email.code_sent", {
@@ -406,5 +417,6 @@ async function cancelChange(): Promise<void> {
       :loading="isConfirming"
       @confirm="confirmCode"
     />
+    <SecurityProofModal ref="proof" />
   </DmsSectionPanel>
 </template>
