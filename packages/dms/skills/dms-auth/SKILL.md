@@ -123,7 +123,7 @@ Models are exposed as interfaces: `UserModel` and `SessionModel` under
 `@antelopejs/interface-dms/auth/db` (the `User` entity type — what `@AuthUser()` resolves to — lives
 there too); `RoleModel`, `UserInviteModel`, `TenantModel`, `TenantMemberModel` under
 `@antelopejs/interface-dms/db`. Tenant lifecycle events are observable through the DMS hooks — see
-`docs/02.building/06.backend-services.md`.
+`https://dms.antelopejs.com/docs/building/backend-services`.
 
 The DMS is **multi-tenant by default** (single-tenant apps live in the `default` tenant).
 Primitives, covered in `docs/03.auth-and-tenancy/03.multi-tenant.md`: `@TenantScopedModel`

@@ -5,15 +5,16 @@ look up exact interface surfaces.
 
 ## The DMS's own documentation
 
-List a section to see its files. Guide paths below are relative to `packages/dms`; interface reference paths are relative to the repository root.
+An address is a page of the site. A `docs/` folder is in the DMS repository, under `packages/dms`, and does not ship on npm: list it there to see its files. `packages/interface-dms/docs/` ships with `@antelopejs/interface-dms`, as its `docs` folder.
 
 | Doc | Covers |
 | --- | --- |
-| `docs/01.getting-started/` | Intro, installation, quickstart, tutorial, **architecture**, the built-in dashboard |
-| `docs/02.building/` | Project setup (**the common case**), every config key, pages & components, navigation, actions, backend services, localization, frontend layer & `ajs dms` CLI, distributable modules, deployment, troubleshooting, settings pages |
+| `https://dms.antelopejs.com/docs/getting-started/<page>` | `introduction`, `installation`, `quickstart`, `existing-database`, `tutorial`, `architecture`, `built-in-dashboard`, `adonisjs` |
+| `https://dms.antelopejs.com/docs/building/<page>` | `project-setup` (**the common case**), `pages-and-components`, `page-layouts`, `navigation`, `layout-banners`, `settings-pages`, `actions-and-reactivity`, `live-pages`, `period-filtering`, `localization`, `configuration` (every key), `backend-services`, `distributable-module`, `deployment`, `troubleshooting` |
 | `docs/03.auth-and-tenancy/` | Auth flows (JWT, 2FA, invites), decorators & RBAC, multi-tenant data, SaaS mode |
 | `docs/04.components/` | One page per block, grouped: `02.block-fundamentals.md` (nesting, data, composed texts, permissions), `03.layout-and-containers/`, `04.charts-and-widgets/` (+ `6.charts/`, one page per chart type), `05.display-blocks/`, `06.lists-and-settings/`, `07.forms/`, `08.tables/`, `09.custom-component.md`, then DataTypes, DataController, derived controller, file storage, `15.calendar.md`, `16.calendar-save-route.md` |
-| `docs/05.extending-the-dashboard/` | Dashboard chrome, theming, custom DataTypes (frontend side), table-view displays, component events, period filtering |
+| `docs/05.extending-the-dashboard/` | Dashboard chrome, theming, custom DataTypes (frontend side), table-view displays, component events |
+| `https://dms.antelopejs.com/docs/frontend/frontend-modules`, `https://dms.antelopejs.com/docs/frontend/cli` | Frontend modules (the Vue layer a project or a module ships) and the `ajs dms` CLI, from `@antelopejs/dms-frontend` |
 | `docs/06.frontend-composables/` | Composables a custom frontend module's Vue calls: auth'd requests, realtime, page context, UI toolkit |
 | `packages/interface-dms/docs/` | The contract reference for `@antelopejs/interface-dms`, one folder per domain: `core`, `auth`, `base`, `notifications`, `html-render` |
 | `docs/08.ai-and-claude-code/` | The skill suite and the dms-assistant chat; `3.mockups/` (mockup flow, viewer, comments, spec, nodes, controller blocks, sketch check, HTTP API); `4.coding-agent/` (installing the plugin, skill catalog, best practices, design fidelity, shipping a module skill); `5.mcp-and-tools/` (MCP server, external databases, connected database values, the `/dms-preview` page, requests a built block sends) |

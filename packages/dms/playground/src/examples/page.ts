@@ -75,7 +75,7 @@ function sourceMapCard() {
     actions: [
       {
         label: "Frontend layers",
-        to: DOCS_LINKS.frontendLayer,
+        to: DOCS_LINKS.frontendModules,
         icon: "i-ph-book-open",
       },
     ],

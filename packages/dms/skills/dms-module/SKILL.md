@@ -19,7 +19,7 @@ ordinary AntelopeJS module that (1) depends on **`@antelopejs/dms`**, (2) regist
 module + pages on load, and (3) attaches a Vue 3 module via `AddFrontendModule` for any custom
 frontend. A consumer installs it and adds it to their `antelope.config.ts` as a
 `package`/`git` module — not as the project's `local` module. The official modules are the
-reference implementations; full walkthrough: `docs/02.building/10.distributable-module.md`.
+reference implementations; full walkthrough: `https://dms.antelopejs.com/docs/building/distributable-module`.
 See [REFERENCE.md](REFERENCE.md) for the directory layout, the full `package.json` manifest,
 defining the module's own interface, and the scaffolding checklist.
 

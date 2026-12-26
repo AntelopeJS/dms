@@ -22,9 +22,9 @@ Part of [REFERENCE.md](REFERENCE.md). A `docs/<path>` link is `https://dms.antel
   an editor reads the default children from the block type's `initialChildren`.
   A component may draw `<DmsPageToolbarBlock>` and `<DmsLiveToggleBlock>` itself, around controls
   of its own: neither needs a `componentId` or `pageId` there.
-- `liveHold: true` keeps a table's rows while paused, and in Direct while they are on screen unless `whileOnScreen: false` (new
-  rows wait behind a "N new · Show" pill over the rows, counting the rows the table's query matches now beyond those held, through its count route); `liveHold: { whileRowOpen, whileScrolled,
-  whileSearching, whileSorted }` also holds the table alone; `liveHold.missedLabel` words its "N new".
+- `liveHold: { whileOnScreen }` (required, no default) keeps a table's rows while paused, and with `whileOnScreen: true` also in Direct while they are on screen (new
+  rows wait behind a "N new · Show" pill over the rows, counting the rows the table's query matches now beyond those held, through its count route); its `whileRowOpen`, `whileScrolled`,
+  `whileSearching` and `whileSorted` also hold the table alone; `liveHold.missedLabel` words its "N new".
   Paused, an event counts as its `payload.ids` rows or its `payload.count`, so a module may batch
   publishes with `{ count }`. A hidden tab and `?live=0` pause the page too.
 - A custom component follows that state with `usePageLive()` (`hold(reason)` / `release()`,
