@@ -24,6 +24,7 @@ import {
   useInlineEditTable,
   writes,
 } from "./helpers/inline-edit-table";
+import type { FieldCondition } from "../layers/dms-ui/app/composables/form/types/field";
 
 useInlineEditTable();
 
@@ -66,18 +67,46 @@ describe("saves that overlap", () => {
   });
 });
 
+const mountPriceLockedWhen = (disabledWhen: FieldCondition) =>
+  mount({
+    formComponents: {
+      edit: editForm(
+        EDIT_FIELDS.map((entry) =>
+          entry.id === "price"
+            ? field("price", "dms-input-number", {
+                type: "number",
+                disabledWhen,
+              })
+            : entry,
+        ),
+      ),
+    },
+  });
+
 describe("a condition the listed row cannot answer", () => {
-  it("keeps the display of a field whose condition reads an unlisted field (fails when the server drops the edit and the cell silently reverts)", async () => {
-    const fields = EDIT_FIELDS.map((entry) =>
-      entry.id === "price"
-        ? field("price", "dms-input-number", {
-            type: "number",
-            disabledWhen: { field: "archivedAt", in: [true] },
-          })
-        : entry,
-    );
-    const host = await mount({ formComponents: { edit: editForm(fields) } });
-    expect(cellOf(host, "p1", "price")).toBeNull();
-    expect(cellOf(host, "p1", "name")).not.toBeNull();
+  it.each<{ condition: FieldCondition }>([
+    { condition: { field: "archivedAt", in: [true] } },
+    {
+      condition: {
+        any: [
+          { field: "active", in: [false] },
+          { not: { field: "archivedAt", empty: true } },
+        ],
+      },
+    },
+  ])(
+    "keeps the display of a field whose condition reads an unlisted field, at any depth: $condition (fails when the server drops the edit and the cell silently reverts)",
+    async ({ condition }) => {
+      const host = await mountPriceLockedWhen(condition);
+      expect(cellOf(host, "p1", "price")).toBeNull();
+      expect(cellOf(host, "p1", "name")).not.toBeNull();
+    },
+  );
+
+  it("reads a listed column the row holds no value for as empty (fails when a value the list leaves out locks the cell)", async () => {
+    Reflect.deleteProperty(defined(backend.rows[0]), "stock");
+    const host = await mountPriceLockedWhen({ field: "stock", filled: true });
+    expect(cellOf(host, "p1", "price")).not.toBeNull();
+    expect(cellOf(host, "p2", "price")).toBeNull();
   });
 });

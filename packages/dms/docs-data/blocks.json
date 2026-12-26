@@ -3662,21 +3662,9 @@
                 }
               },
               "visibleWhen": {
-                "type": "object",
-                "properties": {
-                  "field": {
-                    "type": "string",
-                    "description": "The field of the event that is compared."
-                  },
-                  "in": {
-                    "type": "array",
-                    "items": {
-                      "type": "unknown"
-                    },
-                    "description": "The values that make the condition hold."
-                  }
-                },
+                "type": "unknown",
                 "optional": true,
+                "description": "A condition on the fields of the event: { \"field\": \"status\", \"in\": [\"booked\"] }, a comparison (greater, atLeast, less, atMost), empty or filled in place of \"in\", or conditions under all, any or not.",
                 "ui": {
                   "label": "Offered when",
                   "widget": "json"

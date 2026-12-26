@@ -120,18 +120,19 @@ export interface ColumnOptions {
    */
   display?: ColumnDisplay<object>;
   /**
-   * The column's form field shows only while another column holds one of
-   * the listed values, as each form opens and as it is filled in. The data
+   * The column's form field shows only while the condition holds on the
+   * other columns, as each form opens and as it is filled in. The data
    * routes hold to it too: a hidden field is not mandatory (`@Mandatory`
    * applies while it shows), the value sent for it is ignored, and an edit
    * that hides it clears the value it stored. An edit reads the condition
    * on the row as it will be stored.
    * @example visibleWhen: { field: "stage", in: ["lost"] }
+   * @example visibleWhen: { any: [{ field: "amount", atLeast: 100000 }, { field: "owner", empty: true }] }
    */
   visibleWhen?: FieldCondition;
   /**
-   * The column's form field is read-only while another column holds one of
-   * the listed values; the data routes ignore the value sent for it then.
+   * The column's form field is read-only while the condition holds on the
+   * other columns; the data routes ignore the value sent for it then.
    * @example disabledWhen: { field: "stage", in: ["won", "lost"] }
    */
   disabledWhen?: FieldCondition;

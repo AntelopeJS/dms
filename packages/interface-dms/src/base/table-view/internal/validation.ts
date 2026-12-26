@@ -7,7 +7,9 @@ import {
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
 import { ownEntry } from "../../../internal/own-entry";
+import { assertKnownColumns } from "./known-columns";
 import { validateBadgeTones } from "./validation-badge-tones";
+import { validateColumnConditions } from "./validation-column-conditions";
 import { validateGroupOrder } from "./group-order";
 import { validateGroupedPinned } from "./grouped-pinned";
 import {
@@ -28,31 +30,6 @@ import {
 } from "../options";
 
 /**
- * A column's `visibleWhen` and `disabledWhen` name another column of the
- * controller and at least one value.
- *
- * @internal
- */
-export function validateColumnConditions(
-  controllerName: string,
-  meta: Pick<TableViewMeta, "columns">,
-): void {
-  for (const [key, column] of Object.entries(meta.columns)) {
-    for (const option of ["visibleWhen", "disabledWhen"] as const) {
-      const condition = column[option];
-      if (!condition) continue;
-      const where = `${option} of column "${key}"`;
-      assertKnownColumns(controllerName, meta, where, [condition.field]);
-      if (condition.field === key || condition.in.length === 0) {
-        throw new Error(
-          `TableView ${where} on ${controllerName} must name another column and at least one value`,
-        );
-      }
-    }
-  }
-}
-
-/**
  * `pageSize` is a whole number of rows, from 1 up to {@link MAX_TABLE_PAGE_SIZE}.
  *
  * @internal
@@ -70,26 +47,6 @@ export function validatePageSize(
     throw new Error(
       `TableView pageSize on ${controllerName} must be a whole number from 1 to ${MAX_TABLE_PAGE_SIZE} (got ${pageSize})`,
     );
-  }
-}
-
-/**
- * Throws when a table view option names a column the controller lacks.
- *
- * @internal
- */
-export function assertKnownColumns(
-  controllerName: string,
-  meta: Pick<TableViewMeta, "columns">,
-  option: string,
-  keys: string[],
-): void {
-  for (const key of keys) {
-    if (!meta.columns[key]) {
-      throw new Error(
-        `TableView ${option} on ${controllerName} references unknown column "${key}"`,
-      );
-    }
   }
 }
 

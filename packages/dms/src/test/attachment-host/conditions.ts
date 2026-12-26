@@ -38,6 +38,10 @@ export class ConditionDeal extends Table {
   @Field("string") declare stage: string;
   @Field("string") declare lostReason?: string;
   @Field("number") declare probability?: number;
+  @Field("number") declare amount?: number;
+  @Field("date") declare closesOn?: Date;
+  @Field("string") declare approver?: string;
+  @Field("number") declare discount?: number;
 }
 
 export class ConditionDealModel extends BasicDataModel(ConditionDeal, TABLE) {}
@@ -85,6 +89,48 @@ export class ConditionDealController extends DataController(
   })
   @Access(AccessMode.ReadWrite)
   declare probability: number;
+
+  @Listable()
+  @Column({
+    name: "Amount",
+    type: new DefaultDataTypes.PriceType({ unit: "minor" }),
+  })
+  @Access(AccessMode.ReadWrite)
+  declare amount: number;
+
+  @Listable()
+  @Column({ name: "Closes on", type: new DefaultDataTypes.DateType() })
+  @Access(AccessMode.ReadWrite)
+  declare closesOn: Date;
+
+  @Listable()
+  @Mandatory("new", "edit")
+  @Column({
+    name: "Approver",
+    type: new DefaultDataTypes.StringType(),
+    visibleWhen: {
+      all: [
+        { field: "amount", atLeast: 100000 },
+        { not: { field: "stage", in: ["lost"] } },
+      ],
+    },
+  })
+  @Access(AccessMode.ReadWrite)
+  declare approver: string;
+
+  @Listable()
+  @Column({
+    name: "Discount",
+    type: new DefaultDataTypes.NumberType(),
+    disabledWhen: {
+      any: [
+        { field: "amount", less: 1000 },
+        { field: "closesOn", atMost: "2026-01-31" },
+      ],
+    },
+  })
+  @Access(AccessMode.ReadWrite)
+  declare discount: number;
 }
 
 @RegisterPage()

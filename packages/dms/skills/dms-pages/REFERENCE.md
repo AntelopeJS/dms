@@ -182,8 +182,10 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   `{ label, tone?, variant: "soft" | "outline" }`.
 - A `TableView` over a shared controller hides a column on one page with
   `columns: { hidden: ["workspace"] }` — no view just to hide it.
-- A field shown, required or locked by another column's value goes on its `@Column`:
+- A field shown, required or locked by other columns' values goes on its `@Column`:
   `visibleWhen: { field: "stage", in: ["lost"] }`, `disabledWhen: { field: "stage", in: ["won"] }`.
+  Beside `field`, one test: `in`, `greater`, `atLeast`, `less`, `atMost` (a number or an ISO date),
+  `empty: true` or `filled: true`; combine with `{ all: [...] }`, `{ any: [...] }`, `{ not: ... }`, nested freely.
   The generated forms and the data routes both apply them (hidden: not mandatory, value ignored,
   stored value cleared on edit; disabled: sent value ignored, stored one kept) — no watch, no custom page.
 - `forms: { new?, edit?, view? }` hands each generated form's builder to a callback

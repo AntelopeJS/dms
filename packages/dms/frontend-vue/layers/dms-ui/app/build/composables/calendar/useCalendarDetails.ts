@@ -21,7 +21,7 @@ import {
   createChange,
   deleteChange,
   isOccurrenceEditable,
-  meetsRowCondition,
+  isActionOffered,
   resolveFormFields,
   updateChange,
   validateForm,
@@ -396,7 +396,7 @@ export function useCalendarDetails(ctx: CalendarContext) {
   ): CalendarEventActionSerialized[] {
     const row = calendarActionRow(target, timeZone.value);
     return ctx.options.value.eventActions.filter((action) =>
-      meetsRowCondition(action.visibleWhen, row),
+      isActionOffered(action, row),
     );
   }
 

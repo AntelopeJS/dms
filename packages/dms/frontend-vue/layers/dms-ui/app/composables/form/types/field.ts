@@ -18,11 +18,31 @@ export interface FormFieldReadonly {
   link?: FormFieldLink;
 }
 
-/** Holds while the field `field` holds one of the values `in` lists. */
-export interface FieldCondition {
-  field: string;
-  in: unknown[];
+/** What a condition asks of the field it names (interface-dms `FieldConditionTests`). */
+export interface FieldConditionTests {
+  in: readonly unknown[];
+  greater: number | Date | string;
+  atLeast: number | Date | string;
+  less: number | Date | string;
+  atMost: number | Date | string;
+  empty: true;
+  filled: true;
 }
+
+/** One test on one field. */
+export type FieldTest = {
+  [Test in keyof FieldConditionTests]: { field: string } & Pick<
+    FieldConditionTests,
+    Test
+  >;
+}[keyof FieldConditionTests];
+
+/** Holds on the values of the other fields: a test, or conditions combined. */
+export type FieldCondition =
+  | FieldTest
+  | { all: readonly FieldCondition[] }
+  | { any: readonly FieldCondition[] }
+  | { not: FieldCondition };
 
 export interface FormField {
   id: string;
