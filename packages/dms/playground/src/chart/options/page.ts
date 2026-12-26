@@ -18,7 +18,6 @@ import { AxeOrientation } from "@antelopejs/interface-dms/base/types";
 import { pageCategory } from "../category";
 
 const SERIES_URL = "/api/dashboard/series";
-const FIXED_WIDTH_PX = 420;
 const AUTO_Y_PADDING = 0.1;
 const RAW_MARKERS = JSON.stringify({ size: 5 });
 const DATETIME_TICK_COUNT = 6;
@@ -152,12 +151,11 @@ export class PageChartOptions extends PageController("chart-options", {
       .child(
         "bottomLegend",
         ChartLine({
-          title: "Legend at the bottom, no grid, straight, 420 px wide",
+          title: "Legend at the bottom, no grid, straight",
           fetchUrl: `${SERIES_URL}?seed=30&size=12&count=2`,
           legendPosition: "bottom",
           showGrid: false,
           curve: "straight",
-          width: FIXED_WIDTH_PX,
         }),
       )
       .child(
@@ -311,10 +309,9 @@ export class PageChartOptions extends PageController("chart-options", {
   );
 
   static raw = ChartLine({
-    title: "rawOptions (bigger markers) and rawCss (rounded frame)",
+    title: "rawOptions (bigger markers)",
     fetchUrl: `${SERIES_URL}?seed=38&size=12`,
     rawOptions: [{ key: "markers", value: RAW_MARKERS }],
-    rawCss: [{ key: "border-radius", value: "12px" }],
     color: "--ui-secondary",
   });
 }

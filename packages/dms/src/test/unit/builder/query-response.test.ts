@@ -328,7 +328,6 @@ describe("how a query's answer is arranged for whichever block reads it, a chart
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "amount",

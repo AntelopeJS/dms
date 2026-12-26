@@ -31,7 +31,6 @@ describe("resources related to one another: a relation column holds the id of a 
     expectOk(
       await CreateResource({
         name: "customer",
-        displayName: "Customer",
         fields: [
           { name: "name", label: "Name", dataType: { $dataType: "string" } },
         ],
@@ -41,7 +40,6 @@ describe("resources related to one another: a relation column holds the id of a 
     expectOk(
       await CreateResource({
         name: "invoice",
-        displayName: "Invoice",
         fields: [
           {
             name: "customer",

@@ -205,10 +205,6 @@ interface BaseChartProps extends BaseComponentProps {
    * so `"20rem"` draws 20 pixels.
    */
   height?: string;
-  /**
-   * The frontend does not read it. A chart takes the width of its container.
-   */
-  width?: number;
   /** Shows the values under the pointer. Defaults to `true`. */
   showTooltip?: boolean;
   /**
@@ -247,8 +243,6 @@ interface BaseChartProps extends BaseComponentProps {
    * it. Values are parsed as JSON when they can be.
    */
   rawOptions?: KeyValuePair[];
-  /** The frontend does not read it. */
-  rawCss?: KeyValuePair[];
 }
 
 /** Fixed bounds for a chart's value axis. */

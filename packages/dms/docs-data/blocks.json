@@ -5329,16 +5329,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -5451,27 +5441,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -5820,7 +5789,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -6089,16 +6057,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -6211,27 +6169,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -6602,7 +6539,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -6824,16 +6760,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -6946,27 +6872,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -7292,7 +7197,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -8104,16 +8008,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -8226,27 +8120,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -8603,7 +8476,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -8731,16 +8603,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -8857,27 +8719,6 @@
             "widget": "json"
           }
         },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
         "staticDataset": {
           "type": "array",
           "items": {
@@ -8939,7 +8780,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -9339,16 +9179,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -9461,27 +9291,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -9666,7 +9475,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -9879,16 +9687,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -10001,27 +9799,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -10358,7 +10135,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -10676,16 +10452,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -10798,27 +10564,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -11175,7 +10920,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -11294,16 +11038,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -11420,27 +11154,6 @@
             "widget": "json"
           }
         },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
         "staticDataset": {
           "type": "array",
           "items": {
@@ -11474,7 +11187,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition"
@@ -11655,16 +11367,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -11777,27 +11479,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -12136,7 +11817,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -12256,16 +11936,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -12382,27 +12052,6 @@
             "widget": "json"
           }
         },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
         "staticDataset": {
           "type": "array",
           "items": {
@@ -12455,7 +12104,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -12647,16 +12295,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -12769,27 +12407,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -13128,7 +12745,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",
@@ -13347,16 +12963,6 @@
             "group": "appearance"
           }
         },
-        "width": {
-          "type": "number",
-          "optional": true,
-          "description": "Has no effect: a chart takes the width of its place.",
-          "ui": {
-            "label": "Width",
-            "group": "appearance",
-            "widget": "number"
-          }
-        },
         "showTooltip": {
           "type": "boolean",
           "default": true,
@@ -13469,27 +13075,6 @@
           "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values.",
           "ui": {
             "label": "Raw chart options",
-            "group": "advanced",
-            "widget": "json"
-          }
-        },
-        "rawCss": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              },
-              "value": {
-                "type": "string"
-              }
-            }
-          },
-          "optional": true,
-          "description": "Has no effect.",
-          "ui": {
-            "label": "Raw CSS",
             "group": "advanced",
             "widget": "json"
           }
@@ -13836,7 +13421,6 @@
           "description",
           "color",
           "height",
-          "width",
           "showTooltip",
           "showLegend",
           "legendPosition",

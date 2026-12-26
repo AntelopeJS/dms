@@ -152,17 +152,6 @@ export const baseChartOptions = {
       .describe("Height in pixels, such as 320px, the default."),
     { label: "Height", group: "appearance" },
   ),
-  width: ui(
-    z
-      .number()
-      .optional()
-      .describe("Has no effect: a chart takes the width of its place."),
-    {
-      label: "Width",
-      group: "appearance",
-      widget: "number",
-    },
-  ),
   showTooltip: ui(
     z.boolean().default(true).describe("Shows the values under the pointer."),
     {
@@ -250,11 +239,6 @@ export const baseChartOptions = {
       widget: "json",
     },
   ),
-  rawCss: ui(z.array(keyValueSchema).optional().describe("Has no effect."), {
-    label: "Raw CSS",
-    group: "advanced",
-    widget: "json",
-  }),
 };
 
 /**

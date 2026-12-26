@@ -262,7 +262,6 @@ describe("a series query, the reference journey's calculation written into a rea
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "amount",

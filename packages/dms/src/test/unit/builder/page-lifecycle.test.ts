@@ -298,7 +298,6 @@ describe("the page lifecycle the builder's pages panel relies on: a page it crea
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "amount",

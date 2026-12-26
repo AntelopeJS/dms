@@ -4777,10 +4777,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -4852,25 +4848,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -5203,10 +5180,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -5278,25 +5251,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -5642,10 +5596,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -5717,25 +5667,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -6192,10 +6123,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -6267,25 +6194,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -6623,10 +6531,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -6698,25 +6602,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "staticDataset": {
                   "type": "array",
@@ -6809,10 +6694,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -6884,25 +6765,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "staticDataset": {
                   "type": "array",
@@ -7126,10 +6988,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -7201,25 +7059,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -7548,10 +7387,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -7623,25 +7458,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -7994,10 +7810,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -8069,25 +7881,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "staticDataset": {
                   "type": "array",
@@ -8168,10 +7961,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -8243,25 +8032,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -8590,10 +8360,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -8665,25 +8431,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "staticDataset": {
                   "type": "array",
@@ -8772,10 +8519,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -8847,25 +8590,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
@@ -9194,10 +8918,6 @@
                   "type": "string",
                   "description": "Height in pixels, such as 320px, the default."
                 },
-                "width": {
-                  "type": "number",
-                  "description": "Has no effect: a chart takes the width of its place."
-                },
                 "showTooltip": {
                   "type": "boolean",
                   "description": "Shows the values under the pointer.",
@@ -9269,25 +8989,6 @@
                     ]
                   },
                   "description": "ApexCharts options applied last, by section (`markers`) or path (`markers.size`), with JSON values."
-                },
-                "rawCss": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "key",
-                      "value"
-                    ]
-                  },
-                  "description": "Has no effect."
                 },
                 "showGrid": {
                   "type": "boolean",
