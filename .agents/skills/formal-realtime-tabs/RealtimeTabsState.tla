@@ -174,7 +174,7 @@ Mark(r, ss) == IF FollowingIn(r, ss) THEN [r EXCEPT !.followed = TRUE] ELSE r
 (***************************************************************************)
 (* The backend side of connections closing: sse.ts close handlers run     *)
 (* unregisterConnection and cleanupSession for their sessions             *)
-(* (routes/realtime.ts:284-295, sessions.ts:69). A tab that goes has the  *)
+(* (routes/realtime.ts:280-291, sessions.ts:69). A tab that goes has the  *)
 (* leader end its sessions (sharedRealtimeConnection.ts:279-305).         *)
 (***************************************************************************)
 Shut(cs) == [c \in Conns |-> IF c \in cs THEN [open |-> FALSE, q |-> <<>>] ELSE conn[c]]

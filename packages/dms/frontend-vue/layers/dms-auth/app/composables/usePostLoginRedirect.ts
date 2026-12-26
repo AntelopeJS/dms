@@ -40,8 +40,10 @@ export async function usePostLoginRedirect(
 
   await siteLayout.refresh();
 
-  if (user.value?.language) {
-    await dmsApp.$i18n.setLocale(user.value.language);
+  const i18n = dmsApp.$i18n;
+  const language = user.value.language?.slice(0, 2);
+  if (language && i18n.locales.value.some(({ code }) => code === language)) {
+    await i18n.setLocale(language);
   }
 
   const destination =

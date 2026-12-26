@@ -8,6 +8,7 @@ import {
   resolveBootstrapOutcome,
 } from "./frontend-bootstrap";
 import { frontendModuleVersions } from "./frontend-modules";
+import { warnOnceFor } from "./warn-once";
 
 /** A frontend module a frontend server serves, and its package's version. */
 export interface ServedFrontendModule {
@@ -59,12 +60,15 @@ export function findVersionDrift(
     }));
 }
 
+/** The version as the log shows it: a report may hold any text there. */
+const printed = (version: string): string => version.replace(/[^\w.+-]/g, "?");
+
 function describeDrift({
   name,
   served,
   running,
 }: FrontendVersionDrift): string {
-  return `${name} ${served ?? "(unknown version)"} (backend: ${running ?? "unknown version"})`;
+  return `${name} ${served === undefined ? "(unknown version)" : printed(served)} (backend: ${running ?? "unknown version"})`;
 }
 
 function warnOnVersionDrift(served: readonly ServedFrontendModule[]): void {
@@ -76,7 +80,26 @@ function warnOnVersionDrift(served: readonly ServedFrontendModule[]): void {
   );
 }
 
-export function recordFrontendReady(
+/**
+ * What the backend does with a report no credential vouches for: it keeps
+ * nothing of it, and only names, once each, its own modules the report says are
+ * served at another version.
+ */
+function notifyUnverifiedReport(served: readonly ServedFrontendModule[]): void {
+  const running = frontendModuleVersions();
+  for (const { name } of findVersionDrift(served, running)) {
+    warnOnceFor(
+      notifyUnverifiedReport,
+      name,
+      `[DMS] A frontend server that presents no valid bootstrap credential says it serves another version of ${name} than this backend runs. ` +
+        "Deploy the frontend and the backend from the same commit. The module store does not read its report: " +
+        "set frontend.bootstrapSecret in the backend config and DMS_BOOTSTRAP_SECRET where the frontend runs.",
+    );
+  }
+}
+
+/** Keeps the report the module store reads, and warns about other versions. */
+function recordFrontendReady(
   modules: readonly ServedFrontendModule[],
   version: string,
 ): void {
@@ -112,24 +135,28 @@ const frontendReadySchema = z.object({
   version: z.string().min(1).max(MAX_VERSION_LENGTH),
 });
 
-/**
- * `POST /dms/frontend/ready`: a frontend server reports the modules it
- * serves with their package versions. Gated like the manifest, since it comes
- * from the same tool.
- */
-export function assertFrontendReadyAllowed(
-  bootstrapHeader: string | undefined,
-): void {
-  const outcome = resolveBootstrapOutcome(bootstrapHeader);
-  if (decideLayerAccess(outcome) === "refuse") {
-    assertFrontendBootstrap(outcome);
-  }
-}
-
 export function parseFrontendReady(
   body: JsonValue | undefined,
 ): ReturnType<typeof frontendReadySchema.parse> {
   const parsed = frontendReadySchema.safeParse(body);
   if (parsed.success) return parsed.data;
   throw new HTTPResult(HTTP_BAD_REQUEST, String(parsed.error));
+}
+
+/**
+ * `POST /dms/frontend/ready`: a frontend server reports the modules it
+ * serves with their package versions. Gated like the manifest, since it comes
+ * from the same tool. On an instance that does not gate them, a report without
+ * the credential is answered and not kept.
+ */
+export function receiveFrontendReady(
+  bootstrapHeader: string | undefined,
+  body: JsonValue | undefined,
+): void {
+  const outcome = resolveBootstrapOutcome(bootstrapHeader);
+  const access = decideLayerAccess(outcome);
+  if (access === "refuse") assertFrontendBootstrap(outcome);
+  const { modules, version } = parseFrontendReady(body);
+  if (access === "allow") recordFrontendReady(modules, version);
+  else notifyUnverifiedReport(modules);
 }

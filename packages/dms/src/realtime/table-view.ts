@@ -6,13 +6,14 @@ import {
   tableViewRowTopic,
 } from "@antelopejs/interface-dms/base/table-view";
 import { getPresenceTracker, getRealtimeBroker } from "./current";
+import { getSessionInfo } from "./sessions";
 
 const PRESENCE_RELEASING_EVENTS: ReadonlySet<RealtimeMutationEventType> =
   new Set(["updated", "deleted"]);
 
 /**
  * Publish a table-view mutation on the table's row topic, and release the
- * presence the writing session held on the rows it changed.
+ * presence the actor held in the writing session on the rows it changed.
  */
 export async function publishTableViewMutation({
   controllerLocation,
@@ -30,15 +31,18 @@ export async function publishTableViewMutation({
     tenantId,
     ts: Date.now(),
   });
-  if (!sessionId || !PRESENCE_RELEASING_EVENTS.has(eventType)) return;
+  if (!sessionId || !actor || !PRESENCE_RELEASING_EVENTS.has(eventType)) return;
   const presenceTopic = tableViewPresenceTopic(controllerLocation);
   const tracker = getPresenceTracker();
   await Promise.all(
-    ids.map((id) => tracker.release(sessionId, presenceTopic, id)),
+    ids.map((id) => tracker.release(sessionId, presenceTopic, id, actor.id)),
   );
 }
 
-/** Record that a session holds a row of a table view open. */
+/**
+ * Record that a session holds a row of a table view open. It must be a session
+ * of the actor's that this instance serves, whose end releases the row.
+ */
 export async function acquireTableViewPresence({
   controllerLocation,
   sessionId,
@@ -46,6 +50,7 @@ export async function acquireTableViewPresence({
   actor,
   tenantId,
 }: RealtimePresenceContext): Promise<void> {
+  if (getSessionInfo(sessionId)?.user?._id !== actor.id) return;
   await getPresenceTracker().acquire(
     sessionId,
     tableViewPresenceTopic(controllerLocation),

@@ -1,6 +1,6 @@
 import { CROSS_INSTANCE, ValueProxy } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { User } from "@antelopejs/interface-dms/auth/db";
+import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { UserNotificationsModel } from "../../db/models";
 import type { UserNotification } from "../../db/tables";
 import { NOTIFICATION_MESSAGES_PREFIX, runInBatches } from "../../utils";
@@ -210,20 +210,39 @@ export async function eraseFromNotifications(
   );
 }
 
+/** Whether another account bears the same name. */
+async function isNameShared({
+  _id,
+  name,
+}: Pick<User, "_id" | "name">): Promise<boolean> {
+  const namesakes = await GetModel(UserModel)
+    .table.filter((user) =>
+      user.key("name").eq(name).and(user.key("_id").ne(_id)),
+    )
+    .count()
+    .run();
+  return namesakes > 0;
+}
+
 /**
  * Takes the member's name out of the notifications that stored it as the
  * actor's, beside no id: those sent before the DMS stored `actorId`. It needs
- * the name, so it runs while the account still exists.
+ * the name, so it runs while the account still exists. The name alone does not
+ * tell two people apart: a notification older than the account names someone
+ * else, and one naming two accounts keeps the name until the last of them goes.
  */
 export async function eraseActorName({
+  _id,
   name,
-}: Pick<User, "name">): Promise<void> {
-  if (!name) return;
+  createdAt,
+}: Pick<User, "_id" | "name" | "createdAt">): Promise<void> {
+  if (!name || (await isNameShared({ _id, name }))) return;
   const rows = await allNotifications()
     .filter((row) =>
       ValueProxy.constant(ACTOR_DESCRIPTIONS)
         .includes(row.key("description"))
-        .and(row.key("params").key(ACTOR_PARAM).eq(name)),
+        .and(row.key("params").key(ACTOR_PARAM).eq(name))
+        .and(row.key("createdAt").ge(createdAt)),
     )
     .run();
   await rewriteParams(

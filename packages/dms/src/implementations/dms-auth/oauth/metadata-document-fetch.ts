@@ -1,8 +1,4 @@
-import {
-  type LookupAddress,
-  type LookupOptions,
-  lookup as resolveName,
-} from "node:dns";
+import { type LookupAddress, type LookupOptions, Resolver } from "node:dns";
 import { get } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { isLoopbackAddress, isPublicAddress } from "./public-address";
@@ -26,7 +22,7 @@ export interface FetchedDocument {
   freshForMs: number;
 }
 
-/** Answers every address of a host name to `done`, as `dns.lookup` with `all` does. */
+/** Answers every address of a host name to `done`. */
 export type Resolve = (
   hostname: string,
   options: LookupOptions,
@@ -40,20 +36,13 @@ export interface MetadataDocumentFetchOverrides {
   /** Lets `127.0.0.0/8` and `::1` pass the address policy (CIMD §10.7 allows it in development and test only). */
   allowLoopback?: boolean;
   timeoutMs?: number;
-  /** Resolves host names in place of the system's resolver. */
+  /** Resolves host names in place of the name servers. */
   resolve?: Resolve;
+  /** The name servers asked in place of the system's. */
+  dnsServers?: string[];
 }
 
 let overrides: MetadataDocumentFetchOverrides = {};
-
-/**
- * The most host name lookups of documents in flight at once. A lookup holds
- * one of the 4 threads of libuv's pool until the resolver answers, past the
- * fetch's deadline, so a name server that never answers could otherwise stall
- * every file, crypto and DNS call of the process.
- */
-const MAX_PENDING_LOOKUPS = 2;
-let pendingLookups = 0;
 
 /**
  * Changes what the metadata document fetch trusts and how long it waits, for
@@ -73,27 +62,37 @@ function mayConnectTo(address: string): boolean {
   );
 }
 
-const systemResolve: Resolve = (hostname, options, done) => {
-  resolveName(hostname, { ...options, all: true }, done);
-};
+/**
+ * Asks the name servers through `resolver`, which holds sockets of its own and
+ * can be cancelled. `dns.lookup` would hold one of the 4 threads of libuv's
+ * pool until the system gives up, past the fetch's deadline, so a few names
+ * that get no answer would stall every file, crypto and DNS call.
+ */
+const resolveWith =
+  (resolver: Resolver): Resolve =>
+  (hostname, _options, done) => {
+    const found: LookupAddress[] = [];
+    let waiting = 2;
+    const keep =
+      (family: number) =>
+      (_error: Error | null, addresses: string[] = []): void => {
+        for (const address of addresses) found.push({ address, family });
+        waiting -= 1;
+        if (waiting === 0) done(null, found);
+      };
+    resolver.resolve4(hostname, keep(4));
+    resolver.resolve6(hostname, keep(6));
+  };
 
 /**
  * Resolves a host name and refuses it when any address it resolves to is
  * outside the policy, so the socket connects only to vetted addresses and a
  * DNS answer that changes between a check and the connection cannot matter.
- * Refuses at once while {@link MAX_PENDING_LOOKUPS} lookups are in flight.
  */
-const vettedLookup: LookupFunction = (hostname, options, callback) => {
-  if (pendingLookups >= MAX_PENDING_LOOKUPS) {
-    callback(new Error("Too many metadata document lookups in flight"), []);
-    return;
-  }
-  pendingLookups += 1;
-  (overrides.resolve ?? systemResolve)(
-    hostname,
-    options,
-    (error, addresses) => {
-      pendingLookups -= 1;
+const vettedLookup =
+  (resolve: Resolve): LookupFunction =>
+  (hostname, options, callback) => {
+    resolve(hostname, options, (error, addresses) => {
       if (error) {
         callback(error, []);
         return;
@@ -104,7 +103,9 @@ const vettedLookup: LookupFunction = (hostname, options, callback) => {
         addresses.some(({ address }) => !mayConnectTo(address))
       ) {
         callback(
-          new Error(`${hostname} resolves outside the public addresses`),
+          new Error(
+            `${hostname} resolves to no address, or outside the policy`,
+          ),
           [],
         );
         return;
@@ -114,9 +115,8 @@ const vettedLookup: LookupFunction = (hostname, options, callback) => {
         return;
       }
       callback(null, first.address, first.family);
-    },
-  );
-};
+    });
+  };
 
 function addressOfLiteral(hostname: string): string {
   return hostname.replace(/^\[|\]$/g, "");
@@ -154,10 +154,12 @@ interface Reply {
  * past {@link MAX_DOCUMENT_BYTES}, an error, or the deadline.
  */
 function exchange(url: URL, timeoutMs: number): Promise<Reply | undefined> {
+  const resolver = new Resolver();
+  if (overrides.dnsServers) resolver.setServers(overrides.dnsServers);
   return new Promise((resolve) => {
     const request = get(url, {
       agent: false,
-      lookup: vettedLookup,
+      lookup: vettedLookup(overrides.resolve ?? resolveWith(resolver)),
       ca: overrides.ca,
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(timeoutMs),
@@ -165,6 +167,7 @@ function exchange(url: URL, timeoutMs: number): Promise<Reply | undefined> {
     const give = (reply: Reply | undefined) => {
       resolve(reply);
       request.destroy();
+      resolver.cancel();
     };
     request.on("error", () => give(undefined));
     request.on("response", (response) => {

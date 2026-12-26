@@ -14,6 +14,7 @@ import { approvesInChat, type McpMember } from "../member";
 import {
   ANSWER_POLL_MS,
   ELICITATION_ID_PREFIX,
+  MAX_WAITING_EXECUTES,
   PREVIEW_META_KEY,
 } from "./constants";
 import { PreviewSchema, previewText } from "./preview";
@@ -94,6 +95,30 @@ function requestedSchemaOf(proposal: McpActionProposal) {
     },
     required: ["confirmText"],
   } satisfies JsonObject;
+}
+
+const waitingCalls = new Map<string, number>();
+
+/**
+ * Runs `wait`, which holds its call open until a member answers, unless
+ * {@link MAX_WAITING_EXECUTES} calls counted under `rateKey` already wait.
+ *
+ * @returns What `wait` answers, or `"full"` when it did not run
+ */
+export async function withinWaitingLimit<Answer>(
+  rateKey: string,
+  wait: () => Promise<Answer>,
+): Promise<Answer | "full"> {
+  const others = waitingCalls.get(rateKey) ?? 0;
+  if (others >= MAX_WAITING_EXECUTES) return "full";
+  waitingCalls.set(rateKey, others + 1);
+  try {
+    return await wait();
+  } finally {
+    const left = (waitingCalls.get(rateKey) ?? 1) - 1;
+    if (left === 0) waitingCalls.delete(rateKey);
+    else waitingCalls.set(rateKey, left);
+  }
 }
 
 /**

@@ -9,7 +9,7 @@ import { type ResolvedClient, resolveClient } from "./client-resolution";
 import { namesThisResource, oauthIssuer } from "./endpoints";
 import { type OAuthErrorCode, redirectTo } from "./http";
 import { isS256Challenge, PKCE_METHOD } from "./pkce";
-import { matchesRegisteredRedirectUri } from "./redirect-uri";
+import { matchesRegisteredRedirectUri, redirectHostOf } from "./redirect-uri";
 import { memberScopeOf } from "./scope";
 
 const HTTP_BAD_REQUEST = 400;
@@ -43,17 +43,51 @@ export function authorizationResponseUrl(
   return url.href;
 }
 
-function errorRedirect(
+function escaped(text: string): string {
+  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+/**
+ * The authorization error response, on a page whose link sends it to the
+ * client. Anyone may register a client with a redirect URI of their own, so
+ * the browser goes there only when the user asks (RFC 9700 §4.11.2).
+ */
+function refusalPage(
   reply: AuthorizationReply,
   error: OAuthErrorCode,
   description: string,
 ): HTTPResult {
-  return redirectTo(
-    authorizationResponseUrl(reply, {
-      error,
-      error_description: description,
-    }),
+  const response = authorizationResponseUrl(reply, {
+    error,
+    error_description: description,
+  });
+  const destination = redirectHostOf(reply.redirectUri);
+  const page = new HTTPResult(HTTP_BAD_REQUEST);
+  page.setBody(
+    `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>This agent cannot connect</title>
+</head>
+<body>
+<h1>This agent cannot connect</h1>
+<p>Its request is not valid: ${escaped(description)}.</p>
+<p>If you started this connection, go back to the agent to tell it about the error. If you did not, close this page.</p>
+<p><a rel="noreferrer" href="${escaped(response)}">Go back to ${escaped(destination)}</a></p>
+</body>
+</html>
+`,
+    "text/html; charset=utf-8",
   );
+  page.addHeader("Cache-Control", "no-store");
+  page.addHeader(
+    "Content-Security-Policy",
+    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  );
+  return page;
 }
 
 /**
@@ -124,8 +158,8 @@ function refusalOf(
  * Starts an authorization request of the code flow (RFC 6749 §4.1.1): checks
  * the client, registered or named by a metadata document, and its redirect
  * URI, which an error is never sent back to, then
- * the response type, the S256 PKCE challenge and the resource, which an error
- * is sent back to; then keeps the request and sends the browser to the
+ * the response type, the S256 PKCE challenge and the resource, whose error the
+ * user may send back; then keeps the request and sends the browser to the
  * dashboard's consent page.
  */
 export async function startAuthorization(
@@ -148,7 +182,7 @@ export async function startAuthorization(
   }
   const reply = { redirectUri, state: single(query, "state") };
   const refusal = refusalOf(query);
-  if (refusal) return errorRedirect(reply, refusal.error, refusal.description);
+  if (refusal) return refusalPage(reply, refusal.error, refusal.description);
   const authorization: Partial<OAuthAuthorization> = {
     _id: randomUUID(),
     clientId: client._id,

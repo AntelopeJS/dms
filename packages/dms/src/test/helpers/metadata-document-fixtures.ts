@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect } from "chai";
 import {
   type MetadataDocumentFetchOverrides,
+  type Resolve,
   setMetadataDocumentFetchForTests,
 } from "../../implementations/dms-auth/services";
 import { authorizeClient } from "./agent-oauth";
@@ -31,6 +32,13 @@ export interface DocumentServers {
   configure(overrides: MetadataDocumentFetchOverrides): void;
 }
 
+/** Resolves `localhost`, the one name the documents of the specs are served under. */
+const resolveLocalhost: Resolve = (hostname, _options, done) => {
+  if (hostname === "localhost")
+    done(null, [{ address: "127.0.0.1", family: 4 }]);
+  else done(new Error(`${hostname} is not a name of the specs`), []);
+};
+
 /** A path no earlier spec used, so a stored client of another spec never answers. */
 export function documentPath(): string {
   return `/clients/${randomUUID()}.json`;
@@ -48,6 +56,7 @@ export function useDocumentServers(): DocumentServers {
     setMetadataDocumentFetchForTests({
       ca: certificate.certificate,
       allowLoopback: true,
+      resolve: overrides.dnsServers ? undefined : resolveLocalhost,
       ...overrides,
     });
   beforeEach(() => configure({}));

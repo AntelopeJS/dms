@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { expect } from "chai";
 import { getAuthConfig } from "../../config";
@@ -12,6 +13,7 @@ import {
   expectClientRefused,
   useDocumentServers,
 } from "../helpers/metadata-document-fixtures";
+import { serveNames } from "../helpers/dns-server";
 import {
   clientDocument,
   type DocumentHandler,
@@ -22,6 +24,7 @@ import {
   authorizationQuery,
   OAUTH_AUTHORIZE,
   pkcePair,
+  registerAgent,
 } from "../helpers/agent-oauth";
 import { createClient } from "../helpers/http";
 
@@ -29,7 +32,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_FOUND = 302;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_TOO_MANY_REQUESTS = 429;
-const DOCUMENT_AUTHORIZATION_BURST = 120;
+const AUTHORIZATION_BURST = 120;
 const MAX_BYTES = 5 * 1024;
 const SLOW_MS = 300;
 
@@ -66,35 +69,6 @@ describe("[integration] the address a client metadata document is fetched from",
     expect(server.requests).to.have.length(0);
   });
 
-  it("refuses a fetch while two lookups still wait on a name server, past their deadline, and fetches again once they answer (fails if lookups in flight are not capped, or a lookup that answers late is never counted out)", async () => {
-    const server = await documents.serve(validDocument);
-    const stalled: Array<() => void> = [];
-    documents.configure({
-      timeoutMs: SLOW_MS,
-      resolve: (hostname, _options, done) => {
-        const answer = () => done(null, [{ address: "127.0.0.1", family: 4 }]);
-        if (hostname === "localhost") answer();
-        else stalled.push(answer);
-      },
-    });
-    try {
-      for (const host of ["stalled-1.example", "stalled-2.example"]) {
-        await expectClientRefused(
-          `https://${host}${documentPath()}`,
-          DOCUMENT_NOT_FETCHED,
-        );
-      }
-      await expectClientRefused(
-        server.url(documentPath(), "localhost"),
-        DOCUMENT_NOT_FETCHED,
-      );
-      expect(server.requests).to.have.length(0);
-    } finally {
-      for (const answer of stalled.splice(0)) answer();
-    }
-    await expectClientAccepted(server.url(documentPath(), "localhost"));
-  });
-
   it("refuses an IPv4 literal on loopback before any request, because a socket never looks an IP literal up (fails if the policy is applied only inside the DNS lookup)", async () => {
     documents.configure({ allowLoopback: false });
     const server = await documents.serve(validDocument);
@@ -127,7 +101,7 @@ describe("[integration] the address a client metadata document is fetched from",
   });
 
   it("refuses a name that does not resolve with the same sentence as every other fetch failure (fails if a DNS failure is reported apart from the other reasons)", async () => {
-    documents.configure({ timeoutMs: 2000 });
+    documents.configure({ timeoutMs: 2000, resolve: undefined });
     await expectClientRefused(
       `https://agent.invalid${documentPath()}`,
       DOCUMENT_NOT_FETCHED,
@@ -155,6 +129,60 @@ describe("[integration] the address a client metadata document is fetched from",
     const server = await documents.serve(validDocument);
     await expectClientRefused(server.url(documentPath()), DOCUMENT_NOT_FETCHED);
     expect(server.requests).to.have.length(0);
+  });
+});
+
+describe("[integration] the name lookups of client metadata documents", function () {
+  this.timeout(60_000);
+  const documents = useDocumentServers();
+
+  it("fetches a document while the lookups of others still wait on a name server (fails if waiting lookups share a budget every client draws on)", async () => {
+    const server = await documents.serve(validDocument);
+    const stalled: Array<() => void> = [];
+    documents.configure({
+      timeoutMs: SLOW_MS,
+      resolve: (hostname, _options, done) => {
+        const answer = () => done(null, [{ address: "127.0.0.1", family: 4 }]);
+        if (hostname === "localhost") answer();
+        else stalled.push(answer);
+      },
+    });
+    try {
+      for (const host of ["stalled-1.example", "stalled-2.example"]) {
+        await expectClientRefused(
+          `https://${host}${documentPath()}`,
+          DOCUMENT_NOT_FETCHED,
+        );
+      }
+      await expectClientAccepted(server.url(documentPath(), "localhost"));
+    } finally {
+      for (const answer of stalled.splice(0)) answer();
+    }
+  });
+
+  it("asks the name servers itself, so names that get no answer end with their fetch and hold no thread of the process (fails if the lookup runs in libuv's pool)", async () => {
+    const server = await documents.serve(validDocument);
+    const names = await serveNames({ localhost: "127.0.0.1" });
+    documents.configure({ dnsServers: [names.address], timeoutMs: 2_000 });
+    try {
+      const waiting = Array.from({ length: 8 }, (_, index) =>
+        expectClientRefused(
+          `https://silent-${index}.example${documentPath()}`,
+          DOCUMENT_NOT_FETCHED,
+        ),
+      );
+      while (new Set(names.unanswered).size < waiting.length) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      const started = Date.now();
+      await stat(__filename);
+      await expectClientAccepted(server.url(documentPath(), "localhost"));
+      expect(Date.now() - started).to.be.lessThan(1_000);
+      await Promise.all(waiting);
+      expect(Date.now() - started).to.be.lessThan(4_000);
+    } finally {
+      await names.close();
+    }
   });
 });
 
@@ -264,8 +292,38 @@ describe("[integration] what a client metadata document fetch accepts as an answ
   });
 });
 
-describe("[integration] the authorizations that name a metadata document, per client address", function () {
+describe("[integration] the authorizations, per client address", function () {
   this.timeout(60_000);
+
+  it("keep a bounded number of requests of a registered client from one address, and leave another address served (fails if only a URL client_id is counted)", async () => {
+    const previous = getAuthConfig().trustedProxies;
+    getAuthConfig().trustedProxies = 1;
+    try {
+      const clientId = await registerAgent();
+      const authorizeFrom = (address: string) =>
+        createClient().get(OAUTH_AUTHORIZE, {
+          params: authorizationQuery(clientId, pkcePair().challenge),
+          maxRedirects: 0,
+          headers: { "x-forwarded-for": address },
+        });
+      const answers = await Promise.all(
+        Array.from({ length: 2 * AUTHORIZATION_BURST }, () =>
+          authorizeFrom("203.0.113.20"),
+        ),
+      );
+      const kept = answers.filter(({ status }) => status === HTTP_FOUND);
+      expect(kept.length).to.be.within(
+        AUTHORIZATION_BURST,
+        1.5 * AUTHORIZATION_BURST,
+      );
+      const refused = answers.find(({ status }) => status !== HTTP_FOUND);
+      expect(refused?.status).to.equal(HTTP_TOO_MANY_REQUESTS);
+      expect(Number(refused?.headers["retry-after"])).to.be.within(1, 60);
+      expect((await authorizeFrom("203.0.113.21")).status).to.equal(HTTP_FOUND);
+    } finally {
+      getAuthConfig().trustedProxies = previous;
+    }
+  });
 
   it("are counted per address, so one address past its budget leaves another served and its registered clients uncounted (fails if a URL client_id is not counted, the budget is shared, or a registered client_id is counted)", async () => {
     const previous = getAuthConfig().trustedProxies;
@@ -281,7 +339,7 @@ describe("[integration] the authorizations that name a metadata document, per cl
       let status = HTTP_BAD_REQUEST;
       for (
         let call = 0;
-        call <= DOCUMENT_AUTHORIZATION_BURST && status === HTTP_BAD_REQUEST;
+        call <= AUTHORIZATION_BURST && status === HTTP_BAD_REQUEST;
         call++
       ) {
         status = (await authorizeFrom("203.0.113.7", refusedUrl)).status;

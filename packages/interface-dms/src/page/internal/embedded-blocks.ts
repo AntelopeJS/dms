@@ -8,6 +8,7 @@ import type { ActionTargetSerialized } from "../../component-options/action-targ
 import type { ActionConfirmSerialized } from "../../component-options/confirm-dialog";
 import { isConfirmFrom } from "../../component-options/internal/confirm-dialog";
 import { getDeclaredComponentChildren } from "./component-target";
+import { withPermittedWatches } from "./watch-filter";
 
 const embeddedBlocks = new WeakMap<Component, readonly Component[]>();
 
@@ -82,7 +83,8 @@ async function serveBlock(
  * (`component`, which `block` declares): a drawer, modal or side panel
  * target, a confirmation, a table's card, display, expandable row or empty
  * state. That block runs its filters with the caller's permissions, and so
- * does each block it nests, as a block of the page's tree does. It is
+ * does each block it nests, as a block of the page's tree does, and loses the
+ * watches whose `requirePermission` the caller lacks. It is
  * filtered at the position it holds: the one a page that mounts it gives, or
  * else that of the first host to open it (`claimEmbeddedBlocks`). Without one
  * it is filtered at `hostPermissionId`, the position of what embeds it: the
@@ -101,15 +103,16 @@ export async function serveEmbeddedBlock<
   context: ComponentFilterContext,
 ): Promise<Host> {
   if (!block || !host.component) return host;
+  const component = await serveBlock(
+    block,
+    host.component,
+    hostPermissionId,
+    permissions,
+    context,
+  );
   return {
     ...host,
-    component: await serveBlock(
-      block,
-      host.component,
-      hostPermissionId,
-      permissions,
-      context,
-    ),
+    component: await withPermittedWatches(component, permissions),
   };
 }
 
