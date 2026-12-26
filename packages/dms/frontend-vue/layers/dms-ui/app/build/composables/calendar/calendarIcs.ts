@@ -5,8 +5,9 @@ const LINE_BREAK = "\r\n";
 const MAX_LINE_OCTETS = 75;
 const PRODUCT_ID = "-//AntelopeJS//DMS Calendar//EN";
 const UID_DOMAIN = "dms-calendar";
-const TAG_PATTERN = /<[^>]*>/g;
+const TAG_PATTERN = /<[^<>]*>/g;
 const ENTITY_PATTERN = /&(#x[\da-f]+|#\d+|[a-z]+);/gi;
+const LAST_CODE_POINT = 0x10ffff;
 const NAMED_ENTITIES = new Map<string, string>([
   ["amp", "&"],
   ["lt", "<"],
@@ -20,11 +21,9 @@ const NAMED_ENTITIES = new Map<string, string>([
 export function decodeEntities(text: string): string {
   return text.replace(ENTITY_PATTERN, (entity, name: string) => {
     const lower = name.toLowerCase();
-    if (lower.startsWith("#x"))
-      return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
-    if (lower.startsWith("#"))
-      return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
-    return NAMED_ENTITIES.get(lower) ?? entity;
+    if (!lower.startsWith("#")) return NAMED_ENTITIES.get(lower) ?? entity;
+    const code = Number(lower.replace("#x", "0x").replace("#", ""));
+    return code <= LAST_CODE_POINT ? String.fromCodePoint(code) : entity;
   });
 }
 const ICS_MIME = "text/calendar;charset=utf-8";
@@ -43,7 +42,7 @@ export function escapeIcsText(text: string): string {
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
-    .replace(/\r?\n/g, "\\n");
+    .replace(/\r\n?|\n/g, "\\n");
 }
 
 /** A line folded at 75 octets, the rest on lines starting with a space. */

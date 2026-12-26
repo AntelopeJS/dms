@@ -11,7 +11,12 @@ import {
   moneyUnitOf,
 } from "#dms-core/app/utils/money";
 import { isNumber, isString } from "#dms-core/app/utils/type-check";
-import { childOf, DEFAULT_FALLBACK, DETAIL_FALLBACK } from "./cellHelpers";
+import {
+  childOf,
+  DEFAULT_FALLBACK,
+  DETAIL_FALLBACK,
+  recordValue,
+} from "./cellHelpers";
 
 export { DEFAULT_FALLBACK, DETAIL_FALLBACK } from "./cellHelpers";
 
@@ -66,7 +71,7 @@ function renderEmptyFallback(
   isNumeric: boolean,
 ): VNodeChild {
   const fallback =
-    childOf(options?.fallback) ??
+    childOf(recordValue(options?.fallback)) ??
     (surface === "cell" ? DEFAULT_FALLBACK : DETAIL_FALLBACK);
   return isNumeric
     ? h("span", { class: NUMERIC_EMPTY_CELL_CLASS }, fallback)
@@ -161,9 +166,8 @@ export function useColumnValueRenderer() {
     }
 
     const format = formatterFor(formatter, surface);
-    const formatted = format
-      ? format(value, locale.value, options, row)
-      : value;
+    const data = recordValue(value);
+    const formatted = format ? format(data, locale.value, options, row) : data;
 
     if (!isString(formatted) && !isNumber(formatted)) {
       return childOf(formatted);

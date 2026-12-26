@@ -24,6 +24,7 @@ import {
 } from "../../build/utils/noWorkspaceRoute";
 import { isTwoFactorRequired } from "../../build/utils/twoFactorChallenge";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
+import { sanitizeRedirectPath } from "../../../shared/oauth";
 
 const route = useDmsRoute();
 const homepage = useHomepage();
@@ -73,7 +74,7 @@ async function handleTenantAssignmentRedirect(
 }
 
 async function onSubmit() {
-  const redirectUrl = route.query.redirect;
+  const redirectUrl = sanitizeRedirectPath(route.query.redirect);
 
   try {
     isLoading.value = true;

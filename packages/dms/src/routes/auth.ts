@@ -145,6 +145,7 @@ export class AuthController extends Controller("/api/auth") {
 
   @Post("/session-handoff")
   sessionHandoff(@JSONBody() body: unknown): Promise<AuthResponse> {
+    authRoutes.assertOAuthRelay(this.oauthRelayHeader);
     return authRoutes.redeemSessionHandoff(
       this.sessionModel,
       assertValidation(body, (value) => authSchema.sessionHandoff.parse(value)),

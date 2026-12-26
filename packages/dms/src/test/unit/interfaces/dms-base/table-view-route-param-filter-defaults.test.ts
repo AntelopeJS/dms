@@ -196,12 +196,14 @@ describe("[unit] interfaces/dms-base — route param filter form defaults", () =
     }
   });
 
-  it("numbers the page parameter on an edit route repeating its name", async () => {
+  it("gives an edit form no defaults, so a filter in the address never changes the row", async () => {
     const edit = await formPageOptions("rpf-detail.rows.edit");
-    expect(edit?.submitDefaults).to.deep.equal({
-      status: "{{query.status}}",
-      _instance: "{{params.id:1}}",
-    });
+    expect(edit).to.not.have.property("submitDefaults");
+    for (const table of [detailTable, drawerTable]) {
+      const embedded = (await formComponents(table))?.edit?.options;
+      expect(embedded).to.include.keys("submitUrl");
+      expect(embedded).to.not.have.property("submitDefaults");
+    }
     expect(edit?.submitUrl).to.equal(`${LOCATION}/edit?id={{params.id}}`);
   });
 
@@ -222,7 +224,7 @@ describe("[unit] interfaces/dms-base — route param filter form defaults", () =
 
   it("keeps the bare name when the page parameter is not named id", async () => {
     expect(
-      (await formPageOptions("rpf-named.rows.edit"))?.submitDefaults,
+      (await formPageOptions("rpf-named.rows.new"))?.submitDefaults,
     ).to.deep.equal({ _instance: "{{params.workspace}}" });
   });
 
@@ -230,28 +232,23 @@ describe("[unit] interfaces/dms-base — route param filter form defaults", () =
     expect(
       (await formPageOptions("rpf-deep.rows.new"))?.submitDefaults,
     ).to.deep.equal({ _instance: "{{params.id:2}}" });
-    expect(
-      (await formPageOptions("rpf-deep.rows.edit"))?.submitDefaults,
-    ).to.deep.equal({ _instance: "{{params.id:2}}" });
   });
 
   it("leaves the forms of a page without route parameter as they were", async () => {
-    for (const kind of ["new", "edit"]) {
-      expect(
-        (await formPageOptions(`rpf-top.rows.${kind}`))?.submitDefaults,
-      ).to.deep.equal({ _instance: "{{params.id}}" });
-    }
-    const unfiltered = await formPageOptions("rpf-unfiltered.rows.edit");
+    expect(
+      (await formPageOptions("rpf-top.rows.new"))?.submitDefaults,
+    ).to.deep.equal({ _instance: "{{params.id}}" });
+    const unfiltered = await formPageOptions("rpf-unfiltered.rows.new");
     expect(unfiltered?.submitDefaults).to.equal(undefined);
   });
 
   it("keeps the bare name on the forms the table view embeds", async () => {
     const embedded = await formComponents(drawerTable);
-    expect(embedded?.edit?.options?.submitDefaults).to.deep.equal({
+    expect(embedded?.new?.options?.submitDefaults).to.deep.equal({
       _instance: "{{params.id}}",
     });
     expect(
-      (await formComponents(detailTable))?.edit?.options?.submitDefaults,
+      (await formComponents(detailTable))?.new?.options?.submitDefaults,
     ).to.deep.equal({
       status: "{{query.status}}",
       _instance: "{{params.id}}",

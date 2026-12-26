@@ -1,3 +1,8 @@
+import { isObject, isString } from "../../../../dms-core/app/utils/type-check";
+
+/** A path of this site: a browser drops the tabs and line breaks of an address, and reads `//` or `/\` as the start of a host. */
+const SITE_PATH = /^\/(?![/\\\t\n\r])/;
+
 export interface FavoritePage {
   id: string;
   path: string;
@@ -5,14 +10,29 @@ export interface FavoritePage {
   icon?: string;
 }
 
+function isFavoritePage(
+  value: Parameters<typeof isObject>[0],
+): value is FavoritePage {
+  return (
+    isObject(value) &&
+    value !== null &&
+    [value.id, value.path, value.title, value.icon ?? ""].every(isString) &&
+    SITE_PATH.test(String(value.path))
+  );
+}
+
+/** The favorites a cookie holds, without what no page of this site wrote. */
+function readFavorites(stored: Parameters<typeof isObject>[0]): FavoritePage[] {
+  return Array.isArray(stored) ? stored.filter(isFavoritePage) : [];
+}
+
 export const useFavoritePages = () => {
   const cookie = useDmsCookie<FavoritePage[]>("dms-favorite-pages", {
     default: () => [],
   });
 
-  const favorites = useDmsState<FavoritePage[]>(
-    "dms-favorite-pages",
-    () => cookie.value ?? [],
+  const favorites = useDmsState<FavoritePage[]>("dms-favorite-pages", () =>
+    readFavorites(cookie.value),
   );
 
   const syncToCookie = () => {

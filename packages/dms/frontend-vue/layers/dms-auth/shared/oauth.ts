@@ -30,19 +30,20 @@ export interface NoHandoff {
  */
 export type OAuthHandoff = TwoFactorHandoff | NoWorkspaceHandoff | NoHandoff;
 
-const ABSOLUTE_PATH_PATTERN = /^\/(?!\/)[^\\]*$/;
+const READING_ORIGIN = "http://site.invalid";
 
 /**
- * Keep only same-origin, non-protocol-relative paths: the redirect target
- * travels through the provider round-trip and query strings of public pages,
- * and must never turn the login flow into an open redirect. Shared so the
- * server routes and the completion page apply the exact same rule.
+ * `value` when it is a path of this site, read as the browser reads it, else
+ * an empty string: the destination of a sign-in comes from the query of a
+ * public page, and must stay on the dashboard. Shared so the sign-in page, the
+ * server routes and the completion page apply the same rule.
  */
 export function sanitizeRedirectPath(
   value: Parameters<typeof isString>[0],
 ): string {
-  if (!isString(value) || !ABSOLUTE_PATH_PATTERN.test(value)) {
-    return "";
-  }
-  return value;
+  if (!isString(value) || !value.startsWith("/")) return "";
+  return URL.canParse(value, READING_ORIGIN) &&
+    new URL(value, READING_ORIGIN).origin === READING_ORIGIN
+    ? value
+    : "";
 }

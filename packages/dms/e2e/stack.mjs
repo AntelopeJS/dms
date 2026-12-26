@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { layOutFrontendBuild } from "./build-cache.mjs";
@@ -42,6 +41,7 @@ import {
   spec,
 } from "./launch.mjs";
 import { layOutCopy } from "./run-copy.mjs";
+import { newSecrets } from "./secrets.mjs";
 import { newPassword } from "./session.mjs";
 import { appendTiming, recordTiming, stopwatch, timed } from "./timing.mjs";
 
@@ -52,18 +52,10 @@ import { appendTiming, recordTiming, stopwatch, timed } from "./timing.mjs";
  */
 
 const READY_TIMEOUT_MS = 180_000;
-const SECRET_BYTES = 32;
 const PREPARED_WORKSPACE = new URL("prepared-workspace.mjs", import.meta.url)
   .href;
 const MAIL_PORT_ATTEMPTS = 3;
-const SECRET_NAMES = [
-  "DMS_JWT_SECRET",
-  "AUTH_JWT_SECRET",
-  "DMS_BOOTSTRAP_SECRET",
-  "DMS_HTML_RENDER_SECRET",
-  "DMS_SESSION_SECRET",
-  "DMS_SETUP_TOKEN",
-];
+
 /**
  * @param {string[]} pairs
  * @returns {Record<string, string>}
@@ -141,12 +133,7 @@ async function initialState(options) {
     database: databaseName(id),
     mongoUrl: options.mongoUrl ?? "",
     ownsMongo: !options.mongoUrl,
-    secrets: Object.fromEntries(
-      SECRET_NAMES.map((name) => [
-        name,
-        randomBytes(SECRET_BYTES).toString("hex"),
-      ]),
-    ),
+    secrets: newSecrets(),
     adminPassword: newPassword(),
     extraEnv: parseExtraEnv(options.env ?? []),
     processes: [],

@@ -1,18 +1,18 @@
 import { timingSafeEqual } from "node:crypto";
 import type { DmsServerEvent } from "#dms/server";
 import { privateSecret } from "../../../server/private-options";
-import { persistAccountSession } from "./accounts";
 import {
   type LoginOutcome,
   loginOutcome,
   oauthAuthorization,
 } from "./backend-answers";
 import { rememberDevice } from "./known-device";
-import { sessionFrom } from "./session";
-import type {
-  NoHandoff,
-  NoWorkspaceHandoff,
-  TwoFactorHandoff,
+import { openAccountSession, sessionFrom } from "./session";
+import {
+  type NoHandoff,
+  type NoWorkspaceHandoff,
+  sanitizeRedirectPath,
+  type TwoFactorHandoff,
 } from "../shared/oauth";
 import {
   isNumber,
@@ -113,22 +113,6 @@ export function isValidOAuthProvider(provider: unknown): provider is string {
   return isString(provider) && PROVIDER.test(provider);
 }
 
-function safePath(value: string | null): string {
-  if (
-    !isString(value) ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.includes("\\")
-  )
-    return "";
-  try {
-    const decoded = decodeURIComponent(value);
-    return decoded.startsWith("//") || decoded.includes("\\") ? "" : value;
-  } catch {
-    return "";
-  }
-}
-
 function redirect(location: string): Response {
   return new Response(null, { status: 302, headers: { location } });
 }
@@ -151,7 +135,8 @@ function isOAuthFailure(error: unknown): error is OAuthFailure {
   );
 }
 
-function relayHeaders(event: DmsServerEvent) {
+/** What tells the backend a call comes from the frontend server, not a browser. */
+export function relayHeaders(event: DmsServerEvent) {
   const secret = privateSecret(
     event,
     "oauth",
@@ -182,7 +167,7 @@ export async function oauthStart(event: DmsServerEvent): Promise<Response> {
       {
         state: result.state,
         expiresAt: Date.now() + FLOW_LIFETIME_MS,
-        redirect: safePath(query.get("redirect")),
+        redirect: sanitizeRedirectPath(query.get("redirect")),
         language: query.get("language") ?? "",
         invite: query.get("invite") ?? "",
       } satisfies OAuthFlow,
@@ -217,7 +202,7 @@ function validCallback(flow: OAuthFlow | undefined, query: URLSearchParams) {
   );
 }
 
-function storeOAuthResult(
+async function storeOAuthResult(
   event: DmsServerEvent,
   provider: string,
   outcome: LoginOutcome,
@@ -246,7 +231,7 @@ function storeOAuthResult(
     );
   else {
     rememberDevice(event, outcome.tokens.device_token);
-    persistAccountSession(event, sessionFrom(outcome.tokens));
+    await openAccountSession(event, sessionFrom(outcome.tokens));
   }
 }
 
@@ -270,7 +255,7 @@ async function completeOAuth(
         },
       }),
     );
-    storeOAuthResult(event, provider, outcome);
+    await storeOAuthResult(event, provider, outcome);
     return redirect(
       flow.redirect && outcome.kind === "session"
         ? `${COMPLETE}?redirect=${encodeURIComponent(flow.redirect)}`

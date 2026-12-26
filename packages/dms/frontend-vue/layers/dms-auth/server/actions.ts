@@ -21,11 +21,22 @@ import {
   tokenPair,
 } from "./backend-answers";
 import { deviceTokens, rememberDevice } from "./known-device";
-import { isRefusal, sessionFrom } from "./session";
+import { relayHeaders } from "./oauth";
+import {
+  forgetAccount,
+  isRefusal,
+  openAccountSession,
+  sessionFrom,
+} from "./session";
 
 const PENDING_LOGIN = "dms_pending_login";
-const PENDING_LOGIN_PATH = "/auth/verify-2fa";
-const PENDING_LOGIN_LIFETIME_S = 300;
+/** The step that finishes a login the backend did not open a session for. */
+const PENDING_LOGIN_STEPS = {
+  "2fa": { path: "/auth/verify-2fa", maxAge: 300 },
+  "tenant-assignment": { path: "/auth/establish", maxAge: 900 },
+};
+/** The DMS's own establish endpoint, which answers the frontend server only. */
+const SESSION_HANDOFF_ENDPOINT = "/api/auth/session-handoff";
 
 const BACKEND_API_PATH =
   /^\/api\/[A-Za-z0-9][\w.~-]*(?:\/[A-Za-z0-9][\w.~-]*)*$/;
@@ -45,8 +56,9 @@ function isPendingLogin(value: unknown): value is PendingLogin {
 }
 
 /**
- * Calls a backend endpoint that opens a session and, unless it asks for a
- * second step, writes the session and stores the account.
+ * Calls a backend endpoint that opens a session and, unless it asks for
+ * another step, writes the session and stores the account. A step left to do
+ * keeps the lifetime the login chose.
  */
 async function establishWith(
   event: DmsServerEvent,
@@ -55,20 +67,34 @@ async function establishWith(
   persistent = true,
 ) {
   const outcome = loginOutcome.parse(
-    await event.backend(endpoint, { method: "POST", body: payload }),
+    await event.backend(endpoint, {
+      method: "POST",
+      body: payload,
+      headers:
+        endpoint === SESSION_HANDOFF_ENDPOINT ? relayHeaders(event) : undefined,
+    }),
   );
-  if (outcome.kind === "2fa")
+  if (outcome.kind !== "session") {
+    const { answer } = outcome;
+    const token =
+      outcome.kind === "2fa"
+        ? outcome.answer.two_factor_token
+        : outcome.answer.tenant_assignment_token;
     event.cookies.writeSealed(
       PENDING_LOGIN,
-      { token: outcome.answer.two_factor_token, persistent },
-      { maxAge: PENDING_LOGIN_LIFETIME_S, path: PENDING_LOGIN_PATH },
+      { token, persistent },
+      PENDING_LOGIN_STEPS[outcome.kind],
     );
-  if (outcome.kind !== "session") return outcome.answer;
+    return answer;
+  }
   if (event.cookies.readSealed(PENDING_LOGIN, isPendingLogin))
-    event.cookies.clear(PENDING_LOGIN, { path: PENDING_LOGIN_PATH });
+    event.cookies.clear(PENDING_LOGIN, { path: event.url.pathname });
   const { tokens } = outcome;
   rememberDevice(event, tokens.device_token);
-  const account = persistAccountSession(event, sessionFrom(tokens, persistent));
+  const account = await openAccountSession(
+    event,
+    sessionFrom(tokens, persistent),
+  );
   return { user: tokens.user, account };
 }
 
@@ -162,7 +188,9 @@ export function isAllowedEstablishEndpoint(
  * in an authenticated user (a registration completing, an invitation being
  * redeemed) declares the backend route that finishes it
  * (`authEstablishEndpoints`, or `DMS_AUTH_ESTABLISH_ENDPOINTS`); the browser
- * names it and a payload, and never carries a token.
+ * names it and a payload, and never carries a token. The session lasts as long
+ * as the login it completes, or the session it reopens after a credential
+ * change, was to last.
  */
 export async function establish(event: DmsServerEvent) {
   const input = await readJsonObject(event);
@@ -174,14 +202,23 @@ export async function establish(event: DmsServerEvent) {
     )
   )
     return Response.json({ error: "Forbidden" }, { status: 403 });
-  return establishWith(event, input.endpoint, input.payload ?? {});
+  const replaced =
+    input.endpoint === SESSION_HANDOFF_ENDPOINT
+      ? event.session.read()
+      : event.cookies.readSealed(PENDING_LOGIN, isPendingLogin);
+  return establishWith(
+    event,
+    input.endpoint,
+    input.payload ?? {},
+    replaced ? isPersistent(replaced) : true,
+  );
 }
 
-/** `POST /auth/remove-account`: forgets a stored account. */
+/** `POST /auth/remove-account`: forgets a stored account and signs it out. */
 export async function removeStoredAccount(event: DmsServerEvent) {
   const input = await readJsonObject(event);
   if (!input) return invalidBody();
-  removeAccount(event, input.accountId);
+  await forgetAccount(event, input.accountId);
   return { success: true };
 }
 
@@ -228,7 +265,7 @@ export async function switchAccount(event: DmsServerEvent) {
       await event.backend("/api/auth/me", { token: tokens.access_token }),
     );
     const session = sessionFrom({ ...tokens, user }, isPersistent(account));
-    const descriptor = persistAccountSession(event, session, accountId);
+    const descriptor = await openAccountSession(event, session, accountId);
     return { success: true, user, account: descriptor };
   } catch (error) {
     if (isRefusal(error)) removeAccount(event, accountId);

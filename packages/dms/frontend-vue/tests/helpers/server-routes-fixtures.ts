@@ -17,9 +17,11 @@ import {
 const RELAY_SECRET = "relay-secret-for-tests-only";
 const RENDER_SECRET = "render-secret-for-tests-only";
 const ESTABLISH_ENDPOINT = "/api/saas/register/finalize";
+const HANDOFF_ENDPOINT = "/api/auth/session-handoff";
 const REVOKED_EMAIL = "revoked@example.test";
 const EXPIRED_EMAIL = "expired@example.test";
 const GONE_EMAIL = "gone@example.test";
+const NO_WORKSPACE_EMAIL = "no-workspace@example.test";
 const UUID =
   /[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/g;
 
@@ -60,15 +62,24 @@ interface BackendBody {
 /** Answers a test puts in place of the backend's own, by path. */
 const answerOverrides = new Map<string, BackendReply>();
 
-function signedIn(serial: string, refreshToken: string): BackendReply {
+function signedIn(
+  serial: string,
+  refreshToken: string,
+  user = USER,
+): BackendReply {
   return {
     status: 200,
     body: {
       access_token: accessToken("t1", serial),
       refresh_token: refreshToken,
-      user: USER,
+      user,
     },
   };
+}
+
+/** The account of its own that `email` signs in to. */
+function userOf(email: string) {
+  return { ...USER, _id: `user-of-${email}`, email };
 }
 
 /** What the backend answers a login that signs in a known account. */
@@ -84,9 +95,20 @@ function knownLoginAnswer(body: BackendBody): BackendReply | undefined {
         methods: ["totp"],
       },
     };
-  if (body.email === REVOKED_EMAIL) return signedIn("login", "revoked");
-  if (body.email === EXPIRED_EMAIL) return signedIn("expired", "refresh-1");
-  if (body.email === GONE_EMAIL) return signedIn("expired", "revoked-gone");
+  if (body.email === NO_WORKSPACE_EMAIL)
+    return {
+      status: 200,
+      body: {
+        requires_tenant_assignment: true,
+        tenant_assignment_token: "assignment-1",
+      },
+    };
+  if (body.email === REVOKED_EMAIL)
+    return signedIn("login", "revoked", userOf(REVOKED_EMAIL));
+  if (body.email === EXPIRED_EMAIL)
+    return signedIn("expired", "refresh-1", userOf(EXPIRED_EMAIL));
+  if (body.email === GONE_EMAIL)
+    return signedIn("expired", "revoked-gone", userOf(GONE_EMAIL));
   return undefined;
 }
 
@@ -114,6 +136,7 @@ function backendAnswer(
       "/api/auth/signup",
       "/api/auth/verify-2fa",
       ESTABLISH_ENDPOINT,
+      HANDOFF_ENDPOINT,
       "/api/auth/oauth/github/callback",
     ].includes(path)
   )
@@ -327,9 +350,11 @@ export {
   RELAY_SECRET,
   RENDER_SECRET,
   ESTABLISH_ENDPOINT,
+  HANDOFF_ENDPOINT,
   REVOKED_EMAIL,
   EXPIRED_EMAIL,
   GONE_EMAIL,
+  NO_WORKSPACE_EMAIL,
   USER,
   answerOverrides,
   backendAnswer,

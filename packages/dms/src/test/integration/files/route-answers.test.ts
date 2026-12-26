@@ -1,5 +1,7 @@
 import { stripStagingPrefix } from "@antelopejs/interface-file-storage";
+import axios from "axios";
 import { expect } from "chai";
+import { z } from "zod";
 import {
   nativeUploadToken,
   parseSavedDocument,
@@ -7,7 +9,7 @@ import {
 } from "../../helpers/attachments";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
-import type { BodyResponse } from "../../helpers/parse-body";
+import { type BodyResponse, parseBody } from "../../helpers/parse-body";
 
 const LOCATION = "/api/native-attachments";
 const CONTENT = Buffer.from("route answer");
@@ -132,5 +134,50 @@ describe("[integration] file-bearing table routes answer what the route answers"
       status: 403,
       body: "$dms.refusals.file.access_denied",
     });
+  });
+});
+
+describe("[integration] a stored file a browser opens as a page", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+  beforeEach(resetDatabase);
+
+  it("is served on an origin of its own, however its address is spelled, and any other file as before (fails when a stored page runs its scripts on the dashboard's origin)", async () => {
+    const client = await ownerClient();
+    const served = async (mimetype: string, content: string) => {
+      const upload = await uploadAttachment({
+        client,
+        content: Buffer.from(content),
+        mimetype,
+        claims: {},
+        token: await nativeUploadToken(client, "files"),
+      });
+      await client.post(`${LOCATION}/new`, {
+        readerId: "r1",
+        files: [upload.key],
+      });
+      const { url } = parseBody(
+        z.object({ url: z.string() }),
+        await client.get("/api/files/metadata", {
+          params: { resourceKey: stripStagingPrefix(upload.key) },
+        }),
+      );
+      const spellings = [url, url.replace("/files/", "/files//")];
+      return Promise.all(
+        spellings.map(async (address) => {
+          const { status, headers } = await axios.get(address);
+          expect(status).to.equal(HTTP_OK);
+          return String(headers["content-security-policy"] ?? "").split(" ");
+        }),
+      );
+    };
+
+    const page = "<script>1</script>";
+    for (const mimetype of ["text/html", "image/svg+xml"])
+      for (const policy of await served(mimetype, page)) {
+        expect(policy[0], mimetype).to.equal("sandbox");
+        expect(policy).to.not.include("allow-same-origin");
+      }
+    for (const policy of await served("text/plain", "text"))
+      expect(policy).to.deep.equal([""]);
   });
 });

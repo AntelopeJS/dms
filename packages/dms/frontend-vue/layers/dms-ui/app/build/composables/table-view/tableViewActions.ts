@@ -244,7 +244,6 @@ export function useTableViewRowEdit<T extends Data>(
     | "presenceEvents"
     | "rowActions"
     | "rowOpen"
-    | "queryFilters"
     | "footer"
     | "bulkSelection"
     | "urlFilters"
@@ -254,7 +253,6 @@ export function useTableViewRowEdit<T extends Data>(
   const { otherEditorsForRow } = scope.presenceEvents;
   const { runConfirmedBuiltIn, editRow } = scope.rowActions;
   const { rowActionConfig } = scope.rowOpen;
-  const { queryParamDefaults } = scope.queryFilters;
   const { baseQuery } = scope.footer;
   const { allMatching } = scope.bulkSelection;
   const { rowSelect } = scope.urlFilters;
@@ -267,7 +265,7 @@ export function useTableViewRowEdit<T extends Data>(
       if (others.length > 0 && !(await warnBeforeEdit(others))) return;
     }
     return runConfirmedBuiltIn(rowActionConfig("edit"), item, () =>
-      editRow(item, queryParamDefaults.value),
+      editRow(item),
     );
   };
 

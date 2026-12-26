@@ -6,7 +6,11 @@ import {
   type QuickActionIntent,
   readQuickActionIntent,
 } from "../../../types/quick-actions";
-import { registerQuickActionTarget } from "../../utils/quickActionTargets";
+import {
+  registerQuickActionTarget,
+  takePressedButton,
+} from "../../utils/quickActionTargets";
+import type { ActionStart } from "../actions/actionTargetActions";
 import { buildTableViewShortcuts } from "../../../composables/table-view/shortcuts";
 import type { TableViewScope } from "./tableViewScope";
 import { detach } from "../detach";
@@ -33,20 +37,31 @@ export function useTableViewQuickActions<T extends Data>(
     await router.replace({ query: rest });
   }
 
-  function pressCustomButton(id: string) {
+  function pressCustomButton(id: string, start?: ActionStart) {
     const button = customButtons?.find((candidate) => candidate.id === id);
-    if (button) handleCustomButton(button);
+    if (button) handleCustomButton(button, start);
   }
 
-  function runQuickActionIntent(intent: QuickActionIntent) {
+  function runQuickActionIntent(
+    intent: QuickActionIntent,
+    start?: ActionStart,
+  ) {
     switch (intent.kind) {
       case "add":
         detach(handleRowAdd());
         break;
       case "button":
-        pressCustomButton(intent.button);
+        pressCustomButton(intent.button, start);
         break;
     }
+  }
+
+  function runLinkedIntent(intent: QuickActionIntent) {
+    const isPressed =
+      intent.kind === "button" &&
+      !!componentId &&
+      takePressedButton(componentId, intent.button);
+    runQuickActionIntent(intent, { isFromLink: !isPressed });
   }
 
   watch(
@@ -64,7 +79,7 @@ export function useTableViewQuickActions<T extends Data>(
         return;
       }
 
-      runQuickActionIntent(intent);
+      runLinkedIntent(intent);
       detach(clearQuickActionQuery());
     },
     { immediate: true },
