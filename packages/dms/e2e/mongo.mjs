@@ -62,7 +62,7 @@ export function isCallable(value) {
  * @param {unknown} value
  * @returns {value is Constructor} True for a function that `new` accepts, such as a class or a bound class, and false for an arrow function or a method
  */
-function isConstructor(value) {
+export function isConstructor(value) {
   if (!isCallable(value)) return false;
   try {
     Reflect.construct(Object, [], value);

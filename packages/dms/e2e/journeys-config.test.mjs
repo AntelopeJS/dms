@@ -52,6 +52,7 @@ await test("every top-level module of e2e/journeys is a feature of e2e/journeys.
   ownConfig(root, {
     playground: "own-playground",
     renderer: "renderer",
+    databaseUrl: "postgres://server/db",
     prepare: [["own-build"]],
     smoke: "beta",
   });
@@ -63,6 +64,7 @@ await test("every top-level module of e2e/journeys is a feature of e2e/journeys.
     repo: root,
     playground: join(root, "own-playground"),
     renderer: join(root, "renderer"),
+    databaseUrl: "postgres://server/db",
     prepare: [["own-build"]],
     smoke: "beta",
     journeysDir: join(root, "e2e", "journeys"),
@@ -71,6 +73,7 @@ await test("every top-level module of e2e/journeys is a feature of e2e/journeys.
   assert.deepEqual(await targetOf({}, root), {
     playground: join(root, "own-playground"),
     renderer: join(root, "renderer"),
+    mongoUrl: "postgres://server/db",
   });
 });
 
@@ -120,7 +123,11 @@ await test("a config option reads that file and the journeys folder beside it, a
       { config: join(root, "e2e", "builder", "journeys.config.ts") },
       root,
     ),
-    { playground: join(root, "builder"), renderer: undefined },
+    {
+      playground: join(root, "builder"),
+      renderer: undefined,
+      mongoUrl: undefined,
+    },
   );
   await assert.rejects(
     loadSuiteConfig(root, "e2e/none.config.ts"),

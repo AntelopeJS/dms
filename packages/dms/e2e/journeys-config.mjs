@@ -7,8 +7,8 @@ import { arrayOf, decode, isRecord, isString, objectOf } from "./json.mjs";
 import { stopwatch } from "./timing.mjs";
 
 /**
- * @typedef {{ playground: string, renderer?: string, prepare: string[][], smoke: string }} JourneysConfig The default export of a repository's `e2e/journeys.config.ts`: the playground folder and the built renderer checkout the run serves, relative to the repository root; the install and build commands that prepare a run; and the feature whose journeys run first. Each `*.mjs` file of `e2e/journeys/` is a feature, named after the file
- * @typedef {{ source: string, repo: string, playground: string, renderer: string | undefined, prepare: string[][], smoke: string, journeysDir: string, features: string[] }} SuiteConfig A loaded journeys config, its paths absolute, read from `source`
+ * @typedef {{ playground: string, renderer?: string, databaseUrl?: string, prepare: string[][], smoke: string }} JourneysConfig The default export of a repository's `e2e/journeys.config.ts`: the playground folder and the built renderer checkout the run serves, relative to the repository root; the MongoDB or PostgreSQL server the runs share instead of a mongod each; the install and build commands that prepare a run; and the feature whose journeys run first. Each `*.mjs` file of `e2e/journeys/` is a feature, named after the file
+ * @typedef {{ source: string, repo: string, playground: string, renderer: string | undefined, databaseUrl: string | undefined, prepare: string[][], smoke: string, journeysDir: string, features: string[] }} SuiteConfig A loaded journeys config, its paths absolute, read from `source`
  */
 
 /** Where a repository declares its journeys suite, relative to its root. */
@@ -20,7 +20,7 @@ const strings = arrayOf(isString);
 
 const isJourneysConfig = objectOf(
   { playground: isString, prepare: arrayOf(strings), smoke: isString },
-  { renderer: isString },
+  { renderer: isString, databaseUrl: isString },
 );
 
 /**
@@ -57,6 +57,7 @@ async function loadOwnConfig(file, repo) {
       config.renderer === undefined
         ? undefined
         : resolve(repo, config.renderer),
+    databaseUrl: config.databaseUrl,
     prepare: config.prepare,
     smoke: config.smoke,
     journeysDir,

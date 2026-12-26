@@ -7,7 +7,7 @@ import { apiRequest, onboard, startRun } from "./run.mjs";
 import globalSetup, { currentRun } from "./global-setup.mjs";
 import { journeySuffix, loadRun, recordedBackends } from "./run-state.mjs";
 import { freshDatabase } from "./backend.mjs";
-import { down } from "./stack.mjs";
+import { down } from "./down.mjs";
 import { readTimings } from "./timing.mjs";
 import { declareSuite } from "./suite.mjs";
 
