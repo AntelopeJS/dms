@@ -15,7 +15,7 @@ export function invitesGrantingRole(model: UserInviteModel, roleId: string) {
 }
 
 /** The invitations granting `roleId` that can still be accepted at `now`. */
-export function pendingInvitesGrantingRole(
+function pendingInvitesGrantingRole(
   model: UserInviteModel,
   roleId: string,
   now: Date,
@@ -23,6 +23,35 @@ export function pendingInvitesGrantingRole(
   return model.table.filter((row) =>
     row.key("roles_ids", []).includes(roleId).and(row.key("expiresAt").gt(now)),
   );
+}
+
+export function membersHoldingAnyRole(
+  model: TenantMemberModel,
+  roleIds: string[],
+) {
+  return model.table.filter((row) =>
+    row
+      .key("roleIds", [])
+      .filter((roleId) => ValueProxy.constant(roleIds).includes(roleId))
+      .isempty()
+      .not(),
+  );
+}
+
+export function membersPerRoleList(model: TenantMemberModel) {
+  return model.table.group("roleIds", (members, roleIds) => ({
+    roleIds,
+    count: members.count(),
+  }));
+}
+
+export function pendingInvitesPerRoleList(model: UserInviteModel, now: Date) {
+  return model.table
+    .filter((row) => row.key("expiresAt").gt(now))
+    .group("roles_ids", (invites, roleIds) => ({
+      roleIds,
+      count: invites.count(),
+    }));
 }
 
 /** Number of members and pending invitations holding `roleId` at `now`. */
@@ -48,14 +77,5 @@ export async function userIdsHoldingAnyRole(
   roleIds: string[],
 ): Promise<string[]> {
   if (roleIds.length === 0) return [];
-  return model.table
-    .filter((row) =>
-      row
-        .key("roleIds", [])
-        .filter((roleId) => ValueProxy.constant(roleIds).includes(roleId))
-        .isempty()
-        .not(),
-    )
-    .distinct("userId")
-    .run();
+  return membersHoldingAnyRole(model, roleIds).distinct("userId").run();
 }

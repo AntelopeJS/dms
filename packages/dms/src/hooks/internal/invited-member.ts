@@ -168,7 +168,7 @@ async function settle(
   ) {
     await writeInWorkspace(tenantId, async () => {
       await GetModel(UserInviteModel, tenantId).delete(invite._id);
-      await decisions.update(decision._id, { completed: true });
+      await decisions.complete(decision._id);
     });
     return;
   }

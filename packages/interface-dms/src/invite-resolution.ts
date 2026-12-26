@@ -6,9 +6,11 @@ import { InviteResolutionsModel } from "./db/internal/inviteResolutions.model";
 import type { InviteResolution } from "./db/tables/inviteResolutions.table";
 import { UserInviteModel } from "./db/models/user_invites.model";
 import type { UserInvite } from "./db/tables/user_invites.table";
-import { listInviteExtensions } from "./invite-extensions/internal/registry";
 import { changeTenantMembers } from "./tenant-members";
-import { completeAdmittedInviteResolution } from "./internal/invite-resolution";
+import {
+  completeAdmittedInviteResolution,
+  inviteExtensionKeys,
+} from "./internal/invite-resolution";
 import { describeInviteMembership } from "./internal/invite-membership";
 import { isSameInviteContent } from "./internal/invite-content";
 
@@ -108,13 +110,10 @@ export async function decideInvite(
   );
   if (input.replacement && !existing)
     await assertOnlyInviteOfEmail(input.tenantId, input.invite);
-  const extensionKeys = [
-    ...new Set([
-      ...Object.keys(input.invite.extensions ?? {}),
-      ...listInviteExtensions().map((extension) => extension.key),
-    ]),
-  ];
-  const resolution = await model.decide({ ...input, extensionKeys });
+  const resolution = await model.decide({
+    ...input,
+    extensionKeys: inviteExtensionKeys(input.invite),
+  });
   assertSameDecision(resolution, input);
   return resolution;
 }

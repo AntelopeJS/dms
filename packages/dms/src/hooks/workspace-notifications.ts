@@ -5,18 +5,9 @@ import {
   RegisterHook,
 } from "@antelopejs/interface-dms/hooks";
 import {
-  type NotifiedInviteOutcome,
-  notifyInviteOutcome,
+  notifyInviteAccepted,
+  notifyInviteExpired,
 } from "./internal/workspace-notifications";
-
-const NOTIFIED_OUTCOMES: ReadonlySet<string> = new Set<NotifiedInviteOutcome>([
-  "accepted",
-  "expired",
-]);
-
-function isNotifiedOutcome(reason: string): reason is NotifiedInviteOutcome {
-  return NOTIFIED_OUTCOMES.has(reason);
-}
 
 /**
  * Runs inside the invitation's completion, which a throwing handler would
@@ -25,15 +16,11 @@ function isNotifiedOutcome(reason: string): reason is NotifiedInviteOutcome {
 async function onInviteDeleted(
   payload: InviteDeletedHookPayload,
 ): Promise<undefined> {
-  if (!payload.deliveryId || !isNotifiedOutcome(payload.reason)) {
-    return undefined;
-  }
+  const { tenantId, deliveryId, reason } = payload;
+  if (!deliveryId) return undefined;
   try {
-    await notifyInviteOutcome(
-      payload.tenantId,
-      payload.deliveryId,
-      payload.reason,
-    );
+    if (reason === "accepted") await notifyInviteAccepted(tenantId, deliveryId);
+    if (reason === "expired") await notifyInviteExpired(payload, deliveryId);
   } catch (error) {
     Logging.Error(
       `[DMS] Could not notify the inviter of invitation "${payload.inviteId}": ${String(error)}`,

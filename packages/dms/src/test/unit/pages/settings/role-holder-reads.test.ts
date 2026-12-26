@@ -27,6 +27,7 @@ import {
 const TENANT = "role-holder-reads";
 const DELETE_TENANT = "role-holder-reads-delete";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CROWD = 510;
 const NOW = new Date("2026-06-01T00:00:00Z");
 const CAPABILITIES = { canAdd: true, canEdit: true, canDelete: true };
 
@@ -360,5 +361,48 @@ describe("[unit] pages/settings/users role holder reads match the in-memory answ
       id: "rhd-invite-admin-expired",
       roleIds: ["rhd-support"],
     });
+  });
+});
+
+describe("[unit] pages/settings/users role holder previews of a large workspace", () => {
+  it("previews a role whose holders come after many of another role (fails when only the first members holding a role are looked at)", async () => {
+    const crowd = "role-holder-reads-crowd";
+    const now = new Date();
+    const ids = await GetModel(RoleModel, crowd).insert(
+      ["Common", "Late"].map((name) => ({ name, permissions: [] })),
+    );
+    await GetModel(TenantMemberModel, crowd).insert(
+      Array.from({ length: CROWD }, (_, index) => ({
+        userId: `rhc-${index}`,
+        roleIds: [index < CROWD - 2 ? ids[0] : ids[1]],
+        isTenantOwner: false,
+        joinedAt: now,
+        invitedBy: null,
+      })),
+    );
+
+    const { roles } = await loadRolesOverview(
+      { tenantId: crowd, permissions: new Set(["*"]) },
+      CAPABILITIES,
+    );
+
+    expect(
+      roles.map(({ name, memberCount, members }) => ({
+        name,
+        memberCount,
+        previewed: members.map(({ userId }) => userId),
+      })),
+    ).to.deep.equal([
+      {
+        name: "Common",
+        memberCount: CROWD - 2,
+        previewed: ["rhc-0", "rhc-1", "rhc-2"],
+      },
+      {
+        name: "Late",
+        memberCount: 2,
+        previewed: [`rhc-${CROWD - 2}`, `rhc-${CROWD - 1}`],
+      },
+    ]);
   });
 });

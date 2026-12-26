@@ -12,6 +12,7 @@ import {
   AccountSubject,
   CollaborationSubject,
 } from "@antelopejs/interface-dms/notifications";
+import type { InviteDeletedHookPayload } from "@antelopejs/interface-dms/hooks";
 import type { NotificationTone } from "@antelopejs/interface-dms/notifications/types";
 import { UserNotificationsModel } from "../../db/models";
 import {
@@ -24,6 +25,7 @@ import {
   ownersToNotifyOfJoin,
   recipientsExcept,
   rolesChangedTone,
+  sharedRead,
 } from "../../utils";
 
 /** What a workspace template sets besides its message, icon and link. */
@@ -99,6 +101,10 @@ export interface NotificationActor {
   name: string;
 }
 
+const isMemberOf = sharedRead((tenantId, userId) =>
+  GetModel(TenantMemberModel, tenantId).existsByUser(userId),
+);
+
 async function tenantOwnerIds(tenantId: string): Promise<string[]> {
   const owners = await GetModel(TenantMemberModel, tenantId).listOwners();
   return owners.map((owner) => owner.userId);
@@ -113,11 +119,9 @@ async function resolveInviterToNotify(
 ): Promise<string | undefined> {
   const inviterId = resolution.invite.invitedBy;
   if (!inviterId || inviterId === resolution.userId) return undefined;
-  const isMember = await GetModel(
-    TenantMemberModel,
-    resolution.tenantId,
-  ).existsByUser(inviterId);
-  return isMember ? inviterId : undefined;
+  return (await isMemberOf(resolution.tenantId, inviterId))
+    ? inviterId
+    : undefined;
 }
 
 /** The inviters told through "your invitation was accepted" that this user joined. */
@@ -164,7 +168,7 @@ async function joinNoticeOf(
   }
 }
 
-/** Tells the owners someone joined, except the inviter, who hears it from {@link notifyInviteOutcome}. */
+/** Tells the owners someone joined, except the inviter, who hears it from {@link notifyInviteAccepted}. */
 export async function notifyCollaboratorJoined(
   ownerIds: string[],
   name: string,
@@ -185,11 +189,20 @@ function inviteeName(
   return joinedName || invitedAs || email;
 }
 
-async function notifyInviteAccepted(
-  inviterId: string,
-  resolution: InviteResolution,
-  idempotencyKey: string,
+function outcomeKey(outcome: "accepted" | "expired", decisionId: string) {
+  return `dms:invite-${outcome}:${decisionId}`;
+}
+
+export async function notifyInviteAccepted(
+  tenantId: string,
+  decisionId: string,
 ): Promise<void> {
+  const resolution = await GetModel(InviteResolutionsModel, tenantId).get(
+    decisionId,
+  );
+  if (!resolution) return;
+  const inviterId = await resolveInviterToNotify(resolution);
+  if (!inviterId) return;
   const joined = resolution.userId
     ? await GetModel(UserModel).get(resolution.userId)
     : undefined;
@@ -200,53 +213,19 @@ async function notifyInviteAccepted(
       email,
       nameId: joined?._id ?? "",
     },
-    idempotencyKey,
+    idempotencyKey: outcomeKey("accepted", decisionId),
   });
 }
 
-async function notifyInviteExpired(
-  inviterId: string,
-  resolution: InviteResolution,
-  idempotencyKey: string,
-): Promise<void> {
-  await emitNotification(inviterId, templates.inviteExpired, {
-    params: { email: resolution.invite.email },
-    idempotencyKey,
-  });
-}
-
-/** Invitation outcomes the inviter hears about. */
-export type NotifiedInviteOutcome = "accepted" | "expired";
-
-const INVITE_OUTCOME_SENDERS: Record<
-  NotifiedInviteOutcome,
-  typeof notifyInviteAccepted
-> = {
-  accepted: notifyInviteAccepted,
-  expired: notifyInviteExpired,
-};
-
-/**
- * Tells the inviter an invitation was accepted or expired unanswered. The
- * terminal decision's id keys the delivery, so a replayed decision (the
- * cleanup cron retries incomplete ones) notifies once.
- */
-export async function notifyInviteOutcome(
-  tenantId: string,
+export async function notifyInviteExpired(
+  { tenantId, invitedBy, email }: InviteDeletedHookPayload,
   decisionId: string,
-  outcome: NotifiedInviteOutcome,
 ): Promise<void> {
-  const resolution = await GetModel(InviteResolutionsModel, tenantId).get(
-    decisionId,
-  );
-  if (!resolution) return;
-  const inviterId = await resolveInviterToNotify(resolution);
-  if (!inviterId) return;
-  await INVITE_OUTCOME_SENDERS[outcome](
-    inviterId,
-    resolution,
-    `dms:invite-${outcome}:${decisionId}`,
-  );
+  if (!invitedBy || !(await isMemberOf(tenantId, invitedBy))) return;
+  await emitNotification(invitedBy, templates.inviteExpired, {
+    params: { email },
+    idempotencyKey: outcomeKey("expired", decisionId),
+  });
 }
 
 /** A member taken out of a workspace by someone else. */

@@ -162,6 +162,8 @@ export interface InviteDeletedHookPayload {
   deliveryId?: string;
   /** Payloads the invitation carried, for handlers that must undo their work. */
   extensions?: InviteExtensionPayloads | null;
+  /** The user who sent the invitation, or last resent it, if any. */
+  invitedBy?: string | null;
 }
 
 /** A user joins the tenant. */
