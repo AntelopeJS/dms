@@ -92,10 +92,12 @@ export interface EditablePageMeta {
  * A single block in a page's tree. A block the builder cannot fully understand
  * is a node too, with `editable: false`. `ConfigureBlock` on it, `AddBlock`
  * under it and `MoveBlock` onto it fail with `opaque_target` when its options
- * are not an object literal or when it leads to no factory of the catalog. They
- * work on a block that spreads its options or names a constant of the same
- * file. A static member the builder cannot follow to a block, such as
- * `[shared][0]`, has no node, and a draft leaves it in place.
+ * are not an object literal, when it leads to no factory of the catalog or when
+ * it names a constant declared in another file. They work on a block that
+ * spreads its options, names a constant of the same file or has other chained
+ * calls, such as `.action()`, which they keep as written. A static member the
+ * builder cannot follow to a block, such as `[shared][0]`, has no node, and a
+ * draft leaves it in place.
  */
 export interface BlockNode {
   path: BlockPath;

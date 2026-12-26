@@ -122,9 +122,8 @@ export interface AddBlockInput {
    */
   index?: number;
   /**
-   * Unique among siblings, else `duplicate_name`. A top-level name is a class
-   * member, so it must be an identifier: another one, such as `my-card`,
-   * rejects the call.
+   * An identifier, such as `myCard`, else `invalid_config`. Unique among
+   * siblings, else `duplicate_name`.
    */
   name: string;
   /**
@@ -338,10 +337,9 @@ export const AddBlock =
  * set to `undefined` is removed. Each key sent replaces the whole option, a
  * nested object included.
  *
- * A block whose options are not an object literal, or that leads to no factory
- * of the catalog, is `opaque_target`. A block that names a constant imported
- * from another file is not edited: the answer is `ok: true` with an empty
- * `diff`, and no file changes.
+ * A block whose options are not an object literal, that leads to no factory of
+ * the catalog, or that names a constant declared in another file, is
+ * `opaque_target`.
  *
  * `invalid_config` refuses to turn a `ResourceForm` over a table mapped from a
  * connection with `read` access into one that creates or edits rows.
@@ -356,14 +354,17 @@ export const ConfigureBlock =
   >();
 /**
  * Moves a nested block within its container or into another container of the
- * page. A top-level block is `unsupported`, and an opaque destination is
- * `opaque_target`.
+ * page. A top-level block is `unsupported`. An opaque container, the block's own
+ * or the destination, is `opaque_target`.
  */
 export const MoveBlock =
   InterfaceFunction<
     (path: BlockPath, dest: MoveDest, opts?: MutationOpts) => Promise<OpResult>
   >();
-/** Deletes a block with the blocks nested in it. An opaque block can be removed too. */
+/**
+ * Deletes a block with the blocks nested in it. An opaque block can be removed
+ * too, unless its container is declared in another file: that is `opaque_target`.
+ */
 export const RemoveBlock =
   InterfaceFunction<
     (path: BlockPath, opts?: MutationOpts) => Promise<OpResult>

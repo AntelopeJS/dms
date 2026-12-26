@@ -8,6 +8,7 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
+  ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import {
   SyntaxKind,
@@ -23,6 +24,7 @@ import {
   type TargetResult,
 } from "./block-target";
 import { buildCatalog } from "./catalog";
+import { ContainerChildren } from "./chain-parts";
 import { assertBlockAccess, formGuard } from "./connection-access";
 import { editableOptions } from "./config-literal";
 import { literalString } from "./constant-value";
@@ -30,7 +32,7 @@ import { applyImportRef, blockCallText, childArgText } from "./emit";
 import { markSourcesWritten } from "./indexed-project";
 
 import { contentVersion, pageVersion } from "./page-structure";
-import { parseBlockPath } from "./paths";
+import { isIdentifier, parseBlockPath } from "./paths";
 import { moduleMismatch } from "./modules";
 import { blockPatch, pruningOrphans, writePatch } from "./options-patch";
 import { blockWriteIssues, blockWriteRefusal } from "./block-write-checks";
@@ -238,21 +240,6 @@ function ensureChildMetaObject(
   return call
     .addArgument("{}")
     .asKindOrThrow(SyntaxKind.ObjectLiteralExpression);
-}
-
-export function childArgsOf(target: BlockTarget): string[] {
-  return target.childCalls.map((call) =>
-    call
-      .getArguments()
-      .map((arg) => arg.getText())
-      .join(", "),
-  );
-}
-
-export function setChildren(target: BlockTarget, argTexts: string[]): void {
-  const base = target.factoryCall.getText();
-  const chain = base + argTexts.map((arg) => `.child(${arg})`).join("");
-  target.chainExpr.replaceWithText(chain);
 }
 
 export function staticPropertyNames(cls: ClassDeclaration): string[] {
@@ -494,10 +481,10 @@ export function stageBlock(
     applyImportRef(sourceFile, importRef);
   }
   if (parentTarget && childText !== undefined) {
-    const args = childArgsOf(parentTarget);
-    const clamped = clampIndex(input.index ?? args.length, args.length);
-    args.splice(clamped.index, 0, childText);
-    setChildren(parentTarget, args);
+    const children = new ContainerChildren(parentTarget);
+    const clamped = clampIndex(input.index ?? children.count, children.count);
+    children.add(clamped.index, childText);
+    children.write();
     return {
       path: `${input.parent}/${input.name}`,
       warnings: clamped.warnings,
@@ -509,10 +496,26 @@ export function stageBlock(
   return { path: `${input.page}#${input.name}`, warnings };
 }
 
+export function blockNameIssue(
+  name: string,
+  pointer: string,
+): ValidationIssue | undefined {
+  return isIdentifier(name)
+    ? undefined
+    : {
+        pointer,
+        message: `"${String(name)}" is not a valid block name; expected an identifier`,
+      };
+}
+
 export function addBlock(
   input: AddBlockInput,
   opts?: BlockWriteOpts,
 ): OpResult<{ path: BlockPath }> {
+  const misnamed = blockNameIssue(input.name, "/name");
+  if (misnamed) {
+    return { ok: false, error: { code: "invalid_config", issues: [misnamed] } };
+  }
   const context = openPage(input.page);
   if (isError(context)) {
     return context;

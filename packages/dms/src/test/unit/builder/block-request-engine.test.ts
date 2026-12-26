@@ -55,7 +55,8 @@ async function createAwkwardTree(): Promise<void> {
     }),
     "AddBlock grid",
   );
-  await kpi(`${DRIFT_PAGE}#grid`, "a/b", ALLOWED_LOAD);
+  await kpi(`${DRIFT_PAGE}#grid`, "slashed", ALLOWED_LOAD);
+  writeShop(DRIFT_FILE, readShop(DRIFT_FILE).replace('"slashed"', '"a/b"'));
   expectOk(
     await AddBlock({
       page: DRIFT_PAGE,
