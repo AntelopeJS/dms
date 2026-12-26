@@ -1,3 +1,4 @@
+import type { ControllerClass } from "@antelopejs/interface-api";
 // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Preserve the public BlockResponseShape type name in this subpath's declarations.
 import type { BlockOptionSchema, BlockResponseShape } from "./block-registry";
 
@@ -35,6 +36,27 @@ export interface DataSourceDefinition {
    * source that says so can be bound to a page's period selector.
    */
   period?: DataSourcePeriod;
+  /**
+   * Every stored field the route's figures come from, the ones it filters or
+   * groups on included; empty when they come from none. The AI data tools
+   * read a block over this route only when it is set and its resource has
+   * every field named, and refuse it when one of them is hidden from AI.
+   *
+   * @experimental
+   */
+  computedFrom?: DataSourceOrigin[];
+}
+
+/**
+ * Fields of one resource a route computes its figures from.
+ *
+ * @experimental
+ */
+export interface DataSourceOrigin {
+  /** The data controller serving the resource, whose columns and model say what is hidden from AI. */
+  resource: ControllerClass;
+  /** Its fields, by the controller's key or the stored name. */
+  fields: string[];
 }
 
 /** The query parameters a source reads its period bounds from. */

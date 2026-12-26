@@ -1,5 +1,17 @@
 import { z } from "zod";
-import { ROUTE_PARAM_MARK, TABLE_VIEW_COMPONENT_NAME } from "./constants";
+import {
+  blockTables,
+  type DataBlock,
+  type DefaultPeriod,
+  drawsForItsChildren,
+  type PeriodSelectors,
+  periodSelectorOf,
+} from "./blocks";
+import {
+  QUERY_MARK,
+  ROUTE_PARAM_MARK,
+  TABLE_VIEW_COMPONENT_NAME,
+} from "./constants";
 
 const SitePageSchema = z.object({
   displayName: z.string().optional().catch(undefined),
@@ -99,9 +111,9 @@ interface SerializedComponent {
 
 const ChildSchema = z.object({ id: z.string(), component: z.unknown() });
 const ComponentSchema = z.looseObject({
-  componentName: z.unknown(),
-  options: z.unknown(),
-  children: z.unknown(),
+  componentName: z.unknown().optional(),
+  options: z.unknown().optional(),
+  children: z.unknown().optional(),
 });
 
 export const PageLayoutSchema = z.object({
@@ -134,14 +146,15 @@ export interface DataSource {
   sort: boolean;
   paginate: boolean;
   filter: boolean;
-  /** The `PeriodSelector` the rows follow; the data tools send no period. */
+  /** The `PeriodSelector` the rows follow; the data tools send only a period the agent gives. */
   periodScope?: string;
 }
 
 /**
  * A table view of a page, with the list route its rows come from. `archive`
  * is set for a table in archive mode, `source` for a table over a module's
- * own route.
+ * own route, `block` for a figure, a chart or a module's own block, whose
+ * answer reads as rows.
  */
 export interface DataTable {
   id: string;
@@ -152,6 +165,13 @@ export interface DataTable {
   columns: DataColumn[];
   archive?: { canView: boolean };
   source?: DataSource;
+  block?: DataBlock;
+}
+
+/** A data route as an exclusion or a declared source names it: its path, without a query string. */
+export function routePath(route: string): string {
+  const mark = route.indexOf(QUERY_MARK);
+  return mark === -1 ? route : route.slice(0, mark);
 }
 
 /** A column whose values no AI agent reads: no sort, no filter. */
@@ -244,34 +264,56 @@ function tableOf(
   };
 }
 
-function collectTables(
-  id: string,
-  component: SerializedComponent,
-  tables: DataTable[],
-): void {
-  if (component.componentName === TABLE_VIEW_COMPONENT_NAME) {
-    const options = TableViewOptionsSchema.safeParse(component.options);
-    if (options.success) tables.push(tableOf(id, options.data));
-  }
-  const children = z.array(ChildSchema).safeParse(component.children);
-  if (!children.success) return;
-  for (const child of children.data) {
-    const nested = ComponentSchema.safeParse(child.component);
-    if (nested.success) collectTables(`${id}.${child.id}`, nested.data, tables);
-  }
+interface ServedComponent {
+  id: string;
+  component: SerializedComponent;
 }
 
 /**
- * The table views of a page layout served to the user. The layout route has
- * already left out every component the user may not see.
+ * A component and every one under it, each named by the path of ids leading
+ * to it. The chart in a card is left out: it draws the card's own answer.
+ */
+function* withDescendants(
+  id: string,
+  entry: unknown,
+): Generator<ServedComponent> {
+  const component = ComponentSchema.safeParse(entry).data;
+  if (component === undefined) return;
+  yield { id, component };
+  if (drawsForItsChildren(component)) return;
+  const children = z.array(ChildSchema).safeParse(component.children).data;
+  for (const child of children ?? []) {
+    yield* withDescendants(`${id}.${child.id}`, child.component);
+  }
+}
+
+function tablesOf(
+  { id, component }: ServedComponent,
+  periods: PeriodSelectors,
+): DataTable[] {
+  if (component.componentName !== TABLE_VIEW_COMPONENT_NAME) {
+    return blockTables(id, component, periods);
+  }
+  const options = TableViewOptionsSchema.safeParse(component.options);
+  return options.success ? [tableOf(id, options.data)] : [];
+}
+
+/**
+ * The table views of a page layout served to the user, and the blocks that
+ * read as tables. The layout route has already left out every component the
+ * user may not see.
  */
 export function servedTables(
   layout: z.infer<typeof PageLayoutSchema>,
 ): DataTable[] {
-  const tables: DataTable[] = [];
-  for (const [id, entry] of Object.entries(layout.components)) {
-    const component = ComponentSchema.safeParse(entry);
-    if (component.success) collectTables(id, component.data, tables);
-  }
-  return tables;
+  const served = Object.entries(layout.components).flatMap(([id, entry]) => [
+    ...withDescendants(id, entry),
+  ]);
+  const periods = new Map<string, DefaultPeriod>(
+    served.flatMap(({ component }) => {
+      const selector = periodSelectorOf(component);
+      return selector === undefined ? [] : [selector];
+    }),
+  );
+  return served.flatMap((component) => tablesOf(component, periods));
 }

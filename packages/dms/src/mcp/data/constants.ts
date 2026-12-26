@@ -1,5 +1,6 @@
 export const SITE_LAYOUT_PATH = "/dms/sitelayout";
 export const TABLE_VIEW_COMPONENT_NAME = "dms-table-view";
+export const PERIOD_SELECTOR_COMPONENT_NAME = "dms-period-selector";
 export const TABLE_LIST_SUFFIX = "/list";
 export const ROW_ID_FIELD = "_id";
 /** A page path with a parameter needs a record to show, so the data tools skip it. */
@@ -17,6 +18,16 @@ export const ARCHIVED_QUERY_KEY = "archived";
 export const SHOW_ARCHIVED_QUERY_KEY = "showArchived";
 /** What the list route reads a filter without a mode as. */
 export const DEFAULT_FILTER_MODE = "eq";
+/** The rows-request keys giving the period a block's figures are read over, as its `PeriodSelector` sends them. */
+export const PERIOD_QUERY_KEYS = [
+  "from",
+  "to",
+  "compareFrom",
+  "compareTo",
+  "preset",
+  "comparison",
+] as const;
+export const QUERY_MARK = "?";
 /** A source `fetchUrl` naming its page's parameters or query, as `{{params.id}}`. */
 export const SOURCE_URL_TOKEN = "{{";
 

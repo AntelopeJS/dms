@@ -5,31 +5,25 @@ import {
   ListBlockTypes,
   ValidateBlockOptions,
 } from "@antelopejs/interface-dms/base/block-registry";
-import {
-  ListDataSources,
-  RegisterDataSource,
-} from "@antelopejs/interface-dms/base/data-sources";
+import { ListDataSources } from "@antelopejs/interface-dms/base/data-sources";
 import type { KeyValueListItem } from "@antelopejs/interface-dms/base/key-value-list";
 import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
+import { declareSource } from "../data-source";
 import { notFound } from "./demo-errors";
 
 const JSON_INDENT = 2;
 
-RegisterDataSource({
+declareSource("card", {
   id: "playground.sales",
   title: "Sales",
   description: "Daily sales of the playground dashboard",
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- DataSourceDefinition.responseShape is the external RegisterDataSource contract.
-  responseShape: "card",
   path: "/api/dashboard/sales",
   period: { from: "from", to: "to" },
 });
 
-RegisterDataSource({
+declareSource("items", {
   id: "playground.top-routes",
   title: "Slowest routes",
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- DataSourceDefinition.responseShape is the external RegisterDataSource contract.
-  responseShape: "items",
   path: "/api/dashboard/top/routes",
 });
 

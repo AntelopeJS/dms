@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { JsonObjectSchema } from "../json";
 import type { MemberReader } from "./as-member";
+import { blockRows } from "./blocks";
 import {
   DATA_PAGE_CONCURRENCY,
   DATA_PAGE_SIZE,
@@ -85,14 +87,27 @@ function project(row: DataRow, fields: Set<string>): DataRow {
   );
 }
 
-/** The fields a table's rows carry to an AI agent: its id and its columns that are not redacted. */
+/** The fields a table's rows carry to an AI agent: its columns that are not redacted, and its id unless it is a block. */
 export function aiReadableFields(table: DataTable): Set<string> {
   return new Set([
-    ROW_ID_FIELD,
+    ...(table.block === undefined ? [ROW_ID_FIELD] : []),
     ...table.columns
       .filter((column) => column.redacted !== true)
       .map((column) => column.field),
   ]);
+}
+
+async function answeredRows(
+  reader: MemberReader,
+  table: DataTable,
+  pathAndQuery: string,
+): Promise<z.infer<typeof ListAnswerSchema>> {
+  if (table.block === undefined) {
+    return reader.get(pathAndQuery, ListAnswerSchema, EVERY_LANGUAGE);
+  }
+  const answer = await reader.get(pathAndQuery, JsonObjectSchema);
+  const results = blockRows(answer, table.block.arrangement);
+  return { results, total: results.length };
 }
 
 /**
@@ -108,11 +123,7 @@ async function readTableRows(
   query: URLSearchParams,
 ): Promise<DataRows> {
   const request = rowsRequest(table, query);
-  const answer = await reader.get(
-    request.pathAndQuery,
-    ListAnswerSchema,
-    EVERY_LANGUAGE,
-  );
+  const answer = await answeredRows(reader, table, request.pathAndQuery);
   const fields = aiReadableFields(table);
   const { slice } = request;
   const results =

@@ -1,3 +1,7 @@
+import {
+  PERIOD_COMPARISONS,
+  PERIOD_PRESETS,
+} from "@antelopejs/interface-dms/base/period-selector";
 import { z } from "zod";
 import { structureOnly } from "../../config";
 import type { McpMember } from "../member";
@@ -75,6 +79,34 @@ const ARCHIVED = z
     "On a table with `hasArchive`: `active` (the default) or `archived` rows, never both.",
   );
 
+const INSTANT = z.iso.datetime({ offset: true });
+const PERIOD = z
+  .object({
+    from: INSTANT.optional(),
+    to: INSTANT.optional(),
+    compareFrom: INSTANT.optional(),
+    compareTo: INSTANT.optional(),
+    preset: z.enum(PERIOD_PRESETS).optional(),
+    comparison: z.enum(PERIOD_COMPARISONS).optional(),
+  })
+  .refine(
+    ({ from, to, preset }) =>
+      preset === "all"
+        ? from === undefined && to === undefined
+        : from !== undefined && to !== undefined,
+    { message: 'Give both `from` and `to`, or `preset: "all"` alone.' },
+  )
+  .refine(
+    ({ preset, comparison = "none", compareFrom, compareTo }) =>
+      compareFrom === undefined && compareTo === undefined
+        ? preset === "all" || comparison === "none"
+        : compareFrom !== undefined && compareTo !== undefined,
+    { message: "Give both `compareFrom` and `compareTo` to compare." },
+  )
+  .describe(
+    'On a block that `followsPeriod`, the window to read. Work out `from` and `to` yourself, even for a preset: ISO instants in the user\'s time zone, both included. Only `preset: "all"` takes neither. To compare, give `compareFrom` and `compareTo` too. Name the `preset` and the `comparison` only when these windows are exactly theirs.',
+  );
+
 /** How a table's rows are picked, as data_read_rows and data_load take it. */
 const ROWS_SELECTION = {
   page: PAGE,
@@ -84,6 +116,7 @@ const ROWS_SELECTION = {
   sortField: z.string().optional(),
   sortDirection: z.enum(["asc", "desc"]).optional(),
   archived: ARCHIVED.optional(),
+  period: PERIOD.optional(),
 };
 
 const DATASET_NAME = z
@@ -183,7 +216,7 @@ const describePageTool = defineTool({
   name: DATA_DESCRIBE_PAGE_TOOL_NAME,
   title: "Describe a data page",
   description:
-    "Lists the tables a page shows the member, each with its id, whether it can be searched, and its columns: the field, header, type, whether it can be sorted, and the filter modes it accepts. `hasArchive` marks a table that keeps archived rows apart, and `canViewArchived` whether the member may read them. `followsPeriod` marks a table whose rows follow a period picked on the page: the data tools read its default period, so say so. A `redacted` column is hidden from AI by the project or the workspace: no tool reads its values, filters, sorts or searches on it, and a table with one cannot be searched; tell the user it is hidden rather than guess it.",
+    "Lists the tables a page shows the member, each with its id, whether it can be searched, and its columns: the field, header, type, whether it can be sorted, and the filter modes it accepts. `hasArchive` marks a table that keeps archived rows apart, and `canViewArchived` whether the member may read them. `followsPeriod` marks a table whose rows follow a period picked on the page: the data tools read its default period, so say so. A table with a `block` is a figure, a chart or another block of the page, named by its `title`: its rows are what the page draws, a figure is one row, and `isComparison` marks the points of the period compared with. Prefer it over computing the same figure from a table. `figures` says how the page writes its amounts: with `unit` `minor` they are in cents. A block that `followsPeriod` needs a `period`: the page opens on its `defaultPeriod`, but the user may have picked another, so say which one the answer covers. An `unreadable` block is on the page but no tool reads it: say why and never guess its figures. A `redacted` column is hidden from AI by the project or the workspace: no tool reads its values, filters, sorts or searches on it, and a table with one cannot be searched; tell the user it is hidden rather than guess it.",
   effect: "data",
   readOnly: true,
   input: z.object({ page: PAGE }),

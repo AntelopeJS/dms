@@ -24,7 +24,7 @@ import {
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { z } from "zod";
 import { readAiExclusions, removeAiExclusion, saveAiExclusion } from "../../db";
-import { routePath } from "../data/exclusions";
+import { routePath } from "../data/layouts";
 import {
   type AiExclusionCandidates,
   candidatesOf,

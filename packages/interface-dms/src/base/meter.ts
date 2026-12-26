@@ -246,6 +246,18 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card", "button"],
   },
+  read: {
+    source: { option: "fetchUrl" },
+    answer: {
+      fields: [
+        { field: "value", header: "Value", type: "number" },
+        { field: "max", header: "Maximum", type: "number" },
+        { field: "segments", header: "Segments" },
+        { field: "hint", header: "Hint" },
+        { field: "valueLabel", header: "Value as written" },
+      ],
+    },
+  },
   sample: {
     label: "Single value",
     options: {
