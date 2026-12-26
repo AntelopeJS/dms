@@ -1,6 +1,7 @@
 import { setTimeout } from "node:timers/promises";
 import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
 import { registerMemberNotes } from "./member-notes";
+import "./export-routes";
 import "./workspace-routes";
 
 const HOLD_MS = Number(process.env.REPLICA_HOST_HOLD_MS);

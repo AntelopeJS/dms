@@ -186,9 +186,10 @@ export interface LoginPrefillConfig {
 
 /**
  * How replicas share the default tenant's first provisioning, and show each
- * other they still run before a workspace deletion. Replicas compare
- * no clocks: a holder is judged stopped when its token stays unchanged for
- * `staleAfterMs` of the observer's own time.
+ * other they still run before a workspace deletion or the deletion of the
+ * export files a killed server left. Replicas compare no clocks: a holder is
+ * judged stopped when its token stays unchanged for `staleAfterMs` of the
+ * observer's own time.
  */
 export interface ProvisioningLeaseConfig {
   /** How often the holder replaces its token. Well below `staleAfterMs`. */

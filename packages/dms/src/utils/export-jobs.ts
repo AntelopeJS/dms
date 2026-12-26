@@ -1,7 +1,5 @@
 import { ownValue } from "./own-value";
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
@@ -54,7 +52,6 @@ export {
   EXPORT_TTL_MS,
 } from "@antelopejs/interface-dms/base/export-jobs";
 export { DEFAULT_EXPORT_HISTORY_LIMIT } from "@antelopejs/interface-dms/base/internal/export-jobs";
-const EXPORT_TMP_PREFIX = "dms-export-";
 const EXPORT_STORAGE_PREFIX = "table-view-exports";
 const READ_URL_EXPIRES_IN_SEC = 60 * 60;
 
@@ -227,13 +224,6 @@ export function getDeliverer(delivery: string): Deliverer {
     });
   }
   return deliverer;
-}
-
-export function getExportLocalScratchPath(
-  exportId: string,
-  extension: string,
-): string {
-  return path.join(os.tmpdir(), `${EXPORT_TMP_PREFIX}${exportId}.${extension}`);
 }
 
 export async function uploadExportToStorage(
