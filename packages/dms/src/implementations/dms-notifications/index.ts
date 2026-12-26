@@ -222,7 +222,14 @@ export namespace internal {
       categoryRegistry.set(info.id, info);
     },
     unregister: (info: NotificationCategoryInfo) => {
-      categoryRegistry.delete(info.id);
+      if (
+        interfaceInternal.categoryIdentity.isSame(
+          categoryRegistry.get(info.id),
+          info,
+        )
+      ) {
+        categoryRegistry.delete(info.id);
+      }
     },
   };
 
@@ -260,7 +267,15 @@ export namespace internal {
       subjectRegistry.set(fullId, info);
     },
     unregister: (info: NotificationSubjectInfo) => {
-      subjectRegistry.delete(`${info.category.id}:${info.id}`);
+      const fullId = `${info.category.id}:${info.id}`;
+      if (
+        interfaceInternal.subjectIdentity.isSame(
+          subjectRegistry.get(fullId),
+          info,
+        )
+      ) {
+        subjectRegistry.delete(fullId);
+      }
     },
   };
 

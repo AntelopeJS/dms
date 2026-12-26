@@ -43,6 +43,7 @@ export function NotificationCategory(
     id,
     ...category,
   };
+  internal.categoryIdentity.stamp(notificationCategory);
   internal.RegisterNotificationCategory.register(notificationCategory);
   return notificationCategory;
 }
@@ -64,6 +65,7 @@ export function NotificationSubject(
     id,
     ...subject,
   };
+  internal.subjectIdentity.stamp(notificationSubject);
   internal.RegisterNotificationSubject.register(notificationSubject);
   return notificationSubject;
 }
