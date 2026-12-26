@@ -11,7 +11,7 @@ export const MOCKUP_BUILD_SKILL_COMMAND = "/dms-mockup-build";
 
 /** The guide that installs the AntelopeJS plugin into Claude Code and Codex. */
 export const AGENT_INSTALL_DOCS_URL =
-  "https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install";
+  "https://dms.antelopejs.com/docs/ai-and-claude-code/install";
 
 /** The coding agents the AntelopeJS plugin installs into, and the commands that install it. */
 export const AGENT_INSTALLS = [

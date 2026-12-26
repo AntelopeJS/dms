@@ -129,7 +129,7 @@ describe("the modal", () => {
       "codex plugin marketplace add AntelopeJS/agent-skills\ncodex plugin add antelopejs@antelopejs",
     );
     expect(find("[data-dms-mockup-own-agent-docs]")?.getAttribute("href")).toBe(
-      "https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install",
+      "https://dms.antelopejs.com/docs/ai-and-claude-code/install",
     );
 
     find(

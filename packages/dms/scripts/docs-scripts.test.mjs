@@ -160,7 +160,7 @@ await test("docs-skills: check fails and says the page is stale after a row is e
       assert.equal(check.status, 1);
       assert.match(
         check.stderr,
-        /2\.skill-catalog\.md is stale: run `pnpm --dir packages\/dms docs:skills` and commit it/,
+        /3\.skill-catalog\.md is stale: run `pnpm --dir packages\/dms docs:skills` and commit it/,
       );
       assert.equal(read(page), edited);
     },
