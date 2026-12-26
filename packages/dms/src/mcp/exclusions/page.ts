@@ -31,6 +31,7 @@ import {
   fieldHeaders,
   tablesReading,
   visiblePages,
+  visiblePagesReading,
 } from "./catalog";
 
 /** Where the page lives in the dashboard. */
@@ -202,10 +203,12 @@ export class AiExclusionsSettingsController extends PageController(
   async entries(
     @Context() ctx: RequestContext,
   ): Promise<{ results: AiExclusionRow[]; total: number }> {
-    const [entries, pages] = await Promise.all([
-      readAiExclusions(getRequestTenantId(ctx)),
-      visiblePages(ctx, this.user),
-    ]);
+    const entries = await readAiExclusions(getRequestTenantId(ctx));
+    const pages = await visiblePagesReading(
+      ctx,
+      this.user,
+      new Set(entries.map(({ route }) => route)),
+    );
     const headers = fieldHeaders(pages);
     const results = entries.map(({ _id, route, fields }): AiExclusionRow => {
       const tables = tablesReading(pages, route);
