@@ -25,6 +25,7 @@ const LOGO_SLOTS = ["default", "collapsed", "favicon", "email"] as const;
 const DESIGN_MODULE = "virtual:dms-design";
 const RESOLVED_MODULE = "virtual:dms-design/resolved";
 const PUBLIC_MODULE = "virtual:dms-design/public";
+export const SETTINGS_MODULE = "virtual:dms-design/settings";
 const EMITTED_FILE_URL = "?url&no-inline";
 const INLINE_LOGO_LIMIT = 512 * 1024;
 const IMAGE_TYPES = new Map([
@@ -73,6 +74,13 @@ const OUTPUTS: readonly Output[] = ["stylesheet", ...MODULE_OUTPUTS];
 export const OUTPUT_OF: ReadonlyMap<string, ModuleOutput> = new Map(
   MODULE_OUTPUTS.map((output) => [`\0${MODULES[output]}`, output]),
 );
+
+export const SETTINGS_CODE = `export default ${JSON.stringify({
+  atoms: Object.fromEntries(COMPONENT_ATOMS),
+  settingSteps: SETTING_STEPS,
+  settingChoices: SETTING_CHOICES,
+  presets: DESIGN_PRESETS,
+})};\n`;
 
 type Compiled = Outputs | Error;
 
@@ -181,10 +189,6 @@ function designModule(
     ["colorModes", JSON.stringify(compiled.colorModes)],
     ["inputRoles", JSON.stringify(compiled.inputRoles)],
     ["ui", JSON.stringify(compiled.ui)],
-    ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
-    ["settingSteps", JSON.stringify(SETTING_STEPS)],
-    ["settingChoices", JSON.stringify(SETTING_CHOICES)],
-    ["presets", JSON.stringify(DESIGN_PRESETS)],
     ["brand", brandCode],
     ["preview", JSON.stringify(mode.preview)],
   ]);

@@ -12,6 +12,8 @@ import {
   loadDesign,
   loadPublic,
   loadResolved,
+  loadSettings,
+  loadIntoClientGraph,
   hmrMessages,
   useDesignProjects,
   fsUrl,
@@ -44,8 +46,8 @@ it("lets Tailwind, which runs before it in the dashboard, compile the design's p
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
-  const { atoms, settingSteps, settingChoices, presets, ...loaded } =
-    await loadDesign(server);
+  const { atoms, settingSteps, settingChoices, presets } =
+    await loadSettings(server);
   expect(Object.keys(atoms)).toEqual([
     "button",
     "badge",
@@ -87,7 +89,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
     backdrop: ["glow", "none", "wash", "aurora"],
     primaryFill: ["solid", "gradient", "glow"],
   });
-  expect(loaded).toEqual({
+  expect(await loadDesign(server)).toEqual({
     uiColors: {
       primary: "dms",
       secondary: "violet",
@@ -257,4 +259,32 @@ it("hot-updates the stylesheet and sends dms:design-changed when a token changes
     ).toContain(`${fsUrl(STYLESHEET)}?direct`),
   );
   expect(await stylesheet(server)).toContain("--ui-bg: #abcdef;");
+});
+
+it("applies an edited design in place on a page that runs the color-mode plugin and the mockup editor; a module that reads the project's design where nothing above it accepts an update reloads the page, which loses the Studio's undo history, and fails it", async () => {
+  design({}, { roles: { primary: "rose" } });
+  const server = await serve();
+  await loadIntoClientGraph(server, [
+    "layers/dms-layout/app/plugins/color-mode.ts",
+    "layers/dms-ui/app/build/composables/chart/chartAtom.ts",
+    "layers/dms-ui/app/build/utils/designComponents.ts",
+    "layers/dms-ui/app/build/utils/designImport.ts",
+  ]);
+  const sent = await hmrMessages(server);
+  await vi.waitFor(
+    () => {
+      design({}, { roles: { primary: "emerald" } });
+      expect(sent.map(({ type }) => type)).toContain("custom");
+    },
+    { timeout: 10_000, interval: 500 },
+  );
+  await vi.waitFor(() =>
+    expect(
+      sent
+        .filter(({ type }) => type === "update" || type === "full-reload")
+        .flatMap(
+          ({ type, updates }) => updates?.map(({ path }) => path) ?? type,
+        ),
+    ).toEqual([expect.stringMatching(/\/useForcedColorMode\.ts$/u)]),
+  );
 });

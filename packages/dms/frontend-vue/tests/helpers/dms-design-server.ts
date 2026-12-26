@@ -92,10 +92,6 @@ const designModule = z.object({
     colorModes: z.array(z.enum(["light", "dark"])),
     inputRoles: z.record(z.string(), z.string()),
     ui: z.record(z.string(), z.unknown()),
-    atoms: z.record(z.string(), z.object({ ui: z.string() })),
-    settingSteps: z.record(z.string(), z.array(z.string())),
-    settingChoices: z.record(z.string(), z.array(z.string())),
-    presets: z.array(z.string()),
     brand: z.strictObject({
       name: z.string().optional(),
       logo: z
@@ -109,6 +105,14 @@ const designModule = z.object({
         .optional(),
     }),
     preview: z.boolean(),
+  }),
+});
+const settingsModule = z.object({
+  default: z.strictObject({
+    atoms: z.record(z.string(), z.object({ ui: z.string() })),
+    settingSteps: z.record(z.string(), z.array(z.string())),
+    settingChoices: z.record(z.string(), z.array(z.string())),
+    presets: z.array(z.string()),
   }),
 });
 const resolvedModule = z.object({
@@ -198,6 +202,12 @@ export async function serve(): Promise<ViteDevServer> {
     cacheDir: cacheDir(),
     logLevel: "silent",
     configFile: false,
+    resolve: {
+      alias: ["dms-core", "dms-ui"].map((layer) => ({
+        find: `#${layer}`,
+        replacement: join(LAYER, "layers", layer),
+      })),
+    },
     plugins: [
       ui({
         router: "inertia",
@@ -220,6 +230,22 @@ export function origin(server: ViteDevServer): URL {
   return new URL(local);
 }
 
+export async function loadIntoClientGraph(
+  server: ViteDevServer,
+  layerFiles: readonly string[],
+): Promise<void> {
+  const page = join(dirs.root, "page.ts");
+  writeFileSync(
+    page,
+    layerFiles
+      .map((file) => `import ${JSON.stringify(fsUrl(join(LAYER, file)))};`)
+      .join("\n"),
+  );
+  const { client } = server.environments;
+  await client.transformRequest(fsUrl(page));
+  await client.waitForRequestsIdle();
+}
+
 /** The `/@fs/` URL under which Vite serves the file or folder at the absolute `path`. */
 export function fsUrl(path: string): string {
   return `/@fs/${normalizePath(path).replace(/^\//u, "")}`;
@@ -235,6 +261,13 @@ export async function stylesheet(server: ViteDevServer): Promise<string> {
 export async function loadDesign(server: ViteDevServer) {
   const module: unknown = await server.ssrLoadModule("virtual:dms-design");
   return designModule.parse(module).default;
+}
+
+export async function loadSettings(server: ViteDevServer) {
+  const module: unknown = await server.ssrLoadModule(
+    "virtual:dms-design/settings",
+  );
+  return settingsModule.parse(module).default;
 }
 
 export async function loadResolved(server: ViteDevServer) {

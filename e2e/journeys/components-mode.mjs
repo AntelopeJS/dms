@@ -245,8 +245,8 @@ export const journeys = [
         await tab.page.locator("[data-dms-tuner-rung=role]").hover();
         await tab.page.waitForSelector("[data-dms-canvas-mark=reach]", { timeout: MODE_TIMEOUT_MS });
         const marks = await reachMarks(tab.page);
-        await ctx.verify("hovering the role choice tints the neutral rows of the Buttons card", [
-          ctx.equal("bands in the Buttons card", marks.buttons?.band ?? 0, 1),
+        await ctx.verify("hovering the role choice tints the neutral rows of the Buttons card: one band for outline and ghost, which follow each other, and one for link, past a primary row", [
+          ctx.equal("bands in the Buttons card", marks.buttons?.band ?? 0, 2),
         ]);
 
         await tab.page.locator("[data-dms-tuner-rung=role]").click();

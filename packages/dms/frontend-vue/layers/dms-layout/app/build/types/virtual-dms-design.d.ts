@@ -5,6 +5,13 @@ declare module "virtual:dms-design" {
   export default design;
 }
 
+declare module "virtual:dms-design/settings" {
+  import type { DmsDesignSettings } from "#dms-layout/app/build/types/dms-design";
+
+  const settings: DmsDesignSettings;
+  export default settings;
+}
+
 declare module "virtual:dms-design/resolved" {
   import type { DmsDesignResolved } from "#dms-layout/app/build/types/dms-design";
 

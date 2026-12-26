@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ChoiceKey, ComponentAtomName } from "@antelopejs/dms-design";
-import design from "virtual:dms-design";
+import dmsSettings from "virtual:dms-design/settings";
 import { computed } from "vue";
 import {
   componentSettings,
@@ -60,7 +60,7 @@ function choiceRow(
   key: ChoiceKey,
   label: string,
 ): ChoiceRow {
-  const values = design.settingChoices[key];
+  const values = dmsSettings.settingChoices[key];
   return {
     kind: "choice",
     name: key,
@@ -137,7 +137,7 @@ const rows = computed((): StyleRow[] => [
       <span :class="ROW_LABEL">{{ t(`${K}.style_preset`) }}</span>
       <div class="flex flex-wrap gap-1.5">
         <UButton
-          v-for="preset in design.presets"
+          v-for="preset in dmsSettings.presets"
           :key="preset"
           color="neutral"
           variant="outline"
