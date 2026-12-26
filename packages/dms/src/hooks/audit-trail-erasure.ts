@@ -1,3 +1,4 @@
+import { GetResponsibleModule } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
@@ -10,7 +11,9 @@ import {
   auditRedaction,
   type ErasedName,
   forEachTenantId,
+  type PendingErasureHook,
   settleObservedWrites,
+  type UserErasure,
   UserErasureModel,
 } from "../db";
 import { addressesOf } from "./internal/invited-member";
@@ -31,12 +34,15 @@ async function isShared(name: string, userId: string): Promise<boolean> {
 }
 
 /**
- * The names of the member: the one their stored deletion kept from the account,
- * and those their events were written under.
+ * The names of the member: those their stored deletion kept, and those their
+ * events were written under.
  */
-async function namesOf(userId: string): Promise<ErasedName[]> {
-  const stored = await GetModel(UserErasureModel).get(userId);
-  const names = new Set(stored?.name ? [stored.name] : []);
+async function namesOf(
+  userId: string,
+  stored: UserErasure | undefined,
+): Promise<ErasedName[]> {
+  const names = new Set(stored?.knownAs?.names);
+  if (stored?.name) names.add(stored.name);
   await forEachTenantId(async (tenantId) => {
     const written = await new AuditEventModel(tenantId).actorNames(userId);
     for (const name of written) if (name) names.add(name);
@@ -60,10 +66,11 @@ async function eraseFromAuditValues({
   email,
   tenantIds,
 }: ErasedAccount): Promise<void> {
+  const stored = await GetModel(UserErasureModel).get(userId);
   const redact = auditRedaction({
     userId,
-    emails: await addressesOf(userId, email),
-    names: await namesOf(userId),
+    emails: await addressesOf(userId, email, stored?.knownAs?.emails),
+    names: await namesOf(userId, stored),
   });
   const joined = new Set(tenantIds);
   await forEachTenantId((tenantId) =>
@@ -94,4 +101,12 @@ export async function eraseFromAuditTrails(
 
 export function registerAuditTrailErasure(): void {
   RegisterHook(Hook.USER_DELETED, eraseFromAuditTrails);
+}
+
+/** The handler `registerAuditTrailErasure` registers, as an erasure stores it. */
+export function auditTrailErasureHook(): PendingErasureHook {
+  return {
+    moduleId: GetResponsibleModule() ?? null,
+    handler: eraseFromAuditTrails.name,
+  };
 }

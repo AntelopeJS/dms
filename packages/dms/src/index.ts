@@ -127,6 +127,7 @@ let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 let stopUserErasures: (() => void) | undefined;
 let formerMembersErasure: Promise<void> | undefined;
+let formerMembersSearch = new AbortController();
 let stopHoldingAdmissions: () => Promise<void> = () => Promise.resolve();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
@@ -349,12 +350,17 @@ export function destroy(): void {
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
   stopUserErasures ??= startUserErasures(accountDeletionSteps);
-  formerMembersErasure ??= eraseFormerMembers().catch((error: unknown) => {
-    Logging.Error(
-      "[DMS] could not look for the members deleted before:",
-      error,
+  if (!formerMembersErasure) {
+    formerMembersSearch = new AbortController();
+    formerMembersErasure = eraseFormerMembers(formerMembersSearch.signal).catch(
+      (error: unknown) => {
+        Logging.Error(
+          "[DMS] could not look for the members deleted before:",
+          error,
+        );
+      },
     );
-  });
+  }
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -408,6 +414,7 @@ export async function stop(): Promise<void> {
   WriteObservers.unregister(forgetWrittenMembers);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
+  formerMembersSearch.abort();
   await formerMembersErasure;
   formerMembersErasure = undefined;
   provisioningWait.abort();

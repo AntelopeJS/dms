@@ -14,6 +14,7 @@ import {
   type AuditTextFilter,
   type StoredAuditEvent,
 } from "@antelopejs/interface-dms/audit-trail";
+import { tenantMembersTableName } from "@antelopejs/interface-dms/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { runInBatches } from "../../utils/run-in-batches/index";
 import { AuditEventRow } from "../tables";
@@ -26,7 +27,7 @@ import {
 
 type AuditCondition = EventCondition<EventPath<AuditEventRow>>;
 
-const REDACTED_PAGE_SIZE = 1000;
+const VALUES_PAGE_SIZE = 1000;
 const REWRITES_AT_ONCE = 10;
 const IDS_PER_REWRITE = 1000;
 
@@ -200,6 +201,33 @@ export class AuditEventModel {
     return rows.flatMap(({ name }) => (isString(name) ? [name] : []));
   }
 
+  /** The ids of the users whose membership of the workspace has an event, but for those erased from it. */
+  async memberIds(): Promise<string[]> {
+    const rows = await this.events.aggregate({
+      filter: [{ field: "table", op: "eq", value: tenantMembersTableName }],
+      groupBy: { recordId: "recordId" },
+      measures: { events: "count" },
+    });
+    const prefix = `${this.tenantId}:`;
+    return rows
+      .flatMap(({ recordId }) =>
+        recordId?.startsWith(prefix) ? [recordId.slice(prefix.length)] : [],
+      )
+      .filter((userId) => userId && userId !== ERASED_AUDIT_ACTOR_ID);
+  }
+
+  /**
+   * Reads who made each event and what it says was written, page by page: of
+   * the whole trail, or of the records `recordIds`.
+   */
+  values(recordIds?: string[]) {
+    return this.events.export({
+      filter: recordIds && [{ field: "recordId", op: "in", value: recordIds }],
+      fields: ["actorId", ...AUDIT_VALUE_FIELDS],
+      pageSize: VALUES_PAGE_SIZE,
+    });
+  }
+
   /**
    * Reads the whole trail once and rewrites the values of the events `redact`
    * answers new ones for, when the member took part in this workspace: they
@@ -218,11 +246,7 @@ export class AuditEventModel {
     let tookPart = known;
     let others = new Rewrites();
     let theirs = new Rewrites();
-    const pages = this.events.export({
-      fields: ["actorId", ...AUDIT_VALUE_FIELDS],
-      pageSize: REDACTED_PAGE_SIZE,
-    });
-    for await (const page of pages) {
+    for await (const page of this.values()) {
       for (const event of page) {
         const { byMember, set } = redact(event);
         tookPart ||= byMember;

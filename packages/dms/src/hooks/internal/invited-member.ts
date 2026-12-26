@@ -89,13 +89,15 @@ async function decisionsNaming({
 }
 
 /**
- * The member's addresses: the one the account had, and those they joined
- * under before they changed it. One of those is left out when an account or a
- * pending invitation has it now, because it may name that person.
+ * The member's addresses: the one the account had, those they joined under
+ * before they changed it, and the `others` they are known to have had. One of
+ * the last two is left out when an account or a pending invitation has it now,
+ * because it may name that person.
  */
 export async function addressesOf(
   userId: string,
   email: string,
+  others: string[] = [],
 ): Promise<string[]> {
   const joined = await decisionsNaming({
     userId,
@@ -106,7 +108,7 @@ export async function addressesOf(
     .filter((decision) => decision.userId === userId)
     .map(({ invite }) => invite.email);
   const addresses = new Set([email]);
-  for (const address of new Set(former)) {
+  for (const address of new Set([...former, ...others])) {
     const isTaken =
       (await GetModel(UserModel).getByEmail(address)) ??
       (await GetModel(UserInviteModel, CROSS_INSTANCE).getByEmail(address));
