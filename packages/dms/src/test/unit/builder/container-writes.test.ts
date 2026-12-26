@@ -236,6 +236,27 @@ describe("[unit] writing a container's children keeps the code around them", fun
     }
   });
 
+  describe("a block moved next to one of its name answers duplicate_name (fails when the move writes a second child of that name)", () => {
+    const TAKEN = `HStack().child("orders", KpiCard({ title: "Others" }))`;
+
+    it("MoveBlock to another container", async () => {
+      const page = pageOf({ row: ROW, side: TAKEN });
+      app.write(PAGE_FILE, page);
+
+      const result = await MoveBlock(`${PAGE}#row/orders`, {
+        parent: `${PAGE}#side`,
+        index: 0,
+      });
+
+      expect(app.read(PAGE_FILE)).to.equal(page);
+      expect(errorOf(result)).to.deep.equal({
+        code: "duplicate_name",
+        name: "orders",
+        scope: "siblings",
+      });
+    });
+  });
+
   describe("a block name that is no identifier answers invalid_config (fails when AddBlock writes the name unchecked)", () => {
     for (const { name, pointer, run } of MISNAMED) {
       it(`${name}`, async () => {

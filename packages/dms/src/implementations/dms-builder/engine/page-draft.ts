@@ -14,14 +14,13 @@ import {
   type Expression,
   Node,
   SymbolFlags,
-  type PropertyDeclaration,
-  type PropertyDeclarationStructure,
   type SourceFile,
 } from "ts-morph";
 import { blockDescriptor, isControllerLeadingBlock } from "./catalog";
 import { buildPageBlocks } from "./block-tree";
 import { draftGuard } from "./connection-access";
-import { isBlockInitializer, resolveAndUnwrap } from "./chain";
+import { blockStatics, replaceStatics } from "./block-statics";
+import { resolveAndUnwrap } from "./chain";
 import { objectLiteralToValue } from "./config-literal";
 import { literalString, type NamedConstant } from "./constant-value";
 import { patchSourceOptions } from "./source-options";
@@ -31,6 +30,7 @@ import {
   childArgText,
   importSpecifier,
 } from "./emit";
+import { keepComments } from "./kept-comments";
 import { getExtendsCall } from "./literals";
 import { applyPatch, optionsPatch } from "./options-patch";
 import {
@@ -63,9 +63,6 @@ import {
 
 /** Source text of every block already on the page, keyed by its draft path. */
 type OriginalTexts = Map<string, string>;
-
-/** The declaration a top-level block was written as, so a rewrite keeps it. */
-type OriginalStatics = Map<string, PropertyDeclarationStructure>;
 
 /** Named constants by where each sits, its path as `JSON.stringify` writes it. */
 type ConstantsByPath = Map<string, NamedConstant>;
@@ -180,57 +177,6 @@ function namedAt(
     );
   }
   return value;
-}
-
-/**
- * The statics `GetPageStructure` reports as blocks — exactly those, including
- * the ones it reports opaque.
- *
- * A static the reader lists but the writer skips can never be preserved: the
- * draft asks to keep it, the writer finds no original under that name and
- * refuses the whole save, so a page holding an imported or computed block
- * becomes unsavable. A static that resolves to something that is not a block at
- * all is not listed either side, and stays untouched.
- */
-function blockStatics(cls: ClassDeclaration): PropertyDeclaration[] {
-  return cls
-    .getStaticProperties()
-    .filter((prop): prop is PropertyDeclaration =>
-      Node.isPropertyDeclaration(prop),
-    )
-    .filter((prop) => !prop.getName().startsWith("_"))
-    .filter((prop) => {
-      const init = prop.getInitializer();
-      return init !== undefined && isBlockInitializer(init);
-    });
-}
-
-/**
- * The declaration each block static was written as, with every comment above
- * it carried verbatim and in order.
- *
- * `getStructure()` reports a doc block in `docs` and ignores a plain line or
- * block comment, which is trivia, so re-inserting from the structure alone
- * leaves the plain comment behind to drift to the bottom of the class. All the
- * comments are taken as `leadingTrivia` and `docs` is cleared: that keeps them
- * together and writes each exactly once, whereas carrying a doc block in both
- * places writes it twice, and again on every later save.
- */
-function collectStatics(cls: ClassDeclaration): OriginalStatics {
-  const statics: OriginalStatics = new Map();
-  for (const prop of blockStatics(cls)) {
-    const structure = prop.getStructure();
-    const leading = prop
-      .getLeadingCommentRanges()
-      .map((range) => range.getText())
-      .join("\n");
-    if (leading) {
-      structure.docs = [];
-      structure.leadingTrivia = `${leading}\n`;
-    }
-    statics.set(prop.getName(), structure);
-  }
-  return statics;
 }
 
 function collectOriginals(
@@ -377,87 +323,41 @@ function applyPageMeta(
   return undefined;
 }
 
-/**
- * Replace the page's block statics with the draft's, in place of the first one.
- *
- * A property's leading plain comment is trivia, not part of the node, so each
- * block's comments and the block itself are removed as one span; otherwise the
- * comment drifts to the bottom of the class while its copy is re-inserted above
- * the block. Every span is measured before anything is removed and they are
- * removed last first, and nothing reads a node in between, because removing
- * text makes ts-morph forget the whole tree (the class is found again by name).
- *
- * A block already on the page keeps how it was declared (doc comment,
- * modifiers, type annotation); only the value is the draft's. Preserved blocks
- * keep their original line breaks: only freshly written initializers are
- * reindented, and source-backed ones are restored through raw text ranges after
- * all printing, since structure printers indent multiline strings.
- */
+function keepsSource(
+  block: BlockDraft,
+  path: string,
+  originals: Originals,
+): boolean {
+  return (
+    !!block.preserve ||
+    !!originals.nodes.get(path)?.lockedOptions ||
+    (block.children ?? []).some((child) =>
+      keepsSource(child, `${path}/${child.name}`, originals),
+    )
+  );
+}
+
 function rewriteStatics(
   cls: ClassDeclaration,
   draft: PageDraft,
   originals: Originals,
   ctx: EmitContext,
 ): void {
-  const statics = collectStatics(cls);
-  const texts = draft.blocks.map((block) => ({
-    name: block.name,
-    initializer: draftText(block, block.name, originals, ctx),
-  }));
-  const anchor = blockStatics(cls)[0];
-  const position = anchor
-    ? cls.getMembers().indexOf(anchor)
-    : cls.getMembers().length;
-  const className = cls.getName();
-  const sourceFile = cls.getSourceFile();
-  const spans = blockStatics(cls).map((prop) => {
-    const comments = prop.getLeadingCommentRanges();
-    const start = comments[0]?.getPos() ?? prop.getStart();
-    return [start, prop.getEnd()] as const;
-  });
-  for (const [start, end] of [...spans].reverse()) {
-    sourceFile.removeText(start, end);
-  }
-  const target =
-    (className ? sourceFile.getClass(className) : undefined) ??
-    sourceFile.getClasses()[0];
-  if (!target) {
-    return;
-  }
-  const inserted = target.insertProperties(
-    position,
-    texts.map((entry) => ({
-      ...(statics.get(entry.name) ?? { isStatic: true }),
-      name: entry.name,
-      initializer: entry.initializer,
-    })),
-  );
-  const hasSource = (block: BlockDraft, path: string): boolean =>
-    !!block.preserve ||
-    !!originals.nodes.get(path)?.lockedOptions ||
-    (block.children ?? []).some((child) =>
-      hasSource(child, `${path}/${child.name}`),
-    );
-  for (const [index, property] of inserted.entries()) {
-    if (!hasSource(draft.blocks[index], draft.blocks[index].name))
-      property.formatText();
-  }
-  const exact = inserted.flatMap((property, index) => {
-    if (!hasSource(draft.blocks[index], draft.blocks[index].name)) return [];
-    const initializer = property.getInitializerOrThrow();
-    return [
-      {
-        start: initializer.getStart(),
-        end: initializer.getEnd(),
-        text: texts[index].initializer,
-      },
-    ];
-  });
-  sourceFile.applyTextChanges(
-    exact.map((entry) => ({
-      span: { start: entry.start, length: entry.end - entry.start },
-      newText: entry.text,
-    })),
+  replaceStatics(
+    cls,
+    draft.blocks.map((block) => {
+      const original = originals.expressions.get(block.name)?.getFullText();
+      const text = draftText(block, block.name, originals, ctx);
+      const initializer =
+        original === undefined ? text : keepComments(original, text);
+      const hasSource = keepsSource(block, block.name, originals);
+      return {
+        name: block.name,
+        initializer,
+        isVerbatim: hasSource || initializer !== text,
+        needsIndent: !hasSource && initializer.trim() !== original?.trim(),
+      };
+    }),
   );
 }
 

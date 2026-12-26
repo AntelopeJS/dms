@@ -201,9 +201,11 @@ export const formal: FormalCheck[] = [
   {
     name: "formal-builder-option-echo",
     covers: [
+      "packages/dms/src/implementations/dms-builder/engine/block-statics.ts",
       "packages/dms/src/implementations/dms-builder/engine/config-literal.ts",
       "packages/dms/src/implementations/dms-builder/engine/constant-value.ts",
       "packages/dms/src/implementations/dms-builder/engine/held-value.ts",
+      "packages/dms/src/implementations/dms-builder/engine/kept-comments.ts",
       "packages/dms/src/implementations/dms-builder/engine/literal-overrides.ts",
       "packages/dms/src/implementations/dms-builder/engine/local-bindings.ts",
       "packages/dms/src/implementations/dms-builder/engine/ops-categories.ts",

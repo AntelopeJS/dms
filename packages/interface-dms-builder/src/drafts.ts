@@ -109,7 +109,9 @@ export interface PageLayoutPreview {
  * meant for an editor holding a draft of the page rather than replaying edits.
  *
  * Blocks absent from the draft are removed; static members that are not blocks
- * are left alone. Pass `expectedVersion` to make the write conditional.
+ * are left alone. A block that stays at the same path keeps its comments, except
+ * those on an option, a list element or a child that goes. Pass
+ * `expectedVersion` to make the write conditional.
  *
  * The blocks are checked first: one `invalid_config` lists every problem found,
  * each with a pointer into the draft such as `/blocks/2/children/0/type`.

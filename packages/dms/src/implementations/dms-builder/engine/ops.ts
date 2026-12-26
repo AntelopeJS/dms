@@ -376,29 +376,32 @@ function resolveAddParent(
   cls: ClassDeclaration,
   input: AddBlockInput,
 ): { target: BlockTarget | undefined } | OpResult<never> {
-  if (!input.parent) {
-    return staticPropertyNames(cls).includes(input.name)
-      ? duplicate<never>(input.name, "page")
-      : { target: undefined };
+  if (input.parent) {
+    return resolveContainer(cls, input.parent, input.name);
   }
-  const parsedParent = parseBlockPath(input.parent);
-  if (!parsedParent) {
-    return notFound<never>(input.parent);
+  return staticPropertyNames(cls).includes(input.name)
+    ? duplicate<never>(input.name, "page")
+    : { target: undefined };
+}
+
+export function resolveContainer(
+  cls: ClassDeclaration,
+  parent: BlockPath,
+  name: string,
+): { target: BlockTarget } | OpResult<never> {
+  const segments = parseBlockPath(parent)?.segments;
+  const resolved = segments && resolveBlockTarget(cls, segments);
+  if (!resolved || (!resolved.ok && resolved.reason === "not_found")) {
+    return notFound<never>(parent);
   }
-  const resolved = resolveBlockTarget(cls, parsedParent.segments);
-  if (!resolved.ok) {
-    return resolved.reason === "not_found"
-      ? notFound<never>(input.parent)
-      : opaque<never>(input.parent);
-  }
-  if (!resolved.target.editable) {
-    return opaque<never>(input.parent);
+  if (!resolved.ok || !resolved.target.editable) {
+    return opaque<never>(parent);
   }
   const ids = resolved.target.childCalls.map((call) =>
     literalString(call.getArguments()[0]),
   );
-  return ids.includes(input.name)
-    ? duplicate<never>(input.name, "siblings")
+  return ids.includes(name)
+    ? duplicate<never>(name, "siblings")
     : { target: resolved.target };
 }
 

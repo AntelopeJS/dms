@@ -19,6 +19,7 @@ import {
 } from "./indexed-project";
 import { moduleOfFile } from "./modules";
 import {
+  ALL_ROUTES_EXPR,
   CORE_SCHEMA_NAME_VALUE,
   resourceRef,
   routesFromRouteMap,
@@ -101,7 +102,11 @@ function resolveRoutes(node: Node | undefined): ResourceRoute[] | undefined {
   let hasExportRoutes = false;
   for (const property of node.getProperties()) {
     if (Node.isSpreadAssignment(property)) {
-      if (property.getExpression().getText().includes("ExportRoutes")) {
+      const spread = property.getExpression().getText();
+      if (spread === ALL_ROUTES_EXPR) {
+        return undefined;
+      }
+      if (spread.includes("ExportRoutes")) {
         hasExportRoutes = true;
       }
       continue;

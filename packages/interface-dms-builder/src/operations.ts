@@ -355,7 +355,8 @@ export const ConfigureBlock =
 /**
  * Moves a nested block within its container or into another container of the
  * page. A top-level block is `unsupported`. An opaque container, the block's own
- * or the destination, is `opaque_target`.
+ * or the destination, is `opaque_target`. A destination that already has a child
+ * with the block's name is `duplicate_name`.
  */
 export const MoveBlock =
   InterfaceFunction<
