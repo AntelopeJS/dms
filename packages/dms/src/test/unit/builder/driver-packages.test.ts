@@ -75,7 +75,7 @@ describe("the driver range a project can install (fails on an open driver range,
     const drivers = driverPackages("0.4.6");
     expect(drivers.postgres?.version).to.equal(">=0.4.9 <0.5.0");
     expect(drivers.mysql?.version).to.equal(">=0.2.12 <0.3.0");
-    expect(drivers.mongodb?.version).to.equal(">=1.9.0 <1.10.0");
+    expect(drivers.mongodb?.version).to.equal(">=1.9.0 <1.9.5");
     expect(drivers.rethinkdb?.version).to.equal(">=1.10.10 <1.11.0");
     expect(
       semver.satisfies(NEXT_MONGODB_LINE, drivers.mongodb?.version ?? ""),
@@ -83,6 +83,12 @@ describe("the driver range a project can install (fails on an open driver range,
     expect(
       semver.satisfies(LAST_STABLE_MONGODB, drivers.mongodb?.version ?? ""),
     ).to.equal(false);
+  });
+
+  it("offers an interface-database 0.4.7 project mongodb up to its 1.10 line", () => {
+    expect(driverPackages("0.4.7").mongodb?.version).to.equal(
+      ">=1.9.5 <1.11.0",
+    );
   });
 
   it("never offers a driver release core refuses beside this module", () => {
@@ -169,8 +175,8 @@ describe("connecting a driver to the project (fails on a project state that read
       config.slice(config.indexOf("mongodb-erp")),
     )?.[1];
     expect(written).to.equal(mongodb?.version);
-    expect(semver.satisfies(NEXT_MONGODB_LINE, written ?? "")).to.equal(true);
-    expect(semver.satisfies("1.10.0", written ?? "")).to.equal(false);
+    expect(semver.satisfies("1.10.0", written ?? "")).to.equal(true);
+    expect(semver.satisfies(NEXT_MONGODB_LINE, written ?? "")).to.equal(false);
     expect(semver.satisfies(LAST_STABLE_MONGODB, written ?? "")).to.equal(
       false,
     );

@@ -7,7 +7,7 @@
   },
   "packageManager": "pnpm@10.34.10",
   "devDependencies": {
-    "@antelopejs/core": "~1.26.0",
+    "@antelopejs/core": "~1.27.0",
     "@antelopejs/dms": "workspace:*",
     "@antelopejs/dms-frontend": "~0.14.0",
     "@antelopejs/tooling-configs": "~0.13.0",
