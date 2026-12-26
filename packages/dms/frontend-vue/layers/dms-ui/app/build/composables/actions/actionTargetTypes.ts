@@ -6,6 +6,8 @@ export interface TargetRunExtras {
   deepLink?: boolean;
   textParams?: Data;
   keepsRow?: boolean;
+  /** The blocks the run reloads once it changed something; the page without it. */
+  refreshBlocks?: string | string[];
 }
 
 export type SidePanelTarget = ActionTarget & { type: "sidePanel" };

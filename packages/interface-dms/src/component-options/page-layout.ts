@@ -28,6 +28,11 @@ export interface PageHeaderButton extends CustomButton {
    * the options of the component a `drawer`, `modal` or `sidePanel` opens.
    */
   requiresRecord?: boolean;
+  /**
+   * The blocks the button reloads once it changed something, by the name each
+   * took with `.refreshName()`. Without it, every block of the page reloads.
+   */
+  refreshBlocks?: string | string[];
 }
 
 /**

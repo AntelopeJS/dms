@@ -23,11 +23,14 @@ const NO_ROW_ROUTE = async (): Promise<undefined> => undefined;
 const NOT_FOUND_TITLE_KEY = "side_panel.not_found.title";
 const NOT_FOUND_DESCRIPTION_KEY = "side_panel.not_found.description";
 
+const drawsTree = (info: ComponentInfo): boolean =>
+  Boolean(info.children?.length || info.refreshName);
+
 export const targetComponentOf = (
   componentName: string,
   info: ComponentInfo,
 ): Component =>
-  info.children?.length
+  drawsTree(info)
     ? TargetComponentTree
     : resolveDataComponent({ ...info, componentName }, resolveDmsComponent);
 
@@ -86,12 +89,13 @@ export function createTargetRows(config: ActionTargetsConfig) {
       ...(tokens ? fillRowOptions(declared, tokens) : declared),
       routeParams: currentPageUrlValues().routeParams,
     };
-    const children = component?.children;
-    if (!component?.componentName || !children?.length) return options;
+    if (!component?.componentName || !drawsTree(component)) return options;
+    const children = component.children ?? [];
     const targetTree: ResolvedComponentInfo = {
       id: component.componentName,
       component: resolveDataComponent(component, resolveDmsComponent),
       componentName: component.componentName,
+      refreshName: component.refreshName,
       children: resolveComponentChildren(
         tokens ? fillRowChildren(children, tokens) : children,
       ),

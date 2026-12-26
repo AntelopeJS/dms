@@ -53,7 +53,7 @@ export function createSidePanelHandler(
         ),
         onSuccessCallback: () => {
           closeRowSidePanel(session);
-          config.refreshCallback?.();
+          config.refreshCallback?.(run.refreshBlocks);
         },
       },
       onClose: () => recordId(undefined),

@@ -15,7 +15,7 @@ import { isDmsTone } from "../../utils/tone";
 import { CELL_PILL } from "../../atoms/badge";
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import IdentityCell from "../../components/table-view/IdentityCell.vue";
+import { IdentityCell } from "./identityCell";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
 

@@ -58,7 +58,7 @@ export function createActionTargetRunner(
             targetUrl(target.url, rowData),
             rowData,
             values,
-            extras?.selection,
+            extras,
           )
       : undefined;
   return async (

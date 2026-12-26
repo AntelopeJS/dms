@@ -372,6 +372,7 @@ const components = computed(() =>
       options: componentInfo?.options,
       component: resolveDmsComponent(componentInfo?.componentName),
       componentName: componentInfo?.componentName,
+      refreshName: componentInfo?.refreshName,
       children: componentInfo?.children
         ? resolveComponentChildren(componentInfo.children)
         : [],

@@ -4,6 +4,7 @@ import {
   PAGE_COMPONENTS_WAIT_MS,
   preloadPageLayoutComponents,
 } from "../layers/dms-layout/app/composables/page/usePageComponentPreload";
+import { IdentityCell } from "../layers/dms-ui/app/entries/composables/data-types/identityCell";
 import { defined } from "./helpers/defined";
 
 const LAYOUT = {
@@ -18,6 +19,16 @@ const LAYOUT = {
     },
   },
 } satisfies NonNullable<Parameters<typeof collectPageLayoutComponentNames>[0]>;
+
+const tableShowing = (display?: { type: string }) => ({
+  layout: {},
+  components: {
+    members: {
+      componentName: "DmsTableRoot",
+      options: { columns: [{ id: "name", type: { id: "string" }, display }] },
+    },
+  },
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -83,6 +94,18 @@ describe("the preload of a page's components", () => {
     expect(await settled(preloaded)).toBe(false);
     defined(pending.get("DmsTableRoot"))();
     expect(await settled(preloaded)).toBe(true);
+  });
+
+  it("brings the identity cell in with a page that shows one, and with no other", async () => {
+    vi.stubEnv("SSR", false);
+    vi.stubGlobal("resolveDmsComponent", () => undefined);
+    await preloadPageLayoutComponents(tableShowing({ type: "pills" }));
+    await preloadPageLayoutComponents(tableShowing());
+    expect(IdentityCell).toHaveProperty("__asyncResolved", undefined);
+    await preloadPageLayoutComponents(tableShowing({ type: "identity" }));
+    const { default: IdentityCellFile } =
+      await import("../layers/dms-ui/app/entries/components/table-view/IdentityCell");
+    expect(IdentityCell).toHaveProperty("__asyncResolved", IdentityCellFile);
   });
 
   it("stops waiting for a chunk that hangs", async () => {

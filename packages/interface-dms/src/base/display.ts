@@ -271,6 +271,8 @@ export const blockItemsSourceOptions = () => ({
  * TopListCard, Meter, Banner, the charts, a `Tab`'s `badgesUrl`, TableView) to
  * read it again, without remounting it: a form changing the record a detail page shows
  * declares `.watch(FormEvents.SUBMIT_SUCCESS, BlockFunctions.REFRESH_PAGE)`.
+ * With `params: { blocks }`, only the blocks that took one of those names with
+ * `.refreshName()` read again.
  * The page header's buttons do it on their own once they changed something,
  * and a frontend component calls `refreshPageBlocks()` for the same effect.
  */
@@ -280,6 +282,6 @@ export namespace BlockFunctions {
 
 declare module "./types/watch" {
   interface WatchFunctionParamMap {
-    [BlockFunctions.REFRESH_PAGE]: undefined;
+    [BlockFunctions.REFRESH_PAGE]: { blocks?: string | string[] } | undefined;
   }
 }

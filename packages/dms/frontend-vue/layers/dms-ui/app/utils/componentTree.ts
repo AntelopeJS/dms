@@ -13,6 +13,7 @@ export function resolveComponentChildren(
       options: component.options,
       component: resolveDmsComponent(component.componentName),
       componentName: component.componentName,
+      refreshName: component.refreshName,
       children: component.children
         ? resolveComponentChildren(component.children)
         : [],

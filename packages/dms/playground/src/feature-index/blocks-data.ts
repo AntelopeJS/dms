@@ -9,6 +9,7 @@ export const FEEDBACK = "/blocks/blocks-feedback";
 export const ACTIVITY = "/blocks/blocks-activity";
 export const METERS = "/blocks/blocks-meters";
 export const SETTINGS = "/blocks/blocks-settings";
+export const REFRESH = "/blocks/blocks-refresh";
 export const CODE = "/blocks/blocks-code";
 export const GUARD = "/blocks/blocks-guard";
 export const LIVE = "/blocks/blocks-live";
