@@ -286,6 +286,7 @@
         "status_title": "État de la sécurité",
         "password_title": "Mot de passe",
         "password_description": "Au moins 8 caractères mêlant majuscules, chiffres et symboles. Votre mot de passe actuel vous sera demandé.",
+        "password_description_without_current": "Au moins 8 caractères mêlant majuscules, chiffres et symboles.",
         "email_title": "E-mail de connexion",
         "email_description": "Le modifier demande votre mot de passe actuel, puis un code envoyé à la nouvelle adresse avant qu'elle ne prenne effet.",
         "status": {
