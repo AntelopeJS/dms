@@ -88,6 +88,23 @@ describe("reading the typed URL", () => {
 });
 
 describe("what is written into the project", () => {
+  it("writes a mongodb+srv URL with its scheme and no port, also after a field is edited (fails on the URL rewritten as mongodb:// on port 27017, which reaches another server)", () => {
+    const typed = "mongodb+srv://u:p%40ss@cluster0.example.net/shop?w=majority";
+    const atlas = target("mongodb", typed);
+
+    expect(connectVariables(atlas)[0]?.value).toBe(typed);
+    expect(
+      connectionUrl(atlas.engine, {
+        ...atlas.fields,
+        host: "cluster1.example.net",
+        port: "27017",
+      }),
+    ).toBe("mongodb+srv://u:p%40ss@cluster1.example.net/shop?w=majority");
+    expect(
+      connectVariables(target("mongodb", "mongodb://u:p@h/shop"))[0]?.value,
+    ).toBe("mongodb://u:p@h:27017/shop");
+  });
+
   it("names the modules and variables after the connection, as the builder does (fails on a name the builder's repair would not recognise)", () => {
     expect(managedNames("shop")).toEqual({
       driverModule: "builder-db-shop",
