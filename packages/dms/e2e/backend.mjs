@@ -1,4 +1,3 @@
-import { backendReady } from "./backend-ready.mjs";
 import { buildChangedSince, missingBuildRoot } from "./build-inputs.mjs";
 import { awaitDashboard } from "./dashboard.mjs";
 import { apiTargetFile, readTarget, writeTarget } from "./forwarder.mjs";
@@ -14,6 +13,7 @@ import {
   startBackend,
 } from "./stack.mjs";
 import { recordTiming, stopwatch, timed } from "./timing.mjs";
+import { waitForBackend } from "./waits.mjs";
 
 /** @typedef {import("./run-state.mjs").RunState} RunState */
 /** @typedef {import("./run-state.mjs").BackendRecord} BackendRecord */
@@ -132,7 +132,7 @@ async function fits(state, standby, { database, mode }) {
   if (standby.database !== database) return false;
   if ((standby.mode ?? "production") !== mode) return false;
   const stop = stopwatch();
-  const answers = await backendReady(state, standby).then(
+  const answers = await waitForBackend(standby).then(
     () => true,
     () => false,
   );
@@ -169,7 +169,7 @@ async function backendOn(state, wanted) {
   await retire(state, spares);
   return timed(state, "backend-start", async () => {
     const backend = await launchBackend(state, database, undefined, mode);
-    await backendReady(state, backend);
+    await waitForBackend(backend);
     return backend;
   });
 }

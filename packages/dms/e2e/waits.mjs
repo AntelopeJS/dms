@@ -2,12 +2,16 @@ import { readFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isAlive } from "./identity.mjs";
+import { decode, isBoolean, objectOf } from "./json.mjs";
 import { descendantsOf, listenersOf } from "./processes.mjs";
 
 const POLL_MS = 500;
 const READY_POLL_MS = 100;
 const PROBE_TIMEOUT_MS = 3_000;
 const READY_TIMEOUT_MS = 180_000;
+const HTTP_NOT_FOUND = 404;
+
+const isDefaultTenant = objectOf({ provisioned: isBoolean });
 
 /**
  * The status of one GET, or `null` when nothing answered.
@@ -143,16 +147,43 @@ function movedOff(backend) {
 }
 
 /**
+ * Whether the backend on `port` says its `default` tenant is provisioned,
+ * from whichever database its project keeps it in. A backend without that
+ * route is of an older version, such as the base one, and counts as
+ * provisioned.
+ *
+ * @param {number} port The backend's port
+ * @returns {Promise<boolean>} False too while it does not answer
+ * @throws When it answers 200 with JSON of another shape
+ */
+async function defaultTenantProvisioned(port) {
+  const url = `http://127.0.0.1:${port}/api/system-state/default-tenant`;
+  /** @type {unknown} */
+  let body;
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+    if (response.status === HTTP_NOT_FOUND) return true;
+    if (!response.ok) return false;
+    body = await response.json();
+  } catch {
+    return false;
+  }
+  return decode(isDefaultTenant, body, url, "whether a tenant is provisioned")
+    .provisioned;
+}
+
+/**
  * Waits until a backend listens on its own port, answers
- * `/api/onboarding/informations` there and `provisioned` says its `default`
- * tenant is provisioned.
+ * `/api/onboarding/informations` there and says its `default` tenant is
+ * provisioned.
  *
  * @param {import("./run-state.mjs").ServerRecord} backend The backend
- * @param {() => Promise<boolean>} provisioned Whether the `default` tenant is provisioned, read at every poll
  * @returns {Promise<void>} Resolves once the tenant is provisioned
  * @throws When it exits first, another process holds its port, its log says it listens on another port, or the timeout passes, naming its log
  */
-export async function waitForBackend(backend, provisioned) {
+export async function waitForBackend(backend) {
   const refused = movedOff(backend);
   await waitForOwnPort(backend.port, backend, READY_TIMEOUT_MS, refused);
   await waitForOk(
@@ -170,7 +201,7 @@ export async function waitForBackend(backend, provisioned) {
     }
     const reason = refused();
     if (reason !== null) throw new Error(reason);
-    if (await provisioned()) return;
+    if (await defaultTenantProvisioned(backend.port)) return;
     await sleep(READY_POLL_MS);
   }
   throw new Error(
