@@ -1,6 +1,9 @@
 import assert from "node:assert";
 import type { RequestContext } from "@antelopejs/interface-api";
-import type { FilterValue } from "@antelopejs/interface-data-api/metadata";
+import type {
+  DataAPIMeta,
+  FilterValue,
+} from "@antelopejs/interface-data-api/metadata";
 import {
   type Class,
   type DecoratorTarget,
@@ -141,6 +144,18 @@ export abstract class DataType {
     key: PropertyKey,
     descriptor?: PropertyDescriptor,
   ): void;
+}
+
+/**
+ * The data-api filter that compares a field as `type` does. `@Column` declares
+ * it for a filterable column; `Filter(dataTypeFilter(type))` declares it for a
+ * field that has no column.
+ *
+ * @param type The data type of the field
+ * @returns The filter to hand to data-api's `Filter`
+ */
+export function dataTypeFilter(type: DataType): DataAPIMeta["filters"][string] {
+  return type.filter.bind(type);
 }
 
 /**
