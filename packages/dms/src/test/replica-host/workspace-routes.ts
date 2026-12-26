@@ -8,6 +8,7 @@ import {
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
+import { retireStoppedTenantLifecycleAttempts } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
 
 function queryOf({ url }: RequestContext, name: string): string {
@@ -30,6 +31,14 @@ export class ReplicaWorkspaceController extends Controller("replica") {
       },
     }));
     return { left: true };
+  }
+
+  @Post("retire-stopped")
+  async retireStopped(
+    @Context() context: RequestContext,
+  ): Promise<{ retired: true }> {
+    await retireStoppedTenantLifecycleAttempts(queryOf(context, "tenantId"));
+    return { retired: true };
   }
 
   @Post("delete-workspace")

@@ -392,6 +392,15 @@ Stop(a) ==
 
 Stopped(attempts) == \A a \in attempts : attempt[a] = "stopped"
 
+(* retireStoppedTenantLifecycleAttempts, which anyone may call at any time. Its
+   model.finish lands only on the revision it read, so both are one step. *)
+RetireStopped(a) ==
+  /\ Stopped({a})
+  /\ a \in row.active
+  /\ row' = Patch(row, "active", row.active \ {a})
+  /\ UNCHANGED <<snap, faults, pausedAdmit, owed, attempt>>
+  /\ AttemptOthersKeep
+
 (* ---- closeTenantLifecycleAdmission, then the deletion (deleted.ts:20-26) -- *)
 
 DeleterOthersKeep == UNCHANGED <<attempt, pausing, resuming, expected, pausedAdmit, owed>>
@@ -442,13 +451,20 @@ CloseReread ==
   /\ UNCHANGED <<row, snap, closes, faults>>
   /\ DeleterOthersKeep
 
-(* retireStoppedAttempts, then the close again. *)
+(* retireStoppedAttempts. *)
 Retire(a) ==
   /\ deleter = "retire"
   /\ a \in row.active
   /\ row' = Patch(row, "active", row.active \ {a})
-  /\ deleter' = IF row.active = {a} THEN "closeRead" ELSE "retire"
-  /\ UNCHANGED <<snap, closes, faults>>
+  /\ UNCHANGED <<snap, deleter, closes, faults>>
+  /\ DeleterOthersKeep
+
+(* The second model.close of closeTenantLifecycleAdmission. *)
+CloseAgain ==
+  /\ deleter = "retire"
+  /\ row.active = {}
+  /\ deleter' = "closeRead"
+  /\ UNCHANGED <<row, snap, closes, faults>>
   /\ DeleterOthersKeep
 
 CloseReadFaults ==
@@ -496,7 +512,7 @@ OwnerStep(o) ==
 DeleterStep ==
   \/ CloseStart \/ CloseRead \/ CloseApplied \/ CloseStale \/ CloseReread
   \/ CloseReadFaults \/ CloseUnknownLanded \/ CloseUnknownLost
-  \/ (\E a \in Attempts : Retire(a))
+  \/ (\E a \in Attempts : Retire(a)) \/ CloseAgain
 
 Busy ==
   \/ \E a \in Attempts : AttemptStep(a)
@@ -509,7 +525,7 @@ Quiescent == ~ENABLED <<Busy>>_vars
 
 Done == Quiescent /\ UNCHANGED vars
 
-Next == Busy \/ (\E a \in Attempts : Stop(a)) \/ Done
+Next == Busy \/ (\E a \in Attempts : Stop(a) \/ RetireStopped(a)) \/ Done
 
 Spec == Init /\ [][Next]_vars
 
@@ -549,21 +565,5 @@ ResumeAdmits ==
   Quiescent =>
     \A a \in Attempts :
       owed[a] => attempt[a] \in {"done", "refused", "failed", "refusedClosed", "stopped"}
-
-(* ---- the temporal form, run by Live.cfg outside the shared runner ---------- *)
-
-FairSpec ==
-  /\ Spec
-  /\ \A a \in Attempts : WF_vars(AttemptStep(a))
-  /\ \A o \in Owners : WF_vars(OwnerStep(o))
-  /\ WF_vars(DeleterStep)
-
-AdmittedOrClosed(a) == attempt[a] \in {"work", "finishRead", "finishCas", "releaseRead",
-                                        "releaseCas", "done", "refused", "failed",
-                                        "refusedClosed", "stopped"}
-
-EventuallyQuiescent == <>Quiescent
-
-ResumeAdmitsLive == \A a \in Attempts : owed[a] ~> AdmittedOrClosed(a)
 
 ==============================================================================

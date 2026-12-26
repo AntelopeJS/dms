@@ -11,7 +11,7 @@ Each database round trip is one step, and TLC checks every order of those steps 
 
 - `TenantLifecycle.tla` holds the variables, the actions and the rules. Each condition carries a `file.ts:NN` comment; the module header says what `model.ts`, `lifecycle.ts` and `deleted.ts` stand for.
 - `Healthy.cfg` (no database fault) and `Faults.cfg` (database calls fail) are the full configurations. Each has a `.ci.cfg` twin, the CI configuration.
-- `Live.cfg` states `ResumeAdmits` as a temporal property. The shared runner does not read it (see the rules below).
+- `TenantLifecycleLive.tla` and its `Live.cfg` state `ResumeAdmits` as a temporal property. The shared runner does not read them (see the rules below).
 - `TenantLifecycle.map.mjs`, `chart-refusal.cfg` and `chart-barrier.cfg` are for reading results with `/statechart`.
 
 ## Run it
@@ -27,10 +27,10 @@ Java 11 or later comes from `$JAVA`, else `java` on PATH, else the `eclipse-temu
 
 | Configuration | Invocations, owners, faults | States (healthy, faults) | Wall time |
 | --- | --- | --- | --- |
-| CI (`<config>.ci.cfg`) | 2, 2, 0 for healthy; 2, 1, 1 for faults | 8,253,340, 871,440 | 48 s |
-| Full (`<config>.cfg`) | 2, 2, 0 for healthy; 2, 1, 2 for faults | 12,091,403, 1,814,530 | 47 s |
+| CI (`<config>.ci.cfg`) | 2, 2, 0 for healthy; 2, 1, 1 for faults | 10,489,089, 980,924 | 116 s |
+| Full (`<config>.cfg`) | 2, 2, 0 for healthy; 2, 1, 2 for faults | 15,054,951, 1,963,731 | 147 s |
 
-One run each, Docker Java 21, load near 40. The two-owner healthy run takes most of it.
+One run each, Docker Java 21, on an 8-core machine. The two-owner healthy run takes most of it.
 
 - Exit 0 means every rule that held still holds, and each finding still breaks with its recorded counterexample length.
 - Exit 1 means a rule changed. `BROKEN` names a rule that held and now breaks. `CHANGED` names a finding whose shortest counterexample changed length. `HOLDS` names a finding that no longer breaks. TLC's output is kept in a printed temporary folder. The run stops at the first configuration that changed.
@@ -58,17 +58,17 @@ Run `--full` when a change touches a file in the coverage record below, or this 
 
 `TypeOK` holds too. The numbers in brackets are the states of TLC's shortest counterexample, which `check.mjs` records per configuration.
 
-`FailureRetains` differs from the plan, which said a failed attempt blocks "until it is replayed". A replay is a new attempt with a new id, and no other attempt retires the failed one (`tenant-lifecycle.test.ts`, "retains failed invocations even when a separate replay succeeds"). So a failed attempt blocks deletion while its process runs, unless an operator retires it with `releaseTenantLifecycleAttempt`, by design. A deletion retires it once its process stopped (`Stop`, then `Retire`), since none of its writes is in flight then. The model has no operator, so `FailureRetains` holds for every attempt of a running process.
+`FailureRetains` differs from the plan, which said a failed attempt blocks "until it is replayed". A replay is a new attempt with a new id, and no other attempt retires the failed one (`tenant-lifecycle.test.ts`, "retains failed invocations even when a separate replay succeeds"). So a failed attempt blocks deletion while its process runs, unless an operator retires it with `releaseTenantLifecycleAttempt`, by design. Once its process stopped, none of its writes is in flight, so a deletion retires it (`Stop`, then `Retire`), and so does `retireStoppedTenantLifecycleAttempts` while the tenant stays in use (`Stop`, then `RetireStopped`). The model has no operator, so `FailureRetains` holds for every attempt of a running process.
 
 `ResumeAdmits` is a liveness rule stated as an invariant, because the shared runner checks invariants only. Under weak fairness every behaviour ends in a state where no step changes anything (`Quiescent`), and the rule asks for admission there, so an admission loop that spins breaks it too. It is not listed under `Faults`, where a database error may rightly refuse an attempt. `Init` starts some behaviours with no deletion to come, so closure cannot excuse a stuck attempt.
 
-`Live.cfg` checks both halves as real temporal properties, with weak fairness per actor: `<>Quiescent`, and `owed[a] ~> AdmittedOrClosed(a)`. Rerun it by hand after a change to the model, from a scratch copy of the `.tla` and `Live.cfg`, since it writes next to its input:
+`Live.cfg` checks both halves as real temporal properties, with weak fairness per actor: `<>Quiescent`, and `owed[a] ~> AdmittedOrClosed(a)`. Rerun it by hand after a change to the model, from a scratch copy of both `.tla` files and `Live.cfg`, since it writes next to its input:
 
 ```sh
-java -cp ~/.cache/antelopejs-formal/tla2tools-1.7.4.jar tlc2.TLC -config Live.cfg -deadlock TenantLifecycle.tla
+java -cp ~/.cache/antelopejs-formal/tla2tools-1.7.4.jar tlc2.TLC -config Live.cfg -deadlock TenantLifecycleLive.tla
 ```
 
-On the final model, TLC reports no error with 125,786 distinct states. It reports `Temporal properties were violated` on each of the four `ResumeAdmits` scratch changes in the last section. The shared runner cannot run this file, because it writes only `INVARIANT` lines into its config, so CI runs the invariant form.
+On the final model, TLC reports no error with 191,506 distinct states. It reports `Temporal properties were violated` on each of the four `ResumeAdmits` scratch changes in the last section. The shared runner cannot run this file, because it writes only `INVARIANT` lines into its config, so CI runs the invariant form.
 
 ## Findings on the code
 
@@ -111,7 +111,8 @@ Assert only what a caller observes: the answer, `observeTenantLifecycle`, and wh
 | `ResumeStart`, `ResumeRead`, `ResumeApplied`, `ResumeStale` and their faults | `model.resume` (model.ts:98-107) |
 | `CloseStart`, `CloseRead`, `CloseApplied`, `CloseStale`, `CloseReread` and their faults | `model.close` (model.ts:126-140), retried by a new call of `closeTenantLifecycleAdmission` (lifecycle.ts:159-163) |
 | `Stop` | a process that ends while it holds an admission, and takes no step afterwards |
-| `Retire` | `retireStoppedAttempts` (`packages/interface-dms/src/internal/stopped-holders.ts`), called by `closeTenantLifecycleAdmission` when `model.close` rejects |
+| `Retire`, `CloseAgain` | `retireStoppedAttempts` (`packages/interface-dms/src/internal/stopped-holders.ts`), called by `closeTenantLifecycleAdmission` when `model.close` rejects, then the close it calls again |
+| `RetireStopped` | `retireEachStoppedAttempt` (`stopped-holders.ts`), called by `retireStoppedTenantLifecycleAttempts` at any time, whatever the row's barrier and closure |
 | `deleter = "deleting"` | `cleanupTenantData` deletes after the close resolves (`packages/dms/src/hooks/tenant-deleted.ts:20-26`) |
 
 The sync commit is `0a3efc0f` on AntelopeJS/dms `campaign/integration`.
@@ -125,7 +126,7 @@ The model leaves out:
 - a writer that `work` does not await. `runTenantLifecycleOperation` asks every caller to await every effect, and the model trusts that: an attempt's effects end when its work settles. A detached write or a raw model write can overtake deletion, and only a review of the callers finds it.
 - what the barrier's owner does while it holds the barrier. `dms-saas` validates its inventory there, and `formal-guarded-plan-change` is the check for that.
 - the atomicity of `atomicMutation`. The model takes it from the database adapter, and the integration test "arbitrates simultaneous closure and admission on one revision" exercises it on MongoDB.
-- how a process is judged stopped. `Retire` takes it that only a stopped process is seen stopped, and that its database calls are over by then. A process that runs but cannot renew its `lifecycle_holders` row for `staleAfterMs` breaks that assumption, and no check sees it. `tenant-deletion-replicas.test.ts` runs the renewal on real processes.
+- how a process is judged stopped. `Retire` and `RetireStopped` take it that only a stopped process is seen stopped, and that its database calls are over by then. A process that runs but cannot renew its `lifecycle_holders` row for `staleAfterMs` breaks that assumption, and no check sees it. `tenant-deletion-replicas.test.ts` runs the renewal on real processes, and `tenant-lifecycle-stopped-servers.test.ts` covers slow reads.
 - a dropped `tenant_lifecycle` row. A new row would be open, and the docs forbid dropping it. `cleanupTenantData` leaves it in place.
 - the status boundary of `isClientErrorStatus` (lifecycle.ts:26). `WorkRefuses` and `WorkFails` are free choices, so no check sees such a change.
 - the operator. `releaseTenantLifecycleAttempt` (lifecycle.ts:146-153) retires an admission on the operator's word, which no rule can check. The model never calls it.
@@ -156,10 +157,11 @@ On a scratch copy of this folder, inside the repository so the runner resolves, 
 | `success-skips-finish`: delete the release after a success (`runTenantLifecycleOperation`): `WorkSucceeds` goes straight to `done` | `SuccessReleases` | `BROKEN SuccessReleases` | same |
 | `resume-clears-foreign-barrier`: `resume` drops the foreign-barrier test (model.ts:103): `ResumeRead` tests only `row.closed` | `BarrierStaysWithHolder` | `BROKEN BarrierStaysWithHolder` | same |
 | `retire-ignores-liveness`: `retireStoppedAttempts` skips `haveStopped` (stopped-holders.ts): `CloseReread` goes to `retire` whatever the state of the attempts | `FailureRetains` | `BROKEN FailureRetains` | same |
+| `retire-each-ignores-liveness`: `retireEachStoppedAttempt` retires whatever `holderJudge` answers (stopped-holders.ts): `RetireStopped` drops `Stopped({a})` | `FailureRetains` | `BROKEN FailureRetains` | same |
 | `pause-overwrites-barrier`: `pause` drops `state.barrierId` (model.ts:92): `PauseRead` drops `row.barrier # NoBarrier` | `BarrierStaysWithHolder` | `BROKEN BarrierStaysWithHolder` | same |
 | `finish-gives-up-success-path`: a success-path conflict keeps the admission: `FinishStale` ends at `done` | `SuccessReleases` | `BROKEN SuccessReleases` | same |
 
-Every scratch run exited 1, twice per configuration (the rows added with the retry ran once). `admit-without-revision` breaks four rules, so a run can name another.
+Every scratch run exited 1, twice per configuration (the rows added with the retry, and `retire-each-ignores-liveness`, ran once). `admit-without-revision` breaks four rules, so a run can name another.
 
 These scratch changes exit 0, so no rule in this folder catches them:
 
