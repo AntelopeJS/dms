@@ -56,7 +56,9 @@ interface ApexCore {
   resetSeries: (shouldUpdateChart: boolean) => void;
   updateOptions: VueApexChartsComponentMethods["updateOptions"];
   /** Apex's state: `animationEnded` is false while the chart is animating. */
-  w: RadiusFitState & { globals: { animationEnded: boolean } };
+  w: RadiusFitState & {
+    globals: { animationEnded: boolean; series: unknown[] };
+  };
 }
 
 interface ApexChartInstance {
@@ -266,13 +268,26 @@ function redrawIfResizedWhileAnimating() {
 }
 
 /**
+ * Whether Apex will report the end of the chart's animation. It does so from
+ * the line of the last series, which has none when its only point is its last.
+ */
+function reportsAnimationEnd({ w }: ApexCore): boolean {
+  const last = `.apexcharts-series[rel="${w.globals.series.length}"]`;
+  return !hostRef.value?.querySelector(
+    `${last}:not(:has(> path)) > .apexcharts-series-markers-wrap`,
+  );
+}
+
+/**
  * The host's own resize observer, in place of Apex's: a chart drawn at
  * another width than its host redraws, and a change of height alone, such as
  * the one a circular chart makes when it fits its box, redraws nothing. While
- * an animation runs the redraw waits for its end.
+ * an animation runs the redraw waits for its end, if Apex reports it.
  */
 function redrawIfResizedWhileIdle() {
-  if (chartRef.value?.chart?.w.globals.animationEnded !== true) return;
+  const chart = chartRef.value?.chart;
+  if (!chart) return;
+  if (!chart.w.globals.animationEnded && reportsAnimationEnd(chart)) return;
   redrawIfResizedWhileAnimating();
 }
 </script>
@@ -362,6 +377,11 @@ function redrawIfResizedWhileIdle() {
   .apexcharts-tooltip.apexcharts-tooltip
   .apexcharts-tooltip-marker::before {
   content: none;
+}
+.dms-apex
+  .apexcharts-series:not(:has(> path))
+  > .apexcharts-series-markers-wrap {
+  opacity: 1;
 }
 /* Donut centre label as a mono eyebrow (Apex has no text-transform). */
 .dms-apex .apexcharts-pie .apexcharts-datalabel-label {

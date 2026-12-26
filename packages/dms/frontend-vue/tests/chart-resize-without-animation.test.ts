@@ -33,28 +33,31 @@ class ControlledResizeObserver implements ResizeObserver {
   disconnect() {}
 }
 
-async function mountDonut(redrawOnWindowResize = true) {
+async function mountChart(
+  apexType: string,
+  series: number[] | { data: (number | null)[] }[],
+  options = {},
+) {
   const root = document.createElement("div");
   document.body.append(root);
   app = createApp(() =>
-    h(ApexChartHost, {
-      apexType: "donut",
-      height: 280,
-      options: {
-        chart: {
-          animations: { enabled: false },
-          redrawOnWindowResize,
-          events: { mounted, updated },
-        },
-        labels: ["Panels", "Batteries", "Inverters"],
-        legend: { position: "bottom" },
-      },
-      series: [5, 3, 2],
-    }),
+    h(ApexChartHost, { apexType, height: 280, options, series }),
   );
   app.mount(root);
   await vi.waitFor(() => expect(mounted).toHaveBeenCalled(), {
     timeout: 3000,
+  });
+}
+
+function mountDonut(redrawOnWindowResize = true) {
+  return mountChart("donut", [5, 3, 2], {
+    chart: {
+      animations: { enabled: false },
+      redrawOnWindowResize,
+      events: { mounted, updated },
+    },
+    labels: ["Panels", "Batteries", "Inverters"],
+    legend: { position: "bottom" },
   });
 }
 
@@ -109,6 +112,17 @@ it("redraws an unanimated chart drawn at another width than its host", async () 
 it("redraws a chart that opts out of window resizes when its host's width changes", async () => {
   drawnWidth = STALE_WIDTH;
   await mountDonut(false);
+  deliverResizes(1);
+  await vi.waitFor(() => expect(updated).toHaveBeenCalled(), { timeout: 3000 });
+});
+
+it("redraws a line chart whose last series draws no line (fails when it waits for the end of an animation Apex never reports)", async () => {
+  drawnWidth = STALE_WIDTH;
+  await mountChart(
+    "line",
+    [{ data: [12, 20, 42] }, { data: [null, null, 8] }],
+    { chart: { events: { mounted, updated } } },
+  );
   deliverResizes(1);
   await vi.waitFor(() => expect(updated).toHaveBeenCalled(), { timeout: 3000 });
 });
