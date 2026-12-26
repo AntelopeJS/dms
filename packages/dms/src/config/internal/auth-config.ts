@@ -93,12 +93,12 @@ export interface AuthConfig {
    * records the socket peer and ignores the header, which any caller can
    * write.
    *
-   * Count every hop between the browser and the API: the proxies in front of
-   * the frontend server (its `DMS_TRUSTED_PROXY_HOPS`), the frontend server
-   * itself, and each proxy between it and the API. Only requests that come
-   * through the frontend server may reach the API. Too low records a proxy
-   * address; too high trusts a client-supplied entry. Any value but a whole
-   * number of 0 or more counts as `0`, a text included.
+   * Count the frontend server and each proxy between it and the API, not the
+   * proxies in front of the frontend server: it counts those in its
+   * `DMS_TRUSTED_PROXY_HOPS` and sends the client's address alone. Only
+   * requests that come through the frontend server may reach the API. Too low
+   * records a proxy address; too high trusts a client-supplied entry. Any
+   * value but a whole number of 0 or more counts as `0`, a text included.
    */
   trustedProxies?: number;
   /**
