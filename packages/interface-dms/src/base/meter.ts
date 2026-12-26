@@ -67,9 +67,15 @@ export interface MeterProps extends BaseComponentProps {
   valueLabel?: BlockText;
   /** Fill tone of a single value. Defaults to `primary`. */
   tone?: MeterTone;
-  /** Percent of `max` from which the fill turns warning. */
+  /**
+   * Percent of `max` from which the fill turns warning. With `segments`, only
+   * the written amount changes its color.
+   */
   warnAt?: number;
-  /** Percent of `max` from which the fill turns error. */
+  /**
+   * Percent of `max` from which the fill turns error. With `segments`, only the
+   * written amount changes its color.
+   */
   errorAt?: number;
   /** Defaults to `sm`. */
   size?: MeterSize;

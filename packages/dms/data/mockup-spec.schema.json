@@ -14446,6 +14446,7 @@
                           }
                         }
                       ],
+                      "description": "The button that opens the creation form. Needs the `new` route.",
                       "default": true
                     },
                     "edit": {
@@ -14470,6 +14471,7 @@
                           }
                         }
                       ],
+                      "description": "Opens the edit form of a row. Needs the `edit` route.",
                       "default": true
                     },
                     "delete": {
@@ -14494,6 +14496,7 @@
                           }
                         }
                       ],
+                      "description": "Deletes a row after a confirmation. Needs the `delete` route.",
                       "default": true
                     },
                     "details": {
@@ -14542,6 +14545,7 @@
                           }
                         }
                       ],
+                      "description": "Opens the creation form filled in from the row. Needs the `add` permission.",
                       "default": true
                     },
                     "archive": {
@@ -14566,7 +14570,7 @@
                           }
                         }
                       ],
-                      "description": "Offered while ghost delete is on.",
+                      "description": "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
                       "default": true
                     },
                     "restore": {
@@ -14591,7 +14595,7 @@
                           }
                         }
                       ],
-                      "description": "Offered while ghost delete is on.",
+                      "description": "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
                       "default": true
                     },
                     "copyLink": {
@@ -14616,6 +14620,7 @@
                           }
                         }
                       ],
+                      "description": "Copies a link that opens the row. Needs the `view` permission.",
                       "default": true
                     },
                     "hasSelection": {
@@ -14911,7 +14916,7 @@
                       "id"
                     ]
                   },
-                  "description": "The displays the user can switch between, in order. Left out, the table, plus the board and the grouped rows when they are set."
+                  "description": "The displays the user can switch between. The table opens in the first one, unless a default display is set. Left out, the table, plus the board and the grouped rows when they are set."
                 },
                 "defaultDisplay": {
                   "type": "string",

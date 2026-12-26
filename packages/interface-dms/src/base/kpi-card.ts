@@ -30,7 +30,11 @@ export interface KpiCardProps extends BaseComponentProps {
    * translated.
    */
   title: string;
-  /** "stat" = compact DMS look: mono uppercase label, bare icon. */
+  /**
+   * "stat" = compact DMS look: mono uppercase label, bare icon. It has no
+   * line under the figure, so `description`, `compareLabel` and the `caption`
+   * of the answer do not show.
+   */
   variant?: "default" | "stat";
   /**
    * Line under the value. `compareLabel` takes its place while a comparison

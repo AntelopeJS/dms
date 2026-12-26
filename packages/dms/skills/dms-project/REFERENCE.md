@@ -20,7 +20,7 @@ Put secrets/per-deploy values in `envOverrides` (a framework feature); per-envir
 
 | Task | Skill / doc |
 | --- | --- |
-| Pages, TableViews, the component builders | **dms-pages** (`https://dms.antelopejs.com/docs/building/pages-and-components`, `docs/04.components/`) |
+| Pages, TableViews, the component builders | **dms-pages** (`https://dms.antelopejs.com/docs/building/pages-and-components`, `https://dms.antelopejs.com/docs/components/overview`) |
 | Auth on pages/routes, permissions, tenants | **dms-auth** (`docs/03.auth-and-tenancy/`) |
 | Hooks, notifications, realtime, replayable jobs, automation nodes, HTML render, export jobs | `https://dms.antelopejs.com/docs/building/backend-services` |
 | Custom Vue in your `frontend-vue/` module | `https://dms.antelopejs.com/docs/frontend/frontend-modules`, `https://dms.antelopejs.com/docs/extending-the-dashboard/custom-component` |

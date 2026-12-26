@@ -48,21 +48,31 @@ const rowActionOption = (
 
 /** @internal The builder schema of a table view's `rowActions`. */
 export const rowActionsSchema = z.object({
-  add: rowActionOption("Adding data", 1),
-  edit: rowActionOption("Editing data", 2),
-  delete: rowActionOption("Deleting data", 3),
+  add: rowActionOption("Adding data", 1, {
+    note: "The button that opens the creation form. Needs the `new` route.",
+  }),
+  edit: rowActionOption("Editing data", 2, {
+    note: "Opens the edit form of a row. Needs the `edit` route.",
+  }),
+  delete: rowActionOption("Deleting data", 3, {
+    note: "Deletes a row after a confirmation. Needs the `delete` route.",
+  }),
   details: rowActionOption("View details", 6, {
     offered: false,
     note: "Offered while editing is off: editing already opens the row.",
   }),
-  duplicate: rowActionOption("Duplicate", 7),
+  duplicate: rowActionOption("Duplicate", 7, {
+    note: "Opens the creation form filled in from the row. Needs the `add` permission.",
+  }),
   archive: rowActionOption("Archive", 8, {
-    note: "Offered while ghost delete is on.",
+    note: "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
   }),
   restore: rowActionOption("Restore", 9, {
-    note: "Offered while ghost delete is on.",
+    note: "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
   }),
-  copyLink: rowActionOption("Copy link", 10),
+  copyLink: rowActionOption("Copy link", 10, {
+    note: "Copies a link that opens the row. Needs the `view` permission.",
+  }),
   hasSelection: ui(
     z
       .boolean()

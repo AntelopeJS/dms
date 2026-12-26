@@ -108,7 +108,8 @@ export interface ChartCardBuilderOptions extends ChartCardProps {
   /**
    * A chart block, such as `ChartArea()`. The card gives it its series, its
    * value format, its currency and its unit, so the chart's own `fetchUrl` is
-   * not read.
+   * not read. It is the child `chart` of the card, with a permission of its
+   * own.
    */
   chart: Component;
 }

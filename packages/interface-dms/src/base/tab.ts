@@ -47,7 +47,8 @@ export interface TabItem {
   label: string;
   /**
    * The tab's id: the slot its children render into, and the name the URL
-   * gives it under `persistState` (`?tab=<slot>`).
+   * gives it under `persistState` (`?tab=<slot>`). A tab shows one child: when
+   * two name the same slot, only the last one shows, so put them in a `VStack`.
    */
   slot: string;
   /** Drawn before the label. It wins over `avatar`. */

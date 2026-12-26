@@ -423,7 +423,8 @@ export interface CalendarPropose {
 
 /**
  * What `propose.url` answers: the new event the form opens with. A route with
- * nothing to propose answers a 404 with its message, which the calendar shows.
+ * nothing to propose answers a 404 whose body holds a sentence in `text`, which
+ * the calendar shows. It reads `message` as a translation key.
  *
  * @experimental
  */
@@ -559,7 +560,11 @@ export interface CalendarSavedEvent extends CalendarEvent {
  * that is neither refused nor in conflict counts as written.
  */
 export interface CalendarSaveResponse extends BlockSaveResponse<CalendarEvent> {
-  /** The events that the route wrote. They replace the events of the same ids. */
+  /**
+   * The events that the route wrote, each once and in its last state: the
+   * calendar draws an event answered twice two times. They replace the events
+   * of the same ids.
+   */
   events?: CalendarSavedEvent[];
   /** The ids of the events that are gone, deleted or removed by the change. */
   removed?: string[];

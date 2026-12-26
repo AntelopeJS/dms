@@ -45,9 +45,9 @@ export interface KeyValueListItem {
   /**
    * Raw value: an ISO date for `date`, a number for `money` (in minor units
    * unless `unit` says `"major"`). A
-   * `ComposedText` is composed in the reader's language and drawn as text,
-   * whatever the `type` — its parameters already say how each value is
-   * written.
+   * `ComposedText` is composed in the reader's language and drawn as text, or
+   * as a pill when the `type` is `status`. The other types do not change it:
+   * its parameters already say how each value is written.
    */
   value?: BlockText | number | null;
   /** How the value is drawn. Defaults to `text`. */
@@ -118,7 +118,7 @@ const KEY_VALUE_LIST_DEFAULTS = { card: true, columns: 1 } as const;
  *   items: [
  *     { label: "Plan", value: "Business" },
  *     { label: "Status", value: "Past due", type: "status", tone: "error" },
- *     { label: "Next invoice", value: 588, type: "money" },
+ *     { label: "Next invoice", value: 58800, type: "money" },
  *   ],
  * })
  * ```

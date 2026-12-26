@@ -53,7 +53,7 @@ export interface FieldRowProps extends BaseComponentProps {
 export const SECTION_BADGE_SLOT = "badge";
 /** Slot a child fills right of the section's heading (a section-level action). */
 export const SECTION_TRAIL_SLOT = "trail";
-/** Slot a child fills in the muted band at the bottom of the card. */
+/** Slot a child fills in the muted band at the bottom of the card. Not drawn with `card: false`. */
 export const SECTION_FOOTER_SLOT = "footer";
 
 const SECTION_COMPONENT_NAME = "dms-section-block";

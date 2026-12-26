@@ -163,7 +163,8 @@ export interface TableViewOptions<
    * Default filters to apply when the table view is opened. Each shows as a
    * chip of the filters row: the user can change its value, which the DMS keeps
    * for them, but not remove it. One without a `value` opens the filters row,
-   * for the user to fill it in.
+   * for the user to fill it in. Name a `filterable` column: registration does
+   * not check it, and the list route ignores a filter on any other column.
    */
   defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
   /**
@@ -302,8 +303,8 @@ export interface TableViewOptions<
    */
   card?: TableViewCardOptions;
   /**
-   * The displays this table view offers, in the switcher's order. Left out,
-   * the table view offers the built-in `table` alone; listed, it offers
+   * The displays this table view offers. It opens in the first one, unless
+   * `defaultDisplay` names another. Left out, the table view offers the built-in `table` alone; listed, it offers
    * exactly these, so the grid is kept by listing `{ id: "table" }`. Offering
    * `{ id: "cards" }` also opens phones on the cards unless `mobileDisplay`
    * names another display. The `kanban` and `grouped` options add their

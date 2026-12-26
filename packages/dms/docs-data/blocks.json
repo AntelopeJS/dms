@@ -33665,6 +33665,7 @@
                 }
               ],
               "default": true,
+              "description": "The button that opens the creation form. Needs the `new` route.",
               "ui": {
                 "label": "Adding data",
                 "order": 1,
@@ -33704,6 +33705,7 @@
                 }
               ],
               "default": true,
+              "description": "Opens the edit form of a row. Needs the `edit` route.",
               "ui": {
                 "label": "Editing data",
                 "order": 2,
@@ -33743,6 +33745,7 @@
                 }
               ],
               "default": true,
+              "description": "Deletes a row after a confirmation. Needs the `delete` route.",
               "ui": {
                 "label": "Deleting data",
                 "order": 3,
@@ -33822,6 +33825,7 @@
                 }
               ],
               "default": true,
+              "description": "Opens the creation form filled in from the row. Needs the `add` permission.",
               "ui": {
                 "label": "Duplicate",
                 "order": 7,
@@ -33861,7 +33865,7 @@
                 }
               ],
               "default": true,
-              "description": "Offered while ghost delete is on.",
+              "description": "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
               "ui": {
                 "label": "Archive",
                 "order": 8,
@@ -33901,7 +33905,7 @@
                 }
               ],
               "default": true,
-              "description": "Offered while ghost delete is on.",
+              "description": "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
               "ui": {
                 "label": "Restore",
                 "order": 9,
@@ -33941,6 +33945,7 @@
                 }
               ],
               "default": true,
+              "description": "Copies a link that opens the row. Needs the `view` permission.",
               "ui": {
                 "label": "Copy link",
                 "order": 10,
@@ -34854,7 +34859,7 @@
             }
           },
           "optional": true,
-          "description": "The displays the user can switch between, in order. Left out, the table, plus the board and the grouped rows when they are set.",
+          "description": "The displays the user can switch between. The table opens in the first one, unless a default display is set. Left out, the table, plus the board and the grouped rows when they are set.",
           "ui": {
             "label": "Displays",
             "group": "advanced"

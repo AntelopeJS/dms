@@ -51,7 +51,8 @@ export interface GuardOptions {
   when?: GuardCondition;
   /**
    * Dot path of the value `empty` checks (`calls`, `summary.calls`). Without
-   * it, `empty` checks the whole answer.
+   * it, `empty` checks the whole answer. A whole answer of `null` shows the
+   * children, as while the route loads.
    */
   field?: string;
   /**
