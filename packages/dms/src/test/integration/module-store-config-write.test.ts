@@ -1,30 +1,26 @@
 import { chmod, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { setTimeout } from "node:timers/promises";
 import type { ModuleDeclaration } from "@antelopejs/interface-core/modules";
-import type { JsonValue } from "@antelopejs/interface-dms/json";
-import axios, { type AxiosInstance } from "axios";
+import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { parseAuthBody } from "../helpers/auth";
 import { parseBody } from "../helpers/parse-body";
 import { recordNpm, type RecordingNpm } from "../helpers/recording-npm";
 import { REPLICA_SECRET, ReplicaProcess } from "../helpers/replica-process";
+import {
+  publishReleases,
+  RANGE,
+  runStoreOperation,
+  signInStoreOwner,
+} from "../helpers/store-platform";
 
 const BOOT_TIMEOUT_MS = 240_000;
 const OPERATION_TIMEOUT_MS = 60_000;
-const POLL_MS = 100;
 const NO_PROVISIONING_HOLD_MS = 0;
-const HTTP_OK = 200;
 const READ_ONLY = 0o444;
 const SETUP_TOKEN = "store-config-write-setup-token-0123456789";
-const OWNER = { email: "owner@store.test", password: "StorePassw0rd!" };
-const LISTING = "/dms/store/listing";
 const INTERFACE = "@antelopejs/interface-dms";
-const INSTALLED = "1.0.0";
-const LATEST = "1.1.0";
-const RANGE = "^1.0.0";
 
 /** The catalog module each operation runs on, all in one platform. */
 const TARGETS = {
@@ -52,10 +48,6 @@ exports.start = () => writeFileSync(report, JSON.stringify({ version, config }))
 exports.stop = () => rmSync(report);
 `;
 
-const ListingBody = z.object({
-  busy: z.boolean(),
-  modules: z.array(z.object({ id: z.string(), error: z.string().optional() })),
-});
 const ManifestBody = z.object({
   modules: z.array(z.object({ name: z.string() })),
 });
@@ -92,34 +84,6 @@ const DECLARED = {
   saas: declared(TARGETS.uninstall),
 };
 
-async function publishReleases(npm: RecordingNpm): Promise<void> {
-  const dependencies = { [INTERFACE]: "*" };
-  for (const name of PACKAGES) {
-    for (const version of [INSTALLED, LATEST]) {
-      await npm.publish(
-        {
-          name,
-          version,
-          main: "index.js",
-          packageManager: "npm@10.0.0",
-          dependencies,
-        },
-        { "index.js": REPORTING_MODULE },
-      );
-    }
-  }
-  await npm.answer(
-    Object.fromEntries(
-      PACKAGES.flatMap((name): [string, JsonValue][] => [
-        [`${name}@latest`, { version: LATEST, dependencies }],
-        [`${name}@${RANGE}`, INSTALLED],
-        [`${name}@^${LATEST}`, LATEST],
-      ]),
-    ),
-    0,
-  );
-}
-
 for (const { title, builtByFunction, reason } of UNWRITABLE) {
   describe(`[integration] module store with ${title}`, function () {
     this.timeout(OPERATION_TIMEOUT_MS);
@@ -132,7 +96,9 @@ for (const { title, builtByFunction, reason } of UNWRITABLE) {
     before(async function () {
       this.timeout(BOOT_TIMEOUT_MS);
       npm = await recordNpm();
-      await publishReleases(npm);
+      await publishReleases(npm, PACKAGES, REPORTING_MODULE, {
+        [INTERFACE]: "*",
+      });
       reports = await mkdtemp(path.join(tmpdir(), "dms-store-reports-"));
       replica = await ReplicaProcess.start(
         `store-config-write-${builtByFunction}`,
@@ -146,22 +112,7 @@ for (const { title, builtByFunction, reason } of UNWRITABLE) {
       await replica.started();
       if (!builtByFunction) await chmod(replica.configFile, READ_ONLY);
 
-      owner = axios.create({
-        baseURL: replica.baseUrl,
-        validateStatus: () => true,
-        headers: { "x-antelopejs-namespace": "default" },
-      });
-      const registered = await owner.post("/api/onboarding/register", {
-        ...OWNER,
-        firstName: "Store",
-        lastName: "Owner",
-        setupToken: SETUP_TOKEN,
-      });
-      expect(registered.status, JSON.stringify(registered.data)).to.equal(
-        HTTP_OK,
-      );
-      const session = parseAuthBody(await owner.post("/api/auth/login", OWNER));
-      owner.defaults.headers.common.Authorization = `Bearer ${session.access_token}`;
+      owner = await signInStoreOwner(replica.baseUrl, SETUP_TOKEN);
     });
 
     after(async () => {
@@ -194,26 +145,11 @@ for (const { title, builtByFunction, reason } of UNWRITABLE) {
       };
     }
 
-    async function settledError(id: string): Promise<string | undefined> {
-      for (;;) {
-        const listing = parseBody(ListingBody, await owner.get(LISTING));
-        if (!listing.busy) {
-          return listing.modules.find((module) => module.id === id)?.error;
-        }
-        await setTimeout(POLL_MS);
-      }
-    }
-
     for (const [kind, id] of Object.entries(TARGETS)) {
       it(`leaves the platform as it was after a failed ${kind} and says why the file could not be written (fails when the rollback stops on the write's own error, or leaves what the ${kind} loaded or stopped)`, async () => {
         const before = await platform();
 
-        const accepted = await owner.post(`/dms/store/${kind}`, { id });
-        expect(accepted.status, JSON.stringify(accepted.data)).to.equal(
-          HTTP_OK,
-        );
-
-        const error = await settledError(id);
+        const error = await runStoreOperation(owner, kind, id);
 
         expect(await platform()).to.deep.equal(before);
         expect(error).to.match(reason);

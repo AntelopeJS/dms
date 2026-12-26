@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { bin } from "@antelopejs/core/package.json";
-import type { ModuleDeclaration } from "@antelopejs/interface-core/modules";
+import type { AntelopeModuleConfig } from "@antelopejs/interface-core/config";
 import { setTimeout } from "node:timers/promises";
 import { z } from "zod";
 import {
@@ -67,7 +67,9 @@ type ReplicaDatabase =
 export type ReplicaOptions = ReplicaDatabase & {
   env?: Record<string, string>;
   /** Entries of its config's `modules`, besides the ones every replica loads. */
-  modules?: Record<string, ModuleDeclaration>;
+  modules?: Record<string, AntelopeModuleConfig>;
+  /** Its config's `envOverrides`. */
+  envOverrides?: Record<string, string[]>;
   /** Its config is what a function returns, not an object. */
   builtByFunction?: boolean;
 };
@@ -159,6 +161,7 @@ function projectConfig(
       },
       ...options.modules,
     },
+    envOverrides: options.envOverrides,
   };
 }
 

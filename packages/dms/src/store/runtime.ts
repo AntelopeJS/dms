@@ -10,6 +10,7 @@ import {
   StopModule,
 } from "@antelopejs/interface-core/modules";
 import { removeFrontendModulesUnder } from "./internal/frontend/frontend-modules";
+import type { StartDefinition } from "./declarations";
 import type { ModuleSourceKind, RuntimeModule } from "./types";
 
 const PACKAGE_SOURCE_TYPE = "package";
@@ -46,10 +47,9 @@ const PackageManifestSchema = z.object({
 type PackageManifest = z.infer<typeof PackageManifestSchema>;
 
 /** What the store loads: a catalog package, at a version range. */
-export interface StoreModuleLoad {
+export interface StoreModuleLoad extends StartDefinition {
   package: string;
   range: string;
-  config?: unknown;
 }
 
 /**
@@ -176,6 +176,8 @@ export async function loadStoreModule(
           version: load.range,
         },
         config: load.config ?? {},
+        importOverrides: load.importOverrides,
+        disabledExports: load.disabledExports,
       },
       true,
     );

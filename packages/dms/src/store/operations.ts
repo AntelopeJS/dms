@@ -16,6 +16,7 @@ import {
   packageDeclaration,
   removeDeclaration,
   saveDeclaration,
+  startDefinition,
 } from "./declarations";
 import {
   assertFrontendSupports,
@@ -34,7 +35,6 @@ import {
   loadStoreModule,
   packageRuntimeId,
   pinnedDefinition,
-  type StoreModuleLoad,
   unloadStoreModule,
 } from "./runtime";
 import type {
@@ -114,17 +114,17 @@ function describeError(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-async function load(
-  context: OperationContext,
-  range: string,
-  config?: StoreModuleLoad["config"],
-): Promise<void> {
+/** Loads the module at `range`, with the rest of what its entry gives a start. */
+async function load(context: OperationContext, range: string): Promise<void> {
   setStep("load");
+  const entry = context.declaration
+    ? await startDefinition(context.key)
+    : undefined;
   context.loadStarted = true;
   await loadStoreModule(context.key, {
+    ...entry,
     package: context.catalogEntry.package,
     range,
-    config,
   });
   removedLayers.delete(context.id);
 }
@@ -217,13 +217,13 @@ async function runUpdate(context: OperationContext): Promise<void> {
   );
   const range = caretRange(release);
   await unload(context);
-  if (!declaration.disabled) await load(context, range, declaration.config);
+  if (!declaration.disabled) await load(context, range);
   await save(context, declarationFor(context, range));
 }
 
 async function runEnable(context: OperationContext): Promise<void> {
   const declaration = requireDeclaration(context);
-  await load(context, declaration.range, declaration.config);
+  await load(context, declaration.range);
   await save(context, { disabled: undefined });
 }
 
@@ -243,7 +243,7 @@ async function runApply(context: OperationContext): Promise<void> {
   const declaration = requireDeclaration(context);
   const live = isLive(await describeRuntimeModule(context.key));
   if (!declaration.disabled && !live) {
-    await load(context, declaration.range, declaration.config);
+    await load(context, declaration.range);
   }
   if (declaration.disabled && live) await unload(context);
 }
