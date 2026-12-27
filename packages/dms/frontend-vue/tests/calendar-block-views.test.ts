@@ -425,6 +425,14 @@ describe("the .ics export of what the calendar shows", () => {
     expect(text).toContain("SUMMARY:Backend sync\r\n");
   });
 
+  it("ends a line where a paragraph or a break of an HTML description ends; fails on an export that joins the last word of one to the first of the next", async () => {
+    const text = await exported({
+      ...SPRINT,
+      description: "<p>Bring a laptop</p><p>Room 4<br>Floor 2</p>",
+    });
+    expect(text).toContain("DESCRIPTION:Bring a laptop\\nRoom 4\\nFloor 2\r\n");
+  });
+
   it("writes every line break of a value as text, a lone carriage return too; fails on a value that ends its line", async () => {
     const text = await exported({
       ...SPRINT,
