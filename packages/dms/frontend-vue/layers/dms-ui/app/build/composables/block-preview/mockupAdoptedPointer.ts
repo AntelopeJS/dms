@@ -1,3 +1,4 @@
+import { type Ref, watch } from "vue";
 import { nodeAt, pointersOfId } from "../../utils/mockupSpec";
 import type { MockupAdoption } from "./useMockupSpec";
 
@@ -26,4 +27,24 @@ export function isSameNode(adopted: MockupAdoption, pointer: string): boolean {
   return before.id === undefined || after.id === undefined
     ? JSON.stringify(before) === JSON.stringify(after)
     : before.id === after.id;
+}
+
+/**
+ * Keeps `pointer` on the node it names through each of `changes`, such as the
+ * editor's adoptions, and clears it once that node is gone or cannot be told
+ * from the others.
+ */
+export function followNode(
+  changes: Readonly<Ref<MockupAdoption | undefined>>,
+  pointer: Ref<string | undefined>,
+): void {
+  watch(
+    changes,
+    (change) => {
+      const at = pointer.value;
+      if (!change || !at || isSameNode(change, at)) return;
+      pointer.value = followedPointer(change, at);
+    },
+    { flush: "sync" },
+  );
 }

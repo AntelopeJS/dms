@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
-import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import type {
+  MockupSpecDocument,
+  MockupSpecNode,
+} from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   flush,
   mockupState,
@@ -48,6 +51,10 @@ async function settle(): Promise<void> {
 async function convertAs(name: string): Promise<void> {
   find("[data-dms-design-to-create-convert]")?.click();
   await flush();
+  await nameAndSubmit(name);
+}
+
+async function nameAndSubmit(name: string): Promise<void> {
   const input = find("[data-dms-mockup-convert-name]");
   if (!(input instanceof HTMLInputElement)) throw new Error("no name input");
   input.value = name;
@@ -100,6 +107,37 @@ describe("Convert a sketch from the Design system tab", () => {
         '[data-dms-project-composition="loyalty-banner"] [data-dms-project-composition-pending]',
       ),
     ).not.toBeNull();
+  });
+
+  it("converts the sketch its dialog was opened on when the AI adds a block above it meanwhile (fails when it sends the block that took its place)", async () => {
+    const sketch = { ...SKETCH, id: "club" };
+    const theAIWrites = async (...tree: MockupSpecNode[]) => {
+      runtime.file.spec = {
+        version: 1,
+        pages: [{ id: "orders", title: "Orders", tree }],
+      };
+      runtime.file.version += 1;
+      await viewer.publish(
+        "state",
+        mockupState({ revision: runtime.file.version }),
+      );
+      await settle();
+    };
+    await theAIWrites({ id: "revenue", type: "KpiCard" }, sketch);
+    find("[data-dms-design-to-create-convert]")?.click();
+    await flush();
+    await theAIWrites(
+      { id: "new", type: "KpiCard" },
+      { id: "revenue", type: "KpiCard" },
+      sketch,
+    );
+    await nameAndSubmit("loyalty-banner");
+
+    expect(
+      runtime.authFetch.mock.calls.find(
+        ([url, init]) => url === COMPONENTS_URL && init?.method,
+      )?.[1]?.body,
+    ).toEqual({ component: "loyalty-banner", node: sketch });
   });
 
   it("hands the composition to compose to the assistant only on a click, else shows the prompt to copy (fails when the agent starts on its own or the click is lost without an assistant)", async () => {

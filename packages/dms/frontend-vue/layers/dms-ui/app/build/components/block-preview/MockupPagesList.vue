@@ -6,6 +6,7 @@ import type { MockupPageBuild } from "../../utils/mockupBuilt";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
   groupSections,
+  moveAmongListed,
   pageCategory,
   type MockupSectionEdit,
 } from "../../utils/mockupSections";
@@ -14,7 +15,6 @@ import {
   pageForest,
   SPEC_PAGE_KEYS,
   specPagePlace,
-  topMoveIndex,
 } from "../../utils/mockupPageTree";
 import type { MockupSpecPage } from "../../utils/mockupSpec";
 import { displayTitle } from "../../utils/mockupTitles";
@@ -63,19 +63,9 @@ const sections = computed(() =>
 
 /** A move among the top pages a section lists, written as a move among all its pages. */
 function writeSection(edit: MockupSectionEdit): void {
-  if (edit.kind !== "movePageTo") {
-    emit("section", edit);
-    return;
-  }
-  const others =
-    groupSections(
-      props.categories,
-      props.pages.filter((page) => page.id !== edit.page),
-      pageCategory,
-    ).find((section) => (section.category?.id ?? null) === edit.category)
-      ?.pages ?? [];
-  const roots = others.filter((page) => forest.value.roots.includes(page));
-  emit("section", { ...edit, index: topMoveIndex(others, roots, edit.index) });
+  const { roots } = forest.value;
+  const isRoot = (page: MockupSpecPage) => roots.includes(page);
+  emit("section", moveAmongListed(edit, props.categories, props.pages, isRoot));
 }
 const hasCategories = computed(() => props.categories.length > 0);
 const home = computed(() => props.pages[0]?.id);

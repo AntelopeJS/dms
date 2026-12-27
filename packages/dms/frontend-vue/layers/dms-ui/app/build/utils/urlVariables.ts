@@ -33,19 +33,20 @@ interface TokenEncoding {
 
 const keepValue: EncodeValue = (value) => value;
 
-const encodeParam: EncodeValue = (value) => {
+/** A route parameter as the page names it: it is read from the path, which holds it percent-encoded. */
+const decodeParam: EncodeValue = (value) => {
   try {
-    return encodeURIComponent(decodeURIComponent(value));
+    return decodeURIComponent(value);
   } catch {
-    return encodeURIComponent(value);
+    return value;
   }
 };
 
 const URL_ENCODING: TokenEncoding = {
-  param: encodeParam,
+  param: (value) => encodeURIComponent(decodeParam(value)),
   query: encodeURIComponent,
 };
-const TEXT_ENCODING: TokenEncoding = { param: keepValue, query: keepValue };
+const TEXT_ENCODING: TokenEncoding = { param: decodeParam, query: keepValue };
 
 function fillRouteTokens(
   text: string,
@@ -114,8 +115,8 @@ export function resolveUrlVariables(
 }
 
 /**
- * A plain value (not a URL) with its route tokens filled as they are, without
- * encoding, or `undefined` while one is left: a submit default such as
+ * A plain value (not a URL) with its route tokens filled with their values,
+ * not percent-encoded, or `undefined` while one is left: a submit default such as
  * `{{query.status}}` is a field value.
  */
 export function resolveTextVariables(

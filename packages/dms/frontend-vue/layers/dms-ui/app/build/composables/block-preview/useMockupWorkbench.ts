@@ -1,8 +1,7 @@
-import { watchDebounced } from "@vueuse/core";
 import { computed, ref, shallowRef, type Ref, watch, watchEffect } from "vue";
-import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import { buildCanvasCards } from "../../utils/designComposition";
 import type { MockupWidth } from "../../utils/mockup";
+import { followNode } from "./mockupAdoptedPointer";
 import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
 import { useMockupBuild } from "./useMockupBuild";
@@ -34,17 +33,10 @@ import { useMockupViewerActivation } from "./useMockupViewerActivation";
 import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useMockupViewerPages } from "./useMockupViewerPages";
+import { useSettledPreviewVariables } from "./useSettledPreviewVariables";
 import { useWorkbenchVersions } from "./useWorkbenchVersions";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
-
-/**
- * How long the previews wait for a change being made to settle before they
- * are posted its variables, and the longest they wait during a drag: each
- * post draws every live frame again and re-keys the Overview's captures.
- */
-export const PREVIEW_POST_DEBOUNCE_MS = 60;
-export const PREVIEW_POST_MAX_WAIT_MS = 150;
 
 interface WorkbenchOptions {
   name: string;
@@ -81,6 +73,8 @@ function useWorkbenchMockup(
   const width = ref<MockupWidth>(options.initialWidth ?? "desktop");
   const replacing = ref<string>();
   const converting = ref<string>();
+  followNode(editor.adoption, replacing);
+  followNode(editor.adoption, converting);
   const showsShortcuts = ref(false);
   const ownAgentDraft = useMockupOwnAgentDraft().take(options.name);
   const showsAgent = ref(ownAgentDraft !== undefined);
@@ -211,22 +205,7 @@ function useWorkbenchEditing(
     isHeld: locks.isHeld,
     holders: locks.holders,
   });
-  const previewVariables = shallowRef<PreviewVariables>({});
-  const isDesignRead = computed(() => design.status.value !== "loading");
-  watch(isDesignRead, () => {
-    previewVariables.value = design.previewVariables.value;
-  });
-  watchDebounced(
-    design.previewVariables,
-    (variables) => {
-      if (
-        JSON.stringify(variables) !== JSON.stringify(previewVariables.value)
-      ) {
-        previewVariables.value = variables;
-      }
-    },
-    { debounce: PREVIEW_POST_DEBOUNCE_MS, maxWait: PREVIEW_POST_MAX_WAIT_MS },
-  );
+  const { previewVariables, isDesignRead } = useSettledPreviewVariables(design);
   const overview = useMockupOverview({
     name: options.name,
     isOpen: computed(() => mockup.isOverview.value && mode.value === "pages"),
@@ -418,7 +397,8 @@ function useWorkbenchCanvas(
     onPosted: activation.posted,
     onTenant: mockup.pickTenant,
     onModules: mockup.openStore,
-    onSectionEdit: (edit) => sections.write(edit),
+    onSectionEdit: (edit) =>
+      sections.writeListed(edit, navigation.value.sections),
     onEscape: () =>
       shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
   });

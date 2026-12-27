@@ -29,7 +29,7 @@ import {
 import type { MockupCatalog } from "./useMockupCatalog";
 import { useLayerDragging, type LayerDragging } from "./useLayerDragging";
 import { useMockupLayout, type MockupSelectedBox } from "./useMockupLayout";
-import { followedPointer, isSameNode } from "./mockupAdoptedPointer";
+import { followNode } from "./mockupAdoptedPointer";
 import {
   useMockupDragging,
   useMockupPlacing,
@@ -164,18 +164,10 @@ function watchSelection(
       selection.value = undefined;
     }
   });
-  watch(
-    options.editor.adoption,
-    (adopted) => {
-      text.value = undefined;
-      const pointer = selection.value;
-      if (!adopted || !pointer) return;
-      if (!isSameNode(adopted, pointer)) {
-        selection.value = followedPointer(adopted, pointer);
-      }
-    },
-    { flush: "sync" },
-  );
+  watch(options.editor.adoption, () => (text.value = undefined), {
+    flush: "sync",
+  });
+  followNode(options.editor.adoption, selection);
 }
 
 /** Wires edit mode: every action becomes one reducer edit, whose result picks the selection. */

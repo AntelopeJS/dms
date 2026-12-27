@@ -15,6 +15,9 @@ const PORT = /^\d{1,5}$/;
 /** The characters a database name cannot hold: the driver reads the name with `decodeURI`, which keeps them encoded. */
 const UNWRITABLE_DATABASE = /[?#]/;
 
+/** URL parameters, in the order written: one may be repeated, as `readPreferenceTags` is. */
+type UrlOptions = readonly (readonly [name: string, value: string])[];
+
 /** How to reach a database, field by field. `options` holds the URL parameters no field covers. */
 export interface ConnectionFields {
   host: string;
@@ -25,7 +28,7 @@ export interface ConnectionFields {
   user: string;
   password: string;
   ssl: boolean;
-  options: Record<string, string>;
+  options: UrlOptions;
 }
 
 /** Why a typed URL cannot be connected, before anything is sent. */
@@ -60,13 +63,22 @@ export function connectionId(name: string): string {
 function sslFromMode(
   mode: string | undefined,
 ): Pick<ConnectionFields, "ssl" | "options"> {
-  if (mode === undefined) return { ssl: false, options: {} };
+  if (mode === undefined) return { ssl: false, options: [] };
   if (!SSL_MODES.has(mode)) {
-    return { ssl: false, options: { [SSL_PARAMETER]: mode } };
+    return { ssl: false, options: [[SSL_PARAMETER, mode]] };
   }
   return {
     ssl: true,
-    options: STRICT_SSL_MODES.has(mode) ? { [SSL_PARAMETER]: mode } : {},
+    options: STRICT_SSL_MODES.has(mode) ? [[SSL_PARAMETER, mode]] : [],
+  };
+}
+
+/** The last `sslmode` of the parameters, which wins, and every other parameter. */
+function splitSslMode(options: UrlOptions) {
+  const isMode = ([name]: UrlOptions[number]) => name === SSL_PARAMETER;
+  return {
+    mode: options.filter(isMode).at(-1)?.[1],
+    others: options.filter((option) => !isMode(option)),
   };
 }
 
@@ -79,9 +91,7 @@ function parseConnectionUrl(
   if (!ENGINES[engine].schemes.includes(url.protocol)) {
     throw new Error("Not a URL of this engine");
   }
-  const { [SSL_PARAMETER]: mode, ...others } = Object.fromEntries(
-    url.searchParams,
-  );
+  const { mode, others } = splitSslMode([...url.searchParams]);
   const ssl = sslFromMode(mode);
   const srv = url.protocol === SRV_SCHEME;
   return {
@@ -92,7 +102,7 @@ function parseConnectionUrl(
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     ssl: ssl.ssl,
-    options: { ...others, ...ssl.options },
+    options: [...others, ...ssl.options],
   };
 }
 
@@ -154,14 +164,15 @@ function credentials(fields: ConnectionFields): string {
 }
 
 function parameters(fields: ConnectionFields): string {
-  const { [SSL_PARAMETER]: mode, ...others } = fields.options;
+  const { mode, others } = splitSslMode(fields.options);
   const kept =
     mode !== undefined && SSL_MODES.has(mode) === fields.ssl ? mode : undefined;
   const sslMode = fields.ssl ? (kept ?? SSL_DEFAULT_MODE) : kept;
-  const all =
-    sslMode === undefined ? others : { ...others, [SSL_PARAMETER]: sslMode };
-  const query = new URLSearchParams(all).toString();
-  return query ? `?${query}` : "";
+  const query = new URLSearchParams(
+    others.map(([name, value]) => [name, value]),
+  );
+  if (sslMode !== undefined) query.append(SSL_PARAMETER, sslMode);
+  return query.size > 0 ? `?${query}` : "";
 }
 
 /** The URL the fields describe, the value written into `.env`: an SRV one, or one with the engine's first scheme. */

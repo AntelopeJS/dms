@@ -2,7 +2,10 @@
 import { shallowRef } from "vue";
 import { describe, expect, it } from "vitest";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
-import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import type {
+  MockupSpecDocument,
+  MockupSpecNode,
+} from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   mountEditor,
   retitle,
@@ -278,5 +281,41 @@ describe("what a write from outside says", () => {
     await settle(MOCKUP_WRITE_DELAY_MS);
 
     expect(session.file.writes.map((write) => write.viewer)).toEqual(["v-me"]);
+  });
+});
+
+describe("a write from outside that removes a child of the held block", () => {
+  it("puts the id stamped on the next child on no other one (fails when the children are matched by place, so a note jumps to another block)", async () => {
+    const grid = (children: MockupSpecNode[]): MockupSpecDocument => ({
+      version: 1,
+      pages: [
+        {
+          id: "orders",
+          title: "Orders",
+          tree: [{ id: "b-grid0001", type: "Grid", children }],
+        },
+      ],
+    });
+    const card = (title: string, id?: string): MockupSpecNode => ({
+      ...(id && { id }),
+      type: "KpiCard",
+      options: { title },
+    });
+    session.file.spec = grid([card("Revenue"), card("Margin")]);
+    await mountEditor({ held: shallowRef("b-grid0001") });
+    session.editor.apply({
+      kind: "setOption",
+      pointer: "/pages/0/tree/0/children/0",
+      key: "title",
+      value: "Mine",
+    });
+    session.file.writeFromOutside(grid([card("Margin", "b-margin01")]));
+
+    await settle(MOCKUP_WRITE_DELAY_MS * 3);
+
+    expect(session.file.spec.pages[0]?.tree[0]?.children).toEqual([
+      card("Mine"),
+      card("Margin"),
+    ]);
   });
 });

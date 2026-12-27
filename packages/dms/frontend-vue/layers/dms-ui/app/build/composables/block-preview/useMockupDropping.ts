@@ -1,4 +1,10 @@
-import { ref, type ComputedRef, type Ref, type ShallowRef } from "vue";
+import {
+  computed,
+  ref,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+} from "vue";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
 import type { MockupPageState } from "../../utils/mockup";
 import type { MockupNewBlock } from "../../utils/mockupCatalog";
@@ -9,11 +15,13 @@ import {
   type MockupDropTarget,
 } from "../../utils/mockupDrop";
 import type { MockupEdit } from "../../utils/mockupEdit";
+import { followNode } from "./mockupAdoptedPointer";
 import type { MockupCatalog } from "./useMockupCatalog";
 import type { MockupSpecEditor } from "./useMockupSpec";
 
 interface DroppingCore {
   options: {
+    editor: Pick<MockupSpecEditor, "adoption">;
     /** The open page as compiled: its layout paths. */
     page: ComputedRef<MockupPageState | undefined>;
     /** The open page's index in the spec. */
@@ -42,6 +50,15 @@ export function useMockupDragging(
   const { options, catalog, spec, edit, newNode, pageId } = core;
   const drag = ref<MockupDrag>();
   const drop = ref<MockupDropTarget>();
+  const dragged = computed({
+    get: () => (drag.value?.kind === "move" ? drag.value.pointer : undefined),
+    set: (pointer) => {
+      if (drag.value?.kind !== "move") return;
+      drag.value =
+        pointer === undefined ? undefined : { ...drag.value, pointer };
+    },
+  });
+  followNode(options.editor.adoption, dragged);
 
   function dropContext() {
     const current = spec.value;

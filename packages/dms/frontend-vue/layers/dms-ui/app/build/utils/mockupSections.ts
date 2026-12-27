@@ -1,6 +1,7 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "./json";
 import { isMockupCategory, type MockupCategory } from "./mockup";
+import { pageForest, SPEC_PAGE_KEYS, topMoveIndex } from "./mockupPageTree";
 import {
   freeId,
   slugify,
@@ -209,8 +210,31 @@ function moveCategory(
 }
 
 /**
- * The spec with the page moved into a section at `index`, its pages listed
- * section after section, so the first one listed is the spec's first page.
+ * A move counted among the pages of a section a sidebar lists, written as the
+ * move among all the section's pages that `movePageTo` counts.
+ */
+export function moveAmongListed(
+  edit: MockupSectionEdit,
+  categories: readonly MockupCategory[],
+  pages: readonly MockupSpecPage[],
+  isListed: (page: MockupSpecPage) => boolean,
+): MockupSectionEdit {
+  if (edit.kind !== "movePageTo") return edit;
+  const others =
+    groupSections(
+      categories,
+      pages.filter((page) => page.id !== edit.page),
+      pageCategory,
+    ).find((section) => (section.category?.id ?? null) === edit.category)
+      ?.pages ?? [];
+  const index = topMoveIndex(others, others.filter(isListed), edit.index);
+  return { ...edit, index };
+}
+
+/**
+ * The spec with the page moved into a section at `index`, the sub-pages it had
+ * beside it in its section after it, and its pages listed section after
+ * section, so the first one listed is the spec's first page.
  */
 function movePageTo(
   spec: MockupSpecDocument,
@@ -235,11 +259,28 @@ function movePageTo(
     spec.pages.filter((entry) => entry !== page),
     pageCategory,
   );
-  const pages = sections.flatMap((section) =>
-    (section.category?.id ?? null) === edit.category
-      ? moveTo(section.pages, moved, edit.index)
-      : section.pages,
-  );
+  const followers = pageForest(spec.pages, SPEC_PAGE_KEYS)
+    .descendants(page.id)
+    .flatMap((nested) =>
+      current?.pages.includes(nested.page) ? [nested.page] : [],
+    );
+  const pages = sections
+    .flatMap((section) =>
+      (section.category?.id ?? null) === edit.category
+        ? moveTo(section.pages, moved, edit.index)
+        : section.pages,
+    )
+    .filter((entry) => !followers.includes(entry))
+    .flatMap((entry) =>
+      entry === moved
+        ? [
+            moved,
+            ...followers.map((follower) =>
+              withPageCategory(follower, edit.category),
+            ),
+          ]
+        : [entry],
+    );
   return withPages(spec, pages);
 }
 

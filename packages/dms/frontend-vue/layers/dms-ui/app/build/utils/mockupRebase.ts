@@ -70,7 +70,8 @@ function originIndexes(
  * `held`, an edit of the node `base`, with the ids `outside`, the file's copy
  * of `base`, gave to nodes that had none, as a note pinned on one does. A node
  * of `held` that cannot be told to be one of them keeps none, so that an id
- * goes on no block rather than on the wrong one.
+ * goes on no block rather than on the wrong one; so does every one of a list
+ * the other writer added a node to or removed one from.
  */
 function withStampsOf(
   held: MockupSpecNode,
@@ -79,7 +80,10 @@ function withStampsOf(
 ): MockupSpecNode {
   const id =
     held.id === undefined && base.id === undefined ? outside.id : undefined;
-  const origins = originIndexes(held.children ?? [], base.children ?? []);
+  const isAligned = outside.children?.length === base.children?.length;
+  const origins = isAligned
+    ? originIndexes(held.children ?? [], base.children ?? [])
+    : [];
   const children = held.children?.map((child, index) => {
     const origin = origins[index];
     const before = origin === undefined ? undefined : base.children?.[origin];

@@ -95,6 +95,10 @@ function setHeaderActions(
 function commitUrl(): void {
   const page = entry.value?.id;
   if (!page) return;
+  if (url.value === page) {
+    isUrlRefused.value = false;
+    return;
+  }
   const id = slugify(url.value);
   const isTaken = props.spec.pages.some(
     (other) => other.id === id && other.id !== page,

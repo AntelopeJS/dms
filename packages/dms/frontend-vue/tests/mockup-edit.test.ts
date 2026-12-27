@@ -412,6 +412,116 @@ describe("pages", () => {
   });
 });
 
+describe("what names a page", () => {
+  it("changes a page's URL in everything that names the page, and in nothing else (fails when a sub-page or a link keeps the old id, which the backend refuses, or when another page's link changes)", () => {
+    const naming = (id: string): MockupSpecDocument => ({
+      version: 1,
+      topBar: {
+        actions: [
+          {
+            id: "all",
+            icon: "i-ph-list",
+            label: "All",
+            target: { type: "page", url: `page:${id}` },
+          },
+        ],
+      },
+      pages: [
+        { id, title: "Orders", tree: [] },
+        {
+          id: "order",
+          title: "Order",
+          parent: id,
+          route: ":id",
+          headerActions: [
+            { label: "Back", target: { type: "page", url: `page:${id}` } },
+            { label: "Old", target: { type: "page", url: "page:orders-old" } },
+          ],
+          tree: [
+            {
+              type: "GridRow",
+              children: [
+                {
+                  type: "NavCardGrid",
+                  options: { items: [{ to: `page:${id}` }] },
+                },
+                {
+                  type: "sketch",
+                  options: {
+                    html: `<p>page:orders</p><a class="x" href="page:${id}">All</a><a href='page:${id}'>All</a><a href="page:orders-old">Old</a>`,
+                    states: { empty: `<a href=page:${id}>All</a>` },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "orders-old",
+          title: "Old",
+          custom: true,
+          html: `<a href="page:${id}">All</a>`,
+          tree: [],
+        },
+      ],
+    });
+
+    const next = apply(
+      { kind: "updatePage", page: "orders", id: "sales" },
+      naming("orders"),
+    );
+
+    expect(next.spec).toEqual(naming("sales"));
+  });
+
+  it("gives the sub-pages of a removed page its parent, and makes them pages of their own when it has none (fails when a sub-page keeps the removed parent, or a route with no parent, which the backend refuses)", () => {
+    const nested: MockupSpecDocument = {
+      version: 1,
+      pages: [
+        { id: "home", title: "Home", tree: [] },
+        { id: "orders", title: "Orders", tree: [] },
+        {
+          id: "order",
+          title: "Order",
+          parent: "orders",
+          route: ":id",
+          tree: [],
+        },
+        {
+          id: "order-edit",
+          title: "Edit",
+          parent: "order",
+          route: ":id",
+          tree: [],
+        },
+      ],
+    };
+
+    expect(
+      apply({ kind: "removePage", page: "order" }, nested).spec.pages.at(-1),
+    ).toEqual({
+      id: "order-edit",
+      title: "Edit",
+      parent: "orders",
+      route: ":id",
+      tree: [],
+    });
+    expect(
+      apply({ kind: "removePage", page: "orders" }, nested).spec.pages,
+    ).toEqual([
+      { id: "home", title: "Home", tree: [] },
+      { id: "order", title: "Order", tree: [] },
+      {
+        id: "order-edit",
+        title: "Edit",
+        parent: "order",
+        route: ":id",
+        tree: [],
+      },
+    ]);
+  });
+});
+
 describe("parseMockupSpec", () => {
   it("reads a spec as written and refuses one whose pages or nodes are not shaped right (fails on a shallow check)", () => {
     expect(parseMockupSpec(spec())).toEqual(spec());

@@ -17,6 +17,7 @@ import {
 } from "./mockupSpec";
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import type { JsonObject } from "./json";
+import { withPageReferences } from "./mockupPageReferences";
 import { applySectionEdit, type MockupSectionEdit } from "./mockupSections";
 
 /** One change the Studio editor makes to a spec. */
@@ -73,7 +74,7 @@ export type MockupEdit =
   | { kind: "removePage"; page: string }
   | MockupSectionEdit;
 
-/** The pointers of the blocks an edit changes: the ones it reads, moves or removes, and the one it inserts into. Page edits change no block. */
+/** The pointers of the blocks an edit changes: the ones it reads, moves or removes, and the one it inserts into. A page edit names none, though a new page id rewrites the links to the page. */
 export function editTargets(edit: MockupEdit): string[] {
   switch (edit.kind) {
     case "setOption":
@@ -286,6 +287,13 @@ function stepsAfterRemoval(
     : [...steps];
 }
 
+/** `node` in its parent's default slot: a slot is the parent's, and shows one block. */
+function withoutSlot(node: MockupSpecNode): MockupSpecNode {
+  if (node.slot === undefined) return node;
+  const { slot: _slot, ...rest } = node;
+  return rest;
+}
+
 function moveNode(
   spec: MockupSpecDocument,
   edit: Extract<MockupEdit, { kind: "moveNode" }>,
@@ -308,7 +316,8 @@ function moveNode(
     from.parentSteps,
     (list) => removeAt(list, from.index),
   );
-  return insertNode(removed, from.address.page, target, edit.index, from.node);
+  const moved = isSameList ? from.node : withoutSlot(from.node);
+  return insertNode(removed, from.address.page, target, edit.index, moved);
 }
 
 /** `node` and its children without the ids the backend stamped, so their notes stay on the original. */
@@ -330,7 +339,7 @@ function duplicateNode(
     from.address.page,
     from.parentSteps,
     from.index + 1,
-    withoutStamps(structuredClone(from.node)),
+    withoutSlot(withoutStamps(structuredClone(from.node))),
   );
 }
 
@@ -440,16 +449,31 @@ function updatePage(
     { ...page, id, title: edit.title ?? page.title },
     edit,
   );
+  const updated = { ...spec, pages: replaceAt(spec.pages, index, next) };
   return {
-    spec: { ...spec, pages: replaceAt(spec.pages, index, next) },
+    spec: id === page.id ? updated : withPageReferences(updated, page.id, id),
     page: id,
   };
 }
 
+/** `page` as a sub-page of `parent`, or a page of its own without one: it then takes no route, which only a sub-page has. */
+function underParent(
+  page: MockupSpecPage,
+  parent: MockupSpecPage["parent"],
+): MockupSpecPage {
+  if (parent !== undefined) return { ...page, parent };
+  const { parent: _parent, route: _route, ...rest } = page;
+  return rest;
+}
+
+/** The spec without the page `id`, whose sub-pages go to its own parent. */
 function removePage(spec: MockupSpecDocument, id: string): MockupEditResult {
   const index = pageIndexOf(spec, id);
-  if (index === -1 || spec.pages.length === 1) return { spec };
-  const pages = removeAt(spec.pages, index);
+  const removed = spec.pages[index];
+  if (!removed || spec.pages.length === 1) return { spec };
+  const pages = removeAt(spec.pages, index).map((page) =>
+    page.parent === id ? underParent(page, removed.parent) : page,
+  );
   return {
     spec: { ...spec, pages },
     page: pages[Math.max(0, index - 1)]?.id,
