@@ -315,4 +315,26 @@ describe("the Design system canvas once a composition's file is gone or new", ()
 
     expect(tab.camera().zoom).toBeGreaterThan(before);
   });
+
+  it("walks with the arrows to a composition listed after the cards were measured (fails when only a new size measures them, so the card is on the canvas and out of reach)", async () => {
+    const compositions: object[] = [LOYALTY_BANNER];
+    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+      compositions,
+      cardLayout: true,
+    });
+    await tab.measure();
+    compositions.push({ ...LOYALTY_BANNER, name: "vip-card" });
+    await comeBack();
+
+    await click(tab, '[data-dms-component-card="composition:loyalty-banner"]');
+    tab.canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await settle();
+
+    expect(
+      tab.find("[data-dms-component-card][data-selected]")?.dataset
+        .dmsComponentCard,
+    ).toBe("composition:vip-card");
+  });
 });
