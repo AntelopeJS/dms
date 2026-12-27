@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { IsDuplicateKeyError } from "@antelopejs/interface-database";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { MemberAiCredential, memberAiCredentialsTableName } from "../tables";
 
@@ -29,6 +30,31 @@ export class MemberAiCredentialModel extends BasicDataModel(
         { conflict: "replace" },
       )
       .run();
+  }
+
+  /**
+   * Stores `row` when the user has none.
+   *
+   * @returns Whether this call's row is the one stored
+   */
+  async insertIfNone(
+    userId: string,
+    row: MemberAiCredentialPatch,
+  ): Promise<boolean> {
+    try {
+      await this.table
+        .insert({
+          ...row,
+          _id: userId,
+          revision: randomUUID(),
+          updatedAt: new Date(),
+        })
+        .run();
+      return true;
+    } catch (error) {
+      if (!IsDuplicateKeyError(error)) throw error;
+      return false;
+    }
   }
 
   /**
