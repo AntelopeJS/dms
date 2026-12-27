@@ -4,7 +4,7 @@ import UButton from "@nuxt/ui/components/Button.vue";
 import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
-import MockupTitle from "../layers/dms-ui/app/build/components/block-preview/MockupTitle.vue";
+import MockupTitle from "../layers/dms-ui/app/entries/components/block-preview/MockupTitle";
 import { defined } from "./helpers/defined";
 import { stubObservers } from "./helpers/fake-observers";
 import { stubMenuRuntime } from "./helpers/mockup-sidebar";

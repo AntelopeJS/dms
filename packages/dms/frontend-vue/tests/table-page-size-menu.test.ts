@@ -13,7 +13,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import UApp from "@nuxt/ui/components/App.vue";
 import UInputNumber from "@nuxt/ui/components/InputNumber.vue";
-import MenuPage from "../layers/dms-ui/app/build/components/table/MenuPage.vue";
+import MenuPage from "../layers/dms-ui/app/entries/components/table/MenuPage";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;

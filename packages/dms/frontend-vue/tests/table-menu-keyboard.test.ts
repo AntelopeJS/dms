@@ -11,10 +11,10 @@ import {
   type Component,
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import MenuDensity from "../layers/dms-ui/app/build/components/table/MenuDensity.vue";
-import MenuRoot from "../layers/dms-ui/app/build/components/table/MenuRoot.vue";
-import MenuSort from "../layers/dms-ui/app/build/components/table/MenuSort.vue";
-import MenuViewMode from "../layers/dms-ui/app/build/components/table/MenuViewMode.vue";
+import MenuDensity from "../layers/dms-ui/app/entries/components/table/MenuDensity";
+import MenuRoot from "../layers/dms-ui/app/entries/components/table/MenuRoot";
+import MenuSort from "../layers/dms-ui/app/entries/components/table/MenuSort";
+import MenuViewMode from "../layers/dms-ui/app/entries/components/table/MenuViewMode";
 
 let app: App | undefined;
 

@@ -12,7 +12,7 @@ import {
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useFormField } from "@nuxt/ui/composables/useFormField";
-import CalendarFieldInput from "../layers/dms-ui/app/build/components/calendar/CalendarFieldInput.vue";
+import CalendarFieldInput from "../layers/dms-ui/app/entries/components/calendar/CalendarFieldInput";
 import DatePicker from "../layers/dms-ui/app/components/form/components/DatePicker.vue";
 
 let app: App | undefined;

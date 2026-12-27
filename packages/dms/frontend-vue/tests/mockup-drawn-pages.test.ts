@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
-import { drawnPagesOf } from "../layers/dms-ui/app/build/utils/mockupDrawnPages";
+import { drawnPagesOf } from "../layers/dms-ui/app/entries/utils/mockupDrawnPages";
 import { mockupPage } from "./helpers/mockup-runtime";
 
 const registered = (id: string) => ({

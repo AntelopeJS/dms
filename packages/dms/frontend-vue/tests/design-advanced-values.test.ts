@@ -2,7 +2,7 @@
 import UInput from "@nuxt/ui/components/Input.vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, h, nextTick } from "vue";
-import DesignAdvanced from "../layers/dms-ui/app/build/components/block-preview/design-system/DesignAdvanced.vue";
+import DesignAdvanced from "../layers/dms-ui/app/entries/components/block-preview/design-system/DesignAdvanced";
 import type { DesignChange } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 
 const TOKEN = {
