@@ -141,6 +141,36 @@ describe("[integration] native component file security", () => {
   });
 });
 
+describe("[integration] a native file moved from one field to another", () => {
+  beforeEach(resetDatabase);
+
+  it("stays stored (fails when a file counts as removed once its own field drops it)", async () => {
+    const { client, upload } = await ownerUpload();
+    const saved = await client.post(`${LOCATION}/new`, {
+      file: upload.key,
+      files: [],
+      readerId: "moved-file",
+    });
+    expect(saved.status, JSON.stringify(saved.data)).to.equal(200);
+    const { _id: id } = parseSavedDocument(saved);
+    const key = stripStagingPrefix(upload.key);
+
+    const moved = await client.put(
+      `${LOCATION}/edit`,
+      { file: "", files: [key] },
+      { params: { id } },
+    );
+
+    expect(moved.status, JSON.stringify(moved.data)).to.equal(200);
+    const metadata = await client.get(METADATA, {
+      params: { resourceKey: key },
+    });
+    expect(metadata.status, JSON.stringify(metadata.data)).to.equal(200);
+    const { url } = parseAttachmentMetadata(metadata);
+    expect(await fetchStoredText(url)).to.equal(CONTENT.toString());
+  });
+});
+
 describe("[integration] native component file security, forged declarations and deletions", () => {
   beforeEach(resetDatabase);
 

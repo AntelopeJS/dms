@@ -38,14 +38,3 @@ export function collectAttachments(
     return [...keys].map((key) => ({ key, field }));
   });
 }
-
-export function containsAttachment(
-  references: AttachmentReference[],
-  reference: AttachmentReference,
-): boolean {
-  return references.some(
-    (candidate) =>
-      candidate.key === reference.key &&
-      candidate.field.id === reference.field.id,
-  );
-}
