@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import fc from "fast-check";
 import { underStructureOnly } from "../../helpers/action-tools";
-import { COMPUTE_WORKERS } from "../../../mcp/data/constants";
+import { COMPUTE_WORKERS } from "../../../mcp/data";
 import { ACTION_TOOLS } from "../../../mcp/tools";
 import { type MemberSales, MEMBER_ROW_VALUES } from "./member-sales";
 import { argumentsOf, type GeneratorOptions } from "./schema-arbitrary";
