@@ -27,6 +27,7 @@ import {
   numberRangeError,
   numberStepperState,
 } from "../layers/dms-ui/app/entries/composables/form/numberRange";
+import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 let host: HTMLDivElement;
@@ -39,7 +40,7 @@ const InputNumberStub = defineComponent({
     (_, { attrs }) =>
     () => {
       inputAttrs = { ...attrs };
-      return h("input");
+      return h("input", { onBlur: attrs.onBlur });
     },
 });
 
@@ -126,6 +127,26 @@ describe("a number field", () => {
     expect(inputAttrs.incrementDisabled).toBe(true);
     expect(reported.get("budget")).toBe(ABOVE_MAX_MESSAGE);
   });
+
+  it.each([
+    ["is left", () => new FocusEvent("blur")],
+    [
+      "submits on Enter",
+      () => new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    ],
+  ])(
+    "drops the refusal of a minus sign once the field %s with a valid value",
+    async (_name, settled) => {
+      await mount({ modelValue: 5, min: 0 });
+      const input = defined(host.querySelector("input"));
+      input.dispatchEvent(
+        new InputEvent("beforeinput", { data: "-", bubbles: true }),
+      );
+      expect(reported.get("budget")).toBe(BELOW_MIN_MESSAGE);
+      input.dispatchEvent(settled());
+      expect(reported.get("budget")).toBeUndefined();
+    },
+  );
 
   it("clears the error once the value is back in range", async () => {
     const value = await mount({ modelValue: 0, min: 1, clamp: false });

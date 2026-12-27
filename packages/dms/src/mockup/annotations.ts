@@ -7,6 +7,7 @@ import {
   locateBlock,
   type NoteAnchor,
   type NoteSite,
+  onDrawnPage,
   viewOf,
 } from "./anchor";
 import { parseSpec } from "./parse-spec";
@@ -39,8 +40,9 @@ import {
 import { SKETCH_STATE_PATTERN } from "./sketch";
 import {
   readSpecSource,
-  readSpecText,
+  readSpecFile,
   type SpecStamper,
+  unreadableIssue,
   withSpecLock,
 } from "./source";
 
@@ -95,9 +97,9 @@ export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
 /**
  * A reviewer's pin on a mockup: a note on one block, or on one page as a
  * whole, at `offset` of its box. The file stores `anchor` and no location.
- * `page` and `path` are where the note is in the spec now, set when a note is
- * served: `page` alone for a note on a page, neither when its block or page
- * was removed. `version` is the history version the note was pinned on; a
+ * `page` and `path` are where the note is now, the page the viewer draws it on
+ * and its block's spec pointer, set when a note is served: `page` alone for a
+ * note on a page, neither when its block or page was removed. `version` is the history version the note was pinned on; a
  * note written before versions is served as pinned on the newest one.
  * `resolvedVersion` is the version it was resolved on.
  */
@@ -157,11 +159,14 @@ export function lockedAnnotations<Result>(
 }
 
 async function readStrictSpec(held: Held): Promise<StrictSpec> {
-  const text = await readSpecText(held.mockupsDir, held.name);
-  if (text === undefined) return { kind: "missing" };
-  const read = parseSpec(text);
+  const file = await readSpecFile(held.mockupsDir, held.name);
+  if (file.kind === "missing") return { kind: "missing" };
+  if (file.kind === "refused") {
+    return { kind: "invalid", errors: [unreadableIssue(file.reason)] };
+  }
+  const read = parseSpec(file.text);
   return read.ok
-    ? { kind: "read", spec: read.spec, text }
+    ? { kind: "read", spec: read.spec, text: file.text }
     : { kind: "invalid", errors: read.issues };
 }
 
@@ -255,12 +260,14 @@ export async function listAnnotations(
   name: MockupName,
   mockupsDir = defaultMockupsDir(),
 ): Promise<MockupAnnotation[] | undefined> {
-  return (await readPlaced(name, mockupsDir))?.notes;
+  const placed = await readPlaced(name, mockupsDir);
+  return placed?.notes.map((note) => onDrawnPage(placed.tree, note));
 }
 
 /**
  * The annotations of a mockup as {@link listAnnotations} lists them, each
- * with the pointer and the node of what it is on, read from the same spec.
+ * with the pointer and the node of what it is on, read from the same spec,
+ * and its `page` the spec page that holds it.
  */
 export async function listAnnotationsInSpec(
   name: MockupName,
@@ -287,7 +294,7 @@ export async function listVersionAnnotations(
   const tree = viewOf(spec);
   return file.annotations
     .filter((note) => pinnedOn(note, newest) === seq)
-    .map((note) => located(note, tree, newest));
+    .map((note) => onDrawnPage(tree, located(note, tree, newest)));
 }
 
 /**
@@ -346,11 +353,9 @@ async function servedNow(
   held: Held,
   note: StoredAnnotation,
 ): Promise<MockupAnnotation> {
-  return located(
-    note,
-    await currentTree(held.mockupsDir, held.name),
-    await newestVersion(held.mockupsDir, held.name),
-  );
+  const tree = await currentTree(held.mockupsDir, held.name);
+  const newest = await newestVersion(held.mockupsDir, held.name);
+  return onDrawnPage(tree, located(note, tree, newest));
 }
 
 async function create(

@@ -176,7 +176,9 @@ const { data, isLoading, error, refresh } = useChartFetch<ChartResponse>({
 
 const seriesFromCtx = computed<ChartSeries[]>(() => {
   if (!nestedContext) return [];
-  return [...nestedContext.cardSeries, ...nestedContext.cardComparisonSeries];
+  const cardSeries =
+    nestedContext.cardSeriesOn?.(props.xaxisType) ?? nestedContext.cardSeries;
+  return [...cardSeries, ...nestedContext.cardComparisonSeries];
 });
 
 const fetchSeries = computed<ChartSeries[]>(() => {

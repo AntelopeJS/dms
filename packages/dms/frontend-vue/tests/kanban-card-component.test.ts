@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./helpers/table-runtime";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import type { TableViewColumn } from "../layers/dms-ui/app/composables/table-view/types";
+import { defined } from "./helpers/defined";
 import { markInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
 import {
   type App,
@@ -84,7 +85,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function mountBoard(componentName: string) {
+interface BoardSetup {
+  cardComponent?: { componentName: string };
+  deleteAction?: boolean;
+  onCardClick?: (deal: { _id: string }) => void;
+}
+
+async function mountBoard(setup: BoardSetup) {
   const { default: KanbanBoard } =
     await import("../layers/dms-ui/app/components/table-view/KanbanBoard.vue");
   app = createApp({
@@ -96,7 +103,7 @@ async function mountBoard(componentName: string) {
             location: "/deals",
             columns: [STAGE_COLUMN],
             baseQuery: {},
-            cardComponent: { componentName },
+            ...setup,
           }),
       }),
   });
@@ -115,16 +122,42 @@ async function mountBoard(componentName: string) {
 
 describe("the card component a board names", () => {
   it("draws a module's card (fails when every named card is refused)", async () => {
-    await mountBoard("DmsKanbanModuleCard");
+    await mountBoard({
+      cardComponent: { componentName: "DmsKanbanModuleCard" },
+    });
     expect(host.querySelector(".module-card")).not.toBeNull();
     expect(host.querySelector("[data-dms-preview-issue]")).toBeNull();
   });
 
   it("draws an issue in place of an internal component (fails when the board draws any registered component)", async () => {
-    await mountBoard("DmsKanbanInternalCard");
+    await mountBoard({
+      cardComponent: { componentName: "DmsKanbanInternalCard" },
+    });
     expect(host.querySelector(".internal-card")).toBeNull();
     expect(host.querySelector("[data-dms-preview-issue]")?.textContent).toBe(
       "dms.block_preview.unknown_component",
     );
+  });
+});
+
+describe("the card a board draws itself", () => {
+  it("takes the focus and opens on Enter, and leaves Enter on its delete button to it (fails when only a click opens a card)", async () => {
+    const opened: string[] = [];
+    await mountBoard({
+      deleteAction: true,
+      onCardClick: (deal) => opened.push(deal._id),
+    });
+    const enter = () =>
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
+    defined(
+      host.querySelector('[aria-label="dms.button.delete"]'),
+    ).dispatchEvent(enter());
+    expect(opened).toEqual([]);
+
+    const card = defined(host.querySelector<HTMLElement>("[tabindex='0']"));
+    card.focus();
+    expect(document.activeElement).toBe(card);
+    card.dispatchEvent(enter());
+    expect(opened).toEqual(["d1"]);
   });
 });

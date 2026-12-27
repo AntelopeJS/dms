@@ -17,6 +17,7 @@ import {
 } from "./annotations";
 import { compileSpecWithModules, loadForViewer } from "./compile-modules";
 import { definitionsOfVersion } from "./composition-history";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   designUseReader,
   type MockupDesignState,
@@ -65,6 +66,7 @@ import { userText } from "./warning-text";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import {
+  checkSpec,
   projectDefinitions,
   readSpecSource,
   readSpecText,
@@ -338,7 +340,8 @@ async function restoredDesign(
  * Writes `version` as the spec of `name`, refused like a write naming no
  * viewer while another viewer holds a block it changes. With `withDesign`,
  * the design system version the version recorded comes back first, as a new
- * version of its system, and a refusal of that writes nothing.
+ * version of its system. A refusal, of the design or of the spec, writes
+ * neither.
  */
 function restoreVersion(
   mockupsDir: string,
@@ -354,11 +357,15 @@ function restoreVersion(
       ? presence.refusals(name, undefined, current.spec, version.spec)
       : [];
     if (errors.length) return { ok: false, errors, warnings: [] };
-    const refused =
-      withDesign && version.design
-        ? await restoredDesign(projectRootOf(mockupsDir), version.design)
-        : undefined;
-    if (refused) return { ok: false, errors: [refused], warnings: [] };
+    if (withDesign && version.design) {
+      const checked = await checkSpec(mockupsDir, name, version.spec);
+      if (!checked.ok) return checked;
+      const refused = await restoredDesign(
+        projectRootOf(mockupsDir),
+        version.design,
+      );
+      if (refused) return { ok: false, errors: [refused], warnings: [] };
+    }
     const written = await write(version.spec, {
       by: "you",
       ...BACKEND_PHRASES.restored(version.seq),
@@ -383,12 +390,41 @@ async function removeVersion(
   return outcome === "deleted" ? { ok: true } : { ok: false, reason: outcome };
 }
 
+/** What `read` reads of the notes of `name`, or `none` when its annotations file does not read: the versions are shown all the same. */
+async function notesOr<Notes>(
+  name: MockupName,
+  read: Promise<Notes>,
+  none: Notes,
+): Promise<Notes> {
+  try {
+    return await read;
+  } catch (error) {
+    Logging.Warn(`[DMS] mockup "${name}": annotations cannot be read`, error);
+    return none;
+  }
+}
+
+/** The notes pinned on version `seq`, each placed in `spec`, the spec of that version. */
+async function notesOf(
+  mockupsDir: string,
+  name: MockupName,
+  seq: number,
+  spec: JsonObject,
+): Promise<MockupAnnotation[]> {
+  const read = listVersionAnnotations(name, seq, spec, mockupsDir);
+  return (await notesOr(name, read, [])) ?? [];
+}
+
 /** The versions of `name` as the list answers them: each with its notes and its design version. */
 async function listedVersions(
   mockupsDir: string,
   name: MockupName,
 ): Promise<MockupVersionListEntry[]> {
-  const counts = await countAnnotationsByVersion(name, mockupsDir);
+  const counts = await notesOr(
+    name,
+    countAnnotationsByVersion(name, mockupsDir),
+    new Map(),
+  );
   const designOf = designUseReader(projectRootOf(mockupsDir));
   return Promise.all(
     (await listVersions(mockupsDir, name)).map(
@@ -472,9 +508,7 @@ export function registerHistoryRoutes(
         }),
         spec,
         state,
-        annotations:
-          (await listVersionAnnotations(state.name, seq, spec, mockupsDir)) ??
-          [],
+        annotations: await notesOf(mockupsDir, state.name, seq, spec),
       };
     }
 

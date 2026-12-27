@@ -446,8 +446,9 @@ export interface FileOptions {
  * Client-side downscaling applied before upload. `cover` crops the image
  * (centered) to the `maxWidth`/`maxHeight` aspect ratio before scaling down,
  * `contain` (default) only scales down while preserving the source ratio.
- * Images already within bounds are uploaded untouched; this is a UX-level
- * bound, not a server-enforced guarantee.
+ * An image already within bounds is uploaded untouched, unless `cover` has to
+ * crop it to that ratio; this is a UX-level bound, not a server-enforced
+ * guarantee.
  */
 export interface ImageResizeOptions {
   /** In pixels. */

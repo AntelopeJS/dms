@@ -9,7 +9,10 @@ import { parseSpec } from "./parse-spec";
 import { type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
 import { keepDesign } from "./design-history";
-import { mockupDesignSystem } from "../implementations/dms-builder/engine/design-systems";
+import {
+  listDesignSystems,
+  mockupDesignSystem,
+} from "../implementations/dms-builder/engine/design-systems";
 import {
   type CompositionDefinitions,
   type DefinitionRead,
@@ -136,6 +139,15 @@ export async function readSpecFile(
   return read.kind === "refused"
     ? { kind: "refused", reason: `mockups/${name}/${SPEC_FILE} ${read.reason}` }
     : read;
+}
+
+/** The issue of a spec that {@link readSpecFile} refuses, on the whole file: `reason` says why. */
+export function unreadableIssue(reason: string): MockupIssue {
+  return {
+    path: "",
+    message: reason,
+    ...userText("The spec does not read", "Fix spec.json"),
+  };
 }
 
 /**
@@ -305,14 +317,30 @@ export function projectDefinitions(
   return readDefinitions(projectRootOf(mockupsDir));
 }
 
+/** The files of a project a compile reads beside the spec. */
+interface ProjectCompile {
+  root: string;
+  definitions: Map<string, DefinitionRead>;
+}
+
 /** What a compile of a mockup of `mockupsDir` reads of its project: the project's root, and its named compositions as they are now. */
 export async function projectCompile(
   mockupsDir: string,
-): Promise<{ root: string; definitions: Map<string, DefinitionRead> }> {
+): Promise<ProjectCompile> {
   return {
     root: projectRootOf(mockupsDir),
     definitions: await projectDefinitions(mockupsDir),
   };
+}
+
+/** Names what a compile against `project` reads of its files: equal digests, equal compiles of one spec. */
+export function projectDigestOf({ root, definitions }: ProjectCompile): string {
+  return digestOf(
+    JSON.stringify([
+      [...definitions].sort(([left], [right]) => left.localeCompare(right)),
+      listDesignSystems(root).map(({ name }) => name),
+    ]),
+  );
 }
 
 /** The named compositions a spec was compiled against, and those it uses. */
@@ -415,40 +443,63 @@ export async function recordDiskText(
   );
 }
 
+/** A spec a write accepts, with what its version records of its compile. */
+interface AcceptedSpec {
+  ok: true;
+  warnings: MockupWarning[];
+  compiled: CompiledUses;
+}
+
+/** Checks `spec` as a write of it does, and writes nothing: what refuses it, or what its compile read. */
+export async function checkSpec(
+  mockupsDir: string,
+  name: MockupName,
+  spec: Json | MockupSpec,
+): Promise<AcceptedSpec | Extract<SpecWriteResult, { ok: false }>> {
+  const read = parseSpec(JSON.stringify(spec));
+  const project = await projectCompile(mockupsDir);
+  const { issues, warnings, uses } = read.ok
+    ? await compileSpecWithModules(
+        name,
+        read.spec,
+        undefined,
+        undefined,
+        project,
+      )
+    : { issues: read.issues, warnings: [], uses: [] };
+  if (issues.length) {
+    return {
+      ok: false,
+      errors: issues,
+      warnings,
+    };
+  }
+  const tooLarge = specTooLarge(spec);
+  if (tooLarge) {
+    return {
+      ok: false,
+      errors: [
+        {
+          path: "",
+          message: tooLarge,
+          ...userText("The spec is too large", "Remove content from it"),
+        },
+      ],
+      warnings,
+    };
+  }
+  return {
+    ok: true,
+    warnings,
+    compiled: { definitions: project.definitions, used: uses },
+  };
+}
+
 function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
   return async (spec, meta) => {
-    const read = parseSpec(JSON.stringify(spec));
-    const project = await projectCompile(mockupsDir);
-    const { issues, warnings, uses } = read.ok
-      ? await compileSpecWithModules(
-          name,
-          read.spec,
-          undefined,
-          undefined,
-          project,
-        )
-      : { issues: read.issues, warnings: [], uses: [] };
-    if (issues.length) {
-      return {
-        ok: false,
-        errors: issues,
-        warnings,
-      };
-    }
-    const tooLarge = specTooLarge(spec);
-    if (tooLarge) {
-      return {
-        ok: false,
-        errors: [
-          {
-            path: "",
-            message: tooLarge,
-            ...userText("The spec is too large", "Remove content from it"),
-          },
-        ],
-        warnings,
-      };
-    }
+    const checked = await checkSpec(mockupsDir, name, spec);
+    if (!checked.ok) return checked;
+    const { warnings, compiled } = checked;
     const previous = await readSpecFile(mockupsDir, name);
     if (previous.kind === "text") {
       await keepingHistory(name, () =>
@@ -463,7 +514,7 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
         name,
         jsonObjectSchema.parse(JSON.parse(text)),
         meta,
-        { definitions: project.definitions, used: uses },
+        compiled,
       ),
     );
     return { ok: true, digest, warnings };

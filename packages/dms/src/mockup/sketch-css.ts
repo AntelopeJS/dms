@@ -285,7 +285,8 @@ class CssWalk {
   private functionRefusal(value: string): string | undefined {
     const name = nameOf(value);
     const kind = FUNCTIONS.get(name);
-    if (this.openLoaders > 0 && kind !== "image") {
+    const isImageUrl = kind === "url" && this.top?.owner?.kind === "image";
+    if (this.openLoaders > 0 && kind !== "image" && !isImageUrl) {
       return `a ${name}() inside a url(), src() or image function`;
     }
     return kind === undefined
@@ -305,7 +306,10 @@ class CssWalk {
     const owner = this.top?.owner;
     if (isTokenOpenParen(token)) this.frames.push({ closer: "paren", owner });
     else if (isTokenOpenSquare(token)) {
-      this.frames.push({ closer: "square", owner });
+      this.frames.push({
+        closer: "square",
+        owner: owner?.kind === "value" ? undefined : owner,
+      });
     } else if (isTokenOpenCurly(token)) {
       this.frames.push({ closer: "curly", owner: undefined });
     } else return false;
@@ -388,7 +392,8 @@ function tokensOf(css: string): CSSToken[] | undefined {
  * reads them. Every function and at-rule must be on the sketch's allowlists,
  * a `url()`, `src()` or image function may only hold an `#anchor` or a
  * `data:image/` URL with numbers and words such as `2x`, and a string is
- * allowed only where it is text.
+ * allowed only where it is text: an attribute selector's value is, inside
+ * `:not()` as outside.
  */
 export function cssRefusals(css: string): string[] {
   const tokens = tokensOf(css);

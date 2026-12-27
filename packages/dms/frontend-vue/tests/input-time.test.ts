@@ -3,6 +3,8 @@ import "./helpers/vue-globals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as vue from "vue";
 import { type App, createApp, defineComponent, h, nextTick, ref } from "vue";
+import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
+import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import { defined } from "./helpers/defined";
 
 const { default: InputTime } =
@@ -18,9 +20,10 @@ const TextInput = defineComponent({
   props: { modelValue: { type: String, default: undefined } },
   emits: ["update:modelValue", "blur"],
   setup:
-    (props, { emit }) =>
+    (props, { emit, attrs }) =>
     () =>
       h("input", {
+        onKeydown: attrs.onKeydown,
         value: props.modelValue ?? "",
         onInput: (event: Event) =>
           emit(
@@ -31,12 +34,14 @@ const TextInput = defineComponent({
       }),
 });
 
+const reported = new Map<string, string | undefined>();
 let app: App | undefined;
 let host: HTMLDivElement;
 
 beforeEach(() => {
   for (const [name, value] of Object.entries(vue)) vi.stubGlobal(name, value);
   vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
+  reported.clear();
   vi.stubGlobal("formatDuration", formatDuration);
   vi.stubGlobal("readTimeSpan", readTimeSpan);
   host = document.createElement("div");
@@ -60,6 +65,14 @@ async function mountTime(props: { clock?: boolean; value: number | null }) {
       }),
   });
   app.component("UInput", TextInput);
+  app.provide(
+    formFieldInjectionKey,
+    vue.computed(() => ({ name: "length", ariaId: "length" })),
+  );
+  app.provide(FORM_CONTROL_ERRORS_KEY, {
+    report: (field: string, message: string | undefined) =>
+      reported.set(field, message),
+  });
   app.mount(host);
   await nextTick();
   const input = defined(host.querySelector("input"));
@@ -70,7 +83,16 @@ async function mountTime(props: { clock?: boolean; value: number | null }) {
     await nextTick();
     await nextTick();
   };
-  return { value, input, type };
+  const pressEnter = (text?: string) => {
+    if (text !== undefined) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  };
+  return { value, input, type, pressEnter };
 }
 
 describe("a time input without the clock", () => {
@@ -81,6 +103,43 @@ describe("a time input without the clock", () => {
     expect(value.value).toBe(26 * HOUR);
     expect(input.value).toBe("26 h");
   });
+});
+
+describe("Enter in a time input, which submits its form", () => {
+  it("stores the duration typed before the form reads it", async () => {
+    const { value, pressEnter } = await mountTime({ value: HOUR });
+    pressEnter("2h");
+    expect(value.value).toBe(2 * HOUR);
+  });
+
+  it("refuses a duration it cannot read, and keeps the text to correct", async () => {
+    const { input, pressEnter } = await mountTime({ value: HOUR });
+    pressEnter("abc");
+    expect(reported.get("length")).toBe("$dms.field_errors.invalid_duration");
+    await nextTick();
+    expect(input.value).toBe("abc");
+
+    pressEnter("3h");
+    expect(reported.get("length")).toBeUndefined();
+  });
+});
+
+describe("a refused duration", () => {
+  it.each([
+    ["the duration it opened with", 1.5 * HOUR, "1 h 30 min"],
+    ["another duration", 2 * HOUR, "2 h"],
+  ])(
+    "is no longer refused once the form sets %s",
+    async (_name, next, shown) => {
+      const { input, value, type } = await mountTime({ value: 1.5 * HOUR });
+      await type("abc");
+      expect(reported.get("length")).toBe("$dms.field_errors.invalid_duration");
+      value.value = next;
+      await nextTick();
+      expect(input.value).toBe(shown);
+      expect(reported.get("length")).toBeUndefined();
+    },
+  );
 });
 
 describe("a time input with the clock", () => {

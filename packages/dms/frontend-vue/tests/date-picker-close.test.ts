@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type App,
+  type Component,
   computed,
   createApp,
   defineComponent,
@@ -18,7 +19,11 @@ import {
   watch,
 } from "vue";
 import { CalendarDate } from "@internationalized/date";
-import { useFormField } from "@nuxt/ui/composables/useFormField";
+import {
+  formFieldInjectionKey,
+  useFormField,
+} from "@nuxt/ui/composables/useFormField";
+import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import {
   isFunction,
   isObject,
@@ -70,12 +75,40 @@ const Calendar = defineComponent({
   },
 });
 
+interface StoredRange {
+  start: string | undefined;
+  end: string | undefined;
+}
+
+const stored = ref<StoredRange | null>();
+const fieldError = ref<string>();
+
 async function mount(
   props: Pick<CalendarProps<boolean, boolean>, "range" | "multiple"> = {},
 ) {
-  const { default: DatePicker } =
+  const picker =
     await import("../layers/dms-ui/app/components/form/components/DatePicker.vue");
-  app = createApp({ render: () => h(DatePicker, { id: "due", ...props }) });
+  const DatePicker: Component = picker.default;
+  app = createApp({
+    render: () =>
+      h(DatePicker, {
+        id: "due",
+        ...props,
+        modelValue: stored.value,
+        "onUpdate:modelValue": (value: StoredRange | null) => {
+          stored.value = value;
+        },
+      }),
+  });
+  app.provide(
+    formFieldInjectionKey,
+    computed(() => ({ name: "due", ariaId: "due" })),
+  );
+  app.provide(FORM_CONTROL_ERRORS_KEY, {
+    report: (_fieldId: string, message: string | undefined) => {
+      fieldError.value = message;
+    },
+  });
   app.component("UPopover", Popover);
   app.component("UButton", defineComponent({ setup: () => () => null }));
   app.component("UCalendar", Calendar);
@@ -104,6 +137,8 @@ beforeEach(() => {
     t: (key: string) => key,
     locale: ref("en-GB"),
   }));
+  stored.value = undefined;
+  fieldError.value = undefined;
   host = document.createElement("div");
   document.body.append(host);
 });
@@ -132,6 +167,25 @@ describe("the date picker", () => {
     await flush();
     expect(isOpen()).toBe("false");
   });
+
+  it.each([
+    { saved: { start: "2026-10-01", end: "2026-10-05" } },
+    { saved: null },
+  ])(
+    "drops the error of a half-picked range once the form puts $saved back",
+    async ({ saved }) => {
+      stored.value = saved;
+      await mount({ range: true });
+      pick({ start: day(18), end: undefined });
+      await flush();
+      defined(host.querySelector<HTMLButtonElement>("[data-toggle]")).click();
+      await flush();
+      expect(fieldError.value).toBe("$dms.field_errors.range_incomplete");
+      stored.value = saved;
+      await flush();
+      expect(fieldError.value).toBeUndefined();
+    },
+  );
 
   it("names its calendar in the user's language, not the library's English default", async () => {
     await mount();

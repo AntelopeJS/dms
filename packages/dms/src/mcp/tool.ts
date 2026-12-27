@@ -203,14 +203,16 @@ function inputSchemaOf<Fields extends McpInputFields>(
 
 /**
  * Declares one MCP tool. The JSON Schema `tools/list` hands out is derived
- * from `input`, and `call` refuses arguments `input` rejects, so the schema an
- * agent reads and the one the handler trusts cannot drift apart. A tool that
+ * from `input`, and `call` refuses arguments `input` rejects or does not name,
+ * so the schema an agent reads and the one the handler trusts cannot drift
+ * apart. A tool that
  * changes the project also refuses arguments that send a `$hidden` value back,
  * so a value the AI was never shown is not written over the one the code holds.
  */
 export function defineTool<Fields extends McpInputFields>(
   spec: McpToolSpec<Fields>,
 ): McpTool {
+  const input = spec.input.strict();
   const tool: McpTool = {
     name: spec.name,
     title: spec.title,
@@ -222,7 +224,7 @@ export function defineTool<Fields extends McpInputFields>(
     readOnly: spec.readOnly === true,
     inputSchema: inputSchemaOf(spec.input),
     async call(args, sessionId, client, member, channel) {
-      const parsed = spec.input.safeParse(args ?? {});
+      const parsed = input.safeParse(args ?? {});
       if (!parsed.success) return textResult(issuesText(parsed.error), true);
       if (
         spec.effect !== "read" &&

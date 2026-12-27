@@ -131,9 +131,10 @@ describe("[unit] mockup custom pages", () => {
       valid(board({ html: "<p>x</p>", states: { empty: "<p>y</p>" } })),
       valid(board({ html: "<p>x</p>", tree: [] })),
       valid(ORDERS),
+      valid({ id: "bare", title: "Bare" }),
       valid(board({})),
       valid(board({ html: "<p>x</p>", tree: [{ type: "sketch" }] })),
       valid({ ...ORDERS, html: "<p>x</p>" }),
-    ]).to.deep.equal([true, true, true, false, false, false]);
+    ]).to.deep.equal([true, true, true, true, false, false, false]);
   });
 });

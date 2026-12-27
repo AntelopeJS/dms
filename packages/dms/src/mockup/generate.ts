@@ -325,6 +325,16 @@ function roundTo(value: number, decimals: number): number {
   return Math.round(value * scale) / scale;
 }
 
+/** The fewest decimals a number of a range that is not whole is rounded to. */
+const MIN_DECIMALS = 2;
+
+/** How many decimals `value` is written with. */
+function decimalsOf(value: number): number {
+  const [digits = "", exponent = "0"] = String(value).split("e");
+  const written = digits.split(".")[1]?.length ?? 0;
+  return Math.max(written - Number(exponent), 0);
+}
+
 function between(random: Random, [min, max]: Range): number {
   return min + random() * (max - min);
 }
@@ -349,7 +359,10 @@ function valueOf(
       const [min, max] = kind.range;
       return Number.isInteger(min) && Number.isInteger(max)
         ? Math.floor(between(random, [min, max + 1]))
-        : roundTo(between(random, kind.range), 2);
+        : roundTo(
+            between(random, kind.range),
+            Math.max(MIN_DECIMALS, decimalsOf(min), decimalsOf(max)),
+          );
     }
   }
 }

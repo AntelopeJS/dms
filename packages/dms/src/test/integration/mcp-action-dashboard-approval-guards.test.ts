@@ -8,14 +8,18 @@ import {
   verifyMemberToken,
 } from "../../implementations/dms-auth";
 import { restoreAiConfig, waitedExecute } from "../helpers/action-tools";
+import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
 import {
+  actionId,
   freshWorld,
   HTTP_FORBIDDEN,
   HTTP_OK,
   idOf,
   isArchived,
   OutcomeAnswer,
+  proposed,
   RefusalAnswer,
+  taskRows,
   TEST_TIMEOUT_MS,
   world,
 } from "../helpers/action-world";
@@ -35,6 +39,7 @@ import { clientOf } from "../helpers/data-tools";
 
 const TASKS = ["G-twice", "G-agent", "G-label"] as const;
 const KEY_LABEL = "$page.tasks.archive_one";
+const SHARED_NAME = "G-same";
 
 const ToolText = z.object({
   content: z.array(z.object({ text: z.string() })).min(1),
@@ -120,6 +125,27 @@ async function sendsATranslationKeyForTheDashboardToTranslate(): Promise<void> {
   expect(labels).to.include(KEY_LABEL).and.include("G-label");
 }
 
+async function listsEachRowOfOneNameInTheDialog(): Promise<void> {
+  const w = await world();
+  await addTask(w, SHARED_NAME);
+  await addTask(w, SHARED_NAME);
+  const rowIds = (await taskRows(w))
+    .filter((row) => row.label === SHARED_NAME)
+    .map((row) => row._id);
+  expect(rowIds).to.have.length(2);
+  const preview = await proposed(w.agentToken.token, {
+    actionId: await actionId(w.agentToken.token, AGENT_TASKS_PAGE, "archive"),
+    input: { rowIds },
+  });
+
+  const dialog = await clientOf(w.owner).get(dialogUrl(preview.proposalId));
+  expect(dialog.status, JSON.stringify(dialog.data)).to.equal(HTTP_OK);
+  const named = ImpactAnswer.parse(dialog.data).impact.filter(
+    (line) => line.label === SHARED_NAME,
+  );
+  expect(named).to.have.length(2);
+}
+
 describe("[integration] /dms/mcp dashboard actions: approval guards and rows", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -149,5 +175,10 @@ describe("[integration] /dms/mcp dashboard actions: approval guards and rows", f
   it(
     "sends an action label that is a translation key to the page as a composed text and to the Approve dialog as its own line (fails if the member reads the raw `$` key in the table or the dialog)",
     sendsATranslationKeyForTheDashboardToTranslate,
+  );
+
+  it(
+    "lists two rows of one name as two lines of the Approve dialog (fails if a line with a label already shown is left out, so the member approves more rows than they read)",
+    listsEachRowOfOneNameInTheDialog,
   );
 });

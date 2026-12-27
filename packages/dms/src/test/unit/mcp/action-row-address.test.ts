@@ -1,3 +1,4 @@
+import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { fillRowTokens } from "../../../mcp/actions";
 
@@ -30,5 +31,27 @@ describe("[unit] the address of a custom action an agent proposes on a row", () 
       "/api/orders/v1..2/remind",
     );
     expect(pathOf({ slug: "../x" })).to.equal("/api/orders/..%2Fx/remind");
+  });
+
+  it("fills a token written with spaces or naming a dashed field, as the dashboard does (fails when the token is sent as it is written)", () => {
+    expect(
+      fillRowTokens(
+        "/api/orders/{{ row._id }}/{{row.ref-code}}",
+        { _id: "o1", "ref-code": "r2" },
+        "o1",
+      ),
+    ).to.equal("/api/orders/o1/r2");
+  });
+
+  it("fills a relation with the id of the related row, and a multiple one with its ids (fails when the request leaves without them)", () => {
+    const fill = (customer: JsonValue) =>
+      fillRowTokens("/api/orders?customer={{row.customer}}", { customer }, "1");
+
+    expect(fill({ _id: "c1", name: "Ada" })).to.equal(
+      "/api/orders?customer=c1",
+    );
+    expect(fill([{ _id: "c1" }, { id: 2 }])).to.equal(
+      "/api/orders?customer=c1%2C2",
+    );
   });
 });

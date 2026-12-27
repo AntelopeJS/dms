@@ -178,6 +178,32 @@ describe("[unit] mockup design import route", function () {
     expect(data.compiled.values.light["--ui-bg-accented"]).to.equal("#f5f5f5");
   });
 
+  it("gives a role two rows were placed on to the one placed last, whatever their order in the file (fails when the later row of the file wins)", async () => {
+    const { owner } = served();
+    const primaryOf = async (...rows: string[]) => {
+      const answer = await owner.post(
+        IMPORT_API,
+        tailwind(
+          SHADCN,
+          rows.map((row) => ({ row, choice: "role:primary" })),
+        ),
+      );
+      return importAnswer.parse(answer.data).data.compiled.values.light[
+        "--ui-primary"
+      ];
+    };
+
+    expect(await primaryOf("--destructive", "--muted-foreground")).to.equal(
+      "#737373",
+    );
+    expect(await primaryOf("--muted-foreground", "--destructive")).to.equal(
+      "#e7000b",
+    );
+    expect(
+      await primaryOf("--destructive", "--muted-foreground", "--destructive"),
+    ).to.equal("#e7000b");
+  });
+
   it("refuses a mapping of a row the import does not have, or to a place not offered", async () => {
     const { owner } = served();
 

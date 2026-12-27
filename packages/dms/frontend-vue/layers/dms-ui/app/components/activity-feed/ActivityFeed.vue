@@ -175,7 +175,9 @@ const days = computed<ActivityFeedDay[]>(() =>
 
 const trailingOf = (item: ActivityFeedItem): string | undefined => {
   if (item.time) return processText(item.time);
-  if (!item.date) return undefined;
+  if (!item.date || Number.isNaN(new Date(item.date).getTime())) {
+    return undefined;
+  }
   return props.groupByDay
     ? formatActivityTime(item.date, locale.value)
     : formatRelativeTime(item.date, t, locale.value);

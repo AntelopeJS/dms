@@ -1,8 +1,13 @@
 import { expect } from "chai";
+import { z } from "zod";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { registerConnection, unregisterConnection } from "../../../realtime";
 import { pagesBySlug } from "../../../utils";
 import { defined } from "../../helpers/defined";
+
+const UnknownRouteSchema = z.object({
+  error: z.object({ suggestions: z.array(z.string()) }),
+});
 
 const CONNECTION_ID = "navigate-to-page-connection";
 
@@ -65,6 +70,31 @@ describe("navigate_to_page", () => {
 
     expect(JSON.stringify(result)).to.include("unknown_route");
     expect(performance.now() - started).to.be.lessThan(2000);
+  });
+
+  it("suggests the routes most like an unknown one, however late they registered (fails when it lists the first routes registered)", async () => {
+    const added = ["/warehouse/shipments", "/warehouse/pallets"];
+    const page = defined(pagesBySlug[registeredRoute()]);
+    try {
+      for (const slug of added) {
+        pagesBySlug[slug] = { ...page, fullSlug: slug };
+      }
+      const suggestionsFor = async (path: string) =>
+        UnknownRouteSchema.parse(
+          JSON.parse(
+            defined((await navigateToPage.call({ path })).content[0]).text,
+          ),
+        ).error.suggestions;
+
+      expect((await suggestionsFor("/warehouse/shipment"))[0]).to.equal(
+        "/warehouse/shipments",
+      );
+      expect((await suggestionsFor("/pallets"))[0]).to.equal(
+        "/warehouse/pallets",
+      );
+    } finally {
+      for (const slug of added) delete pagesBySlug[slug];
+    }
   });
 
   it("says no tab moved when no dashboard is open", async () => {

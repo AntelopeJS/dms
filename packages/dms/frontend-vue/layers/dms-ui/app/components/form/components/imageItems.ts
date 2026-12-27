@@ -31,10 +31,17 @@ export const toValueArray = (
   return Array.isArray(value) ? value : [value];
 };
 
+let lastItemId = 0;
+/**
+ * A key local to the page. `crypto.randomUUID` is missing from a dashboard
+ * opened over plain HTTP.
+ */
+const newItemId = (): string => `image-${++lastItemId}`;
+
 /** Stored display properties stay live against shared file metadata. */
 export const storedImageItems = (files: ReturnType<typeof useFileMetadata>) => {
   const createItemFromValue = (value: ImageItemValue): GalleryItem => ({
-    id: crypto.randomUUID(),
+    id: newItemId(),
     key: value.key,
     file: null,
     width: null,
@@ -72,7 +79,7 @@ export const releaseItem = (item: GalleryItem) => {
 };
 
 export const createItemFromFile = (file: File): GalleryItem => ({
-  id: crypto.randomUUID(),
+  id: newItemId(),
   key: null,
   file,
   url: URL.createObjectURL(file),
