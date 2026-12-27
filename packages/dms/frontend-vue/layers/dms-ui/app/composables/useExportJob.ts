@@ -227,28 +227,18 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
     toastId: string | number,
     labels: UseExportJobLabels,
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const interval = setInterval(async () => {
-        try {
-          const status = await $authFetch<ExportJobStatusResponse>(statusUrl);
-          if (status.status === EXPORT_STATUS_COMPLETED) {
-            clearInterval(interval);
-            updateProgressToast(toastId, labels.exporting, 100);
-            resolve();
-            return;
-          }
-          if (status.status === EXPORT_STATUS_FAILED) {
-            clearInterval(interval);
-            reject(new Error(status.error));
-            return;
-          }
-          updateProgressToast(toastId, labels.exporting, status.progress);
-        } catch (error) {
-          clearInterval(interval);
-          reject(error);
-        }
-      }, POLLING_INTERVAL_MS);
-    });
+    for (;;) {
+      await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS));
+      const status = await $authFetch<ExportJobStatusResponse>(statusUrl);
+      if (status.status === EXPORT_STATUS_COMPLETED) {
+        updateProgressToast(toastId, labels.exporting, 100);
+        return;
+      }
+      if (status.status === EXPORT_STATUS_FAILED) {
+        throw new Error(status.error);
+      }
+      updateProgressToast(toastId, labels.exporting, status.progress);
+    }
   }
 
   async function downloadResult(

@@ -85,3 +85,21 @@ it("removes progress when starting the export is cancelled", async () => {
   expect(remove).toHaveBeenCalledWith("export");
   expect(update).not.toHaveBeenCalled();
 });
+
+it("asks for the status one request at a time, so the failure is the last thing shown (fails when polls overlap and an older running answer comes after the failure)", async () => {
+  const slow = Promise.withResolvers<{ status: string; progress: number }>();
+  authFetch
+    .mockResolvedValueOnce({ jobId: "job" })
+    .mockReturnValueOnce(slow.promise)
+    .mockResolvedValueOnce({ status: "failed", progress: 0 });
+  const job = useExportJob().runJob({ startUrl: "/export/start" });
+  await vi.advanceTimersByTimeAsync(1000);
+  slow.resolve({ status: "running", progress: 40 });
+  await vi.advanceTimersByTimeAsync(400);
+  await job;
+  expect(update).toHaveBeenCalledTimes(2);
+  expect(update).toHaveBeenLastCalledWith(
+    "export",
+    expect.objectContaining({ color: "error" }),
+  );
+});
