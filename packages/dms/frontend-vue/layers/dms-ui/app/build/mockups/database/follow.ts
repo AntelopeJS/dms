@@ -154,9 +154,16 @@ function afterReload(reload: Reload, reloadingFor: number): FollowStep {
   };
 }
 
+/** What this run asked of the builder so far. The builder keeps the last analysis of a connection, so one found before any was asked for is an earlier run's. */
+export interface FollowAsked {
+  analysis: boolean;
+  /** The analysis was started with the schemas to read. */
+  schemas: boolean;
+}
+
 function afterAnalysis(
   analysis: AnalysisState,
-  hasAnsweredSchemas: boolean,
+  asked: FollowAsked,
 ): FollowStep {
   if (analysis.status === "running") {
     return {
@@ -166,6 +173,7 @@ function afterAnalysis(
   }
   const { proposal } = analysis;
   if (analysis.status === "failed" || !proposal) {
+    if (!asked.analysis) return { kind: "analyse" };
     return {
       kind: "failed",
       failure: { kind: "analysis", reason: analysis.error },
@@ -173,11 +181,12 @@ function afterAnalysis(
   }
   const schemas = proposal.open.find((item) => item.kind === "schemas");
   if (schemas) {
-    return hasAnsweredSchemas
+    return asked.schemas
       ? { kind: "wait", progress: { kind: "starting" } }
       : { kind: "analyse", schemas: preferredSchemas(schemas) };
   }
   if (tableCount(proposal) === 0 && proposal.mapped.length === 0) {
+    if (!asked.analysis) return { kind: "analyse" };
     return { kind: "failed", failure: { kind: "empty" } };
   }
   return { kind: "done", proposal };
@@ -186,7 +195,8 @@ function afterAnalysis(
 /**
  * The next step of following a connection the project was given: wait while
  * it reloads (for a limited time), end when it does not declare the
- * connection or lists it with an error, start the analysis when none runs,
+ * connection or lists it with an error, start the analysis when none runs or
+ * when the one an earlier run left failed or found nothing,
  * answer its schema question as the builder pre-checks it, wait while it
  * runs, and end with its proposal. `reloadingFor` is how long the project
  * has stood in its current {@link Reload}.
@@ -194,7 +204,7 @@ function afterAnalysis(
 export function nextStep(
   answers: BuildAnswers,
   reloadingFor: number,
-  hasAnsweredSchemas: boolean,
+  asked: FollowAsked,
 ): FollowStep {
   if (answers.declared === false) {
     return { kind: "failed", failure: { kind: "undeclared" } };
@@ -209,5 +219,5 @@ export function nextStep(
     };
   }
   if (!analysis || analysis === UNREACHABLE) return { kind: "analyse" };
-  return afterAnalysis(analysis, hasAnsweredSchemas);
+  return afterAnalysis(analysis, asked);
 }

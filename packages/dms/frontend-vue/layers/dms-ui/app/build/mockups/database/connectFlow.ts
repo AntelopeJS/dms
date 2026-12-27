@@ -11,6 +11,7 @@ import {
 } from "./connectUrl";
 import { engineOfScheme, type DatabaseEngine } from "./engines";
 import {
+  type FollowAsked,
   FOLLOW_LIMIT_MS,
   nextStep,
   readBuild,
@@ -180,7 +181,7 @@ async function follow(
   access: ConnectionAccess,
 ): Promise<void> {
   let reloading: { reload: Reload; at: number } | undefined;
-  let hasAnsweredSchemas = false;
+  let asked: FollowAsked = { analysis: false, schemas: false };
   const startedAt = c.now();
   while (isCurrent(c, run)) {
     if (c.now() - startedAt >= FOLLOW_LIMIT_MS) {
@@ -195,13 +196,12 @@ async function follow(
       else if (reloading?.reload !== reload) {
         reloading = { reload, at: c.now() };
       }
-      step = nextStep(
-        answers,
-        reloading ? c.now() - reloading.at : 0,
-        hasAnsweredSchemas,
-      );
+      step = nextStep(answers, reloading ? c.now() - reloading.at : 0, asked);
       if (step.kind === "analyse") {
-        hasAnsweredSchemas ||= step.schemas !== undefined;
+        asked = {
+          analysis: true,
+          schemas: asked.schemas || step.schemas !== undefined,
+        };
         settle(c, run, { kind: "following", progress: { kind: "starting" } });
         const result = await c.api.analyse(connection, module, step.schemas);
         if (!result.ok) {
