@@ -91,4 +91,11 @@ describe("[integration] dms page with a stale session", () => {
     );
     expect(response.status).to.equal(HTTP_OK);
   });
+
+  it("answers 401 at a homepage no page serves (fails when the empty homepage is answered before the session is checked)", async () => {
+    const stale = await fetchPage(authorizedClient(rejectedToken()), "/");
+    expect(stale.status).to.equal(HTTP_UNAUTHORIZED);
+    expect(stale.data).to.equal(SESSION_EXPIRED_ERROR);
+    expect((await fetchPage(anonymous, "/")).status).to.equal(HTTP_OK);
+  });
 });

@@ -23,6 +23,13 @@ export async function assertPageSessionAccepted(
   if (isAuthenticated || route?.hasAccess !== false || route.publicAccess) {
     return;
   }
+  await assertBearerAccepted(authorization);
+}
+
+/** @throws HTTPResult(401) when the request bears a token the DMS rejects */
+export async function assertBearerAccepted(
+  authorization: string | undefined,
+): Promise<void> {
   const isRejected = await isRejectedBearerToken(authorization);
   assert(!isRejected, HTTP_UNAUTHORIZED, SESSION_EXPIRED_ERROR);
 }
