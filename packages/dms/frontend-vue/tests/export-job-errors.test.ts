@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ref } from "vue";
+import { useEventedAction } from "../layers/dms-core/app/composables/useEventedAction";
+import { TableViewEvents } from "../layers/dms-ui/app/composables/table-view/types";
+import { useTableViewExport } from "../layers/dms-ui/app/composables/table-view/useTableViewExport";
 import { useExportJob } from "../layers/dms-ui/app/composables/useExportJob";
 import { requestRefusal } from "./helpers/api-error-runtime";
 import { defined } from "./helpers/defined";
@@ -102,4 +106,35 @@ it("asks for the status one request at a time, so the failure is the last thing 
     "export",
     expect.objectContaining({ color: "error" }),
   );
+});
+
+it("sends ExportError, with the reason, for a table export that failed, and resolves once the toast shows it (fails when the table view says ExportSuccess)", async () => {
+  const sendComponentEvent = vi.fn();
+  for (const [name, value] of Object.entries({
+    ref,
+    useComponentEvent: () => ({ sendComponentEvent }),
+    useEventedAction,
+    useExportJob,
+    TableViewEvents,
+  }))
+    vi.stubGlobal(name, value);
+  authFetch
+    .mockResolvedValueOnce({ jobId: "job" })
+    .mockResolvedValueOnce({ status: "failed", error: "boom" });
+  const query = { offset: 0, limit: 10 };
+  const exported = useTableViewExport({ componentId: "orders" }).exportTable(
+    "/orders",
+    query,
+  );
+  await vi.advanceTimersByTimeAsync(400);
+  await expect(exported).resolves.toBeUndefined();
+  expect(sendComponentEvent.mock.calls).toEqual([
+    [TableViewEvents.EXPORT, "orders", { query, ids: undefined }],
+    [
+      TableViewEvents.EXPORT_ERROR,
+      "orders",
+      { query, ids: undefined, error: "boom" },
+    ],
+  ]);
+  expect(update).toHaveBeenCalledOnce();
 });

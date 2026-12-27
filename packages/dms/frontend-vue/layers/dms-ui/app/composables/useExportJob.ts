@@ -336,7 +336,7 @@ export const useExportJob = () => {
     downloadResult,
   } = createExportTransport(context);
 
-  async function runJob(opts: RunExportJobOptions): Promise<void> {
+  async function runJobOrThrow(opts: RunExportJobOptions): Promise<void> {
     const labels = resolveLabels(opts.labels);
     const fallbackFilename =
       opts.fallbackFilename ??
@@ -362,8 +362,12 @@ export const useExportJob = () => {
       showSuccess(exportToast.id, labels);
     } catch (error) {
       showFailure(exportToast.id, opts, error);
+      throw error;
     }
   }
 
-  return { runJob };
+  const runJob = (opts: RunExportJobOptions): Promise<void> =>
+    runJobOrThrow(opts).catch(() => undefined);
+
+  return { runJob, runJobOrThrow };
 };
