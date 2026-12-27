@@ -377,3 +377,25 @@ css.run(
     invalid: [],
   },
 );
+
+vue.run("a full or a zero radius written as a value is no card radius", rule, {
+  valid: [
+    passes(
+      "a chip on the card surface with a full radius; a check that reads only rounded-full as a pill rounds it like a card",
+      '<UButton class="bg-(--dms-surface-card) px-3 rounded-[9999px]" />',
+    ),
+    passes(
+      "a card with a zero or a full radius; a check that takes every bracket for a fixed radius rounds it like a card",
+      '<div class="dms-card rounded-[0px]" /><div class="dms-card rounded-[0]" /><div class="dms-card rounded-[9999px]" />',
+    ),
+  ],
+  invalid: [
+    {
+      name: "another value on a card still fails; a check that passes every bracket misses it",
+      filename: "Card.vue",
+      code: '<template><div class="dms-card rounded-[12px]" /></template>',
+      output: `<template><div class="dms-card ${RADIUS}" /></template>`,
+      errors: [{ message: radius("rounded-[12px]") }],
+    },
+  ],
+});
