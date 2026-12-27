@@ -17,6 +17,7 @@ import {
 } from "./mockupSpec";
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import type { JsonObject } from "./json";
+import { withPageReferences } from "./mockupPageReferences";
 import { applySectionEdit, type MockupSectionEdit } from "./mockupSections";
 
 /** One change the Studio editor makes to a spec. */
@@ -73,7 +74,7 @@ export type MockupEdit =
   | { kind: "removePage"; page: string }
   | MockupSectionEdit;
 
-/** The pointers of the blocks an edit changes: the ones it reads, moves or removes, and the one it inserts into. Page edits change no block. */
+/** The pointers of the blocks an edit changes: the ones it reads, moves or removes, and the one it inserts into. A page edit names none, though a new page id rewrites the links to the page. */
 export function editTargets(edit: MockupEdit): string[] {
   switch (edit.kind) {
     case "setOption":
@@ -440,8 +441,9 @@ function updatePage(
     { ...page, id, title: edit.title ?? page.title },
     edit,
   );
+  const updated = { ...spec, pages: replaceAt(spec.pages, index, next) };
   return {
-    spec: { ...spec, pages: replaceAt(spec.pages, index, next) },
+    spec: id === page.id ? updated : withPageReferences(updated, page.id, id),
     page: id,
   };
 }

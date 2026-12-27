@@ -412,6 +412,69 @@ describe("pages", () => {
   });
 });
 
+describe("what names a page", () => {
+  it("changes a page's URL in everything that names the page, and in nothing else (fails when a sub-page or a link keeps the old id, which the backend refuses, or when another page's link changes)", () => {
+    const naming = (id: string): MockupSpecDocument => ({
+      version: 1,
+      topBar: {
+        actions: [
+          {
+            id: "all",
+            icon: "i-ph-list",
+            label: "All",
+            target: { type: "page", url: `page:${id}` },
+          },
+        ],
+      },
+      pages: [
+        { id, title: "Orders", tree: [] },
+        {
+          id: "order",
+          title: "Order",
+          parent: id,
+          route: ":id",
+          headerActions: [
+            { label: "Back", target: { type: "page", url: `page:${id}` } },
+            { label: "Old", target: { type: "page", url: "page:orders-old" } },
+          ],
+          tree: [
+            {
+              type: "GridRow",
+              children: [
+                {
+                  type: "NavCardGrid",
+                  options: { items: [{ to: `page:${id}` }] },
+                },
+                {
+                  type: "sketch",
+                  options: {
+                    html: `<p>page:orders</p><a class="x" href="page:${id}">All</a><a href='page:${id}'>All</a><a href="page:orders-old">Old</a>`,
+                    states: { empty: `<a href=page:${id}>All</a>` },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "orders-old",
+          title: "Old",
+          custom: true,
+          html: `<a href="page:${id}">All</a>`,
+          tree: [],
+        },
+      ],
+    });
+
+    const next = apply(
+      { kind: "updatePage", page: "orders", id: "sales" },
+      naming("orders"),
+    );
+
+    expect(next.spec).toEqual(naming("sales"));
+  });
+});
+
 describe("parseMockupSpec", () => {
   it("reads a spec as written and refuses one whose pages or nodes are not shaped right (fails on a shallow check)", () => {
     expect(parseMockupSpec(spec())).toEqual(spec());
