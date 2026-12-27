@@ -3,7 +3,8 @@ import { readonly, ref, type Ref } from "vue";
 /**
  * Reads the page's blocks on a clock while the realtime stream is down: the
  * fallback of a live page with a cadence. Each tick asks the interval again,
- * so a period changed meanwhile applies from the next one.
+ * so a period changed meanwhile applies from the next one, and stops once the
+ * page has no cadence left.
  *
  * @internal
  */
@@ -42,6 +43,10 @@ export class LivePoller {
 
   private schedule(): void {
     this.timer = setTimeout(() => {
+      if (this.intervalMs() <= 0) {
+        this.stop();
+        return;
+      }
       this.hasPolled.value = true;
       this.poll();
       if (this.active.value) this.schedule();

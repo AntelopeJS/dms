@@ -238,8 +238,12 @@ class PageLive implements PageLiveController {
   }
 
   reportPeriodSpan(owner: symbol, spanMs: number | null): void {
-    if (spanMs === null) this.periodSpans.delete(owner);
-    else this.periodSpans.set(owner, spanMs);
+    if (spanMs === null) {
+      this.periodSpans.delete(owner);
+      return;
+    }
+    this.periodSpans.set(owner, spanMs);
+    this.updatePolling();
   }
 
   subscribe(refresh: () => void): LiveSubscription {
