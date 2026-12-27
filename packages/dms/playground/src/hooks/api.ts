@@ -27,8 +27,11 @@ interface SeatsToggleResult {
 
 export class PlaygroundHooksController extends Controller(HOOKS_API) {
   @Get("log")
-  log(@AuthUser() _user: User): ActivityFeedResponse {
-    const items = hookEvents();
+  log(
+    @Context() ctx: RequestContext,
+    @AuthUser() _user: User,
+  ): ActivityFeedResponse {
+    const items = hookEvents(getRequestTenantId(ctx));
     return { items, count: items.length };
   }
 
@@ -55,8 +58,10 @@ export class PlaygroundHooksController extends Controller(HOOKS_API) {
     @Context() ctx: RequestContext,
     @AuthUser() _user: User,
   ): SeatsToggleResult {
-    const full = toggleSeatsFull(getRequestTenantId(ctx));
+    const tenantId = getRequestTenantId(ctx);
+    const full = toggleSeatsFull(tenantId);
     recordHookEvent({
+      tenantId,
       icon: "i-ph-users-three",
       title: "Seats toggled",
       detail: full ? "No seat left: invite disabled" : "Seats available again",
