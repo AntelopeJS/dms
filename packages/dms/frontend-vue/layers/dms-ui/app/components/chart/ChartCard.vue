@@ -113,11 +113,16 @@ function localized(entry: ChartSeries): ChartSeries {
   return localizeSeries(entry, processI18n);
 }
 
-const cardSeries = computed<ChartSeries[]>(() =>
-  responseSeries(data.value?.series ?? [], processI18n(props.title)).map(
-    localized,
-  ),
-);
+const cardSeriesOn: NonNullable<NestedChartContext["cardSeriesOn"]> = (
+  xaxisType,
+) =>
+  responseSeries(
+    data.value?.series ?? [],
+    processI18n(props.title),
+    xaxisType,
+  ).map(localized);
+
+const cardSeries = computed<ChartSeries[]>(() => cardSeriesOn("category"));
 
 const cardComparisonSeries = computed<ChartSeries[]>(() =>
   comparison.isOff.value
@@ -158,6 +163,7 @@ const hasComparison = computed(() => cardComparisonSeries.value.length > 0);
 
 const nestedContext: NestedChartContext = reactive({
   cardSeries,
+  cardSeriesOn,
   cardComparisonSeries,
   isLoading,
   hideLegend: computed(() => !props.showSeriesLegend),
