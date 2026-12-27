@@ -22,10 +22,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("rows ordered by hand", () => {
-  const ranked = (positions: number[]) =>
-    positions.map((position, index) => ({ _id: `r${index}`, position }));
+const ranked = (positions: number[]) =>
+  positions.map((position, index) => ({ _id: `r${index}`, position }));
 
+const reorderOf = (
+  api: Api,
+  narrowed = false,
+  data = ref<TableViewListResponse<ReturnType<typeof ranked>[number]> | null>({
+    results: ranked([1, 2, 3]),
+    total: 3,
+    offset: 0,
+    limit: 10,
+  }),
+) => {
+  const refresh = vi.fn();
+  const onError = vi.fn();
+  const { reorderState } = useTableReorder({
+    reorder: { field: "position" },
+    data,
+    rowIdKey: "_id",
+    location: "/api/features",
+    api,
+    canEdit: computed(() => true),
+    isNarrowed: computed(() => narrowed),
+    isOrderedDisplay: computed(() => true),
+    refresh,
+    onError,
+  });
+  return { reorderState, data, refresh, onError };
+};
+
+describe("rows ordered by hand", () => {
   it("moves a row", () => {
     expect(moveRow(["a", "b", "c", "d"], 0, 2)).toEqual(["b", "c", "a", "d"]);
   });
@@ -49,35 +76,6 @@ describe("rows ordered by hand", () => {
       { id: "r2", value: 8 },
     ]);
   });
-
-  const reorderOf = (
-    api: Api,
-    narrowed = false,
-    data = ref<TableViewListResponse<ReturnType<typeof ranked>[number]> | null>(
-      {
-        results: ranked([1, 2, 3]),
-        total: 3,
-        offset: 0,
-        limit: 10,
-      },
-    ),
-  ) => {
-    const refresh = vi.fn();
-    const onError = vi.fn();
-    const { reorderState } = useTableReorder({
-      reorder: { field: "position" },
-      data,
-      rowIdKey: "_id",
-      location: "/api/features",
-      api,
-      canEdit: computed(() => true),
-      isNarrowed: computed(() => narrowed),
-      isOrderedDisplay: computed(() => true),
-      refresh,
-      onError,
-    });
-    return { reorderState, data, refresh, onError };
-  };
 
   it("moves the row at once and saves its new position by a partial edit", async () => {
     const api = fetchClient(async () => ({}));
@@ -130,4 +128,43 @@ describe("rows ordered by hand", () => {
     });
     expect(reorderState.value).toBe(undefined);
   });
+});
+
+describe("rows ordered by hand over several pages", () => {
+  it.each([
+    { place: "last on page 1", offset: 0, from: 0, to: 2 },
+    { place: "first on page 2", offset: 3, from: 2, to: 0 },
+  ])(
+    "keeps a row dropped $place on its page (fails when it takes a step past its only neighbour)",
+    async ({ offset, from, to }) => {
+      const stored = ranked([1, 2, 2.75, 3, 3.25, 4]);
+      const list = () => ({
+        results: stored
+          .map((row) => ({ ...row }))
+          .sort((a, b) => a.position - b.position)
+          .slice(offset, offset + 3),
+        total: stored.length,
+        offset,
+        limit: 3,
+      });
+      const api = fetchClient(
+        async (
+          _url: string,
+          {
+            query,
+            body,
+          }: { query: { id: string }; body: { position: number } },
+        ) => {
+          defined(stored.find(({ _id }) => _id === query.id)).position =
+            body.position;
+          return {};
+        },
+      );
+      const { reorderState, data } = reorderOf(api, false, ref(list()));
+      defined(reorderState.value).move(from, to);
+      await vi.waitFor(() => expect(api).toHaveBeenCalled());
+      const idsOf = (rows: { _id: string }[]) => rows.map(({ _id }) => _id);
+      expect(idsOf(list().results)).toEqual(idsOf(defined(data.value).results));
+    },
+  );
 });
