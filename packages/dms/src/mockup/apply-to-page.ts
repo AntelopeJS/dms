@@ -21,7 +21,7 @@ import type {
   MockupSpecPage,
 } from "./model";
 import { specSchema, specValueAt, zodIssues } from "./model";
-import { queued } from "./queue";
+import { queued } from "../utils";
 import {
   parseSpecObject,
   projectDefinitions,
