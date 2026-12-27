@@ -121,7 +121,11 @@ const boardColumns = computed<KanbanColumnDef[]>(() => {
 
 const cells = ref<Record<string, BoardCellState>>({});
 
-const fetchColumnPage = (columnValue: string, offset: number) => {
+const fetchColumnPage = (
+  columnValue: string,
+  offset: number,
+  limit: number,
+) => {
   const filterKey = `filter_${groupByField.value}` as const;
   const inColumn = `is:${columnValue}`;
   const ownFilter = props.baseQuery[filterKey];
@@ -130,10 +134,31 @@ const fetchColumnPage = (columnValue: string, offset: number) => {
       ...props.baseQuery,
       [filterKey]:
         ownFilter === undefined ? inColumn : [ownFilter, inColumn].flat(),
-      limit: pageSize.value,
+      limit,
       offset,
     },
   });
+};
+
+/**
+ * The first `count` cards of a column, in as many pages as the list route,
+ * which caps their size, takes to answer them.
+ */
+const readColumn = async (
+  columnValue: string,
+  count: number,
+): Promise<ListResponse> => {
+  const results: T[] = [];
+  for (;;) {
+    const page = await fetchColumnPage(
+      columnValue,
+      results.length,
+      count - results.length,
+    );
+    results.push(...page.results);
+    const isComplete = results.length >= Math.min(count, page.total);
+    if (isComplete || page.results.length === 0) return { ...page, results };
+  }
 };
 
 const instanceId = useId();
@@ -142,17 +167,26 @@ const boardColumnsKey = computed(() =>
   boardColumns.value.map((col) => col.value).join(","),
 );
 
+/** What the cards are read for: another one starts each column at its first page again. */
+const boardKey = computed(() =>
+  JSON.stringify([groupByField.value, props.baseQuery, pageSize.value]),
+);
+let shownKey: string | undefined;
+
 defineExpose({ refresh: () => refresh() });
 
 const { data, status, refresh } = await useDmsAsyncData(
   `kanban-${props.componentId}-${props.pageId}-${instanceId}`,
   async () => {
-    const pages = await Promise.all(
-      boardColumns.value.map((col) => fetchColumnPage(col.value, 0)),
+    const key = boardKey.value;
+    const shown = shownKey === key ? cells.value : {};
+    const columns = await Promise.all(
+      boardColumns.value.map(async ({ value }) => {
+        const count = Math.max(pageSize.value, shown[value]?.items.length ?? 0);
+        return [value, await readColumn(value, count)] as const;
+      }),
     );
-    return Object.fromEntries(
-      boardColumns.value.map((col, index) => [col.value, pages[index]]),
-    );
+    return { key, columns: Object.fromEntries(columns) };
   },
   {
     watch: [groupByField, boardColumnsKey, () => props.baseQuery, pageSize],
@@ -174,8 +208,9 @@ watch(
   data,
   (next) => {
     if (!next) return;
+    shownKey = next.key;
     cells.value = Object.fromEntries(
-      Object.entries(next).map(([value, page]) => [
+      Object.entries(next.columns).map(([value, page]) => [
         value,
         {
           items: [...(page?.results ?? [])],
@@ -204,7 +239,11 @@ const loadMore = async (col: KanbanColumnDef) => {
   if (!cell || cell.loadingMore) return;
   cell.loadingMore = true;
   try {
-    const page = await fetchColumnPage(col.value, cell.items.length);
+    const page = await fetchColumnPage(
+      col.value,
+      cell.items.length,
+      pageSize.value,
+    );
     cell.items.push(...page.results);
     cell.total = page.total;
   } catch (error) {

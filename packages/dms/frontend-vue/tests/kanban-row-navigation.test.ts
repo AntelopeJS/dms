@@ -26,6 +26,9 @@ import {
 import { defined } from "./helpers/defined";
 import { answerList } from "./fixtures/listRoute";
 
+const press = (label: string) =>
+  defined(host.querySelector<HTMLElement>(`[label="${label}"]`)).click();
+
 /** Lets every read under way answer, and the board draw it. */
 const settle = async () => {
   for (let round = 0; round < 3; round += 1)
@@ -199,5 +202,24 @@ describe("what a board reads", () => {
       baseQuery: { filter_stage: "is:won" },
     });
     expect(shown()).toEqual(["d2", "d5"]);
+  });
+
+  it("keeps the cards loaded with Load more when it reads again, past the size the route caps a page to, until the page size changes (fails when a refresh goes back to the first page, or asks for all of them in one page)", async () => {
+    const deals = ["d1", "d2", "d3", "d4", "d5"].map((_id) => ({
+      _id,
+      stage: "lead",
+    }));
+    answer = (query) => answerList(deals, query, 3);
+    const { state, shown, refresh } = await mountBoard({ columnPageSize: 2 });
+    press("dms.table.kanban.load_more_count");
+    await settle();
+    expect(shown()).toEqual(["d1", "d2", "d3", "d4"]);
+
+    await refresh();
+    expect(shown()).toEqual(["d1", "d2", "d3", "d4"]);
+
+    state.value.columnPageSize = 1;
+    await settle();
+    expect(shown()).toEqual(["d1"]);
   });
 });
