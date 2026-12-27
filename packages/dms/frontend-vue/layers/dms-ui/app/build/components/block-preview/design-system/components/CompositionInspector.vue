@@ -59,16 +59,23 @@ const formatter = computed(
     }),
 );
 
+let lastRead = 0;
+
 async function readHistory(): Promise<void> {
+  lastRead += 1;
+  const read = lastRead;
   const answer = await $authFetch<JsonValue>(
     compositionHistoryEndpoint(props.composition.name),
   ).catch(() => undefined);
-  versions.value = parseCompositionHistory(answer);
+  if (read === lastRead) versions.value = parseCompositionHistory(answer);
 }
 
 watch(
-  () => props.composition.name,
-  () => readHistory().catch(() => undefined),
+  () => props.composition,
+  (composition, previous) => {
+    if (composition.name !== previous?.name) versions.value = [];
+    readHistory().catch(() => undefined);
+  },
   { immediate: true },
 );
 
