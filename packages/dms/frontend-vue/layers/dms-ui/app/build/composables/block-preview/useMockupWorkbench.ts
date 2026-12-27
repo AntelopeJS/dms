@@ -323,6 +323,7 @@ function useWorkbenchCanvas(
     mockup;
   const pins = useMockupPins({
     session: mockup.session,
+    spec,
     canvases: computed(() => {
       if (isOverview.value) return overview.canvases.value;
       const page = viewedPage.value;
