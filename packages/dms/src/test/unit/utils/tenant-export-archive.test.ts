@@ -16,7 +16,7 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { assert, expect } from "chai";
 import { buildTenantExportArchive } from "../../../utils";
-import { readText } from "../../helpers/files";
+import { readBytes, readText } from "../../helpers/files";
 import { readZip } from "../../helpers/zip";
 
 const TENANT_ID = "tenant-1";
@@ -400,5 +400,32 @@ describe("[unit] utils/tenant-export-archive, from a source of its own", () => {
     expect(summary.failures).to.deep.equal([
       { source: "alpha", error: "the source broke" },
     ]);
+  });
+
+  it("holds the data a symbolic link names (fails when the archive holds the link)", async function () {
+    if (process.platform === "win32") this.skip();
+    const target = scratchPath("txt");
+    const link = scratchPath("link");
+    fs.writeFileSync(target, "the data behind the link");
+    fs.symlinkSync(target, link);
+    register("alpha", (_tenantId, archive) =>
+      archive.addFile("dump.txt", link),
+    );
+    try {
+      const localPath = scratchPath("zip");
+      await buildTenantExportArchive({
+        tenantId: TENANT_ID,
+        localPath,
+        signal: new AbortController().signal,
+      });
+      const entry = readZip(readBytes(localPath)).find(({ name }) =>
+        name.endsWith("dump.txt"),
+      );
+      fs.rmSync(localPath, { force: true });
+      expect(entry?.content.toString()).to.equal("the data behind the link");
+    } finally {
+      fs.rmSync(link, { force: true });
+      fs.rmSync(target, { force: true });
+    }
   });
 });

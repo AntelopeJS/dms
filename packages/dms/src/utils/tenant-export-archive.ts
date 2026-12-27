@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import path from "node:path";
 import type { Readable } from "node:stream";
 import { finished, pipeline } from "node:stream/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
@@ -101,21 +100,8 @@ class ExportArchiveWriter {
   }
 
   async appendFile(name: string, localPath: string): Promise<void> {
-    await fs.promises.stat(localPath);
-    const stats = await fs.promises.lstat(localPath);
-    const data = { name, mode: stats.mode, date: stats.mtime };
-    if (stats.isSymbolicLink()) {
-      const directory = path.dirname(localPath);
-      const target = await fs.promises.readlink(localPath);
-      const linkname = path.relative(
-        directory,
-        path.resolve(directory, target),
-      );
-      return this.append({ ...data, type: "symlink", linkname }, () =>
-        Buffer.alloc(0),
-      );
-    }
-    return this.append(data, () =>
+    const { mode, mtime } = await fs.promises.stat(localPath);
+    return this.append({ name, mode, date: mtime }, () =>
       fs.createReadStream(localPath, { signal: this.signal }),
     );
   }
