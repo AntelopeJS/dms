@@ -442,7 +442,6 @@ export interface BlockTypeDefinition {
    * `type`, which is what tells `dms-chart-block` which chart to draw. A consumer
    * rendering from the descriptor alone has to merge these in.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published factory defaults contain application-owned option values; each registered block owns their schema.
   fixedOptions?: Record<string, unknown>;
   /** Whether the factory takes a leading controller class before its options. */
   controllerArg?: boolean;
@@ -478,7 +477,6 @@ export interface BlockInitialChild {
   /** The child's block type, a key of the catalog (`LiveToggle`). */
   type: string;
   /** The child's options, JSON-serializable. */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published seeded children can target any registered block, whose schema owns these option values.
   options: Record<string, unknown>;
 }
 
@@ -492,6 +490,5 @@ export interface BlockTypeDescriptor extends Omit<
   /** The metadata of a child by key. Absent when the type declares none. */
   childMeta?: Record<string, BlockOptionSchema>;
   /** Option values the factory applies when the caller omits them. */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published descriptors retain arbitrary default values from each block's registered schema.
   defaults: Record<string, unknown>;
 }
