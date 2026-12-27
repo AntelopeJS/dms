@@ -274,7 +274,10 @@ function visitToken(
   };
   if (isAlias(raw)) {
     const target = raw.slice(1, -1);
-    walk.tokens.push({ ...facts, value: { kind: "alias", type, target } });
+    walk.tokens.push({
+      ...facts,
+      value: { kind: "alias", type: declared, target },
+    });
     return;
   }
   if (type === undefined) {
