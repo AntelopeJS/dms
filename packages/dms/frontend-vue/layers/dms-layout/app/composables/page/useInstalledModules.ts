@@ -69,7 +69,7 @@ export const useInstalledModules = (
 export const useInstalledModuleCount = () => {
   const isOwner = useIsOwner();
   const endpoint = () => (isOwner.value ? ENDPOINT_STORE_LISTING : null);
-  const modulesListing = useModulesListing();
+  const modulesListing = useModulesListing({ refreshOnPageRefresh: false });
   const installations = useApiData<StoreInstallations>(endpoint, {
     server: false,
     query: INSTALLATION_QUERY,

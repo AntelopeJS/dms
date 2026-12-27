@@ -70,7 +70,9 @@ vi.stubGlobal("useDmsUserSession", () => ({
   user,
   loggedIn: ref(true),
 }));
+const sessionId = ref<string>();
 vi.stubGlobal("useUserRealtime", () => ({
+  sessionId,
   subscribe: (_topic: string, handler: (event: StreamEvent) => void) => {
     streamHandler = handler;
     return () => {
@@ -128,6 +130,7 @@ beforeEach(async () => {
   holdWrites = undefined;
   failWrites = false;
   user.value = { _id: "u1" };
+  sessionId.value = undefined;
   const tab = openTab();
   await streaming;
   await bell.fetchBellCounts();
@@ -222,6 +225,22 @@ it("reads the counts when an event carries none", async () => {
     "GET /dms/pages/settings/user/notifications/counts",
   ]);
   expect(bell.unreadCount.value).toBe(1);
+});
+
+it("counts a notification sent while the stream was lost once it opens again, and reads nothing on its first opening (fails when a missed notification waits for a reload)", async () => {
+  sessionId.value = "first";
+  await settle();
+  expect(requests).toEqual([]);
+
+  sessionId.value = undefined;
+  await settle();
+  feed.push({ _id: "missed", isRead: false, tone: "primary" });
+  sessionId.value = "second";
+  await settle();
+  expect(requests).toEqual([
+    "GET /dms/pages/settings/user/notifications/counts",
+  ]);
+  expect(bell.unreadCount.value).toBe(3);
 });
 
 it("keeps the counts when a write fails", async () => {

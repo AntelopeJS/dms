@@ -1,5 +1,9 @@
 import { pageRoutePath } from "#dms-core/app/utils/pageRoutes";
-import { onBeforeMount } from "vue";
+import {
+  onPageBlocksRefresh,
+  waitForPageBlocksRefresh,
+} from "#dms-ui/app/utils/blockRefresh";
+import { onBeforeMount, onScopeDispose } from "vue";
 import { NotificationEvents } from "./types/events";
 import { unreadToneWith } from "../../build/components/pages/settings/notification/notificationDisplay";
 
@@ -402,7 +406,8 @@ export const useNotifications = () => {
  * the same counts in the browser before anything renders them. The browser
  * neither asks again nor sees them move as it hydrates (which the inbox would
  * take for a new notification and list again). The bell then keeps them
- * current (realtime, its own refreshes).
+ * current (realtime, its own refreshes, `refreshPageBlocks()`), and an event of
+ * the page's topics leaves them alone.
  */
 export function useRenderedBellCounts(): void {
   const notifications = useNotifications();
@@ -418,13 +423,20 @@ export function useRenderedBellCounts(): void {
       notifications.applyBellCounts(counts);
       return counts;
     },
+    { refreshOnPageRefresh: false },
   );
 
-  if (!import.meta.env.SSR)
+  if (!import.meta.env.SSR) {
     renderedBellCountsRead = Promise.resolve(read).then(
       () => undefined,
       () => undefined,
     );
+    onScopeDispose(
+      onPageBlocksRefresh((event) =>
+        waitForPageBlocksRefresh(event, read.refresh()),
+      ),
+    );
+  }
   onBeforeMount(() => {
     if (read.data.value) notifications.applyBellCounts(read.data.value);
   });
