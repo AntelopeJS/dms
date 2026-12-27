@@ -106,6 +106,25 @@ describe("[unit] mockup Matrix", () => {
     expect(matrix.saveMode).to.equal("staged");
   });
 
+  it("opens the page a tab's `to` names and refuses one the spec lacks, as a table does (fails when the grid keeps page:<id>, which no click follows)", () => {
+    const tab = (id: string, page: string): JsonObject => ({
+      id,
+      label: id,
+      to: `page:${page}`,
+    });
+    const linked = compile({ tabs: [tab("all", "home")] });
+    const lost = compile({ tabs: [tab("all", "home"), tab("lost", "nope")] });
+
+    expect(linked.issues).to.deep.equal([]);
+    expect(linked.pages[0]?.links).to.deep.equal(["home"]);
+    expect(JSON.stringify(linked.pages[0]?.tree)).to.contain(
+      '"to":"/studio/demo?page=home"',
+    );
+    expect(lost.issues.map((issue) => issue.path)).to.deep.equal([
+      "/pages/0/tree/0/options/tabs/1/to",
+    ]);
+  });
+
   it("refuses a fetchUrl that names no fixture, a column type no data type has and a key the grid lacks", () => {
     const issues = compile({
       fetchUrl: "/api/stock",

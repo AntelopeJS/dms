@@ -15,6 +15,7 @@ import { checkFixture, dataUrl, fixtureKeyOf } from "./fixtures";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
+import { rewriteLinkObject } from "./page-links";
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
@@ -183,7 +184,7 @@ export const matrix: ControllerBlock = {
   }),
   compile(node: MockupNode, pointer, scope) {
     const optionsAt = `${pointer}/options`;
-    const written = node.options ?? {};
+    const written = rewriteLinkObject(node.options ?? {}, optionsAt, scope);
     const rows = rowsOf(node, optionsAt, scope);
     const parsed = matrixSourceSchema.safeParse(written, {
       error: allowedKeysError,
