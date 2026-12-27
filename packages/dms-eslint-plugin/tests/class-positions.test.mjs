@@ -300,3 +300,19 @@ typescript.run("a class position of a script", border, {
     ),
   ],
 });
+
+typescript.run("a cycle of constants and functions ends", border, {
+  valid: [
+    ignores(
+      "a function that reads its own cache; a reader that follows a member of the function into the function overflows the stack",
+      "export function iconClass(k) { return iconClass.cache[k]; }\niconClass.cache = {};",
+    ),
+  ],
+  invalid: [
+    reads(
+      "the class beside the cycle is read; a reader that gives up on a function with a cycle misses it",
+      'export function iconClass(k) { return iconClass.cache[k] ?? "§"; }\niconClass.cache = {};',
+      "view.ts",
+    ),
+  ],
+});

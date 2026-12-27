@@ -52,6 +52,8 @@ const FUNCTIONS = new Set([
   "ArrowFunctionExpression",
 ]);
 const SKIPPED_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
+/** The longest path followed: a cycle that adds a property at each turn, as `return f.cache[k]` in `f` does, ends there. */
+const LONGEST_PATH = 8;
 
 /**
  * @param {unknown} value
@@ -219,7 +221,7 @@ function returnsOf(fn) {
  * @param {Path} [path] The properties still to pick from the value of `node`.
  */
 export function walk(flow, node, mode, path = []) {
-  if (!node) return;
+  if (!node || path.length > LONGEST_PATH) return;
   const visitKey = `${mode}|${path.join(".")}`;
   const seen = flow.entered.get(node) ?? new Set();
   if (seen.has(visitKey)) return;
