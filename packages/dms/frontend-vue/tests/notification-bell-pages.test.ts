@@ -47,6 +47,7 @@ const row = (id: number): UserNotification => ({
 
 let feed: UserNotification[];
 let holdNextList: Promise<void> | undefined;
+let isOffline: boolean;
 let app: App;
 let host: HTMLDivElement;
 
@@ -58,6 +59,7 @@ const authFetch = vi.fn(async (url: string, options?: { method?: string }) => {
   }
   if (pathname.endsWith("/counts"))
     return { all: feed.length, unread: feed.length };
+  if (isOffline) throw new Error("offline");
   const offset = Number(searchParams.get("offset"));
   const page = feed.slice(offset, offset + Number(searchParams.get("limit")));
   const held = holdNextList;
@@ -109,6 +111,7 @@ const titlesOf = (rows: UserNotification[]) =>
 beforeEach(async () => {
   feed = Array.from({ length: 45 }, (_, index) => row(45 - index));
   holdNextList = undefined;
+  isOffline = false;
   Object.entries({
     ref,
     computed,
@@ -180,4 +183,15 @@ it("lists each notification once, and skips none, when some arrive or are delete
   await deleteNotification("n39");
   await scrollToEnd();
   expect(listed()).toEqual(titlesOf(feed));
+});
+
+it("loads the next page when the end is reached again after it failed, without failing the page", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await toggleBell();
+  await settle();
+  isOffline = true;
+  await scrollToEnd();
+  isOffline = false;
+  await scrollToEnd();
+  expect(listed()).toEqual(titlesOf(feed.slice(0, 2 * PAGE_SIZE)));
 });

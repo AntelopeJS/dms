@@ -47,7 +47,7 @@ const isListLoading = ref(false);
 
 const { isLoadingMore, setupObserver, disconnectObserver } = useInfiniteScroll(
   sentinel,
-  () => fetchNotifications(),
+  () => settleWidgetRequest(() => fetchNotifications()),
   hasMore,
 );
 
