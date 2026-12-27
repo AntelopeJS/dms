@@ -68,6 +68,7 @@ import {
 } from "./role-editor";
 
 const PREVIEWED_AT_FIRST = 500;
+const PREVIEW_WINDOW_GROWTH = 4;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
@@ -153,33 +154,50 @@ async function loadUserNames(userIds: string[]): Promise<Map<string, string>> {
   return new Map(users.map((user) => [user._id, user.name]));
 }
 
+/** The first users of `holders` holding each role, by the role's id. */
+function previewsIn(
+  holders: Pick<TenantMember, "userId" | "roleIds">[],
+): Map<string, string[]> {
+  const previews = new Map<string, string[]>();
+  for (const { userId, roleIds } of holders) {
+    for (const roleId of new Set(roleIds)) {
+      const preview = previews.get(roleId) ?? [];
+      if (preview.length === ROLE_MEMBER_PREVIEW_LIMIT) continue;
+      previews.set(roleId, [...preview, userId]);
+    }
+  }
+  return previews;
+}
+
+/**
+ * The first holders of each role, in stored order. The members are read from
+ * the start in windows, each {@link PREVIEW_WINDOW_GROWTH} times larger, and
+ * only for the roles whose preview the window before left short.
+ */
 async function loadPreviews(
   tenantId: string,
   memberCounts: Map<string, number>,
-): Promise<(roleId: string) => string[]> {
-  const holdersOf = (roleIds: string[]) =>
-    membersHoldingAnyRole(GetModel(TenantMemberModel, tenantId), roleIds).pluck(
-      "userId",
-      "roleIds",
+): Promise<Map<string, string[]>> {
+  const members = GetModel(TenantMemberModel, tenantId);
+  const previews = new Map<string, string[]>();
+  let short = [...memberCounts.keys()];
+  let window = PREVIEWED_AT_FIRST;
+  while (short.length > 0) {
+    const holders = await membersHoldingAnyRole(members, short)
+      .pluck("userId", "roleIds")
+      .slice(0, window)
+      .run();
+    const found = previewsIn(holders);
+    for (const roleId of short) previews.set(roleId, found.get(roleId) ?? []);
+    if (holders.length < window) break;
+    short = short.filter(
+      (roleId) =>
+        (found.get(roleId)?.length ?? 0) <
+        Math.min(memberCounts.get(roleId) ?? 0, ROLE_MEMBER_PREVIEW_LIMIT),
     );
-  const previewIn = (
-    holders: Pick<TenantMember, "userId" | "roleIds">[],
-    roleId: string,
-  ) =>
-    holders
-      .filter(({ roleIds }) => roleIds.includes(roleId))
-      .slice(0, ROLE_MEMBER_PREVIEW_LIMIT)
-      .map(({ userId }) => userId);
-  if (memberCounts.size === 0) return () => [];
-  const first = await holdersOf([...memberCounts.keys()])
-    .slice(0, PREVIEWED_AT_FIRST)
-    .run();
-  const isShort = ([roleId, count]: [string, number]) =>
-    previewIn(first, roleId).length <
-    Math.min(count, ROLE_MEMBER_PREVIEW_LIMIT);
-  const short = [...memberCounts].filter(isShort).map(([roleId]) => roleId);
-  const others = short.length > 0 ? await holdersOf(short).run() : [];
-  return (roleId) => previewIn(short.includes(roleId) ? others : first, roleId);
+    window *= PREVIEW_WINDOW_GROWTH;
+  }
+  return previews;
 }
 
 function countPerRole(
@@ -203,10 +221,10 @@ async function loadRoleHolders(
   ]);
   const memberCounts = countPerRole(memberLists);
   const inviteCounts = countPerRole(inviteLists);
-  const previewOf = await loadPreviews(tenantId, memberCounts);
+  const previews = await loadPreviews(tenantId, memberCounts);
   return (roleId) => ({
     memberCount: memberCounts.get(roleId) ?? 0,
-    previewUserIds: previewOf(roleId),
+    previewUserIds: previews.get(roleId) ?? [],
     inviteCount: inviteCounts.get(roleId) ?? 0,
   });
 }
