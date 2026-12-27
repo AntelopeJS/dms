@@ -33,10 +33,10 @@ async function filterComponentInfo(
   }
 
   const component = componentMap.get(permissionId)?.component;
-  if (component?.onFilterCallback && filtered.options) {
+  if (component?.onFilterCallback) {
     filtered.options = await component.onFilterCallback(
       permissions,
-      filtered.options,
+      filtered.options ?? {},
       permissionId,
       context,
     );

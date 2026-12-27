@@ -64,6 +64,8 @@ export interface DesignLogoChange {
   alt?: string;
   /** Absolute path of the layer's `public/`, where the public paths of `logos` are read from. */
   publicDirectory?: string;
+  /** Absolute paths of the files the same save writes first, which `logos` may name before they are on disk. */
+  pending?: ReadonlySet<string>;
 }
 
 /** A file a save writes, absolute. */
@@ -201,9 +203,12 @@ class LogoStaging {
 
   choosePath(slot: LogoSlot, mode: LogoMode, value: string): void {
     const pointer = `/logos/${slot}/${mode}`;
-    const { designDirectory, publicDirectory } = this.change;
+    const { designDirectory, publicDirectory, pending } = this.change;
     if (isDesignPath(value)) {
-      if (!isFileInside(designDirectory, value)) {
+      if (
+        !isFileInside(designDirectory, value) &&
+        !pending?.has(path.join(designDirectory, value))
+      ) {
         this.issues.push({
           pointer,
           message: `the design directory has no file ${value}`,
@@ -292,6 +297,16 @@ function assembleLogo(
 function designLogoPaths(logo: DesignLogo | undefined): string[] {
   return LOGO_SLOTS.flatMap((slot) =>
     LOGO_MODES.flatMap((mode) => logo?.[slot]?.[mode] ?? []),
+  );
+}
+
+/** The absolute path of each file `logo` names. */
+export function designLogoFiles(
+  designDirectory: string,
+  logo: DesignLogo | undefined,
+): Set<string> {
+  return new Set(
+    designLogoPaths(logo).map((file) => path.join(designDirectory, file)),
   );
 }
 

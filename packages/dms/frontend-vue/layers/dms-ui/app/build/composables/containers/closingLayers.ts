@@ -13,14 +13,22 @@ const OPEN_DIALOG_SELECTOR = [
 const POPOVER_SELECTOR = "[data-reka-popper-content-wrapper]";
 
 /**
- * Whether a drawer, a modal or a slideover is open on the page, whoever
- * rendered it: the same dialogs the closing-layers watch tracks.
+ * The drawers, modals and slideovers open on the page, whoever rendered them:
+ * the same dialogs the closing-layers watch tracks.
+ * @internal
+ */
+export function openDialogs(root: Document): Element[] {
+  return [...root.querySelectorAll(OPEN_DIALOG_SELECTOR)].filter(
+    (dialog) => !dialog.closest(POPOVER_SELECTOR),
+  );
+}
+
+/**
+ * Whether one of the {@link openDialogs} is open on the page.
  * @internal
  */
 export function hasOpenDialog(root: Document): boolean {
-  return [...root.querySelectorAll(OPEN_DIALOG_SELECTOR)].some(
-    (dialog) => !dialog.closest(POPOVER_SELECTOR),
-  );
+  return openDialogs(root).length > 0;
 }
 
 /**

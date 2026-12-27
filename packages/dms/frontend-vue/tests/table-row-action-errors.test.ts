@@ -302,6 +302,29 @@ function registerBulkActionRefusalTests() {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it("restores rows once while their request runs (fails when a second click reports them refused)", async () => {
+    const { restoreRows } = rowActions();
+    api
+      .mockResolvedValueOnce({ success: true, restoredCount: 2 })
+      .mockResolvedValue({ success: true, restoredCount: 0 });
+
+    expect(
+      await Promise.all([
+        restoreRows(["1", "2"], true),
+        restoreRows(["1", "2"], true),
+      ]),
+    ).toEqual([true, false]);
+    expect(toast.add).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        color: Color.success,
+        title: "2 items restored",
+      }),
+    );
+
+    await restoreRows(["1", "2"], true);
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+
   it("sends the values of the dialog's fields with the request, merged into its body", async () => {
     api.mockResolvedValue({});
     dialogValues = { reason: "spam", notify: false };

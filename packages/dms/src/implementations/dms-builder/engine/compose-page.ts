@@ -26,6 +26,7 @@ import type {
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, SourceFile } from "ts-morph";
+import { blockStatics } from "./block-statics";
 import { resolveBlockTarget } from "./block-target";
 import { errorText } from "./map-resources-pages";
 import {
@@ -35,7 +36,6 @@ import {
   isError,
   openPage,
   stageBlock,
-  staticPropertyNames,
 } from "./ops";
 import { moduleOfFile } from "./modules";
 import {
@@ -188,7 +188,7 @@ function siblingNames(
   parent: BlockPath | undefined,
 ): string[] | OpResult<never> {
   if (!parent) {
-    return staticPropertyNames(target.cls);
+    return blockStatics(target.cls).map((prop) => prop.getName());
   }
   const parsed = parseBlockPath(parent);
   const resolved = parsed && resolveBlockTarget(target.cls, parsed.segments);

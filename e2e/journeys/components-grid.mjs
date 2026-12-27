@@ -38,6 +38,9 @@ const SPEC = {
 const zoomOf = (page) =>
   page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("[data-dms-components-world]") ?? document.body).getPropertyValue("--dms-zoom")) || 1);
 
+/** @param {number} zoom @param {number} target */
+const isAtZoom = (zoom, target) => Math.abs(zoom - target) / target < 0.03;
+
 /**
  * Zooms the canvas with Ctrl and the wheel until it is within 3% of `target`.
  *
@@ -47,7 +50,7 @@ const zoomOf = (page) =>
 async function zoomTo(page, target) {
   for (let step = 0; step < 600; step += 1) {
     const now = await zoomOf(page);
-    if (Math.abs(now - target) / target < 0.03) return now;
+    if (isAtZoom(now, target)) return now;
     await page.keyboard.down("Control");
     await page.mouse.wheel(0, now > target ? (now - target > 0.1 ? 20 : 3) : -3);
     await page.keyboard.up("Control");
@@ -151,9 +154,10 @@ export const journeys = [
         const seen = [];
         for (const target of ZOOMS) {
           const zoom = await zoomTo(tab.page, target);
-          seen.push({ zoom: +zoom.toFixed(3), ...(await collisions(tab.page)) });
+          seen.push({ target, isReached: isAtZoom(zoom, target), zoom: +zoom.toFixed(3), ...(await collisions(tab.page)) });
         }
         await ctx.verify("no label or title runs into another, or into a card not its own, at any zoom; below the tile zoom every composition is a name tile and no label shows", [
+          ctx.holds("the canvas reached every zoom", seen.every((row) => row.isReached), JSON.stringify(seen)),
           ctx.equal("label on label", seen.reduce((sum, row) => sum + row.onLabel, 0), 0),
           ctx.equal("label on another card", seen.reduce((sum, row) => sum + row.onCard, 0), 0),
           ctx.holds("labels show above the tile zoom", seen.filter((row) => row.zoom >= TILE_ZOOM).every((row) => row.labels > COUNT), JSON.stringify(seen)),

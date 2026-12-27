@@ -538,3 +538,23 @@ describe("[unit] interfaces/dms-base/data-types/default-types", () => {
     });
   });
 });
+
+describe("[unit] interfaces/dms-base/data-types — a date that does not exist", () => {
+  it("refuses it and keeps the dates that do (fails when a day is only checked by its shape, as `new Date` then stores another one)", () => {
+    const schema = new DefaultDataTypes.DateType().getValidation();
+    const accepted = [
+      "2028-02-29",
+      "2026-02-28T23:59:59",
+      "2026-02-28T23:59:59.000Z",
+      "2026-02-29",
+      "2026-13-45",
+      "2026-02-30T10:00:00Z",
+      "2026-02-28T25:00:00Z",
+    ].filter((text) => schema.safeParse(text).success);
+    expect(accepted).to.deep.equal([
+      "2028-02-29",
+      "2026-02-28T23:59:59",
+      "2026-02-28T23:59:59.000Z",
+    ]);
+  });
+});

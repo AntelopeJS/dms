@@ -1,5 +1,7 @@
 import dms from "../src/index.mjs";
 import {
+  HALO_CLASS,
+  SHADOW_CHOICES,
   SPACING,
   fails,
   hardColour,
@@ -137,3 +139,192 @@ typescript.run(
     ],
   },
 );
+
+vue.run("a reference to an SVG id is no colour", dms.rules["no-hard-colour"], {
+  valid: [
+    passes(
+      "an id written like a hex colour passes in a style, a class and an attribute; a check that takes the # of url(#fade) for a colour reports it",
+      `<rect style="fill: url(#fade); mask: url('#abc')" class="fill-[url(#fade)]" fill="url(#abc)" />`,
+    ),
+  ],
+  invalid: [
+    fails(
+      "the fallback colour after a reference fails; a check that skips a value with url() misses it",
+      '<rect style="fill: url(#fade) #ff0000" />',
+      [hardColour("#ff0000")],
+    ),
+  ],
+});
+
+const LAYERS = "0 0 0 0 transparent, 0 4px 12px var(--ui-border)";
+const HALO_LAYERS = "0 0 0 1px var(--ui-border), 0 4px 12px var(--ui-bg)";
+const asClass = (/** @type {string} */ shadow) =>
+  `shadow-[${shadow.replaceAll(", ", ",").replaceAll(" ", "_")}]`;
+const rawClass = (/** @type {string} */ shadow) =>
+  `'${asClass(shadow)}' draws a raw shadow: ${SHADOW_CHOICES}`;
+
+vue.run("a shadow is judged layer by layer", dms.rules["no-raw-shadow"], {
+  valid: [
+    passes(
+      "layers that are all zero draw nothing; a check that takes a list of layers for a raw shadow reports it",
+      `<p style="box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 rgb(0, 0, 0)" class="${asClass("0 0 0 0 transparent, 0 0 0 0 transparent")}" />`,
+    ),
+  ],
+  invalid: [LAYERS, HALO_LAYERS].map((shadow) =>
+    fails(
+      `${shadow}; a check that reads the first layer for the whole value passes it or names a halo`,
+      `<p class="${asClass(shadow)}" />`,
+      [rawClass(shadow)],
+    ),
+  ),
+});
+
+const MASK = '"linear-gradient(#000, transparent)"';
+const OPEN_MASK = "`linear-gradient(#000 ${n}%, transparent)`";
+
+typescript.run(
+  "a colour in a mask is alpha only",
+  dms.rules["no-hard-colour"],
+  {
+    valid: [
+      `export const style = { maskImage: fade ? ${MASK} : "none" };`,
+      `export const style = { maskImage: fade && ${MASK} };`,
+      `export const style = { maskImage: ${MASK} as string };`,
+      `el.style.maskImage = ${OPEN_MASK};`,
+      `el.style.setProperty("mask-image", ${OPEN_MASK});`,
+      `Object.assign(el.style, { maskImage: ${OPEN_MASK} });`,
+    ].map((code) => ({
+      name: `${code} passes; a check that looks only at the parent of the string reports #000`,
+      filename: "mask.ts",
+      code,
+    })),
+    invalid: [
+      `export const style = { background: fade ? ${MASK} : "none" };`,
+      `el.style.background = ${OPEN_MASK};`,
+      `export const style = { maskImage: ${MASK} === fade };`,
+    ].map((code) => ({
+      name: `${code} fails; a check that skips a string near any property misses it`,
+      filename: "mask.ts",
+      code,
+      errors: [{ message: hardColour("#000") }],
+    })),
+  },
+);
+
+vue.run("a name in a v-bind is no colour", dms.rules["no-hard-colour"], {
+  valid: [
+    {
+      name: "a script variable named like a colour passes; a check that reads the words of v-bind() reports it",
+      filename: "Card.vue",
+      code: "<style>\n.a { color: v-bind(gold); background: v-bind( theme.gold ) }\n</style>",
+    },
+  ],
+  invalid: [
+    {
+      name: "a colour beside a v-bind fails; a check that skips the whole value misses it",
+      filename: "Card.vue",
+      code: "<style>\n.a { background: v-bind(tone) gold }\n</style>",
+      errors: [{ message: hardColour("gold") }],
+    },
+  ],
+});
+
+vue.run("a ring drawn inside is no halo", dms.rules["no-raw-shadow"], {
+  valid: [
+    passes(
+      "an inset ring passes; a check that reads only the width and the colour names a step that draws outside the box",
+      '<p class="ring-inset ring-4 ring-primary/20" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "the same ring outside fails",
+      '<p class="ring-4 ring-primary/20" />',
+      [
+        use("shadow-halo", "ring-4", HALO_CLASS("base")).replace(
+          "'ring-4'",
+          "'ring-4' with 'ring-primary/20'",
+        ),
+      ],
+    ),
+  ],
+});
+
+vue.run(
+  "a rule after an odd token is read",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [
+      {
+        name: "a rule in a comment after a url is no rule; a reader that turns comments off once it saw a url reports it",
+        filename: "Card.vue",
+        code: '<style lang="scss">\n.a { background: url(//cdn.example.com/x.png); } // .b { padding: 13px; }\n.c { background: url("x.png" /* .d { padding: 13px; } */); }\n</style>',
+      },
+    ],
+    invalid: [
+      ["scss", ".a { background: url(//cdn.example.com/x.png); }"],
+      [
+        "scss",
+        ".a { background: URL( data:image/png;base64,iVBORw0KGgo//8AAP8= ); }",
+      ],
+      ["css", ".it\\'s { margin: 0; }"],
+      ["scss", ".it\\'s { margin: 0; }"],
+    ].map(([lang, rule]) => ({
+      name: `${rule} in ${lang}; a reader that opens a comment or a string there misses the next rule`,
+      filename: "Card.vue",
+      code: `<style lang="${lang}">\n${rule}\n.b { padding: 12px; }\n</style>`,
+      errors: [
+        {
+          message: use(
+            "calc(var(--spacing) * 3) (12 px)",
+            "padding: 12px",
+            SPACING,
+          ),
+          line: 3,
+        },
+      ],
+    })),
+  },
+);
+
+const LINES = `<script setup>\nconst a = cn(\`p-2\n  border\`);\n</script>\n<template>\n  <p class="p-2\n    border" />\n  <UButton variant="ghost" class="p-2\n    h-auto" />\n</template>\n`;
+
+for (const [name, code] of Object.entries({
+  LF: LINES,
+  CRLF: LINES.replaceAll("\n", "\r\n"),
+})) {
+  vue.run(
+    `a class on its own line, ${name}`,
+    dms.rules["no-raw-border-width"],
+    {
+      valid: [],
+      invalid: [
+        {
+          name: "each class is reported at its place and fixed there; a reader that looks for the parsed text in the file finds none and reports the attribute",
+          filename: "Card.vue",
+          code,
+          output: code.replaceAll("border", "border-thin"),
+          errors: [
+            { messageId: "debt", line: 3, column: 3, endColumn: 9 },
+            { messageId: "debt", line: 7, column: 5, endColumn: 11 },
+          ],
+        },
+      ],
+    },
+  );
+  vue.run(
+    `an undo class on its own line, ${name}`,
+    dms.rules["no-undo-class"],
+    {
+      valid: [],
+      invalid: [
+        {
+          name: "the class is reported at its place; a reader that looks for the parsed text in the file reports the attribute",
+          filename: "Card.vue",
+          code,
+          errors: [{ messageId: "debt", line: 9, column: 5, endColumn: 11 }],
+        },
+      ],
+    },
+  );
+}

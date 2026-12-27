@@ -173,6 +173,26 @@ await test("the docs examples select the backend that compiles them (catches a d
   ]);
 });
 
+await test("a file another package's tests read selects that package (catches a read edge left out, so a pull request skips the test its change breaks)", () => {
+  /** @type {[string, string][]} */
+  const edges = [
+    ["packages/dms/docs-data/blocks.json", "frontend-vue"],
+    [
+      "packages/dms-design/dms-default/tokens/light.tokens.json",
+      "dms-eslint-plugin",
+    ],
+    ["packages/dms/playground/antelope.config.ts", "dms"],
+    ["packages/dms/playground/.mcp.json", "dms"],
+    ["packages/dms/playground/.codex/config.toml", "dms"],
+  ];
+  for (const [file, reader] of edges) {
+    assert.ok(
+      affectedPackages([file]).includes(reader),
+      `${reader} <- ${file}`,
+    );
+  }
+});
+
 await test("an ignore file of the Vue layer selects the backend that packs it (catches a package-contents edge left out)", () => {
   assert.deepEqual(affectedPackages(["packages/dms/frontend-vue/.gitignore"]), [
     "dms",

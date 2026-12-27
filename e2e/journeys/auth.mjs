@@ -242,6 +242,7 @@ export const journeys = [
       const code = await requestResetCode(ctx, tab, admin.email);
       const wrong = code === "AAAAAAAAAA" ? "BBBBBBBBBB" : "AAAAAAAAAA";
       await typeCode(tab, wrong);
+      await ctx.verify("the form names the wrong code", [tab.shows(/This code is invalid or has expired/)]);
       await ctx.verify("the wrong code does not open the new password form", [
         tab.visible({ role: "heading", name: "Reset your password" }, { hidden: true, timeoutMs: 5_000 }),
         tab.at(/^\/auth\/forgot-validation/),

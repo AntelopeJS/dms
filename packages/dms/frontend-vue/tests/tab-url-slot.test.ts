@@ -23,7 +23,7 @@ const ITEMS = [
   { label: "Tester", slot: "tester" },
 ];
 
-let route: { query: Record<string, string> };
+let route: { path: string; query: Record<string, string> };
 const push = vi.fn(async (to: { query: Record<string, string> }) => {
   route.query = to.query;
 });
@@ -37,7 +37,7 @@ function tabsAt(query: Record<string, string>) {
 }
 
 beforeEach(() => {
-  route = vue.reactive({ query: {} });
+  route = vue.reactive({ path: "/orders", query: {} });
   push.mockClear();
   for (const [name, value] of Object.entries({
     computed: vue.computed,
@@ -89,6 +89,20 @@ describe("a tab in the URL", () => {
     route.query = { tab: "documentation" };
     await vue.nextTick();
     expect(activeTab.value).toBe("1");
+  });
+
+  it("goes back to the first tab with the URL that names none", async () => {
+    const { activeTab } = tabsAt({ tab: "tester" });
+    route.query = {};
+    await vue.nextTick();
+    expect(activeTab.value).toBe("0");
+  });
+
+  it("keeps its tab while the page it leaves is still on screen", async () => {
+    const { activeTab } = tabsAt({ tab: "tester" });
+    Object.assign(route, { path: "/customers", query: {} });
+    await vue.nextTick();
+    expect(activeTab.value).toBe("2");
   });
 });
 

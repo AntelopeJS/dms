@@ -34,6 +34,31 @@ export function servesRoute(slug: string, path: string): boolean {
   );
 }
 
+/** How many characters two routes share from their start. */
+function sharedPrefix(route: string, other: string): number {
+  let length = 0;
+  while (length < route.length && route[length] === other[length]) length += 1;
+  return length;
+}
+
+/** The registered routes most like `route`: those sharing the most segments with it, then the longest start. */
+function closestRoutes(route: string, known: readonly string[]): string[] {
+  const segments = new Set(route.split("/").filter(Boolean));
+  return known
+    .map((slug) => {
+      const candidate = normalizeRoute(slug);
+      return {
+        slug,
+        shared: candidate.split("/").filter((part) => segments.has(part))
+          .length,
+        prefix: sharedPrefix(route, candidate),
+      };
+    })
+    .sort((a, b) => b.shared - a.shared || b.prefix - a.prefix)
+    .slice(0, SUGGESTION_LIMIT)
+    .map(({ slug }) => slug);
+}
+
 const listPages = defineTool({
   name: "list_pages",
   title: "List pages",
@@ -66,7 +91,7 @@ const navigateToPage = defineTool({
     const route = normalizeRoute(path);
     const known = Object.keys(pagesBySlug);
     if (known.length > 0 && !known.some((slug) => servesRoute(slug, route))) {
-      const suggestions = known.slice(0, SUGGESTION_LIMIT);
+      const suggestions = closestRoutes(route, known);
       return textResult(
         JSON.stringify({
           ok: false,

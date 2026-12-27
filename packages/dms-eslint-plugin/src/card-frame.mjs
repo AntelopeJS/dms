@@ -43,6 +43,18 @@ const RING = /^ring(?:-(\d+|\[.+\]|\(length:.+\)))?$/;
 const PILL_CLASS = /^rounded-(?:pill|full)$/;
 
 /**
+ * @param {string} utility
+ * @returns {boolean} Whether the class rounds every corner to a pill or a full radius.
+ */
+function isPillClass(utility) {
+  const written = CORNERS.exec(utility)?.[1];
+  return (
+    PILL_CLASS.test(utility) ||
+    (written !== undefined && isFullRadius(written.slice(1, -1)))
+  );
+}
+
+/**
  * @param {Read[]} read
  * @returns {boolean} Whether the string draws a card: a class that reads the card's variables or `dms-card`, or the card surface on a string that marks no control and is no pill, which is a button or a chip on the card surface.
  */
@@ -63,7 +75,7 @@ function isCardString(read) {
   return (
     surfaces.has("card") &&
     !surfaces.has("control") &&
-    !read.some(({ parts }) => PILL_CLASS.test(parts.utility))
+    !read.some(({ parts }) => isPillClass(parts.utility))
   );
 }
 
@@ -75,12 +87,7 @@ function isFixedRadiusClass(utility) {
   const match = CORNERS.exec(utility);
   if (!match) return false;
   const [, written] = match;
-  return (
-    written === undefined ||
-    !(
-      READS_RADIUS.test(written) || INHERITED_OR_PILL.test(written.slice(1, -1))
-    )
-  );
+  return written === undefined || isFixedRadius(written.slice(1, -1));
 }
 
 /**
@@ -181,7 +188,7 @@ export function cardFrameDebts(tokens) {
 }
 
 /**
- * @param {string} text One component of a `border-radius` value.
+ * @param {string} text One component of a `border-radius` value, or the value of a radius class.
  * @returns {boolean} Whether it is a radius the design does not own: not the card's variable, a pill or a full radius, a zero or a CSS-wide keyword.
  */
 function isFixedRadius(text) {

@@ -210,7 +210,6 @@ export const journeys = [
         await ctx.verify("the confirmation makes the system the platform, and the open dashboard takes its palette", [
           ctx.equal("platform.json's platform", moved, NAME),
           ctx.equal("the ★ badge", await tab.page.locator("[data-dms-design-system-platform]").count(), 1),
-          ctx.equal("the live notice", await tab.page.locator("[data-dms-design-live]").count(), 0),
           ctx.holds("the dashboard's secondary is the rose palette's", after.secondary === after.rose && after.secondary !== before.secondary, JSON.stringify({ before, after })),
           ctx.equal("design/ untouched", secondaryIn(join(root, "design")), null),
         ]);

@@ -115,6 +115,7 @@ export function useServedHeaderActions({
       { immediate: true },
     );
     onScopeDispose(onPageBlocksRefresh(askAgain));
+    onScopeDispose(() => latestRequest++);
   }
 
   return computed(() => refreshed.value ?? actions());

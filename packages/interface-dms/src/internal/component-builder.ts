@@ -25,6 +25,20 @@ export function mergeBuilderOptions<T>(
   update({ ...state.options, ...partial() });
 }
 
+type CreationStep = NonNullable<Component["onPageCreated"]>;
+
+/** @internal One callback that runs a block's own `steps`, then its author's; none without either. */
+export function creationCallback(
+  steps: readonly CreationStep[],
+  authored: CreationStep | undefined,
+): CreationStep | undefined {
+  const all = authored ? [...steps, authored] : steps;
+  if (all.length === 0) return undefined;
+  return (page) => {
+    for (const step of all) step(page);
+  };
+}
+
 /** @internal */
 export function initialInfo<T>(
   componentName: string,

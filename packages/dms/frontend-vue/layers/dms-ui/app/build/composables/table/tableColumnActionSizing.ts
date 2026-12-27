@@ -128,15 +128,9 @@ const hasAnyRowAction = <T extends Data>(
 ): boolean => {
   const { config } = context;
 
-  const builtInEnabled = [
-    config.rowActions?.add,
-    config.rowActions?.delete,
-    config.rowActions?.duplicate,
-    config.rowActions?.edit,
-    config.rowActions?.details,
-    config.rowActions?.archive,
-    config.rowActions?.restore,
-  ].some((flag) => normalizeActionConfig(flag).isEnabled);
+  const builtInEnabled = BUILTIN_ROW_ACTION_KEYS.some((key) =>
+    isActionEnabled(config.rowActions?.[key]),
+  );
 
   const hasCustomActions =
     !!config.rowActions?.custom && config.rowActions.custom.length > 0;

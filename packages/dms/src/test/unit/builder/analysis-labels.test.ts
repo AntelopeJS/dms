@@ -59,4 +59,15 @@ describe("labelling a row by a person's name rather than a code (L1)", () => {
     ]);
     expect(proposed.label.value).to.equal("email");
   });
+
+  it("does not take a column it leaves out as a secret, however unique", () => {
+    const proposed = people([
+      [Column("api_token", "string"), ["label-candidate", "identifier-like"]],
+      [Column("email", "string"), ["label-candidate"]],
+    ]);
+    expect(proposed.leftOut.map(({ column }) => column)).to.deep.equal([
+      "api_token",
+    ]);
+    expect(proposed.label.value).to.equal("email");
+  });
 });

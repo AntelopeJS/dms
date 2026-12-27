@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ActivityFeedSchema } from "../dist/base/activity-feed.js";
 import {
   IsSimpleBlockOption,
   BlockPresentationPaths,
@@ -149,4 +150,10 @@ await test("closed presentation collections and scalar unions do not open fixtur
     "comparisonLabels",
   ])
     assert.ok(period.includes(name));
+});
+
+await test("an activity feed takes a maximum of one entry or more (fails when 0, which draws them all, or -1, which hides the last, is accepted)", () => {
+  const accepts = (/** @type {number} */ maxItems) =>
+    ActivityFeedSchema.shape.maxItems.safeParse(maxItems).success;
+  assert.deepEqual([-1, 0, 1].map(accepts), [false, false, true]);
 });

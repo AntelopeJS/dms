@@ -48,4 +48,25 @@ describe("the viewer reloaded by the dev server after an install", () => {
     await viewer.publish("state", mockupState());
     expect(previewToggle()?.getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("comes back in edit mode when the visit opened on the Overview, though an earlier one was left in Preview (fails when the Overview passes over the kept Preview without dropping it)", async () => {
+    const { route } = stubMockupRuntime({ query: { page: "orders" } });
+    viewer = await mountViewer();
+    await viewer.publish("state", mockupState());
+    defined(previewToggle()).click();
+    await flush();
+    viewer.unmount();
+
+    route.query = {};
+    viewer = await mountViewer();
+    await viewer.publish("state", mockupState());
+    route.query = { page: "orders" };
+    await flush();
+    expect(previewToggle()?.getAttribute("aria-pressed")).toBe("false");
+    viewer.unmount();
+
+    viewer = await mountViewer();
+    await viewer.publish("state", mockupState());
+    expect(previewToggle()?.getAttribute("aria-pressed")).toBe("false");
+  });
 });

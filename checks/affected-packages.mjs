@@ -16,9 +16,11 @@ import { formal } from "./formal-checks.ts";
  * - `dms` reads frontend-vue through the package-contents test (which packs
  *   with the layer's ignore files), the shared fixtures, the locales, the
  *   e-mail templates, the layer manifests and `scripts/backend-checks.cjs`, and
- *   the docs examples through the mockup compile test.
+ *   the docs examples through the mockup compile test. It also reads the
+ *   playground's configuration and the agent files it commits.
  * - `frontend-vue` reads `packages/dms/data`, `packages/dms/checks`,
- *   `packages/dms/package.json` and the playground layer.
+ *   `packages/dms/package.json`, the block catalog and the playground layer.
+ * - `dms-eslint-plugin` reads the shadows of the DMS default design.
  * - `e2e` is the Playwright suite and its journeys, which drive the
  *   playground.
  * - `agents` holds the TLA+ formal models, which cover code in every package.
@@ -50,7 +52,7 @@ export const PACKAGES = [
   {
     name: "dms-eslint-plugin",
     root: "packages/dms-eslint-plugin",
-    reads: [],
+    reads: ["packages/dms-design/dms-default/**"],
     dependsOn: [],
   },
   {
@@ -66,6 +68,9 @@ export const PACKAGES = [
       "packages/dms/frontend-vue/tests/fixtures/**",
       "packages/dms/frontend-vue/**/.{gitignore,npmignore}",
       "packages/dms/playground/frontend-vue/package.json",
+      "packages/dms/playground/antelope.config.ts",
+      "packages/dms/playground/.mcp.json",
+      "packages/dms/playground/.codex/config.toml",
       "packages/dms/docs-data/examples.json",
     ],
     dependsOn: [
@@ -81,6 +86,7 @@ export const PACKAGES = [
     reads: [
       "packages/dms/package.json",
       "packages/dms/data/**",
+      "packages/dms/docs-data/blocks.json",
       "packages/dms/checks/**",
       "packages/dms/playground/frontend-vue/**",
     ],

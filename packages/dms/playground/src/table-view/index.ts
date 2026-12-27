@@ -9,6 +9,7 @@ export * from "./cell-displays/database";
 export * from "./cell-displays/page";
 export * from "./compact-list/page";
 export * from "./conditional-delete/page";
+export * from "./custom-row-actions/actions-api";
 export * from "./custom-row-actions/data-api";
 export * from "./custom-row-actions/page";
 export * from "./data-api";

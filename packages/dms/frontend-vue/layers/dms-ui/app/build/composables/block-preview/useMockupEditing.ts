@@ -95,8 +95,8 @@ export interface MockupEditing {
   settle: () => void;
   /** Selects the open page's header, which deselects the block. */
   selectPage: () => void;
-  /** Selects the block at `layoutPath`, and the item of its static items `item` names; a block that holds no such item is selected alone. */
-  selectPath: (layoutPath: string, item?: BlockItemAddress) => void;
+  /** Selects the block at `layoutPath`, and the item of its static items `item` names; a block that holds no such item is selected alone. False, with the selection left as it was, while an edit is not written yet. */
+  selectPath: (layoutPath: string, item?: BlockItemAddress) => boolean;
   /** Selects the node at `pointer` alone and reveals its panel, its selected item dropped even when it was already selected. */
   selectBlock: (pointer: string) => void;
   moveBy: (delta: number) => void;
@@ -226,11 +226,12 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     selection.value = result.select;
   }
 
-  function selectPath(layoutPath: string, item?: BlockItemAddress): void {
-    if (editor.isPending.value) return;
+  function selectPath(layoutPath: string, item?: BlockItemAddress): boolean {
+    if (editor.isPending.value) return false;
     const page = options.page.value;
     selection.value = page ? specPointerFor(page, layoutPath) : undefined;
     layout.selectItem(item);
+    return true;
   }
 
   function newNode(type: string): MockupNewBlock {

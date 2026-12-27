@@ -12,7 +12,10 @@ import {
   type CardFrame,
 } from "../../utils/designComposition";
 import { CANVAS_ZOOM } from "../../../components/flow-canvas/canvasCamera";
-import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
+import {
+  isControlKey,
+  isFieldKey,
+} from "../../../components/flow-canvas/canvasKeys";
 import { framesBounds, outsideView } from "../../utils/mockupOverview";
 import { atomKey } from "../../utils/atomKey";
 import {
@@ -33,6 +36,10 @@ const cellOf = (selection: ComponentsSelection | undefined) =>
   selection?.variant && selection.state
     ? `${atomKey(selection.variant.atom, selection.variant.variant)}:${selection.state}`
     : undefined;
+
+const isSampleKey = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  target.closest("[data-dms-workshop-sample]") !== null;
 
 function fitTarget(
   selection: ComponentsSelection,
@@ -258,6 +265,13 @@ function canvasKeys(
 
   function onKey(event: KeyboardEvent): boolean {
     if (isFieldKey(event.target) || event.metaKey || event.ctrlKey) {
+      return false;
+    }
+    if (
+      event.key === "Enter" &&
+      isControlKey(event.target) &&
+      !isSampleKey(event.target)
+    ) {
       return false;
     }
     const selection = canvas.selected.value;

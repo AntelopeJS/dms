@@ -200,7 +200,8 @@ export interface ProjectConfigResult {
  * cannot be written.
  *
  * A refused step is `invalid_config`, and a project with no
- * `antelope.config.ts` is `unsupported`.
+ * `antelope.config.ts` is `unsupported`. When a person saves the configuration
+ * while the steps run, the answer is `stale` and their save stays.
  */
 export const ConfigureProject =
   InterfaceFunction<

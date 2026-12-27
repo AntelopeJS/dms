@@ -55,17 +55,16 @@ The generated text follows the builder's own layout: one option per line in a pa
 
 ### Shapes left out of the property
 
-A block with a shorthand option, and a block with an option the builder cannot read beside another option, break the property today. Each is a finding below.
+A block with a shorthand option breaks the property today. It is finding F3 below.
 
 ## Findings on the code
 
 Each finding is a hand-written source in the findings test. The test asserts the symptom is present, so a fix turns it red. None is fixed.
 
 - **F1, a namespace import reads as nothing.** `import * as Values from "./values"` and `icon: Values.icon0` read as no icon, on a page, a block and a category. The page's name falls back to its id. The editor shows the option as empty. An echo of that read leaves the source as written, which the property checks.
-- **F2, a block option written as code makes the echo quote its neighbours.** `KpiCard({ title: stringFor("a"), fetchUrl: "/a" })` echoed with the blocks as read becomes `KpiCard({ title: stringFor("a"), "fetchUrl": "/a" })`. The same happens for a block option written through a namespace import, which it reads as code.
 - **F3, a block option written as shorthand is written back as key and value.** `KpiCard({ title, fetchUrl: "/a" })` becomes `KpiCard({ title: title, fetchUrl: "/a" })`. A page option written as shorthand is kept (#964).
 
-F2 and F3 leave the page working and change its text, which the promise rules out. F1 makes the dashboard show an option that is set as empty.
+F3 leaves the page working and changes its text, which the promise rules out. F1 makes the dashboard show an option that is set as empty.
 
 ## Versions before a fix
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatDate,
   formatDateTime,
@@ -14,6 +14,7 @@ import {
 } from "../layers/dms-core/app/utils/regional";
 import {
   buildTimeZoneOptions,
+  listTimeZones,
   timeZoneLabel,
   timeZoneOffset,
 } from "../layers/dms-layout/app/entries/components/pages/settings/region/timeZones";
@@ -216,5 +217,14 @@ describe("time zone picker entries", () => {
       "UTC",
       "Asia/Tokyo",
     ]);
+  });
+
+  it("offers UTC once, whether or not the runtime lists it", () => {
+    const supportedValues = vi.spyOn(Intl, "supportedValuesOf");
+    for (const listed of [["Asia/Tokyo"], ["Asia/Tokyo", "UTC"]]) {
+      supportedValues.mockReturnValueOnce(listed);
+      expect(listTimeZones().toSorted()).toEqual(["Asia/Tokyo", "UTC"]);
+    }
+    supportedValues.mockRestore();
   });
 });

@@ -52,6 +52,39 @@ function actionsOf(options: JsonObject, excluded = NOTHING_EXCLUDED) {
   return catalogueOf(PAGE, layoutOf(options), excluded);
 }
 
+describe("[unit] the actions an agent may propose", () => {
+  const customOf = (url: string) =>
+    actionsOf({
+      rowActions: {
+        custom: [{ id: "ship", label: "Ship", target: { type: "api", url } }],
+      },
+    });
+
+  it("reads a target's tokens written with spaces (fails when it calls the action once for all rows, or offers one that needs the page's URL)", () => {
+    const [ship] = customOf("/api/orders/{{ row._id }}/ship");
+    expect(ship?.custom?.perRow).to.equal(true);
+    expect(customOf("/api/orders/{{ params.id }}/ship")).to.deep.equal([]);
+  });
+
+  it("finds a table inside a component that has no options, which the served layout leaves out (fails when the whole block is skipped)", () => {
+    const { content } = layoutOf({}).components;
+    const wrapper = {
+      componentName: "MyWrapper",
+      children: [{ id: "table", component: content }],
+    };
+    expect(
+      catalogueOf(
+        PAGE,
+        { components: { content: wrapper } },
+        NOTHING_EXCLUDED,
+      ).map((action) => action.id),
+    ).to.deep.equal([
+      `${PAGE}#content.table#add`,
+      `${PAGE}#content.table#edit`,
+    ]);
+  });
+});
+
 describe("[unit] dashboard actions leave out the fields hidden from AI", () => {
   it("hides a column its code marks ai: false, listed or not, and those its workspace hides (fails if only listed columns count)", () => {
     const excluded = new Map([[LOCATION, new Set(["address"])]]);

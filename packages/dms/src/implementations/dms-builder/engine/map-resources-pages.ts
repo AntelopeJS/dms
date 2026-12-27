@@ -13,7 +13,8 @@ import { getObjectProperty } from "./literals";
 import type { MappingPlan, PlannedResource } from "./map-resources-plan";
 import { buildPageBlocks } from "./block-tree";
 import { addBlock, configureBlock } from "./ops";
-import { configurePage, createPage } from "./ops-blocks";
+import { moduleMismatch } from "./modules";
+import { configurePage, createPage, slugIssue } from "./ops-blocks";
 import { MAPPED_PAGE_ORDER } from "./planned-page";
 import { configureTableView } from "./table-view-settings";
 import { createCategory } from "./ops-categories";
@@ -92,6 +93,29 @@ function ensureCategory(input: MapResourcesInput): OpResult<string> {
     module: input.module,
   });
   return created.ok ? { ...created, data: created.data.ref } : created;
+}
+
+/**
+ * Why a new page cannot go in the connection's category, when the connection's name cannot name
+ * one or another module declares it.
+ */
+export function connectionCategoryRefusal(
+  connection: string,
+  module: string,
+): string | undefined {
+  const ref = `pages.${connection}`;
+  const record = findCategoryRecord(ref);
+  const reason = record
+    ? moduleMismatch(module, record.importModule, `the category "${ref}"`)
+    : slugIssue(
+        connection,
+        "name the category of its pages",
+        "a folder and a route",
+      );
+  return (
+    reason &&
+    `${reason}. Create a category with module "${module}" and send it as the relation's \`category\``
+  );
 }
 
 function addPage(
@@ -210,7 +234,7 @@ function tablePagesByResource(): Map<string, string> {
  * The page each relation already has: the one at its default place in the connection's category,
  * else the one its table is bound to anywhere in the menu. Relations without one are absent.
  */
-function existingPages(
+export function existingPages(
   category: string,
   resources: PlannedResource[],
 ): Map<PlannedResource, string> {

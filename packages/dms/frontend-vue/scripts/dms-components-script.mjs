@@ -303,11 +303,32 @@ export function scriptStrings(tree, ts) {
 }
 
 /**
- * The names a script declares at its top level, which its template may use as tags.
+ * @param {Node} exported
+ * @param {TypeScript} ts
+ * @returns {string[]} The names in the `components` option of a component written as an object, or as the argument of `defineComponent`.
+ */
+function optionsComponents(exported, ts) {
+  const value = unwrap(exported, ts);
+  const options = ts.isCallExpression(value) ? value.arguments[0] : value;
+  if (!options || !ts.isObjectLiteralExpression(options)) return [];
+  return options.properties.flatMap((property) =>
+    ts.isPropertyAssignment(property) &&
+    nameOf(property.name, ts) === "components" &&
+    ts.isObjectLiteralExpression(property.initializer)
+      ? property.initializer.properties.flatMap(
+          (component) => nameOf(component.name, ts) ?? [],
+        )
+      : [],
+  );
+}
+
+/**
+ * The names a script gives its template to use as tags: those it declares at
+ * its top level, and those of its `components` option.
  *
  * @param {import("typescript").SourceFile} tree
  * @param {TypeScript} ts
- * @returns {string[]} The top-level names of the script.
+ * @returns {string[]} The names the template may use as tags.
  */
 export function scriptBindings(tree, ts) {
   return tree.statements.flatMap((statement) => {
@@ -322,8 +343,11 @@ export function scriptBindings(tree, ts) {
               .filter((element) => !element.isTypeOnly)
               .map((element) => element.name.text)
           : []),
+        ...(named && ts.isNamespaceImport(named) ? [named.name.text] : []),
       ];
     }
+    if (ts.isExportAssignment(statement))
+      return optionsComponents(statement.expression, ts);
     if (ts.isVariableStatement(statement))
       return statement.declarationList.declarations.flatMap((declaration) =>
         bindingNames(declaration.name, ts),

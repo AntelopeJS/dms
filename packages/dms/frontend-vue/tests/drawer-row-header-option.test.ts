@@ -49,6 +49,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  created.forEach(({ settle }) => settle());
+  document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 
@@ -65,6 +67,16 @@ async function openDrawer(options: Partial<DrawerOptions>) {
   const { useDrawer } =
     await import("../layers/dms-ui/app/composables/containers/useDrawer");
   return useDrawer().open({ title: "Key", component: Editor, ...options });
+}
+
+/** What Reka renders for an open drawer, modal or confirmation. */
+function drawDialog(): HTMLElement {
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("data-dismissable-layer", "");
+  dialog.dataset.state = "open";
+  document.body.append(dialog);
+  return dialog;
 }
 
 const pressKey = (key: string) =>
@@ -177,5 +189,37 @@ describe("useDrawer's row header", () => {
     expect(defined(created[0]).props.headerComponent).toBeUndefined();
     drawer.patch({ title: "Other" });
     expect(defined(created[0]).patch).toHaveBeenCalledWith({ title: "Other" });
+  });
+});
+
+describe("J under another dialog", () => {
+  it("steps only the drawer on top (fails when J reaches the drawer it covers)", async () => {
+    const outer = navigation(3);
+    await openDrawer({ rowHeader: { navigation: outer } });
+    drawDialog();
+    const inner = navigation(3);
+    await openDrawer({ rowHeader: { navigation: inner } });
+    const innerDialog = drawDialog();
+    pressKey("j");
+    expect(inner.next).toHaveBeenCalledOnce();
+    expect(outer.next).not.toHaveBeenCalled();
+
+    innerDialog.dataset.state = "closed";
+    created[1]?.settle();
+    await Promise.resolve();
+    pressKey("j");
+    expect(outer.next).toHaveBeenCalledOnce();
+  });
+
+  it("holds its steps under a confirmation (fails when J steps the row behind it)", async () => {
+    const steps = navigation(3);
+    await openDrawer({ rowHeader: { navigation: steps } });
+    drawDialog();
+    const confirmation = drawDialog();
+    pressKey("j");
+    expect(steps.next).not.toHaveBeenCalled();
+    confirmation.remove();
+    pressKey("j");
+    expect(steps.next).toHaveBeenCalledOnce();
   });
 });

@@ -68,6 +68,21 @@ function compileChildren(
   return { ...node, children };
 }
 
+function checkChildren(
+  descriptor: BlockTypeDescriptor,
+  node: MockupNode,
+  pointer: string,
+  scope: PageScope,
+): void {
+  validateBlockChildren(
+    descriptor,
+    node,
+    pointer,
+    scope.issues,
+    (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
+  );
+}
+
 function withOptions(
   node: MockupNode,
   pointer: string,
@@ -100,6 +115,7 @@ const controllerKind: NodeKind = {
     if (!descriptor.controllerArg && !block) return undefined;
     return (pointer, layoutPath) => {
       if (block) {
+        checkChildren(descriptor, node, pointer, scope);
         const built = block.compile(node, pointer, scope);
         return compileChildren(built, pointer, layoutPath, scope);
       }
@@ -141,13 +157,7 @@ function compileBlock(
     : rewritten;
   const at = `${pointer}/options`;
   validateBlockOptions(descriptor, node, compiled.options, at, scope);
-  validateBlockChildren(
-    descriptor,
-    node,
-    pointer,
-    scope.issues,
-    (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
-  );
+  checkChildren(descriptor, node, pointer, scope);
   const options = withFieldInputs(
     descriptor,
     compiled.options,

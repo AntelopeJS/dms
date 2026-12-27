@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   type CallExpression,
   type FunctionDeclaration,
+  type ImportSpecifier,
   Node,
   type Project,
   type SourceFile,
@@ -117,19 +118,32 @@ function pathImportUsedBy(
 /** `path` for the file the builder writes, whatever the barrel binds. */
 const CANONICAL_PATH_IMPORT = 'import path from "node:path";';
 
+/** The imports of `AddFrontendModule` by name, under an alias or not. */
+function registerFunctionImports(file: SourceFile): ImportSpecifier[] {
+  return file
+    .getImportDeclarations()
+    .filter(
+      (declaration) => declaration.getModuleSpecifierValue() === PAGE_INTERFACE,
+    )
+    .flatMap((declaration) => declaration.getNamedImports())
+    .filter((specifier) => specifier.getName() === REGISTER_FUNCTION_NAME);
+}
+
 function ensureRegisterFunctionImport(barrel: SourceFile): void {
-  const declaration = barrel.getImportDeclaration(
-    (candidate) => candidate.getModuleSpecifierValue() === PAGE_INTERFACE,
-  );
-  const namedImports = declaration?.getNamedImports() ?? [];
   if (
-    namedImports.some(
-      (specifier) => specifier.getName() === REGISTER_FUNCTION_NAME,
+    registerFunctionImports(barrel).some(
+      (specifier) => !specifier.getAliasNode(),
     )
   ) {
     return;
   }
-  if (declaration && !declaration.isTypeOnly()) {
+  const declaration = barrel.getImportDeclaration(
+    (candidate) =>
+      candidate.getModuleSpecifierValue() === PAGE_INTERFACE &&
+      !candidate.isTypeOnly() &&
+      !candidate.getNamespaceImport(),
+  );
+  if (declaration) {
     declaration.addNamedImport(REGISTER_FUNCTION_NAME);
     return;
   }
@@ -173,6 +187,13 @@ function ensureAsyncStartFunction(
   return existing;
 }
 
+/** Whether the barrel exports a `start` that another file declares, which a `start` of its own would replace. */
+function reexportsStart(barrel: SourceFile): boolean {
+  const exported =
+    barrel.getExportedDeclarations().get(START_FUNCTION_NAME) ?? [];
+  return exported.some((node) => node.getSourceFile() !== barrel);
+}
+
 /** Whether `start` can return before a statement added at the end of its body runs. */
 function returnsBeforeItsEnd(start: FunctionDeclaration): boolean {
   return start
@@ -185,12 +206,22 @@ function returnsBeforeItsEnd(start: FunctionDeclaration): boolean {
     );
 }
 
+/** The calls of `AddFrontendModule`, by its name, an alias of it or a member of an imported namespace. */
 function registrationCalls(scope: Node): CallExpression[] {
+  const names = new Set([
+    REGISTER_FUNCTION_NAME,
+    ...registerFunctionImports(scope.getSourceFile()).map(
+      (specifier) => specifier.getAliasNode()?.getText() ?? specifier.getName(),
+    ),
+  ]);
   return scope
     .getDescendantsOfKind(SyntaxKind.CallExpression)
-    .filter(
-      (call) => call.getExpression().getText() === REGISTER_FUNCTION_NAME,
-    );
+    .filter((call) => {
+      const callee = call.getExpression();
+      return Node.isPropertyAccessExpression(callee)
+        ? callee.getName() === REGISTER_FUNCTION_NAME
+        : names.has(callee.getText());
+    });
 }
 
 function isFrontendModuleCall(argument: Node | undefined): boolean {
@@ -287,7 +318,7 @@ function declaration(
  * `dmsFrontend`. A `start()` that registers the layer with an object literal
  * (what the builder wrote before it declared the module) has that literal
  * moved into the file. Refuses a project whose `start()` cannot run to its
- * end, that has no `main`, or that registers a frontend module in a way it
+ * end or comes from another file, that has no `main`, or that registers a frontend module in a way it
  * does not recognize, and edits nothing then.
  *
  * Tracks what it edits in `transaction`, to be committed or rolled back by
@@ -304,6 +335,11 @@ export function declareLayer(
   if (!main) {
     return refusal(
       `${manifestPath(root)} has no main naming the compiled entry: the frontend loader reads the frontend module from compiled JavaScript, so add one (for example "dist/index.js")`,
+    );
+  }
+  if (reexportsStart(barrel)) {
+    return refusal(
+      `${path.relative(root, barrel.getFilePath())} takes start() from another file, and one written here would replace it: declare start() in ${path.relative(root, barrel.getFilePath())} and call the other from it`,
     );
   }
   transaction.track(barrel);

@@ -45,8 +45,8 @@ interface Scroll {
  * The id of the drawn page that spec page `index` is part of: its own, or,
  * for a page merged into another one, that page's, which holds its paths.
  */
-function drawnPageId(
-  pages: readonly MockupPageState[],
+export function drawnPageId(
+  pages: readonly Pick<MockupPageState, "id" | "paths">[],
   spec: MockupSpecDocument | undefined,
   index: number,
 ): string | undefined {

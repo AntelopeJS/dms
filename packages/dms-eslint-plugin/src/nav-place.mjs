@@ -1,4 +1,10 @@
-import { ancestry, isRecord, isString, propertyName } from "./exemptions.mjs";
+import {
+  ancestry,
+  elementOfAttribute,
+  isRecord,
+  isString,
+  propertyName,
+} from "./exemptions.mjs";
 import {
   isActiveKey,
   isNavigationKey,
@@ -11,8 +17,26 @@ import {
  * @typedef {{ variants: boolean, branch: boolean, root: boolean }} Place What a string sits in: where a colour behind an active-state variant is the menu's, the active branch of a navigation theme, and the root slot of the sidebar.
  */
 
+const SIDEBAR_ELEMENT = /^(?:UDashboardSidebar|u-dashboard-sidebar)$/;
+const SIDEBAR_MARKER = "data-dms-persistent-sidebar";
+
 /** @type {Place} */
 export const NOWHERE = { variants: false, branch: false, root: false };
+
+/**
+ * @param {import("./exemptions.mjs").Element} element
+ * @returns {boolean} Whether `element` is the sidebar: a `UDashboardSidebar` or an element marked as the persistent one.
+ */
+export function isSidebarElement({ rawName, startTag }) {
+  return (
+    SIDEBAR_ELEMENT.test(rawName) ||
+    startTag.attributes.some((attribute) =>
+      attribute.directive
+        ? attribute.key.argument?.name === SIDEBAR_MARKER
+        : attribute.key.name === SIDEBAR_MARKER,
+    )
+  );
+}
 
 /**
  * @param {unknown} node
@@ -127,17 +151,20 @@ function namesAbove(node) {
 /**
  * @param {unknown} node A string literal or a template element of a script.
  * @param {FileKind} file
- * @returns {Place} Where `node` sits. A theme is the navigation menu's or the sidebar's by a key above it (`navigationMenu`, `dashboardSidebar`) or by the name of its constant (`NAVIGATION_MENU_*`, `dashboardSidebar…`); a `tv()` of a navigation file is one too, and any string of a navigation file may hold a class behind an active-state variant.
+ * @returns {Place} Where `node` sits. A theme is the navigation menu's or the sidebar's by a key above it (`navigationMenu`, `dashboardSidebar`) or by the name of its constant (`NAVIGATION_MENU_*`, `dashboardSidebar…`); a `tv()` of a navigation file is one too, and any string of a navigation file may hold a class behind an active-state variant. A `root` slot in a sidebar file is the sidebar's, unless the attribute of another element holds it.
  */
 export function placeOf(node, file) {
   const { keys, declared, tv } = namesAbove(node);
   const named = keys.some(isNavigationKey) || declared.some(isNavigationName);
+  const element = elementOfAttribute(node);
   const ofSidebar =
     keys.includes("dashboardSidebar") ||
     declared.some((name) => name.startsWith("dashboardSidebar"));
   return {
     variants: named || file.navigation,
     branch: (named || (file.navigation && tv)) && inActiveBranch(node),
-    root: keys.includes("root") && (ofSidebar || file.sidebar),
+    root:
+      keys.includes("root") &&
+      (ofSidebar || (file.sidebar && (!element || isSidebarElement(element)))),
   };
 }

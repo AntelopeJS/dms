@@ -41,6 +41,7 @@ const PROBES = [
       `<template><img src="../../../src/logo.png"></template>`,
       `<template><a href="../../../dist/index.js">x</a></template>`,
       `<template><img srcset="/@fs/repo/packages/dms/playground/src/logo.png 2x"></template>`,
+      `<template><img srcset="https://example.com/playground/src/logo.png 1x, /@fs/repo/packages/dms/playground/src/logo.png 2x"></template>`,
     ],
     client: `<template><img src="../../assets/logo.png"></template>`,
   },
@@ -106,3 +107,8 @@ for (const { form, file, server, client } of PROBES) {
     assert.deepEqual(await findings(file, client), []);
   });
 }
+
+await test("a web address of the server source passes; fails when any playground/src path is rejected", async () => {
+  const link = `<template><a href="https://github.com/AntelopeJS/dms/blob/main/packages/dms/playground/src/index.ts">source</a></template>`;
+  assert.deepEqual(await findings("app/components/Probe.vue", link), []);
+});

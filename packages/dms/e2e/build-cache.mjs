@@ -36,6 +36,9 @@ const SUFFIX_BYTES = 4;
 /** How many frontend builds the cache keeps, the most recently used first. */
 export const KEPT_BUILDS = 5;
 
+/** @type {Map<string, Promise<void>>} The builds this process is making, by key */
+const building = new Map();
+
 /**
  * @typedef {import("./build-key.mjs").KeyedRun & Pick<import("./run-state.mjs").RunState, "runPlayground" | "frontendBuild">} BuildingRun The run whose frontend build is laid out
  * @typedef {{ prepare: (workspace: string) => Promise<void>, build: (prepared: boolean) => Promise<void> }} FrontendSteps How a run sets its frontend workspace up (the setup and install `ajs dms build` runs first) and builds: in that prepared workspace, or with `ajs dms build` as it is
@@ -342,6 +345,29 @@ async function buildAsItIs(state, steps, workspace, reason) {
 }
 
 /**
+ * Builds in the prepared workspace and stores the build, or builds as
+ * `ajs dms build` does when it refuses that workspace.
+ *
+ * @param {BuildingRun} state
+ * @param {string} frontendPackage
+ * @param {FrontendSteps} steps
+ * @param {PreparedBuild} build
+ * @param {string | undefined} top
+ * @returns {Promise<void>}
+ */
+async function buildAndStore(state, frontendPackage, steps, build, top) {
+  try {
+    await steps.build(true);
+  } catch (error) {
+    if (!refusedPreparedWorkspace(error)) throw error;
+    const reason = `the build refused its prepared workspace (${error.message})`;
+    await buildAsItIs(state, steps, build.prepared.workspace, reason);
+    return;
+  }
+  state.frontendBuild = storeConsumed(state, frontendPackage, build, top);
+}
+
+/**
  * Lays out the run's `.dms-frontend`. With `useCache`, records the `VITE_*`
  * and `NODE_ENV` variables it keys on in `state.bakedEnv`, sets the
  * workspace up (`steps.prepare`, the setup and install `ajs dms build` runs
@@ -350,13 +376,15 @@ async function buildAsItIs(state, steps, workspace, reason) {
  * `steps.build(true)` builds in that same workspace, without setting it up
  * again, so the build reads the sources the key hashed and nothing read
  * from the checkout later. The build is stored when the workspace's sources
- * still hash to the key once it is done. Without `useCache`, when the
- * workspace cannot be prepared, or when the build refuses it (it exits with
- * `PREPARED_WORKSPACE_REFUSED`), or when its inputs cannot all be keyed
- * (see `buildInputs`), `steps.build(false)` runs `ajs dms build` as it is
- * and nothing is stored; any other failure of the build fails the
- * layout. Records the key, where the build came from and why the cache was
- * not used or filled in `state.frontendBuild`.
+ * still hash to the key once it is done. A run whose key another run of this
+ * process is building waits for that build: it fails with it, and builds
+ * only when it was not stored. Without `useCache`, when the workspace cannot
+ * be prepared, or when the build refuses it (it exits with
+ * `PREPARED_WORKSPACE_REFUSED`), or when its inputs cannot all be keyed (see
+ * `buildInputs`), `steps.build(false)` runs `ajs dms build` as it is and
+ * nothing is stored; any other failure of the build fails the layout.
+ * Records the key, where the build came from and why the cache was not used
+ * or filled in `state.frontendBuild`.
  *
  * @param {BuildingRun} state The run, after its project build
  * @param {string} frontendPackage The `@antelopejs/dms-frontend` folder that builds
@@ -390,17 +418,14 @@ export async function layOutFrontendBuild(
     await buildAsItIs(state, steps, workspace, build.reason);
     return;
   }
+  while (building.has(build.key)) await building.get(build.key);
   if (restoreBuild(frontendCache(), build.key, workspace)) {
     state.frontendBuild = { key: build.key, cached: true };
     return;
   }
-  try {
-    await steps.build(true);
-  } catch (error) {
-    if (!refusedPreparedWorkspace(error)) throw error;
-    const reason = `the build refused its prepared workspace (${error.message})`;
-    await buildAsItIs(state, steps, workspace, reason);
-    return;
-  }
-  state.frontendBuild = storeConsumed(state, frontendPackage, build, top);
+  const made = buildAndStore(state, frontendPackage, steps, build, top).finally(
+    () => building.delete(build.key),
+  );
+  building.set(build.key, made);
+  await made;
 }

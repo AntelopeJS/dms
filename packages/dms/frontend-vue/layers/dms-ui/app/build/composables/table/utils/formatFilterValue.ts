@@ -1,6 +1,7 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { isString } from "#dms-core/app/utils/type-check";
+import { filterEditorValue } from "./filterEditorValue";
 
 interface FilterColumn {
   value: string;
@@ -24,13 +25,19 @@ export function resolveNowTokens(value: string, now = Date.now()): string {
 }
 
 /**
- * The value as the formatters read it: tokens resolved, and an `is_between`
- * bound pair written as text (`a,b`, the way the query sends it) split.
+ * The value as the formatters read it: tokens resolved, an `is_between` bound
+ * pair written as text (`a,b`, the way the query sends it) split, and any
+ * other text converted by the data type as the filter's editor reads it.
  */
-const readableValue = (filter: TableFilter): TableFilter["value"] => {
+const readableValue = (
+  filter: TableFilter,
+  dataType: DataType,
+): TableFilter["value"] => {
   if (!isString(filter.value)) return filter.value;
   const value = resolveNowTokens(filter.value);
-  if (filter.mode !== BETWEEN_MODE) return value;
+  if (filter.mode !== BETWEEN_MODE) {
+    return filterEditorValue(dataType, filter.mode, value);
+  }
   return value.split(BETWEEN_SEPARATOR).map((bound) => bound.trim());
 };
 
@@ -40,7 +47,7 @@ export function formatFilterValue(
   getDataType: (id: string) => DataType | undefined,
   locale: string,
 ): string {
-  if (!filter.value) return String(filter.value ?? "");
+  if (filter.value == null || filter.value === "") return "";
 
   const column = columns.find((col) => col.value === filter.accessorKey);
   if (!column || !column.type) return String(filter.value);
@@ -53,7 +60,7 @@ export function formatFilterValue(
 
   try {
     const result = formatter(
-      readableValue(filter),
+      readableValue(filter, dataType),
       locale,
       column.type.inputComponent?.options,
     );

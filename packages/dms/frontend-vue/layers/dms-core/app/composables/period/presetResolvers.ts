@@ -62,6 +62,12 @@ function dayStart(year: number, month: number, day: number): Date {
   });
 }
 
+/** Midnight of the calendar day `days` after `date`'s. */
+function startOfDayAfter(date: Date, days: number): Date {
+  const { year, month, day } = readerClock().wall(date);
+  return dayStart(year, month, day + days);
+}
+
 function startOfMonth(date: Date, monthOffset = 0): Date {
   const { year, month } = readerClock().wall(date);
   return dayStart(year, month + monthOffset, 1);
@@ -100,19 +106,19 @@ const PRESET_RANGE_RESOLVERS: Record<
   "last-24h": (now) => ({ from: addDays(now, -1), to: now }),
   today: (now) => ({ from: startOfDay(now), to: endOfDay(now) }),
   yesterday: (now) => {
-    const yesterday = addDays(now, -1);
-    return { from: startOfDay(yesterday), to: endOfDay(yesterday) };
+    const yesterday = startOfDayAfter(now, -1);
+    return { from: yesterday, to: endOfDay(yesterday) };
   },
   "last-7-days": (now) => ({
-    from: startOfDay(addDays(now, -6)),
+    from: startOfDayAfter(now, -6),
     to: endOfDay(now),
   }),
   "last-30-days": (now) => ({
-    from: startOfDay(addDays(now, -29)),
+    from: startOfDayAfter(now, -29),
     to: endOfDay(now),
   }),
   "last-90-days": (now) => ({
-    from: startOfDay(addDays(now, -89)),
+    from: startOfDayAfter(now, -89),
     to: endOfDay(now),
   }),
   "this-month": (now) => ({

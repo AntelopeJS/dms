@@ -172,6 +172,10 @@ export function formatPeriodRange(
   return formatRangeWith(range, locale, options);
 }
 
+/** The shortest day lasts 23 hours, and a range ends on its last millisecond. */
+const isShorterThanDay = (span: number): boolean =>
+  span + 1 < MS_PER_DAY - MS_PER_HOUR;
+
 /**
  * Day-only range label, "16 – 17 Oct": a comparison menu's trigger names the
  * window it compares with, where the hours would only widen it. A window
@@ -184,7 +188,7 @@ export function formatPeriodDays(
   withYear = true,
 ): string {
   const span = range.to.getTime() - range.from.getTime();
-  if (span < MS_PER_DAY - MS_PER_HOUR) {
+  if (isShorterThanDay(span)) {
     return formatRangeWith(range, locale, { ...DAY_FORMAT, ...TIME_FORMAT });
   }
   const options: FormatOptions = withYear
@@ -201,7 +205,7 @@ export interface PeriodDuration {
 /** Length of a range in whole days, or in hours below a day. */
 export function periodDuration(range: PeriodRange): PeriodDuration {
   const span = Math.max(range.to.getTime() - range.from.getTime(), 0);
-  if (span < MS_PER_DAY - MS_PER_HOUR) {
+  if (isShorterThanDay(span)) {
     return {
       unit: "hours",
       count: Math.max(Math.round(span / MS_PER_HOUR), 1),

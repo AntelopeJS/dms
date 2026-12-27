@@ -1,7 +1,8 @@
-import { getCurrentScope, onScopeDispose } from "vue";
+import { getCurrentScope, onScopeDispose, type Component } from "vue";
 import {
   closeRowSidePanel,
   closeRowSidePanelOf,
+  leaveRowSidePanel,
   openRowSidePanel,
   rowSidePanelOwnerKey,
   useRowSidePanelContent,
@@ -18,6 +19,12 @@ function whileShown<V>(session: symbol, show: (value: V) => void) {
   return (value: V): void => {
     if (useRowSidePanelContent().value?.session === session) show(value);
   };
+}
+
+/** Whether the panel already draws `component` on that row: it stays mounted. */
+function isShown(component: Component, rowKey?: string): boolean {
+  const shown = useRowSidePanelContent().value;
+  return shown?.component === component && shown.rowKey === rowKey;
 }
 
 export function createSidePanelHandler(
@@ -59,6 +66,10 @@ export function createSidePanelHandler(
       onClose: () => recordId(undefined),
     };
     function showRow(row?: Data) {
+      if (isShown(panel.component, rowIdOf(row))) return openRow(row);
+      leaveRowSidePanel(() => openRow(row));
+    }
+    function openRow(row?: Data) {
       openRowSidePanel({
         ...panel,
         componentOptions: {
@@ -74,6 +85,9 @@ export function createSidePanelHandler(
       recordId(rowIdOf(row));
     }
     function showMissing(id: string) {
+      leaveRowSidePanel(() => openMissing(id));
+    }
+    function openMissing(id: string) {
       openRowSidePanel({
         ...panel,
         componentOptions: {

@@ -126,7 +126,7 @@ export const sectionFeatures: PlaygroundFeature[] = [
     feature: "Side list of sections under group headings",
     api: 'Form({ sectionNav: "side" }) + FormSection.navGroup',
     demo: SECTIONS,
-    since: "v0.7.6",
+    since: "0.7.6",
   },
   {
     area: AREA,
@@ -139,7 +139,7 @@ export const sectionFeatures: PlaygroundFeature[] = [
     feature: "Section chips above the form, grouped",
     api: 'Form({ sectionNav: "jump" }) + FormSection.navGroup',
     demo: SECTIONS_JUMP,
-    since: "v0.7.7",
+    since: "0.7.7",
   },
   {
     area: AREA,
@@ -191,7 +191,7 @@ export const fieldFeatures: PlaygroundFeature[] = [
     feature: "Server field error with values in its translated message",
     api: '409 { field, message: "$key", params }',
     demo: REQUIRED,
-    since: "v0.7.14",
+    since: "0.7.14",
   },
   {
     area: AREA,
@@ -204,21 +204,21 @@ export const fieldFeatures: PlaygroundFeature[] = [
     feature: "Number kept out of range and flagged instead of clamped",
     api: "FormComponents.InputNumber({ clamp: false })",
     demo: REQUIRED,
-    since: "v0.7.14",
+    since: "0.7.14",
   },
   {
     area: AREA,
     feature: "Unit after a number",
     api: "NumberType({ suffix })",
     demo: REQUIRED,
-    since: "v0.7.6",
+    since: "0.7.6",
   },
   {
     area: AREA,
     feature: "Character counter on a text or a textarea",
     api: "StringType({ showCount: true })",
     demo: REQUIRED,
-    since: "v0.7.6",
+    since: "0.7.6",
   },
   {
     area: AREA,

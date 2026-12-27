@@ -103,7 +103,7 @@ export function usePageRecordDeletion(source: PageRecordDeletionSource): void {
     const status = await readStatus();
     if (read !== latestRead || key !== recordKey() || !status) return;
     const previous = known?.key === key ? known.status : undefined;
-    known = { key, status };
+    if (status !== "error" || !previous) known = { key, status };
     if (previous === "found" && status === "missing") await leave();
   }
 

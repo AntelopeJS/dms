@@ -63,6 +63,32 @@ describe("a mockup form field written with a type and no component", () => {
     ).to.deep.equal([factoryComponent("string"), factoryComponent("email")]);
   });
 
+  it("refuses an input written as a name, at the key holding it, and reads null as none (fails when the data type's input is drawn in its place with no issue)", () => {
+    const field = (extra: JsonObject): Json => ({
+      id: "note",
+      label: "Note",
+      type: "string",
+      ...extra,
+    });
+    const compiled = compile([
+      {
+        type: "Form",
+        options: {
+          fields: [
+            field({ component: "dms-input-textarea" }),
+            field({ id: "b", inputComponent: "dms-input-textarea" }),
+            field({ id: "c", component: null, inputComponent: null }),
+          ],
+        },
+      },
+    ]);
+
+    expect(compiled.issues.map(({ path }) => path)).to.deep.equal([
+      "/pages/0/tree/0/options/fields/0/component",
+      "/pages/0/tree/0/options/fields/1/inputComponent",
+    ]);
+  });
+
   it("gives the fields of a group and of a section their input too, and reports a section field at its pointer in the section (fails when only top-level fields are filled)", () => {
     const compiled = compile([
       {

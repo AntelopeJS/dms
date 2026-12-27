@@ -2,7 +2,7 @@ import type {
   RemoveConnectionStep,
   RemoveModuleStep,
 } from "@antelopejs/interface-dms-builder";
-import { Node, type ObjectLiteralExpression } from "ts-morph";
+import { Node, type ObjectLiteralExpression, SyntaxKind } from "ts-morph";
 import { literalString, propertyKey } from "./constant-value";
 import {
   type ConfigDraft,
@@ -21,7 +21,6 @@ import {
 } from "./project-config-readers";
 
 const LINE_REST = /^[ \t]*/;
-const TRAILING_COMMA = /^[ \t]*,/;
 const LEADING_COMMA = /,[ \t]*$/;
 
 function lineBounds(text: string, start: number, end: number) {
@@ -34,10 +33,12 @@ function lineBounds(text: string, start: number, end: number) {
 /** Removes a property or an array element, with its comma: its whole line when it has one to itself. */
 function removeNode(draft: ConfigDraft, node: Node): void {
   const text = draft.file.getFullText();
+  const comma = node.getNextSiblingIfKind(SyntaxKind.CommaToken);
   let start = node.getStart();
-  let end = node.getEnd();
-  const comma = TRAILING_COMMA.exec(text.slice(end));
-  end += comma ? comma[0].length : 0;
+  let end = comma?.getEnd() ?? node.getEnd();
+  if (!comma) {
+    start -= LEADING_COMMA.exec(text.slice(0, start))?.[0].length ?? 0;
+  }
   const { lineStart, lineEnd } = lineBounds(text, start, end);
   const alone =
     text.slice(lineStart, start).trim() === "" &&
@@ -47,8 +48,6 @@ function removeNode(draft: ConfigDraft, node: Node): void {
     end = Math.min(lineEnd + 1, text.length);
   } else if (comma) {
     end += LINE_REST.exec(text.slice(end))?.[0].length ?? 0;
-  } else {
-    start -= LEADING_COMMA.exec(text.slice(lineStart, start))?.[0].length ?? 0;
   }
   replace(draft, start, end, "");
 }

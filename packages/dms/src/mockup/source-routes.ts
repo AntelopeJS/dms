@@ -52,7 +52,7 @@ const MAX_WRITE_BODY_BYTES = MAX_SPEC_BYTES + 1024 * 1024;
 const writeBodySchema = z
   .object({
     spec: jsonObjectSchema,
-    /** The digest the editor read: refused when the file changed since. */
+    /** The digest the editor read: refused when the file changed or was deleted since. */
     digest: z.string().optional(),
     /** The viewer writing, whose own lock does not refuse the write; one with no event stream open writes as none, but the file is still said to be its user's. */
     viewer: viewerIdSchema.optional(),
@@ -187,6 +187,7 @@ export function registerSpecRoutes(
           : undefined;
       return withSpecLock(mockupsDir, name, async (write) => {
         const current = await readSpecSource(mockupsDir, name);
+        if (digest !== undefined && !current) throw notFound("mockup");
         if (digest !== undefined && current && current.digest !== digest) {
           throw new HTTPResult(HTTP_CONFLICT, {
             message: "$dms.refusals.mockup.spec_changed",

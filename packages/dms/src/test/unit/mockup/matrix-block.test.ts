@@ -35,7 +35,7 @@ function specOf(options: JsonObject): Json {
         id: "home",
         title: "Home",
         description: "Stock",
-        fixtures: { rows: ROWS },
+        fixtures: { rows: ROWS, one: { store: "Lyon" } },
         tree: [
           {
             type: "Matrix",
@@ -104,6 +104,31 @@ describe("[unit] mockup Matrix", () => {
     const matrix = matrixOf(compiled);
     expect(matrix.saveUrl).to.equal(`${ROWS_URL}/save`);
     expect(matrix.saveMode).to.equal("staged");
+  });
+
+  it("refuses a saveUrl whose fixture is no rows, at saveUrl (fails when the grid builds and every save answers 404)", () => {
+    expect(
+      compile({ saveUrl: "fixture:one" }).issues.map(({ path }) => path),
+    ).to.deep.equal(["/pages/0/tree/0/options/saveUrl"]);
+  });
+
+  it("opens the page a tab's `to` names and refuses one the spec lacks, as a table does (fails when the grid keeps page:<id>, which no click follows)", () => {
+    const tab = (id: string, page: string): JsonObject => ({
+      id,
+      label: id,
+      to: `page:${page}`,
+    });
+    const linked = compile({ tabs: [tab("all", "home")] });
+    const lost = compile({ tabs: [tab("all", "home"), tab("lost", "nope")] });
+
+    expect(linked.issues).to.deep.equal([]);
+    expect(linked.pages[0]?.links).to.deep.equal(["home"]);
+    expect(JSON.stringify(linked.pages[0]?.tree)).to.contain(
+      '"to":"/studio/demo?page=home"',
+    );
+    expect(lost.issues.map((issue) => issue.path)).to.deep.equal([
+      "/pages/0/tree/0/options/tabs/1/to",
+    ]);
   });
 
   it("refuses a fetchUrl that names no fixture, a column type no data type has and a key the grid lacks", () => {

@@ -10,10 +10,12 @@ const DEFAULT_PAGE_SIZE = 20;
 /** The columns the list filters on. */
 const FILTERED = { status: (order: Order) => order.status };
 
-/** The filter modes the grid sends for them. */
+/** The filter modes the grid sends for them. Every order has a status. */
 const MODES = {
   is: (value: string, expected: string) => value === expected,
   is_not: (value: string, expected: string) => value !== expected,
+  is_empty: () => false,
+  is_not_empty: () => true,
 };
 
 /** The columns the list sorts on. */

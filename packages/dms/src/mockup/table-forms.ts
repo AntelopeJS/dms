@@ -313,7 +313,7 @@ function generatedPageUrl(
 ): string {
   const node = pointer.split("/").slice(PAGE_POINTER_DEPTH, -1).join("-");
   const id = `${scope.pageId}.${node}.${kind.form}`;
-  const list = pageLinkUrl(scope.name, scope.pageId);
+  const list = pageLinkUrl(scope.name, scope.hostId);
   const definition = FORM_PAGE_DEFINITIONS[kind.form];
   const texts = resolveFormPageTexts(kind.form, container.pages);
   const form = generatedForm(kind, table, scope, {
