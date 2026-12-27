@@ -466,6 +466,9 @@
         "country_search": "Rechercher un pays ou un indicatif",
         "country_none": "Aucun pays ne correspond à « {search} »."
       },
+      "color": {
+        "picker": "Choisir une couleur"
+      },
       "code": {
         "completion_footer": "↵ insérer · Échap fermer",
         "complete": "compléter",
