@@ -8,6 +8,7 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
+  ResourceFieldStructure,
 } from "@antelopejs/interface-dms-builder";
 import {
   Node,
@@ -29,6 +30,7 @@ import {
   resourceRefResolver,
 } from "./resource-index";
 import {
+  ASPECT_COLUMN_OPTIONS,
   indexedFieldNames,
   readDataApiFieldAspects,
   tableFieldDeclarations,
@@ -349,6 +351,33 @@ function withKeptMoneyUnit(
   return { ...patched, config: { ...patched.config, unit } };
 }
 
+/** The aspects that `@Column` writes under another name. */
+const COLUMN_OPTION_OF: ReadonlyMap<string, string> = new Map([
+  ["label", "name"],
+]);
+
+/**
+ * The `@Column` options kept as they are written: the ones the patch sends, or
+ * else the current ones. Code that holds the name, the filter or the order
+ * stays until the patch sends that aspect.
+ */
+function mergedExtras(
+  patch: FieldAspectsPatch,
+  current: ResourceFieldStructure,
+): FieldSpec["columnExtras"] {
+  const sent = new Set(
+    Object.entries(patch)
+      .filter(([, value]) => value !== undefined)
+      .map(([aspect]) => COLUMN_OPTION_OF.get(aspect) ?? aspect),
+  );
+  const kept = Object.entries(current.columnExtras ?? {}).filter(
+    ([option]) =>
+      !sent.has(option) &&
+      (patch.columnExtras === undefined || ASPECT_COLUMN_OPTIONS.has(option)),
+  );
+  return { ...Object.fromEntries(kept), ...patch.columnExtras };
+}
+
 function mergeFieldAspects(
   located: Extract<ReturnType<typeof locateField>, { opened: unknown }>,
   patch: FieldAspectsPatch,
@@ -373,7 +402,7 @@ function mergeFieldAspects(
     archiveField: patch.archiveField ?? current.archiveField,
     mandatory: patch.mandatory ?? current.mandatory,
     dbField: patch.dataType ? undefined : current.dbField,
-    columnExtras: patch.columnExtras ?? current.columnExtras,
+    columnExtras: mergedExtras(patch, current),
     ...patchedPresentation(patch, current),
   };
 }

@@ -428,6 +428,19 @@ function setsTheFooterFigures(): void {
     ).to.include(path.resolve(ordersControllerPath()));
   });
 
+  it("finds the list and the summary routes under names the author quoted", async () => {
+    editOrdersController((text) =>
+      text
+        .replace("list: TableViewRoutes", '"list": TableViewRoutes')
+        .replace("summary: TableViewRoutes", '"summary": TableViewRoutes'),
+    );
+    const before = ordersControllerText();
+    await configure({
+      footer: { summary: [{ label: "Orders", op: "count" }] },
+    });
+    expect(ordersControllerText()).to.equal(before);
+  });
+
   it("refuses a footer figure on a resource that serves no list", async () => {
     editOrdersController((text) =>
       text

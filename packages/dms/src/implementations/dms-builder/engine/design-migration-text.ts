@@ -1,6 +1,9 @@
-import type { SourceRange } from "./design-migration-css";
+import { isTokenComment } from "@csstools/css-tokenizer";
+import { cssTokens, type SourceRange } from "./design-migration-css";
 
 const SPACES = /^[\t ]*$/u;
+
+const AT_MOST_ONE_NEWLINE = /^[\t ]*\r?\n?[\t ]*$/u;
 
 function wholeLines(text: string, { start, end }: SourceRange): SourceRange {
   const lineStart = text.lastIndexOf("\n", start - 1) + 1;
@@ -18,11 +21,13 @@ function wholeLines(text: string, { start, end }: SourceRange): SourceRange {
 }
 
 function leadingComment(text: string, start: number): number | undefined {
-  const above = text.slice(0, start);
-  const gap = /\*\/[\t ]*\r?\n?[\t ]*$/u.exec(above);
-  if (gap === null) return undefined;
-  const opening = above.lastIndexOf("/*", gap.index);
-  return opening < 0 ? undefined : opening;
+  const comment = cssTokens(text).findLast(
+    (token) => isTokenComment(token) && token[3] < start,
+  );
+  return comment !== undefined &&
+    AT_MOST_ONE_NEWLINE.test(text.slice(comment[3] + 1, start))
+    ? comment[2]
+    : undefined;
 }
 
 export function rangeWithLeadingComment(

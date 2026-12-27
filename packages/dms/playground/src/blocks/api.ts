@@ -5,6 +5,8 @@ import {
   Post,
   type QueryValue,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import type {
   BannerAction,
   BannerContent,
@@ -194,6 +196,9 @@ function invoiceStats(scale: number, period: string): StatGroupItem[] {
 }
 
 export class BlocksDemoApiController extends Controller("/api/blocks") {
+  @AuthUser()
+  declare user: User;
+
   @Get("stats")
   getStats(@Parameter("preset", "query") preset: QueryValue) {
     const scale =

@@ -13,7 +13,7 @@ import {
   parseStylesheet,
   type SourceRange,
 } from "./design-migration-css";
-import { isJsonObject } from "./design-layout";
+import { isJsonObject, TOKEN_FILES } from "./design-layout";
 import {
   fontFilesOf,
   type HostedFace,
@@ -27,6 +27,7 @@ import {
   type PlacedToken,
   type RootDeclaration,
   rootContext,
+  TAKEN_PATH,
   type VariableBase,
   type VariableOutcome,
   variableOutcome,
@@ -43,6 +44,8 @@ export interface StylesheetMigration {
   readonly inputRoles: ReadonlyMap<string, Role>;
   readonly texts: ReadonlyMap<string, string | null>;
   readonly palettes: ReadonlySet<string>;
+  /** The variables the design holds in both modes once the tokens moved. */
+  readonly held: ReadonlySet<string>;
   readonly fontFiles: readonly string[];
   readonly moved: readonly MovedThemeValue[];
   readonly kept: readonly KeptThemeValue[];
@@ -214,8 +217,8 @@ function hasRoomFor(tree: DesignJsonObject, path: string): boolean {
   return !Object.hasOwn(node, last) || isToken(node[last]);
 }
 
-function setToken(tree: DesignJsonObject, token: PlacedToken): void {
-  const names = token.path.split(".");
+function setNode(tree: DesignJsonObject, path: string, node: DesignJson): void {
+  const names = path.split(".");
   const last = names.pop() ?? "";
   let group = tree;
   for (const name of names) {
@@ -224,7 +227,28 @@ function setToken(tree: DesignJsonObject, token: PlacedToken): void {
     group[name] = child;
     group = child;
   }
-  group[last] = { $type: token.type, $value: token.value };
+  group[last] = node;
+}
+
+/** The mode files a value in the base file must clear: a token the design holds there would win over it. */
+function clearedFiles(tokens: readonly PlacedToken[]): DesignTokenFile[] {
+  const files = tokens.map((token) => token.file);
+  return files.includes("base")
+    ? TOKEN_FILES.filter((file) => !files.includes(file))
+    : [];
+}
+
+/** Sets the tokens of one variable in the patch of each file. */
+function placeTokens(
+  patches: Readonly<Record<DesignTokenFile, DesignJsonObject>>,
+  tokens: readonly PlacedToken[],
+): void {
+  for (const { file, path, type, value } of tokens) {
+    setNode(patches[file], path, { $type: type, $value: value });
+    for (const cleared of clearedFiles(tokens)) {
+      setNode(patches[cleared], path, null);
+    }
+  }
 }
 
 interface Decisions {
@@ -317,19 +341,19 @@ export function migrateStylesheets(
   const moved: MovedThemeValue[] = [];
   const kept: KeptThemeValue[] = [...reading.kept];
   const removed = new Set<RootDeclaration>();
+  const held = new Set<string>();
   for (const outcome of outcomes) {
     if (
       outcome.kind === "moved" &&
       !outcome.tokens.every((token) =>
-        hasRoomFor(tokens[token.file], token.path),
+        TOKEN_FILES.every((file) => hasRoomFor(tokens[file], token.path)),
       )
     ) {
       kept.push(
         ...outcome.declarations.map((declaration) => ({
           from: declaration.file,
           what: `${declaration.selector} { ${declaration.variable} }`,
-          reason:
-            "its token path is taken by a group or a token of another variable",
+          reason: TAKEN_PATH,
         })),
       );
       continue;
@@ -348,7 +372,10 @@ export function migrateStylesheets(
       });
     }
     if (outcome.kind === "moved") {
-      for (const token of outcome.tokens) setToken(tokens[token.file], token);
+      placeTokens(tokens, outcome.tokens);
+      if (outcome.tokens.some((token) => token.file !== "dark")) {
+        held.add(outcome.variable);
+      }
     }
   }
   const faces = movedFaces(reading, outcomes, fonts);
@@ -359,6 +386,7 @@ export function migrateStylesheets(
     ),
     texts: editedTexts(sheets, reading, removed, faces.statements),
     palettes: reading.palettes,
+    held,
     fontFiles: faces.files,
     moved: [...moved, ...faces.moved],
     kept: [...kept, ...faces.kept],

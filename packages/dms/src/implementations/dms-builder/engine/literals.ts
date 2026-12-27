@@ -5,13 +5,14 @@ import {
   Node,
   type ObjectLiteralExpression,
 } from "ts-morph";
-import { booleanConstant } from "./constant-value";
+import { booleanConstant, optionMember } from "./constant-value";
+import { unwrapExpression } from "./expression";
 
 export function getObjectProperty(
   obj: ObjectLiteralExpression,
   name: string,
 ): Node | undefined {
-  const prop = obj.getProperty(name);
+  const prop = optionMember(obj, name);
   if (!prop || !Node.isPropertyAssignment(prop)) {
     return undefined;
   }
@@ -25,12 +26,21 @@ export function getBooleanProperty(
   return booleanConstant(getObjectProperty(obj, name));
 }
 
+/** The name an option refers to: a shorthand's own, or the last one of `shop.category`. */
 export function getIdentifierProperty(
   obj: ObjectLiteralExpression,
   name: string,
 ): Identifier | undefined {
+  const member = optionMember(obj, name);
+  if (Node.isShorthandPropertyAssignment(member)) {
+    return member.getNameNode();
+  }
   const init = getObjectProperty(obj, name);
-  return init && Node.isIdentifier(init) ? init : undefined;
+  const value = init && unwrapExpression(init);
+  const named = Node.isPropertyAccessExpression(value)
+    ? value.getNameNode()
+    : value;
+  return Node.isIdentifier(named) ? named : undefined;
 }
 
 export function getCalleeName(call: CallExpression): string | undefined {

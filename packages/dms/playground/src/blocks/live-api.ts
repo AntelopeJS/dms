@@ -2,6 +2,8 @@ import { Controller, Get, Post } from "@antelopejs/interface-api";
 import type { ActivityFeedItem } from "@antelopejs/interface-dms/base/activity-feed";
 import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 import type { Tone } from "@antelopejs/interface-dms/base/types";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   Period,
   type PeriodRequest,
@@ -139,6 +141,9 @@ function liveStats(period: PeriodRequest): StatGroupItem[] {
 
 /** Routes of the live mode demo: figures, a request log and the publishers. */
 export class BlocksLiveApiController extends Controller("/api/blocks/live") {
+  @AuthUser()
+  declare user: User;
+
   @Get("stats")
   getStats(@Period() period: PeriodRequest) {
     return later({ items: liveStats(period) });

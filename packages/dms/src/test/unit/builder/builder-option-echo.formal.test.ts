@@ -115,11 +115,7 @@ const OPTIONS: fc.Arbitrary<Options> = fc
     module: optionSpelling("title", "string").map((spelling) => [spelling]),
     moduleCategory: optional("displayName", "string"),
   })
-  .filter(({ block }) => block.every(({ form }) => form !== "shorthand"))
-  .filter(
-    ({ block }) =>
-      block.length === 1 || block.every(({ form }) => isRead(form)),
-  );
+  .filter(({ block }) => block.every(({ form }) => form !== "shorthand"));
 
 function sourceOf(
   options: OptionSpelling[],
@@ -532,16 +528,6 @@ describe("formal: findings of the option echo on the code today", function () {
       page.icon,
       "F1 no longer reproduces: remove it from here and from SKILL.md",
     ).to.equal(undefined);
-  });
-
-  it("F2: a block option written as code makes the echo quote the keys of its other options", async () => {
-    const files = filesFor(withBlock(titled("call"), FETCH_URL));
-    writeFiles(files);
-    await saveBlocksAsRead(await readStructure());
-    expect(
-      app.read(PAGE_FILE),
-      "F2 no longer reproduces: remove it from here and from SKILL.md",
-    ).to.contain('"fetchUrl": "/a"');
   });
 
   it("F3: a block option written as shorthand is written back as key and value", async () => {

@@ -16,17 +16,14 @@ import {
   writeDesignFile,
   writeLayerFile,
 } from "./helpers/design-harness";
+import {
+  destinationOf,
+  ENTRY,
+  migrate,
+  reasonOf,
+  STYLESHEET,
+} from "./helpers/theme-migration";
 import { compiledDesign, writeLayer } from "./helpers/theme-migration-oracle";
-
-const STYLESHEET = "app/assets/css/theme.css";
-
-const ENTRY = `import "./app/assets/css/theme.css";
-import type { DmsFrontendModule } from "#dms/frontend-module";
-
-const projectFrontend: DmsFrontendModule = { setup() {} };
-
-export default projectFrontend;
-`;
 
 const ASSISTANT_LIGHT = `--dms-assistant-halo: 0 0 0 6px color-mix(in srgb, var(--ui-color-ROLE-600) 10%, transparent);
   --dms-assistant-tint: color-mix(in srgb, var(--ui-color-ROLE-600) 8%, transparent);
@@ -53,32 +50,6 @@ function interFace(file: string): string {
   src: url("/branding/fonts/${file}") format("woff2");
 }
 `;
-}
-
-async function migrate(
-  stylesheet: string,
-  more: Record<string, string> = {},
-): Promise<ThemeLayerMigration> {
-  writeLayer({ "dms.frontend.ts": ENTRY, [STYLESHEET]: stylesheet, ...more });
-  await registerProjectLayer();
-  const updated = expectOk(
-    await UpdateDesign({ action: "Migrate", migrateThemeLayer: true }),
-    "UpdateDesign",
-  );
-  if (updated.themeLayer === undefined) throw new Error("no migration report");
-  return updated.themeLayer;
-}
-
-function reasonOf(report: ThemeLayerMigration, what: string): string {
-  const kept = report.kept.find((entry) => entry.what === what);
-  if (kept === undefined) throw new Error(`${what} is not kept`);
-  return kept.reason;
-}
-
-function destinationOf(report: ThemeLayerMigration, what: string): string {
-  const moved = report.moved.find((entry) => entry.what === what);
-  if (moved === undefined) throw new Error(`${what} did not move`);
-  return moved.to;
 }
 
 describe("migrating a theme layer: what stays", function () {

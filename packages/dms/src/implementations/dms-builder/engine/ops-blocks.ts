@@ -20,7 +20,7 @@ import {
 } from "./emit";
 import { getExtendsCall } from "./literals";
 import { literalString } from "./constant-value";
-import { parseBlockPath } from "./paths";
+import { identifierFrom, parseBlockPath } from "./paths";
 import { indentationText, resolveProjectRoot } from "./project";
 import {
   addSortedExport,
@@ -51,7 +51,7 @@ import {
   resolveRootBarrel,
   Transaction,
 } from "./writable";
-import { applyPatch, optionsPatch } from "./options-patch";
+import { applyPatch, optionsPatch, pruningOrphans } from "./options-patch";
 import {
   checkVersion,
   clampIndex,
@@ -99,7 +99,7 @@ export function removeBlock(targetPath: string, opts?: MutationOpts): OpResult {
     if (!prop) {
       return notFound(targetPath);
     }
-    prop.remove();
+    pruningOrphans(context.sourceFile, () => prop.remove());
     return commit(transaction, undefined);
   }
   const parentSegments = parsed.segments.slice(0, -1);
@@ -118,7 +118,7 @@ export function removeBlock(targetPath: string, opts?: MutationOpts): OpResult {
   }
   const children = new ContainerChildren(resolved.target);
   children.take(index);
-  children.write();
+  pruningOrphans(context.sourceFile, () => children.write());
   return commit(transaction, undefined);
 }
 
@@ -197,7 +197,7 @@ function buildPageSource(
   category: CategoryRecord,
   filepath: string,
 ): string {
-  const className = `${pascalCase(input.name)}Page`;
+  const className = `${identifierFrom(pascalCase(input.name))}Page`;
   const options = [`displayName: ${JSON.stringify(input.displayName)}`];
   let categoryImport = "";
   if (category.moduleId) {

@@ -116,6 +116,20 @@ describe("[integration] notifications inbox table", () => {
     expect(await search({ q: "release" })).to.deep.equal([]);
   });
 
+  it("answers a page for a fractional or non-finite limit or offset, not a 500", async () => {
+    const status = async (params: Record<string, string>) => {
+      const response = await client.get(`${LOCATION}/list`, {
+        params,
+        validateStatus: () => true,
+      });
+      return response.status;
+    };
+    expect(await status({ limit: "1.5" })).to.equal(HTTP_OK);
+    expect(await status({ offset: "1.5" })).to.equal(HTTP_OK);
+    expect(await status({ limit: "Infinity" })).to.equal(HTTP_OK);
+    expect(await status({ offset: "Infinity" })).to.equal(HTTP_OK);
+  });
+
   it("undoes 'Mark all as read' through the batch it answers", async () => {
     const unreadBefore = (await inbox({ limit: 1, filter_isRead: "is:false" }))
       .total;

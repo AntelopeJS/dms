@@ -150,8 +150,9 @@ export const PreviewLayout =
  * different question. It stops at 500 points and sets `truncated`.
  *
  * Every failure is answered, never thrown: `not_found` for an unknown resource,
- * `invalid_config` for an unknown template or invalid parameters, `unsupported`
- * when the resource's schema is not registered or the database refuses the query.
+ * `invalid_config` for an unknown template, invalid parameters or a per-tenant
+ * resource with no `tenant`, `unsupported` when the resource's schema is not
+ * registered or the database refuses the query.
  */
 export const PreviewQuery =
   InterfaceFunction<
@@ -169,8 +170,8 @@ export interface QueryPreviewRequest {
    */
   args?: ConfigObject;
   /**
-   * The tenant whose rows to read, for a resource in a per-tenant schema. Not
-   * read for a resource in any other schema.
+   * The tenant whose rows to read. A resource in a per-tenant schema needs it,
+   * else `invalid_config`. Not read for a resource in any other schema.
    */
   tenant?: string;
 }

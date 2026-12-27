@@ -195,6 +195,37 @@ function boundsItsCatalogCalls(): void {
   });
 }
 
+function measuresAgainWhatFailed(): void {
+  it("profiles again the relation whose measures failed, and checks again the reference that did, but keeps a measure the database answered empty", async () => {
+    const failing = catalogOver(RELATIONS);
+    const failure = { status: "error", code: "ReqlDriverError" } as const;
+    setCatalogConnectionsForTests({
+      erp: {
+        ...failing,
+        async Profile(request) {
+          const profile = await defined(failing.Profile)(request);
+          if (request.relation === "erp.invoices") {
+            return { ...profile, rows: failure };
+          }
+          return request.relation === "erp.orders"
+            ? { ...profile, rows: { status: "error", code: "empty" } }
+            : profile;
+        },
+        CheckReference: async () => failure,
+      },
+    });
+    try {
+      await analysed(["erp", "failures"]);
+    } finally {
+      setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
+    }
+    calls.length = 0;
+    await analysed(["erp", "failures"]);
+    expect(profiled()).to.deep.equal(["Profile:erp.invoices"]);
+    expect(calls).to.include("CheckReference:erp.invoices.order_id");
+  });
+}
+
 function answersLaterAnalyses(): void {
   it("profiles again only the relation whose measures timed out", async () => {
     const slow = catalogOver(RELATIONS);
@@ -277,6 +308,48 @@ function answersLaterAnalyses(): void {
     expect(JSON.stringify(unknown)).to.include("importOverrides");
     const own = await AnalyseDatabase({ connection: "erp", module: "nope" });
     expect(own.ok).to.equal(false);
+  });
+}
+
+function pointsAcrossSchemas(): void {
+  it("points a column of the schema asked for at a table mapped in another, and counts only that schema's tables as mapped", async () => {
+    const lines = Relation({
+      relation: "sales.lines",
+      key: ["id"],
+      columns: [
+        Column("id", "string"),
+        Column("name", "string"),
+        Column("order_id", "string"),
+      ],
+    });
+    const relations = [...RELATIONS, lines];
+    const catalog = catalogOver(relations);
+    setCatalogConnectionsForTests({
+      erp: {
+        ...catalog,
+        ListRelations: async (schemas) =>
+          relations.filter(({ schema }) => schemas?.includes(schema) ?? true),
+        DescribeRelations: async (names) =>
+          relations.filter(({ schema, name }) =>
+            names.includes(`${schema}.${name}`),
+          ),
+      },
+    });
+    try {
+      const { mapped, resources } = defined(
+        (await analysed(["sales"])).proposal,
+      );
+      expect(resources.map(({ relation }) => relation)).to.deep.equal([
+        "sales.lines",
+      ]);
+      expect(
+        resources[0].fields.find(({ column }) => column === "order_id")
+          ?.relation?.value,
+      ).to.equal("erp.orders");
+      expect(mapped).to.deep.equal([]);
+    } finally {
+      setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
+    }
   });
 }
 
@@ -387,7 +460,9 @@ describe("an analysis job", function () {
   keepsItsMeasuresOnDisk();
   distrustsADamagedFile();
   keepsGoingWithoutADisk();
+  measuresAgainWhatFailed();
   answersLaterAnalyses();
+  pointsAcrossSchemas();
   tellsMappedFromUnreadable();
   keepsOneJobPerConnection();
 });

@@ -121,6 +121,9 @@ export interface MappedField extends Omit<ColumnPresentation, "display"> {
    * Left out, a column the database declares a foreign key onto a relation of this call or one
    * mapped before, with a TableView and a single-column key that the foreign key uses, becomes a
    * relation column onto it. Null writes the column plain, as its own value.
+   *
+   * A module cannot load two relations that point at each other, directly or through others. The
+   * column that would close such a circle is written plain, with a `display_dropped` warning.
    */
   relation?: string | null;
 }
@@ -129,7 +132,11 @@ export interface MappedField extends Omit<ColumnPresentation, "display"> {
 export interface MappedResource {
   /** `"schema.name"`. */
   relation: string;
-  /** Defaults to the PascalCase singular of the relation's name. */
+  /**
+   * Defaults to the class the relation is mapped to already, else to the
+   * PascalCase singular of its name. One the generated files use for something
+   * else, such as `Table` or `Column`, refuses the relation: send another.
+   */
   className?: string;
   /** The column relation columns pointing here show, and the TableView's `labelKey`. */
   label?: string;
@@ -172,7 +179,8 @@ export interface MappedResource {
   tableOptions?: TableViewSettings;
   /**
    * False maps the relation for stats only: its controller serves no route, so queries can name
-   * it as a resource, and it gets no TableView or page. Forced false without a key.
+   * it as a resource, and it gets no TableView or page. Forced false without a key. The call is
+   * `unsupported` when a relation mapped before and left out of it points at this one.
    */
   tableView: boolean;
   /**
@@ -284,9 +292,12 @@ export interface MapResourcesPreview {
  *
  * A relation with a refused choice is left out with a `relation_skipped` warning, and the others
  * are written. The call fails when every relation is refused, when one is listed twice, and when
- * two share a class name.
+ * two share a class name. A relation whose name differs from a mapped one's only in case or
+ * punctuation is refused: both would take the same folder and route.
  *
  * The pages go in the category `pages.<connection>`, which the call creates when it is missing.
+ * When the connection's name cannot name a category, or another module declares that category, a
+ * relation that needs a new page and sends no `category` is refused.
  * The module's `package.json` records the connection and the `excluded` relations. The write routes
  * of each controller answer 403 while dms-database reports `read` access for the connection.
  */
