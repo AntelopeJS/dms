@@ -1546,6 +1546,7 @@
       "agent_run_in": "Run your agent in this project's folder, with the dev server running.",
       "agent_copy_prompt": "Copy the prompt for my agent",
       "agent_copied": "Prompt copied",
+      "agent_copy_failed": "The prompt could not be copied",
       "agent_change": "what you want",
       "agent_name_placeholder": "name",
       "agent_page_hint": "You can also work on mockups with your own agent (Claude Code, Codex).",

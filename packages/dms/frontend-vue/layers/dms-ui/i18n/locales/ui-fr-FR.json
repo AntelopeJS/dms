@@ -1546,6 +1546,7 @@
       "agent_run_in": "Lancez votre agent dans le dossier de ce projet, avec le serveur de développement lancé.",
       "agent_copy_prompt": "Copier le prompt pour mon agent",
       "agent_copied": "Prompt copié",
+      "agent_copy_failed": "Le prompt n’a pas pu être copié",
       "agent_change": "ce que tu veux",
       "agent_name_placeholder": "nom",
       "agent_page_hint": "Vous pouvez aussi travailler les maquettes avec votre propre agent (Claude Code, Codex).",
