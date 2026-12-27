@@ -193,12 +193,11 @@ export class DashboardApiController extends Controller("/api/dashboard") {
       includeSparkline: withSparkline === "true",
       includeDelta: period.compare !== undefined,
     };
-    const items = TOP_PRODUCT_NAMES.slice(
-      0,
-      Math.min(limit, TOP_PRODUCT_NAMES.length),
+    const items = TOP_PRODUCT_NAMES.map((name, index) =>
+      buildTopProductItem(name, index, seed, options),
     )
-      .map((name, index) => buildTopProductItem(name, index, seed, options))
-      .sort((left, right) => right.value - left.value);
+      .sort((left, right) => right.value - left.value)
+      .slice(0, limit);
     return { items };
   }
 
