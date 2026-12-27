@@ -52,7 +52,7 @@ const when = computed(() => {
       : `${day(startDay, "medium")} – ${day(endDay, "medium")}`;
   if (sameDay)
     return `${day(startDay, "long")} · ${format.value.timeRange(start, end)}`;
-  return `${day(startDay, "medium")} ${format.value.time(start)} – ${day(endDay, "medium")} ${format.value.time(end)}`;
+  return `${day(startDay, "medium")} ${format.value.time(start)} – ${day(format.value.dayOf(end), "medium")} ${format.value.time(end)}`;
 });
 const resourceNames = computed(() =>
   props.occurrence.resourceIds
