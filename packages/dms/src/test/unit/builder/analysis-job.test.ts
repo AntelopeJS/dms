@@ -195,6 +195,37 @@ function boundsItsCatalogCalls(): void {
   });
 }
 
+function measuresAgainWhatFailed(): void {
+  it("profiles again the relation whose measures failed, and checks again the reference that did, but keeps a measure the database answered empty", async () => {
+    const failing = catalogOver(RELATIONS);
+    const failure = { status: "error", code: "ReqlDriverError" } as const;
+    setCatalogConnectionsForTests({
+      erp: {
+        ...failing,
+        async Profile(request) {
+          const profile = await defined(failing.Profile)(request);
+          if (request.relation === "erp.invoices") {
+            return { ...profile, rows: failure };
+          }
+          return request.relation === "erp.orders"
+            ? { ...profile, rows: { status: "error", code: "empty" } }
+            : profile;
+        },
+        CheckReference: async () => failure,
+      },
+    });
+    try {
+      await analysed(["erp", "failures"]);
+    } finally {
+      setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
+    }
+    calls.length = 0;
+    await analysed(["erp", "failures"]);
+    expect(profiled()).to.deep.equal(["Profile:erp.invoices"]);
+    expect(calls).to.include("CheckReference:erp.invoices.order_id");
+  });
+}
+
 function answersLaterAnalyses(): void {
   it("profiles again only the relation whose measures timed out", async () => {
     const slow = catalogOver(RELATIONS);
@@ -429,6 +460,7 @@ describe("an analysis job", function () {
   keepsItsMeasuresOnDisk();
   distrustsADamagedFile();
   keepsGoingWithoutADisk();
+  measuresAgainWhatFailed();
   answersLaterAnalyses();
   pointsAcrossSchemas();
   tellsMappedFromUnreadable();
