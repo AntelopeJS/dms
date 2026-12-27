@@ -222,4 +222,35 @@ describe("what a board reads", () => {
     await settle();
     expect(shown()).toEqual(["d1"]);
   });
+
+  it("says so when it cannot load, in place of empty columns, and loads on a retry (fails when a failed board looks like one with no rows)", async () => {
+    answer = () => {
+      throw new Error("500");
+    };
+    const { shown } = await mountBoard();
+    const failure = () => host.querySelector("[role=alert]")?.textContent;
+    expect(failure()).toContain("dms.table.load_error_title");
+    expect(host.textContent).not.toContain("Lead");
+
+    answer = (query) => answerList(DEALS, query);
+    press("dms.table.load_error_retry");
+    await settle();
+
+    expect(failure()).toBeUndefined();
+    expect(host.textContent).toContain("Lead");
+    expect(shown()).toHaveLength(DEALS.length);
+  });
+
+  it("keeps the cards and says so when Load more fails (fails when the failure only reaches the console)", async () => {
+    const { shown } = await mountBoard({ columnPageSize: 1 });
+    expect(shown()).toEqual(["d1", "d4", "d2"]);
+    answer = () => {
+      throw new Error("500");
+    };
+    press("dms.table.kanban.load_more_count");
+    await settle();
+
+    expect(host.querySelector("[role=alert]")).not.toBeNull();
+    expect(shown()).toEqual(["d1", "d4", "d2"]);
+  });
 });

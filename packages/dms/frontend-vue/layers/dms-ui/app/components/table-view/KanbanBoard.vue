@@ -6,6 +6,7 @@ import { resolveDataComponent } from "../../build/utils/dataComponent";
 import { cssLength } from "../../build/utils/renderSafety";
 import { uiColorVar } from "../../build/utils/tone";
 import type { RowActionConfig } from "#dms-core/app/types/row-action";
+import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
 import SortableList, {
   type SortableListChange,
 } from "../../build/components/sortable/SortableList.vue";
@@ -229,6 +230,9 @@ watch(groupByField, () => {
 const isBoardLoading = computed(
   () => data.value === null && status.value !== "error",
 );
+
+const isLoadFailed = computed(() => status.value === "error");
+const isNothingLoaded = computed(() => Object.keys(cells.value).length === 0);
 
 watch(
   data,
@@ -472,9 +476,17 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
       {{ t("dms.table.kanban.no_columns") }}
     </div>
 
+    <DmsBlockInlineStatus
+      v-if="boardColumns.length > 0 && isLoadFailed"
+      state="error"
+      class="px-4.5 pt-4"
+      :class="{ 'pb-4.5': isNothingLoaded }"
+      @retry="refresh()"
+    />
+
     <!-- v2 board: 240px columns on a muted band, inside the table card. -->
     <div
-      v-else
+      v-if="boardColumns.length > 0 && !(isLoadFailed && isNothingLoaded)"
       class="flex items-start gap-3 overflow-x-auto px-4.5 pt-4 pb-4.5"
     >
       <div
