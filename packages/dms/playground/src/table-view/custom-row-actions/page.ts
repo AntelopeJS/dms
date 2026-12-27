@@ -125,6 +125,7 @@ export class PageTableViewCustomRowActions extends PageController(
           showLabel: true,
           variant: ButtonVariant.soft,
           color: "success",
+          permission: "edit",
           rule: { field: "status", notIn: ["completed", "cancelled"] },
           target: {
             type: "api",
@@ -200,6 +201,7 @@ export class PageTableViewCustomRowActions extends PageController(
         {
           label: "Set priority",
           icon: "i-ph-flag",
+          permission: "edit",
           bulk: true,
           target: {
             type: "drawer",

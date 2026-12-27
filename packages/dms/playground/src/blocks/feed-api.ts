@@ -7,6 +7,8 @@ import {
   Put,
   type QueryValue,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { ActivityFeedItem } from "@antelopejs/interface-dms/base/activity-feed";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound, serviceUnavailable } from "./demo-errors";
@@ -83,6 +85,9 @@ const workspace: WorkspaceSettings = {
 };
 
 export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
+  @AuthUser()
+  declare user: User;
+
   @Get("activity")
   getActivity() {
     return later({ items: [...addedEntries, ...workspaceActivity()] });

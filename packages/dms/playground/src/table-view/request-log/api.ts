@@ -6,6 +6,8 @@ import {
   Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { Tone } from "@antelopejs/interface-dms/base/types/tone";
 import {
   REQUEST_LOG_ENTRIES,
@@ -173,6 +175,9 @@ function serve(entry: RequestLogEntry): ServedRequest {
 export class RequestLogServerController extends Controller(
   "/api/playground/request-log-server",
 ) {
+  @AuthUser()
+  declare user: User;
+
   @Get("/")
   list(@Context() ctx: RequestContext) {
     const query = ctx.url.searchParams;

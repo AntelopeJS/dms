@@ -1,4 +1,6 @@
 import { Controller, JSONBody, Post } from "@antelopejs/interface-api";
+import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 
 export const DEMO_CONTACT_API = "/api/demo-module/contact";
 
@@ -16,6 +18,9 @@ interface ContactReceipt {
 export class DemoModuleContactApiController extends Controller(
   DEMO_CONTACT_API,
 ) {
+  @AuthOwnerOnly()
+  declare user: User;
+
   @Post("")
   send(@JSONBody() body: ContactMessage): ContactReceipt {
     return { success: true, receivedFrom: body.name ?? "" };
