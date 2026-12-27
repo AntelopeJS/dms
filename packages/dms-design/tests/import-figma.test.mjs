@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyImport, importFigma, resolveDesign } from "../dist/index.js";
+import {
+  applyImport,
+  dmsDefaultDesign,
+  importFigma,
+  resolveDesign,
+} from "../dist/index.js";
 import { designOf, fixtureFiles, issuesOf } from "./helpers/designs.mjs";
 
 const HARBOR = fixtureFiles("imports/figma-native/harbor");
@@ -251,4 +256,101 @@ await test("a file that is not JSON is refused with a DesignError naming it; an 
     importFigma([{ name: "Light.tokens.json", text: "{" }]),
   );
   assert.equal(issues[0]?.file, "Light.tokens.json");
+});
+
+await test("a blank name in a list of font families is left out of the stack, and a list of blanks is no family; an importer that keeps the blank has the whole import refused and fails it", () => {
+  /** @param {string[]} families */
+  const importFamilies = (families) =>
+    importFigma([
+      {
+        name: "Light.tokens.json",
+        text: JSON.stringify({
+          $extensions: { "com.figma.modeName": "Light" },
+          font: { body: { $type: "fontFamily", $value: families } },
+        }),
+      },
+    ]);
+  assert.equal(
+    cssAt(
+      applyImport(importFamilies(["Inter", " "])),
+      "light",
+      "normal",
+      "font.sans",
+    ),
+    '"Inter", sans-serif',
+  );
+  const blank = importFamilies([""]);
+  assert.deepEqual(blank.rows, []);
+  assert.equal(blank.leftovers[0]?.kind, "invalid");
+});
+
+await test("a high-contrast mode of one theme leaves the other theme the DMS default's own value at increased contrast; an apply that writes it for both gives white text on white in light and fails it", () => {
+  const dms = dmsDefaultDesign();
+  /** @type {{ mode: string, given: "light" | "dark", other: "light" | "dark", normal: string, high: string }[]} */
+  const cases = [
+    {
+      mode: "Dark",
+      given: "dark",
+      other: "light",
+      normal: "#e0e0e0",
+      high: "#ffffff",
+    },
+    {
+      mode: "Light",
+      given: "light",
+      other: "dark",
+      normal: "#222222",
+      high: "#000000",
+    },
+  ];
+  for (const { mode, given, other, normal, high } of cases) {
+    const design = designOf(
+      applyImport(
+        importFigma(
+          nativeExport({
+            [mode]: { "text/primary": normal },
+            [`${mode} High Contrast`]: { "text/primary": high },
+          }),
+        ),
+      ),
+    );
+    assert.ok(design !== undefined);
+    /**
+     * @param {readonly import("../dist/index.js").DesignSource[]} sources
+     * @param {"light" | "dark"} theme
+     */
+    const text = (sources, theme) =>
+      resolveDesign(sources, { theme, contrast: "increased" }).get("ui.text")
+        ?.css;
+    const sources = [...dms.sources, design];
+    assert.equal(text(sources, given), high, given);
+    assert.equal(text(sources, other), text(dms.sources, other), other);
+  }
+});
+
+await test("a variable that two collections name alike keeps one value and lists the other, whichever file comes first; an import that shares the row between them loses a value without a word, or both when one aliases the other, and fails it", () => {
+  const file = (
+    /** @type {string} */ collection,
+    /** @type {string} */ value,
+  ) => ({
+    name: `${collection}.Mode 1.json`,
+    text: JSON.stringify({ background: { $type: "color", $value: value } }),
+  });
+  const primitives = file("Primitives", "#fafafa");
+  const alias = file("Tokens", "{background}");
+  for (const files of [
+    [primitives, file("Tokens", "#111111")],
+    [primitives, alias],
+    [alias, primitives],
+  ]) {
+    const { rows, leftovers } = importFigma(files);
+    assert.deepEqual(
+      rows.map(({ values: { base } }) =>
+        base?.kind === "literal" ? base.css : undefined,
+      ),
+      ["#fafafa"],
+    );
+    assert.equal(leftovers.length, 1);
+    assert.ok(leftovers[0]?.reason.includes("same name"));
+  }
 });

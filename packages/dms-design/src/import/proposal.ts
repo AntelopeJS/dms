@@ -86,7 +86,8 @@ export function reaches(
 /**
  * The palette a role follows (tier 2): a palette of the import or of the DMS,
  * or a palette generated from the color of a row, which also pins the
- * role's variable to that color in each context the row gives.
+ * role's variable to that color: the one the row gives in light, or in dark
+ * when it gives none in light.
  */
 export type RoleSource =
   | {

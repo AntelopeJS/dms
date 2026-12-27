@@ -25,7 +25,10 @@ export function fragmentPointer(fragment: string): Pointer | undefined {
 
 export function formatPointer(pointer: Pointer): string {
   return `#${pointer
-    .map((token) => `/${token.replaceAll("~", "~0").replaceAll("/", "~1")}`)
+    .map(
+      (token) =>
+        `/${token.replaceAll("%", "%25").replaceAll("~", "~0").replaceAll("/", "~1")}`,
+    )
     .join("")}`;
 }
 

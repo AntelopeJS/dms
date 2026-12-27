@@ -92,6 +92,26 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
       "a base the file cannot read keeps the md:text class",
       '<UInput size="xs" class="text-[13px] md:text-xs" />',
     ),
+    ...["cls", "cn('text-sm')", "`text-${step}`", "{ [step]: open }"].map(
+      (bound) =>
+        passes(
+          `an xs input with :class="${bound}", which may set its text size, keeps md:text-xs; a rule that takes a class it cannot read for no size reports it`,
+          `<UInput size="xs" class="md:text-xs" :class="${bound}" />`,
+        ),
+    ),
+    {
+      ...passes(
+        "an xs input that is text-sm on one return of a computed keeps md:text-sm, which the other needs; a rule that takes each return for a class it always has reports it",
+        '<UInput size="xs" class="md:text-sm" :class="size" />',
+      ),
+      code: `<script setup lang="ts">
+const size = computed(() => {
+  if (props.large) return "text-sm";
+  return "";
+});
+</script>
+<template><UInput size="xs" class="md:text-sm" :class="size" /></template>`,
+    },
     passes(
       "an xs input with a bound size of xs or md keeps md:text-xs",
       "<UInput :size=\"dense ? 'xs' : 'md'\" class=\"md:text-xs\" />",
@@ -238,5 +258,25 @@ const variant = ref("ghost");`,
         },
       ],
     },
+  ],
+});
+
+vue.run("no-undo-class reads the active variant", dms.rules["no-undo-class"], {
+  valid: [
+    'active-variant="solid"',
+    ":active-variant=\"'solid'\"",
+    ':activeVariant="tone"',
+  ].map((prop) =>
+    passes(
+      `a ghost button with ${prop} can take a variant that forces a height; a rule that reads only variant removes a class that works`,
+      `<UButton variant="ghost" ${prop} :active="on" class="h-auto" />`,
+    ),
+  ),
+  invalid: [
+    fails(
+      "a ghost button whose active variant is a link forces nothing in either state; a rule that skips every button with an active variant misses it",
+      '<UButton variant="ghost" active-variant="link" class="h-auto" />',
+      [button("h-auto", "ghost or link")],
+    ),
   ],
 });
