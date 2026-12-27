@@ -124,7 +124,7 @@ function elapsedEnd(range: PeriodRange, now: Date | undefined): Date {
 
 /**
  * The same span of the calendar `months` earlier: the whole month, quarter
- * or year before when the range is complete and ends with a month, else its
+ * or year before when the range is complete and lasts that long, else its
  * elapsed days (the 1st to the 18th of the month before).
  */
 function shiftCalendarPeriod(
@@ -134,7 +134,10 @@ function shiftCalendarPeriod(
 ): PeriodRange {
   const from = shiftMonths(range.from, -months);
   const isComplete = end.getTime() === range.to.getTime();
-  if (isComplete && isMonthStart(afterRange(range))) {
+  const next = afterRange(range);
+  const isWholeSpan =
+    isMonthStart(next) && monthsBetween(range.from, next) === months;
+  if (isComplete && isWholeSpan) {
     return { from, to: new Date(range.from.getTime() - NON_OVERLAP_GAP_MS) };
   }
   return { from, to: endOfDay(shiftMonths(end, -months)) };

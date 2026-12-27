@@ -186,4 +186,16 @@ describe("calendar comparisons", () => {
       }),
     ).toEqual({ from: new Date(2026, 7, 1), to: endOf(2026, 7, 31) });
   });
+
+  it("compares the year to date to the same days, on a month's last day too", () => {
+    const lastOfSeptember = new Date(2026, 8, 30, 10);
+    expect(
+      resolveComparisonRange(
+        "previous-period",
+        boundedPresetRange("ytd", lastOfSeptember, FALLBACK),
+        null,
+        { preset: "ytd", now: lastOfSeptember },
+      ),
+    ).toEqual({ from: new Date(2025, 0, 1), to: endOf(2025, 8, 30) });
+  });
 });
