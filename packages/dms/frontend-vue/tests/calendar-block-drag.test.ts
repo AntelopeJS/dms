@@ -9,10 +9,14 @@ import type {
 import {
   all,
   chipsOf,
+  clickAt,
   dragThrough,
   mountCalendar,
   one,
+  onePress,
+  pointerAt,
   pressToast,
+  settle,
   stubGridGeometry,
   toastOffering,
   useCalendarHarness,
@@ -111,6 +115,56 @@ describe("a drag", () => {
       patch: { ...ORIGINAL, end: "2026-10-26T12:00:00+01:00" },
       previous: ORIGINAL,
     });
+  });
+});
+
+describe("a drag cancelled with Escape", () => {
+  const RELEASED_AT = weekPoint(0, 14 * 60 + 10);
+
+  async function cancelDrag(el: HTMLElement): Promise<void> {
+    stubGridGeometry(el);
+    const from = weekPoint(0, 9 * 60 + 10);
+    one(el, "[data-calendar-occurrence=e1]").dispatchEvent(
+      pointerAt("pointerdown", from),
+    );
+    window.dispatchEvent(pointerAt("pointermove", RELEASED_AT));
+    await settle();
+    onePress("Escape");
+    await settle();
+  }
+
+  it.each([
+    { over: "the grid", selector: "[role=gridcell][data-calendar-day]" },
+    { over: "the event", selector: "[data-calendar-occurrence=e1]" },
+  ])(
+    "opens nothing when the button is released over $over, and the next click opens again (fails when the click of the release is let through, or when every later click is lost)",
+    async ({ selector }) => {
+      const seen = route(SPRINT);
+      const { el } = await mountCalendar(seen, {
+        views: ["week"],
+        editing: { details: { container: "popover" } },
+      });
+      await cancelDrag(el);
+      window.dispatchEvent(pointerAt("pointerup", RELEASED_AT, 0));
+      await clickAt(one(el, selector), RELEASED_AT);
+      expect(all(el, "[data-calendar-details]")).toHaveLength(0);
+      expect(seen.posts).toHaveLength(0);
+      await clickAt(one(el, selector), RELEASED_AT);
+      expect(all(el, "[data-calendar-details]")).toHaveLength(1);
+    },
+  );
+
+  it("leaves the next press its click when the release never reached the page (fails when the trap outlives the cancelled press)", async () => {
+    const { el } = await mountCalendar(route(SPRINT), {
+      views: ["week"],
+      editing: { details: { container: "popover" } },
+    });
+    await cancelDrag(el);
+    const chip = one(el, "[data-calendar-occurrence=e1]");
+    chip.dispatchEvent(pointerAt("pointerdown", RELEASED_AT));
+    window.dispatchEvent(pointerAt("pointerup", RELEASED_AT, 0));
+    await clickAt(chip, RELEASED_AT);
+    expect(all(el, "[data-calendar-details]")).toHaveLength(1);
   });
 });
 
