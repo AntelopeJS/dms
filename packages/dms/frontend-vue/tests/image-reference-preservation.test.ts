@@ -66,7 +66,11 @@ function registerUi(app: App) {
   app.component("UModal", defineComponent({ setup: () => () => null }));
 }
 
-function mountImage(values = [original, sibling], multiple = true) {
+function mountImage(
+  values = [original, sibling],
+  multiple = true,
+  max?: number,
+) {
   const model = ref(values);
   const { app, container } = mountInBrowser(
     {
@@ -74,6 +78,7 @@ function mountImage(values = [original, sibling], multiple = true) {
         h(Image, {
           modelValue: multiple ? model.value : model.value[0],
           multiple,
+          max,
           "onUpdate:modelValue": emit,
         }),
     },
@@ -246,6 +251,21 @@ it("excludes a failed new upload while retaining existing references", async () 
     { ...original, principal: undefined },
     { ...sibling, principal: true },
   ]);
+});
+
+it("gives back the place of a failed upload deleted from a full gallery, its other images untouched", async () => {
+  const { container } = mountImage([sibling], true, 2);
+  await settle();
+  const addButton = () => container.querySelector("button:not([data-icon])");
+  authFetch.mockRejectedValueOnce(new Error("Upload failed"));
+  paste(container, "new.png");
+  await settle();
+  expect(addButton()).toBeNull();
+  button(container, "dms.form.image.delete").click();
+  await settle();
+  expect(container.textContent).not.toContain("new.png");
+  expect(addButton()).not.toBeNull();
+  expect(emit).not.toHaveBeenCalled();
 });
 
 it("keeps the denied image and its explicit deletion control in rendered markup", async () => {

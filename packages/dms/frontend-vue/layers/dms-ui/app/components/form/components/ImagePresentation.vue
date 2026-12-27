@@ -168,7 +168,6 @@ const {
               @click.stop="retryUpload(item.id)"
             />
             <UButton
-              v-else
               icon="i-lucide-trash-2"
               :label="t('dms.form.image.delete')"
               size="xs"
