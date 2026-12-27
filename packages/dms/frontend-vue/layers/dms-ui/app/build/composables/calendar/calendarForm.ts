@@ -22,7 +22,13 @@ import {
   readMoment,
   type CalendarMoment,
 } from "./calendarFormMoments";
-import { addDays, isDayKey, zonedDayKey, zonedIso } from "./calendarTime";
+import {
+  addDays,
+  daysBetween,
+  isDayKey,
+  zonedDayKey,
+  zonedIso,
+} from "./calendarTime";
 
 /** A value of the form: what a field holds, `undefined` before it is set. */
 export type CalendarFormValue = JsonValue | undefined;
@@ -309,10 +315,23 @@ export function lengthOfForm(
     : undefined;
 }
 
+function allDayEndAfterPick(
+  values: CalendarFormValues,
+  start: CalendarFormValue,
+): CalendarFormValue {
+  const from = readMoment(values.start);
+  const to = readMoment(start);
+  const end = readMoment(values.end);
+  if (!from || !to || !end) return values.end;
+  if (![from, to, end].every((moment) => isDayKey(moment.day)))
+    return values.end;
+  return { ...end, day: addDays(end.day, daysBetween(from.day, to.day)) };
+}
+
 /**
- * The values once `field` is set to `value`. A new start of a timed event
- * moves its end along, keeping its length, so the end the form shows is the
- * end it saves.
+ * The values once `field` is set to `value`. A new start moves the end along,
+ * keeping the event's length (its days when it is all-day), so the end the
+ * form holds is the end it saves.
  */
 export function valuesAfterPick(
   field: Pick<CalendarFormField, "id">,
@@ -321,7 +340,8 @@ export function valuesAfterPick(
   { timeZone, length: remembered }: CalendarPickContext,
 ): CalendarFormValues {
   const next = { ...values, [field.id]: value };
-  if (values.allDay || field.id !== "start") return next;
+  if (field.id !== "start") return next;
+  if (values.allDay) return { ...next, end: allDayEndAfterPick(values, value) };
   const length = lengthOfForm(values, timeZone) ?? remembered;
   const after = momentEpoch(readMoment(next.start), timeZone);
   if (length === undefined || after === null) return next;

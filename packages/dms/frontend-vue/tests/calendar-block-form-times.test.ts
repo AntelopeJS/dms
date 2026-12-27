@@ -52,3 +52,36 @@ describe("a form that lists no time field", () => {
     });
   });
 });
+
+async function editEvent(el: HTMLElement): Promise<void> {
+  await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });
+  await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
+}
+
+describe("the start of an all-day event in a form that lists no end", () => {
+  it("moves the end along, past the old one too; fails on a form that refuses the save under a field it does not show", async () => {
+    const seen = new CalendarRoute({
+      events: [
+        {
+          id: "e1",
+          title: "Leave",
+          start: "2026-10-26",
+          end: "2026-10-27",
+          allDay: true,
+        },
+      ],
+    });
+    const { el } = await mountCalendar(
+      seen,
+      withFields([{ id: "title" }, { id: "start" }]),
+    );
+    await editEvent(el);
+    await typeInto(inputOf(el, "start"), "2026-10-30");
+    await submitForm(el);
+    expect(seen.posts).toHaveLength(1);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      patch: { start: "2026-10-30", end: "2026-10-31" },
+      previous: { start: "2026-10-26", end: "2026-10-27" },
+    });
+  });
+});
