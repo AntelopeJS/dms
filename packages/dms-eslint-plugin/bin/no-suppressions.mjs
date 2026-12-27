@@ -67,6 +67,7 @@ export function findSuppressionFiles(cwd = ".") {
       "--cached",
       "--others",
       "--exclude-standard",
+      "--deduplicate",
     ]);
     if (files === undefined) throw new Error(`git cannot list ${top}`);
     for (const file of files.split("\0")) {

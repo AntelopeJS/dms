@@ -207,3 +207,24 @@ await test("a hook that exports GIT_DIR still has the whole repository read from
     delete process.env.GIT_DIR;
   }
 });
+
+await test("a file in conflict during a merge is listed once; a check that prints each version git holds of it lists it three times", () => {
+  const directory = repository("conflict", ["eslint-suppressions.json"], "");
+  const hash = spawnSync(
+    "git",
+    ["hash-object", "-w", "eslint-suppressions.json"],
+    { cwd: directory, encoding: "utf8" },
+  ).stdout.trim();
+  const versions = [1, 2, 3].map(
+    (stage) => `100644 ${hash} ${stage}\teslint-suppressions.json\n`,
+  );
+  const update = spawnSync("git", ["update-index", "--index-info"], {
+    cwd: directory,
+    input: versions.join(""),
+    encoding: "utf8",
+  });
+  assert.equal(update.status, 0, update.stderr);
+  assert.deepEqual(findSuppressionFiles(directory), [
+    "eslint-suppressions.json",
+  ]);
+});
