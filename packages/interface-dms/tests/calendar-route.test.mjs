@@ -410,3 +410,29 @@ await test("writes a change of an event with no recurrence as one event (fails a
     { events: [], removed: ["m"] },
   );
 });
+
+await test("an occurrence at an hour the clock skips lands after the gap, on both sides of UTC, as the calendar draws it (fails when the offset comes from one guess, which lands an hour before it in America)", () => {
+  const startOn = (
+    /** @type {string} */ timeZone,
+    /** @type {string} */ start,
+    /** @type {string} */ occurrence,
+  ) =>
+    applyCalendarRecurringChange(
+      {
+        id: "gap",
+        title: "Backup",
+        start,
+        recurrence: { frequency: "daily", timeZone },
+      },
+      { kind: "update", id: "gap", occurrence, patch: { title: "Copy" } },
+      { id: "split", timeZone },
+    ).events[1]?.start;
+  assert.equal(
+    startOn("America/New_York", "2026-03-02T02:30:00-05:00", "2026-03-08"),
+    "2026-03-08T03:30:00-04:00",
+  );
+  assert.equal(
+    startOn(ZONE, "2026-03-02T02:30:00+01:00", "2026-03-29"),
+    "2026-03-29T03:30:00+02:00",
+  );
+});

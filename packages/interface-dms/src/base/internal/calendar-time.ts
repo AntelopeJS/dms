@@ -97,7 +97,7 @@ export function isCalendarDay(text: string): boolean {
 /**
  * The instant of a wall time (`09:30`) on a day, in a zone. A wall time the
  * clock goes through twice is its earlier instant. A wall time the clock
- * skips takes the offset after the change.
+ * skips takes the offset before the change, which lands after the gap.
  *
  * @internal
  */
@@ -122,11 +122,7 @@ export function zonedInstant(
       return isoInstant(instant, timeZone);
     }
   }
-  const guess = wall - offsetMinutes(wall, format) * MS_PER_MINUTE;
-  return isoInstant(
-    wall - offsetMinutes(guess, format) * MS_PER_MINUTE,
-    timeZone,
-  );
+  return isoInstant(wall - Math.min(...offsets) * MS_PER_MINUTE, timeZone);
 }
 
 /**
