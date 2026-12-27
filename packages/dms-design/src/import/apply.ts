@@ -3,7 +3,7 @@ import type { ColorValue } from "../color";
 import { compileDesign } from "../compile";
 import { DesignError } from "../design-error";
 import { dmsDefaultDesign } from "../dms-default";
-import { type DesignEnvelope, THEME_FILE } from "../envelope";
+import { type ColorMode, type DesignEnvelope, THEME_FILE } from "../envelope";
 import type { JsonObject, JsonValue } from "../json";
 import { compareNames } from "../natural-order";
 import {
@@ -13,6 +13,7 @@ import {
   type PaletteStep,
 } from "../palette";
 import { parseDesign } from "../read-design";
+import { resolveDesign } from "../resolve";
 import { paletteTokens } from "../role-palettes";
 import { dtcgValue } from "../token-json";
 import type { TokenType, TypedValue } from "../token-values";
@@ -221,17 +222,26 @@ class Writer {
       ...at("light-increased").keys(),
       ...at("dark-increased").keys(),
     ]);
-    const under = (
-      path: string,
-      context: ImportContext,
-      other: ImportContext,
-    ) =>
-      [...CONTEXT_FALLBACKS[context], other]
+    const { sources } = dmsDefaultDesign();
+    const defaults = {
+      light: resolveDesign(sources, { theme: "light", contrast: "increased" }),
+      dark: resolveDesign(sources, { theme: "dark", contrast: "increased" }),
+    };
+    const under = (path: string, theme: ColorMode): Entry | undefined => {
+      const given = CONTEXT_FALLBACKS[`${theme}-increased`]
         .map((each) => at(each).get(path))
         .find((entry) => entry !== undefined);
+      const token = defaults[theme].get(path);
+      return (
+        given ??
+        (token === undefined
+          ? undefined
+          : { type: token.type, value: dtcgValue(token) })
+      );
+    };
     for (const path of increased) {
-      const light = under(path, "light-increased", "dark-increased");
-      const dark = under(path, "dark-increased", "light-increased");
+      const light = under(path, "light") ?? at("dark-increased").get(path);
+      const dark = under(path, "dark") ?? at("light-increased").get(path);
       if (light === undefined || dark === undefined) continue;
       if (JSON.stringify(light) === JSON.stringify(dark)) {
         table("increased").set(path, light);

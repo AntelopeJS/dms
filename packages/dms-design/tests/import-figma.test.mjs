@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyImport, importFigma, resolveDesign } from "../dist/index.js";
+import {
+  applyImport,
+  dmsDefaultDesign,
+  importFigma,
+  resolveDesign,
+} from "../dist/index.js";
 import { designOf, fixtureFiles, issuesOf } from "./helpers/designs.mjs";
 
 const HARBOR = fixtureFiles("imports/figma-native/harbor");
@@ -277,4 +282,48 @@ await test("a blank name in a list of font families is left out of the stack, an
   const blank = importFamilies([""]);
   assert.deepEqual(blank.rows, []);
   assert.equal(blank.leftovers[0]?.kind, "invalid");
+});
+
+await test("a high-contrast mode of one theme leaves the other theme the DMS default's own value at increased contrast; an apply that writes it for both gives white text on white in light and fails it", () => {
+  const dms = dmsDefaultDesign();
+  /** @type {{ mode: string, given: "light" | "dark", other: "light" | "dark", normal: string, high: string }[]} */
+  const cases = [
+    {
+      mode: "Dark",
+      given: "dark",
+      other: "light",
+      normal: "#e0e0e0",
+      high: "#ffffff",
+    },
+    {
+      mode: "Light",
+      given: "light",
+      other: "dark",
+      normal: "#222222",
+      high: "#000000",
+    },
+  ];
+  for (const { mode, given, other, normal, high } of cases) {
+    const design = designOf(
+      applyImport(
+        importFigma(
+          nativeExport({
+            [mode]: { "text/primary": normal },
+            [`${mode} High Contrast`]: { "text/primary": high },
+          }),
+        ),
+      ),
+    );
+    assert.ok(design !== undefined);
+    /**
+     * @param {readonly import("../dist/index.js").DesignSource[]} sources
+     * @param {"light" | "dark"} theme
+     */
+    const text = (sources, theme) =>
+      resolveDesign(sources, { theme, contrast: "increased" }).get("ui.text")
+        ?.css;
+    const sources = [...dms.sources, design];
+    assert.equal(text(sources, given), high, given);
+    assert.equal(text(sources, other), text(dms.sources, other), other);
+  }
 });
