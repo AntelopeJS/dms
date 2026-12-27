@@ -194,9 +194,25 @@ describe("module store blocked actions", () => {
       for (const key of [
         "modules.store.used_by_project",
         "modules.store.dependents",
-        "modules.store.errors.store_module_used_by_project",
       ]) {
         expect(lookup(messages, key)).toEqual(expect.any(String));
+      }
+    }
+  });
+
+  it("words every refusal the store answers in both locales", () => {
+    for (const messages of [en, fr]) {
+      for (const reason of [
+        "busy",
+        "disabled",
+        "invalid_state",
+        "module_required",
+        "module_unknown",
+        "module_used_by_project",
+        "working_copy",
+      ]) {
+        const key = `error.store_${reason}`;
+        expect(lookup(messages, key), key).toEqual(expect.any(String));
       }
     }
   });

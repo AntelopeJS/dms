@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The module store's operations as the Modules page runs them, over the
- * runtime's real async data: the follow-up of a running operation.
+ * runtime's real async data and catalogs: the follow-up of a running operation
+ * and what the owner is told of a refused one.
  *
  * @packageDocumentation
  */
@@ -16,6 +17,7 @@ import {
   type App,
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createI18n } from "vue-i18n";
 import {
   mountInBrowser,
   stubApiData,
@@ -23,6 +25,11 @@ import {
 } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import { listingEntry } from "./helpers/module-store-catalog-fixtures";
+import core from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
+import layout from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
+import { useApiErrorPresenter } from "../layers/dms-core/app/composables/useApiErrorPresenter";
+import { useModuleStoreActions } from "../layers/dms-layout/app/composables/page/useModuleStoreActions";
+import { toModuleStoreEntry } from "../layers/dms-layout/app/entries/utils/module-store-catalog";
 import { useModuleStore } from "../layers/dms-layout/app/composables/page/useModuleStore";
 
 type MediaState = Parameters<typeof listingEntry>[1];
@@ -44,17 +51,25 @@ const listingOf = (media: MediaState) => ({
 
 const FOLLOW_INTERVAL_MS = 1000;
 const reload = vi.fn();
+const addToast = vi.fn((_toast: { title: string }) => ({ id: "toast" }));
 const readListing = vi.fn<() => Promise<ApiAnswer>>();
 const runOperation = vi.fn<() => Promise<ApiAnswer>>();
 const authFetch = (_url: string, options?: { method?: string }) =>
   options?.method === "POST" ? runOperation() : readListing();
 
 let store: ReturnType<typeof useModuleStore>;
+let actions: ReturnType<typeof useModuleStoreActions>;
 let app: App | undefined;
 
 const ModulesPage = defineComponent({
   setup() {
     store = useModuleStore();
+    const entries = computed(() =>
+      (store.listing.value?.modules ?? []).map((entry) =>
+        toModuleStoreEntry(entry),
+      ),
+    );
+    actions = useModuleStoreActions(store, entries);
     onMounted(() => store.start());
     onBeforeUnmount(() => store.stop());
     return () => h("p");
@@ -76,8 +91,17 @@ beforeEach(() => {
     vi.stubGlobal(name, value);
   vi.stubGlobal("location", { reload });
   vi.stubGlobal("useIsOwner", () => computed(() => true));
-  vi.stubGlobal("useApiErrorPresenter", () => ({ resolveError: vi.fn() }));
   stubApiData(authFetch);
+  const i18n = createI18n({ legacy: false, locale: "en" }).global;
+  for (const catalog of [core, layout]) i18n.mergeLocaleMessage("en", catalog);
+  vi.stubGlobal("useI18n", () => ({ t: i18n.t }));
+  vi.stubGlobal("getPluginI18n", () => ({ i18n }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
+  vi.stubGlobal("useOverlay", () => ({ create: vi.fn() }));
+  vi.stubGlobal("useToast", () => ({ add: addToast }));
+  vi.stubGlobal("useApiErrorPresenter", useApiErrorPresenter);
 });
 
 afterEach(() => {
@@ -120,4 +144,20 @@ it("stops following an operation whose start answers after the owner left", asyn
   readListing.mockClear();
   await vi.advanceTimersByTimeAsync(3 * FOLLOW_INTERVAL_MS);
   expect(readListing).not.toHaveBeenCalled();
+});
+
+/** A refusal as the fetch rejects with it: its body is the error key. */
+const refusal = (key: string) =>
+  Object.assign(new Error("409 Conflict"), {
+    response: { status: 409, _data: key },
+    data: key,
+  });
+
+it("says why the store refused an operation", async () => {
+  await openPage({ state: "disabled", installedVersion: "1.0.0" });
+  runOperation.mockRejectedValue(refusal("error.store_busy"));
+  await actions.runStoreAction("enable", toModuleStoreEntry(media()));
+  expect(addToast.mock.calls.map(([toast]) => toast.title)).toEqual([
+    "Another module is being changed. Try again once it is done.",
+  ]);
 });
