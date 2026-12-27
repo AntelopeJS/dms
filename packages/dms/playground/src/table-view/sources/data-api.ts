@@ -83,7 +83,12 @@ export class roadmapFeatureDataAPI extends DataController(
     @Parameter("id", "query") id: QueryValue,
     @AuthUser() _user: User,
   ) {
-    const feature = await this.model.get(queryText(id) ?? "");
+    const featureId = queryText(id) ?? "";
+    await this.model.table
+      .get(featureId)
+      .update((row) => ({ votes: row.key("votes").default(0).add(1) }))
+      .run();
+    const feature = await this.model.get(featureId);
     if (!feature) {
       throw new HTTPResult(
         HTTP_NOT_FOUND,
@@ -91,7 +96,6 @@ export class roadmapFeatureDataAPI extends DataController(
         JSON_TYPE,
       );
     }
-    await this.model.update(queryText(id) ?? "", { votes: feature.votes + 1 });
-    return { votes: feature.votes + 1 };
+    return { votes: feature.votes };
   }
 }
