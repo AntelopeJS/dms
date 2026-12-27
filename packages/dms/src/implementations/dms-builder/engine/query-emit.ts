@@ -407,6 +407,11 @@ const OPEN_PERIOD_BOUNDS: Record<PeriodBound, string> = {
  */
 const QUERY_VALUE_TYPE = "string | true | undefined";
 
+/** Whether a date is the one a route puts in place of a period bound the request omits. */
+export function isOpenPeriodBound(date: string | undefined): boolean {
+  return Object.values(OPEN_PERIOD_BOUNDS).some((bound) => bound === date);
+}
+
 /** The route parameters a comparison reads the preceding period's bounds from. */
 export const COMPARISON_PARAMETERS = ["compareFrom", "compareTo"] as const;
 

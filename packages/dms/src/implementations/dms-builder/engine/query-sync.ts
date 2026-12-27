@@ -15,6 +15,7 @@ import {
   compileQuery,
   openModel,
   type OpenModel,
+  withRouteLabel,
 } from "./query-ops";
 import { dropOrphanedModelMethod, emitQuery } from "./query-ops-emit";
 import {
@@ -115,13 +116,17 @@ function writeQuery(
   if ("ok" in opened) {
     return opened;
   }
-  const spec = compileQuery(input, opened.record);
-  if ("ok" in spec) {
-    return spec;
+  const compiled = compileQuery(input, opened.record);
+  if ("ok" in compiled) {
+    return compiled;
   }
   const route = previous
     ? findQueryRoute(context.pageClass, previous.name)
     : undefined;
+  const spec =
+    previous && route
+      ? withRouteLabel(compiled, opened.record, previous, route.method)
+      : compiled;
   const collision = checkCollisions(
     context.pageClass,
     opened.modelClass,

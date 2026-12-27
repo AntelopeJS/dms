@@ -6,6 +6,7 @@ import type {
   AddQueryInput,
   OpResult,
   QueryRef,
+  QueryStructure,
   ResourceFieldStructure,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
@@ -30,6 +31,7 @@ import {
 import {
   findQueryRoutes,
   pageRoutePaths,
+  parseQueryRouteCall,
   routeModelBinding,
 } from "./query-structure";
 import {
@@ -37,6 +39,7 @@ import {
   templateParamIssues,
   type MethodParam,
   parseModelMethod,
+  type QueryParams,
 } from "./query-template";
 import { type ResourceRecord } from "./resource-index";
 import {
@@ -403,6 +406,33 @@ export function compileQuery(
   };
   const missing = missingHelperIssues(spec, record);
   return missing.length > 0 ? invalidIssues<never>(missing) : spec;
+}
+
+/** Whether two sets of parameters count the rows, or read the same field with the same operation. */
+function measureTheSame(one: QueryParams, other: QueryParams): boolean {
+  const op = one.op ?? "count";
+  return (
+    op === (other.op ?? "count") &&
+    (op === "count" || one.field === other.field)
+  );
+}
+
+/**
+ * `spec` with the name `route` gives its series, which a developer may have reworded, while the
+ * query still measures the same thing. `current` is what `route` read as.
+ */
+export function withRouteLabel(
+  spec: CompiledQuery,
+  record: ResourceRecord,
+  current: QueryStructure,
+  route: MethodDeclaration,
+): CompiledQuery {
+  const label = parseQueryRouteCall(route)?.label;
+  return label !== undefined &&
+    current.resource === record.ref &&
+    measureTheSame(spec.params, current.params ?? {})
+    ? { ...spec, naming: { ...spec.naming, label } }
+    : spec;
 }
 
 /**

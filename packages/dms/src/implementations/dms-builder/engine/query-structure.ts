@@ -23,6 +23,7 @@ import {
   type ParsedParams,
   type QueryParams,
 } from "./query-template";
+import { isOpenPeriodBound } from "./query-emit";
 import { unwrapReturnedCall } from "./query-route-response";
 import { findResourceBySymbol, findResourceRecord } from "./resource-index";
 import { isPlainObject } from "./plain-object";
@@ -49,6 +50,8 @@ export interface QueryRouteCall {
   response?: QueryStructure["response"];
   /** Whether the helper is handed the preceding period too. */
   compare?: boolean;
+  /** What the route calls the series. */
+  label?: string;
 }
 
 export interface QueryRoute {
@@ -286,7 +289,8 @@ function booleanParam(node: BinaryExpression): QueryArg | undefined {
 
 /**
  * `x === undefined ? new Date("…") : new Date(String(x))` is a date parameter whose
- * omitted bound a route fills in, so it reads as the date parameter `x`.
+ * omitted bound a route fills in, so it reads as the date parameter `x`. Any other
+ * date than the open bounds a route is written with was chosen by hand, and is not read.
  */
 function openDateParam(node: ConditionalExpression): QueryArg | undefined {
   const condition = node.getCondition();
@@ -309,8 +313,7 @@ function openDateParam(node: ConditionalExpression): QueryArg | undefined {
     Node.isIdentifier(left) &&
     left.getText() === given.name &&
     omitted.getText() === "undefined" &&
-    calledWith(whenOmitted, "Date") !== undefined &&
-    Node.isStringLiteral(calledWith(whenOmitted, "Date"))
+    isOpenPeriodBound(literalString(calledWith(whenOmitted, "Date")))
     ? given
     : undefined;
 }
@@ -358,7 +361,7 @@ export function parseQueryRouteCall(
   if (!unwrapped) {
     return undefined;
   }
-  const { call, output, response, compare } = unwrapped;
+  const { call, output, response, compare, label } = unwrapped;
   const callee = call.getExpression();
   if (!Node.isPropertyAccessExpression(callee)) {
     return undefined;
@@ -392,6 +395,7 @@ export function parseQueryRouteCall(
     output,
     response,
     compare,
+    label,
   };
 }
 

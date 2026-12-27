@@ -48,6 +48,7 @@ import {
   OpenModel,
   QueryEmission,
   resolveModelTarget,
+  withRouteLabel,
 } from "./query-ops";
 /**
  * Write a query's model method and route.
@@ -274,10 +275,11 @@ export function configureQuery(
   if (!opened) {
     return notFound(input.resource);
   }
-  const spec = compileQuery(input, record);
-  if ("ok" in spec) {
-    return spec;
+  const compiled = compileQuery(input, record);
+  if ("ok" in compiled) {
+    return compiled;
   }
+  const spec = withRouteLabel(compiled, record, current, route.method);
   const collision = checkCollisions(
     pageClass,
     opened.modelClass,
