@@ -119,6 +119,7 @@
       "row_selection_count": "{count} sur {total} sélectionnés",
       "row_selection_count_only": "{count} sélectionné | {count} sélectionnés",
       "select_page": "Sélectionner toute la page",
+      "select_row": "Sélectionner la ligne",
       "clear_selection": "Effacer la sélection",
       "expand_row": "Déplier la ligne",
       "collapse_row": "Replier la ligne",
