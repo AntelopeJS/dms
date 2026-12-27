@@ -206,7 +206,9 @@ describe("[unit] mockup apply: what it leaves for wiring", () => {
       },
     ]);
   });
+});
 
+describe("[unit] mockup apply plan: what is left to wire", () => {
   it("lists a new block reading a fixture that stands for no live route, and writes nothing of it (fails a plan that writes the fixture: reference)", () => {
     const plan = planEdited(PAGE, (page) => {
       page.tree.push({
@@ -227,6 +229,32 @@ describe("[unit] mockup apply: what it leaves for wiring", () => {
         id: "sales",
         type: "KpiCard",
         reason: "data",
+      },
+    ]);
+  });
+
+  it("lists a block that links to a page of the mockup, and writes nothing of it (fails a plan that writes the page: link as the live page's address)", () => {
+    const plan = planEdited(PAGE, (page) => {
+      page.tree.push({
+        id: "nav",
+        type: "NavCardGrid",
+        options: {
+          items: [{ title: "Orders", icon: "i-ph-receipt", to: "page:orders" }],
+        },
+      });
+    });
+
+    expect(plan.draft.blocks.map((block) => block.name)).to.deep.equal([
+      "revenue",
+      "custom",
+      "rows",
+    ]);
+    expect(plan.wiring).to.deep.equal([
+      {
+        pointer: "/pages/0/tree/3",
+        id: "nav",
+        type: "NavCardGrid",
+        reason: "link",
       },
     ]);
   });
