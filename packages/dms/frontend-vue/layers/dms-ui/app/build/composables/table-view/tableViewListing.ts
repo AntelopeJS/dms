@@ -196,12 +196,14 @@ export function useTableViewListState<T extends Data>(
 export function useTableViewListPagination<T extends Data>(
   scope: Pick<
     TableViewScope<T>,
-    "listState" | "displayComponent" | "urlFilters"
+    "listState" | "displayComponent" | "urlFilters" | "filterState" | "tabs"
   >,
 ) {
   const { listLoadError, data } = scope.listState;
   const { isActiveDisplaySelfManaged } = scope.displayComponent;
   const { paginationState } = scope.urlFilters;
+  const { columnFilters, globalFilter } = scope.filterState;
+  const { activeTabId } = scope.tabs;
   const activeDisplayBlockedByError = computed(
     () => !!listLoadError.value && !isActiveDisplaySelfManaged.value,
   );
@@ -219,5 +221,20 @@ export function useTableViewListPagination<T extends Data>(
       }
     },
   );
+
+  onMounted(() => {
+    watch(
+      [
+        () => JSON.stringify(columnFilters.value),
+        () => globalFilter.value ?? "",
+        activeTabId,
+      ],
+      () => {
+        if (paginationState.value.pageIndex === 0) return;
+        paginationState.value = { ...paginationState.value, pageIndex: 0 };
+      },
+      { flush: "sync" },
+    );
+  });
   return { activeDisplayBlockedByError };
 }
