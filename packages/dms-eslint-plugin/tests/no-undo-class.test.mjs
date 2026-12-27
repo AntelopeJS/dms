@@ -260,3 +260,23 @@ const variant = ref("ghost");`,
     },
   ],
 });
+
+vue.run("no-undo-class reads the active variant", dms.rules["no-undo-class"], {
+  valid: [
+    'active-variant="solid"',
+    ":active-variant=\"'solid'\"",
+    ':activeVariant="tone"',
+  ].map((prop) =>
+    passes(
+      `a ghost button with ${prop} can take a variant that forces a height; a rule that reads only variant removes a class that works`,
+      `<UButton variant="ghost" ${prop} :active="on" class="h-auto" />`,
+    ),
+  ),
+  invalid: [
+    fails(
+      "a ghost button whose active variant is a link forces nothing in either state; a rule that skips every button with an active variant misses it",
+      '<UButton variant="ghost" active-variant="link" class="h-auto" />',
+      [button("h-auto", "ghost or link")],
+    ),
+  ],
+});

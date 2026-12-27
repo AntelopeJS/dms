@@ -51,14 +51,17 @@ function settingsOf(attributes, name) {
  * @param {readonly (TemplateAttribute | TemplateDirective)[]} attributes
  * @param {UndoCase} undoCase
  * @param {Bindings} bindings
- * @returns {string[] | undefined} Every value the prop of `undoCase` can take, or undefined when one cannot be read.
+ * @returns {string[] | undefined} Every value the prop of `undoCase` can take, with those of its `active-` form, which replaces it on an active component, or undefined when one cannot be read.
  */
 function propValues(attributes, undoCase, bindings) {
-  const settings = settingsOf(attributes, undoCase.prop);
-  if (settings.length === 0) return [undoCase.default];
+  const own = settingsOf(attributes, undoCase.prop);
   /** @type {string[]} */
-  const values = [];
-  for (const setting of settings) {
+  const values = own.length === 0 ? [undoCase.default] : [];
+  for (const setting of [
+    ...own,
+    ...settingsOf(attributes, `active-${undoCase.prop}`),
+    ...settingsOf(attributes, `active${undoCase.prop}`),
+  ]) {
     if (setting.directive) {
       const { leaves, complete } = bindings.resolve(setting.value);
       if (!complete) return undefined;
