@@ -15,6 +15,7 @@ import type {
   CalendarDetailsState,
   CalendarOccurrence,
 } from "./calendarModel";
+import { placementPatch } from "./calendarDragChange";
 import {
   calendarActionRow,
   buildPatch,
@@ -277,11 +278,17 @@ function useDetailsSave(ctx: CalendarContext, setup: CalendarDetailsSaveSetup) {
     return { ...patch, resourceIds };
   }
 
+  function withOpenTimes(patch: CalendarEventPatch): CalendarEventPatch {
+    const placement = ctx.details.value?.placement;
+    if (!placement || patch.start !== undefined) return patch;
+    return { ...placementPatch(placement, timeZone.value), ...patch };
+  }
+
   async function changeOf(
     patch: CalendarEventPatch,
     target: CalendarOccurrence | null,
   ): Promise<CalendarChange | null | undefined> {
-    if (!target) return createChange(withOpenResources(patch));
+    if (!target) return createChange(withOpenTimes(withOpenResources(patch)));
     const scope = await scopeFor(target, "update");
     if (scope === null) return null;
     return updateChange(target, patch, timeZone.value, scope) ?? undefined;

@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import type { CalendarField } from "../layers/dms-ui/app/types/calendar.generated";
+import { CATEGORIES } from "./fixtures/calendarData";
+import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
+import {
+  all,
+  clickAt,
+  mountCalendar,
+  one,
+  stubGridGeometry,
+  submitForm,
+  typeInto,
+  useCalendarHarness,
+  weekPoint,
+} from "./fixtures/calendarHarness";
+
+useCalendarHarness();
+
+const OPTIONS = {
+  views: ["week" as const],
+  editing: { details: { container: "popover" as const } },
+};
+
+const withFields = (fields: CalendarField[]) => ({
+  ...OPTIONS,
+  editing: { ...OPTIONS.editing, fields },
+});
+
+const inputOf = (el: HTMLElement, field: string, nth = 0): HTMLElement => {
+  const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
+  if (!input) throw new Error(`The ${field} field has no input ${nth}.`);
+  return input;
+};
+
+describe("a form that lists no time field", () => {
+  it("creates the event on the slot clicked; fails on a create that names no start", async () => {
+    const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
+    const { el } = await mountCalendar(seen, withFields([{ id: "title" }]));
+    stubGridGeometry(el);
+    await clickAt(
+      one(el, "[data-calendar-grid-body]"),
+      weekPoint(1, 15 * 60 + 10),
+    );
+    await typeInto(inputOf(el, "title"), "Kickoff");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toEqual({
+      title: "Kickoff",
+      start: "2026-10-27T15:00:00+01:00",
+      end: "2026-10-27T16:00:00+01:00",
+      allDay: false,
+    });
+  });
+});
