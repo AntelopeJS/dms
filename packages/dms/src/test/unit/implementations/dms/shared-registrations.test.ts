@@ -4,6 +4,7 @@ import {
   buildSiteLayoutPayload,
   internal as pageImplInternal,
 } from "../../../../implementations/dms/page";
+import { pageStructureVersion } from "../../../../implementations/dms/services";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
 import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
@@ -94,5 +95,15 @@ describe("[unit] implementations/dms — what several modules register at one pl
       for (const dispose of disposals) dispose();
       unregister();
     }
+  });
+
+  it("moves the structure version for a hidden page (fails when only what the menu shows moves it)", async () => {
+    const before = pageStructureVersion();
+    const unregister = await registerPage("replaced-hidden", { hidden: true });
+    const registered = pageStructureVersion();
+    unregister();
+
+    expect(registered).to.not.equal(before);
+    expect(pageStructureVersion()).to.not.equal(registered);
   });
 });
