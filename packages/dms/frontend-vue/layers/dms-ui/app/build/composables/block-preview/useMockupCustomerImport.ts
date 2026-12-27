@@ -36,7 +36,8 @@ export function useMockupCustomerImport(
   const text = ref("");
   const isImporting = ref(false);
   const report = shallowRef<CustomerImportReport>();
-  watch(isOpen, () => {
+  watch(isOpen, (isShown) => {
+    if (isShown || isImporting.value) return;
     text.value = "";
     report.value = undefined;
   });
@@ -84,6 +85,7 @@ export function useMockupCustomerImport(
         unchanged: answer.unchanged.length,
         missing: sent.filter((comment) => missing.has(comment.id)),
       };
+      isOpen.value = true;
     } catch (error) {
       presenter.presentError(
         error instanceof Error ? error : new Error(String(error)),
