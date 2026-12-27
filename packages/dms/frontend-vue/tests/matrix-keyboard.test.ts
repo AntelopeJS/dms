@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { getCoreRowModel, useVueTable } from "@tanstack/vue-table";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { defineComponent, h } from "vue";
 import {
   cellAt,
   COLUMNS,
@@ -12,6 +14,10 @@ import {
   settle,
   type FakeRoute,
 } from "./helpers/matrix-runtime";
+import { mountInBrowser } from "./helpers/api-data-runtime";
+import { defined } from "./helpers/defined";
+import { useMatrix } from "../layers/dms-ui/app/build/composables/matrix/useMatrix";
+import type { Data } from "../layers/dms-ui/app/types/table/base";
 
 let route: FakeRoute;
 const apps: { unmount: () => void }[] = [];
@@ -162,5 +168,44 @@ describe("the keyboard of the grid", () => {
     ).toEqual(["r1", "added"]);
     const last = press(cellAt(host, "r3", "added"), "Tab");
     expect(last.defaultPrevented).toBe(false);
+  });
+});
+
+describe("the keyboard of a grid with pinned columns", () => {
+  it("follows the columns as a row draws them once one is pinned (fails when a pinned column keeps its old place in the moves or the Tab stop)", () => {
+    const ids = COLUMNS.map(({ id }) => id);
+    const drawn = mountInBrowser(
+      defineComponent({
+        setup() {
+          const matrix = useMatrix({
+            columns: () => COLUMNS,
+            rowIdKey: () => undefined,
+            labelKey: () => undefined,
+            saveUrl: () => undefined,
+            saveMode: () => undefined,
+            conflicts: () => undefined,
+            review: () => undefined,
+            undoSeconds: () => undefined,
+          });
+          const table = useVueTable<Data>({
+            data: [{ _id: "r1" }],
+            columns: ids.map((id) => ({ id, accessorKey: id })),
+            getRowId: (row) => String(row._id),
+            getCoreRowModel: getCoreRowModel(),
+            state: { columnPinning: { left: ["added"], right: ["name"] } },
+          });
+          const cells = defined(table.getRowModel().rows[0]).getVisibleCells();
+          expect(matrix.focusOrderOf(table).columnIds).toEqual(
+            cells.map((cell) => cell.column.id),
+          );
+          expect(ids.filter((id) => matrix.isTabStop(table, "r1", id))).toEqual(
+            ["added"],
+          );
+          return () => h("div");
+        },
+      }),
+    );
+    apps.push(drawn.app);
+    expect.assertions(2);
   });
 });
