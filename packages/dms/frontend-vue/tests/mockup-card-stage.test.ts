@@ -93,6 +93,8 @@ it("joins a built page whose route has a parameter to the page related to it, an
   expect(
     pageRowsOf({
       ...mockup,
+      status: "built",
+      builtAt: UPDATED,
       builtPages: [{ path: "/orders/:id", title: "Order" }],
       relatedPages: [order],
     }),

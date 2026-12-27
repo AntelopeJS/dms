@@ -12,6 +12,7 @@ interface DropZoneMount {
   disabled?: boolean;
   class?: string;
   onSelect?: (files: File[]) => void;
+  onRefuse?: (files: File[], selected: File[]) => void;
 }
 
 function mount(props: DropZoneMount = {}) {

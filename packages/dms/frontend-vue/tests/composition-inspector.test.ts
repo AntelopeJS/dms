@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, ref, type App } from "vue";
+import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { z } from "zod";
 import en from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import CompositionInspector from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/CompositionInspector";
@@ -116,7 +116,7 @@ async function settle(): Promise<void> {
 /** Mounts the inspector on `shown`, its history answered by `fetch`. */
 async function open(
   fetch: HistoryFetch,
-  shown = ref(composition("alpha")),
+  shown = shallowRef(composition("alpha")),
 ): Promise<typeof shown> {
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: fetch }));
   vi.stubGlobal("useI18n", () => ({
