@@ -93,6 +93,7 @@ async function processBatch({
     dbResult.map((entry) => {
       const stored = model.constructor.fromDatabase(entry);
       assert(stored, 500, "The database answered an empty row.");
+      Validation.Unlock(controller, controllerMetadata, stored);
       return Query.ReadProperties(controller, controllerMetadata, stored);
     }),
   );
