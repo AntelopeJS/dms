@@ -180,19 +180,23 @@ function blockEntries(source: MockupSearchSource): MockupSearchEntry[] {
   return entries;
 }
 
+/** The first of `places` on each page, with the title the viewer shows of it. */
 function firstPerPage(
   places: readonly MockupSearchPlace[],
+  titles: ReadonlyMap<string, string>,
 ): MockupSearchPlace[] {
-  const seen = new Set<string>();
-  return places.filter(({ page }) => {
-    if (seen.has(page)) return false;
-    seen.add(page);
-    return true;
-  });
+  const byPage = new Map<string, MockupSearchPlace>();
+  for (const place of places) {
+    const pageTitle = titles.get(place.page) ?? place.pageTitle;
+    if (!byPage.has(place.page))
+      byPage.set(place.page, { ...place, pageTitle });
+  }
+  return [...byPage.values()];
 }
 
 function componentEntries(source: MockupSearchSource): MockupSearchEntry[] {
   const { spec, labels } = source;
+  const titles = new Map(source.pages.map(({ id, title }) => [id, title]));
   const usages = spec ? mockupAtomUsages(spec) : [];
   const cards = source.cards.filter((card) => card.lane !== "project");
   const fromCards = cards.map((card): MockupSearchEntry => {
@@ -215,7 +219,7 @@ function componentEntries(source: MockupSearchSource): MockupSearchEntry[] {
       icon: card.icon,
       searchText: [card.source, card.description].filter(isString).join(" "),
       target: { kind: "component", card: card.id },
-      places: firstPerPage(places),
+      places: firstPerPage(places, titles),
     };
   });
   const fromCompositions = source.compositions.map(
@@ -226,7 +230,7 @@ function componentEntries(source: MockupSearchSource): MockupSearchEntry[] {
       suffix: labels.componentKind("composition"),
       icon: "i-ph-stack",
       target: { kind: "component", card: compositionCardId(name) },
-      places: firstPerPage(spec ? compositionPlaces(spec, name) : []),
+      places: firstPerPage(spec ? compositionPlaces(spec, name) : [], titles),
     }),
   );
   return [...fromCards, ...fromCompositions];
