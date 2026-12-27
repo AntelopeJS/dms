@@ -36,6 +36,7 @@ const FIXTURE_FILES = {
     "  setup(sdk) {",
     '    sdk.registerComponent("extra-panel", {});',
     '    sdk.registerComponent("DmsAcmeRawPanel", {}, { prefix: false });',
+    '    sdk.registerComponent("DmsDashboardHeader", {}, { prefix: false });',
     '    sdk.registerComponent("DmsChip", {});',
     "  },",
     "};",
@@ -239,6 +240,14 @@ assert.deepEqual(
     ].join("\n"),
   }),
   [],
+);
+
+assert.deepEqual(
+  await diagnose({
+    backend: 'const header = CustomComponent("DmsDashboardHeader");',
+  }),
+  [],
+  "an internal name the layer registers a component of its own under is drawable",
 );
 
 const INTERNAL =
