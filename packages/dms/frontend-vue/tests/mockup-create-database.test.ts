@@ -312,7 +312,7 @@ it("clears the URL when the connection is started over (fails on a password that
   expect(url instanceof HTMLInputElement && url.value).toBe("");
 });
 
-it("tells a URL that cannot be read before any request (fails on a request made for a URL of another engine)", async () => {
+it("tells a URL that cannot be read before any request, until another engine is picked (fails on a request made for a URL of another engine, or a MySQL URL still refused once MySQL is picked)", async () => {
   route();
   const root = await openForm();
   await pickSource(root, "Connect a new database…");
@@ -325,4 +325,13 @@ it("tells a URL that cannot be read before any request (fails on a request made 
   expect(builderCalls()).toHaveLength(before);
   expect(root.querySelector(URL_INPUT)).not.toBeNull();
   expect(root.textContent).toContain("This is not a PostgreSQL URL.");
+
+  const engine = root.querySelector("[data-dms-mockup-new-database-engine]");
+  if (!(engine instanceof HTMLSelectElement)) throw new Error("no engine");
+  engine.selectedIndex = [...engine.options].findIndex(
+    ({ textContent }) => textContent?.trim() === "MySQL / MariaDB",
+  );
+  engine.dispatchEvent(new Event("change"));
+  await nextTick();
+  expect(root.textContent).not.toContain("This is not a");
 });
