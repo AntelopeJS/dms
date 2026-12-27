@@ -6,7 +6,12 @@ import CollapsedMenuItem from "../layers/dms-layout/app/components/navigation/Co
 import NavigationMenu from "../layers/dms-layout/app/components/navigation/NavigationMenu.vue";
 import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
 import { browserRuntime } from "./helpers/api-data-runtime";
-import { flush, stubMenuRuntime } from "./helpers/mockup-sidebar";
+import {
+  flush,
+  shopNavigation,
+  stubMenuRuntime,
+} from "./helpers/mockup-sidebar";
+import { mockupMenu } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 
 let app: App | undefined;
 let host: HTMLDivElement;
@@ -18,7 +23,9 @@ const Opened = defineComponent(
       h("div", [slots.default?.({ open: true }), slots.content?.()]),
 );
 
-async function mountRail(items: NavigationMenuItem[]): Promise<void> {
+async function mountRail(
+  items: NavigationMenuItem[] | NavigationMenuItem[][],
+): Promise<void> {
   app = createApp(NavigationMenu, { items, collapsed: true });
   browserRuntime(app);
   app.component("DmsCollapsedMenuItem", CollapsedMenuItem);
@@ -94,4 +101,17 @@ it("names each icon of the rail for a screen reader, a page and a group alike", 
       (icon) => icon.getAttribute("aria-label") ?? icon.textContent?.trim(),
     ),
   ).toEqual(["Orders", "Sales"]);
+});
+
+it("picks a page of a mockup, whose entries select instead of linking", async () => {
+  const select = vi.fn();
+  const { groups } = mockupMenu(shopNavigation(false), {
+    defaultSection: "Pages",
+    emptySection: "Empty",
+    select,
+  });
+  await mountRail(groups);
+
+  host.querySelectorAll<HTMLElement>("button").forEach((row) => row.click());
+  expect(select.mock.calls).toEqual([["home"], ["orders"]]);
 });

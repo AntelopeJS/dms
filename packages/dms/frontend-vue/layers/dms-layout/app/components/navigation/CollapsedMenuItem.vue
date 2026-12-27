@@ -125,6 +125,20 @@ const drawnLocked = computed(
   () => !!props.item.previewState || props.item.lockReason !== undefined,
 );
 
+const isSelectable = computed(
+  () => !!props.item.onSelect && props.item.lockReason === undefined,
+);
+
+/** A link, or a button for an entry that only runs its `onSelect`. */
+const leafTag = computed(() => {
+  if (props.item.to) return DmsLink;
+  return isSelectable.value ? "DmsRowButton" : "div";
+});
+
+function select(event: Event): void {
+  if (isSelectable.value) props.item.onSelect?.(event);
+}
+
 const hasChildren = computed(() => {
   return props.item.children && props.item.children.length > 0;
 });
@@ -151,9 +165,10 @@ const chevronClass = (isOpen: boolean) => {
       :content="{ side: 'right', sideOffset: 8 }"
     >
       <component
-        :is="item.to ? DmsLink : 'div'"
+        :is="leafTag"
         :to="item.to"
         :class="ui.topLevelButton()"
+        @click="select"
       >
         <span class="sr-only">{{ accessibleName }}</span>
         <UIcon v-if="item.icon" :name="item.icon" :class="ui.icon()" />
@@ -170,12 +185,13 @@ const chevronClass = (isOpen: boolean) => {
     </UTooltip>
 
     <component
-      :is="item.to ? DmsLink : 'div'"
+      :is="leafTag"
       v-else
       :to="item.to"
       :class="ui.link()"
       :style="{ paddingLeft }"
       :title="item.title"
+      @click="select"
     >
       <UIcon v-if="item.icon" :name="item.icon" :class="ui.icon()" />
       <span>{{ item.label }}</span>
