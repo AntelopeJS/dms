@@ -153,8 +153,9 @@ const exportInvite = (source: AccountInviteSource, now: Date) => ({
 });
 
 /**
- * Everything the DMS keeps about a user, as their export file. Each record is
- * rebuilt field by field, so the secrets stored next to these fields
+ * What {@link AccountExport} lists of a user, as their export file. It leaves
+ * out their agent connections, a pending e-mail change and their known devices.
+ * Each record is rebuilt field by field, so the secrets stored next to these fields
  * (password hash, two-factor secrets and codes, refresh tokens, invite
  * tokens, provider tokens) never reach it.
  */
