@@ -226,6 +226,12 @@ function readFeedFilter(context: RequestContext): NotificationFeedFilter {
   return filter;
 }
 
+/** How the user's tabs are told that what `filter` keeps was read or deleted. */
+const publishFeedRead = (filter: NotificationFeedFilter) =>
+  isFilteredFeed(filter)
+    ? publishNotificationsRead
+    : publishAllNotificationsRead;
+
 /**
  * Refuses keys that name no registered subject, or an e-mail switch the
  * subject does not offer, and turning a locked subject off.
@@ -491,8 +497,10 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
     await this.assertOwnNotification(notificationsModel, id);
 
     await notificationsModel.delete(id);
+    const counts = await this.feedCounts(notificationsModel);
+    await publishNotificationsRead(this.user._id, [id], counts);
 
-    return { success: true, counts: await this.feedCounts(notificationsModel) };
+    return { success: true, counts };
   }
 
   /**
@@ -512,12 +520,7 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
       filter,
     );
     const counts = await this.feedCounts(notificationsModel);
-
-    if (isFilteredFeed(filter)) {
-      await publishNotificationsRead(this.user._id, ids, counts);
-    } else {
-      await publishAllNotificationsRead(this.user._id, counts);
-    }
+    await publishFeedRead(filter)(this.user._id, ids, counts);
 
     return { success: true, batchId, counts };
   }
@@ -549,7 +552,10 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
     @Model(UserNotificationsModel)
     notificationsModel: UserNotificationsModel,
   ) {
-    await notificationsModel.deleteAll(this.user._id, readFeedFilter(context));
+    const filter = readFeedFilter(context);
+    const ids = await notificationsModel.deleteAll(this.user._id, filter);
+    const counts = await this.feedCounts(notificationsModel);
+    await publishFeedRead(filter)(this.user._id, ids, counts);
 
     return { success: true };
   }

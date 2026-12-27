@@ -56,7 +56,7 @@ function buildGroupId(readScope: ReadScope, key?: string): string | undefined {
 }
 
 type NotificationEventPayload =
-  | { ids: string[]; counts: UserNotificationCounts }
+  | { ids: string[]; counts?: UserNotificationCounts }
   | { counts: UserNotificationCounts }
   | { notification: UserNotification };
 
@@ -78,8 +78,29 @@ async function publishNotificationEvent(
 }
 
 /**
- * Tells the user's open tabs these notifications are read, with the whole
- * feed's counts after it (`countFeedWithUnreadTone`): each tab takes its
+ * Tells the tabs of the other users who hold a copy of these shared
+ * notifications: one read state serves them all. Each tab asks for its own
+ * counts, so users with none open cost no count.
+ */
+async function publishToOtherHolders(
+  userId: string,
+  type: string,
+  ids: string[],
+): Promise<void> {
+  const copies = await GetModel(UserNotificationsModel).copiesOfOthers(
+    userId,
+    ids,
+  );
+  await Promise.all(
+    [...copies].map(([holder, held]) =>
+      publishNotificationEvent(holder, type, { ids: held }),
+    ),
+  );
+}
+
+/**
+ * Tells the user's open tabs these notifications are read, or gone, with the
+ * whole feed's counts after it (`countFeedWithUnreadTone`): each tab takes its
  * badge from the event instead of asking for it.
  */
 export async function publishNotificationsRead(
@@ -91,6 +112,7 @@ export async function publishNotificationsRead(
     ids,
     counts,
   });
+  await publishToOtherHolders(userId, NOTIFICATION_READ_EVENT, ids);
 }
 
 /** Tells the user's open tabs these notifications are unread again, with the feed's counts after it. */
@@ -103,6 +125,7 @@ export async function publishNotificationsUnread(
     ids,
     counts,
   });
+  await publishToOtherHolders(userId, NOTIFICATION_UNREAD_EVENT, ids);
 }
 
 /** Refuses a notification without a title, which would store an empty row. */
@@ -200,14 +223,16 @@ async function deliverByEmail(
   }
 }
 
-/** Tells the user's open tabs the whole feed is read, with its counts after it. */
+/** Tells the user's open tabs nothing unread is left in the feed, `ids` having been read or deleted, with its counts after it. */
 export async function publishAllNotificationsRead(
   userId: string,
+  ids: string[],
   counts: UserNotificationCounts,
 ): Promise<void> {
   await publishNotificationEvent(userId, NOTIFICATION_ALL_READ_EVENT, {
     counts,
   });
+  await publishToOtherHolders(userId, NOTIFICATION_READ_EVENT, ids);
 }
 
 export namespace internal {
