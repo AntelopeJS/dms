@@ -74,7 +74,7 @@ export function dailyFigures(
 ): ChartCardPayload {
   const from = period.range?.from.toISOString();
   const seed = resolveSeed(period.preset, from) + metric.seedOffset;
-  const days = periodDays(from, period.range?.to.toISOString());
+  const days = periodDays(period);
   const current = buildDailySeries("Period", seed, metric.range, days);
   const comparisonSeries = period.compare
     ? [
