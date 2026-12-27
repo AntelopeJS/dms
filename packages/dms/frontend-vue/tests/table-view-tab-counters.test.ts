@@ -7,6 +7,7 @@ import {
 } from "./helpers/table-view-runtime";
 import { defined } from "./helpers/defined";
 import { useNavBadges } from "../layers/dms-ui/app/entries/composables/navigation/useNavBadges";
+import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
 import type { TableCountQuery } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
 
 const apps: Array<{ unmount: () => void }> = [];
@@ -109,4 +110,32 @@ it("counts the active rows a link tab's page lists (fails when the archived ones
   apps.push(app);
   await vi.waitFor(() => expect(inviteCount(container)).toBeDefined());
   expect(inviteCount(container)).toBe("7");
+}, 20000);
+
+it("keeps the newest count of a link tab (fails when an older answer lands last)", async () => {
+  const held: Array<(total: number) => void> = [];
+  let isHolding = false;
+  await tableViewRuntime((url: string) => {
+    if (url !== "/api/invites/list" || !isHolding) {
+      return Promise.resolve({ results: [], total: 7 });
+    }
+    return new Promise((resolve) =>
+      held.push((total) => resolve({ results: [], total })),
+    );
+  });
+  const { app, container } = await mountTableView({ tabs: LINK_TABS });
+  apps.push(app);
+  await vi.waitFor(() => expect(inviteCount(container)).toBe("7"));
+
+  isHolding = true;
+  const refreshes = [refreshPageBlocks(), refreshPageBlocks()];
+  await settleTable();
+  const [answerOlder, answerNewer] = held;
+  defined(answerNewer)(9);
+  await settleTable();
+  defined(answerOlder)(8);
+  await Promise.all(refreshes);
+  await settleTable();
+
+  expect(inviteCount(container)).toBe("9");
 }, 20000);

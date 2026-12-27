@@ -151,7 +151,10 @@ export function useTableViewLinkCounts<T extends Data>(
   const linkTabCountsLoaded = ref(false);
   const LINK_TAB_COUNT_QUERY = { limit: 1, offset: 0, showArchived: false };
 
+  let latestRead = 0;
   const refreshLinkTabCounts = async () => {
+    latestRead += 1;
+    const read = latestRead;
     const linked = resolvedTabs.value.filter((tab) => tab.to && tab.countFrom);
     if (linked.length === 0) {
       linkTabCountsLoaded.value = true;
@@ -170,6 +173,7 @@ export function useTableViewLinkCounts<T extends Data>(
         }
       }),
     );
+    if (read !== latestRead) return;
     linkTabCounts.value = Object.fromEntries(
       entries.filter((entry) => entry !== undefined),
     );
