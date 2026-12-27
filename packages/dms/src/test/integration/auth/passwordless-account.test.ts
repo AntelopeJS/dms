@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -298,6 +299,29 @@ describe("[integration] auth/the hash that tells a password from none", function
     await user.setHashAsync("password", FIRST_PASSWORD);
     await userModel.update(user);
     expect(await readHasPassword(client)).to.equal(true);
+  });
+
+  it("is not remembered for a hash older than scrypt, whose salt is elsewhere in the row (fails when the stored text alone decides)", async () => {
+    const salt = "salt-of-this-row";
+    const olderHashOfNull = createHash("sha256")
+      .update(`${salt}null`)
+      .digest("base64");
+    const userModel = GetModel(UserModel);
+    const id = await insertAccount(true);
+    const client = await signedInClient();
+    const readWithSalt = async (rowSalt: string): Promise<boolean> => {
+      const user = await userModel.get(id);
+      assert.exists(user);
+      const _internal = {
+        meta: { HashModifier: { salt: rowSalt } },
+        data: { password: olderHashOfNull },
+      };
+      await userModel.update(Object.assign(user, { _internal }));
+      return readHasPassword(client);
+    };
+
+    expect(await readWithSalt(salt)).to.equal(false);
+    expect(await readWithSalt("salt-of-another-row")).to.equal(true);
   });
 
   it("does not run after a sign-in with the password", async () => {

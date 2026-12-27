@@ -19,13 +19,17 @@ const CURRENT_PASSWORD_TRIES: TryBudget = {
 
 const MAX_REMEMBERED_HASHES = 10_000;
 
+const SCRYPT_HASH_PREFIX = "$scrypt$";
+
 const isPasswordByHashDigest = new Map<string, Promise<boolean>>();
 
 function digestOf(storedHash: string): string {
   return createHash("sha256").update(storedHash).digest("base64");
 }
 
-function remember(digest: string, isPassword: Promise<boolean>): void {
+function remember(storedHash: string, isPassword: Promise<boolean>): void {
+  if (!storedHash.startsWith(SCRYPT_HASH_PREFIX)) return;
+  const digest = digestOf(storedHash);
   isPasswordByHashDigest.set(digest, isPassword);
   isPassword.catch(() => isPasswordByHashDigest.delete(digest));
   const [oldest] = isPasswordByHashDigest.keys();
@@ -39,19 +43,18 @@ function remember(digest: string, isPassword: Promise<boolean>): void {
 /**
  * Whether the account has a password someone can know. A row written with
  * `password: null`, as a provider sign-up writes it, stores the hash of `null`.
- * Telling the two apart takes a whole password hash, so each stored hash is
- * tested once. The answer holds because a new password stores a new salted
- * hash.
+ * Telling the two apart takes a whole password hash, so a stored scrypt hash is
+ * tested once: it holds its own salt, which alone decides the answer with it. An
+ * older hash is tested on every read, since its salt is elsewhere in the row.
  */
 export async function hasPassword(user: User): Promise<boolean> {
   if (!user.password) return false;
-  const digest = digestOf(user.password);
-  const known = isPasswordByHashDigest.get(digest);
+  const known = isPasswordByHashDigest.get(digestOf(user.password));
   if (known) return known;
   const isPassword = user
     .testHashAsync("password", null)
     .then((isHashOfNull) => !isHashOfNull);
-  remember(digest, isPassword);
+  remember(user.password, isPassword);
   return isPassword;
 }
 
@@ -62,7 +65,7 @@ export async function hasPassword(user: User): Promise<boolean> {
  * @param user An account whose password was just proven, as it was read
  */
 export function rememberProvenPassword(user: User): void {
-  if (user.password) remember(digestOf(user.password), Promise.resolve(true));
+  if (user.password) remember(user.password, Promise.resolve(true));
 }
 
 /**
