@@ -85,10 +85,12 @@ export function handleComponentTarget(
   let navigation: RowNavigation | undefined;
   let stopNavigation: (() => void) | undefined;
   let closed = false;
+  let shownId = rowIdOf(run.rowData);
   const showRowOpen = (row: Data) => {
     if (closed) return;
     const leaving = { containerId: run.containerId };
-    if (!hasUnsavedChanges(leaving)) return showRow(row);
+    if (rowIdOf(row) === shownId || !hasUnsavedChanges(leaving))
+      return showRow(row);
     detach(
       confirmLeave(leaving).then((shouldLeave) => {
         if (shouldLeave && !closed) showRow(row);
@@ -141,11 +143,12 @@ export function handleComponentTarget(
       : undefined;
   const recordRow = rowRecorder(run.deepLink);
   function showRow(row: Data) {
+    shownId = rowIdOf(row);
     const componentOptions = optionsFor(row);
     instance?.patch({
       title: titleFor(row),
       componentOptions,
-      componentKey: rowIdOf(row),
+      componentKey: shownId,
       ...(withRowHeader && { headerComponentOptions: headerFor(row) }),
     });
     recordRow(row);

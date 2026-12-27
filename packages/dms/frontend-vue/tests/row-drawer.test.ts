@@ -119,6 +119,15 @@ describe("a row drawer whose form holds unsaved changes", () => {
       expect(latest(drawer).title).toBe(shown);
     },
   );
+
+  it("asks nothing for the row it already shows, whose form stays (fails when every row shown counts as leaving)", async () => {
+    const { drawer, prompt } = await openDirty(false);
+    const { showRow } = defined(latest(drawer).componentOptions);
+    if (!isFunction(showRow)) throw new Error("the drawer gives no showRow");
+    await showRow("r1");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(prompt).not.toHaveBeenCalled();
+  });
 });
 
 describe("the row header", () => {
