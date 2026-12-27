@@ -1,0 +1,92 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { ImplementInterface } from "@antelopejs/interface-core";
+import { GetModuleInfo, LoadModule } from "@antelopejs/interface-core/modules";
+import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import { expect } from "chai";
+import {
+  pinnedDefinition,
+  startDefinition,
+  unloadStoreModule,
+} from "../../store";
+import { defined } from "../helpers/defined";
+
+const MODULE = "store-definitions";
+const DATABASE = "@antelopejs/interface-database";
+const CONNECTIONS = [
+  { interface: DATABASE, source: "mongodb" },
+  { interface: DATABASE, source: "mongodb", id: "analytics" },
+];
+const EXPORT_PRIORITY = { "@acme/interface-x": 7 };
+
+describe("[integration] what the module store loads a module with", () => {
+  let folder: string;
+
+  before(async () => {
+    folder = await mkdtemp(path.join(tmpdir(), "store-definitions-"));
+    await writeFile(
+      path.join(folder, "package.json"),
+      JSON.stringify({ name: MODULE, version: "1.0.0", main: "index.js" }),
+    );
+    await writeFile(path.join(folder, "index.js"), "");
+  });
+
+  after(async () => {
+    await unloadStoreModule(MODULE);
+    await rm(folder, { recursive: true, force: true });
+  });
+
+  it("puts a module back with its named connections and its priority after a failed operation (fails when only the providers are kept)", async () => {
+    await LoadModule(
+      MODULE,
+      {
+        source: { type: "local", path: folder },
+        connections: CONNECTIONS,
+        exportPriority: EXPORT_PRIORITY,
+      },
+      true,
+    );
+    const pinned = defined(await pinnedDefinition(MODULE));
+    await unloadStoreModule(MODULE);
+    await LoadModule(MODULE, pinned, true);
+
+    const { connections, exportPriority } = await GetModuleInfo(MODULE);
+    expect(connections).to.have.deep.members(CONNECTIONS);
+    expect(exportPriority).to.deep.equal(EXPORT_PRIORITY);
+  });
+
+  it("starts a module with the named connections and the priority of its entry (fails when only the providers are read)", async () => {
+    const project = path.join(folder, "project");
+    await mkdir(project);
+    await writeFile(
+      path.join(project, "package.json"),
+      JSON.stringify({ name: "project", version: "1.0.0" }),
+    );
+    const entry = {
+      source: { type: "package", package: "@acme/m", version: "^1.0.0" },
+      disabled: true,
+      importOverrides: CONNECTIONS,
+      exportPriority: EXPORT_PRIORITY,
+    };
+    await writeFile(
+      path.join(project, "antelope.config.ts"),
+      `export default ${JSON.stringify({ name: "project", modules: { m: entry } })};`,
+    );
+    const real = await GetRuntimeInfo();
+    ImplementInterface(
+      { GetRuntimeInfo },
+      { GetRuntimeInfo: async () => ({ ...real, projectPath: project }) },
+    );
+    try {
+      const { connections, exportPriority } = await startDefinition("m");
+      expect(connections).to.deep.equal(CONNECTIONS);
+      expect(exportPriority).to.deep.equal(EXPORT_PRIORITY);
+    } finally {
+      ImplementInterface(
+        { GetRuntimeInfo },
+        { GetRuntimeInfo: async () => real },
+      );
+    }
+  });
+});
