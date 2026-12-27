@@ -216,6 +216,20 @@ class CalendarDragEngine {
     );
   }
 
+  /** Swallows the click of a button still held; a new press ends the wait, for a release the page never saw. */
+  private swallowClickOfRelease(): void {
+    const stop = () => {
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointerdown", stop, true);
+    };
+    const release = () => {
+      stop();
+      this.swallowNextClick();
+    };
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointerdown", stop, true);
+  }
+
   private move(current: DragSession, event: PointerEvent): void {
     if (event.pointerType === "mouse" && event.buttons === 0) {
       this.cancel();
@@ -321,7 +335,7 @@ class CalendarDragEngine {
     const wasStarted = this.session.isStarted;
     this.teardown();
     if (!wasStarted) return;
-    this.swallowNextClick();
+    this.swallowClickOfRelease();
     this.committer.say("cancelled");
   };
 

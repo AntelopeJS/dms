@@ -476,3 +476,33 @@ describe("cancelling the wait for the blocks of a frame to be drawn", () => {
     expect(look).not.toHaveBeenCalled();
   });
 });
+
+describe("capturing a filled form", () => {
+  beforeEach(() => {
+    stubFetch();
+    stubBrowser();
+    drawn.length = 0;
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  it("draws the text each textarea holds, which only its value property carries (fails when a prefilled long text is drawn empty)", async () => {
+    const frame = frameWith("<textarea></textarea><textarea>old</textarea>");
+    const [first, second] = frame.querySelectorAll("textarea");
+    defined(first).value = "First programmer";
+    defined(second).value = "";
+
+    await capturePreviewFrame(frame, keepSvg);
+
+    const image = new DOMParser().parseFromString(
+      defined(drawn[0]).svg,
+      "image/svg+xml",
+    );
+    expect(
+      [...image.querySelectorAll("textarea")].map((area) => area.textContent),
+    ).toEqual(["First programmer", ""]);
+  });
+});

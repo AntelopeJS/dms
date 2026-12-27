@@ -38,6 +38,7 @@ const BLOCK_TYPES_ENDPOINT = "/api/block-preview/types";
  * own: a GET under one of their fixture routes gets its rows with no request,
  * every other request goes to the network. The fixtures of a loading tab are
  * never answered, so its block stays loading. The answerer goes with the mode.
+ * What a failed read left out is read again the next time the tab shows.
  */
 export function useComponentSamples(
   isOpen: Readonly<Ref<boolean>>,
@@ -49,6 +50,7 @@ export function useComponentSamples(
   const isMounted = ref(false);
   let isRequested = false;
   let isInstalled = false;
+  let isGone = false;
   onMounted(() => {
     isMounted.value = true;
   });
@@ -65,7 +67,9 @@ export function useComponentSamples(
       authFetch<JsonWritable>(SAMPLES_ENDPOINT).catch(() => undefined),
       authFetch<PreviewBlockTypes>(BLOCK_TYPES_ENDPOINT).catch(() => undefined),
     ]);
-    samples.value = parseComponentSamples(read) ?? [];
+    if (isGone) return;
+    if (read === undefined || types === undefined) isRequested = false;
+    if (read !== undefined) samples.value = parseComponentSamples(read) ?? [];
     const fixturesOf = (isLoading: boolean) =>
       Object.fromEntries(
         samples.value
@@ -75,9 +79,10 @@ export function useComponentSamples(
     answers.replace(fixturesOf(false), fixturesOf(true));
     setLocalFetchAnswerer(answers.answer);
     isInstalled = true;
-    blockTypes.value = types;
+    blockTypes.value = types ?? blockTypes.value;
   }
   onBeforeUnmount(() => {
+    isGone = true;
     if (isInstalled) setLocalFetchAnswerer(undefined);
   });
   return {

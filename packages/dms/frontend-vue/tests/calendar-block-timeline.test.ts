@@ -222,6 +222,17 @@ describe("the columns of the timeline by scale", () => {
     expect(labels(el)).toEqual(["08:00", "09:00", "10:00", "11:00"]);
   });
 
+  it("draws the hours to midnight when dayEnd is not after dayStart, as a time grid does (fails when the timeline is left without a column)", async () => {
+    const { el } = await mountCalendar(
+      route(),
+      timeline(
+        {},
+        { scale: "hour", days: 1, dayStart: "22:00", dayEnd: "06:00" },
+      ),
+    );
+    expect(labels(el)).toEqual(["22:00", "23:00"]);
+  });
+
   it("draws a column per slot of each day for a scale of slot, the time between slots left out: fails on columns for the hours between slots", async () => {
     const { el } = await mountCalendar(
       route(ev("a", day, day, ["room-a"])),

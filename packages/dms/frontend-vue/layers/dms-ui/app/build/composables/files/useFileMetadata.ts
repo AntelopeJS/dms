@@ -99,7 +99,8 @@ export function useFileMetadata(storage?: string) {
         if (metadata?.expiresAt === undefined) return;
         const remaining = Math.max(metadata.expiresAt - Date.now(), 0);
         const lead = Math.min(URL_REFRESH_LEAD_MS, remaining / 2);
-        schedule(key, remaining - lead, refresh);
+        const delay = Math.max(remaining - lead, URL_REFRESH_LEAD_MS);
+        schedule(key, delay, refresh);
       },
       { immediate: true },
     );

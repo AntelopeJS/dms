@@ -120,6 +120,28 @@ describe("file read URLs in the browser", () => {
   });
   registerFileUrlRefreshTests();
   registerDeferredFileUrlTests();
+
+  it("leaves the server alone when the browser's clock is ahead of every expiry (fails when an expired answer is read again at once)", async () => {
+    authFetch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(
+            () =>
+              resolve({
+                url: "https://example.test/file",
+                expiresAt: START_TIME.getTime() - URL_TTL_MS,
+              }),
+            50,
+          );
+        }),
+    );
+    const scope = effectScope();
+    const urls = defined(scope.run(() => useFileReadUrls()));
+    detach(urls.resolve(RESOURCE_KEY));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(authFetch.mock.calls.length).toBeLessThanOrEqual(3);
+    scope.stop();
+  });
 });
 
 function registerFileUrlRefreshTests() {

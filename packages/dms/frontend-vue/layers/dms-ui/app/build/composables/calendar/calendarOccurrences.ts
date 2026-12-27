@@ -111,14 +111,12 @@ function occurrenceBounds(
     zonedDayKey(bounds.end, series),
   );
   const start = zonedEpoch(day, zonedMinutes(bounds.start, series), series);
-  const end = Math.max(
-    start,
-    zonedEpoch(
-      addDays(day, endOffset),
-      zonedMinutes(bounds.end, series),
-      series,
-    ),
+  const wallEnd = zonedEpoch(
+    addDays(day, endOffset),
+    zonedMinutes(bounds.end, series),
+    series,
   );
+  const end = wallEnd > start ? wallEnd : start + (bounds.end - bounds.start);
   return {
     allDay: false,
     start,

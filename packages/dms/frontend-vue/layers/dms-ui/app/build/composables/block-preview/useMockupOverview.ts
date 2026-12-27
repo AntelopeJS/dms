@@ -283,8 +283,7 @@ function usePageLayout(
  * layouts the live frames report outlive them, so a page with no image keeps
  * its size, and its pins their blocks, once its iframe draws another page.
  * Isolating a page hides every page its
- * arrows do not reach, and the frames left stay where every page's layout
- * put them.
+ * arrows do not reach, and lays out again the frames left around it.
  */
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;

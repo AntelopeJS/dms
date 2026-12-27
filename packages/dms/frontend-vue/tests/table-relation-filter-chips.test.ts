@@ -41,10 +41,11 @@ const RELATION_TYPE = {
   },
 };
 
-const ROWS = new Map(
+const ROWS = new Map<string, { _id: string; name: string | null }>(
   Object.entries({
     "cust-060": { _id: "cust-060", name: "Acme" },
     "cust-061": { _id: "cust-061", name: "Globex" },
+    "cust-062": { _id: "cust-062", name: null },
   }),
 );
 
@@ -157,6 +158,14 @@ describe("a relation filter chip", () => {
       params: { ids: ["cust-060"], idKey: "_id", limit: 1 },
     });
     expect(chipValues(container)).toEqual(["Acme"]);
+  });
+
+  it("keeps the id of a row whose label is null (fails when the chip reads null)", async () => {
+    const container = await mount([
+      { accessorKey: "customer", mode: "is", value: "cust-062" },
+    ]);
+    expect(authFetch).toHaveBeenCalledTimes(1);
+    expect(chipValues(container)).toEqual(["cust-062"]);
   });
 
   it("names each row of a multiple value, and an unknown id not found", async () => {

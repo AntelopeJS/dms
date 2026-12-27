@@ -406,6 +406,7 @@ function createFormActions(context: ReturnType<typeof createFormSubmission>) {
   } = context;
 
   const onSubmit = async (event: FormSubmitEvent<FormData>) => {
+    if (loading.value) return;
     const target = resolveSubmitTarget(props.submitUrl, buildUrlContext());
     if ("missing" in target) {
       if (target.missing === "token") showUnresolvedTargetToast();

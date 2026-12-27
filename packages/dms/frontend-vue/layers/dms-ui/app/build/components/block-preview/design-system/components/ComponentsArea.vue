@@ -135,6 +135,7 @@ const goTo = useMockupGoTo({
   openPage: (id) => props.workbench.openPage(id),
   pageIndex: props.workbench.pageIndex,
   spec,
+  pages: props.workbench.pages,
   selection: props.workbench.editing.selection,
 });
 const placesOf = (name: string) =>

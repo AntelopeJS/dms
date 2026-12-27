@@ -10,12 +10,14 @@ import {
   type App,
   type FunctionalComponent,
 } from "vue";
+import type { JsonValue } from "../layers/dms-core/app/types/json";
 import ProjectCardBody from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ProjectCardBody";
 import ProjectCompositionGrid from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ProjectCompositionGrid";
 import {
   COMPONENTS_PROJECT,
   type ComponentsProject,
 } from "../layers/dms-ui/app/entries/composables/block-preview/componentsProject";
+import { useProjectCompositions } from "../layers/dms-ui/app/entries/composables/block-preview/useProjectCompositions";
 import { findReach } from "../layers/dms-ui/app/entries/composables/block-preview/componentsReach";
 import {
   componentKey,
@@ -231,6 +233,33 @@ describe("where the mockup uses a named composition", () => {
         compositions: [broken, BANNER, { name: "ab-odd" }, later],
       })?.map(({ name }) => name),
     ).toEqual(["loyalty-banner", "zz-banner", "aa-broken", "ab-odd"]);
+  });
+});
+
+describe("the project's compositions read again", () => {
+  it("keeps the last list when an older read answers after it (fails when the last answer wins whatever its age)", async () => {
+    const answers: ((value: JsonValue) => void)[] = [];
+    let listed: ReturnType<typeof useProjectCompositions> | undefined;
+    const reader = createApp({
+      setup() {
+        listed = useProjectCompositions(
+          () => new Promise((resolve) => answers.push(resolve)),
+          ref(true),
+        );
+        return () => null;
+      },
+    });
+    reader.mount(document.createElement("div"));
+    const reread = listed?.read();
+    answers[1]?.({ compositions: [{ name: "one" }, { name: "two" }] });
+    await reread;
+    expect(listed?.list.value).toHaveLength(2);
+
+    answers[0]?.({ compositions: [{ name: "one" }] });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(listed?.list.value.map(({ name }) => name)).toEqual(["one", "two"]);
+    reader.unmount();
   });
 });
 
