@@ -65,6 +65,7 @@ import { userText } from "./warning-text";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import {
+  checkSpec,
   projectDefinitions,
   readSpecSource,
   readSpecText,
@@ -338,7 +339,8 @@ async function restoredDesign(
  * Writes `version` as the spec of `name`, refused like a write naming no
  * viewer while another viewer holds a block it changes. With `withDesign`,
  * the design system version the version recorded comes back first, as a new
- * version of its system, and a refusal of that writes nothing.
+ * version of its system. A refusal, of the design or of the spec, writes
+ * neither.
  */
 function restoreVersion(
   mockupsDir: string,
@@ -354,11 +356,15 @@ function restoreVersion(
       ? presence.refusals(name, undefined, current.spec, version.spec)
       : [];
     if (errors.length) return { ok: false, errors, warnings: [] };
-    const refused =
-      withDesign && version.design
-        ? await restoredDesign(projectRootOf(mockupsDir), version.design)
-        : undefined;
-    if (refused) return { ok: false, errors: [refused], warnings: [] };
+    if (withDesign && version.design) {
+      const checked = await checkSpec(mockupsDir, name, version.spec);
+      if (!checked.ok) return checked;
+      const refused = await restoredDesign(
+        projectRootOf(mockupsDir),
+        version.design,
+      );
+      if (refused) return { ok: false, errors: [refused], warnings: [] };
+    }
     const written = await write(version.spec, {
       by: "you",
       ...BACKEND_PHRASES.restored(version.seq),
