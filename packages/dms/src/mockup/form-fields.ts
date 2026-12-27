@@ -75,9 +75,26 @@ function withInput(
   if (group.success) {
     return { ...field, fields: withInputs(group.data, `${at}/fields`, issues) };
   }
-  const { inputComponent, component: _component, ...rest } = field;
-  const written = jsonObjectSchema.safeParse(field.component ?? inputComponent);
+  const {
+    inputComponent: _inputComponent,
+    component: _component,
+    ...rest
+  } = field;
+  const key =
+    (field.component ?? null) === null ? "inputComponent" : "component";
+  const input = field[key] ?? null;
+  const written = jsonObjectSchema.safeParse(input);
   if (written.success) return { ...rest, component: written.data };
+  if (input !== null) {
+    issues.push({
+      path: `${at}/${key}`,
+      message: `${key} is an object, { "componentName": "dms-input-textarea", "options": {} }, not ${JSON.stringify(input)}`,
+      ...userText(
+        `The field's ${key} is not an object`,
+        "Write its componentName and options",
+      ),
+    });
+  }
   if (field.type === undefined) return undefined;
   const component = typeInput(field.type, `${at}/type`, issues);
   return component === undefined ? undefined : { ...rest, component };
