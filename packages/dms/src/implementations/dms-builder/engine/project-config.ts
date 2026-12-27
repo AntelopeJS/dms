@@ -313,11 +313,9 @@ function addProperty(
     );
     return;
   }
-  const last = properties[properties.length - 1];
-  const indent = lineIndent(draft, last);
-  const following = /^\s*,/.exec(draft.file.getFullText().slice(last.getEnd()));
-  const at = following ? last.getEnd() + following[0].length : last.getEnd();
-  const lead = following ? "" : ",";
+  const indent = lineIndent(draft, properties[properties.length - 1]);
+  const { end: at, hasTrailingComma } = owner.compilerNode.properties;
+  const lead = hasTrailingComma ? "" : ",";
   replace(
     draft,
     at,
