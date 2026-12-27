@@ -1,9 +1,9 @@
 import { HTTPResult } from "@antelopejs/interface-api";
-import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import type { EnabledOAuthProvider } from "./config";
 import { buildOAuthRedirectUri } from "./config";
+import { requestProviderJson } from "./provider-request";
 
 const HTTP_BAD_GATEWAY = 502;
 const TOKEN_EXCHANGE_FAILED_MESSAGE = "error.oauth.token_exchange_failed";
@@ -35,19 +35,19 @@ export async function exchangeCodeForAccessToken(
     code,
   });
 
-  const response = await fetch(enabled.provider.tokenUrl, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/x-www-form-urlencoded",
+  const tokens = await requestProviderJson(
+    enabled.provider.tokenUrl,
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body,
     },
-    body,
-  });
-
-  assert(response.ok, HTTP_BAD_GATEWAY, TOKEN_EXCHANGE_FAILED_MESSAGE);
-  const answer = TokenResponseSchema.safeParse(await response.json());
-  assert(answer.success, HTTP_BAD_GATEWAY, TOKEN_EXCHANGE_FAILED_MESSAGE);
-  const tokens = answer.data;
+    TokenResponseSchema,
+    TOKEN_EXCHANGE_FAILED_MESSAGE,
+  );
 
   if (tokens.access_token) {
     return tokens.access_token;

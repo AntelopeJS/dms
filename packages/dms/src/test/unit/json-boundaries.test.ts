@@ -28,6 +28,16 @@ function stubFetch(answers: Record<string, Json>): void {
   };
 }
 
+const unusableAnswers: [string, typeof globalThis.fetch][] = [
+  [
+    "cannot be reached",
+    async () => {
+      throw new TypeError("fetch failed");
+    },
+  ],
+  ["sends a page instead of JSON", async () => new Response("<html></html>")],
+];
+
 async function refusalOf(
   run: () => Promise<ProviderIdentity | string>,
 ): Promise<HTTPResult> {
@@ -127,6 +137,14 @@ function registerOAuthBoundaryCases(): void {
       expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
     });
 
+    for (const [name, answer] of unusableAnswers)
+      it(`answers 502 when the provider ${name} (fails when the error is not caught)`, async () => {
+        globalThis.fetch = answer;
+        const refusal = await refusalOf(exchange);
+        expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
+        expect(refusal.getBody()).to.equal("error.oauth.token_exchange_failed");
+      });
+
     it("refuses an answer that is not an object", async () => {
       stubFetch({ "/access_token": null });
       const refusal = await refusalOf(exchange);
@@ -137,6 +155,14 @@ function registerOAuthBoundaryCases(): void {
   describe("github identity", () => {
     const fetchIdentity = () =>
       OAUTH_PROVIDERS.github.fetchIdentity(ACCESS_TOKEN);
+
+    for (const [name, answer] of unusableAnswers)
+      it(`answers 502 when the provider ${name} (fails when the error is not caught)`, async () => {
+        globalThis.fetch = answer;
+        const refusal = await refusalOf(fetchIdentity);
+        expect(refusal.getStatus()).to.equal(HTTP_BAD_GATEWAY);
+        expect(refusal.getBody()).to.equal("error.oauth.provider_unreachable");
+      });
 
     it("refuses an e-mail list holding a non-object", async () => {
       stubFetch({
