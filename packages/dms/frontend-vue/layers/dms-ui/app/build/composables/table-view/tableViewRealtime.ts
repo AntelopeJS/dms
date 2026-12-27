@@ -140,13 +140,20 @@ export function useTableViewRowEvents<T extends Data>(
   };
 
   const { isEnabled: isPageLive, isPaused: isPagePaused } = usePageLive();
+  let deletedWhilePaused: string[] = [];
+  watch(isPagePaused, (isPaused) => {
+    if (isPaused || deletedWhilePaused.length === 0) return;
+    deselectRows(deletedWhilePaused);
+    deletedWhilePaused = [];
+  });
   const gateRowEvent = (
     type: string,
     ids: string[],
     event: Parameters<RealtimeTopicHandler>[0],
   ) => {
-    if (type === REALTIME_EVENT_TYPE.DELETED && !isPagePaused.value) {
-      deselectRows(ids);
+    if (type === REALTIME_EVENT_TYPE.DELETED) {
+      if (isPagePaused.value) deletedWhilePaused.push(...ids);
+      else deselectRows(ids);
     }
     liveGate.trigger(event);
   };

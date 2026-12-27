@@ -5,8 +5,16 @@ import {
   settleTable,
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
+import {
+  publishTableEvent,
+  startTableRealtime,
+  stopTableRealtime,
+} from "./helpers/table-runtime";
 import type { MountConfig } from "./table-view-paging-display";
+import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
+import { setCurrentPageLive } from "../layers/dms-ui/app/entries/composables/live/currentPageLive";
+import { createPageLiveController } from "../layers/dms-ui/app/entries/composables/live/pageLiveController";
 
 const apps: Array<{ unmount: () => void }> = [];
 const reruns: string[] = [];
@@ -41,10 +49,13 @@ beforeEach(async () => {
       : {};
   });
   usePreferences().removePreference("tables");
+  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER);
+  await startTableRealtime();
 });
 
-afterEach(() => {
+afterEach(async () => {
   apps.splice(0).forEach((app) => app.unmount());
+  await stopTableRealtime();
   vi.unstubAllGlobals();
 });
 
@@ -82,4 +93,30 @@ it("leaves a row unticked after 'Select all matching' out of the bulk action (fa
   await toggleRow(host, "r2");
   await clickText(host, "Re-run");
   expect(reruns).toEqual(["/api/rerun?ids=r1"]);
+});
+
+it("drops a row deleted during a pause from the selection once the page resumes (fails when the bulk action still names it)", async () => {
+  const live = createPageLiveController("sales", {});
+  setCurrentPageLive(live);
+  try {
+    const host = await mount(RERUN_CONFIG);
+    await toggleRow(host, "r1");
+    await toggleRow(host, "r2");
+    live.pause();
+    await settleTable();
+    rows = [{ _id: "r1", name: "First" }];
+    await publishTableEvent("tableview:row:/api/orders", false, {
+      type: "deleted",
+      payload: { ids: ["r2"] },
+      ts: 1,
+    });
+    live.resume();
+    await settleTable();
+    await settleTable();
+    await clickText(host, "Re-run");
+    expect(reruns).toEqual(["/api/rerun?ids=r1"]);
+  } finally {
+    live.dispose();
+    setCurrentPageLive(null);
+  }
 });
