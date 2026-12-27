@@ -291,6 +291,24 @@ describe("staged mode", () => {
     expect(route.saves()[0]?.changes).toEqual([change("price", 720, 649)]);
   });
 
+  it("keeps an empty first value too, so a value someone else stored meanwhile is a conflict (fails when an empty previous counts as none)", async () => {
+    route.rows = [{ ...ROWS[0], price: null }, ...route.rows.slice(1)];
+    const host = await mount({ saveMode: "staged", conflicts: "detect" });
+    await typeInto(host, "r1", "price", "700");
+    route.rows = [{ ...ROWS[0], price: 655 }, ...route.rows.slice(1)];
+    await refreshPageBlocks();
+    await settle();
+    await typeInto(host, "r1", "price", "720");
+    buttonLabelled(
+      host,
+      words("dms.block_save.save_label", { count: 1 }),
+    ).click();
+    await settle();
+    expect(route.saves()[0]?.changes).toEqual([
+      { rowId: "r1", columnId: "price", value: 720, previous: null },
+    ]);
+  });
+
   it("drops the edit of a cell put back as it was (fails when an unchanged cell still counts as an edit)", async () => {
     const host = await mount({ saveMode: "staged" });
     await typeInto(host, "r1", "price", "700");
