@@ -134,7 +134,8 @@ export interface MappedResource {
   relation: string;
   /**
    * Defaults to the class the relation is mapped to already, else to the
-   * PascalCase singular of its name.
+   * PascalCase singular of its name. One the generated files use for something
+   * else, such as `Table` or `Column`, refuses the relation: send another.
    */
   className?: string;
   /** The column relation columns pointing here show, and the TableView's `labelKey`. */

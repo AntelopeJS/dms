@@ -27,7 +27,7 @@ import { plannedPage } from "./planned-page";
 import type { ResourceNames } from "./resource-emit";
 import { mappedRecordsOf } from "./resource-index";
 import { humanized } from "./name-words";
-import { pathPart } from "./mapped-names";
+import { pathPart, refuseClashingNames } from "./mapped-names";
 import { moduleMismatch } from "./modules";
 import { listResourceRecords, relationOf } from "./resource-index";
 import { findCategoryRecord } from "./source-index";
@@ -170,6 +170,7 @@ function planResource(
   });
   const description = target.description;
   const where = relationName(description);
+  refuseClashingNames(where, target.names, tableFields);
   if (unproposed) {
     warnings.push({
       code: "display_not_proposed",

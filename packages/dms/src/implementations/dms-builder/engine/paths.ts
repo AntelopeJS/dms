@@ -1,3 +1,5 @@
+import { ts } from "ts-morph";
+
 export interface ParsedBlockPath {
   pageRef: string;
   segments: string[];
@@ -24,6 +26,17 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 /** Whether a name can be emitted as a bare JS identifier rather than a string. */
 export function isIdentifier(name: unknown): name is string {
   return typeof name === "string" && IDENTIFIER.test(name);
+}
+
+/** Whether a name is a word of the language, such as `switch`, which no class can take. */
+export function isKeyword(name: string): boolean {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.ESNext,
+    true,
+    ts.LanguageVariant.Standard,
+    name,
+  );
+  return scanner.scan() !== ts.SyntaxKind.Identifier;
 }
 
 /** `name` as an identifier: one that starts with a digit gets a leading underscore. */

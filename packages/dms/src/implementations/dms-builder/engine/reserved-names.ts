@@ -22,6 +22,32 @@ export const RESERVED_FIELD_NAMES = new Set([
   "exportStart",
   "exportStatus",
   "exportDownload",
+  "table",
+]);
+
+/** The names a mapped relation's files import, which its own classes cannot take. */
+export const MAPPED_FILE_IMPORTS = new Set([
+  "Access",
+  "AccessMode",
+  "BasicDataModel",
+  "Column",
+  "Controller",
+  "DataController",
+  "DefaultDataTypes",
+  "DefaultDisplays",
+  "ExternalConnection",
+  "Field",
+  "Listable",
+  "Model",
+  "ModelReference",
+  "Optional",
+  "RegisterDataController",
+  "RegisterTable",
+  "Searchable",
+  "Select",
+  "Sortable",
+  "Table",
+  "TableViewRoutes",
 ]);
 
 /** Words that cannot name a parameter in a class, whose code is always strict. */

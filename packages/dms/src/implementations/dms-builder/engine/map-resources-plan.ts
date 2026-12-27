@@ -19,6 +19,7 @@ import { moneyUnitOfNative, nativeKind } from "./native-kind";
 import { pascalCase } from "./emit";
 import type { ResourceNames } from "./resource-emit";
 import { RESERVED_FIELD_NAMES } from "./reserved-names";
+import { isKeyword } from "./paths";
 import { MixedTypeDeclarations } from "./mixed-types";
 import { displayDataType, displayRefusal, suits } from "./column-display";
 import {
@@ -104,7 +105,7 @@ export function namesFor(
 ): ResourceNames {
   const className =
     resource.className ?? pascalCase(singular(description.name));
-  if (!IDENTIFIER.test(className)) {
+  if (!IDENTIFIER.test(className) || isKeyword(className)) {
     refuse(
       `relation ${resource.relation} needs a className: "${className}" is not one`,
     );
@@ -214,6 +215,24 @@ function chosenFields(
     }
   }
   return chosen;
+}
+
+/** Refuses the fields one class cannot declare together: a column listed twice, and `constructor`. */
+function refuseUndeclarable(
+  description: RelationDescription,
+  columns: string[],
+): void {
+  const twice = columns.find(
+    (column, index) => columns.indexOf(column) !== index,
+  );
+  if (twice !== undefined) {
+    refuse(`column ${relationName(description)}.${twice} is listed twice`);
+  }
+  if (columns.includes("constructor")) {
+    refuse(
+      `column ${relationName(description)}.constructor has a name no class can declare a field under`,
+    );
+  }
 }
 
 function tableField(field: MappedField, declared: string): FieldSpec {
@@ -494,10 +513,12 @@ export function plannedFields(plan: FieldPlan): PlannedFields {
   const apiFields: FieldSpec[] = [];
   const displays = new Map<string, ColumnDisplay>();
   let unproposed = false;
-  for (const { field: sent, onController } of chosenFields(
-    plan.resource,
+  const chosen = chosenFields(plan.resource, plan.description);
+  refuseUndeclarable(
     plan.description,
-  )) {
+    chosen.map(({ field }) => field.column),
+  );
+  for (const { field: sent, onController } of chosen) {
     const { field, cell } = splitDisplay(sent);
     const column = columnOf(plan.description, field.column);
     const declared = field.relation
