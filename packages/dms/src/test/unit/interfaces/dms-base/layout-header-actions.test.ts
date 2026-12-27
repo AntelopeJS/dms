@@ -1,4 +1,7 @@
 import { expect } from "chai";
+import { RegisterComponentSlot } from "@antelopejs/interface-dms/component-slots";
+import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import { Form } from "@antelopejs/interface-dms/base/form-schema";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import type { PageHeaderButtonSerialized } from "@antelopejs/interface-dms/base/internal/layouts";
 import type { ComponentInfoSerialized } from "@antelopejs/interface-dms/component";
@@ -135,6 +138,48 @@ describe("[unit] interfaces/dms-base/table-view — a header button without an i
 
     expect(served).to.include({ id: "table:header-0", buttonId: "header-0" });
     expect(inline).to.not.have.property("id");
+  });
+});
+
+describe("[unit] interfaces/dms/page — a form a header button opens", () => {
+  it("adds a slot's contributions to a form its drawer opens (fails when only the forms of the page's components are resolved)", async () => {
+    const release = RegisterComponentSlot("header-drawer-slot", (options) => ({
+      ...options,
+      fields: [
+        ...options.fields,
+        {
+          id: "contributed",
+          type: "string",
+          component: { componentName: "dms-input", options: {} },
+        },
+      ],
+    }));
+    const form = Form({
+      slotId: "header-drawer-slot",
+      submitUrl: "/api/invoices",
+      fields: [{ id: "name", type: new DefaultDataTypes.StringType() }],
+    });
+    try {
+      const filtered = await filterLayoutHeaderActions(
+        DefaultLayout({
+          headerActions: [
+            {
+              id: "add",
+              label: "Add",
+              target: { type: "drawer", component: form },
+            },
+          ],
+        }),
+        async () => new Set(),
+        CONTEXT,
+        "pages.billing",
+      );
+      const text = JSON.stringify(actionsOf(filtered)[0]?.target);
+      expect(text).to.include('"id":"name"');
+      expect(text).to.include('"id":"contributed"');
+    } finally {
+      release();
+    }
   });
 });
 
