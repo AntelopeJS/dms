@@ -174,9 +174,10 @@ function issuesText(error: z.ZodError): string {
 
 /**
  * The JSON Schema of a tool's arguments: what each accepts as input, in
- * draft-07, with an object that strips unknown keys refusing them, and no
+ * draft-07, with an object that strips unknown keys refusing them, no
  * `propertyNames` on a record whose keys are any string, which says nothing
- * a JSON key does not.
+ * a JSON key does not, and no `pattern` on a `date-time`, which its format
+ * already describes.
  */
 function inputSchemaOf<Fields extends McpInputFields>(
   input: z.ZodObject<Fields>,
@@ -194,6 +195,8 @@ function inputSchemaOf<Fields extends McpInputFields>(
           isDeepStrictEqual(jsonSchema.propertyNames, { type: "string" })
         ) {
           delete jsonSchema.propertyNames;
+        } else if (jsonSchema.format === "date-time") {
+          delete jsonSchema.pattern;
         }
       },
     }),
