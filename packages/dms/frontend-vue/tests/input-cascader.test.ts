@@ -94,6 +94,9 @@ const row = (label: string) =>
     ),
   );
 
+const search = () =>
+  defined(document.body.querySelector<HTMLInputElement>("input"));
+
 /** Presses a key as a browser does: Enter clicks a focused button unless prevented. */
 async function press(target: HTMLElement, key: string) {
   const event = new KeyboardEvent("keydown", {
@@ -128,4 +131,23 @@ it("picks the row the arrows moved to from the focused one", async () => {
   await press(row("Fruit"), "ArrowDown");
   await press(row("Fruit"), "Enter");
   expect(value.value).toBe("pear");
+});
+
+it("leaves Left and Right to the caret while a search is typed", async () => {
+  await mountCascader();
+  await openRows();
+  search().value = "app";
+  search().dispatchEvent(new Event("input"));
+  await nextTick();
+  expect((await press(search(), "ArrowLeft")).defaultPrevented).toBe(false);
+  expect((await press(search(), "ArrowRight")).defaultPrevented).toBe(false);
+});
+
+it("opens and closes a branch with Right and Left without a search", async () => {
+  await mountCascader();
+  await openRows();
+  expect((await press(search(), "ArrowRight")).defaultPrevented).toBe(true);
+  expect(row("Apple").dataset.cascaderHighlighted).toBe("true");
+  await press(search(), "ArrowLeft");
+  expect(row("Fruit").dataset.cascaderHighlighted).toBe("true");
 });

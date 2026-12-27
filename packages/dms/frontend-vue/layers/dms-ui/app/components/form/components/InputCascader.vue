@@ -276,7 +276,6 @@ function moveHighlight(delta: number) {
 }
 
 function enterChildren() {
-  if (isSearching.value) return;
   const node = highlightedNode();
   if (!node || node.disabled || node.children.length === 0) return;
   activePath.value = [
@@ -291,7 +290,7 @@ function enterChildren() {
 }
 
 function exitChildren() {
-  if (isSearching.value || highlighted.value.column === 0) return;
+  if (highlighted.value.column === 0) return;
   const parentColumn = highlighted.value.column - 1;
   const parentValue = activePath.value[parentColumn];
   activePath.value = activePath.value.slice(0, parentColumn);
@@ -325,7 +324,10 @@ const keyHandlers: Record<KeyboardEvent["key"], () => void> = {
   },
 };
 
+const CARET_KEYS = ["ArrowLeft", "ArrowRight"];
+
 function handleKeydown(event: KeyboardEvent) {
+  if (isSearching.value && CARET_KEYS.includes(event.key)) return;
   const handler = ownValue(keyHandlers, event.key);
   if (!handler) return;
   event.preventDefault();
