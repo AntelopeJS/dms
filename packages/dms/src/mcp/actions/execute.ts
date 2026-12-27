@@ -5,7 +5,7 @@ import { z } from "zod";
 import { type McpActionProposal, McpActionProposalModel } from "../../db";
 import type { McpChannel } from "../channel";
 import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
-import type { MemberClient } from "../data/as-member";
+import type { MemberAnswer, MemberClient } from "../data/as-member";
 import { EVERY_LANGUAGE } from "../data/constants";
 import { DataRefusal } from "../data/refusal";
 import { approvesInChat, type McpMember } from "../member";
@@ -153,6 +153,10 @@ async function hiddenWriteRefusal(
   }
 }
 
+/**
+ * Sends a proposal's requests in order, up to the first that gets no answer,
+ * whose rows are left out of the results since they may have run or not.
+ */
 async function run(
   member: McpMember,
   reader: MemberClient,
@@ -160,13 +164,23 @@ async function run(
 ): Promise<JsonObject> {
   const results: RowResult[] = [];
   const headers = WRITING_KINDS.has(proposal.kind) ? EVERY_LANGUAGE : undefined;
+  let failure: JsonObject | undefined;
   for (const request of proposal.requests) {
-    const answer = await reader.send(
-      request.method,
-      request.path,
-      request.body,
-      headers,
-    );
+    let answer: MemberAnswer;
+    try {
+      answer = await reader.send(
+        request.method,
+        request.path,
+        request.body,
+        headers,
+      );
+    } catch (error) {
+      failure = {
+        code: "request_failed",
+        detail: error instanceof Error ? error.message : String(error),
+      };
+      break;
+    }
     const ok = isOk(answer.status);
     if (ok && proposal.kind === "custom")
       auditRan(member, proposal, request.rowIds);
@@ -180,9 +194,9 @@ async function run(
       results.push(result);
     }
   }
-  const ok = results.every((result) => result.ok);
   const outcome: JsonObject = {
-    ok,
+    ok: failure === undefined && results.every((result) => result.ok),
+    ...failure,
     results: results.map((result) => ({ ...result })),
   };
   if (
@@ -414,16 +428,7 @@ export async function execute(
     auditUnrun(member, spent, "refused");
     throw rateLimited();
   }
-  let outcome: JsonObject;
-  try {
-    outcome = await run(member, reader, spent);
-  } catch (error) {
-    outcome = {
-      ok: false,
-      code: "request_failed",
-      detail: error instanceof Error ? error.message : String(error),
-    };
-  }
+  const outcome = await run(member, reader, spent);
   const latest = (await model.find(proposal._id)) ?? spent;
   await model.transition(latest, { outcome });
   return outcome;
