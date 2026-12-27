@@ -34,6 +34,7 @@ const { resolveError } = useApiErrorPresenter();
 const name = ref("");
 const error = ref<string>();
 const isSending = ref(false);
+let opening = 0;
 
 const node = computed(() =>
   pointer.value ? nodeAt(props.spec, pointer.value) : undefined,
@@ -42,6 +43,7 @@ const section = computed(() => customSectionOf(node.value));
 const isValid = computed(() => COMPONENT_NAME_PATTERN.test(name.value));
 
 watch(pointer, () => {
+  opening += 1;
   name.value = linkedComponentOf(node.value) ?? "";
   error.value = undefined;
 });
@@ -49,6 +51,7 @@ watch(pointer, () => {
 async function convert(): Promise<void> {
   const at = pointer.value;
   if (!at || !node.value || !isValid.value || isSending.value) return;
+  const asked = opening;
   isSending.value = true;
   error.value = undefined;
   try {
@@ -58,9 +61,10 @@ async function convert(): Promise<void> {
     });
     const converted = isObjectValue(answer) ? answer.node : undefined;
     if (!isObjectValue(converted)) throw new Error("no node answered");
-    pointer.value = undefined;
+    if (asked === opening) pointer.value = undefined;
     emit("converted", at, converted);
   } catch (cause) {
+    if (asked !== opening) return;
     error.value = resolveError(cause, {
       fallbackKey: "dms.mockup.convert_failed",
     })?.message;
