@@ -177,7 +177,8 @@ function parameterStem(field: string): string {
  * A model parameter name from the field it filters — `minPrice`, `maxPrice`,
  * `priceNot`, or just `price` — never the route's public name. The two names are
  * independent: the route exposes its own, the model reads a meaningful one. On a
- * name clash (two ops on one field), fall back to a numeric suffix.
+ * name clash (two ops on one field, a name the body already uses), fall back to a
+ * numeric suffix.
  */
 function deriveName(column: string, op: FilterOp, taken: Set<string>): string {
   const field = parameterStem(column);
@@ -262,8 +263,11 @@ interface FilterScope {
   warnings: OpWarning[];
 }
 
+/** The name a filter's arrow gives the row, which a model parameter of the same name would lose to. */
+const ROW_PARAM = "row";
+
 function newFilterScope(): FilterScope {
-  return { parameters: new Map(), taken: new Set(), warnings: [] };
+  return { parameters: new Map(), taken: new Set([ROW_PARAM]), warnings: [] };
 }
 
 /** One `.filter(...)` hop each, kept apart so the chain can be broken on them. */
