@@ -152,7 +152,7 @@ async function importCode(code: string) {
   const container = mountMenu();
   const entry = await vi.waitFor(() =>
     defined(
-      [...container.querySelectorAll("li")].find(
+      [...container.querySelectorAll("button")].find(
         (item) => item.textContent?.trim() === "dms.table.import_config",
       ),
     ),
