@@ -1,5 +1,6 @@
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { useTableRowActions } from "./useTableViewRowActions";
+import { selectedRowIds } from "./utils/bulkActions";
 
 import type { TableViewScope } from "./tableViewScope";
 
@@ -278,8 +279,10 @@ export function useTableViewRowEdit<T extends Data>(
     },
     { deep: true },
   );
-  watch(rowSelect, (selection) => {
-    if (Object.keys(selection).length === 0) allMatching.value = false;
+  watch(rowSelect, (selection, previous) => {
+    const kept = new Set(selectedRowIds(selection));
+    if (selectedRowIds(previous).some((id) => !kept.has(id)))
+      allMatching.value = false;
   });
   return { handleRowEdit, EMPTY_ITEMS };
 }
