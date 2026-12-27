@@ -1,5 +1,10 @@
 import type { NavigationMenuItem } from "@nuxt/ui";
-import { parseLinkQuery, stripQueryAndHash } from "./routePath";
+import {
+  matchesRoutePrefix,
+  normalizeRoutePath,
+  parseLinkQuery,
+  stripQueryAndHash,
+} from "./routePath";
 import { isRecord } from "../build/utils/record";
 import { isString, isUndefined } from "./type-check";
 
@@ -47,16 +52,6 @@ export const shouldExpandMenuItem = (
   const fullId = dmsItem.fullId;
   if (!isString(fullId) || fullId === "") return false;
   return matchedFullId === fullId || matchedFullId.startsWith(`${fullId}.`);
-};
-
-const normalizeRoutePath = (path: string): string =>
-  path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
-
-const matchesRoutePrefix = (currentPath: string, to: string): boolean => {
-  const target = normalizeRoutePath(to);
-  const current = normalizeRoutePath(currentPath);
-  if (target === "" || target === "/") return current === target;
-  return current === target || current.startsWith(`${target}/`);
 };
 
 const isMenuItemTarget = (
