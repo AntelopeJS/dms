@@ -113,6 +113,7 @@ const offered = computed(() =>
       v-if="field.localized"
       :model-value="localeValues"
       :field
+      :disabled="isDisabled"
       :initial-values="initialValues"
       :loading
       :component-id="context.componentId"

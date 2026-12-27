@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
+import {
+  formErrorsInjectionKey,
+  formLoadingInjectionKey,
+} from "@nuxt/ui/composables/useFormField";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import type { FormField } from "../../composables/form/types";
 import { resolveDmsComponent } from "../../composables/resolveDmsComponent";
@@ -14,6 +17,8 @@ type FormValues = Parameters<typeof validateFormState>[1];
 
 interface LocalizedFieldProps {
   field: FormField;
+  /** Shows the values without letting them change, as `field.disabled` does. */
+  disabled?: boolean;
   initialValues?: FormValues;
   loading: boolean;
   componentId: string;
@@ -74,9 +79,10 @@ const toggleTranslations = () => {
   isExpanded.value = !isExpanded.value;
 };
 
-const showDisplay = computed(
-  () => !!props.field.disabled && !!props.field.type,
-);
+const isDisabled = computed(() => props.disabled || !!props.field.disabled);
+const isSubmitting = inject(formLoadingInjectionKey, null);
+const isLocked = computed(() => isDisabled.value || !!isSubmitting?.value);
+const showDisplay = computed(() => isDisabled.value && !!props.field.type);
 
 const component = computed(() =>
   resolveDataComponent(props.field.component, resolveDmsComponent),
@@ -155,9 +161,9 @@ const translationOffered = computed(() => offer(shared.value));
           v-else-if="component && isReady"
           :id="field.id"
           :model-value="localeValues[locale] ?? EMPTY_TEXT"
-          :disabled="field.disabled"
+          :disabled="isLocked"
           class="w-full"
-          :class="{ 'opacity-75': field.disabled }"
+          :class="{ 'opacity-75': isDisabled }"
           v-bind="{ ...mainOffered, ...field.component.options }"
           @update:model-value="setLocaleValue(locale, $event)"
         />
@@ -212,9 +218,9 @@ const translationOffered = computed(() => offer(shared.value));
                     v-else-if="component && isReady"
                     :id="`${field.id}_${lang.code}`"
                     :model-value="localeValues[lang.code] ?? EMPTY_TEXT"
-                    :disabled="field.disabled"
+                    :disabled="isLocked"
                     class="w-full"
-                    :class="{ 'opacity-75': field.disabled }"
+                    :class="{ 'opacity-75': isDisabled }"
                     v-bind="{
                       ...translationOffered,
                       ...field.component.options,

@@ -52,6 +52,7 @@ const input = (id: string) =>
   defined(host.querySelector<HTMLInputElement>(`input[id="${id}"]`));
 
 const saves: unknown[] = [];
+let saveAnswer: Promise<{ success: boolean }>;
 
 async function open(
   fields: FormField[],
@@ -75,7 +76,7 @@ async function open(
     $authFetch: async (url: string, options?: { body?: FormData }) => {
       if (url !== "/api/save") return structuredClone(stored);
       saves.push(options?.body);
-      return { success: true };
+      return saveAnswer;
     },
   }));
   await mountForm(
@@ -111,6 +112,7 @@ async function saveName() {
 
 beforeEach(() => {
   saves.length = 0;
+  saveAnswer = Promise.resolve({ success: true });
 });
 
 describe("a localized field whose values are not all texts", () => {
@@ -140,5 +142,38 @@ describe("a localized field whose values are not all texts", () => {
     expect(JSON.parse(input("picture").value)).toEqual(stored.en);
     await saveName();
     expect(saves).toEqual([{ name: "Grace" }]);
+  });
+});
+
+describe("a localized field that cannot be edited", () => {
+  const lock = { field: "name", in: ["Ada"] };
+  it.each<[string, Partial<FormField>]>([
+    ["readonly", { readonly: true }],
+    ["disabledWhen", { disabledWhen: lock }],
+  ])("offers no control under %s", async (_, extra) => {
+    await open([field("title", { localized: true, ...extra }), field("name")], {
+      title: { en: "Hello", fr: "Bonjour", nl: "Hallo" },
+      name: "Ada",
+    });
+    expect([...host.querySelectorAll("input")].map(({ id }) => id)).toEqual([
+      "name",
+    ]);
+    expect(host.textContent).toContain("Hello");
+  });
+
+  it("locks each language while its form saves, and keeps their controls in place", async () => {
+    let answer: (body: { success: boolean }) => void = () => undefined;
+    saveAnswer = new Promise((resolve) => (answer = resolve));
+    await open([field("title", { localized: true }), field("name")], {
+      title: { en: "Hello", fr: "Bonjour", nl: "Hallo" },
+      name: "Ada",
+    });
+    const locks = () =>
+      ["title", "title_fr", "title_nl"].map((id) => input(id).disabled);
+    expect(locks()).toEqual([false, false, false]);
+    await saveName();
+    expect(locks()).toEqual([true, true, true]);
+    answer({ success: true });
+    await vi.waitFor(() => expect(locks()).toEqual([false, false, false]));
   });
 });
