@@ -182,7 +182,10 @@ const { data, status, refresh } = await useDmsAsyncData(
     const shown = shownKey === key ? cells.value : {};
     const columns = await Promise.all(
       boardColumns.value.map(async ({ value }) => {
-        const count = Math.max(pageSize.value, shown[value]?.items.length ?? 0);
+        const cell = shown[value];
+        const loaded = cell?.items.length ?? 0;
+        const wanted = cell?.loadingMore ? loaded + pageSize.value : loaded;
+        const count = Math.max(pageSize.value, wanted);
         return [value, await readColumn(value, count)] as const;
       }),
     );
@@ -238,19 +241,8 @@ const loadMore = async (col: KanbanColumnDef) => {
   const cell = cells.value[col.value];
   if (!cell || cell.loadingMore) return;
   cell.loadingMore = true;
-  try {
-    const page = await fetchColumnPage(
-      col.value,
-      cell.items.length,
-      pageSize.value,
-    );
-    cell.items.push(...page.results);
-    cell.total = page.total;
-  } catch (error) {
-    console.warn("[kanban] failed to load more items", error);
-  } finally {
-    cell.loadingMore = false;
-  }
+  await refresh();
+  cell.loadingMore = false;
 };
 
 const setColumnItems = (col: KanbanColumnDef, items: T[]) => {

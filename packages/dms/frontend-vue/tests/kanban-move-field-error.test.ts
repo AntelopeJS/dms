@@ -28,8 +28,15 @@ import {
   watch,
 } from "vue";
 import { defined } from "./helpers/defined";
+import { answerList } from "./fixtures/listRoute";
 
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve));
+
+/** Lets every request under way answer, and the board draw it. */
+const settle = async () => {
+  for (let round = 0; round < 6; round += 1) await flushPromises();
+  await nextTick();
+};
 
 const DEAL = { _id: "d1", stage: "lead", lostReason: null };
 
@@ -131,9 +138,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mountBoard() {
+interface BoardSetup {
+  /** Stands in for the table's routes, in place of the ones refusing each move. */
+  fetch?: (
+    url: string,
+    options: { query: DealQuery; body?: object },
+  ) => Promise<object>;
+  columnPageSize?: number;
+}
+
+type DealQuery = Record<string, string | string[] | number>;
+
+async function mountBoard({ fetch, ...setup }: BoardSetup = {}) {
+  if (fetch) vi.stubGlobal("useAuthFetch", () => ({ $authFetch: fetch }));
   const { default: KanbanBoard } =
     await import("../layers/dms-ui/app/components/table-view/KanbanBoard.vue");
+  const board = ref<{ refresh: () => Promise<void> } | null>(null);
   app = createApp({
     render: () =>
       h(Suspense, null, {
@@ -143,6 +163,8 @@ async function mountBoard() {
             location: "/deals",
             columns: [STAGE_COLUMN, LOST_REASON_COLUMN],
             baseQuery: {},
+            ref: board,
+            ...setup,
           }),
       }),
   });
@@ -152,6 +174,12 @@ async function mountBoard() {
   app.mount(host);
   await flushPromises();
   await nextTick();
+  return {
+    refresh: async () => {
+      await defined(board.value).refresh();
+      await settle();
+    },
+  };
 }
 
 /** The event Sortable hands its handlers for the card it drags. */
@@ -182,6 +210,34 @@ class CardDragEvent extends Event implements Sortable.SortableEvent {
   }
 }
 
+const columnLists = () =>
+  [...host.querySelectorAll("div")]
+    .map((element) => Sortable.get(element))
+    .filter((list) => list !== undefined);
+
+/** The titles of the cards each column shows. */
+const shownCards = () =>
+  columnLists().map((list) =>
+    [...list.el.children].map((card) =>
+      card.querySelector("p")?.textContent?.trim(),
+    ),
+  );
+
+/** Drags the first card of the column at `from` to the top of the one at `to`. */
+function dragFirstCard(from: number, to: number) {
+  const lists = columnLists();
+  const [source, target] = [defined(lists[from]), defined(lists[to])];
+  const item = source.el.children[0];
+  if (!(item instanceof HTMLElement)) throw new Error("the board has no card");
+  defined(source.option("onStart"))(new CardDragEvent(item, 0, undefined));
+  target.el.prepend(item);
+  defined(target.option("onAdd"))(new CardDragEvent(item, undefined, 0));
+  defined(source.option("onRemove"))(new CardDragEvent(item, 0, undefined));
+  defined(source.option("onEnd"))(
+    new CardDragEvent(item, undefined, undefined),
+  );
+}
+
 describe("a card dropped on a column the server refuses", () => {
   it.each([false, true])(
     "keeps the refusal visible and rolls back when read-only=%s",
@@ -189,27 +245,8 @@ describe("a card dropped on a column the server refuses", () => {
       isReadOnly = marked;
       if (marked) installReadOnlyRefusal();
       await mountBoard();
-      const lists = [...host.querySelectorAll("div")]
-        .map((element) => Sortable.get(element))
-        .filter((list) => list !== undefined);
-      expect(lists).toHaveLength(2);
-      const [source, target] = lists;
-      const item = defined(source).el.children[0];
-      if (!(item instanceof HTMLElement))
-        throw new Error("the board has no card");
-      defined(defined(source).option("onStart"))(
-        new CardDragEvent(item, 0, undefined),
-      );
-      defined(target).el.append(item);
-      defined(defined(target).option("onAdd"))(
-        new CardDragEvent(item, undefined, 0),
-      );
-      defined(defined(source).option("onRemove"))(
-        new CardDragEvent(item, 0, undefined),
-      );
-      defined(defined(source).option("onEnd"))(
-        new CardDragEvent(item, undefined, undefined),
-      );
+      expect(shownCards()).toEqual([["d1"], []]);
+      dragFirstCard(0, 1);
       await flushPromises();
       await flushPromises();
 
@@ -222,8 +259,52 @@ describe("a card dropped on a column the server refuses", () => {
       expect(addToast).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining(expected),
       );
-      expect(defined(source).el.children).toHaveLength(1);
-      expect(defined(target).el.children).toHaveLength(0);
+      expect(shownCards()).toEqual([["d1"], []]);
     },
   );
+});
+
+/**
+ * The routes of a server that saves each move, once `gate` lets it. It lists
+ * the "lead" deals last, so one moved to "lost" comes after those there.
+ */
+function savingRoutes(
+  ids: { lead: string[]; lost: string[] },
+  gate: (id: string) => Promise<void> = async () => undefined,
+) {
+  const deals = [
+    ...ids.lost.map((_id) => ({ _id, stage: "lost" })),
+    ...ids.lead.map((_id) => ({ _id, stage: "lead" })),
+  ];
+  return async (
+    url: string,
+    { query, body }: { query: DealQuery; body?: object },
+  ): Promise<object> => {
+    if (url.endsWith("/list")) return answerList(deals, query);
+    const deal = defined(deals.find(({ _id }) => _id === query.id));
+    if (url.endsWith("/get")) return { ...deal };
+    await gate(deal._id);
+    return Object.assign(deal, body);
+  };
+}
+
+describe("a card dropped on a column the server accepts", () => {
+  it("is loaded once with the rest of its new column (fails when Load more counts it among the cards already read, and skips one)", async () => {
+    await mountBoard({
+      fetch: savingRoutes({ lead: ["d1"], lost: ["w1", "w2", "w3", "w4"] }),
+      columnPageSize: 2,
+    });
+    dragFirstCard(0, 1);
+    await settle();
+    expect(shownCards()).toEqual([[], ["d1", "w1", "w2"]]);
+
+    defined(
+      host.querySelector<HTMLElement>(
+        '[label="dms.table.kanban.load_more_count"]',
+      ),
+    ).click();
+    await settle();
+
+    expect(shownCards()).toEqual([[], ["w1", "w2", "w3", "w4", "d1"]]);
+  });
 });
