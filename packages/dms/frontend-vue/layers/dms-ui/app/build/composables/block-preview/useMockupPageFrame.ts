@@ -41,7 +41,10 @@ import { useMockupFrameRender } from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
-import { useMockupSketchStates } from "./useMockupSketchStates";
+import {
+  useMockupSketchStates,
+  type MockupSketchStatesChoice,
+} from "./useMockupSketchStates";
 import { useMockupWarningFocus } from "./useMockupWarningFocus";
 import { usePreviewFrame } from "./usePreviewFrame";
 
@@ -58,6 +61,8 @@ interface PageFrameOptions {
   currentPage: Readonly<Ref<MockupPageState | undefined>>;
   /** The spec as edited, whose pointers the warnings name. */
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  /** Whether an edit of the spec is not written yet, so the pages still draw the spec before it. */
+  isEditPending: Readonly<Ref<boolean>>;
   /** The id of the page the viewer was asked to open; none on the Overview. */
   requested: Readonly<Ref<string | undefined>>;
   /** The row the page shows. */
@@ -133,6 +138,17 @@ function watchDrawnInputs(
     ],
     sync,
   );
+}
+
+/** Moves the sketch states picked along with their sketches when the spec changes. */
+function followSpec(
+  { spec, isEditPending }: PageFrameOptions,
+  sketchStates: MockupSketchStatesChoice,
+): void {
+  watch(spec, (next, previous) => {
+    if (next && previous)
+      sketchStates.follow(previous, next, !isEditPending.value);
+  });
 }
 
 /** Opens the block double-clicked on the page, and has the page measure itself once the inspector that came into view is drawn, when a text waits for that layout. */
@@ -290,6 +306,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     () => options.currentPage.value?.id,
     () => options.editing.setLayout([]),
   );
+  followSpec(options, sketchStates);
 
   const focusWarning = useMockupWarningFocus({
     spec: options.spec,

@@ -400,6 +400,7 @@ function useWorkbenchCanvas(
     pages: mockup.pages,
     currentPage: mockup.framePage,
     spec,
+    isEditPending: mockup.editor.isPending,
     requested: mockup.requestedPage,
     record: mockup.record,
     query: mockup.query,
