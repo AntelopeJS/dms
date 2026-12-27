@@ -11,6 +11,7 @@ import type {
   TableDensity,
   TableSharedData,
 } from "../../components/table/TableRoot.vue";
+import { viewFilters } from "../table-view/utils/views";
 
 const CONFIG_VERSION = 1;
 const TOAST_DURATION_MS = 3000;
@@ -137,7 +138,10 @@ export const useTableConfigClipboard = () => {
     if (!data) return;
 
     data.globalFilterState.value = config.search ?? "";
-    data.columnFiltersState.value = config.filters;
+    data.columnFiltersState.value = viewFilters(
+      config,
+      data.columnFiltersState.value.filter((filter) => filter.pinned),
+    );
     data.columnOrderState.value = config.order;
     data.columnVisibilityState.value = config.visibility;
     data.columnPinningState.value = config.pinning;
