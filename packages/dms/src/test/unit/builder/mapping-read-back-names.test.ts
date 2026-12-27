@@ -29,4 +29,17 @@ describe("reading back a mapping whose names need escapes or hold a dot: a reade
     const read = expectOk(await GetMapping("shop", MODULE), "GetMapping");
     expect(read[0].included).to.include.members(columns);
   });
+
+  it("finds a table of a schema whose name holds a dot", async () => {
+    connectCatalog([textTable("my.app", "seats", ["a"])]);
+    expectOk(
+      await MapResources(mappingOf([listing("my.app.seats", ["a"])])),
+      "MapResources",
+    );
+    const read = await GetMapping("shop", MODULE);
+    expect(
+      expectOk(read, "GetMapping").map(({ resource }) => resource.relation),
+    ).to.deep.equal(["my.app.seats"]);
+    expect(read.ok && read.warnings).to.equal(undefined);
+  });
 });
