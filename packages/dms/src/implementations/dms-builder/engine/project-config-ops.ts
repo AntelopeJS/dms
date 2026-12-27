@@ -14,6 +14,7 @@ import { invalidConfig, stale, unsupported } from "./ops";
 import { contentVersion } from "./page-structure";
 import { type ConfigDraft, openDraft, StepRefusal } from "./project-config";
 import { applyStep } from "./project-config-steps";
+import { withLineEndsOf } from "./project-config-text";
 import { ensureEnvFileLoaded } from "./project-env-loading";
 import { isScaffoldRefusal } from "./project-scaffold";
 import { invalidateResourceIndex } from "./resource-index";
@@ -35,7 +36,7 @@ interface PlannedWrite {
 }
 
 function plannedWrites(draft: ConfigDraft): PlannedWrite[] {
-  const after = draft.file.getFullText();
+  const after = withLineEndsOf(draft.before, draft.file.getFullText());
   const writes: PlannedWrite[] = [
     {
       change: {
@@ -84,7 +85,8 @@ function envExampleWrite(draft: ConfigDraft): PlannedWrite | undefined {
     return undefined;
   }
   const separator = before.endsWith("\n") || before === "" ? "" : "\n";
-  const content = `${before}${separator}${missing.map((variable) => `${variable}=`).join("\n")}\n`;
+  const lines = missing.map((variable) => `${variable}=`).join("\n");
+  const content = withLineEndsOf(before, `${before}${separator}${lines}\n`);
   return {
     change: { path: file, kind: "modify", diff: diffText(before, content) },
     before,
