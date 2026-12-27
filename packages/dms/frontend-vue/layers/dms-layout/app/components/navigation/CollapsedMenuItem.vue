@@ -92,16 +92,25 @@ function holdsCurrent(item: NavigationMenuItem): boolean {
   return item.active === true || (item.children ?? []).some(holdsCurrent);
 }
 
-const ui = computed(() =>
-  theme({
-    isTopLevel: props.isTopLevel,
-    isAccent: props.item.variant === "accent",
-    isActive: props.isTopLevel
-      ? holdsCurrent(props.item)
-      : props.item.active === true,
-    previewState: props.item.lockReason ? undefined : props.item.previewState,
-    locked: props.item.lockReason !== undefined,
-  }),
+const look = computed(() => ({
+  isTopLevel: props.isTopLevel,
+  isAccent: props.item.variant === "accent",
+  isActive: props.isTopLevel
+    ? holdsCurrent(props.item)
+    : props.item.active === true,
+  previewState: props.item.lockReason ? undefined : props.item.previewState,
+  locked: props.item.lockReason !== undefined,
+}));
+
+const ui = computed(() => theme(look.value));
+
+/** An open group leaves the current mark to the entry's own link in its list. */
+const groupTriggerClass = (isOpen: boolean) =>
+  theme({ ...look.value, isActive: look.value.isActive && !isOpen }).link();
+
+/** The page of an entry that also holds others, listed first in its group. */
+const ownPage = computed((): DmsMenuItem | undefined =>
+  props.item.to ? { ...props.item, children: undefined } : undefined,
 );
 
 const statusClass = computed(() =>
@@ -178,7 +187,9 @@ const chevronClass = (isOpen: boolean) => {
       :content="{ side: 'right', sideOffset: 8, align: 'start' }"
       :ui="{ content: 'min-w-48 max-h-[70vh] overflow-y-auto' }"
     >
-      <DmsRowButton
+      <component
+        :is="item.to ? DmsLink : 'DmsRowButton'"
+        :to="item.to"
         :class="ui.topLevelButton()"
         :title="item.title"
         :aria-label="
@@ -193,7 +204,7 @@ const chevronClass = (isOpen: boolean) => {
           :name="PREVIEW_LOCK_ICON"
           :class="ui.topLevelLock()"
         />
-      </DmsRowButton>
+      </component>
 
       <template #content>
         <div :class="ui.popoverContent()">
@@ -216,7 +227,7 @@ const chevronClass = (isOpen: boolean) => {
     <UCollapsible v-else class="w-full">
       <template #default="{ open }">
         <DmsRowButton
-          :class="[ui.link(), ui.collapsibleTrigger()]"
+          :class="[groupTriggerClass(open), ui.collapsibleTrigger()]"
           :style="{ paddingLeft }"
         >
           <span class="flex items-center gap-2">
@@ -234,6 +245,13 @@ const chevronClass = (isOpen: boolean) => {
 
       <template #content>
         <ul :class="ui.collapsibleContent()">
+          <li v-if="ownPage">
+            <DmsCollapsedMenuItem
+              :item="ownPage"
+              :is-top-level="false"
+              :level="level + 1"
+            />
+          </li>
           <li v-for="(child, index) in item.children" :key="index">
             <DmsCollapsedMenuItem
               :item="child"
