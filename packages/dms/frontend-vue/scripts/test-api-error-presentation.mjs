@@ -23,6 +23,14 @@ const rejected = [
   `import { ERROR_COLOR } from './colors'; try {} catch (error) { toast.add({ color: ERROR_COLOR }) }`,
   `const payload = { color: 'error' }; try {} catch (error) { toast.add(payload) }`,
   `save().catch(error => { toast.add({ title: t('save.failed') }) })`,
+  `function failed() { const notice = { color: 'error' }; toast.add(notice) } function copied() { const notice = { color: 'success' }; show(notice) }`,
+  `function save() { const { add } = useToast(); try {} catch { add({ title }) } } function rows() { const { add } = useFieldArray(); add({}) }`,
+  `const notice = { color: 'success' }; function show(notice) { try {} catch { toast.add(notice) } }`,
+  `function save(ok) { if (ok) { var notice = { color: 'error' } } toast.add(notice) }`,
+  `function failed() { const color = 'error'; toast.add({ title, color }) }`,
+  "function failed() { toast.add({ title, color: `error` }) }",
+  `const failed = () => { toast.add({ title }) }; save().catch(failed); load().catch(failed)`,
+  `save().then(done, failed); function failed(error) { toast.add({ title }); retry().catch(failed) }`,
 ];
 for (const source of rejected)
   assert.equal(
@@ -36,6 +44,11 @@ const allowed = [
   `try { await track() } catch {} finally { loading.value = false }`,
   `toast.add({ color: 'info', title: t('product.notice') })`,
   `save().catch(() => { toast.add({ color: 'success' }) })`,
+  `function copied() { const notice = { color: 'success' }; toast.add(notice) } function failed() { const notice = { color: 'error' }; presentNotice(notice) }`,
+  `function rows() { const { add } = useFieldArray(); try {} catch { add({ id: 1 }) } } function done() { const { add } = useToast(); add({ color: 'success' }) }`,
+  `const { add } = useToast(); function rows(add) { try {} catch { add({ id: 1 }) } }`,
+  `const done = () => { toast.add({ title }) }; save().then(done, (error) => presentError(error))`,
+  `try {} catch { const color = 'success'; toast.add({ title, color }) }`,
 ];
 for (const source of allowed)
   assert.equal(
@@ -43,6 +56,16 @@ for (const source of allowed)
     0,
     source,
   );
+
+assert.equal(
+  analyzeApiErrorScript(
+    `const label = <b>Don't save</b>; try {} catch { toast.add({ title }) }`,
+    "Save.tsx",
+    ts,
+  ).length,
+  1,
+  "a .tsx file parsed as TypeScript without JSX loses the code after its markup",
+);
 
 const linkRoot = mkdtempSync(join(tmpdir(), "dms-api-error-cli-"));
 const appRoot = mkdtempSync(

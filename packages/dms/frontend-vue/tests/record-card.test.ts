@@ -27,6 +27,13 @@ function mount(render: () => VNode) {
           h("button", { onClick: () => emit("click") }, props.label),
     }),
   );
+  app.component(
+    "DmsStatusPill",
+    defineComponent({
+      props: { label: String },
+      setup: (props) => () => h("span", { "data-badge": "" }, props.label),
+    }),
+  );
   app.component("UIcon", defineComponent({ render: () => h("i") }));
   const container = document.createElement("div");
   app.mount(container);
@@ -72,6 +79,33 @@ describe("DmsRecordCard", () => {
     expect(onOpen).not.toHaveBeenCalled();
     defined(container.querySelector("article")).click();
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a switch in the aside slot act without opening the record, and still opens it from the badge (fails when the slot's clicks reach the card, or the badge's do not)", () => {
+    const onOpen = vi.fn();
+    const onSwitch = vi.fn();
+    const withSwitch = mount(() =>
+      h(
+        DmsRecordCard,
+        { title: "Saved views", interactive: true, onOpen },
+        { aside: () => h("button", { role: "switch", onClick: onSwitch }) },
+      ),
+    );
+    defined(withSwitch.querySelector("button")).click();
+    expect(onSwitch).toHaveBeenCalledOnce();
+    expect(onOpen).not.toHaveBeenCalled();
+    app?.unmount();
+
+    const withBadge = mount(() =>
+      h(DmsRecordCard, {
+        title: "Saved views",
+        badge: { label: "Tables" },
+        interactive: true,
+        onOpen,
+      }),
+    );
+    defined(withBadge.querySelector<HTMLElement>("[data-badge]")).click();
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 
   it("draws a custom card rooted on it that the table view hands its row actions object", () => {

@@ -204,7 +204,10 @@ function attributeRefusals(
             `a ${name} on ${allowlist.label}${tag} that is not ${urlRuleRefusal(rule, reading.takesPageLinks)}`,
           ];
     }
-    if (name === "style" || allowlist.valuesAreCss)
+    if (
+      name === "style" ||
+      (allowlist.valuesAreCss && !FREE_ATTRIBUTE.test(name))
+    )
       return reading.readCss(attribute.value);
     return [];
   });
@@ -429,6 +432,9 @@ export function checkMarkup(markup: string, pageLink?: PageLink): ReadMarkup {
     : { refusals: [], body: first.body };
 }
 
+/** The line ends an HTML parser reads as one newline. */
+const CARRIAGE_RETURNS = /\r\n?/g;
+
 /**
  * Whether `css` stays one `<style>` element's text in the frame's head, so it
  * cannot end that element early. A `</style` anywhere is refused before any
@@ -444,7 +450,7 @@ export function staysInStyle(css: string): boolean {
     styles.length === 1 &&
     styles[0]?.tagName === "style" &&
     styles[0].namespaceURI === html.NS.HTML &&
-    textOf(styles[0]) === css
+    textOf(styles[0]) === css.replace(CARRIAGE_RETURNS, "\n")
   );
 }
 

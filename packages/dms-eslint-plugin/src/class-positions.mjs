@@ -11,6 +11,7 @@ import {
   stringField,
   walk,
 } from "./class-flow.mjs";
+import { wrapsExpression } from "./style-expressions.mjs";
 
 /**
  * @typedef {import("./class-flow.mjs").Node} Node
@@ -184,6 +185,17 @@ function readNamed(flow, node, name) {
 }
 
 /**
+ * @param {Node} node
+ * @returns {Node} The expression `node` writes, without the TypeScript casts around it.
+ */
+function withoutCasts(node) {
+  const inner = wrapsExpression(node)
+    ? nodeField(node, "expression")
+    : undefined;
+  return inner ? withoutCasts(inner) : node;
+}
+
+/**
  * @param {Flow} flow
  * @param {Node} node
  */
@@ -193,7 +205,7 @@ function readDeclarator(flow, node) {
   if (id?.type !== "Identifier" || !init) return;
   const mode = modeOfName(
     stringField(id, "name"),
-    init.type === "ObjectExpression",
+    withoutCasts(init).type === "ObjectExpression",
   );
   if (mode) walk(flow, init, mode);
 }

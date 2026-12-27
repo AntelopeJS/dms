@@ -23,11 +23,17 @@ export function useProjectCompositions(
   isOpen: Readonly<Ref<boolean>>,
 ): ProjectCompositions {
   const list = shallowRef<readonly ProjectComposition[]>([]);
+  let asked = 0;
+  let listed = 0;
 
   async function read(): Promise<void> {
+    asked += 1;
+    const mine = asked;
     const answer = await get(MOCKUP_COMPONENTS_ENDPOINT).catch(() => undefined);
     const parsed = parseProjectCompositions(answer);
-    if (parsed) list.value = parsed;
+    if (!parsed || mine < listed) return;
+    listed = mine;
+    list.value = parsed;
   }
 
   watch(

@@ -68,4 +68,24 @@ describe("chart value precision", () => {
       "9,30",
     );
   });
+
+  it.each<[ValueFormat, string, string]>([
+    ["currency", "en-US", "-€1,234"],
+    ["currency", "ja-JP", "-€1,234"],
+    ["currency", "nl-NL", "€-1.234"],
+    ["currency", "fr-FR", "-1\u202F234€"],
+    ["compact", "en-US", "-1.2K"],
+  ])(
+    "splits a negative %s in %s where the locale writes its unit",
+    (format, locale, written) => {
+      const { value, unit, unitIsPrefix } = formatValueParts(
+        -1234,
+        format,
+        locale,
+        "EUR",
+        { unit: "major" },
+      );
+      expect(unitIsPrefix ? unit + value : value + unit).toBe(written);
+    },
+  );
 });

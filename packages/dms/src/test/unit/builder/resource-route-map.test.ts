@@ -118,6 +118,16 @@ describe("[unit] ConfigureResource keeps what an author added to a route map (fa
     ]);
   });
 
+  it("reads the routes whose names the author quoted (fails on a map whose quoted names count as no route, which reads as every route)", async () => {
+    app.write(
+      DATA_API_FILE,
+      sourceOf(
+        `{ "list": TableViewRoutes.List, 'get': TableViewRoutes.Get, count: TableViewRoutes.Count }`,
+      ),
+    );
+    expect(await routesRead()).to.deep.equal(["list", "get"]);
+  });
+
   it("keeps a spread of the author's own routes", async () => {
     app.write(
       DATA_API_FILE,

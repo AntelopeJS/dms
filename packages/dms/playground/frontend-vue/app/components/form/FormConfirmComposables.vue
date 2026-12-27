@@ -18,11 +18,13 @@ const { confirmFrom } = useConfirmFrom();
 const UCheckbox = resolveComponent("UCheckbox");
 
 const lastResult = ref<string>();
+const submittedValues = ref<ConfirmValues>();
 const downloads = ref(0);
 const understood = ref(false);
 const refuseTypedText = ref(true);
 
 async function run(name: string, open: () => Promise<boolean>) {
+  submittedValues.value = undefined;
   const confirmed = await open();
   lastResult.value = `${name} → ${confirmed ? "confirmed (true)" : "cancelled (false)"}`;
 }
@@ -88,7 +90,7 @@ const openFields = () =>
       ],
       async onConfirm(values: ConfirmValues) {
         await wait(CONFIRM_DELAY_MS);
-        lastResult.value = `fields → ${JSON.stringify(values)}`;
+        submittedValues.value = values;
       },
     }),
   );
@@ -265,6 +267,9 @@ const openFrom = () =>
           class="border-default text-toned rounded-md border-thin bg-(--dms-bg-muted) px-3 py-2 font-label text-xs"
         >
           {{ lastResult ?? "Open a dialog: its resolved value shows here." }}
+          <template v-if="submittedValues">
+            · values: {{ JSON.stringify(submittedValues) }}
+          </template>
           · secondary runs: {{ downloads }}
         </p>
       </ShowcaseDemo>

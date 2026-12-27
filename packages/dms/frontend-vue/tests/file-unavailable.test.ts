@@ -24,6 +24,7 @@ import {
 
 const STORED_KEY = "files/profile/avatar.pdf";
 const authFetch = vi.fn();
+const emitted = vi.fn();
 
 function translator(locale: "en" | "fr") {
   const i18n = createI18n({
@@ -56,7 +57,7 @@ function mountFile(options: MountOptions = {}) {
   }
   let selectFile: ((file: File) => void) | undefined;
   const app = createApp({
-    render: () => h(FileInput, { modelValue }),
+    render: () => h(FileInput, { modelValue, "onUpdate:modelValue": emitted }),
   });
   app.config.globalProperties.$t = (key: string) => key;
   browserRuntime(app);
@@ -64,10 +65,16 @@ function mountFile(options: MountOptions = {}) {
     "UFileUpload",
     defineComponent({
       inheritAttrs: false,
+      props: { disabled: Boolean },
       emits: ["update:modelValue"],
-      setup(_, { emit, slots }) {
+      setup(props, { emit, slots }) {
         selectFile = (file: File) => emit("update:modelValue", file);
-        return () => h("span", slots.default?.());
+        return () =>
+          h(
+            "span",
+            { "data-drop-zone": "", "aria-disabled": props.disabled },
+            slots.default?.(),
+          );
       },
     }),
   );
@@ -239,3 +246,40 @@ it.each([
     app.unmount();
   },
 );
+
+it("takes another file after a failed upload, and none while one is running", async () => {
+  const { app, container, selectFile } = mountFile({ modelValue: null });
+  const isDropZoneDisabled = () =>
+    container.querySelector("[data-drop-zone]")?.getAttribute("aria-disabled");
+  let fail: (error: Error) => void = () => {};
+  authFetch.mockImplementationOnce(
+    () =>
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+  );
+  selectFile(new File(["data"], "broken.pdf", { type: "application/pdf" }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(isDropZoneDisabled()).toBe("true");
+  fail(new Error("500"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(container.textContent).toContain("broken.pdf");
+  expect(isDropZoneDisabled()).toBe("false");
+  app.unmount();
+});
+
+it("uploads a file over plain HTTP, where crypto.randomUUID does not exist", async () => {
+  vi.stubGlobal("crypto", {});
+  authFetch.mockResolvedValue({
+    resourceKey: "staging/new.pdf",
+    filename: "new.pdf",
+    size: 4,
+    mimetype: "application/pdf",
+    url: "https://example.test/new.pdf",
+  });
+  const { app, selectFile } = mountFile({ modelValue: null });
+  selectFile(new File(["data"], "new.pdf", { type: "application/pdf" }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(emitted).toHaveBeenCalledWith("staging/new.pdf");
+  app.unmount();
+});

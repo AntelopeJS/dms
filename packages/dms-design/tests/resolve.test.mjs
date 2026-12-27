@@ -215,3 +215,18 @@ await test("a path that is a token in one source and a group in another is an er
     ["brand.tone"],
   );
 });
+
+await test("an alias without a type takes its target's, whatever type its group gives; a reader that hands the group's type to the alias refuses it and fails it", () => {
+  const design = tokensDesign({
+    base: {
+      size: { $type: "dimension", a: { $value: { value: 4, unit: "px" } } },
+      mix: { $type: "color", x: { $value: "{size.a}" } },
+    },
+  });
+  const token = resolveDesign([design], {
+    theme: "light",
+    contrast: "normal",
+  }).get("mix.x");
+  assert.equal(token?.type, "dimension");
+  assert.equal(token?.css, "4px");
+});

@@ -6,6 +6,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression, type SourceFile } from "ts-morph";
 import { optionValue } from "./config-literal";
+import { optionMember } from "./constant-value";
 import { propertyKey } from "./paths";
 import { type EmitContext, serializeValue } from "./value";
 import { pruneUnusedLocals, referencedLocalNames } from "./local-bindings";
@@ -105,7 +106,7 @@ function patchedText(
   const added = new Map(initializers);
   const members = obj.getProperties().flatMap((property) => {
     const key = [...added.keys()].find(
-      (name) => obj.getProperty(name) === property,
+      (name) => optionMember(obj, name) === property,
     );
     if (key === undefined) return replace ? [] : [property.getText()];
     const initializer = added.get(key);
@@ -158,7 +159,7 @@ export function writePatch(
     }
   }
   for (const [key, initializer] of initializers) {
-    const existing = obj.getProperty(key);
+    const existing = optionMember(obj, key);
     if (initializer === undefined) {
       existing?.remove();
       continue;

@@ -1,3 +1,5 @@
+import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
+
 /**
  * The zone the demos' data is written in. The server may run in any zone
  * (UTC in a container), so every wall time is turned into an instant through
@@ -225,4 +227,43 @@ export function eventDays(
     return { from: first, to: first };
   }
   return { from: first, to: dayOf(addMinutes(end, -1), timeZone) };
+}
+
+/** A start and an end, as ISO instants. */
+interface TimeSpan {
+  start: string;
+  end: string;
+}
+
+type EventMoments = Pick<CalendarEvent, "start" | "end" | "allDay">;
+
+/** Whether an event covers whole days: it says so, or its start is a day. */
+export function isAllDay({ allDay, start }: EventMoments): boolean {
+  return !!allDay || isDayKey(start);
+}
+
+/**
+ * The instants an event starts and ends at, in the demo zone: an all-day event
+ * holds its days from midnight to midnight, and a timed event without an end
+ * lasts an hour, as the calendar draws it.
+ */
+export function eventInstants(event: EventMoments): TimeSpan {
+  const { start, end } = event;
+  if (!isAllDay(event)) {
+    return { start, end: end ?? addMinutes(start, MINUTES_PER_HOUR) };
+  }
+  return {
+    start: zonedInstant(dayOf(start), "00:00"),
+    end: zonedInstant(dayOf(end ?? start), "24:00"),
+  };
+}
+
+/** Whether two events hold a same moment. Events that only touch do not. */
+export function overlaps(event: EventMoments, other: EventMoments): boolean {
+  const span = eventInstants(event);
+  const taken = eventInstants(other);
+  return (
+    Date.parse(span.start) < Date.parse(taken.end) &&
+    Date.parse(taken.start) < Date.parse(span.end)
+  );
 }

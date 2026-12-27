@@ -94,7 +94,8 @@ export interface ComparedFigure {
   previousValue?: number;
   /**
    * The change in percent, as every card reads a `delta`: 12.5 for 100 to
-   * 112.5, not the 0.125 ratio.
+   * 112.5, not the 0.125 ratio. Its sign is the direction the figure moved: a
+   * loss that shrinks from -100 to -50 is a rise of 50.
    *
    * Absent when no share can be stated, which includes a preceding zero: growth
    * away from nothing is unbounded, so 0 to 100 carries no variation at all.
@@ -160,7 +161,7 @@ function variation(current: number, previous: number): number | undefined {
   if (previous === 0) {
     return current === 0 ? 0 : undefined;
   }
-  return ((current - previous) / previous) * PERCENT_SCALE;
+  return ((current - previous) / Math.abs(previous)) * PERCENT_SCALE;
 }
 
 /** Fill in the figure before this one and the share it moved, when there is one. */

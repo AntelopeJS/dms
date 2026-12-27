@@ -81,23 +81,27 @@ function ownerOf(
   proxy:
     | typeof permissionsInterface.internal.RegisterPermission
     | typeof realtimeInterface.internal.RegisterPageTopic,
-  id: string,
+  isRegistration: (id: string) => boolean,
 ): string | undefined {
   const candidate: object = proxy;
   if (!holdsRegistrations(candidate)) {
     throw new Error("The proxy holds no registration map");
   }
-  return candidate.registered.get(id)?.owner;
+  return [...candidate.registered].find(([id]) => isRegistration(id))?.[1]
+    .owner;
 }
 
 function permissionOwner(id: string): string | undefined {
-  return ownerOf(permissionsInterface.internal.RegisterPermission, id);
+  return ownerOf(
+    permissionsInterface.internal.RegisterPermission,
+    (registered) => registered === id,
+  );
 }
 
 function topicOwner(page: string, topic: string): string | undefined {
-  return ownerOf(
-    realtimeInterface.internal.RegisterPageTopic,
-    JSON.stringify([pageId(page), topic]),
+  const binding = JSON.stringify([pageId(page), topic]).slice(0, -1);
+  return ownerOf(realtimeInterface.internal.RegisterPageTopic, (registered) =>
+    registered.startsWith(`${binding},`),
   );
 }
 

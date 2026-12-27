@@ -4,6 +4,7 @@ import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupC
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
+  annotation,
   flush,
   mockupPage,
   mockupState,
@@ -103,5 +104,29 @@ describe("edit mode on a page that merges several extensions", () => {
     await flush();
     expect(runtime.file.spec.pages[1]?.tree[0]?.options?.title).toBe("Renamed");
     expect(field()?.value).toBe("Renamed");
+  });
+});
+
+describe("the notes on a page that merges several extensions", () => {
+  const NOTE = annotation({ id: "a1", page: "b", path: "/pages/1/tree/0" });
+
+  it("draws the pin of a note on a block of a page that does not lead the target, and opens its card (fails when a note is looked for under the lead's id alone)", async () => {
+    await viewer.publish("annotations", { annotations: [NOTE] });
+    await viewer.say({ type: "layout", blocks: RECTS });
+
+    const pin = viewer.host.querySelector<HTMLElement>(
+      "[data-dms-mockup-pin=a1]",
+    );
+    expect(pin && { left: pin.style.left, top: pin.style.top }).toEqual({
+      left: "200px",
+      top: "310px",
+    });
+
+    pin?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    window.dispatchEvent(new MouseEvent("pointerup"));
+    await flush();
+    expect(
+      viewer.host.querySelector("[data-dms-mockup-pin-card=a1]"),
+    ).not.toBeNull();
   });
 });

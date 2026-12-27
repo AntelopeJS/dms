@@ -106,6 +106,8 @@ export interface FakeRealtimeServer {
   pageTopics: Map<string, string[]>;
   /** The topic the session greeting says the dev reload signal comes under. */
   devReloadTopic?: string;
+  /** Answers each page call with this status instead, while set. */
+  pageStatus?: number;
   /** Answers each session request with this status instead, while set. */
   sessionStatus?: number;
   /**
@@ -209,6 +211,7 @@ const recordPageCall = (
   const pageId =
     url === UNSUBSCRIBE_URL ? null : url.slice(SUBSCRIBE_URL_PREFIX.length);
   server.pageCalls.push({ sessionId, pageId });
+  if (server.pageStatus) return json({}, server.pageStatus);
   const topics = pageId
     ? (server.pageTopics.get(pageId) ?? [`table:${pageId}`])
     : [];

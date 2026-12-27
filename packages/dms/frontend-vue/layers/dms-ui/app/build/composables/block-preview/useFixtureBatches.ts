@@ -41,6 +41,8 @@ export interface FixtureBatches {
     page: FixtureBatchPage,
     tenant?: string,
   ) => Promise<PreviewFixtureBatch | undefined>;
+  /** Whether the scope the batches were made in is disposed: a read that ends since is no failure to tell. */
+  isStopped: () => boolean;
 }
 
 /** The failure of a read, as an `Error`. */
@@ -86,6 +88,7 @@ export function useFixtureBatches(
   }
 
   return {
+    isStopped: () => isStopped,
     of(page, tenant) {
       if (page.fixtures === undefined) return Promise.resolve(undefined);
       const route =
@@ -115,8 +118,9 @@ export interface RenderFixtures {
 /**
  * The fixtures a render of `page` must carry. A page whose batch could not be
  * read, after every retry, is not rendered without it, since the frame has no
- * other way to answer the page's reads: this tells `onFailure` why and
- * resolves undefined, and the frame keeps what it showed.
+ * other way to answer the page's reads: this tells `onFailure` why, unless
+ * the scope of `batches` is disposed, and resolves undefined, and the frame
+ * keeps what it showed.
  */
 export async function fixturesForRender(
   batches: FixtureBatches,
@@ -127,7 +131,7 @@ export async function fixturesForRender(
   try {
     return { fixtures: await batches.of(page, tenant) };
   } catch (cause) {
-    onFailure(failureOf(cause));
+    if (!batches.isStopped()) onFailure(failureOf(cause));
     return undefined;
   }
 }

@@ -43,7 +43,7 @@ export class PageTableViewConditionalDelete extends PageController(
   static guide = demoGuide([
     {
       label: "Row rules",
-      text: "edit and delete are offered only on tasks neither completed nor high priority (and / notEquals); details only on the others (or).",
+      text: "delete is offered only on tasks neither completed nor high priority (and / notEquals), edit on those not cancelled either (notIn), duplicate on any task not cancelled; details only on completed or high-priority tasks (or).",
     },
     {
       label: "Strict rules",
@@ -58,7 +58,7 @@ export class PageTableViewConditionalDelete extends PageController(
   static table = TableView(conditionalDeleteTaskDataAPI, {
     defaultSort: TASK_DEFAULT_SORT,
     caption:
-      "Tasks - Delete/Edit allowed if task is neither high priority nor completed",
+      "Tasks - Delete allowed if task is neither high priority nor completed, Edit if it is not cancelled either",
     labelKey: "name",
     strictRuleValidation: true,
     guards: {
@@ -96,12 +96,15 @@ export class PageTableViewConditionalDelete extends PageController(
           ],
         },
       },
-      duplicate: true,
+      duplicate: {
+        isEnabled: true,
+        rule: { field: "status", notEquals: "cancelled" },
+      },
       edit: {
         isEnabled: true,
         rule: {
           and: [
-            { field: "status", notEquals: "completed" },
+            { field: "status", notIn: ["completed", "cancelled"] },
             { field: "priority", notEquals: "high" },
           ],
         },

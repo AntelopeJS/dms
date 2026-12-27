@@ -11,7 +11,7 @@ test("a user archives a task so it leaves the list and shows under the archive, 
   adminPage,
   dms,
 }) => {
-  const taskRow = adminPage.getByRole("row", { name: /^Task 4 / });
+  const taskRow = adminPage.getByRole("row", { name: /\bTask 4 / });
   const archiveToggle = adminPage.getByRole("button", { name: /^Archived?$/ });
   const showOnlyTask = async () => {
     await adminPage.getByRole("button", { name: "Open search" }).click();

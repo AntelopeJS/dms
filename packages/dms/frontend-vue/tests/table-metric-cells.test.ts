@@ -42,6 +42,11 @@ describe("metric cell formats", () => {
     expect(formatBytes(1_400_000, "en-GB")).toBe("1.4 MB");
   });
 
+  it("moves a size that rounds up to a thousand to the next unit (fails when the unit is picked before the rounding)", () => {
+    expect(formatBytes(999_960, "en-GB")).toBe("1 MB");
+    expect(formatBytes(999_940, "en-GB")).toBe("999.9 kB");
+  });
+
   it("fills the bar with the items done, the failed ones at its end", () => {
     expect(progressShares(31, 0, 44)).toEqual({
       done: (31 / 44) * 100,

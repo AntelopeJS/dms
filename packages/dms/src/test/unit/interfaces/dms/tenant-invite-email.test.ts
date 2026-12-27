@@ -73,4 +73,14 @@ describe("[unit] interfaces/dms — tenant invitation emails", () => {
       language: "fr",
     });
   });
+
+  it("emails the address it stores, without the case and spaces it was typed with (fails when the link carries the address as typed)", async () => {
+    await inviteUserToTenant({
+      tenantId: WORKSPACE_ID,
+      email: " Carol@Acme.dev ",
+      sendEmail: true,
+      awaitEmailDelivery: true,
+    });
+    expect(sent.map(({ email }) => email)).to.deep.equal(["carol@acme.dev"]);
+  });
 });

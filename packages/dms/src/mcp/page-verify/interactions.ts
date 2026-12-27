@@ -10,14 +10,12 @@ import {
 import { checkForms } from "./forms";
 import type { Locator, Page } from "./playwright";
 import type { Interaction } from "./report";
-import { probePage } from "./page-probe";
-import { openPage } from "./render";
+import { type PageProbe, probePage } from "./page-probe";
+import { openPage, waitSettled } from "./render";
 
 const MAX_LINKS = 8;
-const MAX_TABS = 6;
 const MAX_SORTS = 2;
 const MAX_FILTERS = 2;
-const TAB_SETTLE_MS = 500;
 const FILTER_PROBE = "zzpageverify";
 const HTTP_ERROR_STATUS = 400;
 
@@ -88,26 +86,26 @@ async function becomesSelected(tab: Locator): Promise<boolean> {
 }
 
 /**
- * Selects each tab of the page. The blocks a tab holds mount only once it
- * is selected, so each selection adds the blocks it drew to `revealed`.
+ * Selects each tab of the page that is not disabled. The blocks a tab holds
+ * mount only once it is selected, so each selection adds what the page then
+ * drew to `drawn`.
  */
 async function checkTabs(
   page: Page,
-  revealed: Set<string>,
+  drawn: PageProbe[],
 ): Promise<Interaction[]> {
   const tabs = page.locator(`${CONTENT} [role=tab]`);
-  const count = Math.min(await tabs.count(), MAX_TABS);
   const results: Interaction[] = [];
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < (await tabs.count()); index += 1) {
     const tab = tabs.nth(index);
     if ((await tab.getAttribute("aria-selected")) === "true") continue;
+    if (!(await tab.isEnabled())) continue;
     const name = await nameOf(tab);
     await tab.click({ timeout: CLICK_TIMEOUT_MS }).catch(() => undefined);
     const ok = await becomesSelected(tab);
     if (ok) {
-      await page.waitForTimeout(TAB_SETTLE_MS);
-      for (const block of (await probePage(page)).blocks)
-        revealed.add(block.path);
+      await waitSettled(page);
+      drawn.push(await probePage(page));
     }
     results.push({
       kind: "tab",
@@ -212,8 +210,8 @@ async function checkFilters(page: Page): Promise<Interaction[]> {
 /** What clicking through a page found. */
 export interface InteractionOutcome {
   interactions: Interaction[];
-  /** Layout paths of the blocks drawn once their tab was selected. */
-  revealed: ReadonlySet<string>;
+  /** What the page drew once each tab was selected. */
+  tabs: readonly PageProbe[];
 }
 
 /**
@@ -228,16 +226,16 @@ export async function checkInteractions(
   guard: WriteGuard,
 ): Promise<InteractionOutcome> {
   await openPage(page, url);
-  const revealed = new Set<string>();
+  const tabs: PageProbe[] = [];
   const results = [
     ...(await checkLinks(page, origin)),
-    ...(await checkTabs(page, revealed)),
+    ...(await checkTabs(page, tabs)),
     ...(await checkSorts(page)),
     ...(await checkFilters(page)),
   ];
   await openPage(page, url);
   return {
     interactions: [...results, ...(await checkForms(page, url, guard))],
-    revealed,
+    tabs,
   };
 }

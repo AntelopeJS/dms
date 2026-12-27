@@ -8,6 +8,7 @@ interface InputColorProps {
 }
 
 const props = defineProps<InputColorProps>();
+const { t } = useI18n();
 
 const {
   color,
@@ -42,6 +43,7 @@ const handleTextInput = (value: string | number) => {
         color="neutral"
         variant="ghost"
         :disabled="props.disabled"
+        :aria-label="t('dms.form.color.picker')"
         class="border-thin size-8 shrink-0 rounded-md bg-(--dms-bg-field) p-0.5 shadow-(--dms-control-shadow) hover:bg-(--dms-bg-field) focus-visible:outline-3 focus-visible:outline-offset-0 disabled:opacity-50"
         :class="
           invalid

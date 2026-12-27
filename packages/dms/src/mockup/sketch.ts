@@ -229,12 +229,14 @@ function placed(node: MockupNode, sketch: MockupNode): MockupNode {
 
 /**
  * Called with each sketch the check answered, and the spec pointers of its
- * markup and of its style sheet.
+ * markup and of its style sheet. `sheet` is the style sheet a named state is
+ * drawn with, which is read once, with the default markup.
  */
 export type SketchDrawn = (
   sketch: SketchSource,
   htmlAt: string,
   cssAt: string,
+  sheet?: string,
 ) => void;
 
 /** What compiling a sketch reports to: its issues, where its `page:<id>` links go, and who reads what it draws. */
@@ -246,6 +248,8 @@ export interface SketchScope {
 
 interface SketchSite extends SketchScope {
   at: string;
+  /** The style sheet of the sketch a named state belongs to. */
+  sheet?: string;
 }
 
 /**
@@ -261,7 +265,7 @@ function drawnAt(
     pageLink: (id) => site.links(id, htmlAt),
   });
   if (checked.ok) {
-    site.drawn(checked.sketch, htmlAt, `${site.at}/css`);
+    site.drawn(checked.sketch, htmlAt, `${site.at}/css`, site.sheet);
     return checked.sketch;
   }
   for (const { field, what } of checked.refusals) {
@@ -300,10 +304,11 @@ function compileSketchFields(
   if (drawn.css !== undefined) options.css = drawn.css;
   if (caption !== undefined) options.caption = caption;
   if (states !== undefined) {
+    const stateSite = css === undefined ? site : { ...site, sheet: css };
     options.states = Object.fromEntries(
       Object.entries(states).map(([name, markup]) => [
         name,
-        drawnAt({ html: markup }, `${site.at}/states/${name}`, site).html,
+        drawnAt({ html: markup }, `${site.at}/states/${name}`, stateSite).html,
       ]),
     );
   }

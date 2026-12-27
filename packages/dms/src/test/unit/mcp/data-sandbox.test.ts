@@ -146,6 +146,13 @@ describe("[unit] the data_compute sandbox thread", function () {
     });
   });
 
+  it("gives a script that waited for a thread its whole time limit (fails if the limit counts from the call, so the wait behind other scripts spends it)", async () => {
+    const loops = [0, 1].map(() => runDataScript(ORDERS, "while (true) {}"));
+    const queued = await runDataScript(ORDERS, "return orders.length");
+    await Promise.all(loops);
+    expect(queued).to.deep.equal({ ok: true, value: 3 });
+  });
+
   it("refuses every name the sandbox's global object holds as a dataset name", async () => {
     const outcome = await runDataScript(
       new Map(),

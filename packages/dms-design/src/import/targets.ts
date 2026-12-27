@@ -1,4 +1,4 @@
-import type { Role } from "../axes";
+import { ROLES, type Role } from "../axes";
 import { PALETTE_STEPS, type PaletteStep } from "../palette";
 import type { TokenType } from "../token-values";
 import type { Placement } from "./collect";
@@ -355,7 +355,14 @@ export class Placer {
   }
 
   roles(): Partial<Record<Role, RoleSource>> {
-    return { ...rolesOfPalettes(this.#palettes), ...this.#claims };
+    const palettes = rolesOfPalettes(this.#palettes);
+    const roles = { ...palettes };
+    for (const role of ROLES) {
+      const claim = this.#claims[role];
+      if (claim && claim.confidence >= (palettes[role]?.confidence ?? 0))
+        roles[role] = claim;
+    }
+    return roles;
   }
 
   private claim(role: Role, row: string, confidence: number): Placement {

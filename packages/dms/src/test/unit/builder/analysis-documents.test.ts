@@ -163,6 +163,33 @@ describe("the references a document source's names give away", () => {
   });
 });
 
+describe("a table whose name is written in camelCase or PascalCase", () => {
+  it("is found by the column that names it", () => {
+    const pairs: [string, string][] = [
+      ["orderItemId", "orderItems"],
+      ["CustomerID", "Customers"],
+      ["userId", "User"],
+      ["order_item_id", "OrderItem"],
+    ];
+    for (const [column, table] of pairs) {
+      const target = Relation({
+        relation: `erp.${table}`,
+        key: ["_id"],
+        columns: [Column("_id", "string")],
+      });
+      const shipments = Relation({
+        relation: "erp.shipments",
+        key: ["_id"],
+        columns: [Column("_id", "string"), Column(column, "string")],
+      });
+      expect(
+        impliedReferenceChecks([target, shipments]).map(({ to }) => to),
+        `${column} onto ${table}`,
+      ).to.deep.equal([{ relation: `erp.${table}`, column: "_id" }]);
+    }
+  });
+});
+
 describe("the kind of value a document source's column holds", () => {
   it("compares a sampled column by its dominant type, an ObjectId or a uuid with text", () => {
     const key = nativeKind("objectId 100%");

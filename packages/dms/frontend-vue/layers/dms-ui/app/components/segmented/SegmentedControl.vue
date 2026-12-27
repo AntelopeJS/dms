@@ -157,7 +157,7 @@ function isDisabled(index: number): boolean {
 
 const focusIndex = computed(() => {
   const checked = props.items.findIndex((item) => item.value === model.value);
-  if (checked !== -1) return checked;
+  if (checked !== -1 && !isDisabled(checked)) return checked;
   const firstEnabled = props.items.findIndex((_, index) => !isDisabled(index));
   return Math.max(firstEnabled, 0);
 });

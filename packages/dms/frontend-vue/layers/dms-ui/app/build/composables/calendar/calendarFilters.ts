@@ -3,6 +3,7 @@ import type {
   CalendarQuickFilter,
 } from "../../../types/calendar.generated";
 import type { CalendarOccurrence } from "./calendarModel";
+import { decodeEntities } from "./calendarIcs";
 
 /** The choices picked per quickFilter id; an empty list filters nothing. */
 export type CalendarQuickFilterValues = Record<string, string[]>;
@@ -16,11 +17,10 @@ export const pickedValues = (
 const TAG_PATTERN = /<[^<>]*>/g;
 const DIACRITICS = /\p{M}/gu;
 
-/** Text as a search compares it: lower case, accents and HTML tags left out. */
+/** Text as a search compares it: lower case, accents and HTML tags left out, entities read as their characters. */
 export function searchText(text: string | undefined): string {
   if (!text) return "";
-  return text
-    .replace(TAG_PATTERN, " ")
+  return decodeEntities(text.replace(TAG_PATTERN, " "))
     .normalize("NFD")
     .replace(DIACRITICS, "")
     .toLowerCase();

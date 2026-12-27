@@ -42,7 +42,7 @@ export function demoFormPages(
 
 /** The title and description of a relation picker's "add" drawer. */
 export function demoAddForm(
-  entity: DemoEntity | "department" | "member",
+  entity: DemoEntity | "department",
 ): FormContainerPageTexts {
   const key = `$demo.forms.${entity}`;
   return {

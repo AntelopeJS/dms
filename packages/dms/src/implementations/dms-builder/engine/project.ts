@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { IndentationText, Project, ts } from "ts-morph";
+import { IndentationText, Project, type SourceFile, ts } from "ts-morph";
 import { isNumber } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -319,13 +319,17 @@ export function indentationText(rootDir: string): string {
       : "  ";
 }
 
+/** The stamp of a file whose parsed text the disk no longer holds: it equals no time, so the file reads as changed. */
+const OUTDATED = Number.NaN;
+
 /**
  * When each of the project's own files was last written.
  *
  * An index built from a project is a parse, and a parse only describes the
  * disk it was read from. Taking this alongside one is what lets the next
  * lookup tell a file that has moved on — an editor, a formatter, a
- * `git checkout` — from one the engine wrote itself.
+ * `git checkout` — from one the engine wrote itself. A file saved since it was
+ * parsed is stamped as changed, so the next lookup reads it again.
  */
 export function stampSources(project: Project): Map<string, number> {
   const stamps = new Map<string, number>();
@@ -334,7 +338,8 @@ export function stampSources(project: Project): Map<string, number> {
       continue;
     }
     const filepath = sourceFile.getFilePath();
-    stamps.set(filepath, modifiedAt(filepath));
+    const stamp = modifiedAt(filepath);
+    stamps.set(filepath, holdsDiskText(sourceFile) ? stamp : OUTDATED);
   }
   return stamps;
 }
@@ -347,6 +352,16 @@ export function sourcesChanged(stamps: Map<string, number>): boolean {
     }
   }
   return false;
+}
+
+/** Whether the disk still holds the text parsed, which leaves out the file's byte order mark. */
+function holdsDiskText(sourceFile: SourceFile): boolean {
+  try {
+    const text = fs.readFileSync(sourceFile.getFilePath(), "utf8");
+    return text.replace(/^\uFEFF/, "") === sourceFile.getFullText();
+  } catch {
+    return false;
+  }
 }
 
 /** A file nobody can read is reported as absent rather than as an error. */

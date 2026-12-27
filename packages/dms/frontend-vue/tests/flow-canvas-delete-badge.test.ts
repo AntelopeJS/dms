@@ -72,4 +72,15 @@ describe("flow canvas delete badge", () => {
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
     expect(deleted).toEqual([["users"]]);
   });
+
+  it("takes the focus and deletes from the keyboard in a dialog that holds the canvas (fails when the dialog keeps the canvas's keys)", async () => {
+    const { root, deleted } = await mountCanvas({});
+    defined(root.parentElement).setAttribute("role", "dialog");
+    defined(root.querySelector(".vue-flow__pane")).dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true }),
+    );
+    expect(document.activeElement).toBe(root);
+    root.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
+    expect(deleted).toEqual([["users"]]);
+  });
 });

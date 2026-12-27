@@ -283,6 +283,68 @@ it("dates the page's last update from its refetches", async () => {
   expect(live.lastUpdatedAt.value).toBe(before + 4000);
 });
 
+it("keeps the date of its last read when it resumes with the stream down (fails when a resume that read nothing counts as a read)", () => {
+  const live = installLive(MAX_RATE_SECONDS);
+  live.setStreamConnected(false);
+  const before = live.lastUpdatedAt.value;
+  live.setHidden(true);
+  vi.advanceTimersByTime(60_000);
+  live.setHidden(false);
+  expect(live.lastUpdatedAt.value).toBe(before);
+});
+
+const DAY_MS = 86_400_000;
+const SLOW_RATE_MS = 60_000;
+
+/** A page with a rate over a week or more only, its stream down. */
+function pollingOverLongPeriods() {
+  const poll = vi.fn();
+  const live = createPageLiveController(
+    PAGE,
+    { slowRateAfter: { period: "7d", maxRate: SLOW_RATE_MS / 1000 } },
+    { poll },
+  );
+  controllers.push(live);
+  live.setStreamConnected(false);
+  const selector = Symbol("period");
+  return {
+    poll,
+    show: (days: number | null) =>
+      live.reportPeriodSpan(selector, days === null ? null : days * DAY_MS),
+  };
+}
+
+it.each([
+  ["a shorter period", 1],
+  ["the end of its period selector", null],
+])(
+  "stops polling once %s leaves it without a rate (fails when the next poll waits 0 ms, over and over)",
+  async (_change, days) => {
+    const { poll, show } = pollingOverLongPeriods();
+    show(30);
+    await vi.advanceTimersByTimeAsync(SLOW_RATE_MS);
+    expect(poll).toHaveBeenCalledTimes(1);
+    show(days);
+    for (let tick = 0; tick < 5; tick++) {
+      await vi.advanceTimersByTimeAsync(SLOW_RATE_MS);
+    }
+    expect(poll).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("starts polling once a longer period gives it a rate, and keeps its clock over the next change (fails when only the stream starts the clock, or a new span restarts it)", async () => {
+  const { poll, show } = pollingOverLongPeriods();
+  show(1);
+  await vi.advanceTimersByTimeAsync(SLOW_RATE_MS);
+  expect(poll).not.toHaveBeenCalled();
+  show(30);
+  await vi.advanceTimersByTimeAsync(SLOW_RATE_MS / 2);
+  show(null);
+  show(60);
+  await vi.advanceTimersByTimeAsync(SLOW_RATE_MS / 2);
+  expect(poll).toHaveBeenCalledTimes(1);
+});
+
 it("remembers the choice per page in the browser", () => {
   installLive().pause();
   expect(createPageLiveController(PAGE, {}).isPaused.value).toBe(true);

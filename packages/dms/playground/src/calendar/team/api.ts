@@ -45,16 +45,17 @@ const CLOSES = minutesOf(TEAM_DAY_END);
 function endsAfterClosing(event: CalendarEvent): boolean {
   if (!event.end) return false;
   const nextDay = dayOf(event.end) !== dayOf(event.start);
-  return nextDay
-    ? minutesOfDay(event.end) > 0
-    : minutesOfDay(event.end) > CLOSES;
+  return nextDay || minutesOfDay(event.end) > CLOSES;
 }
 
 function final(message: string, field: string): CalendarRefusal {
   return { message, field, retryable: false };
 }
 
-function refuseMeeting(event: CalendarEvent): CalendarRefusal | undefined {
+/** Why a meeting may not be written: it has a title, and it takes place in office hours. */
+export function refuseMeeting(
+  event: CalendarEvent,
+): CalendarRefusal | undefined {
   if (!event.title.trim()) return final("Give the meeting a title.", "title");
   if (event.allDay || isDayKey(event.start)) return undefined;
   if (event.end && Date.parse(event.end) <= Date.parse(event.start)) {

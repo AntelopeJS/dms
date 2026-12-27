@@ -30,7 +30,7 @@ const model = defineModel<
   Record<string, KeyValueRow["value"]> | null | undefined
 >();
 const { t } = useI18n();
-const { report } = useControlError();
+const { message, report } = useControlError();
 
 const columns = computed(() => keyValueColumns(props, t));
 
@@ -38,9 +38,11 @@ const rows = ref<KeyValueRow[]>(keyValueRows(model.value, props.toggleable));
 let emitted = JSON.stringify(model.value ?? {});
 
 watch(model, (value) => {
-  if (JSON.stringify(value ?? {}) === emitted) return;
+  const next = JSON.stringify(value ?? {});
+  if (next === emitted && !message.value) return;
   rows.value = keyValueRows(value, props.toggleable);
-  emitted = JSON.stringify(value ?? {});
+  emitted = next;
+  report(undefined);
 });
 
 function onRows(next: KeyValueRow[] | null | undefined): void {

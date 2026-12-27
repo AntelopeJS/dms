@@ -64,6 +64,8 @@ export interface EditAsMockupOptions {
   digest?: SpecDigest;
   /** Reaches the page of this mockup converted from the live page, never another mockup. */
   mockup?: MockupName;
+  /** With `mockup`, the id of its page to reach, when several are converted from the live page: the first by default. */
+  page?: string;
   /**
    * Converts the page into this existing mockup, at its real place, instead
    * of the page's own mockup; refused when the mockup already holds it,
@@ -188,18 +190,24 @@ export function mockupUrl(name: MockupName, page: string): string {
 }
 
 /**
- * The page of `spec` converted from `ref`, read loosely: a hand edit that
- * breaks the schema elsewhere in the file does not unlink it.
+ * The page of `spec` converted from `ref`, the one of id `pageId` when given,
+ * read loosely: a hand edit that breaks the schema elsewhere in the file does
+ * not unlink it.
  */
 function linkedPageOf(
   spec: JsonObject | undefined,
   ref: string,
+  pageId?: string,
 ): { index: number; id: string; version: string } | undefined {
   const read = specPagesSchema.safeParse(spec);
   if (!read.success) return undefined;
   for (const [index, entry] of read.data.pages.entries()) {
     const page = linkedPageSchema.safeParse(entry);
-    if (page.success && page.data.livePage.ref === ref) {
+    if (
+      page.success &&
+      page.data.livePage.ref === ref &&
+      (pageId === undefined || page.data.id === pageId)
+    ) {
       return { index, id: page.data.id, version: page.data.livePage.version };
     }
   }
@@ -227,10 +235,11 @@ async function linkedSlot(
   mockupsDir: string,
   name: MockupName,
   ref: string,
+  pageId?: string,
 ): Promise<Slot | undefined> {
   const source = await readSpecSource(mockupsDir, name);
   if (!source) return { kind: "free", name };
-  const linked = linkedPageOf(source.spec, ref);
+  const linked = linkedPageOf(source.spec, ref, pageId);
   if (!linked) return undefined;
   const spec = specSchema.safeParse(source.spec);
   return {
@@ -243,14 +252,14 @@ async function linkedSlot(
   };
 }
 
-/** The slot a conversion writes: the page of `options.mockup` linked to `ref`, else the page's own mockup. */
+/** The slot a conversion writes: the page of `mockup` linked to `ref`, `page` when given, else the page's own mockup. */
 async function targetSlot(
   mockupsDir: string,
   ref: string,
-  mockup: MockupName | undefined,
+  { mockup, page }: Pick<EditAsMockupOptions, "mockup" | "page">,
 ): Promise<Slot | Failure> {
   if (mockup === undefined) return slotFor(mockupsDir, ref);
-  const slot = await linkedSlot(mockupsDir, mockup, ref);
+  const slot = await linkedSlot(mockupsDir, mockup, ref, page);
   return slot?.kind === "linked"
     ? slot
     : failure("not_found", `the mockup ${mockup} has no page linked to ${ref}`);
@@ -377,7 +386,7 @@ async function convertLivePage(
   if (options.into !== undefined) {
     return convertInto(mockupsDir, options.into, structure, options, pages);
   }
-  const slot = await targetSlot(mockupsDir, structure.page.ref, options.mockup);
+  const slot = await targetSlot(mockupsDir, structure.page.ref, options);
   if ("ok" in slot) return slot;
   const pageId = slot.kind === "linked" ? slot.page.id : slot.name;
   const opened = {

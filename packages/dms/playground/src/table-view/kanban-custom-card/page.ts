@@ -1,5 +1,6 @@
 import {
   Controller,
+  HTTPResult,
   Parameter,
   Post,
   type QueryValue,
@@ -8,30 +9,30 @@ import {
   DataController,
   RegisterDataController,
 } from "@antelopejs/interface-data-api";
+import { Model } from "@antelopejs/interface-database-decorators";
+import type { User } from "@antelopejs/interface-dms/auth/db";
+import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import { tableViewCategory } from "../category";
 import { taskDataAPI } from "../data-api";
-import { Task } from "../database";
+import { Task, TaskModel } from "../database";
 import { demoFormPages } from "../form-texts";
 import { demoGuide } from "../guide";
+import { tableAction } from "../table-action";
 import { queryText } from "../../query-text";
+
+const HTTP_NOT_FOUND = 404;
+const JSON_TYPE = "application/json";
 
 @RegisterDataController()
 class kanbanCardTaskDataAPI extends DataController(
   Task,
   {},
   Controller("/api/tasks/kanban-custom-card", taskDataAPI),
-) {
-  /** The cards' "Start" button: a custom row action the card places itself. */
-  @Post("start")
-  async start(@Parameter("id", "query") id: QueryValue) {
-    await this.model.update(queryText(id) ?? "", { status: "in_progress" });
-    return { ok: true };
-  }
-}
+) {}
 
 @RegisterPage()
 export class PageTableViewKanbanCustomCard extends PageController(
@@ -78,6 +79,7 @@ export class PageTableViewKanbanCustomCard extends PageController(
           id: "start",
           label: "Start",
           icon: "i-ph-play",
+          permission: "edit",
           rule: { field: "status", equals: "pending" },
           target: {
             type: "api",
@@ -93,4 +95,31 @@ export class PageTableViewKanbanCustomCard extends PageController(
     displays: [{ id: "cards" }],
     defaultDisplay: "kanban",
   });
+}
+
+const editTasks = tableAction(PageTableViewKanbanCustomCard.table, "edit");
+
+/** The cards' "Start" button: a custom row action the card places itself. */
+export class KanbanCardActionsController extends Controller(
+  "/api/tasks/kanban-custom-card",
+) {
+  @Model(TaskModel)
+  declare model: TaskModel;
+
+  @Post("start")
+  async start(
+    @Parameter("id", "query") id: QueryValue,
+    @AuthUserWithPermission(editTasks) _user: User,
+  ) {
+    const task = await this.model.get(queryText(id) ?? "");
+    if (!task) {
+      throw new HTTPResult(
+        HTTP_NOT_FOUND,
+        JSON.stringify({ message: "Task not found" }),
+        JSON_TYPE,
+      );
+    }
+    await this.model.update(task._id, { status: "in_progress" });
+    return { ok: true };
+  }
 }

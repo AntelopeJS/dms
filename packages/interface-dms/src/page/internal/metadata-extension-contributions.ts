@@ -7,15 +7,25 @@ import { collectExtensionErrors } from "./extension-validation";
 import { metadataOwner } from "./metadata-owner";
 import { runAsPageExtensionOwner } from "./registry";
 
-/** @internal */
+/**
+ * Drops the extensions `infos` no longer holds. Each one frees its keys, so the
+ * extensions refused before are forgotten and tried again.
+ *
+ * @internal
+ */
 export function removeStaleExtensions(
   page: PageMetadata,
   infos: PageExtensionInfo[],
 ): void {
   const owner = metadataOwner(page);
   const desired = new Set(infos);
-  for (const info of owner.extensionEntries.keys()) {
-    if (!desired.has(info)) owner.drop(info);
+  const stale = [...owner.extensionEntries.keys()].filter(
+    (info) => !desired.has(info),
+  );
+  if (stale.length === 0) return;
+  for (const info of stale) owner.drop(info);
+  for (const [info, entries] of owner.extensionEntries) {
+    if (entries.length === 0) owner.extensionEntries.delete(info);
   }
 }
 

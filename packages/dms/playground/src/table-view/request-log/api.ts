@@ -6,6 +6,8 @@ import {
   Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { Tone } from "@antelopejs/interface-dms/base/types/tone";
 import {
   REQUEST_LOG_ENTRIES,
@@ -36,7 +38,6 @@ const HTTP_CLASS_SIZE = 100;
 const SLOW_REQUEST_MS = 600;
 const DEFAULT_PAGE_SIZE = 20;
 const FILTER_PREFIX = "filter_";
-const FILTERABLE_FIELDS: SortableField[] = ["method", "status"];
 const SORTABLE_FIELDS: SortableField[] = [
   "method",
   "path",
@@ -56,20 +57,39 @@ type FilterMode = (
   expected: string,
 ) => boolean;
 
-const FILTER_MODES = {
+/** The modes of a `SelectType` column. Every request has a method and a status. */
+const CHOICE_MODES = {
   is: (value, expected) => String(value) === expected,
-  greater_than_or_equal_to: (value, expected) =>
-    Number(value) >= Number(expected),
+  is_not: (value, expected) => String(value) !== expected,
+  is_empty: () => false,
+  is_not_empty: () => true,
 } satisfies Record<string, FilterMode>;
 
-function columnFilter(field: SortableField): QueryFilter {
+/** The modes of a `NumberType` column. */
+const NUMBER_MODES = {
+  ...CHOICE_MODES,
+  greater_than: (value, expected) => Number(value) > Number(expected),
+  greater_than_or_equal_to: (value, expected) =>
+    Number(value) >= Number(expected),
+  less_than: (value, expected) => Number(value) < Number(expected),
+  less_than_or_equal_to: (value, expected) => Number(value) <= Number(expected),
+} satisfies Record<string, FilterMode>;
+
+/** Keeps the rows that pass every filter of the column: a tab and the user may each send one. */
+function columnFilter(
+  field: SortableField,
+  modes: Record<string, FilterMode>,
+): QueryFilter {
   return (query) => {
-    const raw = query.get(`${FILTER_PREFIX}${field}`);
-    if (!raw) return undefined;
-    const separator = raw.indexOf(":");
-    const compare = ownEntry(FILTER_MODES, raw.slice(0, separator));
-    const expected = raw.slice(separator + 1);
-    return compare ? (entry) => compare(entry[field], expected) : undefined;
+    const filters = query
+      .getAll(`${FILTER_PREFIX}${field}`)
+      .flatMap((raw): EntryFilter[] => {
+        const separator = raw.indexOf(":");
+        const compare = ownEntry(modes, raw.slice(0, separator));
+        const expected = raw.slice(separator + 1);
+        return compare ? [(entry) => compare(entry[field], expected)] : [];
+      });
+    return (entry) => filters.every((filter) => filter(entry));
   };
 }
 
@@ -93,7 +113,8 @@ const heldFilter: QueryFilter = (query) => {
 };
 
 const QUERY_FILTERS: QueryFilter[] = [
-  ...FILTERABLE_FIELDS.map(columnFilter),
+  columnFilter("method", CHOICE_MODES),
+  columnFilter("status", NUMBER_MODES),
   searchFilter,
   periodFilter,
   heldFilter,
@@ -154,6 +175,9 @@ function serve(entry: RequestLogEntry): ServedRequest {
 export class RequestLogServerController extends Controller(
   "/api/playground/request-log-server",
 ) {
+  @AuthUser()
+  declare user: User;
+
   @Get("/")
   list(@Context() ctx: RequestContext) {
     const query = ctx.url.searchParams;

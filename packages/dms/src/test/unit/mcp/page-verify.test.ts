@@ -77,6 +77,24 @@ function findsPages(): void {
     );
   });
 
+  it("takes the page registered at the route asked over one with a parameter there, as the dashboard does (fails when the first page that matches wins)", () => {
+    const added = ["sales/orders/:id", "sales/orders/new"];
+    try {
+      for (const fullSlug of added) {
+        delete pagesBySlug[ORDER_SLUG];
+        pagesBySlug[fullSlug] = { ...orderPage(), fullSlug, fullId: fullSlug };
+      }
+      expect(resolvePage("/sales/orders/new")?.info.fullSlug).to.equal(
+        "sales/orders/new",
+      );
+      expect(resolvePage("/sales/orders/7")?.info.fullSlug).to.equal(
+        "sales/orders/:id",
+      );
+    } finally {
+      for (const slug of added) delete pagesBySlug[slug];
+    }
+  });
+
   it("finds a page by its full id, and none for a route no page serves", () => {
     pagesBySlug[ORDER_SLUG] = orderPage();
     expect(resolvePage("sales.order")?.info.fullSlug).to.equal(ORDER_SLUG);

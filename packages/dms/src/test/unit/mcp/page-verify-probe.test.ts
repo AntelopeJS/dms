@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { JSDOM } from "jsdom";
 import { probePage } from "../../../mcp/page-verify";
+import { domPage } from "../../helpers/dom-page";
 
 const installed: string[] = [];
 
@@ -121,5 +122,29 @@ describe("[unit] mcp page_verify probe", () => {
       { path: "loyalty", builtBy: "ShopLoyaltyBanner", issue: undefined },
       { path: "banner", builtBy: undefined, issue: "unknown_component" },
     ]);
+  });
+
+  it("measures the width the panel around the page scrolls over, since the dashboard's window never scrolls (fails when a page wider than its panel reads as fitting)", async () => {
+    const WIDTH = 390;
+    const inPanel = (contentWidth: number) =>
+      domPage({
+        content: "wide",
+        run(document) {
+          const main = document.querySelector("main");
+          const panel = document.createElement("div");
+          panel.style.overflowX = "auto";
+          Object.defineProperties(panel, {
+            scrollWidth: { value: contentWidth },
+            clientWidth: { value: WIDTH },
+          });
+          main?.replaceWith(panel);
+          if (main) panel.append(main);
+        },
+      });
+
+    const wide = await probePage(inPanel(WIDTH + 510));
+    expect(wide.documentWidth - wide.viewportWidth).to.equal(510);
+    const fits = await probePage(inPanel(WIDTH));
+    expect(fits.documentWidth).to.equal(fits.viewportWidth);
   });
 });

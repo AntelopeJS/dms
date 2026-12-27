@@ -20,7 +20,7 @@ export const SYSTEM_FEATURES: PlaygroundFeature[] = [
     feature: "A notification delivered once per key",
     api: "toUser(id, { idempotencyKey })",
     demo: "/notification/notification-test",
-    since: "v0.7.15",
+    since: "0.7.15",
   },
   {
     area: AREA,
@@ -99,7 +99,7 @@ export const SYSTEM_FEATURES: PlaygroundFeature[] = [
     feature: "A webhook reachable without a session",
     api: "AddFrontendModule({ publicEndpoints })",
     demo: "/hooks",
-    since: "v0.7.15",
+    since: "0.7.15",
   },
   {
     area: AREA,
@@ -124,14 +124,14 @@ export const SYSTEM_FEATURES: PlaygroundFeature[] = [
     feature: "The API and client base URLs",
     api: "GetApiBaseUrl() / GetClientBaseUrl()",
     demo: "/permissions",
-    since: "v0.7.10",
+    since: "0.7.10",
   },
   {
     area: AREA,
     feature: "The client address of a request",
     api: "getClientIp(ctx)",
     demo: "/permissions",
-    since: "v0.7.14",
+    since: "0.7.14",
   },
   {
     area: AREA,
@@ -162,7 +162,7 @@ export const SYSTEM_FEATURES: PlaygroundFeature[] = [
     feature: "The DMS email layout without heading divider",
     api: '<EmailLayout :divider="false" public-logo-only>',
     demo: "/emails",
-    since: "v0.7.15",
+    since: "0.7.15",
   },
   {
     area: AREA,

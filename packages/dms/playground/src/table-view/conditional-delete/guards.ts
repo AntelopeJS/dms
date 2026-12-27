@@ -29,13 +29,13 @@ export function assertNameLength(name: Task["name"] | undefined): void {
   }
 }
 
-/** `new`: a due date already past is refused under its field. */
+/** `new`: a due date before today, in UTC as the date picker writes it, is refused under its field. */
 export function assertDueDateAhead(
   dueDate?: ConstructorParameters<typeof Date>[0],
 ): void {
   if (!dueDate) return;
-  const due = new Date(dueDate);
-  if (due.getTime() < Date.now()) {
+  const today = new Date().setUTCHours(0, 0, 0, 0);
+  if (new Date(dueDate).getTime() < today) {
     throw refuse(HTTP_BAD_REQUEST, "The due date is already past", "due_date");
   }
 }

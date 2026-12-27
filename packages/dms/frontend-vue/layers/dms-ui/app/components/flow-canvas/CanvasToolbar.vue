@@ -13,18 +13,21 @@ import { useCanvasKeyLabels } from "./useCanvasKeyLabels";
  * as chosen while Space is held. The toolbar is not the canvas: it is marked
  * so a wheel, a drag or a pinch over it moves nothing.
  */
-const props = defineProps<{
-  /** What the zoom buttons read and drive. */
-  camera: CanvasZoomControls;
-  /** Whether the Hand is on: chosen, or Space held. */
-  isHand: boolean;
-  /** Whether there is something to undo; undo and redo show only when this or `canRedo` is given. */
-  canUndo?: boolean;
-  /** Whether there is something to redo. */
-  canRedo?: boolean;
-  /** What the fit button is named; fits the view by default. */
-  fitLabel?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** What the zoom buttons read and drive. */
+    camera: CanvasZoomControls;
+    /** Whether the Hand is on: chosen, or Space held. */
+    isHand: boolean;
+    /** Whether there is something to undo; undo and redo show only when this or `canRedo` is given. */
+    canUndo?: boolean;
+    /** Whether there is something to redo. */
+    canRedo?: boolean;
+    /** What the fit button is named; fits the view by default. */
+    fitLabel?: string;
+  }>(),
+  { canUndo: undefined, canRedo: undefined, fitLabel: undefined },
+);
 /** The chosen tool, undefined while a tool of the slot, such as Comment, is armed. */
 const tool = defineModel<CanvasToolName | undefined>("tool", {
   required: true,

@@ -91,6 +91,7 @@ const pointer = (type: string, { x, pointerType = "mouse" }: PointerInit) =>
     pointerId: 1,
     pointerType,
     button: 0,
+    buttons: type === "pointerup" ? 0 : 1,
     clientX: x,
   });
 

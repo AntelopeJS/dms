@@ -28,7 +28,10 @@ import {
   summarizeModules,
   type ModuleSortMode,
 } from "../build/utils/modules-catalog";
-import { storeOpenTarget } from "../build/utils/module-store-catalog";
+import {
+  storeOpenTarget,
+  updatableModuleIds,
+} from "../build/utils/module-store-catalog";
 import { useInstalledModules } from "../composables/page/useInstalledModules";
 import { useModuleStore } from "../composables/page/useModuleStore";
 import { useModuleStoreActions } from "../composables/page/useModuleStoreActions";
@@ -125,7 +128,9 @@ const { storeModules, modules } = useInstalledModules(
 const storeEntries = computed(
   () => new Map(storeModules.value.map((entry) => [entry.id, entry])),
 );
-const summary = computed(() => summarizeModules(modules.value));
+const summary = computed(() =>
+  summarizeModules(modules.value, updatableModuleIds(storeModules.value)),
+);
 
 const visitedAt = computed(
   () =>

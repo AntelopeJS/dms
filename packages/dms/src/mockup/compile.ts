@@ -32,7 +32,7 @@ import type {
   MockupState,
   MockupTenant,
 } from "./model";
-import { pageGraph } from "./page-links";
+import { type LinkScope, pageGraph, sketchLinks } from "./page-links";
 import { leadOf, parentsAtLeads, placePages } from "./places";
 import { type ChromeScope, compileDock, compileTopBar } from "./chrome";
 import { compileSidebar } from "./sidebar";
@@ -105,6 +105,7 @@ export function openOracle(
         warnings: [],
         name,
         pageId,
+        hostId: pageId,
         fixtures,
         pages: new Map([[pageId, {}]]),
         links: new Set(),
@@ -217,16 +218,31 @@ export function compileSpec(
   );
   const catalog = readCatalog();
   const issues: MockupIssue[] = [];
+  const warnings: MockupWarning[] = [];
+  const graph = pageGraph(entries.map((entry) => leadOf(entry)));
+  const targets: LinkScope = {
+    name,
+    pageId: "",
+    issues,
+    pages: graph,
+    links: new Set(),
+  };
+  const chrome: ChromeScope = {
+    issues,
+    targets,
+    links: sketchLinks(targets),
+    drawn: vocabularyReader({ warnings, vocabulary }),
+  };
   const scope: SpecScope = {
     catalog,
     definitions,
     used: new Set(),
     vocabulary,
     issues,
-    warnings: [],
+    warnings,
     name,
-    layouts: compileLayouts(spec.layouts ?? [], issues),
-    graph: pageGraph(entries.map((entry) => leadOf(entry))),
+    layouts: compileLayouts(spec.layouts ?? [], chrome),
+    graph,
     fixtures,
     live,
     generated: [],
@@ -239,16 +255,10 @@ export function compileSpec(
   const compiled = entries.map((entry) => compileEntry(entry, scope));
   compiled.push(...scope.generated);
   const entities = compileEntities(spec);
-  const chrome: ChromeScope = {
-    name,
-    graph: scope.graph,
-    issues: scope.issues,
-    read: vocabularyReader(scope),
-  };
   return {
     title: spec.title,
     categories: spec.categories,
-    ...compileSidebar(spec.sidebar, scope.issues, vocabularyReader(scope)),
+    ...compileSidebar(spec.sidebar, chrome),
     ...(spec.topBar &&
       spec.topBar.actions.length > 0 && {
         topBar: compileTopBar(spec.topBar, chrome),

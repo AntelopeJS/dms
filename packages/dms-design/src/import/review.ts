@@ -1,8 +1,9 @@
 import { ROLES, type Role } from "../axes";
 import type { ColorValue } from "../color";
+import { isKeywordFamily } from "../css-values";
 import { toOklch } from "../oklch";
 import { generatePalette, type PaletteStep } from "../palette";
-import { FALLBACK_NOTE } from "./css-text";
+import type { TypedValue } from "../token-values";
 import {
   CONTEXT_FALLBACKS,
   IMPORT_CONTEXTS,
@@ -50,7 +51,6 @@ export interface ImportSummary {
 
 const SEED_CONTEXTS: readonly ImportContext[] = [
   "light",
-  "base",
   "dark",
   "light-increased",
   "dark-increased",
@@ -63,25 +63,42 @@ class Rows {
     this.#rows = new Map(rows.map((row) => [row.id, row]));
   }
 
-  color(id: string, context: ImportContext, hops = 0): ColorValue | undefined {
+  literal(
+    id: string,
+    context: ImportContext,
+    hops = 0,
+  ): TypedValue | undefined {
     const row = this.#rows.get(id);
     if (row === undefined || hops > MAX_DEPTH) return undefined;
     for (const fallback of CONTEXT_FALLBACKS[context]) {
       const value = row.values[fallback];
       if (value === undefined) continue;
-      if (value.kind === "alias")
-        return this.color(value.row, context, hops + 1);
-      return value.value.type === "color" ? value.value.value : undefined;
+      return value.kind === "alias"
+        ? this.literal(value.row, context, hops + 1)
+        : value.value;
     }
     return undefined;
   }
 
+  color(id: string, context: ImportContext): ColorValue | undefined {
+    const value = this.literal(id, context);
+    return value?.type === "color" ? value.value : undefined;
+  }
+
+  asksForFont(id: string): boolean {
+    return IMPORT_CONTEXTS.some((context) => {
+      const value = this.literal(id, context);
+      return (
+        value?.type === "fontFamily" &&
+        value.value.slice(0, 1).some((family) => !isKeywordFamily(family))
+      );
+    });
+  }
+
   seed(id: string): ColorValue | undefined {
-    const row = this.#rows.get(id);
-    const context = SEED_CONTEXTS.find(
-      (each) => row?.values[each] !== undefined,
+    return SEED_CONTEXTS.map((context) => this.color(id, context)).find(
+      (color) => color !== undefined,
     );
-    return context === undefined ? undefined : this.color(id, context);
   }
 }
 
@@ -109,8 +126,7 @@ function rowWarnings(proposal: ImportProposal, rows: Rows): ImportWarning[] {
   return proposal.rows.flatMap((row): ImportWarning[] => {
     const target = row.target;
     if (target?.kind !== "token") return [];
-    if (row.notes.includes(FALLBACK_NOTE))
-      return [{ kind: "font-files", row: row.id }];
+    if (rows.asksForFont(row.id)) return [{ kind: "font-files", row: row.id }];
     const translucent =
       row.type === "color" &&
       target.path.startsWith("ui.text") &&

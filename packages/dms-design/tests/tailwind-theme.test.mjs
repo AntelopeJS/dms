@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
-import { srgb, tokensDesign } from "./helpers/designs.mjs";
+import { blockOf, srgb, tokensDesign } from "./helpers/designs.mjs";
 import { tailwindBuild } from "./helpers/tailwind.mjs";
 
 /**
@@ -173,4 +173,32 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives the class
   const own = await tailwindBuild(tailwindTheme, scale);
   const plain = await tailwindBuild("", scale);
   assert.equal(own, plain);
+});
+
+await test("a token Tailwind declares, set in light alone, keeps Tailwind's value in dark, as resolved holds it, and one set in dark alone writes nothing in light; a compiler that leaves Tailwind's value out of .dark shows the light one there and fails it", () => {
+  const dms = dmsDefaultDesign();
+  const compiled = (/** @type {"light" | "dark"} */ theme) =>
+    compileDesign(
+      [
+        ...dms.sources,
+        tokensDesign({
+          [theme]: {
+            color: {
+              zinc: { 900: { $type: "color", $value: srgb("#ff0000") } },
+            },
+          },
+        }),
+      ],
+      dms,
+    );
+  const variable = "--color-zinc-900";
+  const light = compiled("light");
+  assert.equal(blockOf(light.css, ":root").get(variable), "#ff0000");
+  assert.equal(
+    blockOf(light.css, ".dark").get(variable),
+    "oklch(0.21 0.006 285.885)",
+  );
+  const dark = compiled("dark");
+  assert.equal(blockOf(dark.css, ":root").get(variable), undefined);
+  assert.equal(blockOf(dark.css, ".dark").get(variable), "#ff0000");
 });

@@ -65,7 +65,14 @@ export function registerTableViewCustomTopics(
 async function dispatchRealtimeMutation(
   context: RealtimeMutationContext,
 ): Promise<void> {
-  await internal.PublishMutation(context);
+  try {
+    await internal.PublishMutation(context);
+  } catch (error) {
+    Logging.Error(
+      `[DMS] Realtime mutation of '${context.controllerLocation}' could not be published:`,
+      error,
+    );
+  }
   for (const listener of realtimeMutationListeners.values()) {
     try {
       await listener(context);
@@ -187,6 +194,8 @@ export const reportsNoChange = (result: unknown): boolean => {
 interface MutationConfig<P> {
   eventType: RealtimeMutationEventType;
   extractIds: IdExtractor<P>;
+  /** The route answers how many rows it changed, not a row. */
+  counted?: boolean;
 }
 
 type RealtimeController = {
@@ -234,9 +243,7 @@ export function withRealtimeMutation<O, R, P, B>(
         answeredIds(result, idKey),
       );
       if (ids.length === 0 && config.eventType !== "created") return result;
-      if (config.eventType !== "created" && reportsNoChange(result)) {
-        return result;
-      }
+      if (config.counted && reportsNoChange(result)) return result;
       await dispatchRealtimeMutation({
         controllerLocation: getControllerLocation(this),
         rowIdKey: idKey,
@@ -301,14 +308,21 @@ export function withPresenceAcquire<O, R, P extends { id?: string }>(
       }
       if (!params.id) return result;
       const meta = getTableViewMetaFor(this);
-      await internal.AcquirePresence({
-        controllerLocation: getControllerLocation(this),
-        rowIdKey: meta.options.rowIdKey || "_id",
-        sessionId,
-        rowId: params.id,
-        actor: { id: user._id, displayName: user.name || user.email },
-        tenantId: realtimeTenantOf(this, ctx),
-      });
+      try {
+        await internal.AcquirePresence({
+          controllerLocation: getControllerLocation(this),
+          rowIdKey: meta.options.rowIdKey || "_id",
+          sessionId,
+          rowId: params.id,
+          actor: { id: user._id, displayName: user.name || user.email },
+          tenantId: realtimeTenantOf(this, ctx),
+        });
+      } catch (error) {
+        Logging.Error(
+          `[DMS] Realtime presence on '${getControllerLocation(this)}' could not be acquired:`,
+          error,
+        );
+      }
       return result;
     },
   };

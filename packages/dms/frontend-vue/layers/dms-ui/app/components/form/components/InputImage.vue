@@ -100,10 +100,15 @@ const initializeFromModelValue = () => {
 
 initializeFromModelValue();
 
+const isUploading = (item: GalleryItem): boolean => item.status === "uploading";
+
 watch(
   () => props.modelValue,
-  (value) => {
-    if (valueSignature(toValueArray(value)) === currentSignature()) return;
+  (value, previous) => {
+    const signature = valueSignature(toValueArray(value));
+    if (signature === currentSignature()) return;
+    const isReread = signature === valueSignature(toValueArray(previous));
+    if (isReread && items.value.some(isUploading)) return;
     initializeFromModelValue();
   },
 );
@@ -178,6 +183,9 @@ const prepareUploadFile = (file: File): Promise<File> =>
     ? resizeImageToBounds(file, props.resize)
     : Promise.resolve(file);
 
+const isListed = (item: GalleryItem): boolean =>
+  items.value.some((candidate) => candidate.id === item.id);
+
 const runUpload = async (item: GalleryItem) => {
   if (!item.file) return;
 
@@ -206,6 +214,7 @@ const runUpload = async (item: GalleryItem) => {
       item.progress = progress;
     });
 
+    if (!isListed(item)) return;
     item.key = presign.resourceKey;
     item.status = "done";
     item.progress = 100;
@@ -327,6 +336,8 @@ const removeItem = (id: string) => {
   releaseItem(item);
   items.value = items.value.filter((candidate) => candidate.id !== id);
   if (detailItemId.value === id) detailItemId.value = null;
+  const isFailedAddition = props.multiple && !item.key;
+  if (isFailedAddition) return;
   ensurePrincipal();
   emitValue();
 };

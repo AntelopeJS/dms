@@ -2,6 +2,7 @@
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AuditEventDrawer from "../layers/dms-layout/app/entries/components/pages/settings/audit/AuditEventDrawer";
+import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 
 let app: App | undefined;
 
@@ -16,6 +17,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setRegionalPreferencesSource(() => ({}));
   app?.unmount();
   app = undefined;
   vi.unstubAllGlobals();
@@ -41,6 +43,7 @@ interface DrawerChange {
 /** The fields of an audit log row the drawer reads. */
 interface DrawerRow {
   action?: string;
+  at?: string;
   tableTitle?: string;
   recordId?: string;
   recordUrl?: string;
@@ -132,6 +135,15 @@ it("titles a delete's values as the values at deletion, each shown once, dates w
   expect(dueDate?.[2]).not.toContain("T22:27");
   expect(dueDate?.[2]).toContain("2026");
   expect(dueDate?.[3]).toBeUndefined();
+});
+
+it("writes the time in the reader's zone and clock, as the table does", async () => {
+  setRegionalPreferencesSource(() => ({
+    timeZone: "Asia/Tokyo",
+    timeFormat: "h12",
+  }));
+  const host = await mount({ at: "2026-10-06T20:30:00.000Z", changes: [] });
+  expect(host.textContent).toMatch(/7 Oct 2026, 0?5:30:00.am/);
 });
 
 it("links to the record only when the page that wrote it is known", async () => {

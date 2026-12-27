@@ -1,5 +1,6 @@
 export type WiringReason =
   | "data"
+  | "link"
   | "custom-component"
   | "built-by"
   | "table"
@@ -16,6 +17,7 @@ export type WiringReason =
 /** What each wiring reason asks of whoever builds the rest, as the tool describes it. */
 export const WIRING_REASONS: Readonly<Record<WiringReason, string>> = {
   data: "it reads data the live page does not serve: a fixture: reference standing for none of the page's liveRoutes, or a static* option its live block lacks. Wire it to a route or a query.",
+  link: "an option links to a page of the mockup, page:<id>, which the live page has no such address for. Write the path of the live page that spec page is built into.",
   "custom-component":
     "a New component sketch that is new, edited, or put in place of a block. Build it as a custom component, or with blocks.",
   "built-by":

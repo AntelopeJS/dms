@@ -114,4 +114,58 @@ describe("[unit] interfaces/dms-base/form-fallback-locale — the fallback langu
     );
     expect(schema.safeParse(null).success).to.equal(true);
   });
+
+  it("accepts a language left blank whatever the type, and still reports a bad one with the type's own message (fails when a blank language goes through the type's schema)", () => {
+    const types = {
+      "https://example.com": new DefaultDataTypes.UrlType(),
+      "ana@example.com": new DefaultDataTypes.EmailType(),
+      abcd: new DefaultDataTypes.StringType({ minLength: 3 }),
+    };
+    for (const [valid, type] of Object.entries(types)) {
+      const schema = adaptFieldValidationSchema(type.getValidation(), {
+        localized: true,
+        fallbackLocale: "en",
+      });
+      expect(schema.safeParse({ en: valid, fr: "" }).success).to.equal(true);
+      const refused = schema.safeParse({ en: valid, fr: "x" });
+      expect(refused.error?.issues.map(({ path }) => path)).to.deep.equal([
+        ["fr"],
+      ]);
+      expect(refused.error?.issues[0]?.message).to.equal(
+        type.getValidation().safeParse("x").error?.issues[0]?.message,
+      );
+    }
+  });
+
+  it("refuses a required value that holds nothing: no language, or a file without a key (fails when only a text and a list are checked)", async () => {
+    const required = { required: true } as const;
+    const localized = adaptFieldValidationSchema(z.string(), {
+      ...required,
+      localized: true,
+    });
+    const file = adaptFieldValidationSchema(
+      new DefaultDataTypes.FileType().getValidation(),
+      required,
+    );
+    const flag = adaptFieldValidationSchema(z.boolean(), required);
+    const passes = (schema: z.ZodTypeAny, values: unknown[]) =>
+      Promise.all(
+        values.map(async (value) => {
+          const { success } = await schema.safeParseAsync(value);
+          return success;
+        }),
+      );
+    expect(
+      await passes(localized, [
+        {},
+        { en: "", fr: " " },
+        { en: "", fr: "Gamme" },
+      ]),
+    ).to.deep.equal([false, false, true]);
+    expect(await passes(file, ["", "uploads/a.pdf"])).to.deep.equal([
+      false,
+      true,
+    ]);
+    expect(await passes(flag, [false, true])).to.deep.equal([true, true]);
+  });
 });

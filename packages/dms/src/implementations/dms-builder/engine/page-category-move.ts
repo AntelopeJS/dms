@@ -1,19 +1,17 @@
+import fs from "node:fs";
 import path from "node:path";
 import type { OpResult } from "@antelopejs/interface-dms-builder";
-import {
-  Node,
-  type SourceFile,
-  type ObjectLiteralExpression,
-  type PropertyAssignment,
-} from "ts-morph";
+import { Node, type SourceFile, type ObjectLiteralExpression } from "ts-morph";
+import { optionMember } from "./constant-value";
 import { ensureNamedImport, relativeModule } from "./emit";
 import { duplicate, notFound, unsupported } from "./ops";
 import { addSortedExport } from "./placement";
-import { getExtendsCall } from "./literals";
+import { getCalleeName, getExtendsCall } from "./literals";
 import { type CategoryRecord, type PageRecord, joinSlug } from "./scan";
 import { findCategoryRecord, findPageRecord } from "./source-index";
 import {
   findImporters,
+  findPageClass,
   getWritableProject,
   pruneUnusedImports,
   referencedImportNames,
@@ -33,6 +31,7 @@ function isDeclaredCategory(
 
 export interface CategoryMove {
   target: DeclaredCategory;
+  pageId: string;
   newRef: string;
   newPath?: string;
 }
@@ -53,10 +52,22 @@ export function planCategoryMove(
   const newRef = joinSlug(target.fullSlug, page.id);
   if (newRef !== ref && findPageRecord(newRef))
     return duplicate<never>(newRef, "page");
+  const move: CategoryMove = { target, pageId: page.id, newRef };
   const wanted = pageDirectoryFor(getWritableProject(), target, page.id);
-  const move: CategoryMove = { target, newRef };
-  if (wanted && wanted !== page.filepath) move.newPath = wanted;
-  return move;
+  if (!wanted || wanted === page.filepath || sharesItsFile(page)) return move;
+  if (fs.existsSync(wanted)) return duplicate<never>(newRef, "page");
+  return { ...move, newPath: wanted };
+}
+
+/** Whether another page is declared in the page's file, which then stays where it is. */
+function sharesItsFile(page: PageRecord): boolean {
+  return page.classNode
+    .getSourceFile()
+    .getClasses()
+    .some((cls) => {
+      const call = cls === page.classNode ? undefined : getExtendsCall(cls);
+      return call !== undefined && getCalleeName(call) === "PageController";
+    });
 }
 
 /**
@@ -98,8 +109,9 @@ export function applyCategoryMove(
     rewireImporters(project, oldPath, newPath, transaction);
   }
   const used = referencedImportNames(file);
-  const property = findCategoryProperty(file, optionsArg);
-  property?.setInitializer(target.importName);
+  const options =
+    file === sourceFile ? optionsArg : pageOptions(file, move.pageId);
+  writeCategory(options, target.importName);
   const specifier = target.importModule.endsWith(".ts")
     ? relativeModule(newPath, target.importModule)
     : target.importModule;
@@ -160,25 +172,26 @@ function rewireImporters(
   addSortedExport(newBarrel, specifier);
 }
 
-/** A moved page is a fresh file, so its options must be located again. */
-function findCategoryProperty(
+/** The options of the page `id` in a file it was moved to, whose nodes are new. */
+function pageOptions(
   file: SourceFile,
-  original: ObjectLiteralExpression,
-): PropertyAssignment | undefined {
-  const options =
-    file.getFilePath() === original.getSourceFile().getFilePath()
-      ? original
-      : findPageOptions(file);
-  const property = options?.getProperty("category");
-  return property && Node.isPropertyAssignment(property) ? property : undefined;
+  id: string,
+): ObjectLiteralExpression | undefined {
+  const cls = findPageClass(file, id);
+  const options = cls && getExtendsCall(cls)?.getArguments()[1];
+  return Node.isObjectLiteralExpression(options) ? options : undefined;
 }
 
-function findPageOptions(
-  file: SourceFile,
-): ObjectLiteralExpression | undefined {
-  for (const cls of file.getClasses()) {
-    const arg = getExtendsCall(cls)?.getArguments()[1];
-    if (arg && Node.isObjectLiteralExpression(arg)) return arg;
+function writeCategory(
+  options: ObjectLiteralExpression | undefined,
+  name: string,
+): void {
+  const member = options && optionMember(options, "category");
+  if (Node.isPropertyAssignment(member)) {
+    member.setInitializer(name);
+  } else if (member) {
+    member.replaceWithText(`category: ${name}`);
+  } else {
+    options?.addPropertyAssignment({ name: "category", initializer: name });
   }
-  return undefined;
 }

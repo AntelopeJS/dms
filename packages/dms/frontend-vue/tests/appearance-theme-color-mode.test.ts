@@ -15,6 +15,7 @@ import {
   useForcedColorMode,
   useForcedColorModeReason,
 } from "../layers/dms-layout/app/composables/general/useForcedColorMode";
+import { providePageHeaderActions } from "../layers/dms-ui/app/composables/layout/usePageHeaderActions";
 import { supportColorModes } from "./fixtures/dms-design";
 
 const colorMode = ref("system");
@@ -122,4 +123,29 @@ describe("the color mode tiles of a design system that supports one mode", () =>
     });
     expect(host.textContent).not.toContain("mode_fixed");
   });
+});
+
+it("says in the page header that changes save instantly, on each visit (fails when only the first visit under a layout says so)", async () => {
+  await import("../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue");
+  const isPageShown = ref(true);
+  const SettingsLayout = defineComponent({
+    setup() {
+      const { actions } = providePageHeaderActions();
+      return () => [
+        h("header", [actions.value?.()]),
+        isPageShown.value ? h(AppearanceTheme) : h("main"),
+      ];
+    },
+  });
+  app = createApp(SettingsLayout);
+  app.component("DmsRadioRow", RadioRow);
+  app.component("UIcon", () => null);
+  app.mount(host);
+  const badge = () => host.querySelector("header [data-instant-save-badge]");
+
+  await vi.waitFor(() => expect(badge()).not.toBeNull());
+  isPageShown.value = false;
+  await vi.waitFor(() => expect(badge()).toBeNull());
+  isPageShown.value = true;
+  await vi.waitFor(() => expect(badge()).not.toBeNull());
 });

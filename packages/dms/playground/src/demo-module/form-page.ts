@@ -3,7 +3,8 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { Form } from "@antelopejs/interface-dms/base/form";
 import { FormPageLayout } from "@antelopejs/interface-dms/base/layouts";
 import { HttpMethod } from "@antelopejs/interface-dms/base/types";
-import { DEMO_CONTACT_API } from "./contact-api";
+
+export const DEMO_CONTACT_API = "/api/demo-module/contact";
 
 @RegisterPage()
 export class DemoModuleFormPage extends PageController(

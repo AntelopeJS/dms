@@ -364,7 +364,7 @@ export class PageTableViewUsers extends PageController(
   });
 }`;
 
-export const RUN_LOCALLY_SAMPLE = `# Needs Node.js 22.18+, pnpm and MongoDB on localhost:27017 (or MONGO_URL)
+export const RUN_LOCALLY_SAMPLE = `# Needs Node.js 24+, pnpm and MongoDB on localhost:27017 (or MONGO_URL)
 git clone https://github.com/AntelopeJS/dms.git
 cd dms
 pnpm install

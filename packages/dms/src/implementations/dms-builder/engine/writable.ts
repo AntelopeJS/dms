@@ -106,6 +106,11 @@ export function refreshFromDisk(project: Project): void {
   }
 }
 
+/** A source's text on disk without its byte order mark, as ts-morph holds it: a save writes the mark back. */
+function readSource(filepath: string): string {
+  return fs.readFileSync(filepath, "utf8").replace(/^\uFEFF/, "");
+}
+
 /**
  * Reapply a file's text from the disk when it differs. The text goes in as one
  * change: ts-morph's own refresh prints it through a writer that normalizes
@@ -113,7 +118,7 @@ export function refreshFromDisk(project: Project): void {
  */
 function matchDisk(sourceFile: SourceFile): void {
   const filepath = sourceFile.getFilePath();
-  const text = fs.readFileSync(filepath, "utf8");
+  const text = readSource(filepath);
   if (text !== sourceFile.getFullText()) {
     sourceFile.applyTextChanges([
       { span: { start: 0, length: sourceFile.getEnd() }, newText: text },
@@ -405,9 +410,7 @@ export class Transaction {
       if (entry.before === undefined) {
         continue;
       }
-      const text = fs.existsSync(entry.path)
-        ? fs.readFileSync(entry.path, "utf8")
-        : "";
+      const text = fs.existsSync(entry.path) ? readSource(entry.path) : "";
       if (text !== entry.before) {
         return { path: entry.path, text };
       }

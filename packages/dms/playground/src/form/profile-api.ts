@@ -2,6 +2,7 @@ import {
   Context,
   Controller,
   Get,
+  HTTPResult,
   JSONBody,
   Put,
   type RequestContext,
@@ -9,6 +10,7 @@ import {
 import { Model } from "@antelopejs/interface-database-decorators";
 import { SaveComponentFiles } from "@antelopejs/interface-dms/attachments";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { formSchema } from "@antelopejs/interface-dms/base/form";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { GetComponentPermissionIds } from "@antelopejs/interface-dms/page";
 import {
@@ -22,7 +24,37 @@ import {
   ProfileModel,
   Theme,
 } from "./profile-database";
+import { JSON_TYPE } from "./demo-record-api";
 import { PageFormProfileEdit } from "./profile-edit/page";
+import { contributedForm } from "./profile-edit/slot";
+
+const HTTP_BAD_REQUEST = 400;
+
+/** What the forms of the page may write, the field of the slot included. */
+const ProfileSchema = formSchema(
+  [
+    PageFormProfileEdit.basicInfo,
+    PageFormProfileEdit.locationInfo,
+    PageFormProfileEdit.professionalInfo,
+    PageFormProfileEdit.socialAndSettings,
+    contributedForm,
+  ].flatMap((form) => form.fields),
+).partial();
+
+/** The submitted fields as the forms parse them, or a 400 naming those they refuse. */
+async function checkedUpdates(
+  body: Partial<Profile>,
+): Promise<Partial<Profile>> {
+  const parsed = await ProfileSchema.safeParseAsync(body);
+  if (!parsed.success) {
+    throw new HTTPResult(
+      HTTP_BAD_REQUEST,
+      JSON.stringify(parsed.error.issues),
+      JSON_TYPE,
+    );
+  }
+  return parsed.data;
+}
 
 /**
  * The fixed id makes creating the default profile idempotent: concurrent first
@@ -90,6 +122,7 @@ export class ProfileAPIController extends Controller("/api/profile") {
     @Context() context: RequestContext,
     @JSONBody() profileUpdates: Partial<Profile>,
   ) {
+    const updates = await checkedUpdates(profileUpdates);
     const stored = await this.getOrCreateDefaultProfile();
     const before = pickAttachmentValues(stored);
     await SaveComponentFiles(
@@ -97,14 +130,14 @@ export class ProfileAPIController extends Controller("/api/profile") {
         context,
         componentIds: GetComponentPermissionIds(PageFormProfileEdit.basicInfo),
         fields: PROFILE_ATTACHMENT_FIELDS,
-        submitted: { ...before, ...profileUpdates },
+        submitted: { ...before, ...updates },
         before,
       },
       async (promoted) => {
-        await this.model.update(
-          DEFAULT_PROFILE_ID,
-          this.mergeUpdates(stored, promoted),
-        );
+        await this.model.update(DEFAULT_PROFILE_ID, {
+          ...promoted,
+          updatedAt: new Date(),
+        });
         const saved = await this.model.get(DEFAULT_PROFILE_ID);
         if (!saved) throw new Error("Updated profile was not found");
         return { document: pickAttachmentValues(saved), result: saved };
@@ -126,25 +159,6 @@ export class ProfileAPIController extends Controller("/api/profile") {
     const created = await this.model.get(DEFAULT_PROFILE_ID);
     if (!created) throw new Error("Default profile was not created");
     return created;
-  }
-
-  private mergeUpdates(
-    stored: Profile,
-    updates: Partial<Profile>,
-  ): Partial<Profile> {
-    return {
-      ...updates,
-      _id: DEFAULT_PROFILE_ID,
-      birthDate:
-        "birthDate" in updates
-          ? updates.birthDate && new Date(updates.birthDate)
-          : stored.birthDate,
-      vacationDates:
-        "vacationDates" in updates
-          ? updates.vacationDates
-          : stored.vacationDates,
-      updatedAt: new Date(),
-    };
   }
 
   private formatProfileResponse(profile: Pick<Profile, keyof Profile>) {
