@@ -29,6 +29,8 @@ const rejected = [
   `function save(ok) { if (ok) { var notice = { color: 'error' } } toast.add(notice) }`,
   `function failed() { const color = 'error'; toast.add({ title, color }) }`,
   "function failed() { toast.add({ title, color: `error` }) }",
+  `const failed = () => { toast.add({ title }) }; save().catch(failed); load().catch(failed)`,
+  `save().then(done, failed); function failed(error) { toast.add({ title }); retry().catch(failed) }`,
 ];
 for (const source of rejected)
   assert.equal(
@@ -45,6 +47,7 @@ const allowed = [
   `function copied() { const notice = { color: 'success' }; toast.add(notice) } function failed() { const notice = { color: 'error' }; presentNotice(notice) }`,
   `function rows() { const { add } = useFieldArray(); try {} catch { add({ id: 1 }) } } function done() { const { add } = useToast(); add({ color: 'success' }) }`,
   `const { add } = useToast(); function rows(add) { try {} catch { add({ id: 1 }) } }`,
+  `const done = () => { toast.add({ title }) }; save().then(done, (error) => presentError(error))`,
   `try {} catch { const color = 'success'; toast.add({ title, color }) }`,
 ];
 for (const source of allowed)

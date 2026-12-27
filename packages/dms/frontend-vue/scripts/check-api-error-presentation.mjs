@@ -31,12 +31,14 @@ const SKIP = new Set(["node_modules", "dist", "tests", "test", "fixtures"]);
  * @property {TsExpression} owner The object it is destructured from.
  */
 
+/** @typedef {TsExpression | import("typescript").FunctionDeclaration | DestructuredBinding} Binding */
+
 /**
- * What each scope of a file declares, by name: an initializer, a destructured
- * property with its owner, or `undefined` for a value the file does not show,
+ * What each scope of a file declares, by name: an initializer, a function, a
+ * destructured property with its owner, or `undefined` for a value the file does not show,
  * such as a parameter.
  *
- * @typedef {Map<TsNode, Map<string, TsExpression | DestructuredBinding | undefined>>} Bindings
+ * @typedef {Map<TsNode, Map<string, Binding | undefined>>} Bindings
  */
 
 /**
@@ -125,7 +127,7 @@ export function apiErrorScripts(file, source, tools) {
 }
 
 /**
- * @param {import("typescript").VariableDeclaration | import("typescript").ParameterDeclaration} declaration
+ * @param {import("typescript").VariableDeclaration | import("typescript").ParameterDeclaration | import("typescript").FunctionDeclaration} declaration
  * @param {TypeScript} ts
  * @returns {TsNode} The node whose scope holds what `declaration` declares.
  */
@@ -156,7 +158,7 @@ function scopeOf(declaration, ts) {
 /**
  * @param {TsSourceFile} tree
  * @param {TypeScript} ts
- * @returns {Bindings} What the variables and parameters of `tree` declare, by scope.
+ * @returns {Bindings} What the variables, parameters and functions of `tree` declare, by scope.
  */
 function bindingsOf(tree, ts) {
   /** @type {Bindings} */
@@ -164,7 +166,7 @@ function bindingsOf(tree, ts) {
   /**
    * @param {TsNode} scope
    * @param {import("typescript").BindingName} name
-   * @param {TsExpression | DestructuredBinding | undefined} value
+   * @param {Binding | undefined} value
    */
   const declare = (scope, name, value) => {
     if (ts.isIdentifier(name)) {
@@ -193,6 +195,8 @@ function bindingsOf(tree, ts) {
     if (ts.isVariableDeclaration(node))
       declare(scopeOf(node, ts), node.name, node.initializer);
     if (ts.isParameter(node)) declare(scopeOf(node, ts), node.name, undefined);
+    if (ts.isFunctionDeclaration(node) && node.name)
+      declare(scopeOf(node, ts), node.name, node);
     ts.forEachChild(node, visit);
   };
   visit(tree);
@@ -202,7 +206,7 @@ function bindingsOf(tree, ts) {
 /**
  * @param {Scope} scope
  * @param {import("typescript").Identifier} identifier
- * @returns {TsExpression | DestructuredBinding | undefined} What the nearest declaration of `identifier` holds, or `undefined` when the file does not show it.
+ * @returns {Binding | undefined} What the nearest declaration of `identifier` holds, or `undefined` when the file does not show it.
  */
 function bindingFor({ bindings }, identifier) {
   /** @type {TsNode} */
@@ -330,15 +334,50 @@ function colorOf(scope, payload) {
 
 /**
  * @param {Scope} scope
+ * @returns {Set<TsNode>} The functions the file passes to `.catch()`, or to `.then()` as its second argument, inline or by name.
+ */
+function rejectionHandlers(scope) {
+  const { ts, tree } = scope;
+  /** @type {Set<TsNode>} */
+  const handlers = new Set();
+  /** @param {TsNode} node */
+  const visit = (node) => {
+    const method = ts.isCallExpression(node)
+      ? unwrap(ts, node.expression)
+      : undefined;
+    if (
+      ts.isCallExpression(node) &&
+      method &&
+      ts.isPropertyAccessExpression(method) &&
+      ["catch", "then"].includes(method.name.text)
+    ) {
+      const handler = resolveBinding(
+        scope,
+        node.arguments[method.name.text === "catch" ? 0 : 1],
+      );
+      if (handler) handlers.add(handler);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return handlers;
+}
+
+/**
+ * @param {Scope} scope
+ * @param {Set<TsNode>} handlers
  * @param {TsNode} node
  * @param {string | null} failure
  * @param {ApiErrorToastCall[]} calls
  */
-function collectToastCalls(scope, node, failure, calls) {
+function collectToastCalls(scope, handlers, node, failure, calls) {
   const { ts, tree } = scope;
+  if (ts.isFunctionLike(node) && handlers.has(node))
+    failure = node.parameters[0]?.name.getText(tree) ?? "";
   if (ts.isCatchClause(node)) {
     collectToastCalls(
       scope,
+      handlers,
       node.block,
       node.variableDeclaration?.name.getText(tree) ?? "",
       calls,
@@ -353,32 +392,9 @@ function collectToastCalls(scope, node, failure, calls) {
       if (color === "error" || (failure !== null && color !== "success"))
         calls.push({ node, payload, method, failure, color, tree });
     }
-    const expression = unwrap(ts, node.expression);
-    if (
-      expression &&
-      ts.isPropertyAccessExpression(expression) &&
-      ["catch", "then"].includes(expression.name.text)
-    ) {
-      const rejectionIndex = expression.name.text === "catch" ? 0 : 1;
-      collectToastCalls(scope, expression, failure, calls);
-      node.arguments.forEach((argument, index) => {
-        const rejected =
-          index === rejectionIndex &&
-          (ts.isArrowFunction(argument) || ts.isFunctionExpression(argument));
-        collectToastCalls(
-          scope,
-          argument,
-          rejected
-            ? (argument.parameters[0]?.name.getText(tree) ?? "")
-            : failure,
-          calls,
-        );
-      });
-      return;
-    }
   }
   ts.forEachChild(node, (child) =>
-    collectToastCalls(scope, child, failure, calls),
+    collectToastCalls(scope, handlers, child, failure, calls),
   );
 }
 
@@ -399,12 +415,8 @@ export function analyzeApiErrorScript(source, file, ts) {
   );
   /** @type {ApiErrorToastCall[]} */
   const calls = [];
-  collectToastCalls(
-    { ts, tree, bindings: bindingsOf(tree, ts) },
-    tree,
-    null,
-    calls,
-  );
+  const scope = { ts, tree, bindings: bindingsOf(tree, ts) };
+  collectToastCalls(scope, rejectionHandlers(scope), tree, null, calls);
   return calls;
 }
 
