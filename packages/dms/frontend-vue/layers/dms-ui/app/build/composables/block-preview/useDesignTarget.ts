@@ -5,7 +5,8 @@ import {
   type DesignSnapshot,
   systemFileUrl,
 } from "../../utils/designSystem";
-import { logoTiles, previewLogos } from "../../utils/designLogos";
+import { logoTiles } from "../../utils/designLogos";
+import { previewLogos } from "../../utils/previewLogos";
 import type { DesignLogoSlot } from "../../utils/designSystemEdits";
 import { ownLogo } from "../../utils/designSystemView";
 

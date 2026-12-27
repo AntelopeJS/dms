@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   followNote,
   logoTiles,
-  previewLogos,
   type LogoTile,
   type LogoTileKey,
 } from "../layers/dms-ui/app/entries/utils/designLogos";
+import { previewLogos } from "../layers/dms-ui/app/entries/utils/previewLogos";
 
 const file = (slot: string, mode: string) =>
   `/@dms-design/systems/summer/brand/${slot}-${mode}.svg`;

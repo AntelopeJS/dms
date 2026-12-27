@@ -13,6 +13,12 @@ import {
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
+import {
+  choose,
+  confidenceOf,
+  openUnplaced,
+  readPasted,
+} from "./helpers/design-import";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -55,41 +61,6 @@ async function pickFromInspector(start: string): Promise<void> {
     ?.querySelector<HTMLElement>(`[data-dms-design-start="${start}"]`)
     ?.click();
   await settle();
-}
-
-async function readPasted(text: string): Promise<void> {
-  const paste = find("textarea[data-dms-design-import-paste]");
-  if (!(paste instanceof HTMLTextAreaElement)) throw new Error("no paste box");
-  paste.value = text;
-  paste.dispatchEvent(new Event("input"));
-  await settle();
-  find("[data-dms-design-import-read]")?.click();
-  await settle();
-}
-
-async function openUnplaced(): Promise<void> {
-  const summary = find(
-    "[data-dms-design-import-unplaced] [data-dms-design-import-summary]",
-  );
-  if (!summary) throw new Error("no group");
-  summary.click();
-  await settle();
-}
-
-async function choose(row: string, choice: string): Promise<void> {
-  const select = find(
-    `[data-dms-design-import-row="${row}"] select[data-dms-design-import-choice]`,
-  );
-  if (!(select instanceof HTMLSelectElement)) throw new Error(`no ${row}`);
-  select.value = choice;
-  select.dispatchEvent(new Event("change"));
-  await settle();
-}
-
-function confidenceOf(row: string): string | null | undefined {
-  return find(
-    `[data-dms-design-import-row="${row}"] [data-dms-design-import-confidence]`,
-  )?.getAttribute("label");
 }
 
 function boardSide(): string | null | undefined {

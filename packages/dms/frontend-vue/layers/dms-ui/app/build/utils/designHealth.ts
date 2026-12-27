@@ -3,11 +3,11 @@ import {
   floatingSurfaceTexts,
   surfaceTextsOverCanvas,
 } from "@antelopejs/dms-design/css-image";
-import {
-  type CompiledValues,
-  type DesignRole,
-  type DesignScheme,
-  type DesignValues,
+import type {
+  CompiledValues,
+  DesignRole,
+  DesignScheme,
+  DesignValues,
 } from "./designSystem";
 import { contrastRatio, onFill } from "./designSystemView";
 import type { MockupIssue, MockupWarning } from "./mockup";
