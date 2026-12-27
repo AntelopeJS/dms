@@ -3,7 +3,7 @@ import type {
   CalendarEventPatch,
 } from "../../../types/calendar.generated";
 import type { CalendarOccurrence, CalendarPlacement } from "./calendarModel";
-import { zonedDayKey, zonedIso } from "./calendarTime";
+import { isDayKey, zonedDayKey, zonedIso } from "./calendarTime";
 import { lastDayOf } from "./calendarDragBasics";
 
 /** The time fields of a placement, as the contract writes them. */
@@ -28,7 +28,7 @@ function previousPatch(occurrence: CalendarOccurrence): CalendarEventPatch {
   return {
     start: event.start,
     end: event.end ?? null,
-    allDay: event.allDay ?? false,
+    allDay: event.allDay ?? isDayKey(event.start),
   };
 }
 
