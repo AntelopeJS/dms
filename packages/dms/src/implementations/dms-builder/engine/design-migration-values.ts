@@ -365,6 +365,14 @@ function fontWeightOf(part: Part): number | undefined {
     : undefined;
 }
 
+const CSS_WIDE_KEYWORDS = new Set([
+  "inherit",
+  "initial",
+  "unset",
+  "revert",
+  "revert-layer",
+]);
+
 function fontFamilyOf(text: string): string[] | undefined {
   const families: string[] = [];
   for (const group of groups(text)) {
@@ -385,7 +393,9 @@ function fontFamilyOf(text: string): string[] | undefined {
     );
     if (words.length === 0 || words.some((word) => word === undefined))
       return undefined;
-    families.push(words.join(" "));
+    const family = words.join(" ");
+    if (CSS_WIDE_KEYWORDS.has(family.toLowerCase())) return undefined;
+    families.push(family);
   }
   return families.length === 0 ? undefined : families;
 }
@@ -470,9 +480,13 @@ const READERS: Readonly<Partial<Record<TokenType, TypeReader>>> = {
   shadow: shadowOf,
 };
 
+const FONT_SETTING = /-(?:feature-settings|variation-settings|smoothing)$/u;
+
 function typesByName(variable: string): readonly TokenType[] {
   if (variable.startsWith("--font-weight-")) return ["fontWeight"];
-  if (variable.startsWith("--font-")) return ["fontFamily"];
+  if (variable.startsWith("--font-")) {
+    return FONT_SETTING.test(variable) ? [] : ["fontFamily"];
+  }
   const words = variable.slice(2).split("-");
   if (words.includes("shadow") && !variable.includes("drop-shadow"))
     return ["shadow"];
