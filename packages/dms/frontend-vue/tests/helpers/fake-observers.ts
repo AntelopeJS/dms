@@ -12,7 +12,10 @@ class FakeObserver {
     this.targets.push(target);
   }
   unobserve(): void {}
-  disconnect(): void {}
+  /** A disconnected observer reports nothing more. */
+  disconnect(): void {
+    created = created.filter((observer) => observer !== this);
+  }
 }
 
 class FakeIntersectionObserver extends FakeObserver {}
