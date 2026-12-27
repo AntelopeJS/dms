@@ -106,7 +106,7 @@ export function exportDtcg(read: DesignReader): string | undefined {
     if (reference.startsWith("#") || resolverFile === undefined)
       return undefined;
     const path = resolvePath(resolverFile, reference);
-    if (path === undefined) return undefined;
+    if (path === undefined || !design.files.includes(path)) return undefined;
     files[path] = readJson(read, path);
     return formatPointer(["$defs", FILES, path]);
   });
