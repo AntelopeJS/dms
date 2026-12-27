@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATEGORIES, SPRINT } from "./fixtures/calendarData";
+import { printSheetOnScreen } from "./fixtures/calendarPrintSheet";
 import { CalendarRoute } from "./fixtures/calendarRoute";
 import {
   all,
@@ -83,4 +84,43 @@ describe("a calendar whose toolbar has the print part", () => {
     unmount();
     expect(pageRules()).toHaveLength(0);
   });
+});
+
+describe("the printed sheet", () => {
+  let sheet: HTMLStyleElement | undefined;
+
+  afterEach(() => {
+    sheet?.remove();
+    sheet = undefined;
+  });
+
+  async function printed(view: "month" | "week" | "year") {
+    const { el } = await mountCalendar(route(), {
+      views: [view, "day"],
+      toolbar: { print: true, refresh: true },
+      sidebar: false,
+    });
+    sheet = document.createElement("style");
+    sheet.textContent = await printSheetOnScreen();
+    document.head.append(sheet);
+    return el;
+  }
+
+  const shownCount = (el: HTMLElement, selector: string) =>
+    all(el, selector).filter(
+      (node) => window.getComputedStyle(node).display !== "none",
+    ).length;
+
+  it.each([
+    ["month", "[data-calendar-day] button", 42],
+    ["week", "[data-calendar-day-header] button", 7],
+    ["year", "[data-calendar-year] button[data-calendar-day]", 365],
+  ] as const)(
+    "keeps the days of the %s and drops the toolbar's controls (fails when every button is hidden)",
+    async (view, days, count) => {
+      const el = await printed(view);
+      expect(shownCount(el, days)).toBe(count);
+      expect(shownCount(el, "[data-calendar-print]")).toBe(0);
+    },
+  );
 });
