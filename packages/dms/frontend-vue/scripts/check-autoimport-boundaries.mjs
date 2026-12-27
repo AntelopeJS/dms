@@ -174,6 +174,8 @@ const registry = ts.createSourceFile(
 const componentGlobs = [];
 /** @type {Map<string, string>} */
 const componentAliases = new Map();
+/** @type {string | undefined} */
+let componentPrefix;
 /** @type {Set<string>} */
 const registryBindings = new Set();
 /**
@@ -245,6 +247,13 @@ function registryBinding(file, name) {
 function registered(node) {
   if (
     ts.isVariableDeclaration(node) &&
+    node.name.getText() === "COMPONENT_PREFIX" &&
+    node.initializer &&
+    ts.isStringLiteral(node.initializer)
+  )
+    componentPrefix = node.initializer.text;
+  if (
+    ts.isVariableDeclaration(node) &&
     node.name.getText() === "COMPONENT_ALIASES" &&
     node.initializer &&
     ts.isObjectLiteralExpression(node.initializer)
@@ -265,6 +274,8 @@ registered(registry);
 registryBinding(join(frontend, "layer-components.ts"), "components");
 if (!componentGlobs.length)
   throw new Error("No component discovery globs found");
+if (componentPrefix === undefined)
+  throw new Error("Component audit requires a literal COMPONENT_PREFIX");
 for (const { base, patterns } of componentGlobs)
   for (const pattern of patterns.filter((entry) => !entry.startsWith("!")))
     for (const file of globSync(resolve(base, pattern), {
@@ -276,9 +287,9 @@ for (const { base, patterns } of componentGlobs)
         .split(/[._-]+/)
         .map((part) => part[0].toUpperCase() + part.slice(1))
         .join("");
-      own(name, file, components);
+      own(componentPrefix + name, file, components);
       const alias = componentAliases.get(name);
-      if (alias !== undefined) own(alias, file, components);
+      if (alias !== undefined) own(componentPrefix + alias, file, components);
     }
 /** @type {Map<string, string>} */
 const sources = new Map();

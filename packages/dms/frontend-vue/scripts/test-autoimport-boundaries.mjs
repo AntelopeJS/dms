@@ -105,7 +105,7 @@ try {
   );
   write(
     "layer-components.ts",
-    'import { buildComponents } from "./layers/dms-layout/app/entries/component-registry"; const components = { ...import.meta.glob("./layers/*/app/components/**/*.vue"), ...buildComponents };',
+    'import { buildComponents } from "./layers/dms-layout/app/entries/component-registry"; const COMPONENT_PREFIX = "Dms"; const components = { ...import.meta.glob("./layers/*/app/components/**/*.vue"), ...buildComponents };',
   );
   write(
     "layers/dms-layout/app/entries/component-registry.ts",
@@ -122,14 +122,14 @@ try {
   assert.equal(run().status, 0, "allowed template owner control");
   write(
     "layers/dms-ui/app/components/Entry.vue",
-    "<template><DashboardHeader /></template>",
+    "<template><DmsDashboardHeader /></template>",
   );
   await viteControl(
     "layers/dms-ui/app/components/Entry.vue",
     async (actual) => {
       assert.ok(isComponent(actual.default), "entry default is a component");
       const app = createSSRApp(actual.default);
-      app.component("DashboardHeader", {
+      app.component("DmsDashboardHeader", {
         template: "<header>CONTROL_OK</header>",
       });
       assert.match(await renderToString(app), /<header>CONTROL_OK<\/header>/);
@@ -138,18 +138,18 @@ try {
   );
   const templateResult = run();
   assert.equal(templateResult.status, 1, templateResult.stderr);
-  assert.match(templateResult.stderr, /DashboardHeader/);
-  console.log("PASS reject UI DashboardHeader template owner");
+  assert.match(templateResult.stderr, /DmsDashboardHeader/);
+  console.log("PASS reject UI DmsDashboardHeader template owner");
   write(
     "layers/dms-ui/app/components/Entry.vue",
-    "<script setup>const DashboardHeader = {};</script><template><DashboardHeader /></template>",
+    "<script setup>const DmsDashboardHeader = {};</script><template><DmsDashboardHeader /></template>",
   );
   assert.equal(run().status, 0, "locally bound template component");
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(
     "layer-components.ts",
-    'const components = import.meta.glob("./layers/*/app/components/**/*.vue");',
+    'const COMPONENT_PREFIX = "Dms"; const components = import.meta.glob("./layers/*/app/components/**/*.vue");',
   );
   write(
     "layers/dms-layout/app/composables/useHigher.ts",
