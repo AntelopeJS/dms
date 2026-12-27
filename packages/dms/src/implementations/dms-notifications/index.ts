@@ -397,11 +397,12 @@ export namespace internal {
     if (!isDeliverable(data, "everyone")) return;
     const userModel = GetModel(UserModel);
     const groupId = buildGroupId(readScope, idempotencyKey);
-    let offset = 0;
+    let lastId = "";
     while (true) {
       const users = await userModel.table
+        .filter((user) => user.key("_id").gt(lastId))
         .orderBy("_id")
-        .slice(offset, NOTIFICATION_RECIPIENT_PAGE_SIZE)
+        .slice(0, NOTIFICATION_RECIPIENT_PAGE_SIZE)
         .pluck("_id")
         .run();
       await sendToUsersWithGroupId(
@@ -409,8 +410,9 @@ export namespace internal {
         data,
         { groupId, idempotencyKey, dedupe: delivery.dedupe !== false },
       );
-      if (users.length < NOTIFICATION_RECIPIENT_PAGE_SIZE) break;
-      offset += NOTIFICATION_RECIPIENT_PAGE_SIZE;
+      const last = users.at(-1);
+      if (!last || users.length < NOTIFICATION_RECIPIENT_PAGE_SIZE) break;
+      lastId = last._id;
     }
   }
 }

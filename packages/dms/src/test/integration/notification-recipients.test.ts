@@ -9,6 +9,7 @@ import {
 import type { NotificationData } from "@antelopejs/interface-dms/notifications/types";
 import { UserNotificationsModel } from "../../db";
 import { internal } from "../../implementations/dms-notifications";
+import { buildUserNotificationTopic, getRealtimeBroker } from "../../realtime";
 import { resetDatabase } from "../helpers/db";
 
 const RECIPIENT_PAGE_SIZE = 500;
@@ -145,5 +146,36 @@ describe("Notification recipients (MongoDB adapter)", () => {
     await internal.SendToAll(data, "individual", undefined, { dedupe: false });
 
     assert.deepEqual(await recipients(), userIds);
+  });
+});
+
+describe("[integration] a notification sent to everyone", () => {
+  beforeEach(resetDatabase);
+
+  it("reaches every user when an account of a page already read is deleted (fails when the next page starts at an offset)", async () => {
+    const idOf = (index: number) =>
+      `everyone-${String(index).padStart(4, "0")}`;
+    const ids = Array.from({ length: RECIPIENT_PAGE_SIZE + 2 }, (_, index) =>
+      idOf(index),
+    );
+    const users = GetModel(UserModel);
+    await users.table.insert(ids.map((_id) => ({ _id }))).run();
+    let deletion: Promise<unknown> | undefined;
+    const unsubscribe = getRealtimeBroker().subscribe(
+      buildUserNotificationTopic(idOf(0)),
+      () => {
+        deletion ??= users.delete(idOf(0));
+      },
+    );
+    try {
+      await internal.SendToAll(data, "individual", undefined, {
+        dedupe: false,
+      });
+      await deletion;
+    } finally {
+      unsubscribe();
+    }
+
+    assert.deepEqual(await recipients(), ids);
   });
 });
