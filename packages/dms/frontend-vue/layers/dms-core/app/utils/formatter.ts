@@ -344,8 +344,14 @@ export function formatPrice(
     locale,
     {
       style: "currency",
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+      minimumFractionDigits: Math.min(
+        decimals,
+        intlOptions.maximumFractionDigits ?? decimals,
+      ),
+      maximumFractionDigits: Math.max(
+        decimals,
+        intlOptions.minimumFractionDigits ?? decimals,
+      ),
       ...intlOptions,
       currency,
     },
