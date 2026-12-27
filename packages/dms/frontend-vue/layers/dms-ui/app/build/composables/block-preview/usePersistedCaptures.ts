@@ -107,7 +107,7 @@ export function usePersistedCaptures(name: string) {
           },
         },
       );
-      markCapturePersisted(name, page, key);
+      markCapturePersisted(name, { page, scheme, key });
       return true;
     } catch {
       return false;
@@ -149,8 +149,10 @@ export function usePersistedCaptures(name: string) {
       image: Blob,
       drawn: CapturedLayout,
     ): void => {
-      if (isCapturePersisted(name, page, key)) return;
-      waiting.set(JSON.stringify([page, scheme]), {
+      const slot = JSON.stringify([page, scheme]);
+      const isHeld = isCapturePersisted(name, { page, scheme, key });
+      if (isHeld && !waiting.has(slot)) return;
+      waiting.set(slot, {
         page,
         scheme,
         key,

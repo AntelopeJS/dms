@@ -74,6 +74,31 @@ describe("the captures a viewer sends the server", () => {
     unmount();
   });
 
+  it.each([
+    ["once the edited page's was kept", true],
+    ["while the edited page's is being sent", false],
+  ])(
+    "sends the first capture of a page again when its edit is undone %s (fails when the server is left with the image of the undone edit)",
+    async (_when, isKept) => {
+      const { captures, unmount } = mountCaptures();
+      captures.send("p1", "light", "first", image("first"), {});
+      await vi.waitFor(() => expect(puts).toHaveLength(1));
+      puts[0]?.finish();
+      await settle();
+      captures.send("p1", "light", "edited", image("edited"), {});
+      await vi.waitFor(() => expect(puts).toHaveLength(2));
+      if (isKept) puts[1]?.finish();
+      await settle();
+
+      captures.send("p1", "light", "first", image("first"), {});
+      puts[1]?.finish();
+      await settle();
+
+      expect(puts.map(({ key }) => key)).toEqual(["first", "edited", "first"]);
+      unmount();
+    },
+  );
+
   it("sends the capture of each scheme of a page, the second never replacing the first still waiting (fails when the queue is keyed by page alone, so the dark capture drops the light one)", async () => {
     const { captures, unmount } = mountCaptures();
     captures.send("p1", "light", "kl", image("light"), {});

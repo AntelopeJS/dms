@@ -335,29 +335,27 @@ export function parseSeededCaptures(
 }
 
 /**
- * What the server holds of each mockup's pages as far as this browser session
- * knows, by mockup: the page and key of each capture it holds, whatever the
- * scheme, since a key names its scheme.
+ * The key of the capture the server holds of each page and scheme, by mockup,
+ * as far as this browser session knows: the server keeps the last one sent.
  */
-const persisted = new Map<string, Set<string>>();
+const persisted = new Map<string, Map<string, string>>();
 
-/** Whether the server holds the capture of `page` of the mockup `name` for `key`. */
+/** Whether the server holds the capture of `page` in `scheme` of the mockup `name` for `key`. */
 export function isCapturePersisted(
   name: string,
-  page: string,
-  key: string,
+  capture: Pick<PageCapture, "page" | "scheme" | "key">,
 ): boolean {
-  return persisted.get(name)?.has(JSON.stringify([page, key])) ?? false;
+  const slot = slotOf(capture.page, capture.scheme);
+  return persisted.get(name)?.get(slot) === capture.key;
 }
 
-/** Records that the server holds the capture of `page` of the mockup `name` for `key`. */
+/** Records that the server holds `capture` of the mockup `name`, in the place of the one it held of that page and scheme. */
 export function markCapturePersisted(
   name: string,
-  page: string,
-  key: string,
+  capture: Pick<PageCapture, "page" | "scheme" | "key">,
 ): void {
-  const held = persisted.get(name) ?? new Set<string>();
-  held.add(JSON.stringify([page, key]));
+  const held = persisted.get(name) ?? new Map<string, string>();
+  held.set(slotOf(capture.page, capture.scheme), capture.key);
   persisted.set(name, held);
 }
 
@@ -378,7 +376,7 @@ export function seedPageCaptures(name: string, captures: PageCaptures): void {
   const store = storeOf(name);
   const next = new Map(store.value);
   for (const [slot, capture] of captures) {
-    markCapturePersisted(name, capture.page, capture.key);
+    markCapturePersisted(name, capture);
     if (!next.has(slot)) next.set(slot, capture);
   }
   store.value = next;
