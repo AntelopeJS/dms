@@ -195,7 +195,7 @@ export function importDtcg(text: string): DesignFiles {
   const vision = property(theme, "vision");
   const carriedVision = property(carried, "vision");
   if (isString(vision) && isString(carriedVision))
-    files.set(vision, carriedVision);
+    files.set(resolvePath(THEME_FILE, vision) ?? vision, carriedVision);
   parseDesign((file) => files.get(file));
   return Object.fromEntries(files);
 }

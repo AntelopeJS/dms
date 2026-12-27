@@ -212,3 +212,12 @@ await test("importing refuses a document whose file paths leave the design direc
     );
   assert.ok(Object.hasOwn(importing("tokens/base.json")(), "tokens/base.json"));
 });
+
+await test("a vision theme.json names with a leading ./ survives the export and its import; an import that writes the file under the path as written, which no reader asks for, refuses its own export and fails it", () => {
+  const files = {
+    "theme.json": JSON.stringify({ vision: "./notes/../vision.md" }),
+    "vision.md": "Calm and warm.",
+  };
+  const back = importDtcg(defined(exportDtcg(readerOf(files))));
+  assert.equal(parseDesign(readerOf(back))?.vision, "Calm and warm.");
+});
