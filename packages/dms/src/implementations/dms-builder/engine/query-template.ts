@@ -283,7 +283,9 @@ export function checkField(
 function literalMatchesType(value: Scalar, ts: string): boolean {
   if (ts === "number") return isNumber(value);
   if (ts === "boolean") return isBoolean(value);
-  if (ts === "Date") return isString(value) || isNumber(value);
+  if (ts === "Date") {
+    return !isBoolean(value) && !Number.isNaN(new Date(value).getTime());
+  }
   return isString(value);
 }
 
