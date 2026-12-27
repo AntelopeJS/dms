@@ -2,7 +2,8 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { pageLink } from "../../composables/page/pageUrlValues";
 import { resolveDataComponent } from "../../utils/dataComponent";
-import { isObject, isString } from "#dms-core/app/utils/type-check";
+import { isObject } from "#dms-core/app/utils/type-check";
+import { isPlainObject } from "../../composables/unsaved-changes/formValue";
 import type {
   FormField,
   FormFieldReadonly,
@@ -47,17 +48,9 @@ const showsDisplay = computed(
       hasRows(ownValue(state.value, props.field.id))
     ),
 );
-function isLocaleTexts(value: unknown): value is Record<string, string> {
-  return (
-    isObject(value) &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.values(value).every(isString)
-  );
-}
-const localeTexts = computed(() => {
+const localeValues = computed(() => {
   const value = ownValue(state.value, props.field.id);
-  return isLocaleTexts(value) ? value : undefined;
+  return isPlainObject(value) ? value : undefined;
 });
 /** A list keeps its rows in place during a save, where disabled it reads as a table. */
 const isLocked = computed(
@@ -118,7 +111,7 @@ const offered = computed(() =>
   <div class="grid min-w-0 grid-cols-1 gap-1.5">
     <DmsLocalizedField
       v-if="field.localized"
-      :model-value="localeTexts"
+      :model-value="localeValues"
       :field
       :initial-values="initialValues"
       :loading
