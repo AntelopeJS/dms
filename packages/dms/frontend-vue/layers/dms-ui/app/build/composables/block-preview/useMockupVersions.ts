@@ -201,6 +201,7 @@ export function useMockupVersions(
         previewedHead = headKey(versions.value);
         hasNewer.value = false;
       }
+      hasFailed.value = false;
       previewing.value = version;
     } catch {
       if (ticket === requested) hasFailed.value = true;
