@@ -34,8 +34,8 @@ export * from "./form-block-schema";
 /** Options of {@link adaptFieldValidationSchema}. */
 export interface FieldValidationOptions {
   /**
-   * The value is a map of values by locale, each checked by the schema. A
-   * language left empty (`""`) passes, as the form writes it.
+   * The value is a map of values by locale, each empty (`""`) or checked by
+   * the schema.
    */
   localized?: boolean;
   /** Without it the value may be `null` or absent. */

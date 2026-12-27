@@ -143,7 +143,7 @@ describe("validateFormState: a pattern whose flags JSON Schema loses", () => {
       sku: z.string().regex(/^sku-\d+$/i),
       code: z.string().regex(/^[a-z]+$/),
     };
-    const fields = Object.keys(schemas).map((id) => ({ id }));
+    const fields = Object.keys(schemas).map((id) => ({ id, required: false }));
     const issues = await issuesOf(schemas, fields, {
       name: "Élodie",
       sku: "SKU-42",
