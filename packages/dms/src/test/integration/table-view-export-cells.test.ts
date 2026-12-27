@@ -139,4 +139,10 @@ describe("[integration] what the cells of a table export hold", () => {
   it("holds a localized value in the language of the request (fails when the locked value is written, an empty cell)", () => {
     expect(cellsOf("IN-EUROS")?.title).to.equal("Hello");
   });
+
+  it("holds each amount in the currency of its row, when the file leaves the currency out (fails when every amount takes the column's own)", () => {
+    expect(cellsOf("IN-EUROS")?.total).to.equal("15.00");
+    expect(cellsOf("IN-YEN")?.total).to.equal("1500");
+    expect(cellsOf("IN-YEN")).to.not.have.property("currency");
+  });
 });
