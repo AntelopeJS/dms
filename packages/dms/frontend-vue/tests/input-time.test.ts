@@ -11,6 +11,8 @@ const { default: InputTime } =
   await import("../layers/dms-ui/app/components/form/components/InputTime.vue");
 const { formatDuration, readTimeSpan } =
   await import("../layers/dms-core/app/utils/formatter");
+const { setRegionalPreferencesSource } =
+  await import("../layers/dms-core/app/utils/regional");
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
@@ -52,6 +54,7 @@ afterEach(() => {
   app?.unmount();
   host.remove();
   vi.unstubAllGlobals();
+  setRegionalPreferencesSource(() => ({}));
 });
 
 async function mountTime(props: { clock?: boolean; value: number | null }) {
@@ -163,4 +166,16 @@ describe("a time input with the clock", () => {
       expect(value.value).toBe(expected);
     },
   );
+
+  it("keeps an untouched afternoon written with the no-break space of Spanish", async () => {
+    vi.stubGlobal("useI18n", () => ({ locale: ref("es") }));
+    setRegionalPreferencesSource(() => ({ timeFormat: "h12" }));
+    const { input, value } = await mountTime({
+      clock: true,
+      value: 15.5 * HOUR,
+    });
+    input.dispatchEvent(new Event("blur"));
+    await nextTick();
+    expect(value.value).toBe(15.5 * HOUR);
+  });
 });
