@@ -9,9 +9,8 @@ import type {
   MockupStateParts,
 } from "./model";
 import { stateParts } from "./model";
-import { digestOf } from "./source";
+import { digestOf, unreadableIssue } from "./source";
 import type { TenantFixtures } from "./tenancy";
-import { userText } from "./warning-text";
 
 /** The last read of a spec: what was good, and what is wrong now. */
 export interface Entry extends MockupStateParts {
@@ -85,13 +84,7 @@ export function unreadableEntry(
     ...lastGood(
       held,
       revision,
-      [
-        {
-          path: "",
-          message: reason,
-          ...userText("The spec does not read", "Fix spec.json"),
-        },
-      ],
+      [unreadableIssue(reason)],
       digestOf(reason),
       day,
     ),

@@ -39,9 +39,10 @@ import {
 import { SKETCH_STATE_PATTERN } from "./sketch";
 import {
   readSpecSource,
-  readSpecText,
+  readSpecFile,
   type SpecStamper,
   withSpecLock,
+  unreadableIssue,
 } from "./source";
 
 const MAX_TEXT = 2000;
@@ -156,11 +157,14 @@ export function lockedAnnotations<Result>(
 }
 
 async function readStrictSpec(held: Held): Promise<StrictSpec> {
-  const text = await readSpecText(held.mockupsDir, held.name);
-  if (text === undefined) return { kind: "missing" };
-  const read = parseSpec(text);
+  const file = await readSpecFile(held.mockupsDir, held.name);
+  if (file.kind === "missing") return { kind: "missing" };
+  if (file.kind === "refused") {
+    return { kind: "invalid", errors: [unreadableIssue(file.reason)] };
+  }
+  const read = parseSpec(file.text);
   return read.ok
-    ? { kind: "read", spec: read.spec, text }
+    ? { kind: "read", spec: read.spec, text: file.text }
     : { kind: "invalid", errors: read.issues };
 }
 

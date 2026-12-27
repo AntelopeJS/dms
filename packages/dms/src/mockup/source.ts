@@ -140,6 +140,15 @@ export async function readSpecFile(
     : read;
 }
 
+/** The issue of a spec that {@link readSpecFile} refuses, on the whole file: `reason` says why. */
+export function unreadableIssue(reason: string): MockupIssue {
+  return {
+    path: "",
+    message: reason,
+    ...userText("The spec does not read", "Fix spec.json"),
+  };
+}
+
 /**
  * The text of `spec.json`, or undefined when the mockup has none. A spec
  * that {@link readSpecFile} refuses throws why, and is never read.

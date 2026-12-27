@@ -19,7 +19,7 @@ import {
   parsePageCapture,
 } from "./page-captures";
 import { checkParam, nameOf, notFound } from "./refusals";
-import { readSpecText } from "./source";
+import { readSpecFile } from "./source";
 import type { MockupStore } from "./store";
 
 const HTTP_BAD_REQUEST = 400;
@@ -40,7 +40,7 @@ const specPagesSchema = z.object({
  * only, like the rest of the mockup API: each handler asks once. The pages a
  * mockup has are the ids `spec.json` names, read from its text rather than
  * compiled, since the captures are read as the viewer connects and must not
- * wait for a compilation of a large spec: a spec that is not JSON for now
+ * wait for a compilation of a large spec: a spec that does not read for now
  * drops no capture and takes none.
  */
 export function registerPageCaptureRoutes(
@@ -48,11 +48,12 @@ export function registerPageCaptureRoutes(
   captures: PageCaptureStore,
 ) {
   async function pageIdsOf(name: MockupName) {
-    const text = await readSpecText(store.mockupsDir, name);
-    if (text === undefined) throw notFound("mockup");
+    const read = await readSpecFile(store.mockupsDir, name);
+    if (read.kind === "missing") throw notFound("mockup");
+    if (read.kind === "refused") return undefined;
     try {
       return new Set(
-        specPagesSchema.parse(JSON.parse(text)).pages.map(({ id }) => id),
+        specPagesSchema.parse(JSON.parse(read.text)).pages.map(({ id }) => id),
       );
     } catch {
       return undefined;
