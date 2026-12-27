@@ -22,11 +22,16 @@ export function convertSiteLayoutTreeToTreeItems(
 
 const EXCLUDED_TOP_LEVEL_IDS = new Set(["settings", "modules"]);
 
+/** Whether nothing of `item` shows: a page left out of the menu still gives its children, which take its place. */
+function isBranchHidden(item: SiteLayoutTree): boolean {
+  return item.hasAccess === false && !item.layoutUrl;
+}
+
 function isExcludedFromRoot(item: SiteLayoutTree): boolean {
   return (
     EXCLUDED_TOP_LEVEL_IDS.has(item.id) ||
     item.isModuleRoot === true ||
-    item.hasAccess === false
+    isBranchHidden(item)
   );
 }
 
@@ -86,7 +91,9 @@ function convertToTreeItems(
 
     const children = convertChildrenToItems(item);
 
-    if (item.type === "label") {
+    if (item.hasAccess === false) {
+      groups.push(...children.map((child) => [child]));
+    } else if (item.type === "label") {
       if (children.length === 0) {
         continue;
       }
@@ -102,12 +109,10 @@ function convertToTreeItems(
 function convertChildrenToItems(node: SiteLayoutTree): NavigationMenuItem[] {
   return node.childrenOrders.flatMap((nodeId): NavigationMenuItem[] => {
     const item = node.children[nodeId];
-    if (!item || item.isModuleRoot) {
+    if (!item || item.isModuleRoot || isBranchHidden(item)) {
       return [];
     }
-    if (item.hasAccess === false) {
-      return item.layoutUrl ? convertChildrenToItems(item) : [];
-    }
+    if (item.hasAccess === false) return convertChildrenToItems(item);
 
     return [buildNavigationItem(item, convertChildrenToItems(item))];
   });
@@ -128,13 +133,15 @@ export function convertSiteLayoutTreeToTreeItemsForModule(
 
   for (const nodeId of moduleRoot.childrenOrders) {
     const item = moduleRoot.children[nodeId];
-    if (!item || item.hasAccess === false) {
+    if (!item || isBranchHidden(item)) {
       continue;
     }
 
     const children = convertChildrenToItems(item);
 
-    if (item.type === "label") {
+    if (item.hasAccess === false) {
+      pageItems.push(...children);
+    } else if (item.type === "label") {
       if (children.length === 0) {
         continue;
       }
