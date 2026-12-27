@@ -8,12 +8,14 @@ import { write } from "./repo.mjs";
  * An installed dms-frontend, a checkout whose playground pnpm installed
  * (its `node_modules` links into the checkout root's store, whose lockfile
  * and install records sit beside it), and a project whose workspace a run
- * set up at `<run>/.dms-frontend` with its own web URL: a template, a
+ * set up at `<run>/playground/.dms-frontend` with its own web URL: a template, a
  * module's copied page, the registry the setup generated (which names the
- * workspace's folder and the run's URL), the install record, the lockfile
- * and the installed modules. The project's `node_modules` links to the
- * playground's, as the run's copy does. A key reads no install above the
- * fixture's folder, so what sits above `TMPDIR` leaves it unchanged.
+ * workspace's folder and the run's URL), the records of the project's folder and of a
+ * module's folder beside it,
+ * the install record, the lockfile and the installed modules. The project's
+ * `node_modules` links to the playground's, as the run's copy does. A key
+ * reads no install above the fixture's folder, so what sits above `TMPDIR`
+ * leaves it unchanged.
  *
  * @param {import("node:test").TestContext} t The test
  */
@@ -45,7 +47,8 @@ export function fixture(t) {
    * @param {number} port
    */
   const prepare = (name, port) => {
-    const project = join(dir, name);
+    const runDir = join(dir, name);
+    const project = join(runDir, "playground");
     const workspace = join(project, ".dms-frontend");
     const webUrl = `http://127.0.0.1:${port}`;
     write(join(project, "package.json"), "{}");
@@ -59,10 +62,18 @@ export function fixture(t) {
       join(workspace, "generated-frontend-modules.json"),
       JSON.stringify({ root: join(workspace, "frontend-modules"), webUrl }),
     );
+    write(
+      join(workspace, "generated-project.json"),
+      JSON.stringify({ root: project }),
+    );
+    write(
+      join(workspace, ".renderer-range-noticed"),
+      `@acme/layer (${join(runDir, "module", "frontend-vue")})\n`,
+    );
     write(join(workspace, ".deps-hash"), "a\n");
     write(join(workspace, "pnpm-lock.yaml"), "vue: 3.5.0\n");
     write(join(workspace, "node_modules", "vue", "index.js"), "vue();\n");
-    const run = { environment: "docs", extraEnv: {}, webUrl };
+    const run = { dir: runDir, environment: "docs", extraEnv: {}, webUrl };
     /** @type {import("../build-key.mjs").PreparedWorkspace} */
     const prepared = {
       project,
