@@ -214,7 +214,7 @@ const deleteResource = defineTool({
   name: "builder_delete_resource",
   title: "Delete resource",
   description: withEscalationNote(
-    "Deletes a resource: removes its database.ts/data-api.ts/index.ts files, unwires the barrel export, and (by default) clears the resource's database table so a later resource reusing the name re-seeds cleanly instead of inheriting stale rows. Pass keepData: true to leave the table data in place. Does not detect pages whose TableView references its /api route.",
+    "Deletes a resource: removes its database.ts/data-api.ts/index.ts files, unwires the barrel export, and (by default) clears the resource's database table so a later resource reusing the name re-seeds cleanly instead of inheriting stale rows. The rows of each tenant stay when the resource is in the per-tenant schema: a `data_not_dropped` warning says so. Pass keepData: true to leave the table data in place. Does not detect pages whose TableView references its /api route.",
   ),
   effect: "project",
   input: z.object({ ref: z.string(), keepData: z.boolean().optional() }),
