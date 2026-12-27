@@ -179,3 +179,36 @@ describe("renaming the mockup in place", () => {
     expect(last?.type === "render" && last.navigation?.title).toBe("Sales hub");
   });
 });
+
+describe("a rename beside other changes of the mockup", () => {
+  it("cannot be renamed while a past version is on screen (fails when its title is written into the current mockup)", async () => {
+    const version = { seq: 1, by: "you", comments: 0, summary: "First" };
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const versions = [
+      { ...version, seq: 2, at },
+      { ...version, at },
+    ];
+    runtime.intercept((url) => {
+      if (url.endsWith("/history")) return Promise.resolve({ versions });
+      if (!url.endsWith("/history/1")) return undefined;
+      return Promise.resolve({
+        ...versions[1],
+        spec: {},
+        state: mockupState({ revision: 0, title: "First draft" }),
+        annotations: [],
+      });
+    });
+    find("[data-dms-mockup-history]")?.click();
+    await flush();
+    await flush();
+    find('[data-dms-mockup-version="1"] button')?.click();
+    await flush();
+    await flush();
+    expect(shownTitle()).toBe("First draft");
+
+    find("[data-dms-mockup-title-edit]")?.click();
+    await flush();
+
+    expect(find("[data-dms-mockup-title-input]")).toBeNull();
+  });
+});

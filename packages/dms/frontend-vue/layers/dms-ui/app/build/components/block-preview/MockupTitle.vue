@@ -11,6 +11,8 @@ import MockupPlaceLink from "./MockupPlaceLink.vue";
  */
 const props = defineProps<{
   title: string;
+  /** A past version is on screen: its title is shown and cannot be changed. */
+  readOnly?: boolean;
   diagramLink?: { to: string; tip: string; shortcut?: MockupShortcutId };
 }>();
 const emit = defineEmits<{ rename: [title: string]; leave: [] }>();
@@ -55,6 +57,7 @@ const items = computed<DropdownMenuItem[]>(() => [
   {
     label: t("dms.mockup.title_rename"),
     icon: "i-ph-pencil-simple",
+    disabled: props.readOnly,
     "data-dms-mockup-title-edit": "",
     onSelect: () => void start(),
   },
