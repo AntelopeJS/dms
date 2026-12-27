@@ -103,13 +103,18 @@ export function preferredLabel(candidates: string[]): LabelChoice | undefined {
   return { column: candidates[0], tied: candidates.length > 1 };
 }
 
+/** A name in lower case, its camelCase words joined by `_`: `orderItems` → `order_items`. */
+export function comparableName(name: string): string {
+  return name.replace(CAMEL_BOUNDARY, "$1_$2").toLowerCase();
+}
+
 /**
- * The relation names a column named like a reference may point at: `customer_id` → customers,
- * and the camelCase spellings of document databases alike, `orderRef` → orders.
+ * The relation names a column named like a reference may point at, as `comparableName` spells
+ * them: `customer_id` → customers, and the camelCase spellings of document databases alike,
+ * `orderRef` → orders.
  */
 export function impliedTargetNames(column: string): string[] {
-  const snake = column.replace(CAMEL_BOUNDARY, "$1_$2").toLowerCase();
-  const match = IMPLIED_REFERENCE.exec(snake);
+  const match = IMPLIED_REFERENCE.exec(comparableName(column));
   if (!match || match[1].length === 0) {
     return [];
   }
