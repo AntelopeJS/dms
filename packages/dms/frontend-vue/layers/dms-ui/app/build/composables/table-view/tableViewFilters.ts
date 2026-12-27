@@ -97,6 +97,7 @@ export function useTableViewPinnedFilters<T extends Data>(
         value: saved ? saved.value : def.value,
         pinned: true,
         initialValue: def.value,
+        initialMode: def.mode,
       };
     });
 
@@ -113,6 +114,7 @@ export function useTableViewPinnedFilters<T extends Data>(
       value: filter.value,
       pinned: true,
       initialValue: filter.value,
+      initialMode: filter.mode,
     }),
   );
   return { initialFilters, pinnedDefaultFilters };

@@ -97,6 +97,16 @@ describe("clearTableFilters", () => {
     ]);
   });
 
+  it("offers to clear a default filter whose compare mode alone changed, and gives it back its own (fails when only its value counts)", () => {
+    const status = { ...pinnedStatus("open"), initialMode: "is" };
+    const state = createState({
+      columnFilters: [{ ...status, mode: "is_not" }],
+    });
+    expect(clearableTableFilters(state).filters).toBe(true);
+    clearTableFilters(state);
+    expect(state.columnFilters.value).toEqual([status]);
+  });
+
   it("names what a clear would change", () => {
     expect(clearableTableFilters(createState())).toEqual({
       filters: false,

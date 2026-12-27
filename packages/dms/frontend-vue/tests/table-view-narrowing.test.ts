@@ -188,3 +188,25 @@ it("asks the add action's confirmation on Shift+N, as the Add button does (fails
   await settleTable();
   expect(opened).toEqual(["Open a new order?"]);
 });
+
+it("clears a default filter back to its own compare mode (fails when the mode a view gave it stays)", async () => {
+  const host = await mount({
+    defaultFilters: [{ accessorKey: "name", mode: "is", value: "open" }],
+    views: {
+      layout: "strip",
+      items: [
+        {
+          id: "started",
+          label: "Started",
+          filters: [{ accessorKey: "name", mode: "is_not", value: "draft" }],
+        },
+      ],
+    },
+  });
+  await settleTable();
+  clickText(host, "Started");
+  await settleTable();
+  click(host, '[label="dms.table.clear_filters"]');
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toBe("is:open");
+});

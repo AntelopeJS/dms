@@ -32,18 +32,28 @@ export interface ClearableTableFilters {
 const sameValue = (a: TableFilter["value"], b: TableFilter["value"]): boolean =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+const initialModeOf = (filter: TableFilter): string =>
+  filter.initialMode ?? filter.mode;
+
 /**
  * The filter chips once cleared: a pinned (default) filter goes back to its
- * initial value, any other chip is dropped.
+ * initial value and compare mode, any other chip is dropped.
  */
 export const resetColumnFilters = (filters: TableFilter[]): TableFilter[] =>
   filters
     .filter((filter) => filter.pinned)
-    .map((filter) => ({ ...filter, value: filter.initialValue }));
+    .map((filter) => ({
+      ...filter,
+      mode: initialModeOf(filter),
+      value: filter.initialValue,
+    }));
 
 const hasClearableColumnFilters = (filters: TableFilter[]): boolean =>
   filters.some((filter) =>
-    filter.pinned ? !sameValue(filter.value, filter.initialValue) : true,
+    filter.pinned
+      ? filter.mode !== initialModeOf(filter) ||
+        !sameValue(filter.value, filter.initialValue)
+      : true,
   );
 
 const hasSearch = (state: TableNarrowingState): boolean =>
