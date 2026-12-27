@@ -2,7 +2,7 @@
 import { pageRequestUrl } from "../../../build/composables/page/pageUrlValues";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type { SelectMenuItem } from "@nuxt/ui";
-import { refDebounced } from "@vueuse/core";
+import { refDebounced, watchDebounced } from "@vueuse/core";
 import {
   rankAddressSuggestions,
   suggestionPoolSize,
@@ -362,7 +362,6 @@ const photonLang = computed(() => {
 });
 
 const streetQuery = ref("");
-const streetQueryDebounced = refDebounced(streetQuery, SEARCH_DEBOUNCE_MS);
 const suggestions = ref<AddressSuggestion[]>([]);
 const isSearching = ref(false);
 const showSuggestions = ref(false);
@@ -417,15 +416,22 @@ const formatPhotonLabel = (p: PhotonProperties): string => {
 
 let searchSeq = 0;
 
-watch(streetQueryDebounced, async (query) => {
-  if (
-    !autocompleteEnabled.value ||
-    !query ||
-    query.trim().length < MIN_QUERY_LENGTH
-  ) {
-    suggestions.value = [];
-    return;
-  }
+const isSearchable = (query: string) =>
+  autocompleteEnabled.value && query.trim().length >= MIN_QUERY_LENGTH;
+
+/** Drops the suggestions, and the answer of a search still running. */
+const stopSearch = () => {
+  searchSeq++;
+  isSearching.value = false;
+  suggestions.value = [];
+};
+
+watch(streetQuery, (query) => {
+  if (!isSearchable(query)) stopSearch();
+});
+
+const searchStreet = async (query: string) => {
+  if (!isSearchable(query)) return;
 
   const seq = ++searchSeq;
   isSearching.value = true;
@@ -463,7 +469,9 @@ watch(streetQueryDebounced, async (query) => {
   } finally {
     if (seq === searchSeq) isSearching.value = false;
   }
-});
+};
+
+watchDebounced(streetQuery, searchStreet, { debounce: SEARCH_DEBOUNCE_MS });
 
 const streetModel = computed({
   get: () => safeModelValue.value.streetName,
@@ -486,8 +494,8 @@ const applySuggestion = (suggestion: AddressSuggestion) => {
   patchFields(countryCode ? suggestion.patch : located);
 
   streetInput.value?.inputRef?.focus();
-  searchSeq++;
-  suggestions.value = [];
+  streetQuery.value = "";
+  stopSearch();
   showSuggestions.value = false;
 };
 

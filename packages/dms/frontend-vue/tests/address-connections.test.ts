@@ -190,8 +190,7 @@ it("keeps a country picked other than the default one when nothing else is fille
   );
 });
 
-it("rejects street suggestions reopened by an answer arriving after focus left", async () => {
-  const fetch = await mountAddress();
+function holdAnswers(fetch: Awaited<ReturnType<typeof mountAddress>>) {
   let answer: (value: typeof places) => void = () => {};
   fetch.mockImplementation(
     () =>
@@ -199,14 +198,63 @@ it("rejects street suggestions reopened by an answer arriving after focus left",
         answer = resolve;
       }),
   );
+  return async () => {
+    answer(places);
+    await nextTick();
+    await nextTick();
+  };
+}
+
+it("shows no suggestion for a street erased while its search was running", async () => {
+  const fetch = await mountAddress();
+  const answer = holdAnswers(fetch);
+  typeStreet("Station");
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  typeStreet("");
+  await nextTick();
+  expect(host.querySelector(".animate-spin")).toBeNull();
+  await answer();
+  expect(suggestion()).toBeNull();
+});
+
+it("ends the search under way when a suggestion is picked", async () => {
+  const fetch = await mountAddress();
+  fetch.mockResolvedValue(places);
+  typeStreet("Station");
+  await vi.waitFor(() => expect(suggestion()).not.toBeNull());
+  const answer = holdAnswers(fetch);
+  typeStreet("Station R");
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  await nextTick();
+  expect(host.querySelector(".animate-spin")).not.toBeNull();
+  suggestion()?.click();
+  await answer();
+  expect(host.querySelector(".animate-spin")).toBeNull();
+  expect(suggestion()).toBeNull();
+});
+
+it("does not search the street again after a suggestion picked right after a keystroke", async () => {
+  const fetch = await mountAddress();
+  fetch.mockResolvedValue(places);
+  typeStreet("Station");
+  await vi.waitFor(() => expect(suggestion()).not.toBeNull());
+  typeStreet("Station R");
+  await nextTick();
+  suggestion()?.click();
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  expect(suggestion()).toBeNull();
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+it("rejects street suggestions reopened by an answer arriving after focus left", async () => {
+  const fetch = await mountAddress();
+  const answer = holdAnswers(fetch);
   const street = typeStreet("Station");
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
   const house = defined(host.querySelectorAll("input")[1]);
   house.focus();
   await afterBlurDelay();
-  answer(places);
-  await nextTick();
-  await nextTick();
+  await answer();
   expect(document.activeElement).toBe(house);
   expect(host.textContent).not.toContain("Station Road");
   street.focus();
