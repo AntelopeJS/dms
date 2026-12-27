@@ -37,6 +37,7 @@ RegisterInviteExtension<Onboarding>({
       {
         id: "team",
         label: "Team",
+        required: true,
         type: new DefaultDataTypes.SelectType({
           items: [
             { label: "Sales", value: "sales" },

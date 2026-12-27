@@ -65,6 +65,17 @@ describe("locale files", () => {
     );
   });
 
+  it.each(localeFiles().filter(({ file }) => file.includes("/core-")))(
+    "$file names each country apart",
+    ({ text }) => {
+      const { country } = z
+        .object({ country: z.record(z.string(), z.string()) })
+        .parse(JSON.parse(text));
+      const names = Object.values(country);
+      expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+    },
+  );
+
   it("tells a key written twice in one object (fails when the scanner misses the duplicate JSON.parse hides)", () => {
     expect(
       duplicateKeys('{"dms":{"a":"x","b":{"a":"y"},"a":"z"},"c":["a"]}'),

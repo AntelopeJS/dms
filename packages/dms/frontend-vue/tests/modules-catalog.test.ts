@@ -48,7 +48,7 @@ const modules = [
 
 describe("summarizeModules", () => {
   it("counts installed modules by status", () => {
-    expect(summarizeModules(modules)).toEqual({
+    expect(summarizeModules(modules, new Set())).toEqual({
       installed: 5,
       updates: 1,
       attention: 1,

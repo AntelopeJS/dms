@@ -76,10 +76,6 @@
       "department": {
         "new_title": "Nouveau département",
         "new_description": "Son code et son nom."
-      },
-      "member": {
-        "new_title": "Nouveau membre",
-        "new_description": "Le nom et l’identifiant utilisateur du membre de démo."
       }
     },
     "widgets": {
@@ -206,7 +202,7 @@
       "stats": {
         "mrr_label": "MRR",
         "mrr": "{amount}/mois",
-        "renews": "Renouvelé le {at}"
+        "renews": "Renouvellement le {at}"
       },
       "facts": {
         "conversion": "Conversion",

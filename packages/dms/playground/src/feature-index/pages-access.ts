@@ -120,7 +120,7 @@ export const CHROME_FEATURES: PlaygroundFeature[] = [
     feature: "A banner built per request with composed text",
     api: "RegisterLayoutBanner({ resolve }) → { text: ComposedText }",
     demo: "/layout-banners",
-    since: "v0.6.2",
+    since: "0.6.2",
   },
   {
     area: AREA,

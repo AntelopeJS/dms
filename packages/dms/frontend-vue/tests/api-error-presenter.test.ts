@@ -31,7 +31,8 @@ function install() {
   const ledger = ref(new WeakMap());
   vi.stubGlobal("useDmsState", () => ledger);
   vi.stubGlobal("getPluginI18n", () => ({ i18n: i18n.global }));
-  vi.stubGlobal("useToast", () => ({ add, update, remove }));
+  const toasts = ref([{ id: "progress" }, { id: "leaving", open: false }]);
+  vi.stubGlobal("useToast", () => ({ add, update, remove, toasts }));
   vi.stubGlobal("window", {});
   return i18n.global;
 }
@@ -140,6 +141,20 @@ describe("API error presentation", () => {
     presenter.presentError(error, { ...options, replaceToastId: "stale" });
     expect(remove).toHaveBeenCalledWith("stale");
   });
+
+  it.each(["closed", "leaving"])(
+    "shows the failure in a toast of its own when the one to replace is %s",
+    (replaceToastId) => {
+      useApiErrorPresenter().presentError(refusal("error.read_only_demo"), {
+        fallbackKey: "caller",
+        replaceToastId,
+      });
+      expect(update).not.toHaveBeenCalled();
+      expect(add).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ title: "Read-only demo" }),
+      );
+    },
+  );
 
   it("does not claim a response during SSR and rolls back a failed toast emission", () => {
     const presenter = useApiErrorPresenter();

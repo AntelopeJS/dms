@@ -6,10 +6,12 @@ import { previewStates, SETTLE_MS } from "./mockups/preview.mjs";
  */
 
 const MOCKUP = "viewer-entry";
-/** Live routes of the playground a KPI and a chart of the mockup read. */
-const LIVE = { kpi: "/api/dashboard/kpi/revenue", chart: "/api/dashboard/sales" };
-const ROWS_FIXTURE = "users";
-const ROWS = [{ _id: "s1", name: "Sample row" }];
+/** What the KPI, the chart and the table of the mockup read. */
+const FIXTURES = {
+  revenue: { value: 48210 },
+  sales: { value: 48210, series: [{ name: "Sales", data: [{ x: "Mon", y: 120 }, { x: "Tue", y: 180 }] }] },
+  users: [{ _id: "s1", name: "Sample row" }],
+};
 /** The data blocks of the mockup's page: a KPI, a chart and a table. */
 const BLOCKS = 3;
 /** How many cold entries, each in a new browser context, and warm entries after the last one, the viewer journey times. */
@@ -71,10 +73,10 @@ export const journeys = [
     entryPoint: `/studio/${MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
-      writeSpec(ctx, MOCKUP, { title: "Viewer entry", pages: [{ id: "live", title: "Live", fixtures: { [ROWS_FIXTURE]: ROWS }, tree: [
-        { type: "KpiCard", options: { title: "Revenue", fetchUrl: LIVE.kpi, valueFormat: "currency" } },
-        { type: "ChartCard", options: { title: "Sales", fetchUrl: LIVE.chart, valueFormat: "currency" }, children: [{ id: "chart", type: "ChartArea" }] },
-        { type: "TableView", options: { caption: "Users", fetchUrl: `fixture:${ROWS_FIXTURE}`, rowIdKey: "_id", columns: { name: { name: "Name", type: "string" } } } },
+      writeSpec(ctx, MOCKUP, { title: "Viewer entry", pages: [{ id: "live", title: "Live", fixtures: FIXTURES, tree: [
+        { type: "KpiCard", options: { title: "Revenue", fetchUrl: "fixture:revenue", valueFormat: "currency" } },
+        { type: "ChartCard", options: { title: "Sales", fetchUrl: "fixture:sales", valueFormat: "currency" }, children: [{ id: "chart", type: "ChartArea" }] },
+        { type: "TableView", options: { caption: "Users", fetchUrl: "fixture:users", rowIdKey: "_id", columns: { name: { name: "Name", type: "string" } } } },
       ] }] });
       await compiledPages(ctx, MOCKUP, 1);
       const admin = await ctx.tab("admin");
@@ -98,7 +100,7 @@ export const journeys = [
         Object.fromEntries(Object.entries(Object.groupBy(requests, ({ kind, inPreview }) => `${inPreview ? "frame" : "page"} ${kind}`)).map(([key, list]) => [key, list?.length ?? 0]));
       const distinct = new Set(entry.requests.map(({ entry: line }) => line)).size;
       await ctx.verify("the cold entry draws the preview", [
-        ctx.holds("the preview drew the data blocks", entry.states.length >= BLOCKS, JSON.stringify(entry.states)),
+        ctx.holds("the preview drew the data blocks", entry.states.length >= BLOCKS && entry.states.every((state) => state === "ok"), JSON.stringify(entry.states)),
         ctx.holds("the request count of the cold entry", true, JSON.stringify({ distinct, total: entry.requests.length, byKind: byKind(entry) })),
         ctx.holds("the requests of the cold entry", true, JSON.stringify(entry.requests.map(({ inPreview, entry: line }) => `${inPreview ? "frame" : "page"} ${line}`))),
         ctx.holds("the warm entry", true, JSON.stringify({ total: warm.requests.length, byKind: byKind(warm), warmDrawnMs: warms.map(({ drawnMs }) => drawnMs), coldDrawnMs: colds.map(({ drawnMs }) => drawnMs) })),

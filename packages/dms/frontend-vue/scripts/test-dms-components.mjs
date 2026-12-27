@@ -36,6 +36,7 @@ const FIXTURE_FILES = {
     "  setup(sdk) {",
     '    sdk.registerComponent("extra-panel", {});',
     '    sdk.registerComponent("DmsAcmeRawPanel", {}, { prefix: false });',
+    '    sdk.registerComponent("DmsDashboardHeader", {}, { prefix: false });',
     '    sdk.registerComponent("DmsChip", {});',
     "  },",
     "};",
@@ -240,6 +241,39 @@ assert.deepEqual(
   }),
   [],
 );
+
+assert.deepEqual(
+  await diagnose({
+    backend: 'const header = CustomComponent("DmsDashboardHeader");',
+  }),
+  [],
+  "an internal name the layer registers a component of its own under is drawable",
+);
+
+assert.deepEqual(
+  await diagnose({
+    script: 'import * as DmsParts from "./parts";',
+    screen: "<DmsParts.Row />",
+  }),
+  [],
+  "a tag that reads a namespace import is bound",
+);
+for (const [open, close] of [
+  ["{", "}"],
+  ["defineComponent({", "})"],
+])
+  assert.deepEqual(
+    await diagnose({
+      script: [
+        "</script>",
+        "<script>",
+        `export default ${open} components: { DmsRenamed: Panel, "dms-quoted": Panel } ${close};`,
+      ].join("\n"),
+      screen: "<div><DmsRenamed /><DmsQuoted /><DmsMissing /></div>",
+    }),
+    ["app/pages/Screen.vue:8: `DmsMissing`"],
+    "the components option binds its names and no other",
+  );
 
 const INTERNAL =
   "is an internal component of @antelopejs/dms, which a page cannot draw: name one of its public components";
