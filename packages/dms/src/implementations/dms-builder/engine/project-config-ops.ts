@@ -7,6 +7,7 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
+import { envValue } from "./env-lines";
 import { replaceFile } from "./file-batch";
 import { isInsideFolder } from "./file-paths";
 import { findConfigFile } from "./modules";
@@ -79,7 +80,7 @@ function envExampleWrite(draft: ConfigDraft): PlannedWrite | undefined {
   }
   const before = fs.readFileSync(file, "utf8");
   const missing = draft.variables.filter(
-    (variable) => !new RegExp(`^${variable}=`, "m").test(before),
+    (variable) => envValue(before, variable) === undefined,
   );
   if (missing.length === 0) {
     return undefined;
