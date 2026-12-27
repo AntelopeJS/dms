@@ -144,9 +144,9 @@ export interface FieldAspects extends ColumnPresentation {
   };
   /**
    * The `@Column` options the builder does not model, such as `defaultValue`,
-   * or one it models that is written as code. They are read back and written
-   * again untouched, so configuring a field never silently drops what the
-   * builder did not put there.
+   * or one it models that is written as code it cannot evaluate. They are read
+   * back and written again untouched, so configuring a field never silently
+   * drops what the builder did not put there.
    */
   columnExtras?: ConfigObject;
 }

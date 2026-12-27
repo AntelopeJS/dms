@@ -17,6 +17,7 @@ import {
 import { buildCatalog } from "./catalog";
 import { getBooleanProperty, getObjectProperty } from "./literals";
 import {
+  booleanConstant,
   literalScalar,
   literalString,
   numberConstant,
@@ -179,8 +180,17 @@ function accessMode(prop: PropertyDeclaration): "read" | "readwrite" {
   return arg?.getText().includes("ReadOnly") ? "read" : "readwrite";
 }
 
-/** The `@Column` options a field's aspects hold. One written as code is kept among the extras. */
-export const ASPECT_COLUMN_OPTIONS = new Set(["name", "filterable", "order"]);
+type AspectReader = (node: Node) => string | number | boolean | undefined;
+
+/** The `@Column` options a field's aspects hold, each with its reader. One its reader cannot evaluate is kept among the extras. */
+export const ASPECT_COLUMN_OPTIONS: ReadonlyMap<string, AspectReader> = new Map<
+  string,
+  AspectReader
+>([
+  ["name", stringConstant],
+  ["filterable", booleanConstant],
+  ["order", numberConstant],
+]);
 
 /** The `@Column` options a field is presented with, and the ones the builder has no aspect for. */
 interface ColumnOptionsRead {
@@ -189,8 +199,8 @@ interface ColumnOptionsRead {
 }
 
 /**
- * Everything in `@Column({...})` past its type and a literal name, filter and
- * order: the presentation options the builder writes, and the rest kept
+ * Everything in `@Column({...})` past its type and the name, filter and order
+ * the builder can evaluate: the presentation options the builder writes, and the rest kept
  * verbatim so a later write puts it back. A presentation option whose value the
  * builder does not write (a display of another module, a computed width) is
  * kept verbatim too. A value it cannot read as data is carried as `$expr`.
@@ -212,10 +222,7 @@ function readColumnOptions(
     if (!initializer) {
       throw new OpaqueFieldError(`@Column option "${key}" has no value`);
     }
-    if (
-      ASPECT_COLUMN_OPTIONS.has(key) &&
-      literalScalar(initializer) !== undefined
-    ) {
+    if (ASPECT_COLUMN_OPTIONS.get(key)?.(initializer) !== undefined) {
       continue;
     }
     const read = isPresentationKey(key)
