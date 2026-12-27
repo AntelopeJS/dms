@@ -81,4 +81,36 @@ describe("[unit] mcp tool schemas", () => {
     expect(refused.content[0]?.text).to.include('"title"');
     expect(await tool.call({ name: "Ada" })).to.deep.equal(textResult("Ada"));
   });
+
+  it("publishes an instant by its `date-time` format alone and still refuses a malformed one (fails on a schema that repeats zod's date pattern beside the format, on one that drops every field's pattern, or on a call that trusts the published schema)", async () => {
+    const tool = defineTool({
+      name: "since",
+      title: "Since",
+      description: "Takes an instant and a name.",
+      effect: "read",
+      input: z.object({
+        at: z.iso.datetime({ offset: true }).optional(),
+        name: z
+          .string()
+          .regex(/^[a-z]+$/)
+          .optional(),
+      }),
+      run: async () => textResult("ran"),
+    });
+    expect(tool.inputSchema.properties).to.deep.equal({
+      at: { type: "string", format: "date-time" },
+      name: { type: "string", pattern: "^[a-z]+$" },
+    });
+    const accepted = await tool.call({ at: "2026-01-31T00:00:00+02:00" });
+    expect(accepted).to.deep.equal(textResult("ran"));
+    for (const at of [
+      "2026-01-31T00:00:00",
+      "2026-01-31T00:00Z",
+      "2026-02-30T00:00:00Z",
+      "2026-01-31",
+    ]) {
+      const { isError } = await tool.call({ at });
+      expect(isError, at).to.equal(true);
+    }
+  });
 });

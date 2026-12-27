@@ -34,6 +34,7 @@ interface SchemaNode {
   anyOf?: SchemaNode[];
   enum?: JsonValue[];
   const?: JsonValue;
+  format?: string;
   pattern?: string;
   minLength?: number;
   minItems?: number;
@@ -55,6 +56,7 @@ const SchemaNodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
       oneOf: z.array(SchemaNodeSchema).optional(),
       enum: z.array(JsonValueSchema).optional(),
       const: JsonValueSchema.optional(),
+      format: z.string().optional(),
       pattern: z.string().optional(),
       minLength: z.number().optional(),
       minItems: z.number().optional(),
@@ -104,6 +106,9 @@ function isJsonValueNode(node: SchemaNode): boolean {
     scalar.length >= 4 || (node.type === undefined && branches.length === 0)
   );
 }
+
+/** The pattern of a `date-time`, which a tool's schema names by its `format` alone. */
+const DATE_TIME_PATTERN = z.regexes.datetime({ offset: true }).source;
 
 /** A lookahead with no group inside, which `fc.stringMatching` cannot draw. */
 const LOOKAHEAD = /\(\?[!=][^()]*\)/g;
@@ -198,16 +203,17 @@ class Generator {
     const pool =
       this.options.grounding.find(([pattern]) => pattern.test(key))?.[1] ??
       this.options.fallback;
+    const pattern =
+      node.format === "date-time" ? DATE_TIME_PATTERN : node.pattern;
     const matching = pool.filter(
       (value) =>
         value.length >= (node.minLength ?? 0) &&
-        (node.pattern === undefined ||
-          new RegExp(node.pattern, "u").test(value)),
+        (pattern === undefined || new RegExp(pattern, "u").test(value)),
     );
     const invented =
-      node.pattern === undefined
+      pattern === undefined
         ? fc.string({ minLength: node.minLength ?? 0, maxLength: 12 })
-        : stringsMatching(node.pattern);
+        : stringsMatching(pattern);
     return matching.length === 0
       ? invented
       : fc.oneof(
