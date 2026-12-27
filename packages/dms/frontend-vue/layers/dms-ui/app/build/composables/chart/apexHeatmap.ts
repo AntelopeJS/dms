@@ -40,8 +40,15 @@ interface ColorScaleRange {
   color: string;
 }
 
-function formatRangeBound(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+const MAX_BOUND_DIGITS = 20;
+const BOUND_PRECISION = 12;
+
+/** Writes a bound with the decimals that tell it from the one a step away. */
+function formatRangeBound(value: number, step: number): string {
+  const digits = Math.ceil(-Math.log10(step)) + 1;
+  return String(
+    Number(value.toFixed(Math.min(Math.max(digits, 0), MAX_BOUND_DIGITS))),
+  );
 }
 
 function buildValueBasedRanges(
@@ -50,27 +57,40 @@ function buildValueBasedRanges(
 ): ColorScaleRange[] {
   const lastColor = palette.at(-1);
   if (values.length === 0 || lastColor === undefined) return [];
-  const min = Math.floor(Math.min(...values));
-  const max = Math.ceil(Math.max(...values));
+  const lowest = Math.min(...values);
+  const highest = Math.max(...values);
+  const wholeSpan = Math.ceil(highest) - Math.floor(lowest);
+  const keepsFractions =
+    wholeSpan < palette.length &&
+    values.some((value) => !Number.isInteger(value));
+  const min = keepsFractions ? lowest : Math.floor(lowest);
+  const max = keepsFractions ? highest : Math.ceil(highest);
   if (min === max) {
     return [
       {
         from: min,
         to: max,
-        name: formatRangeBound(min),
+        name: String(min),
         color: lastColor,
       },
     ];
   }
   const step = (max - min) / palette.length;
+  const boundAt = (index: number): number => {
+    if (index === 0) return min;
+    if (index === palette.length) return max;
+    const bound = min + step * index;
+    return keepsFractions
+      ? Number(bound.toPrecision(BOUND_PRECISION))
+      : Math.round(bound);
+  };
   return palette.map((color, index) => {
-    const from = Math.round(min + step * index);
-    const to =
-      index === palette.length - 1 ? max : Math.round(min + step * (index + 1));
+    const from = boundAt(index);
+    const to = boundAt(index + 1);
     return {
       from,
       to,
-      name: `${formatRangeBound(from)} – ${formatRangeBound(to)}`,
+      name: `${formatRangeBound(from, step)} – ${formatRangeBound(to, step)}`,
       color,
     };
   });
