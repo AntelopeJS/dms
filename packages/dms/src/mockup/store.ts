@@ -233,7 +233,7 @@ export class MockupStore {
   ): Promise<(() => void) | undefined> {
     const entry = await this.current(name);
     if (!entry) return undefined;
-    const watched = this.watches.get(name) ?? this.startWatch(name);
+    const watched = this.watches.get(name) ?? this.startWatch(name, entry);
     const state = stateOfEntry(name, entry);
     const subscriber: Subscriber = { listener, sent: stateDigestOf(state) };
     watched.subscribers.add(subscriber);
@@ -499,7 +499,8 @@ export class MockupStore {
     [BUILD_FILE, [(name) => this.buildEvent(name)]],
   ]);
 
-  private startWatch(name: MockupName): Watch {
+  /** Watches `name`, which was last read as `entry`, and reads it again when it changed since. */
+  private startWatch(name: MockupName, entry: Entry): Watch {
     this.directory ??= new DirectoryWatch(this.mockupsDir, (filename) =>
       this.directoryChanged(filename),
     );
@@ -510,7 +511,22 @@ export class MockupStore {
     this.armMockup(name, watched);
     this.definitions.arm();
     this.designSystems.arm();
+    detach(this.catchUp(name, entry));
     return watched;
+  }
+
+  /** Reads `name` again when a save landed after the read of `entry` and before its watch: no event tells of it. */
+  private async catchUp(name: MockupName, entry: Entry): Promise<void> {
+    const isUnchanged = async () => {
+      const read = await this.readSpec(name);
+      if (read.kind === "missing") return false;
+      return read.kind === "refused"
+        ? entry.textHash === digestOf(read.reason)
+        : this.isUnchanged(entry, read.text);
+    };
+    if (!(await isUnchanged().catch(() => false))) {
+      this.changed(name, SPEC_FILE);
+    }
   }
 
   /** Watches a mockup's own directory again: after it was deleted and made anew. */
