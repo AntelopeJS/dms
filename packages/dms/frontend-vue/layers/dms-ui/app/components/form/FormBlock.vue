@@ -210,12 +210,15 @@ onMounted(() => {
   }
 });
 
-/** The current values become the saved ones: nothing left unsaved. */
-function markFormClean(): void {
-  isTouched = false;
+/**
+ * The current values become the saved ones: nothing left unsaved. With
+ * `saved`, those are the saved ones, and what differs from them is unsaved.
+ */
+function markFormClean(saved?: typeof state.value): void {
+  isTouched = !!saved;
   showsErrorSummary.value = false;
   clearServerErrors();
-  formDirty.markClean();
+  formDirty.markClean(saved);
   instantSave?.start();
 }
 

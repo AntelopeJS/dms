@@ -10,6 +10,7 @@ import { leavesSite } from "../../build/utils/link";
 import { resolveLinkVariables } from "../../build/utils/urlVariables";
 import type { I18nTranslate } from "#dms-core/app/composables/translation/useTranslation";
 import { fieldErrorMessage } from "#dms-core/app/composables/useFieldErrors";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import {
   isNull,
   isNumber,
@@ -17,7 +18,10 @@ import {
   isString,
   isUndefined,
 } from "#dms-core/app/utils/type-check";
-import { isPlainObject } from "../../build/composables/unsaved-changes/formValue";
+import {
+  isPlainObject,
+  snapshotFormValue,
+} from "../../build/composables/unsaved-changes/formValue";
 import { createFormFields } from "../../build/composables/form/formState";
 import {
   cloneFormValue,
@@ -114,8 +118,12 @@ export interface FormServerFieldError {
 export interface UseFormOptions {
   /** Shows field errors and returns whether any landed on a rendered field. */
   showFieldErrors?: (errors: FormServerFieldError[]) => boolean;
-  /** Runs once saved values are clean, before the success event and redirect. */
-  onSaved?: () => void;
+  /**
+   * Runs once saved values are clean, before the success event and redirect.
+   * `saved` holds them when the user edited the form while the save ran: the
+   * form then shows those edits, not saved yet.
+   */
+  onSaved?: (saved?: FormStateValues) => void;
 }
 
 interface FormResetTarget {
@@ -228,6 +236,7 @@ function createSavedForm(context: ReturnType<typeof createFormNotices>) {
     lifecycle,
     loadRecord,
     allFields,
+    isSameFieldValue,
   } = context;
 
   const restoreInitialValues = (): void => {
@@ -242,10 +251,26 @@ function createSavedForm(context: ReturnType<typeof createFormNotices>) {
     });
   };
 
-  const markSubmitSaved = (): void => {
-    submitSucceeded.value = true;
+  const isEditedSince = (sent: FormStateValues): boolean =>
+    allFields.value.some(
+      (field) =>
+        !isSameFieldValue(
+          field,
+          ownValue(state.value, field.id),
+          ownValue(sent, field.id),
+        ),
+    );
+
+  const markSubmitSaved = (sent: FormStateValues): void => {
     if (props.kind === "action") restoreInitialValues();
-    else initialValues.value = snapshotFormState(state.value);
+    else {
+      initialValues.value = snapshotFormState(sent);
+      if (isEditedSince(sent)) {
+        options.onSaved?.(sent);
+        return;
+      }
+    }
+    submitSucceeded.value = true;
     options.onSaved?.();
   };
 
@@ -390,6 +415,7 @@ function createFormActions(context: ReturnType<typeof createFormSubmission>) {
     buildUrlContext,
     showUnresolvedTargetToast,
     allFields,
+    state,
     initialValues,
     effectiveSubmitDefaults,
     disabledFields,
@@ -419,9 +445,12 @@ function createFormActions(context: ReturnType<typeof createFormSubmission>) {
       onlyChanged: isRecordUpdate.value,
       isSameValue: isSameFieldValue,
     });
+    const sent = snapshotFormValue(state.value);
     loading.value = true;
     try {
-      const response = await sendSubmit(target.url, plainData, markSubmitSaved);
+      const response = await sendSubmit(target.url, plainData, () =>
+        markSubmitSaved(sent),
+      );
       await handleSubmitSuccess(response, plainData);
       if (
         isRecordUpdate.value &&
@@ -471,7 +500,8 @@ function createFormActions(context: ReturnType<typeof createFormSubmission>) {
 /**
  * The state and the actions of a form block.
  *
- * An accepted submit marks the values clean before its success event goes out.
+ * An accepted submit marks the values it sent clean before its success event
+ * goes out; an edit made while it ran stays, unsaved.
  *
  * After a save the form shows the record the response answers, else the one
  * `fetchUrl` reads again; an edit made meanwhile, or a failed read, keeps the

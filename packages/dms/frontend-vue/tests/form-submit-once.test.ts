@@ -2,11 +2,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { useWatch } from "../layers/dms-core/app/composables/watch/useWatch";
 import { FormEvents } from "../layers/dms-ui/app/composables/form/types/events";
+import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { deferred } from "./helpers/block-save-harness";
 import { host, t } from "./helpers/form-runtime";
 import {
+  inputOf,
   openForm,
   settle,
+  showsUnsaved,
   submitForm,
   textField,
   typeIn,
@@ -63,4 +66,32 @@ describe("a form whose save is running", () => {
     await settle();
     expect(showsSaving()).toBe(false);
   });
+
+  it.each<[string, ApiAnswer]>([
+    ["the record", { name: "Grace" }],
+    ["no record", { success: true }],
+  ])(
+    "keeps an edit made meanwhile unsaved, and sends it next, when its route answers %s (fails when the edit is overwritten, or counts as saved)",
+    async (_label, answered) => {
+      const answer = deferred<ApiAnswer>();
+      const { saves } = await openForm(
+        {
+          fields: [textField("name")],
+          schema: { type: "object", properties: { name: { type: "string" } } },
+          fetchUrl: "/api/people/get?id=p1",
+        },
+        ({ method }) => (method === "GET" ? { name: "Ada" } : answer.promise),
+      );
+      await typeIn("name", "Grace");
+      await submitForm();
+      await typeIn("name", "Ada");
+      answer.resolve(answered);
+      await settle();
+      expect(inputOf("name").value).toBe("Ada");
+      expect(showsUnsaved()).toBe(true);
+
+      await submitForm();
+      expect(saves()).toEqual([{ name: "Grace" }, { name: "Ada" }]);
+    },
+  );
 });
