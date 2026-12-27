@@ -90,7 +90,10 @@ export interface PageLiveController {
   readonly isPaused: Readonly<Ref<boolean>>;
   /** Why the page paused by itself; `null` when live or paused by the user. */
   readonly pauseReason: ComputedRef<PageLiveNote | null>;
-  /** When the page last read its data (ms since the epoch). */
+  /**
+   * When the page's data was last known current (ms since the epoch): its last
+   * read, or a resume while the realtime stream is open.
+   */
   readonly lastUpdatedAt: Readonly<Ref<number>>;
   /** Rows and distinct events received since the pause. */
   readonly missedCount: Readonly<Ref<number>>;
@@ -307,7 +310,7 @@ class PageLive implements PageLiveController {
     this.paused.value = false;
     this.tally.reset();
     this.detail.value = null;
-    this.updatedAt.value = Date.now();
+    if (this.isStreamConnected) this.updatedAt.value = Date.now();
     for (const state of this.subscribers) {
       if (state.isHeld || !isBehind(state)) continue;
       this.catchUp(state);

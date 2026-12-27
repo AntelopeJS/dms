@@ -283,6 +283,16 @@ it("dates the page's last update from its refetches", async () => {
   expect(live.lastUpdatedAt.value).toBe(before + 4000);
 });
 
+it("keeps the date of its last read when it resumes with the stream down (fails when a resume that read nothing counts as a read)", () => {
+  const live = installLive(MAX_RATE_SECONDS);
+  live.setStreamConnected(false);
+  const before = live.lastUpdatedAt.value;
+  live.setHidden(true);
+  vi.advanceTimersByTime(60_000);
+  live.setHidden(false);
+  expect(live.lastUpdatedAt.value).toBe(before);
+});
+
 const DAY_MS = 86_400_000;
 const SLOW_RATE_MS = 60_000;
 
