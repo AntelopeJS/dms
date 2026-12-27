@@ -1,4 +1,5 @@
 import { mappedConnectionOfFile } from "./mapped-modules";
+import { isModuleEntry } from "./modules";
 import fs from "node:fs";
 import path from "node:path";
 import type {
@@ -52,6 +53,7 @@ import {
   notFound,
 } from "./ops";
 import {
+  type OpenResource,
   openResource,
   parseFieldPath,
   refError,
@@ -91,6 +93,40 @@ function referencingResources(
     .map((other) => other.ref);
 }
 
+/**
+ * Takes the resource's two files out of the index file beside them. An index left with nothing
+ * goes with every import of it, unless it is its module's entry.
+ */
+function unlinkFromIndex(
+  transaction: Transaction,
+  { project, databaseFile, dataApiFile }: OpenResource,
+): void {
+  const indexFile = databaseFile
+    .getDirectory()
+    .getSourceFile((file) => file.getBaseName() === "index.ts");
+  if (!indexFile) {
+    return;
+  }
+  const indexPath = indexFile.getFilePath();
+  const indexImporters = findImporters(project, indexPath);
+  transaction.track(indexFile);
+  for (const target of [databaseFile, dataApiFile]) {
+    for (const importer of findImporters(project, target.getFilePath())) {
+      if (importer.getSourceFile() === indexFile) {
+        importer.remove();
+      }
+    }
+  }
+  if (indexFile.getStatements().length > 0 || isModuleEntry(indexPath)) {
+    return;
+  }
+  for (const importer of indexImporters) {
+    transaction.track(importer.getSourceFile());
+    importer.remove();
+  }
+  transaction.trackDelete(indexFile);
+}
+
 export async function deleteResource(
   ref: string,
   opts?: DeleteResourceOpts,
@@ -116,17 +152,10 @@ export async function deleteResource(
   if (blockedBy.length > 0) {
     return { ok: false, error: { code: "referential_integrity", blockedBy } };
   }
-  const indexFile = opened.project.getSourceFile(record.indexFile);
   const transaction = new Transaction(opened.project);
-  for (const importer of findImporters(opened.project, record.indexFile)) {
-    transaction.track(importer.getSourceFile());
-    importer.remove();
-  }
+  unlinkFromIndex(transaction, opened);
   transaction.trackDelete(opened.databaseFile);
   transaction.trackDelete(opened.dataApiFile);
-  if (indexFile) {
-    transaction.trackDelete(indexFile);
-  }
   const mapped = mappedConnectionOfFile(record.databaseFile);
   const result = commit(transaction, undefined);
   if (!result.ok) {
