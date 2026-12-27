@@ -37,6 +37,14 @@ describe("bulk selection requests", () => {
     });
   });
 
+  it("keeps both filters of one column apart, as the list request does (fails when they are joined into one)", () => {
+    const { filter_total } = bulkSelectionQuery({
+      matching: { filter_total: ["is_greater_than:10", "is_less_than:100"] },
+      count: 3,
+    });
+    expect(filter_total).toEqual(["is_greater_than:10", "is_less_than:100"]);
+  });
+
   it("appends the selection to a URL target, a repeated key per id", () => {
     expect(withQuery("/api/runs/rerun?force=1", { ids: ["a", "b"] })).toBe(
       "/api/runs/rerun?force=1&ids=a&ids=b",

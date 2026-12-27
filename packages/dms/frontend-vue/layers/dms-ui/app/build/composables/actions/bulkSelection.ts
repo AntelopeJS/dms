@@ -29,7 +29,7 @@ export function bulkSelectionQuery(selection: BulkSelection) {
   };
   for (const [key, value] of Object.entries(selection.matching ?? {})) {
     if (value !== undefined && value !== null && value !== "") {
-      query[key] = String(value);
+      query[key] = Array.isArray(value) ? value.map(String) : String(value);
     }
   }
   return query;
