@@ -80,6 +80,24 @@ export function formComponentRealtime(source: FormRealtimeSource) {
     topic: string;
     key: string;
   } | null>(null);
+  let isClosed = false;
+
+  const releaseAcquired = async () => {
+    const captured = acquired.value;
+    if (!captured) return;
+    try {
+      await $authFetch(REALTIME_RELEASE_PATH, {
+        method: "POST",
+        body: {
+          pageId: captured.pageId,
+          topic: captured.topic,
+          key: captured.key,
+        },
+      });
+    } catch (error) {
+      console.warn("[Form] release on close failed", error);
+    }
+  };
 
   watch(
     () =>
@@ -111,7 +129,9 @@ export function formComponentRealtime(source: FormRealtimeSource) {
         };
       } catch (error) {
         console.warn("[Form] acquire failed", error);
+        return;
       }
+      if (isClosed) await releaseAcquired();
     },
     { immediate: true },
   );
@@ -143,20 +163,8 @@ export function formComponentRealtime(source: FormRealtimeSource) {
   };
 
   onUnmounted(async () => {
-    const captured = acquired.value;
-    if (!captured || source.submitSucceeded.value) return;
-    try {
-      await $authFetch(REALTIME_RELEASE_PATH, {
-        method: "POST",
-        body: {
-          pageId: captured.pageId,
-          topic: captured.topic,
-          key: captured.key,
-        },
-      });
-    } catch (error) {
-      console.warn("[Form] release on close failed", error);
-    }
+    isClosed = true;
+    if (!source.submitSucceeded.value) await releaseAcquired();
   });
 
   return {
