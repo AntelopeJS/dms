@@ -93,10 +93,11 @@ export function useTableViewPinnedFilters<T extends Data>(
       const saved = savedFilters.find((f) => f.accessorKey === def.accessorKey);
       return {
         accessorKey: def.accessorKey,
-        mode: def.mode,
+        mode: saved ? saved.mode : def.mode,
         value: saved ? saved.value : def.value,
         pinned: true,
         initialValue: def.value,
+        initialMode: def.mode,
       };
     });
 
@@ -113,6 +114,7 @@ export function useTableViewPinnedFilters<T extends Data>(
       value: filter.value,
       pinned: true,
       initialValue: filter.value,
+      initialMode: filter.mode,
     }),
   );
   return { initialFilters, pinnedDefaultFilters };

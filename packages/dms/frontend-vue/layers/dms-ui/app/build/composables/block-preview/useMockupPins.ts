@@ -10,6 +10,7 @@ import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import type {
   MockupAnnotation,
   MockupAnnotationStatus,
+  MockupPinPlace,
 } from "../../utils/mockupAnnotations";
 import {
   holdsNote,
@@ -20,6 +21,10 @@ import {
   type PagePoint,
   type PinCanvas,
 } from "../../utils/mockupPins";
+import {
+  parseNodePointer,
+  type MockupSpecDocument,
+} from "../../utils/mockupSpec";
 import type { MockupSession } from "./useMockupSession";
 
 /** A point on the screen, in client pixels. */
@@ -30,6 +35,8 @@ export interface ClientPoint {
 
 interface PinsOptions {
   session: MockupSession;
+  /** The spec on screen: it names the page a block of a merged page belongs to. */
+  spec: Readonly<Ref<MockupSpecDocument | undefined>>;
   /**
    * The pages on screen, each with where its blocks sit and the size of its
    * frame's document: the page in view, or every page of the overview.
@@ -137,6 +144,26 @@ interface PinsCore {
   canvasOfNote: (note: MockupAnnotation) => PinCanvas | undefined;
   /** The page and point under a client point, when it is on a page on screen. */
   pointOnPage: (client: ClientPoint) => PagePoint | undefined;
+  /** The place a drop at a point of `canvas` pins a note at. */
+  placeAt: (point: FramePoint, canvas: PinCanvas) => MockupPinPlace;
+}
+
+/**
+ * `place`, dropped on the page drawn as `place.page`, under the spec page its
+ * block belongs to: another one than the page drawn when several pages extend
+ * one target, which are drawn as the first of them.
+ */
+function underOwnPage(
+  place: MockupPinPlace,
+  spec: MockupSpecDocument | undefined,
+): MockupPinPlace {
+  const address =
+    place.path === undefined ? undefined : parseNodePointer(place.path);
+  const owner = address && spec?.pages[address.page];
+  const drawn = spec?.pages.find((page) => page.id === place.page);
+  return owner?.extends !== undefined && owner.extends === drawn?.extends
+    ? { ...place, page: owner.id }
+    : place;
 }
 
 function pinsCore(options: PinsOptions): PinsCore {
@@ -155,6 +182,8 @@ function pinsCore(options: PinsOptions): PinsCore {
       const canvas = canvasOf(at?.page);
       return at && canvas && isOnCanvas(at.point, canvas) ? at : undefined;
     },
+    placeAt: (point, canvas) =>
+      underOwnPage(pinDropAt(point, canvas).place, options.spec.value),
   };
 }
 
@@ -178,7 +207,7 @@ function usePinPlacing(core: PinsCore) {
     if (!at || !canvas || !note || saving === at) return;
     saving = at;
     await session.addAnnotation({
-      ...pinDropAt(at.point, canvas).place,
+      ...core.placeAt(at.point, canvas),
       text: note,
     });
     if (saving === at) saving = undefined;
@@ -232,7 +261,7 @@ function usePinPress(core: PinsCore) {
     const turn = ++moves;
     landing.value = { id, at };
     await core.options.session.updateAnnotation(id, {
-      place: pinDropAt(at.point, canvas).place,
+      place: core.placeAt(at.point, canvas),
     });
     if (turn === moves) landing.value = undefined;
   }

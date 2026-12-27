@@ -42,7 +42,11 @@ interface WaitingText {
   block: PreviewRect | undefined;
 }
 
-/** A text of a block double-clicked on the page, edited in place, and its commit as the option's new value. */
+/**
+ * A text of a block double-clicked on the page, edited in place, and its
+ * commit as the option's new value. A text that several options of the block
+ * hold is not edited in place: the page does not tell which one it drew.
+ */
 export function useInlineText(
   core: InlineTextCore,
   rects: ShallowRef<PreviewBlockRect[]>,
@@ -61,10 +65,10 @@ export function useInlineText(
   ): void {
     const node = spec.value ? nodeAt(spec.value, pointer) : undefined;
     const wanted = found.value.trim();
-    const key = Object.entries(node?.options ?? {}).find(
-      ([, value]) => isString(value) && value.trim() === wanted,
-    )?.[0];
-    if (key === undefined) return;
+    const [key, ...others] = Object.entries(node?.options ?? {})
+      .filter(([, value]) => isString(value) && value.trim() === wanted)
+      .map(([name]) => name);
+    if (key === undefined || others.length > 0) return;
     const { rect } = found;
     text.value = {
       pointer,

@@ -102,7 +102,7 @@ export function mergeMatrixChanges(
   earlier: MatrixChange | undefined,
   later: MatrixChange,
 ): MatrixChange | null {
-  const previous = earlier?.previous ?? later.previous;
+  const { previous } = earlier ?? later;
   return jsonEquals(later.value, previous) ? null : { ...later, previous };
 }
 

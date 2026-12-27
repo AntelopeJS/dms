@@ -116,6 +116,7 @@ describe("isBlankValue: what counts as empty, per type", () => {
       "image",
     ],
     ["translations all blank", { en: "", fr: " " }, "string"],
+    ["a list of no pair", {}, "key_value"],
   ])("%s is empty", (_label, value, type) => {
     expect(isBlankValue(value, type)).toBe(true);
   });
@@ -131,6 +132,9 @@ describe("isBlankValue: what counts as empty, per type", () => {
     ],
     ["an address with a street", { streetName: "Rue", city: "" }, "address"],
     ["a picked date", "2026-10-02", "date"],
+    ["a pair that is on", { debug: true }, "key_value"],
+    ["a pair that is off", { debug: false }, "key_value"],
+    ["a pair with no text", { region: "" }, "key_value"],
   ])("%s is a value", (_label, value, type) => {
     expect(isBlankValue(value, type)).toBe(false);
   });
@@ -314,6 +318,22 @@ describe("validateFormState: other errors", () => {
     expect(defined(issues[0]).path).toEqual(["email"]);
     expect(defined(issues[0]).message).not.toBe(REQUIRED);
   });
+
+  it.each<[string, Parameters<typeof createBaseValidationSchema>[0]]>([
+    ["no schema", undefined],
+    ["a schema of something else than an object", { type: "string" }],
+  ])(
+    "keeps every value of a form given %s (fails when the values are dropped from the save)",
+    async (_label, schema) => {
+      expect(
+        await validateFormState(
+          createBaseValidationSchema(schema),
+          { name: "Grace" },
+          { fields: [], requiredMessage: REQUIRED },
+        ),
+      ).toEqual({ value: { name: "Grace" } });
+    },
+  );
 });
 
 describe("validateFormState: an optional field left empty", () => {

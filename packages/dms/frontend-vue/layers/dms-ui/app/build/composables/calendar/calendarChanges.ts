@@ -6,6 +6,8 @@ import type {
 import type { SaveEdit } from "../block-save/saveTypes";
 import type { CalendarEdit, CalendarOccurrenceState } from "./calendarModel";
 import { occurrenceKey } from "./calendarRecurrence";
+import { eventBounds } from "./calendarOccurrences";
+import { CALENDAR_DEFAULT_DURATION_MINUTES } from "./calendarOptions";
 import { mergePatch, patchEvent } from "./calendarPatch";
 import {
   copyField,
@@ -18,6 +20,7 @@ import {
   patchSeries,
   rebaseSeriesChange,
 } from "./calendarSeries";
+import { isDayKey } from "./calendarTime";
 
 /** How an occurrence shows its change. */
 export interface CalendarEditMark {
@@ -47,7 +50,8 @@ function sameValue(a: CalendarPatchValue, b: CalendarPatchValue): boolean {
 /**
  * The fields `patch` sets, as `event` holds them: a change's `previous`. A
  * field the event does not hold is `null` (an Undo clears it again), and so
- * is a `data` key it does not hold; an absent `allDay` reads `false`.
+ * is a `data` key it does not hold; an absent `allDay` reads as the calendar
+ * draws it, `true` when the event starts on a day.
  */
 export function previousOf(
   event: CalendarEvent,
@@ -57,7 +61,7 @@ export function previousOf(
   if (!patch) return previous;
   for (const key of PATCH_FIELDS)
     if (Object.hasOwn(patch, key)) copyField(previous, event, key);
-  if (Object.hasOwn(patch, "allDay")) previous.allDay ??= false;
+  if (Object.hasOwn(patch, "allDay")) previous.allDay ??= isDayKey(event.start);
   if (Object.hasOwn(patch, "resourceIds")) previous.resourceIds ??= [];
   if (patch.data) {
     const data = event.data ?? {};
@@ -80,11 +84,43 @@ export function eventFields(event: CalendarEvent): CalendarEventPatch {
   return fields;
 }
 
-function isNoop(change: CalendarChange): boolean {
+const TIME_KEYS: ReadonlySet<string> = new Set(["start", "end", "allDay"]);
+
+const boundsOf = (times: CalendarEventPatch, timeZone: string) =>
+  eventBounds(
+    {
+      id: "",
+      title: "",
+      start: times.start ?? "",
+      end: times.end ?? undefined,
+      allDay: times.allDay,
+    },
+    timeZone,
+    CALENDAR_DEFAULT_DURATION_MINUTES,
+  );
+
+function drawnAlike(
+  a: CalendarEventPatch,
+  b: CalendarEventPatch,
+  timeZone: string,
+): boolean {
+  const left = boundsOf(a, timeZone);
+  const right = boundsOf(b, timeZone);
+  if (!left || !right) return false;
+  return (
+    left.start === right.start &&
+    left.end === right.end &&
+    left.allDay === right.allDay
+  );
+}
+
+function isNoop(change: CalendarChange, timeZone: string): boolean {
   const patch = change.patch ?? {};
   const previous = change.previous ?? {};
+  const isSameTime = drawnAlike({ ...previous, ...patch }, previous, timeZone);
   return PATCH_KEYS.every((key) => {
     if (!Object.hasOwn(patch, key)) return true;
+    if (isSameTime && TIME_KEYS.has(key)) return true;
     if (key !== "data") return sameValue(patch[key], previous[key]);
     const data = patch.data ?? {};
     return Object.keys(data).every((field) =>
@@ -105,10 +141,11 @@ export function mergedKind(
 /**
  * Two changes of one event as one: a new event stays a `create` with the
  * fields of both, and a delete of it cancels both; a
- * delete keeps the fields as they were first; two edits keep the first
+ * delete keeps the fields as they were first, and names the day of the series
+ * when the first change is of one occurrence; two edits keep the first
  * `previous`. `null` when they cancel out, or put the event back as it was.
  * `timeZone` is the series' zone, for two series changes made through
- * different occurrences.
+ * occurrences.
  */
 export function mergeChanges(
   existing: CalendarChange,
@@ -117,23 +154,28 @@ export function mergeChanges(
 ): CalendarChange | null {
   if (isRemoval(next)) {
     if (isCreate(existing)) return null;
-    return { ...next, previous: mergePatch(next.previous, existing.previous) };
+    return {
+      ...next,
+      ...(existing.scope === "occurrence" && {
+        id: existing.id,
+        occurrence: existing.occurrence,
+        scope: existing.scope,
+      }),
+      previous: mergePatch(next.previous, existing.previous),
+    };
   }
   if (isCreate(existing))
     return { ...existing, patch: mergePatch(existing.patch, next.patch) };
   if (isRemoval(existing)) return next;
-  if (isSeriesPair(existing, next))
-    return {
-      ...rebaseSeriesChange(existing, next, timeZone),
-      kind: mergedKind(existing, next),
-    };
   const merged: CalendarChange = {
     ...existing,
     kind: mergedKind(existing, next),
-    patch: mergePatch(existing.patch, next.patch),
+    patch: isSeriesPair(existing, next)
+      ? rebaseSeriesChange(existing, next, timeZone).patch
+      : mergePatch(existing.patch, next.patch),
     previous: mergePatch(next.previous, existing.previous),
   };
-  return isNoop(merged) ? null : merged;
+  return isNoop(merged, timeZone) ? null : merged;
 }
 
 /** The event a `create` draws before the route answers it. */

@@ -11,6 +11,7 @@ import type {
 import type { CalendarDetailsState, CalendarOccurrence } from "./calendarModel";
 import { meetsFieldCondition } from "../form/fieldCondition.generated";
 import { calendarNewId } from "./calendarApply";
+import { storedEpoch } from "./calendarFormMoments";
 import {
   zonedDayKey,
   zonedEpoch,
@@ -21,7 +22,6 @@ import {
   copyField,
   dataValue,
   PATCH_FIELDS,
-  type CalendarPatchField,
   type CalendarPatchValue,
 } from "./calendarPatchFields";
 
@@ -58,12 +58,20 @@ function occurrencePatch(
   };
 }
 
-function sameInstant(a: CalendarPatchValue, b: CalendarPatchValue): boolean {
-  if (isString(a) && isString(b)) {
-    const left = Date.parse(a);
-    const right = Date.parse(b);
-    if (!Number.isNaN(left) && !Number.isNaN(right) && a.includes("T"))
-      return left === right;
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+const isDateTime = (value: CalendarPatchValue): value is string =>
+  isString(value) && ISO_DATE_TIME.test(value);
+
+function sameValue(
+  a: CalendarPatchValue,
+  b: CalendarPatchValue,
+  timeZone: string,
+): boolean {
+  if (isDateTime(a) && isDateTime(b)) {
+    const left = storedEpoch(a, timeZone);
+    const right = storedEpoch(b, timeZone);
+    if (left !== null && right !== null) return left === right;
   }
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
@@ -76,12 +84,14 @@ const isNoResources = (value: CalendarPatchValue) =>
 
 function diffData(
   next: CalendarEventData,
-  before: CalendarEventData = {},
+  before: CalendarEventData | undefined = {},
+  timeZone: string,
 ): { data: CalendarEventData; previous: CalendarEventData } | null {
   const changed = Object.keys(next).filter((key) => {
     const value = dataValue(next, key);
     const was = dataValue(before, key);
-    return !(isBlank(value) && isBlank(was)) && !sameInstant(value, was);
+    if (isBlank(value) && isBlank(was)) return false;
+    return !sameValue(value, was, timeZone);
   });
   if (changed.length === 0) return null;
   const previous: CalendarEventData = { ...before };
@@ -89,7 +99,7 @@ function diffData(
   return { data: { ...before, ...next }, previous };
 }
 
-const MOMENTS: readonly CalendarPatchField[] = ["start", "end"];
+const MOMENTS = ["start", "end"] as const;
 
 /** A patch and the fields it changes, as they were. */
 export interface CalendarPatchDiff {
@@ -107,6 +117,7 @@ export interface CalendarPatchDiff {
 function diffPatch(
   next: CalendarEventPatch,
   before: CalendarEventPatch,
+  timeZone: string,
 ): CalendarPatchDiff {
   const patch: CalendarEventPatch = {};
   const previous: CalendarEventPatch = {};
@@ -117,7 +128,7 @@ function diffPatch(
     const isResources = key === "resourceIds";
     const isUnset = isResources ? isNoResources : isBlank;
     if (isUnset(value) && isUnset(was)) continue;
-    if (sameInstant(value, was)) continue;
+    if (sameValue(value, was, timeZone)) continue;
     copyField(patch, next, key);
     copyField(previous, before, key);
     if (isResources) previous.resourceIds ??= [];
@@ -128,7 +139,7 @@ function diffPatch(
         copyField(patch, next, key);
         copyField(previous, before, key);
       }
-  const data = next.data ? diffData(next.data, before.data) : null;
+  const data = next.data ? diffData(next.data, before.data, timeZone) : null;
   if (data) {
     patch.data = data.data;
     previous.data = data.previous;
@@ -146,6 +157,30 @@ function withoutNulls(patch: CalendarEventPatch): CalendarEventPatch {
       Object.entries(patch.data).filter(([, value]) => value !== null),
     );
   return result;
+}
+
+/**
+ * The change with the occurrence's own instants where it holds the wall clock
+ * the form shows them at: the form cannot tell the two 02:30 of a fall-back
+ * day apart.
+ */
+function withOwnInstants(
+  { patch, previous }: CalendarPatchDiff,
+  occurrence: CalendarOccurrence,
+  timeZone: string,
+): CalendarPatchDiff {
+  if (occurrence.allDay) return { patch, previous };
+  const own: CalendarPatchDiff = {
+    patch: { ...patch },
+    previous: { ...previous },
+  };
+  for (const key of MOMENTS) {
+    const shown = minuteIso(occurrence[key], timeZone);
+    const instant = zonedIso(occurrence[key], timeZone);
+    if (patch[key] === shown) own.patch[key] = instant;
+    if (previous[key] === shown) own.previous[key] = instant;
+  }
+  return own;
 }
 
 /** The change that creates an event from the form. */
@@ -168,9 +203,10 @@ export function updateChange(
   timeZone: string,
   scope?: CalendarRecurringScope,
 ): CalendarChange | null {
-  const { patch, previous } = diffPatch(
-    next,
-    occurrencePatch(occurrence, timeZone),
+  const { patch, previous } = withOwnInstants(
+    diffPatch(next, occurrencePatch(occurrence, timeZone), timeZone),
+    occurrence,
+    timeZone,
   );
   if (Object.keys(patch).length === 0) return null;
   return {

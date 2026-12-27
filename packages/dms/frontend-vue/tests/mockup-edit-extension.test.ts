@@ -129,4 +129,41 @@ describe("the notes on a page that merges several extensions", () => {
       viewer.host.querySelector("[data-dms-mockup-pin-card=a1]"),
     ).not.toBeNull();
   });
+
+  it("pins a comment under the page its block belongs to, dropped or dragged there (fails when it is sent under the lead's id, whose page lacks the block and which the backend refuses)", async () => {
+    await viewer.publish("annotations", {
+      annotations: [
+        annotation({ id: "a2", page: "a", path: "/pages/0/tree/0" }),
+      ],
+    });
+    await viewer.say({ type: "resize", height: 600 });
+    await viewer.say({ type: "layout", blocks: RECTS });
+    const find = (selector: string) =>
+      viewer.host.querySelector<HTMLElement>(selector);
+    const at = (type: string, x: number, y: number) =>
+      new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
+
+    find("[data-dms-mockup-pin=a2]")?.dispatchEvent(at("pointerdown", 1, 1));
+    window.dispatchEvent(at("pointermove", 100, 300));
+    window.dispatchEvent(at("pointerup", 100, 300));
+    await flush();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "c" }));
+    await flush();
+    find("[data-dms-mockup-pin-capture]")?.dispatchEvent(at("click", 10, 300));
+    await flush();
+    const area = viewer.host.querySelector("textarea");
+    if (!area) throw new Error("no draft is open");
+    area.value = "Bolder";
+    area.dispatchEvent(new Event("input"));
+    await flush();
+    find("[data-dms-mockup-pin-save]")?.click();
+    await flush();
+
+    const sent = runtime.authFetch.mock.calls.flatMap(([url, init]) =>
+      url.includes("/annotations") && init?.method ? [init.body] : [],
+    );
+    const place = { page: "b", path: "/pages/1/tree/0" };
+    expect(sent).toMatchObject([{ place }, place]);
+  });
 });

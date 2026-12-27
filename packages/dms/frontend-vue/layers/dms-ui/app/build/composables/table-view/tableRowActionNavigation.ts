@@ -48,7 +48,7 @@ export const createTableRowNavigation = <T extends Data>(
       action: TableRowAction.view,
       item,
       itemId,
-      fetchUrl: `${config.location}/get?id=${itemId}&action=details`,
+      fetchUrl: `${config.location}/get?id=${encodeURIComponent(itemId)}&action=details`,
     });
   };
 
@@ -110,7 +110,7 @@ export const createTableRowNavigation = <T extends Data>(
     return createFormContainer({
       action: TableRowAction.duplicate,
       itemId,
-      fetchUrl: `${config.location}/get?id=${itemId}&action=duplicate`,
+      fetchUrl: `${config.location}/get?id=${encodeURIComponent(itemId)}&action=duplicate`,
     });
   };
 

@@ -96,7 +96,7 @@ export function createActionRequests(
     url: string,
     rowData?: Data,
     values: ConfirmValues = {},
-    { selection, refreshBlocks }: TargetRunExtras = {},
+    { selection, refreshBlocks, textParams }: TargetRunExtras = {},
   ) => {
     const body = { ...target.body, ...values };
     const response = await config.api<Data | undefined>(url, {
@@ -109,7 +109,7 @@ export function createActionRequests(
       );
     const toastParams = selection
       ? { ...rowData, count: readBulkCount(response) ?? selection.count }
-      : (rowData ?? {});
+      : { ...rowData, ...textParams };
     toast.add(
       resolveResponseToast(
         response,

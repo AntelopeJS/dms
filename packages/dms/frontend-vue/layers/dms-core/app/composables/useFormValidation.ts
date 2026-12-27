@@ -52,7 +52,8 @@ export function isRichTextBlank(html: string): boolean {
  * cleared number, an empty rich-text document (`<p></p>`, with
  * `type` `rich_text`), or an object (address, date range, image,
  * translations) whose every part is blank. `false` and `0` are values;
- * inside an object a flag (an image's `principal`) is not content.
+ * inside an object a flag (an image's `principal`) is not content. With
+ * `type` `key_value`, any pair is content, whatever it holds.
  *
  * @param value The value to read
  * @param type The DMS data type id of the value, when it changes the reading
@@ -71,6 +72,7 @@ export function isBlankValue(
     return value.every((item) => isBlankValue(item, type));
   }
   if (isObject(value)) {
+    if (type === "key_value") return Object.keys(value).length === 0;
     return Object.values(value)
       .filter((part) => !isBoolean(part))
       .every((part) => isBlankValue(part, type));

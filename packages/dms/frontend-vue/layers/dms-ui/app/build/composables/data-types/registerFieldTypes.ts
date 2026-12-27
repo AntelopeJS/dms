@@ -2,6 +2,7 @@ import { h } from "vue";
 import type {
   DataType,
   DataTypeFormatter,
+  DataTypeValueComparer,
 } from "#dms-core/app/composables/data-types/useDataType";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import { processFieldI18n } from "../../utils/fieldOptionsI18n";
@@ -11,6 +12,7 @@ import {
   keyValueRows,
 } from "../form/keyValueRows";
 import type { RepeaterTableColumn } from "../form/repeaterTable";
+import { isPlainObject, sameFormValue } from "../unsaved-changes/formValue";
 import { RepeaterTable } from "./defaultDisplayComponents";
 import { TAG_CHIP } from "../../atoms/badge";
 import { atomTheme } from "../../atoms/themeOverride";
@@ -80,6 +82,34 @@ function renderPairs(
   });
 }
 
+function samePairValue(
+  left: Parameters<DataTypeValueComparer>[0],
+  right: Parameters<DataTypeValueComparer>[1],
+): boolean {
+  return isObject(left) && isObject(right)
+    ? sameFormValue(left, right)
+    : Object.is(left ?? null, right ?? null);
+}
+
+/** Whether two lists hold the same pairs: a pair counts even off or empty. */
+function samePairs(
+  left: Parameters<DataTypeValueComparer>[0],
+  right: Parameters<DataTypeValueComparer>[1],
+): boolean {
+  const before = left ?? {};
+  const after = right ?? {};
+  if (!isPlainObject(before) || !isPlainObject(after))
+    return sameFormValue(left, right);
+  const names = Object.keys(before);
+  return (
+    names.length === Object.keys(after).length &&
+    names.every(
+      (name) =>
+        Object.hasOwn(after, name) && samePairValue(before[name], after[name]),
+    )
+  );
+}
+
 function renderSecret(value: Parameters<DataTypeFormatter>[0]): string {
   return isString(value) && value
     ? `${SECRET_MASK}${value.slice(-SECRET_TAIL)}`
@@ -125,6 +155,7 @@ export function registerFieldTypes(
   });
   registerDataType({
     id: "key_value",
+    isSameValue: samePairs,
     formatter: {
       default: renderPairCount,
       full: (value, _locale, options) => renderPairs(value, options),

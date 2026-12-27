@@ -79,6 +79,17 @@ describe("a bulk action run on one row", () => {
     expect(api.mock.calls[0]?.[0]).toBe("/api/tickets/bulk/resolve?ids=t7");
   });
 
+  it("sends the row's own count, its toast still counting one row (fails when the selection's count replaces the field)", async () => {
+    const targets = mountTargets();
+    targets.handleCustomRowAction(
+      bulkApi("/api/stock/{{row._id}}/reorder?quantity={{row.count}}"),
+      { _id: "p1", count: 40 },
+    );
+    await vi.waitFor(() => expect(toasts).toHaveLength(1));
+    expect(api.mock.calls[0]?.[0]).toBe("/api/stock/p1/reorder?quantity=40");
+    expect(toasts[0]?.title).toBe("runs.done(1|1)");
+  });
+
   it("leaves an action that is not bulk as it is", async () => {
     const targets = mountTargets();
     targets.handleCustomRowAction(

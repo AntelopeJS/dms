@@ -17,6 +17,7 @@ export interface FilterEntry {
   mode: string;
   pinned?: boolean;
   initialValue?: unknown;
+  initialMode?: string;
 }
 
 /**
@@ -162,7 +163,10 @@ const encodeFilters: ServerFieldCodec<FilterEntry[]>["encode"] = (value) =>
   value
     .filter(
       (filter) =>
-        !filter.pinned || !isSameValue(filter.value, filter.initialValue),
+        !filter.pinned ||
+        !isSameValue(filter.value, filter.initialValue) ||
+        (filter.initialMode !== undefined &&
+          filter.mode !== filter.initialMode),
     )
     .map((filter) =>
       filter.mode === DEFAULT_FILTER_MODE

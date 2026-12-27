@@ -174,6 +174,7 @@ const addFilter = () => {
       ...value,
       pinned: existing?.pinned,
       initialValue: existing?.initialValue,
+      initialMode: existing?.initialMode,
     };
   } else {
     filtersValue.push({ ...value, pinned: false });

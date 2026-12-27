@@ -14,6 +14,7 @@ import {
 import { Popover } from "reka-ui/namespaced";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TableActions from "../layers/dms-ui/app/entries/components/table/TableActions";
+import type { TableFilter } from "../layers/dms-ui/app/entries/components/table/TableRoot";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { FULL_TABLE_CHROME } from "../layers/dms-ui/app/entries/composables/table-view/utils/chrome";
 import { defined } from "./helpers/defined";
@@ -82,9 +83,9 @@ class FakeResizeObserver {
 
 let app: App | undefined;
 
-const createTableState = () => ({
+const createTableState = (filters: TableFilter[]) => ({
   globalFilterState: ref(""),
-  columnFiltersState: ref([]),
+  columnFiltersState: ref<TableFilter[]>(filters),
   columnOrderState: ref([]),
   columnVisibilityState: ref({}),
   columnPinningState: ref({}),
@@ -95,8 +96,8 @@ const createTableState = () => ({
 
 let state: ReturnType<typeof createTableState>;
 
-function mountMenu() {
-  state = createTableState();
+function mountMenu(filters: TableFilter[]) {
+  state = createTableState(filters);
   const Host = defineComponent({
     setup() {
       provide(
@@ -148,8 +149,8 @@ function mountMenu() {
   return container;
 }
 
-async function importCode(code: string) {
-  const container = mountMenu();
+async function importCode(code: string, filters: TableFilter[] = []) {
+  const container = mountMenu(filters);
   const entry = await vi.waitFor(() =>
     defined(
       [...container.querySelectorAll("li")].find(
@@ -207,6 +208,30 @@ describe("importing a table config", () => {
     expect(state.sortingState.value).toEqual([{ id: "title", desc: true }]);
     expect(state.densityState.value).toBe("compact");
     expect(container.querySelector("textarea")).toBeNull();
+  });
+
+  it("keeps the filters the table pins, at the imported value when the config names them (fails when the import replaces every filter)", async () => {
+    const pinned = (accessorKey: string, value: string): TableFilter => ({
+      accessorKey,
+      mode: "is",
+      value,
+      pinned: true,
+      initialValue: value,
+    });
+    const title = { accessorKey: "title", mode: "contains", value: "a" };
+    await importCode(
+      encode({ ...CONFIG, filters: [...CONFIG.filters, title] }),
+      [
+        pinned("status", "closed"),
+        pinned("team", "sales"),
+        { accessorKey: "owner", mode: "is", value: "ada", pinned: false },
+      ],
+    );
+    expect(state.columnFiltersState.value).toEqual([
+      { ...pinned("status", "closed"), value: "open" },
+      pinned("team", "sales"),
+      { ...title, pinned: false },
+    ]);
   });
 
   it("refuses a config whose sorting holds a non-sort entry", async () => {

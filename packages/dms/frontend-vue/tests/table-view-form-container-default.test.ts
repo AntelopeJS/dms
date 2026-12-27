@@ -18,9 +18,25 @@ const { useTableRowActions } =
 
 type RowActionsConfig = Parameters<typeof useTableRowActions>[0];
 
+interface OpenedModal {
+  size?: string;
+  componentOptions?: { fetchUrl?: string; submitUrl?: string };
+}
+
+const form = {
+  componentName: "DmsFormBlock",
+  options: {
+    componentId: "form",
+    pageId: "tasks",
+    fetchUrl: "/api/task/get?id={{params.id}}&action=edit",
+    submitUrl: "/api/task/edit?id={{params.id}}",
+  },
+};
+
+const ID = "R&D #1+2";
+
 describe("where a table view opens its forms", () => {
-  const openModal =
-    vi.fn<(options: { size?: string }) => { close: () => void }>();
+  const openModal = vi.fn<(options: OpenedModal) => { close: () => void }>();
   const navigate = vi.fn();
 
   beforeEach(() => {
@@ -57,11 +73,6 @@ describe("where a table view opens its forms", () => {
     vi.unstubAllGlobals();
     vi.stubGlobal("ref", ref);
   });
-
-  const form = {
-    componentName: "DmsFormBlock",
-    options: { componentId: "form", pageId: "tasks" },
-  };
 
   const rowActions = (formContainer: RowActionsConfig["formContainer"]) =>
     useTableRowActions({
@@ -109,6 +120,36 @@ describe("where a table view opens its forms", () => {
     expect(navigate).toHaveBeenCalledTimes(4);
     expect(openModal).not.toHaveBeenCalled();
   });
+
+  type RowActions = ReturnType<typeof rowActions>;
+
+  it.each([
+    {
+      action: "details",
+      open: ({ openRowById }: RowActions) => openRowById(ID),
+      urls: ["fetchUrl"] as const,
+    },
+    {
+      action: "duplicate",
+      open: ({ duplicateRow }: RowActions) => duplicateRow(ID),
+      urls: ["fetchUrl"] as const,
+    },
+    {
+      action: "edit",
+      open: ({ editRow }: RowActions) => editRow({ id: ID }),
+      urls: ["fetchUrl", "submitUrl"] as const,
+    },
+  ])(
+    "names the row in the URLs of its $action form (fails when an id holding & or # cuts them)",
+    async ({ open, urls }) => {
+      await open(rowActions(undefined));
+      const options = openModal.mock.lastCall?.[0].componentOptions;
+      const named = urls.map((url) =>
+        new URL(options?.[url] ?? "", "http://dms").searchParams.get("id"),
+      );
+      expect(named).toEqual(urls.map(() => ID));
+    },
+  );
 
   it("keeps a named modal as it is", async () => {
     await openAll({ type: FormContainerType.modal });
