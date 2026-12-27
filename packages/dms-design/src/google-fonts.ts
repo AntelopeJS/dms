@@ -44,7 +44,8 @@ export interface GoogleFontFace {
   readonly weights: FaceWeights;
 }
 
-const FACE_SUFFIX = /^(latin|latin-ext)-(\d{3})(?:-(\d{3}))?-normal\.woff2$/u;
+const FACE_SUFFIX =
+  /^(latin|latin-ext)-(\d{1,4})(?:-(\d{1,4}))?-normal\.woff2$/u;
 
 /** The file name stem of a Google Fonts family in `design/fonts/`: `Playfair Display` is `playfair-display`. */
 function googleFontSlug(family: string): string {
