@@ -4,10 +4,11 @@ import vue from "eslint-plugin-vue";
 
 /**
  * A path into the playground's server source or its build: a relative path that
- * climbs into `src` or `dist`, or any path through `playground/src` or `playground/dist`.
+ * climbs into `src` or `dist`, or any path through `playground/src` or `playground/dist`
+ * outside a web address, which leads to a page about the source and not to the file.
  * Selectors cannot hold a slash, so it is written `\x2F`.
  */
-const SERVER = String.raw`(?:(?<![\w.-])(?:\.\.\x2F)+|playground\x2F)(?:src|dist)(?![\w.-])`;
+const SERVER = String.raw`(?:(?<![\w.-])(?:\.\.\x2F)+|(?<!https?:\x2F\x2F[^\s"'()]*)playground\x2F)(?:src|dist)(?![\w.-])`;
 
 /**
  * @typedef {{ form: string, selector: string }} Form

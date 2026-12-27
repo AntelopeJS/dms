@@ -23,7 +23,7 @@ import {
   relationName,
 } from "./analysis-input";
 import { proposeTabs } from "./column-display";
-import { impliedTargetNames, titleOf } from "./analysis-names";
+import { comparableName, impliedTargetNames, titleOf } from "./analysis-names";
 import {
   type ProposedVerdict,
   type RelationVerdict,
@@ -57,7 +57,10 @@ function impliedTarget(
   const declared = declaredOf(from, column);
   const names = impliedTargetNames(column);
   const candidates = descriptions
-    .filter((target) => target !== from && names.includes(target.name))
+    .filter(
+      (target) =>
+        target !== from && names.includes(comparableName(target.name)),
+    )
     .sort(
       (left, right) =>
         Number(right.schema === from.schema) -

@@ -183,7 +183,10 @@ export function adaptRowActions({
   }
 
   const editHasNoRules =
-    adapted.edit === true || (isObject(adapted.edit) && !adapted.edit.rule);
+    adapted.edit === true ||
+    (isObject(adapted.edit) &&
+      adapted.edit.isEnabled !== false &&
+      !adapted.edit.rule);
   if (editHasNoRules) {
     adapted.details = false;
   }

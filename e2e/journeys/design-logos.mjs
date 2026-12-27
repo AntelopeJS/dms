@@ -111,8 +111,16 @@ export const journeys = [
 
         const frame = tab.page.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
         await frame?.getByRole("button", { name: "Collapse sidebar" }).click();
+        const isFolded = await frame
+          ?.getByRole("button", { name: "Expand sidebar" })
+          .waitFor({ timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
         const folded = await drawsLogo(tab.page, SYSTEM_LOGO);
         await ctx.verify("the folded sidebar of the previewed page draws the full logo, the DMS icon gone (a folded slot left to the project's logo fails it)", [
+          ctx.holds("the sidebar folded", isFolded, "the Expand sidebar button"),
           ctx.holds("the system's logo loaded in the rail", folded.drawn, JSON.stringify(folded.seen)),
           ctx.holds("no DMS icon in the rail", !folded.seen.some((image) => image.src.includes("/images/antelope-logo/icon")), JSON.stringify(folded.seen)),
         ]);

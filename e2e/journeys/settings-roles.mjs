@@ -131,7 +131,7 @@ export const journeys = [
   },
   {
     id: "role-search-no-match",
-    title: "searching the roles for nothing says so, keeps the Owner, and clearing restores the list",
+    title: "searching the roles for nothing says so and keeps the Owner, and a matching search lists the role again",
     entryPoint: "Settings > Roles > Search roles",
     async run(/** @type {Ctx} */ ctx) {
       const name = ctx.unique("Support");

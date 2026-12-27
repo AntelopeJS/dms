@@ -41,12 +41,15 @@ const recordOpened = ref(false);
 
 const digest = ref(true);
 const digestState = ref<"idle" | "saving" | "saved">("idle");
-async function toggleDigest(value: boolean) {
+let digestTimer: ReturnType<typeof setTimeout> | undefined;
+function toggleDigest(value: boolean) {
   digest.value = value;
   digestState.value = "saving";
-  await new Promise((resolve) => setTimeout(resolve, 900));
-  digestState.value = "saved";
-  setTimeout(() => (digestState.value = "idle"), 1800);
+  clearTimeout(digestTimer);
+  digestTimer = setTimeout(() => {
+    digestState.value = "saved";
+    digestTimer = setTimeout(() => (digestState.value = "idle"), 1800);
+  }, 900);
 }
 
 const saved = reactive({ name: "Acme", locale: "en-GB" });

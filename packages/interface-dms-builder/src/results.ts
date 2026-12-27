@@ -182,9 +182,9 @@ export type DuplicateScope =
  * - `stale`: the source is not the one `expectedVersion` was read from, or it
  *   changed on disk while the operation ran. `ref` is the file's path for a page
  *   or a design, and the resource's ref for a resource. When a change landed
- *   while a page or resource operation ran, `ref` is the path of the changed
- *   file and `currentVersion` the hash of that file alone. Read the structure
- *   again and decide again before a retry.
+ *   while a page, resource or project configuration operation ran, `ref` is the
+ *   path of the changed file and `currentVersion` the hash of that file alone.
+ *   Read the structure again and decide again before a retry.
  * - `typecheck_failed`: the edit would not compile, so nothing was written.
  *   `diagnostics` cover the whole project, not only the files edited.
  */

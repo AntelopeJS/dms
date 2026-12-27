@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { markControllerOptions, optionsTypeOf } from "./data-type-options";
 import { resolveModule } from "./module-loader";
 import path from "node:path";
 import type {
@@ -139,6 +140,13 @@ function schemaFromTypeNode(
   if (!typeNode) return {};
   if (Node.isTypeLiteral(typeNode)) {
     return membersToSchema(typeNode.getProperties(), index, seen, depth);
+  }
+  if (Node.isIntersectionTypeNode(typeNode)) {
+    const schema: ConfigSchema = {};
+    for (const part of typeNode.getTypeNodes()) {
+      Object.assign(schema, schemaFromTypeNode(part, index, seen, depth));
+    }
+    return schema;
   }
   const name = baseName(typeNode.getText());
   const declaration = index.interfaces.get(name);
@@ -496,37 +504,6 @@ function offeredDataTypeClasses(
   return new Map([...declared].filter(([name]) => offered.has(name)));
 }
 
-/**
- * Marks the options a DataType is handed a table's DataAPI class in — a
- * relation's `dataApiController`.
- *
- * Their type is the class's own parameter, `T`, and the text alone does not
- * say what `T` is: read as an object, the option was offered as JSON to type
- * in, for a value no one can write as JSON. The constraint on the parameter is
- * what says it is a table.
- */
-function markControllerOptions(
-  config: ConfigSchema,
-  optionsType: TypeNode | undefined,
-  controllers: Set<string>,
-): ConfigSchema {
-  if (!optionsType || !Node.isTypeLiteral(optionsType) || !controllers.size) {
-    return config;
-  }
-  const marked: ConfigSchema = { ...config };
-  for (const property of optionsType.getProperties()) {
-    const text = property.getTypeNode()?.getText().trim() ?? "";
-    if (controllers.has(text)) {
-      marked[property.getName()] = {
-        type: "unknown",
-        optional: property.hasQuestionToken(),
-        "x-controller": true,
-      };
-    }
-  }
-  return marked;
-}
-
 function discoverDataTypes(
   sourceFiles: SourceFile[],
   index: TypeIndex,
@@ -537,11 +514,7 @@ function discoverDataTypes(
   for (const cls of offeredDataTypeClasses(sourceFiles).values()) {
     const id = ids.get(cls.getName() ?? "");
     if (!id) continue;
-    const optionsProp = cls.getProperty("options");
-    const optionsType =
-      optionsProp && Node.isPropertyDeclaration(optionsProp)
-        ? optionsProp.getTypeNode()
-        : undefined;
+    const optionsType = optionsTypeOf(cls);
     descriptors.push({
       id,
       import: {

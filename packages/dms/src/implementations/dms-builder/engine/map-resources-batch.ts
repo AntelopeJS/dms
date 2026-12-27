@@ -2,12 +2,17 @@ import path from "node:path";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
 import type {
   LeftOutColumn,
+  MappedResource,
   MapResourcesInput,
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
 import type { DisplayDefaults } from "./display-defaults";
 import { MappingRefusal, refuse } from "./mapping-refusal";
 import { RoutesOf } from "./mapped-routes";
+import {
+  connectionCategoryRefusal,
+  existingPages,
+} from "./map-resources-pages";
 import {
   dependents,
   raiseFlags,
@@ -25,9 +30,38 @@ import {
 } from "./map-resources-plan";
 import { plannedPage } from "./planned-page";
 import type { ResourceNames } from "./resource-emit";
-import { humanized, words } from "./name-words";
+import { humanized } from "./name-words";
+import { pathPart, refuseClashingNames } from "./mapped-names";
 import { moduleMismatch } from "./modules";
+import {
+  listResourceRecords,
+  mappedRecordsOf,
+  relationOf,
+} from "./resource-index";
 import { findCategoryRecord } from "./source-index";
+
+/** Refuses a relation whose folder and route are another's, as `order_items` and `Order-Items` share. */
+function refuseSharedRef(
+  relation: string,
+  ref: string,
+  targets: Map<string, BatchTarget>,
+): void {
+  const other = [
+    ...[...targets.values()].map((target) => ({
+      ref: target.ref,
+      relation: target.resource.relation,
+    })),
+    ...listResourceRecords().map((record) => ({
+      ref: record.ref,
+      relation: relationOf(record),
+    })),
+  ].find((taken) => taken.ref === ref && taken.relation !== relation);
+  if (other) {
+    refuse(
+      `its folder and route are those of ${other.relation}, whose name differs only in case or punctuation, so one of the two can be mapped`,
+    );
+  }
+}
 
 function targetsOf(
   input: MapResourcesInput,
@@ -39,13 +73,19 @@ function targetsOf(
   const targets = new Map<string, BatchTarget>(
     mapped.map((target) => [target.resource.relation, target]),
   );
+  const recorded = mappedRecordsOf(input.module);
   const batch = new Set<string>();
   for (const resource of input.resources) {
     let description: RelationDescription;
     let names: ResourceNames;
+    let ref: string;
     try {
       description = describedAs(descriptions, resource.relation);
-      names = namesFor(input, resource, description);
+      const className =
+        resource.className ?? recorded.get(resource.relation)?.className;
+      names = namesFor(input, { ...resource, className }, description);
+      ref = names.route.replace(/^\/api\//, "");
+      refuseSharedRef(resource.relation, ref, targets);
     } catch (error) {
       if (error instanceof MappingRefusal) {
         refused.set(resource.relation, error.message);
@@ -74,7 +114,7 @@ function targetsOf(
       resource: { ...resource, tableView, label },
       description,
       names,
-      ref: names.route.replace(/^\/api\//, ""),
+      ref,
     });
   }
   return targets;
@@ -85,9 +125,12 @@ function sentTitle(title: string | undefined): string | undefined {
   return title?.trim() ? title : undefined;
 }
 
+type MappedDefaults = Extract<DisplayDefaults, { kind: "mapped" }>;
+
 /** What planning one relation reads and adds to. */
 interface PlanContext {
   targets: Map<string, BatchTarget>;
+  connection: string;
   module: string;
   srcRoot: string;
   defaults: ReadonlyMap<string, DisplayDefaults>;
@@ -121,6 +164,34 @@ function checkCategory(category: string | undefined, module: string): void {
   }
 }
 
+/**
+ * The options a remap finds on the page's TableView. Its tabs are among them only when a person
+ * wrote them and the call sends none over them: the mapping's own are planned as its `tabs`.
+ */
+function heldOptions(
+  resource: MappedResource,
+  current: MappedDefaults | undefined,
+): MappedDefaults["tableConfig"] {
+  const { tabs, tabsFrom, ...options } = current?.tableConfig ?? {};
+  return resource.tabs || current?.tabs
+    ? options
+    : { ...options, tabs, tabsFrom };
+}
+
+/** Refuses a relation whose TableView needs a new page that the connection's category cannot hold. */
+function refusePagelessTable(
+  resource: PlannedResource,
+  { connection, module }: PlanContext,
+): void {
+  if (!resource.tableView || resource.page.category !== undefined) {
+    return;
+  }
+  const refusal = connectionCategoryRefusal(connection, module);
+  if (refusal && !existingPages(`pages.${connection}`, [resource]).size) {
+    refuse(refusal);
+  }
+}
+
 function planResource(
   target: BatchTarget,
   context: PlanContext,
@@ -138,6 +209,7 @@ function planResource(
   });
   const description = target.description;
   const where = relationName(description);
+  refuseClashingNames(where, target.names, tableFields);
   if (unproposed) {
     warnings.push({
       code: "display_not_proposed",
@@ -145,13 +217,21 @@ function planResource(
     });
   }
   const page = plannedPage(target.resource);
-  const explicitTabs = target.resource.tabs?.column;
-  const badge = explicitTabs ? displays.get(explicitTabs) : undefined;
+  const current =
+    relationDefaults?.kind === "mapped" ? relationDefaults : undefined;
+  const tabsColumn =
+    target.resource.tabs === undefined
+      ? current?.tabs?.column
+      : target.resource.tabs?.column;
+  const badge = tabsColumn ? displays.get(tabsColumn) : undefined;
   raiseFlags(
     where,
     apiFields,
     page.tableOptions,
-    badge?.kind === "badge" ? explicitTabs : undefined,
+    {
+      tabsColumn: badge?.kind === "badge" ? tabsColumn : undefined,
+      held: heldOptions(target.resource, current),
+    },
     warnings,
   );
   const { tabs, dropped } = safeTabs(
@@ -161,21 +241,19 @@ function planResource(
       apiFields,
       displays,
       proposed: relationDefaults?.kind === "new",
-      kept:
-        relationDefaults?.kind === "mapped" ? relationDefaults.tabs : undefined,
+      kept: current?.tabs,
     },
     warnings,
   );
-  return {
+  const planned: PlannedResource = {
     relation: target.resource.relation,
     description,
     names: target.names,
     ref: target.ref,
     folder: path.join(
       srcRoot,
-      ...[description.schema, description.name].map((part) =>
-        words(part).join("-"),
-      ),
+      pathPart(description.schema),
+      pathPart(description.name),
     ),
     tableFields,
     apiFields,
@@ -189,10 +267,10 @@ function planResource(
     page,
     tabs,
     clearTabs:
-      (target.resource.tabs === null || dropped) &&
-      relationDefaults?.kind === "mapped" &&
-      relationDefaults.tabs !== undefined,
+      (target.resource.tabs === null || dropped) && current?.tabs !== undefined,
   };
+  refusePagelessTable(planned, context);
+  return planned;
 }
 
 /**
@@ -226,6 +304,7 @@ export function planMapping(
         resource.relation,
         planResource(target, {
           targets,
+          connection: input.connection,
           module: input.module,
           srcRoot,
           defaults,

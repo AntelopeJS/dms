@@ -40,6 +40,6 @@ export interface PlaygroundFeature {
    * from the page; a feature of the Calendar area lists the ones it claims.
    */
   options?: string[];
-  /** DMS release that added it, when it is recent enough to be worth naming. */
-  since?: string;
+  /** DMS release that added it, as `0.7.10`, when it is recent enough to be worth naming. */
+  since?: `${number}.${number}.${number}`;
 }

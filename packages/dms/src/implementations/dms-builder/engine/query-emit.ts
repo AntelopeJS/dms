@@ -11,6 +11,7 @@ import {
   type CompiledChain,
   getQueryTemplate,
   type MethodParam,
+  type PeriodBound,
   type QueryParams,
 } from "./query-template";
 import { PLAN_BUCKETS, type PlanBucket } from "./query-plan";
@@ -395,10 +396,10 @@ function routeArgument(
  * and a date PostgreSQL parses must stand in for each. Both fall inside the timestamp range
  * PostgreSQL accepts.
  */
-const OPEN_PERIOD_BOUNDS = [
-  "0001-01-01T00:00:00.000Z",
-  "9999-12-31T23:59:59.999Z",
-] as const;
+const OPEN_PERIOD_BOUNDS: Record<PeriodBound, string> = {
+  from: "0001-01-01T00:00:00.000Z",
+  to: "9999-12-31T23:59:59.999Z",
+};
 
 /**
  * What a route declares for a query-string parameter: interface-api's `QueryValue`,
@@ -406,22 +407,49 @@ const OPEN_PERIOD_BOUNDS = [
  */
 const QUERY_VALUE_TYPE = "string | true | undefined";
 
+/** Whether a date is the one a route puts in place of a period bound the request omits. */
+export function isOpenPeriodBound(date: string | undefined): boolean {
+  return Object.values(OPEN_PERIOD_BOUNDS).some((bound) => bound === date);
+}
+
 /** The route parameters a comparison reads the preceding period's bounds from. */
 export const COMPARISON_PARAMETERS = ["compareFrom", "compareTo"] as const;
 
 /** Where the response helpers are published. */
 const RESPONSE_MODULE = "@antelopejs/interface-dms/base";
 
+function dateParameters(parameters: MethodParam[]): MethodParam[] {
+  return parameters.filter((parameter) => parameter.type === "Date");
+}
+
 /**
- * The two Date parameters that bound the period a chain reads, or nothing when it
- * binds no such pair: only a query whose period the route supplies can compare,
- * since there is nothing to shift for a calculation that bakes its dates in.
+ * The start then the end of the period a chain reads, or nothing when it does not
+ * bind exactly these two dates: only a query whose period the route supplies can
+ * compare, since there is nothing to shift for a calculation that bakes its dates in.
  */
-function periodParameters(
+export function periodParameters(
   parameters: MethodParam[],
 ): MethodParam[] | undefined {
-  const bounds = parameters.filter((parameter) => parameter.type === "Date");
-  return bounds.length === COMPARISON_PARAMETERS.length ? bounds : undefined;
+  const dates = dateParameters(parameters);
+  const from = dates.find((parameter) => parameter.bound === "from");
+  const to = dates.find((parameter) => parameter.bound === "to");
+  return from && to && dates.length === COMPARISON_PARAMETERS.length
+    ? [from, to]
+    : undefined;
+}
+
+/** What stands for each date a request may omit, by parameter: both dates of a chain that binds two. */
+function openBounds(parameters: MethodParam[]): Map<MethodParam, string> {
+  const dates = dateParameters(parameters);
+  return new Map(
+    dates.length === COMPARISON_PARAMETERS.length
+      ? dates.flatMap((parameter) =>
+          parameter.bound
+            ? [[parameter, OPEN_PERIOD_BOUNDS[parameter.bound]]]
+            : [],
+        )
+      : [],
+  );
 }
 
 /**
@@ -504,12 +532,9 @@ export function queryRouteMethodText(
   for (const param of spec.chain.parameters) {
     routeParameter(param);
   }
-  const bounds = periodParameters(spec.chain.parameters);
+  const open = openBounds(spec.chain.parameters);
   const args = spec.chain.parameters
-    .map((parameter) => {
-      const at = bounds?.indexOf(parameter) ?? -1;
-      return routeArgument(parameter, OPEN_PERIOD_BOUNDS[at]);
-    })
+    .map((parameter) => routeArgument(parameter, open.get(parameter)))
     .join(", ");
   const previous = comparisonCall(spec, modelMethod);
   const response = responseEmission(

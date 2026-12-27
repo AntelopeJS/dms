@@ -5,6 +5,7 @@ import * as permissionsImpl from "../../../../implementations/dms/permissions";
 
 import {
   GetRegisteredPageIds,
+  PageDeclarationConflictError,
   type PageExtensionInfo,
   PageMetadata,
   internal as pageInternal,
@@ -148,6 +149,49 @@ function registerFailureIsolationCases(): void {
       "goodBlock",
       "otherBlock",
     ]);
+  });
+
+  it("applies the extensions after one whose declaration conflicts, and still reports the conflict (fails when the conflict stops the others)", async () => {
+    class Target extends definePage("pe-conflict") {
+      static table = CustomComponent("Table").meta({ name: "Table" });
+    }
+    const conflicting = CustomComponent("Conflicting")
+      .meta({ name: "Conflicting" })
+      .onCreated(() => {
+        throw new PageDeclarationConflictError("two writers");
+      });
+    const blocks = { AlphaExtension: conflicting, ZuluExtension: undefined };
+    for (const [extensionName, component] of Object.entries(blocks)) {
+      pageInternal.RegisterPageExtension.register({
+        extensionName,
+        targetFullId: "pages.pe-conflict",
+        components: [
+          {
+            key: extensionName,
+            component:
+              component ?? CustomComponent("Fine").meta({ name: "Fine" }),
+            side: "end",
+            order: 0,
+          },
+        ],
+      });
+    }
+    await settle();
+
+    const page = GetMetadata(Target, PageMetadata);
+    page.SetComponent("table", Target.table);
+    const failure: unknown = await page
+      .Register()
+      .catch((error: unknown) => error);
+
+    expect(failure).to.be.instanceOf(PageDeclarationConflictError);
+    expect(await layoutKeys("/pe-conflict")).to.deep.equal([
+      "table",
+      "ZuluExtension",
+    ]);
+    expect(
+      permissionsImpl.GetPermission("pages.pe-conflict.ZuluExtension"),
+    ).to.not.equal(undefined);
   });
 
   it("survives a failing component registered before its target page", async () => {
@@ -308,6 +352,48 @@ function registerKeyAndTargetCases(): void {
     expect(captured.messages[0]).to.contain("SecondExtension");
     expect(captured.messages[0]).to.contain("sharedKey");
     expect(captured.messages[0]).to.contain("FirstExtension");
+  });
+
+  it("applies an extension refused for a taken key once the one holding it leaves (fails when a refusal lasts until the page registers again)", async () => {
+    class Target extends definePage("pe-key-freed") {
+      static table = CustomComponent("Table").meta({ name: "Table" });
+    }
+    await registerPage(Target);
+    const extensionNamed = (extensionName: string): PageExtensionInfo => ({
+      extensionName,
+      targetFullId: "pages.pe-key-freed",
+      components: [
+        {
+          key: "banner",
+          component: CustomComponent(extensionName).meta({
+            name: extensionName,
+          }),
+          side: "end",
+          order: 0,
+        },
+      ],
+    });
+    const holder = extensionNamed("Holder");
+    const refused = extensionNamed("Refused");
+    const captured = captureErrors();
+    try {
+      pageInternal.RegisterPageExtension.register(holder);
+      await settle();
+      pageInternal.RegisterPageExtension.register(refused);
+      await settle();
+      expect(captured.messages).to.have.lengthOf(1);
+      pageInternal.RegisterPageExtension.unregister(holder);
+      await settle();
+      expect(await layoutKeys("/pe-key-freed")).to.deep.equal([
+        "table",
+        "banner",
+      ]);
+      expect(captured.messages).to.have.lengthOf(1);
+    } finally {
+      captured.restore();
+      pageInternal.RegisterPageExtension.unregister(refused);
+      await settle();
+    }
   });
 
   it("skips an extension anchored on a key the target page does not declare", async () => {

@@ -106,7 +106,8 @@ function outcomeReader(
  * throws on a socket event, holds the event loop or the threadpool, or never answers ends only
  * that process: the check kills it when `signal` aborts, which it does once it has its answer or
  * when its deadline passes, and once the child has exited it closes its ends of the pipes. The
- * child gets no environment but its request, and none of this process's Node options.
+ * child gets no environment but its request, and none of this process's Node options. A child that
+ * cannot start is a failure with the system's reason.
  */
 export function probeInChild(
   request: ProbeRequest,
@@ -118,6 +119,12 @@ export function probeInChild(
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
     });
+    child.on("error", (error) => {
+      resolve({ kind: "failed", message: error.message });
+    });
+    if (child.pid === undefined) {
+      return;
+    }
     let stderr = "";
     let outcome: ProbeOutcome | undefined;
     const read = outcomeReader((found) => {
@@ -135,9 +142,6 @@ export function probeInChild(
       if (stderr.length < STDERR_LIMIT) {
         stderr = (stderr + text).slice(0, STDERR_LIMIT);
       }
-    });
-    child.on("error", (error) => {
-      resolve({ kind: "failed", message: error.message });
     });
     let ended = false;
     const end = (code: number | null, exitSignal: NodeJS.Signals | null) => {

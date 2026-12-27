@@ -23,7 +23,9 @@ import {
   openForUpdate,
   parseTexts,
 } from "./design";
+import { stageBrand, updatesLogos } from "./design-brand";
 import { updatedDocument } from "./design-document";
+import { withCategoryFallbacks } from "./design-font-stacks";
 import {
   designDirectory,
   documentTexts,
@@ -79,7 +81,8 @@ export function previewDocument(
  * editor draws a change with it while it is still being made. Logos are
  * not previewed: an update with `uploads` is refused. The answer carries the
  * `document` the update would write, the one a write of the same update
- * stores.
+ * stores. A preview reads nothing from the network, so a font the write
+ * would fetch from Google Fonts has no fallbacks in it yet.
  */
 export function previewDesign(
   update: DesignUpdate,
@@ -92,7 +95,21 @@ export function previewDesign(
   }
   const open = openForUpdate(directory, update, undefined);
   if ("ok" in open) return open;
-  const document = updatedDocument(open.document, update);
+  const document = updatedDocument(
+    open.document,
+    withCategoryFallbacks(update, new Map()),
+  );
+  if (updatesLogos(update)) {
+    const brand = stageBrand(
+      open.files.directory,
+      open.document.theme,
+      document.theme,
+      update,
+      new Set(),
+    );
+    if (brand.kind === "refused") return invalidConfig(brand.issues);
+    document.theme = brand.theme;
+  }
   const preview = previewDocument(document);
   return preview.ok
     ? { ...preview, data: { ...preview.data, document } }

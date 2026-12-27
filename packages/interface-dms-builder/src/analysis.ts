@@ -339,7 +339,7 @@ export interface AnalysisState {
  * slow, so the proposal comes later through `GetAnalysis`. One job runs per connection; starting
  * another while one runs answers the running one. A new job reads the catalog again and reuses
  * the measures kept on disk, across restarts, while the module's mapping, the schemas and the
- * catalog are unchanged. A measure that timed out is taken again.
+ * catalog are unchanged. A measure that timed out or failed is taken again.
  *
  * Refused with `invalid_config` for a connection the builder does not have, for a module the
  * project does not have, and for the project's own module.

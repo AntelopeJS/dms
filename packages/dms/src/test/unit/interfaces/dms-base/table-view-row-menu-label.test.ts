@@ -27,4 +27,19 @@ describe("[unit] interfaces/dms-base/table-view row menu label", () => {
 
     expect(served.menuLabel).to.equal("$features.row_menu");
   });
+
+  it("offers the read-only details while editing is off, however it is turned off (fails when `isEnabled: false` reads as every row editable)", () => {
+    const detailsWith = (edit: boolean | { isEnabled: boolean }) =>
+      adaptRowActions({
+        rowActions: { edit },
+        archiveMode: false,
+        grants: ALL_GRANTED,
+        custom: undefined,
+        controllerRules: undefined,
+      }).details;
+
+    expect(detailsWith(false)).to.equal(true);
+    expect(detailsWith({ isEnabled: false })).to.equal(true);
+    expect(detailsWith({ isEnabled: true })).to.equal(false);
+  });
 });

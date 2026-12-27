@@ -4,8 +4,9 @@ import { Controller, Get } from "@antelopejs/interface-api";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-registry";
 import { GetRegisteredPageIds } from "@antelopejs/interface-dms/page";
 
+/** The ids of the pages the DMS registers; the playground adds one among the workspace settings. */
 const BUILT_IN_PAGE_PATTERN =
-  /^(?:settings(?:\.|$)|modules$|pages\.(?:auth|onboarding)\b)/;
+  /^(?:settings(?!\.workspace\.playground$)(?:\.|$)|modules(?:\.store)?$|pages\.(?:auth|onboarding|dms-preview|mockups?)\b)/;
 const GENERATED_PAGE_PATTERN = /\.(?:view|new|edit)$/;
 const PLAYGROUND_COMPONENTS_DIR = path.join(
   __dirname,
