@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { regionalDateTimeFormat } from "#dms-core/app/utils/regional";
 import { type AuditEventChange, auditValueLines } from "./auditValueLines";
 
 /** The audit log's row an audit event drawer shows. */
@@ -55,7 +56,7 @@ const when = computed(() => {
   const date = new Date(at);
   return Number.isNaN(date.getTime())
     ? at
-    : new Intl.DateTimeFormat(locale.value, {
+    : regionalDateTimeFormat(locale.value, {
         dateStyle: "medium",
         timeStyle: "medium",
       }).format(date);
