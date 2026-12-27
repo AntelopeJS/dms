@@ -140,7 +140,7 @@ export const journeys = [
   },
   {
     id: "table-search-empty",
-    title: "a search that matches no user shows the empty table, and clearing it lists them again",
+    title: "a search that matches no user hides them, and clearing it lists them again",
     entryPoint: "/table-view/table-view-users search",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await signedIn(ctx);

@@ -183,7 +183,7 @@ export const journeys = [
   },
   {
     id: "invite-edit-changes-roles",
-    title: "editing a pending invitation changes the roles and the name its invitee gets on accepting",
+    title: "editing a pending invitation changes its roles, and the name its invitee finds on the sign-up form",
     entryPoint: "Member invitations > Edit invitation",
     async run(/** @type {Ctx} */ ctx) {
       const first = ctx.unique("Reader");
@@ -224,8 +224,8 @@ export const journeys = [
   },
   {
     id: "members-search-empty-state",
-    title: "searching members and invitations for nothing shows the empty state, and clearing restores the rows",
-    entryPoint: "Members and Member invitations search fields",
+    title: "a workspace with no invitation shows an empty list, a member search without a match says so, and a matching search or a cleared one lists the member",
+    entryPoint: "Member invitations list, Members search field",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await ctx.tab("admin");
       await tab.signIn("admin");

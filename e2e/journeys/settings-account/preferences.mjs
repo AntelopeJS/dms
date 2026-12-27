@@ -8,7 +8,7 @@ import { booleanIn, numberIn, stringIn } from "../../rows.mjs";
 export const preferenceJourneys = [
   {
     id: "language-region-persists",
-    title: "choosing French switches the dashboard at once, survives a reload and shows on the account; a 24-hour clock persists too",
+    title: "choosing French switches the dashboard at once, survives a reload and shows on the account and in another browser",
     entryPoint: "Settings > Language & region",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await ctx.tab("admin");
