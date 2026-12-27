@@ -149,8 +149,7 @@ export class CustomRowActionsController extends Controller(
     if (task.status === "completed") {
       return {
         title: "This task cannot be deleted",
-        description:
-          "A completed task stays for the record: archive it instead.",
+        description: "A completed task stays for the record.",
         icon: "i-ph-lock",
         blocked: true,
       };
