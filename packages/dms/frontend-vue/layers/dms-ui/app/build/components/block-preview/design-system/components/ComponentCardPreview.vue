@@ -7,6 +7,7 @@ import {
   onErrorCaptured,
   ref,
   useTemplateRef,
+  watch,
   watchEffect,
 } from "vue";
 import { PERIOD_IN_URL } from "../../../../composables/period/usePeriodLocation";
@@ -84,6 +85,10 @@ watchEffect(() => {
     cancel = undefined;
     isMounted.value = true;
   });
+});
+
+watch(previewId, () => {
+  hasFailed.value = false;
 });
 
 onErrorCaptured(() => {
