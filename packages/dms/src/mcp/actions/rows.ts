@@ -99,6 +99,18 @@ export async function readRows(
   return found;
 }
 
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z0-9]+)*$/i;
+
+/** A label field's text: its first one when the field is `@Localized`, which these rows hold by language. */
+function labelText(value: JsonValue | undefined): string | undefined {
+  const texts = JsonObjectSchema.safeParse(value).data;
+  if (texts === undefined) return LabelSchema.safeParse(value).data;
+  if (!Object.keys(texts).every((key) => LANGUAGE_TAG.test(key))) return;
+  return Object.values(texts).flatMap(
+    (text) => LabelSchema.safeParse(text).data ?? [],
+  )[0];
+}
+
 /** The name a preview shows for a row: its label field, else its id, never a field hidden from AI. */
 export function rowLabel(
   row: ActionRow | undefined,
@@ -108,8 +120,8 @@ export function rowLabel(
   for (const key of [table.labelKey, "label", "name", "title"]) {
     if (key === undefined || row === undefined) continue;
     if (reachesHidden(key, table.hidden)) continue;
-    const label = LabelSchema.safeParse(ownValue(row, key));
-    if (label.success) return label.data;
+    const label = labelText(ownValue(row, key));
+    if (label !== undefined) return label;
   }
   return rowId;
 }
