@@ -17,6 +17,8 @@ import {
   chipsOf,
   mountCalendar,
   one,
+  onePress,
+  settle,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
 import { defined } from "./helpers/defined";
@@ -178,6 +180,22 @@ describe("navigation and the view switcher read the route again", () => {
       tz: "Europe/Brussels",
     });
     expect(seen.reads).toHaveLength(3);
+  });
+
+  it("leaves the day out of the address when it opens on the first shown day after a hidden today (fails when the hidden day itself is taken for the default)", async () => {
+    vi.setSystemTime(new Date("2026-10-31T08:00:00Z"));
+    const dateInUrl = () =>
+      new URL(window.location.href).searchParams.get("team.date");
+    await mountCalendar(route(), {
+      views: ["day", "week"],
+      time: { hiddenDays: [0, 6] },
+    });
+    onePress("ArrowRight");
+    await settle();
+    expect(dateInUrl()).toBe("2026-11-03");
+    onePress("t");
+    await settle();
+    expect(dateInUrl()).toBeNull();
   });
 
   it("draws the day view in a container narrower than 640 pixels; fails on a block that keeps the week", async () => {
