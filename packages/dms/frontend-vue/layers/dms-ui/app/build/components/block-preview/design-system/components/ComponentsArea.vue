@@ -274,6 +274,7 @@ function leaveFocus(): void {
 }
 
 watch(focusNode, (id, previous) => {
+  if (canvas.focusNode.value === previous) leaveFocus();
   if (id === undefined && previous !== undefined && isOpen.value) {
     detach(giveKeyboard());
   }
