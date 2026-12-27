@@ -91,12 +91,15 @@ function toSubjectView(
 }
 
 function parsePageSize(value: QueryValue): number {
-  const size = Number(queryText(value)) || DEFAULT_PAGE_SIZE;
-  return Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+  const parsed = Math.floor(Number(queryText(value)));
+  const size =
+    Number.isFinite(parsed) && parsed >= 1 ? parsed : DEFAULT_PAGE_SIZE;
+  return Math.min(size, MAX_PAGE_SIZE);
 }
 
 function parseOffset(value: QueryValue): number {
-  return Math.max(Number(queryText(value)) || 0, 0);
+  const parsed = Math.floor(Number(queryText(value)));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
 const INBOX_READ_FILTER_KEY = "filter_isRead";
