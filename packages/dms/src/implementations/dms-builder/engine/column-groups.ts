@@ -2,7 +2,9 @@ import type { ColumnGroupSpec } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, Decorator, Node } from "ts-morph";
 import { z } from "zod";
 import type { LiteralValue } from "./guards";
-import { literalString } from "./constant-value";
+import { stringConstant } from "./constant-value";
+import { importedName } from "./expression";
+import { TABLE_VIEW_MODULE } from "./resource-emit";
 
 /** The decorator a column group is declared with. */
 export const COLUMN_GROUP = "ColumnGroup";
@@ -24,14 +26,31 @@ export interface ColumnGroupRead {
   decorator: Decorator;
 }
 
-/** The group a decorator declares, when it is a `@ColumnGroup` of a literal id and config. */
+/**
+ * The id of the group a decorator declares, written as a string or a constant of one; none when it
+ * is not `@ColumnGroup`, whatever name the file imports it under.
+ */
+export function columnGroupId(decorator: Decorator): string | undefined {
+  const callee = decorator.getCallExpression()?.getExpression();
+  const declaresGroup =
+    decorator.getName() === COLUMN_GROUP ||
+    (callee !== undefined &&
+      importedName(callee, [
+        { name: COLUMN_GROUP, module: TABLE_VIEW_MODULE },
+      ]) !== undefined);
+  return declaresGroup
+    ? stringConstant(decorator.getArguments()[0])
+    : undefined;
+}
+
+/** The group a decorator declares, when it is a `@ColumnGroup` whose id and config the builder reads. */
 function groupOf(
   decorator: Decorator,
   read: (node: Node) => LiteralValue,
 ): ColumnGroupRead | undefined {
-  const [idArg, configArg] = decorator.getArguments();
-  const id = literalString(idArg);
-  if (decorator.getName() !== COLUMN_GROUP || id === undefined || !configArg) {
+  const configArg = decorator.getArguments()[1];
+  const id = columnGroupId(decorator);
+  if (id === undefined || !configArg) {
     return undefined;
   }
   try {
