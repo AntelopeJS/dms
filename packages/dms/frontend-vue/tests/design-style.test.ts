@@ -10,6 +10,7 @@ import type {
   DesignDocument,
   DesignJsonObject,
 } from "../layers/dms-ui/app/entries/utils/designSystem";
+import { advancedTokens } from "../layers/dms-ui/app/entries/utils/designSystemView";
 import { patchOf } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 import {
   BORDER_WIDTH_PATH,
@@ -225,4 +226,17 @@ describe("the dark sidebar's contrast", () => {
       expect(resolved.dark["--dms-sidebar-bg"]).toBe("#10151a");
     },
   );
+});
+
+it("writes a sidebar colour set in Advanced under the token the Style section reads, and any other under its group (fails when it is written as dms.sidebar-bg, which compiles to the same variable beside dms.sidebar.bg)", () => {
+  const names = ["--dms-sidebar-bg", "--dms-shadow-card", "--ui-bg-muted"];
+  const tokens = advancedTokens(
+    { document: EMPTY, publicVariables: names.map((name) => ({ name })) },
+    { light: {}, dark: {} },
+  );
+  expect(tokens.map(({ path }) => path)).toEqual([
+    "dms.sidebar.bg",
+    "dms.shadow-card",
+    "ui.bg-muted",
+  ]);
 });

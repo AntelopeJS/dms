@@ -361,13 +361,23 @@ function valueAt(
   return Object.hasOwn(values, name) ? values[name] : undefined;
 }
 
+/** The token a variable no file sets is written as: `--dms-sidebar-bg` is `dms.sidebar.bg`, any other `--group-name` is `group.name`. */
+function derivedPath(name: string): string {
+  return name
+    .slice(2)
+    .replace(
+      /^(dms-sidebar|[^-]+)-/,
+      (_, group: string) => `${group.replace("-", ".")}.`,
+    );
+}
+
 /** The public variables of the design, with what the Advanced inspector shows and writes of each. */
 export function advancedTokens(
-  snapshot: DesignSnapshot,
+  snapshot: Pick<DesignSnapshot, "document" | "publicVariables">,
   shown: DesignValues,
 ): AdvancedToken[] {
   return snapshot.publicVariables.map((variable) => {
-    const path = variable.token ?? variable.name.slice(2).replace("-", ".");
+    const path = variable.token ?? derivedPath(variable.name);
     const light = valueAt(shown.light, variable.name);
     return {
       name: variable.name,
