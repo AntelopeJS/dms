@@ -3,6 +3,8 @@ import { type Db, MongoClient } from "mongodb";
 const PROFILE_ALL = 2;
 const PROFILE_OFF = 0;
 const READ_OPERATIONS = ["query", "command"];
+/** The reads and the later batches of their cursors, which count the rows after the first batch. */
+export const READ_OPERATIONS_AND_BATCHES = [...READ_OPERATIONS, "getmore"];
 const PROFILER_COLLECTION = "system.profile";
 const DMS_TABLE_NAMESPACE = "__[a-z_]+$";
 
@@ -29,6 +31,7 @@ export async function withDatabases<T>(
 
 export async function databaseReads(
   work: () => Promise<void>,
+  operationKinds: string[] = READ_OPERATIONS,
 ): Promise<DatabaseRead[]> {
   return withDatabases(async (all) => {
     const profile = (level: number) =>
@@ -46,7 +49,7 @@ export async function databaseReads(
           .collection(PROFILER_COLLECTION)
           .find({
             ns: { $regex: DMS_TABLE_NAMESPACE },
-            op: { $in: READ_OPERATIONS },
+            op: { $in: operationKinds },
             ts: { $gte: since },
           })
           .toArray(),

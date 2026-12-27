@@ -6,6 +6,7 @@ import {
   RoleModel,
   type TenantMember,
   TenantMemberModel,
+  tenantMembersTableName,
   type UserInvite,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
@@ -23,11 +24,17 @@ import {
   ROLE_MEMBER_PREVIEW_LIMIT,
   type RoleSummary,
 } from "../../../../pages/permissions";
+import {
+  databaseReads,
+  READ_OPERATIONS_AND_BATCHES,
+} from "../../../helpers/database-reads";
 
 const TENANT = "role-holder-reads";
 const DELETE_TENANT = "role-holder-reads-delete";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CROWD = 510;
+const LINE = 6_000;
+const RARE_AT_THE_END = 5_300;
 const NOW = new Date("2026-06-01T00:00:00Z");
 const CAPABILITIES = { canAdd: true, canEdit: true, canDelete: true };
 
@@ -404,5 +411,59 @@ describe("[unit] pages/settings/users role holder previews of a large workspace"
         previewed: [`rhc-${CROWD - 2}`, `rhc-${CROWD - 1}`],
       },
     ]);
+  });
+
+  it("previews a role whose holders come after several windows of members of other roles (fails when the members stop being read after a fixed number of windows, or when every holder of a role is sent to preview three)", async () => {
+    const line = "role-holder-reads-line";
+    const now = new Date();
+    const [often, rare, last] = await GetModel(RoleModel, line).insert(
+      ["Often", "Rare", "Last"].map((name) => ({ name, permissions: [] })),
+    );
+    const rolesAt = (index: number): string[] => {
+      if (index === LINE - 1) return [last, last];
+      if (index === 1) return [often, rare];
+      return index < LINE - RARE_AT_THE_END ? [often] : [rare];
+    };
+    await GetModel(TenantMemberModel, line).insert(
+      Array.from({ length: LINE }, (_, index) => ({
+        userId: `rhl-${index}`,
+        roleIds: rolesAt(index),
+        isTenantOwner: false,
+        joinedAt: now,
+        invitedBy: null,
+      })),
+    );
+
+    let roles: RoleSummary[] = [];
+    const reads = await databaseReads(async () => {
+      ({ roles } = await loadRolesOverview(
+        { tenantId: line, permissions: new Set(["*"]) },
+        CAPABILITIES,
+      ));
+    }, READ_OPERATIONS_AND_BATCHES);
+
+    const firstRareAtTheEnd = LINE - RARE_AT_THE_END;
+    expect(
+      Object.fromEntries(
+        roles.map(({ name, members }) => [
+          name,
+          members.map(({ userId }) => userId),
+        ]),
+      ),
+    ).to.deep.equal({
+      Often: ["rhl-0", "rhl-1", "rhl-2"],
+      Rare: [
+        "rhl-1",
+        `rhl-${firstRareAtTheEnd}`,
+        `rhl-${firstRareAtTheEnd + 1}`,
+      ],
+      Last: [`rhl-${LINE - 1}`],
+    });
+    const membersSent = reads
+      .filter(({ table }) => table === tenantMembersTableName)
+      .reduce((total, { returned }) => total + returned, 0);
+    expect(membersSent)
+      .to.be.greaterThan(0)
+      .and.below(LINE / 2);
   });
 });
