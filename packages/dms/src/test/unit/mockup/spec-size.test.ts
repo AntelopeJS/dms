@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { closeSync, constants, openSync } from "node:fs";
 import fsPromises, {
   mkdir,
@@ -17,6 +18,7 @@ import { z } from "zod";
 import { saveSpec } from "../../../mcp/tools";
 import { type Json, parseMockupName } from "../../../mockup";
 import { readRegularFile } from "../../../utils";
+import { followEvents } from "../../helpers/mockup-events";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -96,6 +98,16 @@ const compactBytes = (spec: Json) => bytes(JSON.stringify(spec));
 const indentedBytes = (spec: Json) =>
   bytes(`${JSON.stringify(spec, null, 2)}\n`);
 
+/** Writes the mockup `name` of `mockups` with a spec one byte past the largest file read. */
+async function writeOversized(mockups: string, name: string): Promise<void> {
+  const head = JSON.stringify({ version: 1, title: name, pages: [] });
+  await mkdir(join(mockups, name), { recursive: true });
+  await writeFile(
+    join(mockups, name, "spec.json"),
+    head + " ".repeat(FILE_LIMIT + 1 - head.length),
+  );
+}
+
 describe("[unit] a spec past the size cap", () => {
   const served = serveMockupRoutes(
     JSON.stringify({ version: 1, title: "Desk", pages: [] }),
@@ -108,14 +120,6 @@ describe("[unit] a spec past the size cap", () => {
     owner = client;
     mockups = join(dir, "mockups");
   });
-
-  async function oversized(name: string): Promise<string> {
-    const head = JSON.stringify({ version: 1, title: name, pages: [] });
-    await mkdir(join(mockups, name), { recursive: true });
-    const path = join(mockups, name, "spec.json");
-    await writeFile(path, head + " ".repeat(FILE_LIMIT + 1 - head.length));
-    return path;
-  }
 
   it("is refused when the AI writes it, with its size and the cap, and leaves no file (fails when the write lands and locks the mockup)", async () => {
     const name = parseMockupName("grown");
@@ -158,7 +162,7 @@ describe("[unit] a spec past the size cap", () => {
   });
 
   it("on disk keeps its mockup listed with why, opens with why, and is written over, refused a copy, and deleted (fails when a route answers 500 or leaves it out)", async () => {
-    await oversized("pastcap");
+    await writeOversized(mockups, "pastcap");
     const listed = listSchema
       .parse((await owner.get(MOCKUP_API, ANSWERED)).data)
       .results.find(({ name }) => name === "pastcap");
@@ -191,7 +195,7 @@ describe("[unit] a spec past the size cap", () => {
       (await owner.get(`${MOCKUP_API}/pastcap/spec`, ANSWERED)).status,
     ).to.equal(200);
 
-    await oversized("pastcap");
+    await writeOversized(mockups, "pastcap");
     expect(
       (await owner.delete(`${MOCKUP_API}/pastcap`, ANSWERED)).status,
     ).to.equal(200);
@@ -201,7 +205,7 @@ describe("[unit] a spec past the size cap", () => {
   });
 
   it("written over by the AI with a small spec (fails when the old spec blocks the repair)", async () => {
-    await oversized("repair");
+    await writeOversized(mockups, "repair");
     const name = parseMockupName("repair");
     if (!name) throw new Error("no name");
     const answer = toolSchema.parse(
@@ -222,6 +226,52 @@ describe("[unit] a spec past the size cap", () => {
       expect(status).to.equal(200);
     } finally {
       await rm(join(mockups, "shared"), { recursive: true });
+    }
+  });
+});
+
+describe("[unit] the routes that place on a spec past the size cap", () => {
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, title: "Desk", pages: [] }),
+  );
+
+  it("refuses a comment, a lock and a card image with why, and still answers the kept page images (fails when one of them answers 500)", async () => {
+    const { owner, dir, ownerToken } = served();
+    await writeOversized(join(dir, "mockups"), "shut");
+    const why = `mockups/shut/spec.json is larger than ${FILE_LIMIT} bytes`;
+    const base = `${MOCKUP_API}/shut`;
+    const viewer = randomUUID();
+    const stream = await followEvents("shut", ownerToken, viewer);
+    try {
+      const path = "/pages/0/tree/0";
+      const answers = [
+        await owner.post(
+          `${base}/annotations`,
+          { page: "home", path, offset: { x: 0, y: 0 }, text: "x" },
+          ANSWERED,
+        ),
+        await owner.put(
+          `${base}/locks`,
+          { viewer, path, digest: "read-before" },
+          ANSWERED,
+        ),
+        await owner.put(
+          `${base}/capture?scheme=light&locale=en&page=home&drawing=d&design=d`,
+          Buffer.from("image"),
+          { ...ANSWERED, headers: { "Content-Type": "image/webp" } },
+        ),
+        await owner.get(`${base}/captures`, ANSWERED),
+      ];
+
+      expect(answers.map(({ status }) => status)).to.deep.equal([
+        409, 409, 422, 200,
+      ]);
+      for (const { data } of answers.slice(0, 3)) {
+        expect(JSON.stringify(data)).to.include(why);
+      }
+    } finally {
+      stream.close();
+      await rm(join(dir, "mockups", "shut"), { recursive: true });
     }
   });
 });

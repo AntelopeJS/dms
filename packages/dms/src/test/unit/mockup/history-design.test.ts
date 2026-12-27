@@ -5,10 +5,12 @@ import { expect } from "chai";
 import { z } from "zod";
 import {
   designHistoryDirectory,
+  keepDesign,
   listDesignVersions,
   parseMockupName,
   readVersionsIn,
   recordDiskText,
+  recordVersion,
   writeSpec,
 } from "../../../mockup";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
@@ -38,6 +40,23 @@ async function sealedWrite(
     { by: "you", sealed: true },
   );
   expect(result.ok).to.equal(true);
+}
+
+async function recordRefusedPages(root: string): Promise<void> {
+  if (!DESK) throw new Error("desk is a mockup name");
+  await recordVersion(
+    join(root, "mockups"),
+    DESK,
+    {
+      version: 1,
+      pages: [{ id: "home", title: "Old", tree: [{ type: "GoneBlock" }] }],
+    },
+    {
+      by: "you",
+      sealed: true,
+      design: await keepDesign(root, DEFAULT_DESIGN_SYSTEM),
+    },
+  );
 }
 
 const designState = z.object({
@@ -289,6 +308,19 @@ describe("[unit] restoring a mockup version with its design system", function ()
     expect(result.ok).to.equal(true);
     expect(await theme()).to.equal(themeText("Two"));
     expect(await designSeqs()).to.deep.equal([4, 3, 2, 1]);
+  });
+
+  it("leaves the design system as it is when the pages of the version are refused (fails when the design is restored before the spec is checked)", async () => {
+    await setTheme("One");
+    await recordRefusedPages(root);
+    const refusedSeq = await top();
+    await setTheme("Two");
+    await put("Customers");
+
+    const result = await restore(refusedSeq, { design: true });
+
+    expect(result.ok).to.equal(false);
+    expect(await theme()).to.equal(themeText("Two"));
   });
 
   it("refuses the whole restore when the design version no longer compiles, and writes neither the pages nor the design", async () => {

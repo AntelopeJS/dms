@@ -72,6 +72,7 @@ export type ProbedBlock = z.infer<typeof ProbedBlockSchema>;
 const ProbeSchema = z.object({
   blocks: z.array(ProbedBlockSchema),
   viewportWidth: z.number(),
+  /** The width the page scrolls over, in the window or in the panel that scrolls its content. */
   documentWidth: z.number(),
   dataBlocks: z.array(
     z.object({ path: z.string(), type: z.string(), state: z.string() }),
@@ -162,10 +163,22 @@ function probeInPage(): PageProbe {
   )) {
     visit(root._vnode);
   }
+  const hiddenWidth = (): number => {
+    let element = document.querySelector("[data-dms-page-content]");
+    while (element && element !== document.body) {
+      if (/auto|scroll/.test(getComputedStyle(element).overflowX))
+        return element.scrollWidth - element.clientWidth;
+      element = element.parentElement;
+    }
+    return 0;
+  };
   return {
     blocks,
     viewportWidth: window.innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
+    documentWidth: Math.max(
+      document.documentElement.scrollWidth,
+      window.innerWidth + hiddenWidth(),
+    ),
     dataBlocks: [...document.querySelectorAll("[data-dms-block-state]")].map(
       (element) => ({
         path: element.getAttribute("data-dms-block") ?? "",

@@ -426,8 +426,8 @@ function handleCancel() {
           class="border-default divide-default divide-y-thin border-thin overflow-hidden rounded-md bg-(--dms-bg-muted)"
         >
           <li
-            v-for="entry in impact"
-            :key="entry.label"
+            v-for="(entry, index) in impact"
+            :key="index"
             class="text-md flex items-center gap-2.5 px-3 py-2"
           >
             <UIcon

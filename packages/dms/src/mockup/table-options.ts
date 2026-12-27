@@ -11,6 +11,7 @@ import {
   type TableViewViewsOptions,
 } from "@antelopejs/interface-dms/base/table-view";
 import { serializeTableViewDisplays } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
+import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import {
   offeredDisplayIds,
   validateDefaultDisplay,
@@ -67,12 +68,7 @@ const groupedSchema = z
   .object({
     groupByField: z.string(),
     by: z.enum(["value", "day", "week"]).optional(),
-    order: z
-      .union([
-        z.literal("items"),
-        z.array(z.union([z.string(), z.number(), z.boolean()])).min(1),
-      ])
-      .optional(),
+    order: z.union([z.literal("items"), groupOrderSchema]).optional(),
     collapsible: z.boolean().optional(),
     count: z.boolean().optional(),
     pinned: z.boolean().optional(),
@@ -198,6 +194,11 @@ const KANBAN_TYPES: ReadonlySet<string> = new Set([
   "status",
 ]);
 
+/** Whether a column of `type` holds several values, as a select with `multiple` does. */
+function holdsSeveral(type: { options?: { multiple?: boolean } }): boolean {
+  return type.options?.multiple === true;
+}
+
 /** Collects what a table's options get wrong about its columns. */
 class ColumnCheck {
   readonly issues: MockupIssue[] = [];
@@ -237,9 +238,26 @@ class ColumnCheck {
       : undefined;
   }
 
+  /** Whether the column `name` holds several values, refused at `at` for `use`, which takes one. */
+  refusesSeveral(at: string, name: string, use: string): boolean {
+    const { built } = this.columns;
+    if (!Object.hasOwn(built, name) || !holdsSeveral(built[name].type)) {
+      return false;
+    }
+    this.refuse(
+      at,
+      `${use} takes a column of one value, and "${name}" holds several: leave typeOptions.multiple out, or name another column`,
+      userText(`"${name}" holds several values`, "Use a column of one value"),
+    );
+    return true;
+  }
+
   kanban(groupByField: string): void {
     if (!this.column("/kanban/groupByField", groupByField)) return;
     const type = this.typeOf(groupByField);
+    if (this.refusesSeveral("/kanban/groupByField", groupByField, "a kanban")) {
+      return;
+    }
     if (type === undefined || !KANBAN_TYPES.has(type)) {
       this.refuse(
         "/kanban/groupByField",
@@ -295,7 +313,34 @@ class ColumnCheck {
           "Give the column a badge display",
         ),
       );
+    } else if (order === "items") {
+      this.refusesSeveral("/grouped/order", groupByField, 'order "items"');
     }
+    if (Array.isArray(order)) this.distinct("/grouped/order", order);
+  }
+
+  /** Each value of `listed` stands once: a repeated one is refused at its place. */
+  distinct(at: string, listed: readonly unknown[]): void {
+    const seen = new Set<string>();
+    listed.forEach((value, index) => {
+      const text = JSON.stringify(value);
+      if (seen.has(text)) {
+        this.refuse(
+          `${at}/${index}`,
+          `${text} is listed twice: give each value once`,
+          userText("A group is listed twice", "List each value once"),
+        );
+      }
+      seen.add(text);
+    });
+  }
+
+  refuseUnfilterable(at: string, name: string): void {
+    this.refuse(
+      at,
+      `"${name}" is not filterable`,
+      userText(`"${name}" is not filterable`, "Make the column filterable"),
+    );
   }
 
   views(views: z.infer<typeof viewsSchema>, offered: Set<string>): void {
@@ -317,14 +362,7 @@ class ColumnCheck {
         const where = `${at}/filters/${filter}/accessorKey`;
         const column = this.column(where, accessorKey);
         if (column && !column.filterable) {
-          this.refuse(
-            where,
-            `"${accessorKey}" is not filterable`,
-            userText(
-              `"${accessorKey}" is not filterable`,
-              "Make the column filterable",
-            ),
-          );
+          this.refuseUnfilterable(where, accessorKey);
         }
       });
       (view.sort ?? []).forEach(({ field }, sort) => {
@@ -384,9 +422,11 @@ class ColumnCheck {
       } else this.column(`/expandable/fields/${index}/key`, field.key);
     });
     if (labelKey !== undefined) this.column("/labelKey", labelKey);
-    (quickFilters ?? []).forEach(({ field }, index) =>
-      this.column(`/quickFilters/${index}/field`, field),
-    );
+    (quickFilters ?? []).forEach(({ field }, index) => {
+      const at = `/quickFilters/${index}/field`;
+      const column = this.column(at, field);
+      if (column && !column.filterable) this.refuseUnfilterable(at, field);
+    });
     (tabs ?? []).forEach(({ filter }, index) => {
       if (filter) {
         this.column(`/tabs/${index}/filter/accessorKey`, filter.accessorKey);
@@ -446,6 +486,13 @@ export function checkTableOptions(
       "/grouped/pinned",
       "the grouped display pins the rows pinnedRows accepts: declare pinnedRows",
       userText("Pinned groups need pinnedRows", "Declare pinnedRows"),
+    );
+  }
+  if (grouped?.pinnedLabel !== undefined && !grouped.pinned) {
+    check.refuse(
+      "/grouped/pinnedLabel",
+      "pinnedLabel heads the pinned group: set pinned to true, or leave it out",
+      userText("pinnedLabel heads no group", "Set pinned to true"),
     );
   }
   if (views) check.views(views, offeredDisplayIds(options));

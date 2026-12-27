@@ -1,65 +1,20 @@
 import { expect } from "chai";
 import { z } from "zod";
-import type { LiveChild, RegisteredPage } from "../../../types";
+import type { LiveChild } from "../../../types";
 import {
   type CompiledSpec,
-  compileSpec,
-  type Json,
   type JsonObject,
   type MockupNode,
-  mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
 import {
-  liveBlock,
-  livePages,
-  registeredPage,
-} from "../../helpers/mockup-modules";
-
-const DEMO = mockupNameSchema.parse("demo");
-
-function section(title: string): JsonObject {
-  return { type: "Section", options: { title } };
-}
-
-function extension(
-  id: string,
-  target: string,
-  extra: JsonObject = {},
-  tree: JsonObject[] = [section(id)],
-): JsonObject {
-  return { id, title: `${id} title`, extends: target, tree, ...extra };
-}
-
-function specOf(pages: JsonObject[], modules: Json[] = []): JsonObject {
-  return { version: 1, modules, pages };
-}
-
-const MEMBERS = "settings.workspace.members";
-
-/** The members page as a module registers it: a header, a table and a content block with two children. */
-const MEMBERS_PAGE: RegisteredPage = registeredPage(
+  compiled,
+  extension,
   MEMBERS,
-  [
-    liveBlock("header"),
-    liveBlock("table"),
-    liveBlock("content", [liveBlock("tasks"), liveBlock("notes")]),
-  ],
-  {
-    title: "$page.settings.members.title",
-    icon: "i-ph-users",
-    description: "$page.settings.members.description",
-  },
-);
-
-function compiled(
-  spec: JsonObject,
-  pages: readonly RegisteredPage[] = [MEMBERS_PAGE],
-): CompiledSpec {
-  const read = parseSpec(JSON.stringify(spec));
-  if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec, { live: livePages(...pages) });
-}
+  section,
+  specOf,
+} from "../../helpers/mockup-extensions";
+import { liveBlock, registeredPage } from "../../helpers/mockup-modules";
 
 const text = z.string().optional();
 
@@ -438,33 +393,6 @@ describe("[unit] mockup page extension fixtures, menus and links", () => {
         undefined,
       ],
     ]);
-  });
-
-  it("keeps the generated form pages of an extension's table under the lead and its place (fails when a form page opened from an extension leaves the extended page's menu)", () => {
-    const table: JsonObject = {
-      type: "TableView",
-      options: {
-        fetchUrl: "fixture:rows",
-        rowIdKey: "_id",
-        columns: { name: { name: "Name", type: "string" } },
-        forms: { create: { mode: "page" } },
-      },
-    };
-    const result = compiled(
-      specOf([
-        extension("lead", MEMBERS, {}, [section("x")]),
-        extension("with-table", MEMBERS, { fixtures: { rows: [] } }, [table]),
-      ]),
-    );
-
-    for (const state of result.pages.filter((entry) => entry.generated)) {
-      expect(state.parent).to.equal("lead");
-      expect(state.place).to.deep.equal({
-        kind: "extension",
-        target: MEMBERS,
-        menu: "settings",
-      });
-    }
   });
 });
 

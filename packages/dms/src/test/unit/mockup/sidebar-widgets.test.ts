@@ -84,6 +84,22 @@ describe("[unit] mockup sidebar widgets", () => {
     expect(compiled(bare).sidebar).to.equal(undefined);
   });
 
+  it("links a widget to a page of the spec, and refuses a link to a page it lacks at the widget's html (fails when a widget takes no page link)", () => {
+    const linked = compiled(
+      specWith([
+        { id: "plan", html: '<a href="page:home">Home</a>' },
+        { id: "help", html: '<a href="page:gone">Gone</a>' },
+      ]),
+    );
+
+    expect(linked.sidebar?.widgets[0]?.html).to.equal(
+      '<a href="/studio/demo?page=home" target="_top">Home</a>',
+    );
+    expect(linked.issues.map((issue) => issue.path)).to.deep.equal([
+      "/sidebar/widgets/1/html",
+    ]);
+  });
+
   it("refuses markup a sketch may not hold, at the widget's field, and draws none of it (fails when a script reaches the sidebar)", () => {
     const { sidebar, issues } = compiled(
       specWith([
