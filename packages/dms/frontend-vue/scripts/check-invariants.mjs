@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import ts from "typescript";
+import { parse } from "vue/compiler-sfc";
 import { z } from "zod";
 import { assertApiErrorPresentation } from "./check-api-error-presentation.mjs";
 import "./test-api-error-presentation.mjs";
@@ -76,7 +77,9 @@ function checkAccessibleNames() {
   const literals = sources.flatMap(({ file, source }) =>
     file.endsWith(".vue")
       ? [
-          ...source.matchAll(
+          ...(
+            parse(source, { filename: file }).descriptor.template?.content ?? ""
+          ).matchAll(
             /\s(?:aria-label|title)\s*=\s*(?:"[A-Za-z][^"{]*"|'[A-Za-z][^'{]*')/g,
           ),
         ].map((match) => `${relative(LAYERS_DIR, file)}:${match[0].trim()}`)
