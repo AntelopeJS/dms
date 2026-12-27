@@ -5,13 +5,17 @@ import {
   isObject,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
+import { generateCode } from "2fa";
+import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { UserNotificationsModel } from "../../db/models";
 import type { MethodEnabledResult } from "../../pages/account";
+import { totpStepAt } from "../../utils";
 import type { RegisteredUser } from "./auth";
 import { lastRenderedEmail } from "./emails";
 import { createClient } from "./http";
+import { parseBody } from "./parse-body";
 
 /** The two-factor routes of the Security page. */
 export const TWO_FACTOR = pageRoutePath(
@@ -25,7 +29,11 @@ export const MethodEnabledBody = z.object({
   backupCodes: z.array(z.string()).optional(),
 }) satisfies z.ZodType<MethodEnabledResult>;
 
+const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
+const TOTP_STEP_MS = 30 * 1000;
+const TOTP_SAFE_MARGIN_MS = 3 * 1000;
+const TOTP_BOUNDARY_OVERSHOOT_MS = 50;
 const WRONG_BACKUP_CODE = "WRONG000";
 const RATE_LIMIT_MS = 60 * 1000;
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -51,6 +59,41 @@ export function keyOfManualKey(manualKey: string): string {
 
 export const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The code the app shows now, or the next one when this step is about to end. */
+export async function currentTotpCode(secret: string): Promise<string> {
+  const leftInStep = TOTP_STEP_MS - (Date.now() % TOTP_STEP_MS);
+  if (leftInStep < TOTP_SAFE_MARGIN_MS) {
+    await sleep(leftInStep + TOTP_BOUNDARY_OVERSHOOT_MS);
+  }
+  return generateCode(secret, totpStepAt(Date.now()));
+}
+
+interface EnabledTotp {
+  secret: string;
+  code: string;
+  backupCodes: string[];
+}
+
+export async function enableTotp(
+  client: AxiosInstance,
+  user: RegisteredUser,
+): Promise<EnabledTotp> {
+  const setup = await client.post<{ manualKey: string }>(
+    `${TWO_FACTOR}/enable-totp`,
+    {
+      currentPassword: user.password,
+    },
+  );
+  expect(setup.status, JSON.stringify(setup.data)).to.equal(HTTP_OK);
+  const secret = keyOfManualKey(setup.data.manualKey);
+  const code = await currentTotpCode(secret);
+  const confirmed = await client.post(`${TWO_FACTOR}/confirm-totp`, { code });
+  expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
+  const { backupCodes } = parseBody(MethodEnabledBody, confirmed);
+  if (!backupCodes) throw new Error("Confirming TOTP issued no backup codes");
+  return { secret, code, backupCodes };
+}
 
 export async function lastEmailedCode(): Promise<string> {
   const email = await lastRenderedEmail(TWO_FACTOR_EMAIL_TEMPLATE);
