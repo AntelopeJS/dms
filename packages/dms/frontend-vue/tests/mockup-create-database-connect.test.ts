@@ -109,6 +109,18 @@ describe("what is sent", () => {
   });
 });
 
+describe("a URL pasted with spaces around it", () => {
+  it("is checked without them (fails when the check refuses a URL the form accepted)", async () => {
+    const { builder, flow } = start();
+
+    await flow.connect("postgres", ` ${URL_TYPED} `);
+
+    expect(
+      builder.to("POST", "/database/connections/check")[0]?.body,
+    ).toMatchObject({ url: URL_TYPED });
+  });
+});
+
 describe("the access", () => {
   it("writes a database the account cannot write to read-only, with no choice offered (fails on a read-write offered for an account that cannot write)", async () => {
     const { builder, flow } = start({ access: { canWrite: false } });

@@ -328,8 +328,9 @@ async function prepare(
 async function connect(
   c: Connector,
   engine: DatabaseEngine,
-  url: string,
+  typed: string,
 ): Promise<UrlProblem | null> {
+  const url = typed.trim();
   const target = connectTarget(engine, url);
   if (!isConnectTarget(target)) return target;
   c.generation += 1;
