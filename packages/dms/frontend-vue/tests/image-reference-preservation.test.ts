@@ -94,6 +94,15 @@ function button(container: HTMLElement, label: string): HTMLButtonElement {
   return result;
 }
 
+function paste(container: HTMLElement, name: string) {
+  const file = new File(["bytes"], name, { type: "image/png" });
+  const event = new Event("paste", { bubbles: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: { items: [{ type: file.type, getAsFile: () => file }] },
+  });
+  defined(container.firstElementChild).dispatchEvent(event);
+}
+
 const settle = async () => {
   for (let tick = 0; tick < 5; tick++) await nextTick();
   await new Promise((done) => setTimeout(done, 0));
@@ -175,6 +184,20 @@ it("preserves a denied image on value echo without replacing its rendered tile",
   ]);
 });
 
+it("shows its stored images and takes a new one over plain HTTP, where crypto.randomUUID does not exist", async () => {
+  vi.stubGlobal("crypto", {});
+  const { container } = mountImage();
+  await settle();
+  authFetch.mockResolvedValueOnce({ resourceKey: "staging/new.png" });
+  paste(container, "new.png");
+  await settle();
+  expect(emit).toHaveBeenLastCalledWith([
+    original,
+    { ...sibling, principal: undefined },
+    { key: "staging/new.png", alt: undefined, principal: undefined },
+  ]);
+});
+
 it("removes a denied reference only when explicitly removed", async () => {
   const { container } = mountImage();
   await settle();
@@ -186,12 +209,7 @@ it("excludes a failed new upload while retaining existing references", async () 
   const { container } = mountImage();
   await settle();
   authFetch.mockRejectedValueOnce(new Error("Upload failed"));
-  const file = new File(["bytes"], "new.png", { type: "image/png" });
-  const paste = new Event("paste", { bubbles: true });
-  Object.defineProperty(paste, "clipboardData", {
-    value: { items: [{ type: file.type, getAsFile: () => file }] },
-  });
-  defined(container.firstElementChild).dispatchEvent(paste);
+  paste(container, "new.png");
   await settle();
   expect(container.textContent).toContain("dms.form.image.upload_failed");
   expect(container.textContent).toContain("new.png");
