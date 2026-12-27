@@ -316,3 +316,52 @@ typescript.run("a cycle of constants and functions ends", border, {
     ),
   ],
 });
+
+typescript.run("a member of a wrapped value is read", border, {
+  valid: [
+    ignores(
+      "another member of the same value; a reader that drops the path reads every string of the object",
+      'const look = computed(() => ({ root: "p-2", label: "border" }));\nexport const a = cn(look.value.root);',
+    ),
+  ],
+  invalid: [
+    [
+      "the value of a computed",
+      'const frame = computed(() => (on ? "§" : ""));\nexport const a = cn(frame.value);',
+    ],
+    [
+      "a member of an unref",
+      'const LOOK = { root: "§", label: "border" };\nexport const a = cn(unref(LOOK).root);',
+    ],
+    [
+      "a member of what a function returns",
+      'function look() { return { root: "§", label: "border" }; }\nexport const a = cn(look().root);',
+    ],
+  ].map(([name, code]) =>
+    reads(
+      `${name}; a reader that stops at a call with a member to pick misses it`,
+      code.replace('"border"', '"p-2"'),
+      "view.ts",
+    ),
+  ),
+});
+
+vue.run("a member of a wrapped value is read in a template", border, {
+  valid: [],
+  invalid: [
+    [
+      '<p :class="look.root" />',
+      'const look = computed(() => ({ root: "§", label: "p-2" }));',
+    ],
+    [
+      '<p v-for="row in rows" :class="row.tone" />',
+      'const rows = ref([{ tone: "§", name: "p-2" }]);',
+    ],
+  ].map(([html, script]) =>
+    reads(
+      `${html}; a reader that stops at a call with a member to pick misses it`,
+      `<script setup>\n${script}\n</script>\n<template>${html}</template>`,
+      "Card.vue",
+    ),
+  ),
+});
