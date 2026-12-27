@@ -26,6 +26,7 @@ import type {
 import type { Data } from "../../components/table/Table.types";
 import { readRowField } from "../data-types/cellHelpers";
 import { detach } from "../detach";
+import type { TableReadOrder } from "./useTableListData";
 import {
   inlineEditInputs,
   type InlineEditColumn,
@@ -64,6 +65,8 @@ export interface TableInlineEditOptions<T extends Data> {
    * answers dates, what it derived from the edit) replaces the one listed.
    */
   getRow: (id: string) => Promise<T | undefined>;
+  /** The order the list's rows are read in, which the reads of `getRow` join. */
+  readOrder?: TableReadOrder;
   /** After a save: what counts or summarises the rows reads them again. */
   onSaved: () => Promise<void> | void;
   onError: (error: SaveFailure) => void;
@@ -185,15 +188,22 @@ interface InlineEditState {
 }
 
 /**
- * Reads a saved row again and puts it in the listed page. Only the last read
- * issued for a row lands: an older one answering later is stale.
+ * Reads a saved row again and puts it in the listed page. An answer older
+ * than the row listed is stale and dropped: a later read of the row landed
+ * first, or the list was read again since.
  */
 function useRowSettling<T extends Data>(
   options: TableInlineEditOptions<T>,
   cells: InlineEditCells<T>,
 ) {
-  const lastRead = new Map<string, number>();
-  let reads = 0;
+  const readOrder: TableReadOrder = options.readOrder ?? {
+    lists: 0,
+    rows: 0,
+    applied: new Map(),
+  };
+
+  const listedRow = (rowId: string) =>
+    options.data.value?.results.find((row) => cells.rowIdOf(row) === rowId);
 
   const replaceRow = (rowId: string, next: (row: T) => T) => {
     const page = options.data.value;
@@ -207,11 +217,14 @@ function useRowSettling<T extends Data>(
   };
 
   return async (rowId: string, body: FormData) => {
-    reads += 1;
-    const order = reads;
-    lastRead.set(rowId, order);
+    readOrder.rows += 1;
+    const read = readOrder.rows;
+    const listRead = readOrder.lists;
+    const listed = listedRow(rowId);
     const fresh = await options.getRow(rowId).catch(() => undefined);
-    if (lastRead.get(rowId) !== order) return;
+    if (read < (readOrder.applied.get(rowId) ?? 0)) return;
+    if (readOrder.lists !== listRead && listedRow(rowId) !== listed) return;
+    readOrder.applied.set(rowId, read);
     replaceRow(rowId, (row) => fresh ?? { ...row, ...body });
   };
 }

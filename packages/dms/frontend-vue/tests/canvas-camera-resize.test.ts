@@ -74,3 +74,35 @@ describe("a canvas whose viewport changes size", () => {
     app.unmount();
   });
 });
+
+describe("the zoom buttons of a canvas", () => {
+  it("zooms a whole step per click, the second one before the first settled (fails when a step starts from the zoom the animation is at)", () => {
+    let now = 0;
+    let frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+      frames.push(frame),
+    );
+    vi.stubGlobal("cancelAnimationFrame", () => (frames = []));
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    const advance = (ms: number) => {
+      now += ms;
+      frames.splice(0).forEach((frame) => frame(now));
+    };
+    const { camera, app } = mountCamera();
+
+    camera.step(-1);
+    advance(1000);
+    const oneStep = camera.camera.value.zoom;
+    camera.step(-1);
+    advance(50);
+    expect(camera.camera.value.zoom).toBeGreaterThan(oneStep ** 2);
+    camera.step(1);
+    advance(1000);
+
+    expect(oneStep).toBeLessThan(1);
+    expect(camera.camera.value.zoom).toBeCloseTo(oneStep, 5);
+    app.unmount();
+    clock.mockRestore();
+  });
+});

@@ -374,10 +374,20 @@ function dropRefusedAttributes(clone: Element): void {
   }
 }
 
+/** Writes what each textarea holds into its copy: a value set by script is in no markup. */
+function writeTextareas(root: Element, clone: Element): void {
+  const copies = clone.querySelectorAll("textarea");
+  root.querySelectorAll("textarea").forEach((area, index) => {
+    const copy = copies[index];
+    if (copy) copy.textContent = area.value;
+  });
+}
+
 /** `root`'s markup as the image draws it: the elements as they are now, their canvases as images, their iframes as images of their documents, their pictures inside, nothing that runs or loads. */
 async function standaloneClone(root: Element): Promise<Element> {
   const clone = root.cloneNode(true);
   if (!isElement(clone)) throw new TypeError("The frame is not an element");
+  writeTextareas(root, clone);
   for (const script of clone.querySelectorAll("script")) script.remove();
   dropRefusedAttributes(clone);
   replaceCanvases(root, clone);

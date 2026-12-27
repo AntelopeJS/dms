@@ -17,6 +17,8 @@ import {
   chipsOf,
   mountCalendar,
   one,
+  onePress,
+  settle,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
 import { defined } from "./helpers/defined";
@@ -147,6 +149,24 @@ describe("a weekly series", () => {
   });
 });
 
+describe("a daily series over the hour a spring-forward day skips", () => {
+  it("keeps its hour on that day, after the gap; fails on an occurrence drawn with no length", async () => {
+    const backup: CalendarEvent = {
+      id: "backup",
+      title: "Backup",
+      start: "2027-03-20T02:00:00+01:00",
+      end: "2027-03-20T03:00:00+01:00",
+      recurrence: { frequency: "daily", timeZone: "Europe/Brussels" },
+    };
+    const { el } = await mountCalendar(
+      route([backup]),
+      { views: ["day"] },
+      { query: { "team.date": "2027-03-28" } },
+    );
+    expect(titlesIn(el)).toEqual(["Backup03:00 – 04:00"]);
+  });
+});
+
 describe("navigation and the view switcher read the route again", () => {
   it("asks for the range, the view and the zone, and again after each step", async () => {
     const {
@@ -180,6 +200,22 @@ describe("navigation and the view switcher read the route again", () => {
     expect(seen.reads).toHaveLength(3);
   });
 
+  it("leaves the day out of the address when it opens on the first shown day after a hidden today (fails when the hidden day itself is taken for the default)", async () => {
+    vi.setSystemTime(new Date("2026-10-31T08:00:00Z"));
+    const dateInUrl = () =>
+      new URL(window.location.href).searchParams.get("team.date");
+    await mountCalendar(route(), {
+      views: ["day", "week"],
+      time: { hiddenDays: [0, 6] },
+    });
+    onePress("ArrowRight");
+    await settle();
+    expect(dateInUrl()).toBe("2026-11-03");
+    onePress("t");
+    await settle();
+    expect(dateInUrl()).toBeNull();
+  });
+
   it("draws the day view in a container narrower than 640 pixels; fails on a block that keeps the week", async () => {
     const { route: seen } = await mountCalendar(
       route(),
@@ -211,6 +247,32 @@ describe("the month view crowds a day", () => {
       ),
     ).toBeDefined();
   });
+
+  it("gives the 'more' of a day the place of its third lane when a bar sits below it, though the day holds three events; fails on a 'more' drawn over a chip", async () => {
+    const bar = (id: string, start: string, end: string): CalendarEvent => ({
+      id,
+      title: id,
+      start,
+      end,
+      allDay: true,
+    });
+    const { el } = await mountCalendar(
+      route([
+        bar("a", "2026-10-26", "2026-10-27"),
+        bar("b", "2026-10-27", "2026-10-30"),
+        bar("c", "2026-10-27", "2026-10-29"),
+        bar("d", "2026-10-27", "2026-10-28"),
+      ]),
+      { views: ["month"] },
+    );
+    const more = "button[aria-label^='dms.calendar.month.more_label']";
+    expect(
+      all(el, more).map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      'dms.calendar.month.more_label {"count":2,"day":"Tuesday, 27 October 2026"}',
+      'dms.calendar.month.more_label {"count":2,"day":"Wednesday, 28 October 2026"}',
+    ]);
+  });
 });
 
 describe("the legend, the search and a quickFilter narrow the events", () => {
@@ -240,6 +302,16 @@ describe("the legend, the search and a quickFilter narrow the events", () => {
     await new Promise((resolve) => setTimeout(resolve, 400));
     await settle();
     expect(seen.lastRead.query.q).toBe("backend");
+    expect(titlesIn(el)).toEqual(["Backend sync11:00"]);
+  });
+
+  it("finds the text of an HTML description as it reads; fails on a search that compares the entities as written", async () => {
+    const budget = { ...BACKEND, description: "<p>Review R&amp;D budget</p>" };
+    const { el } = await mountCalendar(
+      route([SPRINT, budget]),
+      { views: ["week"], search: true },
+      { query: { "team.q": "R&D" } },
+    );
     expect(titlesIn(el)).toEqual(["Backend sync11:00"]);
   });
 
@@ -379,6 +451,14 @@ describe("the .ics export of what the calendar shows", () => {
     );
     expect(text).toContain("DESCRIPTION:&#99999999\\; &#x110000\\; é&\r\n");
     expect(text).toContain("SUMMARY:Backend sync\r\n");
+  });
+
+  it("ends a line where a paragraph or a break of an HTML description ends; fails on an export that joins the last word of one to the first of the next", async () => {
+    const text = await exported({
+      ...SPRINT,
+      description: "<p>Bring a laptop</p><p>Room 4<br>Floor 2</p>",
+    });
+    expect(text).toContain("DESCRIPTION:Bring a laptop\\nRoom 4\\nFloor 2\r\n");
   });
 
   it("writes every line break of a value as text, a lone carriage return too; fails on a value that ends its line", async () => {

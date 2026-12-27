@@ -212,6 +212,17 @@ describe("the arrow menus", () => {
     expect(events).toEqual([]);
   });
 
+  it("says the prompt was not copied when the browser refuses the clipboard (fails when the refusal goes unsaid, or reads as a copy)", async () => {
+    writeText.mockRejectedValue(new Error("NotAllowedError"));
+    await open({ assistant: { isAvailable: true } });
+
+    await click(`[data-dms-mockup-topbar] ${COPY_MENU_ITEM}`);
+
+    expect(runtime.toasts).toEqual([
+      { color: "error", fallbackKey: "dms.mockup.agent_copy_failed" },
+    ]);
+  });
+
   it("copies, from Resolve with AI, the prompt the panel shows for resolving, and asks no assistant (fails on a menu that copies the build prompt, or one that dispatches a resolve)", async () => {
     await open({ assistant: { isAvailable: true } });
     await viewer.publish("annotations", {

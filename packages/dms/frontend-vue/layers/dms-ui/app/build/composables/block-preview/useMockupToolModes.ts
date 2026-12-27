@@ -51,8 +51,8 @@ export function useMockupToolModes(options: ToolModesOptions) {
   const { editing, pins, post } = options;
   const isPreviewing = ref(false);
   onMounted(() => {
-    isPreviewing.value =
-      !options.isOverview.value && readPreviewing(options.name);
+    if (options.isOverview.value) storePreviewing(options.name, false);
+    else isPreviewing.value = readPreviewing(options.name);
   });
 
   watch(isPreviewing, (isOn) => {

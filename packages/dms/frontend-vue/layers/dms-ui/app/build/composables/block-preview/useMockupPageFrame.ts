@@ -239,8 +239,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onReady: () => detach(startDrawing()),
     onDrawn: acks.drawn,
     onSelect: (layoutPath, reported, item) => {
-      options.editing.selectPath(layoutPath, item);
-      picked.record(reported);
+      if (options.editing.selectPath(layoutPath, item)) picked.record(reported);
       focusCanvas();
     },
     onSelectHeader: selectHeader,

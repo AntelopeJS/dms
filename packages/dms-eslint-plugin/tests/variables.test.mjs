@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RuleTester } from "eslint";
@@ -154,11 +160,31 @@ try {
     ":root { --vendor: 0; }\n",
   );
   writeFileSync(join(layer, "README.md"), "`--doc: 0`\n");
+  mkdirSync(join(layer, "public", "pdf.js"), { recursive: true });
+  symlinkSync(join(layer, "missing"), join(layer, "app", "gone.css"));
   assert.deepEqual(
     variablesDeclaredIn(layer),
     ["--col", "--gap", "--row"],
-    "a layer's declared variables come from its stylesheets, components and scripts; a scan that reads node_modules or prose adds names no source declares",
+    "a layer's declared variables come from its stylesheets, components and scripts; a scan that reads node_modules or prose adds names no source declares, and one that reads a folder or a dangling link named like a source throws",
   );
 } finally {
   rmSync(layer, { recursive: true, force: true });
 }
+
+css.run("a registered variable is declared", rule, {
+  valid: [
+    {
+      name: "@property declares its variable; a scan that wants a colon after the name reports each read of it",
+      filename: "main.css",
+      code: '@property --turn { syntax: "<angle>"; initial-value: 0deg; inherits: false }\n.a { rotate: var(--turn) }',
+    },
+  ],
+  invalid: [
+    {
+      name: "a variable that is only read is not declared; a scan that takes any name for a declaration passes it",
+      filename: "main.css",
+      code: ".a { transition-property: --turn; rotate: var(--turn) }",
+      errors: [{ message: unknown("--turn") }],
+    },
+  ],
+});

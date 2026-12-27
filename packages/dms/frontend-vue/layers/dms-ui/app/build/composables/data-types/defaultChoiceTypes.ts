@@ -35,18 +35,28 @@ interface StatusOptions {
   offlineColor?: string;
 }
 
-function renderStatus(value: CellValue, options: CellOptions) {
+function statusLabel(isOnline: boolean, options: CellOptions): string {
   const { processI18n } = getAppTranslation();
   const opts: StatusOptions = options ?? {};
+  return processI18n(
+    isOnline
+      ? opts.onlineLabel || "$common.status.online"
+      : opts.offlineLabel || "$common.status.offline",
+  );
+}
+
+const formatStatusFilter: DataTypeFormatter = (value, _locale, options) =>
+  statusLabel(isSet(value), options);
+
+function renderStatus(value: CellValue, options: CellOptions) {
+  const opts: StatusOptions = options ?? {};
   const isOnline = Boolean(value);
-  const onlineLabel = opts.onlineLabel || "$common.status.online";
-  const offlineLabel = opts.offlineLabel || "$common.status.offline";
   const onlineColor = opts.onlineColor || "primary";
   const offlineColor = opts.offlineColor || "neutral";
 
   return h(publicComponent("DmsStatusPill"), {
     tone: isOnline ? onlineColor : offlineColor,
-    label: isOnline ? processI18n(onlineLabel) : processI18n(offlineLabel),
+    label: statusLabel(isOnline, options),
   });
 }
 
@@ -155,6 +165,8 @@ export const registerStatusType = (
     id: "status",
     formatter: {
       default: (value, _locale, options) => renderStatus(value, options),
+      is: formatStatusFilter,
+      is_not: formatStatusFilter,
     },
   });
 };
