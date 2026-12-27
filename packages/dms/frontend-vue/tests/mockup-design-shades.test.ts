@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeDesign, rolesOf } from "./helpers/mockup-design-backend";
+import {
+  fakeDesign,
+  holdWrites,
+  rolesOf,
+} from "./helpers/mockup-design-backend";
 import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   mockupState,
@@ -73,6 +77,31 @@ describe("a shade edited by hand in the Design system mode", () => {
     await settle();
     expect(runtime.design.writes).toHaveLength(2);
     expect(edited("neutral")).toEqual([]);
+  });
+
+  it("keeps a shade edited while the write of another is under way, and asks before a preset picked then replaces them (fails when a change is made from the design as it was before the write)", async () => {
+    await openDesign();
+    const release = holdWrites(runtime.design);
+
+    await editShade("primary", "300", "#aabbcc");
+    await editShade("primary", "700", "#123456");
+    find(
+      '[data-dms-design-role-row="primary"] [data-dms-design-palette="rose"]',
+    )?.click();
+    release();
+    await settle();
+    await settle();
+
+    expect(edited("primary")).toEqual(["300", "700"]);
+    expect(runtime.design.document.tokens.base).toMatchObject({
+      color: {
+        seed: {
+          300: { $value: { hex: "#aabbcc" } },
+          700: { $value: { hex: "#123456" } },
+        },
+      },
+    });
+    expect(find("[data-dms-design-preset-confirm]")).not.toBeNull();
   });
 
   it("gives the surfaces back to the DMS default on the Reset of a neutral that stood on it (fails when Reset puts the surfaces on Tailwind's grey, which shares the palette's name)", async () => {

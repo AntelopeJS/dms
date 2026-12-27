@@ -36,7 +36,7 @@ import {
   recordIn,
 } from "./history";
 import type { JsonObject } from "./model";
-import { queued } from "./queue";
+import { queued } from "../utils";
 import { BACKEND_PHRASES, type SummaryPhrase } from "./summary-phrases";
 
 export type { DesignUse } from "./history";

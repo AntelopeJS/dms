@@ -207,6 +207,12 @@ function settle(commit: boolean): void {
   if (commit) emit("textCommit", draft.value);
   else emit("textCancel");
 }
+
+function settleOnKey(event: KeyboardEvent, commit: boolean): void {
+  if (event.isComposing) return;
+  event.preventDefault();
+  settle(commit);
+}
 </script>
 
 <template>
@@ -361,8 +367,8 @@ function settle(commit: boolean): void {
       :style="textStyle"
       :aria-label="t('dms.mockup.inline_text')"
       data-dms-mockup-inline-text
-      @keydown.enter.prevent="settle(true)"
-      @keydown.esc.prevent="settle(false)"
+      @keydown.enter="settleOnKey($event, true)"
+      @keydown.esc="settleOnKey($event, false)"
       @blur="settle(true)"
     />
   </div>

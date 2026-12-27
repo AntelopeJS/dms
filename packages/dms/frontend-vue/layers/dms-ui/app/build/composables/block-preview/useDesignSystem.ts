@@ -44,6 +44,9 @@ import { compile, useUnwrittenDesign } from "./useUnwrittenDesign";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
+/** A change made from what the design holds, or none when there is nothing to write. */
+type MadeChange = DesignChange | undefined;
+
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
 export type DesignStatus = "loading" | "ready" | "writing" | "failed";
 
@@ -303,7 +306,11 @@ export function useDesignSystem(options: DesignSystemOptions) {
     return writes;
   }
 
-  async function record(change: DesignChange, gesture?: string): Promise<void> {
+  const roleColor = (role: DesignRole, hex: string) =>
+    roleColorChange(options.authFetch, role, hex);
+
+  async function record(change: MadeChange, gesture?: string): Promise<void> {
+    if (!change) return;
     const document = snapshot.value?.document;
     const patch = prunedPatch(document, patchOf(change));
     if (document && documentHolds(document, patch)) return;
@@ -324,6 +331,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     ...shownVersion(options, target, snapshot, previewed, { history, load }),
     load,
     preview: unwritten.preview,
+    /** Drops what `preview` draws once the writes under way settle, and writes nothing. */
+    cancelPreview: () => queued(() => Promise.resolve()),
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
     showUnwritten: unwritten.show,
     /** What the system with `patch` over it compiles to, nothing written and nothing drawn. */
@@ -332,17 +341,19 @@ export function useDesignSystem(options: DesignSystemOptions) {
     exported: () => exportedFiles(options, fail, target.readQuery),
     /** Writes `change` to the system as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
+    /** Writes the change `make` gives, if any, asked once the writes before it landed: for a change made from what the design holds. */
+    applyMade: (make: () => MadeChange | Promise<MadeChange>) =>
+      queued(async () => record(await make())),
     /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
     applyInGesture: (change: DesignChange, gesture: string) =>
       queued(() => record(change, gesture)),
     /** The change a seed colour makes, primary and secondary, to show before it is applied. */
     seedChange: (hex: string) => seedChange(options.authFetch, hex),
+    /** The change that makes the own palette of `role` from a colour, with the colour as typed; throws for text that is not one. */
+    roleColor,
     /** Writes the own palette of `role` made from the colour typed, with the colour as typed. */
     applyRoleColor: (role: DesignRole, hex: string) =>
-      queued(async () => {
-        const change = await roleColorChange(options.authFetch, role, hex);
-        await (change ? record(change) : fail(`${hex} is not a colour`));
-      }),
+      queued(async () => record(await roleColor(role, hex))),
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
       queued(() => record(startChange(snapshot.value, start, document))),

@@ -808,6 +808,7 @@
         "group_order_not_json": "{key} n'est pas du JSON.",
         "group_order_invalid": "{key} doit lister de 1 à {max} chaînes, nombres ou booléens.",
         "group_order_needs_sortable_field": "{key} ordonne les valeurs du champ trié : triez sur un champ triable et listé.",
+        "move_needs_sortable_field": "Une ligne ne se déplace que dans l'ordre d'un champ triable.",
         "rule_validation_failed": "La validation des règles a échoué pour {count} ligne(s) : {ids}",
         "too_many_matching_rows": "Plus de {max} lignes correspondent : affinez les filtres.",
         "archive_value_invalid": "Filtrez le champ d'archive avec true ou false, pas \"{value}\".",

@@ -11,14 +11,19 @@ import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 export let previewStructureVersion = 0;
 
+/** Invalidates structural previews for a change no menu shows. */
+export function notifyHiddenStructureChanged(): void {
+  previewStructureVersion++;
+  signalModulesChanged();
+}
+
 /**
  * Invalidates structural previews and broadcasts visible navigation changes.
  * Dev resync re-probes routes; realtime also reaches production clients.
  * Hidden surfaces do not enter the tree and must not trigger this broadcast.
  */
 export function notifyStructureChanged(): void {
-  previewStructureVersion++;
-  signalModulesChanged();
+  notifyHiddenStructureChanged();
   scheduleBroadcast();
   schedulePublishMenuChanged(MENU_BROADCAST_TOPIC);
 }

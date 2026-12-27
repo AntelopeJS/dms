@@ -6,3 +6,7 @@ export function readText(
 ): string {
   return readFileSync(path, encoding);
 }
+
+export function readBytes(file: string): Buffer {
+  return readFileSync(file);
+}

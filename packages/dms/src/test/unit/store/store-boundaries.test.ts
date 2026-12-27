@@ -222,6 +222,8 @@ const NPM_ANSWERS = new Map<string, Json>([
   ["@acme/interface-implementer@^1.0.0", { implements: ["@acme/other"] }],
 ]);
 
+const MINUTE_MS = 60_000;
+
 /** A stand-in for the `npm` the store runs, answering from a table of `npm view` answers. */
 const NPM_STAND_IN = `#!/usr/bin/env node
 const { readFileSync } = require("node:fs");
@@ -322,6 +324,27 @@ describe("[unit] store/boundaries — interfaces registry", () => {
     expect(await missingOf("@acme/interface-listed")).to.deep.equal([
       { interfacePackage: "@acme/interface-listed", candidates: [LISTED] },
     ]);
+  });
+
+  it("asks npm again about an interface five minutes after a failed lookup (fails when the failure is kept as an answer for an hour)", async () => {
+    const late = "@acme/interface-late";
+    const { now } = Date;
+    expect(await missingOf(late)).to.deep.equal([]);
+    await writeFile(
+      path.join(project, "answers.json"),
+      JSON.stringify({
+        ...Object.fromEntries(NPM_ANSWERS),
+        [`${late}@^1.0.0`]: { standalone: false },
+      }),
+    );
+    Date.now = () => now() + 6 * MINUTE_MS;
+    try {
+      expect(await missingOf(late)).to.deep.equal([
+        { interfacePackage: late, candidates: [] },
+      ]);
+    } finally {
+      Date.now = now;
+    }
   });
 
   it("takes a dependency under a name npm reads as an option for a library, without asking npm (fails when the name reaches npm view unchecked)", async () => {

@@ -104,6 +104,7 @@ async function describeModule(
       sourceKind: sourceKindOf(source),
       status: info.status,
       localPath: info.localPath,
+      disabledExports: info.disabledExports,
     };
   } catch {
     return undefined;
@@ -176,7 +177,8 @@ export async function loadStoreModule(
           version: load.range,
         },
         config: load.config ?? {},
-        importOverrides: load.importOverrides,
+        connections: load.connections,
+        exportPriority: load.exportPriority,
         disabledExports: load.disabledExports,
       },
       true,
@@ -211,12 +213,13 @@ export async function pinnedDefinition(
 ): Promise<ModuleDefinition | undefined> {
   const module = await describeModule(moduleId);
   if (!module || !isLive(module)) return undefined;
-  const { source, config, importOverrides, disabledExports } =
+  const { source, config, connections, exportPriority, disabledExports } =
     await GetModuleInfo(moduleId);
   return {
     source: { ...source, version: module.version ?? source.version },
     config,
-    importOverrides,
+    connections,
+    exportPriority,
     disabledExports,
   };
 }

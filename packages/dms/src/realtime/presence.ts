@@ -298,12 +298,24 @@ export class PresenceTracker {
     return result;
   }
 
-  async sweepStaleInstances(liveInstanceIds: Set<string>): Promise<void> {
+  /**
+   * Drops the entries of instances that no longer run. The live ones are read
+   * after the entries, so an instance that starts in between keeps its own.
+   */
+  async sweepStaleInstances(
+    readLiveInstanceIds: () => Promise<Set<string>>,
+  ): Promise<void> {
     if (!this.kv) return;
     const kv = this.kv;
     const hashKeys = await kv.scan(`${PRESENCE_HASH_PREFIX}*`);
-    for (const hashKey of hashKeys) {
-      const raw = await kv.hgetall(hashKey);
+    const hashes = await Promise.all(
+      hashKeys.map(async (hashKey) => ({
+        hashKey,
+        raw: await kv.hgetall(hashKey),
+      })),
+    );
+    const liveInstanceIds = await readLiveInstanceIds();
+    for (const { hashKey, raw } of hashes) {
       const staleFields: string[] = [];
       const staleEntries: PresenceEntry[] = [];
       for (const [field, value] of Object.entries(raw)) {

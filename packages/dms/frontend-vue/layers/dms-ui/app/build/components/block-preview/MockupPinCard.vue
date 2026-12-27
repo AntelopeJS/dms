@@ -54,8 +54,8 @@ let isDiscarded = false;
 
 watch(
   () => props.note?.text,
-  (saved) => {
-    text.value = saved ?? "";
+  (saved, before) => {
+    if (text.value.trim() === (before ?? "")) text.value = saved ?? "";
   },
 );
 

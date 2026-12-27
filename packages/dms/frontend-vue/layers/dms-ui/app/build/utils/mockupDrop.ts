@@ -178,10 +178,11 @@ function placeAmong(
   const before = children.filter((box) => isBefore(box, point, isRow));
   const last = before.at(-1);
   const next = children.find((box) => !before.includes(box));
-  const index = last ? last.index + 1 : (next?.index ?? 0);
-  if (next) return { parent, index, line: lineBefore(next, isRow) };
-  if (last) return { parent, index, line: lineAfter(last, isRow) };
-  return { parent, index, line: insideLine(parentRect) };
+  if (next) return { parent, index: next.index, line: lineBefore(next, isRow) };
+  if (last) {
+    return { parent, index: last.index + 1, line: lineAfter(last, isRow) };
+  }
+  return { parent, index: 0, line: insideLine(parentRect) };
 }
 
 /**

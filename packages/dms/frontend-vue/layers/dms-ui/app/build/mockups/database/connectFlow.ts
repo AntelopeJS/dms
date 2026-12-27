@@ -11,6 +11,7 @@ import {
 } from "./connectUrl";
 import { engineOfScheme, type DatabaseEngine } from "./engines";
 import {
+  type FollowAsked,
   FOLLOW_LIMIT_MS,
   nextStep,
   readBuild,
@@ -139,13 +140,18 @@ function fail(c: Connector, run: number, failure: ConnectFailure): void {
   settle(c, run, { kind: "failed", failure });
 }
 
+/** The engine of a connection the project lists, by the name its catalog gives it: MariaDB has its own there. */
+function engineListed(name: string): DatabaseEngine | undefined {
+  return name === "mariadb" ? "mysql" : engineOfScheme(name);
+}
+
 async function otherEngine(
   c: Connector,
   engine: DatabaseEngine,
 ): Promise<DatabaseEngine | undefined> {
   try {
     for (const { engine: listed } of await c.api.connections()) {
-      const existing = listed ? engineOfScheme(listed) : undefined;
+      const existing = listed ? engineListed(listed) : undefined;
       if (existing && existing !== engine) return existing;
     }
   } catch {
@@ -180,7 +186,7 @@ async function follow(
   access: ConnectionAccess,
 ): Promise<void> {
   let reloading: { reload: Reload; at: number } | undefined;
-  let hasAnsweredSchemas = false;
+  let asked: FollowAsked = { analysis: false, schemas: false };
   const startedAt = c.now();
   while (isCurrent(c, run)) {
     if (c.now() - startedAt >= FOLLOW_LIMIT_MS) {
@@ -195,13 +201,12 @@ async function follow(
       else if (reloading?.reload !== reload) {
         reloading = { reload, at: c.now() };
       }
-      step = nextStep(
-        answers,
-        reloading ? c.now() - reloading.at : 0,
-        hasAnsweredSchemas,
-      );
+      step = nextStep(answers, reloading ? c.now() - reloading.at : 0, asked);
       if (step.kind === "analyse") {
-        hasAnsweredSchemas ||= step.schemas !== undefined;
+        asked = {
+          analysis: true,
+          schemas: step.schemas !== undefined,
+        };
         settle(c, run, { kind: "following", progress: { kind: "starting" } });
         const result = await c.api.analyse(connection, module, step.schemas);
         if (!result.ok) {
@@ -323,8 +328,9 @@ async function prepare(
 async function connect(
   c: Connector,
   engine: DatabaseEngine,
-  url: string,
+  typed: string,
 ): Promise<UrlProblem | null> {
+  const url = typed.trim();
   const target = connectTarget(engine, url);
   if (!isConnectTarget(target)) return target;
   c.generation += 1;

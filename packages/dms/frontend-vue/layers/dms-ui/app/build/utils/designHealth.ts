@@ -3,12 +3,11 @@ import {
   floatingSurfaceTexts,
   surfaceTextsOverCanvas,
 } from "@antelopejs/dms-design/css-image";
-import {
-  type CompiledValues,
-  DESIGN_SCHEMES,
-  type DesignRole,
-  type DesignScheme,
-  type DesignValues,
+import type {
+  CompiledValues,
+  DesignRole,
+  DesignScheme,
+  DesignValues,
 } from "./designSystem";
 import { contrastRatio, onFill } from "./designSystemView";
 import type { MockupIssue, MockupWarning } from "./mockup";
@@ -98,6 +97,8 @@ export type HealthPlace =
   | { mode: "pages"; page: number; pointer?: string };
 
 export interface HealthInput {
+  /** The colour modes the design draws; a scheme it never draws lists no contrast. */
+  colorModes: readonly DesignScheme[];
   /** The design's compiled values, which the solid labels are chosen on. */
   values: CompiledValues | undefined;
   /** Every variable the board draws in each scheme, the stylesheets' declarations under the compiled values. */
@@ -374,7 +375,7 @@ const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
 
 /**
  * What the Health panel lists (D42), errors first: the contrast below AA
- * of the text the design draws in light and dark (each role's solid label
+ * of the text the design draws in each of its colour modes (each role's solid label
  * on its fill, as compiled at normal and at increased contrast, a label the
  * project sets itself included; each role's text, the muted and the dimmed
  * text on the background, on the canvas in every colour its layer shows, on
@@ -385,7 +386,7 @@ const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
  */
 export function designHealth(input: HealthInput): HealthFinding[] {
   const { values, canvasValues } = input;
-  const contrast = DESIGN_SCHEMES.flatMap((scheme) => [
+  const contrast = input.colorModes.flatMap((scheme) => [
     ...(values
       ? CONTRASTS.flatMap((level) => inkFindings(input, values, scheme, level))
       : []),

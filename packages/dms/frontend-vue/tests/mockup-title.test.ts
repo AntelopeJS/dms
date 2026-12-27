@@ -179,3 +179,65 @@ describe("renaming the mockup in place", () => {
     expect(last?.type === "render" && last.navigation?.title).toBe("Sales hub");
   });
 });
+
+describe("a rename beside other changes of the mockup", () => {
+  it("cannot be renamed while a past version is on screen (fails when its title is written into the current mockup)", async () => {
+    const version = { seq: 1, by: "you", comments: 0, summary: "First" };
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const versions = [
+      { ...version, seq: 2, at },
+      { ...version, at },
+    ];
+    runtime.intercept((url) => {
+      if (url.endsWith("/history")) return Promise.resolve({ versions });
+      if (!url.endsWith("/history/1")) return undefined;
+      return Promise.resolve({
+        ...versions[1],
+        spec: {},
+        state: mockupState({ revision: 0, title: "First draft" }),
+        annotations: [],
+      });
+    });
+    find("[data-dms-mockup-history]")?.click();
+    await flush();
+    await flush();
+    find('[data-dms-mockup-version="1"] button')?.click();
+    await flush();
+    await flush();
+    expect(shownTitle()).toBe("First draft");
+
+    find("[data-dms-mockup-title-edit]")?.click();
+    await flush();
+
+    expect(find("[data-dms-mockup-title-input]")).toBeNull();
+  });
+
+  it("writes nothing when the field is left untouched after the title changed elsewhere (fails when the title it opened with is written back)", async () => {
+    const input = await open();
+    runtime.file.spec = { ...runtime.file.spec, title: "Sales hub" };
+    runtime.file.version += 1;
+    await viewer.publish(
+      "state",
+      mockupState({ revision: 2, title: "Sales hub" }),
+    );
+    await saved();
+
+    input.dispatchEvent(new FocusEvent("blur"));
+    await saved();
+
+    expect(runtime.file.spec.title).toBe("Sales hub");
+  });
+
+  it.each(["Enter", "Escape"])(
+    "leaves %s to an input method composing a word (fails when the key closes the field)",
+    async (name) => {
+      const input = await open();
+      await type(input, "ちゅうもん");
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, isComposing: true }),
+      );
+      await flush();
+      expect(field().value).toBe("ちゅうもん");
+    },
+  );
+});

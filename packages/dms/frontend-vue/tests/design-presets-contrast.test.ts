@@ -84,6 +84,7 @@ function contrastFindings(
     computedInks: undefined,
     issues: [],
     warnings: [],
+    colorModes: ["light", "dark"],
     designProblem: undefined,
   });
 }

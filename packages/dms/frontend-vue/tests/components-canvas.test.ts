@@ -460,7 +460,7 @@ describe("a dark canvas", () => {
 });
 
 describe("the shortcuts sheet", () => {
-  it("lists the Design system canvas's keys, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
+  it("lists the Design system canvas's keys, then Focus's, as this keyboard has them (fails when the canvas's keys are missing from the sheet, or read ⌘ on a PC)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true }),
     );
@@ -471,5 +471,9 @@ describe("the shortcuts sheet", () => {
         (row) => row.getAttribute("data-dms-components-key"),
       ),
     ).toEqual([...COMPONENTS_CANVAS_KEYS, ...FOCUS_KEYS].map((key) => key.id));
+    expect(find("[data-dms-components-key=zoom] dd")?.textContent).toBe("Ctrl");
+    expect(
+      find("[data-dms-components-key=focus_history] dd")?.textContent,
+    ).toBe("Alt←→");
   });
 });

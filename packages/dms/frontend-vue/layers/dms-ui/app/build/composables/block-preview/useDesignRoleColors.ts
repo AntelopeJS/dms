@@ -44,39 +44,41 @@ export function useDesignRoleColors(design: DesignSystem) {
     return seedColor(document.value, role) ?? shades(role)["500"];
   }
 
-  async function setShade(
+  function setShade(
     role: DesignRole,
     step: PaletteStep,
     hex: string,
   ): Promise<void> {
-    const palette = snapshot.value?.colors[role];
-    const target = { role, palette, fallback: color(role) };
-    const change = shadeChange(document.value, target, step, hex);
-    if (change) await design.apply(change);
-  }
-
-  async function reset(role: DesignRole): Promise<void> {
-    const seed = roleSeed(document.value, role);
-    if (!seed) return;
-    if ("color" in seed) {
-      await design.applyRoleColor(role, seed.color);
-      return;
-    }
-    if (role !== "neutral") {
-      await design.apply({ kind: "role", role, palette: seed.palette });
-      return;
-    }
-    const preset = neutralPreset(document.value);
-    await design.apply({
-      kind: "neutral",
-      palette: preset.kind === "palette" ? preset.name : null,
+    return design.applyMade(() => {
+      const palette = snapshot.value?.colors[role];
+      const target = { role, palette, fallback: color(role) };
+      return shadeChange(document.value, target, step, hex);
     });
   }
 
-  async function pick(change: PresetChange): Promise<void> {
-    const edited = editedShades(document.value, presetRole(change));
-    if (edited.length > 0) pending.value = change;
-    else await design.apply(change);
+  function reset(role: DesignRole): Promise<void> {
+    return design.applyMade(() => {
+      const seed = roleSeed(document.value, role);
+      if (!seed) return undefined;
+      if ("color" in seed) return design.roleColor(role, seed.color);
+      if (role !== "neutral") {
+        return { kind: "role", role, palette: seed.palette };
+      }
+      const preset = neutralPreset(document.value);
+      return {
+        kind: "neutral",
+        palette: preset.kind === "palette" ? preset.name : null,
+      };
+    });
+  }
+
+  function pick(change: PresetChange): Promise<void> {
+    return design.applyMade(() => {
+      const edited = editedShades(document.value, presetRole(change));
+      if (edited.length === 0) return change;
+      pending.value = change;
+      return undefined;
+    });
   }
 
   async function confirm(): Promise<void> {

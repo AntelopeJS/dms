@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { assert } from "@antelopejs/interface-api-util";
 import {
   hasDeclaration,
@@ -112,9 +113,23 @@ export async function pickDependencies(
   return picked;
 }
 
+/** The one config the owner typed for a package, whichever of its interfaces it was typed under. */
+function configOf(
+  context: RequirementContext,
+  key: string,
+): StoreDependencyChoice["config"] {
+  const [config, ...others] = context.dependencies.flatMap((choice) =>
+    choice.package === key && choice.config ? [choice.config] : [],
+  );
+  if (others.some((other) => !isDeepStrictEqual(other, config)))
+    throw new Error(`${key} has two different configs: give it the same one`);
+  return config;
+}
+
 /**
  * Loads `choice` and writes it to antelope.config.ts, as a plain npm entry
- * under its package name, once it runs and implements the interface.
+ * under its package name, once it runs and implements the interface. A
+ * package picked for several of the missing interfaces is loaded once.
  */
 export async function installDependency(
   context: RequirementContext,
@@ -122,6 +137,9 @@ export async function installDependency(
   choice: StoreDependencyChoice,
 ): Promise<void> {
   const key = choice.package;
+  if (context.installedDependencies.includes(key))
+    return assertImplements(key, interfacePackage);
+  const config = configOf(context, key);
   if (await hasDeclaration(key)) {
     throw new Error(
       `${key} is already in antelope.config.ts but does not run: start it from there`,
@@ -133,11 +151,11 @@ export async function installDependency(
   }
   const range = caretRange(release);
   context.installedDependencies.push(key);
-  await loadStoreModule(key, { package: key, range, config: choice.config });
+  await loadStoreModule(key, { package: key, range, config });
   await assertImplements(key, interfacePackage);
   await saveDeclaration(key, {
     ...packageDeclaration(key, range),
-    config: choice.config ?? {},
+    config: config ?? {},
   });
 }
 
@@ -146,7 +164,7 @@ async function assertImplements(
   interfacePackage: string,
 ): Promise<void> {
   const module = await describeRuntimeModule(key);
-  const implemented = module ? await implementedBy(module.localPath) : [];
+  const implemented = module ? await implementedBy(module) : [];
   if (!implemented.includes(interfacePackage)) {
     throw new Error(`${key} does not implement ${interfacePackage}`);
   }

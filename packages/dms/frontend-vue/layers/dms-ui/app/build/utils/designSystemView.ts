@@ -137,22 +137,21 @@ export function ownRolePalette(
   return palette.success ? palette.data : null;
 }
 
-/** The colour typed for `role`, as `theme.json` keeps it, or undefined when its palette was not made from one. */
+/** The colour typed for `role`, as `theme.json` keeps it, or undefined when the palette it draws was not made from one. */
 export function seedColor(
   document: DesignDocument | undefined,
   role: DesignRole,
 ): string | undefined {
-  const seed = SEED.safeParse(
-    tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
-  );
-  return seed.success && "color" in seed.data ? seed.data.color : undefined;
+  const seed = roleSeed(document, role);
+  return seed && "color" in seed ? seed.color : undefined;
 }
 
-/** What `theme.json` keeps of how the editor made the own palette of `role`, if anything. */
+/** What `theme.json` keeps of how the editor made the own palette of `role`, undefined while the role draws another one. */
 export function roleSeed(
   document: DesignDocument | undefined,
   role: DesignRole,
 ): RoleSeed | undefined {
+  if (ownRolePalette(document, role) !== ownPalette(role)) return undefined;
   const seed = SEED.safeParse(
     tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
   );
@@ -405,8 +404,8 @@ export function tokenValue(
   kind: AdvancedToken["kind"],
   text: string,
 ): DesignJson | undefined {
-  if (kind === "color" && HEX_VALUE.test(text)) {
-    const hex = text.toLowerCase();
+  const hex = kind === "color" ? fullHex(text) : undefined;
+  if (hex !== undefined) {
     const components = [1, 3, 5].map(
       (start) =>
         Math.round(
@@ -516,6 +515,12 @@ export function onFill(
   return worst === undefined ? undefined : { fill, ink, ratio: worst };
 }
 
+/** A text size in px, whether it is written in px or in rem. */
+function sizeInPx(size: string): number {
+  const value = Number.parseFloat(size);
+  return size.trim().endsWith("rem") ? value * PX_PER_REM : value;
+}
+
 /** The text steps of the design's type scale, smallest first: their name, size and line height. */
 export function textSteps(
   values: DesignValues,
@@ -529,10 +534,7 @@ export function textSteps(
       size,
       lineHeight: values.light[`${name}--line-height`],
     }))
-    .sort(
-      (left, right) =>
-        Number.parseFloat(left.size) - Number.parseFloat(right.size),
-    );
+    .sort((left, right) => sizeInPx(left.size) - sizeInPx(right.size));
 }
 
 /** The Markdown a vision is written in, and the text each piece of markup leaves: a link's or image's label, a span's content, nothing of a block's marker. */
@@ -545,10 +547,14 @@ const VISION_MARKUP: readonly (readonly [RegExp, string])[] = [
 
 /** A vision as one line of plain text, its Markdown read and not shown. */
 export function visionText(markdown: string): string {
-  return VISION_MARKUP.reduce(
-    (text, [markup, kept]) => text.replace(markup, kept),
-    markdown,
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  let text = markdown;
+  let marked: string;
+  do {
+    marked = text;
+    text = VISION_MARKUP.reduce(
+      (left, [markup, kept]) => left.replace(markup, kept),
+      marked,
+    );
+  } while (text !== marked);
+  return text.replace(/\s+/g, " ").trim();
 }

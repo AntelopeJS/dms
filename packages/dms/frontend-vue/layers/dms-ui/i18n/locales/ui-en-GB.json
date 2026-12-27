@@ -2176,7 +2176,7 @@
         "components_inspector_close": "Hide the component inspector",
         "inspector_empty_title": "Nothing selected",
         "inspector_empty_description": "Click a component of the canvas to inspect it.",
-        "keys_zoom": "⌘ and the wheel, or a pinch: zoom",
+        "keys_zoom": "Zoom: turn the wheel with this key held, or pinch",
         "variant": "Variant",
         "variants_all": "All",
         "variants_more": "{count} more variants",

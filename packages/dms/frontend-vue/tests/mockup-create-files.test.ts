@@ -26,6 +26,14 @@ function pick(root: HTMLElement, files: File[]): void {
   input.dispatchEvent(new Event("change"));
 }
 
+async function drop(root: HTMLElement, files: File[]): Promise<Event> {
+  const event = new Event("drop", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "dataTransfer", { value: { files } });
+  root.querySelector("[data-dms-mockup-new-dropzone]")?.dispatchEvent(event);
+  await nextTick();
+  return event;
+}
+
 const listed = (root: HTMLElement) =>
   [...root.querySelectorAll("[data-dms-mockup-new-file]")].map((item) =>
     [...item.querySelectorAll("span")]
@@ -60,17 +68,31 @@ it("takes files dropped on the zone as it takes picked ones, and labels the zone
   const zone = root.querySelector("[data-dms-mockup-new-dropzone]");
   if (!(zone instanceof HTMLElement)) throw new Error("no drop zone");
 
-  const drop = new Event("drop", { bubbles: true, cancelable: true });
-  Object.defineProperty(drop, "dataTransfer", {
-    value: { files: [fileOf("dropped.md")] },
-  });
-  zone.dispatchEvent(drop);
-  await nextTick();
+  const dropped = await drop(root, [fileOf("dropped.md")]);
 
   expect(listed(root)).toEqual(["dropped.md 1 KB"]);
-  expect(drop.defaultPrevented).toBe(true);
+  expect(dropped.defaultPrevented).toBe(true);
   const label = root.querySelector(`#${zone.getAttribute("aria-labelledby")}`);
   expect(label?.textContent?.trim()).toBe("Attach files or images");
   expect(zone.getAttribute("aria-describedby")).not.toBeNull();
   expect(zone.querySelector("input[type=file]")).not.toBeNull();
+});
+
+it("says why each file of a drop was not added, for that drop alone (fails on a file of another type dropped without a word, or a message left from the drop before)", async () => {
+  const root = await openForm();
+  const problems = () =>
+    [...root.querySelectorAll("[data-dms-mockup-new-files-problems] > *")].map(
+      (line) => line.textContent?.trim().split(" was ")[0],
+    );
+
+  await drop(root, [
+    fileOf("home.psd"),
+    fileOf("a.png"),
+    fileOf("huge.png", MAX_REFERENCE_BYTES + 1),
+  ]);
+  expect(listed(root)).toEqual(["a.png 1 KB"]);
+  expect(problems()).toEqual(["huge.png", "home.psd"]);
+
+  await drop(root, [fileOf("logo.ai")]);
+  expect(problems()).toEqual(["logo.ai"]);
 });

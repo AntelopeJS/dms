@@ -68,11 +68,24 @@ function restore(item: HTMLElement) {
   if (origin) origin.parent.insertBefore(item, origin.next);
 }
 
-/** `list` without its item at `index`, and that item. */
-function without(index: number): [Item[], Item | undefined] {
+/** The item this group is dragging. */
+function draggedItem(): Item | undefined {
+  // SAFETY: Holds while only onStart writes sharedDragged, under its list's group, with an element of that list, and lists of one group hold the same Item type: the group prop is the contract that makes them exchange items.
+  return sharedDragged.get(draggedKey()) as Item | undefined;
+}
+
+/**
+ * `list` without the dragged item, and that item where the list holds it now:
+ * the list may have been replaced since the drag started.
+ */
+function withoutDragged(): { next: Item[]; element: Item } | undefined {
+  const dragged = draggedItem();
+  if (dragged === undefined) return undefined;
+  const key = props.itemKey(dragged);
   const next = [...list.value];
-  const [element] = next.splice(index, 1);
-  return [next, element];
+  const index = next.findIndex((item) => props.itemKey(item) === key);
+  const [element] = index < 0 ? [] : next.splice(index, 1);
+  return element === undefined ? undefined : { next, element };
 }
 
 const { option } = useSortable(root, list, {
@@ -96,16 +109,19 @@ const { option } = useSortable(root, list, {
   onUpdate: (event: SortableEvent) => {
     const { oldIndex, newIndex } = event;
     if (oldIndex === undefined || newIndex === undefined) return;
+    const rest = withoutDragged();
+    if (!rest) {
+      event.item.remove();
+      return;
+    }
     restore(event.item);
-    const [next, element] = without(oldIndex);
-    if (element === undefined) return;
+    const { next, element } = rest;
     next.splice(newIndex, 0, element);
     list.value = next;
     emit("change", { moved: { element, oldIndex, newIndex } });
   },
   onAdd: (event: SortableEvent) => {
-    // SAFETY: Holds while only onStart writes sharedDragged, under its list's group, with an element of that list, and lists of one group hold the same Item type: the group prop is the contract that makes them exchange items.
-    const element = sharedDragged.get(draggedKey()) as Item | undefined;
+    const element = draggedItem();
     const { newIndex } = event;
     if (element === undefined || newIndex === undefined) return;
 
@@ -117,10 +133,10 @@ const { option } = useSortable(root, list, {
   },
   onRemove: (event: SortableEvent) => {
     const { oldIndex } = event;
-    if (oldIndex === undefined) return;
+    const rest = withoutDragged();
+    if (oldIndex === undefined || !rest) return;
     restore(event.item);
-    const [next, element] = without(oldIndex);
-    if (element === undefined) return;
+    const { next, element } = rest;
     list.value = next;
     emit("change", { removed: { element, oldIndex } });
   },

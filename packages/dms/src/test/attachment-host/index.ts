@@ -13,6 +13,7 @@ import "./custom-route";
 import "./module-table";
 import "./external-connection";
 import "./grouped-order";
+import "./hand-ordered";
 import "./audited";
 import "./audited-outside";
 import "./audited-notes";

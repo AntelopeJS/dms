@@ -4,6 +4,7 @@ import type { DesignScheme } from "../../../utils/designSystem";
 import type { DesignChange } from "../../../utils/designSystemEdits";
 import {
   type AdvancedToken,
+  isSameColor,
   tokenValue,
 } from "../../../utils/designSystemView";
 
@@ -11,7 +12,8 @@ import {
  * The Advanced level: every public variable of the design, searchable, with
  * its value in the canvas's scheme. A colour or a dimension is typed in
  * place and written as the project's own token, a colour in the scheme's
- * file and a dimension in both; a token the project set can be given back.
+ * file and a dimension in both; the field goes back to the design's value
+ * after any other text. A token the project set can be given back.
  */
 const props = defineProps<{
   tokens: readonly AdvancedToken[];
@@ -35,9 +37,12 @@ const groups = computed(() => {
   return [...byGroup];
 });
 
-function commit(token: AdvancedToken, text: string): void {
+/** Writes `text` as the value of `token`; false when it is no value, or the one the design has. */
+function commit(token: AdvancedToken, text: string): boolean {
+  const shown = valueOf(token);
   const value = tokenValue(token.kind, text);
-  if (value === undefined || text === valueOf(token) || !token.kind) return;
+  const isShown = text === shown || isSameColor(text, shown);
+  if (value === undefined || isShown || !token.kind) return false;
   emit("change", {
     kind: "token",
     file: token.kind === "color" ? props.scheme : "base",
@@ -45,6 +50,7 @@ function commit(token: AdvancedToken, text: string): void {
     type: token.kind,
     value,
   });
+  return true;
 }
 
 function blurField(event: KeyboardEvent): void {
@@ -52,9 +58,9 @@ function blurField(event: KeyboardEvent): void {
 }
 
 function onChange(token: AdvancedToken, event: Event): void {
-  if (event.target instanceof HTMLInputElement) {
-    commit(token, event.target.value.trim());
-  }
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement)) return;
+  if (!commit(token, field.value.trim())) field.value = valueOf(token);
 }
 
 function reset(token: AdvancedToken): void {

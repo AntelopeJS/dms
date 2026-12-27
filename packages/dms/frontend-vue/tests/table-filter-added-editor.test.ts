@@ -147,6 +147,17 @@ it("opens no editor for a mode that takes no value", async () => {
   expect(chipEditorOpen(container, "By")).toBe("false");
 });
 
+it("reads a pinned filter restored with a null value as empty (fails when null is drawn as a value)", async () => {
+  columnFilters.value = [
+    { accessorKey: "kind", mode: "is", pinned: true, value: null },
+  ];
+  const container = await mount();
+
+  const chip = container.querySelector("button[title]");
+  expect(chip?.textContent).toContain("—");
+  expect(chip?.textContent).not.toContain("null");
+});
+
 it("opens no editor for a filter that arrives with its value", async () => {
   const container = await mount();
 

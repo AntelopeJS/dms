@@ -9,7 +9,7 @@ import {
   SystemCategory,
 } from "@antelopejs/interface-dms/notifications";
 import type { NotificationSubjectInfo } from "@antelopejs/interface-dms/notifications/types";
-import { satisfies, validRange } from "semver";
+import { gtr, validRange } from "semver";
 import { runNpm } from "../store";
 import { runInBatches } from "../utils/run-in-batches/index";
 
@@ -68,7 +68,7 @@ export function isUpToDate(currentSpec: string, latest: string): boolean {
   if (range === null) {
     return true;
   }
-  return satisfies(latest, range);
+  return !gtr(latest, range);
 }
 
 export function formatModuleList(outdated: OutdatedModule[]): string {

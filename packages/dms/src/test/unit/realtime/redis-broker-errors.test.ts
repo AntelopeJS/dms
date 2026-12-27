@@ -44,6 +44,46 @@ describe("[unit] RedisBroker subscriber errors", () => {
   });
 });
 
+describe("[unit] RedisBroker after Redis was down at its first use", () => {
+  it("publishes and receives once Redis is back (fails when the refused subscription is kept)", async () => {
+    const client = new Redis({ lazyConnect: true });
+    const subscribers: Redis[] = [];
+    let isDown = true;
+    mock.method(client, "duplicate", () => {
+      const subscriber = new Redis({ lazyConnect: true });
+      mock.method(subscriber, "subscribe", async () => {
+        if (isDown) throw new Error("Redis is down");
+        return 1;
+      });
+      subscribers.push(subscriber);
+      return subscriber;
+    });
+    mock.method(client, "publish", async (channel: string, message: string) => {
+      subscribers.at(-1)?.emit("message", channel, message);
+      return 1;
+    });
+    const broker = new RedisBroker(async () => client);
+    const received: string[] = [];
+    broker.subscribe("t", ({ type }) => {
+      received.push(type);
+    });
+    const send = (type: string) =>
+      broker.publish({ topic: "t", type, ts: 0 }).then(
+        () => "sent",
+        () => "refused",
+      );
+    try {
+      expect(await send("while-down")).to.equal("refused");
+      isDown = false;
+      expect(await send("once-back")).to.equal("sent");
+      expect(received).to.deep.equal(["once-back"]);
+    } finally {
+      client.disconnect();
+      for (const subscriber of subscribers) subscriber.disconnect();
+    }
+  });
+});
+
 describe("[unit] RedisBroker subscriber reconnect logging", () => {
   it("logs one warning when the connection is lost, one line when it is back and nothing per attempt", async () => {
     const client = new Redis({ lazyConnect: true });

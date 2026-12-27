@@ -44,5 +44,6 @@ export * from "./user-activity";
 export * from "./user-writes";
 export * from "./user-agent";
 export * from "./query-text";
+export * from "./queue";
 export * from "./regular-file";
 export * from "./money";

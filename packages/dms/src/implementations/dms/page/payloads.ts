@@ -121,7 +121,7 @@ export function resolveRegisteredPageSlug(path: string): string | undefined {
 export function resolveModuleAddressSlug(path: string): string | undefined {
   const prefix = `${MODULE_URL_PREFIX}/`;
   if (!path.startsWith(prefix)) return undefined;
-  const info = moduleRegistry[path.slice(prefix.length)];
+  const info = ownValue(moduleRegistry, path.slice(prefix.length));
   if (!info) return undefined;
   const landingSlug = resolveModuleLandingSlug(info);
   return landingSlug === path ? undefined : landingSlug;

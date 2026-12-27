@@ -3,7 +3,10 @@ import type {
   MockupModule,
   MockupPageState,
 } from "../layers/dms-ui/app/entries/utils/mockup";
-import { overviewSections } from "../layers/dms-ui/app/entries/utils/mockupOverviewSections";
+import {
+  overviewSectionKey,
+  overviewSections,
+} from "../layers/dms-ui/app/entries/utils/mockupOverviewSections";
 import { specPagePlace } from "../layers/dms-ui/app/entries/utils/mockupPageTree";
 import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { mockupPage } from "./helpers/mockup-runtime";
@@ -69,6 +72,17 @@ describe("the Overview's rows of pages", () => {
       ["mailing", ["billing-extra"]],
       ["settings", ["members-extra"]],
     ]);
+  });
+
+  it("keys an app section titled Settings apart from the Settings row (fails when two rows of the Overview share a key)", () => {
+    const sections = overviewSections(
+      [{ id: "settings", title: "Settings" }],
+      [],
+      ROOTS,
+    );
+    const keys = sections.map(({ title }) => overviewSectionKey(title));
+
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("leaves a module that adds no page, and an empty Settings, without a row (fails when an installed module with no page takes room)", () => {

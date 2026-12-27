@@ -26,6 +26,8 @@ export * from "./broker";
 
 export { getPresenceTracker, getRealtimeBroker } from "./current";
 
+export * from "./heartbeat";
+
 export * from "./instance";
 
 export * from "./presence";
@@ -152,13 +154,9 @@ export async function configureRealtime(
   }
   const kv = getRealtimeBroker().getKvStore?.();
   if (!kv) return;
-  try {
-    stopHeartbeatFn = await startHeartbeat(kv, instanceId);
-    const live = await listLiveInstanceIds(kv);
-    await getPresenceTracker().sweepStaleInstances(live);
-  } catch (error) {
-    Logging.Warn("Realtime: heartbeat/sweep failed on startup", error);
-  }
+  stopHeartbeatFn = await startHeartbeat(kv, instanceId, () =>
+    getPresenceTracker().sweepStaleInstances(() => listLiveInstanceIds(kv)),
+  );
 }
 
 export async function stopRealtime(): Promise<void> {

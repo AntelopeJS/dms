@@ -9,6 +9,8 @@ interface ButtonOptions {
   onClick: (event: MouseEvent) => void;
   look?: ButtonLook;
   icon?: IconName;
+  /** Leaves the focus where it is when the button is pressed with a pointer: leaving a field can move the button before the press ends. */
+  keepsFocus?: boolean;
   /** Shows the icon alone, the label as its name and its tip. */
   isIconOnly?: boolean;
   isDisabled?: boolean;
@@ -39,6 +41,9 @@ export function button(options: ButtonOptions, ...content: VNodeChild[]) {
       title: isIconOnly ? label : undefined,
       "aria-pressed": options.isPressed,
       onClick: options.onClick,
+      onMousedown: options.keepsFocus
+        ? (event: MouseEvent) => event.preventDefault()
+        : undefined,
     },
     [
       options.icon && icon(options.icon),

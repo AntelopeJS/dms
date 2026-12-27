@@ -808,6 +808,7 @@
         "group_order_not_json": "{key} is not JSON.",
         "group_order_invalid": "{key} must list 1 to {max} strings, numbers or booleans.",
         "group_order_needs_sortable_field": "{key} orders the values of the sorted field: sort on a sortable, listed field.",
+        "move_needs_sortable_field": "A row moves in the order of a sortable field only.",
         "rule_validation_failed": "Rule validation failed for {count} row(s): {ids}",
         "too_many_matching_rows": "More than {max} rows match: narrow the filters.",
         "archive_value_invalid": "Filter the archive field with true or false, not \"{value}\".",

@@ -140,10 +140,6 @@ export function resolveModuleLandingSlug(info: ModuleInfo): string {
     (page) => page.module === info.id,
   );
 
-  if (modulePages.length === 0) {
-    return `${MODULE_URL_PREFIX}/${info.id}`;
-  }
-
   if (info.landingPage) {
     const target = modulePages.find((page) => page.id === info.landingPage);
     if (target) return target.fullSlug;
@@ -152,8 +148,10 @@ export function resolveModuleLandingSlug(info: ModuleInfo): string {
     );
   }
 
-  const sorted = [...modulePages].sort(comparePagesForLanding);
-  return sorted[0].fullSlug;
+  const [first] = modulePages
+    .filter((page) => !page.hidden && !page.fullSlug.includes(":"))
+    .sort(comparePagesForLanding);
+  return first?.fullSlug ?? `${MODULE_URL_PREFIX}/${info.id}`;
 }
 
 export function comparePagesForLanding(a: PageInfo, b: PageInfo): number {

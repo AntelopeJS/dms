@@ -258,6 +258,31 @@ describe("a block card's live preview", () => {
   });
 });
 
+describe("a card's preview after a failed one", () => {
+  it("draws the tab that works once the broken one is left (fails when one failure blocks the card for good)", async () => {
+    await mount(TABLE, {
+      name: "DmsBlockPreview",
+      props: ["tree", "blockTypes", "componentId"],
+      render: ({ tree }: { tree: { options: { caption: string } } }) => {
+        if (tree.options.caption === "Board") throw new Error("broken tab");
+        return h("div", { "data-test-block-preview": tree.options.caption });
+      },
+    });
+    tab.value = "kanban";
+    await nextTick();
+    scrollAllIntoView();
+    await nextTick();
+    await tick();
+    await nextTick();
+    expect(hasPreview()).toBe(false);
+
+    tab.value = "default";
+    await nextTick();
+    await nextTick();
+    expect(drawn()).toBe("Orders");
+  });
+});
+
 describe("a module component card's live preview", () => {
   const drawnOf = () =>
     host

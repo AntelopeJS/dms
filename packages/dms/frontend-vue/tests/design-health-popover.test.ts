@@ -68,6 +68,7 @@ function contrast(
     computedInks: undefined,
     issues: [],
     warnings: [],
+    colorModes: ["light", "dark"],
     designProblem: undefined,
   }).filter(
     (finding: HealthFinding): finding is ContrastFinding =>

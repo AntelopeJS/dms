@@ -251,6 +251,20 @@ describe("the pages that use a component", () => {
     ]);
   });
 
+  it.each(["kpi", "loyalty"])(
+    "names the page of a result for %s as the viewer shows it (fails when a page titled by a translation key is listed as $shop.orders)",
+    (term) => {
+      const pages = SPEC.pages.map((page) => ({
+        ...page,
+        title: `$shop.${page.id}`,
+      }));
+      const index = mockupSearchIndex(source({ spec: { ...SPEC, pages } }));
+
+      expect(labels(mockupUsedIn(term, index))).toContain("Orders");
+      expect(labels(mockupUsedIn(term, index)).join()).not.toContain("$shop");
+    },
+  );
+
   it("lists nothing for an empty term, for a blank one, and for one no component name holds (fails when every component's pages are listed with no term)", () => {
     const entries = mockupSearchIndex(source());
     expect(mockupUsedIn("", entries)).toEqual([]);

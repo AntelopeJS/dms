@@ -2176,7 +2176,7 @@
         "components_inspector_close": "Masquer l’inspecteur du composant",
         "inspector_empty_title": "Rien de sélectionné",
         "inspector_empty_description": "Cliquez sur un composant du canevas pour l’inspecter.",
-        "keys_zoom": "⌘ et la molette, ou un pincement : zoomer",
+        "keys_zoom": "Zoomer : la molette avec cette touche, ou un pincement",
         "variant": "Variante",
         "variants_all": "Toutes",
         "variants_more": "{count} variantes de plus",

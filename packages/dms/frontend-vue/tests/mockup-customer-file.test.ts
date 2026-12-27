@@ -11,7 +11,7 @@ import {
   openCustomerFile,
 } from "./helpers/customer-file";
 import { defined } from "./helpers/defined";
-import { annotation } from "./helpers/mockup-runtime";
+import { annotation, flush } from "./helpers/mockup-runtime";
 
 const ADDRESS = "studio@example.com";
 const HOSTILE = `</script><script>parent.hacked = 1</script><img src=x onerror="parent.hacked=1">`;
@@ -365,6 +365,47 @@ describe("Import a customer's comments", () => {
     await studio.paste(whole);
     expect(await studio.runImport()).toMatchObject({
       comments: [{ id: "comment-1", text: "Fine" }],
+    });
+  });
+});
+
+describe("The import of a customer's comments, when it does not go straight", () => {
+  it("opens again on what became of the comments when it was closed before the answer (fails when the report is dropped with the dialog)", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    await studio.paste(
+      forgedCode(["demo", [["comment-1", "reports", 1, 1, "Where is it?"]]]),
+    );
+    const pending = Promise.withResolvers<object>();
+    studio.runtime.authFetch.mockImplementationOnce(() => pending.promise);
+    await studio.runImport();
+    studio.find('[role="dialog"] button')?.click();
+    await flush();
+    expect(studio.find('[role="dialog"]')).toBeNull();
+
+    pending.resolve({
+      added: [],
+      updated: [],
+      unchanged: [],
+      missing: ["comment-1"],
+    });
+    await flush();
+
+    expect(
+      studio.find("[data-dms-mockup-customer-import-report]"),
+    ).not.toBeNull();
+  });
+
+  it("says that a file which cannot be read was not imported (fails when a dropped folder changes nothing on screen)", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    vi.spyOn(File.prototype, "text").mockRejectedValue(
+      new DOMException("could not be read", "NotFoundError"),
+    );
+
+    await studio.attach("");
+
+    expect(studio.runtime.toasts).toContainEqual({
+      color: "error",
+      fallbackKey: "dms.mockup.customer_import.failed",
     });
   });
 });

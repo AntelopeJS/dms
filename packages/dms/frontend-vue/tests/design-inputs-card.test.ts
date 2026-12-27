@@ -172,9 +172,13 @@ const DmsDisplayValue: FunctionalComponent<{ type?: string }> = (props) =>
 DmsDisplayValue.props = ["type", "modelValue"];
 
 const Control: Component = defineComponent({
-  props: { disabled: Boolean },
+  props: { disabled: Boolean, modelValue: { type: null, default: undefined } },
   setup(props) {
-    return () => h("input", { "data-control": "", disabled: props.disabled });
+    return () =>
+      h("input", {
+        "data-control": JSON.stringify(props.modelValue) ?? "",
+        disabled: props.disabled,
+      });
   },
 });
 
@@ -300,6 +304,21 @@ describe("selecting an input on the Inputs card", () => {
         ...defined(INPUT_ROWS.get(variant)).states,
       ]);
     }
+  });
+
+  it("holds the value of the input selected, not of the one before it (fails when the samples keep their first value)", async () => {
+    const variant = ref("email");
+    await mount(() =>
+      h(InputStates, { variant: { atom: "input", variant: variant.value } }),
+    );
+    const held = () =>
+      host.querySelector<HTMLElement>("[data-control]")?.dataset.control;
+    expect(held()).toBe(JSON.stringify(INPUT_ROWS.get("email")?.value));
+
+    variant.value = "tags";
+    await nextTick();
+    await nextTick();
+    expect(held()).toBe(JSON.stringify(INPUT_ROWS.get("tags")?.value));
   });
 
   it("draws a heading for each family and a figure for each input under it (fails when the groups are flattened)", async () => {

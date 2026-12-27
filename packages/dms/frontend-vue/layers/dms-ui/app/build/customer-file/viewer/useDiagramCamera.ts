@@ -103,6 +103,12 @@ export function useDiagramCamera(
   function onPointermove(event: PointerEvent): void {
     const from = pressed.get(event.pointerId);
     if (!from) return;
+    const isReleasedOutside =
+      event.pointerType === "mouse" && event.buttons === 0;
+    if (isReleasedOutside) {
+      pressed.delete(event.pointerId);
+      return;
+    }
     const to = pointOf(event);
     if (!isDragging.value) {
       const moved = Math.hypot(to.x - from.x, to.y - from.y);

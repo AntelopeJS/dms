@@ -1,13 +1,20 @@
 import type { MockupPageState, MockupState } from "./mockup";
-import { modulePageStates, settingsPageStates } from "./mockupSettings";
+import {
+  modulePageStates,
+  SETTINGS_ROOT_PAGE_ID,
+  settingsPageStates,
+} from "./mockupSettings";
 import { type ProcessI18n, withDisplayTitles } from "./mockupTitles";
+import { SETTINGS_ROOT_ID } from "./settingsGroups";
 
-/** The ids of the pages the spec's pages extend: an extension stands for its target, so the target is not drawn beside it. */
+/** The ids the viewer gives the pages the spec's pages extend: an extension stands for its target, so the target is not drawn beside it. */
 function extendedIds(pages: readonly MockupPageState[]): Set<string> {
   return new Set(
-    pages.flatMap(({ place }) =>
-      place.kind === "extension" ? [place.target] : [],
-    ),
+    pages.flatMap(({ place }) => {
+      if (place.kind !== "extension") return [];
+      const { target } = place;
+      return [target === SETTINGS_ROOT_ID ? SETTINGS_ROOT_PAGE_ID : target];
+    }),
   );
 }
 

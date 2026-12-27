@@ -448,6 +448,7 @@ export function exportFile(
   const slug =
     (brand ?? "")
       .normalize("NFKD")
+      .replace(/\p{M}+/gu, "")
       .toLowerCase()
       .replace(SLUG_GAPS, "-")
       .replace(/^-|-$/g, "") || "design-system";

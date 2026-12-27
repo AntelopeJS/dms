@@ -37,8 +37,10 @@ import {
   dynamicMenuProviders,
 } from "./state";
 import type { SiteLayoutTree } from "./types";
-import { signalModulesChanged } from "../../../store";
-import { notifyStructureChanged } from "./notifications";
+import {
+  notifyHiddenStructureChanged,
+  notifyStructureChanged,
+} from "./notifications";
 
 setSlugProvider(() => Object.keys(pagesBySlug));
 
@@ -317,6 +319,16 @@ export function removeFromTree(fullId: string) {
   updateChildrenOrders(navigationTree);
 }
 
+/** Drops the menu entry of a page whose slug another page took, unless a page of its id is still served. */
+function dropReplacedEntry({ fullId, hidden }: PageInfo): void {
+  const isServed = Object.values(pagesBySlug).some(
+    (page) => page.fullId === fullId,
+  );
+  if (hidden || isServed) return;
+  removeFromTree(fullId);
+  notifyStructureChanged();
+}
+
 export namespace internal {
   export const RegisterCategory = {
     register: (categoryInfo: CategoryInfo) => {
@@ -329,7 +341,7 @@ export namespace internal {
       categoriesByFullId[categoryInfo.fullId] = categoryInfo;
 
       if (categoryInfo.hidden) {
-        signalModulesChanged();
+        notifyHiddenStructureChanged();
       } else {
         addToTree(categoryInfo);
         notifyStructureChanged();
@@ -341,7 +353,7 @@ export namespace internal {
       }
       delete categoriesByFullId[categoryInfo.fullId];
       if (categoryInfo.hidden) {
-        signalModulesChanged();
+        notifyHiddenStructureChanged();
       } else {
         removeFromTree(categoryInfo.fullId);
         notifyStructureChanged();
@@ -359,7 +371,7 @@ export namespace internal {
       pagesBySlug[pageInfo.fullSlug] = pageInfo;
 
       if (pageInfo.hidden) {
-        signalModulesChanged();
+        notifyHiddenStructureChanged();
       } else {
         addToTree(pageInfo);
         notifyStructureChanged();
@@ -368,11 +380,12 @@ export namespace internal {
     unregister: (pageInfo: PageInfo) => {
       if (ownValue(pagesBySlug, pageInfo.fullSlug) !== pageInfo) {
         clearPageMetadata(pageInfo.fullId, pageInfo);
+        dropReplacedEntry(pageInfo);
         return;
       }
       delete pagesBySlug[pageInfo.fullSlug];
       if (pageInfo.hidden) {
-        signalModulesChanged();
+        notifyHiddenStructureChanged();
       } else {
         removeFromTree(pageInfo.fullId);
         notifyStructureChanged();
@@ -419,12 +432,12 @@ export namespace internal {
     register: (info: PageExtensionInfo) => {
       applyPageExtension(info);
       scheduleBroadcast();
-      signalModulesChanged();
+      notifyHiddenStructureChanged();
     },
     unregister: (info: PageExtensionInfo) => {
       revokePageExtension(info);
       scheduleBroadcast();
-      signalModulesChanged();
+      notifyHiddenStructureChanged();
     },
   };
 }

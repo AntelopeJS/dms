@@ -168,6 +168,8 @@ export interface CalendarFormat {
     key: CalendarDayKey,
     style: "short" | "medium" | "long" | "date" | "weekday" | "weekdayShort",
   ) => string;
+  /** The day an instant falls on in the calendar's zone. */
+  dayOf: (epochMs: number) => CalendarDayKey;
   /** "September 2026". */
   month: (year: number, month: number) => string;
   /** "September" (`month` 0–11). */

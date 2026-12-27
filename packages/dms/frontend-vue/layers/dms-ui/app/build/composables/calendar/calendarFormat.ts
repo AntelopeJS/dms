@@ -6,7 +6,7 @@ import type {
   CalendarViewRange,
   ResolvedCalendarView,
 } from "./calendarModel";
-import { parseDayKey } from "./calendarTime";
+import { parseDayKey, zonedDayKey } from "./calendarTime";
 
 /** The day styles `CalendarFormat.day` writes. */
 export type CalendarDayStyle =
@@ -196,6 +196,7 @@ export function createCalendarFormat(
     timeRange: (start, end) =>
       formatCalendarTimeRange(start, end, sources.settings()),
     day: (key, style) => formatCalendarDay(key, style, locale.value),
+    dayOf: (epoch) => zonedDayKey(epoch, sources.settings().timeZone),
     month: (year, month) => formatCalendarMonth(year, month, locale.value),
     monthName: (month) => formatCalendarMonthName(month, locale.value),
     title: computed(() => {

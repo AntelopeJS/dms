@@ -2,6 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
+import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 
@@ -20,7 +21,7 @@ const theme = tv({
     statusColumn: "text-highlighted font-medium",
     statusDefault: "text-dimmed",
     list: "p-1.5",
-    item: "text-default hover:bg-accented/30 relative flex w-full cursor-pointer select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm outline-none group",
+    item: "text-default hover:bg-accented/30 relative flex w-full cursor-pointer select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-start text-sm outline-none focus-visible:bg-accented/30 group",
     itemLabel: "truncate",
     trailing: "ms-auto inline-flex items-center",
     trailingIcon: "size-4 text-primary",
@@ -148,26 +149,27 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
     </p>
 
     <ul v-if="columns.length" :class="uiTableMenuSort.list()">
-      <li
-        v-for="column in columns"
-        :key="column.id"
-        :class="uiTableMenuSort.item()"
-        @click="toggleSort(column.id)"
-      >
-        <div :class="uiTableMenuSort.itemLabel()">
-          {{ column.label }}
-        </div>
-        <span :class="uiTableMenuSort.trailing()">
-          <Icon
-            v-if="getSortIcon(column.id)"
-            :name="getSortIcon(column.id)!"
-            :class="
-              isUsingDefaultSort
-                ? uiTableMenuSort.trailingIconDefault()
-                : uiTableMenuSort.trailingIcon()
-            "
-          />
-        </span>
+      <li v-for="column in columns" :key="column.id">
+        <ULink
+          raw
+          :class="uiTableMenuSort.item()"
+          @click="toggleSort(column.id)"
+        >
+          <div :class="uiTableMenuSort.itemLabel()">
+            {{ column.label }}
+          </div>
+          <span :class="uiTableMenuSort.trailing()">
+            <Icon
+              v-if="getSortIcon(column.id)"
+              :name="getSortIcon(column.id)!"
+              :class="
+                isUsingDefaultSort
+                  ? uiTableMenuSort.trailingIconDefault()
+                  : uiTableMenuSort.trailingIcon()
+              "
+            />
+          </span>
+        </ULink>
       </li>
     </ul>
 

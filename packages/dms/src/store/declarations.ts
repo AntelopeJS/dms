@@ -62,24 +62,8 @@ export async function listCatalogDeclarations(
 /** What a start hands a module besides its source. */
 export type StartDefinition = Pick<
   ModuleDefinition,
-  "config" | "importOverrides" | "disabledExports"
+  "config" | "connections" | "exportPriority" | "disabledExports"
 >;
-
-type ImportOverride = Awaited<
-  ReturnType<InstanceType<CoreModule["ConfigLoader"]>["load"]>
->["modules"][string]["importOverrides"][number];
-
-/** `LoadModule` takes providers by interface: it has no place for a connection id. */
-function providersByInterface(overrides: readonly ImportOverride[]) {
-  const providers = new Map<string, Set<string>>();
-  for (const { interface: name, source } of overrides) {
-    if (source === undefined) continue;
-    providers.set(name, (providers.get(name) ?? new Set()).add(source));
-  }
-  return Object.fromEntries(
-    [...providers].map(([name, sources]) => [name, [...sources]]),
-  );
-}
 
 function isLongForm(
   entry: string | AntelopeModuleConfig,
@@ -130,7 +114,8 @@ export async function startDefinition(key: string): Promise<StartDefinition> {
   }
   return {
     config: entry.config,
-    importOverrides: providersByInterface(entry.importOverrides),
+    connections: entry.importOverrides,
+    exportPriority: entry.exportPriority,
     disabledExports: entry.disabledExports,
   };
 }

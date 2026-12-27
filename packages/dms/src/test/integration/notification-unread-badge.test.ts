@@ -2,7 +2,11 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
-import type { UserNotificationCounts } from "../../db/models";
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import {
+  type UserNotificationCounts,
+  UserNotificationsModel,
+} from "../../db/models";
 import type { NotificationsApiController } from "../../pages/account";
 import { internal } from "../../implementations/dms-notifications";
 import { SendableNotification } from "@antelopejs/interface-dms/notifications/sendable";
@@ -50,7 +54,7 @@ const MarkedReadBody = z.object({
 
 interface FeedEvent {
   type: string;
-  payload?: { counts?: UserNotificationCounts };
+  payload?: { ids?: string[]; counts?: UserNotificationCounts };
 }
 
 interface MenuEntry {
@@ -96,11 +100,11 @@ const idOf = async (title: string): Promise<string> => {
   return row._id;
 };
 
-/** What the user's open tabs are told, from now on. */
-const recordEvents = () => {
+/** What the open tabs of `recipient` are told, from now on. */
+const recordEvents = (recipient = userId) => {
   const events: FeedEvent[] = [];
   const unsubscribe = getRealtimeBroker().subscribe(
-    buildUserNotificationTopic(userId),
+    buildUserNotificationTopic(recipient),
     (event) => {
       events.push(event);
     },
@@ -191,6 +195,7 @@ describe("[integration] notifications unread badge", () => {
       ).to.deep.equal([
         ["notification:read", afterRead],
         ["notification:unread", afterUnread],
+        ["notification:read", removed.data.counts],
       ]);
     } finally {
       unsubscribe();
@@ -214,5 +219,43 @@ describe("[integration] notifications unread badge", () => {
     const entry = await menuEntry();
     expect(entry?.badge).to.equal(undefined);
     expect(entry?.badgeTone).to.equal(undefined);
+  });
+
+  it("tells the other holders of a shared notification that it was read, or reopened (fails when only the reader's tabs are told)", async () => {
+    const other = await registerUser();
+    await new SendableNotification({ ...data, title: "shared" }).toUsers(
+      [userId, other.userId],
+      { readScope: "shared" },
+    );
+    const [copy] = await GetModel(UserNotificationsModel).getUnreadByUserId(
+      other.userId,
+      1,
+    );
+    const { events, unsubscribe } = recordEvents(other.userId);
+
+    await client.put(`${LOCATION}/mark-read/${await idOf("shared")}`);
+    await client.put(`${LOCATION}/mark-unread/${await idOf("shared")}`);
+    const marked = await client.put(`${LOCATION}/mark-all-read`);
+    const { batchId } = parseBody(MarkedReadBody, marked);
+    await client.put(`${LOCATION}/mark-all-read/${batchId}/undo`);
+    unsubscribe();
+
+    const payload = { ids: [copy?._id] };
+    expect(events.map((event) => [event.type, event.payload])).to.deep.equal([
+      ["notification:read", payload],
+      ["notification:unread", payload],
+      ["notification:read", payload],
+      ["notification:unread", payload],
+    ]);
+  });
+
+  it("tells the user's tabs the counts after the feed is deleted (fails when they keep their badge)", async () => {
+    await send("left over");
+    const { events, unsubscribe } = recordEvents();
+    await client.delete(`${LOCATION}/delete-all`);
+    unsubscribe();
+    expect(events.map((event) => [event.type, event.payload])).to.deep.equal([
+      ["notification:all-read", { counts: { all: 0, unread: 0 } }],
+    ]);
   });
 });

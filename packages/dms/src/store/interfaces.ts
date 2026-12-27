@@ -186,7 +186,7 @@ async function interfaceKind(
         projectPath,
         NewestManifestSchema,
       );
-      return antelopeJs ? kindOf(dependency, antelopeJs) : "library";
+      return antelopeJs ? kindOf(dependency, antelopeJs) : undefined;
     },
     { freshness },
   );
@@ -205,11 +205,16 @@ async function readModulePackage(
   }
 }
 
-/** The interfaces a module's package.json says it implements. */
-export async function implementedBy(localPath: string): Promise<string[]> {
-  const implemented = (await readModulePackage(localPath))?.antelopeJs
+/** The interfaces a module's package.json says it implements, but those its config entry turns off. */
+export async function implementedBy(
+  module: Pick<RuntimeModule, "localPath" | "disabledExports">,
+): Promise<string[]> {
+  const implemented = (await readModulePackage(module.localPath))?.antelopeJs
     ?.implements;
-  return Array.isArray(implemented) ? implemented.map(String) : [];
+  if (!Array.isArray(implemented)) return [];
+  return implemented
+    .map(String)
+    .filter((name) => !module.disabledExports?.includes(name));
 }
 
 /** Every interface a running module implements, the core's own included. */
@@ -217,7 +222,7 @@ export async function implementedInterfaces(
   modules: readonly RuntimeModule[],
 ): Promise<Set<string>> {
   const lists = await Promise.all(
-    modules.map((module) => implementedBy(module.localPath)),
+    modules.map((module) => implementedBy(module)),
   );
   return new Set([CORE_INTERFACE, ...lists.flat()]);
 }
@@ -281,7 +286,7 @@ export async function findDependents(
   projectPath: string,
 ): Promise<ModuleDependents> {
   const none: ModuleDependents = { modules: [], usedByProject: false };
-  const provided = await implementedBy(module.localPath);
+  const provided = await implementedBy(module);
   if (provided.length === 0) return none;
   const others = running.filter((other) => other.id !== module.id);
   const stillImplemented = await implementedInterfaces(others);
