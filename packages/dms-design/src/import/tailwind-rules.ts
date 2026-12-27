@@ -15,20 +15,46 @@ interface Scope {
   readonly condition?: string;
 }
 
+function schemeOf(name: string, query: string): "light" | "dark" | undefined {
+  if (name === "variant") return query === "dark" ? "dark" : undefined;
+  const match = COLOR_SCHEME.exec(query);
+  if (match === null) return undefined;
+  return match[1] === undefined ? "light" : "dark";
+}
+
 function scopeIn(rule: AtRule, outer: Scope): Scope {
   const scope = { ...outer, depth: outer.depth + 1 };
   const query = rule.params.trim();
-  if (rule.name !== "media" || ANY_SCREEN.test(query)) return scope;
-  const match = COLOR_SCHEME.exec(query);
-  const scheme = match?.[1] === undefined ? "light" : "dark";
-  return match === null || (outer.scheme ?? scheme) !== scheme
-    ? { ...scope, condition: `@media ${query}` }
+  if (rule.name !== "media" && rule.name !== "variant") return scope;
+  if (rule.name === "media" && ANY_SCREEN.test(query)) return scope;
+  const scheme = schemeOf(rule.name, query);
+  return scheme === undefined || (outer.scheme ?? scheme) !== scheme
+    ? { ...scope, condition: `@${rule.name} ${query}` }
     : { ...scope, scheme };
 }
 
-function contextsOf(rule: Rule, scope: Scope): ImportContext[] {
-  const contexts = rule.selectors.flatMap((each): ImportContext[] => {
+function isThemeSelector(selector: string): boolean {
+  return ROOT.test(selector) || DARK.test(selector);
+}
+
+function selectorsOf(rule: Rule, outer: readonly string[]): string[] {
+  const selectors = rule.selectors.flatMap((each) => {
     const selector = each.trim();
+    if (outer.length === 0) return [selector];
+    return outer.map((parent) =>
+      selector.includes("&")
+        ? selector.replaceAll("&", parent)
+        : `${parent} ${selector}`,
+    );
+  });
+  return [...new Set(selectors)].filter(isThemeSelector);
+}
+
+function contextsOf(
+  selectors: readonly string[],
+  scope: Scope,
+): ImportContext[] {
+  const contexts = selectors.flatMap((selector): ImportContext[] => {
     if (DARK.test(selector)) return ["dark"];
     return ROOT.test(selector) ? [scope.scheme ?? "base"] : [];
   });
@@ -51,18 +77,54 @@ function keyframes(collector: Collector, rule: AtRule): void {
   );
 }
 
+function refuseDeep({ depth }: Scope): void {
+  if (depth > MAX_DEPTH)
+    throw new DesignError([
+      {
+        message: `nests more than ${MAX_DEPTH} rules deep, the most an import reads`,
+      },
+    ]);
+}
+
+function readRule(
+  rule: Container,
+  selectors: readonly string[],
+  collector: Collector,
+  found: Declared[],
+  scope: Scope,
+): void {
+  refuseDeep(scope);
+  const contexts = contextsOf(selectors, scope);
+  if (contexts.length === 0) return;
+  rule.each((child) => {
+    if (child instanceof AtRule)
+      readRule(child, selectors, collector, found, scopeIn(child, scope));
+    if (child instanceof Rule)
+      readRule(child, selectorsOf(child, selectors), collector, found, {
+        ...scope,
+        depth: scope.depth + 1,
+      });
+    if (!(child instanceof Declaration) || !child.prop.startsWith("--")) return;
+    if (scope.condition !== undefined)
+      collector.skip(
+        `${scope.condition} ${child.prop}`,
+        undefined,
+        "no-context",
+        "applies under a condition, which no DMS context stands for",
+      );
+    else
+      for (const context of contexts)
+        found.push({ declaration: child, context, theme: undefined });
+  });
+}
+
 function visit(
   container: Container,
   collector: Collector,
   found: Declared[],
   scope: Scope,
 ): void {
-  if (scope.depth > MAX_DEPTH)
-    throw new DesignError([
-      {
-        message: `nests more than ${MAX_DEPTH} rules deep, the most an import reads`,
-      },
-    ]);
+  refuseDeep(scope);
   container.each((node) => {
     if (node instanceof AtRule) {
       if (node.name === "keyframes") keyframes(collector, node);
@@ -77,23 +139,8 @@ function visit(
       } else visit(node, collector, found, scopeIn(node, scope));
       return;
     }
-    if (!(node instanceof Rule)) return;
-    const contexts = contextsOf(node, scope);
-    if (contexts.length === 0) return;
-    node.each((child) => {
-      if (!(child instanceof Declaration) || !child.prop.startsWith("--"))
-        return;
-      if (scope.condition !== undefined)
-        collector.skip(
-          `${scope.condition} ${child.prop}`,
-          undefined,
-          "no-context",
-          "applies under a media query, which no DMS context stands for",
-        );
-      else
-        for (const context of contexts)
-          found.push({ declaration: child, context, theme: undefined });
-    });
+    if (node instanceof Rule)
+      readRule(node, selectorsOf(node, []), collector, found, scope);
   });
 }
 

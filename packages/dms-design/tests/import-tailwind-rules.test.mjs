@@ -84,3 +84,27 @@ await test("a value under a color scheme query applies in that theme, also throu
     );
   }
 });
+
+await test("a value nested inside :root applies as the same value written at the top does; an import that reads only the declarations of the rule itself drops the dark value and fails it", () => {
+  for (const [nested, light, dark] of [
+    ["@variant dark { --radius-md: 3px; }", "9px", "3px"],
+    ["&.dark { --radius-md: 3px; }", "9px", "3px"],
+    ["@media (prefers-color-scheme: dark) { --radius-md: 3px; }", "9px", "3px"],
+    ["@supports (color: red) { &.dark { --radius-md: 3px; } }", "9px", "3px"],
+    ["& .card { --radius-md: 3px; }", "9px", "9px"],
+  ]) {
+    const { files } = placedFrom(`:root { --radius-md: 9px; ${nested} }`);
+    assert.equal(cssAt(files, "light", "radius.md"), light, nested);
+    assert.equal(cssAt(files, "dark", "radius.md"), dark, nested);
+  }
+  for (const condition of ["@media print", "@variant md"]) {
+    const { proposal, files } = placedFrom(
+      `:root { --radius-md: 9px; ${condition} { --radius-md: 3px; } }`,
+    );
+    assert.equal(cssAt(files, "light", "radius.md"), "9px", condition);
+    assert.deepEqual(
+      proposal.leftovers.map(({ source, kind }) => [source, kind]),
+      [[`${condition} --radius-md`, "no-context"]],
+    );
+  }
+});
