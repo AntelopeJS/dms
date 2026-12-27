@@ -136,4 +136,36 @@ describe("[unit] interfaces/dms-base/form-fallback-locale — the fallback langu
       );
     }
   });
+
+  it("refuses a required value that holds nothing: no language, or a file without a key (fails when only a text and a list are checked)", async () => {
+    const required = { required: true } as const;
+    const localized = adaptFieldValidationSchema(z.string(), {
+      ...required,
+      localized: true,
+    });
+    const file = adaptFieldValidationSchema(
+      new DefaultDataTypes.FileType().getValidation(),
+      required,
+    );
+    const flag = adaptFieldValidationSchema(z.boolean(), required);
+    const passes = (schema: z.ZodTypeAny, values: unknown[]) =>
+      Promise.all(
+        values.map(async (value) => {
+          const { success } = await schema.safeParseAsync(value);
+          return success;
+        }),
+      );
+    expect(
+      await passes(localized, [
+        {},
+        { en: "", fr: " " },
+        { en: "", fr: "Gamme" },
+      ]),
+    ).to.deep.equal([false, false, true]);
+    expect(await passes(file, ["", "uploads/a.pdf"])).to.deep.equal([
+      false,
+      true,
+    ]);
+    expect(await passes(flag, [false, true])).to.deep.equal([true, true]);
+  });
 });

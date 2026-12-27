@@ -24,6 +24,8 @@ import {
   buildSchema,
   isFormBuilder,
   isFormProps,
+  requiringLanguage,
+  requiringValue,
   withFallbackLocale,
 } from "./internal/form-schema-validation";
 
@@ -48,8 +50,10 @@ export interface FieldValidationOptions {
 
 /**
  * Adapts a Zod schema to handle localization and optional/required state. A
- * required text or list must also hold something: an empty one is refused. The
- * `Column` decorator applies the same rules to a data controller's fields.
+ * required text, file or list must also hold something, and a required
+ * localized value must hold a language: an empty one is refused. The `Column`
+ * decorator applies the localization rules to a data controller's fields, where
+ * `@Mandatory` decides whether a value is required and accepts an empty text.
  */
 export function adaptFieldValidationSchema(
   baseSchema: z.ZodTypeAny,
@@ -66,10 +70,14 @@ export function adaptFieldValidationSchema(
 
   if (!options.required) {
     schema = schema.nullable().optional();
+  } else if (options.localized) {
+    schema = requiringLanguage(schema);
   } else if (schema instanceof z.ZodString) {
     schema = schema.min(1);
   } else if (schema instanceof z.ZodArray) {
     schema = schema.min(1);
+  } else {
+    schema = requiringValue(schema);
   }
 
   return schema;
