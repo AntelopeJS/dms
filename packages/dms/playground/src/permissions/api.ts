@@ -2,6 +2,7 @@ import {
   Context,
   Controller,
   Get,
+  HTTPResult,
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
@@ -9,6 +10,7 @@ import type { KeyValueListItem } from "@antelopejs/interface-dms/base";
 import { GetApiBaseUrl } from "@antelopejs/interface-dms/api-base-url";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { AuthTenantOwner } from "@antelopejs/interface-dms/guards";
 import { GetClientBaseUrl } from "@antelopejs/interface-dms/client-base-url";
 import { getClientIp } from "@antelopejs/interface-dms/client-ip";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -29,6 +31,7 @@ import {
 } from "./registrations";
 
 export const PERMISSIONS_DEMO_API = "/api/playground/permissions";
+const HTTP_FORBIDDEN = 403;
 const UNSET = "(not set)";
 const CHARTS_DASHBOARD_ID = `${CHARTS_PERMISSION_PREFIX}.chart-dashboard`;
 
@@ -57,7 +60,7 @@ async function effectivePermissions(
     user._id,
   );
   return GetEffectiveUserPermissions(
-    { _id: user._id, owner: member?.isTenantOwner },
+    user,
     tenantId,
     member?.roleIds ?? [],
     GetModel(RoleModel, tenantId),
@@ -106,7 +109,7 @@ export class PermissionsDemoController extends Controller(
   @Post("free-plan/toggle")
   async toggleFreePlan(
     @Context() ctx: RequestContext,
-    @AuthUser() _user: User,
+    @AuthTenantOwner() _user: User,
   ): Promise<{ free: boolean }> {
     const tenantId = getRequestTenantId(ctx);
     const free = toggleFreePlan(tenantId);
@@ -114,8 +117,22 @@ export class PermissionsDemoController extends Controller(
     return { free };
   }
 
+  /** No guard takes a permission id: the route checks the one its button declares. */
   @Post("export")
-  export(@AuthUser() _user: User): ExportResponse {
+  async export(
+    @Context() ctx: RequestContext,
+    @AuthUser() user: User,
+  ): Promise<ExportResponse> {
+    const permissions = await effectivePermissions(
+      user,
+      getRequestTenantId(ctx),
+    );
+    if (!(await HasPermission(permissions, EXPORT_REPORTS_PERMISSION_ID))) {
+      throw new HTTPResult(HTTP_FORBIDDEN, {
+        message: "$dms.refusals.permissions.missing_permission",
+        params: { permissionId: EXPORT_REPORTS_PERMISSION_ID },
+      });
+    }
     return { exported: true };
   }
 

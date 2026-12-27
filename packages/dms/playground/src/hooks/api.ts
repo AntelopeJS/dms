@@ -10,6 +10,7 @@ import type {
   KeyValueListItem,
 } from "@antelopejs/interface-dms/base";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
+import { AuthTenantOwner } from "@antelopejs/interface-dms/guards";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { areSeatsFull, toggleSeatsFull } from "./invite-extension";
@@ -56,7 +57,7 @@ export class PlaygroundHooksController extends Controller(HOOKS_API) {
   @Post("seats/toggle")
   toggleSeats(
     @Context() ctx: RequestContext,
-    @AuthUser() _user: User,
+    @AuthTenantOwner() _user: User,
   ): SeatsToggleResult {
     const tenantId = getRequestTenantId(ctx);
     const full = toggleSeatsFull(tenantId);
