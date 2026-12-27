@@ -73,6 +73,17 @@ export interface AuthConfig {
   userSensitiveKeys: string[];
   mustValidateEmail: boolean;
   /**
+   * How many seconds an instance keeps who a token belongs to and what they
+   * may do, instead of reading the session, the member and the roles on each
+   * request. A sign-out or a lost permission that goes through the instance
+   * counts there at once, and on the other instances up to that much later.
+   * So does a permissions resolver that changes its answer. Defaults to `0`:
+   * every request reads them.
+   *
+   * @experimental
+   */
+  keepsAccessFor?: number;
+  /**
    * People who already have an account accept an invitation by signing in from
    * its link, instead of joining the workspace as soon as they are invited.
    * The link of an invitation that was not emailed then opens no new account.

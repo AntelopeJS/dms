@@ -11,6 +11,10 @@ import {
 } from "@antelopejs/interface-dms/constants";
 import { forgetWrittenMembers } from "@antelopejs/interface-dms/db/internal/shared-member";
 import {
+  forgetWrittenAccess,
+  keepAccessFor,
+} from "@antelopejs/interface-dms/internal/kept-access";
+import {
   announceSetupToken,
   grantAiReadToExistingRoles,
   settleObservedWrites,
@@ -47,6 +51,7 @@ import {
   applyConfig,
   assertAuditConfig,
   type Config,
+  getAuthConfig,
   getConfig,
   getFrontendConfig,
   getHtmlRenderConfig,
@@ -387,6 +392,8 @@ export async function start(): Promise<void> {
   stopReadingRowsBeforeWrites = readRowsBeforeOptedInWrites();
   WriteObservers.register(recordObservedWrite);
   WriteObservers.register(forgetWrittenMembers);
+  WriteObservers.register(forgetWrittenAccess);
+  keepAccessFor(getAuthConfig().keepsAccessFor ?? 0);
   staleExportsSweep = runAsCron(
     SWEEP_STALE_EXPORTS_CRON_NAME,
     runSweepStaleExports,
@@ -414,6 +421,8 @@ export async function stop(): Promise<void> {
   stopUserErasures = undefined;
   WriteObservers.unregister(recordObservedWrite);
   WriteObservers.unregister(forgetWrittenMembers);
+  WriteObservers.unregister(forgetWrittenAccess);
+  keepAccessFor(0);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
   formerMembersSearch.abort();
