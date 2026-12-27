@@ -245,6 +245,9 @@ export function formatDateTime(
   locale: string = DEFAULT_LOCALE,
   options?: Intl.DateTimeFormatOptions,
 ): string | null {
+  if (options?.dateStyle || options?.timeStyle) {
+    return formatDate(date, locale, options);
+  }
   return formatDate(date, locale, {
     ...defaultDateFormatterOptions,
     ...defaultTimeFormatterOptions,
