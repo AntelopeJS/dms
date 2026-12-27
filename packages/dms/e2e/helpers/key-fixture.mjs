@@ -10,10 +10,11 @@ import { write } from "./repo.mjs";
  * and install records sit beside it), and a project whose workspace a run
  * set up at `<run>/.dms-frontend` with its own web URL: a template, a
  * module's copied page, the registry the setup generated (which names the
- * workspace's folder and the run's URL), the install record, the lockfile
- * and the installed modules. The project's `node_modules` links to the
- * playground's, as the run's copy does. A key reads no install above the
- * fixture's folder, so what sits above `TMPDIR` leaves it unchanged.
+ * workspace's folder and the run's URL), the record of the project's folder,
+ * the install record, the lockfile and the installed modules. The project's
+ * `node_modules` links to the playground's, as the run's copy does. A key
+ * reads no install above the fixture's folder, so what sits above `TMPDIR`
+ * leaves it unchanged.
  *
  * @param {import("node:test").TestContext} t The test
  */
@@ -58,6 +59,10 @@ export function fixture(t) {
     write(
       join(workspace, "generated-frontend-modules.json"),
       JSON.stringify({ root: join(workspace, "frontend-modules"), webUrl }),
+    );
+    write(
+      join(workspace, "generated-project.json"),
+      JSON.stringify({ root: project }),
     );
     write(join(workspace, ".deps-hash"), "a\n");
     write(join(workspace, "pnpm-lock.yaml"), "vue: 3.5.0\n");
