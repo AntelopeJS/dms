@@ -46,7 +46,7 @@ export function useRelationFilterLabels(sources: () => RelationFilterSource[]) {
     for (const row of rows) {
       const id = relationRowValue(source, row);
       const label = relationRowLabel(source, row);
-      if (id === undefined || label === undefined) continue;
+      if (id === undefined || label == null) continue;
       found[labelKey(source.searchUrl, String(id))] = String(label);
     }
     if (Object.keys(found).length) {

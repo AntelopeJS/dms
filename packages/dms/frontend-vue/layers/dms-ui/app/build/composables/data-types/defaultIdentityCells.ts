@@ -175,7 +175,7 @@ function pillsOf(
     }
     if (isObject(item)) {
       const label = Object.hasOwn(item, labelKey) ? item[labelKey] : undefined;
-      return label === undefined ? [] : [{ label: processI18n(String(label)) }];
+      return label == null ? [] : [{ label: processI18n(String(label)) }];
     }
     return hasRelatedRows ? [] : [{ label: processI18n(String(item)) }];
   });
