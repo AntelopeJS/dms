@@ -197,6 +197,7 @@ const openItem = (item: DisplayRow) => {
             variant="ghost"
             size="xs"
             square
+            :aria-label="$t('dms.button.delete')"
             class="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             @click.stop="context.actions.delete([rowId(item)])"
           />
