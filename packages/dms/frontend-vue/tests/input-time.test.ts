@@ -3,6 +3,8 @@ import "./helpers/vue-globals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as vue from "vue";
 import { type App, createApp, defineComponent, h, nextTick, ref } from "vue";
+import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
+import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import { defined } from "./helpers/defined";
 
 const { default: InputTime } =
@@ -31,12 +33,14 @@ const TextInput = defineComponent({
       }),
 });
 
+const reported = new Map<string, string | undefined>();
 let app: App | undefined;
 let host: HTMLDivElement;
 
 beforeEach(() => {
   for (const [name, value] of Object.entries(vue)) vi.stubGlobal(name, value);
   vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
+  reported.clear();
   vi.stubGlobal("formatDuration", formatDuration);
   vi.stubGlobal("readTimeSpan", readTimeSpan);
   host = document.createElement("div");
@@ -60,6 +64,14 @@ async function mountTime(props: { clock?: boolean; value: number | null }) {
       }),
   });
   app.component("UInput", TextInput);
+  app.provide(
+    formFieldInjectionKey,
+    vue.computed(() => ({ name: "length", ariaId: "length" })),
+  );
+  app.provide(FORM_CONTROL_ERRORS_KEY, {
+    report: (field: string, message: string | undefined) =>
+      reported.set(field, message),
+  });
   app.mount(host);
   await nextTick();
   const input = defined(host.querySelector("input"));
@@ -81,6 +93,24 @@ describe("a time input without the clock", () => {
     expect(value.value).toBe(26 * HOUR);
     expect(input.value).toBe("26 h");
   });
+});
+
+describe("a refused duration", () => {
+  it.each([
+    ["the duration it opened with", 1.5 * HOUR, "1 h 30 min"],
+    ["another duration", 2 * HOUR, "2 h"],
+  ])(
+    "is no longer refused once the form sets %s",
+    async (_name, next, shown) => {
+      const { input, value, type } = await mountTime({ value: 1.5 * HOUR });
+      await type("abc");
+      expect(reported.get("length")).toBe("$dms.field_errors.invalid_duration");
+      value.value = next;
+      await nextTick();
+      expect(input.value).toBe(shown);
+      expect(reported.get("length")).toBeUndefined();
+    },
+  );
 });
 
 describe("a time input with the clock", () => {

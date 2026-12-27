@@ -113,7 +113,21 @@ const updateDisplayValue = () => {
   }
 };
 
-watch(() => props.modelValue, updateDisplayValue, { immediate: true });
+let emitted = props.modelValue;
+
+function store(value: number | null): void {
+  emitted = value;
+  emits("update:modelValue", value);
+}
+
+updateDisplayValue();
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (value !== emitted) report(undefined);
+    updateDisplayValue();
+  },
+);
 
 const handleInput = (value: string | number | bigint | boolean | null) => {
   isUserTyping.value = true;
@@ -127,19 +141,19 @@ const handleBlur = () => {
 
     report(parsed === undefined ? unreadable.value : undefined);
     if (parsed === undefined) {
-      emits("update:modelValue", null);
+      store(null);
       return;
     }
     if (lowest.value !== undefined && parsed < lowest.value) {
-      emits("update:modelValue", lowest.value);
+      store(lowest.value);
     } else if (highest.value !== undefined && parsed > highest.value) {
-      emits("update:modelValue", highest.value);
+      store(highest.value);
     } else {
-      emits("update:modelValue", parsed);
+      store(parsed);
     }
   } else {
     report(undefined);
-    emits("update:modelValue", null);
+    store(null);
   }
   updateDisplayValue();
 };
