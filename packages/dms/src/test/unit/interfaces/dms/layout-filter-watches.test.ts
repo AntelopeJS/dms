@@ -202,3 +202,27 @@ describe("[unit] interfaces/dms/page — the watches of a block a header button 
     );
   });
 });
+
+describe("[unit] interfaces/dms/page/layout-filter — a component without options", () => {
+  it("runs its filter all the same (fails when a filter is skipped until options are set)", async () => {
+    const bare = new ComponentBuilder<{ tenantId?: string }>("Bare").onFilter(
+      (_permissions, options, _permissionId, { tenantId }) => ({
+        ...options,
+        tenantId,
+      }),
+    );
+    const served = await filterComponents(
+      { host: await bare.serialize() },
+      PAGE,
+      new Set([HOST]),
+      new Map([
+        [
+          HOST,
+          { component: bare, permissionId: HOST, depth: 0, access: "own" },
+        ],
+      ]),
+      CONTEXT,
+    );
+    expect(served.host?.options).to.deep.equal({ tenantId: "tenant" });
+  });
+});
