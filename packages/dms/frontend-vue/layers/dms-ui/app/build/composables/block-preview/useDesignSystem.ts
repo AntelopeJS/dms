@@ -157,10 +157,12 @@ function useDesignReads(
 ) {
   const status = ref<DesignStatus>("loading");
   const problem = ref<string>();
+  let hasReadFailed = false;
 
   function fail(text: string): void {
     status.value = "failed";
     problem.value = text;
+    hasReadFailed = false;
   }
 
   let asked = 0;
@@ -169,11 +171,18 @@ function useDesignReads(
   function taken({ answer, failure }: Awaited<ReturnType<typeof readDesign>>) {
     if (!answer?.ok) {
       fail(answer ? refusalText(answer.error) : failure);
+      hasReadFailed = true;
       return false;
     }
     snapshot.value = answer.data;
     drawn.loaded(answer.data);
-    if (status.value === "loading") status.value = "ready";
+    if (
+      status.value === "loading" ||
+      (status.value === "failed" && hasReadFailed)
+    ) {
+      status.value = "ready";
+      problem.value = undefined;
+    }
     return true;
   }
 

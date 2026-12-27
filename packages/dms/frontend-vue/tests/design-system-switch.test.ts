@@ -129,6 +129,45 @@ describe("the editor reads the design again", () => {
   });
 });
 
+describe("a design that could not be read or written", () => {
+  const refusal = (detail: string) => ({
+    ok: false,
+    error: { code: "invalid_config", detail },
+  });
+
+  it("is no longer reported once it is read again (fails when one failed read stays on screen after the file is repaired)", async () => {
+    const { system, design, scope } = editor();
+    await system.load();
+    vi.spyOn(design, "answer").mockReturnValueOnce(refusal("theme.json"));
+    designSystemChanged("default");
+    await settle();
+    expect(system.status.value).toBe("failed");
+
+    designSystemChanged("default");
+    await settle();
+
+    expect(system.status.value).toBe("ready");
+    expect(system.problem.value).toBeUndefined();
+    scope.stop();
+  });
+
+  it("keeps why a change was refused over a later read (fails when any good read clears the failure)", async () => {
+    const { system, design, scope } = editor();
+    await system.load();
+    vi.spyOn(design, "answer").mockReturnValueOnce(refusal("roles/primary"));
+    await system.apply({ kind: "role", role: "primary", palette: "violet" });
+    const { value: refused } = system.problem;
+    expect(refused).toContain("roles/primary");
+
+    designSystemChanged("default");
+    await settle();
+
+    expect(system.status.value).toBe("failed");
+    expect(system.problem.value).toBe(refused);
+    scope.stop();
+  });
+});
+
 describe("the editor's history across a switch of system", () => {
   const change = { kind: "role", role: "primary", palette: "violet" } as const;
 
