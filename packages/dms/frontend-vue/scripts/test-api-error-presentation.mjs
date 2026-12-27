@@ -57,6 +57,16 @@ for (const source of allowed)
     source,
   );
 
+assert.equal(
+  analyzeApiErrorScript(
+    `const label = <b>Don't save</b>; try {} catch { toast.add({ title }) }`,
+    "Save.tsx",
+    ts,
+  ).length,
+  1,
+  "a .tsx file parsed as TypeScript without JSX loses the code after its markup",
+);
+
 const linkRoot = mkdtempSync(join(tmpdir(), "dms-api-error-cli-"));
 const appRoot = mkdtempSync(
   fileURLToPath(new URL("../.api-error-cli-", import.meta.url)),

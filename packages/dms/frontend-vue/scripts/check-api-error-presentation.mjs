@@ -411,7 +411,7 @@ export function analyzeApiErrorScript(source, file, ts) {
     source,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TS,
+    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   /** @type {ApiErrorToastCall[]} */
   const calls = [];
