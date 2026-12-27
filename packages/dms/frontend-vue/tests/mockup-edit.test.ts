@@ -473,6 +473,53 @@ describe("what names a page", () => {
 
     expect(next.spec).toEqual(naming("sales"));
   });
+
+  it("gives the sub-pages of a removed page its parent, and makes them pages of their own when it has none (fails when a sub-page keeps the removed parent, or a route with no parent, which the backend refuses)", () => {
+    const nested: MockupSpecDocument = {
+      version: 1,
+      pages: [
+        { id: "home", title: "Home", tree: [] },
+        { id: "orders", title: "Orders", tree: [] },
+        {
+          id: "order",
+          title: "Order",
+          parent: "orders",
+          route: ":id",
+          tree: [],
+        },
+        {
+          id: "order-edit",
+          title: "Edit",
+          parent: "order",
+          route: ":id",
+          tree: [],
+        },
+      ],
+    };
+
+    expect(
+      apply({ kind: "removePage", page: "order" }, nested).spec.pages.at(-1),
+    ).toEqual({
+      id: "order-edit",
+      title: "Edit",
+      parent: "orders",
+      route: ":id",
+      tree: [],
+    });
+    expect(
+      apply({ kind: "removePage", page: "orders" }, nested).spec.pages,
+    ).toEqual([
+      { id: "home", title: "Home", tree: [] },
+      { id: "order", title: "Order", tree: [] },
+      {
+        id: "order-edit",
+        title: "Edit",
+        parent: "order",
+        route: ":id",
+        tree: [],
+      },
+    ]);
+  });
 });
 
 describe("parseMockupSpec", () => {

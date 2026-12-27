@@ -448,10 +448,24 @@ function updatePage(
   };
 }
 
+/** `page` as a sub-page of `parent`, or a page of its own without one: it then takes no route, which only a sub-page has. */
+function underParent(
+  page: MockupSpecPage,
+  parent: MockupSpecPage["parent"],
+): MockupSpecPage {
+  if (parent !== undefined) return { ...page, parent };
+  const { parent: _parent, route: _route, ...rest } = page;
+  return rest;
+}
+
+/** The spec without the page `id`, whose sub-pages go to its own parent. */
 function removePage(spec: MockupSpecDocument, id: string): MockupEditResult {
   const index = pageIndexOf(spec, id);
-  if (index === -1 || spec.pages.length === 1) return { spec };
-  const pages = removeAt(spec.pages, index);
+  const removed = spec.pages[index];
+  if (!removed || spec.pages.length === 1) return { spec };
+  const pages = removeAt(spec.pages, index).map((page) =>
+    page.parent === id ? underParent(page, removed.parent) : page,
+  );
   return {
     spec: { ...spec, pages },
     page: pages[Math.max(0, index - 1)]?.id,
