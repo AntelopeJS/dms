@@ -297,3 +297,33 @@ await test("math on lengths of one unit gives a length in that unit, and math wi
     ),
   );
 });
+
+await test("a color with a Tokens Studio modifier is left out with its reason, and so is what reads it; an import that takes #2563eb for a color lightened by 90 % fails it", () => {
+  const modify = { type: "lighten", value: "0.9", space: "lch" };
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      core: {
+        base: { $type: "color", $value: "#2563eb" },
+        bg: {
+          default: {
+            $type: "color",
+            $value: "{base}",
+            $extensions: { "studio.tokens": { modify } },
+          },
+        },
+        panel: { $type: "color", $value: "{bg.default}" },
+      },
+    }),
+  );
+  assert.deepEqual(
+    proposal.rows.map(({ id }) => id),
+    ["base"],
+  );
+  assert.deepEqual(
+    proposal.leftovers.map(({ source, kind }) => [source, kind]),
+    [
+      ["core: bg.default", "formula"],
+      ["core: panel", "reference"],
+    ],
+  );
+});

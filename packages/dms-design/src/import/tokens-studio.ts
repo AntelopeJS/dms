@@ -1,4 +1,4 @@
-import { isJsonObject, isString, type JsonValue } from "../json";
+import { isJsonObject, isString, type JsonValue, property } from "../json";
 import type { TokenType } from "../token-values";
 import { evaluate, evaluateLength } from "./arithmetic";
 import { Collector, type Placement } from "./collect";
@@ -356,7 +356,7 @@ function read(
   if (HAS_REFERENCE.test(resolved))
     return {
       kind: "reference",
-      reason: "a reference to a token outside the export",
+      reason: "a reference to a token the import does not hold",
     };
   if (/^rgba?\(/iu.test(resolved) && resolved !== value)
     return {
@@ -404,6 +404,16 @@ function readings(
     : owned;
 }
 
+function isModified({ type, extensions = {} }: FoundToken): boolean {
+  const studio = property(extensions, "studio.tokens");
+  return (
+    type === "color" &&
+    studio !== undefined &&
+    isJsonObject(studio) &&
+    property(studio, "modify") !== undefined
+  );
+}
+
 function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
   if (!isJsonObject(json)) return [];
   return Object.entries(json).flatMap(([set, tree]) =>
@@ -423,8 +433,8 @@ function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
  * or under light or dark when its name says so. References become aliases,
  * math is evaluated (once per theme when it reads a token each theme
  * defines), and Tokens Studio's types map onto the DTCG ones; its
- * composite types (typography, composition, border) and color functions over
- * references are left out with their reason. Names are scored, since Tokens
+ * composite types (typography, composition, border), modified colors and color
+ * functions over references are left out with their reason. Names are scored, since Tokens
  * Studio has no fixed vocabulary. Throws a `DesignError` when the text
  * is not JSON or is longer than 16,000,000 characters.
  */
@@ -432,10 +442,11 @@ export function importTokensStudio(text: string): ImportProposal {
   refuseLongSource([text]);
   const json = parseFile("tokens.json", text);
   const legacyTokensStudio = !text.includes('"$value"');
-  const sets = new Sets(setTokens(json, legacyTokensStudio));
+  const tokens = setTokens(json, legacyTokensStudio);
+  const sets = new Sets(tokens.filter((each) => !isModified(each.token)));
   const collector = new Collector();
   const ids = new Set(sets.tokens.map((each) => each.token.path.join(".")));
-  for (const each of sets.tokens) {
+  for (const each of tokens) {
     const id = each.token.path.join(".");
     const source = `${each.set}: ${id}`;
     const type = TYPES.get(each.token.type ?? "");
@@ -447,6 +458,15 @@ export function importTokensStudio(text: string): ImportProposal {
         each.token.type === "gradient"
           ? "a Tokens Studio gradient token: an import does not read stops, so write a gradient token by hand"
           : `a Tokens Studio ${each.token.type ?? "untyped"} token: a composite the DMS keeps as separate tokens`,
+      );
+      continue;
+    }
+    if (isModified(each.token)) {
+      collector.skip(
+        source,
+        each.set,
+        "formula",
+        "a color with a Tokens Studio modifier, such as lighten or alpha: a formula, not a token",
       );
       continue;
     }
