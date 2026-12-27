@@ -34,7 +34,7 @@ import {
   type CalendarFormValue,
   type CalendarFormValues,
 } from "./calendarForm";
-import { zonedDayKey } from "./calendarTime";
+import { parseDay } from "./calendarTime";
 
 /**
  * The scope of a change of a recurring occurrence, as `recurrence.edit` says:
@@ -315,8 +315,8 @@ function useDetailsSave(ctx: CalendarContext, setup: CalendarDetailsSaveSetup) {
   }
 
   function showSavedDay(patch: CalendarEventPatch): void {
-    if (patch.start === undefined) return;
-    const day = zonedDayKey(Date.parse(patch.start), timeZone.value);
+    const day = parseDay(patch.start, timeZone.value);
+    if (!day) return;
     const { from, to } = ctx.range.value;
     if (day < from || day > to) ctx.goTo(day);
   }
