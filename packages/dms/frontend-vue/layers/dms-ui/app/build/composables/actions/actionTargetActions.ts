@@ -79,7 +79,7 @@ function rowRun(
     target: targetForRow(action.target, query),
     textParams,
     selection: isUrlTarget(action.target) ? undefined : selection,
-    row: isUrlTarget(action.target) ? { ...rowData, ...textParams } : rowData,
+    row: isUrlTarget(action.target) ? { ...textParams, ...rowData } : rowData,
     confirm:
       confirm && isConfirmFrom(confirm) && !namesRowField(confirm.from)
         ? { from: withQuery(confirm.from, query) }
