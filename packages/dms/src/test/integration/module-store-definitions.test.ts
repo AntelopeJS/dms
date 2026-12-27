@@ -6,9 +6,11 @@ import { GetModuleInfo, LoadModule } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { expect } from "chai";
 import {
+  installDependency,
   pinnedDefinition,
   startDefinition,
   unloadStoreModule,
+  type StoreDependencyChoice,
 } from "../../store";
 import { defined } from "../helpers/defined";
 
@@ -18,7 +20,35 @@ const CONNECTIONS = [
   { interface: DATABASE, source: "mongodb" },
   { interface: DATABASE, source: "mongodb", id: "analytics" },
 ];
+const PROVIDER = "@acme/store-provider";
+const INTERFACE = "@acme/interface-store";
+const OTHER_INTERFACE = "@acme/interface-store-other";
 const EXPORT_PRIORITY = { "@acme/interface-x": 7 };
+
+/** What installing a module that needs both interfaces picks: {@link PROVIDER} for each. */
+function picked(
+  configs: StoreDependencyChoice["config"][] = [],
+  installedDependencies: string[] = [],
+) {
+  return {
+    catalogEntry: {
+      id: "consumer",
+      package: "@acme/store-consumer",
+      icon: "i-ph-cube",
+      category: "content",
+    },
+    projectPath: process.cwd(),
+    key: "consumer",
+    dependencies: [INTERFACE, OTHER_INTERFACE].map(
+      (interfacePackage, index) => ({
+        interfacePackage,
+        package: PROVIDER,
+        config: configs[index],
+      }),
+    ),
+    installedDependencies,
+  };
+}
 
 describe("[integration] what the module store loads a module with", () => {
   let folder: string;
@@ -34,6 +64,7 @@ describe("[integration] what the module store loads a module with", () => {
 
   after(async () => {
     await unloadStoreModule(MODULE);
+    await unloadStoreModule(PROVIDER);
     await rm(folder, { recursive: true, force: true });
   });
 
@@ -88,5 +119,49 @@ describe("[integration] what the module store loads a module with", () => {
         { GetRuntimeInfo: async () => real },
       );
     }
+  });
+
+  async function runProvider(disabledExports: string[]): Promise<void> {
+    const local = path.join(folder, "provider");
+    await mkdir(local, { recursive: true });
+    await writeFile(
+      path.join(local, "package.json"),
+      JSON.stringify({
+        name: PROVIDER,
+        version: "1.0.0",
+        main: "index.js",
+        antelopeJs: { implements: [INTERFACE, OTHER_INTERFACE] },
+      }),
+    );
+    await writeFile(path.join(local, "index.js"), "");
+    await unloadStoreModule(PROVIDER);
+    await LoadModule(
+      PROVIDER,
+      { source: { type: "local", path: local }, disabledExports },
+      true,
+    );
+  }
+
+  it("installs one package for two missing interfaces (fails when the second loads it again)", async () => {
+    await runProvider([]);
+    const context = picked([], [PROVIDER]);
+    const [, second] = context.dependencies;
+
+    await installDependency(context, OTHER_INTERFACE, defined(second));
+
+    expect(context.installedDependencies).to.deep.equal([PROVIDER]);
+  });
+
+  it("refuses two configs for one package (fails when one of them is dropped)", async () => {
+    const context = picked([{ pool: 1 }, { pool: 2 }]);
+    const refusal = await installDependency(
+      context,
+      INTERFACE,
+      defined(context.dependencies[0]),
+    ).then(
+      () => undefined,
+      (error: unknown) => String(error),
+    );
+    expect(refusal).to.contain("two different configs");
   });
 });
