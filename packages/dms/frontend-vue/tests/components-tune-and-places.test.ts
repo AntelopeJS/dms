@@ -226,6 +226,30 @@ describe("usages from code in the editor", () => {
     await vi.waitFor(() => expect(usages?.value).toHaveLength(1));
     expect(asked).toHaveBeenCalledTimes(2);
   });
+
+  it("keeps the last count when an older read answers after it (fails when the last answer wins whatever its age)", async () => {
+    const answers: ((value: JsonValue) => void)[] = [];
+    let usages: Readonly<{ value: readonly AtomUsage[] }> | undefined;
+    const Reader = defineComponent({
+      setup() {
+        usages = useCodeUsages(
+          () => new Promise((resolve) => answers.push(resolve)),
+          ref(true),
+        );
+        return () => h("div");
+      },
+    });
+    await mount(() => h(Reader));
+    window.dispatchEvent(new Event("focus"));
+    const countOf = (file: string) => ({
+      usages: [{ atom: "button", variant: "primary-default", file, line: 1 }],
+    });
+    answers[1]?.(countOf("new.vue"));
+    await vi.waitFor(() => expect(usages?.value).toHaveLength(1));
+    answers[0]?.(countOf("old.vue"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(usages?.value).toMatchObject([{ file: "new.vue" }]);
+  });
 });
 
 describe("a refused write in the component inspector", () => {
