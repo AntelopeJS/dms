@@ -447,3 +447,28 @@ vue.run("the root slot of an element in a sidebar file", rule, {
     },
   ],
 });
+
+vue.run("a comment of a style block declares nothing", rule, {
+  valid: [
+    {
+      name: "a comment that names a variable passes in CSS and SCSS; a check that reads the text of the block reports it",
+      filename: "Card.vue",
+      code: '<style>\n/* --dms-sidebar-bg: set by the design */\n</style>\n<style lang="scss">\n// --dms-nav-active-bg: set by the design\n</style>',
+    },
+  ],
+  invalid: [
+    {
+      name: "a declaration after a comment fails at its place; a check that drops the comment from the text shifts it",
+      filename: "Card.vue",
+      code: "<style>\n/* the design */ .a { --dms-sidebar-bg: red }\n</style>",
+      errors: [
+        {
+          message: declared("--dms-sidebar-bg"),
+          line: 2,
+          column: 23,
+          endColumn: 39,
+        },
+      ],
+    },
+  ],
+});

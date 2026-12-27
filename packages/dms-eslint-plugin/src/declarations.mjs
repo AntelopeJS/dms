@@ -40,7 +40,7 @@ function blankInterpolations(text) {
  * @param {boolean} scss Whether `//` starts a comment to the end of the line, outside quotes and an unquoted `url(…)`.
  * @returns {string} `text` with each comment replaced by as many spaces, which keeps every offset.
  */
-function blankComments(text, scss) {
+export function blankComments(text, scss) {
   let quote = "";
   let result = "";
   for (let index = 0; index < text.length; index++) {

@@ -11,6 +11,8 @@ import {
   isSidebarFile,
   sidebarBackgroundMessage,
 } from "./nav-style.mjs";
+import { blankComments } from "./declarations.mjs";
+import { styleBlocksOf } from "./style-blocks.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { classTokens } from "./undo-listener.mjs";
 
@@ -192,12 +194,19 @@ function templateListener(context, services, script, report, read) {
     {
       ...script,
       Program() {
-        for (const block of services.getDocumentFragment?.()?.children ?? []) {
-          if (block.name !== "style") continue;
-          const start = block.startTag.range[1];
-          const end = block.endTag?.range[0] ?? block.range[1];
-          read(block, sourceCode.text.slice(start, end), NOWHERE);
-        }
+        for (const { block, text, start, scss } of styleBlocksOf(
+          services,
+          sourceCode.text,
+        ))
+          for (const { index, name } of declaredVariables(
+            blankComments(text, scss),
+          ))
+            report(
+              block,
+              start + index,
+              name.length,
+              declaredVariableMessage(name),
+            );
       },
     },
   );
