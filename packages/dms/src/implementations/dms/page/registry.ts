@@ -317,6 +317,16 @@ export function removeFromTree(fullId: string) {
   updateChildrenOrders(navigationTree);
 }
 
+/** Drops the menu entry of a page whose slug another page took, unless a page of its id is still served. */
+function dropReplacedEntry({ fullId, hidden }: PageInfo): void {
+  const isServed = Object.values(pagesBySlug).some(
+    (page) => page.fullId === fullId,
+  );
+  if (hidden || isServed) return;
+  removeFromTree(fullId);
+  notifyStructureChanged();
+}
+
 export namespace internal {
   export const RegisterCategory = {
     register: (categoryInfo: CategoryInfo) => {
@@ -368,6 +378,7 @@ export namespace internal {
     unregister: (pageInfo: PageInfo) => {
       if (ownValue(pagesBySlug, pageInfo.fullSlug) !== pageInfo) {
         clearPageMetadata(pageInfo.fullId, pageInfo);
+        dropReplacedEntry(pageInfo);
         return;
       }
       delete pagesBySlug[pageInfo.fullSlug];
