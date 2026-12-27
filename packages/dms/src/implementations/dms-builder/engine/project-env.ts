@@ -10,7 +10,9 @@ import type {
   ProjectVariable,
 } from "@antelopejs/interface-dms-builder";
 import {
-  assignedName,
+  assignsVariable,
+  envAssignments,
+  envLine,
   envValue,
   VARIABLE_NAME,
   withEnvLine,
@@ -114,16 +116,21 @@ export interface EnvRemoval {
 
 /** The unified hunks taking out the lines that assign `names`, each showing the name and never the value. */
 function removalHunks(text: string, names: Set<string>): string {
-  const hunks: string[] = [];
-  text.split("\n").forEach((line, index) => {
-    const name = assignedName(line);
-    if (name !== undefined && names.has(name)) {
-      hunks.push(
-        `@@ -${index + 1},1 +${index - hunks.length},0 @@\n-${name}=…`,
-      );
-    }
-  });
-  return hunks.join("\n");
+  let removed = 0;
+  return envAssignments(text)
+    .filter(({ name }) => names.has(name))
+    .map(({ name, start, end }) => {
+      const line = text.slice(0, start).split("\n").length;
+      const count = text.slice(start, end).split("\n").length;
+      const hunk = [
+        `@@ -${line},${count} +${line - 1 - removed},0 @@`,
+        `-${name}=…`,
+        ...Array.from({ length: count - 1 }, () => "-…"),
+      ];
+      removed += count;
+      return hunk.join("\n");
+    })
+    .join("\n");
 }
 
 /**
@@ -141,8 +148,7 @@ export function variableRemovals(names: string[]): EnvRemoval[] {
     .flatMap((file) => {
       const before = fs.readFileSync(file, "utf8");
       const removed = names.filter(
-        (name) =>
-          VARIABLE_NAME.test(name) && envValue(before, name) !== undefined,
+        (name) => VARIABLE_NAME.test(name) && assignsVariable(before, name),
       );
       if (removed.length === 0) {
         return [];
@@ -197,11 +203,14 @@ export function setProjectVariable(
   if (risk) {
     refuse(risk);
   }
+  const line =
+    envLine(name, value) ??
+    refuse(
+      `the value of ${name} holds \\n or \\r beside both ' and \`, so .env cannot hold it as it is`,
+    );
   const file = path.join(directory, ENV_FILE);
   const before = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  fs.writeFileSync(file, withEnvLine(before, name, `${name}="${value}"`), {
-    mode: 0o600,
-  });
+  fs.writeFileSync(file, withEnvLine(before, name, line), { mode: 0o600 });
   return file;
 }
 

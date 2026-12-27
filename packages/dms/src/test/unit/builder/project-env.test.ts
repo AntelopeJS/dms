@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { parseEnv } from "node:util";
 import { expect } from "chai";
 import { ConfigureProject } from "../../../implementations/dms-builder";
 import type { ProjectConfigStep } from "@antelopejs/interface-dms-builder";
@@ -101,6 +102,13 @@ describe("a project variable written by the builder: the URL its form takes goes
     expect(projectFile(app.root, ".env")).to.equal(
       `KEEP=1\n${VARIABLE}="${value}"\n`,
     );
+  });
+
+  it("writes a value holding \\n so the project reads it as sent", () => {
+    const value = `${URL}?options=a\\nb`;
+    setProjectVariable(VARIABLE, value);
+    expect(parseEnv(projectFile(app.root, ".env"))[VARIABLE]).to.equal(value);
+    setProjectVariable(VARIABLE, URL);
   });
 
   it("refuses a value that would break out of its quotes", () => {
