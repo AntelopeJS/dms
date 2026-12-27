@@ -107,7 +107,8 @@ export function mergedKind(
 /**
  * Two changes of one event as one: a new event stays a `create` with the
  * fields of both, and a delete of it cancels both; a
- * delete keeps the fields as they were first; two edits keep the first
+ * delete keeps the fields as they were first, and names the day of the series
+ * when the first change is of one occurrence; two edits keep the first
  * `previous`. `null` when they cancel out, or put the event back as it was.
  * `timeZone` is the series' zone, for two series changes made through
  * different occurrences.
@@ -119,7 +120,15 @@ export function mergeChanges(
 ): CalendarChange | null {
   if (isRemoval(next)) {
     if (isCreate(existing)) return null;
-    return { ...next, previous: mergePatch(next.previous, existing.previous) };
+    return {
+      ...next,
+      ...(existing.scope === "occurrence" && {
+        id: existing.id,
+        occurrence: existing.occurrence,
+        scope: existing.scope,
+      }),
+      previous: mergePatch(next.previous, existing.previous),
+    };
   }
   if (isCreate(existing))
     return { ...existing, patch: mergePatch(existing.patch, next.patch) };

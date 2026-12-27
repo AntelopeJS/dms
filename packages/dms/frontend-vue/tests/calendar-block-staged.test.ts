@@ -82,6 +82,23 @@ async function dragCritique(el: HTMLElement): Promise<void> {
   );
 }
 
+const STANDUP_CHIP = "[data-calendar-occurrence^=standup]";
+
+const stagedSeries = (edit: "occurrence" | "series") => ({
+  ...STAGED,
+  recurrence: { edit },
+});
+
+async function dragChip(
+  el: HTMLElement,
+  chip: string,
+  from: [day: number, minutes: number],
+  to: [day: number, minutes: number],
+): Promise<void> {
+  stubGridGeometry(el);
+  await dragThrough(one(el, chip), weekPoint(...from), weekPoint(...to));
+}
+
 const countText = (count: number) =>
   `dms.block_save.edits_count {"count":${count}}`;
 const saveLabel = (count: number) =>
@@ -259,6 +276,23 @@ describe("what a staged calendar relies on of the save core", () => {
       kind: "delete",
       id: "e1",
     });
+  });
+
+  it("deletes the day of the series when its occurrence was moved and not saved; fails on a delete of the made-up id of the drawn event", async () => {
+    const seen = route(STANDUP);
+    const mounted = await mountCalendar(seen, stagedSeries("occurrence"));
+    await dragChip(mounted.el, STANDUP_CHIP, [0, 545], [1, 665]);
+    one(mounted.el, STANDUP_CHIP).focus();
+    onePress("Delete");
+    await mounted.settle();
+    await saveWith(mounted, 1);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "delete",
+      id: "standup",
+      occurrence: "2026-10-26",
+      scope: "occurrence",
+    });
+    expect(all(mounted.el, STANDUP_CHIP)).toHaveLength(0);
   });
 
   it("holds the page while an edit is kept and lets it go once saved; fails on a block that registers no leave guard, or keeps it after the save", async () => {
