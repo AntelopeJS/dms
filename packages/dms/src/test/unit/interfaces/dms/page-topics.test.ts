@@ -185,6 +185,19 @@ function registerTopicLifecycleCases(): void {
     destroyModule(own);
     expect(topicsOf(SharedPage)).to.deep.equal([]);
   });
+
+  it("keeps a topic two modules bind to a page until the last one goes away (fails when the second binding replaces the first)", () => {
+    const own = moduleContext("page-topics-first");
+    const other = moduleContext("page-topics-second");
+    placeChart(own, OWN_TOPIC);
+    placeChart(other, OWN_TOPIC);
+
+    destroyModule(other);
+    expect(topicsOf(SharedPage)).to.deep.equal([OWN_TOPIC]);
+
+    destroyModule(own);
+    expect(topicsOf(SharedPage)).to.deep.equal([]);
+  });
 }
 
 function registerTopicRegistrationCases(): void {
