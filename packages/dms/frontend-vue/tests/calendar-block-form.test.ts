@@ -114,6 +114,27 @@ describe("a click on an empty slot", () => {
   });
 });
 
+describe("the category a new event starts in", () => {
+  const HOLIDAY = { id: "holiday", label: "Holiday", editable: false };
+  const CLIENT = { id: "client", label: "Client" };
+
+  it.each([
+    { offered: [HOLIDAY, CLIENT], categoryId: "client" },
+    { offered: [HOLIDAY], categoryId: undefined },
+  ])(
+    "is $categoryId, not the read-only one that comes first (fails when a new event is saved in a category that locks it)",
+    async ({ offered, categoryId }) => {
+      const seen = new CalendarRoute({ events: [] });
+      const { el } = await mountCalendar(seen, {
+        ...OPTIONS,
+        categories: offered,
+      });
+      await createKickoff(el);
+      expect(onlyChange(seen.lastPost).patch?.categoryId).toBe(categoryId);
+    },
+  );
+});
+
 describe("a new event while its create is on its way", () => {
   it("takes the id the route answered: the change made meanwhile goes to it; fails on a change sent to the temporary id or dropped", async () => {
     const held = Promise.withResolvers<{

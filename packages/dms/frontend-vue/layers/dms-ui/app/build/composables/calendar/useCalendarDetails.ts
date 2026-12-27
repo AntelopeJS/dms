@@ -236,7 +236,9 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
     const categoryId =
       open.prefill?.categoryId ??
       ctx.categories.value.find(
-        (category) => !ctx.hiddenCategories.value.has(category.id),
+        (category) =>
+          category.editable !== false &&
+          !ctx.hiddenCategories.value.has(category.id),
       )?.id;
     return valuesFromPlacement(open.placement, fields.value, timeZone.value, {
       ...open.prefill,
