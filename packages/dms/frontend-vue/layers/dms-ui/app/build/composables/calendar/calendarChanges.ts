@@ -111,7 +111,7 @@ export function mergedKind(
  * when the first change is of one occurrence; two edits keep the first
  * `previous`. `null` when they cancel out, or put the event back as it was.
  * `timeZone` is the series' zone, for two series changes made through
- * different occurrences.
+ * occurrences.
  */
 export function mergeChanges(
   existing: CalendarChange,
@@ -137,6 +137,7 @@ export function mergeChanges(
     return {
       ...rebaseSeriesChange(existing, next, timeZone),
       kind: mergedKind(existing, next),
+      previous: mergePatch(next.previous, existing.previous),
     };
   const merged: CalendarChange = {
     ...existing,

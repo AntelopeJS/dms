@@ -23,6 +23,7 @@ import {
   type MountedCalendar,
 } from "./fixtures/calendarHarness";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
+import type { CalendarEvent } from "../layers/dms-ui/app/types/calendar.generated";
 import { hasUnsavedChanges } from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
 
 useCalendarHarness();
@@ -379,6 +380,84 @@ describe("the details of an event a staged calendar keeps", () => {
     await settled();
     expect(all(el, "[data-calendar-details]")).toHaveLength(0);
   });
+});
+
+const ALL_DAY_ROW_Y = -20;
+
+/** Lays the all-day row over the hours of the week, from 40 pixels above the grid to its top. */
+function stubAllDayRow(el: HTMLElement): void {
+  stubGridGeometry(el);
+  one(el, "[data-calendar-all-day]").getBoundingClientRect = () =>
+    new DOMRect(0, -40, 1056, 39);
+}
+
+const allDayPoint = (day: number) => ({
+  x: weekPoint(day, 0).x,
+  y: ALL_DAY_ROW_Y,
+});
+
+describe("two moves of a series kept before one save", () => {
+  it("adds up two moves of a daily series made on the same day; fails on a second move that replaces the first", async () => {
+    const seen = route({
+      id: "round",
+      title: "Round",
+      start: "2026-10-19T09:00:00+02:00",
+      end: "2026-10-19T10:00:00+02:00",
+      recurrence: { frequency: "daily" },
+    });
+    const mounted = await mountCalendar(seen, stagedSeries("series"));
+    const chip = "[data-calendar-occurrence='round@2026-10-27']";
+    await dragChip(mounted.el, chip, [1, 545], [2, 545]);
+    await dragChip(mounted.el, chip, [1, 545], [2, 545]);
+    await saveWith(mounted, 1);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      occurrence: "2026-10-27",
+      patch: {
+        start: "2026-10-29T09:00:00+01:00",
+        end: "2026-10-29T10:00:00+01:00",
+      },
+      previous: { start: "2026-10-27T09:00:00+01:00" },
+    });
+  });
+
+  const ON_CALL: CalendarEvent = {
+    ...STANDUP,
+    title: "On call",
+    start: "2026-10-26",
+    end: "2026-10-26",
+    allDay: true,
+  };
+  it.each([
+    {
+      name: "an all-day one dropped on the hours",
+      event: ON_CALL,
+      points: [allDayPoint(0), allDayPoint(1), weekPoint(1, 600)],
+      patch: {
+        start: "2026-10-27T10:00:00+01:00",
+        end: "2026-10-27T11:00:00+01:00",
+        allDay: false,
+      },
+    },
+    {
+      name: "a timed one dropped in the all-day row",
+      event: STANDUP,
+      points: [weekPoint(0, 545), weekPoint(1, 665), allDayPoint(2)],
+      patch: { start: "2026-10-28", end: "2026-10-28", allDay: true },
+    },
+  ])(
+    "gives the series the times of the second move, $name; fails on a patch that keeps the kind of times of the first",
+    async ({ event, points: [from, first, second], patch }) => {
+      if (!from || !first || !second) throw new Error("A move lacks a point.");
+      const seen = route(event);
+      const mounted = await mountCalendar(seen, stagedSeries("series"));
+      stubAllDayRow(mounted.el);
+      await dragThrough(one(mounted.el, STANDUP_CHIP), from, first);
+      stubAllDayRow(mounted.el);
+      await dragThrough(one(mounted.el, STANDUP_CHIP), first, second);
+      await saveWith(mounted, 1);
+      expect(onlyChange(seen.lastPost).patch).toEqual(patch);
+    },
+  );
 });
 
 describe("a calendar that saves at once", () => {
