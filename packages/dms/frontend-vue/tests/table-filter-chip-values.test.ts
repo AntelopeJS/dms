@@ -71,3 +71,9 @@ it("keeps an instant of a date filter in the reader's zone (fails when every dat
     "14 October 2026",
   );
 });
+
+it("writes an amount declared as text as its column does (fails when the text reaches the formatter as it is)", () => {
+  expect(
+    chip({ id: "price", options: { currency: "EUR" } }, "is", "100000"),
+  ).toBe("€1,000.00");
+});
