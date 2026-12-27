@@ -177,3 +177,35 @@ vue.run("a shadow is judged layer by layer", dms.rules["no-raw-shadow"], {
     ),
   ),
 });
+
+const MASK = '"linear-gradient(#000, transparent)"';
+const OPEN_MASK = "`linear-gradient(#000 ${n}%, transparent)`";
+
+typescript.run(
+  "a colour in a mask is alpha only",
+  dms.rules["no-hard-colour"],
+  {
+    valid: [
+      `export const style = { maskImage: fade ? ${MASK} : "none" };`,
+      `export const style = { maskImage: fade && ${MASK} };`,
+      `export const style = { maskImage: ${MASK} as string };`,
+      `el.style.maskImage = ${OPEN_MASK};`,
+      `el.style.setProperty("mask-image", ${OPEN_MASK});`,
+      `Object.assign(el.style, { maskImage: ${OPEN_MASK} });`,
+    ].map((code) => ({
+      name: `${code} passes; a check that looks only at the parent of the string reports #000`,
+      filename: "mask.ts",
+      code,
+    })),
+    invalid: [
+      `export const style = { background: fade ? ${MASK} : "none" };`,
+      `el.style.background = ${OPEN_MASK};`,
+      `export const style = { maskImage: ${MASK} === fade };`,
+    ].map((code) => ({
+      name: `${code} fails; a check that skips a string near any property misses it`,
+      filename: "mask.ts",
+      code,
+      errors: [{ message: hardColour("#000") }],
+    })),
+  },
+);
