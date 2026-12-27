@@ -34,7 +34,7 @@ import {
   readPresentationOption,
 } from "./column-presentation";
 import { columnGroupsOf } from "./column-groups";
-import { findResourceBySymbol, findResourceRecord } from "./resource-index";
+import { findReferencedResource, findResourceRecord } from "./resource-index";
 
 const KNOWN_DECORATORS = new Set([
   "Searchable",
@@ -102,7 +102,7 @@ function literalToValue(node: Node): LiteralValue {
     return result;
   }
   if (Node.isIdentifier(node)) {
-    const found = findResourceBySymbol(node.getText());
+    const found = findReferencedResource(node);
     if (found) {
       return found.as === "dataApi"
         ? { $ref: { resource: found.ref } }
