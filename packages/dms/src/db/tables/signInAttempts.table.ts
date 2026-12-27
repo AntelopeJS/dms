@@ -32,7 +32,8 @@ export class SignInAttempt extends Table {
 
   /**
    * Hash of the two-factor challenge a `two_factor` try or a use refers to, or
-   * of the address a `reset_email` went to.
+   * of the address a `reset_email` went to. For a `turn`, the id of the write
+   * whose turn it is.
    */
   @Field("string")
   declare challenge?: string;

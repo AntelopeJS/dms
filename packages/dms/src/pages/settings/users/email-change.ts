@@ -9,9 +9,10 @@ import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { MILLISECONDS_PER_HOUR } from "@antelopejs/interface-dms/utils/internal/time";
 import { getAuthConfig } from "../../../config";
 import {
+  inAddressTurn,
   type PendingEmailChange,
   UserEmailChangesModel,
-} from "../../../db/models";
+} from "../../../db";
 import {
   notifyEmailChanged,
   sendEmailChangeCode,
@@ -161,17 +162,16 @@ export async function confirmEmailChange(
     "error.token_expired",
   );
   await assertCodeMatches(pending, code);
-  const available = await assertEmailAvailable(
-    userModel,
-    pending.email,
-    user._id,
-  );
-  await writeUser(userModel, user, {
-    email: available,
-    isValidated: true,
-    validationToken: null,
-    validationRequestedAt: null,
-    ...NO_PASSWORD_RESET,
+  const available = await inAddressTurn(pending.email, async () => {
+    const free = await assertEmailAvailable(userModel, pending.email, user._id);
+    await writeUser(userModel, user, {
+      email: free,
+      isValidated: true,
+      validationToken: null,
+      validationRequestedAt: null,
+      ...NO_PASSWORD_RESET,
+    });
+    return free;
   });
   await changes.close(user._id);
   fireAndForget(

@@ -1,11 +1,16 @@
 import { createHash } from "node:crypto";
+import { IsDuplicateKeyError } from "@antelopejs/interface-database";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { SignInAttempt, signInAttemptsTableName } from "../tables";
-import type { AccountTryKind } from "../../types";
+import type { AccountTryKind, AccountTurn } from "../../types";
 import type { SignInAttemptKind } from "../tables/signInAttempts.table";
 
 function derivedId(...parts: string[]): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
+
+function turnId({ kind, key }: AccountTurn): string {
+  return derivedId("turn", kind, key);
 }
 
 /** Codes tried against one challenge, and by its account within a window. */
@@ -144,6 +149,29 @@ export class SignInAttemptsModel extends BasicDataModel(
   }
 
   /**
+   * Claims the warning that the account's two-factor codes are refused, unless
+   * one was claimed since `since`. The id derives from `oldestTry`, so of two
+   * requests that see the same tries only one insert wins.
+   *
+   * @returns Whether this caller claimed it and should notify
+   */
+  async claimTwoFactorAlert(
+    userId: string,
+    oldestTry: string,
+    since: Date,
+    now: Date,
+  ): Promise<boolean> {
+    const claimed = this.recordedSince(userId, since, "two_factor_alerted");
+    if ((await claimed.count().run()) > 0) return false;
+    return this.insertOnce({
+      _id: derivedId("two_factor_alerted", userId, oldestTry),
+      userId,
+      kind: "two_factor_alerted",
+      createdAt: now,
+    });
+  }
+
+  /**
    * Marks a two-factor challenge used. The id derives from the challenge, so
    * when two requests complete it at once only one insert wins.
    *
@@ -216,6 +244,64 @@ export class SignInAttemptsModel extends BasicDataModel(
     });
   }
 
+  /** Id of the write whose turn it is, if any. */
+  async turnHolder(turn: AccountTurn): Promise<string | undefined> {
+    return (await this.get(turnId(turn)))?.challenge;
+  }
+
+  /**
+   * Gives `writeId` the turn, when `previous` still has it, or when no one does
+   * and `previous` is undefined.
+   *
+   * @returns Whether `writeId` has the turn
+   */
+  async takeTurn(
+    turn: AccountTurn,
+    writeId: string,
+    previous: string | undefined,
+    now: Date,
+  ): Promise<boolean> {
+    const _id = turnId(turn);
+    if (previous === undefined) {
+      try {
+        await this.table
+          .insert({
+            _id,
+            userId: "",
+            kind: "turn",
+            challenge: writeId,
+            createdAt: now,
+          })
+          .run();
+        return true;
+      } catch (error) {
+        if (!IsDuplicateKeyError(error)) throw error;
+        return false;
+      }
+    }
+    const outcome = await this.table
+      .atomicMutation(_id, {
+        type: "update",
+        revisionField: "challenge",
+        expectedRevision: previous,
+        nextRevision: writeId,
+        patch: { createdAt: now },
+      })
+      .run();
+    return outcome === "applied";
+  }
+
+  /** Ends the turn of `writeId`, unless another write took it over. */
+  async endTurn(turn: AccountTurn, writeId: string): Promise<void> {
+    await this.table
+      .atomicMutation(turnId(turn), {
+        type: "delete",
+        revisionField: "challenge",
+        expectedRevision: writeId,
+      })
+      .run();
+  }
+
   /**
    * Counts a try of `kind` against the account. Recorded before what was typed
    * is checked, so concurrent tries on several instances share one budget: the
@@ -243,12 +329,14 @@ export class SignInAttemptsModel extends BasicDataModel(
     return this.recordedSince(userId, since, kind).count().run();
   }
 
-  /** Forgets the account's tries of `kind` once the right one is given. */
+  /** Forgets the account's tries of `kind`, and the warning about them, once the right one is given. */
   async forgetAccountTries(
     userId: string,
     kind: AccountTryKind,
   ): Promise<void> {
     await this.deleteRecorded(userId, kind);
+    if (kind === "two_factor")
+      await this.deleteRecorded(userId, "two_factor_alerted");
   }
 
   async pruneBefore(userId: string, before: Date): Promise<void> {

@@ -42,8 +42,8 @@ export class UserErasure extends Table {
   @Field("string") declare name?: string;
 
   /**
-   * What else the erasure of the audit trail searches for: the addresses and
-   * names a member deleted earlier went by, which nothing tells once it began.
+   * What else the erasures search for: the addresses and names the member went
+   * by, which nothing tells once the erasures began.
    */
   @Field("any") declare knownAs?: { emails: string[]; names: string[] } | null;
 

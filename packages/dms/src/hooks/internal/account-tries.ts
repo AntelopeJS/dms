@@ -66,11 +66,11 @@ export async function warnOfTwoFactorLockout(
   now: Date,
 ): Promise<void> {
   const { limit, windowMs } = TWO_FACTOR_TRIES;
-  const oldest = await GetModel(SignInAttemptsModel).oldestTwoFactorAttempt(
-    userId,
-    new Date(now.getTime() - windowMs),
-  );
+  const attempts = GetModel(SignInAttemptsModel);
+  const since = new Date(now.getTime() - windowMs);
+  const oldest = await attempts.oldestTwoFactorAttempt(userId, since);
   if (oldest === undefined) return;
+  if (!(await attempts.claimTwoFactorAlert(userId, oldest, since, now))) return;
   await notifyTwoFactorLockout(
     userId,
     { count: limit, windowMinutes: windowMs / MS_PER_MINUTE },

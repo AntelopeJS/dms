@@ -1,6 +1,7 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   RoleModel,
   type TenantMember,
@@ -19,6 +20,7 @@ import {
   describeMemberRemoval,
   type MemberEdit,
 } from "@antelopejs/interface-dms/internal/member-changes";
+import { inMembershipEditTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import type { MemberChange } from "@antelopejs/interface-dms/hooks";
 import type { ConfirmDialogSerialized } from "@antelopejs/interface-dms/base/table-view";
 import { isSaasMode } from "@antelopejs/interface-dms/utils/saas-mode";
@@ -95,6 +97,21 @@ export async function requireMember(
   return member;
 }
 
+/** Writes `edit` between the edits of the members table, which write back the whole row they read. */
+function editMember(
+  tenantId: string,
+  memberId: string,
+  edit: MemberEdit,
+): Promise<void> {
+  return inMembershipEditTurn(
+    tenantId,
+    async () => undefined,
+    async () => {
+      await GetModel(TenantMemberModel, tenantId).update(memberId, edit);
+    },
+  );
+}
+
 /** A membership after an owner flag change, and how the flag moved. */
 export interface OwnershipChangeResult {
   member: TenantMember;
@@ -125,7 +142,7 @@ export async function setMemberOwnership(
         };
         await prepareOwnerChange(tenantId, member, isTenantOwner);
         member.isTenantOwner = isTenantOwner;
-        await GetModel(TenantMemberModel, tenantId).update(member);
+        await editMember(tenantId, member._id, { isTenantOwner });
         return { member, change, before };
       },
     };
@@ -231,11 +248,13 @@ export function memberRemovalConfirm(
  * Outside SaaS mode the platform owners are the default tenant's owners, so
  * removing the last of them would leave the platform without one. In SaaS mode
  * tenant owners are customers and platform ownership is managed separately.
+ * Removing an owner of another tenant takes nothing from the platform.
  */
 export async function assertNotLastPlatformOwnerOnDelete(
+  tenantId: string,
   targets: TenantMember[],
 ): Promise<void> {
-  if (await isSaasMode()) return;
+  if (tenantId !== DEFAULT_TENANT_ID || (await isSaasMode())) return;
   const userModel = GetModel(UserModel);
   const removedOwnerUserIds = targets
     .filter((target) => target.isTenantOwner === true)
@@ -275,7 +294,7 @@ export async function prepareMemberRemoval(
   targets: TenantMember[],
 ): Promise<void> {
   await assertTenantKeepsOwner(tenantId, targets);
-  await assertNotLastPlatformOwnerOnDelete(targets);
+  await assertNotLastPlatformOwnerOnDelete(tenantId, targets);
   const userModel = GetModel(UserModel);
   for (const target of targets) {
     await clearPlatformOwnerOnMemberRemoval(
@@ -448,7 +467,7 @@ export async function setMemberRoles(
         const before = memberAccess(member);
         if (changes.length === 0) return { before, after: before };
         await prepareOwnerChange(tenantId, before, edit.isTenantOwner);
-        await GetModel(TenantMemberModel, tenantId).update(member._id, edit);
+        await editMember(tenantId, member._id, edit);
         return { before, after: editedAccess(member, edit) };
       },
     };
@@ -535,7 +554,7 @@ export async function previewMemberRemoval(
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(userId);
   if (!member) return { removed: false, userId, wasTenantOwner: false };
   await assertTenantKeepsOwner(tenantId, [member]);
-  await assertNotLastPlatformOwnerOnDelete([member]);
+  await assertNotLastPlatformOwnerOnDelete(tenantId, [member]);
   await assertTenantOpen(tenantId);
   return {
     removed: true,

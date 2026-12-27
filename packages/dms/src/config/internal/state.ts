@@ -317,7 +317,7 @@ const DEFAULT_PROVISIONING_LEASE: ProvisioningLeaseConfig = {
 };
 
 export function getProvisioningLeaseConfig(): ProvisioningLeaseConfig {
-  return { ...DEFAULT_PROVISIONING_LEASE, ...globalConfig.provisioningLease };
+  return defu(globalConfig.provisioningLease, DEFAULT_PROVISIONING_LEASE);
 }
 
 /** `undefined` drops the dev override, back to the configured origin. */

@@ -1,7 +1,8 @@
 import { answerOncePerRequest } from "./request-access";
-import type {
-  PermissionsResolverContext,
-  PermissionsResolverInfo,
+import {
+  internal as interfaceInternal,
+  type PermissionsResolverContext,
+  type PermissionsResolverInfo,
 } from "@antelopejs/interface-dms/permissions-resolver";
 
 const resolvers: PermissionsResolverInfo[] = [];
@@ -18,7 +19,9 @@ export namespace internal {
       resolvers.sort((a, b) => a.order - b.order);
     },
     unregister: (info: PermissionsResolverInfo): void => {
-      const index = resolvers.findIndex((r) => r.id === info.id);
+      const index = resolvers.findIndex((resolver) =>
+        interfaceInternal.resolverIdentity.isSame(resolver, info),
+      );
       if (index >= 0) resolvers.splice(index, 1);
     },
   };
@@ -31,7 +34,7 @@ async function runResolvers(
   context: PermissionsResolverContext,
 ): Promise<Set<string>> {
   let current = basePermissions;
-  for (const resolver of resolvers) {
+  for (const resolver of resolvers.slice()) {
     current = await resolver.resolver(userId, tenantId, current, context);
   }
   return current;

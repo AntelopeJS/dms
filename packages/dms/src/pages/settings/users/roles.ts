@@ -43,6 +43,7 @@ import {
   HasPermission,
 } from "@antelopejs/interface-dms/permissions";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import {
   type PermissionPreviewGrants,
   type PermissionPreviewPage,
@@ -65,6 +66,7 @@ import type {
 } from "./role-editor";
 import {
   assertGrantable,
+  assertNameAvailable,
   createRole,
   duplicateRole,
   listRoleHolderIds,
@@ -147,18 +149,36 @@ async function assertTableGrant(
   );
 }
 
+/** Refuses a write through the roles table routes that takes another role's name. */
+async function assertTableName(
+  ctx: RequestContext,
+  { name }: RoleRow,
+  current: RoleRow = {},
+): Promise<void> {
+  if (!isString(name)) return;
+  await assertNameAvailable(
+    getRequestTenantId(ctx),
+    name,
+    isString(current._id) ? current._id : undefined,
+  );
+}
+
 /** A role row or a write to one, as the table routes hand it to a guard. */
 type RoleRow = Record<string, JsonValue | undefined>;
 
 rolesMeta.setControllerGuards({
-  new: (ctx, { body }: { body: RoleRow }) =>
-    assertTableGrant(ctx, parsePermissionList(body.permissions)),
-  edit: (ctx, { body, current }: { body: RoleRow; current: RoleRow }) =>
-    assertTableGrant(
+  new: async (ctx, { body }: { body: RoleRow }) => {
+    await assertTableGrant(ctx, parsePermissionList(body.permissions));
+    await assertTableName(ctx, body);
+  },
+  edit: async (ctx, { body, current }: { body: RoleRow; current: RoleRow }) => {
+    await assertTableGrant(
       ctx,
       parsePermissionList(body.permissions),
       parsePermissionList(current.permissions),
-    ),
+    );
+    await assertTableName(ctx, body, current);
+  },
   delete: async (ctx, { ids, values }) =>
     prepareRoleDeletion(
       getRequestTenantId(ctx),

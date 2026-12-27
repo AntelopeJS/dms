@@ -13,6 +13,7 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { getAuthConfig } from "../../config";
 import { generateAuthKey } from "../../utils";
+import { inAddressTurn } from "../../db";
 import type { ClientOrigin } from "../../utils";
 import { rememberSignInDevice } from "../../hooks";
 import { authSchema } from "../../validation";
@@ -67,8 +68,7 @@ interface SignupAccount {
 
 /**
  * The row a signup writes, its password already hashed off the event loop.
- * Hashing comes before the e-mail check, so that check and the write stay
- * back to back and a second signup for the same address still finds the row.
+ * Hashing comes before the turn of the address, which it would hold for longer.
  */
 async function signupRow({
   name,
@@ -173,12 +173,13 @@ export async function signup(
     lang,
     invite: existingInvite,
   });
-  const existingUser = await resolveOverwritableAccount(
-    userModel,
-    email,
-    existingInvite,
+  const user = await inAddressTurn(email, async () =>
+    upsertSignupUser(
+      userModel,
+      await resolveOverwritableAccount(userModel, email, existingInvite),
+      row,
+    ),
   );
-  const user = await upsertSignupUser(userModel, existingUser, row);
 
   await consumeInvite(userModel, user._id, resolvedInvite);
 

@@ -15,9 +15,11 @@ const HTTP_UNAUTHORIZED = 401;
 
 /**
  * Trades a session handoff token for a fresh token pair of its session. The
- * handoff sits in the session's refresh slot, so the trade rotates it out and
- * the same token buys nothing twice. Like a refresh, it is refused with 403
- * once the user no longer belongs to the session's workspace.
+ * handoff sits in the session's refresh slot, so the trade rotates it out: the
+ * same token gets the same refresh token again for the 15 seconds
+ * `SessionModel.rotateRefreshToken` gives a rotation, and ends the session
+ * after that. Like a refresh, it is refused with 403 once the user no longer
+ * belongs to the session's workspace.
  *
  * @param sessionModel Sessions model
  * @param body `{ token }`

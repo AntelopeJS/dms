@@ -5,7 +5,7 @@ import {
   UserExternalIdentityModel,
   type UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { SystemStateModel } from "../../../db";
+import { hasFirstAdmin, inAddressTurn, SystemStateModel } from "../../../db";
 import { generateAuthKey } from "../../../utils";
 import { takeOverUnvalidatedAccount } from "../unvalidated-account";
 import type { OAuthPolicy } from "./config";
@@ -86,14 +86,13 @@ export async function claimUnvalidatedAccount(
 
 /**
  * Whether the platform has its owner: the onboarding register marked it
- * onboarded, or an owner row exists. The register creates the owner only while
- * no user exists, so an account created before it would leave the platform
- * with no owner.
+ * onboarded, or gave the first admin their membership. The register creates
+ * the owner only while no user exists, so an account created before it would
+ * leave the platform with no owner.
  */
-async function hasPlatformOwner(userModel: UserModel): Promise<boolean> {
+async function hasPlatformOwner(): Promise<boolean> {
   const systemState = await GetModel(SystemStateModel).getConfig();
-  if (systemState?.has_onboarded) return true;
-  return (await userModel.countOwnersExcluding([])) > 0;
+  return systemState?.has_onboarded === true || hasFirstAdmin();
 }
 
 async function createOAuthUser(
@@ -103,7 +102,7 @@ async function createOAuthUser(
   language: string,
 ): Promise<User> {
   assert(
-    await hasPlatformOwner(userModel),
+    await hasPlatformOwner(),
     HTTP_FORBIDDEN,
     PLATFORM_NOT_ONBOARDED_MESSAGE,
   );
@@ -193,13 +192,23 @@ export async function resolveOAuthUser(
   userModel: UserModel,
   request: OAuthResolutionRequest,
 ): Promise<ResolvedOAuthUser> {
-  const { identity } = request;
   const linkedUser = await findUserByIdentity(
     userModel,
     request.provider,
-    identity.providerAccountId,
+    request.identity.providerAccountId,
   );
+  if (linkedUser) return resolveAccount(userModel, request, linkedUser);
+  return inAddressTurn(request.identity.email, () =>
+    resolveAccount(userModel, request),
+  );
+}
 
+async function resolveAccount(
+  userModel: UserModel,
+  request: OAuthResolutionRequest,
+  linkedUser?: User,
+): Promise<ResolvedOAuthUser> {
+  const { identity } = request;
   const email = identity.email.toLowerCase();
   const sameEmailUser = linkedUser
     ? undefined

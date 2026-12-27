@@ -20,14 +20,12 @@ import {
   renderedEmails,
 } from "../../helpers/emails";
 import { createClient } from "../../helpers/http";
-import { parseBody } from "../../helpers/parse-body";
 import {
   allowNextEmailCode,
+  enableTotp,
   lastEmailedCode,
   lockoutNotifications,
-  MethodEnabledBody,
   signIn,
-  sleep,
   storedUser,
   tryWrongCodes,
   TWO_FACTOR,
@@ -43,64 +41,9 @@ const HTTP_INTERNAL_ERROR = 500;
 const ATTEMPTS_PER_CHALLENGE = 5;
 const TOTP_STEP_MS = 30 * 1000;
 
-const TOTP_SAFE_MARGIN_MS = 3 * 1000;
-
-const TOTP_BOUNDARY_OVERSHOOT_MS = 50;
 const ATTEMPTS_PER_ACCOUNT = 10;
 const TEST_TIMEOUT_MS = 20 * 1000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-
-const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const BASE32_BITS = 5;
-const BYTE_BITS = 8;
-
-/** The key an authenticator app reads from the base32 `manualKey` it is typed. */
-function keyOfManualKey(manualKey: string): string {
-  const bits = Array.from({ length: manualKey.length }, (_, at) =>
-    BASE32_ALPHABET.indexOf(manualKey.charAt(at))
-      .toString(2)
-      .padStart(BASE32_BITS, "0"),
-  ).join("");
-  const bytes: number[] = [];
-  for (let at = 0; at + BYTE_BITS <= bits.length; at += BYTE_BITS) {
-    bytes.push(Number.parseInt(bits.slice(at, at + BYTE_BITS), 2));
-  }
-  return Buffer.from(bytes).toString("utf8");
-}
-
-async function currentTotpCode(secret: string): Promise<string> {
-  const leftInStep = TOTP_STEP_MS - (Date.now() % TOTP_STEP_MS);
-  if (leftInStep < TOTP_SAFE_MARGIN_MS) {
-    await sleep(leftInStep + TOTP_BOUNDARY_OVERSHOOT_MS);
-  }
-  return generateCode(secret, totpStepAt(Date.now()));
-}
-
-interface EnabledTotp {
-  secret: string;
-  code: string;
-  backupCodes: string[];
-}
-
-async function enableTotp(
-  client: AxiosInstance,
-  user: RegisteredUser,
-): Promise<EnabledTotp> {
-  const setup = await client.post<{ manualKey: string }>(
-    `${TWO_FACTOR}/enable-totp`,
-    {
-      currentPassword: user.password,
-    },
-  );
-  expect(setup.status, JSON.stringify(setup.data)).to.equal(HTTP_OK);
-  const secret = keyOfManualKey(setup.data.manualKey);
-  const code = await currentTotpCode(secret);
-  const confirmed = await client.post(`${TWO_FACTOR}/confirm-totp`, { code });
-  expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
-  const { backupCodes } = parseBody(MethodEnabledBody, confirmed);
-  if (!backupCodes) throw new Error("Confirming TOTP issued no backup codes");
-  return { secret, code, backupCodes };
-}
 
 const emailedCodeCount = (): number =>
   renderedEmails.filter((email) => email.template === TWO_FACTOR_EMAIL_TEMPLATE)

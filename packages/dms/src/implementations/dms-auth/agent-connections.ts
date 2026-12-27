@@ -69,7 +69,7 @@ export interface IssuedAgentTokens {
 export interface AgentRefreshRequest {
   refreshToken: string;
   clientId: string;
-  /** The scope the client asks for, which may only narrow the connection's. */
+  /** The scope the client asks for this access token, never wider than the connection's. */
   scope?: MemberTokenScope;
 }
 
@@ -210,8 +210,9 @@ async function memberStillHolds(
 /**
  * Rotates a connection's refresh token and issues a new access token, at the
  * scope the member holds now, never wider than the connection's or than the
- * client asks. A refresh token the connection already replaced revokes the
- * connection, as OAuth 2.1 asks of a public client's replayed refresh token.
+ * client asks, which narrows that access token alone. A refresh token the
+ * connection already replaced revokes the connection, as OAuth 2.1 asks of a
+ * public client's replayed refresh token.
  *
  * @returns The new tokens, or `undefined` for a refresh token that does not hold
  */
@@ -238,18 +239,19 @@ export async function refreshAgentConnection(
   if (presentedHash !== connection.refreshTokenHash) return undefined;
   const user = await memberStillHolds(connection);
   if (!user) return undefined;
-  const scope = await grantableScope(
+  const held = await grantableScope(
     user,
     connection.tenantId,
-    narrowerScope(connection.scope, request.scope),
+    connection.scope,
   );
+  const scope = narrowerScope(held, request.scope);
   const refreshToken = newRefreshToken(connectionId);
   const rotated = await GetModel(AgentConnectionModel).rotateRefreshToken(
     connectionId,
     {
       presentedHash,
       nextHash: hashOf(refreshToken),
-      scope,
+      scope: held,
       now,
       expiresAt: new Date(now.getTime() + AGENT_CONNECTION_IDLE_TTL_MS),
     },

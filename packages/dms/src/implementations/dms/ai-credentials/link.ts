@@ -86,26 +86,21 @@ export async function linkClaude(
 export async function startCodexSignIn(
   userId: string,
 ): Promise<{ url: string }> {
-  const current = await model().find(userId);
-  const live = openPending(current);
-  if (
-    live !== undefined &&
-    (current?.pendingExpiresAt?.getTime() ?? 0) - Date.now() > SIGN_IN_REUSE_MS
-  ) {
-    return { url: authorizationUrl(live.state, live.verifier) };
-  }
   const { url, state, verifier } = createAuthorization();
   const pending = {
     pending: encryptPayload(PendingPayloadSchema, { state, verifier }),
     pendingExpiresAt: new Date(Date.now() + SIGN_IN_TTL_MS),
   };
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
-    const existing = await model().find(userId);
-    if (existing === undefined) {
-      await model().save(userId, pending);
-      return { url };
-    }
-    if (await model().compareAndSet(existing, pending)) return { url };
+    const current = await model().find(userId);
+    const live = openPending(current);
+    const liveMs = (current?.pendingExpiresAt?.getTime() ?? 0) - Date.now();
+    if (live !== undefined && liveMs > SIGN_IN_REUSE_MS)
+      return { url: authorizationUrl(live.state, live.verifier) };
+    const isStored = current
+      ? await model().compareAndSet(current, pending)
+      : await model().insertIfNone(userId, pending);
+    if (isStored) return { url };
   }
   throw new Error(
     "The sign-in could not be stored: the credential kept changing.",

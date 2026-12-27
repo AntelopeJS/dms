@@ -1,5 +1,11 @@
+import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import {
+  Hook,
+  RegisterHook,
+  UnregisterHook,
+} from "@antelopejs/interface-dms/hooks";
 import { assert, expect } from "chai";
 import { z } from "zod";
 import { captureWarnings } from "../helpers/logging";
@@ -12,6 +18,7 @@ import { parseBody } from "../helpers/parse-body";
 const REGISTER_PATH = "/api/onboarding/register";
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
+const HTTP_PAYMENT_REQUIRED = 402;
 const HTTP_FORBIDDEN = 403;
 const SETUP_TOKEN = "a-setup-token-of-24-chars";
 const ENV_SETUP_TOKEN = "an-env-setup-token-0123456789";
@@ -86,6 +93,24 @@ describe("[integration] onboarding setup token", () => {
       undefined,
     );
     expect(await hasOnboarded()).to.equal(true);
+  });
+
+  it("lets the admin register again after a module refused them (fails when the refused account stays)", async () => {
+    const refuses = () => {
+      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "$saas.refusals.locked");
+    };
+    RegisterHook(Hook.MEMBER_BEING_ADDED, refuses);
+    try {
+      const refused = await register({ setupToken: SETUP_TOKEN });
+      expect(refused.status).to.equal(HTTP_PAYMENT_REQUIRED);
+    } finally {
+      UnregisterHook(Hook.MEMBER_BEING_ADDED, refuses);
+    }
+    expect(await userCount()).to.equal(0);
+    expect(await hasOnboarded()).to.equal(false);
+
+    const response = await register({ setupToken: SETUP_TOKEN });
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
   });
 
   it("refuses a second registration with error.admin_already_set", async () => {

@@ -30,6 +30,7 @@ const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
+const HTTP_CONFLICT = 409;
 const ID_LENGTH = 256;
 const ROLE_PERMISSIONS = 5000;
 
@@ -229,4 +230,37 @@ describe("[integration] the permissions a role is saved with", () => {
       expect(await statusOf([...ids, "x"])).to.equal(HTTP_BAD_REQUEST);
     });
   }
+});
+
+describe("[integration] role names in the roles table", () => {
+  let owner: AxiosInstance;
+  let editor: string;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    owner = authorizedClient((await registerUser({ owner: true })).accessToken);
+    const roles = GetModel(RoleModel, DEFAULT_TENANT_ID);
+    [editor] = await roles.insert([
+      { name: "Editor", permissions: [] },
+      { name: "Reader", permissions: [] },
+    ]);
+  });
+
+  const rename = (name: string) =>
+    owner.put(`${ROLES_TABLE}/edit`, { name }, { params: { id: editor } });
+
+  it("refuses the name of another role, as the roles editor does (fails when only the editor checks it)", async () => {
+    const added = await owner.post(`${ROLES_TABLE}/new`, {
+      name: "Reader",
+      permissions: [],
+    });
+
+    expect(added.status).to.equal(HTTP_CONFLICT);
+    expect((await rename("Reader")).status).to.equal(HTTP_CONFLICT);
+  });
+
+  it("lets a role keep its own name (fails when the role itself counts as another)", async () => {
+    const kept = await rename("Editor");
+    expect(kept.status, JSON.stringify(kept.data)).to.equal(HTTP_OK);
+  });
 });

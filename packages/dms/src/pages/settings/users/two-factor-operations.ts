@@ -6,15 +6,16 @@ import {
   notifyTwoFactorDisabled,
   notifyTwoFactorEnabled,
   acceptEmailCode,
-  acceptTotpCode,
   assertEmailCodeNotRateLimited,
   isEmailCodeExpired,
+  matchingTotpStep,
   sendNewEmailCode,
   type TwoFactorMethod,
   type UserChanges,
   verifyTwoFactorCode,
   writeUser,
 } from "../../../utils";
+import { inTwoFactorTurn } from "../../../db";
 import { authSchema, securitySchema } from "../../../validation";
 import {
   assertSecondFactor,
@@ -165,8 +166,35 @@ function issueBackupCodes(): Required<IssuedBackupCodes> {
   };
 }
 
-/** The first method, or a user left without codes, gets a fresh set. */
-function enableMethod(user: User, method: TwoFactorMethod): IssuedBackupCodes {
+/** The account as stored, read again inside the turn that changes its methods. */
+async function storedUser(userModel: UserModel, user: User): Promise<User> {
+  const stored = await userModel.get(user._id);
+  assert(stored, HTTP_UNAUTHORIZED, "error.session_expired");
+  return stored;
+}
+
+/** Turns a method on. The first one, or a user left without codes, gets a fresh set. */
+async function enableMethod(
+  userModel: UserModel,
+  user: User,
+  method: TwoFactorMethod,
+  enrolled: UserChanges = {},
+): Promise<string[] | undefined> {
+  const issued = await inTwoFactorTurn(user._id, async () => {
+    const enabling = methodEnabledFor(
+      await storedUser(userModel, user),
+      method,
+    );
+    await writeUser(userModel, user, { ...enabling.changes, ...enrolled });
+    return enabling;
+  });
+  return issued.backupCodes;
+}
+
+function methodEnabledFor(
+  user: User,
+  method: TwoFactorMethod,
+): IssuedBackupCodes {
   const twoFactorMethods = [...new Set([...methodsOf(user), method])];
   const isFirstMethod = twoFactorMethods.length === 1;
   const hasNoCodes = (user.twoFactorBackupCodes || []).length === 0;
@@ -194,16 +222,13 @@ export async function confirmTotpSetup(
   userModel: UserModel,
 ): Promise<MethodEnabledResult> {
   const { code } = body;
-  assert(user.twoFactorPendingSecret, HTTP_BAD_REQUEST, "error.totp_not_setup");
-  assert(
-    await acceptTotpCode(userModel, user, user.twoFactorPendingSecret, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
-  );
-  const { backupCodes, changes } = enableMethod(user, "totp");
-  await writeUser(userModel, user, {
-    ...changes,
-    twoFactorSecret: user.twoFactorPendingSecret,
+  const { twoFactorPendingSecret: secret } = user;
+  assert(secret, HTTP_BAD_REQUEST, "error.totp_not_setup");
+  const step = matchingTotpStep(secret, code);
+  assert(step !== undefined, HTTP_UNAUTHORIZED, "error.invalid_2fa_code");
+  const backupCodes = await enableMethod(userModel, user, "totp", {
+    twoFactorSecret: secret,
+    twoFactorTotpLastStep: step,
   });
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "totp"),
@@ -258,8 +283,7 @@ export async function confirmEmailSetup(
     "error.2fa_code_expired",
   );
   await assertSecondFactor(user, () => acceptEmailCode(userModel, user, code));
-  const { backupCodes, changes } = enableMethod(user, "email");
-  await writeUser(userModel, user, changes);
+  const backupCodes = await enableMethod(userModel, user, "email");
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "email"),
     "two-factor enabled notification",
@@ -292,11 +316,14 @@ export async function disableTwoFactorMethod(
   await assertSecondFactor(user, () =>
     verifyTwoFactorCode(userModel, user, method, code),
   );
-  const methods = methodsOf(user).filter((entry) => entry !== method);
-  await writeUser(userModel, user, {
-    ...(methods.length === 0 && NO_TWO_FACTOR),
-    ...(method === "totp" && { twoFactorSecret: null }),
-    twoFactorMethods: methods,
+  await inTwoFactorTurn(user._id, async () => {
+    const enabled = methodsOf(await storedUser(userModel, user));
+    const methods = enabled.filter((entry) => entry !== method);
+    await writeUser(userModel, user, {
+      ...(methods.length === 0 && NO_TWO_FACTOR),
+      ...(method === "totp" && { twoFactorSecret: null }),
+      twoFactorMethods: methods,
+    });
   });
   fireAndForget(
     notifyTwoFactorDisabled(user._id, method),

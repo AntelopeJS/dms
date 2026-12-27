@@ -3,6 +3,7 @@ import {
   MILLISECONDS_PER_HOUR,
   MILLISECONDS_PER_MINUTE,
 } from "@antelopejs/interface-dms/utils/internal/time";
+import { defu } from "defu";
 import { getConfig } from "./internal/state";
 import type { UserErasureConfig } from "./internal/user-erasure-config";
 
@@ -17,5 +18,5 @@ const DEFAULT_USER_ERASURE: UserErasureConfig = {
 };
 
 export function getUserErasureConfig(): UserErasureConfig {
-  return { ...DEFAULT_USER_ERASURE, ...getConfig().userErasure };
+  return defu(getConfig().userErasure, DEFAULT_USER_ERASURE);
 }

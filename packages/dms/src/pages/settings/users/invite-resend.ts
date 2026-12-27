@@ -6,6 +6,7 @@ import {
   reissueUserInvite,
 } from "@antelopejs/interface-dms/invites";
 import { deliverTenantInviteEmail } from "@antelopejs/interface-dms/internal/invites";
+import { inMembershipEditTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import { getClientBaseUrl } from "../../../config";
 import { buildAdminInviteSignupLink } from "../../../utils";
 import {
@@ -44,6 +45,38 @@ async function loadPendingInvite(
   return invite;
 }
 
+interface ReissueOptions {
+  callerEmailsLink?: boolean;
+  /** Throws to refuse the invitation as stored. */
+  check: (invite: UserInvite) => void;
+}
+
+/** Reissues the invitation as stored: no edit lands between its read and its replacement. */
+function reissuePendingInvite(
+  tenantId: string,
+  inviteId: string,
+  inviter: InviteResender | undefined,
+  { callerEmailsLink, check }: ReissueOptions,
+): Promise<{ invite: UserInvite; token: string }> {
+  return inMembershipEditTurn(
+    tenantId,
+    async () => {
+      const invite = await loadPendingInvite(tenantId, inviteId);
+      check(invite);
+      return invite;
+    },
+    async (invite) => {
+      const { token } = await reissueUserInvite(
+        tenantId,
+        invite,
+        inviter?.userId,
+        { callerEmailsLink, senderPermission: inviter?.permissionId },
+      );
+      return { invite, token };
+    },
+  );
+}
+
 /**
  * Reissues a pending invitation with a fresh token and emails the new link,
  * waiting for the email so the inviter learns when it did not leave. The
@@ -57,16 +90,20 @@ export async function resendPendingInvite(
   inviteId: string,
   inviter?: InviteResender,
 ): Promise<InviteEmailOutcome> {
-  const invite = await loadPendingInvite(tenantId, inviteId);
-  assert(
-    !inviter?.userId || takeInviteEmail(inviter.userId, invite.email),
-    HTTP_TOO_MANY_REQUESTS,
-    TOO_MANY_INVITE_EMAILS,
+  const { invite, token } = await reissuePendingInvite(
+    tenantId,
+    inviteId,
+    inviter,
+    {
+      callerEmailsLink: true,
+      check: ({ email }) =>
+        assert(
+          !inviter?.userId || takeInviteEmail(inviter.userId, email),
+          HTTP_TOO_MANY_REQUESTS,
+          TOO_MANY_INVITE_EMAILS,
+        ),
+    },
   );
-  const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
-    callerEmailsLink: true,
-    senderPermission: inviter?.permissionId,
-  });
 
   const emailDelivery = await deliverTenantInviteEmail({
     tenantId,
@@ -91,15 +128,19 @@ export async function copyInviteLink(
   inviteId: string,
   inviter?: Omit<InviteResender, "name">,
 ): Promise<InviteLinkResponse> {
-  const invite = await loadPendingInvite(tenantId, inviteId);
-  assert(
-    new Date(invite.expiresAt) > new Date(),
-    HTTP_GONE,
-    "$page.settings.invites.error.expired",
+  const { invite, token } = await reissuePendingInvite(
+    tenantId,
+    inviteId,
+    inviter,
+    {
+      check: ({ expiresAt }) =>
+        assert(
+          new Date(expiresAt) > new Date(),
+          HTTP_GONE,
+          "$page.settings.invites.error.expired",
+        ),
+    },
   );
-  const { token } = await reissueUserInvite(tenantId, invite, inviter?.userId, {
-    senderPermission: inviter?.permissionId,
-  });
   const url = buildAdminInviteSignupLink(getClientBaseUrl() ?? "", {
     email: invite.email,
     token,

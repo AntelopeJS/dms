@@ -28,7 +28,10 @@ import type {
   PageLayout,
 } from "@antelopejs/interface-dms/page";
 import { withSharedAccessChecks } from "../request-access";
-import { assertPageSessionAccepted } from "../stale-session";
+import {
+  assertBearerAccepted,
+  assertPageSessionAccepted,
+} from "../stale-session";
 import { queryText } from "../../../utils";
 import { resolveUserPermissions, buildAccessContext } from "./access";
 import type {
@@ -204,7 +207,10 @@ export class DMSController extends Controller("/dms") {
     ] satisfies PageResponsePayloadArguments;
     const serve = async () => {
       const standIn = await buildHomepageStandIn(...request);
-      if (standIn) return standIn;
+      if (standIn) {
+        if (!user) await assertBearerAccepted(this.authorization);
+        return standIn;
+      }
       const payload = await buildPagePayload(...request);
       await assertPageSessionAccepted(payload, !!user, this.authorization);
       return payload;

@@ -173,6 +173,9 @@ const CODECS = {
   relation: choiceCodec,
   cascader_relation: choiceCodec,
   address: jsonCodec,
+  tags: jsonCodec,
+  array: jsonCodec,
+  key_value: jsonCodec,
   file: jsonCodec,
   image: jsonCodec,
 } satisfies Record<string, CellCodec>;

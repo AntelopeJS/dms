@@ -11,7 +11,7 @@ import type {
   ReadScope,
   RoleSendOptions,
 } from "./types";
-import { RegistrationIdentity } from "../page/internal/registry";
+import { RegistrationIdentity } from "../internal/registration-identity";
 
 /**
  * @internal

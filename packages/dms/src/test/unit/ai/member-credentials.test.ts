@@ -277,6 +277,19 @@ describe("[unit] member AI credentials: Codex sign-in", () => {
   });
 });
 
+describe("[unit] member AI credentials: Codex sign-ins started at once", () => {
+  unlinkAfterEach();
+
+  it("hands two pages that start at once the same address (fails when each stores its own sign-in)", async () => {
+    const [first, second] = await Promise.all([
+      startCodexSignIn(USER),
+      startCodexSignIn(USER),
+    ]);
+
+    expect(second.url).to.equal(first.url);
+  });
+});
+
 describe("[unit] member AI credentials: Codex refresh", () => {
   unlinkAfterEach();
 

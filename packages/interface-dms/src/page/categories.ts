@@ -1,5 +1,6 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { RegisteringProxy } from "@antelopejs/interface-core";
+import type { RegistrationIdentity } from "../internal/registration-identity";
 import { registrationOwners } from "../internal/registration-owner";
 import {
   categoryIdentity,
@@ -7,7 +8,6 @@ import {
   moduleIdentity,
   pageExtensionIdentity,
   pageIdentity,
-  type RegistrationIdentity,
   capturePageExtensionContext,
 } from "./internal/registry";
 import type {

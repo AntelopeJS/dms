@@ -27,11 +27,7 @@ import {
 } from "./constraints";
 import { holdsOtherContent } from "./file-content";
 import { isFileNotFoundError } from "./file-not-found";
-import {
-  type AttachmentReference,
-  collectAttachments,
-  containsAttachment,
-} from "./fields";
+import { type AttachmentReference, collectAttachments } from "./fields";
 import {
   attachmentId,
   denyAttachment,
@@ -85,6 +81,11 @@ async function assertUploadedContent(
     });
 }
 
+/** The stored file a reference names, whichever field holds it. */
+function idOf({ key, field }: AttachmentReference): string {
+  return attachmentId(key, field.storage);
+}
+
 /**
  * Marks as shared each submitted file that was saved before and that this document did not hold,
  * such as one a duplicated row copies. {@link cleanRemoved} then keeps it, whichever document
@@ -94,8 +95,6 @@ async function shareTakenFiles(
   { fields, before }: AttachmentSaveRequest,
   submitted: AttachmentReference[],
 ): Promise<void> {
-  const idOf = ({ key, field }: AttachmentReference) =>
-    attachmentId(key, field.storage);
   const own = new Set(collectAttachments(fields, before).map(idOf));
   for (const ref of submitted.filter((item) => !own.has(idOf(item)))) {
     const isNew =
@@ -200,10 +199,10 @@ async function cleanRemoved(
   request: AttachmentSaveRequest,
   document: AttachmentSaveResult<unknown>["document"],
 ) {
-  const after = collectAttachments(request.fields, document);
+  const kept = new Set(collectAttachments(request.fields, document).map(idOf));
   for (const ref of collectAttachments(request.fields, request.before)) {
     try {
-      if (containsAttachment(after, ref)) continue;
+      if (kept.has(idOf(ref))) continue;
       const attachment = await findAttachment(ref.key, ref.field.storage);
       if (!attachment || attachment.shared) continue;
       await DeleteFile(ref.key, ref.field.storage);

@@ -2,6 +2,7 @@ import {
   InterfaceFunction,
   RegisteringProxy,
 } from "@antelopejs/interface-core";
+import { RegistrationIdentity } from "./internal/registration-identity";
 
 /**
  * A role preview a resolver call computes the set for (Settings › Roles ›
@@ -51,6 +52,10 @@ export namespace internal {
   export const RegisterPermissionsResolver = new RegisteringProxy<
     (info: PermissionsResolverInfo) => void
   >();
+
+  /** Tells the resolver a module unloads from the one that replaced it under its id. */
+  export const resolverIdentity =
+    new RegistrationIdentity<PermissionsResolverInfo>("permissions-resolver");
 }
 
 /**
@@ -78,6 +83,7 @@ export namespace internal {
 export function RegisterPermissionsResolver(
   info: PermissionsResolverInfo,
 ): void {
+  internal.resolverIdentity.stamp(info);
   internal.RegisterPermissionsResolver.register(info);
 }
 

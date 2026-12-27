@@ -2,6 +2,7 @@ import { assert } from "@antelopejs/interface-api-util";
 import { z } from "zod";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { LOGIN_PROVIDER_LABELS } from "../../../utils";
+import { requestProviderJson } from "./provider-request";
 
 const HTTP_BAD_GATEWAY = 502;
 const PROVIDER_UNREACHABLE_MESSAGE = "error.oauth.provider_unreachable";
@@ -102,18 +103,18 @@ async function fetchProviderJson<T>(
   failureMessage: string,
   schema: z.ZodType<T, unknown>,
 ): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: "application/json",
-      ...headers,
+  return requestProviderJson(
+    url,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+        ...headers,
+      },
     },
-  });
-
-  assert(response.ok, HTTP_BAD_GATEWAY, failureMessage);
-  const answer = schema.safeParse(await response.json());
-  assert(answer.success, HTTP_BAD_GATEWAY, failureMessage);
-  return answer.data;
+    schema,
+    failureMessage,
+  );
 }
 
 async function fetchGithubIdentity(

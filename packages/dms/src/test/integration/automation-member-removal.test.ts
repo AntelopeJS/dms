@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { UserInviteModel } from "@antelopejs/interface-dms/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { TenantModel, UserInviteModel } from "@antelopejs/interface-dms/db";
 import { Hook } from "@antelopejs/interface-dms/hooks";
 import {
   completeInviteResolution,
@@ -124,13 +125,12 @@ describe("[integration] automation action dms.cancel-invite", () => {
 
 function removeMember(
   userId: string,
-  options: { dryRun?: boolean; procedureId?: string } = {},
+  {
+    tenantId = TENANT,
+    ...options
+  }: { dryRun?: boolean; procedureId?: string; tenantId?: string } = {},
 ) {
-  return runAction(
-    REMOVE_MEMBER_ACTION_ID,
-    { tenantId: TENANT, userId },
-    options,
-  );
+  return runAction(REMOVE_MEMBER_ACTION_ID, { tenantId, userId }, options);
 }
 
 describe("[integration] automation action dms.remove-member", () => {
@@ -208,11 +208,16 @@ describe("[integration] automation action dms.remove-member", () => {
 
   it("refuses to remove the last platform owner outside SaaS mode", async () => {
     const platformOwner = await insertUser("platform@test.local", true);
-    await addMember(TENANT, platformOwner, [], true);
-    expect(await stepFailure(removeMember(platformOwner))).to.contain(
-      "without an owner",
-    );
-    expect(await storedMember(platformOwner)).to.not.equal(undefined);
+    const tenantId = DEFAULT_TENANT_ID;
+    await GetModel(TenantModel)
+      .table.insert({ _id: tenantId, name: "Default" })
+      .run();
+    await addMember(tenantId, platformOwner, [], true);
+    await addMember(tenantId, tenants.owner, [], true);
+    expect(
+      await stepFailure(removeMember(platformOwner, { tenantId })),
+    ).to.contain("without an owner");
+    expect(await storedMember(platformOwner, tenantId)).to.not.equal(undefined);
   });
 
   it("keeps the row when a veto refuses, and in a test run, which fires nothing", async () => {

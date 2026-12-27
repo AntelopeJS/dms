@@ -18,6 +18,7 @@ import {
   NotifyInviteExtensionUpdates,
   ReadInviteExtensionFields,
 } from "@antelopejs/interface-dms/invite-extensions/internal/edit";
+import { inMembershipEditTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { TableViewRoutes } from "@antelopejs/interface-dms/base";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
@@ -83,15 +84,24 @@ async function editAdmittedPendingInvite(
   body: Validation.RequestBody,
   writeRow: () => Promise<void>,
 ): Promise<void> {
-  const invite = await loadPendingInvite(tenantId, inviteId);
-  const edits = CollectInviteExtensionEdits(body, invite.extensions);
-
-  await writeRow();
-  if (Object.keys(edits).length === 0) return;
-
-  await GetModel(UserInviteModel, tenantId).update(inviteId, {
-    extensions: { ...invite.extensions, ...edits },
-  });
+  const { invite, edits } = await inMembershipEditTurn(
+    tenantId,
+    async () => {
+      const pending = await loadPendingInvite(tenantId, inviteId);
+      return {
+        invite: pending,
+        edits: CollectInviteExtensionEdits(body, pending.extensions),
+      };
+    },
+    async (read) => {
+      await writeRow();
+      if (Object.keys(read.edits).length > 0)
+        await GetModel(UserInviteModel, tenantId).update(inviteId, {
+          extensions: { ...read.invite.extensions, ...read.edits },
+        });
+      return read;
+    },
+  );
   await NotifyInviteExtensionUpdates(invite.extensions, edits, {
     tenantId,
     email: invite.email,

@@ -75,7 +75,7 @@ describe("[integration] onboarding register and a page load", () => {
       held.release();
       const answer = await register;
 
-      expect(pageLoad.data).to.deep.equal({ has_onboarded: true });
+      expect(pageLoad.data).to.deep.equal({ has_onboarded: false });
       expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
       const state = await GetModel(SystemStateModel).getConfig();
       assert.isDefined(state, "the system state row");
