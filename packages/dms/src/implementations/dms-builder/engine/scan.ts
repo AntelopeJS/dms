@@ -16,6 +16,7 @@ import {
 } from "ts-morph";
 import { objectLiteralToValue, optionValue } from "./config-literal";
 import { optionMember, stringConstant } from "./constant-value";
+import { unwrapExpression } from "./expression";
 import {
   getCalleeName,
   getExtendsCall,
@@ -233,26 +234,34 @@ function writtenIn(
   return opts;
 }
 
+/** The factory call `call` makes, with the arguments its parameters stand for when a helper function makes it. */
+function factoryCall(
+  call: CallExpression,
+): { declaring: CallExpression; args: Map<string, Node> } | undefined {
+  const factory = getCalleeName(call);
+  if (!factory) return undefined;
+  if (CATEGORY_FACTORIES.has(factory)) {
+    return { declaring: call, args: new Map() };
+  }
+  const symbol = call.getExpression().getSymbol();
+  const helper = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
+  const returned = helper && returnedExpression(helper);
+  return returned && Node.isCallExpression(returned)
+    ? { declaring: returned, args: argumentsByName(call, helper) }
+    : undefined;
+}
+
 /**
  * The category a call declares: the factory's own call, or a call of a helper
  * function returning one, whose parameters stand for the arguments passed.
  */
 function categoryCall(call: CallExpression): CategoryCall | undefined {
-  let factory = getCalleeName(call);
-  let declaring = call;
-  let args = new Map<string, Node>();
-  if (!factory) return undefined;
-  if (!CATEGORY_FACTORIES.has(factory)) {
-    const symbol = call.getExpression().getSymbol();
-    const helper = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
-    const returned = helper && returnedExpression(helper);
-    if (!returned || !Node.isCallExpression(returned)) return undefined;
-    factory = getCalleeName(returned);
-    declaring = returned;
-    args = argumentsByName(call, helper);
-  }
+  const made = factoryCall(call);
+  const factory = made && getCalleeName(made.declaring);
   if (!factory || !CATEGORY_FACTORIES.has(factory)) return undefined;
-  const [idArg, optsArg] = declaring.getArguments();
+  const { declaring, args } = made;
+  const [idArg, passedOptions] = declaring.getArguments();
+  const optsArg = passedOptions && unwrapExpression(passedOptions);
   const id = stringConstant(args.get(idArg?.getText() ?? "") ?? idArg);
   if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
     return undefined;
@@ -262,6 +271,16 @@ function categoryCall(call: CallExpression): CategoryCall | undefined {
   const passed = named && args.get(named.getText());
   const parent = passed && Node.isIdentifier(passed) ? passed : named;
   return { factory, id, optionsFor, parent };
+}
+
+/** Where the name an option refers to is declared, imports followed. */
+function declarationOf(name: Identifier): Node | undefined {
+  const parent = name.getParent();
+  if (!Node.isShorthandPropertyAssignment(parent)) {
+    return name.getDefinitionNodes()[0];
+  }
+  const symbol = parent.getValueSymbol();
+  return (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
 }
 
 const reportedSkips = new Set<string>();
@@ -440,7 +459,7 @@ class SourceScanner {
   }
 
   private resolveCategoryRef(idNode: Identifier): CategoryRecord | undefined {
-    const decl = idNode.getDefinitionNodes()[0];
+    const decl = declarationOf(idNode);
     if (!decl) {
       return undefined;
     }
@@ -450,7 +469,9 @@ class SourceScanner {
     }
     const declaredIn = decl.getSourceFile();
     if (declaredIn.isInNodeModules() || declaredIn.isDeclarationFile()) {
-      return this.resolveExported(idNode.getText());
+      return this.resolveExported(
+        Node.isVariableDeclaration(decl) ? decl.getName() : idNode.getText(),
+      );
     }
     if (Node.isVariableDeclaration(decl)) {
       return this.resolveVarCategory(decl);
