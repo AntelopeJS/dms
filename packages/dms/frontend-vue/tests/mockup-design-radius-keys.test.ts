@@ -179,3 +179,19 @@ describe("a drag of the corner radius slider", () => {
     expect(runtime.design.document.tokens.base).not.toHaveProperty("ui.radius");
   });
 });
+
+describe("a radius or density preset the design refuses", () => {
+  beforeEach(() => mount());
+
+  it("lights up the preset the design still holds once the write is refused (fails when the preset picked stays lit until the design changes)", async () => {
+    runtime.design.refusal = { code: "invalid", detail: "no" };
+
+    find('[data-dms-design-density="compact"]')?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(
+      find('[data-dms-design-density="regular"]')?.getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+});

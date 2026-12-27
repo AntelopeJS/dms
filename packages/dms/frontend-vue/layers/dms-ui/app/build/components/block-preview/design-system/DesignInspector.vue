@@ -275,8 +275,8 @@ function commitVision(): void {
           :radius-px="radiusPx(document)"
           :density-percent="densityPercent(document)"
           :disabled="isLocked"
+          :write="design.apply"
           @preview="design.preview([$event])"
-          @commit="apply"
         />
         <DesignStyle
           data-dms-design-section="style"

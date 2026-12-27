@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Choice extends string">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { isSameValue, snapped } from "../../../utils/designSystemEdits";
 
 const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
@@ -7,7 +7,8 @@ const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
 /**
  * A setting as named presets and a slider over them, with the presets marked
  * on the slider's track. The preset lit is the one the slider's value equals,
- * a drag included. A preset gives the slider its value at once and
+ * a drag included, and what the setting holds again once a commit settles,
+ * written or refused. A preset gives the slider its value at once and
  * commits it. Dragging the slider previews each value without committing it,
  * and letting go commits the value let go on, snapped to the preset less than
  * one step from it, which lights that preset up. A key that moves the slider
@@ -31,17 +32,15 @@ const props = defineProps<{
   /** What the readout says of a value no preset equals. */
   customLabel: string;
   disabled: boolean;
+  /** Commits a value, and settles once it is written or refused. */
+  write: (value: number) => Promise<void>;
 }>();
-const emit = defineEmits<{
-  preview: [value: number];
-  commit: [value: number];
-}>();
+const emit = defineEmits<{ preview: [value: number] }>();
 
-const shown = ref(props.value);
-watch(
-  () => props.value,
-  (value) => (shown.value = value),
-);
+/** The value being made, until its commit settles. */
+const made = ref<number>();
+const shown = computed(() => made.value ?? props.value);
+let moves = 0;
 
 const picked = computed(
   () =>
@@ -70,10 +69,22 @@ function markAt(value: number): string {
   return `calc(0.5rem + ${(value - min) / (max - min)} * (100% - 1rem))`;
 }
 
+function show(value: number): void {
+  moves += 1;
+  made.value = value;
+}
+
+async function commit(value: number): Promise<void> {
+  show(value);
+  const move = moves;
+  await props.write(value);
+  if (move === moves) made.value = undefined;
+}
+
 function slid(value: number | number[] | undefined): void {
   const next = Array.isArray(value) ? value[0] : value;
   if (next === undefined) return;
-  shown.value = next;
+  show(next);
   emit("preview", next);
 }
 
@@ -83,16 +94,11 @@ let isDragged = false;
 /** The slider signals a key's commit before the value the key moves to, and a drag's after the value let go on: the commit waits for both. */
 async function released(): Promise<void> {
   await nextTick();
-  if (isDragged) {
-    shown.value = snapped(shown.value, marks.value, props.scale.step);
-  }
+  const value = isDragged
+    ? snapped(shown.value, marks.value, props.scale.step)
+    : shown.value;
   isDragged = false;
-  emit("commit", shown.value);
-}
-
-function pick(value: number): void {
-  shown.value = value;
-  emit("commit", value);
+  await commit(value);
 }
 </script>
 
@@ -123,7 +129,7 @@ function pick(value: number): void {
         :aria-pressed="choice === picked"
         :disabled="disabled"
         v-bind="{ [`data-dms-design-${name}`]: choice }"
-        @click="pick(presets[choice])"
+        @click="commit(presets[choice])"
       >
         <slot name="choice" :choice="choice" />
       </UButton>

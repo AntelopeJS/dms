@@ -28,11 +28,10 @@ defineProps<{
   /** The density `design/` holds, in % of normal. */
   densityPercent: number;
   disabled: boolean;
+  /** Writes a change, and settles once it is written or refused. */
+  write: (change: DesignChange) => Promise<void>;
 }>();
-const emit = defineEmits<{
-  preview: [change: DesignChange];
-  commit: [change: DesignChange];
-}>();
+const emit = defineEmits<{ preview: [change: DesignChange] }>();
 const { t } = useI18n();
 
 /** The corner each radius preset draws on its button. */
@@ -68,8 +67,8 @@ const densityChange = (percent: number): DesignChange => ({
       unit="px"
       :custom-label="t('dms.mockup.design_system.radius_custom')"
       :disabled="disabled"
+      :write="(px) => write(radiusChange(px))"
       @preview="emit('preview', radiusChange($event))"
-      @commit="emit('commit', radiusChange($event))"
     >
       <template #choice="{ choice }">
         <span
@@ -90,8 +89,8 @@ const densityChange = (percent: number): DesignChange => ({
       unit="%"
       :custom-label="t('dms.mockup.design_system.density_custom')"
       :disabled="disabled"
+      :write="(percent) => write(densityChange(percent))"
       @preview="emit('preview', densityChange($event))"
-      @commit="emit('commit', densityChange($event))"
     >
       <template #choice="{ choice }">
         <span
