@@ -128,6 +128,20 @@ describe("row side panel navigation", () => {
     expect(shownName(host)).toBe("First");
   });
 
+  it("ignores J under a dialog (fails when it steps the panel the dialog covers)", async () => {
+    const { host, targets } = mountPanel();
+    targets.handleCustomRowAction(panelAction(), rows[0]);
+    await settle();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("data-dismissable-layer", "");
+    dialog.dataset.state = "open";
+    document.body.append(dialog);
+    press("j");
+    await settle();
+    expect(shownName(host)).toBe("First");
+  });
+
   it("follows the rows the table shows", async () => {
     const shown = ref([...rows]);
     const { host, targets } = mountPanel(shown);

@@ -57,7 +57,7 @@ let stopKeys: Array<() => void> = [];
 
 onMounted(() => {
   stopKeys = [
-    listenRowSteps(() => navigation.value),
+    listenRowSteps(() => navigation.value, 0),
     listenRowPanelClose(close),
   ];
 });
