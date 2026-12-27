@@ -1,5 +1,6 @@
 import dms from "../src/index.mjs";
 import {
+  HALO_CLASS,
   SHADOW_CHOICES,
   SPACING,
   fails,
@@ -225,5 +226,26 @@ vue.run("a name in a v-bind is no colour", dms.rules["no-hard-colour"], {
       code: "<style>\n.a { background: v-bind(tone) gold }\n</style>",
       errors: [{ message: hardColour("gold") }],
     },
+  ],
+});
+
+vue.run("a ring drawn inside is no halo", dms.rules["no-raw-shadow"], {
+  valid: [
+    passes(
+      "an inset ring passes; a check that reads only the width and the colour names a step that draws outside the box",
+      '<p class="ring-inset ring-4 ring-primary/20" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "the same ring outside fails",
+      '<p class="ring-4 ring-primary/20" />',
+      [
+        use("shadow-halo", "ring-4", HALO_CLASS("base")).replace(
+          "'ring-4'",
+          "'ring-4' with 'ring-primary/20'",
+        ),
+      ],
+    ),
   ],
 });
