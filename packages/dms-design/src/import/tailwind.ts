@@ -6,7 +6,9 @@ import postcss, {
   Rule,
 } from "postcss";
 import { parseCssColor } from "../css-color";
+import { variableName } from "../css-values";
 import { DesignError } from "../design-error";
+import { dmsDefaultDesign } from "../dms-default";
 import { TOKEN_NAME } from "../token-documents";
 import type { TokenType, TypedValue } from "../token-values";
 import { evaluate } from "./arithmetic";
@@ -23,8 +25,10 @@ import type { Reading } from "./json-values";
 import {
   type ImportContext,
   type ImportProposal,
+  type ImportRow,
   MAX_DEPTH,
   refuseLongSource,
+  targetPath,
   type Vocabulary,
 } from "./proposal";
 import { paletteStep, Placer, recognize } from "./targets";
@@ -416,15 +420,59 @@ class TailwindReader {
   }
 }
 
-function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
-  const known = placer.known(id, id);
-  if (known !== undefined) return known;
+function defaultPaths(): string[] {
+  return dmsDefaultDesign().sources.flatMap((source) =>
+    source.layers.flatMap((layer) => layer.tokens.map(({ path }) => path)),
+  );
+}
+
+function groupsOf(paths: readonly string[]): Set<string> {
+  return new Set(
+    paths.flatMap((path) => {
+      const names = path.split(".");
+      return names.slice(1).map((_, end) => names.slice(0, end + 1).join("."));
+    }),
+  );
+}
+
+function withoutGroups(
+  rows: readonly ImportRow[],
+  defaults: readonly string[],
+): ImportRow[] {
+  const placed = rows.flatMap(({ target }) =>
+    target === undefined ? [] : [targetPath(target)],
+  );
+  const groups = groupsOf([...defaults, ...placed]);
+  return rows.map((row) => {
+    const path = row.target === undefined ? "" : targetPath(row.target);
+    return groups.has(path)
+      ? {
+          ...row,
+          target: undefined,
+          confidence: 0,
+          notes: [
+            ...row.notes,
+            `${path} is a group of other tokens, so it cannot be a token`,
+          ],
+        }
+      : row;
+  });
+}
+
+function placeTailwind(
+  placer: Placer,
+  known: ReadonlyMap<string, string>,
+  id: string,
+  type: TokenType,
+): Placement {
+  const meant = placer.known(id, id);
+  if (meant !== undefined) return meant;
   const tone =
     id.startsWith("--color-") && type === "color"
       ? STEP.exec(id.slice("--color-".length))
       : null;
   const step =
-    tone === null
+    tone === null || known.has(`--color-${tone[1] ?? ""}`)
       ? undefined
       : paletteStep(["color", tone[1] ?? "", tone[2] ?? ""]);
   if (step !== undefined) return placer.palette(step);
@@ -435,7 +483,10 @@ function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
       note: "no token takes this name: it holds more than letters, digits, - and _",
     };
   if (namespaceOf(id) !== undefined)
-    return { target: { kind: "token", path: themePath(id) }, confidence: 1 };
+    return {
+      target: { kind: "token", path: known.get(id) ?? themePath(id) },
+      confidence: 1,
+    };
   return placer.guess(id, id, type);
 }
 
@@ -465,13 +516,15 @@ export function importTailwind(css: string): ImportProposal {
   for (const each of found) reader.read(each);
   reader.linkAliases();
   const placer = new Placer(vocabulary);
+  const defaults = defaultPaths();
+  const known = new Map(defaults.map((path) => [variableName(path), path]));
   const { rows, leftovers } = collector.rows((id, type) =>
-    placeTailwind(placer, id, type),
+    placeTailwind(placer, known, id, type),
   );
   return {
     format: "tailwind",
     vocabulary,
-    rows,
+    rows: withoutGroups(rows, defaults),
     roles: placer.roles(),
     leftovers,
   };

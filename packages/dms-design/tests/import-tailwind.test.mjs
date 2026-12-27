@@ -472,3 +472,32 @@ await test("a theme variable whose escaped name no token can take, as --spacing-
   assert.ok(spacing?.notes.some((note) => note.includes("letters, digits")));
   assert.equal(cssAt(files, "light", "radius.md"), "9px");
 });
+
+await test("a theme variable whose name the DMS default or the theme itself uses as a group is left for the person to map, one the DMS default nests deeper lands on that token, and a step of a name the DMS default holds as a token becomes a token beside it; an import that places --color-brand on color.brand, beside color.brand.claude, refuses the whole theme and fails it", () => {
+  for (const [name, css] of [
+    ["--color-brand", "@theme { --color-brand: #112233; --radius-md: 9px; }"],
+    ["--color-gray", "@theme { --color-gray: #112233; --radius-md: 9px; }"],
+    [
+      "--color-acme",
+      "@theme { --color-acme: #112233; --color-acme-500: #445566; --radius-md: 9px; }",
+    ],
+  ]) {
+    const { proposal, files } = placedFrom(css);
+    const row = proposal.rows.find(({ id }) => id === name);
+    assert.equal(row?.target, undefined, name);
+    assert.equal(row?.confidence, 0, name);
+    assert.ok(
+      row?.notes.some((note) => note.includes("group")),
+      name,
+    );
+    assert.equal(cssAt(files, "light", "radius.md"), "9px", name);
+  }
+  const { files } = placedFrom(
+    "@theme { --color-data-1: #112233; --color-brand-claude: #445566; --color-media-overlay: #778899; --color-media-overlay-500: #aabbcc; }",
+  );
+  const { resolved } = overDefault(files);
+  assert.equal(resolved.light["--color-data-1"], "#112233");
+  assert.equal(resolved.light["--color-brand-claude"], "#445566");
+  assert.equal(resolved.light["--color-media-overlay"], "#778899");
+  assert.equal(resolved.light["--color-media-overlay-500"], "#aabbcc");
+});
