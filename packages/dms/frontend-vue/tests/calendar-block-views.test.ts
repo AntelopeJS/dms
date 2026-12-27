@@ -149,6 +149,24 @@ describe("a weekly series", () => {
   });
 });
 
+describe("a daily series over the hour a spring-forward day skips", () => {
+  it("keeps its hour on that day, after the gap; fails on an occurrence drawn with no length", async () => {
+    const backup: CalendarEvent = {
+      id: "backup",
+      title: "Backup",
+      start: "2027-03-20T02:00:00+01:00",
+      end: "2027-03-20T03:00:00+01:00",
+      recurrence: { frequency: "daily", timeZone: "Europe/Brussels" },
+    };
+    const { el } = await mountCalendar(
+      route([backup]),
+      { views: ["day"] },
+      { query: { "team.date": "2027-03-28" } },
+    );
+    expect(titlesIn(el)).toEqual(["Backup03:00 – 04:00"]);
+  });
+});
+
 describe("navigation and the view switcher read the route again", () => {
   it("asks for the range, the view and the zone, and again after each step", async () => {
     const {
