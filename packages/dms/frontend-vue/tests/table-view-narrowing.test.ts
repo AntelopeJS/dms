@@ -6,6 +6,7 @@ import {
   settleTable,
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
+import { engine } from "./helpers/api-data-runtime";
 import {
   arrivalConfig,
   PAGING_DISPLAY_NAME,
@@ -42,6 +43,15 @@ function clickText(host: HTMLElement, label: string) {
 
 function unmount() {
   apps.pop()?.unmount();
+}
+
+function arrive(query: Record<string, string>) {
+  Object.assign(engine.useDmsRoute(), { path: "/orders", query });
+  window.history.replaceState(
+    null,
+    "",
+    `/orders?${new URLSearchParams(query)}`,
+  );
 }
 
 beforeEach(async () => {
@@ -128,4 +138,14 @@ it("comes back to the page left in a view that searches (fails when the view's o
   await mount(config);
   await vi.waitFor(() => expect(queries.at(-1)?.search).toBe("ada"));
   expect(queries.at(-1)?.offset).toBe(72);
+});
+
+it("opens the All tab for a link naming a tab the table does not have (fails when no tab is drawn open)", async () => {
+  const host = await mount(arrivalConfig, () => {
+    arrive({ tab: "gone" });
+  });
+  await settleTable();
+  expect(
+    host.querySelector('button[aria-current="true"]')?.textContent?.trim(),
+  ).toBe("dms.table.tabs.all");
 });
