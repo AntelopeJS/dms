@@ -397,12 +397,14 @@ for (const file of program.getSourceFiles()) {
         ? components
         : owners;
     const holders = ts.isIdentifier(node) ? registry.get(node.text) : undefined;
+    const parent = node.parent;
     if (
       ts.isIdentifier(node) &&
       holders &&
-      !checker.getSymbolAtLocation(node)
+      !(ts.isShorthandPropertyAssignment(parent)
+        ? checker.getShorthandAssignmentValueSymbol(parent)
+        : checker.getSymbolAtLocation(node))
     ) {
-      const parent = node.parent;
       const property =
         (ts.isPropertyAccessExpression(parent) ||
           ts.isPropertyAssignment(parent) ||

@@ -170,6 +170,16 @@ try {
   assert.equal(autoResult.status, 1, autoResult.stderr);
   assert.match(autoResult.stderr, /useHigher/);
   console.log("PASS reject generated auto-import owner");
+  write(`${app}/entry.ts`, "export const value = { useHigher };");
+  const shorthandResult = run();
+  assert.equal(shorthandResult.status, 1, "auto-import read as a shorthand");
+  assert.match(shorthandResult.stderr, /useHigher/);
+  write(
+    `${app}/entry.ts`,
+    "const useHigher = 1; export const value = { useHigher };",
+  );
+  assert.equal(run().status, 0, "locally bound shorthand");
+  console.log("PASS reject shorthand auto-import owner");
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(
