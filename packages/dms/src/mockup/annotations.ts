@@ -101,7 +101,8 @@ export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
  * note written before versions is served as pinned on the newest one.
  * `resolvedVersion` is the version it was resolved on.
  */
-export type MockupAnnotation = StoredAnnotation & Partial<NoteSite>;
+export type MockupAnnotation = Omit<StoredAnnotation, "importedText"> &
+  Partial<NoteSite>;
 
 /** Why a note could not be pinned where it was asked: nothing is there, its block cannot be told apart from another, or the spec does not parse. */
 export type PlacementRefusal =
@@ -178,8 +179,9 @@ function located(
   tree: BlockTree | undefined,
   newest: number | undefined,
 ): MockupAnnotation {
+  const { importedText: _imported, ...served } = note;
   const version = pinnedOn(note, newest);
-  const pinned = version === undefined ? note : { ...note, version };
+  const pinned = version === undefined ? served : { ...served, version };
   const site = tree ? locateAnchor(tree, note.anchor) : undefined;
   return site ? { ...pinned, ...site } : pinned;
 }
