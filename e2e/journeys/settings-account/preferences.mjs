@@ -160,12 +160,13 @@ export const preferenceJourneys = [
       await ctx.verify("the dialog asks before deleting", [tab.visible({ role: "dialog" })]);
       await tab.click({ role: "button", name: /^Delete/, within: { role: "dialog" } });
       await tab.reload();
-      /** @type {unknown} */
-      const counts = (await ctx.api("count the notifications", { method: "GET", path: `${USER_API}/notifications/counts` })).body;
+      const counts = await ctx.api("count the notifications", { method: "GET", path: `${USER_API}/notifications/counts` });
       await ctx.verify("the inbox is empty after a reload", [
         tab.shows(/New sign-in from/, { not: true }),
         tab.visible({ role: "button", name: "All 0" }),
-        ctx.holds("counts are zero", JSON.stringify(counts).match(/[1-9]/) === null, JSON.stringify(counts)),
+        ctx.status(counts, 200),
+        ctx.equal("all", numberIn(counts.body, "all"), 0),
+        ctx.equal("unread", numberIn(counts.body, "unread"), 0),
       ]);
     },
   },
