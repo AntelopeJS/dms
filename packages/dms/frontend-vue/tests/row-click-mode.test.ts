@@ -68,6 +68,11 @@ describe("row click mode", () => {
     expectTrigger("single", "click", true, { detail: 1 }, "<span>Text</span>");
   });
 
+  it("leaves a double-click on a control of the row to the control (fails when only single clicks are guarded)", () => {
+    expectTrigger("double", "dblclick", false, {}, "<button>Archive</button>");
+    expectTrigger("double", "dblclick", true, {}, "<span>Text</span>");
+  });
+
   it("leaves a click ending a text selection alone", () => {
     const text = document.createElement("p");
     text.textContent = "GET /api/search";

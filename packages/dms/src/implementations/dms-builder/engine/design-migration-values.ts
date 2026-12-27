@@ -135,6 +135,10 @@ function functionArguments(
     : undefined;
 }
 
+function upTo(value: number | undefined, most: number): number | undefined {
+  return value !== undefined && value >= 0 && value <= most ? value : undefined;
+}
+
 function unitInterval(value: Numeric, percentScale = 100): number | undefined {
   if (value.unit === "%") return value.value / percentScale;
   return value.unit === "" ? value.value : undefined;
@@ -210,7 +214,7 @@ const NAMED_COLORS = new Map<string, string>([
 ]);
 
 function alphaOf(value: Numeric | undefined): number | undefined {
-  return value === undefined ? 1 : unitInterval(value);
+  return value === undefined ? 1 : upTo(unitInterval(value), 1);
 }
 
 type ColorReader = (
@@ -237,8 +241,8 @@ const COLOR_FUNCTIONS: ReadonlyMap<string, ColorReader> = new Map<
     "hsl",
     ([h, s, l], alpha) => {
       const angle = h === undefined ? undefined : hue(h);
-      const saturation = s === undefined ? undefined : percent(s);
-      const lightness = l === undefined ? undefined : percent(l);
+      const saturation = s === undefined ? undefined : upTo(percent(s), 100);
+      const lightness = l === undefined ? undefined : upTo(percent(l), 100);
       if (
         angle === undefined ||
         saturation === undefined ||
@@ -251,8 +255,9 @@ const COLOR_FUNCTIONS: ReadonlyMap<string, ColorReader> = new Map<
   [
     "oklch",
     ([l, c, h], alpha) => {
-      const lightness = l === undefined ? undefined : unitInterval(l);
-      const chroma = c === undefined ? undefined : unitInterval(c, 250);
+      const lightness = l === undefined ? undefined : upTo(unitInterval(l), 1);
+      const chroma =
+        c === undefined ? undefined : upTo(unitInterval(c, 250), Infinity);
       const angle = h === undefined ? undefined : hue(h);
       if (
         lightness === undefined ||
@@ -266,7 +271,7 @@ const COLOR_FUNCTIONS: ReadonlyMap<string, ColorReader> = new Map<
   [
     "oklab",
     ([l, a, b], alpha) => {
-      const lightness = l === undefined ? undefined : unitInterval(l);
+      const lightness = l === undefined ? undefined : upTo(unitInterval(l), 1);
       const green = a === undefined ? undefined : unitInterval(a, 250);
       const blue = b === undefined ? undefined : unitInterval(b, 250);
       if (lightness === undefined || green === undefined || blue === undefined)
@@ -360,6 +365,14 @@ function fontWeightOf(part: Part): number | undefined {
     : undefined;
 }
 
+const CSS_WIDE_KEYWORDS = new Set([
+  "inherit",
+  "initial",
+  "unset",
+  "revert",
+  "revert-layer",
+]);
+
 function fontFamilyOf(text: string): string[] | undefined {
   const families: string[] = [];
   for (const group of groups(text)) {
@@ -380,7 +393,9 @@ function fontFamilyOf(text: string): string[] | undefined {
     );
     if (words.length === 0 || words.some((word) => word === undefined))
       return undefined;
-    families.push(words.join(" "));
+    const family = words.join(" ");
+    if (CSS_WIDE_KEYWORDS.has(family.toLowerCase())) return undefined;
+    families.push(family);
   }
   return families.length === 0 ? undefined : families;
 }
@@ -465,13 +480,17 @@ const READERS: Readonly<Partial<Record<TokenType, TypeReader>>> = {
   shadow: shadowOf,
 };
 
+const FONT_SETTING = /-(?:feature-settings|variation-settings|smoothing)$/u;
+
 function typesByName(variable: string): readonly TokenType[] {
   if (variable.startsWith("--font-weight-")) return ["fontWeight"];
-  if (variable.startsWith("--font-")) return ["fontFamily"];
+  if (variable.startsWith("--font-")) {
+    return FONT_SETTING.test(variable) ? [] : ["fontFamily"];
+  }
   const words = variable.slice(2).split("-");
   if (words.includes("shadow") && !variable.includes("drop-shadow"))
     return ["shadow"];
-  return ["color", "dimension", "duration", "number", "cubicBezier"];
+  return ["color", "number", "dimension", "duration", "cubicBezier"];
 }
 
 export function readTokenValue(

@@ -350,7 +350,14 @@ function registerPermissionAndConflictCases(): void {
       /TableView "fpu-clash\.first" and TableView "fpu-clash\.second"/,
     );
     expect(failure.message).to.contain('at "/fpu-clash/clash"');
-    expect(GetPageLayoutBySlug("/fpu-clash")).to.equal(undefined);
+    for (const slug of [
+      "/fpu-clash",
+      "/fpu-clash/clash",
+      "/fpu-clash/first/:id/edit",
+      "/fpu-clash/first/:id/view",
+    ]) {
+      expect(GetPageLayoutBySlug(slug), slug).to.equal(undefined);
+    }
   });
 
   it("names the form routes of a page with a custom permission id after the table view", async () => {

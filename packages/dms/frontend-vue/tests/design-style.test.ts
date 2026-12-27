@@ -219,6 +219,7 @@ describe("the dark sidebar's contrast", () => {
           computedInks: undefined,
           issues: [],
           warnings: [],
+          colorModes: ["light", "dark"],
           designProblem: undefined,
         }),
       ).toEqual([]);

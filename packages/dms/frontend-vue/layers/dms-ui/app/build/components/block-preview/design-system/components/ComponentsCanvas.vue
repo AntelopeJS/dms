@@ -176,6 +176,7 @@ defineExpose({
 onMounted(() => {
   nextTick(focus.measure).catch(() => undefined);
 });
+watch(compositions, focus.measure, { flush: "post" });
 
 function onPointerDown(event: PointerEvent): void {
   focusByPointer(viewport.value);

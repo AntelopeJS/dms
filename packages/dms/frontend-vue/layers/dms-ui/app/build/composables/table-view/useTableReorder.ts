@@ -52,7 +52,10 @@ export function useTableReorder<T extends ReorderRow>(
     const page = data.value;
     if (!reorder || !page || from === to) return;
     const moved = moveRow(page.results, from, to);
-    const edits = reorderEdits(moved, to, reorder.field, rowIdKey);
+    const edits = reorderEdits(moved, to, reorder.field, rowIdKey, {
+      before: page.offset > 0,
+      after: page.offset + moved.length < page.total,
+    });
     const values = new Map(edits.map((edit) => [edit.id, edit.value]));
     data.value = {
       ...page,

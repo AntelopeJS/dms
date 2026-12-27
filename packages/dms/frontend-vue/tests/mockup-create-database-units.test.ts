@@ -212,6 +212,7 @@ describe("the screens of an analysis", () => {
 });
 
 describe("the next step of following a connection", () => {
+  const NOTHING_ASKED = { analysis: false, schemas: false };
   const listed = { id: "shop" };
   const done = {
     id: "a",
@@ -231,19 +232,19 @@ describe("the next step of following a connection", () => {
     const down = answers({ declared: "unreachable" });
     const stale = answers({ listed: null });
 
-    expect(nextStep(down, 0, false)).toEqual({
+    expect(nextStep(down, 0, NOTHING_ASKED)).toEqual({
       kind: "wait",
       progress: { kind: "reloading" },
     });
-    expect(nextStep(down, RESTART_AFTER_MS, false)).toEqual({
+    expect(nextStep(down, RESTART_AFTER_MS, NOTHING_ASKED)).toEqual({
       kind: "wait",
       progress: { kind: "reloading" },
     });
-    expect(nextStep(stale, RESTART_AFTER_MS, false)).toEqual({
+    expect(nextStep(stale, RESTART_AFTER_MS, NOTHING_ASKED)).toEqual({
       kind: "wait",
       progress: { kind: "restart" },
     });
-    expect(nextStep(down, RELOAD_LIMIT_MS, false)).toEqual({
+    expect(nextStep(down, RELOAD_LIMIT_MS, NOTHING_ASKED)).toEqual({
       kind: "failed",
       failure: { kind: "gave-up" },
     });
@@ -251,7 +252,7 @@ describe("the next step of following a connection", () => {
   });
 
   it("fails on a connection the project does not declare or lists with an error (fails on an analysis started over a connection that is not there)", () => {
-    expect(nextStep(answers({ declared: false }), 0, false)).toEqual({
+    expect(nextStep(answers({ declared: false }), 0, NOTHING_ASKED)).toEqual({
       kind: "failed",
       failure: { kind: "undeclared" },
     });
@@ -259,7 +260,7 @@ describe("the next step of following a connection", () => {
       nextStep(
         answers({ listed: { id: "shop", error: "ECONNRESET" } }),
         0,
-        false,
+        NOTHING_ASKED,
       ),
     ).toEqual({
       kind: "failed",
@@ -268,10 +269,10 @@ describe("the next step of following a connection", () => {
   });
 
   it("starts the analysis when there is none, and ends with the proposal when it is done (fails on a second analysis started over a finished one)", () => {
-    expect(nextStep(answers({ analysis: null }), 0, false)).toEqual({
+    expect(nextStep(answers({ analysis: null }), 0, NOTHING_ASKED)).toEqual({
       kind: "analyse",
     });
-    expect(nextStep(answers(), 0, false)).toEqual({
+    expect(nextStep(answers(), 0, NOTHING_ASKED)).toEqual({
       kind: "done",
       proposal: PROPOSAL,
     });

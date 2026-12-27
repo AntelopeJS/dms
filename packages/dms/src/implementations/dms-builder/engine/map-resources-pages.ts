@@ -1,5 +1,6 @@
 import path from "node:path";
 import type {
+  BlockNode,
   BuilderError,
   EditablePageMeta,
   FileChange,
@@ -13,12 +14,13 @@ import { getObjectProperty } from "./literals";
 import type { MappingPlan, PlannedResource } from "./map-resources-plan";
 import { buildPageBlocks } from "./block-tree";
 import { addBlock, configureBlock } from "./ops";
-import { configurePage, createPage } from "./ops-blocks";
+import { moduleMismatch } from "./modules";
+import { configurePage, createPage, slugIssue } from "./ops-blocks";
 import { MAPPED_PAGE_ORDER } from "./planned-page";
 import { configureTableView } from "./table-view-settings";
 import { createCategory } from "./ops-categories";
 import { deletePage } from "./page-delete";
-import { joinSlug } from "./scan";
+import { joinSlug, type PageRecord } from "./scan";
 import {
   findCategoryRecord,
   findPageRecord,
@@ -92,6 +94,29 @@ function ensureCategory(input: MapResourcesInput): OpResult<string> {
     module: input.module,
   });
   return created.ok ? { ...created, data: created.data.ref } : created;
+}
+
+/**
+ * Why a new page cannot go in the connection's category, when the connection's name cannot name
+ * one or another module declares it.
+ */
+export function connectionCategoryRefusal(
+  connection: string,
+  module: string,
+): string | undefined {
+  const ref = `pages.${connection}`;
+  const record = findCategoryRecord(ref);
+  const reason = record
+    ? moduleMismatch(module, record.importModule, `the category "${ref}"`)
+    : slugIssue(
+        connection,
+        "name the category of its pages",
+        "a folder and a route",
+      );
+  return (
+    reason &&
+    `${reason}. Create a category with module "${module}" and send it as the relation's \`category\``
+  );
 }
 
 function addPage(
@@ -185,50 +210,53 @@ function pageRefOf(category: string, resource: PlannedResource): string {
   return joinSlug(record?.fullSlug ?? "", pageName(resource));
 }
 
-/**
- * The page each mapped table lives on, by the resource its TableView is bound to. A page a person
- * moved into another category is found here, whatever its route has become.
- */
-function tablePagesByResource(): Map<string, string> {
-  const pages = new Map<string, string>();
-  for (const page of listPageRecords()) {
-    for (const block of buildPageBlocks(page)) {
-      if (
-        block.name === TABLE_BLOCK &&
-        block.type === "TableView" &&
-        block.controller !== undefined &&
-        !pages.has(block.controller)
-      ) {
-        pages.set(block.controller, page.ref);
-      }
-    }
-  }
-  return pages;
+/** The TableView a mapping writes on its page, when the page holds it. */
+function mappedTable(page: PageRecord): BlockNode | undefined {
+  return buildPageBlocks(page).find(
+    (block) => block.name === TABLE_BLOCK && block.type === "TableView",
+  );
+}
+
+/** The pages outside a relation's default place whose table is bound to its resource. */
+function pagesShowing(resource: PlannedResource): PageRecord[] {
+  return listPageRecords().filter(
+    (page) => mappedTable(page)?.controller === resource.ref,
+  );
 }
 
 /**
- * The page each relation already has: the one at its default place in the connection's category,
- * else the one its table is bound to anywhere in the menu. Relations without one are absent.
+ * The page a mapping wrote for a relation: the one at its default place in the connection's
+ * category, unless its table shows another relation, else the one that kept its id in another
+ * category. A page a person made over the same table has an id of its own, so it is never taken
+ * for it, and neither is one of two pages with that id.
  */
-function existingPages(
+function writtenPage(
+  category: string,
+  resource: PlannedResource,
+): string | undefined {
+  const ref = pageRefOf(category, resource);
+  const page = findPageRecord(ref);
+  const table = page && mappedTable(page);
+  if (table && (table.controller ?? resource.ref) === resource.ref) {
+    return ref;
+  }
+  const moved = pagesShowing(resource).filter(
+    ({ id }) => id === pageName(resource),
+  );
+  return moved.length === 1 ? moved[0].ref : undefined;
+}
+
+/** The page each relation already has. Relations without one are absent. */
+export function existingPages(
   category: string,
   resources: PlannedResource[],
 ): Map<PlannedResource, string> {
-  const existing = new Map<PlannedResource, string>();
-  let bound: Map<string, string> | undefined;
-  for (const resource of resources) {
-    const ref = pageRefOf(category, resource);
-    if (findPageRecord(ref)) {
-      existing.set(resource, ref);
-      continue;
-    }
-    bound ??= tablePagesByResource();
-    const moved = bound.get(resource.ref);
-    if (moved !== undefined) {
-      existing.set(resource, moved);
-    }
-  }
-  return existing;
+  return new Map(
+    resources.flatMap((resource) => {
+      const page = writtenPage(category, resource);
+      return page === undefined ? [] : [[resource, page] as const];
+    }),
+  );
 }
 
 /** The title a page holds as a literal; a title written any other way than the builder's, a constant or a call, reads as none. */
@@ -346,6 +374,33 @@ export function pagesToRemove(
   return lost.flatMap((resource) => existing.get(resource) ?? []);
 }
 
+/** Removes the page a mapping wrote, and warns of each page a person made that still shows the table. */
+function removePage(
+  resource: PlannedResource,
+  existing: string | undefined,
+): OpResult<string | undefined> {
+  const removed: OpResult<unknown> =
+    existing === undefined
+      ? { ok: true, data: undefined, changes: [] }
+      : deletePage(existing);
+  if (!removed.ok) {
+    return removed;
+  }
+  const left = pagesShowing(resource).map((page) => page.ref);
+  return left.length === 0
+    ? { ...removed, data: undefined }
+    : {
+        ...removed,
+        data: undefined,
+        warnings: [
+          {
+            code: "page_not_written",
+            message: `${resource.relation}: ${left.join(", ")} still shows its table and was not written by the mapping, so it was left as it is: take the table off it`,
+          },
+        ],
+      };
+}
+
 /** The page a relation's choices call for: created, updated, or removed when it lost its TableView. */
 function syncPage(
   input: MapResourcesInput,
@@ -354,11 +409,7 @@ function syncPage(
   existing: string | undefined,
 ): OpResult<string | undefined> {
   if (!resource.tableView) {
-    if (existing === undefined) {
-      return { ok: true, data: undefined, changes: [] };
-    }
-    const removed = deletePage(existing);
-    return removed.ok ? { ...removed, data: undefined } : removed;
+    return removePage(resource, existing);
   }
   if (existing !== undefined) {
     return updatePage(existing, resource);

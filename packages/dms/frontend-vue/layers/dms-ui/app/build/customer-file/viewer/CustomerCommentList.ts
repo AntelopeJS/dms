@@ -114,6 +114,7 @@ export const CustomerCommentList = defineComponent(
             icon: "plus",
             look: "outline",
             class: "cf-add",
+            keepsFocus: true,
             onClick: () => emit("add"),
           }),
       ]);

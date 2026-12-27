@@ -144,9 +144,9 @@ export interface FieldAspects extends ColumnPresentation {
   };
   /**
    * The `@Column` options the builder does not model, such as `defaultValue`,
-   * or a presentation option written as code. They are read back and written
-   * again untouched, so configuring a field never silently drops what the
-   * builder did not put there.
+   * or one it models that is written as code it cannot evaluate. They are read
+   * back and written again untouched, so configuring a field never silently
+   * drops what the builder did not put there.
    */
   columnExtras?: ConfigObject;
 }
@@ -309,8 +309,9 @@ export interface DeleteResourceOpts extends MutationOpts {
   /**
    * Keep the resource's database table data. By default `DeleteResource` also
    * deletes every row of the resource's table (so a later resource reusing the
-   * name/table re-seeds cleanly instead of inheriting stale documents); set
-   * `true` to leave the data in place.
+   * name/table re-seeds cleanly instead of inheriting stale documents), except
+   * the rows of each tenant when its schema is per-tenant; set `true` to leave
+   * the data in place.
    */
   keepData?: boolean;
 }
@@ -364,8 +365,9 @@ export const ConfigureResource =
  *
  * Every import of the resource is removed too, and its folder once empty. When
  * the rows could not be deleted, the call succeeds with a `data_not_dropped`
- * warning. The rows of a relation mapped from an external database are kept,
- * with a `data_kept` warning.
+ * warning, and so does the deletion of a resource in a per-tenant schema: the
+ * rows of each tenant are left in place. The rows of a relation mapped from an
+ * external database are kept, with a `data_kept` warning.
  */
 export const DeleteResource =
   InterfaceFunction<

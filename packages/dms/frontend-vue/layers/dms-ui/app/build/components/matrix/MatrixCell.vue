@@ -183,7 +183,8 @@ let opened: EditStart | undefined;
 
 const currentStart = (): EditStart => ({
   value: value.value,
-  stored: stored.value,
+  stored:
+    edit.value?.status === "saving" ? edit.value.change.value : stored.value,
 });
 
 function commitValue(next: JsonValue, start: EditStart): void {

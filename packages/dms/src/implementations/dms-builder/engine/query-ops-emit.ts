@@ -43,11 +43,12 @@ import {
   checkCollisions,
   compileQuery,
   isGenerated,
-  modelMethodCallers,
+  isMethodUsed,
   openModel,
   OpenModel,
   QueryEmission,
   resolveModelTarget,
+  withRouteLabel,
 } from "./query-ops";
 /**
  * Write a query's model method and route.
@@ -62,11 +63,11 @@ export function emitQuery({
   spec,
   ref,
   transaction,
-  preferred,
+  current,
 }: QueryEmission): ModelTarget | OpResult<never> {
   transaction.track(pageFile);
   transaction.track(opened.databaseFile);
-  const target = resolveModelTarget(opened, spec, preferred, ref);
+  const target = resolveModelTarget(opened, spec, current, ref);
   if ("ok" in target) {
     return target;
   }
@@ -150,7 +151,7 @@ export function stageQuery(
     spec,
     ref,
     transaction,
-    preferred: spec.name,
+    current: undefined,
   });
   if ("ok" in target) {
     return target;
@@ -274,10 +275,11 @@ export function configureQuery(
   if (!opened) {
     return notFound(input.resource);
   }
-  const spec = compileQuery(input, record);
-  if ("ok" in spec) {
-    return spec;
+  const compiled = compileQuery(input, record);
+  if ("ok" in compiled) {
+    return compiled;
   }
+  const spec = withRouteLabel(compiled, record, current, route.method);
   const collision = checkCollisions(
     pageClass,
     opened.modelClass,
@@ -302,15 +304,15 @@ export function configureQuery(
      * Retarget the method this query already calls, so a query that was forked
      * off a shared one keeps editing its own fork.
      */
-    preferred:
-      previous.resource === input.resource ? previous.modelMethod : spec.name,
+    current:
+      previous.resource === record.ref ? previous.modelMethod : undefined,
   });
   if ("ok" in target) {
     transaction.rollback();
     return target;
   }
   if (
-    previous.resource !== input.resource ||
+    previous.resource !== record.ref ||
     previous.modelMethod !== target.name
   ) {
     dropOrphanedModelMethod(
@@ -419,19 +421,21 @@ function pruneUnusedImports(sourceFile: SourceFile, names: string[]): void {
   }
 }
 
-/** Drops the model method only once no route on any page still calls it. */
+/** Drops the model method only once no route and no code of the author's uses it. */
 export function dropOrphanedModelMethod(
   resource: string,
   modelMethod: string,
   transaction: Transaction,
 ): void {
-  if (modelMethodCallers(resource, modelMethod).length > 0) {
-    return;
-  }
   const record = findResourceRecord(resource);
   const opened = record ? openModel(record) : undefined;
   const method = opened?.modelClass.getMethod(modelMethod);
-  if (!opened || !method || !isGenerated(method)) {
+  if (
+    !opened ||
+    !method ||
+    !isGenerated(method) ||
+    isMethodUsed(resource, method)
+  ) {
     return;
   }
   transaction.track(opened.databaseFile);

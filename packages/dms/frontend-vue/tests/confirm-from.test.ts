@@ -293,4 +293,10 @@ describe("isConfirmTextMatch", () => {
     expect(isConfirmTextMatch("acme", "ACME", true)).toBe(true);
     expect(isConfirmTextMatch("acmé", "ACME", true)).toBe(false);
   });
+
+  it("takes a name stored with spaces around it as the dialog shows it (fails when nothing the user types confirms)", () => {
+    expect(isConfirmTextMatch("Acme", " Acme ")).toBe(true);
+    expect(isConfirmTextMatch(" Acme ", " Acme ")).toBe(true);
+    expect(isConfirmTextMatch("acme", " ACME ", true)).toBe(true);
+  });
 });

@@ -39,16 +39,27 @@ export const isFilterEffective = (filter: TableFilter): boolean => {
   return true;
 };
 
-export const buildFiltersQuery = (
-  filters: TableFilter[],
-): Record<string, string> => {
-  return filters
-    .filter(isFilterEffective)
-    .reduce<Record<string, string>>((acc, val) => {
-      acc[`filter_${val.accessorKey}`] = `${val.mode}:${String(val.value)}`;
-      return acc;
-    }, {});
+type FiltersQuery = Record<string, string | string[]>;
+
+/** The conditions of one column, each once: a single one is a plain value. */
+const joinConditions = (
+  ...conditions: (string | string[] | undefined)[]
+): string | string[] => {
+  const distinct = [...new Set(conditions.flatMap((value) => value ?? []))];
+  const [first, ...others] = distinct;
+  return first !== undefined && others.length === 0 ? first : distinct;
 };
+
+/**
+ * The filters as the list route reads them. Several on one column are all
+ * sent, for a row to pass each (see {@link combineFilters}).
+ */
+export const buildFiltersQuery = (filters: TableFilter[]): FiltersQuery =>
+  filters.filter(isFilterEffective).reduce<FiltersQuery>((acc, val) => {
+    const key = `filter_${val.accessorKey}`;
+    acc[key] = joinConditions(acc[key], `${val.mode}:${String(val.value)}`);
+    return acc;
+  }, {});
 
 /**
  * The column filters (the filters row, a saved view) laid over the hidden
@@ -57,20 +68,15 @@ export const buildFiltersQuery = (
  * (AND), so a tab never lists rows it excludes, and two filters no row can
  * pass list nothing.
  */
-export const combineFilters = (
-  hidden: Record<string, string>,
-  column: Record<string, string>,
-) => {
+export const combineFilters = (hidden: FiltersQuery, column: FiltersQuery) => {
   const layered = Object.entries(column).map(
-    ([key, value]): [string, string | string[]] => {
-      const hiddenValue = Object.hasOwn(hidden, key) ? hidden[key] : undefined;
-      return [
-        key,
-        hiddenValue === undefined || hiddenValue === value
-          ? value
-          : [hiddenValue, value],
-      ];
-    },
+    ([key, value]): [string, string | string[]] => [
+      key,
+      joinConditions(
+        Object.hasOwn(hidden, key) ? hidden[key] : undefined,
+        value,
+      ),
+    ],
   );
   return { ...hidden, ...Object.fromEntries(layered) };
 };

@@ -142,6 +142,82 @@ describe("named states of a sketch", () => {
   });
 });
 
+describe("the state picked on a sketch whose block moves", () => {
+  const sketch = (name: string) => ({
+    type: "sketch",
+    options: { html: `<p>${name}</p>`, states: { empty: `<p>no ${name}</p>` } },
+  });
+  const ORDERS = sketch("orders");
+  const CLIENTS = sketch("clients");
+  const page = (tree: (typeof ORDERS)[]) => ({
+    id: "orders",
+    title: "Orders",
+    tree,
+  });
+  const compiled = (tree: (typeof ORDERS)[], revision: number) =>
+    mockupState({
+      revision,
+      pages: [
+        mockupPage({
+          tree: tree.map(({ type, options }) => ({
+            type,
+            options: { ...options, height: 160 },
+          })),
+          paths: Object.fromEntries(
+            tree.map((_, index) => [
+              `block-${index}`,
+              `/pages/0/tree/${index}`,
+            ]),
+          ),
+        }),
+      ],
+    });
+  const drawnMarkup = () => drawnTree().map((node) => node.options?.html);
+
+  beforeEach(async () => {
+    await mount(page([ORDERS, CLIENTS]), compiled([ORDERS, CLIENTS], 1));
+    await viewer.say({ type: "select", path: "block-0" });
+    await pick("empty");
+  });
+
+  it("goes with the sketch when it is moved in the editor (fails when the state stays at the place the sketch left, on its neighbour)", async () => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", altKey: true }),
+    );
+    await flush();
+    await viewer.publish("state", compiled([CLIENTS, ORDERS], 2));
+
+    expect(drawnMarkup()).toEqual(["<p>clients</p>", "<p>no orders</p>"]);
+  });
+
+  it("goes with the sketch when another writer puts a block above it (fails when the page is not drawn again once the file is read)", async () => {
+    const [orders, clients] = [
+      { ...ORDERS, id: "b-orders" },
+      { ...CLIENTS, id: "b-clients" },
+    ];
+    viewer.unmount();
+    await mount(page([orders, clients]), compiled([orders, clients], 1));
+    await viewer.say({ type: "select", path: "block-0" });
+    await pick("empty");
+
+    const note = { ...sketch("note"), id: "b-note" };
+    runtime.file.spec = {
+      version: 1,
+      pages: [page([note, orders, clients])],
+    };
+    runtime.file.version += 1;
+    await viewer.publish("state", compiled([note, orders, clients], 2));
+    await flush();
+    await flush();
+
+    expect(drawnMarkup()).toEqual([
+      "<p>note</p>",
+      "<p>no orders</p>",
+      "<p>clients</p>",
+    ]);
+  });
+});
+
 describe("a custom page", () => {
   beforeEach(() =>
     mount(

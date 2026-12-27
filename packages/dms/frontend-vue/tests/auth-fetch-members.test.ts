@@ -187,3 +187,24 @@ it("keeps raw success data and auth headers across a session retry", async () =>
     ),
   ).toBe("session-42");
 });
+
+it.each(["call", "raw"] as const)(
+  "sends a refused two-factor code once through %s, because each request spends one of the account's tries",
+  async (member) => {
+    const refusal = () =>
+      new Response("error.invalid_2fa_code", { status: 401 });
+    answers.push(refusal(), refusal());
+    const api = authFetch();
+    const invoke = {
+      call: () => api("/api/two-factor/disable", { method: "POST" }),
+      raw: () => api.raw("/api/two-factor/disable", { method: "POST" }),
+    };
+
+    await expect(invoke[member]()).rejects.toMatchObject({
+      data: "error.invalid_2fa_code",
+    });
+
+    expect(sent).toHaveLength(1);
+    expect(refreshSession).not.toHaveBeenCalled();
+  },
+);

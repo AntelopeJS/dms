@@ -372,3 +372,15 @@ export function fakeDesign(
   };
   return design;
 }
+
+/** Holds the writes sent to `design` until the function it returns is called, as a slow server does. */
+export function holdWrites(design: FakeDesign): () => void {
+  const { answer } = design;
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  design.answer = (url, init) =>
+    init?.method === "PATCH"
+      ? held.then(() => answer(url, init))
+      : answer(url, init);
+  return release;
+}

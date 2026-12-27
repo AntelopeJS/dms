@@ -2,7 +2,7 @@ import type {
   RemoveConnectionStep,
   RemoveModuleStep,
 } from "@antelopejs/interface-dms-builder";
-import { Node, type ObjectLiteralExpression } from "ts-morph";
+import { Node, type ObjectLiteralExpression, SyntaxKind } from "ts-morph";
 import { literalString, propertyKey } from "./constant-value";
 import {
   type ConfigDraft,
@@ -20,8 +20,8 @@ import {
   writtenModules,
 } from "./project-config-readers";
 
+const ENVIRONMENTS = "environments";
 const LINE_REST = /^[ \t]*/;
-const TRAILING_COMMA = /^[ \t]*,/;
 const LEADING_COMMA = /,[ \t]*$/;
 
 function lineBounds(text: string, start: number, end: number) {
@@ -34,10 +34,12 @@ function lineBounds(text: string, start: number, end: number) {
 /** Removes a property or an array element, with its comma: its whole line when it has one to itself. */
 function removeNode(draft: ConfigDraft, node: Node): void {
   const text = draft.file.getFullText();
+  const comma = node.getNextSiblingIfKind(SyntaxKind.CommaToken);
   let start = node.getStart();
-  let end = node.getEnd();
-  const comma = TRAILING_COMMA.exec(text.slice(end));
-  end += comma ? comma[0].length : 0;
+  let end = comma?.getEnd() ?? node.getEnd();
+  if (!comma) {
+    start -= LEADING_COMMA.exec(text.slice(0, start))?.[0].length ?? 0;
+  }
   const { lineStart, lineEnd } = lineBounds(text, start, end);
   const alone =
     text.slice(lineStart, start).trim() === "" &&
@@ -47,8 +49,6 @@ function removeNode(draft: ConfigDraft, node: Node): void {
     end = Math.min(lineEnd + 1, text.length);
   } else if (comma) {
     end += LINE_REST.exec(text.slice(end))?.[0].length ?? 0;
-  } else {
-    start -= LEADING_COMMA.exec(text.slice(lineStart, start))?.[0].length ?? 0;
   }
   replace(draft, start, end, "");
 }
@@ -64,15 +64,53 @@ function removeProperty(draft: ConfigDraft, path: string[], key: string): void {
   );
 }
 
-function variablesSupplying(draft: ConfigDraft, id: string): string[] {
-  const overrides = objectAt(draft, [ENV_OVERRIDES]);
+/** Where the configuration declares modules and overrides: its root, then each environment. */
+function scopesOf(draft: ConfigDraft): string[][] {
+  const environments = objectAt(draft, [ENVIRONMENTS])?.getProperties() ?? [];
+  return [
+    [],
+    ...environments
+      .filter(Node.isPropertyAssignment)
+      .map((property) => [ENVIRONMENTS, propertyKey(property.getNameNode())]),
+  ];
+}
+
+/** The nodes of the `envOverrides` at `path` that supply the module: a whole variable, or one path of its list. */
+function suppliesOf(draft: ConfigDraft, path: string[], id: string): Node[] {
   const prefix = `${MODULES}.${id}.`;
-  return (overrides?.getProperties() ?? [])
+  const supplies = (node: Node | undefined) =>
+    literalString(node)?.startsWith(prefix) === true;
+  return (objectAt(draft, path)?.getProperties() ?? [])
     .filter(Node.isPropertyAssignment)
-    .filter((property) =>
-      literalString(property.getInitializer())?.startsWith(prefix),
-    )
-    .map((property) => propertyKey(property.getNameNode()));
+    .flatMap((property): Node[] => {
+      const target = property.getInitializer();
+      if (!Node.isArrayLiteralExpression(target)) {
+        return supplies(target) ? [property] : [];
+      }
+      const elements = target.getElements();
+      const supplying = elements.filter(supplies);
+      return supplying.length === elements.length && elements.length > 0
+        ? [property]
+        : supplying;
+    });
+}
+
+/** Removes a module's entry and the overrides that supply its configuration from one scope. */
+function removeFromScope(
+  draft: ConfigDraft,
+  scope: string[],
+  id: string,
+): void {
+  const overrides = [...scope, ENV_OVERRIDES];
+  let [supply] = suppliesOf(draft, overrides, id);
+  while (supply) {
+    removeNode(draft, supply);
+    [supply] = suppliesOf(draft, overrides, id);
+  }
+  const modules = objectAt(draft, [...scope, MODULES]);
+  if (modules && propertyNamed(modules, id)) {
+    removeProperty(draft, [...scope, MODULES], id);
+  }
 }
 
 export function removeModule(draft: ConfigDraft, step: RemoveModuleStep): void {
@@ -91,10 +129,9 @@ export function removeModule(draft: ConfigDraft, step: RemoveModuleStep): void {
       `module "${step.id}" is still a source in the importOverrides of ${users.join(", ")}`,
     );
   }
-  for (const variable of variablesSupplying(draft, step.id)) {
-    removeProperty(draft, [ENV_OVERRIDES], variable);
+  for (const scope of scopesOf(draft)) {
+    removeFromScope(draft, scope, step.id);
   }
-  removeProperty(draft, [MODULES], step.id);
 }
 
 /** The elements of a module's `importOverrides` array that declare the connection, as written. */

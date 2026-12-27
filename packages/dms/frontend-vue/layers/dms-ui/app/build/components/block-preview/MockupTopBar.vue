@@ -296,6 +296,7 @@ function onReselect(value: string | number): void {
     <template #crumb>
       <MockupTitle
         :title="title"
+        :read-only="isReadOnly"
         :diagram-link="place?.diagramLink"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
         @leave="openDiagram"

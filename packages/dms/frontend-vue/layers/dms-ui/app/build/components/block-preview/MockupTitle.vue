@@ -11,6 +11,8 @@ import MockupPlaceLink from "./MockupPlaceLink.vue";
  */
 const props = defineProps<{
   title: string;
+  /** A past version is on screen: its title is shown and cannot be changed. */
+  readOnly?: boolean;
   diagramLink?: { to: string; tip: string; shortcut?: MockupShortcutId };
 }>();
 const emit = defineEmits<{ rename: [title: string]; leave: [] }>();
@@ -23,9 +25,11 @@ const isRefused = ref(false);
 const draft = ref("");
 const field = useTemplateRef<HTMLElement>("field");
 let isSettled = true;
+let opened = "";
 
 async function start(): Promise<void> {
-  draft.value = props.title;
+  opened = props.title;
+  draft.value = opened;
   isRefused.value = false;
   isSettled = false;
   isEditing.value = true;
@@ -42,7 +46,7 @@ function save(): void {
   if (isRefused.value) return;
   isSettled = true;
   isEditing.value = false;
-  if (next !== props.title) emit("rename", next);
+  if (next !== opened) emit("rename", next);
 }
 
 function cancel(): void {
@@ -55,6 +59,7 @@ const items = computed<DropdownMenuItem[]>(() => [
   {
     label: t("dms.mockup.title_rename"),
     icon: "i-ph-pencil-simple",
+    disabled: props.readOnly,
     "data-dms-mockup-title-edit": "",
     onSelect: () => void start(),
   },
@@ -62,8 +67,16 @@ const items = computed<DropdownMenuItem[]>(() => [
 
 /** Keeps the focus where Rename put it, which the menu would otherwise hand back to its trigger as it closes. */
 const menuContent = {
-  onCloseAutoFocus: (event: Event) => event.preventDefault(),
+  onCloseAutoFocus: (event: Event) => {
+    if (isEditing.value) event.preventDefault();
+  },
 };
+
+function settleOnKey(event: KeyboardEvent, settle: () => void): void {
+  if (event.isComposing) return;
+  event.preventDefault();
+  settle();
+}
 
 function onBlur(): void {
   if (draft.value.trim() === "") cancel();
@@ -86,8 +99,8 @@ function onBlur(): void {
         :aria-label="t('dms.mockup.rename_title')"
         :aria-invalid="isRefused"
         data-dms-mockup-title-input
-        @keydown.enter.prevent="save"
-        @keydown.esc.prevent="cancel"
+        @keydown.enter="settleOnKey($event, save)"
+        @keydown.esc="settleOnKey($event, cancel)"
         @blur="onBlur"
       />
     </span>

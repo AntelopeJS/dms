@@ -48,8 +48,6 @@ const WOFF2_BROWSER_AGENT =
 const MAX_STYLESHEET_BYTES = 256 * 1024;
 const MAX_FACES = FONT_SUBSET_NAMES.length * 4;
 
-const GOOGLE_FONT_FILE =
-  /^[a-z0-9]+(?:-[a-z0-9]+)*-(?:(?:latin|latin-ext)-\d{3}(?:-\d{3})?-normal\.woff2|OFL\.txt)$/u;
 const FACE_RULE = /\/\*\s*([a-z-]+)\s*\*\/\s*@font-face\s*\{([^}]*)\}/gu;
 const FACE_FAMILY = /font-family:\s*'([^']*)';/u;
 const FACE_STYLE = /font-style:\s*(\w+);/u;
@@ -342,22 +340,35 @@ export async function downloadGoogleFonts(
   return fetched;
 }
 
-/** The Google Fonts files of `design/fonts/` whose family no token names first any more. */
+function isFileOf(name: string, { family }: LeadingFontFamily): boolean {
+  return (
+    googleFontFace(family, name) !== undefined ||
+    name === googleFontLicenseName(family)
+  );
+}
+
+/**
+ * The files of `design/fonts/` of each family a token names first in `before`
+ * and none does in `after`. A family without its license file stays: the
+ * builder writes one with each family it fetches.
+ */
 export function orphanedGoogleFontFiles(
-  source: DesignSource | undefined,
+  before: DesignSource | undefined,
+  after: DesignSource | undefined,
   designDirectory: string,
 ): string[] {
   const directory = path.join(designDirectory, FONT_DIRECTORY);
   if (!fs.existsSync(directory)) return [];
-  const families = leadingFontFamilies(source).map(({ family }) => family);
-  const kept = (name: string) =>
-    families.some(
-      (family) =>
-        googleFontFace(family, name) !== undefined ||
-        name === googleFontLicenseName(family),
-    );
-  return fs
-    .readdirSync(directory)
-    .filter((name) => GOOGLE_FONT_FILE.test(name) && !kept(name))
+  const names = fs.readdirSync(directory);
+  const kept = leadingFontFamilies(after);
+  const fetched = leadingFontFamilies(before).filter(({ family }) =>
+    names.includes(googleFontLicenseName(family)),
+  );
+  return names
+    .filter(
+      (name) =>
+        fetched.some((leading) => isFileOf(name, leading)) &&
+        !kept.some((leading) => isFileOf(name, leading)),
+    )
     .map((name) => path.join(directory, name));
 }

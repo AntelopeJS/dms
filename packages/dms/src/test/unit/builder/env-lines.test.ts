@@ -1,5 +1,7 @@
 import { expect } from "chai";
+import { parseEnv } from "node:util";
 import {
+  envLine,
   envValue,
   withEnvLine,
   withoutEnvLine,
@@ -33,5 +35,31 @@ describe("lines of a .env, read as Node and dotenv read them, so Edit and Remove
     expect(
       withoutEnvLine("export URL='a'\r\nKEEP=1\r\nURL = b\r\n", "URL"),
     ).to.equal("KEEP=1\r\n");
+  });
+
+  it("stop an unquoted value at a #, with or without a space before it", () => {
+    expect(envValue("URL=p://u:s#1@h/db\n", "URL")).to.equal("p://u:s");
+  });
+
+  const MULTI_LINE =
+    "NOTE='first\nURL=inner\nlast'\nURL=\"a\nTAIL=b\"\nKEEP=1\n";
+
+  it("are replaced over every line of a quoted value, and never inside another's", () => {
+    expect(withEnvLine(MULTI_LINE, "URL", "URL=new")).to.equal(
+      "NOTE='first\nURL=inner\nlast'\nURL=new\nKEEP=1\n",
+    );
+  });
+
+  it("are removed over every line of a quoted value, and never inside another's", () => {
+    expect(withoutEnvLine(MULTI_LINE, "URL")).to.equal(
+      "NOTE='first\nURL=inner\nlast'\nKEEP=1\n",
+    );
+  });
+
+  it("give back the value written, a backslash before an n among it", () => {
+    for (const value of ["C:\\new\\db", "it's\\n", "a#b", "plain"]) {
+      expect(parseEnv(envLine("URL", value) ?? "").URL).to.equal(value);
+    }
+    expect(envLine("URL", "'`\\n")).to.equal(undefined);
   });
 });

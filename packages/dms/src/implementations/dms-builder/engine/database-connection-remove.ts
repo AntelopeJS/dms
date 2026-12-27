@@ -7,11 +7,16 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
-import { connectionWiring, isConnectionRefusal } from "./database-connection";
+import {
+  connectionWiring,
+  isConnectionRefusal,
+  localModuleFolders,
+} from "./database-connection";
+import { isInsideFolder } from "./file-paths";
 import { CATALOG_INTERFACE } from "./interface-ids";
 import { invalidConfig, unsupported } from "./ops";
 import { StepRefusal } from "./project-config";
-import { configureProject } from "./project-config-ops";
+import { configurationAfter, configureProject } from "./project-config-ops";
 import {
   type EnvRemoval,
   variableRemovals,
@@ -45,6 +50,34 @@ function folderChanges(wiring: ConnectionWiring): FileChange[] {
     kind: "delete" as const,
     diff: "",
   }));
+}
+
+/** The variables the configuration names no more once `steps` are applied. */
+function unreadVariables(
+  variables: string[],
+  steps: ProjectConfigStep[],
+): string[] {
+  const named = new Set(
+    configurationAfter(steps, DATABASE_SOURCE_INTERFACES).split(/\W+/),
+  );
+  return variables.filter((variable) => !named.has(variable));
+}
+
+/** Why the folders cannot be deleted: a module that stays has its files in one. */
+function sharedFolder(
+  wiring: ConnectionWiring,
+  folders: FileChange[],
+): string | undefined {
+  const removed = new Set(wiring.modules.map((module) => module.id));
+  const user = localModuleFolders().find(
+    ([id, root]) =>
+      !removed.has(id) &&
+      folders.some((folder) => isInsideFolder(folder.path, root)),
+  );
+  return (
+    user &&
+    `module "${user[0]}" has its files in a folder this removal deletes: move them, or remove that module first`
+  );
 }
 
 export interface RemoveConnectionOpts {
@@ -148,9 +181,11 @@ function deleteSetAside(moved: SetAside[]): void {
 /**
  * Takes a connection out of the project: its catalog connections, its tables modules and their
  * folders and, when it was added for this connection alone, its driver and the variables supplying
- * its configuration in `envOverrides`, `.env` and `.env.example`. Refused while another module still reads through the
- * driver it would remove. Nothing is written when a folder cannot be moved or the configuration
- * refuses. The value of the variable is never answered.
+ * its configuration in `envOverrides`, `.env` and `.env.example`, but one the configuration still
+ * names. Refused while another module still
+ * reads through the driver it would remove, or has its files in a folder it would delete. Nothing is
+ * written when a folder cannot be moved or the configuration refuses. The value of the variable is
+ * never answered.
  */
 export function removeDatabaseConnection(
   connection: string,
@@ -158,9 +193,11 @@ export function removeDatabaseConnection(
 ): OpResult<ProjectConfigResult> {
   let wiring: ConnectionWiring | undefined;
   let folders: FileChange[];
+  let shared: string | undefined;
   try {
     wiring = connectionWiring(connection);
     folders = wiring ? folderChanges(wiring) : [];
+    shared = wiring && sharedFolder(wiring, folders);
   } catch (error) {
     if (isConnectionRefusal(error)) {
       return invalidConfig<ProjectConfigResult>(error.message);
@@ -172,6 +209,9 @@ export function removeDatabaseConnection(
       `no module of the configuration declares the connection "${connection}"`,
     );
   }
+  if (shared) {
+    return invalidConfig<ProjectConfigResult>(shared);
+  }
   const steps = removalSteps(wiring);
   const checked = configureProject(
     steps,
@@ -181,7 +221,9 @@ export function removeDatabaseConnection(
   if (!checked.ok) {
     return checked;
   }
-  const env = wiring.ownsDriver ? variableRemovals(wiring.variables) : [];
+  const env = wiring.ownsDriver
+    ? variableRemovals(unreadVariables(wiring.variables, steps))
+    : [];
   if (!opts.dryRun) {
     const done = removeWritten(steps, folders, env);
     if (!done.ok) {

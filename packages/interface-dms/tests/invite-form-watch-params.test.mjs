@@ -113,3 +113,45 @@ await test("params of a class instance keep their own members only", async () =>
   ]);
   assert.deepEqual(served, { targetField: "billing__costCenter" });
 });
+
+await test("the conditions of an invite extension's field name the fields as the form does (fails when only ids and watches are prefixed)", async () => {
+  clearInviteExtensions();
+  applyInviteExtension({
+    key: "billing",
+    component: {
+      serialize: async () => ({
+        options: {
+          fields: [
+            { id: "plan", type: {} },
+            {
+              id: "seats",
+              type: {},
+              visibleWhen: { field: "plan", in: ["pro"] },
+              disabledWhen: {
+                all: [
+                  { not: { field: "plan", in: ["pro"] } },
+                  { any: [{ field: "seats", in: ["1"] }] },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+    },
+    schema: { parse: (body) => body },
+    onAccept() {},
+    placement: { side: "end", order: 0 },
+  });
+  const resolved = await ResolveComponentSlots({
+    componentName: "dms-form-block",
+    options: { slotId: INVITE_FORM_SLOT_ID, fields: [{ id: "emails" }] },
+  });
+  clearInviteExtensions();
+  const text = JSON.stringify(resolved);
+  assert.ok(
+    text.includes(
+      '"visibleWhen":{"field":"billing__plan","in":["pro"]},"disabledWhen":{"all":[{"not":{"field":"billing__plan","in":["pro"]}},{"any":[{"field":"billing__seats","in":["1"]}]}]}',
+    ),
+    text,
+  );
+});

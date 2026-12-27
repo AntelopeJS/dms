@@ -15,17 +15,11 @@ export function readInitialCalendarUrl(
   viewIds: string[],
   defaults: CalendarUrlState,
 ): CalendarUrlState {
-  const query = useDmsRoute().query;
-  const quickFilterFields = (raw.quickFilters ?? []).map(
-    (quickFilter) => quickFilter.field,
-  );
-  return readCalendarUrlState(
-    query,
-    componentId,
-    defaults,
+  return readCalendarUrlState(useDmsRoute().query, componentId, defaults, {
     viewIds,
-    quickFilterFields,
-  );
+    quickFilters: raw.quickFilters ?? [],
+    categoryIds: (raw.categories ?? []).map((category) => category.id),
+  });
 }
 
 /** What the filters follow. */

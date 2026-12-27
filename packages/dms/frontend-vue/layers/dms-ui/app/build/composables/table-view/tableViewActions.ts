@@ -280,9 +280,11 @@ export function useTableViewRowEdit<T extends Data>(
     { deep: true },
   );
   watch(rowSelect, (selection, previous) => {
-    const kept = new Set(selectedRowIds(selection));
-    if (selectedRowIds(previous).some((id) => !kept.has(id)))
-      allMatching.value = false;
+    const selected = new Set(selectedRowIds(selection));
+    const isRowUnticked = selectedRowIds(previous).some(
+      (id) => !selected.has(id),
+    );
+    if (selected.size === 0 || isRowUnticked) allMatching.value = false;
   });
   return { handleRowEdit, EMPTY_ITEMS };
 }

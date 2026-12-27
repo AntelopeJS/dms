@@ -106,6 +106,31 @@ describe("fonts a design fetches from Google Fonts", function () {
     expectOk(await UpdateDesign(headingFont(null)), "UpdateDesign");
     expect(designFileNames("fonts")).to.deep.equal(["brand.woff2"]);
   });
+
+  it("keeps font files the author named as the builder does, when the update drops no family of theirs", async () => {
+    const names = ["acme-sans-OFL.txt", "acme-sans-latin-400-normal.woff2"];
+    for (const name of names) writeDesignFile(`fonts/${name}`, "the author's");
+    serveGoogle(FRAUNCES);
+    expectOk(
+      await UpdateDesign(headingFont(["Fraunces", "serif"])),
+      "UpdateDesign",
+    );
+    expectOk(await UpdateDesign(headingFont(null)), "UpdateDesign");
+    expect(designFileNames("fonts")).to.deep.equal(names);
+  });
+
+  it("keeps the faces of a family the update drops when no license file shows that the builder fetched them", async () => {
+    writeDesignFile("fonts/acme-sans-latin-400-normal.woff2", "the author's");
+    serveGoogle(new Map());
+    expectOk(
+      await UpdateDesign(headingFont(["Acme Sans", "serif"])),
+      "UpdateDesign",
+    );
+    expectOk(await UpdateDesign(headingFont(null)), "UpdateDesign");
+    expect(designFileNames("fonts")).to.deep.equal([
+      "acme-sans-latin-400-normal.woff2",
+    ]);
+  });
 });
 
 describe("fonts the builder refuses to fetch from Google Fonts", function () {

@@ -24,7 +24,7 @@ export function useLogout() {
     purgePermissionPreviews();
     await userSession.clear();
     if (userId) {
-      await removeAccount(userId);
+      await removeAccount(userId).catch(() => undefined);
     }
 
     if (accounts.value.length > 0) {

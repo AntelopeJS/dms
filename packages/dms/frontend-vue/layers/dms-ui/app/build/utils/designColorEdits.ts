@@ -41,7 +41,8 @@ type RoleShades = Partial<Record<PaletteStep, string>>;
 
 /**
  * What the editor made a role's own palette from: the colour as typed, or
- * the named palette it copies, with the steps edited by hand.
+ * the named palette it copies, `dms-default` for the DMS default's neutral,
+ * with the steps edited by hand.
  */
 export type RoleSeed =
   | { color: string; shades?: RoleShades }
@@ -101,7 +102,7 @@ export const NEUTRAL_SURFACES: Record<
     "ui.text": "800",
     "ui.text-toned": "700",
     "ui.text-muted": "600",
-    "ui.text-dimmed": "500",
+    "ui.text-dimmed": "600",
     "dms.bg-sidebar": "50",
     "dms.bg-muted": "50",
     "dms.neutral-tint": "100",
@@ -121,7 +122,7 @@ export const NEUTRAL_SURFACES: Record<
     "ui.text": "200",
     "ui.text-toned": "300",
     "ui.text-muted": "400",
-    "ui.text-dimmed": "500",
+    "ui.text-dimmed": "400",
     "dms.bg-sidebar": "950",
     "dms.bg-field": "950",
     "dms.bg-muted": "950",

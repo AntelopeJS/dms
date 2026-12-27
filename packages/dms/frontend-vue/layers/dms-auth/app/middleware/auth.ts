@@ -1,3 +1,4 @@
+import { matchesRoutePrefix } from "../../../dms-core/app/utils/routePath";
 import { isObject } from "../../../dms-core/app/utils/type-check";
 import { useEmailValidationRoute } from "../build/composables/useEmailValidationRoute";
 
@@ -46,7 +47,7 @@ function handleUnauthenticatedUser(
     return navigateDms(options.navigateUnauthenticatedTo);
   }
 
-  if (to.path.startsWith("/auth")) return;
+  if (matchesRoutePrefix(to.path, "/auth")) return;
 
   return navigateDms({
     path: "/auth",

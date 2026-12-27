@@ -5,6 +5,9 @@ import type {
   InputNumberSlots,
 } from "@nuxt/ui";
 import { computed } from "vue";
+import { shiftDecimalPoint } from "#dms-core/app/utils/money";
+import { isNumber } from "#dms-core/app/utils/type-check";
+import { FRACTION_DIGITS_KEPT_AS_TYPED } from "../../../build/utils/numberAdjustment";
 import {
   type InputWidth,
   isCompactNumberInput,
@@ -15,7 +18,8 @@ interface InputPercentageProps extends InputNumberProps {
   width?: InputWidth;
 }
 
-const PERCENTAGE_MULTIPLIER = 100;
+const PERCENTAGE_DECIMALS = 2;
+const MAX_PERCENTAGE = 100;
 
 const props = defineProps<InputPercentageProps>();
 const emits = defineEmits<InputNumberEmits>();
@@ -27,11 +31,16 @@ const displayValue = computed<
 >({
   get: () => {
     const value = props.modelValue;
-    return isNumber(value) ? value * PERCENTAGE_MULTIPLIER : value;
+    return isNumber(value)
+      ? shiftDecimalPoint(value, PERCENTAGE_DECIMALS)
+      : value;
   },
   set: (newValue) => {
     if (isNumber(newValue)) {
-      emits("update:modelValue", newValue / PERCENTAGE_MULTIPLIER);
+      emits(
+        "update:modelValue",
+        shiftDecimalPoint(newValue, -PERCENTAGE_DECIMALS),
+      );
     } else {
       emits("update:modelValue", newValue);
     }
@@ -40,7 +49,7 @@ const displayValue = computed<
 
 const bounds = computed(() => ({
   min: props.min ?? 0,
-  max: props.max ?? PERCENTAGE_MULTIPLIER,
+  max: props.max ?? MAX_PERCENTAGE,
 }));
 const isCompact = computed(() =>
   isCompactNumberInput({ width: props.width, ...bounds.value }),
@@ -53,6 +62,10 @@ const forwardedProps = computed(() => {
     ...bounds.value,
     modelValue: displayValue.value,
     step: props.step ?? 0.01,
+    formatOptions: {
+      maximumFractionDigits: FRACTION_DIGITS_KEPT_AS_TYPED,
+      ...props.formatOptions,
+    },
 
     stepSnapping: props.stepSnapping ?? false,
 

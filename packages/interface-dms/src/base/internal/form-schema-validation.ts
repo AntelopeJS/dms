@@ -66,6 +66,19 @@ function isLocaleMap(value: unknown): value is Record<string, unknown> {
 }
 
 /** @internal */
+export function requiringLanguage(schema: z.ZodTypeAny): z.ZodTypeAny {
+  return schema.refine(
+    (value) => isLocaleMap(value) && Object.values(value).some(isFilledText),
+    { message: REQUIRED_MESSAGE },
+  );
+}
+
+/** @internal */
+export function requiringValue(schema: z.ZodTypeAny): z.ZodTypeAny {
+  return schema.refine((value) => value !== "", { message: REQUIRED_MESSAGE });
+}
+
+/** @internal */
 export function withFallbackLocale(
   schema: z.ZodTypeAny,
   fallbackLocale: string,

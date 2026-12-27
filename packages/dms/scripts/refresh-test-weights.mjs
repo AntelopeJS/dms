@@ -7,8 +7,8 @@ import { writeMeanWeights } from "../e2e/weights.mjs";
 
 /** Where each sharded suite's CI runs record their seconds, and its weights file. */
 const SUITES = {
-  builder: {
-    artifacts: "builder-durations-*",
+  backend: {
+    artifacts: "backend-durations-*",
     weights: new URL("./test-weights.json", import.meta.url),
   },
   e2e: {

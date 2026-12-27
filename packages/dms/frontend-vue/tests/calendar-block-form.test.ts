@@ -114,6 +114,27 @@ describe("a click on an empty slot", () => {
   });
 });
 
+describe("the category a new event starts in", () => {
+  const HOLIDAY = { id: "holiday", label: "Holiday", editable: false };
+  const CLIENT = { id: "client", label: "Client" };
+
+  it.each([
+    { offered: [HOLIDAY, CLIENT], categoryId: "client" },
+    { offered: [HOLIDAY], categoryId: undefined },
+  ])(
+    "is $categoryId, not the read-only one that comes first (fails when a new event is saved in a category that locks it)",
+    async ({ offered, categoryId }) => {
+      const seen = new CalendarRoute({ events: [] });
+      const { el } = await mountCalendar(seen, {
+        ...OPTIONS,
+        categories: offered,
+      });
+      await createKickoff(el);
+      expect(onlyChange(seen.lastPost).patch?.categoryId).toBe(categoryId);
+    },
+  );
+});
+
 describe("a new event while its create is on its way", () => {
   it("takes the id the route answered: the change made meanwhile goes to it; fails on a change sent to the temporary id or dropped", async () => {
     const held = Promise.withResolvers<{
@@ -292,6 +313,30 @@ describe("an edit that the route refuses with a field", () => {
   });
 });
 
+describe("an edit from a text to another that a browser reads as the same date", () => {
+  it.each([
+    ["title", { title: "Table 4" }, { title: "Terrace 4" }],
+    ["spot", { data: { spot: "Table 4" } }, { data: { spot: "Terrace 4" } }],
+  ])(
+    "posts the new text of the %s field; fails on a form that compares any text as a date and closes without saving",
+    async (field, held, patch) => {
+      const seen = new CalendarRoute({
+        events: [{ ...SPRINT, ...held }],
+        categories: CATEGORIES,
+      });
+      const { el } = await mountCalendar(
+        seen,
+        withFields([{ id: "title" }, { id: "spot" }]),
+      );
+      await editSprint(el);
+      await typeInto(inputOf(el, field), "Terrace 4");
+      await submitForm(el);
+      expect(seen.posts).toHaveLength(1);
+      expect(onlyChange(seen.lastPost).patch).toEqual(patch);
+    },
+  );
+});
+
 async function fillDueDay(el: HTMLElement): Promise<void> {
   stubGridGeometry(el);
   await clickAt(
@@ -396,6 +441,23 @@ describe("a datetime field of the form", () => {
     await submitForm(el);
     expect(all(el, "[data-field-error]")).toHaveLength(0);
     expect(onlyChange(seen.lastPost).patch?.data?.due ?? null).toBeNull();
+  });
+
+  it("leaves a stored time without an offset as it is when only the title changes; fails on a form that reads it in the browser's zone and rewrites it", async () => {
+    const seen = new CalendarRoute({
+      events: [{ ...SPRINT, data: { due: "2026-10-27T09:00" } }],
+      categories: CATEGORIES,
+    });
+    const { el } = await mountCalendar(
+      seen,
+      withFields([{ id: "title" }, dueField(false)]),
+    );
+    await editSprint(el);
+    await typeInto(inputOf(el, "title"), "Sprint kickoff");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toEqual({
+      title: "Sprint kickoff",
+    });
   });
 });
 

@@ -112,7 +112,7 @@ watch(
     }
   },
 );
-watch(source, () => (problem.value = undefined));
+watch([source, engine], () => (problem.value = undefined));
 
 async function submitConnect(): Promise<void> {
   problem.value = (await connect.connect(engine.value, url.value)) ?? undefined;

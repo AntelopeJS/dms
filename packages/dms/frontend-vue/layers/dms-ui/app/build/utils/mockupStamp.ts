@@ -3,6 +3,7 @@ import type { JsonObject } from "./json";
 import type { MockupHistory } from "./mockupHistory";
 import {
   nodeAt,
+  pointersOfId,
   type MockupSpecDocument,
   type MockupSpecNode,
   type MockupSpecPage,
@@ -117,6 +118,30 @@ function counterpart(
       : [],
   );
   return copies.length === 1 ? copies[0] : undefined;
+}
+
+/**
+ * Where the block at `pointer` of the spec `from` is in `to`, a later one:
+ * the same object, else the node with its id, else, for a block with no id,
+ * its {@link counterpart}. Undefined when no block of `to` is that one, or
+ * several could be.
+ */
+export function movedPointer(
+  from: MockupSpecDocument,
+  to: MockupSpecDocument,
+  pointer: string,
+): string | undefined {
+  const node = nodeAt(from, pointer);
+  if (!node) return undefined;
+  const after = pointersOf(to);
+  const kept = after.get(node);
+  if (kept !== undefined) return kept;
+  if (node.id === undefined) {
+    return counterpart({ pointer, node }, pointersOf(from), after)?.pointer;
+  }
+  const held = pointersOfId(to, node.id);
+  if (held.includes(pointer)) return pointer;
+  return held.length === 1 ? held[0] : undefined;
 }
 
 /** The node that is the block `first` of step `start` in each step outward, both ways, up to the first step without it. */

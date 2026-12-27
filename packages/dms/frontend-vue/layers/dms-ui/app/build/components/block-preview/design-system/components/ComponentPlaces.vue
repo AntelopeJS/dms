@@ -21,9 +21,15 @@ const places = computed(() =>
     (usage): usage is MockupAtomUsage => usage.kind === "mockup",
   ),
 );
-const lines = computed(() =>
-  props.usages.filter((usage): usage is CodeAtomUsage => usage.kind === "code"),
-);
+const lineKey = (usage: CodeAtomUsage) => `${usage.file}:${usage.line}`;
+/** The lines of code, each once: a line that draws two atoms has two usages. */
+const lines = computed(() => [
+  ...new Map(
+    props.usages
+      .filter((usage): usage is CodeAtomUsage => usage.kind === "code")
+      .map((usage) => [lineKey(usage), usage]),
+  ).values(),
+]);
 const pages = computed(
   () => new Set(places.value.map((usage) => usage.page)).size,
 );
@@ -76,16 +82,16 @@ const pages = computed(
         </DmsRowButton>
         <div
           v-for="usage in lines"
-          :key="`${usage.file}:${usage.line}`"
+          :key="lineKey(usage)"
           class="flex items-center gap-3 px-2 py-1.5"
           data-dms-component-code-line
         >
           <UIcon name="i-ph-file-code" class="text-muted size-4 shrink-0" />
           <span
             class="text-toned text-2xs font-label min-w-0 flex-1 truncate"
-            :title="`${usage.file}:${usage.line}`"
+            :title="lineKey(usage)"
           >
-            {{ usage.file }}:{{ usage.line }}
+            {{ lineKey(usage) }}
           </span>
         </div>
       </div>

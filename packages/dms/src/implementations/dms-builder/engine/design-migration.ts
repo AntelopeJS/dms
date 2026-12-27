@@ -22,6 +22,8 @@ import {
   isEmptyAppConfig,
   keptConfigKeys,
   migrateColors,
+  type RolePalettes,
+  rolePalettes,
 } from "./design-migration-config";
 import {
   type DesignLogo,
@@ -34,10 +36,12 @@ import {
   readLegacyFontFiles,
 } from "./design-migration-fonts";
 import {
+  logoPatch,
   type LogoMoves,
   migrateLogos,
   NO_LOGOS,
 } from "./design-migration-logos";
+import { cssImports } from "./design-migration-css";
 import {
   migrateStylesheets,
   type Stylesheet,
@@ -139,17 +143,21 @@ function variableOf(tokenPath: string): string {
 
 interface MigrationBase extends VariableBase {
   readonly palettes: ReadonlySet<string>;
+  /** The variables a design holds in both modes: dark reads a light token nothing else sets there. */
+  readonly held: ReadonlySet<string>;
   readonly fontFamilies: ReadonlySet<string>;
 }
 
 function sourceTokens(
   source: DesignSource,
-): Array<{ token: SourceToken; dark: boolean }> {
+): Array<{ token: SourceToken; dark: boolean; light: boolean }> {
   return source.layers.flatMap((layer) => {
-    const dark =
+    const appliesIn = (mode: "light" | "dark") =>
       layer.when === undefined ||
-      (layer.when.axis === "theme" && layer.when.context === "dark");
-    return layer.tokens.map((token) => ({ token, dark }));
+      (layer.when.axis === "theme" && layer.when.context === mode);
+    const dark = appliesIn("dark");
+    const light = appliesIn("light");
+    return layer.tokens.map((token) => ({ token, dark, light }));
   });
 }
 
@@ -167,7 +175,8 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
   >();
   const darkTokens = new Set<string>();
   const palettes = new Set<string>();
-  for (const { token, dark } of [
+  const held = new Set<string>();
+  for (const { token, dark, light } of [
     ...dms.sources,
     ...(project === undefined ? [] : [project]),
   ].flatMap(sourceTokens)) {
@@ -176,6 +185,7 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
     const palette = paletteOf(variable);
     if (palette !== undefined) palettes.add(palette);
     if (dark) darkTokens.add(variable);
+    if (light) held.add(variable);
   }
   const fontFamilies = new Set(
     (project === undefined ? [] : sourceTokens(project))
@@ -186,7 +196,15 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
     ...Object.entries(dms.inputRoles),
     ...Object.entries(project?.envelope.inputRoles ?? {}),
   ]);
-  return { dms, tokens, darkTokens, inputRoles, palettes, fontFamilies };
+  return {
+    dms,
+    tokens,
+    darkTokens,
+    inputRoles,
+    palettes,
+    held,
+    fontFamilies,
+  };
 }
 
 function relativeTo(layerPath: string, filePath: string): string {
@@ -260,11 +278,37 @@ function readLayerTheme(layer: FrontendLayer): LayerTheme | undefined {
   };
 }
 
+/** The stylesheets that must stay once emptied: another stylesheet imports them, or the entry reads what they export. */
+function sheetsInUse(theme: LayerTheme): Set<string> {
+  const { sourcePath } = theme.layer;
+  const byEntry = theme.entry
+    .getImportDeclarations()
+    .filter((declaration) => declaration.getImportClause() !== undefined)
+    .map((declaration) =>
+      path.resolve(sourcePath, declaration.getModuleSpecifierValue()),
+    );
+  const bySheets = theme.sheets.flatMap((sheet) =>
+    cssImports(sheet.text).map((name) =>
+      path.resolve(sourcePath, path.dirname(sheet.path), name),
+    ),
+  );
+  return new Set(
+    [...byEntry, ...bySheets].map((file) => relativeTo(sourcePath, file)),
+  );
+}
+
 function stylesheetEdits(
   theme: LayerTheme,
-  texts: ReadonlyMap<string, string | null>,
+  migrated: ReadonlyMap<string, string | null>,
 ): LayerEdit[] {
   const { layer, entry } = theme;
+  const inUse = sheetsInUse(theme);
+  const texts = new Map(
+    [...migrated].map(([file, text]): [string, string | null] => [
+      file,
+      text === null && inUse.has(file) ? "" : text,
+    ]),
+  );
   const edits: LayerEdit[] = [];
   for (const sheet of theme.sheets) {
     const after = texts.get(sheet.path);
@@ -383,7 +427,7 @@ const NO_CONFIG: ConfigMoves = {
 
 function migrateAppConfig(
   theme: LayerTheme,
-  palettes: ReadonlySet<string>,
+  palettes: RolePalettes,
   designDirectory: string,
   current: DesignLogo | undefined,
 ): ConfigMoves {
@@ -420,7 +464,7 @@ function themePatch(
   if (inputRoles.size > 0) patch.inputRoles = Object.fromEntries(inputRoles);
   const { logo, moved } = config.logos;
   if (logo !== undefined && moved.length > 0)
-    patch.brand = { logo: { ...logo } };
+    patch.brand = { logo: logoPatch(logo) };
   return patch;
 }
 
@@ -439,7 +483,10 @@ export function planLayerMigration(
   });
   const config = migrateAppConfig(
     theme,
-    new Set([...base.palettes, ...stylesheets.palettes]),
+    rolePalettes(
+      new Set([...base.palettes, ...stylesheets.palettes]),
+      new Set([...base.held, ...stylesheets.held]),
+    ),
     designDirectory,
     project?.envelope.brand?.logo,
   );

@@ -124,6 +124,14 @@ export function readTypedPhone(
   };
 }
 
+/** The digits typed after the calling code of a number too short or too long to read: none while the code itself is unfinished. */
+function afterCallingCode(text: string): string {
+  const formatter = new AsYouType();
+  formatter.input(text);
+  const code = formatter.getCallingCode();
+  return code === undefined ? "" : text.replace(/\D/g, "").slice(code.length);
+}
+
 /**
  * The number typed, moved to another country: an international number keeps
  * its national part under the new calling code. A national number, or text
@@ -134,10 +142,10 @@ export function moveToCountry(
   from: CountryCode | undefined,
   to: CountryCode,
 ): string {
-  if (!isInternational(text)) return text;
-  const parsed = parse(text, from);
-  if (!parsed) return text;
-  return new AsYouType().input(
-    `+${getCountryCallingCode(to)}${parsed.nationalNumber}`,
-  );
+  if (!isInternational(text) || !PHONE_CHARACTERS.test(text.trim())) {
+    return text;
+  }
+  const national =
+    parse(text, from)?.nationalNumber ?? afterCallingCode(withPlus(text));
+  return new AsYouType().input(`+${getCountryCallingCode(to)}${national}`);
 }

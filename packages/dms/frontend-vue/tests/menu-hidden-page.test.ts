@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { convertSiteLayoutTreeToTreeItems } from "../layers/dms-ui/app/entries/types/tree";
+import {
+  convertSiteLayoutTreeToTreeItems,
+  convertSiteLayoutTreeToTreeItemsForModule,
+} from "../layers/dms-ui/app/entries/types/tree";
 import { defined } from "./helpers/defined";
 
 type TreeNode = NonNullable<
@@ -86,5 +89,32 @@ describe("the sidebar", () => {
       },
     ]);
     expect(sidebarIds(root)).not.toContain("workspace.billing.invoices");
+  });
+
+  it("lists the reachable pages of a first-level page left out of it, in its place (fails when the whole branch is dropped, so no link leads to them)", () => {
+    const root = node({
+      id: "",
+      fullId: "",
+      children: [
+        page("members", false, [page("members.invites")]),
+        page("orders"),
+      ],
+    });
+    expect(sidebarIds(root)).toEqual(["members.invites", "orders"]);
+  });
+
+  it("lists them in a module's sidebar too (fails when only the dashboard's own sidebar does)", () => {
+    const root = node(
+      page("crm", true, [
+        page("crm.members", false, [page("crm.members.invites")]),
+        page("crm.orders"),
+      ]),
+    );
+    const items = convertSiteLayoutTreeToTreeItemsForModule(root).flat();
+    expect(
+      items
+        .filter((item) => item.type !== "label")
+        .map((item) => String(item.fullId)),
+    ).toEqual(["crm.members.invites", "crm.orders"]);
   });
 });

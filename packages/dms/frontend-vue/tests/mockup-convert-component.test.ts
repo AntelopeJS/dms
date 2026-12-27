@@ -211,6 +211,38 @@ describe("Convert to reusable component", () => {
     expect(runtime.file.spec).toEqual(SPEC);
   });
 
+  it.each([
+    [
+      "converted",
+      (settle: PromiseWithResolvers<object>) =>
+        settle.resolve({ node: LINKED }),
+    ],
+    [
+      "refused",
+      (settle: PromiseWithResolvers<object>) =>
+        settle.reject(
+          refusal(409, { message: "$dms.refusals.mockup.component_exists" }),
+        ),
+    ],
+  ])(
+    "leaves the dialog of a second section as it is when a first one, whose dialog was closed, is %s (fails when an answer closes, or writes its error in, whichever dialog is open)",
+    async (_outcome, settle) => {
+      const pending = Promise.withResolvers<object>();
+      answer = () => pending.promise;
+      await viewer.say({ type: "select", path: "block-1" });
+      await convertAs("loyalty-banner");
+      await click("[data-dms-mockup-convert] button");
+      await viewer.say({ type: "select", path: "block-0" });
+      await click("[data-dms-mockup-convert-open]");
+
+      settle(pending);
+      await flush();
+
+      expect(find("[data-dms-mockup-convert]")).not.toBeNull();
+      expect(find("[data-dms-mockup-convert-error]")).toBeNull();
+    },
+  );
+
   it("sends no name that cannot be a file name in design/components (fails when the name reaches the server unchecked)", async () => {
     await viewer.say({ type: "select", path: "block-1" });
     await convertAs("../Loyalty Banner");

@@ -66,7 +66,11 @@ jobs:
       jobs: ${{ steps.plan.outputs.jobs }}
       backend-suites: ${{ steps.plan.outputs.backend-suites }}
     steps:
+      # A fetch that receives nothing for 30 s ends, and the action tries it again.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -140,6 +144,9 @@ jobs:
       DMS_PREBUILT: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
       - uses: ./.github/actions/setup
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -152,31 +159,37 @@ jobs:
       - run: pnpm --dir packages/dms build
       - env:
           SUITE: ${{ matrix.suite }}
-          DMS_TEST_DURATIONS: ${{ runner.temp }}/builder-durations.json
+          DMS_TEST_DURATIONS: ${{ runner.temp }}/backend-durations.json
           DMS_PROPERTY_SEED: ${{ needs.select.outputs.tier == 'nightly' && 'random' || '' }}
         run: |
+          shard="${SUITE#*:}"
+          cd packages/dms
           case "$SUITE" in
+            unit:*)
+              scan=(dist/test/unit dist/test/unit/builder)
+              if [[ "$shard" == 1/* ]]; then pnpm run test:scripts; fi
+              ;;
             builder:*)
-              DMS_TEST_SHARD="${SUITE#builder:}" pnpm --dir packages/dms test:builder:shard
+              scan=(dist/test/unit/builder)
               ;;
             integration:*)
-              # Every shard runs setup.test.js, whose root hook waits for the API.
-              cd packages/dms
-              setup=dist/test/integration/setup.test.js
-              files=$(node scripts/test-files.mjs dist/test/integration --shard="${SUITE#integration:}")
-              DMS_TEST_DIR=dist/test/integration pnpm exec ajs module test . -f "$setup" ${files//"-f $setup"/} --timeout 30000
-              ;;
-            *)
-              pnpm --dir packages/dms "test:${SUITE}"
+              scan=(dist/test/integration)
               ;;
           esac
+          files=$(node scripts/test-files.mjs "${scan[@]}" --shard="$shard" --weights=scripts/test-weights.json)
+          if [[ "$SUITE" == integration:* ]]; then
+            # Every shard runs setup.test.js, whose root hook waits for the API.
+            setup="-f dist/test/integration/setup.test.js"
+            files="$setup ${files//"$setup"/}"
+          fi
+          DMS_TEST_DIR="${scan[0]}" pnpm exec ajs module test . -f dist/test/helpers/file-durations.js $files --timeout 30000
       - if: ${{ !cancelled() }}
         uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
-      - if: ${{ !cancelled() && runner.os == 'Linux' && startsWith(matrix.suite, 'builder:') }}
+      - if: ${{ !cancelled() && runner.os == 'Linux' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: builder-durations-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/builder-durations.json
+          name: backend-durations-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/backend-durations.json
           retention-days: 14
 
   current-drivers:
@@ -195,6 +208,9 @@ jobs:
           --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
@@ -217,17 +233,20 @@ jobs:
       matrix:
         os: [linux, windows]
         exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
       - uses: ./.github/actions/setup
         with:
           interface: "true"
 
-      - run: pnpm --dir packages/dms/frontend-vue test --shard=${{ matrix.shard }}/3
+      - run: pnpm --dir packages/dms/frontend-vue test --shard=${{ matrix.shard }}/5
 
   frontend-verify:
     needs: select
@@ -244,6 +263,9 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
       - uses: ./.github/actions/setup
         with:
           interface: "true"
@@ -280,7 +302,13 @@ jobs:
             module: frontend-vue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
         with:
           repository: AntelopeJS/${{ matrix.repository }}
           path: dependents/${{ matrix.repository }}
@@ -334,6 +362,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
         with:
           sparse-checkout: checks
           persist-credentials: false

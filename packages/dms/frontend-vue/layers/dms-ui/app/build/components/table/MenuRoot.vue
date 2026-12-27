@@ -2,6 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
+import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 import type { Data, TableSharedData, NavItem } from "./TableRoot.vue";
@@ -14,7 +15,7 @@ export interface MenuRootEmits {
 const theme = tv({
   slots: {
     list: "p-1.5",
-    item: "text-default hover:bg-accented/30 relative flex w-full cursor-default select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm outline-none group",
+    item: "text-default hover:bg-accented/30 relative flex w-full cursor-default select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-start text-sm outline-none focus-visible:bg-accented/30 group",
 
     leadingIcon:
       "size-4 text-dimmed group-hover:text-default transition-colors",
@@ -111,38 +112,39 @@ const uiTableMenuRoot = computed(() => uiTableMenuRootVariant());
     :class="uiTableMenuRoot.list()"
     v-bind="atomMarker({ tableMenuRoot: 'default' })"
   >
-    <li
-      v-for="(item, index) in navItems"
-      :key="index"
-      :class="uiTableMenuRoot.item()"
-      @click="item.onSelect?.($event)"
-    >
-      <UChip :show="!!item.showIndicator" size="2xs">
-        <Icon
-          v-if="item.icon"
-          :name="item.icon"
-          :class="uiTableMenuRoot.leadingIcon()"
-        />
-      </UChip>
-      <div :class="uiTableMenuRoot.itemLabel()">
-        {{ item.label }}
-      </div>
-
-      <span :class="uiTableMenuRoot.trailing()">
-        <Icon
-          v-if="item.hasSubMenu"
-          :name="appConfig.ui.icons.chevronRight"
-          :class="uiTableMenuRoot.trailingIcon()"
-        />
-        <span v-else-if="item.kbds?.length" :class="uiTableMenuRoot.kbds()">
-          <UKbd
-            v-for="(kbd, kbdIndex) in item.kbds"
-            :key="kbdIndex"
-            size="sm"
-            v-bind="typeof kbd === 'string' ? { value: kbd } : kbd"
+    <li v-for="(item, index) in navItems" :key="index">
+      <ULink
+        raw
+        :class="uiTableMenuRoot.item()"
+        @click="item.onSelect?.($event)"
+      >
+        <UChip :show="!!item.showIndicator" size="2xs">
+          <Icon
+            v-if="item.icon"
+            :name="item.icon"
+            :class="uiTableMenuRoot.leadingIcon()"
           />
+        </UChip>
+        <div :class="uiTableMenuRoot.itemLabel()">
+          {{ item.label }}
+        </div>
+
+        <span :class="uiTableMenuRoot.trailing()">
+          <Icon
+            v-if="item.hasSubMenu"
+            :name="appConfig.ui.icons.chevronRight"
+            :class="uiTableMenuRoot.trailingIcon()"
+          />
+          <span v-else-if="item.kbds?.length" :class="uiTableMenuRoot.kbds()">
+            <UKbd
+              v-for="(kbd, kbdIndex) in item.kbds"
+              :key="kbdIndex"
+              size="sm"
+              v-bind="typeof kbd === 'string' ? { value: kbd } : kbd"
+            />
+          </span>
         </span>
-      </span>
+      </ULink>
     </li>
   </ul>
 </template>

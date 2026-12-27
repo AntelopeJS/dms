@@ -8,6 +8,7 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
+  ResourceFieldStructure,
 } from "@antelopejs/interface-dms-builder";
 import {
   Node,
@@ -29,6 +30,7 @@ import {
   resourceRefResolver,
 } from "./resource-index";
 import {
+  ASPECT_COLUMN_OPTIONS,
   indexedFieldNames,
   readDataApiFieldAspects,
   tableFieldDeclarations,
@@ -62,6 +64,7 @@ import {
 } from "./resource-emit-types";
 import { type DecoratorSymbol, withDefaultIndex } from "./resource-emit";
 import { checkVersion, mappedRefusal } from "./resource-guards";
+import { unlinkFromIndex } from "./resource-index-file";
 
 /**
  * The other resources whose code imports this one -- a relation field pointing
@@ -114,17 +117,10 @@ export async function deleteResource(
   if (blockedBy.length > 0) {
     return { ok: false, error: { code: "referential_integrity", blockedBy } };
   }
-  const indexFile = opened.project.getSourceFile(record.indexFile);
   const transaction = new Transaction(opened.project);
-  for (const importer of findImporters(opened.project, record.indexFile)) {
-    transaction.track(importer.getSourceFile());
-    importer.remove();
-  }
+  unlinkFromIndex(transaction, opened);
   transaction.trackDelete(opened.databaseFile);
   transaction.trackDelete(opened.dataApiFile);
-  if (indexFile) {
-    transaction.trackDelete(indexFile);
-  }
   const mapped = mappedConnectionOfFile(record.databaseFile);
   const result = commit(transaction, undefined);
   if (!result.ok) {
@@ -146,7 +142,9 @@ export async function deleteResource(
   if (opts?.keepData) {
     return result;
   }
-  const failure = await dropResourceData(record.schema, record.tableName);
+  const failure = record.tableNameGuessed
+    ? "the builder cannot read the name its file gives the table"
+    : await dropResourceData(record.schema, record.tableName);
   if (!failure) {
     return result;
   }
@@ -349,6 +347,33 @@ function withKeptMoneyUnit(
   return { ...patched, config: { ...patched.config, unit } };
 }
 
+/** The aspects that `@Column` writes under another name. */
+const COLUMN_OPTION_OF: ReadonlyMap<string, string> = new Map([
+  ["label", "name"],
+]);
+
+/**
+ * The `@Column` options kept as they are written: the ones the patch sends, or
+ * else the current ones. Code that holds the name, the filter or the order
+ * stays until the patch sends that aspect.
+ */
+function mergedExtras(
+  patch: FieldAspectsPatch,
+  current: ResourceFieldStructure,
+): FieldSpec["columnExtras"] {
+  const sent = new Set(
+    Object.entries(patch)
+      .filter(([, value]) => value !== undefined)
+      .map(([aspect]) => COLUMN_OPTION_OF.get(aspect) ?? aspect),
+  );
+  const kept = Object.entries(current.columnExtras ?? {}).filter(
+    ([option]) =>
+      !sent.has(option) &&
+      (patch.columnExtras === undefined || ASPECT_COLUMN_OPTIONS.has(option)),
+  );
+  return { ...Object.fromEntries(kept), ...patch.columnExtras };
+}
+
 function mergeFieldAspects(
   located: Extract<ReturnType<typeof locateField>, { opened: unknown }>,
   patch: FieldAspectsPatch,
@@ -373,7 +398,7 @@ function mergeFieldAspects(
     archiveField: patch.archiveField ?? current.archiveField,
     mandatory: patch.mandatory ?? current.mandatory,
     dbField: patch.dataType ? undefined : current.dbField,
-    columnExtras: patch.columnExtras ?? current.columnExtras,
+    columnExtras: mergedExtras(patch, current),
     ...patchedPresentation(patch, current),
   };
 }

@@ -95,8 +95,8 @@ function localRoot(
 
 /**
  * The project's local modules the builder may write into: each configured with a literal local
- * path inside the project's folder and an `src/index.ts`. Modules from packages, and local modules
- * elsewhere on disk, are not the project's sources and are never edited.
+ * path inside the project's folder and an `src/index.ts`, which is looked for on each call. Modules
+ * from packages, and local modules elsewhere on disk, are not the project's sources and are never edited.
  */
 export function projectModules(): ModuleRoot[] {
   const projectRoot = resolveProjectRoot();
@@ -106,11 +106,17 @@ export function projectModules(): ModuleRoot[] {
   if (cached?.key !== key) {
     cached = { key, modules: readModules(projectRoot, configPath) };
   }
-  return cached.modules;
+  const present = cached.modules.filter((module) =>
+    fs.existsSync(path.join(module.root, MODULE_ENTRY)),
+  );
+  return present.some((module) => module.isProject)
+    ? present
+    : [{ id: "", root: projectRoot, isProject: true }, ...present];
 }
 
 interface CachedModules {
   key: string;
+  /** Each configured local module, whether its `src/index.ts` exists or not. */
   modules: ModuleRoot[];
 }
 
@@ -120,11 +126,8 @@ function readModules(
   projectRoot: string,
   configPath: string | undefined,
 ): ModuleRoot[] {
-  const fallback: ModuleRoot[] = [
-    { id: "", root: projectRoot, isProject: true },
-  ];
   if (!configPath) {
-    return fallback;
+    return [];
   }
   const file = new Project({
     useInMemoryFileSystem: false,
@@ -132,7 +135,7 @@ function readModules(
   const config = configObject(file);
   const object = config && propertyNamed(config, "modules");
   if (!Node.isObjectLiteralExpression(object)) {
-    return fallback;
+    return [];
   }
   const roots: ModuleRoot[] = [];
   for (const property of object.getProperties()) {
@@ -140,11 +143,7 @@ function readModules(
       continue;
     }
     const root = localRoot(property.getInitializer(), projectRoot);
-    if (
-      !root ||
-      !isInsideFolder(projectRoot, root) ||
-      !fs.existsSync(path.join(root, MODULE_ENTRY))
-    ) {
+    if (!root || !isInsideFolder(projectRoot, root)) {
       continue;
     }
     roots.push({
@@ -153,7 +152,7 @@ function readModules(
       isProject: root === projectRoot,
     });
   }
-  return roots.some((root) => root.isProject) ? roots : [...fallback, ...roots];
+  return roots;
 }
 
 /** The ids of every module the configuration lists, whatever their source. */
@@ -189,6 +188,15 @@ export function moduleOfFile(filepath: string): ModuleRoot | undefined {
     .sort((left, right) => right.root.length - left.root.length)[0];
 }
 
+/** Whether a source file is the entry of the module it belongs to. */
+export function isModuleEntry(filepath: string): boolean {
+  const module = moduleOfFile(filepath);
+  return (
+    module !== undefined &&
+    path.relative(module.root, filepath) === MODULE_ENTRY
+  );
+}
+
 /**
  * The project's sources and every other module's, in one ts-morph project: each file resolves its
  * imports from its own module's `node_modules`, and one typecheck covers every module an operation
@@ -212,25 +220,24 @@ export function createModulesProject(): Project {
  * Add each source a fresh {@link createModulesProject} loads that the project
  * does not hold yet. A file created since the project was built then joins
  * it, so a refresh keeps it current instead of the copy an import first
- * resolved. Each file is listed from the disk and added on its own: a glob
+ * resolved, and the `rootDir` goes once another module has sources. Each file is listed from the disk and added on its own: a glob
  * through the project's file system fails on a directory deleted since.
  */
 export function addModuleSources(project: Project): void {
   const held = new Set<string>(
     project.getSourceFiles().map((file) => file.getFilePath()),
   );
+  const others = projectModules().filter((module) => !module.isProject);
+  if (others.length > 0 && project.compilerOptions.get().rootDir) {
+    project.compilerOptions.set({ rootDir: undefined });
+  }
   const listed = [
     ...projectSourcePaths(resolveProjectRoot()),
-    ...projectModules()
-      .filter((module) => !module.isProject)
-      .flatMap((module) =>
-        ts.sys.readDirectory(
-          path.join(module.root, "src"),
-          [".ts"],
-          undefined,
-          ["**/*"],
-        ),
-      ),
+    ...others.flatMap((module) =>
+      ts.sys.readDirectory(path.join(module.root, "src"), [".ts"], undefined, [
+        "**/*",
+      ]),
+    ),
   ];
   for (const filePath of listed) {
     if (!held.has(filePath)) {

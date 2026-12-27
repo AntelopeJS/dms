@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { pageRoutePath } from "#dms-core/app/utils/pageRoutes";
 import { isBoolean, isObject, isString } from "#dms-core/app/utils/type-check";
+import { readFetchNotFound } from "#dms-ui/app/entries/utils/fetchNotFound";
 
 type AgentScope = "read" | "read-write";
 
@@ -78,6 +79,21 @@ const request = computed(() => consent.data.value ?? null);
 const isLoading = computed(
   () => !!requestUrl.value && consent.status.value === "pending",
 );
+const hasLoadError = computed(
+  () =>
+    !request.value &&
+    !!consent.error.value &&
+    !readFetchNotFound(consent.error.value),
+);
+const retryActions = computed(() => [
+  {
+    label: t("dms.table.load_error_retry"),
+    icon: "i-ph-arrows-clockwise",
+    color: "neutral" as const,
+    variant: "outline" as const,
+    onClick: () => void consent.refresh(),
+  },
+]);
 const isGone = computed(
   () => !requestUrl.value || (!isLoading.value && !request.value),
 );
@@ -163,6 +179,13 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
       <USkeleton class="h-10 w-full" :aria-label="t('dms.a11y.loading')" />
       <USkeleton class="h-24 w-full" :aria-label="t('dms.a11y.loading')" />
     </div>
+    <DmsEmptyState
+      v-else-if="hasLoadError"
+      variant="error"
+      :title="t('dms.table.load_error_title')"
+      :actions="retryActions"
+      size="sm"
+    />
     <DmsEmptyState
       v-else-if="isGone || !request"
       icon="i-ph-link-break"

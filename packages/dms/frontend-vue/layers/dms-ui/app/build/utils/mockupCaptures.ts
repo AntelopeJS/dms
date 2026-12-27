@@ -336,28 +336,32 @@ export function parseSeededCaptures(
 
 /**
  * What the server holds of each mockup's pages as far as this browser session
- * knows, by mockup: the page and key of each capture it holds, whatever the
- * scheme, since a key names its scheme.
+ * knows, by mockup: the key of the one capture it keeps of each page and
+ * scheme.
  */
-const persisted = new Map<string, Set<string>>();
+const persisted = new Map<string, Map<string, string>>();
 
-/** Whether the server holds the capture of `page` of the mockup `name` for `key`. */
+/** Whether the server holds the capture of `page` of the mockup `name` for `key`, in either scheme. */
 export function isCapturePersisted(
   name: string,
   page: string,
   key: string,
 ): boolean {
-  return persisted.get(name)?.has(JSON.stringify([page, key])) ?? false;
+  const held = persisted.get(name);
+  return (["light", "dark"] as const).some(
+    (scheme) => held?.get(slotOf(page, scheme)) === key,
+  );
 }
 
-/** Records that the server holds the capture of `page` of the mockup `name` for `key`. */
+/** Records that the server holds the capture of `page` of the mockup `name` in `scheme` for `key`, in place of the one it held. */
 export function markCapturePersisted(
   name: string,
   page: string,
+  scheme: SketchScheme,
   key: string,
 ): void {
-  const held = persisted.get(name) ?? new Set<string>();
-  held.add(JSON.stringify([page, key]));
+  const held = persisted.get(name) ?? new Map<string, string>();
+  held.set(slotOf(page, scheme), key);
   persisted.set(name, held);
 }
 
@@ -378,7 +382,9 @@ export function seedPageCaptures(name: string, captures: PageCaptures): void {
   const store = storeOf(name);
   const next = new Map(store.value);
   for (const [slot, capture] of captures) {
-    markCapturePersisted(name, capture.page, capture.key);
+    if (!persisted.get(name)?.has(slot)) {
+      markCapturePersisted(name, capture.page, capture.scheme, capture.key);
+    }
     if (!next.has(slot)) next.set(slot, capture);
   }
   store.value = next;

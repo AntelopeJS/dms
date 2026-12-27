@@ -329,3 +329,20 @@ describe("the captures of the Overview once the system the mockup uses changes o
     expect(markerOf("p1")).toBeNull();
   });
 });
+
+describe("the captures of the Overview when the design changes before the first draw answers", () => {
+  it("captures each page under the key of the design its frame draws (fails when a slot moves its key only once it was drawn, so an answer to the first draw carries a key the board no longer wants and no image is sent)", async () => {
+    await openBoard(overviewPages(2));
+
+    await writeSeed("#d03030");
+    await afterPreviewWait();
+    await captureLive("first");
+
+    await vi.waitFor(() =>
+      expect(runtime.pageCaptures.uploads.map(({ page }) => page)).toEqual(
+        expect.arrayContaining(["p1", "p2"]),
+      ),
+    );
+    expect(markerOf("p1")).toBeNull();
+  });
+});

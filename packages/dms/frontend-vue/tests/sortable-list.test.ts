@@ -204,6 +204,44 @@ describe("a sortable list", () => {
     ]);
   });
 
+  it.each([
+    {
+      name: "moves the dragged item when another one arrives above it (fails when the list is cut at the index the drag started from)",
+      refreshed: ["new", "a", "b"],
+      left: ["new", "a"],
+    },
+    {
+      name: "keeps the other items when the dragged one is gone (fails when the drop always cuts the list)",
+      refreshed: ["a"],
+      left: ["a"],
+    },
+  ])("$name", async ({ refreshed, left }) => {
+    const lists = mountLists([[{ id: "a" }, { id: "b" }], []], [[], []]);
+    await nextTick();
+    const source = defined(instances[0]);
+    const target = defined(instances[1]);
+    drag(source, "onStart", {
+      item: defined(source.el.querySelectorAll<HTMLElement>(":scope > *")[1]),
+      oldIndex: 1,
+    });
+    const item = moveElement(source.el, 1, target.el, 0);
+
+    lists[0] = refreshed.map((id) => ({ id }));
+    await nextTick();
+    drag(target, "onAdd", { from: source.el, item, oldIndex: 1, newIndex: 0 });
+    drag(source, "onRemove", {
+      from: source.el,
+      item,
+      oldIndex: 1,
+      newIndex: 0,
+    });
+    drag(source, "onEnd", {});
+    await nextTick();
+
+    expect(texts(source)).toEqual(left);
+    expect(texts(target)).toEqual(["b"]);
+  });
+
   it("passes SortableJS the options of the list", async () => {
     mountLists([[{ id: "a" }]], [[]]);
     await nextTick();

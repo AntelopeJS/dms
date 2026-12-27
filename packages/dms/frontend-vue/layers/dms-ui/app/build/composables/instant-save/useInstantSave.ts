@@ -63,7 +63,7 @@ export interface InstantSave<V extends object> {
   cancel: (key: InstantSaveKey<V>) => void;
   /** Saves the changes still waiting, at once. */
   flush: () => Promise<void>;
-  /** Saves again what failed. */
+  /** Saves again what failed, but the keys changed since, whose newer value is waiting or being saved. */
   retry: () => void;
   /** The values the server holds (once loaded): what a failure puts back. */
   confirm: (values: Partial<V>) => void;
@@ -131,6 +131,11 @@ class InstantSaveQueue<V extends object> {
         this.send([key]).catch(() => undefined);
       }, INSTANT_SAVE_DEBOUNCE_MS),
     );
+  }
+
+  /** Whether a change of this key waits or is being saved. */
+  isBusy(key: InstantSaveKey<V>): boolean {
+    return this.pending.has(key) || this.inFlight.has(key);
   }
 
   cancel(key: InstantSaveKey<V>): void {
@@ -256,7 +261,12 @@ export function useInstantSave<V extends object>(
   const retry: InstantSave<V>["retry"] = () => {
     const changes = saves.failed.value;
     saves.failed.value = null;
-    if (changes) changeMany(changes);
+    if (!changes) return;
+    const rest: Partial<V> = { ...changes };
+    for (const key of saveKeys(changes)) {
+      if (saves.isBusy(key)) Reflect.deleteProperty(rest, key);
+    }
+    changeMany(rest);
   };
 
   onScopeDispose(() => {

@@ -1,20 +1,25 @@
 import type {
   AddQueryInput,
-  BlockDraft,
-  ConfigValue,
   OpResult,
   OpWarning,
   QueryStructure,
 } from "@antelopejs/interface-dms-builder";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
-import type { ClassDeclaration, SourceFile } from "ts-morph";
+import {
+  type ClassDeclaration,
+  type Identifier,
+  Node,
+  type SourceFile,
+} from "ts-morph";
+import { stringConstant } from "./constant-value";
 import { invalidConfig, notFound } from "./ops";
-import { queryRef } from "./query-emit";
+import { defaultEndpoint, queryRef } from "./query-emit";
 import {
   checkCollisions,
   compileQuery,
   openModel,
   type OpenModel,
+  withRouteLabel,
 } from "./query-ops";
 import { dropOrphanedModelMethod, emitQuery } from "./query-ops-emit";
 import {
@@ -23,8 +28,6 @@ import {
   findQueryRoutes,
 } from "./query-structure";
 import { findResourceRecord } from "./resource-index";
-import { isString } from "./scalar-guards";
-import { isPlainObject } from "./plain-object";
 import type { Transaction } from "./writable";
 
 interface SyncContext {
@@ -32,43 +35,77 @@ interface SyncContext {
   pageFile: SourceFile;
   pageClass: ClassDeclaration;
   transaction: Transaction;
-  /** The blocks being written, so a query one of them reads is never dropped. */
-  blocks: BlockDraft[];
 }
 
-/**
- * Every string a block's configuration carries, at any depth.
- *
- * A block points at its data by URL, so what a page still needs is discovered by
- * looking for that URL rather than by trusting the draft to have listed it.
- */
-function configuredStrings(blocks: BlockDraft[], found: Set<string>): void {
-  const walk = (value: ConfigValue): void => {
-    if (isString(value)) {
-      found.add(value);
-      return;
+/** A `const` or a function of the project `name` stands for, where a block may keep its address. */
+function localDefinitions(name: Identifier): Node[] {
+  return name
+    .getDefinitionNodes()
+    .filter(
+      (definition) =>
+        (Node.isVariableDeclaration(definition) ||
+          Node.isFunctionDeclaration(definition)) &&
+        !definition.getSourceFile().isDeclarationFile(),
+    );
+}
+
+/** Adds to `found` every string the code of `node` spells, in the constants and functions it names too. */
+function spelledStrings(
+  node: Node,
+  found: Set<string>,
+  seen = new Set<Node>(),
+): void {
+  if (seen.has(node)) {
+    return;
+  }
+  seen.add(node);
+  for (const part of [node, ...node.getDescendants()]) {
+    if (Node.isIdentifier(part)) {
+      for (const definition of localDefinitions(part)) {
+        spelledStrings(definition, found, seen);
+      }
+      continue;
     }
-    if (Array.isArray(value)) {
-      value.forEach(walk);
-      return;
-    }
-    if (isPlainObject(value)) {
-      Object.values(value).forEach(walk);
-    }
-  };
-  for (const block of blocks) {
-    walk(block.config);
-    if (block.children) {
-      configuredStrings(block.children, found);
+    const text = Node.isExpression(part) ? stringConstant(part) : undefined;
+    if (text !== undefined) {
+      found.add(text);
     }
   }
 }
 
+/**
+ * Every string the page's blocks are written with, at any depth.
+ *
+ * A block points at its data by URL, so what a page still needs is discovered by
+ * looking for that URL in the blocks as the save wrote them, a block the draft only
+ * preserves and an option locked in code included.
+ */
+function blockStrings(pageClass: ClassDeclaration): Set<string> {
+  const found = new Set<string>();
+  for (const property of pageClass.getStaticProperties()) {
+    spelledStrings(property, found);
+  }
+  return found;
+}
+
+/** Whether `address`, without its query string, is one `route` answers, a `:name` segment taking any value. */
+function asksRoute(address: string, route: string): boolean {
+  const asked = address.replace(/[?#].*$/s, "").split("/");
+  const served = route.split("/");
+  return (
+    asked.length === served.length &&
+    served.every((segment, at) =>
+      segment.startsWith(":") ? asked[at] !== "" : asked[at] === segment,
+    )
+  );
+}
+
 /** Whether a block still reads this query's route. */
 function isRead(context: SyncContext, query: QueryStructure): boolean {
-  const urls = new Set<string>();
-  configuredStrings(context.blocks, urls);
-  return urls.has(pageRoutePath(context.page, query.endpoint));
+  const route = pageRoutePath(context.page, query.endpoint);
+  return [...blockStrings(context.pageClass)].some((address) =>
+    asksRoute(address, route),
+  );
 }
 
 /** A query already written on the page, by name. */
@@ -102,9 +139,9 @@ function openFor(input: AddQueryInput): OpenModel | OpResult<never> {
 /**
  * Write one query, replacing the route already serving that name.
  *
- * The method the previous route called is the preferred target, so a query that
- * was forked off a shared method keeps editing its own fork rather than
- * wandering back onto a method another query depends on.
+ * The method the previous route called on the same resource is the one it may
+ * rewrite, so a query that was forked off a shared method keeps editing its own
+ * fork rather than wandering back onto a method other code depends on.
  */
 function writeQuery(
   context: SyncContext,
@@ -115,13 +152,17 @@ function writeQuery(
   if ("ok" in opened) {
     return opened;
   }
-  const spec = compileQuery(input, opened.record);
-  if ("ok" in spec) {
-    return spec;
+  const compiled = compileQuery(input, opened.record);
+  if ("ok" in compiled) {
+    return compiled;
   }
   const route = previous
     ? findQueryRoute(context.pageClass, previous.name)
     : undefined;
+  const spec =
+    previous && route
+      ? withRouteLabel(compiled, opened.record, previous, route.method)
+      : compiled;
   const collision = checkCollisions(
     context.pageClass,
     opened.modelClass,
@@ -132,6 +173,7 @@ function writeQuery(
     return collision;
   }
   route?.method.remove();
+  const sameResource = previous?.resource === opened.record.ref;
   const target = emitQuery({
     pageClass: context.pageClass,
     pageFile: context.pageFile,
@@ -139,7 +181,7 @@ function writeQuery(
     spec,
     ref: queryRef(context.page, input.name),
     transaction: context.transaction,
-    preferred: previous?.modelMethod ?? spec.name,
+    current: sameResource ? previous?.modelMethod : undefined,
   });
   if ("ok" in target) {
     return target;
@@ -147,7 +189,7 @@ function writeQuery(
   if (
     previous?.resource !== undefined &&
     previous.modelMethod !== undefined &&
-    previous.modelMethod !== target.name
+    (!sameResource || previous.modelMethod !== target.name)
   ) {
     dropOrphanedModelMethod(
       previous.resource,
@@ -162,16 +204,19 @@ function writeQuery(
  * Remove a query the draft no longer carries, with the method it called.
  *
  * A query a block still reads is kept with a warning instead: a draft that
- * forgot to list a source would otherwise break that block.
+ * forgot to list a source would otherwise break that block. One whose endpoint
+ * another query of the draft serves (`isReplaced`) goes, since the block reads
+ * that one from then on.
  */
 function removeQuery(
   context: SyncContext,
   current: QueryStructure,
+  isReplaced: boolean,
 ): OpWarning[] {
   if (current.opaque) {
     return [opaqueWarning(current.name, "removed")];
   }
-  if (isRead(context, current)) {
+  if (!isReplaced && isRead(context, current)) {
     return [
       {
         code: "query_kept",
@@ -227,9 +272,16 @@ export function syncQueries(
   const warnings: OpWarning[] = [];
 
   const kept = new Set(drafts.map((draft) => draft.name));
+  const served = new Set(
+    drafts
+      .filter((draft) => !current.get(draft.name)?.opaque)
+      .map((draft) => draft.endpoint ?? defaultEndpoint(draft.name)),
+  );
   for (const [name, structure] of current) {
     if (!kept.has(name)) {
-      warnings.push(...removeQuery(context, structure));
+      warnings.push(
+        ...removeQuery(context, structure, served.has(structure.endpoint)),
+      );
     }
   }
 

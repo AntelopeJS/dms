@@ -104,5 +104,5 @@ export const COMPONENTS_CANVAS_KEYS = [
   { id: "walk", keys: ["←", "↑", "↓", "→"] },
   { id: "enter", keys: ["↵"] },
   { id: "climb", keys: ["Esc"] },
-  { id: "zoom", keys: ["⌘"] },
+  { id: "zoom", keys: ["meta"] },
 ] as const;

@@ -18,7 +18,7 @@ import type { KeptServerError } from "./serverFieldErrors";
 
 interface FormValidationSource extends Pick<
   ReturnType<typeof useForm>,
-  "validationSchema" | "allFields" | "state"
+  "validationSchema" | "allFields" | "disabledFields" | "hiddenFields" | "state"
 > {
   isFieldRequired: (field: FormField) => boolean;
   processApiMessage: ReturnType<typeof useTranslation>["processApiMessage"];
@@ -35,13 +35,15 @@ export function formComponentValidation(source: FormValidationSource) {
   const issueErrorMap: z.core.$ZodErrorMap = (issue) => ({
     message: source.processApiMessage(formIssueMessage(issue, issue.input)),
   });
+  const isInactive = ({ id }: FormField): boolean =>
+    source.disabledFields.value.has(id) || source.hiddenFields.value.has(id);
   const localizedSchema = computed(() => {
     const schema = source.validationSchema.value;
     const validationFields = toValue(source.allFields).map((field) => ({
       id: field.id,
       type: field.type,
       localized: field.localized,
-      fallbackLocale: field.fallbackLocale,
+      fallbackLocale: isInactive(field) ? undefined : field.fallbackLocale,
       required: source.isFieldRequired(field),
       acceptance: isAcceptanceField(field),
     }));

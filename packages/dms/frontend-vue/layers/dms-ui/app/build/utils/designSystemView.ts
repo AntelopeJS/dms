@@ -137,22 +137,21 @@ export function ownRolePalette(
   return palette.success ? palette.data : null;
 }
 
-/** The colour typed for `role`, as `theme.json` keeps it, or undefined when its palette was not made from one. */
+/** The colour typed for `role`, as `theme.json` keeps it, or undefined when the palette it draws was not made from one. */
 export function seedColor(
   document: DesignDocument | undefined,
   role: DesignRole,
 ): string | undefined {
-  const seed = SEED.safeParse(
-    tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
-  );
-  return seed.success && "color" in seed.data ? seed.data.color : undefined;
+  const seed = roleSeed(document, role);
+  return seed && "color" in seed ? seed.color : undefined;
 }
 
-/** What `theme.json` keeps of how the editor made the own palette of `role`, if anything. */
+/** What `theme.json` keeps of how the editor made the own palette of `role`, undefined while the role draws another one. */
 export function roleSeed(
   document: DesignDocument | undefined,
   role: DesignRole,
 ): RoleSeed | undefined {
+  if (ownRolePalette(document, role) !== ownPalette(role)) return undefined;
   const seed = SEED.safeParse(
     tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
   );
@@ -163,6 +162,9 @@ export function roleSeed(
 export type DesignDeleteStep =
   | { kind: "confirm"; name: string; versions: number }
   | { kind: "refused"; name: string; mockups: readonly string[] };
+
+/** What the seed of a neutral copied from the DMS default's names: `neutral` alone is Tailwind's true grey. */
+const DMS_NEUTRAL = "dms-default";
 
 /** The preset the neutral role stands on: the DMS default's, a palette, or a colour typed in. */
 export type NeutralPreset =
@@ -177,8 +179,12 @@ export function neutralPreset(
   document: DesignDocument | undefined,
 ): NeutralPreset {
   const seed = roleSeed(document, "neutral");
-  if (seed && "palette" in seed) return { kind: "palette", name: seed.palette };
   if (seed && "color" in seed) return { kind: "color" };
+  if (seed) {
+    return seed.palette === DMS_NEUTRAL
+      ? { kind: "dms" }
+      : { kind: "palette", name: seed.palette };
+  }
   const own = ownRolePalette(document, "neutral");
   return own === null ? { kind: "dms" } : { kind: "palette", name: own };
 }
@@ -196,8 +202,10 @@ export function editedShades(
  * The change that sets `step` of the palette of `role` to `hex`. A role on
  * its own palette keeps it and its seed, the step added to its edited
  * shades; a role on another palette, `palette`, first takes a copy of it, so
- * the roles that share it keep it. `fallback` is the colour a role on its own
- * palette with no seed kept records. Undefined for text that is not a hex.
+ * the roles that share it keep it, and its seed names it, or `dms-default`
+ * for a neutral the project left to the DMS default. `fallback` is the colour
+ * a role on its own palette with no seed kept records. Undefined for text
+ * that is not a hex.
  */
 export function shadeChange(
   document: DesignDocument | undefined,
@@ -214,7 +222,12 @@ export function shadeChange(
   const value = full && tokenValue("color", full);
   if (!full || !value || !palette) return undefined;
   if (palette !== ownPalette(role)) {
-    const seed = { palette, shades: { [step]: full } };
+    const isDmsNeutral =
+      role === "neutral" && ownRolePalette(document, role) === null;
+    const seed = {
+      palette: isDmsNeutral ? DMS_NEUTRAL : palette,
+      shades: { [step]: full },
+    };
     return { kind: "shade", role, step, value, seed, from: palette };
   }
   const kept = roleSeed(document, role) ?? { color: fallback ?? full };
@@ -401,8 +414,8 @@ export function tokenValue(
   kind: AdvancedToken["kind"],
   text: string,
 ): DesignJson | undefined {
-  if (kind === "color" && HEX_VALUE.test(text)) {
-    const hex = text.toLowerCase();
+  const hex = kind === "color" ? fullHex(text) : undefined;
+  if (hex !== undefined) {
     const components = [1, 3, 5].map(
       (start) =>
         Math.round(
@@ -512,6 +525,12 @@ export function onFill(
   return worst === undefined ? undefined : { fill, ink, ratio: worst };
 }
 
+/** A text size in px, whether it is written in px or in rem. */
+function sizeInPx(size: string): number {
+  const value = Number.parseFloat(size);
+  return size.trim().endsWith("rem") ? value * PX_PER_REM : value;
+}
+
 /** The text steps of the design's type scale, smallest first: their name, size and line height. */
 export function textSteps(
   values: DesignValues,
@@ -525,10 +544,7 @@ export function textSteps(
       size,
       lineHeight: values.light[`${name}--line-height`],
     }))
-    .sort(
-      (left, right) =>
-        Number.parseFloat(left.size) - Number.parseFloat(right.size),
-    );
+    .sort((left, right) => sizeInPx(left.size) - sizeInPx(right.size));
 }
 
 /** The Markdown a vision is written in, and the text each piece of markup leaves: a link's or image's label, a span's content, nothing of a block's marker. */
@@ -541,10 +557,14 @@ const VISION_MARKUP: readonly (readonly [RegExp, string])[] = [
 
 /** A vision as one line of plain text, its Markdown read and not shown. */
 export function visionText(markdown: string): string {
-  return VISION_MARKUP.reduce(
-    (text, [markup, kept]) => text.replace(markup, kept),
-    markdown,
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  let text = markdown;
+  let marked: string;
+  do {
+    marked = text;
+    text = VISION_MARKUP.reduce(
+      (left, [markup, kept]) => left.replace(markup, kept),
+      marked,
+    );
+  } while (text !== marked);
+  return text.replace(/\s+/g, " ").trim();
 }

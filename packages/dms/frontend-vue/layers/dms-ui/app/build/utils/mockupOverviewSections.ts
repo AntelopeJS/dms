@@ -21,10 +21,10 @@ export interface OverviewSectionTitle {
   isSettings?: true;
 }
 
-/** The key of a row's label, unique among the Overview's rows: the category id, `module:<id>` or `settings`. */
+/** The key of a row's label, unique among the Overview's rows: the category id, `module:<id>` or `~settings`, which no category id can be. */
 export function overviewSectionKey(label: OverviewSectionTitle): string {
   if (label.module) return `module:${label.module.id}`;
-  if (label.isSettings) return "settings";
+  if (label.isSettings) return "~settings";
   return label.category?.id ?? "";
 }
 

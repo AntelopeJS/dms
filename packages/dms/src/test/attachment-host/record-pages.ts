@@ -32,6 +32,9 @@ const ACCESS: Record<RecordPageKind, AccessOptions> = {
 export const RECORD_PAGE_BLOCK = "notes";
 export const RECORD_PAGE_BLOCK_TITLE = "Notes of the depot";
 
+/** The header button that asks for the permission of the record page a role holds. */
+export const RECORD_PAGE_GATED_BUTTON = "gated-export";
+
 /** The id of the page that opens as `kind` says, and that reads a record or not. */
 export const recordPageId = (kind: RecordPageKind, reads: boolean): string =>
   `${reads ? "record" : "plain"}-page-${kind.toLowerCase()}`;
@@ -54,6 +57,12 @@ const recordLayout = (page: string) =>
           type: "external",
           url: "https://maps.example.com/?q={{record.name}}",
         },
+      },
+      {
+        id: RECORD_PAGE_GATED_BUTTON,
+        label: "Export",
+        permissionId: recordPageId("permission", true),
+        target: { type: "external", url: "https://example.com/export" },
       },
     ],
   });

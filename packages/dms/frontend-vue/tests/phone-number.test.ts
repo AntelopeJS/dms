@@ -58,6 +58,18 @@ describe("phone numbers", () => {
     );
     expect(moveToCountry("0494 66 94 43", "BE", "FR")).toBe("0494 66 94 43");
   });
+
+  it.each([
+    ["+32", "+33"],
+    ["+32 4", "+33 4"],
+    ["0032 4", "+33 4"],
+    ["+3", "+33"],
+  ])(
+    "moves %s, still being typed, to another calling code (fails when it stays, so the field snaps back to the old country)",
+    (typed, moved) => {
+      expect(moveToCountry(typed, "BE", "FR")).toBe(moved);
+    },
+  );
 });
 
 async function bootPhoneCell(side: "server" | "browser", payload?: DmsPayload) {

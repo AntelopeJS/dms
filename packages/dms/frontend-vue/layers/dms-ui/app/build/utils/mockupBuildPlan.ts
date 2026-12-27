@@ -191,7 +191,7 @@ export function buildPlanOf(source: PlanSource): BuildPlan {
 }
 
 /** The ids of the spec pages the page `page` of the viewer stands for: its own, or those of every page that extends the same built page. */
-function specPagesOf(
+export function specPagesOf(
   page: MockupPageState,
   spec: MockupSpecDocument | undefined,
 ): string[] {

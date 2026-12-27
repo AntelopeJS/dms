@@ -59,7 +59,12 @@ async function handleSwitchAccount(userId: string) {
 }
 
 async function handleRemoveAccount(userId: string) {
-  await removeAccount(userId);
+  try {
+    await removeAccount(userId);
+  } catch (error: unknown) {
+    presentError(error, { fallbackKey: "error.500.description" });
+    return;
+  }
   toast.add({
     title: t("page.accounts.account_removed"),
     color: "success",

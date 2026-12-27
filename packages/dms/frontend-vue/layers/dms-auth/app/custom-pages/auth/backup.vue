@@ -22,6 +22,7 @@ import {
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
+import { sanitizeRedirectPath } from "../../../shared/oauth";
 
 const route = useDmsRoute();
 const { formError, clearFormError, showError } = useAuthFormError();
@@ -37,12 +38,13 @@ const twoFactorTarget = computed(() => ({
     methods: route.query.methods,
     invite: route.query.invite,
     provider: route.query.provider,
+    redirect: route.query.redirect,
   }),
 }));
 
 const backToLoginTarget = computed(() => ({
   path: "/auth",
-  query: withAccountsFlag(route.query),
+  query: withAccountsFlag(route.query, { redirect: route.query.redirect }),
 }));
 
 const isLoading = ref(false);
@@ -82,7 +84,9 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       return;
     }
 
-    await usePostLoginRedirect(undefined, { replace: true });
+    await usePostLoginRedirect(sanitizeRedirectPath(route.query.redirect), {
+      replace: true,
+    });
   } catch (error: unknown) {
     await showError(error, "page.backup.error_title", {
       fields: ["code"],

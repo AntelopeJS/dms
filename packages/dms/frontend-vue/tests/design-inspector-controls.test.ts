@@ -10,6 +10,7 @@ import {
   type VNode,
 } from "vue";
 import TunerInherited from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerInherited";
+import TunerPad from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerPad";
 import TunerReach from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerReach";
 import TunerStep from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerStep";
 import type { TunerRung } from "../layers/dms-ui/app/entries/utils/designTuner";
@@ -231,5 +232,38 @@ describe("a control's changed mark", () => {
     );
 
     expect(host.querySelector("[data-dms-tuner-changed]")).toBeNull();
+  });
+});
+
+describe("the spacing pad", () => {
+  it("moves the handle to a press of the main button and leaves it for a right click (fails when any button of the mouse starts a drag)", async () => {
+    const events: string[] = [];
+    await mount(() =>
+      h(TunerPad, {
+        columns: 5,
+        rows: 5,
+        x: 0,
+        y: 0,
+        label: "8px",
+        onStart: () => events.push("start"),
+        onChange: (x: number, y: number) => events.push(`${x},${y}`),
+        onEnd: () => events.push("end"),
+      }),
+    );
+    const pad = find("[data-dms-tuner-pad]");
+    Object.assign(pad, {
+      setPointerCapture: () => undefined,
+      getBoundingClientRect: () => new DOMRect(0, 0, 100, 100),
+    });
+    const click = (button: number) => {
+      const at = { button, clientX: 95, clientY: 5, pointerId: 1 };
+      pad.dispatchEvent(new PointerEvent("pointerdown", at));
+      pad.dispatchEvent(new PointerEvent("pointerup", at));
+    };
+
+    click(2);
+    expect(events).toEqual([]);
+    click(0);
+    expect(events).toEqual(["start", "4,4", "end"]);
   });
 });

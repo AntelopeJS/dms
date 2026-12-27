@@ -109,6 +109,18 @@ describe("what is sent", () => {
   });
 });
 
+describe("a URL pasted with spaces around it", () => {
+  it("is checked without them (fails when the check refuses a URL the form accepted)", async () => {
+    const { builder, flow } = start();
+
+    await flow.connect("postgres", ` ${URL_TYPED} `);
+
+    expect(
+      builder.to("POST", "/database/connections/check")[0]?.body,
+    ).toMatchObject({ url: URL_TYPED });
+  });
+});
+
 describe("the access", () => {
   it("writes a database the account cannot write to read-only, with no choice offered (fails on a read-write offered for an account that cannot write)", async () => {
     const { builder, flow } = start({ access: { canWrite: false } });
@@ -192,23 +204,29 @@ describe("what stops it before anything is written", () => {
     expect(builder.to("POST", "/database/project")).toEqual([]);
   });
 
-  it("refuses a second engine, since a project holds one, before it checks anything (fails on a connection to MongoDB beside one to PostgreSQL)", async () => {
-    const { builder, flow } = start({
-      connections: [{ id: "erp", engine: "mongodb" }],
-    });
+  it.each([
+    ["mongodb", "mongodb"],
+    ["mariadb", "mysql"],
+  ])(
+    "refuses a second engine beside %s, since a project holds one, before it checks anything (fails on a connection to PostgreSQL written beside it)",
+    async (listed, existing) => {
+      const { builder, flow } = start({
+        connections: [{ id: "erp", engine: listed }],
+      });
 
-    await flow.connect("postgres", URL_TYPED);
+      await flow.connect("postgres", URL_TYPED);
 
-    expect(flow.phase.value).toEqual({
-      kind: "failed",
-      failure: {
-        kind: "other-engine",
-        existing: "mongodb",
-        requested: "postgres",
-      },
-    });
-    expect(builder.to("POST", "/database/connections/check")).toEqual([]);
-  });
+      expect(flow.phase.value).toEqual({
+        kind: "failed",
+        failure: {
+          kind: "other-engine",
+          existing,
+          requested: "postgres",
+        },
+      });
+      expect(builder.to("POST", "/database/connections/check")).toEqual([]);
+    },
+  );
 
   it("stops on an engine the project has no driver for (fails on a write with no driver package to name)", async () => {
     const { builder, flow } = start({ project: { drivers: {} } });

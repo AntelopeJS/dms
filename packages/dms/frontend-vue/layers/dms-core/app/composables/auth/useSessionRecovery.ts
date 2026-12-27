@@ -1,4 +1,5 @@
 import { runDeduped } from "../../utils/dedupedRefresh";
+import { matchesRoutePrefix } from "../../utils/routePath";
 
 const AUTH_PATH = "/auth";
 const IN_FLIGHT_REFRESH_KEY = "__dmsAuthInFlightRefresh";
@@ -41,7 +42,7 @@ export const useSessionRecovery = () => {
 
   async function redirectToAuth(redirect?: string): Promise<void> {
     const route = router.currentRoute.value;
-    if (route.path.startsWith(AUTH_PATH)) {
+    if (matchesRoutePrefix(route.path, AUTH_PATH)) {
       return;
     }
     redirect ??= route.fullPath;

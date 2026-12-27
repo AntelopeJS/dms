@@ -1,7 +1,6 @@
 import type {
   BlockNode,
   BlockPath,
-  ConfigObject,
   ConfigureTableViewOpts,
   ConfigValue,
   FileChange,
@@ -18,6 +17,11 @@ import type {
 import { configureBlock, invalidConfig, unsupported } from "./ops";
 import { configureField } from "./resource-ops-delete";
 import { Check, type Column, columnOf } from "./table-view-checks";
+import {
+  isRecord,
+  optionsOf,
+  removedDisplaysPatch,
+} from "./table-view-removed-displays";
 import { buildPageStructure } from "./page-structure";
 import { mountSummaryRoute } from "./resource-summary-route";
 import { buildResourceStructure } from "./resource-structure";
@@ -41,10 +45,6 @@ function findTableViews(blocks: BlockNode[]): BlockNode[] {
     ...(block.type === TABLE_VIEW ? [block] : []),
     ...findTableViews(block.children ?? []),
   ]);
-}
-
-function isRecord(value: ConfigValue): value is ConfigObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isString(value: unknown): value is string {
@@ -167,24 +167,46 @@ function refuseCodeOptions(
   }
 }
 
+/** The displays the settings remove with `null`. */
+function removedBy(settings: TableViewSettings): Set<ConfigValue> {
+  return new Set(
+    (["cards", "kanban", "grouped"] as const).filter(
+      (id) => settings[id] === null,
+    ),
+  );
+}
+
+/** The `displays` option once the settings are written: none when only the table would be left. */
+function displaysAfter(
+  listed: Config[] | undefined,
+  settings: TableViewSettings,
+): Config[] | undefined {
+  const removed = removedBy(settings);
+  const base =
+    settings.cards && !listed?.some((entry) => entry.id === CARDS)
+      ? [...(listed ?? [{ id: TABLE }]), { id: CARDS }]
+      : listed;
+  if (!base?.some((entry) => removed.has(entry.id))) {
+    return base;
+  }
+  const kept = base.filter((entry) => !removed.has(entry.id));
+  return kept.every((entry) => entry.id === TABLE) ? undefined : kept;
+}
+
+/** The entries of the `displays` option the table holds, when the builder reads it. */
+function listedDisplays(current: Config): Config[] | undefined {
+  return Array.isArray(current.displays)
+    ? current.displays.filter(isRecord)
+    : undefined;
+}
+
 /** The displays the table offers once the settings are written, in the switcher's order. */
 function offeredAfter(
   current: Config,
   locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): OfferedDisplays {
-  const listed = Array.isArray(current.displays)
-    ? current.displays.filter(isRecord)
-    : undefined;
-  let displays = listed;
-  if (settings.cards) {
-    const base = listed ?? [{ id: TABLE }];
-    displays = base.some((entry) => entry.id === CARDS)
-      ? base
-      : [...base, { id: CARDS }];
-  } else if (settings.cards === null && listed) {
-    displays = listed.filter((entry) => entry.id !== CARDS);
-  }
+  const displays = displaysAfter(listedDisplays(current), settings);
   const kanban =
     settings.kanban === undefined
       ? Boolean(current.kanban) || locked.has("kanban")
@@ -203,13 +225,7 @@ function offeredAfter(
   if (grouped) {
     offered.add("grouped");
   }
-  const onlyTable = displays?.length === 1 && displays[0].id === TABLE;
-  return { displays: onlyTable ? undefined : displays, offered };
-}
-
-/** The options a display holds now: none when the table does not offer it. */
-function optionsOf(display: ConfigValue | undefined): Config {
-  return display !== undefined && isRecord(display) ? display : {};
+  return { displays, offered };
 }
 
 /** A display's current options with `written` laid over them: an option the settings leave out keeps its value. */
@@ -290,12 +306,17 @@ function displayPatch(
     patch.card = card;
   }
   const { displays, offered } = offeredAfter(current, locked, settings);
-  if (settings.cards !== undefined) {
+  const removed = [...offeredAfter(current, locked, {}).offered].filter(
+    (id) => !offered.has(id),
+  );
+  const isListChanged = displays?.length !== listedDisplays(current)?.length;
+  if (settings.cards !== undefined || isListChanged) {
     patch.displays = displays;
   }
   return Object.assign(
     patch,
     defaultDisplayPatch(check, current, settings, offered),
+    removedDisplaysPatch(check, current, locked, settings, removed),
   );
 }
 

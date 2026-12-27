@@ -12,6 +12,8 @@ import {
   isTokenOpenParen,
   isTokenOpenSquare,
   isTokenSemicolon,
+  isTokenString,
+  isTokenURL,
   isTokenWhitespace,
   isTokenFunction,
   tokenize,
@@ -266,6 +268,18 @@ export function parseStylesheet(source: string): readonly CssStatement[] {
     statements.push(parseStatement(source, reader, token));
   }
   return statements;
+}
+
+/** What each `@import` of the stylesheet names, as written. */
+export function cssImports(source: string): string[] {
+  return parseStylesheet(source)
+    .filter((imported) => imported.atRule === "import")
+    .flatMap(({ prelude }) => {
+      const name = cssTokens(prelude).find(
+        (token) => isTokenString(token) || isTokenURL(token),
+      );
+      return name === undefined ? [] : [name[4].value];
+    });
 }
 
 export function isEmptyStylesheet(source: string): boolean {

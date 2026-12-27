@@ -81,6 +81,13 @@ watch(code, () => {
   submittedCode.value = null;
 });
 
+watch(
+  () => props.loading,
+  (isLoading) => {
+    if (!isLoading && !error.value) submittedCode.value = null;
+  },
+);
+
 function confirm(): void {
   if (props.loading) return;
 

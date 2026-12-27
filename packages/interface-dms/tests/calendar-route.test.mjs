@@ -410,3 +410,105 @@ await test("writes a change of an event with no recurrence as one event (fails a
     { events: [], removed: ["m"] },
   );
 });
+
+await test("an occurrence at an hour the clock skips lands after the gap, on both sides of UTC, as the calendar draws it (fails when the offset comes from one guess, which lands an hour before it in America)", () => {
+  const startOn = (
+    /** @type {string} */ timeZone,
+    /** @type {string} */ start,
+    /** @type {string} */ occurrence,
+  ) =>
+    applyCalendarRecurringChange(
+      {
+        id: "gap",
+        title: "Backup",
+        start,
+        recurrence: { frequency: "daily", timeZone },
+      },
+      { kind: "update", id: "gap", occurrence, patch: { title: "Copy" } },
+      { id: "split", timeZone },
+    ).events[1]?.start;
+  assert.equal(
+    startOn("America/New_York", "2026-03-02T02:30:00-05:00", "2026-03-08"),
+    "2026-03-08T03:30:00-04:00",
+  );
+  assert.equal(
+    startOn(ZONE, "2026-03-02T02:30:00+01:00", "2026-03-29"),
+    "2026-03-29T03:30:00+02:00",
+  );
+});
+
+await test("a night keeps its wall-clock end through a clock change, whatever the edit (fails when its length is carried in elapsed minutes)", () => {
+  const night = {
+    id: "n",
+    title: "Night",
+    start: "2026-03-02T22:00:00+01:00",
+    end: "2026-03-03T06:00:00+01:00",
+    recurrence: /** @type {const} */ ({ frequency: "daily", timeZone: ZONE }),
+  };
+  const eve = {
+    ...night,
+    start: "2026-03-28T22:00:00+01:00",
+    end: "2026-03-29T06:00:00+02:00",
+  };
+  const split = { id: "split", timeZone: ZONE };
+  const renamed = applyCalendarRecurringChange(
+    night,
+    {
+      kind: "update",
+      id: "n",
+      occurrence: "2026-03-30",
+      scope: "series",
+      patch: { title: "Shift" },
+    },
+    { ...split, changeableFrom: "2026-03-28" },
+  ).events[0];
+  assert.equal(renamed?.start, eve.start);
+  assert.equal(renamed?.end, eve.end);
+
+  const detached = applyCalendarRecurringChange(
+    eve,
+    {
+      kind: "update",
+      id: "n",
+      occurrence: "2026-04-10",
+      patch: { title: "Shift" },
+    },
+    split,
+  ).events[1];
+  assert.equal(detached?.end, "2026-04-11T06:00:00+02:00");
+
+  const dragged = applyCalendarRecurringChange(
+    night,
+    {
+      kind: "move",
+      id: "n",
+      occurrence: "2026-03-28",
+      scope: "series",
+      patch: {
+        start: "2026-03-28T23:00:00+01:00",
+        end: "2026-03-29T07:00:00+02:00",
+      },
+    },
+    split,
+  ).events[0];
+  assert.equal(dragged?.start, "2026-03-02T23:00:00+01:00");
+  assert.equal(dragged?.end, "2026-03-03T07:00:00+01:00");
+});
+
+await test("a save request whose start or end is no date is refused, and days and instants are read (fails when any text passes)", () => {
+  const save = (/** @type {Record<string, unknown>} */ patch) =>
+    readCalendarSaveRequest({
+      ...request,
+      changes: [{ kind: "update", id: "m", patch }],
+    });
+  for (const text of ["soon", "", "2026-02-30", "2026-02-30T09:00:00Z"]) {
+    assertRefused(() => save({ start: text }), "not_a_save_request", undefined);
+    assertRefused(() => save({ end: text }), "not_a_save_request", undefined);
+  }
+  const patch = { start: "2026-12-08T09:00:00+01:00", end: null };
+  assert.deepEqual(save(patch).changes[0]?.patch, patch);
+  assert.equal(
+    save({ start: "2026-12-08" }).changes[0]?.patch?.start,
+    "2026-12-08",
+  );
+});

@@ -155,6 +155,29 @@ describe("dragging the cards of a hand-ordered table", () => {
     expect(items.value.map((row) => row._id)).toEqual(["t2", "t0", "t1"]);
   });
 
+  it("moves the card picked up when another arrives above it (fails when the drag keeps the place it started from)", async () => {
+    const { context, moves, items } = createContext();
+    view.mount(context);
+    defined(view.handles()[2]).dispatchEvent(dragEvent("dragstart"));
+    items.value = [{ _id: "new", name: "New" }, ...items.value];
+    await nextTick();
+    expect(
+      view.cards().map((card) => card.classList.contains("opacity-50")),
+    ).toEqual([false, false, false, true]);
+    defined(view.cards()[1]).dispatchEvent(dragEvent("drop"));
+    expect(moves).toEqual([[3, 1]]);
+  });
+
+  it("drops nothing once the card picked up is gone", async () => {
+    const { context, moves, items } = createContext();
+    view.mount(context);
+    defined(view.handles()[2]).dispatchEvent(dragEvent("dragstart"));
+    items.value = items.value.slice(0, 2);
+    await nextTick();
+    defined(view.cards()[0]).dispatchEvent(dragEvent("drop"));
+    expect(moves).toEqual([]);
+  });
+
   it("shows a copy of the dragged card under the pointer and marks where it lands", async () => {
     const { context } = createContext();
     view.mount(context);

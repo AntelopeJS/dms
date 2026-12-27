@@ -144,7 +144,7 @@ async function initialState(options) {
   };
   if (renderer) state.renderer = renderer;
   if (options.noStandby) state.noStandby = true;
-  if (options.frontendMode === "dev") state.frontendMode = "dev";
+  if (options.frontendMode) state.frontendMode = options.frontendMode;
   if (options.backendMode === "dev") state.backendMode = "dev";
   return state;
 }
@@ -433,6 +433,7 @@ export function frontendSpec(state) {
  */
 async function buildAndStart(state, useCache) {
   const { ajs } = cliPaths(state.playground, state.renderer);
+  const frontendMode = state.frontendMode ?? "build";
   state.runPlayground = await timed(state, "layout", () =>
     layOutCopy(
       state.playground,
@@ -459,7 +460,7 @@ async function buildAndStart(state, useCache) {
       ]),
     ),
   );
-  if (state.frontendMode !== "dev") {
+  if (frontendMode === "build") {
     await timed(state, "frontend-build", () => buildFrontend(state, useCache));
   }
   state.buildRoots = existingBuildRoots(state);
@@ -470,6 +471,7 @@ async function buildAndStart(state, useCache) {
       launchBackend(state, `${state.databasePrefix}_${journeySuffix(1)}`),
     );
   }
+  if (frontendMode === "none") return;
   await timed(state, "frontend-start", async () => {
     const frontend = startDetached(frontendSpec(state));
     record(state, { ...frontend, port: state.webPort });
@@ -487,7 +489,8 @@ async function buildAndStart(state, useCache) {
  * unless `noStandby`, the standby backend of the first journey's database,
  * which boots while the dashboard starts. With
  * `renderer`, the dashboard is that built dms-frontend checkout. Ready once
- * `/api/onboarding/informations` and `/dms-preview` answer 200. The frontend
+ * `/api/onboarding/informations` and `/dms-preview` answer 200, the first
+ * alone when `frontendMode` is `none`, which serves no dashboard. The frontend
  * build comes from the build cache when an earlier run built the same inputs
  * (see `buildInputs`), unless `buildCache` is false. On failure
  * it stops what it started, drops what it made on a server it does not own,

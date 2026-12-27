@@ -249,7 +249,7 @@ watch(isEditing, (editing, wasEditing) => {
       ]"
       @click.stop="open"
       @dblclick.stop
-      @keydown.enter.prevent="open()"
+      @keydown.enter.self.prevent="open()"
       @keydown.f2.prevent="open()"
     >
       <div :class="['min-w-0 flex-1', textClass]">

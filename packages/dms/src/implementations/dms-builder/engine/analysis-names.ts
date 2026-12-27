@@ -46,10 +46,14 @@ const IMPLIED_REFERENCE = /^(.+?)(?:_id|_ref|_code|id)$/;
 /** A camelCase boundary, as a document field spells `orderRef`: read as `order_ref`. */
 const CAMEL_BOUNDARY = /([a-z0-9])([A-Z])/g;
 
+/** Where a word follows an acronym, as in `JWTSecret`: read as `jwt_secret`. */
+const ACRONYM_BOUNDARY = /([A-Z])([A-Z][a-z])/g;
+
 /** A name's words in lower case, joined by `_`, however the database spells it. */
 function snakeCase(name: string): string {
   return name
     .replace(CAMEL_BOUNDARY, "$1_$2")
+    .replace(ACRONYM_BOUNDARY, "$1_$2")
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, "_");
 }
@@ -99,13 +103,18 @@ export function preferredLabel(candidates: string[]): LabelChoice | undefined {
   return { column: candidates[0], tied: candidates.length > 1 };
 }
 
+/** A name in lower case, its camelCase words joined by `_`: `orderItems` → `order_items`. */
+export function comparableName(name: string): string {
+  return name.replace(CAMEL_BOUNDARY, "$1_$2").toLowerCase();
+}
+
 /**
- * The relation names a column named like a reference may point at: `customer_id` → customers,
- * and the camelCase spellings of document databases alike, `orderRef` → orders.
+ * The relation names a column named like a reference may point at, as `comparableName` spells
+ * them: `customer_id` → customers, and the camelCase spellings of document databases alike,
+ * `orderRef` → orders.
  */
 export function impliedTargetNames(column: string): string[] {
-  const snake = column.replace(CAMEL_BOUNDARY, "$1_$2").toLowerCase();
-  const match = IMPLIED_REFERENCE.exec(snake);
+  const match = IMPLIED_REFERENCE.exec(comparableName(column));
   if (!match || match[1].length === 0) {
     return [];
   }

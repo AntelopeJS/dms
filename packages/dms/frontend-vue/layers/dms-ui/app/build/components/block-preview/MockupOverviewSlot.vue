@@ -284,11 +284,14 @@ watch(
       shown === lastShown &&
       design === lastDesign;
     postedVariables = props.variables;
-    if (!isVariablesOnly) syncWhenActive();
-    else if (drawn.value) {
-      drawn.value = { ...drawn.value, key: props.drawing.key };
-      if (asked) asked = { ...asked, key: props.drawing.key };
+    if (!isVariablesOnly) {
+      syncWhenActive();
+      return;
     }
+    if (!asked) return;
+    const isAnswered = drawn.value?.render === asked.render;
+    asked = { ...asked, key: props.drawing.key };
+    if (isAnswered) drawn.value = asked;
   },
 );
 watch(

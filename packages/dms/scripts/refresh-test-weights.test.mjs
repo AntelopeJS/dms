@@ -18,7 +18,7 @@ const SCRIPT = fileURLToPath(
 const WEIGHTS = fileURLToPath(new URL("./test-weights.json", import.meta.url));
 
 await test("exits nonzero with a usage line and leaves the weights alone when given no suite or no run, so a bare invocation cannot empty a file", () => {
-  for (const args of [[], ["builder"], ["unit", "123"]]) {
+  for (const args of [[], ["backend"], ["unit", "123"]]) {
     const before = statSync(WEIGHTS).mtimeMs;
     const run = spawnSync(process.execPath, [SCRIPT, ...args], {
       encoding: "utf8",
@@ -41,7 +41,7 @@ await test(
       writeFileSync(gh, "#!/bin/sh\nexit 0\n");
       chmodSync(gh, 0o755);
       const before = statSync(WEIGHTS).mtimeMs;
-      const run = spawnSync(process.execPath, [SCRIPT, "builder", "123"], {
+      const run = spawnSync(process.execPath, [SCRIPT, "backend", "123"], {
         encoding: "utf8",
         env: {
           ...process.env,
@@ -49,7 +49,7 @@ await test(
         },
       });
       assert.notEqual(run.status, 0);
-      assert.match(run.stderr, /^no builder-durations-\* JSON in runs 123\n/);
+      assert.match(run.stderr, /^no backend-durations-\* JSON in runs 123\n/);
       assert.equal(statSync(WEIGHTS).mtimeMs, before);
     } finally {
       rmSync(bin, { recursive: true, force: true });

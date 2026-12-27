@@ -168,9 +168,11 @@ async function submit(): Promise<void> {
       }),
     );
     if (!response) return;
-    await adoptSessionHandoff(response.sessionHandoff);
     announceSuccess(response);
     isEditing.value = false;
+    await adoptSessionHandoff(response.sessionHandoff).catch((error) =>
+      presentError(error, { fallbackKey: "error.session_expired" }),
+    );
     await refresh();
   } catch (error) {
     const isCurrentRefused =

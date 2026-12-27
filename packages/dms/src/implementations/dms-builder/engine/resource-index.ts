@@ -6,12 +6,13 @@ import type {
 import {
   type CallExpression,
   type ClassDeclaration,
+  type Identifier,
   Node,
   type Project,
   type SourceFile,
 } from "ts-morph";
 import { getCalleeName, getExtendsCall } from "./literals";
-import { stringConstant } from "./constant-value";
+import { propertyKey, stringConstant } from "./constant-value";
 import {
   type IndexedProject,
   indexedProject,
@@ -35,6 +36,8 @@ export interface ResourceRecord {
   modelName: string;
   apiName: string;
   tableName: string;
+  /** The file names its table in a way the builder cannot read, so `tableName` comes from the class. */
+  tableNameGuessed: boolean;
   route: string;
   schema: string;
   routes?: ResourceRoute[];
@@ -115,7 +118,7 @@ function resolveRoutes(node: Node | undefined): ResourceRoute[] | undefined {
       Node.isPropertyAssignment(property) ||
       Node.isShorthandPropertyAssignment(property)
     ) {
-      keys.push(property.getName());
+      keys.push(propertyKey(property.getNameNode()));
     }
   }
   const routes = routesFromRouteMap(keys, hasExportRoutes);
@@ -197,8 +200,7 @@ class ResourceScanner {
     const routes = resolveRoutes(extendsCall.getArguments()[1]);
     const registerTable = tableClass.getDecorator("RegisterTable");
     const registerArgs = registerTable?.getCallExpression()?.getArguments();
-    const dbTableName =
-      resolveStringExpr(registerArgs?.[0]) ?? tableName.toLowerCase();
+    const writtenName = resolveStringExpr(registerArgs?.[0]);
     const schema = resolveSchema(registerArgs?.[1]);
     const databaseFile = tableClass.getSourceFile();
     const modelClass = findModelClass(databaseFile, tableName);
@@ -211,7 +213,8 @@ class ResourceScanner {
       className: tableName,
       modelName: modelClass?.getName() ?? `${tableName}Model`,
       apiName,
-      tableName: dbTableName,
+      tableName: writtenName ?? tableName.toLowerCase(),
+      tableNameGuessed: writtenName === undefined,
       route,
       schema,
       routes,
@@ -294,21 +297,59 @@ export function resourceRefResolver(): EmitContext["resolveRef"] {
   };
 }
 
-export function findResourceBySymbol(
+/** A class of a resource: its Data API controller, its table or its model. */
+interface ResourceSymbol {
+  ref: string;
+  as: "dataApi" | "table" | "model";
+}
+
+function symbolOf(
+  record: ResourceRecord,
   name: string,
-): { ref: string; as: "dataApi" | "table" | "model" } | undefined {
+): ResourceSymbol | undefined {
+  if (record.apiName === name) {
+    return { ref: record.ref, as: "dataApi" };
+  }
+  if (record.className === name) {
+    return { ref: record.ref, as: "table" };
+  }
+  return record.modelName === name
+    ? { ref: record.ref, as: "model" }
+    : undefined;
+}
+
+export function findResourceBySymbol(name: string): ResourceSymbol | undefined {
   for (const record of getResourceIndex().values()) {
-    if (record.apiName === name) {
-      return { ref: record.ref, as: "dataApi" };
-    }
-    if (record.className === name) {
-      return { ref: record.ref, as: "table" };
-    }
-    if (record.modelName === name) {
-      return { ref: record.ref, as: "model" };
+    const found = symbolOf(record, name);
+    if (found) {
+      return found;
     }
   }
   return undefined;
+}
+
+/**
+ * The resource whose class `reference` names: the one declared in the file the name resolves to, or
+ * else the first of that name.
+ */
+export function findReferencedResource(
+  reference: Identifier,
+): ResourceSymbol | undefined {
+  const name = reference.getText();
+  const files = new Set<string>(
+    reference
+      .getDefinitionNodes()
+      .map((definition) => definition.getSourceFile().getFilePath()),
+  );
+  for (const record of getResourceIndex().values()) {
+    const found = symbolOf(record, name);
+    const declaredIn =
+      found?.as === "dataApi" ? record.dataApiFile : record.databaseFile;
+    if (found && files.has(declaredIn)) {
+      return found;
+    }
+  }
+  return findResourceBySymbol(name);
 }
 
 export function listResourceSummaries(): ResourceSummary[] {

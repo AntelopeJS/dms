@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { formatRelativeTime } from "#dms-core/app/utils/formatter";
+import {
+  formatDateTime,
+  formatRelativeTime,
+} from "#dms-core/app/utils/formatter";
 import MockupBuiltIcon from "../components/block-preview/MockupBuiltIcon.vue";
 import MockupSyncButton from "../components/block-preview/MockupSyncButton.vue";
 import type { MockupSource, MockupSummary } from "../utils/mockup";
@@ -79,8 +82,8 @@ const updated = computed(() =>
     time: formatRelativeTime(props.mockup.updatedAt, t, locale.value),
   }),
 );
-const updatedExact = computed(() =>
-  new Date(props.mockup.updatedAt).toLocaleString(locale.value),
+const updatedExact = computed(
+  () => formatDateTime(props.mockup.updatedAt, locale.value) ?? undefined,
 );
 const meta = computed(() => {
   const { pages, source } = props.mockup;

@@ -13,7 +13,10 @@ import {
 import { router } from "@inertiajs/vue3";
 import { usePasswordStrength } from "../layers/dms-ui/app/composables/usePasswordStrength";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
-import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
+import {
+  installAuthSettingsRuntime,
+  PinInput,
+} from "./helpers/auth-settings-runtime";
 import type { useAuthFetch } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import { defined } from "./helpers/defined";
 
@@ -91,6 +94,16 @@ const Collapsible = defineComponent({
       h("div", props.open ? slots.content?.() : []),
 });
 
+const Modal = defineComponent({
+  props: { open: Boolean },
+  setup:
+    (props, { slots }) =>
+    () =>
+      props.open
+        ? h("div", { role: "dialog" }, [slots.body?.(), slots.footer?.()])
+        : null,
+});
+
 async function flush(): Promise<void> {
   for (let tick = 0; tick < 4; tick++) await nextTick();
   await new Promise((resolve) => setTimeout(resolve));
@@ -132,6 +145,8 @@ async function mountAndOpen(): Promise<void> {
   app.component("UButton", Button);
   app.component("UInput", Input);
   app.component("UCollapsible", Collapsible);
+  app.component("UModal", Modal);
+  app.component("UPinInput", PinInput);
   app.mount(host);
   await flush();
   defined(
@@ -306,4 +321,94 @@ it("keeps this device signed in through the handoff the change sends back", asyn
     body: { accountId: "old-account" },
   });
   expect(sessionFetch).toHaveBeenCalledOnce();
+});
+
+const CHANGED = {
+  passwordChangedAt: "2026-10-06T10:00:00.000Z",
+  signedOutSessions: 2,
+  sessionHandoff: {
+    endpoint: "/api/auth/session-handoff",
+    payload: { token: "handoff" },
+  },
+};
+
+/** Sends a new password, which the API wants a code for, then that code for `answer`. */
+async function changeWithCode(answer: Promise<typeof CHANGED>): Promise<void> {
+  authFetch.mockRejectedValueOnce({
+    statusCode: 400,
+    data: "error.proof_code_required",
+  });
+  authFetch.mockReturnValueOnce(answer);
+  await mountAndOpen();
+  await type("security-current-password", "Current1!");
+  await type("security-new-password", "Abcdefg1!");
+  await type("security-confirm-password", "Abcdefg1!");
+  await submit();
+  const code = defined(
+    host.querySelector<HTMLInputElement>('[data-testid="code"]'),
+  );
+  code.value = "123456";
+  code.dispatchEvent(new Event("input"));
+  await flush();
+}
+
+async function cancelCode(): Promise<void> {
+  const cancel = [
+    ...host.querySelectorAll<HTMLButtonElement>("[role=dialog] button"),
+  ].find(({ textContent }) => textContent === "page.settings.security.cancel");
+  defined(cancel).click();
+  await flush();
+}
+
+it("keeps this device signed in when the code dialog is closed before the change answers", async () => {
+  const { promise, resolve } = Promise.withResolvers<typeof CHANGED>();
+  await changeWithCode(promise);
+  await cancelCode();
+  resolve(CHANGED);
+  await vi.waitFor(() =>
+    expect(handoffFetch).toHaveBeenCalledWith("/auth/establish", {
+      method: "POST",
+      body: CHANGED.sessionHandoff,
+    }),
+  );
+  expect(addToast).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: "page.settings.security.password.updated",
+    }),
+  );
+});
+
+it("gives the form back when the code dialog is closed before its code is refused", async () => {
+  const { promise, reject } = Promise.withResolvers<typeof CHANGED>();
+  await changeWithCode(promise);
+  await cancelCode();
+  reject({ statusCode: 401, data: "error.invalid_2fa_code" });
+  await flush();
+  expect(addToast).not.toHaveBeenCalled();
+  authFetch.mockResolvedValueOnce(CHANGED);
+  await submit();
+  expect(authFetch).toHaveBeenCalledTimes(3);
+});
+
+it("says the password changed, and that this device must sign in again, when only its handoff fails", async () => {
+  authFetch.mockResolvedValue(CHANGED);
+  handoffFetch.mockRejectedValueOnce({ statusCode: 502 });
+  addToast.mockReturnValue({ id: "toast" });
+  await mountAndOpen();
+  await type("security-current-password", "Current1!");
+  await type("security-new-password", "Abcdefg1!");
+  await type("security-confirm-password", "Abcdefg1!");
+  await submit();
+  expect(addToast).toHaveBeenCalledTimes(2);
+  expect(addToast).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({
+      title: "page.settings.security.password.updated",
+    }),
+  );
+  expect(addToast).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ title: "error.session_expired" }),
+  );
+  expect(host.querySelector("#security-password-form")).toBeNull();
 });

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  GetResponsibleModule,
   InterfaceFunction,
   RegisteringProxy,
 } from "@antelopejs/interface-core";
@@ -10,7 +11,6 @@ export interface PublishMessageOptions {
    * Data for the subscribers. A paused live page reads `ids`, else `count`, to
    * count what it missed.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published realtime payloads carry consumer-defined message keys without interpretation by the interface.
   payload?: Record<string, unknown>;
   /**
    * Id of the user who caused the message, so a client can ignore its own. An
@@ -70,8 +70,9 @@ export namespace internal {
   >();
 }
 
+/** Names the binding module, so one that unloads leaves another's binding of the topic. */
 function pageTopicId(pageId: string, topic: string): string {
-  return JSON.stringify([pageId, topic]);
+  return JSON.stringify([pageId, topic, GetResponsibleModule()]);
 }
 
 /**
@@ -80,7 +81,8 @@ function pageTopicId(pageId: string, topic: string): string {
  * the same topic to a page twice has no further effect.
  *
  * The binding belongs to the module that registers it: it is removed when that
- * module is unloaded, and it outlives a reload of the DMS module.
+ * module is unloaded, and it outlives a reload of the DMS module. A topic that
+ * several modules bind to a page stays bound until the last of them unloads.
  */
 export const RegisterPageTopic = (pageId: string, topic: string): void => {
   internal.RegisterPageTopic.register(

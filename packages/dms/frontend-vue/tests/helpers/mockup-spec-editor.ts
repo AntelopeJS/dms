@@ -62,6 +62,12 @@ export async function mountEditor(extra: EditorOptions = {}): Promise<void> {
   await settle();
 }
 
+/** Leaves the viewer, as going to another page of the dashboard does. */
+export function leaveEditor(): void {
+  app?.unmount();
+  app = undefined;
+}
+
 export function retitle(title: string): void {
   editor.apply(
     { kind: "setOption", pointer: TITLE, key: "title", value: title },
@@ -87,8 +93,7 @@ export function useSpecEditor(): void {
   });
 
   afterEach(() => {
-    app?.unmount();
-    app = undefined;
+    leaveEditor();
     vi.useRealTimers();
   });
 }

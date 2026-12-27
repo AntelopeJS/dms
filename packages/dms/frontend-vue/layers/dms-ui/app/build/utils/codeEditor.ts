@@ -1,7 +1,6 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import {
   autocompletion,
-  type Completion,
   type CompletionContext,
   type CompletionResult,
   completionKeymap,
@@ -56,7 +55,7 @@ export interface CodeEditorOptions {
   readOnly?: boolean;
   /** Attributes of the editable area: its id, aria attributes. */
   contentAttributes?: Record<string, string>;
-  /** The module's suggestions, merged with the language's keywords. */
+  /** The module's suggestions, merged with the language's keywords; asked each time the popup opens. */
   completions?: () => Promise<CodeEditorCompletion[]>;
   /** Draws a suggestion's icon (an icon name) into the popup. */
   renderIcon?: (icon: string) => HTMLElement;
@@ -152,17 +151,18 @@ const ICON_POSITION = 20;
 function completionSource(
   load: () => Promise<CodeEditorCompletion[]>,
 ): (context: CompletionContext) => Promise<CompletionResult | null> {
-  let suggestions: Promise<Completion[]> | null = null;
   return async (context) => {
     const word = context.matchBefore(/[\w.$-]*/);
     if (!word || (word.from === word.to && !context.explicit)) return null;
 
-    suggestions ??= load().then((items) =>
-      items.map((item) => ({ ...item, type: item.icon, boost: MODULE_BOOST })),
-    );
+    const items = await load();
     return {
       from: word.from,
-      options: await suggestions,
+      options: items.map((item) => ({
+        ...item,
+        type: item.icon,
+        boost: MODULE_BOOST,
+      })),
       validFor: /^[\w.$-]*$/,
     };
   };

@@ -12,6 +12,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { defined } from "./helpers/defined";
 
 const KPI: MockupBlockType = {
   type: "KpiCard",
@@ -219,6 +220,32 @@ describe("edit mode", () => {
     await flush();
     expect(titles(await written())).toEqual(["Revenue", "Sales"]);
   });
+
+  it.each(["Enter", "Escape"])(
+    "keeps the text being edited in place open on the %s that ends an input method's composition (fails when that key saves or drops the word being composed)",
+    async (key) => {
+      await viewer.say({
+        type: "open",
+        path: "block-1",
+        text: {
+          value: "Orders",
+          rect: { x: 8, y: 48, width: 120, height: 20 },
+          font: FONT,
+        },
+      });
+      const input = defined(find("[data-dms-mockup-inline-text]"));
+      const composed = new KeyboardEvent("keydown", {
+        key,
+        isComposing: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(composed);
+      await flush();
+
+      expect(composed.defaultPrevented).toBe(false);
+      expect(find("[data-dms-mockup-inline-text]")).toBe(input);
+    },
+  );
 });
 
 describe("edit mode shortcuts and blocks", () => {
@@ -415,5 +442,31 @@ describe("a change from outside while the editor is open", () => {
     await theAIWrites(theirs);
 
     expect(find("[data-dms-mockup-field=title]")).not.toBeNull();
+  });
+});
+
+describe("a text that two options of a block hold", () => {
+  const twice = (): MockupSpecDocument => {
+    const document = spec();
+    const second = document.pages[0]?.tree[1];
+    if (second) second.options = { title: "Orders", description: "Orders" };
+    return document;
+  };
+
+  it("is not edited in place (fails when the text typed over the description lands in the title)", async () => {
+    await theAIWrites(twice());
+
+    await viewer.say({
+      type: "open",
+      path: "block-1",
+      text: {
+        value: "Orders",
+        rect: { x: 8, y: 68, width: 120, height: 20 },
+        font: FONT,
+      },
+    });
+
+    expect(find("[data-dms-mockup-inline-text]")).toBeNull();
+    expect(titleField()?.value).toBe("Orders");
   });
 });

@@ -73,7 +73,7 @@ describe("the driver range a project can install (fails on an open driver range,
 
   it("offers an interface-database 0.4.6 project the releases built for it, mongodb 1.9.0 among them", () => {
     const drivers = driverPackages("0.4.6");
-    expect(drivers.postgres?.version).to.equal(">=0.4.9 <0.5.0");
+    expect(drivers.postgres?.version).to.equal(">=0.4.9 <0.4.14");
     expect(drivers.mysql?.version).to.equal(">=0.2.12 <0.3.0");
     expect(drivers.mongodb?.version).to.equal(">=1.9.0 <1.9.5");
     expect(drivers.rethinkdb?.version).to.equal(">=1.10.10 <1.11.0");
@@ -85,10 +85,18 @@ describe("the driver range a project can install (fails on an open driver range,
     ).to.equal(false);
   });
 
-  it("offers an interface-database 0.4.7 project mongodb up to its 1.10 line", () => {
-    expect(driverPackages("0.4.7").mongodb?.version).to.equal(
-      ">=1.9.5 <1.11.0",
-    );
+  it("offers an interface-database 0.4.6 project no postgres release that needs 0.4.7", () => {
+    const range = driverPackages("0.4.6").postgres?.version ?? "*";
+    expect(semver.satisfies("0.4.13", range)).to.equal(true);
+    expect(semver.satisfies("0.4.14", range)).to.equal(false);
+  });
+
+  it("offers an interface-database 0.4.7 project mongodb up to its 1.10 line, and postgres up to its newest release", () => {
+    const drivers = driverPackages("0.4.7");
+    expect(drivers.mongodb?.version).to.equal(">=1.9.5 <1.11.0");
+    expect(
+      semver.satisfies("0.4.15", drivers.postgres?.version ?? ""),
+    ).to.equal(true);
   });
 
   it("never offers a driver release core refuses beside this module", () => {

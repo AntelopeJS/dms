@@ -44,7 +44,10 @@ const signIn = useAssistantSignIn();
 const ownAgentDraft = useMockupOwnAgentDraft();
 
 const linkedDescription = readQueryValue(route.query.description);
-const linkedTitle = readQueryValue(route.query.title);
+const linkedTitle = readQueryValue(route.query.title)?.slice(
+  0,
+  MAX_TITLE_LENGTH,
+);
 const description = ref(linkedDescription ?? "");
 const typedTitle = ref<string | undefined>(linkedTitle);
 const files = ref<File[]>([]);

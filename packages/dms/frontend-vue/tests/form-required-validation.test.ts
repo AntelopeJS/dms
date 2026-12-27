@@ -116,6 +116,7 @@ describe("isBlankValue: what counts as empty, per type", () => {
       "image",
     ],
     ["translations all blank", { en: "", fr: " " }, "string"],
+    ["a list of no pair", {}, "key_value"],
   ])("%s is empty", (_label, value, type) => {
     expect(isBlankValue(value, type)).toBe(true);
   });
@@ -131,8 +132,28 @@ describe("isBlankValue: what counts as empty, per type", () => {
     ],
     ["an address with a street", { streetName: "Rue", city: "" }, "address"],
     ["a picked date", "2026-10-02", "date"],
+    ["a pair that is on", { debug: true }, "key_value"],
+    ["a pair that is off", { debug: false }, "key_value"],
+    ["a pair with no text", { region: "" }, "key_value"],
   ])("%s is a value", (_label, value, type) => {
     expect(isBlankValue(value, type)).toBe(false);
+  });
+});
+
+describe("validateFormState: a pattern whose flags JSON Schema loses", () => {
+  it("leaves it to the route and keeps the patterns without a flag (fails when the browser rebuilds the pattern without its flags)", async () => {
+    const schemas = {
+      name: z.string().regex(/^[\p{L} '-]+$/u),
+      sku: z.string().regex(/^sku-\d+$/i),
+      code: z.string().regex(/^[a-z]+$/),
+    };
+    const fields = Object.keys(schemas).map((id) => ({ id, required: false }));
+    const issues = await issuesOf(schemas, fields, {
+      name: "Élodie",
+      sku: "SKU-42",
+      code: "ABC",
+    });
+    expect(issues.map((issue) => issue.path[0])).toEqual(["code"]);
   });
 });
 
@@ -297,6 +318,22 @@ describe("validateFormState: other errors", () => {
     expect(defined(issues[0]).path).toEqual(["email"]);
     expect(defined(issues[0]).message).not.toBe(REQUIRED);
   });
+
+  it.each<[string, Parameters<typeof createBaseValidationSchema>[0]]>([
+    ["no schema", undefined],
+    ["a schema of something else than an object", { type: "string" }],
+  ])(
+    "keeps every value of a form given %s (fails when the values are dropped from the save)",
+    async (_label, schema) => {
+      expect(
+        await validateFormState(
+          createBaseValidationSchema(schema),
+          { name: "Grace" },
+          { fields: [], requiredMessage: REQUIRED },
+        ),
+      ).toEqual({ value: { name: "Grace" } });
+    },
+  );
 });
 
 describe("validateFormState: an optional field left empty", () => {

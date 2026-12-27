@@ -115,6 +115,19 @@ function checkMeasure(
       ];
 }
 
+/** Whether a zone is one the runtime knows; an empty one asks for none. */
+function isTimeZone(zone: string): boolean {
+  if (zone === "") {
+    return true;
+  }
+  try {
+    Intl.DateTimeFormat("en", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The grouping half: a field, and the period a date field is bucketed into.
  *
@@ -152,7 +165,8 @@ function checkGroup(
       ),
     ];
   }
-  return params.timezone === undefined || isString(params.timezone)
+  return params.timezone === undefined ||
+    (isString(params.timezone) && isTimeZone(params.timezone))
     ? []
     : [
         issue(

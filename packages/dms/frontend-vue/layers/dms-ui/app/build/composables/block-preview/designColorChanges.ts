@@ -24,15 +24,16 @@ async function paletteOf(
   );
 }
 
-/** The change that makes the own palette of `role` from `hex`, a neutral's chroma capped, or undefined when the dev server makes no palette of it. */
+/** The change that makes the own palette of `role` from `hex`, a neutral's chroma capped; throws when the dev server makes no palette of it. */
 export async function roleColorChange(
   authFetch: AuthFetch,
   role: DesignRole,
   hex: string,
-): Promise<DesignChange | undefined> {
+): Promise<DesignChange> {
   const derive = role === "neutral" ? "neutral" : undefined;
   const palette = await paletteOf(authFetch, hex, derive);
-  return palette && { kind: "role-color", role, hex, palette };
+  if (!palette) throw new Error(`${hex} is not a colour`);
+  return { kind: "role-color", role, hex, palette };
 }
 
 /** The change that makes primary from `hex` and secondary from its hue turned, or undefined when the dev server makes no palette of it. */

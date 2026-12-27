@@ -1,10 +1,8 @@
-import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { FileChange } from "@antelopejs/interface-dms-builder";
+import { type FileContent, toBytes, writeFileAtomically } from "./atomic-write";
 import { diffText } from "./writable";
-
-type FileContent = string | Buffer;
 
 interface FileSnapshot {
   path: string;
@@ -16,44 +14,11 @@ export interface ErrorWithRollbackErrors {
   rollbackErrors?: unknown[];
 }
 
-const TEMPORARY_NAME_BYTES = 6;
-
 function readBytes(filePath: string): Buffer | undefined {
   try {
     return fs.readFileSync(filePath);
   } catch {
     return undefined;
-  }
-}
-
-function toBytes(content: FileContent): Buffer {
-  return Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
-}
-
-/** Best effort: the write's own failure is the one worth reporting, not this one. */
-function discardTemporary(temporaryPath: string): void {
-  try {
-    fs.rmSync(temporaryPath, { force: true });
-  } catch {}
-}
-
-/**
- * Writes to a temporary file beside the target, then renames it over the
- * target: the dev server watching the layer never reads a half-written file,
- * and a failed write leaves the previous content in place.
- */
-export function writeFileAtomically(filePath: string, bytes: Buffer): void {
-  const suffix = randomBytes(TEMPORARY_NAME_BYTES).toString("hex");
-  const temporaryPath = path.join(
-    path.dirname(filePath),
-    `.${path.basename(filePath)}.${suffix}.tmp`,
-  );
-  try {
-    fs.writeFileSync(temporaryPath, bytes);
-    fs.renameSync(temporaryPath, filePath);
-  } catch (error) {
-    discardTemporary(temporaryPath);
-    throw error;
   }
 }
 

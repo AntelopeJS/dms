@@ -9,7 +9,11 @@ import type { DataControllerCallback } from "@antelopejs/interface-data-api";
 import { Validation } from "@antelopejs/interface-data-api/components";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import { z } from "zod";
-import { meetsFieldCondition } from "../../internal/field-condition";
+import type { FieldCondition } from "../../../component-options/form-field";
+import {
+  fieldTestsOf,
+  meetsFieldCondition,
+} from "../../internal/field-condition";
 import { fetchRowForGuard } from "../data-functions";
 import type { ColumnOptions } from "../meta";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
@@ -67,12 +71,51 @@ const hasColumnConditions = (
 ): boolean =>
   Object.values(columns).some((c) => c.visibleWhen || c.disabledWhen);
 
+/**
+ * What an edit reads the columns' conditions on. The stored row holds its
+ * columns under their stored names, and no computed or joined value nor any a
+ * getter answers: a condition that names one is `undecided` and left to the
+ * form, which reads the row the `get` route answers.
+ */
+function conditionsOnStoredRow(
+  dataMeta: DataAPIMeta,
+  columns: Readonly<Record<string, ColumnOptions>>,
+  stored: GuardRow,
+) {
+  const { fields } = dataMeta;
+  const isDecided = (condition: FieldCondition | undefined) =>
+    !condition ||
+    fieldTestsOf(condition).every(({ test }) => {
+      const field = Object.hasOwn(fields, test.field)
+        ? fields[test.field]
+        : undefined;
+      return !(field?.computed || field?.joined || field?.desc?.get);
+    });
+  const current = { ...stored };
+  const decided: Record<string, ColumnOptions> = {};
+  const undecided: string[] = [];
+  for (const [key, column] of Object.entries(columns)) {
+    const name = fields[key]?.dbName;
+    if (name && name !== key) current[key] = ownValue(stored, name);
+    const { visibleWhen, disabledWhen } = column;
+    decided[key] = {
+      ...column,
+      visibleWhen: isDecided(visibleWhen) ? visibleWhen : undefined,
+      disabledWhen: isDecided(disabledWhen) ? disabledWhen : undefined,
+    };
+    if (!isDecided(visibleWhen)) undecided.push(key);
+  }
+  return { columns: decided, current, undecided };
+}
+
 /** A body with the columns' conditions applied, and the columns they silenced. */
 interface ConditionedBody {
   written: Validation.RequestBody;
   row: GuardRow;
   hidden: string[];
   disabled: string[];
+  /** The columns with a `visibleWhen` the route cannot read. */
+  undecided?: string[];
 }
 
 /**
@@ -103,7 +146,7 @@ function applyColumnConditions(
 function assertConditionedMandatory(
   dataMeta: DataAPIMeta,
   columns: Readonly<Record<string, ColumnOptions>>,
-  { written, row, hidden, disabled }: ConditionedBody,
+  { written, row, hidden, disabled, undecided = [] }: ConditionedBody,
   mode: WriteMode,
 ): void {
   const conditional = Object.keys(columns).filter(
@@ -123,6 +166,7 @@ function assertConditionedMandatory(
       dataMeta.fields[key]?.mandatory?.has(mode) &&
       !hidden.includes(key) &&
       !disabled.includes(key) &&
+      !undecided.includes(key) &&
       isEmptyValue(ownValue(row, key)),
   );
   if (missing.length > 0) {
@@ -176,27 +220,28 @@ export const withColumnConditions = <
     }
 
     const body = Validation.ParseBody(rawBody);
-    let current: GuardRow | undefined;
+    const dataMeta = GetMetadata(this.constructor, DataAPIMeta);
+    let conditioned: ConditionedBody;
     if (mode === "edit") {
-      current = await fetchRowForGuard(
+      const stored = await fetchRowForGuard(
         this,
         String(params.id),
         storedRowIdKey(this),
       );
-      throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
+      throwHttpAssert(stored, 404, "$dms.refusals.table.row_not_found");
+      const read = conditionsOnStoredRow(dataMeta, columns, stored);
+      conditioned = {
+        ...applyColumnConditions(read.columns, body, read.current),
+        undecided: read.undecided,
+      };
+    } else {
+      conditioned = applyColumnConditions(columns, body, undefined);
     }
-
-    const conditioned = applyColumnConditions(columns, body, current);
     const { written } = conditioned;
     if (params.noMandatory) {
       return baseRoute.func.call(this, ctx, params, written, ...rest);
     }
-    assertConditionedMandatory(
-      GetMetadata(this.constructor, DataAPIMeta),
-      columns,
-      conditioned,
-      mode,
-    );
+    assertConditionedMandatory(dataMeta, columns, conditioned, mode);
     return baseRoute.func.call(
       this,
       ctx,

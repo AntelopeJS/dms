@@ -93,10 +93,11 @@ export function useTableViewPinnedFilters<T extends Data>(
       const saved = savedFilters.find((f) => f.accessorKey === def.accessorKey);
       return {
         accessorKey: def.accessorKey,
-        mode: def.mode,
+        mode: saved ? saved.mode : def.mode,
         value: saved ? saved.value : def.value,
         pinned: true,
         initialValue: def.value,
+        initialMode: def.mode,
       };
     });
 
@@ -113,6 +114,7 @@ export function useTableViewPinnedFilters<T extends Data>(
       value: filter.value,
       pinned: true,
       initialValue: filter.value,
+      initialMode: filter.mode,
     }),
   );
   return { initialFilters, pinnedDefaultFilters };
@@ -171,6 +173,9 @@ export function useTableViewFilterState<T extends Data>(
   };
 }
 
+/** Whether a URL filter keeps the rows equal to its value, which a new row can then start with. */
+const keepsEqualRows = ({ mode }: { mode?: string }) => !mode || mode === "is";
+
 export function useTableViewQueryFilters<T extends Data>(
   scope: Pick<
     TableViewScope<T>,
@@ -195,7 +200,7 @@ export function useTableViewQueryFilters<T extends Data>(
     if (queryParamFilters) {
       for (const [param, config] of Object.entries(queryParamFilters)) {
         const value = route.query[param];
-        if (value !== undefined) {
+        if (value !== undefined && keepsEqualRows(config)) {
           defaults[config.field] = value;
         }
       }
@@ -203,7 +208,7 @@ export function useTableViewQueryFilters<T extends Data>(
     if (routeParamFilters && routeParams) {
       for (const [param, config] of Object.entries(routeParamFilters)) {
         const value = routeParams[param];
-        if (value !== undefined) {
+        if (value !== undefined && keepsEqualRows(config)) {
           defaults[config.field] = value;
         }
       }

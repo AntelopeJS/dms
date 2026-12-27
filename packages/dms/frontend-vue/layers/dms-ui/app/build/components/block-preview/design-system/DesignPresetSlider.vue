@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Choice extends string">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { isSameValue, snapped } from "../../../utils/designSystemEdits";
 
 const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
@@ -7,10 +7,12 @@ const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
 /**
  * A setting as named presets and a slider over them, with the presets marked
  * on the slider's track. The preset lit is the one the slider's value equals,
- * a drag included. A preset gives the slider its value at once and
+ * a drag included, and what the setting holds again once a commit settles,
+ * written or refused. A preset gives the slider its value at once and
  * commits it. Dragging the slider previews each value without committing it,
  * and letting go commits the value let go on, snapped to the preset less than
- * one step from it, which lights that preset up. A key that moves the slider
+ * one step from it, which lights that preset up; let go on the value it
+ * started from, it drops the preview and commits nothing. A key that moves the slider
  * commits the value it moves to, unsnapped: a preset off the slider's steps
  * would hold the key back.
  */
@@ -31,17 +33,17 @@ const props = defineProps<{
   /** What the readout says of a value no preset equals. */
   customLabel: string;
   disabled: boolean;
+  /** Commits a value, and settles once it is written or refused. */
+  write: (value: number) => Promise<void>;
+  /** Drops the value previewed, and settles once the writes under way did. */
+  cancel: () => Promise<void>;
 }>();
-const emit = defineEmits<{
-  preview: [value: number];
-  commit: [value: number];
-}>();
+const emit = defineEmits<{ preview: [value: number] }>();
 
-const shown = ref(props.value);
-watch(
-  () => props.value,
-  (value) => (shown.value = value),
-);
+/** The value being made, until its commit settles. */
+const made = ref<number>();
+const shown = computed(() => made.value ?? props.value);
+let moves = 0;
 
 const picked = computed(
   () =>
@@ -70,29 +72,75 @@ function markAt(value: number): string {
   return `calc(0.5rem + ${(value - min) / (max - min)} * (100% - 1rem))`;
 }
 
+function show(value: number): void {
+  moves += 1;
+  made.value = value;
+}
+
+async function settle(value: number, end: Promise<void>): Promise<void> {
+  show(value);
+  const move = moves;
+  await end;
+  if (move === moves) made.value = undefined;
+}
+
+let waiting: number | undefined;
+let writing: Promise<void> | undefined;
+
+async function writeLatest(): Promise<void> {
+  while (waiting !== undefined) {
+    const value = waiting;
+    waiting = undefined;
+    await props.write(value);
+  }
+  writing = undefined;
+}
+
+/** Commits `value`; of the values committed while a write is under way, only the last is written. */
+function commit(value: number): Promise<void> {
+  waiting = value;
+  writing ??= writeLatest();
+  return settle(value, writing);
+}
+
+async function dropPreview(): Promise<void> {
+  await writing;
+  await props.cancel();
+}
+
 function slid(value: number | number[] | undefined): void {
   const next = Array.isArray(value) ? value[0] : value;
   if (next === undefined) return;
-  shown.value = next;
+  show(next);
   emit("preview", next);
 }
 
 /** Whether a pointer moves the slider, whose commit snaps to a preset beside it. */
 let isDragged = false;
+/** The value a drag starts from: letting go on it writes nothing. */
+let dragStart = Number.NaN;
 
-/** The slider signals a key's commit before the value the key moves to, and a drag's after the value let go on: the commit waits for both. */
-async function released(): Promise<void> {
-  await nextTick();
-  if (isDragged) {
-    shown.value = snapped(shown.value, marks.value, props.scale.step);
-  }
-  isDragged = false;
-  emit("commit", shown.value);
+function pressed(): void {
+  isDragged = true;
+  dragStart = shown.value;
 }
 
-function pick(value: number): void {
-  shown.value = value;
-  emit("commit", value);
+/** The slider signals a key's commit before the value the key moves to, which the commit waits for. */
+async function keyed(): Promise<void> {
+  if (isDragged) return;
+  await nextTick();
+  await commit(shown.value);
+}
+
+/** The end of a drag, which the slider does not signal when it lets go on the value it started from. */
+async function letGo(): Promise<void> {
+  if (!isDragged) return;
+  isDragged = false;
+  if (made.value === undefined) return;
+  const value = snapped(shown.value, marks.value, props.scale.step);
+  await (isSameValue(value, dragStart)
+    ? settle(value, dropPreview())
+    : commit(value));
 }
 </script>
 
@@ -123,7 +171,7 @@ function pick(value: number): void {
         :aria-pressed="choice === picked"
         :disabled="disabled"
         v-bind="{ [`data-dms-design-${name}`]: choice }"
-        @click="pick(presets[choice])"
+        @click="commit(presets[choice])"
       >
         <slot name="choice" :choice="choice" />
       </UButton>
@@ -131,7 +179,9 @@ function pick(value: number): void {
     <div
       class="relative isolate mt-3"
       :data-dms-design-slider="name"
-      @pointerdown="isDragged = true"
+      @pointerdown.capture="pressed"
+      @pointerup="letGo"
+      @lostpointercapture="letGo"
     >
       <USlider
         :model-value="onScale"
@@ -143,7 +193,7 @@ function pick(value: number): void {
         :aria-label="label"
         :aria-valuetext="readout"
         @update:model-value="slid"
-        @change="released"
+        @change="keyed"
       />
       <span
         v-for="mark in marks"

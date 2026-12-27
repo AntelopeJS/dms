@@ -135,7 +135,7 @@ const timeLabel = computed(() => {
     <DmsDatePicker
       :id="props.id"
       class="min-w-36 flex-1"
-      :model-value="moment.day"
+      :model-value="moment.day || undefined"
       :color="props.invalid ? 'error' : undefined"
       :highlight="props.invalid || undefined"
       @update:model-value="setDay"

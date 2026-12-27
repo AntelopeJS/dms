@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as Vue from "vue";
+import { startCompletion } from "@codemirror/autocomplete";
 import { EditorView } from "@codemirror/view";
 import {
   formBusInjectionKey,
@@ -12,6 +13,7 @@ import FormField from "@nuxt/ui/components/FormField.vue";
 import FieldRow from "../layers/dms-ui/app/components/field-row/FieldRow.vue";
 import InputCode from "../layers/dms-ui/app/components/form/components/InputCode.vue";
 
+const authFetch = vi.fn();
 let app: Vue.App | undefined;
 
 beforeEach(() => {
@@ -21,7 +23,8 @@ beforeEach(() => {
   vi.stubGlobal("useDefinedFunctions", () => ({
     getFunction: () => undefined,
   }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
+  authFetch.mockReset();
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
 });
 
 afterEach(() => {
@@ -153,4 +156,38 @@ it("replaces the static code with the initialized editor", async () => {
     expect(root.querySelector(".cm-editor")?.textContent).toContain('"Ada"');
     expect(root.querySelector("pre")).toBeNull();
   });
+});
+
+it("asks for the completions once, and again after a request that failed (fails when a failed answer is kept, so the field never completes until the page reloads)", async () => {
+  Range.prototype.getClientRects = () => document.body.getClientRects();
+  authFetch.mockRejectedValueOnce(new Error("offline"));
+  authFetch.mockResolvedValue([{ label: "customer" }]);
+  const root = document.createElement("div");
+  document.body.append(root);
+  app = Vue.createApp({
+    render: () =>
+      Vue.h(InputCode, { language: "text", completionsUrl: "/api/fields" }),
+  });
+  app.component("UKbd", Vue.defineComponent({ render: () => Vue.h("kbd") }));
+  app.mount(root);
+  await vi.waitFor(() => expect(root.querySelector("pre")).toBeNull());
+  const editor = defined(
+    EditorView.findFromDOM(
+      defined(root.querySelector<HTMLElement>(".cm-editor")),
+    ),
+  );
+  const openPopup = async () => {
+    startCompletion(editor);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  };
+
+  await openPopup();
+  expect(authFetch).toHaveBeenCalledTimes(1);
+  await openPopup();
+  expect(document.body.textContent).toContain("customer");
+  editor.dispatch({ changes: { from: 0, insert: " " } });
+  await openPopup();
+
+  expect(authFetch).toHaveBeenCalledTimes(2);
+  root.remove();
 });

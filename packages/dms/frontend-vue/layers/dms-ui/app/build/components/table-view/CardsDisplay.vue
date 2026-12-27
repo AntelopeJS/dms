@@ -134,7 +134,7 @@ const rowActionsFor = (id: string): Component => {
 const { draggedIndex, dropSide, handleFor, drop, dragOver } = useReorderHandles(
   {
     reorder: () => props.context.reorder,
-    count: () => props.context.items.length,
+    ids: () => props.context.items.map(rowId),
   },
 );
 

@@ -1,3 +1,4 @@
+import type { FieldCondition } from "../../component-options/form-field";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   type FieldGroupSerialized,
@@ -113,6 +114,18 @@ function prefixSchemaEntries(
   };
 }
 
+/** `condition` on the fields as the invite form names them, under the extension's key. */
+function prefixCondition(
+  key: string,
+  condition: FieldCondition,
+): FieldCondition {
+  const prefixed = (part: FieldCondition) => prefixCondition(key, part);
+  if ("all" in condition) return { all: condition.all.map(prefixed) };
+  if ("any" in condition) return { any: condition.any.map(prefixed) };
+  if ("not" in condition) return { not: prefixed(condition.not) };
+  return { ...condition, field: inviteExtensionFieldId(key, condition.field) };
+}
+
 async function buildContribution(
   info: InviteExtensionInfo,
 ): Promise<InviteFieldContribution | undefined> {
@@ -135,6 +148,12 @@ async function buildContribution(
     fields: fields.map((field) => ({
       ...field,
       id: inviteExtensionFieldId(info.key, field.id),
+      ...(field.visibleWhen && {
+        visibleWhen: prefixCondition(info.key, field.visibleWhen),
+      }),
+      ...(field.disabledWhen && {
+        disabledWhen: prefixCondition(info.key, field.disabledWhen),
+      }),
     })),
   };
 

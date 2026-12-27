@@ -492,7 +492,6 @@ export function setPageBlocks(
         pageFile: context.sourceFile,
         pageClass: written,
         transaction,
-        blocks: draft.blocks,
       },
       draft.queries,
     );

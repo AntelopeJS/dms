@@ -27,7 +27,7 @@ const pageSize = computed({
   set(value: string) {
     const parsedValue = Number.parseInt(value, 10);
 
-    if (!tableSharedData.value) {
+    if (!tableSharedData.value || Number.isNaN(parsedValue)) {
       return;
     }
 

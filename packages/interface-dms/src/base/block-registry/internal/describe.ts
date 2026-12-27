@@ -76,6 +76,7 @@ function unwrap(schema: z.core.$ZodType): UnwrapResult {
   const hints: Array<BlockOptionUi | undefined> = [];
   const descriptions: Array<string | undefined> = [];
   let current = schema;
+  let isRequired = false;
   let peeled = true;
   for (let step = 0; step < MAX_WRAPPERS && peeled; step++) {
     hints.push(getUiHints(current));
@@ -85,7 +86,8 @@ function unwrap(schema: z.core.$ZodType): UnwrapResult {
       peeled = false;
       break;
     }
-    result.optional ||= current instanceof z.core.$ZodOptional;
+    isRequired ||= current instanceof z.core.$ZodNonOptional;
+    result.optional ||= !isRequired && current instanceof z.core.$ZodOptional;
     result.nullable ||= current instanceof z.core.$ZodNullable;
     if (current instanceof z.core.$ZodDefault) {
       result.defaultValue = current._zod.def.defaultValue;
