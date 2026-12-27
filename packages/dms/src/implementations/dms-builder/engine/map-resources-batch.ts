@@ -2,6 +2,7 @@ import path from "node:path";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
 import type {
   LeftOutColumn,
+  MappedResource,
   MapResourcesInput,
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
@@ -117,6 +118,8 @@ function sentTitle(title: string | undefined): string | undefined {
   return title?.trim() ? title : undefined;
 }
 
+type MappedDefaults = Extract<DisplayDefaults, { kind: "mapped" }>;
+
 /** What planning one relation reads and adds to. */
 interface PlanContext {
   targets: Map<string, BatchTarget>;
@@ -153,6 +156,20 @@ function checkCategory(category: string | undefined, module: string): void {
   }
 }
 
+/**
+ * The options a remap finds on the page's TableView. Its tabs are among them only when a person
+ * wrote them and the call sends none over them: the mapping's own are planned as its `tabs`.
+ */
+function heldOptions(
+  resource: MappedResource,
+  current: MappedDefaults | undefined,
+): MappedDefaults["tableConfig"] {
+  const { tabs, tabsFrom, ...options } = current?.tableConfig ?? {};
+  return resource.tabs || current?.tabs
+    ? options
+    : { ...options, tabs, tabsFrom };
+}
+
 function planResource(
   target: BatchTarget,
   context: PlanContext,
@@ -178,13 +195,21 @@ function planResource(
     });
   }
   const page = plannedPage(target.resource);
-  const explicitTabs = target.resource.tabs?.column;
-  const badge = explicitTabs ? displays.get(explicitTabs) : undefined;
+  const current =
+    relationDefaults?.kind === "mapped" ? relationDefaults : undefined;
+  const tabsColumn =
+    target.resource.tabs === undefined
+      ? current?.tabs?.column
+      : target.resource.tabs?.column;
+  const badge = tabsColumn ? displays.get(tabsColumn) : undefined;
   raiseFlags(
     where,
     apiFields,
     page.tableOptions,
-    badge?.kind === "badge" ? explicitTabs : undefined,
+    {
+      tabsColumn: badge?.kind === "badge" ? tabsColumn : undefined,
+      held: heldOptions(target.resource, current),
+    },
     warnings,
   );
   const { tabs, dropped } = safeTabs(
@@ -194,8 +219,7 @@ function planResource(
       apiFields,
       displays,
       proposed: relationDefaults?.kind === "new",
-      kept:
-        relationDefaults?.kind === "mapped" ? relationDefaults.tabs : undefined,
+      kept: current?.tabs,
     },
     warnings,
   );
@@ -221,9 +245,7 @@ function planResource(
     page,
     tabs,
     clearTabs:
-      (target.resource.tabs === null || dropped) &&
-      relationDefaults?.kind === "mapped" &&
-      relationDefaults.tabs !== undefined,
+      (target.resource.tabs === null || dropped) && current?.tabs !== undefined,
   };
 }
 

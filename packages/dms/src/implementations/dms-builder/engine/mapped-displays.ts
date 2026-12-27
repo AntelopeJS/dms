@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import type {
+  BlockNode,
   ColumnDisplay,
   ColumnPresentation,
 } from "@antelopejs/interface-dms-builder";
@@ -108,6 +109,16 @@ export function currentColumns(record: ResourceRecord): CurrentColumns {
   return { displays, labels, presentations };
 }
 
+/** The options of the TableView a mapping wrote on a page, as the page holds them. */
+export function tableConfigOf(
+  page: PageRecord | undefined,
+): BlockNode["config"] {
+  const structure = page && buildPageStructure(page.ref);
+  return structure?.ok
+    ? structure.data.blocks.find((block) => block.name === TABLE_BLOCK)?.config
+    : undefined;
+}
+
 /** The label of the "all" tab a mapping wrote at the head of `tabs`, before tabs were read from the rows. */
 const LEGACY_ALL_TAB_LABEL = "All";
 
@@ -121,17 +132,14 @@ export function tabsColumnOf(
   page: PageRecord | undefined,
   displays: ReadonlyMap<string, ColumnDisplay>,
 ): string | undefined {
-  const structure = page && buildPageStructure(page.ref);
-  const table = structure?.ok
-    ? structure.data.blocks.find((block) => block.name === TABLE_BLOCK)
-    : undefined;
-  const tabsFrom = table?.config?.tabsFrom;
+  const config = tableConfigOf(page);
+  const tabsFrom = config?.tabsFrom;
   if (isPlainObject(tabsFrom) && isString(tabsFrom.column)) {
     return displays.get(tabsFrom.column)?.kind === "badge"
       ? tabsFrom.column
       : undefined;
   }
-  const stored = table?.config?.tabs;
+  const stored = config?.tabs;
   return [...displays].find(
     ([column, display]) =>
       display.kind === "badge" &&
