@@ -124,6 +124,10 @@ describe("[unit] implementations/dms/page — a module's own address", () => {
     );
   });
 
+  it("answers 404 for a name every object has (fails when it is looked up on the prototype)", async () => {
+    expect(await failureStatus("/modules/constructor")).to.equal(404);
+  });
+
   it("still answers 404 for a module that is not registered", async () => {
     expect(await failureStatus("/modules/module-address-unknown")).to.equal(
       404,
