@@ -432,6 +432,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
         {
           seed: SEED,
           numRuns: writes(tool) ? WRITE_RUNS : READ_RUNS,
+          ignoreEqualValues: !writes(tool),
         },
       );
       expect(
