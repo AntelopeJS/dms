@@ -15,6 +15,7 @@ import { type MockupName, parseMockupName } from "./model";
 import {
   parseSpecObject,
   readSpecFile,
+  isNothingThere,
   specFileText,
   specTooLarge,
   withSpecLock,
@@ -62,7 +63,7 @@ async function hasSpecEntry(
     await lstat(join(mockupDirectory(mockupsDir, name), SPEC_FILE));
     return true;
   } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return false;
+    if (isNothingThere(parseFsError(error))) return false;
     throw error;
   }
 }
