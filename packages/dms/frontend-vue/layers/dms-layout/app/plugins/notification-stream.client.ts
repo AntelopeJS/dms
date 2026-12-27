@@ -7,6 +7,7 @@ import {
   isIdList,
   isUserNotification,
 } from "../build/utils/notificationPayload";
+import { watchRealtimeOpenings } from "./dms-menu-sync.client";
 
 const NOTIFICATION_TOPIC_PREFIX = "notifications:user:";
 const NOTIFICATION_NEW_TYPE = "notification:new";
@@ -63,6 +64,10 @@ export default defineDmsPlugin(() => {
       },
     ],
   ]);
+
+  watchRealtimeOpenings(realtime.sessionId, (first) => {
+    if (!first) detach(settleWidgetRequest(fetchBellCounts));
+  });
 
   let unsubscribe: (() => void) | undefined;
 
