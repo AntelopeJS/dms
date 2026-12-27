@@ -19,10 +19,11 @@ import { guardWrites, type WriteGuard } from "./controls";
 import { checkInteractions } from "./interactions";
 import { compareWithMockup, type MockupTarget } from "./mockup";
 import { mockupModuleFailures } from "./modules";
-import { probePage } from "./page-probe";
+import { type PageProbe, probePage } from "./page-probe";
 import {
   captureErrors,
   type ErrorSink,
+  type ExpectedBlock,
   openPage,
   readDataBlocks,
   readLayout,
@@ -42,6 +43,7 @@ export * from "./accounts";
 export * from "./controls";
 export * from "./failures";
 export * from "./forms";
+export * from "./interactions";
 export * from "./mockup";
 export * from "./modules";
 export * from "./render";
@@ -218,6 +220,25 @@ function withTabBlocks(
   };
 }
 
+/** The data of the blocks only a selected tab drew, each once, as it reads at the viewport the tabs were selected at. */
+export function tabData(
+  tabs: readonly PageProbe[],
+  onLoad: readonly DataBlock[],
+  viewport: string,
+  expected: readonly ExpectedBlock[],
+): DataBlock[] {
+  const seen = new Set(onLoad.map((block) => block.path));
+  const found: DataBlock[] = [];
+  for (const probe of tabs) {
+    const added = readDataBlocks(probe, viewport, expected).filter(
+      (block) => !seen.has(block.path),
+    );
+    for (const block of added) seen.add(block.path);
+    found.push(...added);
+  }
+  return found;
+}
+
 function refusedPage(
   target: PageTarget,
   run: PageRun,
@@ -280,13 +301,17 @@ async function verifyPage(
     const [first] = request.viewports;
     if (first)
       await page.setViewportSize({ width: first.width, height: first.height });
-    const { interactions, revealed } = await checkInteractions(
+    const { interactions, tabs } = await checkInteractions(
       page,
       url,
       origin,
       run.guard,
     );
+    const revealed = new Set(
+      tabs.flatMap((probe) => probe.blocks.map((block) => block.path)),
+    );
     const rendered = viewports.map((render) => withTabBlocks(render, revealed));
+    if (first) data.push(...tabData(tabs, data, first.name, layout.blocks));
     const mockup =
       request.mockup && first && rendered[0]
         ? await compareWithMockup(
