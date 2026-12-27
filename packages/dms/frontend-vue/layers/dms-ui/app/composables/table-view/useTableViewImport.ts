@@ -107,8 +107,8 @@ export const useTableViewImport = (options: UseTableViewImportOptions) => {
   }
 
   async function importFile(file: File): Promise<void> {
-    const csv = await file.text();
     try {
+      const csv = await file.text();
       const { created } = ImportCreated.parse(
         await $authFetch(`${options.location}/import`, {
           method: "POST",
