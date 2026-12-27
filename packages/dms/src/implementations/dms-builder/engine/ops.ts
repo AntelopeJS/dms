@@ -167,7 +167,8 @@ export function checkVersion(
     : stale(sourceFile.getFilePath(), version);
 }
 
-function stale(ref: string, currentVersion: string): OpResult<never> {
+/** The refusal for a file that is not the one the caller, or the operation itself, read. */
+export function stale(ref: string, currentVersion: string): OpResult<never> {
   return {
     ok: false,
     error: { code: "stale", ref, currentVersion },
