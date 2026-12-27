@@ -60,15 +60,18 @@ describe("readQuickActionIntent", () => {
     expect(intent).toBeUndefined();
   });
 
-  it("ignores an unknown intent", () => {
-    const intent = readQuickActionIntent(
-      {
-        [QUICK_ACTION_QUERY_KEY]: "unknown",
-        [QUICK_ACTION_COMPONENT_KEY]: COMPONENT_ID,
-      },
-      COMPONENT_ID,
-    );
+  it.each(["unknown", "constructor", "__proto__"])(
+    "ignores the unknown intent %s",
+    (action) => {
+      const intent = readQuickActionIntent(
+        {
+          [QUICK_ACTION_QUERY_KEY]: action,
+          [QUICK_ACTION_COMPONENT_KEY]: COMPONENT_ID,
+        },
+        COMPONENT_ID,
+      );
 
-    expect(intent).toBeUndefined();
-  });
+      expect(intent).toBeUndefined();
+    },
+  );
 });
