@@ -153,6 +153,26 @@ describe("a past mockup version drawn with its design version", () => {
     expect(variables.value).toEqual(WRITTEN_VARIABLES);
   });
 
+  it("keeps the design version through a visit to the Design system tab (fails when leaving the tab closes a design history that never opened, and the design drawn with it)", async () => {
+    await mount();
+    await openHistory();
+    const variables = previewVariablesOf(viewer);
+    await click('[data-dms-mockup-version-preview="1"]');
+    await settleVariables();
+    const past = { light: { "--ui-color-primary-500": "#4dd9e6" } };
+    expect(variables.value).toMatchObject(past);
+
+    for (const mode of ["mode_design", "view_pages"]) {
+      await click(
+        `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${mode}"]`,
+      );
+      await settleVariables();
+    }
+
+    expect(find("[data-dms-mockup-back-to-current]")).not.toBeNull();
+    expect(variables.value).toMatchObject(past);
+  });
+
   it("draws nothing new for a version made with the design as it is now (fails when a version whose design version is the newest is drawn as a past design)", async () => {
     versions = [
       entry(4),
