@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { posix, relative, resolve, sep } from "node:path";
+import { gitEnvironment } from "./git-environment.mjs";
 
 /**
  * @typedef {{ file: string, line: number, column: number, ruleId: string, message: string }} Finding
@@ -14,22 +15,16 @@ const QUOTED_ESCAPES = /\\(["\\tn])/g;
 /** @type {Readonly<Record<string, string>>} */
 const ESCAPED = { '"': '"', "\\": "\\", t: "\t", n: "\n" };
 
-/** The variables a git hook exports that make git root the work tree at the working directory. */
-const HOOK_REPOSITORY = new Set(["GIT_DIR", "GIT_WORK_TREE"]);
-
 /**
  * @param {string} cwd
  * @param {string[]} args
  * @returns {string} What `git <args>` prints, git finding the repository from `cwd`.
  */
 function git(cwd, args) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !HOOK_REPOSITORY.has(name)),
-  );
   const run = spawnSync(
     "git",
     ["-c", "core.quotePath=false", "-c", "diff.renames=true", ...args],
-    { cwd, env, encoding: "utf8", maxBuffer: 1 << 28 },
+    { cwd, env: gitEnvironment(), encoding: "utf8", maxBuffer: 1 << 28 },
   );
   if (run.error) throw run.error;
   if (run.status !== 0) {

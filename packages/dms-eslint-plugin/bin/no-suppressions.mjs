@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { basename, join, normalize, relative } from "node:path";
+import { gitEnvironment } from "./git-environment.mjs";
 
 const SUPPRESSIONS_FILE = "eslint-suppressions.json";
 const SKIPPED_DIRECTORIES = new Set([
@@ -19,6 +20,7 @@ const SKIPPED_DIRECTORIES = new Set([
 function git(cwd, args) {
   const result = spawnSync("git", args, {
     cwd,
+    env: gitEnvironment(),
     encoding: "utf8",
     maxBuffer: Infinity,
   });

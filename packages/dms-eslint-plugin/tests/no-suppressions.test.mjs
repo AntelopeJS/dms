@@ -191,3 +191,19 @@ await test("the manifest ships the bins, the subpath and its types; a manifest w
     pathToFileURL(join(PACKAGE, "bin", "no-suppressions.mjs")).href,
   );
 });
+
+await test("a hook that exports GIT_DIR still has the whole repository read from any folder; a check that lets git take the folder for the root of the hook's repository passes the rest of it", () => {
+  const directory = repository(
+    "hook",
+    ["eslint-suppressions.json", "layer/package.json"],
+    "",
+  );
+  process.env.GIT_DIR = join(directory, ".git");
+  try {
+    assert.deepEqual(findSuppressionFiles(join(directory, "layer")), [
+      "eslint-suppressions.json",
+    ]);
+  } finally {
+    delete process.env.GIT_DIR;
+  }
+});
