@@ -104,12 +104,13 @@ export const journeys = [
       const noRole = await ctx.api("invite without a role through the API", {
         method: "POST",
         path: `${PAGES_API}/members/invite`,
-        body: { emails: [ctx.email("dora")], roles_ids: [], asTenantOwner: false },
+        body: { emails: [ctx.email("dora")], roles: [], language: "en", asTenantOwner: false },
       });
       const invites = await listInvites(ctx, "nothing was invited");
       const mail = await ctx.mail(() => false, 1_000);
       await ctx.verify("the API refuses a role-less invitation, nobody was invited and no mail left", [
-        ctx.holds("answers 4xx", noRole.status >= 400 && noRole.status < 500, noRole.status),
+        ctx.status(noRole, 400),
+        ctx.equal("the refused field", stringIn(noRole.body, "field"), "roles"),
         ctx.equal("pending invitations", invites.length, 0),
         ctx.equal("mail sent", mail.messages.length, 0),
       ]);
