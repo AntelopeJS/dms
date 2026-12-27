@@ -80,7 +80,7 @@ export const journeys = [
       await ctx.verify("a malformed address is flagged", [tab.shows(/not-an-email isn’t a valid email address/)]);
       await tab.click({ role: "button", name: "Send invitations" });
       await ctx.verify("the dialog stays open and names the fields to fix", [
-        tab.shows(/2 fields need your attention/),
+        tab.shows(/3 fields need your attention/),
         tab.visible({ role: "dialog", name: "Invite members" }),
       ]);
       await tab.click({ role: "button", name: "not-an-email" });
@@ -90,7 +90,7 @@ export const journeys = [
       await tab.click({ role: "button", name: "Send invitations" });
       await ctx.verify("a missing Team is refused", [
         tab.shows(/1 field needs your attention/),
-        tab.shows(/This value isn’t valid/),
+        tab.shows(/This field is required/),
         tab.at(ON_MEMBERS),
       ]);
       await tab.click({ role: "button", name: carol });
