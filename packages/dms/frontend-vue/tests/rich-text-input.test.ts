@@ -13,7 +13,10 @@ let app: App | undefined;
 afterEach(() => {
   app?.unmount();
   app = undefined;
+  isDisabled.value = false;
 });
+
+const isDisabled = ref(false);
 
 async function mountEditor(
   wrap: (editor: VNodeChild) => VNodeChild = (editor) => editor,
@@ -24,6 +27,7 @@ async function mountEditor(
       wrap(
         h(RichText, {
           id: "bio",
+          disabled: isDisabled.value,
           modelValue: value.value,
           "onUpdate:modelValue": (next: string) => (value.value = next),
         }),
@@ -81,4 +85,22 @@ it("is named by the label of its row, which names native controls alone", async 
   expect(document.getElementById(labelledBy)?.textContent).toContain(
     "Biography",
   );
+});
+
+it("takes no edit while disabled, and takes them again after", async () => {
+  await mountEditor();
+  const editor = editable();
+  const bold = defined(
+    host.querySelector<HTMLButtonElement>(
+      `button[title="${t("dms.form.richtext.toolbar.bold")}"]`,
+    ),
+  );
+  isDisabled.value = true;
+  await nextTick();
+  expect(editor.getAttribute("contenteditable")).toBe("false");
+  expect(bold.disabled).toBe(true);
+  isDisabled.value = false;
+  await nextTick();
+  expect(editor.getAttribute("contenteditable")).toBe("true");
+  expect(bold.disabled).toBe(false);
 });

@@ -15,7 +15,27 @@ import { host, mountForm } from "./helpers/form-runtime";
 
 const nameInput = () => defined(host.querySelector("input"));
 
-it("locks its fields until the save is answered", async () => {
+/** Knows nothing of the form around it but the `disabled` it is given. */
+const OwnControl = Vue.defineComponent({
+  props: { modelValue: String, disabled: Boolean },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { emit }) =>
+    () =>
+      Vue.h("input", {
+        value: props.modelValue,
+        disabled: props.disabled,
+        onInput: (event: Event) => {
+          if (event.target instanceof HTMLInputElement)
+            emit("update:modelValue", event.target.value);
+        },
+      }),
+});
+
+it.each([
+  ["an input of the kit", UInput],
+  ["a control reading its own disabled option", OwnControl],
+])("locks %s until the save is answered", async (_, control) => {
   let answer: (body: { success: boolean }) => void = () => undefined;
   const send = vi.fn(
     () => new Promise<{ success: boolean }>((resolve) => (answer = resolve)),
@@ -24,7 +44,7 @@ it("locks its fields until the save is answered", async () => {
   vi.stubGlobal("useEventedAction", () => ({
     execute: <Result>(action: () => Promise<Result>) => action(),
   }));
-  vi.stubGlobal("resolveDmsComponent", () => UInput);
+  vi.stubGlobal("resolveDmsComponent", () => control);
   await mountForm({}, undefined, (app) => {
     app.component("UForm", UForm);
     app.component("UFormField", UFormField);

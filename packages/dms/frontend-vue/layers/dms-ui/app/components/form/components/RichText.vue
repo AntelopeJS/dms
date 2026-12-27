@@ -10,6 +10,8 @@ import { FIELD_SURFACE_INVALID_CLASS } from "../../../build/utils/fieldTrigger";
 interface RichTextProps {
   /** Id of the editable area, the control a field label points to. */
   id?: string;
+  /** Shows the text without letting it change. */
+  disabled?: boolean;
 }
 
 const props = defineProps<RichTextProps>();
@@ -46,6 +48,7 @@ const editor = useEditor({
     },
   },
   content: modelValue.value,
+  editable: !props.disabled,
   onUpdate: ({ editor }) => {
     modelValue.value = editor.getHTML();
     emitFormInput();
@@ -64,6 +67,11 @@ watch(
     }
   },
   { immediate: true },
+);
+
+watch(
+  () => props.disabled,
+  (disabled) => unref(editor)?.setEditable(!disabled, false),
 );
 
 onBeforeUnmount(() => {
@@ -262,6 +270,7 @@ const toolbarButtons = computed(() => [
             :key="`toolbar-button-${groupIndex}-${buttonIndex}`"
             :title="button.label"
             :icon="button.icon"
+            :disabled="props.disabled"
             variant="ghost"
             :class="{
               'bg-accented text-highlighted ring-accented ring ring-inset':
