@@ -216,6 +216,23 @@ async function issuesTheChosenScope(): Promise<void> {
   expect(refused.status).to.equal(HTTP_FORBIDDEN);
 }
 
+async function narrowsOneAccessToken(): Promise<void> {
+  const writer = await newMember(tenantA, [...readerOf(SALES_PAGE), WRITE]);
+  const { clientId, tokens } = await connectAgent(
+    writer,
+    "read-write",
+    "read write",
+  );
+  const narrowed = parseTokens(
+    (await refreshTokens(clientId, tokens.refresh_token, "read")).data,
+  );
+  expect(narrowed.scope).to.equal("read");
+  const next = parseTokens(
+    (await refreshTokens(clientId, narrowed.refresh_token)).data,
+  );
+  expect(next.scope).to.equal("read write");
+}
+
 async function dropsLostWriteToRead(): Promise<void> {
   const writer = await newMember(tenantA, [...readerOf(SALES_PAGE), WRITE]);
   const { clientId, tokens } = await connectAgent(
@@ -332,6 +349,11 @@ describe("[integration] /dms/mcp's OAuth refuses what it must", function () {
   it(
     "issues the scope the member chose, below what the client asked, and never widens it on refresh (fails if the client's requested scope wins)",
     issuesTheChosenScope,
+  );
+
+  it(
+    "narrows one access token to read, not the connection (fails when the scope a refresh asks for is stored)",
+    narrowsOneAccessToken,
   );
 
   it(
