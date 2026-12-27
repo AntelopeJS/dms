@@ -205,6 +205,14 @@ describe("[unit] interfaces/dms-base — table-view realtime across DMS generati
     ]);
   });
 
+  it("answers the write and the open when the realtime broker is down (fails when its failure answers a 500 for a row already stored)", async () => {
+    const down = () => Promise.reject(new Error("Connection is closed."));
+    attach({ internal: { PublishMutation: down, AcquirePresence: down } });
+
+    expect(await edit("row-6")).to.deep.equal({ ok: true });
+    expect(await open("row-6")).to.deep.equal({ ok: true });
+  });
+
   it("names the tenant the write and the open were made in", async () => {
     const tenants: Array<string | undefined> = [];
     attach(tenantRecorder(tenants));

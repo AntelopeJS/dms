@@ -65,7 +65,14 @@ export function registerTableViewCustomTopics(
 async function dispatchRealtimeMutation(
   context: RealtimeMutationContext,
 ): Promise<void> {
-  await internal.PublishMutation(context);
+  try {
+    await internal.PublishMutation(context);
+  } catch (error) {
+    Logging.Error(
+      `[DMS] Realtime mutation of '${context.controllerLocation}' could not be published:`,
+      error,
+    );
+  }
   for (const listener of realtimeMutationListeners.values()) {
     try {
       await listener(context);
@@ -301,14 +308,21 @@ export function withPresenceAcquire<O, R, P extends { id?: string }>(
       }
       if (!params.id) return result;
       const meta = getTableViewMetaFor(this);
-      await internal.AcquirePresence({
-        controllerLocation: getControllerLocation(this),
-        rowIdKey: meta.options.rowIdKey || "_id",
-        sessionId,
-        rowId: params.id,
-        actor: { id: user._id, displayName: user.name || user.email },
-        tenantId: realtimeTenantOf(this, ctx),
-      });
+      try {
+        await internal.AcquirePresence({
+          controllerLocation: getControllerLocation(this),
+          rowIdKey: meta.options.rowIdKey || "_id",
+          sessionId,
+          rowId: params.id,
+          actor: { id: user._id, displayName: user.name || user.email },
+          tenantId: realtimeTenantOf(this, ctx),
+        });
+      } catch (error) {
+        Logging.Error(
+          `[DMS] Realtime presence on '${getControllerLocation(this)}' could not be acquired:`,
+          error,
+        );
+      }
       return result;
     },
   };
