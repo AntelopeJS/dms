@@ -24,6 +24,8 @@ import {
   buildSchema,
   isFormBuilder,
   isFormProps,
+  requiringLanguage,
+  requiringValue,
   withFallbackLocale,
 } from "./internal/form-schema-validation";
 
@@ -31,7 +33,10 @@ export * from "./form-block-schema";
 
 /** Options of {@link adaptFieldValidationSchema}. */
 export interface FieldValidationOptions {
-  /** The value is a map of values by locale, each checked by the schema. */
+  /**
+   * The value is a map of values by locale, each empty (`""`) or checked by
+   * the schema.
+   */
   localized?: boolean;
   /** Without it the value may be `null` or absent. */
   required?: boolean;
@@ -45,8 +50,10 @@ export interface FieldValidationOptions {
 
 /**
  * Adapts a Zod schema to handle localization and optional/required state. A
- * required text or list must also hold something: an empty one is refused. The
- * `Column` decorator applies the same rules to a data controller's fields.
+ * required text, file or list must also hold something, and a required
+ * localized value must hold a language: an empty one is refused. The `Column`
+ * decorator applies the localization rules to a data controller's fields, where
+ * `@Mandatory` decides whether a value is required and accepts an empty text.
  */
 export function adaptFieldValidationSchema(
   baseSchema: z.ZodTypeAny,
@@ -55,7 +62,7 @@ export function adaptFieldValidationSchema(
   let schema = baseSchema;
 
   if (options.localized) {
-    schema = z.record(z.string(), schema);
+    schema = z.record(z.string(), z.union([z.literal(""), schema]));
     if (options.fallbackLocale) {
       schema = withFallbackLocale(schema, options.fallbackLocale);
     }
@@ -63,10 +70,14 @@ export function adaptFieldValidationSchema(
 
   if (!options.required) {
     schema = schema.nullable().optional();
+  } else if (options.localized) {
+    schema = requiringLanguage(schema);
   } else if (schema instanceof z.ZodString) {
     schema = schema.min(1);
   } else if (schema instanceof z.ZodArray) {
     schema = schema.min(1);
+  } else {
+    schema = requiringValue(schema);
   }
 
   return schema;

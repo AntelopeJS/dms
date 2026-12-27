@@ -16,18 +16,14 @@ export interface CalendarRefusal {
   retryable?: boolean;
 }
 
-/** A 400 naming what the request got wrong, as the playground's routes answer. */
-export function badRequest(message: string): HTTPResult {
-  return new HTTPResult(
-    HTTP_BAD_REQUEST,
-    JSON.stringify({ message }),
-    JSON_TYPE,
-  );
+/** A 400 naming what the request got wrong, in the `text` the DMS shows as it is. */
+export function badRequest(text: string): HTTPResult {
+  return new HTTPResult(HTTP_BAD_REQUEST, JSON.stringify({ text }), JSON_TYPE);
 }
 
-/** A 404 naming what an action asked for and the route no longer holds. */
-export function missing(message: string): HTTPResult {
-  return new HTTPResult(HTTP_NOT_FOUND, JSON.stringify({ message }), JSON_TYPE);
+/** A 404 naming what an action asked for and the route no longer holds, in the `text` the DMS shows as it is. */
+export function missing(text: string): HTTPResult {
+  return new HTTPResult(HTTP_NOT_FOUND, JSON.stringify({ text }), JSON_TYPE);
 }
 
 /** The `id` an event action names in its URL (`?id={{row.id}}`). */

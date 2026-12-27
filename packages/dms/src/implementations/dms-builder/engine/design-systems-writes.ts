@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { THEME_FILE } from "@antelopejs/dms-design";
 import type { FileChange, OpResult } from "@antelopejs/interface-dms-builder";
-import { builderFiles } from "./design-system-files";
+import { copiedFiles } from "./design-system-files";
 import { documentTexts } from "./design-layout";
 import { resolveProjectPath } from "../../../config";
 import {
@@ -42,7 +42,7 @@ function blankTheme(): Buffer {
 
 /**
  * Creates a design system under `wanted`, or under the next free name
- * (`wanted-2`, `wanted-3`) when taken: a copy of the builder files of the
+ * (`wanted-2`, `wanted-3`) when taken: a copy of the files of the
  * system `from`, or a blank one. It always holds a theme file, which keeps its
  * folder in git.
  */
@@ -53,7 +53,7 @@ export function createDesignSystem(
   const files =
     from === undefined
       ? new Map<string, Buffer>()
-      : builderFiles(designSystemDirectory(from));
+      : copiedFiles(designSystemDirectory(from));
   if (!files.has(THEME_FILE)) files.set(THEME_FILE, blankTheme());
   const name = freeDesignSystemName(wanted);
   const batch = new FileBatch();

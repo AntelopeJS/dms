@@ -357,12 +357,7 @@ export function getBuilderConfig(): BuilderConfig {
 /** The root of the project the builder reads and writes: `builder.projectRoot`, against the working directory, or the working directory. */
 export function resolveProjectRoot(): string {
   const configured = getBuilderConfig().projectRoot;
-  if (configured) {
-    return path.isAbsolute(configured)
-      ? configured
-      : path.resolve(process.cwd(), configured);
-  }
-  return process.cwd();
+  return configured ? path.resolve(configured) : process.cwd();
 }
 
 let projectPath: string | undefined;

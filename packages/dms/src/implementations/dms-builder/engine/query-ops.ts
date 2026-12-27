@@ -6,6 +6,7 @@ import type {
   AddQueryInput,
   OpResult,
   QueryRef,
+  QueryStructure,
   ResourceFieldStructure,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
@@ -30,6 +31,7 @@ import {
 import {
   findQueryRoutes,
   pageRoutePaths,
+  parseQueryRouteCall,
   routeModelBinding,
 } from "./query-structure";
 import {
@@ -37,6 +39,7 @@ import {
   templateParamIssues,
   type MethodParam,
   parseModelMethod,
+  type QueryParams,
 } from "./query-template";
 import { type ResourceRecord } from "./resource-index";
 import {
@@ -148,15 +151,29 @@ export function isGenerated(method: MethodDeclaration): boolean {
 }
 
 /**
+ * Whether code still uses a model method: a query route of any page, or code of
+ * the author's, such as a job or another method of the model.
+ */
+export function isMethodUsed(
+  resource: string,
+  method: MethodDeclaration,
+): boolean {
+  return (
+    modelMethodCallers(resource, method.getName()).length > 0 ||
+    method.findReferencesAsNodes().some((node) => node.getParent() !== method)
+  );
+}
+
+/**
  * The names a query may compile into: the method it already calls, then the
  * query's own name and its numbered forks. Sharing and forking both search this
  * list, so a chain never lands somewhere the next op would not look for it.
  */
 function candidateMethodNames(
   spec: CompiledQuery,
-  preferred: string,
+  current: string | undefined,
 ): string[] {
-  const names = [preferred, spec.name];
+  const names = [current ?? spec.name, spec.name];
   for (let suffix = 2; suffix <= MAX_METHOD_SUFFIX; suffix++) {
     names.push(`${spec.name}${suffix}`);
   }
@@ -170,9 +187,10 @@ function candidateMethodNames(
  * other queries return, and one that converges back onto an existing chain binds
  * to it instead of emitting a duplicate.
  *
- * The route being rewritten is removed from the page before this runs, so it
- * does not count itself as a caller: reconfiguring a query nobody else shares
- * edits its method in place.
+ * `current` is the method the query already calls on this resource, and the only
+ * one it may rewrite. The route being rewritten is removed from the page before
+ * this runs, so it does not count itself as a caller: reconfiguring a query
+ * whose method nothing else uses edits that method in place.
  *
  * A requested name held by a hand-owned chain is refused rather than forked
  * around, so the caller learns that a human owns that method.
@@ -180,10 +198,10 @@ function candidateMethodNames(
 export function resolveModelTarget(
   opened: OpenModel,
   spec: CompiledQuery,
-  preferred: string,
+  current: string | undefined,
   ref: string,
 ): ModelTarget | OpResult<never> {
-  const candidates = candidateMethodNames(spec, preferred);
+  const candidates = candidateMethodNames(spec, current);
   const shared = candidates.find((name) => {
     const method = opened.modelClass.getMethod(name);
     return method && isGenerated(method) && bodyMatches(method, spec);
@@ -191,21 +209,21 @@ export function resolveModelTarget(
   if (shared) {
     return { name: shared, reuse: true };
   }
-  const called = new Set(
-    resourceQueryRoutes(opened.record.ref).flatMap(
-      (binding) => binding.methods,
-    ),
-  );
   const writable = candidates.find((name) => {
     const method = opened.modelClass.getMethod(name);
     if (!method) {
       return true;
     }
-    return isGenerated(method) && !called.has(name);
+    return (
+      name === current &&
+      isGenerated(method) &&
+      !isMethodUsed(opened.record.ref, method)
+    );
   });
   if (!writable) {
     return opaque<never>(ref);
   }
+  const [preferred] = candidates;
   const existing = opened.modelClass.getMethod(preferred);
   if (writable !== preferred && existing && !isGenerated(existing)) {
     return opaque<never>(ref);
@@ -221,9 +239,7 @@ interface RouteMethodBinding {
 
 /**
  * Every query route bound to a resource, paired with the model methods it calls —
- * a parsed route's single target, or an opaque route's body-scanned methods. One
- * project scan backs both caller-counting and the writable-name search, rather
- * than re-parsing every page once per candidate name.
+ * a parsed route's single target, or an opaque route's body-scanned methods.
  */
 function resourceQueryRoutes(resource: string): RouteMethodBinding[] {
   const project = getWritableProject();
@@ -250,7 +266,7 @@ function resourceQueryRoutes(resource: string): RouteMethodBinding[] {
 }
 
 /** Every query route, on any page, bound to a given resource's model method. */
-export function modelMethodCallers(
+function modelMethodCallers(
   resource: string,
   modelMethod: string,
 ): { page: string; route: string }[] {
@@ -405,6 +421,33 @@ export function compileQuery(
   return missing.length > 0 ? invalidIssues<never>(missing) : spec;
 }
 
+/** Whether two sets of parameters count the rows, or read the same field with the same operation. */
+function measureTheSame(one: QueryParams, other: QueryParams): boolean {
+  const op = one.op ?? "count";
+  return (
+    op === (other.op ?? "count") &&
+    (op === "count" || one.field === other.field)
+  );
+}
+
+/**
+ * `spec` with the name `route` gives its series, which a developer may have reworded, while the
+ * query still measures the same thing. `current` is what `route` read as.
+ */
+export function withRouteLabel(
+  spec: CompiledQuery,
+  record: ResourceRecord,
+  current: QueryStructure,
+  route: MethodDeclaration,
+): CompiledQuery {
+  const label = parseQueryRouteCall(route)?.label;
+  return label !== undefined &&
+    current.resource === record.ref &&
+    measureTheSame(spec.params, current.params ?? {})
+    ? { ...spec, naming: { ...spec.naming, label } }
+    : spec;
+}
+
 /**
  * `replacing` is the route this query already owns, when there is one: its name
  * and path are its own to keep, so they are excluded from the page it collides
@@ -440,5 +483,6 @@ export interface QueryEmission {
   spec: CompiledQuery;
   ref: string;
   transaction: Transaction;
-  preferred: string;
+  /** The model method the query already calls on this resource, if any. */
+  current: string | undefined;
 }

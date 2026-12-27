@@ -8,6 +8,8 @@ import {
   jsonObjectSchema,
   mockupNameSchema,
   parseSpec,
+  readVersions,
+  recordVersion,
 } from "../../../mockup";
 import { createClient } from "../../helpers/http";
 import { stubPages } from "../../helpers/live-page";
@@ -97,6 +99,33 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       title: "Orders",
       pages: [{ id: "home", title: "Home", tree: [] }],
     });
+  });
+
+  it("starts with no history where a mockup of that name was removed by hand, a copy too (fails when the new mockup lists the versions of the old one)", async () => {
+    const { owner, dir } = served();
+    const mockups = join(dir, "mockups");
+    const old = { version: 1, title: "Old", pages: [] };
+    const names = ["orders", "desk-copy"].map((name) =>
+      mockupNameSchema.parse(name),
+    );
+    for (const name of names) {
+      await recordVersion(mockups, name, old, { by: "you" });
+    }
+
+    await owner.post(MOCKUP_API, { title: "Orders" });
+    await owner.post(`${MOCKUP_API}/desk/duplicate`, {});
+
+    expect(await foldersOf(served())).to.deep.equal([
+      "desk",
+      "desk-copy",
+      "orders",
+    ]);
+    for (const name of names) {
+      expect(
+        (await readVersions(mockups, name)).map(({ spec }) => spec.title),
+        name,
+      ).to.not.include("Old");
+    }
   });
 
   it("ignores a template in the body: the example is no longer a starting point (fails when the route still reads or accepts `template`)", async () => {

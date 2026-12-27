@@ -91,14 +91,20 @@ export function comboKeys(combo: KeyCombo): string[] {
 
 const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
-/** Whether a key pressed on `target` belongs to it: a field, or a dialog over the canvas. */
-export function isFieldKey(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      EDITABLE_TAGS.has(target.tagName) ||
-      target.closest("[role=dialog]") !== null)
-  );
+/**
+ * Whether a key pressed on `target` belongs to it: a field, or a dialog over
+ * the canvas. A dialog that holds the `canvas` given is not over it.
+ */
+export function isFieldKey(
+  target: EventTarget | null,
+  canvas?: Element | null,
+): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || EDITABLE_TAGS.has(target.tagName)) {
+    return true;
+  }
+  const dialog = target.closest("[role=dialog]");
+  return dialog !== null && !(canvas && dialog.contains(canvas));
 }
 
 /** Whether a key pressed on `target` is a button's or a link's own, which Space presses. */

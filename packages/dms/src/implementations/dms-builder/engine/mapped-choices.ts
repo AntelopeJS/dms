@@ -277,9 +277,7 @@ export async function mappedChoices(
   if (records.length === 0) {
     return { ok: true, data: [], changes: [] };
   }
-  const schemas = [
-    ...new Set(records.map(([relation]) => relation.split(".")[0])),
-  ];
+  const schemas = [...new Set(records.map(([, record]) => record.schema))];
   const present = new Set(
     (await catalog.ListRelations(schemas)).map(
       (summary) => `${summary.schema}.${summary.name}`,

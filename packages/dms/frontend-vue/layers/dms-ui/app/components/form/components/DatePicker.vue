@@ -175,6 +175,15 @@ function trackRangePick(value: Parameters<typeof forwardEmit>[1]): void {
   if (!isHalfPicked) report(undefined);
 }
 
+/** Ends the pick under way once the form puts another value back (Discard). */
+function dropStalePick(value: DateValue): void {
+  const range = convertModelValue(value);
+  if (isDateRangeValue(range) && range.start && !range.end) return;
+  isHalfPicked = false;
+  report(undefined);
+}
+watch(modelValue, dropStalePick);
+
 const isPickerOpen = ref(false);
 
 /**

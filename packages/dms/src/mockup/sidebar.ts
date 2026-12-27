@@ -1,12 +1,11 @@
 import type {
-  MockupIssue,
   MockupSidebar,
   MockupSidebarState,
   MockupSidebarWidget,
   MockupSidebarWidgetState,
 } from "./model";
 import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
-import type { SketchDrawn } from "./sketch";
+import type { SketchScope } from "./sketch";
 import { drawSketch } from "./sketch-draw";
 
 /**
@@ -17,10 +16,9 @@ import { drawSketch } from "./sketch-draw";
 function compileWidget(
   widget: MockupSidebarWidget,
   pointer: string,
-  issues: MockupIssue[],
-  read: SketchDrawn,
+  scope: SketchScope,
 ): MockupSidebarWidgetState {
-  const drawn = drawSketch(widget, pointer, "sidebar widget", issues, read);
+  const drawn = drawSketch(widget, pointer, "sidebar widget", scope);
   const state: MockupSidebarWidgetState = {
     id: widget.id,
     html: drawn.html,
@@ -36,18 +34,17 @@ export interface CompiledSidebar {
   sidebar?: MockupSidebarState;
 }
 
-/** The spec's sidebar as the viewer draws it, with its issues, under `sidebar`; nothing when it adds no widget and names no workspace. `read` reads each widget drawn. */
+/** The spec's sidebar as the viewer draws it, under `sidebar`, its issues in `scope`; nothing when it adds no widget and names no workspace. */
 export function compileSidebar(
   sidebar: MockupSidebar | undefined,
-  issues: MockupIssue[],
-  read: SketchDrawn,
+  scope: SketchScope,
 ): CompiledSidebar {
   const sketches = sidebar?.widgets ?? [];
   if (!sidebar || (sketches.length === 0 && !sidebar.workspace)) return {};
   return {
     sidebar: {
       widgets: sketches.map((widget, index) =>
-        compileWidget(widget, `/sidebar/widgets/${index}`, issues, read),
+        compileWidget(widget, `/sidebar/widgets/${index}`, scope),
       ),
       ...(sidebar.workspace && { workspace: sidebar.workspace }),
     },

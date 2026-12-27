@@ -347,7 +347,7 @@ function resolveGroup(
  * bucket projection, the group, and an optional ordering and limit.
  *
  * Returns `undefined` for anything else — a hop out of order, an extra hop, a
- * mapper that is not the emitted shape — which the template reports as a chain it
+ * limit on groups in no order, a mapper that is not the emitted shape — which the template reports as a chain it
  * did not write.
  */
 export function readSeriesChain(
@@ -403,7 +403,7 @@ export function readSeriesChain(
   }
 
   let limit: number | undefined;
-  if (hops[index]?.name === "slice") {
+  if (order && hops[index]?.name === "slice") {
     limit = readLimit(hops[index].call);
     if (limit === undefined) {
       return undefined;

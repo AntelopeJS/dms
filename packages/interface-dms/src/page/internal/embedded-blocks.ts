@@ -67,10 +67,10 @@ async function serveBlock(
     );
   }
   const filter = block.onFilterCallback;
-  if (filter && served.options) {
+  if (filter) {
     result.options = await filter(
       permissions,
-      served.options,
+      served.options ?? {},
       permissionId,
       context,
     );

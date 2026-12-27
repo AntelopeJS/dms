@@ -6,21 +6,25 @@ import {
 } from "./generate";
 import type { JsonObject } from "./model";
 
-const RANGE: JsonObject = {
-  type: "array",
-  prefixItems: [{ type: "number" }, { type: "number" }],
-  minItems: 2,
-  maxItems: 2,
-  description: "[min, max], the minimum not above the maximum.",
-};
-
-function rangeKind(key: string, description: string): JsonObject {
+function rangeKind(
+  key: string,
+  bound: "number" | "integer",
+  description: string,
+): JsonObject {
   return {
     type: "object",
     required: [key],
     additionalProperties: false,
     description,
-    properties: { [key]: RANGE },
+    properties: {
+      [key]: {
+        type: "array",
+        prefixItems: [{ type: bound }, { type: bound }],
+        minItems: 2,
+        maxItems: 2,
+        description: "[min, max], the minimum not above the maximum.",
+      },
+    },
   };
 }
 
@@ -48,6 +52,7 @@ export function generateDefinition(): JsonObject {
           fields: {
             type: "object",
             minProperties: 1,
+            propertyNames: { minLength: 1 },
             description: "The value of each row field, by its kind.",
             additionalProperties: {
               anyOf: [
@@ -58,10 +63,12 @@ export function generateDefinition(): JsonObject {
                 },
                 rangeKind(
                   "number",
+                  "number",
                   "A number in the range: an integer when both bounds are.",
                 ),
                 rangeKind(
                   "money",
+                  "integer",
                   "An amount in the range, in whole minor units (cents).",
                 ),
                 {

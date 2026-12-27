@@ -17,7 +17,7 @@ A module marks the e-mail files that no folder or import gives away with a flat-
 
 ```js [eslint.config.mjs]
 export default antelopeNuxtConfig().append(dms.configs.recommended, {
-  files: ["server/mail/**"],
+  files: ["app/mail/**"],
   settings: { dms: { email: true } },
 });
 ```

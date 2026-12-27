@@ -22,8 +22,8 @@ function ringWidthOf(utility) {
 }
 
 /**
- * A ring of a halo step's width or more, in a translucent colour and with no
- * offset, draws a halo: the classes of one string that write it, each
+ * A ring of a halo step's width or more, in a translucent colour, with no
+ * offset and not inset, draws a halo: the classes of one string that write it, each
  * reported on its width class.
  *
  * @param {readonly string[]} tokens The classes of one string, in order.
@@ -31,7 +31,7 @@ function ringWidthOf(utility) {
  */
 export function ringHaloDebts(tokens) {
   const read = tokens.map((token) => ({ token, parts: partsOf(token) }));
-  if (read.some(({ parts }) => parts.utility.startsWith("ring-offset-")))
+  if (read.some(({ parts }) => /^ring-(?:offset-|inset$)/.test(parts.utility)))
     return [];
   const variants = (/** @type {ClassParts} */ parts) =>
     parts.prefix.replace(/!$/, "");

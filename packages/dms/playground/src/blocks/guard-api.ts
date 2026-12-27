@@ -5,6 +5,8 @@ import {
   Post,
   type QueryValue,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound } from "./demo-errors";
 import { ownEntry } from "../own-entry";
@@ -17,6 +19,8 @@ const DEMO_LATENCY_MS = 600;
 const QUIET_PRESET = "last-hour";
 const SERIES_LENGTH = 12;
 const SERIES_STEP = 7;
+const SERIES_CYCLE = 5;
+const SERIES_BASE_WEIGHT = 2;
 
 const CALLS_BY_PRESET = {
   "last-24h": 48,
@@ -38,13 +42,17 @@ function callsIn(preset: string | undefined): number {
   return ownEntry(CALLS_BY_PRESET, preset) ?? 0;
 }
 
+/** The calls of a period, point by point: the points add up to `total`. */
 function callSeries(total: number): number[] {
-  return Array.from({ length: SERIES_LENGTH }, (_, index) =>
-    Math.max(
-      0,
-      Math.round(total / SERIES_LENGTH + ((index * SERIES_STEP) % 5) - 2),
-    ),
+  const weights = Array.from(
+    { length: SERIES_LENGTH },
+    (_, index) => SERIES_BASE_WEIGHT + ((index * SERIES_STEP) % SERIES_CYCLE),
   );
+  const weightUpTo = (end: number) =>
+    weights.slice(0, end).reduce((sum, weight) => sum + weight, 0);
+  const callsUpTo = (end: number) =>
+    Math.round((total * weightUpTo(end)) / weightUpTo(SERIES_LENGTH));
+  return weights.map((_, index) => callsUpTo(index + 1) - callsUpTo(index));
 }
 
 /**
@@ -52,6 +60,9 @@ function callSeries(total: number): number[] {
  * until a test call is sent, and a record that exists (`r1`) or is gone.
  */
 export class BlocksGuardApiController extends Controller("/api/blocks/guard") {
+  @AuthUser()
+  declare user: User;
+
   @Get("calls")
   getCalls(@Parameter("preset", "query") preset: QueryValue) {
     const calls = callsIn(queryText(preset));

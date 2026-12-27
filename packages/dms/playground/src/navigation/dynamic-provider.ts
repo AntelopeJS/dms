@@ -23,19 +23,22 @@ const UNKNOWN_PROJECT_ID = "archived-project";
 const EXTRA_ENTRIES_ORDER = 50;
 const OVERVIEW_PERMISSION_ID = `${dynamicNavigationCategory.fullId}.overview`;
 
-let statusOffset = 0;
+/** How far each workspace rotated its statuses. */
+const statusOffsets = new Map<string, number>();
 
-const statusOf = (index: number): MenuItemStatus => {
-  const status = STATUS_CYCLE[(index + statusOffset) % STATUS_CYCLE.length];
+const statusOf = (tenantId: string, index: number): MenuItemStatus => {
+  const offset = statusOffsets.get(tenantId) ?? 0;
+  const status = STATUS_CYCLE[(index + offset) % STATUS_CYCLE.length];
   return status ?? "neutral";
 };
 
-export function rotateDemoProjectStatuses(): MenuItemStatus[] {
-  statusOffset = (statusOffset + 1) % STATUS_CYCLE.length;
-  return DEMO_PROJECT_IDS.map((_id, index) => statusOf(index));
+export function rotateDemoProjectStatuses(tenantId: string): MenuItemStatus[] {
+  const offset = statusOffsets.get(tenantId) ?? 0;
+  statusOffsets.set(tenantId, (offset + 1) % STATUS_CYCLE.length);
+  return DEMO_PROJECT_IDS.map((_id, index) => statusOf(tenantId, index));
 }
 
-function buildDemoProjects(): DynamicMenuItem[] {
+function buildDemoProjects(tenantId: string): DynamicMenuItem[] {
   return DEMO_PROJECT_IDS.map((id, index) => ({
     id,
     displayName: id,
@@ -43,7 +46,7 @@ function buildDemoProjects(): DynamicMenuItem[] {
     query: { project: id },
     icon: "i-ph-cube",
     order: index,
-    status: statusOf(index),
+    status: statusOf(tenantId, index),
     badge: ownEntry(DEMO_BADGES, id),
   }));
 }
@@ -83,7 +86,10 @@ function buildOptionEntries(): DynamicMenuItem[] {
   ];
 }
 
-RegisterDynamicMenuProvider(dynamicNavigationCategory.fullId, () => [
-  ...buildDemoProjects(),
-  ...buildOptionEntries(),
-]);
+RegisterDynamicMenuProvider(
+  dynamicNavigationCategory.fullId,
+  (_user, tenantId) => [
+    ...buildDemoProjects(tenantId),
+    ...buildOptionEntries(),
+  ],
+);

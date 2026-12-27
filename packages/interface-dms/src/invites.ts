@@ -83,7 +83,7 @@ export async function inviteUserToTenant(
   if (!emailed) return result;
   const { inviteId, token } = emailed;
   const invited: InvitedUserResult = { kind: "invited", inviteId };
-  const invite = { ...options, token };
+  const invite = { ...options, email: normalizeEmail(options.email), token };
   if (!options.awaitEmailDelivery) {
     fireAndForget(
       sendTenantInviteEmail(invite),

@@ -63,7 +63,9 @@ function show(value: string | null | undefined): void {
 show(model.value);
 
 watch(model, (value) => {
-  if (value !== emitted) show(value);
+  if (value === emitted) return;
+  show(value);
+  report(undefined);
 });
 
 function store(value: string): void {

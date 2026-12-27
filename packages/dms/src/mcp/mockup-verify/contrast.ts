@@ -49,6 +49,16 @@ export function contrastAlerts(raw: unknown): ContrastAlert[] {
   );
 }
 
+/** Runs in the Studio: why the design system did not load, as the open Health panel says it. */
+export function readDesignProblem(): string | undefined {
+  return document
+    .querySelector(
+      '[data-dms-health-finding="design-problem"] [data-dms-health-message]',
+    )
+    ?.textContent.replaceAll(/\s+/g, " ")
+    .trim();
+}
+
 async function toggleHealth(page: Page): Promise<void> {
   await page.locator(MORE_BUTTON).first().click({ timeout: CLICK_TIMEOUT_MS });
   await page.locator(HEALTH_ITEM).first().click({ timeout: CLICK_TIMEOUT_MS });
@@ -88,8 +98,9 @@ export async function readContrast(page: Page): Promise<ContrastRead> {
       timeout: PANEL_TIMEOUT_MS,
     });
     const alerts = await settledAlerts(page);
+    const problem = await page.evaluate(readDesignProblem);
     await closeHealth(page).catch(() => undefined);
-    return { alerts };
+    return problem === undefined ? { alerts } : { unreadable: problem };
   } catch (error) {
     return {
       unreadable: error instanceof Error ? error.message : String(error),

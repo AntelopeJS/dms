@@ -10,6 +10,7 @@ import {
   enumMemberRef,
   type LiteralResult,
   type NamedConstant,
+  optionMember,
   propertyKey,
   scalarLiteral,
   templateRef,
@@ -236,7 +237,7 @@ export function optionValue(
   obj: ObjectLiteralExpression,
   name: string,
 ): LiteralValue | undefined {
-  const prop = obj.getProperty(name);
+  const prop = optionMember(obj, name);
   const node =
     prop && Node.isShorthandPropertyAssignment(prop)
       ? prop.getNameNode()

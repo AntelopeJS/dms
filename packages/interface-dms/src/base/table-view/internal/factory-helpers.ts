@@ -84,15 +84,19 @@ export function serializeCustomButtons(
   buttons: CustomButton[] | undefined,
 ): CustomButtonSerialized[] | undefined {
   return buttons?.map(
-    ({
-      permission: _permission,
-      permissionId: _permissionId,
-      availability: _availability,
-      confirm,
-      ...btn
-    }) => {
+    (
+      {
+        permission: _permission,
+        permissionId: _permissionId,
+        availability: _availability,
+        confirm,
+        ...btn
+      },
+      index,
+    ) => {
       const served: CustomButtonSerialized = {
         ...btn,
+        ...(btn.placement === "header" && { id: btn.id ?? `header-${index}` }),
         target: serializeActionTarget(btn.target),
       };
       if (confirm) served.confirm = serializeActionConfirm(confirm);
@@ -513,6 +517,9 @@ export interface TableViewUrlFilters {
   routeParamFilters?: RouteParamFilters;
 }
 
+/** Whether a URL filter keeps the rows equal to its value, which a new row can then start with. */
+const keepsEqualRows = ({ mode }: { mode?: string }) => !mode || mode === "is";
+
 /**
  * A form page route, and the slug of the page carrying its table view.
  *
@@ -567,12 +574,16 @@ export function buildFilterSubmitDefaults(
   for (const [param, filter] of Object.entries(
     filters.queryParamFilters ?? {},
   )) {
-    defaults[filter.field] = `{{query.${param}}}`;
+    if (keepsEqualRows(filter)) {
+      defaults[filter.field] = `{{query.${param}}}`;
+    }
   }
   for (const [param, filter] of Object.entries(
     filters.routeParamFilters ?? {},
   )) {
-    defaults[filter.field] = pageParamToken(param, frame);
+    if (keepsEqualRows(filter)) {
+      defaults[filter.field] = pageParamToken(param, frame);
+    }
   }
   return Object.keys(defaults).length > 0 ? defaults : undefined;
 }

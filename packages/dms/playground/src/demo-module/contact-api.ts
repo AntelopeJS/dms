@@ -1,11 +1,17 @@
-import { Controller, JSONBody, Post } from "@antelopejs/interface-api";
+import {
+  Controller,
+  HTTPResult,
+  JSONBody,
+  Post,
+} from "@antelopejs/interface-api";
+import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
+import { formSchema } from "@antelopejs/interface-dms/base/form";
+import type { JsonValue } from "@antelopejs/interface-dms/base/types";
+import { DEMO_CONTACT_API, DemoModuleFormPage } from "./form-page";
 
-export const DEMO_CONTACT_API = "/api/demo-module/contact";
-
-interface ContactMessage {
-  name?: string;
-  subject?: string;
-}
+const HTTP_BAD_REQUEST = 400;
+const JSON_TYPE = "application/json";
 
 interface ContactReceipt {
   success: true;
@@ -16,8 +22,23 @@ interface ContactReceipt {
 export class DemoModuleContactApiController extends Controller(
   DEMO_CONTACT_API,
 ) {
+  @AuthOwnerOnly()
+  declare user: User;
+
   @Post("")
-  send(@JSONBody() body: ContactMessage): ContactReceipt {
-    return { success: true, receivedFrom: body.name ?? "" };
+  async send(
+    @JSONBody() body: Record<string, JsonValue>,
+  ): Promise<ContactReceipt> {
+    const parsed = await formSchema(DemoModuleFormPage.form).safeParseAsync(
+      body,
+    );
+    if (!parsed.success) {
+      throw new HTTPResult(
+        HTTP_BAD_REQUEST,
+        JSON.stringify(parsed.error.issues),
+        JSON_TYPE,
+      );
+    }
+    return { success: true, receivedFrom: String(parsed.data.name) };
   }
 }

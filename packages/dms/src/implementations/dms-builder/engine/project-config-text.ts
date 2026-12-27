@@ -2,10 +2,18 @@ import type { ConfigValue } from "@antelopejs/interface-dms-builder";
 import { isPlainObject } from "./plain-object";
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+const BARE_LINE_FEED = /(?<!\r)\n/;
 
 /** An object key as TypeScript writes it: bare where it can be, quoted otherwise. */
 export function keyText(key: string): string {
   return IDENTIFIER.test(key) ? key : JSON.stringify(key);
+}
+
+/** `text` with the line ends of `before`: CRLF when each of its lines ends so, as written otherwise. */
+export function withLineEndsOf(before: string, text: string): string {
+  return before.includes("\r\n") && !BARE_LINE_FEED.test(before)
+    ? text.replace(/\r?\n/g, "\r\n")
+    : text;
 }
 
 type Scalar =

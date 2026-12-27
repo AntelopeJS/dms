@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { ref } from "vue";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SIDE_PANEL_COOKIE } from "../layers/dms-ui/app/entries/composables/layout/sidePanelState";
 import {
   ROW_SIDE_PANEL_ID,
   useRowSidePanelContent,
 } from "../layers/dms-ui/app/entries/composables/layout/rowSidePanel";
+import {
+  registerUnsavedChanges,
+  resetUnsavedChanges,
+} from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
 import { useAppSidePanels } from "../layers/dms-ui/app/composables/useAppSidePanels";
 import { useSidePanel } from "../layers/dms-ui/app/composables/useSidePanel";
 import {
@@ -124,6 +128,20 @@ describe("row side panel navigation", () => {
     expect(shownName(host)).toBe("First");
   });
 
+  it("ignores J under a dialog (fails when it steps the panel the dialog covers)", async () => {
+    const { host, targets } = mountPanel();
+    targets.handleCustomRowAction(panelAction(), rows[0]);
+    await settle();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("data-dismissable-layer", "");
+    dialog.dataset.state = "open";
+    document.body.append(dialog);
+    press("j");
+    await settle();
+    expect(shownName(host)).toBe("First");
+  });
+
   it("follows the rows the table shows", async () => {
     const shown = ref([...rows]);
     const { host, targets } = mountPanel(shown);
@@ -228,5 +246,64 @@ describe("closing the row side panel", () => {
     const { host } = mountPanel();
     await settle();
     expect(query(host, "[data-dms-side-panel]")).toBeNull();
+  });
+});
+
+describe("a row side panel whose form holds unsaved changes", () => {
+  afterEach(resetUnsavedChanges);
+
+  const openDirty = async (shouldLeave: boolean) => {
+    const mounted = mountPanel();
+    mounted.targets.handleCustomRowAction(panelAction(), rows[0]);
+    await settle();
+    const prompt = vi.fn(async () => shouldLeave);
+    registerUnsavedChanges(
+      { isDirty: () => true, element: () => query(mounted.host, "[data-run]") },
+      prompt,
+    );
+    return { ...mounted, prompt };
+  };
+  type Dirty = Awaited<ReturnType<typeof openDirty>>;
+  const answered = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+  };
+
+  it.each<[string, (panel: Dirty) => void]>([
+    ["J", () => press("j")],
+    ["Escape", () => press("Escape")],
+    [
+      "the close button",
+      ({ host }) => query(host, "[data-dms-row-side-panel-close]")?.click(),
+    ],
+    [
+      "another row",
+      ({ targets }) => targets.handleCustomRowAction(panelAction(), rows[2]),
+    ],
+  ])(
+    "keeps its row on %s when the user keeps editing (fails when the form is dropped unasked)",
+    async (_way, leave) => {
+      const panel = await openDirty(false);
+      leave(panel);
+      await answered();
+      expect(shownName(panel.host)).toBe("First");
+      expect(panel.prompt).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("closes once the user discards (fails when the answer is ignored)", async () => {
+    const { host } = await openDirty(true);
+    press("Escape");
+    await answered();
+    expect(query(host, "[data-dms-side-panel]")).toBeNull();
+  });
+
+  it("asks nothing for the row it already shows (fails when a click on it asks)", async () => {
+    const { host, targets, prompt } = await openDirty(false);
+    targets.handleCustomRowAction(panelAction(), rows[0]);
+    await answered();
+    expect(prompt).not.toHaveBeenCalled();
+    expect(counters.panelMounts).toBe(1);
+    expect(shownName(host)).toBe("First");
   });
 });

@@ -18,6 +18,8 @@ import {
   Sortable,
 } from "@antelopejs/interface-data-api/metadata";
 import { Model } from "@antelopejs/interface-database-decorators";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import {
   Column,
@@ -77,8 +79,16 @@ export class roadmapFeatureDataAPI extends DataController(
 
   /** The cards' "Upvote" button, a custom row action placed by the card. */
   @Post("upvote")
-  async upvote(@Parameter("id", "query") id: QueryValue) {
-    const feature = await this.model.get(queryText(id) ?? "");
+  async upvote(
+    @Parameter("id", "query") id: QueryValue,
+    @AuthUser() _user: User,
+  ) {
+    const featureId = queryText(id) ?? "";
+    await this.model.table
+      .get(featureId)
+      .update((row) => ({ votes: row.key("votes").default(0).add(1) }))
+      .run();
+    const feature = await this.model.get(featureId);
     if (!feature) {
       throw new HTTPResult(
         HTTP_NOT_FOUND,
@@ -86,7 +96,6 @@ export class roadmapFeatureDataAPI extends DataController(
         JSON_TYPE,
       );
     }
-    await this.model.update(queryText(id) ?? "", { votes: feature.votes + 1 });
-    return { votes: feature.votes + 1 };
+    return { votes: feature.votes };
   }
 }

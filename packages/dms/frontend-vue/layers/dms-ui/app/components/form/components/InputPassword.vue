@@ -81,6 +81,11 @@ if (registerValidator) {
             ? processI18n(props.confirmPlaceholder)
             : undefined
         "
+        :aria-label="
+          props.confirmPlaceholder
+            ? undefined
+            : $t('dms.form.input.confirm_password')
+        "
         :invalid="hasMismatch"
       />
       <p v-if="hasMismatch" class="text-error text-sm">

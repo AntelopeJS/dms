@@ -11,10 +11,11 @@ import { MatrixSchema } from "@antelopejs/interface-dms/base/matrix-schema";
 import { z } from "zod";
 import { allowedKeysError } from "../validation";
 import type { ControllerBlock } from "./controller-blocks";
-import { checkFixture, dataUrl, fixtureKeyOf } from "./fixtures";
+import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
-import { jsonObjectSchema, zodIssues } from "./model";
+import { jsonObjectSchema, jsonPointer, zodIssues } from "./model";
+import { rewriteLinkObject } from "./page-links";
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
@@ -23,6 +24,7 @@ import {
 } from "./table-columns";
 import {
   FIXTURE_ROWS_CAPABILITIES,
+  notRowsIssue,
   rowsOf,
   type TableRows,
 } from "./table-rows";
@@ -81,7 +83,12 @@ function savingTo(
     });
     return undefined;
   }
-  if (!checkFixture(scope, key, at)) return undefined;
+  const fixture = checkFixture(scope, key, at);
+  if (!fixture) return undefined;
+  if (!parseRows(fixture.value)) {
+    scope.issues.push(notRowsIssue(key, at));
+    return undefined;
+  }
   return `${dataUrl(scope, key, "rows")}${SAVE_SUFFIX}`;
 }
 
@@ -92,7 +99,8 @@ function buildColumns(
 ): MatrixOptions["columns"] | undefined {
   const columns: MatrixOptions["columns"] = {};
   for (const [key, column] of Object.entries(source.columns)) {
-    const built = buildColumn(column, key, `${pointer}/columns/${key}`, scope);
+    const at = `${pointer}${jsonPointer(["columns", key])}`;
+    const built = buildColumn(column, key, at, scope);
     if (built.ok) {
       const matrixColumn: MatrixColumn = {
         ...built.column,
@@ -183,7 +191,7 @@ export const matrix: ControllerBlock = {
   }),
   compile(node: MockupNode, pointer, scope) {
     const optionsAt = `${pointer}/options`;
-    const written = node.options ?? {};
+    const written = rewriteLinkObject(node.options ?? {}, optionsAt, scope);
     const rows = rowsOf(node, optionsAt, scope);
     const parsed = matrixSourceSchema.safeParse(written, {
       error: allowedKeysError,

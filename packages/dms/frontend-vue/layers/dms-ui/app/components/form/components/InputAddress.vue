@@ -2,11 +2,16 @@
 import { pageRequestUrl } from "../../../build/composables/page/pageUrlValues";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type { SelectMenuItem } from "@nuxt/ui";
-import { refDebounced } from "@vueuse/core";
+import { refDebounced, watchDebounced } from "@vueuse/core";
 import {
   rankAddressSuggestions,
   suggestionPoolSize,
 } from "../../../build/utils/addressSuggestions";
+import {
+  formatPhotonLabel,
+  mapPhotonFeature,
+  type PhotonProperties,
+} from "../../../build/utils/photonAddress";
 import {
   formErrorsInjectionKey,
   formInputsInjectionKey,
@@ -177,23 +182,35 @@ function onFocusOut(event: FocusEvent) {
   emitFormBlur();
 }
 
+/** Whether an address holds the country it starts on and nothing else. */
+const holdsOnlyDefaultCountry = (address: AddressValue): boolean =>
+  address.countryCode === defaultCountryCode.value &&
+  PARTS.every(
+    (part) => part === ADDRESS_PART_NAMES.countryCode || !address[part]?.trim(),
+  );
+
+const writeAddress = (address: AddressValue) => {
+  modelValue.value = holdsOnlyDefaultCountry(address)
+    ? { ...address, countryCode: "" }
+    : address;
+  emitFormInput();
+};
+
 const updateField = <K extends keyof AddressValue>(
   field: K,
   value: AddressValue[K],
 ) => {
-  modelValue.value = {
+  writeAddress({
     ...safeModelValue.value,
     [field]: value,
-  };
-  emitFormInput();
+  });
 };
 
 const patchFields = (patch: Partial<AddressValue>) => {
-  modelValue.value = {
+  writeAddress({
     ...safeModelValue.value,
     ...patch,
-  };
-  emitFormInput();
+  });
 };
 
 const staticCountryOptions = computed(() => {
@@ -246,7 +263,7 @@ async function fetchCountryOptions(): Promise<CountryOptions> {
   if (!url) return { results: [], total: 0 };
   const data = await $authFetch<CountryApiResponse>(url, {
     params: {
-      q: countrySearchTermDebounced.value,
+      search: countrySearchTermDebounced.value || undefined,
     },
     onRequestError: ({ error }: { error: Error }) => {
       presentError(error, { fallbackKey: "dms.form.error_title" });
@@ -286,25 +303,29 @@ const dynamicCountryData = props.searchUrl
     })
   : { data: ref(null), status: ref("idle"), execute: () => {} };
 
-const countryOptions = computed(() => {
-  if (props.searchUrl && dynamicCountryData.data.value?.results) {
-    return dynamicCountryData.data.value.results;
-  }
-  return staticCountryOptions.value;
+/**
+ * With a `searchUrl`, the countries its route answers, led by the address's
+ * own while they leave it out: the menu shows a value through its item.
+ */
+const countryOptions = computed<SelectMenuItem[]>(() => {
+  if (!props.searchUrl) return staticCountryOptions.value;
+  const listed = dynamicCountryData.data.value?.results ?? [];
+  const code = safeModelValue.value.countryCode;
+  const isListed = listed.some(
+    (item) => isObject(item) && "value" in item && item.value === code,
+  );
+  if (isListed) return listed;
+  return [
+    ...staticCountryOptions.value.filter(({ value }) => value === code),
+    ...listed,
+  ];
 });
 
-interface PhotonProperties {
-  name?: string;
-  street?: string;
-  housenumber?: string;
-  postcode?: string;
-  city?: string;
-  town?: string;
-  village?: string;
-  county?: string;
-  state?: string;
-  country?: string;
-  countrycode?: string;
+function onCountryMenuToggle(isOpen: boolean) {
+  if (!props.searchUrl || !isOpen) return;
+  if (!dynamicCountryData.data.value?.results.length) {
+    void dynamicCountryData.execute();
+  }
 }
 
 interface PhotonResponse {
@@ -332,70 +353,30 @@ const photonLang = computed(() => {
 });
 
 const streetQuery = ref("");
-const streetQueryDebounced = refDebounced(streetQuery, SEARCH_DEBOUNCE_MS);
 const suggestions = ref<AddressSuggestion[]>([]);
 const isSearching = ref(false);
 const showSuggestions = ref(false);
 
 const isStreetFocused = ref(false);
 
-const BOX_KEYWORD = /\s+(?:bo[iî]te|bus|box|bte)\s*\.?\s*/i;
-
-const splitHouseNumber = (raw?: string) => {
-  const value = (raw ?? "").trim();
-  if (!value) return { houseNumber: "", boxNumber: "" };
-
-  const keyword = value.split(BOX_KEYWORD);
-  if (keyword.length > 1) {
-    return {
-      houseNumber: (keyword[0] ?? "").trim(),
-      boxNumber: keyword.slice(1).join(" ").trim(),
-    };
-  }
-
-  const slash = value.match(/^(.[^/]*)\/(.+)$/);
-  if (slash) {
-    return {
-      houseNumber: (slash[1] ?? "").trim(),
-      boxNumber: (slash[2] ?? "").trim(),
-    };
-  }
-
-  return { houseNumber: value, boxNumber: "" };
-};
-
-const mapPhotonFeature = (p: PhotonProperties): Partial<AddressValue> => {
-  const { houseNumber, boxNumber } = splitHouseNumber(p.housenumber);
-  return {
-    streetName: p.street ?? p.name ?? "",
-    houseNumber,
-    boxNumber,
-    postalCode: p.postcode ?? "",
-    city: p.city ?? p.town ?? p.village ?? p.county ?? "",
-    countrySubdivision: p.state ?? "",
-    countryCode: (p.countrycode ?? "").toUpperCase(),
-  };
-};
-
-const formatPhotonLabel = (p: PhotonProperties): string => {
-  const street = [p.street ?? p.name, p.housenumber].filter(Boolean).join(" ");
-  const locality = [p.postcode, p.city ?? p.town ?? p.village]
-    .filter(Boolean)
-    .join(" ");
-  return [street, locality, p.country].filter(Boolean).join(", ");
-};
-
 let searchSeq = 0;
 
-watch(streetQueryDebounced, async (query) => {
-  if (
-    !autocompleteEnabled.value ||
-    !query ||
-    query.trim().length < MIN_QUERY_LENGTH
-  ) {
-    suggestions.value = [];
-    return;
-  }
+const isSearchable = (query: string) =>
+  autocompleteEnabled.value && query.trim().length >= MIN_QUERY_LENGTH;
+
+/** Drops the suggestions, and the answer of a search still running. */
+const stopSearch = () => {
+  searchSeq++;
+  isSearching.value = false;
+  suggestions.value = [];
+};
+
+watch(streetQuery, (query) => {
+  if (!isSearchable(query)) stopSearch();
+});
+
+const searchStreet = async (query: string) => {
+  if (!isSearchable(query)) return;
 
   const seq = ++searchSeq;
   isSearching.value = true;
@@ -433,7 +414,9 @@ watch(streetQueryDebounced, async (query) => {
   } finally {
     if (seq === searchSeq) isSearching.value = false;
   }
-});
+};
+
+watchDebounced(streetQuery, searchStreet, { debounce: SEARCH_DEBOUNCE_MS });
 
 const streetModel = computed({
   get: () => safeModelValue.value.streetName,
@@ -446,12 +429,18 @@ const streetModel = computed({
   },
 });
 
+const streetGroup = useTemplateRef<HTMLElement>("streetGroup");
+const streetInput = useTemplateRef<{ inputRef?: HTMLInputElement }>(
+  "streetInput",
+);
+
 const applySuggestion = (suggestion: AddressSuggestion) => {
   const { countryCode, ...located } = suggestion.patch;
   patchFields(countryCode ? suggestion.patch : located);
 
-  searchSeq++;
-  suggestions.value = [];
+  streetInput.value?.inputRef?.focus();
+  streetQuery.value = "";
+  stopSearch();
   showSuggestions.value = false;
 };
 
@@ -464,7 +453,9 @@ const onStreetFocus = () => {
   }
 };
 
-const onStreetBlur = () => {
+const onStreetBlur = (event: FocusEvent) => {
+  const next = event.relatedTarget;
+  if (next instanceof Node && streetGroup.value?.contains(next)) return;
   isStreetFocused.value = false;
   blurTimer = setTimeout(() => {
     showSuggestions.value = false;
@@ -476,6 +467,7 @@ const onStreetEscape = (event: KeyboardEvent) => {
   if (!showSuggestions.value) return;
 
   event.stopPropagation();
+  streetInput.value?.inputRef?.focus();
   showSuggestions.value = false;
 };
 
@@ -533,19 +525,23 @@ const streetPlaceholder = computed(() => {
 
 <template>
   <div ref="root" class="grid gap-3" @focusout="onFocusOut">
-    <div class="relative grid gap-1.5">
+    <div
+      ref="streetGroup"
+      class="relative grid gap-1.5"
+      @focusin="onStreetFocus"
+      @focusout="onStreetBlur"
+      @keydown.esc="onStreetEscape"
+    >
       <UInput
         v-bind="partState('streetName')"
         :id="partId('streetName')"
+        ref="streetInput"
         v-model="streetModel"
         :icon="autocompleteEnabled ? 'i-ph-magnifying-glass' : undefined"
         :placeholder="streetPlaceholder"
         :disabled="props.disabled"
         :loading="autocompleteEnabled && isSearching"
         autocomplete="off"
-        @focus="onStreetFocus"
-        @blur="onStreetBlur"
-        @keydown.esc="onStreetEscape"
       />
       <div
         v-if="autocompleteEnabled && showSuggestions && suggestions.length"
@@ -555,7 +551,8 @@ const streetPlaceholder = computed(() => {
           v-for="suggestion in suggestions"
           :key="suggestion.id"
           class="text-default block px-3 py-2 text-sm"
-          @mousedown.prevent="applySuggestion(suggestion)"
+          @mousedown.prevent
+          @click="applySuggestion(suggestion)"
         >
           {{ suggestion.label }}
         </DmsRowButton>
@@ -649,6 +646,7 @@ const streetPlaceholder = computed(() => {
         label-key="label"
         searchable
         :aria-description="t('dms.a11y.show_options')"
+        @update:open="onCountryMenuToggle"
         @update:model-value="updateField('countryCode', $event)"
       />
     </div>

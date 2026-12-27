@@ -13,9 +13,9 @@ export interface AccumulatedPagesOptions {
 
 /**
  * A list that grows by pages (`loadMore`, `infinite`) instead of paging: it
- * asks for every page loaded so far in one request, from the first row, so
- * a refresh or a realtime change re-reads the same rows. A new filter,
- * search, sort or tab starts over from one page.
+ * asks for every page loaded so far, from the first row, so a refresh or a
+ * realtime change re-reads the same rows. A new filter, search, sort or tab
+ * starts over from one page.
  */
 export function useAccumulatedPages(options: AccumulatedPagesOptions) {
   const isAccumulating = options.mode !== "pages";

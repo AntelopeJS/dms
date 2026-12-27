@@ -25,6 +25,7 @@ interface ProbedOptions {
     };
   };
   xaxis: { type: string; labels: { formatter?: LabelFormatter } };
+  yaxis: { labels: { formatter?: LabelFormatter } };
   tooltip: { x?: { formatter?: (value: string) => string } };
 }
 
@@ -105,7 +106,10 @@ beforeEach(() => {
   vi.stubGlobal("useI18n", () => ({ locale: ref("en-US"), t: String }));
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("a column chart of calendar buckets on a datetime axis", () => {
   it("draws one column and one label per month", async () => {
@@ -190,5 +194,39 @@ describe("a column chart of calendar buckets on a datetime axis", () => {
     const chart = await draw(dates);
     expect(chart.options.xaxis.type).toBe("datetime");
     expect(chart.options.xaxis.labels.formatter).toBeUndefined();
+  });
+});
+
+describe("a date with no time on a datetime chart, read west of UTC", () => {
+  beforeEach(() => vi.stubEnv("TZ", "America/New_York"));
+
+  const localDays = (chart: Probed) =>
+    defined(chart.series[0]).data.map((point) =>
+      new Date(xCoordinate(point)).toLocaleDateString("en-US"),
+    );
+
+  it.each(["line", "area", "column", "scatter"] as const)(
+    "places each point of a %s chart on its own day",
+    async (type) => {
+      const chart = await draw(["2026-10-01", "2026-10-08"], { type });
+      expect(chart.options.xaxis.type).toBe("datetime");
+      expect(localDays(chart)).toEqual(["10/1/2026", "10/8/2026"]);
+    },
+  );
+
+  it("keeps a date with a time at its instant", async () => {
+    const dates = ["2026-10-01T00:00:00Z", "2026-10-08T00:00:00Z"];
+    const chart = await draw(dates, { type: "line" });
+    expect(defined(chart.series[0]).data.map(xCoordinate)).toEqual(dates);
+  });
+
+  it("names each bar of a horizontal bar chart by its own day", async () => {
+    const chart = await draw(["2026-10-01"], { type: "bar" });
+    const label = defined(chart.options.yaxis.labels.formatter);
+    const [point] = defined(chart.series[0]).data;
+    expect(label(xCoordinate(defined(point)))).toBe("Oct 1, 2026");
+    expect(chart.options.tooltip.x?.formatter?.("2026-10-01")).toBe(
+      "Oct 1, 2026",
+    );
   });
 });

@@ -59,6 +59,35 @@ function table(options: Record<string, Json>): Json {
   };
 }
 
+describe("mockup compiler warnings: a row action a table does not draw", () => {
+  it("warns at delete, duplicate and copyLink turned on, and at none turned off (fails when the action vanishes in silence)", () => {
+    const { issues, warnings } = compile(
+      onePage(
+        [
+          table({
+            rowActions: { delete: true, duplicate: {}, copyLink: true },
+          }),
+          table({
+            rowActions: {
+              delete: false,
+              duplicate: { isEnabled: false },
+              details: true,
+            },
+          }),
+        ],
+        ROWS,
+      ),
+    );
+
+    expect(issues).to.deep.equal([]);
+    expect(pathsOf(warnings).sort()).to.deep.equal(
+      ["copyLink", "delete", "duplicate"].map(
+        (key) => `/pages/0/tree/0/options/rowActions/${key}`,
+      ),
+    );
+  });
+});
+
 describe("mockup compiler warnings: a key a block does not know", () => {
   it("warns of a key a block's schema drops, naming the key and the block, and still compiles (fails when the key passes in silence or turns into an error)", () => {
     const { issues, warnings } = compile(

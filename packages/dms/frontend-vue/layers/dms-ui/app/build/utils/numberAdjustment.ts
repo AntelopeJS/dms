@@ -11,6 +11,12 @@ export interface NumberFieldBounds {
   max?: number;
 }
 
+/**
+ * The decimals a number field writes at most: past what a number holds, so
+ * the field never rounds its value. Left out, `Intl` keeps three.
+ */
+export const FRACTION_DIGITS_KEPT_AS_TYPED = 20;
+
 const SEPARATOR_SAMPLE = 11111.1;
 const WHITESPACE = /\s/g;
 const NOT_NUMERIC = /[^\d.+-]/g;

@@ -111,7 +111,12 @@ const {
   resetTabs,
 } = useTab(tabCount, props);
 
-useTabShortcuts({ items: props.items, goToTab });
+useTabShortcuts({
+  items: props.items,
+  goToTab: (index) => {
+    if (!props.items[index]?.disabled) void selectTab(index);
+  },
+});
 
 const root = useTemplateRef<HTMLElement>("root");
 

@@ -130,3 +130,60 @@ describe("the samples of the block cards", () => {
     ).toEqual(["own"]);
   });
 });
+
+describe("the samples when their read does not go through", () => {
+  const ROUTE = "/api/mockup/component-samples/pages/guard/fixtures/usage";
+  const SAMPLES = {
+    samples: [
+      {
+        kind: "block",
+        type: "Guard",
+        id: "default",
+        tree: { type: "Guard", options: { fetchUrl: ROUTE } },
+        fixtures: { [ROUTE]: { calls: 12 } },
+      },
+    ],
+  };
+
+  function mountRead(read: () => Promise<typeof SAMPLES>, isOpen = ref(true)) {
+    vi.stubGlobal("useAuthFetch", () => ({
+      $authFetch: (url: string) =>
+        url.endsWith("/schema/samples") ? read() : Promise.resolve({}),
+    }));
+    let found: ReturnType<typeof useComponentSamples> | undefined;
+    app = createApp({
+      setup() {
+        found = useComponentSamples(isOpen);
+        return () => null;
+      },
+    });
+    app.mount(document.createElement("div"));
+    return { isOpen, cards: () => [...(found?.byCard.value.keys() ?? [])] };
+  }
+
+  it("reads them again the next time the tab shows (fails when one failed read leaves every card without a preview until a reload)", async () => {
+    const read = vi
+      .fn<() => Promise<typeof SAMPLES>>()
+      .mockRejectedValueOnce(new Error("502"))
+      .mockResolvedValue(SAMPLES);
+    const { isOpen, cards } = mountRead(read);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(cards()).toEqual([]);
+
+    isOpen.value = false;
+    await nextTick();
+    isOpen.value = true;
+    await vi.waitFor(() => expect(cards()).toEqual(["block:Guard"]));
+  });
+
+  it("answers no request once the viewer was left while they loaded (fails when the answerer is installed after the unmount, where nothing removes it)", async () => {
+    let answer: (samples: typeof SAMPLES) => void = () => undefined;
+    mountRead(() => new Promise((resolve) => (answer = resolve)));
+    await nextTick();
+    app?.unmount();
+    app = undefined;
+    answer(SAMPLES);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(answerFetchLocally(ROUTE, undefined)).toBeUndefined();
+  });
+});

@@ -14,6 +14,7 @@ import type { PlanMeasure, QueryPlan } from "./query-plan";
 import { isIdentifier } from "./paths";
 import { FILTER_OPS, filterOpNamed, type ParsedWhere } from "./query-chain";
 import { describeValue } from "./describe-value";
+import { RESERVED_WORDS } from "./reserved-names";
 import { dbTypeFor } from "./resource-emit-types";
 import {
   isBoolean,
@@ -30,6 +31,9 @@ export type QueryParams = NonNullable<AddQueryInput["params"]>;
 /** A template's parameters as read back from a model method, with `where` typed. */
 export type ParsedParams = QueryParams & ParsedWhere;
 
+/** The end of a period a date value sets. */
+export type PeriodBound = "from" | "to";
+
 /** A parameter the compiled chain needs, supplied by the route. */
 export interface MethodParam {
   /** The model method's parameter name — template-derived, e.g. `minPrice`. */
@@ -40,6 +44,8 @@ export interface MethodParam {
   type: string;
   /** Where the route reads it from. */
   in: "query" | "param";
+  /** The end of a period a `Date` sets, when every filter reading it orders by it the same way. */
+  bound?: PeriodBound;
 }
 
 export interface CompiledChain {
@@ -278,11 +284,23 @@ export function checkField(
 function literalMatchesType(value: Scalar, ts: string): boolean {
   if (ts === "number") return isNumber(value);
   if (ts === "boolean") return isBoolean(value);
-  if (ts === "Date") return isString(value) || isNumber(value);
+  if (ts === "Date") {
+    return !isBoolean(value) && !Number.isNaN(new Date(value).getTime());
+  }
   return isString(value);
 }
 
 const PARAM_SOURCES = new Set(["query", "param"]);
+
+/** The names a generated route already reads something else under. */
+const ROUTE_OWN_NAMES = new Set([
+  "_user",
+  "model",
+  "Date",
+  "Number",
+  "String",
+  "undefined",
+]);
 
 /**
  * A route parameter's name reaches the emitted source as a bare identifier, so
@@ -299,6 +317,17 @@ function checkParamBinding(
       issue(
         `${pointer}/name`,
         `${describeValue(value.$param.name)} is not a valid parameter name; expected a camelCase identifier`,
+      ),
+    );
+  }
+  if (
+    RESERVED_WORDS.has(value.$param.name) ||
+    ROUTE_OWN_NAMES.has(value.$param.name)
+  ) {
+    issues.push(
+      issue(
+        `${pointer}/name`,
+        `${describeValue(value.$param.name)} cannot name a parameter: it is reserved in the route's code; choose another`,
       ),
     );
   }

@@ -480,7 +480,7 @@ export namespace TableViewRoutes {
    * of another data controller answers 403.
    */
   export const Delete = withRealtimeMutation(
-    { eventType: "deleted", extractIds: extractMultiParamId },
+    { eventType: "deleted", extractIds: extractMultiParamId, counted: true },
     withActionCheck(
       "delete",
       createGuardedConfirmRoute(
@@ -500,7 +500,7 @@ export namespace TableViewRoutes {
    * `strictRuleValidation`. No `ids` answers 400.
    */
   export const Archive = withRealtimeMutation(
-    { eventType: "updated", extractIds: extractBulkArgIds },
+    { eventType: "updated", extractIds: extractBulkArgIds, counted: true },
     withActionCheck(
       "archive",
       createGuardedConfirmRoute(
@@ -520,7 +520,7 @@ export namespace TableViewRoutes {
    * `strictRuleValidation`. No `ids` answers 400.
    */
   export const Restore = withRealtimeMutation(
-    { eventType: "updated", extractIds: extractBulkArgIds },
+    { eventType: "updated", extractIds: extractBulkArgIds, counted: true },
     withActionCheck(
       "restore",
       createGuardedConfirmRoute(

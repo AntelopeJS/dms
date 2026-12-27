@@ -1,10 +1,13 @@
 import { expect } from "chai";
+import { TableViewRoutes } from "@antelopejs/interface-dms/base/table-view";
 import { GetCatalog } from "../../../implementations/dms-builder";
 import type {
   BlockCatalog,
   BlockTypeDescriptor,
 } from "@antelopejs/interface-dms-builder";
 import { createFixture, destroyFixture } from "./harness";
+
+const ROUTE_KEYS = Object.keys(TableViewRoutes.All);
 
 let catalog: BlockCatalog;
 
@@ -142,7 +145,7 @@ describe("the block catalog, the contract a builder UI reads to draw a config pa
 
   it("lists the field names a resource may not use", () => {
     expect(catalog.reservedFieldNames).to.include("_id");
-    expect(catalog.reservedFieldNames).to.include("count");
+    expect(catalog.reservedFieldNames).to.include.members(ROUTE_KEYS);
     expect(
       catalog.dataTypes.length,
       "data types back the field editor",

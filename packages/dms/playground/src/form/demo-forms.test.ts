@@ -23,6 +23,7 @@ import { PageFormAddress } from "./address/page";
 import { PageFormAdvanced } from "./advanced/page";
 import { PageFormConfirm } from "./confirm/page";
 import { PageFormCustomInput } from "./custom-input/page";
+import { FormFieldTypesAPIController } from "./field-types-api";
 import { PageFormGrouped } from "./grouped/page";
 import { PageFormLocalized } from "./localized/page";
 import { PageFormSaving } from "./saving/page";
@@ -238,6 +239,15 @@ export const settled = Promise.all([
       joinedOn: DAY,
     });
     assert.deepEqual(saved, { joinedOn: new Date(DAY) });
+  }),
+  test("the Field types form keeps the lines it saves; fails on a route that drops the field and still answers a success", async () => {
+    const lines = [
+      { description: "Audit", quantity: 2, unit: "hour" },
+      { description: "Travel", quantity: null, unit: null },
+    ];
+    const route = new FormFieldTypesAPIController();
+    await route.save({ lines });
+    assert.deepEqual(route.get().lines, lines);
   }),
   test("a value the form refuses is answered as a 400 that names the field", async () => {
     await assert.rejects(

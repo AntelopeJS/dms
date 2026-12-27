@@ -36,6 +36,7 @@ export function createTargetHandlers(
     handleExportJobTarget,
   } = context;
   const { handleApiTarget, handleDownloadTarget } = requests;
+  const runningRequests = new Set<string>();
   const componentHandler: TargetHandler<"modal" | "drawer"> = (
     target,
     label,
@@ -81,7 +82,14 @@ export function createTargetHandlers(
     },
     api: async (target, label, rowData, extras) => {
       const url = targetUrl(target.url, rowData);
-      await handleApiTarget(target, url, label, rowData, extras);
+      const request = JSON.stringify([target.method, url, target.body]);
+      if (runningRequests.has(request)) return;
+      runningRequests.add(request);
+      try {
+        await handleApiTarget(target, url, label, rowData, extras);
+      } finally {
+        runningRequests.delete(request);
+      }
     },
     exportJob: async (target, _label, rowData) => {
       const url = targetUrl(target.url, rowData);

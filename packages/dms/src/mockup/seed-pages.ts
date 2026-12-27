@@ -21,8 +21,13 @@ import {
 } from "./model";
 import { menuOrder, placePage } from "./page-placement";
 import { parseSpec } from "./parse-spec";
-import { compileSpecWithModules } from "./compile-modules";
-import { readSpecSource, type SpecDigest, withSpecLock } from "./source";
+import { type CompileProject, compileSpecWithModules } from "./compile-modules";
+import {
+  projectCompile,
+  readSpecSource,
+  type SpecDigest,
+  withSpecLock,
+} from "./source";
 import { BACKEND_PHRASES } from "./summary-phrases";
 
 /** A JSON pointer into a page: its index, then the rest of the pointer. */
@@ -44,20 +49,26 @@ function isOwned(page: PageSummary): boolean {
  * built page already, the builder is off, no structure reads, or the
  * assembled spec has an issue `spec` does not have, such as one in an added
  * page. A page whose structure cannot be read is skipped. `name` stands in
- * issue messages only.
+ * issue messages only, and `project` holds the named compositions the built
+ * pages use.
  */
 export async function withBuiltPages(
   spec: JsonObject,
   name: MockupName,
   pages: LivePages,
+  project: CompileProject = {},
 ): Promise<JsonObject> {
   const read = specSchema.safeParse(spec);
   if (!read.success) return spec;
   try {
-    const added = await addMissingPages(read.data, name, pages);
+    const added = await addMissingPages(read.data, name, pages, project);
     if (!added) return spec;
     const text = JSON.stringify(asWritten(spec, read.data, added));
-    const issues = await newIssues(name, text, spec, read.data, added);
+    const issues = await newIssues(name, text, project, {
+      spec,
+      parsed: read.data,
+      placed: added,
+    });
     if (!issues.length) return jsonObjectSchema.parse(JSON.parse(text));
     Logging.Warn(
       `[DMS] mockup "${name}": the project's pages are not drawn, the converted spec has issues`,
@@ -76,10 +87,19 @@ export async function withBuiltPages(
 async function issuesOf(
   name: MockupName,
   text: string,
+  project: CompileProject,
 ): Promise<readonly MockupIssue[]> {
   const read = parseSpec(text);
   return read.ok
-    ? (await compileSpecWithModules(name, read.spec)).issues
+    ? (
+        await compileSpecWithModules(
+          name,
+          read.spec,
+          undefined,
+          undefined,
+          project,
+        )
+      ).issues
     : read.issues;
 }
 
@@ -104,14 +124,17 @@ function pathIn(
 async function newIssues(
   name: MockupName,
   text: string,
-  spec: JsonObject,
-  parsed: MockupSpec,
-  placed: MockupSpec,
+  project: CompileProject,
+  {
+    spec,
+    parsed,
+    placed,
+  }: { spec: JsonObject; parsed: MockupSpec; placed: MockupSpec },
 ): Promise<readonly MockupIssue[]> {
-  const issues = await issuesOf(name, text);
+  const issues = await issuesOf(name, text, project);
   if (!issues.length) return issues;
   const known = new Set(
-    (await issuesOf(name, JSON.stringify(spec))).map(
+    (await issuesOf(name, JSON.stringify(spec), project)).map(
       ({ path, message }) => `${path}\n${message}`,
     ),
   );
@@ -129,8 +152,14 @@ export async function seedOwnedPages(
   blank: JsonObject,
   name: MockupName,
   pages: LivePages,
+  project: CompileProject = {},
 ): Promise<JsonObject> {
-  const seeded = await withBuiltPages({ ...blank, pages: [] }, name, pages);
+  const seeded = await withBuiltPages(
+    { ...blank, pages: [] },
+    name,
+    pages,
+    project,
+  );
   return Array.isArray(seeded.pages) && seeded.pages.length > 0
     ? seeded
     : blank;
@@ -153,7 +182,8 @@ export async function addBuiltPages(
   await withSpecLock(mockupsDir, name, async (write) => {
     const current = (await readSpecSource(mockupsDir, name))?.spec;
     if (!current) return;
-    const next = await withBuiltPages(current, name, pages);
+    const project = await projectCompile(mockupsDir);
+    const next = await withBuiltPages(current, name, pages, project);
     if (next !== current) {
       const written = await write(next, {
         by: "disk",
@@ -200,13 +230,19 @@ function asWritten(
   };
 }
 
+/** What the built pages are read from: the builder, its sections and the project's files. */
+interface SeedSource {
+  categories: readonly CategorySummary[];
+  pages: LivePages;
+  project: CompileProject;
+}
+
 /** The page `ref` drawn as built, with its sidebar section; undefined, and logged, when it cannot be read. */
 async function drawn(
   ref: string,
   name: MockupName,
   seeded: MockupSpec,
-  categories: readonly CategorySummary[],
-  pages: LivePages,
+  { categories, pages, project }: SeedSource,
 ): Promise<{ page: MockupSpecPage; category?: MockupCategory } | undefined> {
   try {
     const read = await pages.pageStructure(ref);
@@ -219,7 +255,7 @@ async function drawn(
     const id = freePageId(seeded, ref);
     const { page } = recordedNow(
       convertPage(read.data, id, {
-        oracle: openOracle(name, id),
+        oracle: openOracle(name, id, project.definitions),
         resources: await readResources(
           collectControllers(read.data.blocks),
           pages,
@@ -238,6 +274,7 @@ async function addMissingPages(
   spec: MockupSpec,
   name: MockupName,
   pages: LivePages,
+  project: CompileProject,
 ): Promise<MockupSpec | undefined> {
   const [listed, categories] = await Promise.all([
     pages.listPages(),
@@ -264,7 +301,11 @@ async function addMissingPages(
   const order = menuOrder(listed, categories);
   let seeded = spec;
   for (const ref of order.filter((candidate) => missing.has(candidate))) {
-    const converted = await drawn(ref, name, seeded, categories, pages);
+    const converted = await drawn(ref, name, seeded, {
+      categories,
+      pages,
+      project,
+    });
     if (converted) {
       seeded = placePage(seeded, converted.page, converted.category, order);
     }

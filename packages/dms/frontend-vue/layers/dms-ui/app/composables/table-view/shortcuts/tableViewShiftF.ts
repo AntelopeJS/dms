@@ -20,7 +20,7 @@ export function createTableViewShiftFShortcut(
 ) {
   return async () => {
     searchActive.value = true;
-    globalFilterState.value = "";
+    globalFilterState.value ??= "";
     await nextTick();
     focusSearchBar();
   };

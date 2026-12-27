@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -265,7 +271,7 @@ await test("a hook that exports GIT_DIR still keeps the run to the working direc
   const cwd = repository({ "layer/keep.js": CLEAN });
   const layer = join(cwd, "layer");
   writeFileSync(join(layer, "eslint.config.mjs"), PRESET);
-  writeFileSync(join(layer, "keep.js"), `${CLEAN}${CLEAN}`);
+  writeFileSync(join(layer, "keep.js"), `${CLEAN}export const more = 2;\n`);
   writeFileSync(join(cwd, "root.js"), NEW_CASE);
   git(cwd, "add", ".");
   process.env.GIT_DIR = join(cwd, ".git");
@@ -357,4 +363,62 @@ await test("a content line that begins with '++ ' is not read as a file header; 
       ["b.js", [[1, 3]]],
     ],
   );
+});
+
+await test("a file that does not parse exits with 2 and names the place, named or staged; a run that keeps only the dms rules drops the parse error and passes a file it never read", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "broken.js"), `${CLEAN}export const = ;\n`);
+  git(cwd, "add", "broken.js");
+  for (const argv of [["broken.js"], ["--staged"]]) {
+    const { status, lines, errors } = await lint(cwd, argv);
+    assert.equal(status, 2, argv.join(" "));
+    assert.deepEqual(lines, []);
+    assert.match(
+      errors[0] ?? "",
+      /^dms-design-lint: broken\.js:2:\d+ does not parse: /,
+    );
+  }
+});
+
+await test("a submodule and a symbolic link are skipped and the files beside them read; a check that reads each entry of the diff as a file exits with 2", async () => {
+  const cwd = repository({ "shared/util.js": CLEAN });
+  const head = git(cwd, "rev-parse", "HEAD").trim();
+  symlinkSync("shared", join(cwd, "folder"));
+  symlinkSync(join("shared", "util.js"), join(cwd, "linked.js"));
+  writeFileSync(join(cwd, "z.js"), NEW_CASE);
+  mkdirSync(join(cwd, "sub"));
+  git(cwd, "add", "folder", "linked.js", "z.js");
+  git(cwd, "update-index", "--add", "--cacheinfo", `160000,${head},sub`);
+  for (const argv of [["--staged"], ["--base", "HEAD"]]) {
+    const { status, lines, errors } = await lint(cwd, argv);
+    assert.deepEqual(errors, []);
+    assert.equal(status, 1);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0] ?? "", /^z\.js:1:/);
+  }
+});
+
+await test("a base named like a folder is the branch; a check that leaves git to guess exits with 2", async () => {
+  const cwd = repository({ "docs/readme.js": CLEAN });
+  git(cwd, "branch", "docs");
+  writeFileSync(join(cwd, "a.js"), `${OLD_CASE}${CLEAN}${NEW_CASE}`);
+  const { status, lines, errors } = await lint(cwd, ["--base", "docs"]);
+  assert.deepEqual(errors, []);
+  assert.equal(status, 1);
+  assert.match(lines[0] ?? "", /^a\.js:3:/);
+});
+
+await test("a git setting that joins hunks hides no file; a check that counts the lines of a hunk without its context loses the files after it", async () => {
+  const lines = ["const a = 1;", "const b = 1;", "const c = 1;"];
+  const cwd = repository({ "b.js": `${lines.join("\n")}\n` });
+  git(cwd, "config", "diff.interHunkContext", "3");
+  writeFileSync(
+    join(cwd, "b.js"),
+    "const a = 2;\nconst b = 1;\nconst c = 2;\n",
+  );
+  writeFileSync(join(cwd, "z.js"), NEW_CASE);
+  git(cwd, "add", ".");
+  const found = await lint(cwd, ["--staged"]);
+  assert.equal(found.status, 1);
+  assert.match(found.lines[0] ?? "", /^z\.js:1:/);
 });
