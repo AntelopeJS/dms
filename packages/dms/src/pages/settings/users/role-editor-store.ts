@@ -254,7 +254,8 @@ async function requireRole(tenantId: string, roleId: string): Promise<Role> {
   return role;
 }
 
-async function assertNameAvailable(
+/** Refuses a name another role of the tenant has. `roleId` is the role being renamed. */
+export async function assertNameAvailable(
   tenantId: string,
   name: string,
   roleId?: string,
