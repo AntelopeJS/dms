@@ -477,6 +477,9 @@ function createFormActions(context: ReturnType<typeof createFormSubmission>) {
  * `fetchUrl` reads again; an edit made meanwhile, or a failed read, keeps the
  * values on screen.
  *
+ * `fetchData` reads the record and makes it the one Discard puts back;
+ * `fetchRecord` only answers it, its fields' values and its `initial` ones.
+ *
  * `submitChanges` saves only changed fields without success toasts, and
  * rejects a refused save.
  */
@@ -497,6 +500,7 @@ export const useForm = (props: FormProps, options: UseFormOptions = {}) => {
     reportSubmitError,
     reset,
     fetchData,
+    fetchRecord,
     fields,
     allFields,
     disabledFields,
@@ -519,6 +523,7 @@ export const useForm = (props: FormProps, options: UseFormOptions = {}) => {
     reportSubmitError,
     reset,
     fetchData,
+    fetchRecord,
     fields,
     allFields,
     disabledFields,

@@ -6,6 +6,7 @@ import Input from "@nuxt/ui/components/Input.vue";
 import SaveBar from "../../layers/dms-ui/app/components/save-bar/SaveBar.vue";
 import type { FormProps } from "../../layers/dms-ui/app/composables/form/types/props";
 import type { FormData } from "../../layers/dms-ui/app/composables/form/types/value";
+import type { DmsFrontendRuntime } from "#dms/frontend-module";
 import { engine, type ApiAnswer } from "./api-data-runtime";
 import { defined } from "./defined";
 import { host, mountForm, t } from "./form-runtime";
@@ -44,12 +45,17 @@ export async function settle(turns = 8): Promise<void> {
 
 /**
  * Mounts a Form block in Nuxt UI's own form, with the save bar of the DMS,
- * over a fake server.
+ * over a fake server. A form opened again on the same `runtime` finds the
+ * record its last opening read.
  */
-export async function openForm(props: Partial<FormProps>, server: FormServer) {
+export async function openForm(
+  props: Partial<FormProps>,
+  server: FormServer,
+  runtime?: DmsFrontendRuntime,
+) {
   const calls: FormCall[] = [];
   await engine.setupFrontendModules([]);
-  const runtime = engine.createDmsFrontendRuntime();
+  const usedRuntime = runtime ?? engine.createDmsFrontendRuntime();
   vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
   vi.stubGlobal("useAuthFetch", () => ({
     $authFetch: async (url: string, options: Partial<FormCall> = {}) => {
@@ -63,7 +69,7 @@ export async function openForm(props: Partial<FormProps>, server: FormServer) {
   }));
   vi.stubGlobal("resolveDmsComponent", () => Input);
   await mountForm(props, undefined, (app: App) => {
-    engine.provideDmsFrontendRuntime(app, runtime);
+    engine.provideDmsFrontendRuntime(app, usedRuntime);
     app.component("UForm", Form);
     app.component("UFormField", FormField);
     app.component("DmsSaveBar", SaveBar);

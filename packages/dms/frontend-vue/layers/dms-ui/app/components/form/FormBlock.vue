@@ -113,6 +113,7 @@ const {
   reportSubmitError,
   reset,
   fetchData,
+  fetchRecord,
   fields,
   allFields,
   disabledFields,
@@ -358,10 +359,7 @@ let recordLoad: FormRecordLoad | undefined;
 if (props.fetchUrl) {
   const formLoad = await useDmsAsyncData(
     `form-${props.componentId}-${props.pageId}-${resolvedFetchUrl.value ?? ""}`,
-    async () => ({
-      values: await fetchData(),
-      initial: initialValues.value,
-    }),
+    async () => ({ ...(await fetchRecord()) }),
   );
 
   recordLoad = trackFormRecordLoad(
@@ -370,7 +368,7 @@ if (props.fetchUrl) {
       if (payload.values && Object.keys(payload.values).length > 0) {
         Object.assign(state.value, payload.values);
       }
-      if (payload.initial && payload.initial !== initialValues.value) {
+      if (payload.initial) {
         initialValues.value = { ...initialValues.value, ...payload.initial };
       }
     },
