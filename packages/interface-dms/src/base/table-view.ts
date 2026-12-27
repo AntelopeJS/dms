@@ -12,12 +12,14 @@ export {
   getExportStatus,
   listWithSearch,
   MAX_IMPORT_ROWS,
+  moveRowBetween,
   readImportRows,
   restoreRows,
   startExport,
   type TableViewImportRefusal,
   type TableViewImportResult,
   type TableViewListPage,
+  type TableViewMoveResult,
   validateRowsAgainstRule,
 } from "./table-view/data-functions";
 export * from "./table-view/column-display";

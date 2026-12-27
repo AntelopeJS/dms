@@ -280,6 +280,7 @@ describe("which displays move rows", () => {
       data: ref(null),
       rowIdKey: "_id",
       location: "/api/features",
+      listQuery: () => ({}),
       api: fetchClient(() => undefined),
       canEdit: computed(() => true),
       isNarrowed: computed(() => false),

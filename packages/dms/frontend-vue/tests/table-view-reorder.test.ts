@@ -1,10 +1,7 @@
 import { computed, ref, watch } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTableReorder } from "../layers/dms-ui/app/entries/composables/table-view/useTableReorder";
-import {
-  moveRow,
-  reorderEdits,
-} from "../layers/dms-ui/app/entries/composables/table-view/utils/reorder";
+import { moveRow } from "../layers/dms-ui/app/entries/composables/table-view/utils/reorder";
 import { fetchClient } from "./fixtures/fetchClient";
 import { fetchClientMock } from "./fixtures/unusedApi";
 import type { TableViewListResponse } from "../layers/dms-ui/app/composables/table-view/types";
@@ -25,16 +22,10 @@ afterEach(() => {
 const ranked = (positions: number[]) =>
   positions.map((position, index) => ({ _id: `r${index}`, position }));
 
-const reorderOf = (
-  api: Api,
-  narrowed = false,
-  data = ref<TableViewListResponse<ReturnType<typeof ranked>[number]> | null>({
-    results: ranked([1, 2, 3]),
-    total: 3,
-    offset: 0,
-    limit: 10,
-  }),
-) => {
+const reorderOf = (api: Api, narrowed = false) => {
+  const data = ref<TableViewListResponse<
+    ReturnType<typeof ranked>[number]
+  > | null>({ results: ranked([5, 5, 5]), total: 9, offset: 3, limit: 3 });
   const refresh = vi.fn();
   const onError = vi.fn();
   const { reorderState } = useTableReorder({
@@ -42,6 +33,7 @@ const reorderOf = (
     data,
     rowIdKey: "_id",
     location: "/api/features",
+    listQuery: () => ({ filter_project: "is:p" }),
     api,
     canEdit: computed(() => true),
     isNarrowed: computed(() => narrowed),
@@ -57,47 +49,61 @@ describe("rows ordered by hand", () => {
     expect(moveRow(["a", "b", "c", "d"], 0, 2)).toEqual(["b", "c", "a", "d"]);
   });
 
-  it("saves the moved row alone when its neighbours leave room", () => {
-    const moved = moveRow(ranked([1, 2, 3, 4]), 3, 1);
-    expect(reorderEdits(moved, 1, "position", "_id")).toEqual([
-      { id: "r3", value: 1.5 },
-    ]);
-    const last = moveRow(ranked([1, 2, 3]), 0, 2);
-    expect(reorderEdits(last, 2, "position", "_id")).toEqual([
-      { id: "r0", value: 4 },
-    ]);
-  });
+  it.each([
+    { place: "first", from: 2, to: 0, _before: "r0" },
+    { place: "between two rows", from: 0, to: 1, _after: "r1", _before: "r2" },
+    { place: "last", from: 0, to: 2, _after: "r2" },
+  ])(
+    "names the neighbours of a row dropped $place and the rows listed to the edit route, and shows the positions it answers (fails when the page numbers its rows alone)",
+    async ({ from, to, _after, _before }) => {
+      const api = fetchClient(async () => ({
+        positions: [
+          { id: "r1", value: 8 },
+          { id: `r${from}`, value: 7 },
+        ],
+      }));
+      const { reorderState, data } = reorderOf(api);
+      expect(reorderState.value?.enabled).toBe(true);
+      defined(reorderState.value).move(from, to);
+      const shown = moveRow(["r0", "r1", "r2"], from, to);
+      expect(data.value?.results.map((row) => row._id)).toEqual(shown);
+      await vi.waitFor(() =>
+        expect(data.value?.results).toEqual(
+          shown.map((_id) => ({
+            _id,
+            position: { r1: 8, [`r${from}`]: 7 }[_id] ?? 5,
+          })),
+        ),
+      );
+      expect(api).toHaveBeenCalledTimes(1);
+      expect(api).toHaveBeenCalledWith("/api/features/edit", {
+        method: "PUT",
+        query: {
+          filter_project: "is:p",
+          sortKey: "position",
+          id: `r${from}`,
+          _after,
+          _before,
+        },
+        body: { position: { "0": 4, "1": 5, "2": 6 }[to] },
+      });
+    },
+  );
 
-  it("renumbers only the rows whose position changed when there is no room", () => {
-    const moved = moveRow(ranked([5, 5, 6, 7]), 3, 1);
-    expect(reorderEdits(moved, 1, "position", "_id")).toEqual([
-      { id: "r3", value: 6 },
-      { id: "r1", value: 7 },
-      { id: "r2", value: 8 },
-    ]);
-  });
-
-  it("moves the row at once and saves its new position by a partial edit", async () => {
+  it("sends the position the page alone gives, for an edit route that stores it as it is", async () => {
     const api = fetchClient(async () => ({}));
     const { reorderState, data } = reorderOf(api);
-    expect(reorderState.value?.enabled).toBe(true);
-    defined(reorderState.value).move(2, 0);
-    await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(1));
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 0);
-    });
-    expect(data.value?.results.map((row) => row._id)).toEqual([
-      "r2",
-      "r0",
-      "r1",
-    ]);
-    expect(data.value?.results[0]?.position).toBe(0);
-    expect(api).toHaveBeenCalledTimes(1);
-    expect(api).toHaveBeenCalledWith("/api/features/edit", {
-      method: "PUT",
-      query: { id: "r2" },
-      body: { position: 0 },
-    });
+    defined(data.value).results = ranked([1, 2, 4]);
+    defined(reorderState.value).move(0, 1);
+    await vi.waitFor(() =>
+      expect(api.mock.calls).toEqual([
+        [
+          "/api/features/edit",
+          expect.objectContaining({ body: { position: 3 } }),
+        ],
+      ]),
+    );
+    expect(data.value?.results.map((row) => row.position)).toEqual([2, 3, 4]);
   });
 
   it("lists the rows again when the save fails, and is off while narrowed", async () => {
@@ -119,6 +125,7 @@ describe("rows ordered by hand", () => {
       data: ref(null),
       rowIdKey: "_id",
       location: "/api/features",
+      listQuery: () => ({ filter_project: "is:p" }),
       api: fetchClientMock(),
       canEdit: computed(() => false),
       isNarrowed: computed(() => false),
@@ -128,43 +135,4 @@ describe("rows ordered by hand", () => {
     });
     expect(reorderState.value).toBe(undefined);
   });
-});
-
-describe("rows ordered by hand over several pages", () => {
-  it.each([
-    { place: "last on page 1", offset: 0, from: 0, to: 2 },
-    { place: "first on page 2", offset: 3, from: 2, to: 0 },
-  ])(
-    "keeps a row dropped $place on its page (fails when it takes a step past its only neighbour)",
-    async ({ offset, from, to }) => {
-      const stored = ranked([1, 2, 2.75, 3, 3.25, 4]);
-      const list = () => ({
-        results: stored
-          .map((row) => ({ ...row }))
-          .sort((a, b) => a.position - b.position)
-          .slice(offset, offset + 3),
-        total: stored.length,
-        offset,
-        limit: 3,
-      });
-      const api = fetchClient(
-        async (
-          _url: string,
-          {
-            query,
-            body,
-          }: { query: { id: string }; body: { position: number } },
-        ) => {
-          defined(stored.find(({ _id }) => _id === query.id)).position =
-            body.position;
-          return {};
-        },
-      );
-      const { reorderState, data } = reorderOf(api, false, ref(list()));
-      defined(reorderState.value).move(from, to);
-      await vi.waitFor(() => expect(api).toHaveBeenCalled());
-      const idsOf = (rows: { _id: string }[]) => rows.map(({ _id }) => _id);
-      expect(idsOf(list().results)).toEqual(idsOf(defined(data.value).results));
-    },
-  );
 });

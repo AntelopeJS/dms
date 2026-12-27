@@ -278,9 +278,10 @@ export interface TableViewOptions<
    * Lets the user order the rows by hand: the rows are listed sorted on
    * `field`, a drag handle moves a row within its page — on the grid and on
    * the `cards` display, whose custom `card.component` receives the handle
-   * as its `reorder` prop — and only the rows whose position changed are
-   * saved (a partial edit of `field`). Moving is off while a search, a
-   * filter or a tab narrows the rows. Needs the `edit` action.
+   * as its `reorder` prop — and the `edit` route saves the moved row, with
+   * the rows it must renumber where several hold the same position. Moving is
+   * off while a search, a filter or a tab narrows the rows. Needs the `edit`
+   * action.
    */
   reorder?: TableViewReorderOptions;
   /**

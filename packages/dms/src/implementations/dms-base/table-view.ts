@@ -456,6 +456,8 @@ export { summarizeWithSearch } from "./footer-summary";
 
 export { resolveBulkRowIds } from "./bulk-selection";
 
+export { moveRowBetween } from "./row-order";
+
 export { readImportRows } from "./table-view-import";
 
 export { decodeCell, type ImportColumn } from "./table-view-import-cells";

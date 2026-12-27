@@ -10,6 +10,7 @@ import type { TableViewFooterSummary } from "./options";
 import type {
   FooterSummaryValues,
   RowBulkOperationParams,
+  RowMove,
   TableViewImportRead,
 } from "./internal/data-functions";
 
@@ -19,7 +20,6 @@ import type {
  * filters and search match.
  */
 export interface TableViewListPage {
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The listable fields of each row of whichever table the list serves, as Query.ReadProperties answers them (interface-data-api's StoredRow), published with unknown values so a module's own list wrapper may answer any row it builds.
   results: Record<string, unknown>[];
   /** Every row the filters and search match, whatever the page. */
   total: number;
@@ -248,6 +248,38 @@ interface RuleValidationResult {
   eligibleIds: string[];
   rejectedIds: string[];
 }
+
+/** What the `Edit` route answers a move of a row in a list ordered by hand. */
+export interface TableViewMoveResult {
+  /** The rows it wrote, the moved one last. */
+  ids: string[];
+  /** The position each of them holds now, in the same order. */
+  positions: { id: string; value: number }[];
+}
+
+/**
+ * Moves a row of the list a request names between two others, and answers the
+ * positions it wrote, the moved row's last. The moved row alone is written when
+ * its new neighbours leave room between their positions. Otherwise the rows
+ * holding the same position as its neighbours, on the side that has the fewest,
+ * are written too, and every row of a list where none holds a position yet.
+ *
+ * It reads the rows as the `List` route lists them to `user`, and answers 404
+ * when the moved row, or both rows it names as neighbours, are not among them.
+ * Moves of one table run one after the other in a process.
+ *
+ * @internal
+ */
+export const moveRowBetween =
+  InterfaceFunction<
+    (
+      controller: DataControllerInstance,
+      ctx: RequestContext,
+      move: RowMove,
+      user: User,
+      permissions: Set<string>,
+    ) => Promise<TableViewMoveResult["positions"]>
+  >();
 
 /**
  * Splits `ids` between the rows `rule` accepts and the ones it refuses. An id

@@ -1,7 +1,10 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import type { DataControllerInstance } from "@antelopejs/interface-data-api";
 import type { FieldValues } from "@antelopejs/interface-data-api/metadata";
-import type { TableViewImportRefusal } from "../data-functions";
+import type {
+  TableViewImportRefusal,
+  TableViewMoveResult,
+} from "../data-functions";
 
 /**
  * One data row of an import file, as the body a `new` request would carry.
@@ -60,3 +63,20 @@ export type RowBulkOperationParams = [
   ctx: RequestContext,
   ids: string | string[],
 ];
+
+/**
+ * The move of a row in a list ordered by hand.
+ *
+ * @internal
+ */
+export interface RowMove {
+  id: string;
+  /** The number column holding the rows' positions. */
+  field: string;
+  /** The row it goes right after, while the list holds it. */
+  after: string | undefined;
+  /** The row it goes right before, when the list does not hold `after`. */
+  before: string | undefined;
+  /** Saves the position of one row. */
+  write: (position: TableViewMoveResult["positions"][number]) => Promise<void>;
+}
