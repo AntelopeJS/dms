@@ -12,6 +12,7 @@ import type { ResourceRecord } from "./resource-index";
 import type { Transaction } from "./writable";
 
 const RELATION_TYPE = "RelationType";
+const ID_FIELD = "_id";
 
 function relationConfigs(file: SourceFile): ObjectLiteralExpression[] {
   return file.getDescendantsOfKind(SyntaxKind.NewExpression).flatMap((call) => {
@@ -54,6 +55,12 @@ function pointingMappings(
       : undefined;
     return Node.isObjectLiteralExpression(mapping) ? [mapping] : [];
   });
+}
+
+/** Whether a relation column shows its target's rows by a label, not by their key. */
+function showsLabel(mapping: ObjectLiteralExpression): boolean {
+  const label = optionMember(mapping, "label");
+  return !Node.isPropertyAssignment(label) || labelText(label) !== ID_FIELD;
 }
 
 /** The labels of the relation columns in `file` pointing at `apiName` that do not read `label` yet. */
@@ -103,8 +110,8 @@ export function pointedAtRefusal(
     if (hidden) {
       return `${relation} refers to ${hidden.relation}, which would have no TableView to pick its rows from: map ${relation} again first, with \`relation: null\` on that column`;
     }
-    const target = unlabelled.find(
-      (resource) => pointingMappings(file, resource.names.apiName).length > 0,
+    const target = unlabelled.find((resource) =>
+      pointingMappings(file, resource.names.apiName).some(showsLabel),
     );
     if (target) {
       return `${relation} refers to ${target.relation}, which would have no label to show`;

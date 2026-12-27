@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import {
+  GetMapping,
   ListPages,
   MapResources,
   PreviewMapResources,
@@ -45,6 +46,17 @@ describe("mapping again a table that a column of another table points at: a rema
     expect((await ListPages()).map((page) => page.id)).to.include(
       "shop-customers",
     );
+  });
+
+  it("maps it again without a label when the column shows its key", async () => {
+    const customers = listing("shop.customers", ["name"]);
+    expectOk(await MapResources(mappingOf([customers, ORDERS])), "first");
+    const read = expectOk(await GetMapping("shop", MODULE), "GetMapping");
+    expect(
+      read.find((entry) => entry.resource.relation === "shop.customers")
+        ?.resource.label.value,
+    ).to.equal(null);
+    expectOk(await MapResources(mappingOf([customers])), "remap");
   });
 
   it("refuses to take the label a column shows, in the preview too", async () => {
