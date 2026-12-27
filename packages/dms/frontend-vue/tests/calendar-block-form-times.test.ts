@@ -85,3 +85,34 @@ describe("the start of an all-day event in a form that lists no end", () => {
     });
   });
 });
+
+describe("an event that starts the second time a fall-back day reads 02:30", () => {
+  it("keeps that start when only the end is changed, in what Undo sends back too; fails on a start moved to the first 02:30", async () => {
+    const seen = new CalendarRoute({
+      events: [
+        {
+          id: "e1",
+          title: "Night check",
+          start: "2026-10-25T02:30:00+01:00",
+          end: "2026-10-25T03:30:00+01:00",
+        },
+      ],
+    });
+    const { el } = await mountCalendar(seen, OPTIONS, {
+      query: { "team.date": "2026-10-25" },
+    });
+    await editEvent(el);
+    await typeInto(inputOf(el, "end", 1), "04:00");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      patch: {
+        start: "2026-10-25T02:30:00+01:00",
+        end: "2026-10-25T04:00:00+01:00",
+      },
+      previous: {
+        start: "2026-10-25T02:30:00+01:00",
+        end: "2026-10-25T03:30:00+01:00",
+      },
+    });
+  });
+});

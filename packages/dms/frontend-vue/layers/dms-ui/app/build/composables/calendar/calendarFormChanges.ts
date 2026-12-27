@@ -21,7 +21,6 @@ import {
   copyField,
   dataValue,
   PATCH_FIELDS,
-  type CalendarPatchField,
   type CalendarPatchValue,
 } from "./calendarPatchFields";
 
@@ -93,7 +92,7 @@ function diffData(
   return { data: { ...before, ...next }, previous };
 }
 
-const MOMENTS: readonly CalendarPatchField[] = ["start", "end"];
+const MOMENTS = ["start", "end"] as const;
 
 /** A patch and the fields it changes, as they were. */
 export interface CalendarPatchDiff {
@@ -152,6 +151,30 @@ function withoutNulls(patch: CalendarEventPatch): CalendarEventPatch {
   return result;
 }
 
+/**
+ * The change with the occurrence's own instants where it holds the wall clock
+ * the form shows them at: the form cannot tell the two 02:30 of a fall-back
+ * day apart.
+ */
+function withOwnInstants(
+  { patch, previous }: CalendarPatchDiff,
+  occurrence: CalendarOccurrence,
+  timeZone: string,
+): CalendarPatchDiff {
+  if (occurrence.allDay) return { patch, previous };
+  const own: CalendarPatchDiff = {
+    patch: { ...patch },
+    previous: { ...previous },
+  };
+  for (const key of MOMENTS) {
+    const shown = minuteIso(occurrence[key], timeZone);
+    const instant = zonedIso(occurrence[key], timeZone);
+    if (patch[key] === shown) own.patch[key] = instant;
+    if (previous[key] === shown) own.previous[key] = instant;
+  }
+  return own;
+}
+
 /** The change that creates an event from the form. */
 export function createChange(patch: CalendarEventPatch): CalendarChange {
   return {
@@ -172,9 +195,10 @@ export function updateChange(
   timeZone: string,
   scope?: CalendarRecurringScope,
 ): CalendarChange | null {
-  const { patch, previous } = diffPatch(
-    next,
-    occurrencePatch(occurrence, timeZone),
+  const { patch, previous } = withOwnInstants(
+    diffPatch(next, occurrencePatch(occurrence, timeZone)),
+    occurrence,
+    timeZone,
   );
   if (Object.keys(patch).length === 0) return null;
   return {
