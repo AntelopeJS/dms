@@ -105,6 +105,7 @@ export function openOracle(
         warnings: [],
         name,
         pageId,
+        hostId: pageId,
         fixtures,
         pages: new Map([[pageId, {}]]),
         links: new Set(),
