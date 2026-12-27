@@ -327,6 +327,8 @@ const removeItem = (id: string) => {
   releaseItem(item);
   items.value = items.value.filter((candidate) => candidate.id !== id);
   if (detailItemId.value === id) detailItemId.value = null;
+  const isFailedAddition = props.multiple && !item.key;
+  if (isFailedAddition) return;
   ensurePrincipal();
   emitValue();
 };

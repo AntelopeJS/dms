@@ -10,6 +10,7 @@ import {
   type Component,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Input from "@nuxt/ui/components/Input.vue";
 import { fieldSavedMarker } from "../layers/dms-ui/app/entries/composables/form/fieldSaved";
 import { useInstantForm } from "../layers/dms-ui/app/entries/composables/form/useInstantForm";
 import type { FormField } from "../layers/dms-ui/app/composables/form/types/field";
@@ -141,16 +142,19 @@ describe("DmsInputSecret", () => {
     vi.unstubAllGlobals();
   });
 
-  it("marks the rotated secret saved in its form", async () => {
+  async function mountSecret(
+    initial: string | undefined,
+    options: { rotateUrl?: string; input: Component },
+    markFieldSaved = vi.fn(),
+  ) {
     const { default: InputSecret } =
       await import("../layers/dms-ui/app/components/form/components/InputSecret.vue");
-    const value = ref<string | null | undefined>(OLD_KEY);
-    const markFieldSaved = vi.fn();
+    const value = ref<string | null | undefined>(initial);
     app = createApp({
       render: () =>
         h(InputSecret, {
           id: "apiKey",
-          rotateUrl: "/api/keys/rotate",
+          rotateUrl: options.rotateUrl,
           modelValue: value.value,
           "onUpdate:modelValue": (next: string | null | undefined) => {
             value.value = next;
@@ -158,10 +162,21 @@ describe("DmsInputSecret", () => {
         }),
     });
     app.provide(FORM_FIELD_SAVED_KEY, markFieldSaved);
-    app.component("UInput", InputStub);
+    app.component("UInput", options.input);
     app.component("UButton", ButtonStub);
+    app.component("UIcon", { render: () => h("i") });
     const host = document.createElement("div");
     app.mount(host);
+    return { host, value };
+  }
+
+  it("marks the rotated secret saved in its form", async () => {
+    const markFieldSaved = vi.fn();
+    const { host, value } = await mountSecret(
+      OLD_KEY,
+      { rotateUrl: "/api/keys/rotate", input: InputStub },
+      markFieldSaved,
+    );
 
     const rotate = [...host.querySelectorAll("button")].find(
       (button) => button.textContent === "dms.form.secret.rotate",
@@ -171,5 +186,35 @@ describe("DmsInputSecret", () => {
 
     expect(value.value).toBe(NEW_KEY);
     expect(markFieldSaved).toHaveBeenCalledWith("apiKey", NEW_KEY);
+  });
+
+  it("keeps an empty secret editable while it is typed, and masks it once the field is left", async () => {
+    const { host, value } = await mountSecret(undefined, { input: Input });
+    const input = defined(host.querySelector("input"));
+    for (const typed of ["s", "s3cret-key"]) {
+      expect(input.readOnly).toBe(false);
+      input.value = typed;
+      input.dispatchEvent(new Event("input"));
+      await nextTick();
+      expect(input.value).toBe(typed);
+    }
+    expect(value.value).toBe("s3cret-key");
+
+    input.dispatchEvent(new FocusEvent("blur"));
+    await nextTick();
+    expect(input.readOnly).toBe(true);
+    expect(input.value).toMatch(/^•+-key$/);
+  });
+
+  it("masks a secret set from outside while another one is typed", async () => {
+    const { host, value } = await mountSecret(undefined, { input: Input });
+    const input = defined(host.querySelector("input"));
+    input.value = "typed";
+    input.dispatchEvent(new Event("input"));
+    await nextTick();
+    value.value = "stored-key";
+    await nextTick();
+    expect(input.readOnly).toBe(true);
+    expect(input.value).not.toContain("stored");
   });
 });

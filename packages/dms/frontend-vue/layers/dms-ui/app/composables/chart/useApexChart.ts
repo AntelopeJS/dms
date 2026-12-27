@@ -20,6 +20,10 @@ import {
   buildYAxis,
   thinsOwnXLabels,
 } from "../../build/composables/chart/apexAxes";
+import {
+  atLocalMidnight,
+  isHorizontalBar,
+} from "../../build/composables/chart/apexCategoryFormat";
 import { thinnedCategoryFormatter } from "./apexCategoryLabels";
 import {
   applyHeatmapThemeMode,
@@ -50,6 +54,7 @@ import {
   readThemeMuted,
 } from "./useChartTheme";
 import type { ChartSeries, ChartType, DonutRecord } from "./types";
+import { isNumber } from "../../../../dms-core/app/utils/type-check";
 import { escapeChartText } from "./escapeChartText";
 import type {
   MixedSeriesDef,
@@ -269,6 +274,22 @@ function applyOptionalSections(
   }
 }
 
+/** Puts the points dated by a day alone on that day of the reader's time axis. */
+function withLocalDays(
+  series: ChartSeries[],
+  input: UseApexChartInput,
+): ChartSeries[] {
+  if (input.xaxisType !== "datetime" || isHorizontalBar(input)) return series;
+  return series.map((entry) => ({
+    ...entry,
+    data: entry.data.map((point) => {
+      if (isNumber(point) || !point) return point;
+      const x = atLocalMidnight(point.x);
+      return x === point.x ? point : { ...point, x };
+    }),
+  }));
+}
+
 function projectSeries(
   input: UseApexChartInput,
   isCircular: boolean,
@@ -279,7 +300,9 @@ function projectSeries(
     input.type === "mixed"
       ? applyMixedSeriesDefs(input.series, input.seriesDefs)
       : input.series;
-  const series = buckets ? toBucketSeries(mixed, buckets) : mixed;
+  const series = buckets
+    ? toBucketSeries(mixed, buckets)
+    : withLocalDays(mixed, input);
   return asComparisonLines(series, input).map((entry) =>
     entry.color ? { ...entry, color: resolveChartColor(entry.color) } : entry,
   );

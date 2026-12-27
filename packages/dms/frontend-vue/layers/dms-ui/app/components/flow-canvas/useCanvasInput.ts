@@ -176,13 +176,14 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
 
   function onKeydown(event: KeyboardEvent): void {
     if (options.hasKeys === false) return;
+    const isTyped = isFieldKey(event.target, toValue(options.target));
     if (event.code === "Space") {
-      if (isFieldKey(event.target) || isControlKey(event.target)) return;
+      if (isTyped || isControlKey(event.target)) return;
       event.preventDefault();
       tool.isSpaceHeld.value = true;
       return;
     }
-    if (isFieldKey(event.target)) return;
+    if (isTyped) return;
     const table = actions();
     const act = matchCanvasKeys(event)
       .map((id) => table[id])

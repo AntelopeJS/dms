@@ -15,6 +15,7 @@ const ITEMS = [
 function mount(
   modelValue: string,
   handlers: Record<string, (value: string) => void> = {},
+  items: ((typeof ITEMS)[number] & { disabled?: boolean })[] = ITEMS,
 ) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -23,7 +24,7 @@ function mount(
       setup: () => () =>
         h(
           SegmentedControl,
-          { items: ITEMS, modelValue, ...handlers },
+          { items, modelValue, ...handlers },
           {
             leading: ({
               item,
@@ -76,6 +77,24 @@ describe("DmsSegmentedControl", () => {
       ["en", "false", "English", true],
       ["fr", "true", "Français", true],
     ]);
+  });
+
+  it("puts the tab stop on the first enabled segment when the selected one is disabled, and on the selected one else (fails when Tab cannot reach the control)", () => {
+    const tabStops = (items: { disabled?: boolean }[]) => {
+      const segments = mount(
+        "fr",
+        {},
+        ITEMS.map((item, index) => ({ ...item, ...items[index] })),
+      );
+      const stops = segments
+        .filter((segment) => segment.tabIndex === 0 && !segment.disabled)
+        .map((segment) => segment.textContent?.trim());
+      app?.unmount();
+      return stops;
+    };
+
+    expect(tabStops([{}, { disabled: true }])).toEqual(["English"]);
+    expect(tabStops([{}, {}])).toEqual(["Français"]);
   });
 
   it("emits reselect with the value of the segment picked while it is already selected, and leaves the model alone (fails when the pick of the selected segment is swallowed, or it also updates the model)", () => {

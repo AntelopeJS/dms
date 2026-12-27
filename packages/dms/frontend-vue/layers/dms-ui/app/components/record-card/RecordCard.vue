@@ -119,6 +119,10 @@ const hasFooter = computed(
 const open = () => {
   if (props.interactive) emit("open");
 };
+
+const onAsideClick = (event: MouseEvent) => {
+  if (slots.aside) event.stopPropagation();
+};
 </script>
 
 <template>
@@ -136,15 +140,17 @@ const open = () => {
         <span :class="ui.title()" :title="title">{{ title }}</span>
         <span v-if="subtitle" :class="ui.subtitle()">{{ subtitle }}</span>
       </div>
-      <slot name="aside">
-        <DmsStatusPill
-          v-if="badge"
-          :label="badge.label"
-          :tone="badge.tone ?? 'neutral'"
-          dot="none"
-          size="sm"
-        />
-      </slot>
+      <div class="contents" @click="onAsideClick">
+        <slot name="aside">
+          <DmsStatusPill
+            v-if="badge"
+            :label="badge.label"
+            :tone="badge.tone ?? 'neutral'"
+            dot="none"
+            size="sm"
+          />
+        </slot>
+      </div>
     </div>
     <p v-if="description" :class="ui.description()">{{ description }}</p>
     <slot />

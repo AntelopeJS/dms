@@ -2,6 +2,7 @@ import type {
   MenuItemQuery,
   MenuRouteState,
 } from "../../../dms-core/app/types/menu";
+import { ownValue } from "../../../dms-core/app/utils/own-value";
 import { isString } from "../../../dms-core/app/utils/type-check";
 
 /**
@@ -48,5 +49,5 @@ export function readQuickActionIntent(
   if (query[QUICK_ACTION_COMPONENT_KEY] !== componentId) return undefined;
   const action = query[QUICK_ACTION_QUERY_KEY];
   if (!isString(action)) return undefined;
-  return intentReaders[action]?.(query);
+  return ownValue(intentReaders, action)?.(query);
 }
