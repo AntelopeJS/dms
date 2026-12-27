@@ -245,6 +245,25 @@ export function whereParams(filters: RawFilter[]): ParsedWhere {
   };
 }
 
+const STRING_LITERAL =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`)/;
+
+/** The code between two strings of a body, as {@link canonicalBody} compares it. */
+function canonicalCode(code: string, parameters: string[]): string {
+  let text = code
+    .replace(/\s+/g, " ")
+    .replace(/\s*\.\s*/g, ".")
+    .replace(/,(\s*)(?=[)\]}])/g, "$1");
+  parameters.forEach((name, index) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(
+      new RegExp(`(?<![.\\w$])${escaped}\\b`, "g"),
+      `$${index}`,
+    );
+  });
+  return text;
+}
+
 /**
  * A chain's identity: its compiled body, with parameter names reduced to their
  * position and whitespace flattened.
@@ -258,6 +277,9 @@ export function whereParams(filters: RawFilter[]): ParsedWhere {
  * named after a field that happens to read like an operator must not rewrite
  * `.min("x")` into `.$0("x")`.
  *
+ * A string is kept as it is written: it holds the field read and the text compared,
+ * which tell two chains apart.
+ *
  * Whitespace around a member dot goes too, and so does a trailing comma before a
  * closing bracket — both are what wrapping a chain costs. A chain the emitter
  * wrote on one line and the project's formatter then broke onto its hops is the
@@ -265,17 +287,11 @@ export function whereParams(filters: RawFilter[]): ParsedWhere {
  * hand-owned and refuse to touch it.
  */
 export function canonicalBody(body: string, parameters: string[]): string {
-  let text = body
-    .replace(/\s+/g, " ")
-    .replace(/\s*\.\s*/g, ".")
-    .replace(/,(\s*)(?=[)\]}])/g, "$1")
+  return body
+    .split(STRING_LITERAL)
+    .map((part, index) =>
+      index % 2 === 1 ? part : canonicalCode(part, parameters),
+    )
+    .join("")
     .trim();
-  parameters.forEach((name, index) => {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    text = text.replace(
-      new RegExp(`(?<![.\\w$])${escaped}\\b`, "g"),
-      `$${index}`,
-    );
-  });
-  return text;
 }
