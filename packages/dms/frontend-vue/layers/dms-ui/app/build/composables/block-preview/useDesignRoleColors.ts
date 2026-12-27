@@ -7,6 +7,7 @@ import {
 import type { ColorChange } from "../../utils/designColorEdits";
 import {
   editedShades,
+  neutralPreset,
   roleSeed,
   seedColor,
   shadeChange,
@@ -61,11 +62,15 @@ export function useDesignRoleColors(design: DesignSystem) {
       await design.applyRoleColor(role, seed.color);
       return;
     }
-    await design.apply(
-      role === "neutral"
-        ? { kind: "neutral", palette: seed.palette }
-        : { kind: "role", role, palette: seed.palette },
-    );
+    if (role !== "neutral") {
+      await design.apply({ kind: "role", role, palette: seed.palette });
+      return;
+    }
+    const preset = neutralPreset(document.value);
+    await design.apply({
+      kind: "neutral",
+      palette: preset.kind === "palette" ? preset.name : null,
+    });
   }
 
   async function pick(change: PresetChange): Promise<void> {

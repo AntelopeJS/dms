@@ -98,6 +98,19 @@ describe("the neutral colour as a role row", () => {
     expect(pressed()).toEqual(["slate"]);
   });
 
+  it("keeps 'DMS' named and outlined once a shade of it is set by hand (fails when the DMS neutral edited reads as Tailwind's 'neutral')", async () => {
+    await openNeutral();
+
+    find(`${ROW} [data-dms-design-shade="300"]`)?.click();
+    await settle();
+    await typeColor(`${ROW} [data-dms-design-shades="neutral"]`, "#aabbcc");
+
+    expect(closed()).toBe(
+      `${K}.role_neutral ${K}.neutral_dms · ${K}.neutral_edited`,
+    );
+    expect(pressed()).toEqual(["dms"]);
+  });
+
   it("says Custom, with no preset outlined, for a neutral made from a colour typed in (fails when a typed colour outlines a tile or reads as DMS)", async () => {
     await openNeutral();
 
