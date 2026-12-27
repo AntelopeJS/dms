@@ -327,3 +327,30 @@ await test("a high-contrast mode of one theme leaves the other theme the DMS def
     assert.equal(text(sources, other), text(dms.sources, other), other);
   }
 });
+
+await test("a variable that two collections name alike keeps one value and lists the other, whichever file comes first; an import that shares the row between them loses a value without a word, or both when one aliases the other, and fails it", () => {
+  const file = (
+    /** @type {string} */ collection,
+    /** @type {string} */ value,
+  ) => ({
+    name: `${collection}.Mode 1.json`,
+    text: JSON.stringify({ background: { $type: "color", $value: value } }),
+  });
+  const primitives = file("Primitives", "#fafafa");
+  const alias = file("Tokens", "{background}");
+  for (const files of [
+    [primitives, file("Tokens", "#111111")],
+    [primitives, alias],
+    [alias, primitives],
+  ]) {
+    const { rows, leftovers } = importFigma(files);
+    assert.deepEqual(
+      rows.map(({ values: { base } }) =>
+        base?.kind === "literal" ? base.css : undefined,
+      ),
+      ["#fafafa"],
+    );
+    assert.equal(leftovers.length, 1);
+    assert.ok(leftovers[0]?.reason.includes("same name"));
+  }
+});

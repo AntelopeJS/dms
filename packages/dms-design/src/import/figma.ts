@@ -71,6 +71,18 @@ function contextOfMode(mode: string): ImportContext | undefined {
   return MODE_CONTEXTS.find(([pattern]) => pattern.test(key))?.[1];
 }
 
+function contextIn(
+  collection: readonly ModeFile[],
+  { mode }: ModeFile,
+): ImportContext | undefined {
+  if (mode === undefined) return "base";
+  const known = collection.some(
+    (file) => file.mode !== undefined && contextOfMode(file.mode) !== undefined,
+  );
+  if (known) return contextOfMode(mode);
+  return mode === collection[0]?.mode ? "base" : undefined;
+}
+
 function modeFile(file: ImportFile): ModeFile {
   const json = parseFile(file.name, file.text);
   const extensions = isJsonObject(json)
@@ -199,6 +211,12 @@ function readTyped(token: FoundToken, name: string): Reading {
   }
 }
 
+function aliasOf({ value }: FoundToken): string | undefined {
+  return isString(value) && /^\{[^{}]+\}$/u.test(value)
+    ? value.slice(1, -1).split(".").join("/")
+    : undefined;
+}
+
 /**
  * Reads Figma variables exported as DTCG files: the native export (one file
  * per mode, `com.figma.modeName`), a plugin's single-file export, or the
@@ -215,7 +233,7 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
   refuseLongSource(files.map((file) => file.text));
   const modes = files.map(modeFile);
   const collector = new Collector();
-  const ids = new Set<string>();
+  const owners = new Map<string, string>();
   const byCollection = new Map<string, ModeFile[]>();
   for (const file of modes)
     byCollection.set(file.collection, [
@@ -223,23 +241,10 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
       file,
     ]);
   for (const collection of byCollection.values()) {
-    const known = collection.some(
-      (file) =>
-        file.mode !== undefined && contextOfMode(file.mode) !== undefined,
-    );
-    const first = collection[0]?.mode;
     for (const file of collection) {
-      const context =
-        file.mode === undefined
-          ? "base"
-          : known
-            ? contextOfMode(file.mode)
-            : file.mode === first
-              ? "base"
-              : undefined;
+      const context = contextIn(collection, file);
       for (const token of walkTokens(file.json)) {
         const id = token.path.join("/");
-        ids.add(id);
         if (context === undefined) {
           const medium =
             file.mode !== undefined &&
@@ -254,13 +259,20 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
           );
           continue;
         }
-        if (isString(token.value) && /^\{[^{}]+\}$/u.test(token.value)) {
-          collector.alias(
+        const alias = aliasOf(token);
+        const owner = owners.get(id) ?? file.collection;
+        if (owner !== file.collection || alias === id) {
+          collector.skip(
             id,
-            context,
-            token.value.slice(1, -1).split(".").join("/"),
             file.mode,
+            "invalid",
+            "another collection holds a variable of the same name, which the import keeps",
           );
+          continue;
+        }
+        owners.set(id, owner);
+        if (alias !== undefined) {
+          collector.alias(id, context, alias, file.mode);
           continue;
         }
         const reading = readTyped(token, id);
@@ -277,7 +289,7 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
       }
     }
   }
-  const placer = new Placer(recognize(ids));
+  const placer = new Placer(recognize(owners.keys()));
   const place = (id: string, type: TokenType): Placement => {
     const known = placer.known(id, id);
     if (known !== undefined) return known;
