@@ -446,10 +446,16 @@ const streetModel = computed({
   },
 });
 
+const streetGroup = useTemplateRef<HTMLElement>("streetGroup");
+const streetInput = useTemplateRef<{ inputRef?: HTMLInputElement }>(
+  "streetInput",
+);
+
 const applySuggestion = (suggestion: AddressSuggestion) => {
   const { countryCode, ...located } = suggestion.patch;
   patchFields(countryCode ? suggestion.patch : located);
 
+  streetInput.value?.inputRef?.focus();
   searchSeq++;
   suggestions.value = [];
   showSuggestions.value = false;
@@ -464,7 +470,9 @@ const onStreetFocus = () => {
   }
 };
 
-const onStreetBlur = () => {
+const onStreetBlur = (event: FocusEvent) => {
+  const next = event.relatedTarget;
+  if (next instanceof Node && streetGroup.value?.contains(next)) return;
   isStreetFocused.value = false;
   blurTimer = setTimeout(() => {
     showSuggestions.value = false;
@@ -476,6 +484,7 @@ const onStreetEscape = (event: KeyboardEvent) => {
   if (!showSuggestions.value) return;
 
   event.stopPropagation();
+  streetInput.value?.inputRef?.focus();
   showSuggestions.value = false;
 };
 
@@ -533,19 +542,23 @@ const streetPlaceholder = computed(() => {
 
 <template>
   <div ref="root" class="grid gap-3" @focusout="onFocusOut">
-    <div class="relative grid gap-1.5">
+    <div
+      ref="streetGroup"
+      class="relative grid gap-1.5"
+      @focusin="onStreetFocus"
+      @focusout="onStreetBlur"
+      @keydown.esc="onStreetEscape"
+    >
       <UInput
         v-bind="partState('streetName')"
         :id="partId('streetName')"
+        ref="streetInput"
         v-model="streetModel"
         :icon="autocompleteEnabled ? 'i-ph-magnifying-glass' : undefined"
         :placeholder="streetPlaceholder"
         :disabled="props.disabled"
         :loading="autocompleteEnabled && isSearching"
         autocomplete="off"
-        @focus="onStreetFocus"
-        @blur="onStreetBlur"
-        @keydown.esc="onStreetEscape"
       />
       <div
         v-if="autocompleteEnabled && showSuggestions && suggestions.length"
@@ -555,7 +568,8 @@ const streetPlaceholder = computed(() => {
           v-for="suggestion in suggestions"
           :key="suggestion.id"
           class="text-default block px-3 py-2 text-sm"
-          @mousedown.prevent="applySuggestion(suggestion)"
+          @mousedown.prevent
+          @click="applySuggestion(suggestion)"
         >
           {{ suggestion.label }}
         </DmsRowButton>

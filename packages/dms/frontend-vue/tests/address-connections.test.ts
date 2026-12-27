@@ -1,15 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, Suspense, type App } from "vue";
+import { createApp, h, nextTick, ref, Suspense, type App } from "vue";
 import Input from "@nuxt/ui/components/Input.vue";
 import SelectMenu from "@nuxt/ui/components/SelectMenu.vue";
+import InputAddress from "../layers/dms-ui/app/components/form/components/InputAddress.vue";
+import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
 import { host, i18n, t } from "./helpers/form-runtime";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 afterEach(() => app?.unmount());
 
-async function mountAddress() {
+type AddressProps = InstanceType<typeof InputAddress>["$props"];
+
+const address = ref<AddressProps["modelValue"]>();
+
+async function mountAddress(
+  props: AddressProps = { autocomplete: { enabled: true } },
+) {
+  address.value = undefined;
   vi.stubGlobal("useI18n", () => ({
     t,
     tm: () => ({}),
@@ -17,17 +26,23 @@ async function mountAddress() {
   }));
   const fetch = vi.fn<() => Promise<typeof places>>();
   vi.stubGlobal("$fetch", fetch);
-  const { default: Address } =
-    await import("../layers/dms-ui/app/components/form/components/InputAddress.vue");
   app = createApp({
     render: () =>
       h(Suspense, null, {
         default: () =>
-          h(Address, { id: "street", autocomplete: { enabled: true } }),
+          h(InputAddress, {
+            id: "street",
+            ...props,
+            modelValue: address.value,
+            "onUpdate:modelValue": (value: AddressProps["modelValue"]) => {
+              address.value = value;
+            },
+          }),
       }),
   });
   app.component("UInput", Input);
   app.component("USelectMenu", SelectMenu);
+  app.component("DmsRowButton", RowButton);
   app.mount(host);
   await vi.waitFor(() => expect(host.querySelector("#street")).not.toBeNull());
   return fetch;
@@ -49,6 +64,49 @@ function typeStreet(value: string) {
   return input;
 }
 
+const suggestion = () =>
+  host.querySelector<HTMLButtonElement>('[data-dms-atom="rowButton"]');
+
+const afterBlurDelay = () => new Promise((resolve) => setTimeout(resolve, 170));
+
+it("keeps the suggestions open under the keyboard focus, and applies the one pressed", async () => {
+  const fetch = await mountAddress();
+  fetch.mockResolvedValue(places);
+  const street = typeStreet("Station");
+  await vi.waitFor(() => expect(suggestion()).not.toBeNull());
+  suggestion()?.focus();
+  await afterBlurDelay();
+  expect(document.activeElement).toBe(defined(suggestion()));
+  suggestion()?.click();
+  await nextTick();
+  expect(address.value).toMatchObject({
+    streetName: "Station Road",
+    city: "London",
+  });
+  expect(suggestion()).toBeNull();
+  expect(document.activeElement).toBe(street);
+});
+
+it("closes the suggestions once the keyboard focus leaves them, or on Escape", async () => {
+  const fetch = await mountAddress();
+  fetch.mockResolvedValue(places);
+  const street = typeStreet("Station");
+  await vi.waitFor(() => expect(suggestion()).not.toBeNull());
+  suggestion()?.focus();
+  suggestion()?.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  await nextTick();
+  expect(suggestion()).toBeNull();
+  expect(document.activeElement).toBe(street);
+  typeStreet("Station R");
+  await vi.waitFor(() => expect(suggestion()).not.toBeNull());
+  suggestion()?.focus();
+  defined(host.querySelectorAll("input")[1]).focus();
+  await afterBlurDelay();
+  expect(suggestion()).toBeNull();
+});
+
 it("rejects street suggestions reopened by an answer arriving after focus left", async () => {
   const fetch = await mountAddress();
   let answer: (value: typeof places) => void = () => {};
@@ -62,7 +120,7 @@ it("rejects street suggestions reopened by an answer arriving after focus left",
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
   const house = defined(host.querySelectorAll("input")[1]);
   house.focus();
-  await new Promise((resolve) => setTimeout(resolve, 170));
+  await afterBlurDelay();
   answer(places);
   await nextTick();
   await nextTick();
