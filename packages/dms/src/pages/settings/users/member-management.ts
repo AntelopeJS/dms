@@ -19,6 +19,7 @@ import {
   describeMemberRemoval,
   type MemberEdit,
 } from "@antelopejs/interface-dms/internal/member-changes";
+import { inMembershipEditTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import type { MemberChange } from "@antelopejs/interface-dms/hooks";
 import type { ConfirmDialogSerialized } from "@antelopejs/interface-dms/base/table-view";
 import { isSaasMode } from "@antelopejs/interface-dms/utils/saas-mode";
@@ -95,6 +96,21 @@ export async function requireMember(
   return member;
 }
 
+/** Writes `edit` between the edits of the members table, which write back the whole row they read. */
+function editMember(
+  tenantId: string,
+  memberId: string,
+  edit: MemberEdit,
+): Promise<void> {
+  return inMembershipEditTurn(
+    tenantId,
+    async () => undefined,
+    async () => {
+      await GetModel(TenantMemberModel, tenantId).update(memberId, edit);
+    },
+  );
+}
+
 /** A membership after an owner flag change, and how the flag moved. */
 export interface OwnershipChangeResult {
   member: TenantMember;
@@ -125,7 +141,7 @@ export async function setMemberOwnership(
         };
         await prepareOwnerChange(tenantId, member, isTenantOwner);
         member.isTenantOwner = isTenantOwner;
-        await GetModel(TenantMemberModel, tenantId).update(member);
+        await editMember(tenantId, member._id, { isTenantOwner });
         return { member, change, before };
       },
     };
@@ -448,7 +464,7 @@ export async function setMemberRoles(
         const before = memberAccess(member);
         if (changes.length === 0) return { before, after: before };
         await prepareOwnerChange(tenantId, before, edit.isTenantOwner);
-        await GetModel(TenantMemberModel, tenantId).update(member._id, edit);
+        await editMember(tenantId, member._id, edit);
         return { before, after: editedAccess(member, edit) };
       },
     };

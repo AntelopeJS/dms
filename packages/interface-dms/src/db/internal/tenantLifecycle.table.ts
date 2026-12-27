@@ -22,4 +22,6 @@ export class TenantLifecycle extends Table {
   @Field("string") declare barrierId?: string | null;
   /** The member addition whose turn it is, of those admitted at once. */
   @Field("string") declare memberAddId?: string | null;
+  /** The edit of a member or an invitation whose turn it is, of those admitted at once. */
+  @Field("string") declare membershipEditId?: string | null;
 }

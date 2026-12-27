@@ -859,7 +859,8 @@
       },
       "tenant": {
         "admission_paused": "Tenant lifecycle admission is paused",
-        "member_add_overtaken": "Another member was being added at the same time. Try again."
+        "member_add_overtaken": "Another member was being added at the same time. Try again.",
+        "membership_edit_overtaken": "Another member or invitation was being edited at the same time. Try again."
       },
       "member": {
         "unknown_roles": "Unknown role {roles} in workspace \"{tenantId}\".",

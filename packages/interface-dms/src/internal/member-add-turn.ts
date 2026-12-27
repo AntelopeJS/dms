@@ -3,76 +3,108 @@ import { setTimeout as delay } from "node:timers/promises";
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { TenantLifecycleModel } from "../db/internal/tenantLifecycle.model";
+import {
+  type MembershipTurn,
+  TenantLifecycleModel,
+} from "../db/internal/tenantLifecycle.model";
 
 const HTTP_CONFLICT = 409;
 const POLL_MS = 25;
 /** How long a turn is watched, unchanged, before it is taken over. */
 const TURN_MS = 30_000;
 
-/**
- * What an addition is refused with when it lost its turn before its write.
- *
- * @internal
- */
-export const MEMBER_ADD_OVERTAKEN = "$dms.refusals.tenant.member_add_overtaken";
+/** What a write is refused with when it lost its turn before it wrote. */
+const OVERTAKEN: Record<MembershipTurn, string> = {
+  memberAddId: "$dms.refusals.tenant.member_add_overtaken",
+  membershipEditId: "$dms.refusals.tenant.membership_edit_overtaken",
+};
 
 /**
- * Waits for the turn of `addId`. A turn that stays the same for
- * {@link TURN_MS} of the waiter's own time is taken over, so an addition cut
- * by a crash does not block the workspace.
+ * Waits for the turn of `writeId`. A turn that stays the same for
+ * {@link TURN_MS} of the waiter's own time is taken over, so a write cut by a
+ * crash does not block the workspace.
  */
 async function waitForTurn(
   model: TenantLifecycleModel,
   tenantId: string,
-  addId: string,
+  turn: MembershipTurn,
+  writeId: string,
 ): Promise<void> {
   let watched: string | null = null;
   let since = performance.now();
   while (true) {
-    const current = (await model.state(tenantId)).memberAddId ?? null;
+    const current = (await model.state(tenantId))[turn] ?? null;
     if (current !== watched) {
       watched = current;
       since = performance.now();
     }
     const isFree = current === null || performance.now() - since >= TURN_MS;
-    if (isFree && (await model.takeMemberAdd(tenantId, addId, current))) return;
+    if (isFree && (await model.takeTurn(tenantId, turn, writeId, current)))
+      return;
     if (!isFree) await delay(POLL_MS);
   }
 }
 
 /**
- * Runs one addition of a member at a time per workspace, across instances: what
- * `check` counts holds until `write` stored the member. `check` runs
- * `Hook.MEMBER_BEING_ADDED`, so a handler never adds a member of the same
- * workspace.
+ * Runs one write of a kind at a time per workspace, across instances: what
+ * `check` reads holds until `write` stored its change. Neither starts another
+ * write of the same kind in the same workspace: it would wait for this one.
  *
- * @param check Throws to refuse the member
- * @param write Stores the member
+ * @param check Throws to refuse the write, and answers what `write` needs
+ * @param write Stores the change
  * @returns What `write` returned
- * @throws HTTPResult 409 when `check` outlasted the turn and another addition took it over
- *
- * @internal
+ * @throws HTTPResult 409 when `check` outlasted the turn and another write took it over
  */
-export async function inMemberAddTurn<T>(
+async function inTurn<C, T>(
   tenantId: string,
-  check: () => Promise<void>,
-  write: () => Promise<T>,
+  turn: MembershipTurn,
+  check: () => Promise<C>,
+  write: (checked: C) => Promise<T>,
 ): Promise<T> {
   const model = GetModel(TenantLifecycleModel, tenantId);
-  const addId = randomUUID();
-  await waitForTurn(model, tenantId, addId);
+  const writeId = randomUUID();
+  await waitForTurn(model, tenantId, turn, writeId);
   try {
-    await check();
-    const { memberAddId } = await model.state(tenantId);
-    assert(memberAddId === addId, HTTP_CONFLICT, MEMBER_ADD_OVERTAKEN);
-    return await write();
+    const checked = await check();
+    const { [turn]: current } = await model.state(tenantId);
+    assert(current === writeId, HTTP_CONFLICT, OVERTAKEN[turn]);
+    return await write(checked);
   } finally {
-    await model.endMemberAdd(tenantId, addId).catch((error: unknown) => {
+    await model.endTurn(tenantId, turn, writeId).catch((error: unknown) => {
       Logging.Error(
-        `[dms] the turn to add a member to "${tenantId}" could not end; the next addition waits ${TURN_MS} ms for it:`,
+        `[dms] the membership turn "${turn}" of "${tenantId}" could not end; the next write waits ${TURN_MS} ms for it:`,
         error,
       );
     });
   }
+}
+
+/**
+ * Runs one addition of a member at a time per workspace, see {@link inTurn}.
+ * `check` runs `Hook.MEMBER_BEING_ADDED`, so a handler never adds a member of
+ * the same workspace.
+ *
+ * @internal
+ */
+export function inMemberAddTurn<T>(
+  tenantId: string,
+  check: () => Promise<void>,
+  write: () => Promise<T>,
+): Promise<T> {
+  return inTurn(tenantId, "memberAddId", check, write);
+}
+
+/**
+ * Runs one edit of a member or of a pending invitation at a time per
+ * workspace, see {@link inTurn}: an edit writes back the row `read` answered,
+ * and so does the reissue of an invitation.
+ *
+ * @internal
+ */
+export function inMembershipEditTurn<C, T>(
+  tenantId: string,
+  read: () => Promise<C>,
+  write: (stored: C) => Promise<T>,
+): Promise<T> {
+  return inTurn(tenantId, "membershipEditId", read, write);
 }

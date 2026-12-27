@@ -859,7 +859,8 @@
       },
       "tenant": {
         "admission_paused": "L'admission du cycle de vie de l'espace est suspendue",
-        "member_add_overtaken": "Un autre membre était ajouté en même temps. Réessayez."
+        "member_add_overtaken": "Un autre membre était ajouté en même temps. Réessayez.",
+        "membership_edit_overtaken": "Un autre membre ou une autre invitation était modifié en même temps. Réessayez."
       },
       "member": {
         "unknown_roles": "Rôle inconnu {roles} dans l'espace de travail « {tenantId} ».",

@@ -143,27 +143,32 @@ export class TenantLifecycleModel extends BasicDataModel(
   }
 
   /**
-   * Gives `addId` the turn to add a member, when `previous` still has it. The
-   * turn admits nothing: its caller already holds an admission.
+   * Gives `writeId` the turn, when `previous` still has it. The turn admits
+   * nothing: a write to the workspace holds an admission too.
    *
-   * @returns Whether `addId` has the turn
+   * @returns Whether `writeId` has the turn
    */
-  async takeMemberAdd(
+  async takeTurn(
     tenantId: string,
-    addId: string,
+    turn: MembershipTurn,
+    writeId: string,
     previous: string | null,
   ): Promise<boolean> {
     const state = await this.state(tenantId);
-    if ((state.memberAddId ?? null) !== previous) return false;
-    return this.transition(state, { memberAddId: addId });
+    if ((state[turn] ?? null) !== previous) return false;
+    return this.transition(state, turnPatch(turn, writeId));
   }
 
-  /** Ends the turn of `addId`, unless another addition took it over. */
-  async endMemberAdd(tenantId: string, addId: string): Promise<void> {
+  /** Ends the turn of `writeId`, unless another write took it over. */
+  async endTurn(
+    tenantId: string,
+    turn: MembershipTurn,
+    writeId: string,
+  ): Promise<void> {
     while (true) {
       const state = await this.state(tenantId);
-      if (state.memberAddId !== addId) return;
-      if (await this.transition(state, { memberAddId: null })) return;
+      if (state[turn] !== writeId) return;
+      if (await this.transition(state, turnPatch(turn, null))) return;
     }
   }
 
@@ -173,4 +178,21 @@ export class TenantLifecycleModel extends BasicDataModel(
   ): Promise<TenantLifecycle | undefined> {
     return this.get(`${LIFECYCLE_ID}:${tenantId}`);
   }
+}
+
+/**
+ * The turns a workspace gives to one membership write at a time, by the field
+ * that names the write whose turn it is.
+ *
+ * @internal
+ */
+export type MembershipTurn = "memberAddId" | "membershipEditId";
+
+function turnPatch(
+  turn: MembershipTurn,
+  writeId: string | null,
+): Partial<TenantLifecycle> {
+  const patch: Partial<TenantLifecycle> = {};
+  patch[turn] = writeId;
+  return patch;
 }

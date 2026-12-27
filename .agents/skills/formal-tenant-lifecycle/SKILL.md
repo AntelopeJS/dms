@@ -131,7 +131,7 @@ The model leaves out:
 - the status boundary of `isClientErrorStatus` (lifecycle.ts:26). `WorkRefuses` and `WorkFails` are free choices, so no check sees such a change.
 - the operator. `releaseTenantLifecycleAttempt` (lifecycle.ts:146-153) retires an admission on the operator's word, which no rule can check. The model never calls it.
 - the pause between release tries (lifecycle.ts:64). Time is not modeled; a pause is a stall, which the model already allows.
-- the turn of a member addition (`takeMemberAdd`, `endMemberAdd`, `packages/interface-dms/src/internal/member-add-turn.ts`). Only an admitted attempt takes or ends it, inside its work. Both write `memberAddId` and the revision and none of the fields the rules read, so to any other actor they look like the conflicting write of `AdmitStale`, `FinishStale` or `PauseStale`.
+- the turns of a member addition and of a member or invitation edit (`takeTurn`, `endTurn`, `packages/interface-dms/src/internal/member-add-turn.ts`). An admitted attempt takes and ends them inside its work, and a reissue of an invitation takes the edit turn before its admission. Both write the turn's field and the revision and none of the fields the rules read, so to any other actor they look like the conflicting write of `AdmitStale`, `FinishStale` or `PauseStale`.
 - nested calls. The docstring of `runTenantLifecycleOperation` says each call takes its own admission, as `changeTenantMembers` says. Each model attempt is one top-level call.
 
 ## Confirm the check can fail

@@ -34,6 +34,7 @@ import {
   describeMemberRemoval,
   type MemberEdit,
 } from "../internal/member-changes";
+import { inMembershipEditTurn } from "../internal/member-add-turn";
 import { roleSettingDataAPI } from "./roles";
 
 const ROLE_KEY_MAPPING = { label: "name", value: "_id" } as const;
@@ -90,6 +91,18 @@ function memberWriteRoute<O, R, A extends [RequestContext, ...unknown[]]>(
   };
 }
 
+/** The edit route writes back the whole row it read, so another edit must not land in between. */
+const oneEditAtATime: typeof TableViewRoutes.Edit = {
+  ...TableViewRoutes.Edit,
+  func(...args) {
+    return inMembershipEditTurn(
+      getRequestTenantId(args[0]),
+      async () => undefined,
+      async () => TableViewRoutes.Edit.func.apply(this, args),
+    );
+  },
+};
+
 const {
   new: _unmountedNew,
   archive: _unmountedArchive,
@@ -110,7 +123,7 @@ export class memberSettingDataAPI extends DataController(
   TenantMember,
   {
     ...memberTableRoutes,
-    edit: memberWriteRoute(TableViewRoutes.Edit, describeEditRoute),
+    edit: memberWriteRoute(oneEditAtATime, describeEditRoute),
     delete: memberWriteRoute(TableViewRoutes.Delete, describeDeleteRoute),
   },
   Controller("/api/tables/members"),
