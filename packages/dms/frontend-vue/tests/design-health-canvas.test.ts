@@ -96,6 +96,7 @@ function health(
     computedInks: undefined,
     issues: [],
     warnings: [],
+    colorModes: ["light", "dark"],
     designProblem: undefined,
   });
   return {
