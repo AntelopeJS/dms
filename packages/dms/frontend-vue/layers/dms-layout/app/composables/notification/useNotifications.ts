@@ -50,9 +50,7 @@ const NOTIFICATIONS_PAGE_SIZE = 20;
 const buildListUrl = (offset: number) =>
   `${API_BASE}/list?limit=${NOTIFICATIONS_PAGE_SIZE}&offset=${offset}`;
 
-const useNotificationFeed = () => {
-  const { $authFetch } = useAuthFetch();
-  const { sendComponentEvent } = useComponentEvent();
+const useFeedState = () => {
   const unreadCount = useDmsState<number>(
     "notifications-unread-count",
     () => 0,
@@ -79,6 +77,48 @@ const useNotificationFeed = () => {
     () => 0,
   );
   const hasMore = useDmsState<boolean>("notifications-has-more", () => true);
+
+  const feedGeneration = useDmsState<number>(
+    "notifications-feed-generation",
+    () => 0,
+  );
+
+  const resetFeed = () => {
+    feedGeneration.value++;
+    listGeneration.value++;
+    notifications.value = [];
+    unreadPreview.value = [];
+    hasMore.value = true;
+    unreadCount.value = 0;
+    unreadTone.value = undefined;
+    areCountsLoaded.value = false;
+  };
+
+  return {
+    unreadCount,
+    unreadTone,
+    areCountsLoaded,
+    unreadPreview,
+    notifications,
+    listGeneration,
+    hasMore,
+    feedGeneration,
+    resetFeed,
+  };
+};
+
+const useNotificationFeed = () => {
+  const { $authFetch } = useAuthFetch();
+  const { sendComponentEvent } = useComponentEvent();
+  const state = useFeedState();
+  const {
+    unreadCount,
+    unreadTone,
+    areCountsLoaded,
+    unreadPreview,
+    notifications,
+    feedGeneration,
+  } = state;
 
   const lists = [notifications, unreadPreview];
 
@@ -137,10 +177,23 @@ const useNotificationFeed = () => {
   };
 
   const fetchBellCounts = async () => {
+    const generation = feedGeneration.value;
+    const isCurrent = () => generation === feedGeneration.value;
     try {
-      applyBellCounts(await readBellCounts());
+      const counts = await readBellCounts();
+      if (isCurrent()) applyBellCounts(counts);
     } finally {
-      areCountsLoaded.value = true;
+      if (isCurrent()) areCountsLoaded.value = true;
+    }
+  };
+
+  const fetchUnreadPreview = async () => {
+    const generation = feedGeneration.value;
+    const data = await $authFetch<UserNotification[]>(
+      `${API_BASE}/unread-preview`,
+    );
+    if (data && generation === feedGeneration.value) {
+      unreadPreview.value = data;
     }
   };
 
@@ -150,15 +203,9 @@ const useNotificationFeed = () => {
   };
 
   return {
+    ...state,
     $authFetch,
     sendComponentEvent,
-    unreadCount,
-    unreadTone,
-    areCountsLoaded,
-    unreadPreview,
-    notifications,
-    listGeneration,
-    hasMore,
     setReadState,
     setAllRead,
     removeFromLists,
@@ -167,6 +214,7 @@ const useNotificationFeed = () => {
     fetchBellCounts,
     readBellCounts,
     applyBellCounts,
+    fetchUnreadPreview,
     takeWriteCounts,
   };
 };
@@ -245,15 +293,6 @@ export const useNotifications = () => {
     applyBellCounts,
     takeWriteCounts,
   } = feed;
-
-  const fetchUnreadPreview = async () => {
-    const data = await $authFetch<UserNotification[]>(
-      `${API_BASE}/unread-preview`,
-    );
-    if (data) {
-      unreadPreview.value = data;
-    }
-  };
 
   const fetchNotifications = async (reset = false) => {
     if (reset) {
@@ -343,11 +382,12 @@ export const useNotifications = () => {
     fetchBellCounts,
     readBellCounts,
     applyBellCounts,
-    fetchUnreadPreview,
+    fetchUnreadPreview: feed.fetchUnreadPreview,
     fetchNotifications,
     markAsRead,
     markAsUnread,
     deleteNotification,
+    resetFeed: feed.resetFeed,
     handleIncomingNotification,
     handleRemoteRead,
     handleRemoteUnread,
