@@ -194,6 +194,8 @@ export const reportsNoChange = (result: unknown): boolean => {
 interface MutationConfig<P> {
   eventType: RealtimeMutationEventType;
   extractIds: IdExtractor<P>;
+  /** The route answers how many rows it changed, not a row. */
+  counted?: boolean;
 }
 
 type RealtimeController = {
@@ -241,9 +243,7 @@ export function withRealtimeMutation<O, R, P, B>(
         answeredIds(result, idKey),
       );
       if (ids.length === 0 && config.eventType !== "created") return result;
-      if (config.eventType !== "created" && reportsNoChange(result)) {
-        return result;
-      }
+      if (config.counted && reportsNoChange(result)) return result;
       await dispatchRealtimeMutation({
         controllerLocation: getControllerLocation(this),
         rowIdKey: idKey,
