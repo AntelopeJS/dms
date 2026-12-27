@@ -389,3 +389,26 @@ it("gives the form back when the code dialog is closed before its code is refuse
   await submit();
   expect(authFetch).toHaveBeenCalledTimes(3);
 });
+
+it("says the password changed, and that this device must sign in again, when only its handoff fails", async () => {
+  authFetch.mockResolvedValue(CHANGED);
+  handoffFetch.mockRejectedValueOnce({ statusCode: 502 });
+  addToast.mockReturnValue({ id: "toast" });
+  await mountAndOpen();
+  await type("security-current-password", "Current1!");
+  await type("security-new-password", "Abcdefg1!");
+  await type("security-confirm-password", "Abcdefg1!");
+  await submit();
+  expect(addToast).toHaveBeenCalledTimes(2);
+  expect(addToast).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({
+      title: "page.settings.security.password.updated",
+    }),
+  );
+  expect(addToast).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ title: "error.session_expired" }),
+  );
+  expect(host.querySelector("#security-password-form")).toBeNull();
+});
