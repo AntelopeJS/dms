@@ -108,3 +108,14 @@ await test("a value nested inside :root applies as the same value written at the
     );
   }
 });
+
+await test("a value of :root wins over the one of @theme wherever each stands, as Tailwind writes @theme in a layer under it; an import that takes the last of the two gives 2px for :root before @theme and fails it", () => {
+  const root = ":root { --radius-md: 1px; }";
+  const theme = "@theme { --radius-md: 2px; }";
+  for (const css of [`${root} ${theme}`, `${theme} ${root}`])
+    assert.equal(
+      cssAt(placedFrom(css).files, "light", "radius.md"),
+      "1px",
+      css,
+    );
+});

@@ -153,11 +153,14 @@ export function declarations(root: Root, collector: Collector): Declared[] {
       .filter((each) => each.context === "dark")
       .map((each) => each.declaration.prop),
   );
-  return found.map((each) =>
-    each.context === "base" &&
-    each.theme === undefined &&
-    darkNames.has(each.declaration.prop)
-      ? { ...each, context: "light" }
-      : each,
-  );
+  const themed = found.filter((each) => each.theme !== undefined);
+  const rooted = found.filter((each) => each.theme === undefined);
+  return [
+    ...themed,
+    ...rooted.map((each): Declared =>
+      each.context === "base" && darkNames.has(each.declaration.prop)
+        ? { ...each, context: "light" }
+        : each,
+    ),
+  ];
 }
