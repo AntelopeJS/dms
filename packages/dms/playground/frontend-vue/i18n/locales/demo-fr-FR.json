@@ -206,7 +206,7 @@
       "stats": {
         "mrr_label": "MRR",
         "mrr": "{amount}/mois",
-        "renews": "Renouvelé le {at}"
+        "renews": "Renouvellement le {at}"
       },
       "facts": {
         "conversion": "Conversion",
