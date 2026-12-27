@@ -9,7 +9,11 @@ import {
   registerUser,
 } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
-import { captureEmailsInSuite, sentEmails } from "../../helpers/emails";
+import {
+  captureEmailsInSuite,
+  emailOutage,
+  sentEmails,
+} from "../../helpers/emails";
 
 const ROUTE = "/api/auth/request-email-verification";
 const VERIFY_ROUTE = "/api/auth/verify-email";
@@ -18,6 +22,7 @@ const HTTP_MULTIPLE_CHOICES = 300;
 const MINUTE_MS = 60 * 1000;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_INTERNAL_ERROR = 500;
 const TRIES_PER_WINDOW = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 const TOO_MANY_TRIES = "error.too_many_email_validation_attempts";
@@ -36,6 +41,45 @@ async function ageCode(userId: string, byMs: number): Promise<string> {
   stored.validationRequestedAt = new Date(Date.now() - byMs);
   await GetModel(UserModel).update(stored);
   return code;
+}
+
+function failedMailCases(account: () => RegisteredUser): void {
+  describe("when the mail fails", () => {
+    const requestDuringOutage = async () => {
+      emailOutage.isOn = true;
+      try {
+        return await authorizedClient(account().accessToken).post(ROUTE);
+      } finally {
+        emailOutage.isOn = false;
+      }
+    };
+
+    it("mails a code to the page that opens next, with no wait", async () => {
+      const failed = await requestDuringOutage();
+      expect(failed.status).to.equal(HTTP_INTERNAL_ERROR);
+
+      const reopened = await authorizedClient(account().accessToken).post(
+        ROUTE,
+        {
+          keep_live_code: true,
+        },
+      );
+
+      expect(reopened.status, JSON.stringify(reopened.data)).to.equal(HTTP_OK);
+      expect(sentEmails).to.have.length(1);
+    });
+
+    it("keeps the code mailed before", async () => {
+      await authorizedClient(account().accessToken).post(ROUTE);
+      const mailed = await ageCode(account().userId, 2 * MINUTE_MS);
+
+      const failed = await requestDuringOutage();
+
+      expect(failed.status).to.equal(HTTP_INTERNAL_ERROR);
+      const { validationToken } = await storedUser(account().userId);
+      expect(validationToken).to.equal(mailed);
+    });
+  });
 }
 
 describe("[integration] auth/email verification request", () => {
@@ -112,6 +156,8 @@ describe("[integration] auth/email verification request", () => {
     expect(validationToken).to.not.equal(first);
     expect(sentEmails).to.have.length(2);
   });
+
+  failedMailCases(() => user);
 
   it("mails the code as HTML with its plain-text reading beside it", async () => {
     await authorizedClient(user.accessToken).post(ROUTE);

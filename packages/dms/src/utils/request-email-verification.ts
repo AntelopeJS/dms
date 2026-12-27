@@ -16,6 +16,10 @@ export function hasLiveValidationCode(user: User): boolean {
   );
 }
 
+/**
+ * Emails the user a new validation code, at most once a minute. A failed send
+ * throws, and puts back the previous code and its wait.
+ */
 export async function requestEmailVerification(
   userModel: UserModel,
   user: User,
@@ -33,12 +37,26 @@ export async function requestEmailVerification(
     );
   }
 
+  const previous = {
+    validationToken: user.validationToken ?? null,
+    validationRequestedAt: user.validationRequestedAt ?? null,
+  };
+  const validationToken = randomstring.generate({
+    length: 6,
+    capitalization: "uppercase",
+  });
   await writeUser(userModel, user, {
-    validationToken: randomstring.generate({
-      length: 6,
-      capitalization: "uppercase",
-    }),
+    validationToken,
     validationRequestedAt: new Date(),
   });
-  await sendEmailValidationEmail(user);
+  try {
+    await sendEmailValidationEmail(user);
+  } catch (error) {
+    await userModel.table
+      .getAll(user._id)
+      .filter((row) => row.key("validationToken").eq(validationToken))
+      .update(previous)
+      .run();
+    throw error;
+  }
 }
