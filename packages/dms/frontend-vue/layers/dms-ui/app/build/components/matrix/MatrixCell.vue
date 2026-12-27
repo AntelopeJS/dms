@@ -174,14 +174,26 @@ onBeforeUnmount(() => matrix.save.unseen(rowId.value, columnId.value));
 const draft = ref<FormFieldValue | undefined>();
 const noteId = useId();
 
-function commitValue(next: JsonValue): void {
-  if (jsonEquals(next, value.value)) return;
+/** What the cell held when its edit began: a live refresh may change it since. */
+interface EditStart {
+  value: JsonValue;
+  stored: JsonValue;
+}
+let opened: EditStart | undefined;
+
+const currentStart = (): EditStart => ({
+  value: value.value,
+  stored: stored.value,
+});
+
+function commitValue(next: JsonValue, start: EditStart): void {
+  if (jsonEquals(next, start.value)) return;
   matrix.record(
     {
       rowId: rowId.value,
       columnId: columnId.value,
       value: next,
-      previous: stored.value,
+      previous: start.stored,
     },
     rowLabel.value,
   );
@@ -189,11 +201,13 @@ function commitValue(next: JsonValue): void {
 
 function startEdit(): void {
   if (!isEditable.value || !spec.value?.editor) return;
+  const start = currentStart();
   if (spec.value.editor.commit === "toggle") {
-    commitValue(value.value !== true);
+    commitValue(start.value !== true, start);
     return;
   }
-  draft.value = value.value;
+  opened = start;
+  draft.value = start.value;
   matrix.focus.editing.value = address.value;
 }
 
@@ -214,7 +228,7 @@ function endEdit(move: CellMove): void {
 }
 
 function onCommit(move: CellMove): void {
-  commitValue(jsonOf(draft.value));
+  commitValue(jsonOf(draft.value), opened ?? currentStart());
   endEdit(move);
 }
 

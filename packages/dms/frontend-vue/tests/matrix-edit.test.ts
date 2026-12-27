@@ -159,6 +159,43 @@ describe("an immediate edit", () => {
   });
 });
 
+describe("an edit open while another user's value arrives", () => {
+  async function openPriceThenListed(price: number) {
+    const host = await mount({ conflicts: "detect" });
+    press(cellAt(host, "r1", "price"), "Enter");
+    await settle();
+    const input = defined(
+      host.querySelector<HTMLInputElement>("[data-cell-editor] input"),
+    );
+    input.focus();
+    route.rows = [{ ...ROWS[0], price }, ...route.rows.slice(1)];
+    await refreshPageBlocks();
+    await settle();
+    return { host, input };
+  }
+
+  async function leave(host: HTMLElement) {
+    cellAt(host, "r3", "name").focus();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
+  }
+
+  it("saves nothing when the user typed nothing (fails when the untouched value is written over the new one)", async () => {
+    const { host } = await openPriceThenListed(705);
+    await leave(host);
+    expect(route.saves()).toEqual([]);
+    expect(cellAt(host, "r1", "price").textContent).toBe("€705.00");
+  });
+
+  it("sends the value the edit started from (fails when previous is the new one, which hides the conflict)", async () => {
+    const { host, input } = await openPriceThenListed(705);
+    input.value = "700";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await leave(host);
+    expect(route.saves()[0]?.changes).toEqual([change("price", 700, 649)]);
+  });
+});
+
 describe("a refused edit", () => {
   it("keeps the value where the user put it with the route's message on the cell, and Retry posts it again (fails when the edit vanishes, the message is not on the cell, or Retry sends nothing)", async () => {
     route.onSave = () => ({
