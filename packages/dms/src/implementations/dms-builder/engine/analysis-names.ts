@@ -46,10 +46,14 @@ const IMPLIED_REFERENCE = /^(.+?)(?:_id|_ref|_code|id)$/;
 /** A camelCase boundary, as a document field spells `orderRef`: read as `order_ref`. */
 const CAMEL_BOUNDARY = /([a-z0-9])([A-Z])/g;
 
+/** Where a word follows an acronym, as in `JWTSecret`: read as `jwt_secret`. */
+const ACRONYM_BOUNDARY = /([A-Z])([A-Z][a-z])/g;
+
 /** A name's words in lower case, joined by `_`, however the database spells it. */
 function snakeCase(name: string): string {
   return name
     .replace(CAMEL_BOUNDARY, "$1_$2")
+    .replace(ACRONYM_BOUNDARY, "$1_$2")
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, "_");
 }
