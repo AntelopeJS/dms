@@ -1,5 +1,6 @@
 import dms from "../src/index.mjs";
 import {
+  SHADOW_CHOICES,
   SPACING,
   fails,
   hardColour,
@@ -152,4 +153,27 @@ vue.run("a reference to an SVG id is no colour", dms.rules["no-hard-colour"], {
       [hardColour("#ff0000")],
     ),
   ],
+});
+
+const LAYERS = "0 0 0 0 transparent, 0 4px 12px var(--ui-border)";
+const HALO_LAYERS = "0 0 0 1px var(--ui-border), 0 4px 12px var(--ui-bg)";
+const asClass = (/** @type {string} */ shadow) =>
+  `shadow-[${shadow.replaceAll(", ", ",").replaceAll(" ", "_")}]`;
+const rawClass = (/** @type {string} */ shadow) =>
+  `'${asClass(shadow)}' draws a raw shadow: ${SHADOW_CHOICES}`;
+
+vue.run("a shadow is judged layer by layer", dms.rules["no-raw-shadow"], {
+  valid: [
+    passes(
+      "layers that are all zero draw nothing; a check that takes a list of layers for a raw shadow reports it",
+      `<p style="box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 rgb(0, 0, 0)" class="${asClass("0 0 0 0 transparent, 0 0 0 0 transparent")}" />`,
+    ),
+  ],
+  invalid: [LAYERS, HALO_LAYERS].map((shadow) =>
+    fails(
+      `${shadow}; a check that reads the first layer for the whole value passes it or names a halo`,
+      `<p class="${asClass(shadow)}" />`,
+      [rawClass(shadow)],
+    ),
+  ),
 });
