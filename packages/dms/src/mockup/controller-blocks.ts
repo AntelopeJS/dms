@@ -32,7 +32,7 @@ import {
   ruleArchiveMode,
 } from "./table-archive";
 import { type FormGroups, tableFormOptions } from "./table-forms";
-import { customRowActionIssues } from "./table-row-actions";
+import { codeOnlyIssues } from "./table-row-actions";
 import {
   describeFooterOption,
   footerIssues,
@@ -447,10 +447,10 @@ const tableView: ControllerBlock = {
         ),
       );
     } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
-    const actions = customRowActionIssues(written.rowActions, optionsAt);
-    scope.issues.push(...actions);
+    const codeOnly = codeOnlyIssues(written, optionsAt);
+    scope.issues.push(...codeOnly);
     const options =
-      rows && parsed.success && actions.length === 0
+      rows && parsed.success && codeOnly.length === 0
         ? buildTable(parsed.data, written, rows, optionsAt, scope)
         : undefined;
     return { ...node, options: options ?? written };
