@@ -3,6 +3,8 @@ import { isObject, isString } from "../../../../dms-core/app/utils/type-check";
 /** A path of this site: a browser drops the tabs and line breaks of an address, and reads `//` or `/\` as the start of a host. */
 const SITE_PATH = /^\/(?![/\\\t\n\r])/;
 
+const FAVORITES_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
 export interface FavoritePage {
   id: string;
   path: string;
@@ -29,6 +31,7 @@ function readFavorites(stored: Parameters<typeof isObject>[0]): FavoritePage[] {
 export const useFavoritePages = () => {
   const cookie = useDmsCookie<FavoritePage[]>("dms-favorite-pages", {
     default: () => [],
+    maxAge: FAVORITES_COOKIE_MAX_AGE,
   });
 
   const favorites = useDmsState<FavoritePage[]>("dms-favorite-pages", () =>

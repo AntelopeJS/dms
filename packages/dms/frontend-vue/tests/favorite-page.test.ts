@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { computed, ref, shallowRef } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -5,6 +6,7 @@ import {
   isFavoritePathValid,
 } from "../layers/dms-layout/app/utils/favorites";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
+import { browserRuntime, engine } from "./helpers/api-data-runtime";
 import { useFavoritePages } from "../layers/dms-layout/app/composables/favorites/useFavoritePages";
 
 const translate = (text: string) =>
@@ -140,5 +142,17 @@ describe("the favorites a cookie holds", () => {
     expect(favoritesOf([...malformed, kept])).toEqual([kept]);
     expect(favoritesOf({ 0: kept })).toEqual([]);
     expect(favoritesOf(null)).toEqual([]);
+  });
+
+  it("outlive the browser session", () => {
+    vi.stubGlobal("computed", computed);
+    vi.stubGlobal("useDmsCookie", engine.useDmsCookie);
+    vi.stubGlobal("useDmsState", engine.useDmsState);
+    browserRuntime();
+    const write = vi.spyOn(document, "cookie", "set");
+    useFavoritePages().toggleFavorite({ id: "a", path: "/a", title: "A" });
+    expect(write).toHaveBeenCalledWith(
+      expect.stringMatching(/^dms-favorite-pages=.*; max-age=[1-9]\d*/),
+    );
   });
 });
