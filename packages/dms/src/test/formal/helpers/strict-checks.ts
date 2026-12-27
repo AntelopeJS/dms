@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import fc from "fast-check";
 import { underStructureOnly } from "../../helpers/action-tools";
+import { COMPUTE_WORKERS } from "../../../mcp/data/constants";
 import { ACTION_TOOLS } from "../../../mcp/tools";
 import { type MemberSales, MEMBER_ROW_VALUES } from "./member-sales";
 import { argumentsOf, type GeneratorOptions } from "./schema-arbitrary";
@@ -144,7 +145,9 @@ async function expectComputeKeepsValuesFromModel(
  * every tool the workspace is offered. The user's block of a script that
  * returns a value holds it. What the model reads of a data_load or a
  * data_compute it is served without an error is one answer per tool and
- * channel, whatever the rows and whatever the script returned or threw.
+ * channel, whatever the rows and whatever the script returned or threw. A
+ * strict data_compute answers after a fixed time, so as many scripts as the
+ * sandbox has threads run together: one more would be refused as busy.
  */
 export async function expectStrictAnswersKeepValuesFromModel(
   check: StrictAnswersCheck,
@@ -180,9 +183,14 @@ export async function expectStrictAnswersKeepValuesFromModel(
     ...[...quiet, NOTHING, TOO_LONG].map((code) => [code, false] as const),
   ];
   const readByScript: string[][] = [];
-  for (const [code, quotes] of everyScript) {
+  for (let at = 0; at < everyScript.length; at += COMPUTE_WORKERS) {
+    const together = everyScript.slice(at, at + COMPUTE_WORKERS);
     readByScript.push(
-      await expectComputeKeepsValuesFromModel(strict, code, quotes),
+      ...(await Promise.all(
+        together.map(([code, quotes]) =>
+          expectComputeKeepsValuesFromModel(strict, code, quotes),
+        ),
+      )),
     );
   }
   for (const [channel, first] of (readByScript[0] ?? []).entries()) {
