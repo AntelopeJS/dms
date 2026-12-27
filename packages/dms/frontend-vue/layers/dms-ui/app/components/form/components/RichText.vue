@@ -284,7 +284,7 @@ const toolbarButtons = computed(() => [
           :placeholder="t('dms.form.richtext.link.placeholder')"
           class="flex-1"
           autofocus
-          @keydown.enter="insertLink"
+          @keydown.enter.prevent="insertLink"
           @keydown.escape="showLinkInput = false"
         />
         <UButton
