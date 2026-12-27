@@ -416,7 +416,8 @@ function useWorkbenchCanvas(
     onPosted: activation.posted,
     onTenant: mockup.pickTenant,
     onModules: mockup.openStore,
-    onSectionEdit: (edit) => sections.write(edit),
+    onSectionEdit: (edit) =>
+      sections.writeListed(edit, navigation.value.sections),
     onEscape: () =>
       shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
   });

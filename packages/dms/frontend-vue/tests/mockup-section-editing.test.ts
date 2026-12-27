@@ -147,3 +147,41 @@ describe("editing the sidebar's sections", () => {
     ]);
   });
 });
+
+describe("a page dragged in the preview's sidebar beside a page it leaves out", () => {
+  const PAGES = ["orders", "order", "customers", "invoices"].map((id) => ({
+    id,
+    title: id,
+    tree: [],
+    ...(id === "order" && { menu: false as const }),
+  }));
+
+  it.each([
+    { place: "last", index: 2, listed: ["customers", "invoices", "orders"] },
+    { place: "second", index: 1, listed: ["customers", "orders", "invoices"] },
+  ])(
+    "lands $place, where it is dropped (fails when the index among the pages listed is read as one among every page)",
+    async ({ index, listed }) => {
+      viewer.unmount();
+      vi.unstubAllGlobals();
+      runtime = stubMockupRuntime({ spec: { version: 1, pages: PAGES } });
+      viewer = await mountViewer();
+      await viewer.publish(
+        "state",
+        mockupState({
+          pages: PAGES.map((page) => mockupPage({ ...page, paths: {} })),
+        }),
+      );
+      await viewer.say({ type: "ready" });
+
+      await viewer.say({
+        type: "section-edit",
+        edit: { kind: "movePageTo", page: "orders", category: null, index },
+      });
+      await saved();
+
+      const written = runtime.file.spec.pages.map(({ id }) => id);
+      expect(written.filter((id) => id !== "order")).toEqual(listed);
+    },
+  );
+});

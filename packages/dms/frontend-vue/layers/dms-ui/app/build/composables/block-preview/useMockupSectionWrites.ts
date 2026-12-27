@@ -1,7 +1,9 @@
 import { ref, type ComputedRef, type Ref } from "vue";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
+  moveAmongListed,
   sectionCoalesceKey,
+  specCategories,
   specSections,
   type MockupSectionEdit,
 } from "../../utils/mockupSections";
@@ -26,6 +28,11 @@ export interface MockupSectionWrites {
   removing: Ref<SectionRemoval | undefined>;
   /** Writes a change of the sections, or asks first when it deletes a section holding pages. */
   write: (edit: MockupSectionEdit) => void;
+  /** Writes a change the preview's sidebar made, which counts a page's place among the pages it lists. */
+  writeListed: (
+    edit: MockupSectionEdit,
+    listed: readonly { items: readonly { id: string }[] }[],
+  ) => void;
   /** Deletes the section waiting for confirmation. */
   confirm: () => void;
   cancel: () => void;
@@ -61,6 +68,19 @@ export function useMockupSectionWrites(
     options.edit(edit, sectionCoalesceKey(edit));
   }
 
+  const writeListed: MockupSectionWrites["writeListed"] = (edit, listed) => {
+    const spec = options.spec.value;
+    if (!spec) return;
+    const ids = new Set(
+      listed.flatMap(({ items }) => items.map(({ id }) => id)),
+    );
+    write(
+      moveAmongListed(edit, specCategories(spec), spec.pages, ({ id }) =>
+        ids.has(id),
+      ),
+    );
+  };
+
   function confirm(): void {
     const section = removing.value;
     removing.value = undefined;
@@ -72,6 +92,7 @@ export function useMockupSectionWrites(
   return {
     removing,
     write,
+    writeListed,
     confirm,
     cancel: () => {
       removing.value = undefined;

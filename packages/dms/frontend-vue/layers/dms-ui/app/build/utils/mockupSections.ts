@@ -1,6 +1,7 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "./json";
 import { isMockupCategory, type MockupCategory } from "./mockup";
+import { topMoveIndex } from "./mockupPageTree";
 import {
   freeId,
   slugify,
@@ -206,6 +207,28 @@ function moveCategory(
     (section) => section.pages,
   );
   return { ...withCategories(spec, moved), pages };
+}
+
+/**
+ * A move counted among the pages of a section a sidebar lists, written as the
+ * move among all the section's pages that `movePageTo` counts.
+ */
+export function moveAmongListed(
+  edit: MockupSectionEdit,
+  categories: readonly MockupCategory[],
+  pages: readonly MockupSpecPage[],
+  isListed: (page: MockupSpecPage) => boolean,
+): MockupSectionEdit {
+  if (edit.kind !== "movePageTo") return edit;
+  const others =
+    groupSections(
+      categories,
+      pages.filter((page) => page.id !== edit.page),
+      pageCategory,
+    ).find((section) => (section.category?.id ?? null) === edit.category)
+      ?.pages ?? [];
+  const index = topMoveIndex(others, others.filter(isListed), edit.index);
+  return { ...edit, index };
 }
 
 /**
