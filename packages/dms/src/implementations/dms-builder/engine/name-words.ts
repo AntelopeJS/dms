@@ -17,8 +17,14 @@ export function singular(name: string): string {
   return name.endsWith("s") ? name.slice(0, -1) : name;
 }
 
-/** A database name as a person reads it: `ordered_at` → `Ordered at`. */
+/** A database name as a person reads it, in any alphabet: `ordered_at` → `Ordered at`. */
 export function humanized(name: string): string {
-  const spaced = words(name).join(" ");
+  const spaced = name
+    .normalize("NFC")
+    .replaceAll(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((part) => part.length > 0)
+    .join(" ")
+    .toLowerCase();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
