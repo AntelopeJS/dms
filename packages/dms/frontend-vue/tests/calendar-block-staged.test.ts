@@ -323,6 +323,29 @@ describe("what a staged calendar relies on of the save core", () => {
       one(mounted.el, "[data-calendar-occurrence=e1]").dataset.state,
     ).toBeUndefined();
   });
+
+  it.each([
+    {
+      name: "an event written in UTC",
+      event: {
+        ...SPRINT,
+        start: "2026-10-26T08:00:00Z",
+        end: "2026-10-26T09:00:00Z",
+      },
+    },
+    { name: "an event with no end", event: { ...SPRINT, end: undefined } },
+    { name: "a series", event: STANDUP },
+  ])(
+    "drops a move that puts $name back where it was; fails on times compared as they are written",
+    async ({ event }) => {
+      const { el } = await mountCalendar(route(event), stagedSeries("series"));
+      const chip = `[data-calendar-occurrence^=${event.id}]`;
+      await dragChip(el, chip, [0, 545], [1, 665]);
+      expect(saveBarShown(el)).toBe(true);
+      await dragChip(el, chip, [1, 665], [0, 545]);
+      expect(saveBarShown(el)).toBe(false);
+    },
+  );
 });
 
 describe("the details of an event a staged calendar keeps", () => {

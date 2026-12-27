@@ -6,6 +6,8 @@ import type {
 import type { SaveEdit } from "../block-save/saveTypes";
 import type { CalendarEdit, CalendarOccurrenceState } from "./calendarModel";
 import { occurrenceKey } from "./calendarRecurrence";
+import { eventBounds } from "./calendarOccurrences";
+import { CALENDAR_DEFAULT_DURATION_MINUTES } from "./calendarOptions";
 import { mergePatch, patchEvent } from "./calendarPatch";
 import {
   copyField,
@@ -82,11 +84,43 @@ export function eventFields(event: CalendarEvent): CalendarEventPatch {
   return fields;
 }
 
-function isNoop(change: CalendarChange): boolean {
+const TIME_KEYS: ReadonlySet<string> = new Set(["start", "end", "allDay"]);
+
+const boundsOf = (times: CalendarEventPatch, timeZone: string) =>
+  eventBounds(
+    {
+      id: "",
+      title: "",
+      start: times.start ?? "",
+      end: times.end ?? undefined,
+      allDay: times.allDay,
+    },
+    timeZone,
+    CALENDAR_DEFAULT_DURATION_MINUTES,
+  );
+
+function drawnAlike(
+  a: CalendarEventPatch,
+  b: CalendarEventPatch,
+  timeZone: string,
+): boolean {
+  const left = boundsOf(a, timeZone);
+  const right = boundsOf(b, timeZone);
+  if (!left || !right) return false;
+  return (
+    left.start === right.start &&
+    left.end === right.end &&
+    left.allDay === right.allDay
+  );
+}
+
+function isNoop(change: CalendarChange, timeZone: string): boolean {
   const patch = change.patch ?? {};
   const previous = change.previous ?? {};
+  const isSameTime = drawnAlike({ ...previous, ...patch }, previous, timeZone);
   return PATCH_KEYS.every((key) => {
     if (!Object.hasOwn(patch, key)) return true;
+    if (isSameTime && TIME_KEYS.has(key)) return true;
     if (key !== "data") return sameValue(patch[key], previous[key]);
     const data = patch.data ?? {};
     return Object.keys(data).every((field) =>
@@ -133,19 +167,15 @@ export function mergeChanges(
   if (isCreate(existing))
     return { ...existing, patch: mergePatch(existing.patch, next.patch) };
   if (isRemoval(existing)) return next;
-  if (isSeriesPair(existing, next))
-    return {
-      ...rebaseSeriesChange(existing, next, timeZone),
-      kind: mergedKind(existing, next),
-      previous: mergePatch(next.previous, existing.previous),
-    };
   const merged: CalendarChange = {
     ...existing,
     kind: mergedKind(existing, next),
-    patch: mergePatch(existing.patch, next.patch),
+    patch: isSeriesPair(existing, next)
+      ? rebaseSeriesChange(existing, next, timeZone).patch
+      : mergePatch(existing.patch, next.patch),
     previous: mergePatch(next.previous, existing.previous),
   };
-  return isNoop(merged) ? null : merged;
+  return isNoop(merged, timeZone) ? null : merged;
 }
 
 /** The event a `create` draws before the route answers it. */
