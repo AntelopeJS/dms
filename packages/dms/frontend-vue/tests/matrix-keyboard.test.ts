@@ -16,7 +16,7 @@ import {
 } from "./helpers/matrix-runtime";
 import { mountInBrowser } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
-import { useMatrix } from "../layers/dms-ui/app/build/composables/matrix/useMatrix";
+import { useMatrix } from "../layers/dms-ui/app/entries/composables/matrix/useMatrix";
 import type { Data } from "../layers/dms-ui/app/types/table/base";
 
 let route: FakeRoute;

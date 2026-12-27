@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, ref } from "vue";
-import { useCaptureFailures } from "../layers/dms-ui/app/build/composables/block-preview/useCaptureFailures";
+import { useCaptureFailures } from "../layers/dms-ui/app/entries/composables/block-preview/useCaptureFailures";
 
 afterEach(() => vi.useRealTimers());
 
