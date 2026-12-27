@@ -64,7 +64,7 @@ import { checkNoSuppressions } from "@antelopejs/dms-eslint-plugin/no-suppressio
 process.exitCode = checkNoSuppressions();
 ```
 
-`dms-design-lint [--staged | --base <ref>] [--config <file>] [file...]` lints the files without the suppressions file and keeps the `dms/*` messages on the lines the change adds, so a case swapped into a file whose suppression count stays equal fails and untouched debt does not block a commit. `--staged` reads the staged files and their staged content, `--base <ref>` the files that differ from `<ref>`, and with neither every line of the given files counts. It prints each finding as `file:line:col rule message` and exits with 1 when it prints any, and with 2 on a bad invocation. Run it from the layer's folder, in the commit hook:
+`dms-design-lint [--staged | --base <ref>] [--config <file>] [file...]` lints the files without the suppressions file and keeps the `dms/*` messages on the lines the change adds, so a case swapped into a file whose suppression count stays equal fails and untouched debt does not block a commit. `--staged` reads the staged files and their staged content, `--base <ref>` the files that differ from `<ref>`, and with neither every line of the given files counts. It prints each finding as `file:line:col rule message` and exits with 1 when it prints any, and with 2 on a bad invocation or a file that does not parse. Run it from the layer's folder, in the commit hook:
 
 ```yaml [lefthook.yml]
 pre-commit:

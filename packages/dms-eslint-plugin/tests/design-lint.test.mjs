@@ -265,7 +265,7 @@ await test("a hook that exports GIT_DIR still keeps the run to the working direc
   const cwd = repository({ "layer/keep.js": CLEAN });
   const layer = join(cwd, "layer");
   writeFileSync(join(layer, "eslint.config.mjs"), PRESET);
-  writeFileSync(join(layer, "keep.js"), `${CLEAN}${CLEAN}`);
+  writeFileSync(join(layer, "keep.js"), `${CLEAN}export const more = 2;\n`);
   writeFileSync(join(cwd, "root.js"), NEW_CASE);
   git(cwd, "add", ".");
   process.env.GIT_DIR = join(cwd, ".git");
@@ -357,4 +357,19 @@ await test("a content line that begins with '++ ' is not read as a file header; 
       ["b.js", [[1, 3]]],
     ],
   );
+});
+
+await test("a file that does not parse exits with 2 and names the place, named or staged; a run that keeps only the dms rules drops the parse error and passes a file it never read", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "broken.js"), `${CLEAN}export const = ;\n`);
+  git(cwd, "add", "broken.js");
+  for (const argv of [["broken.js"], ["--staged"]]) {
+    const { status, lines, errors } = await lint(cwd, argv);
+    assert.equal(status, 2, argv.join(" "));
+    assert.deepEqual(lines, []);
+    assert.match(
+      errors[0] ?? "",
+      /^dms-design-lint: broken\.js:2:\d+ does not parse: /,
+    );
+  }
 });

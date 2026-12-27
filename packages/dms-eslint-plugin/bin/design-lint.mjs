@@ -214,6 +214,11 @@ export async function designLint(options) {
       { filePath: resolve(cwd, file), warnIgnored: false },
     );
     for (const { messages } of results) {
+      const broken = messages.find(({ fatal }) => fatal);
+      if (broken)
+        throw new Error(
+          `${file}:${broken.line}:${broken.column} does not parse: ${oneLine(broken.message)}`,
+        );
       for (const { ruleId, line, column, endLine, message } of messages) {
         if (!ruleId?.startsWith("dms/")) continue;
         if (ranges && !touches(ranges, line, endLine ?? line)) continue;
