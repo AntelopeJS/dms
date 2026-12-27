@@ -44,3 +44,13 @@ await test("the Matrix stock lists its rows with the state of their cells, and a
     4,
   );
 });
+
+await test("the production chart ends on the day before it is read (fails when its days are set once, at start-up)", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 10, 12) });
+  const { series } = answerDocsFixture({
+    method: "GET",
+    path: "production",
+    query: new URLSearchParams(),
+  }).body;
+  assert.equal(series[0].data.at(-1).x, "2030-01-09T08:00:00.000Z");
+});

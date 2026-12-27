@@ -390,7 +390,7 @@ export function answerDocsFixture(request: FixtureRequest): FixtureAnswer {
   }
   if (request.path === "lower-retention") return lowerRetention(request.query);
   const fixed = HELIO_DOCUMENTS.get(request.path);
-  if (fixed !== undefined) return { status: 200, body: fixed };
+  if (fixed) return { status: 200, body: fixed() };
   const dataset = DATASETS.get(name);
   if (!dataset)
     return { status: 404, body: { message: `No docs fixture "${name}".` } };
