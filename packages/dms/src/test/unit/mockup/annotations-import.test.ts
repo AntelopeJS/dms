@@ -112,9 +112,10 @@ describe("[unit] mockup routes: a customer's comments", () => {
     expect(note).to.not.have.property("path");
   });
 
-  it("adds nothing on a second import, even of a note resolved since, and takes a text the customer changed, open again (fails when an import duplicates a note or loses a correction)", async () => {
+  it("adds nothing on a second import, even of a note the team reworded and resolved since, and takes a text the customer changed, open again (fails when an import duplicates a note, undoes the team's wording or loses a correction)", async () => {
     await send(comment("comment-1", "home", "Bigger"));
     await owner.patch(`${BASE}/desk/annotations/customer-comment-1`, {
+      text: "Title at 24px",
       status: "resolved",
     });
 
@@ -125,7 +126,10 @@ describe("[unit] mockup routes: a customer's comments", () => {
 
     expect(again.data).to.have.deep.property("unchanged", ["comment-1"]);
     expect(resolved).to.have.length(1);
-    expect(resolved[0]).to.include({ text: "Bigger", status: "resolved" });
+    expect(resolved[0]).to.include({
+      text: "Title at 24px",
+      status: "resolved",
+    });
     expect(changed.data).to.have.deep.property("updated", ["comment-1"]);
     expect(reopened).to.have.length(1);
     expect(reopened[0]).to.include({ text: "Bigger, in red", status: "open" });
