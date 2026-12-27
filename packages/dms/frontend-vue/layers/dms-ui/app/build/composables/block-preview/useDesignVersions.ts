@@ -189,6 +189,7 @@ export function useDesignVersions(
         hasFailed.value = true;
         return;
       }
+      hasFailed.value = false;
       previewing.value = answer.data;
       design.showVersion(previewedDesign(answer.data));
     } catch {
