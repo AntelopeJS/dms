@@ -25,6 +25,7 @@ import {
 } from "./map-resources-plan";
 import { plannedPage } from "./planned-page";
 import type { ResourceNames } from "./resource-emit";
+import { mappedRecordsOf } from "./resource-index";
 import { humanized, words } from "./name-words";
 import { moduleMismatch } from "./modules";
 import { findCategoryRecord } from "./source-index";
@@ -39,13 +40,16 @@ function targetsOf(
   const targets = new Map<string, BatchTarget>(
     mapped.map((target) => [target.resource.relation, target]),
   );
+  const recorded = mappedRecordsOf(input.module);
   const batch = new Set<string>();
   for (const resource of input.resources) {
     let description: RelationDescription;
     let names: ResourceNames;
     try {
       description = describedAs(descriptions, resource.relation);
-      names = namesFor(input, resource, description);
+      const className =
+        resource.className ?? recorded.get(resource.relation)?.className;
+      names = namesFor(input, { ...resource, className }, description);
     } catch (error) {
       if (error instanceof MappingRefusal) {
         refused.set(resource.relation, error.message);

@@ -129,7 +129,10 @@ export interface MappedField extends Omit<ColumnPresentation, "display"> {
 export interface MappedResource {
   /** `"schema.name"`. */
   relation: string;
-  /** Defaults to the PascalCase singular of the relation's name. */
+  /**
+   * Defaults to the class the relation is mapped to already, else to the
+   * PascalCase singular of its name.
+   */
   className?: string;
   /** The column relation columns pointing here show, and the TableView's `labelKey`. */
   label?: string;
