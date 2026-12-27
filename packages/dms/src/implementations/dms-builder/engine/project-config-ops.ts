@@ -7,6 +7,7 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
+import { replaceFile } from "./file-batch";
 import { isInsideFolder } from "./file-paths";
 import { findConfigFile } from "./modules";
 import { invalidConfig, unsupported } from "./ops";
@@ -146,7 +147,7 @@ function writeAllOrNone(
         ? fs.readFileSync(file, "utf8")
         : undefined;
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, write.content);
+      replaceFile(file, write.content);
       written.push({ path: file, before });
     }
     return transaction?.flush() ?? [];
@@ -155,7 +156,7 @@ function writeAllOrNone(
       if (before === undefined) {
         fs.rmSync(file, { force: true });
       } else {
-        fs.writeFileSync(file, before);
+        replaceFile(file, before);
       }
     }
     for (const scaffold of draft.scaffolds) {
