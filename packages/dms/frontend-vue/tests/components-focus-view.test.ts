@@ -421,3 +421,19 @@ describe("Space held while Focus opens", () => {
     expect(grabLayer()).toBeNull();
   });
 });
+
+describe("Focus on a sketch converted, which no file defines yet", () => {
+  it("says it waits to be composed (fails when Focus draws an empty box)", async () => {
+    viewer.unmount();
+    ({ viewer, runtime } = await mountComponents(
+      { focus: "composition:vip-card" },
+      [],
+      [{ name: "vip-card", props: {}, atoms: [], pending: true, usedIn: [] }],
+    ));
+
+    expect(center()).toBe("composition:vip-card");
+    expect(
+      find("[data-dms-focus-center] [data-dms-design-surface]")?.textContent,
+    ).toContain("dms.mockup.design_system.to_compose_hint");
+  });
+});
