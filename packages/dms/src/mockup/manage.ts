@@ -17,6 +17,7 @@ import {
   readSpecFile,
   specFileText,
   specTooLarge,
+  startHistory,
   withSpecLock,
 } from "./source";
 
@@ -173,7 +174,8 @@ function copiedSpecText(
 /**
  * Copies mockup `name` as `target`, or as the first free `<name>-copy` when
  * `target` is not given. The copy has the files of the original but its
- * comments, its build and its exported PDF, and starts as a draft.
+ * comments, its build and its exported PDF, and starts as a draft with no
+ * history.
  */
 export async function duplicateMockup(
   mockupsDir: string,
@@ -212,5 +214,6 @@ export async function duplicateMockup(
     }
     throw error;
   }
+  await startHistory(mockupsDir, copy);
   return { kind: "done", name: copy };
 }

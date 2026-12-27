@@ -30,6 +30,7 @@ import {
   type RecordOptions,
   readVersion,
   recordVersion,
+  removeHistory,
 } from "./history";
 import type {
   Json,
@@ -485,6 +486,19 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
       amendNewest(mockupsDir, name, before, spec),
     );
   };
+}
+
+/**
+ * Deletes the versions kept under `name`, which was just given to a new
+ * mockup: they are those of a mockup whose folder was removed by hand.
+ */
+export function startHistory(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<void> {
+  return withSpecLock(mockupsDir, name, () =>
+    keepingHistory(name, () => removeHistory(mockupsDir, name)),
+  );
 }
 
 /**
