@@ -106,6 +106,7 @@ const listParams: Parameters.ListParameters = {
 async function exportAll(
   ids?: string[],
   filters?: Parameters.ListParameters["filters"],
+  reportProgress: () => Promise<void> = async () => {},
 ): Promise<Collected> {
   const { writer, collected } = collectingWriter();
   await generateTableViewExport({
@@ -115,7 +116,7 @@ async function exportAll(
     writer,
     ids,
     user: USER,
-    reportProgress: async () => {},
+    reportProgress,
   });
   return collected;
 }
@@ -155,6 +156,17 @@ describe("[unit] implementations/dms-base/table-view — export batching", () =>
 
     expect(collected.rows.map((row) => row.position)).to.deep.equal(
       Array.from({ length: ROW_COUNT }, (_, position) => position),
+    );
+  });
+
+  it("exports every row that stays when an exported one is deleted meanwhile (fails an export that counts each batch from the start of the list)", async () => {
+    const [first] = await controller.model.insert([{ position: -1 }]);
+    const collected = await exportAll(undefined, undefined, async () => {
+      await controller.model.delete(first);
+    });
+
+    expect(collected.rows.map((row) => row.position)).to.deep.equal(
+      Array.from({ length: ROW_COUNT + 1 }, (_, index) => index - 1),
     );
   });
 
