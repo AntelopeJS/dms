@@ -386,3 +386,35 @@ describe("the section edits a sidebar posts", () => {
     expect(read({ kind: "updateCategory", category: 3 })).toBeUndefined();
   });
 });
+
+describe("a page moved that has sub-pages", () => {
+  const nested = (): MockupSpecDocument => ({
+    version: 1,
+    categories: [SALES],
+    pages: [
+      { id: "orders", title: "Orders", tree: [] },
+      { id: "order", title: "Order", parent: "orders", menu: false, tree: [] },
+      { id: "customers", title: "Customers", tree: [] },
+    ],
+  });
+
+  it("takes them along, so the next page is the mockup's home (fails when the hidden sub-page stays behind and becomes the first page)", () => {
+    const moved = edit(
+      { kind: "movePageTo", page: "orders", category: null, index: 2 },
+      nested(),
+    );
+    expect(ids(moved)).toEqual(["customers", "orders", "order"]);
+  });
+
+  it("takes them into its new section (fails when they stay in the one it left)", () => {
+    const moved = edit(
+      { kind: "movePageTo", page: "orders", category: "sales", index: 0 },
+      nested(),
+    );
+    expect(moved.pages.map(({ id, category }) => [id, category])).toEqual([
+      ["customers", undefined],
+      ["orders", "sales"],
+      ["order", "sales"],
+    ]);
+  });
+});

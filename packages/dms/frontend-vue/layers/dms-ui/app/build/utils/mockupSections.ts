@@ -1,7 +1,7 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "./json";
 import { isMockupCategory, type MockupCategory } from "./mockup";
-import { topMoveIndex } from "./mockupPageTree";
+import { pageForest, SPEC_PAGE_KEYS, topMoveIndex } from "./mockupPageTree";
 import {
   freeId,
   slugify,
@@ -232,8 +232,9 @@ export function moveAmongListed(
 }
 
 /**
- * The spec with the page moved into a section at `index`, its pages listed
- * section after section, so the first one listed is the spec's first page.
+ * The spec with the page moved into a section at `index`, the sub-pages it had
+ * beside it in its section after it, and its pages listed section after
+ * section, so the first one listed is the spec's first page.
  */
 function movePageTo(
   spec: MockupSpecDocument,
@@ -258,11 +259,28 @@ function movePageTo(
     spec.pages.filter((entry) => entry !== page),
     pageCategory,
   );
-  const pages = sections.flatMap((section) =>
-    (section.category?.id ?? null) === edit.category
-      ? moveTo(section.pages, moved, edit.index)
-      : section.pages,
-  );
+  const followers = pageForest(spec.pages, SPEC_PAGE_KEYS)
+    .descendants(page.id)
+    .flatMap((nested) =>
+      current?.pages.includes(nested.page) ? [nested.page] : [],
+    );
+  const pages = sections
+    .flatMap((section) =>
+      (section.category?.id ?? null) === edit.category
+        ? moveTo(section.pages, moved, edit.index)
+        : section.pages,
+    )
+    .filter((entry) => !followers.includes(entry))
+    .flatMap((entry) =>
+      entry === moved
+        ? [
+            moved,
+            ...followers.map((follower) =>
+              withPageCategory(follower, edit.category),
+            ),
+          ]
+        : [entry],
+    );
   return withPages(spec, pages);
 }
 
