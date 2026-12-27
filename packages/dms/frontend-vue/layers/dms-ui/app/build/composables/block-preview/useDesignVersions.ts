@@ -124,6 +124,9 @@ function useDesignRestore(
  * its panel is open and reads it again whenever the design read changes. A
  * version is previewed through the design's own drawing chain
  * (`showVersion`), until it is left, the panel closes or a restore lands.
+ * When the design read moves to another system, the versions listed, the one
+ * previewed and the one waiting for a confirmation go with the system left:
+ * their numbers name other versions in the next one.
  */
 export function useDesignVersions(
   options: DesignVersionsOptions,
@@ -206,8 +209,18 @@ export function useDesignVersions(
     load().catch(() => undefined);
   }
 
-  watch(design.snapshot, () => {
-    if (isOpen.value && !restoring.isRestoring.value) {
+  function leaveSystem(): void {
+    versions.value = [];
+    restoring.confirming.value = undefined;
+    backToCurrent();
+  }
+
+  watch(design.snapshot, (now, before) => {
+    if (!isOpen.value) return;
+    const hasMoved =
+      before !== undefined && now?.system.name !== before.system.name;
+    if (hasMoved) leaveSystem();
+    if (hasMoved || !restoring.isRestoring.value) {
       load().catch(() => undefined);
     }
   });
