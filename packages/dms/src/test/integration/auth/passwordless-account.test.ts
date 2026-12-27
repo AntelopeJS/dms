@@ -1,5 +1,5 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
@@ -112,11 +112,7 @@ async function emailedCode(client: AxiosInstance): Promise<string> {
   return lastEmailedCode();
 }
 
-describe("[integration] auth/account without a password", function () {
-  this.timeout(TEST_TIMEOUT_MS);
-
-  captureEmailsInSuite();
-
+function onboardInSuite(): void {
   beforeEach(async () => {
     await resetDatabase();
     await GetModel(SystemStateModel).insert({
@@ -126,6 +122,13 @@ describe("[integration] auth/account without a password", function () {
     });
     await registerUser({ owner: true });
   });
+}
+
+describe("[integration] auth/account without a password", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+
+  captureEmailsInSuite();
+  onboardInSuite();
 
   const passwordless: [string, () => Promise<void>][] = [
     ["stored with no password", storeRowHolding(null)],
@@ -236,5 +239,73 @@ describe("[integration] auth/account without a password", function () {
         INVALID_CURRENT_PASSWORD,
       );
     }
+  });
+});
+
+describe("[integration] auth/the hash that tells a password from none", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+
+  onboardInSuite();
+
+  let hashes = 0;
+
+  beforeEach(() => {
+    hashes = 0;
+    Object.defineProperty(User.prototype, "testHashAsync", {
+      configurable: true,
+      async value(this: User, field: "password", candidate: string | null) {
+        hashes += 1;
+        return this.testHash(field, candidate);
+      },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(User.prototype, "testHashAsync");
+  });
+
+  async function readHasPassword(client: AxiosInstance): Promise<boolean> {
+    const { data } = await client.get<{ hasPassword: boolean }>(SECURITY);
+    return data.hasPassword;
+  }
+
+  it("runs once per stored password, for reads made at once and later", async () => {
+    await insertAccount(true);
+    const client = await signedInClient();
+
+    const together = await Promise.all([
+      readHasPassword(client),
+      readHasPassword(client),
+      readHasPassword(client),
+    ]);
+
+    expect(together).to.deep.equal([true, true, true]);
+    expect(await readHasPassword(client)).to.equal(true);
+    expect(hashes).to.equal(1);
+  });
+
+  it("runs again for the password stored next", async () => {
+    const userModel = GetModel(UserModel);
+    const user = await userModel.get(await insertAccount(true));
+    assert.exists(user);
+    const client = await signedInClient();
+    expect(await readHasPassword(client)).to.equal(true);
+
+    await user.setHashAsync("password", null);
+    await userModel.update(user);
+    expect(await readHasPassword(client)).to.equal(false);
+
+    await user.setHashAsync("password", FIRST_PASSWORD);
+    await userModel.update(user);
+    expect(await readHasPassword(client)).to.equal(true);
+  });
+
+  it("does not run after a sign-in with the password", async () => {
+    await insertAccount(true);
+    expect((await signIn(PREVIOUS_HOLDER_PASSWORD)).status).to.equal(HTTP_OK);
+    const hashesOfSignIn = hashes;
+
+    expect(await readHasPassword(await signedInClient())).to.equal(true);
+    expect(hashes).to.equal(hashesOfSignIn);
   });
 });

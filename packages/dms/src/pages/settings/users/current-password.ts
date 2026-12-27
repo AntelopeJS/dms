@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
@@ -16,14 +17,52 @@ const CURRENT_PASSWORD_TRIES: TryBudget = {
   message: "error.too_many_current_password_attempts",
 };
 
+const MAX_REMEMBERED_HASHES = 10_000;
+
+const isPasswordByHashDigest = new Map<string, Promise<boolean>>();
+
+function digestOf(storedHash: string): string {
+  return createHash("sha256").update(storedHash).digest("base64");
+}
+
+function remember(digest: string, isPassword: Promise<boolean>): void {
+  isPasswordByHashDigest.set(digest, isPassword);
+  isPassword.catch(() => isPasswordByHashDigest.delete(digest));
+  const [oldest] = isPasswordByHashDigest.keys();
+  if (
+    isPasswordByHashDigest.size > MAX_REMEMBERED_HASHES &&
+    oldest !== undefined
+  )
+    isPasswordByHashDigest.delete(oldest);
+}
+
 /**
  * Whether the account has a password someone can know. A row written with
  * `password: null`, as a provider sign-up writes it, stores the hash of `null`.
+ * Telling the two apart takes a whole password hash, so each stored hash is
+ * tested once. The answer holds because a new password stores a new salted
+ * hash.
  */
 export async function hasPassword(user: User): Promise<boolean> {
   if (!user.password) return false;
-  const isHashOfNull = await user.testHashAsync("password", null);
-  return !isHashOfNull;
+  const digest = digestOf(user.password);
+  const known = isPasswordByHashDigest.get(digest);
+  if (known) return known;
+  const isPassword = user
+    .testHashAsync("password", null)
+    .then((isHashOfNull) => !isHashOfNull);
+  remember(digest, isPassword);
+  return isPassword;
+}
+
+/**
+ * Remembers that the account has a password, which {@link hasPassword} then
+ * answers without a hash.
+ *
+ * @param user An account whose password was just proven, as it was read
+ */
+export function rememberProvenPassword(user: User): void {
+  if (user.password) remember(digestOf(user.password), Promise.resolve(true));
 }
 
 /**
