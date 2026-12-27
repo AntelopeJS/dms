@@ -8,7 +8,7 @@ import type {
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
 import { assignsVariable } from "./env-lines";
-import { replaceFile } from "./file-batch";
+import { replaceFile } from "./atomic-write";
 import { isInsideFolder } from "./file-paths";
 import { findConfigFile } from "./modules";
 import { invalidConfig, stale, unsupported } from "./ops";

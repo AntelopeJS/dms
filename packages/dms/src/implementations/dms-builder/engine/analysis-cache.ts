@@ -9,7 +9,7 @@ import type {
   RelationProfile,
 } from "@antelopejs/interface-database-catalog";
 import { z } from "zod";
-import { writeFileAtomically } from "./file-batch";
+import { writeFileAtomically } from "./atomic-write";
 import { resolveProjectRoot } from "./project";
 
 const STORE_VERSION = 1;

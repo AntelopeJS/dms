@@ -18,7 +18,7 @@ import {
   withEnvLine,
   withoutEnvLine,
 } from "./env-lines";
-import { replaceFile, writeFileAtomically } from "./file-batch";
+import { replaceFile, writeFileAtomically } from "./atomic-write";
 import { shadowing } from "./inherited-variables";
 import { configObject, findConfigFile, propertyNamed } from "./modules";
 import { invalidConfig } from "./ops";
