@@ -5,6 +5,7 @@ import { GetPermissionId, PageMetadata } from "../../../page";
 import { claimFormPageRoute } from "../../../page/internal/form-page-routes";
 import { resolveInheritedLayout } from "../../../page/internal/categories";
 import type { CreatedPage } from "../../../types";
+import { metadataOwner } from "../../../page/internal/metadata-owner";
 import { pageController } from "../../../page/internal/page-controller";
 import { fireAndForget } from "../../../utils/fire-and-forget";
 import type { FormBuilder } from "../../form-types";
@@ -151,6 +152,7 @@ export function tableViewCreated<T extends ControllerClass>(
       );
     }
     formMeta.SetComponent("form", form);
+    metadataOwner(parentPage).registration.track(() => formMeta.Dispose());
     fireAndForget(formMeta.Register(), "table view form registration");
 
     if (options.realtime === false) return;
