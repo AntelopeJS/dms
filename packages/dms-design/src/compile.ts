@@ -350,6 +350,21 @@ class Cascade {
     this.#declared.set(block.name, declarations);
   }
 
+  written(
+    block: Block,
+    tokens: readonly ResolvedToken[],
+  ): ReadonlyMap<string, string> {
+    return new Map(
+      tokens
+        .filter(
+          ({ declaredBy, variable, css }) =>
+            declaredBy === undefined ||
+            this.inheritsAnother(block, variable, css),
+        )
+        .map(({ variable, css }) => [variable, css]),
+    );
+  }
+
   tailwindTheme(): string {
     const values = new Map([
       ...(this.#declared.get("light") ?? []),
@@ -387,6 +402,17 @@ class Cascade {
         : [`@layer ${layer} {\n${rules.join("\n")}\n}\n`];
     });
     return layers.join("\n");
+  }
+
+  private inheritsAnother(
+    block: Block,
+    variable: string,
+    value: string,
+  ): boolean {
+    return fallbackOrders(block).some((order) => {
+      const inherited = this.fallback(order, variable);
+      return inherited !== undefined && inherited !== value;
+    });
   }
 
   private fallback(
@@ -493,19 +519,13 @@ export function compileDesign(
     issues,
   );
   throwIssues(issues);
-  const valuesOf = (input: DesignInput): Map<string, string> =>
-    new Map(
-      tokensOf(input)
-        .filter((token) => token.declaredBy === undefined)
-        .map((token) => [token.variable, token.css]),
-    );
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
       block,
       new Map([
         ...formulasHeldBy(block, formulas, cardRadius),
-        ...valuesOf(block.input),
+        ...cascade.written(block, tokensOf(block.input)),
         ...cardRadius,
       ]),
       new Set([
