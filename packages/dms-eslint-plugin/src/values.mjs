@@ -7,7 +7,7 @@ import { NAMED_COLOURS, REM_PX } from "./vocabulary.mjs";
 const LENGTH = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(px|rem|em|%)?$/;
 const CALC_OPERAND = /^(\d+(?:\.\d*)?|\.\d+)([a-z%]*)/i;
 const HEX_COLOUR =
-  /(?:^|[\s_,(:'"])#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\da-z-])/i;
+  /(?:^|[\s_,(:'"])(?<!\burl\(\s*['"]?)#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\da-z-])/i;
 const COLOUR_FUNCTION =
   /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[-+.\d]/i;
 const COLOUR_CALL = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)?/i;

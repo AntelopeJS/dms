@@ -137,3 +137,19 @@ typescript.run(
     ],
   },
 );
+
+vue.run("a reference to an SVG id is no colour", dms.rules["no-hard-colour"], {
+  valid: [
+    passes(
+      "an id written like a hex colour passes in a style, a class and an attribute; a check that takes the # of url(#fade) for a colour reports it",
+      `<rect style="fill: url(#fade); mask: url('#abc')" class="fill-[url(#fade)]" fill="url(#abc)" />`,
+    ),
+  ],
+  invalid: [
+    fails(
+      "the fallback colour after a reference fails; a check that skips a value with url() misses it",
+      '<rect style="fill: url(#fade) #ff0000" />',
+      [hardColour("#ff0000")],
+    ),
+  ],
+});
