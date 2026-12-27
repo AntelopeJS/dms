@@ -31,8 +31,8 @@ import {
   SAMPLE_LABELS,
   deterministicRandom,
   buildSeries,
-  resolveSeed,
 } from "./dashboard-data";
+import { periodSeed } from "./dashboard-periods";
 import { opsHourLabels, latencyPoints } from "./dashboard-latency";
 import { DAILY_METRICS, dailyFigures, kpiOf } from "./dashboard-kpis";
 import { queryText } from "../../query-text";
@@ -187,7 +187,7 @@ export class DashboardApiController extends Controller("/api/dashboard") {
     @Period() period: PeriodRequest,
     @Parameter("withSparkline", "query") withSparkline: QueryValue,
   ): TopListPayload {
-    const seed = resolveSeed(period.preset, period.range?.from.toISOString());
+    const seed = periodSeed(period);
     const limit = clampCount(queryText(limitParam), TOP_PRODUCT_DEFAULT_LIMIT);
     const options: BuildTopProductItemOptions = {
       includeSparkline: withSparkline === "true",

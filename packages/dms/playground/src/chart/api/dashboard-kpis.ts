@@ -6,9 +6,10 @@ import {
   type ChartCardPayload,
   type KpiCardPayload,
 } from "./dashboard-types";
-import { hashKey, deterministicRandom, resolveSeed } from "./dashboard-data";
+import { hashKey, deterministicRandom } from "./dashboard-data";
 import {
   periodDays,
+  periodSeed,
   type ValueRange,
   buildDailySeries,
 } from "./dashboard-periods";
@@ -40,6 +41,7 @@ interface DailyMetric {
 }
 
 const COMPARISON_SEED_OFFSET = 11;
+const HOURS_PER_DAY = 24;
 
 /**
  * The daily figures the period-bound cards read: a KpiCard and a ChartCard
@@ -68,20 +70,33 @@ export const DAILY_METRICS = {
   },
 } satisfies Record<string, DailyMetric>;
 
+/** What one point of the period measures: a day, or an hour of it. */
+function pointRange(
+  { min, max }: ValueRange,
+  { preset }: PeriodRequest,
+): ValueRange {
+  if (preset !== "last-hour") return { min, max };
+  return { min: min / HOURS_PER_DAY, max: max / HOURS_PER_DAY };
+}
+
 export function dailyFigures(
   metric: DailyMetric,
   period: PeriodRequest,
 ): ChartCardPayload {
-  const from = period.range?.from.toISOString();
-  const seed = resolveSeed(period.preset, from) + metric.seedOffset;
+  const seed = periodSeed(period) + metric.seedOffset;
   const days = periodDays(period);
-  const current = buildDailySeries("Period", seed, metric.range, days);
+  const current = buildDailySeries(
+    "Period",
+    seed,
+    pointRange(metric.range, period),
+    days,
+  );
   const comparisonSeries = period.compare
     ? [
         buildDailySeries(
           "Comparison",
           seed + COMPARISON_SEED_OFFSET,
-          metric.comparisonRange,
+          pointRange(metric.comparisonRange, period),
           days,
         ),
       ]

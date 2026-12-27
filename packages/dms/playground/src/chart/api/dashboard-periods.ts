@@ -1,6 +1,10 @@
 import type { PeriodRequest } from "@antelopejs/interface-dms/period-request";
 import { addDays, dayOf, daysBetween } from "../../calendar/time";
-import { deterministicRandom, type NamedSeries } from "./dashboard-data";
+import {
+  deterministicRandom,
+  type NamedSeries,
+  resolveSeed,
+} from "./dashboard-data";
 
 const ONE_DAY_MS = 86400000;
 const DEFAULT_PERIOD_DAYS = 30;
@@ -35,6 +39,14 @@ export function periodDays({
   const start = isOneDay ? end : dayAt(range.from);
   const length = daysBetween(start, end) + 1;
   return daysFrom(start, Math.min(Math.max(length, 1), MAX_PERIOD_DAYS));
+}
+
+/** The seed of a period's figures: one per preset and first day, so they hold still while a rolling window moves. */
+export function periodSeed(period: PeriodRequest): number {
+  return resolveSeed(
+    period.preset,
+    period.range ? periodDays(period)[0] : undefined,
+  );
 }
 
 export interface ValueRange {

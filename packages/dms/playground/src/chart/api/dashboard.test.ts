@@ -85,6 +85,32 @@ const READERS = [
   },
 ];
 
+const TOKYO = "Asia/Tokyo";
+const HOUR_MS = 3_600_000;
+
+/** A window that ends now, as the browser sends it again each minute. */
+function rollingRequest(
+  preset: "last-hour" | "last-24h",
+  now: string,
+): PeriodRequest {
+  const to = new Date(now);
+  const hours = preset === "last-hour" ? 1 : 24;
+  return {
+    preset,
+    range: { from: new Date(to.getTime() - hours * HOUR_MS), to },
+    comparison: "none",
+    timeZone: TOKYO,
+  };
+}
+
+/** Instants of one day in Tokyo, which UTC cuts in two at 09:00. */
+const TOKYO_DAY = [
+  "2026-12-26T15:00:00Z",
+  "2026-12-26T23:59:00Z",
+  "2026-12-27T00:01:00Z",
+  "2026-12-27T14:59:00Z",
+];
+
 /** Resolves when every case has run. */
 export const settled = Promise.all([
   test("a short ranking starts the full one; fails when the limit cuts the products before they are ranked", () => {
@@ -107,6 +133,29 @@ export const settled = Promise.all([
         [days[0], days.at(-1), days.length],
         [first, last, count],
       );
+    }),
+  ),
+  ...(["last-hour", "last-24h"] as const).map((preset) =>
+    test(`the ${preset} figures hold through the reader's day; fails when they are drawn from the instant of the request`, () => {
+      const answers = TOKYO_DAY.map((now) =>
+        at(now, () => {
+          const period = rollingRequest(preset, now);
+          return {
+            orders: dashboard.getKpi("orders", period),
+            products: dashboard.getTopProducts("5", period, undefined),
+          };
+        }),
+      );
+      for (const answer of answers) assert.deepEqual(answer, answers[0]);
+    }),
+  ),
+  ...["revenue", "orders", "customers", "sessions"].map((metric) =>
+    test(`${metric} of the last hour stay under the last 24 hours; fails when an hour is given the figure of a day`, () => {
+      const [now] = TOKYO_DAY;
+      const read = (preset: "last-hour" | "last-24h") =>
+        at(now, () => dashboard.getKpi(metric, rollingRequest(preset, now)));
+      const [hour, day] = [read("last-hour").value, read("last-24h").value];
+      assert.ok(hour <= day / 8, `${hour} in an hour, ${day} in 24`);
     }),
   ),
 ]);
