@@ -165,4 +165,40 @@ describe("[unit] page_verify forms", function () {
 
     expect(formsOf(interactions).map(({ ok }) => ok)).to.deep.equal([true]);
   });
+
+  const VALIDATED = `<form><input name="ref"><button type="submit">Create</button></form>`;
+
+  it("fails a form that takes the sample values and sends no write (fails when valid fields alone count as a write)", async () => {
+    const { interactions } = await check(
+      {
+        content: VALIDATED,
+        run(document) {
+          for (const form of all(document, "form")) validateOnSubmit(form);
+        },
+      },
+      guardOf(true),
+    );
+
+    const [form] = formsOf(interactions);
+    expect(form?.ok).to.equal(false);
+    expect(form?.detail).to.include("no write followed");
+  });
+
+  it("passes a form that sends its write once it holds the sample values", async () => {
+    const guard = guardOf(true);
+    const { interactions } = await check(
+      {
+        content: VALIDATED,
+        run(document) {
+          for (const form of all(document, "form")) {
+            validateOnSubmit(form, () => guard.writes.push("POST /api/orders"));
+          }
+        },
+      },
+      guard,
+    );
+
+    expect(formsOf(interactions).map(({ ok }) => ok)).to.deep.equal([true]);
+    expect(guard.writes).to.deep.equal(["POST /api/orders"]);
+  });
 });

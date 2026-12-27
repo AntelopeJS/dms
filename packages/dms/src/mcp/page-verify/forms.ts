@@ -145,13 +145,20 @@ async function submitDetail(
     await fillInvalid(form);
     await clickAndWait(page, control);
     const left = await invalidCount(form);
+    if (wrote()) {
+      return {
+        ok: true,
+        detail: writeDetail(
+          guard,
+          "validation shown; submitted with sample values",
+        ),
+      };
+    }
     return left === 0
       ? {
-          ok: true,
-          detail: writeDetail(
-            guard,
-            "validation shown; submitted with sample values",
-          ),
+          ok: false,
+          detail:
+            "validation shown; submitted with sample values, but no write followed",
         }
       : {
           ok: true,
