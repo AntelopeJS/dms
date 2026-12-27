@@ -12,10 +12,12 @@ import {
   observeFrame,
   type PageFacts,
   type PageObservation,
+  readContrast,
   readContrastFindings,
   withheldScreenshot,
 } from "../../../mcp/mockup-verify";
 import { compileSpec, mockupNameSchema, parseSpec } from "../../../mockup";
+import { domPage } from "../../helpers/dom-page";
 import { mockupTool, NAME, run, useWorkspace } from "../../helpers/mockup-mcp";
 
 const ORIGIN = "http://localhost:3001";
@@ -461,6 +463,27 @@ describe("[unit] mockup_verify frame probe", () => {
         message: "Text on primary is 2.1:1, below 4.5:1",
       },
     ]);
+  });
+});
+
+describe("[unit] mockup_verify contrast", () => {
+  const health = (findings: string) =>
+    readContrast(
+      domPage({
+        content: `<button data-dms-mockup-more></button><button data-dms-mockup-health></button><ul data-dms-mockup-health-panel>${findings}</ul>`,
+      }),
+    );
+
+  it("says the contrast could not be read when the design system did not load (fails when a design that does not compile reads as one with no alert)", async () => {
+    expect(
+      await health(
+        '<li data-dms-health-finding="design-problem" data-dms-health-severity="error"><p data-dms-health-message>tokens.json does not compile</p></li>',
+      ),
+    ).to.deep.equal({ unreadable: "tokens.json does not compile" });
+  });
+
+  it("reads no alert from a panel that lists none", async () => {
+    expect(await health("")).to.deep.equal({ alerts: [] });
   });
 });
 
