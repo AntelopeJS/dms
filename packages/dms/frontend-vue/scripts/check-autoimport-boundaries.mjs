@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, basename, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileFunction } from "node:vm";
 import ts from "typescript";
-import { parse } from "vue/compiler-sfc";
+import { compileTemplate, parse } from "vue/compiler-sfc";
 
 /**
  * @typedef {object} ScannedExport
@@ -311,7 +311,28 @@ for (const file of globSync(
         for (const child of node.children) template(child);
     };
     if (descriptor.template?.ast) template(descriptor.template.ast);
-    text = [descriptor.script?.content, descriptor.scriptSetup?.content]
+    const rendered = descriptor.template
+      ? compileTemplate({
+          source: descriptor.template.content,
+          filename: file,
+          id: file,
+          compilerOptions: { expressionPlugins: ["typescript"] },
+        })
+      : undefined;
+    if (rendered?.errors.length)
+      throw new Error(`Cannot compile the template of ${file}`, {
+        cause: rendered.errors[0],
+      });
+    const reads = new Set(
+      [...(rendered?.code ?? "").matchAll(/\b_ctx\.([\w$]+)/g)].map(
+        (match) => `;${match[1]};`,
+      ),
+    );
+    text = [
+      descriptor.script?.content,
+      descriptor.scriptSetup?.content,
+      ...reads,
+    ]
       .filter(Boolean)
       .join("\n");
     templateOffsets.set(posixPath(file) + ".audit.ts", text.length);

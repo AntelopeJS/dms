@@ -180,6 +180,26 @@ try {
   );
   assert.equal(run().status, 0, "locally bound shorthand");
   console.log("PASS reject shorthand auto-import owner");
+  rmSync(join(pkg, app, "entry.ts"));
+  for (const template of [
+    "<p>{{ useHigher() }}</p>",
+    '<p :title="useHigher()" />',
+    '<p @click="useHigher() as number" />',
+  ]) {
+    write(`${app}/Entry.vue`, `<template>${template}</template>`);
+    const expressionResult = run();
+    assert.equal(expressionResult.status, 1, `auto-import in ${template}`);
+    assert.match(expressionResult.stderr, /useHigher/);
+  }
+  for (const source of [
+    '<template><p v-for="useHigher in 3">{{ useHigher }}</p></template>',
+    '<template><Row v-slot="{ useHigher }">{{ useHigher }}</Row></template>',
+    "<script setup>const useHigher = 1;</script><template>{{ useHigher }}</template>",
+  ]) {
+    write(`${app}/Entry.vue`, source);
+    assert.equal(run().status, 0, `locally bound in ${source}`);
+  }
+  console.log("PASS reject template expression auto-import owner");
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(
