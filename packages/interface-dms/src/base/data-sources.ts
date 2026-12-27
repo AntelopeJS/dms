@@ -43,6 +43,9 @@ export interface DataSourceDefinition {
    * read a block over this route only when it is set and its resource has
    * every field named, and refuse it when one of them is hidden from AI.
    *
+   * The DMS trusts this list and cannot check it: a hidden field the route
+   * reads and the list leaves out reaches AI through the figure.
+   *
    * @experimental
    */
   computedFrom?: DataSourceOrigin[];
