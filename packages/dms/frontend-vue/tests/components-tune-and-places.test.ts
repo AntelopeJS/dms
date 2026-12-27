@@ -131,6 +131,20 @@ describe("Used in", () => {
   });
 });
 
+describe("Used in, in code", () => {
+  it("counts and lists once a line of code that draws two atoms (fails when each usage is a line)", async () => {
+    await mount(() => h(ComponentPlaces, { usages: [LINE, LINE] }));
+
+    const summary = find("[data-dms-component-places-summary]");
+    expect(summary.textContent).toContain('in_code {"count":1}');
+    summary.click();
+    await nextTick();
+    expect(
+      host.querySelectorAll("[data-dms-component-code-line]"),
+    ).toHaveLength(1);
+  });
+});
+
 describe("To create", () => {
   it("lists each sketch of the mockup with a way to it and its conversion, and says so when there is none (fails when Go to or Convert selects the card instead)", async () => {
     const goTo = vi.fn<(place: MockupPlace) => void>();
