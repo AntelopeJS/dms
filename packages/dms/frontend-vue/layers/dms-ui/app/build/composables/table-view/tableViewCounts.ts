@@ -149,7 +149,7 @@ export function useTableViewLinkCounts<T extends Data>(
   const linkTabCounts = ref<Record<string, number>>({});
 
   const linkTabCountsLoaded = ref(false);
-  const LINK_TAB_COUNT_QUERY = { limit: 1, offset: 0 };
+  const LINK_TAB_COUNT_QUERY = { limit: 1, offset: 0, showArchived: false };
 
   const refreshLinkTabCounts = async () => {
     const linked = resolvedTabs.value.filter((tab) => tab.to && tab.countFrom);

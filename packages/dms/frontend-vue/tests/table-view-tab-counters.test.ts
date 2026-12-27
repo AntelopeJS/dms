@@ -84,3 +84,29 @@ it("keeps the menu badge on the active rows while the archive is listed (fails w
 
   expect(badges.value.sales?.label).toBe("7");
 }, 20000);
+
+const LINK_TABS = [
+  {
+    id: "invites",
+    label: "Invites",
+    to: "/invites",
+    countFrom: "/api/invites",
+  },
+];
+
+const inviteCount = (host: HTMLElement) =>
+  /Invites\s*(\d+)/.exec(host.textContent ?? "")?.[1];
+
+it("counts the active rows a link tab's page lists (fails when the archived ones count too)", async () => {
+  await tableViewRuntime(
+    async (url: string, options?: { query?: TableCountQuery["query"] }) => {
+      if (url !== "/api/invites/list") return { results: [], total: 0 };
+      const isActiveOnly = String(options?.query?.showArchived) === "false";
+      return { results: [], total: isActiveOnly ? 7 : 12 };
+    },
+  );
+  const { app, container } = await mountTableView({ tabs: LINK_TABS });
+  apps.push(app);
+  await vi.waitFor(() => expect(inviteCount(container)).toBeDefined());
+  expect(inviteCount(container)).toBe("7");
+}, 20000);
