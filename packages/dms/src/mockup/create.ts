@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type LivePages, BUILDER_PAGES } from "./live-page";
 import { type ReferenceFile, writeReferences } from "./references";
 import { seedOwnedPages } from "./seed-pages";
+import { projectCompile } from "./source";
 import { mockupDirectory, parseFsError, SPEC_FILE } from "./files";
 import type { MockupNamed } from "./manage";
 import {
@@ -85,7 +86,12 @@ export async function createMockup(
   const [firstName] = candidateNames(request.title);
   const blank = blankSpec(request.title);
   const seeded = firstName
-    ? await seedOwnedPages(blank, firstName, pages)
+    ? await seedOwnedPages(
+        blank,
+        firstName,
+        pages,
+        await projectCompile(mockupsDir),
+      )
     : blank;
   const spec = request.connection
     ? { ...seeded, data: { ...request.connection } }
