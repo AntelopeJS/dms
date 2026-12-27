@@ -46,15 +46,20 @@ const description = computed(() =>
       }),
 );
 
-watch(isOpen, (open) => {
-  if (open) return;
+function giveUp(): void {
   pending?.cancel();
   pending = undefined;
+}
+
+watch(isOpen, (open) => {
+  if (!open && !isSending.value) giveUp();
 });
 
 /**
  * Sends a change of the account's credentials. When the API asks for a code
- * with it, the dialog takes one and sends the change again.
+ * with it, the dialog takes one and sends the change again. Closing the dialog
+ * does not withdraw a change already sent with its code: its answer still
+ * comes back.
  *
  * @param send Sends the change, with the code once there is one
  * @param beforeAsking Runs before the dialog opens, to close another one
@@ -105,6 +110,7 @@ async function confirm(code: string): Promise<void> {
   codeError.value = undefined;
   await pending?.submit(code);
   isSending.value = false;
+  if (!isOpen.value) giveUp();
 }
 
 defineExpose({ prove });

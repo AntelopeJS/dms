@@ -142,6 +142,7 @@ async function requestEmailValidation() {
     await $authFetch(REQUEST_ENDPOINT, { method: "POST" });
 
     startCooldown();
+    clearFormError();
 
     toast.add({
       title: t("page.validate.request_sended"),

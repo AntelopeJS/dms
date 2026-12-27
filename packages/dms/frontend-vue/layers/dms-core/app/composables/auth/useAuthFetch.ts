@@ -6,6 +6,7 @@ export const CONTENT_LANGUAGE_HEADER = "x-content-language";
 const RETRY_HEADER = "x-auth-retry";
 const REALTIME_SESSION_HEADER = "x-realtime-session";
 const REALTIME_SESSION_STATE_KEY = "dms.realtime.sessionId";
+const REFUSED_CODE = "error.invalid_2fa_code";
 
 function hasRetryHeader(headers: HeadersInit | undefined): boolean {
   if (!headers) return false;
@@ -34,6 +35,7 @@ function withRetryHeader(
 /** A failed request the backend answered with a 401. */
 interface UnauthorizedError {
   response: { status: typeof HTTP_UNAUTHORIZED };
+  data?: unknown;
 }
 
 function isUnauthorized(error: unknown): error is UnauthorizedError {
@@ -103,6 +105,7 @@ export const useAuthFetch = () => {
         const headers = options?.headers;
         if (
           !isUnauthorized(error) ||
+          error.data === REFUSED_CODE ||
           hasRetryHeader(headers) ||
           !isLoggedIn.value
         ) {

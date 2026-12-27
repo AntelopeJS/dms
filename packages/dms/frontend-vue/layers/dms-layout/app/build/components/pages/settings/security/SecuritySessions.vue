@@ -148,7 +148,6 @@ async function signOutOthers(): Promise<void> {
       OTHER_SESSIONS_URL,
       { method: "DELETE" },
     );
-    await adoptSessionHandoff(response.sessionHandoff);
     isConfirmOpen.value = false;
     toast.add({
       title: t(
@@ -158,6 +157,9 @@ async function signOutOthers(): Promise<void> {
       ),
       color: "success",
     });
+    await adoptSessionHandoff(response.sessionHandoff).catch((error) =>
+      presentError(error, { fallbackKey: "error.session_expired" }),
+    );
     await Promise.all([fetchSessions(), refreshOverview()]);
   } catch (error) {
     presentError(error, {

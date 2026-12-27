@@ -12,6 +12,7 @@ import {
 } from "../../build/utils/noWorkspaceRoute";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
+import { sanitizeRedirectPath } from "../../../shared/oauth";
 
 type TwoFactorMethod = "totp" | "email";
 
@@ -64,7 +65,7 @@ const isCodeVisible = computed(
 
 const backToLoginTarget = computed(() => ({
   path: "/auth",
-  query: withAccountsFlag(route.query),
+  query: withAccountsFlag(route.query, { redirect: route.query.redirect }),
 }));
 
 const backupTarget = computed(() => ({
@@ -74,6 +75,7 @@ const backupTarget = computed(() => ({
     methods: route.query.methods,
     invite: route.query.invite,
     provider: route.query.provider,
+    redirect: route.query.redirect,
   }),
 }));
 
@@ -90,6 +92,7 @@ async function requestEmailCode() {
       body: { token: token.value },
     });
     isEmailSent.value = true;
+    clearFormError();
     toast.add({
       title: t("page.2fa.email_sent"),
       color: "success",
@@ -130,7 +133,9 @@ async function verify() {
       return;
     }
 
-    await usePostLoginRedirect(undefined, { replace: true });
+    await usePostLoginRedirect(sanitizeRedirectPath(route.query.redirect), {
+      replace: true,
+    });
   } catch (error: unknown) {
     pin.value = [];
     await showError(error, "page.2fa.error_title", {

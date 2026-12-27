@@ -74,6 +74,7 @@ describe("onboarding middleware", () => {
     const middleware = await loadMiddleware();
 
     await middleware({ path: "/settings" });
+    await middleware({ path: "/onboarding-clients" });
 
     expect(navigateDms).not.toHaveBeenCalled();
   });

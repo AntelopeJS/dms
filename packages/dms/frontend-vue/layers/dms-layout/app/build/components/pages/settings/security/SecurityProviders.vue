@@ -95,7 +95,6 @@ async function unlink(currentPassword?: string): Promise<void> {
       }),
     );
     if (!response) return;
-    await adoptSessionHandoff(response.sessionHandoff);
     isPasswordOpen.value = false;
     toast.add({
       title: t("page.settings.security.providers.unlinked", {
@@ -103,6 +102,9 @@ async function unlink(currentPassword?: string): Promise<void> {
       }),
       color: "success",
     });
+    await adoptSessionHandoff(response.sessionHandoff).catch((error) =>
+      presentError(error, { fallbackKey: "error.session_expired" }),
+    );
     await Promise.all([list.refresh({ dedupe: "defer" }), refreshOverview()]);
   } catch (error) {
     if (isPasswordError(error)) {

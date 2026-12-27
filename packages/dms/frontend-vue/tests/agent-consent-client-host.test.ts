@@ -26,8 +26,18 @@ const Passthrough = defineComponent({
 });
 
 const EmptyState = defineComponent({
-  props: { title: String },
-  setup: (props) => () => h("div", { "data-testid": "gone" }, props.title),
+  props: {
+    title: String,
+    actions: {
+      type: Array<{ label: string; onClick: () => void }>,
+      default: () => [],
+    },
+  },
+  setup: (props) => () =>
+    h("div", { "data-testid": "gone" }, [
+      props.title,
+      ...props.actions.map(({ onClick }) => h("button", { onClick })),
+    ]),
 });
 
 let app: App;
@@ -50,6 +60,10 @@ function consentRequest(extra: Record<string, ApiAnswer>): ApiAnswer {
 
 async function mount(request: ApiAnswer): Promise<void> {
   authFetch.mockResolvedValue(request);
+  await mountConsent();
+}
+
+async function mountConsent(): Promise<void> {
   const { default: AgentConsent } =
     await import("../layers/dms-layout/app/entries/components/pages/settings/agents/AgentConsent");
   app = createApp(AgentConsent);
@@ -108,6 +122,18 @@ it("shows no client host for a registered client (fails if the page renders the 
     null,
   );
   expect(host.querySelector(HOST_TESTID)).toBe(null);
+});
+
+it("offers a retry for a request that could not be loaded, and calls expired only one the server does not know", async () => {
+  authFetch.mockRejectedValueOnce({ statusCode: 503 });
+  authFetch.mockRejectedValueOnce({ statusCode: 404 });
+  await mountConsent();
+  const state = () => host.querySelector('[data-testid="gone"]');
+  expect(state()?.textContent).toBe("dms.table.load_error_title");
+
+  state()?.querySelector("button")?.click();
+  await flush();
+  expect(state()?.textContent).toBe("page.settings.agent_consent.gone_title");
 });
 
 it("shows the gone state for a clientIdHost that is not a string (fails if the type guard does not check clientIdHost)", async () => {

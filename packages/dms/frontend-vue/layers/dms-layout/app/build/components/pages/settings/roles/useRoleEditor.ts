@@ -28,15 +28,56 @@ export interface RolesPageData {
 
 const NAMED_MEMBERS_LIMIT = 2;
 
-/** What a new role starts with: "Read through an AI agent", which an owner may untick. */
+/** What a new role starts with, when its creator may grant it: "Read through an AI agent". */
 const NEW_ROLE_PERMISSIONS = ["mcp.read"];
 
-function draftOf(role: RoleSummary | null): RoleDraft {
+function draftOf(
+  role: RoleSummary | null,
+  newRolePermissions: string[] = [],
+): RoleDraft {
   return {
     id: role?._id ?? null,
     name: role?.name ?? "",
     description: role?.description ?? "",
-    permissions: [...(role?.permissions ?? NEW_ROLE_PERMISSIONS)],
+    permissions: [...(role?.permissions ?? newRolePermissions)],
+  };
+}
+
+/** Whether an edited role differs from the role as it was saved. */
+function isEdited(edited: RoleDraft, saved: RoleDraft): boolean {
+  const { added, removed } = diffPermissions(
+    saved.permissions,
+    new Set(edited.permissions),
+  );
+  return (
+    edited.name !== saved.name ||
+    edited.description !== saved.description ||
+    added.length > 0 ||
+    removed.length > 0
+  );
+}
+
+/** The edits made over `previous`, carried over `next`, the role saved since. */
+function carryEdits(
+  edited: RoleDraft,
+  previous: RoleDraft,
+  next: RoleDraft,
+): RoleDraft {
+  const { added, removed } = diffPermissions(
+    previous.permissions,
+    new Set(edited.permissions),
+  );
+  const isRemoved = new Set(removed);
+  return {
+    ...next,
+    name: edited.name === previous.name ? next.name : edited.name,
+    description:
+      edited.description === previous.description
+        ? next.description
+        : edited.description,
+    permissions: [...new Set([...next.permissions, ...added])].filter(
+      (id) => !isRemoved.has(id),
+    ),
   };
 }
 
@@ -101,7 +142,8 @@ function useRoleChanges(source: RoleChangeSource) {
 
 /**
  * State of the roles editor: which entry is selected, the draft being edited,
- * its permission selection and how it differs from the saved role.
+ * its permission selection and how it differs from the saved role. A role saved
+ * elsewhere updates the draft, which keeps only the edits made to it here.
  */
 export function useRoleEditor(data: Ref<RolesPageData | null>) {
   const { processI18n } = useTranslation();
@@ -131,7 +173,16 @@ export function useRoleEditor(data: Ref<RolesPageData | null>) {
     () => roles.value.find((role) => role._id === selectedId.value) ?? null,
   );
   const isNew = computed(() => selectedId.value === NEW_ROLE_ENTRY_ID);
-  const saved = computed(() => draftOf(selectedRole.value));
+  const grantable = computed(() => {
+    const ids = data.value?.overview.grantable;
+    return ids ? new Set(ids) : null;
+  });
+  const newRolePermissions = computed(() =>
+    NEW_ROLE_PERMISSIONS.filter(grantableBy(grantable.value, new Set())),
+  );
+  const saved = computed(() =>
+    draftOf(selectedRole.value, newRolePermissions.value),
+  );
   const savedIds = computed(() => new Set(saved.value.permissions));
   const { isDirty, changes } = useRoleChanges({
     draft,
@@ -141,16 +192,12 @@ export function useRoleEditor(data: Ref<RolesPageData | null>) {
     isNew,
   });
 
-  const grantable = computed(() => {
-    const ids = data.value?.overview.grantable;
-    return ids ? new Set(ids) : null;
-  });
   const canGrant = (id: string) =>
     grantableBy(grantable.value, savedIds.value)(id);
 
   function reset(): void {
-    draft.value = draftOf(isNew.value ? null : selectedRole.value);
-    selection.value = new Set(draft.value.permissions);
+    draft.value = { ...saved.value };
+    selection.value = new Set(saved.value.permissions);
     autoAdded.value = new Map();
   }
 
@@ -183,6 +230,17 @@ export function useRoleEditor(data: Ref<RolesPageData | null>) {
     ...draft.value,
     permissions: [...selection.value],
   }));
+
+  watch(saved, (next, previous) => {
+    if (previous.id === null || previous.id !== selectedId.value) return;
+    if (next.id === null) {
+      if (!isEdited(payload.value, previous)) selectDefault();
+      return;
+    }
+    draft.value = carryEdits(payload.value, previous, next);
+    selection.value = new Set(draft.value.permissions);
+    autoAdded.value = keepGrantedAutoAdded(autoAdded.value, selection.value);
+  });
 
   return {
     selectedId,

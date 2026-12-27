@@ -7,8 +7,8 @@ const MOCKUP = "section-title";
 const VIEWPORT = { width: 1280, height: 900 };
 const PREVIEW_PATH = "/dms-preview";
 const FRAME_TIMEOUT_MS = 30_000;
-/** The profile write that stores the picked language; a navigation before it lands reverts the interface. */
-const PROFILE_PATH = "/settings/user/profile";
+/** The write that stores the picked language; a navigation before it lands reverts the interface. */
+const LANGUAGE_PATH = "/settings/user/region/preferences";
 const POLL_MS = 250;
 /** A key the dashboard's own locale files translate, as a built page's category title is. */
 const SECTION_KEY = "$menu.section.settings";
@@ -50,7 +50,7 @@ for (const { locale, language, label } of LABELS) {
       await adminPage.getByRole("combobox", { name: "Language" }).click();
       const stored = adminPage.waitForResponse(
         (response) =>
-          response.url().includes(PROFILE_PATH) &&
+          response.url().includes(LANGUAGE_PATH) &&
           response.request().method() === "POST",
       );
       await adminPage.getByRole("option", { name: language }).click();

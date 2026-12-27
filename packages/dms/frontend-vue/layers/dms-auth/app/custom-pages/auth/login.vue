@@ -61,6 +61,7 @@ async function handleTwoFactorRedirect(response: TwoFactorRequiredResponse) {
     query: withAccountsFlag(route.query, {
       token: response.two_factor_token,
       methods: response.methods.join(","),
+      redirect: route.query.redirect,
     }),
   });
 }

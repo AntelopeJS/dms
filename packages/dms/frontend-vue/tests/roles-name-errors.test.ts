@@ -18,13 +18,14 @@ const ROLE = {
   members: [],
   permissions: [],
 };
+let overviewRole = { ...ROLE };
 const addToast = vi.fn(() => ({ id: "failure" }));
 type FetchOptions = { method?: string };
 const write = vi.fn<(url: string, options?: FetchOptions) => Promise<number>>();
 const authFetch = vi.fn(async (url: string, options?: FetchOptions) => {
   if (url.endsWith("/overview"))
     return {
-      roles: [ROLE],
+      roles: [overviewRole],
       owners: { memberCount: 0, members: [] },
       totalPermissions: 0,
       capabilities: { canAdd: true, canEdit: true, canDelete: true },
@@ -54,6 +55,7 @@ async function save() {
 }
 
 beforeEach(() => {
+  overviewRole = { ...ROLE };
   stubRolesPageRuntime(authFetch, addToast);
   vi.stubGlobal("useOverlay", () => ({
     create: (
@@ -103,6 +105,22 @@ it("refuses an empty name inline before calling the API", async () => {
   expect(write).not.toHaveBeenCalled();
   expect(nameError()?.textContent).toBe("dms.field_errors.required");
   expect(addToast).not.toHaveBeenCalled();
+});
+
+it("duplicates a role under a name the API takes, however long the original's is", async () => {
+  vi.stubGlobal("useI18n", () => ({
+    t: (key: string, named?: { name?: string }) =>
+      named?.name === undefined ? key : `${named.name} (copy)`,
+  }));
+  overviewRole.name = "R".repeat(78);
+  write.mockResolvedValue(1);
+  app = await mountRolesPage(host);
+  button(host, "page.settings.roles.editor.duplicate").click();
+  await flush();
+  expect(write).toHaveBeenCalledWith(
+    expect.stringContaining("/duplicate"),
+    expect.objectContaining({ body: { name: `${"R".repeat(73)} (copy)` } }),
+  );
 });
 
 it("keeps a failure tied to no field as a toast", async () => {
