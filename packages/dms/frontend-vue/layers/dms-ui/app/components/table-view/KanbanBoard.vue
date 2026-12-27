@@ -121,15 +121,20 @@ const boardColumns = computed<KanbanColumnDef[]>(() => {
 
 const cells = ref<Record<string, BoardCellState>>({});
 
-const fetchColumnPage = (columnValue: string, offset: number) =>
-  $authFetch<ListResponse>(`${props.location}/list`, {
+const fetchColumnPage = (columnValue: string, offset: number) => {
+  const filterKey = `filter_${groupByField.value}` as const;
+  const inColumn = `is:${columnValue}`;
+  const ownFilter = props.baseQuery[filterKey];
+  return $authFetch<ListResponse>(`${props.location}/list`, {
     query: {
       ...props.baseQuery,
-      [`filter_${groupByField.value}`]: `is:${columnValue}`,
+      [filterKey]:
+        ownFilter === undefined ? inColumn : [ownFilter, inColumn].flat(),
       limit: pageSize.value,
       offset,
     },
   });
+};
 
 const instanceId = useId();
 

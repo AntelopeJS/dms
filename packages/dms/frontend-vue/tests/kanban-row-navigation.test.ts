@@ -193,4 +193,11 @@ describe("what a board reads", () => {
 
     expect(shown()).toEqual(["active", "featured"]);
   });
+
+  it("keeps the table's own filter on the field it groups by (fails when a column's filter replaces it and the board shows rows the table excludes)", async () => {
+    const { shown } = await mountBoard({
+      baseQuery: { filter_stage: "is:won" },
+    });
+    expect(shown()).toEqual(["d2", "d5"]);
+  });
 });
