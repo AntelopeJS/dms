@@ -367,6 +367,18 @@ function registerRealtimeRequestRecoveryTests() {
       entries: [expect.objectContaining({ rowId: "order-bob" })],
     });
   });
+
+  it("subscribes the page again after the backend failed to", async () => {
+    const api = await loadApi();
+    await settle();
+    server.pageStatus = 500;
+    await api.setPage(PAGE_ID).catch(() => undefined);
+    expect(api.pageTopics.value).toEqual([]);
+
+    server.pageStatus = undefined;
+    await api.setPage(PAGE_ID);
+    expect(api.pageTopics.value).toEqual([`table:${PAGE_ID}`]);
+  });
 }
 
 function registerRealtimeAuthRefreshTests() {

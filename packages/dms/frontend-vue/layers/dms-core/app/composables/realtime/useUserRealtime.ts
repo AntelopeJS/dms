@@ -11,7 +11,7 @@ import {
   type FeedFollower,
   type RealtimeFeeds,
 } from "../../build/utils/realtimeFeeds";
-import { HTTP_UNAUTHORIZED } from "../../utils/http-status";
+import { HTTP_FORBIDDEN, HTTP_UNAUTHORIZED } from "../../utils/http-status";
 import { isObject, isString, isUndefined } from "../../utils/type-check";
 import { isJsonObject, type JsonObject } from "../../build/utils/json";
 import { isRecord } from "../../build/utils/record";
@@ -393,6 +393,9 @@ const callPageEndpoint = async (
     headers,
     credentials: "include",
   });
+  if (!response.ok && response.status !== HTTP_FORBIDDEN) {
+    throw new Error(`Realtime page call failed (${response.status})`);
+  }
   return pageId && response.ok ? readSubscription(response) : NO_SUBSCRIPTION;
 };
 
@@ -511,7 +514,9 @@ const buildApi = (): UserRealtimeApi => {
             if (state.sessionId.value) {
               state.feeds.attachAll(state.sessionId.value);
             }
-            await reconcilePage(state, baseUrl);
+            await reconcilePage(state, baseUrl).catch((error: unknown) => {
+              console.error("[dms] page realtime subscription failed", error);
+            });
           },
           onDisconnected: () => resetSession(state),
           refreshSession,
