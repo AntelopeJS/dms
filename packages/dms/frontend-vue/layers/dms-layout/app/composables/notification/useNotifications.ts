@@ -74,7 +74,10 @@ const useNotificationFeed = () => {
     "notifications-list",
     () => [],
   );
-  const offset = useDmsState<number>("notifications-offset", () => 0);
+  const listGeneration = useDmsState<number>(
+    "notifications-list-generation",
+    () => 0,
+  );
   const hasMore = useDmsState<boolean>("notifications-has-more", () => true);
 
   const lists = [notifications, unreadPreview];
@@ -154,7 +157,7 @@ const useNotificationFeed = () => {
     areCountsLoaded,
     unreadPreview,
     notifications,
-    offset,
+    listGeneration,
     hasMore,
     setReadState,
     setAllRead,
@@ -231,7 +234,7 @@ export const useNotifications = () => {
     areCountsLoaded,
     unreadPreview,
     notifications,
-    offset,
+    listGeneration,
     hasMore,
     setReadState,
     removeFromLists,
@@ -254,18 +257,22 @@ export const useNotifications = () => {
 
   const fetchNotifications = async (reset = false) => {
     if (reset) {
-      offset.value = 0;
+      listGeneration.value++;
       notifications.value = [];
       hasMore.value = true;
     }
 
+    const generation = listGeneration.value;
     const data = await $authFetch<UserNotification[]>(
-      buildListUrl(offset.value),
+      buildListUrl(notifications.value.length),
     );
 
-    if (data) {
-      notifications.value = [...notifications.value, ...data];
-      offset.value += data.length;
+    if (data && generation === listGeneration.value) {
+      const listed = new Set(notifications.value.map((n) => n._id));
+      notifications.value = [
+        ...notifications.value,
+        ...data.filter((n) => !listed.has(n._id)),
+      ];
       hasMore.value = data.length === NOTIFICATIONS_PAGE_SIZE;
     }
   };
