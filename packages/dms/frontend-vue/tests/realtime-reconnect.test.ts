@@ -335,6 +335,38 @@ function registerRealtimeRequestRecoveryTests() {
     await settle();
     expect(api.sessionId.value).toBe("session-1");
   });
+
+  it("tells a new reader of a topic who took and left its rows since the snapshot", async () => {
+    const topic = "tableview:presence:/api/orders";
+    const editor = (id: string) => ({
+      rowId: `order-${id}`,
+      actor: { id },
+      sessionId: `tab-${id}`,
+      since: 1,
+    });
+    const api = await loadApi();
+    await settle();
+    server.send("session-1", "snapshot", {
+      topic,
+      entries: [{ ...editor("ada"), topic, instanceId: "instance" }],
+    });
+    for (const [type, payload] of [
+      ["released", editor("ada")],
+      ["acquired", editor("bob")],
+    ] as const) {
+      server.send("session-1", topic, { topic, type, payload, ts: 1 });
+    }
+    await settle();
+
+    const read = vi.fn();
+    api.subscribe(topic, read);
+    await settle();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith({
+      topic,
+      entries: [expect.objectContaining({ rowId: "order-bob" })],
+    });
+  });
 }
 
 function registerRealtimeAuthRefreshTests() {

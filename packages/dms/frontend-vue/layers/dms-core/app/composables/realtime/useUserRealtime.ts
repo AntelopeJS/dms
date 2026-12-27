@@ -12,14 +12,14 @@ import {
   type RealtimeFeeds,
 } from "../../build/utils/realtimeFeeds";
 import { HTTP_UNAUTHORIZED } from "../../utils/http-status";
-import {
-  isNumber,
-  isObject,
-  isString,
-  isUndefined,
-} from "../../utils/type-check";
+import { isObject, isString, isUndefined } from "../../utils/type-check";
 import { isJsonObject, type JsonObject } from "../../build/utils/json";
 import { isRecord } from "../../build/utils/record";
+import {
+  isPresenceEntry,
+  type PresenceEntry,
+  withPresence,
+} from "../../build/utils/presenceSnapshot";
 import {
   NO_SUBSCRIPTION,
   type PageSubscription,
@@ -60,14 +60,7 @@ export interface RealtimeEvent {
 
 export interface RealtimeSnapshotEvent {
   topic: string;
-  entries: Array<{
-    topic: string;
-    rowId: string;
-    actor: { id: string; displayName?: string; avatarUrl?: string };
-    sessionId: string;
-    instanceId: string;
-    since: number;
-  }>;
+  entries: PresenceEntry[];
 }
 
 export type RealtimeTopicHandler = (
@@ -154,23 +147,6 @@ const dispatchToHandlers = (
   for (const handler of handlers) handler(event);
 };
 
-const isOptionalString = (value: unknown): value is string | undefined =>
-  isUndefined(value) || isString(value);
-
-const isSnapshotEntry = (
-  value: unknown,
-): value is RealtimeSnapshotEvent["entries"][number] =>
-  isRecord(value) &&
-  isString(value.topic) &&
-  isString(value.rowId) &&
-  isRecord(value.actor) &&
-  isString(value.actor.id) &&
-  isOptionalString(value.actor.displayName) &&
-  isOptionalString(value.actor.avatarUrl) &&
-  isString(value.sessionId) &&
-  isString(value.instanceId) &&
-  isNumber(value.since);
-
 const isSnapshotEvent = (
   eventName: string,
   data: RealtimeFrameData,
@@ -179,7 +155,7 @@ const isSnapshotEvent = (
   isRecord(data) &&
   isString(data.topic) &&
   Array.isArray(data.entries) &&
-  data.entries.every(isSnapshotEntry);
+  data.entries.every(isPresenceEntry);
 
 const isRealtimeEvent = (
   data: RealtimeFrameData,
@@ -217,6 +193,11 @@ const handleEvent =
     }
     if (isRealtimeEvent(data)) {
       recordTopicEvent(data.topic);
+      const snapshot = state.snapshots.get(data.topic);
+      if (snapshot) {
+        const entries = withPresence(snapshot.entries, data);
+        state.snapshots.set(data.topic, { ...snapshot, entries });
+      }
       dispatchToHandlers(state, data.topic, data);
     }
   };
