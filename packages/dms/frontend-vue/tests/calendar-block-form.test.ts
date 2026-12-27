@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   CalendarField,
   CalendarSaveResponse,
@@ -110,6 +110,20 @@ describe("a click on an empty slot", () => {
       "dms.calendar.form.required",
     );
     expect(seen.posts).toHaveLength(0);
+  });
+});
+
+describe("New event on a day the view hides", () => {
+  it("starts at 09:00 on the next day shown; fails on a start on the hidden day, or back on the first day of the month's grid", async () => {
+    vi.setSystemTime(new Date("2026-10-31T08:00:00Z"));
+    const { el } = await mountCalendar(new CalendarRoute({ events: [] }), {
+      ...OPTIONS,
+      views: ["month"],
+      time: { hiddenDays: [0, 6] },
+    });
+    await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });
+    expect(shownIn(el, "start", 0)).toBe("2026-11-02");
+    expect(shownIn(el, "start", 1)).toBe("09:00");
   });
 });
 
