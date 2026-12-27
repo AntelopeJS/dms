@@ -128,8 +128,6 @@ const CELL_DISPLAYS: ReadonlyMap<string, CellDisplayClass> = new Map(
   ),
 );
 
-const PRICE_CONFIG = { unit: "minor" };
-
 /** A column built: what `TableView.fromSource` takes, or why it cannot be built. */
 type BuiltColumn =
   | { ok: true; column: TableViewSourceColumn }
@@ -189,14 +187,19 @@ function mappedColumn(
       ),
     );
   }
-  const written = displayValuesDataType(display);
-  const config =
-    written.config ??
-    (written.$dataType === "price" ? PRICE_CONFIG : undefined);
+  const drawn = displayValuesDataType(display);
+  const own = column.type === drawn.$dataType ? column.typeOptions : undefined;
+  const config = {
+    ...own,
+    ...drawn.config,
+    ...(display.kind === "price" &&
+      display.unit === undefined &&
+      own?.unit !== undefined && { unit: own.unit }),
+  };
   return withType(
     column,
     key,
-    createColumnType(written.$dataType, config),
+    createColumnType(drawn.$dataType, config),
     pointer,
   );
 }
