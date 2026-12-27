@@ -3,6 +3,7 @@ import {
   MODULE_CATEGORY_ALL,
   filterModules,
   moduleCategoryOptions,
+  summarizeModules,
 } from "../layers/dms-layout/app/entries/utils/modules-catalog";
 import {
   STORE_SCOPES,
@@ -17,6 +18,7 @@ import {
   storeOnlyModules,
   storeOpenTarget,
   toModuleStoreEntry,
+  updatableModuleIds,
   withStoreDetails,
 } from "../layers/dms-layout/app/entries/utils/module-store-catalog";
 import type { StoreListingEntry } from "../layers/dms-core/app/types/module-store";
@@ -306,6 +308,25 @@ function registerCatalogActionTests() {
       installedTileStatus({ ...module, status: "attention" }, undefined)
         .labelKey,
     ).toBe("modules.status.attention");
+  });
+
+  it("counts as updates the modules whose tile announces one", () => {
+    const store = [
+      storeEntry("media", { state: "active", updateAvailable: true }),
+      storeEntry("lang", { state: "disabled", updateAvailable: true }),
+      storeEntry("cms", { state: "active" }),
+    ];
+    const installed = storeOnlyModules(store, []);
+    const announced = installed.filter((module) => {
+      const entry = store.find(({ id }) => id === module.id);
+      return (
+        installedTileStatus(module, entry).labelKey === "modules.status.update"
+      );
+    });
+    expect(announced).toHaveLength(1);
+    expect(summarizeModules(installed, updatableModuleIds(store)).updates).toBe(
+      1,
+    );
   });
 
   it("lists the installed modules that register nothing among the installed", () => {
