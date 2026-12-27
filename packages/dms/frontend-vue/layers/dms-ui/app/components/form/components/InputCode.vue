@@ -112,10 +112,20 @@ function renderIcon(icon: string): HTMLElement {
   return element;
 }
 
+let isSettingValue = false;
+
 function onChange(text: string): void {
-  model.value = text;
   checkSyntax(text);
+  if (isSettingValue) return;
+  model.value = text;
   emitFormInput();
+}
+
+/** Shows a value the form sets, which nobody typed: it is not sent back. */
+function showValue(value: string | null | undefined): void {
+  isSettingValue = true;
+  editor?.setValue(value ?? "");
+  isSettingValue = false;
 }
 
 onMounted(async () => {
@@ -141,7 +151,7 @@ onMounted(async () => {
   isReady.value = true;
 });
 
-watch(model, (value) => editor?.setValue(value ?? ""));
+watch(model, showValue);
 watch(
   () => props.disabled,
   (disabled) => editor?.setReadOnly(!!disabled),
