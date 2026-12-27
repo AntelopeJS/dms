@@ -1,4 +1,5 @@
 export * from "./advanced/page";
+export * from "./ai-blocks";
 export * from "./api";
 export * from "./card-kpi/page";
 export * from "./circular/page";

@@ -7,6 +7,7 @@ import {
   DATASET_SESSION_ROW_CAP,
   DATASETS_EVICTED_MESSAGE,
   DATASETS_REVOKED_MESSAGE,
+  PERIOD_QUERY_KEYS,
   STRICT_COMPUTE_ANSWER_MS,
   STRICT_COMPUTE_NOTES,
   STRICT_LOAD_NOTES,
@@ -63,16 +64,24 @@ export type DataAnswer =
   | LoadAnswer
   | ComputeAnswer;
 
+function describedBlock({ caption, block }: DataTable) {
+  if (block === undefined) return undefined;
+  return {
+    title: caption,
+    block: block.type,
+    description: block.description,
+    figures: block.figures,
+    defaultPeriod: block.period,
+    unreadable: block.refusal,
+  };
+}
+
 /** A table as data_describe_page lists it. */
-export function describedTable({
-  id,
-  searchable,
-  columns,
-  archive,
-  source,
-}: DataTable) {
+export function describedTable(table: DataTable) {
+  const { id, searchable, columns, archive, source } = table;
   return {
     id,
+    ...describedBlock(table),
     searchable,
     columns,
     hasArchive: archive !== undefined,
@@ -95,7 +104,13 @@ export interface RowsSelection {
   sortField?: string;
   sortDirection?: "asc" | "desc";
   archived?: "active" | "archived";
+  period?: RowsPeriod;
 }
+
+/** The period a block's figures are read over, as its page's selector would send it. */
+export type RowsPeriod = Partial<
+  Record<(typeof PERIOD_QUERY_KEYS)[number], string>
+>;
 
 /** What data_load is asked: the rows to load, the dataset's name and the most rows it may hold. */
 export interface LoadRequest extends RowsSelection {
@@ -151,6 +166,10 @@ export function rowsQuery(selection: RowsSelection): RowsQuery {
     if (selection.sortField !== undefined) {
       query.set("sortKey", selection.sortField);
       query.set("sortDirection", selection.sortDirection ?? "asc");
+    }
+    for (const key of PERIOD_QUERY_KEYS) {
+      const bound = selection.period?.[key];
+      if (bound !== undefined) query.set(key, bound);
     }
     for (const filter of selection.filters ?? []) {
       query.append(
