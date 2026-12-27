@@ -314,7 +314,7 @@ function bareNamespace(
 }
 
 class TailwindReader {
-  readonly #aliases: Declared[] = [];
+  readonly #aliases = new Map<string, Declared>();
 
   constructor(
     readonly collector: Collector,
@@ -325,6 +325,7 @@ class TailwindReader {
   read(each: Declared): void {
     const { prop, value } = each.declaration;
     const source = sourceName(each);
+    const key = `${each.context} ${prop}`;
     const bare = bareNamespace(each, this.withMembers);
     if (bare !== undefined) {
       this.collector.skip(
@@ -352,7 +353,7 @@ class TailwindReader {
           "binding",
           `binds a Tailwind utility to ${value.trim()}: the DMS binds its own utilities`,
         );
-      else this.#aliases.push(each);
+      else this.#aliases.set(key, each);
       return;
     }
     const read = readValue(prop, value);
@@ -360,6 +361,7 @@ class TailwindReader {
       this.collector.skip(source, undefined, read.kind, read.reason);
       return;
     }
+    this.#aliases.delete(key);
     const radius = this.vocabulary === "shadcn" && prop === SHADCN_RADIUS;
     this.collector.literal(
       prop,
@@ -373,7 +375,7 @@ class TailwindReader {
   }
 
   linkAliases(): void {
-    for (const each of this.#aliases) {
+    for (const each of this.#aliases.values()) {
       const { prop, value } = each.declaration;
       const target = ALIAS.exec(value.trim())?.[1] ?? "";
       if (this.collector.has(target))

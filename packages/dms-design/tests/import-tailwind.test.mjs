@@ -390,3 +390,20 @@ await test("a font stack that reads a variable is a formula and no family; an im
     [["--font-sans", "formula"]],
   );
 });
+
+/** @param {string} css */
+const placedFrom = (css) => {
+  const proposal = importTailwind(css);
+  return { proposal, files: applyImport(proposal) };
+};
+
+await test("the last declaration of a variable wins, a reference or a value; an import that links the references after the values gives #111111 for both and fails it", () => {
+  const a = "--color-a-500: #111111;";
+  for (const [b, expected] of [
+    ["--color-b-500: var(--color-a-500); --color-b-500: #222222;", "#222222"],
+    ["--color-b-500: #222222; --color-b-500: var(--color-a-500);", "#111111"],
+  ]) {
+    const { files } = placedFrom(`@theme { ${a} ${b} }`);
+    assert.equal(cssAt(files, "light", "color.b.500"), expected);
+  }
+});
