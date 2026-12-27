@@ -296,6 +296,8 @@ export interface MapResourcesPreview {
  * punctuation is refused: both would take the same folder and route.
  *
  * The pages go in the category `pages.<connection>`, which the call creates when it is missing.
+ * When the connection's name cannot name a category, or another module declares that category, a
+ * relation that needs a new page and sends no `category` is refused.
  * The module's `package.json` records the connection and the `excluded` relations. The write routes
  * of each controller answer 403 while dms-database reports `read` access for the connection.
  */

@@ -10,6 +10,10 @@ import type { DisplayDefaults } from "./display-defaults";
 import { MappingRefusal, refuse } from "./mapping-refusal";
 import { RoutesOf } from "./mapped-routes";
 import {
+  connectionCategoryRefusal,
+  existingPages,
+} from "./map-resources-pages";
+import {
   dependents,
   raiseFlags,
   readableLabel,
@@ -123,6 +127,7 @@ type MappedDefaults = Extract<DisplayDefaults, { kind: "mapped" }>;
 /** What planning one relation reads and adds to. */
 interface PlanContext {
   targets: Map<string, BatchTarget>;
+  connection: string;
   module: string;
   srcRoot: string;
   defaults: ReadonlyMap<string, DisplayDefaults>;
@@ -168,6 +173,20 @@ function heldOptions(
   return resource.tabs || current?.tabs
     ? options
     : { ...options, tabs, tabsFrom };
+}
+
+/** Refuses a relation whose TableView needs a new page that the connection's category cannot hold. */
+function refusePagelessTable(
+  resource: PlannedResource,
+  { connection, module }: PlanContext,
+): void {
+  if (!resource.tableView || resource.page.category !== undefined) {
+    return;
+  }
+  const refusal = connectionCategoryRefusal(connection, module);
+  if (refusal && !existingPages(`pages.${connection}`, [resource]).size) {
+    refuse(refusal);
+  }
 }
 
 function planResource(
@@ -223,7 +242,7 @@ function planResource(
     },
     warnings,
   );
-  return {
+  const planned: PlannedResource = {
     relation: target.resource.relation,
     description,
     names: target.names,
@@ -247,6 +266,8 @@ function planResource(
     clearTabs:
       (target.resource.tabs === null || dropped) && current?.tabs !== undefined,
   };
+  refusePagelessTable(planned, context);
+  return planned;
 }
 
 /**
@@ -280,6 +301,7 @@ export function planMapping(
         resource.relation,
         planResource(target, {
           targets,
+          connection: input.connection,
           module: input.module,
           srcRoot,
           defaults,
