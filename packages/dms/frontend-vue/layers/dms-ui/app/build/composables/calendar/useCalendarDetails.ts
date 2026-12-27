@@ -291,16 +291,20 @@ function useDetailsSave(ctx: CalendarContext, setup: CalendarDetailsSaveSetup) {
     if (Object.keys(errors.value).length > 0) return false;
     const patch = buildPatch(fields.value, saved, timeZone.value);
     const target = occurrence.value;
+    const opened = ctx.details.value;
+    const isReplaced = () =>
+      ctx.details.value !== null && ctx.details.value !== opened;
     const change = await changeOf(patch, target);
     if (change === null) return false;
     saving.value = true;
     try {
       if (change && !(await ctx.apply(change, target ?? undefined))) {
         const refusal = ctx.lastRefusal.value;
-        if (refusal)
+        if (refusal && !isReplaced())
           rememberRefusal({ message: refusal.message, field: refusal.field });
         return false;
       }
+      if (isReplaced()) return true;
       clearCalendarDraft(ctx);
       ctx.closeDetails();
       showSavedDay(patch);
