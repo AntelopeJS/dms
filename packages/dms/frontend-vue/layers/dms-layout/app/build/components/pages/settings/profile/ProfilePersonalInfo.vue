@@ -9,6 +9,7 @@ import { SECURITY_PAGE_PATH } from "../../../../composables/settings/security/us
 import ProfileAvatar from "./ProfileAvatar.vue";
 import { useFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { REQUIRED_MESSAGE } from "#dms-core/app/composables/useFormValidation";
+import { detach } from "#dms-ui/app/entries/composables/detach";
 import { useUnsavedChanges } from "#dms-ui/app/composables/unsaved-changes/useUnsavedChanges";
 
 interface AvatarValue {
@@ -118,6 +119,17 @@ function applyProfile(answer: ProfileResponse): void {
   pickedAvatarUrl.value = null;
 }
 
+/** Shows what the server holds, except in the fields the user has edited. */
+function receiveProfile(answer: ProfileResponse): void {
+  const isNameEdited = name.value !== savedName.value;
+  const isAvatarEdited = isAvatarChanged.value;
+  saved.value = answer;
+  if (!isNameEdited) name.value = answer.name ?? "";
+  if (!isAvatarEdited) avatar.value = answer.avatar ?? null;
+}
+
+watch(profile.data, (answer) => answer && receiveProfile(answer));
+
 function pickFile(): void {
   avatarDialog.open();
 }
@@ -166,9 +178,14 @@ async function save(): Promise<void> {
   try {
     const answer = await $authFetch<ProfileResponse>(props.endpoint, {
       method: "POST",
-      body: { name: name.value.trim(), avatar: avatar.value },
+      body: {
+        name: name.value.trim(),
+        avatar: isAvatarChanged.value ? avatar.value : undefined,
+      },
     });
     applyProfile(answer);
+    profile.data.value = answer;
+    if (profile.pending.value) detach(profile.refresh());
     toast.add({ title: t("page.settings.profile.saved"), color: "success" });
     await refreshSession();
   } catch (error) {
