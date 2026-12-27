@@ -1,5 +1,8 @@
+import { HTTPResult } from "@antelopejs/interface-api";
 import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
 import { recordHookEvent } from "./log";
+
+const HTTP_FORBIDDEN = 403;
 
 /** An invitation to an address of this domain is vetoed by the hook below. */
 export const BLOCKED_INVITE_DOMAIN = "@blocked.test";
@@ -13,14 +16,16 @@ RegisterHook(Hook.DATABASE_INITIALIZED, () =>
 );
 
 RegisterHook(Hook.INVITE_BEING_CREATED, ({ email }) => {
-  if (!email.endsWith(BLOCKED_INVITE_DOMAIN)) return undefined;
+  if (!email.trim().toLowerCase().endsWith(BLOCKED_INVITE_DOMAIN)) {
+    return undefined;
+  }
   recordHookEvent({
     icon: "i-ph-prohibit",
     tone: "error",
     title: Hook.INVITE_BEING_CREATED,
     detail: `Vetoed the invitation of ${email}`,
   });
-  throw new Error(`Invitations to ${BLOCKED_INVITE_DOMAIN} are blocked`);
+  throw new HTTPResult(HTTP_FORBIDDEN, "$demo.pages.hooks.blocked");
 });
 
 RegisterHook(Hook.INVITE_CREATED, ({ email, roleIds }) =>
