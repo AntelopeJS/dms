@@ -116,7 +116,7 @@ await test("the key reads the VITE_ and NODE_ENV variables the run recorded, not
   );
 });
 
-await test("a source holding a URL or a placeholder is keyed as written; only the setup's registries leave the run's values out", (t) => {
+await test("a source holding a URL or a placeholder is keyed as written; only the setup's registries leave the run's URL out", (t) => {
   const { frontend, prepare } = fixture(t);
   let runs = 0;
   /**
@@ -168,11 +168,11 @@ await test("a source holding a URL or a placeholder is keyed as written; only th
   );
   /** @param {string} workspace */
   const sibling = (workspace) =>
-    JSON.stringify({ root: `${dirname(workspace)}-old` });
+    JSON.stringify({ root: `${dirname(dirname(workspace))}-old` });
   assert.notEqual(
     keyed(1001, (workspace) => ({ [registry]: sibling(workspace) })),
     keyed(1001, (workspace) => ({ [registry]: sibling(workspace) })),
-    "a folder whose name extends the project's reads as a path under it",
+    "a folder whose name extends the run's reads as a path under it",
   );
 });
 

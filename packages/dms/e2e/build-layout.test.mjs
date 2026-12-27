@@ -58,6 +58,7 @@ function fixture(t) {
     const webUrl = `http://127.0.0.1:${port}`;
     /** @type {Parameters<typeof layOutFrontendBuild>[0]} */
     const state = {
+      dir: runDir,
       environment: "docs",
       extraEnv: {},
       webUrl,
