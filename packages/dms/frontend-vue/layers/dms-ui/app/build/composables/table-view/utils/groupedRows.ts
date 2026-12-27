@@ -129,7 +129,11 @@ export interface DateGroupLabels {
   weekOf: (date: string) => string;
 }
 
-const keyDate = (key: string): Date => new Date(`${key}T12:00:00Z`);
+/** A moment of the day `key` names, in the reader's time zone. */
+const keyDate = (key: string): Date => {
+  const noon = new Date(`${key}T12:00:00Z`);
+  return regionalDayKey(noon) === key ? noon : new Date(`${key}T00:00:00Z`);
+};
 
 /** Heading of a day or week group: "Today · Sep 29", "Week of Sep 22". */
 export function dateGroupLabel(

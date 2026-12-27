@@ -25,6 +25,7 @@ import {
   pickedTableSorting,
   rowGroupKey,
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/groupedRows";
+import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import type { TableViewColumn } from "../layers/dms-ui/app/composables/table-view/types";
 import { tableViewColumn } from "./fixtures/tableViewColumn";
 import { defined } from "./helpers/defined";
@@ -38,6 +39,8 @@ const local = (day: number, hour: number) =>
   new Date(2026, 8, day, hour, 30).toISOString();
 
 describe("grouped rows", () => {
+  afterEach(() => setRegionalPreferencesSource(() => ({})));
+
   it("files a row under its value, a relation under its id", () => {
     expect(rowGroupKey("open", "value", "en-GB")).toBe("open");
     expect(rowGroupKey(true, "value", "en-GB")).toBe("true");
@@ -68,6 +71,22 @@ describe("grouped rows", () => {
       "Week of 21 Sept",
     );
   });
+
+  it.each(["America/Los_Angeles", "Pacific/Auckland", "Pacific/Kiritimati"])(
+    "names the reader's own day and week in %s (fails when a heading reads the day after)",
+    (timeZone) => {
+      setRegionalPreferencesSource(() => ({ timeZone }));
+      const now = new Date("2026-07-15T20:00:00Z");
+      const day = rowGroupKey(now.toISOString(), "day", "en-GB");
+      expect(dateGroupLabel(day, "day", "en-GB", LABELS, now)).toBe(
+        `Today · ${Number(day.slice(-2))} Jul`,
+      );
+      const week = rowGroupKey(now.toISOString(), "week", "en-GB");
+      expect(dateGroupLabel(week, "week", "en-GB", LABELS, now)).toBe(
+        "Week of 13 Jul",
+      );
+    },
+  );
 
   it("filters a group's rows for its count", () => {
     expect(groupFilter("status", "open", "value")).toEqual({
