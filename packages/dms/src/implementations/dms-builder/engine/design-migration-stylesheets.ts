@@ -27,6 +27,7 @@ import {
   type PlacedToken,
   type RootDeclaration,
   rootContext,
+  TAKEN_PATH,
   type VariableBase,
   type VariableOutcome,
   variableOutcome,
@@ -345,15 +346,14 @@ export function migrateStylesheets(
     if (
       outcome.kind === "moved" &&
       !outcome.tokens.every((token) =>
-        hasRoomFor(tokens[token.file], token.path),
+        TOKEN_FILES.every((file) => hasRoomFor(tokens[file], token.path)),
       )
     ) {
       kept.push(
         ...outcome.declarations.map((declaration) => ({
           from: declaration.file,
           what: `${declaration.selector} { ${declaration.variable} }`,
-          reason:
-            "its token path is taken by a group or a token of another variable",
+          reason: TAKEN_PATH,
         })),
       );
       continue;

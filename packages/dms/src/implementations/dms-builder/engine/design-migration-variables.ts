@@ -85,6 +85,9 @@ interface FormulaCopy {
   readonly roles: ReadonlySet<Role>;
 }
 
+export const TAKEN_PATH =
+  "its token path is taken by a group or a token of another variable";
+
 export type VariableOutcome =
   | {
       readonly kind: "moved";
@@ -241,6 +244,14 @@ function literalFiles(
   return files;
 }
 
+/** Whether a token at `path` would hold, or stand under, a token the design has. */
+function collides(path: string, base: VariableBase): boolean {
+  return [...base.tokens.values()].some(
+    (token) =>
+      token.path.startsWith(`${path}.`) || path.startsWith(`${token.path}.`),
+  );
+}
+
 /** Where the token of the variable goes, or why the design cannot hold one. */
 function placeOf(
   variable: string,
@@ -255,7 +266,7 @@ function placeOf(
         "no token can have its name: it holds more than letters, digits, - and _, or nothing after its dash",
     };
   }
-  return { path };
+  return collides(path, base) ? { reason: TAKEN_PATH } : { path };
 }
 
 function isLength(reading: ValueReading): boolean {
