@@ -192,23 +192,29 @@ describe("what stops it before anything is written", () => {
     expect(builder.to("POST", "/database/project")).toEqual([]);
   });
 
-  it("refuses a second engine, since a project holds one, before it checks anything (fails on a connection to MongoDB beside one to PostgreSQL)", async () => {
-    const { builder, flow } = start({
-      connections: [{ id: "erp", engine: "mongodb" }],
-    });
+  it.each([
+    ["mongodb", "mongodb"],
+    ["mariadb", "mysql"],
+  ])(
+    "refuses a second engine beside %s, since a project holds one, before it checks anything (fails on a connection to PostgreSQL written beside it)",
+    async (listed, existing) => {
+      const { builder, flow } = start({
+        connections: [{ id: "erp", engine: listed }],
+      });
 
-    await flow.connect("postgres", URL_TYPED);
+      await flow.connect("postgres", URL_TYPED);
 
-    expect(flow.phase.value).toEqual({
-      kind: "failed",
-      failure: {
-        kind: "other-engine",
-        existing: "mongodb",
-        requested: "postgres",
-      },
-    });
-    expect(builder.to("POST", "/database/connections/check")).toEqual([]);
-  });
+      expect(flow.phase.value).toEqual({
+        kind: "failed",
+        failure: {
+          kind: "other-engine",
+          existing,
+          requested: "postgres",
+        },
+      });
+      expect(builder.to("POST", "/database/connections/check")).toEqual([]);
+    },
+  );
 
   it("stops on an engine the project has no driver for (fails on a write with no driver package to name)", async () => {
     const { builder, flow } = start({ project: { drivers: {} } });
