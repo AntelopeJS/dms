@@ -96,6 +96,14 @@ const legendDotClass = (color?: string) =>
   toneTextClass(color) || "text-dimmed";
 
 const accumulation = computed(() => tableSharedData.value?.accumulation);
+/**
+ * The rows last listed, which a refused page (none shown) leaves as it was.
+ * It keys the sentinel: a new element gets a new visibility report, so a
+ * footer still on screen after a page loads the next one.
+ */
+const lastShownCount = computed<number>(
+  (previous) => accumulation.value?.shown || (previous ?? 0),
+);
 const sentinel = useTemplateRef<HTMLElement>("sentinel");
 useIntersectionObserver(sentinel, ([entry]) => {
   const growing = accumulation.value;
@@ -251,6 +259,7 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
       />
       <div
         v-else-if="accumulation.mode === 'infinite' && accumulation.hasMore"
+        :key="lastShownCount"
         ref="sentinel"
         :class="uiTablePagination.actions()"
       >
