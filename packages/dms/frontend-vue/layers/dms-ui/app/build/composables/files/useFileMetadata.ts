@@ -49,7 +49,8 @@ const isExpired = (metadata: FileMetadata): boolean =>
  * value, an upload) is read in the browser. While a component shows a file,
  * its URL is read again before it expires, and a failed read that may heal
  * (network, 5xx, rate limiting) is retried with a growing delay; a refused or
- * missing file (another 4xx) is not.
+ * missing file (another 4xx) is not. A refresh of the page reads again only
+ * the files without a usable URL.
  *
  * `lastRead` answers the last metadata read, its URL possibly expired;
  * `metadata` answers only one still usable. `resolve(key, true)` reads it
@@ -120,6 +121,11 @@ export function useFileMetadata(storage?: string) {
               : undefined,
             signal,
           }),
+        {
+          get refreshOnPageRefresh() {
+            return metadata(key) === undefined;
+          },
+        },
       );
     const result = scope.run(() => {
       const started =

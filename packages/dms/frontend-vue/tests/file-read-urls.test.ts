@@ -24,6 +24,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   browserRuntime,
+  engine,
   hydrate,
   mountInBrowser,
   serverRender,
@@ -119,6 +120,7 @@ describe("file read URLs in the browser", () => {
     browserRuntime();
   });
   registerFileUrlRefreshTests();
+  registerPageRefreshTests();
   registerDeferredFileUrlTests();
 
   it("leaves the server alone when the browser's clock is ahead of every expiry (fails when an expired answer is read again at once)", async () => {
@@ -259,6 +261,61 @@ function registerFileUrlRefreshTests() {
     await vi.advanceTimersByTimeAsync(60000);
     expect(authFetch).toHaveBeenCalledTimes(1);
     expect(urls.getUrl(RESOURCE_KEY)).toBeUndefined();
+    scope.stop();
+  });
+}
+
+function registerPageRefreshTests() {
+  const link = (name: string) => ({
+    url: `https://example.test/${name}`,
+    expiresAt: Date.now() + URL_TTL_MS,
+  });
+
+  it("keeps a link that still works through the page's refreshes, and renews it before it expires (fails when each refresh of the page signs every file on screen again)", async () => {
+    authFetch.mockImplementation(() =>
+      Promise.resolve(link(`read-${metadataCalls().length}`)),
+    );
+    const scope = effectScope();
+    const urls = defined(scope.run(() => useFileReadUrls()));
+    await urls.resolve(RESOURCE_KEY);
+
+    await engine.refreshDmsPageData();
+    await engine.refreshDmsPageData();
+    expect(metadataCalls()).toHaveLength(1);
+    expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/read-1");
+
+    await vi.advanceTimersByTimeAsync(URL_TTL_MS - 5000);
+    expect(metadataCalls()).toHaveLength(2);
+    expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/read-2");
+    scope.stop();
+  });
+
+  it("reads a refused file again on a page refresh (fails when no refresh of the page reads a file, which leaves it hidden once access is granted)", async () => {
+    authFetch.mockRejectedValueOnce(
+      Object.assign(new Error("Forbidden"), { statusCode: 403 }),
+    );
+    const scope = effectScope();
+    const urls = defined(scope.run(() => useFileReadUrls()));
+    await urls.resolve(RESOURCE_KEY).catch(() => {});
+    expect(urls.getUrl(RESOURCE_KEY)).toBeUndefined();
+
+    authFetch.mockResolvedValue(link("granted"));
+    await engine.refreshDmsPageData();
+    expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/granted");
+    scope.stop();
+  });
+
+  it("reads a link that expired while the computer slept again on a page refresh (fails when only a refused file follows the page)", async () => {
+    authFetch.mockResolvedValueOnce(link("before-sleep"));
+    const scope = effectScope();
+    const urls = defined(scope.run(() => useFileReadUrls()));
+    await urls.resolve(RESOURCE_KEY);
+    vi.setSystemTime(Date.now() + URL_TTL_MS * 2);
+    expect(urls.getUrl(RESOURCE_KEY)).toBeUndefined();
+
+    authFetch.mockResolvedValue(link("after-sleep"));
+    await engine.refreshDmsPageData();
+    expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/after-sleep");
     scope.stop();
   });
 }
