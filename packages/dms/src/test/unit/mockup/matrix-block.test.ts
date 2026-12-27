@@ -35,7 +35,7 @@ function specOf(options: JsonObject): Json {
         id: "home",
         title: "Home",
         description: "Stock",
-        fixtures: { rows: ROWS },
+        fixtures: { rows: ROWS, one: { store: "Lyon" } },
         tree: [
           {
             type: "Matrix",
@@ -104,6 +104,12 @@ describe("[unit] mockup Matrix", () => {
     const matrix = matrixOf(compiled);
     expect(matrix.saveUrl).to.equal(`${ROWS_URL}/save`);
     expect(matrix.saveMode).to.equal("staged");
+  });
+
+  it("refuses a saveUrl whose fixture is no rows, at saveUrl (fails when the grid builds and every save answers 404)", () => {
+    expect(
+      compile({ saveUrl: "fixture:one" }).issues.map(({ path }) => path),
+    ).to.deep.equal(["/pages/0/tree/0/options/saveUrl"]);
   });
 
   it("opens the page a tab's `to` names and refuses one the spec lacks, as a table does (fails when the grid keeps page:<id>, which no click follows)", () => {
