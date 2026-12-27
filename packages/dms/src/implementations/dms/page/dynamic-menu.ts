@@ -212,7 +212,23 @@ export async function resolveProviderNodes(
     tenantId,
     selectEntryContext(parent, context).permissions,
   );
-  return buildDynamicNodes(provider, items, context);
+  try {
+    return await buildDynamicNodes(provider, items, context);
+  } catch (error) {
+    warnFailedResolver(provider, String(error));
+    return [];
+  }
+}
+
+function warnFailedResolver(
+  provider: DynamicMenuProviderInfo,
+  reason: string,
+): void {
+  warnOnceFor(
+    provider,
+    "resolver-failed",
+    `[dms] dynamic menu provider of category "${provider.categoryFullId}" failed: ${reason}`,
+  );
 }
 
 export async function runDynamicMenuResolver(
@@ -227,11 +243,7 @@ export async function runDynamicMenuResolver(
       `category "${provider.categoryFullId}"`,
     );
   } catch (error) {
-    warnOnceFor(
-      provider,
-      "resolver-failed",
-      `[dms] dynamic menu provider of category "${provider.categoryFullId}" failed: ${String(error)}`,
-    );
+    warnFailedResolver(provider, String(error));
     return [];
   }
 }

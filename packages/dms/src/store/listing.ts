@@ -1,5 +1,5 @@
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
-import { satisfies, valid, validRange } from "semver";
+import { gtr, valid, validRange } from "semver";
 import { frontendModuleNamesUnder } from "./internal/frontend/frontend-modules";
 import {
   type FrontendAcknowledgement,
@@ -151,8 +151,8 @@ function resolveFrontend(sources: EntrySources): StoreFrontendState {
 }
 
 /**
- * Whether the latest release falls outside the declared range: within it,
- * the next start picks it up by itself; outside, the range has to move.
+ * Whether the latest release is newer than the declared range: within it,
+ * the next start picks it up by itself; above it, the range has to move.
  */
 function isRangeBehind(
   latest: string | undefined,
@@ -160,7 +160,7 @@ function isRangeBehind(
 ): boolean {
   if (!latest || !range || !valid(latest)) return false;
   const declared = validRange(range);
-  return declared !== null && !satisfies(latest, declared);
+  return declared !== null && gtr(latest, declared);
 }
 
 /**

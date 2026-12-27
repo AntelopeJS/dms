@@ -4,27 +4,42 @@ import type {
   QuickActionTarget,
 } from "@antelopejs/interface-dms/quick-actions";
 
-const categoryRegistry = new Map<string, QuickActionCategoryInfo>();
-const actionRegistry = new Map<string, QuickActionInfo>();
+/** The registrations of each id, the first of which is served: the next takes over once its module unloads. */
+type Registry<T> = Map<string, T[]>;
+
+const categoryRegistry: Registry<QuickActionCategoryInfo> = new Map();
+const actionRegistry: Registry<QuickActionInfo> = new Map();
+
+function addTo<T>(registry: Registry<T>, id: string, info: T): void {
+  registry.set(id, [...(registry.get(id) ?? []), info]);
+}
+
+function removeFrom<T>(registry: Registry<T>, id: string, info: T): void {
+  const registered = registry.get(id) ?? [];
+  const left = registered.toSpliced(Math.max(registered.indexOf(info), 0), 1);
+  if (left.length > 0) registry.set(id, left);
+  else registry.delete(id);
+}
 
 /** The quick action a button's target names: by `category:id`, or by its bare id when no other category uses it. */
 export function registeredQuickAction(
   key: string,
 ): QuickActionInfo | undefined {
   return (
-    actionRegistry.get(key) ??
-    [...actionRegistry.values()].find(({ id }) => id === key)
+    actionRegistry.get(key)?.[0] ??
+    [...actionRegistry.values()]
+      .map(([info]) => info)
+      .find(({ id }) => id === key)
   );
 }
 
 export namespace internal {
   export const RegisterQuickActionCategory = {
     register: (info: QuickActionCategoryInfo) => {
-      if (categoryRegistry.has(info.id)) return;
-      categoryRegistry.set(info.id, info);
+      addTo(categoryRegistry, info.id, info);
     },
     unregister: (info: QuickActionCategoryInfo) => {
-      categoryRegistry.delete(info.id);
+      removeFrom(categoryRegistry, info.id, info);
     },
   };
 
@@ -35,12 +50,10 @@ export namespace internal {
           `QuickAction category "${info.category.id}" is not registered. Register the category before its actions.`,
         );
       }
-      const fullId = `${info.category.id}:${info.id}`;
-      if (actionRegistry.has(fullId)) return;
-      actionRegistry.set(fullId, info);
+      addTo(actionRegistry, `${info.category.id}:${info.id}`, info);
     },
     unregister: (info: QuickActionInfo) => {
-      actionRegistry.delete(`${info.category.id}:${info.id}`);
+      removeFrom(actionRegistry, `${info.category.id}:${info.id}`, info);
     },
   };
 }
@@ -87,7 +100,7 @@ export async function getQuickActionsForUser(
   const actions: Record<string, QuickActionSerialized> = {};
   const usedCategories = new Set<string>();
 
-  for (const [fullId, info] of actionRegistry) {
+  for (const [fullId, [info]] of actionRegistry) {
     const target = await resolveTarget(info.target);
     if (!target) continue;
     actions[fullId] = { ...info, target };
@@ -95,7 +108,7 @@ export async function getQuickActionsForUser(
   }
 
   const categories: Record<string, QuickActionCategoryInfo> = {};
-  for (const [id, info] of categoryRegistry) {
+  for (const [id, [info]] of categoryRegistry) {
     if (usedCategories.has(id)) {
       categories[id] = info;
     }

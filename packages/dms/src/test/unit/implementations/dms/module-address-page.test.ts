@@ -27,8 +27,15 @@ const OWNER = userFixture({ _id: "module-address-owner", owner: true });
 const LANDING_MODULE = "module-address-landing";
 const ORDERED_MODULE = "module-address-ordered";
 
-function modulePage(module: string, id: string, order: number) {
-  return PageController(id, { displayName: id, module, order });
+const RECORDS_MODULE = "module-address-records";
+
+function modulePage(
+  module: string,
+  id: string,
+  order: number,
+  options: { urlSlug?: string; hidden?: boolean } = {},
+) {
+  return PageController(id, { displayName: id, module, order, ...options });
 }
 
 async function servedSlug(path: string): Promise<string | undefined> {
@@ -74,7 +81,20 @@ describe("[unit] implementations/dms/page — a module's own address", () => {
       description: "Opens on its first page",
       icon: "i-ph-cube",
     });
+    RegisterModule({
+      id: RECORDS_MODULE,
+      title: "Records module",
+      description: "Holds a record page and a hidden page before its list",
+      icon: "i-ph-cube",
+    });
     cleanups.push(
+      await registerTestPage(
+        modulePage(RECORDS_MODULE, "record", 0, { urlSlug: "list/:id" }),
+      ),
+      await registerTestPage(
+        modulePage(RECORDS_MODULE, "wizard", 1, { hidden: true }),
+      ),
+      await registerTestPage(modulePage(RECORDS_MODULE, "list", 2)),
       await registerTestPage(modulePage(LANDING_MODULE, "logs", 0)),
       await registerTestPage(modulePage(LANDING_MODULE, "overview", 1)),
       await registerTestPage(modulePage(ORDERED_MODULE, "second", 2)),
@@ -96,6 +116,16 @@ describe("[unit] implementations/dms/page — a module's own address", () => {
     expect(await servedSlug(`/modules/${ORDERED_MODULE}/`)).to.equal(
       `/modules/${ORDERED_MODULE}/first`,
     );
+  });
+
+  it("opens on a page the menu shows, not on a record or a hidden page (fails when the lowest order alone decides)", async () => {
+    expect(await servedSlug(`/modules/${RECORDS_MODULE}`)).to.equal(
+      `/modules/${RECORDS_MODULE}/list`,
+    );
+  });
+
+  it("answers 404 for a name every object has (fails when it is looked up on the prototype)", async () => {
+    expect(await failureStatus("/modules/constructor")).to.equal(404);
   });
 
   it("still answers 404 for a module that is not registered", async () => {

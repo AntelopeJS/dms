@@ -116,9 +116,10 @@ export class RedisBroker implements RealtimeBroker {
   ) {}
 
   private async ensureInit(): Promise<void> {
-    if (!this.initPromise) {
-      this.initPromise = this.initialize();
-    }
+    this.initPromise ??= this.initialize().catch((error: unknown) => {
+      this.initPromise = undefined;
+      throw error;
+    });
     await this.initPromise;
   }
 
@@ -140,8 +141,14 @@ export class RedisBroker implements RealtimeBroker {
     this.subscriber.on("message", (_channel: string, message: string) =>
       this.dispatchMessage(message),
     );
-    await this.startReceiving(this.subscriber);
     const { subscriber } = this;
+    try {
+      await this.startReceiving(subscriber);
+    } catch (error) {
+      this.subscriber = undefined;
+      subscriber.disconnect();
+      throw error;
+    }
     subscriber.on("close", () => {
       this.isReceiving = false;
     });

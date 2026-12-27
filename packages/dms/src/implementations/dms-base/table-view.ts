@@ -53,7 +53,10 @@ import {
   fetchRowForGuard as fetchRowForGuardHelper,
   rowIdText,
 } from "../../db";
-import { minorPriceWriter } from "./table-view-export-money";
+import {
+  minorPriceCurrencyColumns,
+  minorPriceWriter,
+} from "./table-view-export-money";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 
@@ -93,6 +96,7 @@ async function processBatch({
     dbResult.map((entry) => {
       const stored = model.constructor.fromDatabase(entry);
       assert(stored, 500, "The database answered an empty row.");
+      Validation.Unlock(controller, controllerMetadata, stored);
       return Query.ReadProperties(controller, controllerMetadata, stored);
     }),
   );
@@ -188,6 +192,10 @@ export async function generateTableViewExport({
     ids,
   );
   const writePrices = await minorPriceWriter(controller, ctx, user);
+  const readFields = new Set([
+    ...headers,
+    ...minorPriceCurrencyColumns(controller).values(),
+  ]);
 
   const totalRecordsCount = await queryTotal.run();
 
@@ -201,7 +209,7 @@ export async function generateTableViewExport({
         limit: EXPORT_BATCH_SIZE,
         filters: mergedBy.filters,
         sortKey: mergedBy.sortKey,
-        pluck: listParams.noPluck ? undefined : selectedFields,
+        pluck: listParams.noPluck ? undefined : readFields,
         noForeign: true,
       },
     );

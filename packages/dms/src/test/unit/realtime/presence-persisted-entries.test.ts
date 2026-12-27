@@ -5,6 +5,7 @@ import {
   type KvStore,
   PresenceTracker,
 } from "../../../realtime";
+import { createKv } from "../../helpers/kv-store";
 
 const TOPIC = "presence-persisted:orders";
 const HASH = `dms:realtime:presence:${TOPIC}`;
@@ -16,33 +17,6 @@ const VALID = {
   sessionId: "session-1",
   instanceId: "instance-1",
   since: 1_700_000_000_000,
-};
-
-const createKv = (): KvStore => {
-  const hashes = new Map<string, Map<string, string>>();
-  const hashOf = (hash: string): Map<string, string> => {
-    const existing = hashes.get(hash);
-    if (existing) return existing;
-    const created = new Map<string, string>();
-    hashes.set(hash, created);
-    return created;
-  };
-  return {
-    hset: async (hash, field, value) => {
-      hashOf(hash).set(field, value);
-    },
-    hget: async (hash, field) => hashOf(hash).get(field),
-    hdel: async (hash, fields) => {
-      for (const field of fields) hashOf(hash).delete(field);
-    },
-    hgetall: async (hash) => Object.fromEntries(hashOf(hash)),
-    scan: async (pattern) =>
-      [...hashes.keys()].filter((key) =>
-        key.startsWith(pattern.replace("*", "")),
-      ),
-    setex: async () => {},
-    del: async () => {},
-  };
 };
 
 describe("[unit] realtime — persisted presence entries (catches a parser that checks only the routing and actor identifiers of a persisted record: it would return entries without `since` or with a mistyped optional field, though they do not satisfy `PresenceEntry`)", () => {
@@ -122,7 +96,7 @@ describe("[unit] realtime — persisted presence entries (catches a parser that 
     const { tracker, kv } = await seed({
       "row-1|session-1": JSON.stringify({ ...VALID, since: undefined }),
     });
-    await tracker.sweepStaleInstances(new Set(["instance-1"]));
+    await tracker.sweepStaleInstances(async () => new Set(["instance-1"]));
     expect(await kv.hgetall(HASH)).to.deep.equal({});
   });
 });

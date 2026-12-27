@@ -363,6 +363,35 @@ export class UserNotificationsModel extends BasicDataModel(
       .run();
   }
 
+  /**
+   * The copies other users hold of the user's shared notifications among
+   * `ids`, by user: reading one reads them all.
+   */
+  async copiesOfOthers(
+    userId: string,
+    ids: string[],
+  ): Promise<Map<string, string[]>> {
+    const copies = new Map<string, string[]>();
+    if (ids.length === 0) return copies;
+    const own = await this.table
+      .getAll(ids)
+      .filter((row) => row.key("isDismissed").ne(true))
+      .filter((row) => row.key("groupId").ne(null))
+      .pluck("groupId")
+      .run();
+    const groupIds = [...new Set(own.flatMap(({ groupId }) => groupId ?? []))];
+    if (groupIds.length === 0) return copies;
+    const rows = await this.table
+      .getAll(groupIds, "groupId")
+      .filter((row) => row.key("userId").ne(userId))
+      .filter((row) => row.key("isDismissed").ne(true))
+      .pluck("_id", "userId")
+      .run();
+    for (const row of rows)
+      copies.set(row.userId, [...(copies.get(row.userId) ?? []), row._id]);
+    return copies;
+  }
+
   async markSharedGroupAsRead(groupId: string): Promise<void> {
     await this.setSharedGroupReadState(groupId, true);
   }
@@ -463,11 +492,14 @@ export class UserNotificationsModel extends BasicDataModel(
     return this.table.get(id).update({ isDismissed: true }).run();
   }
 
-  /** Deletes every notification of a user, or only those `filter` keeps. */
+  /** Deletes every notification of a user, or only those `filter` keeps, and returns the ids of the visible ones. */
   async deleteAll(
     userId: string,
     filter: NotificationFeedFilter = {},
-  ): Promise<void> {
+  ): Promise<string[]> {
+    const deleted = await applyFeedFilter(this.visibleFeed(userId), filter)
+      .pluck("_id")
+      .run();
     await applyFeedFilter(this.table.getAll(userId, "userId"), filter)
       .filter((row) => row.key("isIdempotent").eq(true))
       .update({ isDismissed: true })
@@ -476,6 +508,7 @@ export class UserNotificationsModel extends BasicDataModel(
       .filter((row) => row.key("isIdempotent").ne(true))
       .delete()
       .run();
+    return deleted.map(({ _id }) => _id);
   }
 
   /**

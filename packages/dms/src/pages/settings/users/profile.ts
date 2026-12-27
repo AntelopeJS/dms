@@ -267,7 +267,7 @@ export class ProfileSettingsController extends PageController("profile", {
     return loadProfileAccess(this.user, getRequestTenantId(context));
   }
 
-  /** Everything the DMS keeps about the signed-in user, as a JSON file. */
+  /** The signed-in user's {@link AccountExport}, as a JSON file. */
   @Get("/account-export")
   async exportAccount(
     @AuthUserWithPermission(ProfileSettingsController.accountDataComponent)
