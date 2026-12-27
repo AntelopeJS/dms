@@ -5,6 +5,7 @@ import {
 } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   Hook,
   type HookHandler,
@@ -12,7 +13,7 @@ import {
   UnregisterHook,
 } from "@antelopejs/interface-dms/hooks";
 import { expect } from "chai";
-import { type UserErasure, UserErasureModel } from "../../db";
+import { AuditEventModel, type UserErasure, UserErasureModel } from "../../db";
 import { startUserErasures } from "../../hooks";
 import { accountDeletionSteps } from "../../pages/account";
 import { MemberBadgeModel } from "../attachment-host/member-visits";
@@ -21,7 +22,12 @@ import {
   type RegisteredUser,
   registerUser,
 } from "../helpers/auth";
-import { countRawDocuments, resetDatabase } from "../helpers/db";
+import {
+  countRawDocuments,
+  erasuresEnded,
+  rawFieldsNaming,
+  resetDatabase,
+} from "../helpers/db";
 import { captureErrors } from "../helpers/logging";
 
 const HTTP_OK = 200;
@@ -208,6 +214,38 @@ describe("[integration] a USER_DELETED handler that fails runs again", () => {
     );
     expect(givenUp).to.have.length(1);
     expect(givenUp[0]).to.include(old.userId).and.not.include(old.email);
+  });
+});
+
+describe("[integration] an address a deleted member had before", () => {
+  beforeEach(resetDatabase);
+
+  it("erases the address the member joined under from the audit trail too (fails when the invitations forget it before the trail is searched)", async () => {
+    const owner = await registerUser({ owner: true });
+    const joined = "joined-under@test.local";
+    const member = await registerUser({ email: joined });
+    const email = `moved-${member.userId}@test.local`;
+    await GetModel(UserModel).update(member.userId, { email });
+    await new AuditEventModel(DEFAULT_TENANT_ID).append({
+      tenantId: DEFAULT_TENANT_ID,
+      table: "contacts",
+      recordId: "contact-1",
+      action: "update",
+      changedFields: ["mail"],
+      before: { mail: joined },
+      after: { mail: email },
+      actor: { kind: "user", id: owner.userId, name: "Owner" },
+      origin: { surface: "dashboard" },
+    });
+
+    const deletion = await authorizedClient(member.accessToken).post(
+      ACCOUNT_DELETION,
+      { password: member.password, confirmation: email },
+    );
+    expect(deletion.status, JSON.stringify(deletion.data)).to.equal(HTTP_OK);
+    await erasuresEnded();
+
+    expect(await rawFieldsNaming([joined])).to.deep.equal([]);
   });
 });
 

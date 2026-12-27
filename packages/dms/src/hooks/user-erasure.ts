@@ -28,6 +28,7 @@ import {
   UserErasureModel,
 } from "../db";
 import { eraseFromAuditTrails } from "./audit-trail-erasure";
+import { addressesOf } from "./internal/invited-member";
 
 /** The member as `AuditEventModel.eraseActor` leaves an event of theirs. */
 const ERASED_MEMBER_SOURCE: AuditSource = {
@@ -340,8 +341,9 @@ async function workspacesOf(userId: string): Promise<string[]> {
 /**
  * Deletes the account `held` is for, from wherever a stop cut it. The row
  * holds every workspace the user leaves before they leave it, because the
- * memberships no longer tell afterwards, and the date of the deletion before
- * the account goes, because the email is free from then on.
+ * memberships no longer tell afterwards, the addresses they had, because the
+ * erasure of their invitations takes them out, and the date of the deletion
+ * before the account goes, because the email is free from then on.
  */
 async function deleteHeldAccount(
   held: HeldErasure,
@@ -358,6 +360,7 @@ async function deleteHeldAccount(
   await held.store({
     email: user.email,
     name: user.name,
+    knownAs: { emails: await addressesOf(user._id, user.email), names: [] },
     deletedAt: new Date(),
   });
   await GetModel(UserModel).delete(user._id);

@@ -15,6 +15,7 @@ import {
   MemberTokenModel,
   OAuthAuthorizationModel,
   type PendingErasureHook,
+  UserErasureModel,
 } from "../db";
 import { deleteUserExportsInTenant } from "../utils";
 import {
@@ -71,9 +72,10 @@ async function eraseNotificationsAndInvitations({
   email,
   deletedAt = new Date(),
 }: UserDeletedHookPayload): Promise<void> {
+  const stored = await GetModel(UserErasureModel).get(userId);
   const member = {
     userId,
-    emails: await addressesOf(userId, email),
+    emails: await addressesOf(userId, email, stored?.knownAs?.emails),
     deletedAt,
   };
   const searched = searchedTogether.delete(userId) && !email;
