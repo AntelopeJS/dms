@@ -211,4 +211,20 @@ describe("a rename beside other changes of the mockup", () => {
 
     expect(find("[data-dms-mockup-title-input]")).toBeNull();
   });
+
+  it("writes nothing when the field is left untouched after the title changed elsewhere (fails when the title it opened with is written back)", async () => {
+    const input = await open();
+    runtime.file.spec = { ...runtime.file.spec, title: "Sales hub" };
+    runtime.file.version += 1;
+    await viewer.publish(
+      "state",
+      mockupState({ revision: 2, title: "Sales hub" }),
+    );
+    await saved();
+
+    input.dispatchEvent(new FocusEvent("blur"));
+    await saved();
+
+    expect(runtime.file.spec.title).toBe("Sales hub");
+  });
 });

@@ -25,9 +25,11 @@ const isRefused = ref(false);
 const draft = ref("");
 const field = useTemplateRef<HTMLElement>("field");
 let isSettled = true;
+let opened = "";
 
 async function start(): Promise<void> {
-  draft.value = props.title;
+  opened = props.title;
+  draft.value = opened;
   isRefused.value = false;
   isSettled = false;
   isEditing.value = true;
@@ -44,7 +46,7 @@ function save(): void {
   if (isRefused.value) return;
   isSettled = true;
   isEditing.value = false;
-  if (next !== props.title) emit("rename", next);
+  if (next !== opened) emit("rename", next);
 }
 
 function cancel(): void {
