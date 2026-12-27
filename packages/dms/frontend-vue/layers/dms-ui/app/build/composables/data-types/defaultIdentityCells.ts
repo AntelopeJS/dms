@@ -133,6 +133,8 @@ interface PillsOptions {
   exclusive?: { field: string; label: string; icon?: string };
   /** Text drawn for an empty list. */
   emptyLabel?: string;
+  /** The column's own type options: a select's items name its values. */
+  typeOptions?: { items?: { value: unknown; label?: string }[] };
 }
 
 const PILL_SHRINK_CLASS = "min-w-12";
@@ -222,8 +224,11 @@ export function renderPills(value: CellValue, options: CellOptions, row: Row) {
     ]);
   }
   const items = Array.isArray(value) ? value : value == null ? [] : [value];
+  const itemLabel = (stored: CellValue) =>
+    opts.typeOptions?.items?.find((item) => item.value === stored)?.label ??
+    stored;
   const pills = pillsOf(
-    items,
+    items.map(itemLabel),
     opts.labelKey ?? DEFAULT_RELATION_LABEL_KEY,
     processI18n,
   );
