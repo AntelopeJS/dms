@@ -258,6 +258,13 @@ typescript.run("a class position of a script", border, {
       'export const FRAME_CLASS = "§";',
       "frame.ts",
     ),
+    ...["", " as const", " satisfies Record<string, unknown>"].map((cast) =>
+      reads(
+        `a map in a constant named *_CLASSES, written {…}${cast}; a reader that takes a cast object for a class list misses the nested classes`,
+        `export const CARD_CLASSES = { base: "§", sizes: { sm: "§" } }${cast};`,
+        "card.ts",
+      ),
+    ),
     reads(
       "a constant that a joiner reads; a reader that read the joiner's literals alone misses it",
       'const FRAME = "§";\nexport const merged = cn(FRAME);',
