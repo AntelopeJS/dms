@@ -286,3 +286,45 @@ vue.run(
     })),
   },
 );
+
+const LINES = `<script setup>\nconst a = cn(\`p-2\n  border\`);\n</script>\n<template>\n  <p class="p-2\n    border" />\n  <UButton variant="ghost" class="p-2\n    h-auto" />\n</template>\n`;
+
+for (const [name, code] of Object.entries({
+  LF: LINES,
+  CRLF: LINES.replaceAll("\n", "\r\n"),
+})) {
+  vue.run(
+    `a class on its own line, ${name}`,
+    dms.rules["no-raw-border-width"],
+    {
+      valid: [],
+      invalid: [
+        {
+          name: "each class is reported at its place and fixed there; a reader that looks for the parsed text in the file finds none and reports the attribute",
+          filename: "Card.vue",
+          code,
+          output: code.replaceAll("border", "border-thin"),
+          errors: [
+            { messageId: "debt", line: 3, column: 3, endColumn: 9 },
+            { messageId: "debt", line: 7, column: 5, endColumn: 11 },
+          ],
+        },
+      ],
+    },
+  );
+  vue.run(
+    `an undo class on its own line, ${name}`,
+    dms.rules["no-undo-class"],
+    {
+      valid: [],
+      invalid: [
+        {
+          name: "the class is reported at its place; a reader that looks for the parsed text in the file reports the attribute",
+          filename: "Card.vue",
+          code,
+          errors: [{ messageId: "debt", line: 9, column: 5, endColumn: 11 }],
+        },
+      ],
+    },
+  );
+}

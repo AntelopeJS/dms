@@ -15,6 +15,7 @@ import { blankComments } from "./declarations.mjs";
 import { styleBlocksOf } from "./style-blocks.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { classTokens } from "./undo-listener.mjs";
+import { writtenText } from "./written-text.mjs";
 
 /**
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
@@ -59,32 +60,25 @@ function enclosingSelector(text, offset) {
 
 /**
  * @param {RuleContext} context
- * @returns {{ report: Report, offsetOf: (node: Spanned, text: string) => number | undefined }} The reporter of the rule, which says each place once, and the offset in the file of a text a node writes as is.
+ * @returns {Report} The reporter of the rule, which says each place once.
  */
-function createReporting(context) {
+function createReport(context) {
   const { sourceCode } = context;
   /** @type {Set<string>} */
   const reported = new Set();
-  return {
-    report(node, start, length, message) {
-      const loc =
-        start === undefined
-          ? node.loc
-          : {
-              start: sourceCode.getLocFromIndex(start),
-              end: sourceCode.getLocFromIndex(start + length),
-            };
-      if (!loc) return;
-      const key = `${loc.start.line}:${loc.start.column}:${message}`;
-      if (reported.has(key)) return;
-      reported.add(key);
-      context.report({ loc, messageId: "debt", data: { message } });
-    },
-    offsetOf(node, text) {
-      const [from, to] = node.range ?? [0, 0];
-      const offset = sourceCode.text.slice(from, to).indexOf(text);
-      return offset < 0 ? undefined : from + offset;
-    },
+  return (node, start, length, message) => {
+    const loc =
+      start === undefined
+        ? node.loc
+        : {
+            start: sourceCode.getLocFromIndex(start),
+            end: sourceCode.getLocFromIndex(start + length),
+          };
+    if (!loc) return;
+    const key = `${loc.start.line}:${loc.start.column}:${message}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    context.report({ loc, messageId: "debt", data: { message } });
   };
 }
 
@@ -93,7 +87,7 @@ function createReporting(context) {
  * @returns {RuleListener} The visitor that reports each protected variable a stylesheet declares outside the rule of the `dms-sidebar` scope.
  */
 function stylesheetListener(context) {
-  const { report } = createReporting(context);
+  const report = createReport(context);
   const { text } = context.sourceCode;
   const ownsScope = SCOPE_STYLESHEET.test(context.filename);
   return {
@@ -109,12 +103,12 @@ function stylesheetListener(context) {
 
 /**
  * @param {Report} report
- * @param {(node: Spanned, text: string) => number | undefined} offsetOf
+ * @param {import("eslint").SourceCode} sourceCode
  * @returns {(node: Spanned, text: string, place: Place) => void} The reader of a string: a class list, a style or a stylesheet's text.
  */
-function stringReader(report, offsetOf) {
-  return (node, text, place) => {
-    const base = offsetOf(node, text);
+function stringReader(report, sourceCode) {
+  return (node, value, place) => {
+    const { text, start: base } = writtenText(sourceCode, node, value);
     const at = (/** @type {number} */ index) =>
       base === undefined ? undefined : base + index;
     for (const { index, name } of declaredVariables(text))
@@ -220,8 +214,8 @@ function templateListener(context, services, script, report, read) {
 export function navStyleListener(context, services) {
   if (context.sourceCode instanceof CssSourceCode)
     return stylesheetListener(context);
-  const { report, offsetOf } = createReporting(context);
-  const read = stringReader(report, offsetOf);
+  const report = createReport(context);
+  const read = stringReader(report, context.sourceCode);
   const file = {
     navigation: isNavigationFile(context.filename),
     sidebar: isSidebarFile(context.filename),
