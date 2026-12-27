@@ -45,7 +45,7 @@ A mail client drops CSS variables, so in a file that renders an e-mail the rules
 
 ```js [frontend-vue/eslint.config.mjs]
 export default antelopeNuxtConfig().append(dms.configs.recommended, {
-  files: ["server/mail/**"],
+  files: ["app/mail/**"],
   settings: { dms: { email: true } },
 });
 ```
