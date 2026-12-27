@@ -192,7 +192,7 @@ async function save(): Promise<void> {
 }
 
 function discard(): void {
-  if (editor.isNew.value) {
+  if (!editor.selectedRole.value) {
     editor.selectDefault();
     return;
   }

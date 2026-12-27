@@ -43,6 +43,44 @@ function draftOf(
   };
 }
 
+/** Whether an edited role differs from the role as it was saved. */
+function isEdited(edited: RoleDraft, saved: RoleDraft): boolean {
+  const { added, removed } = diffPermissions(
+    saved.permissions,
+    new Set(edited.permissions),
+  );
+  return (
+    edited.name !== saved.name ||
+    edited.description !== saved.description ||
+    added.length > 0 ||
+    removed.length > 0
+  );
+}
+
+/** The edits made over `previous`, carried over `next`, the role saved since. */
+function carryEdits(
+  edited: RoleDraft,
+  previous: RoleDraft,
+  next: RoleDraft,
+): RoleDraft {
+  const { added, removed } = diffPermissions(
+    previous.permissions,
+    new Set(edited.permissions),
+  );
+  const isRemoved = new Set(removed);
+  return {
+    ...next,
+    name: edited.name === previous.name ? next.name : edited.name,
+    description:
+      edited.description === previous.description
+        ? next.description
+        : edited.description,
+    permissions: [...new Set([...next.permissions, ...added])].filter(
+      (id) => !isRemoved.has(id),
+    ),
+  };
+}
+
 /** What the change summary of the save bar is computed from. */
 interface RoleChangeSource {
   draft: Ref<RoleDraft>;
@@ -104,7 +142,8 @@ function useRoleChanges(source: RoleChangeSource) {
 
 /**
  * State of the roles editor: which entry is selected, the draft being edited,
- * its permission selection and how it differs from the saved role.
+ * its permission selection and how it differs from the saved role. A role saved
+ * elsewhere updates the draft, which keeps only the edits made to it here.
  */
 export function useRoleEditor(data: Ref<RolesPageData | null>) {
   const { processI18n } = useTranslation();
@@ -191,6 +230,17 @@ export function useRoleEditor(data: Ref<RolesPageData | null>) {
     ...draft.value,
     permissions: [...selection.value],
   }));
+
+  watch(saved, (next, previous) => {
+    if (previous.id === null || previous.id !== selectedId.value) return;
+    if (next.id === null) {
+      if (!isEdited(payload.value, previous)) selectDefault();
+      return;
+    }
+    draft.value = carryEdits(payload.value, previous, next);
+    selection.value = new Set(draft.value.permissions);
+    autoAdded.value = keepGrantedAutoAdded(autoAdded.value, selection.value);
+  });
 
   return {
     selectedId,
