@@ -53,6 +53,13 @@ watch(code, () => {
   submittedCode.value = null;
 });
 
+watch(
+  () => props.loading,
+  (isLoading) => {
+    if (!isLoading && !error.value) submittedCode.value = null;
+  },
+);
+
 async function copyKey(): Promise<void> {
   if (!props.setup) return;
   await keyClipboard.copyText(props.setup.manualKey, true);
