@@ -220,9 +220,9 @@ export function listen(context, rule) {
   if (rule === "no-raw-control") return controlListener(context, template);
   if (rule === "no-undo-class") return undoListener(context, template);
   if (rule === "no-raw-nav-style") return navStyleListener(context, template);
-  const reader = createReader(context, rule);
   const { sourceCode } = context;
   if (sourceCode instanceof CssSourceCode) {
+    const reader = createReader(context, rule);
     const { ast } = sourceCode;
     return {
       Declaration(/** @type {unknown} */ node) {
@@ -233,7 +233,8 @@ export function listen(context, rule) {
       },
     };
   }
-  const positions = classPositions(context.sourceCode);
+  const positions = classPositions(sourceCode);
+  const reader = createReader(context, rule, positions);
   /** @type {RuleListener} */
   const script = {
     Literal(node) {

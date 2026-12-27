@@ -316,6 +316,7 @@ function declarationFindings(declarations, variables) {
 /**
  * @param {RuleContext} context
  * @param {DesignRule} rule
+ * @param {ReadonlySet<object>} [positions] The strings of the script that hold classes, which a `style` key above them does not make CSS.
  * @returns {{
  *   classes: (node: Spanned, text: string, open?: boolean) => void,
  *   variables: (node: Spanned, text: string, open?: boolean) => void,
@@ -330,7 +331,7 @@ function declarationFindings(declarations, variables) {
  *   cssApply: (node: ApplyNode, stylesheet: StylesheetNode) => void,
  * }} The readers that report `rule` for the strings of a file.
  */
-export function createReader(context, rule) {
+export function createReader(context, rule, positions = new Set()) {
   const { sourceCode } = context;
   const fromSettings = knownVariable(variableSettings(context.settings));
 
@@ -408,6 +409,7 @@ export function createReader(context, rule) {
    */
   const styleExpression = (node, property) =>
     styleStrings(node, property, (name, value, string) => {
+      if (positions.has(string)) return;
       readAsDeclarations.add(string);
       if (name === undefined) declarations(string, value);
       else declared(string, value, name);

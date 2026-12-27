@@ -365,3 +365,14 @@ vue.run("a member of a wrapped value is read in a template", border, {
     ),
   ),
 });
+
+typescript.run("a variant named style holds classes", border, {
+  valid: [],
+  invalid: [
+    reads(
+      "a variant named style; a rule that reads every style key as CSS misses its classes",
+      'export const card = tv({ variants: { style: { solid: "§ p-2", ghost: "§" } } });',
+      "card.ts",
+    ),
+  ],
+});
