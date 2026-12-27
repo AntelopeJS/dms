@@ -97,7 +97,7 @@ export function useSecurityOverview() {
   }
 
   async function refresh(): Promise<void> {
-    await summary.refresh({ dedupe: "defer" });
+    await summary.refresh({ dedupe: "cancel" });
     if (summary.error.value) return;
     const count = attention.value.length;
     setNavBadge(

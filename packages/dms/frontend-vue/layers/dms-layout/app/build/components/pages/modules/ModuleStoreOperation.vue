@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ModuleStoreEntry } from "../../../utils/module-store-catalog";
 import type {
+  StoreOperation,
   StoreOperationKind,
   StoreOperationStep,
 } from "#dms-core/app/types/module-store";
@@ -33,6 +34,11 @@ const KIND_STEPS: Record<StoreOperationKind, StoreOperationStep[]> = {
   apply: ["load"],
 };
 
+/** Applying the file stops a module it disables, and starts any other. */
+function stepsOf({ kind, step }: StoreOperation): StoreOperationStep[] {
+  return kind === "apply" && step === "unload" ? [step] : KIND_STEPS[kind];
+}
+
 const STEP_ICONS = {
   done: "i-ph-check-circle-fill",
   running: "i-ph-circle-notch",
@@ -63,10 +69,9 @@ watch(
 );
 
 const steps = computed(() => {
-  const kind = operation.value?.kind;
-  if (!kind) return [];
+  if (!operation.value) return [];
   const current = PROGRESS_STEPS.indexOf(operation.value.step);
-  const kindSteps = KIND_STEPS[kind].filter(
+  const kindSteps = stepsOf(operation.value).filter(
     (step) => step !== "dependencies" || isInstallingDependencies.value,
   );
   return kindSteps.map((step) => {

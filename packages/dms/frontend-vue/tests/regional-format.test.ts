@@ -71,6 +71,17 @@ describe("useRegionalFormat", () => {
     expect(formatPrice(1200)).toBe("12,00 €");
   });
 
+  it("writes a date and its time in the styles asked", () => {
+    const { formatDateTime } = useRegionalFormat();
+    locale.value = "en-GB";
+    expect(
+      formatDateTime(LATE_EVENING_UTC, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    ).toBe("1 Oct 2026, 01:30");
+  });
+
   it("translates relative dates with the application's messages", () => {
     const { formatRelativeTime } = useRegionalFormat();
     expect(formatRelativeTime(Date.now())).toBe("common.time.just_now:{}");

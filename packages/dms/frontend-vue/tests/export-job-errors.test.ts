@@ -20,7 +20,8 @@ const authFetch = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv("SSR", false);
-  vi.stubGlobal("useToast", () => ({ add, remove, update }));
+  const toasts = ref([{ id: "export" }]);
+  vi.stubGlobal("useToast", () => ({ add, remove, update, toasts }));
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
   vi.stubGlobal("Color", { info: "info", success: "success" });

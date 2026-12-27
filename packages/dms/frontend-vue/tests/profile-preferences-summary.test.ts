@@ -502,3 +502,20 @@ describe("Preferences & access section", () => {
     expect(rowTexts()[3]).toContain("System theme (dark now)");
   });
 });
+
+it("does not announce e-mail as coming once a module delivers it", async () => {
+  const normal = defined(authFetch.getMockImplementation());
+  authFetch.mockImplementation(async (url: string) =>
+    url.endsWith("/categories")
+      ? { categories: [], subjects: [subject("a")], emailChannel: true }
+      : normal(url),
+  );
+  await mountSection();
+  resolvePreferences({});
+  feed.applyBellCounts({ all: 3, unread: 3, unreadTone: "error" });
+  await flush();
+  expect(rowTexts()[2]).toContain(
+    "3 unread notifications · 1 of 1 subjects on",
+  );
+  expect(rowTexts()[2]).not.toContain("email coming soon");
+});

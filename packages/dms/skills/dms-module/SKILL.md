@@ -132,7 +132,7 @@ Three constraints are enforced at registration: a page's `category` must **desce
 module root** (nest under what `RegisterModule` returned, or rely on `defaultCategory`),
 module pages cannot use the Settings category, and the module must exist before a page names
 it. Pages resolve at `/modules/<moduleId>/<urlSlug>`; entering the module lands on
-`landingPage` if set, else the first page by `order` — `/modules/<id>` itself redirects there (server
+`landingPage` if set, else the first page of its menu — `/modules/<id>` itself redirects there (server
 redirect, query and hash kept), so never register a hidden page to forward it. `store` is not a
 module id to take: `/modules/store` is the DMS's module store. Access is **owner-only by design**: the
 Modules group is visible to the platform owner alone (the user flagged `owner`), and the

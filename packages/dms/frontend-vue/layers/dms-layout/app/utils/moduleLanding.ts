@@ -23,6 +23,15 @@ function isOpenablePage(node: SiteLayoutTree): boolean {
   return !!node.layoutUrl && node.hasAccess !== false;
 }
 
+/** Whether the page's address can be opened as it is, with no parameter to fill. */
+function hasFixedAddress(node: SiteLayoutTree): boolean {
+  return !node.fullSlug.includes(":");
+}
+
+function isMenuPage(node: SiteLayoutTree): boolean {
+  return node.hidden !== true && hasFixedAddress(node);
+}
+
 /** The first page the caller may open under `node`, in menu order. */
 function findPage(
   node: SiteLayoutTree,
@@ -40,7 +49,8 @@ function findPage(
 
 /**
  * The page a module opens on: its `landingPage` when the caller may open it,
- * else its first page in menu order.
+ * else the first page of its menu, else its first hidden page without a
+ * parameter in its address.
  */
 export function resolveModuleLandingSlug(
   tree: SiteLayoutTree | undefined,
@@ -52,5 +62,9 @@ export function resolveModuleLandingSlug(
   const declared = landingPage
     ? findPage(moduleRoot, (page) => page.id === landingPage)
     : null;
-  return (declared ?? findPage(moduleRoot, () => true))?.fullSlug ?? null;
+  const page =
+    declared ??
+    findPage(moduleRoot, isMenuPage) ??
+    findPage(moduleRoot, hasFixedAddress);
+  return page?.fullSlug ?? null;
 }
