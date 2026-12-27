@@ -6,6 +6,7 @@ const MAX_LINE_OCTETS = 75;
 const PRODUCT_ID = "-//AntelopeJS//DMS Calendar//EN";
 const UID_DOMAIN = "dms-calendar";
 const TAG_PATTERN = /<[^<>]*>/g;
+const LINE_END_PATTERN = /<br[^<>]*>|<\/(?:p|div|li|h[1-6])>/gi;
 const ENTITY_PATTERN = /&(#x[\da-f]+|#\d+|[a-z]+);/gi;
 const LAST_CODE_POINT = 0x10ffff;
 const NAMED_ENTITIES = new Map<string, string>([
@@ -115,7 +116,9 @@ function occurrenceLines(
   lines.push(`SUMMARY:${escapeIcsText(event.title ?? "")}`);
   if (event.location) lines.push(`LOCATION:${escapeIcsText(event.location)}`);
   const description = decodeEntities(
-    event.description?.replace(TAG_PATTERN, "") ?? "",
+    event.description
+      ?.replace(LINE_END_PATTERN, "\n")
+      .replace(TAG_PATTERN, "") ?? "",
   ).trim();
   if (description) lines.push(`DESCRIPTION:${escapeIcsText(description)}`);
   const category = options.categoryLabel?.(occurrence);

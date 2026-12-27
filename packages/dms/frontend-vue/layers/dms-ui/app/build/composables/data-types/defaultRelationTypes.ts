@@ -2,7 +2,7 @@ import type {
   DataType,
   DataTypeFormatter,
 } from "#dms-core/app/composables/data-types/useDataType";
-import { isObject } from "#dms-core/app/utils/type-check";
+import { isObject, isString } from "#dms-core/app/utils/type-check";
 import UAvatar from "@nuxt/ui/components/Avatar.vue";
 import UBadge from "@nuxt/ui/components/Badge.vue";
 import {
@@ -18,6 +18,7 @@ import {
 import { NotFoundRelation, relationSelectSource } from "./relationRows";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { CascaderPath } from "./defaultDisplayComponents";
+import { StoredAvatar } from "./storedAvatar";
 
 const DEFAULT_RELATION_LABEL_KEY = "name";
 
@@ -93,6 +94,13 @@ function renderRelationBadges(
   return h("span", { class: RELATION_BADGES_CLASS }, badges);
 }
 
+/** A related row's picture: a stored image (`{ key }`) or an image URL. */
+function renderRelationAvatar(avatar: CellValue, alt: string) {
+  return isObject(avatar) && avatar !== null && isString(avatar.key)
+    ? h(StoredAvatar, { fileKey: avatar.key, alt })
+    : h(UAvatar, { src: String(avatar), alt, size: Size.tiny });
+}
+
 function renderRelation(value: CellValue, options: CellOptions) {
   const opts: RelationOptions = options ?? {};
   const labelKey = opts.keyMapping?.label || DEFAULT_RELATION_LABEL_KEY;
@@ -112,11 +120,7 @@ function renderRelation(value: CellValue, options: CellOptions) {
   if (!avatarKey || !valueObject[avatarKey]) return label;
 
   return h("span", { class: "inline-flex items-center gap-2" }, [
-    h(UAvatar, {
-      src: String(valueObject[avatarKey]),
-      alt: String(label),
-      size: Size.tiny,
-    }),
+    renderRelationAvatar(valueObject[avatarKey], label),
     h("span", String(label)),
   ]);
 }

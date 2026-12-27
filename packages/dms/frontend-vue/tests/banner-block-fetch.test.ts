@@ -56,14 +56,19 @@ function mountBanner(
     "UAlert",
     defineComponent({
       props: { title: { type: String }, description: { type: String } },
+      emits: ["update:open"],
       setup:
-        (props, { slots }) =>
+        (props, { emit, slots }) =>
         () =>
           h("section", { "data-banner": "" }, [
             props.title,
             props.description,
             slots.leading?.(),
             slots.actions?.(),
+            h("button", {
+              "data-close": "",
+              onClick: () => emit("update:open", false),
+            }),
           ]),
     }),
   );
@@ -137,6 +142,21 @@ it("follows a page refresh, appearing and going away", async () => {
   await settle();
   expect(banner.read()).toBeNull();
   expect(requests).toHaveLength(3);
+});
+
+it("stays closed until the route answers another dismissKey", async () => {
+  answer = { title: "Outage", dismissible: true, dismissKey: "outage-1" };
+  const banner = mountBanner({});
+  await settle();
+  defined(banner.root.querySelector<HTMLButtonElement>("[data-close]")).click();
+  await refreshPageBlocks();
+  await settle();
+  expect(banner.read()).toBeNull();
+
+  answer = { title: "Again", dismissible: true, dismissKey: "outage-2" };
+  await refreshPageBlocks();
+  await settle();
+  expect(banner.read()).toMatchObject({ text: "Again" });
 });
 
 it("runs a button target the route answers", async () => {

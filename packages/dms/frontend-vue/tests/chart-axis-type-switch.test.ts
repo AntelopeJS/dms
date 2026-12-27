@@ -25,6 +25,7 @@ const DATETIME = {
 let app: ReturnType<typeof createApp> | undefined;
 type HostOptions = InstanceType<typeof ApexChartHost>["$props"]["options"];
 const options = ref<HostOptions>({});
+const locale = ref("en");
 
 async function mountHost(initial: HostOptions): Promise<HTMLElement> {
   options.value = { chart: { animations: { enabled: false } }, ...initial };
@@ -55,7 +56,8 @@ async function mountHost(initial: HostOptions): Promise<HTMLElement> {
 
 beforeEach(() => {
   installApexDom();
-  vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
+  locale.value = "en";
+  vi.stubGlobal("useI18n", () => ({ locale }));
 });
 
 afterEach(() => {
@@ -116,4 +118,18 @@ it("updates a chart in place while its axis keeps its type", async () => {
       "Oct",
     ),
   );
+});
+
+it("writes a drawn datetime chart's months in the language switched to", async () => {
+  const root = await mountHost({
+    xaxis: { type: "datetime", labels: { format: "dd MMMM" } },
+  });
+  const axis = () => root.querySelector(".apexcharts-xaxis")?.textContent;
+  expect(axis()).toContain("October");
+
+  locale.value = "fr";
+  await vi.waitFor(() => expect(axis()).toContain("octobre"));
+
+  locale.value = "en";
+  await vi.waitFor(() => expect(axis()).toContain("October"));
 });

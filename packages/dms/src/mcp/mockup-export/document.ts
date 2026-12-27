@@ -56,7 +56,7 @@ section:last-child { break-after: auto; }
 .notes p { margin: 1mm 0; }
 .schema h2 { font-size: 15pt; margin: 0 0 1mm; }
 .erd { margin: 4mm 0 6mm; }
-.erd svg { width: 100%; height: auto; }
+.erd svg { display: block; width: 100%; height: auto; max-height: 225mm; break-inside: avoid; }
 table { width: 100%; border-collapse: collapse; font-size: 10pt; }
 th, td { text-align: left; padding: 2mm; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
 th { color: #666; font-weight: 500; }

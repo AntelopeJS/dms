@@ -7,7 +7,7 @@ export declare const REM_PX: number;
 export declare const SPACING_UNIT_PX: number;
 /** The text steps, most used first, which breaks ties between two steps. */
 export declare const TEXT_STEPS_BY_USE: readonly Step[];
-/** A text size under this many px follows its box and has no step. */
+/** A text size under this many px is off the type scale: no step is close to it, and the lint names the smallest one. */
 export declare const SMALLEST_TEXT: number;
 /** The font weight steps, most used first. */
 export declare const WEIGHT_STEPS_BY_USE: readonly Step[];

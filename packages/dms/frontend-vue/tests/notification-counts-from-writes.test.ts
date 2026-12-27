@@ -63,10 +63,11 @@ const authFetch = vi.fn(async (url: string, options?: { method?: string }) => {
 });
 
 let streamHandler: ((event: StreamEvent) => void) | undefined;
+const user = ref({ _id: "u1" });
 stubApiData(authFetch);
 vi.stubGlobal("useComponentEvent", () => ({ sendComponentEvent: vi.fn() }));
 vi.stubGlobal("useDmsUserSession", () => ({
-  user: ref({ _id: "u1" }),
+  user,
   loggedIn: ref(true),
 }));
 vi.stubGlobal("useUserRealtime", () => ({
@@ -126,6 +127,7 @@ beforeEach(async () => {
   requests.length = 0;
   holdWrites = undefined;
   failWrites = false;
+  user.value = { _id: "u1" };
   const tab = openTab();
   await streaming;
   await bell.fetchBellCounts();
@@ -230,4 +232,17 @@ it("keeps the counts when a write fails", async () => {
     "PUT /dms/pages/settings/user/notifications/mark-read/risk",
   ]);
   expect([bell.unreadCount.value, bell.unreadTone.value]).toEqual([2, "error"]);
+});
+
+it("shows the next user of the tab their own counts, not the previous user's", async () => {
+  feed.splice(0, feed.length, { _id: "hello", isRead: false, tone: "neutral" });
+  user.value = { _id: "u2" };
+  await settle();
+  expect([bell.unreadCount.value, bell.unreadTone.value]).toEqual([
+    1,
+    "neutral",
+  ]);
+  expect(requests).toEqual([
+    "GET /dms/pages/settings/user/notifications/counts",
+  ]);
 });

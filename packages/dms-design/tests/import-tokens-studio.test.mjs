@@ -183,3 +183,197 @@ await test("Tokens Studio palettes land on tier 1 with the steps they have, nine
 await test("text that is not JSON is refused with a DesignError; an import that returns an empty proposal fails it", () => {
   assert.ok(issuesOf(() => importTokensStudio("{")).length > 0);
 });
+
+await test("a font weight outside 1 to 1000, which no token holds, is left out with its reason; an importer that offers 1200 as a row lets the person map it, and the whole import is then refused, fails it", () => {
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      global: {
+        weight: Object.fromEntries(
+          ["0", "1", "1000", "1200"].map((value) => [
+            `w${value}`,
+            { $type: "fontWeights", $value: value },
+          ]),
+        ),
+      },
+    }),
+  );
+  assert.deepEqual(
+    proposal.rows.map(({ id }) => id),
+    ["weight.w1", "weight.w1000"],
+  );
+  assert.deepEqual(
+    proposal.leftovers.map(({ source, kind }) => [source, kind]),
+    [
+      ["global: weight.w0", "invalid"],
+      ["global: weight.w1200", "invalid"],
+    ],
+  );
+});
+
+await test("an imported palette named like a role gives the role, whatever color a name suggests for it; an import that lets the guess win overwrites primary.600 with a step generated from chart.accent and fails it", () => {
+  const color = (/** @type {string} */ value) => ({
+    $type: "color",
+    $value: value,
+  });
+  const steps = {
+    50: "#eff6ff",
+    100: "#dbeafe",
+    200: "#bfdbfe",
+    300: "#93c5fd",
+    400: "#60a5fa",
+    500: "#3b82f6",
+    600: "#2563eb",
+    700: "#1d4ed8",
+    800: "#1e40af",
+    900: "#1e3a8a",
+    950: "#172554",
+  };
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      global: {
+        primary: Object.fromEntries(
+          Object.entries(steps).map(([step, value]) => [step, color(value)]),
+        ),
+        chart: { accent: color("#f97316") },
+      },
+    }),
+  );
+  assert.deepEqual(proposal.roles.primary, {
+    kind: "palette",
+    palette: "primary",
+    confidence: 0.9,
+  });
+  const files = applyImport(proposal);
+  for (const [step, value] of Object.entries(steps))
+    assert.equal(cssAt(files, "light", `color.primary.${step}`), value, step);
+});
+
+await test("math on lengths of one unit gives a length in that unit, and math with no length as its result is left out; an import that evaluates unitless numbers alone calls 4px * 2 a multi-value and fails it", () => {
+  const sizes = {
+    base: "4px",
+    rem: "1rem",
+    sum: "{base} + 2px",
+    double: "{base} * 2",
+    nested: "{sum} * 2",
+    half: "{rem}/2",
+    minus: "{base} - 1px",
+    written: "1.5rem * 2",
+    mixed: "{base} + {rem}",
+    unitless: "{base} + 2",
+    square: "{base} * {base}",
+    ratio: "{base} / 2px",
+    pair: "4px -8px",
+  };
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      core: Object.fromEntries(
+        Object.entries(sizes).map(([name, value]) => [
+          name,
+          { $type: "dimension", $value: value },
+        ]),
+      ),
+    }),
+  );
+  const values = Object.fromEntries(
+    proposal.rows.map(({ id, values: { base } }) => [
+      id,
+      base?.kind === "literal" ? base.css : undefined,
+    ]),
+  );
+  assert.deepEqual(values, {
+    base: "4px",
+    rem: "1rem",
+    sum: "6px",
+    double: "8px",
+    nested: "12px",
+    half: "0.5rem",
+    minus: "3px",
+    written: "3rem",
+  });
+  assert.deepEqual(
+    proposal.leftovers.map(({ source }) => source),
+    ["mixed", "unitless", "square", "ratio", "pair"].map(
+      (name) => `core: ${name}`,
+    ),
+  );
+});
+
+await test("a color with a Tokens Studio modifier is left out with its reason, and so is what reads it; an import that takes #2563eb for a color lightened by 90 % fails it", () => {
+  const modify = { type: "lighten", value: "0.9", space: "lch" };
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      core: {
+        base: { $type: "color", $value: "#2563eb" },
+        bg: {
+          default: {
+            $type: "color",
+            $value: "{base}",
+            $extensions: { "studio.tokens": { modify } },
+          },
+        },
+        panel: { $type: "color", $value: "{bg.default}" },
+      },
+    }),
+  );
+  assert.deepEqual(
+    proposal.rows.map(({ id }) => id),
+    ["base"],
+  );
+  assert.deepEqual(
+    proposal.leftovers.map(({ source, kind }) => [source, kind]),
+    [
+      ["core: bg.default", "formula"],
+      ["core: panel", "reference"],
+    ],
+  );
+});
+
+await test("a set applies in a theme when a word of its name is light or dark, however the name writes it; an import that finds light in highlight leaves dark without its values and fails it", () => {
+  const contextsOf = (/** @type {string} */ set) => {
+    const [found] = importTokensStudio(
+      JSON.stringify({ [set]: { a: { $type: "color", $value: "#123456" } } }),
+    ).rows;
+    return Object.keys(found?.values ?? {});
+  };
+  for (const set of ["components/highlight", "spotlight", "global"])
+    assert.deepEqual(contextsOf(set), ["base"], set);
+  for (const set of [
+    "light",
+    "theme/Light",
+    "lightMode",
+    "colorsLight",
+    "LIGHT_2",
+    "lighttheme",
+  ])
+    assert.deepEqual(contextsOf(set), ["light"], set);
+  for (const set of [
+    "dark",
+    "Dark mode",
+    "themeDark",
+    "darkmode",
+    "semantic-dark",
+  ])
+    assert.deepEqual(contextsOf(set), ["dark"], set);
+});
+
+await test("a percentage whose number does not read is left out, and one that reads is a fraction; an import that turns 1.2.3% into NaN fails it", () => {
+  const { rows, leftovers } = importTokensStudio(
+    JSON.stringify({
+      core: {
+        broken: { $type: "opacity", $value: "1.2.3%" },
+        half: { $type: "opacity", $value: "50%" },
+      },
+    }),
+  );
+  assert.deepEqual(
+    rows.map(({ id, values: { base } }) => [
+      id,
+      base?.kind === "literal" ? base.css : undefined,
+    ]),
+    [["half", "0.5"]],
+  );
+  assert.deepEqual(
+    leftovers.map(({ source, kind }) => [source, kind]),
+    [["core: broken", "invalid"]],
+  );
+});

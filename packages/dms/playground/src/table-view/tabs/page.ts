@@ -89,7 +89,7 @@ export class PageTableViewTabs extends PageController(
     },
     {
       label: "Views as tabs",
-      text: 'views.layout "tabs": "Overdue" (dot, count, {{now}} token), "A → Z" (sort, search, columns visible / order) and "For export" (permission "export", compact density) coexist with the tabs.',
+      text: 'views.layout "tabs": "Overdue" (dot, count, {{now}} token), "By due date" (sort, search, columns visible / order) and "For export" (permission "export", compact density) coexist with the tabs.',
     },
     {
       label: "Default filters",
@@ -162,7 +162,7 @@ export class PageTableViewTabs extends PageController(
         },
         {
           id: "by-name",
-          label: "A → Z",
+          label: "By due date",
           icon: "i-ph-sort-ascending",
           search: "task",
           sort: [{ field: "due_date" }],

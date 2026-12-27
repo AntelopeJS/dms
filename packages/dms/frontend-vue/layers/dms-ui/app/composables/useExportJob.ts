@@ -227,28 +227,18 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
     toastId: string | number,
     labels: UseExportJobLabels,
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const interval = setInterval(async () => {
-        try {
-          const status = await $authFetch<ExportJobStatusResponse>(statusUrl);
-          if (status.status === EXPORT_STATUS_COMPLETED) {
-            clearInterval(interval);
-            updateProgressToast(toastId, labels.exporting, 100);
-            resolve();
-            return;
-          }
-          if (status.status === EXPORT_STATUS_FAILED) {
-            clearInterval(interval);
-            reject(new Error(status.error));
-            return;
-          }
-          updateProgressToast(toastId, labels.exporting, status.progress);
-        } catch (error) {
-          clearInterval(interval);
-          reject(error);
-        }
-      }, POLLING_INTERVAL_MS);
-    });
+    for (;;) {
+      await new Promise((resolve) => setTimeout(resolve, POLLING_INTERVAL_MS));
+      const status = await $authFetch<ExportJobStatusResponse>(statusUrl);
+      if (status.status === EXPORT_STATUS_COMPLETED) {
+        updateProgressToast(toastId, labels.exporting, 100);
+        return;
+      }
+      if (status.status === EXPORT_STATUS_FAILED) {
+        throw new Error(status.error);
+      }
+      updateProgressToast(toastId, labels.exporting, status.progress);
+    }
   }
 
   async function downloadResult(
@@ -346,7 +336,7 @@ export const useExportJob = () => {
     downloadResult,
   } = createExportTransport(context);
 
-  async function runJob(opts: RunExportJobOptions): Promise<void> {
+  async function runJobOrThrow(opts: RunExportJobOptions): Promise<void> {
     const labels = resolveLabels(opts.labels);
     const fallbackFilename =
       opts.fallbackFilename ??
@@ -372,8 +362,12 @@ export const useExportJob = () => {
       showSuccess(exportToast.id, labels);
     } catch (error) {
       showFailure(exportToast.id, opts, error);
+      throw error;
     }
   }
 
-  return { runJob };
+  const runJob = (opts: RunExportJobOptions): Promise<void> =>
+    runJobOrThrow(opts).catch(() => undefined);
+
+  return { runJob, runJobOrThrow };
 };

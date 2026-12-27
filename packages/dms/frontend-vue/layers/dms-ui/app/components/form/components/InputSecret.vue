@@ -32,7 +32,11 @@ const MASK = "•";
 const isRevealed = ref(false);
 const value = computed(() => model.value ?? "");
 
-const isMasked = computed(() => !isRevealed.value && value.value !== "");
+const typedValue = ref<string>();
+const isMasked = computed(
+  () =>
+    !isRevealed.value && value.value !== "" && value.value !== typedValue.value,
+);
 const masked = computed(() => {
   const tail = value.value.slice(-VISIBLE_TAIL);
   const length = Math.min(
@@ -41,6 +45,11 @@ const masked = computed(() => {
   );
   return `${MASK.repeat(length)}${tail}`;
 });
+
+function onInput(next: string | number | null | undefined): void {
+  typedValue.value = String(next ?? "");
+  model.value = typedValue.value;
+}
 
 async function rotate(): Promise<void> {
   const url = pageRequestUrl(props.rotateUrl);
@@ -78,7 +87,8 @@ async function rotate(): Promise<void> {
       spellcheck="false"
       class="min-w-0 grow basis-68"
       :ui="{ base: 'font-label text-xs', trailing: 'pe-1' }"
-      @update:model-value="model = String($event ?? '')"
+      @update:model-value="onInput"
+      @blur="typedValue = undefined"
     >
       <template v-if="props.revealable && value" #trailing>
         <UButton

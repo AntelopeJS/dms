@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
-import { isObject } from "#dms-core/app/utils/type-check";
+import {
+  formErrorsInjectionKey,
+  formLoadingInjectionKey,
+} from "@nuxt/ui/composables/useFormField";
+import { isObject, isString } from "#dms-core/app/utils/type-check";
 import type { FormField } from "../../composables/form/types";
 import { resolveDmsComponent } from "../../composables/resolveDmsComponent";
 import { resolveDataComponent } from "../../build/utils/dataComponent";
@@ -10,12 +13,13 @@ import type { validateFormState } from "../../build/composables/form/formValidat
 import DmsFormErrorText from "../../build/components/form/FormErrorText.vue";
 import { useDeclaredFieldProps } from "../../build/composables/form/fieldComponentProps";
 
+type FormValues = Parameters<typeof validateFormState>[1];
+
 interface LocalizedFieldProps {
   field: FormField;
-  initialValues?: Record<
-    string,
-    Parameters<typeof validateFormState>[1][string]
-  >;
+  /** Shows the values without letting them change, as `field.disabled` does. */
+  disabled?: boolean;
+  initialValues?: FormValues;
   loading: boolean;
   componentId: string;
   pageId: string;
@@ -23,43 +27,46 @@ interface LocalizedFieldProps {
 
 const props = defineProps<LocalizedFieldProps>();
 
-const fieldValue = defineModel<Record<string, string> | undefined>();
+/** The value of each language, by its code: a text, or what the control holds. */
+type LocaleValues = Record<string, FormValues[string]>;
+
+const fieldValue = defineModel<LocaleValues | undefined>();
 
 const { locale, locales } = useI18n();
 const { processI18n } = useTranslation();
 
 const isExpanded = ref(false);
 
-function withAllLocales(current: Record<string, string>) {
-  const updated = { ...current };
-  locales.value.forEach((lang) => {
-    if (!Object.hasOwn(updated, lang.code)) {
-      updated[lang.code] = "";
-    }
-  });
-  return updated;
+const EMPTY_TEXT = "";
+const isTextOrNone = (value: FormValues[string]): boolean =>
+  value === undefined || value === null || isString(value);
+
+/** A text in every language, blank where it has none; other values as they are. */
+function withAllLocales(current: LocaleValues) {
+  const codes = locales.value.map((lang) => lang.code);
+  if (!Object.values(current).every(isTextOrNone)) return current;
+  if (codes.every((code) => isString(ownValue(current, code)))) return current;
+  const blanks = codes
+    .filter((code) => !isString(ownValue(current, code)))
+    .map((code) => [code, EMPTY_TEXT]);
+  return { ...current, ...Object.fromEntries(blanks) };
 }
 
 watch(
   fieldValue,
   (value) => {
-    if (!value || !isObject(value)) {
-      fieldValue.value = withAllLocales({});
-      return;
-    }
-    if (locales.value.some((lang) => !Object.hasOwn(value, lang.code))) {
-      fieldValue.value = withAllLocales(value);
-    }
+    const current = value && isObject(value) ? value : {};
+    const filled = withAllLocales(current);
+    if (filled !== value) fieldValue.value = filled;
   },
   { immediate: true },
 );
 
-const EMPTY_TEXT = "";
-const localeValues = computed<Record<string, string>>(() =>
+const localeValues = computed<LocaleValues>(() =>
   fieldValue.value && isObject(fieldValue.value) ? fieldValue.value : {},
 );
 
-function setLocaleValue(code: string, value: string): void {
+function setLocaleValue(code: string, value: FormValues[string]): void {
   const current = fieldValue.value;
   if (current && isObject(current)) {
     current[code] = value;
@@ -72,9 +79,10 @@ const toggleTranslations = () => {
   isExpanded.value = !isExpanded.value;
 };
 
-const showDisplay = computed(
-  () => !!props.field.disabled && !!props.field.type,
-);
+const isDisabled = computed(() => props.disabled || !!props.field.disabled);
+const isSubmitting = inject(formLoadingInjectionKey, null);
+const isLocked = computed(() => isDisabled.value || !!isSubmitting?.value);
+const showDisplay = computed(() => isDisabled.value && !!props.field.type);
 
 const component = computed(() =>
   resolveDataComponent(props.field.component, resolveDmsComponent),
@@ -153,9 +161,9 @@ const translationOffered = computed(() => offer(shared.value));
           v-else-if="component && isReady"
           :id="field.id"
           :model-value="localeValues[locale] ?? EMPTY_TEXT"
-          :disabled="field.disabled"
+          :disabled="isLocked"
           class="w-full"
-          :class="{ 'opacity-75': field.disabled }"
+          :class="{ 'opacity-75': isDisabled }"
           v-bind="{ ...mainOffered, ...field.component.options }"
           @update:model-value="setLocaleValue(locale, $event)"
         />
@@ -210,9 +218,9 @@ const translationOffered = computed(() => offer(shared.value));
                     v-else-if="component && isReady"
                     :id="`${field.id}_${lang.code}`"
                     :model-value="localeValues[lang.code] ?? EMPTY_TEXT"
-                    :disabled="field.disabled"
+                    :disabled="isLocked"
                     class="w-full"
-                    :class="{ 'opacity-75': field.disabled }"
+                    :class="{ 'opacity-75': isDisabled }"
                     v-bind="{
                       ...translationOffered,
                       ...field.component.options,

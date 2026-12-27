@@ -45,7 +45,9 @@ function shown(value: string | null | undefined): string {
 text.value = shown(model.value);
 
 watch(model, (value) => {
-  if (value !== emitted) text.value = shown(value);
+  if (value === emitted) return;
+  text.value = shown(value);
+  report(undefined);
 });
 
 function onInput(next: string | number | null | undefined): void {

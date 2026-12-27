@@ -45,7 +45,7 @@ export const CHART_TYPE_FEATURES: PlaygroundFeature[] = [
 ];
 
 export const CHART_OPTION_FEATURES: PlaygroundFeature[] = [
-  feature("Colours: names, arrays, hex", "color", CHART_XY),
+  feature("Colours: names, arrays, hex", "color", CHART_ADVANCED),
   feature(
     "Colours: shade tokens, CSS variables and rgb()",
     'color: "primary-300" | "--ui-primary" | "rgb(...)"',
@@ -68,15 +68,17 @@ export const CHART_OPTION_FEATURES: PlaygroundFeature[] = [
     CHART_OPTIONS,
   ),
   feature(
-    "Comparison series styles",
-    "comparisonStyle: dashed | solid | dimmed",
+    "Comparison series drawn solid or dimmed",
+    "comparisonStyle: solid | dimmed",
     CHART_SCOPES,
   ),
   feature(
-    "Smooth, straight and stepline curves",
-    "smooth, curve",
-    CHART_METRICS,
+    "Comparison series drawn dashed",
+    "comparisonStyle: dashed",
+    CHART_DASHBOARD,
   ),
+  feature("Smooth and straight lines", "smooth", CHART_XY),
+  feature("Stepline curve", "curve: stepline", CHART_METRICS),
   feature(
     "Reference lines, bands and dashed lines",
     "annotations: [{ y, y2, label, color, dashed }]",
@@ -95,18 +97,15 @@ export const CHART_OPTION_FEATURES: PlaygroundFeature[] = [
     CHART_OPTIONS,
   ),
   feature("Line stroke width", "ChartLine({ strokeWidth })", CHART_XY),
-  feature(
-    "Area opacity and stacking",
-    "ChartArea({ fillOpacity, stacked })",
-    CHART_OPTIONS,
-  ),
+  feature("Area opacity", "ChartArea({ fillOpacity })", CHART_STATIC),
+  feature("Area stacking", "ChartArea({ stacked })", CHART_OPTIONS),
   feature(
     "Range area opacity",
     "ChartRangeArea({ fillOpacity })",
     CHART_OPTIONS,
   ),
   feature(
-    "Bar stacking, width, corners and orientation",
+    "Bar stacking, corners and orientation",
     "ChartBar({ stacked, roundedCorners, orientation })",
     CHART_OPTIONS,
   ),
@@ -129,16 +128,26 @@ export const CHART_OPTION_FEATURES: PlaygroundFeature[] = [
   feature(
     "Donut central labels and arc width",
     "ChartDonut({ centralLabel, centralSubLabel, arcWidth })",
+    CHART_STATIC,
+  ),
+  feature(
+    "Radial bar average in its centre",
+    "ChartRadialBar({ showTotal })",
     CHART_CIRCULAR,
   ),
   feature(
-    "Radial bar total and hollow size",
-    "ChartRadialBar({ showTotal, hollowSize })",
+    "Radial bar hollow size",
+    "ChartRadialBar({ hollowSize })",
     CHART_OPTIONS,
   ),
   feature(
-    "Heatmap shade intensity and distributed colours",
-    "ChartHeatmap({ shadeIntensity, distributed })",
+    "Heatmap shade intensity",
+    "ChartHeatmap({ shadeIntensity })",
+    CHART_ADVANCED,
+  ),
+  feature(
+    "Heatmap colours shaded per row",
+    "ChartHeatmap({ distributed })",
     CHART_OPTIONS,
   ),
   feature("Raw ApexCharts options", "rawOptions", CHART_OPTIONS),

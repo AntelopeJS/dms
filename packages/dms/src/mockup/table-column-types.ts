@@ -16,6 +16,8 @@ export interface ColumnTypeRefusal {
   message: string;
   title: string;
   hint: string;
+  /** Set when the issue is filed already, at the option that holds the fault. */
+  reported?: true;
 }
 
 /** A data type created, or why it cannot be. */
@@ -97,11 +99,14 @@ function relationOptions(
     );
   }
   if (!checkFixture(scope, key, `${pointer}/typeOptions/rows`)) {
-    return refusal(
-      `the fixture "${key}" the "${id}" column picks from is not on the page`,
-      `Fixture "${key}" is missing`,
-      "Add the fixture, or name another",
-    );
+    return {
+      ...refusal(
+        `the fixture "${key}" the "${id}" column picks from is not on the page`,
+        `Fixture "${key}" is missing`,
+        "Add the fixture, or name another",
+      ),
+      reported: true,
+    };
   }
   return {
     ok: true,

@@ -94,13 +94,25 @@ function depthOf(layoutPath: string): number {
   return layoutPath.split(LAYOUT_SEPARATOR).length;
 }
 
+/** Whether the page drawn on `canvas` holds `note`: a note on that page, or on a block the page draws for another spec page merged into it. */
+export function holdsNote(
+  note: Pick<MockupAnnotation, "page" | "path">,
+  canvas: Pick<PinCanvas, "page">,
+): boolean {
+  if (note.page === canvas.page.id) return true;
+  return (
+    note.path !== undefined &&
+    layoutPathFor(canvas.page, note.path) !== undefined
+  );
+}
+
 /** Where `note` shows on `canvas`. */
 export function pinSpot(
   note: Pick<MockupAnnotation, "page" | "path" | "offset">,
   canvas: PinCanvas,
 ): PinSpot {
   if (note.page === undefined) return { kind: "tray" };
-  if (note.page !== canvas.page.id) return { kind: "elsewhere" };
+  if (!holdsNote(note, canvas)) return { kind: "elsewhere" };
   if (note.path === undefined) {
     return { kind: "canvas", point: pointIn(pageRect(canvas), note.offset) };
   }

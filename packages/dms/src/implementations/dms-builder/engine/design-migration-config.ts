@@ -1,4 +1,4 @@
-import { ROLES, type Role } from "@antelopejs/dms-design";
+import { PALETTE_STEPS, ROLES, type Role } from "@antelopejs/dms-design";
 import {
   Node,
   type ObjectLiteralExpression,
@@ -17,6 +17,23 @@ const TAILWIND_PALETTES = new Set(
     " ",
   ),
 );
+
+/** The palettes a role may name: `declared` by a stylesheet or a design, and `complete`, with every step in the design once migrated. */
+export interface RolePalettes {
+  readonly declared: ReadonlySet<string>;
+  readonly complete: ReadonlySet<string>;
+}
+
+/** The palettes of `declared` with those whose every step `held`, the variables the design holds, has. */
+export function rolePalettes(
+  declared: ReadonlySet<string>,
+  held: ReadonlySet<string>,
+): RolePalettes {
+  const complete = [...declared].filter((palette) =>
+    PALETTE_STEPS.every((step) => held.has(`--color-${palette}-${step}`)),
+  );
+  return { declared, complete: new Set(complete) };
+}
 
 export interface ColorMigration {
   readonly roles: Readonly<Partial<Record<Role, string>>>;
@@ -67,7 +84,7 @@ function colorKeepReason(
   key: string,
   palette: string | undefined,
   spread: boolean,
-  palettes: ReadonlySet<string>,
+  { declared, complete }: RolePalettes,
 ): string | undefined {
   if (spread)
     return "its object spreads another one, whose keys moving it could let through";
@@ -76,15 +93,16 @@ function colorKeepReason(
   if (!ROLES.some((role) => role === key)) {
     return `${key} is not one of the seven roles (D28): Nuxt UI reads it from the app config`;
   }
-  return palettes.has(palette) || TAILWIND_PALETTES.has(palette)
-    ? undefined
+  if (complete.has(palette) || TAILWIND_PALETTES.has(palette)) return undefined;
+  return declared.has(palette)
+    ? `the design system would not hold every step of the palette ${palette}, which a role needs`
     : `no stylesheet, design or Tailwind palette is named ${palette}`;
 }
 
 export function migrateColors(
   appConfig: SourceFile,
   file: string,
-  palettes: ReadonlySet<string>,
+  palettes: RolePalettes,
 ): ColorMigration {
   const config = exportedObject(appConfig);
   if (config === undefined) {

@@ -14,7 +14,12 @@ import type { TableViewScope } from "./tableViewScope";
 export function useTableViewCountsQuery<T extends Data>(
   scope: Pick<
     TableViewScope<T>,
-    "urlFilters" | "tabs" | "querySorting" | "views" | "pinnedFilters"
+    | "urlFilters"
+    | "tabs"
+    | "querySorting"
+    | "views"
+    | "pinnedFilters"
+    | "filterState"
   >,
 ) {
   const { queryParamHiddenFilters, routeParamHiddenFilters } = scope.urlFilters;
@@ -22,6 +27,7 @@ export function useTableViewCountsQuery<T extends Data>(
   const { effectiveColumnFilters, effectiveGlobalFilter } = scope.querySorting;
   const { tableViewItems, activeViewId, viewChange } = scope.views;
   const { pinnedDefaultFilters } = scope.pinnedFilters;
+  const { showArchived } = scope.filterState;
   const scopeFilters = computed<TableFilter[]>(() => [
     ...queryParamHiddenFilters.value,
     ...routeParamHiddenFilters.value,
@@ -31,6 +37,7 @@ export function useTableViewCountsQuery<T extends Data>(
     tabFilters: activeTabFilters.value,
     columnFilters: effectiveColumnFilters.value,
     search: effectiveGlobalFilter.value,
+    showArchived: showArchived.value,
   }));
   const isCountStateNarrowed = computed(() =>
     isCountNarrowed(countState.value),
@@ -142,9 +149,12 @@ export function useTableViewLinkCounts<T extends Data>(
   const linkTabCounts = ref<Record<string, number>>({});
 
   const linkTabCountsLoaded = ref(false);
-  const LINK_TAB_COUNT_QUERY = { limit: 1, offset: 0 };
+  const LINK_TAB_COUNT_QUERY = { limit: 1, offset: 0, showArchived: false };
 
+  let latestRead = 0;
   const refreshLinkTabCounts = async () => {
+    latestRead += 1;
+    const read = latestRead;
     const linked = resolvedTabs.value.filter((tab) => tab.to && tab.countFrom);
     if (linked.length === 0) {
       linkTabCountsLoaded.value = true;
@@ -163,6 +173,7 @@ export function useTableViewLinkCounts<T extends Data>(
         }
       }),
     );
+    if (read !== latestRead) return;
     linkTabCounts.value = Object.fromEntries(
       entries.filter((entry) => entry !== undefined),
     );

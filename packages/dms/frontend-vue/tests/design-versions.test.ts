@@ -197,6 +197,22 @@ describe("the history of a design system: Aperçu", () => {
     expect(system.canUndo.value).toBe(true);
   });
 
+  it("no longer says it failed once a version is drawn (fails when the failure of one preview stays over the next)", async () => {
+    const { versions, held } = await opened();
+    held.set(
+      `${LIST.slice("GET ".length)}/1`,
+      Promise.reject(new Error("offline")),
+    );
+    await versions.preview(1);
+    expect(versions.hasFailed.value).toBe(true);
+
+    held.clear();
+    await versions.preview(1);
+
+    expect(versions.previewing.value?.seq).toBe(1);
+    expect(versions.hasFailed.value).toBe(false);
+  });
+
   it("drops the preview when the panel closes (fails when closing the panel leaves the old version drawn)", async () => {
     const { system, versions } = await opened();
     await versions.preview(2);

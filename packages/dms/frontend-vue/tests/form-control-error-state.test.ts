@@ -171,6 +171,15 @@ it("opens the real colour picker from the colour field's swatch (fails when the 
   expect(host.querySelector("lazyucolorpicker")).toBeNull();
 });
 
+it("names the colour field's swatch, which the field's label does not", async () => {
+  const { default: InputColor } =
+    await import("../layers/dms-ui/app/components/form/components/InputColor.vue");
+  await mountInField(InputColor);
+  expect(defined(host.querySelector("button")).getAttribute("aria-label")).toBe(
+    "dms.form.color.picker",
+  );
+});
+
 it("marks the colour field invalid on both its swatch and its input", async () => {
   const { default: InputColor } =
     await import("../layers/dms-ui/app/components/form/components/InputColor.vue");

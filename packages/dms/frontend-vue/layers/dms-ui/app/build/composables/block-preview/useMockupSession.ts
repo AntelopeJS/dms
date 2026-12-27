@@ -61,7 +61,8 @@ export interface MockupSession {
  * this browser session `viewer`, so each save of the spec lands in `state`,
  * each change of the notes in `annotations`, each change of its build in
  * `build` and each change of who is on the mockup in `presence`, and sends
- * the viewer's annotation requests.
+ * the viewer's annotation requests. The notes are read again each time the
+ * stream opens, since it sends them only when they change.
  */
 export function useMockupSession(options: MockupSessionOptions): MockupSession {
   const state = shallowRef<MockupState>();
@@ -73,13 +74,16 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
   const hasRequestFailed = ref(false);
   const annotationsEndpoint = mockupEndpoint(options.name, "/annotations");
   let stream: MockupStream | undefined;
+  let notesRead = 0;
 
   async function loadAnnotations(): Promise<void> {
+    const mine = ++notesRead;
     try {
       const answer: unknown = await options.authFetch(annotationsEndpoint);
+      if (mine !== notesRead) return;
       annotations.value = parseAnnotations(answer) ?? annotations.value;
     } catch {
-      hasRequestFailed.value = true;
+      if (mine === notesRead) hasRequestFailed.value = true;
     }
   }
 
@@ -125,6 +129,7 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
           else stream?.reopen();
         },
         onAnnotations: (next) => {
+          notesRead += 1;
           annotations.value = next;
         },
         onBuild: (next) => {
@@ -135,6 +140,7 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
         },
         onConnection: (connected) => {
           isConnected.value = connected;
+          if (connected) loadAnnotations().catch(() => undefined);
         },
       },
     );

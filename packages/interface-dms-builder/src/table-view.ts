@@ -173,7 +173,9 @@ export interface ConfigureTableViewOpts extends MutationOpts {
  * marked sortable, each with a `field_flag_set` warning. A footer figure also mounts the
  * controller's summary route when it does not serve it. A `kanban`, `grouped`, `card`, `displays`
  * or `footer` option the page writes as code is refused by name rather than overwritten;
- * `kanban: null`, `grouped: null` and `footer: null` still remove theirs. Nothing is written when
+ * `kanban: null`, `grouped: null` and `footer: null` still remove theirs. A display the table stops
+ * offering is also taken off its views, its default display and the display phones open on, each with
+ * a `setting_dropped` warning, or refused when one of these options is code. Nothing is written when
  * a choice is refused. When the page would not typecheck, or `expectedVersion` is stale, the page
  * is left as it is, but the marks and the summary route written to the controller stay.
  */

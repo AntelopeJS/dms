@@ -6,6 +6,9 @@ import { resolveDataComponent } from "../../build/utils/dataComponent";
 import { cssLength } from "../../build/utils/renderSafety";
 import { uiColorVar } from "../../build/utils/tone";
 import type { RowActionConfig } from "#dms-core/app/types/row-action";
+import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
+import KanbanCard from "../../build/components/table-view/KanbanCard.vue";
+import KanbanCardSkeleton from "../../build/components/table-view/KanbanCardSkeleton.vue";
 import SortableList, {
   type SortableListChange,
 } from "../../build/components/sortable/SortableList.vue";
@@ -121,15 +124,45 @@ const boardColumns = computed<KanbanColumnDef[]>(() => {
 
 const cells = ref<Record<string, BoardCellState>>({});
 
-const fetchColumnPage = (columnValue: string, offset: number) =>
-  $authFetch<ListResponse>(`${props.location}/list`, {
+const fetchColumnPage = (
+  columnValue: string,
+  offset: number,
+  limit: number,
+) => {
+  const filterKey = `filter_${groupByField.value}` as const;
+  const inColumn = `is:${columnValue}`;
+  const ownFilter = props.baseQuery[filterKey];
+  return $authFetch<ListResponse>(`${props.location}/list`, {
     query: {
       ...props.baseQuery,
-      [`filter_${groupByField.value}`]: `is:${columnValue}`,
-      limit: pageSize.value,
+      [filterKey]:
+        ownFilter === undefined ? inColumn : [ownFilter, inColumn].flat(),
+      limit,
       offset,
     },
   });
+};
+
+/**
+ * The first `count` cards of a column, in as many pages as the list route,
+ * which caps their size, takes to answer them.
+ */
+const readColumn = async (
+  columnValue: string,
+  count: number,
+): Promise<ListResponse> => {
+  const results: T[] = [];
+  for (;;) {
+    const page = await fetchColumnPage(
+      columnValue,
+      results.length,
+      count - results.length,
+    );
+    results.push(...page.results);
+    const isComplete = results.length >= Math.min(count, page.total);
+    if (isComplete || page.results.length === 0) return { ...page, results };
+  }
+};
 
 const instanceId = useId();
 
@@ -137,36 +170,79 @@ const boardColumnsKey = computed(() =>
   boardColumns.value.map((col) => col.value).join(","),
 );
 
+/** What the cards are read for: another one starts each column at its first page again. */
+const boardKey = computed(() =>
+  JSON.stringify([groupByField.value, props.baseQuery, pageSize.value]),
+);
+let shownKey: string | undefined;
+
+/** The last move of each card not saved or refused yet. */
+const pendingMoves = new Map<string, Promise<void>>();
+let startedMoves = 0;
+/** The cards may show from before a move: they are read again once every move is over. */
+let isReadDue = false;
+
+const readBoard = async () => {
+  const key = boardKey.value;
+  const shown = shownKey === key ? cells.value : {};
+  const columns = await Promise.all(
+    boardColumns.value.map(async ({ value }) => {
+      const cell = shown[value];
+      const loaded = cell?.items.length ?? 0;
+      const wanted = cell?.loadingMore ? loaded + pageSize.value : loaded;
+      const count = Math.max(pageSize.value, wanted);
+      return [value, await readColumn(value, count)] as const;
+    }),
+  );
+  return { key, columns: Object.fromEntries(columns) };
+};
+
+/** Reads the board, again when a move that began or was under way meanwhile is over. */
+const readBoardAroundMoves = async () => {
+  for (;;) {
+    const movesBefore = startedMoves;
+    const wasMoving = pendingMoves.size > 0;
+    const board = await readBoard();
+    const isOverlapped = wasMoving || startedMoves !== movesBefore;
+    if (!isOverlapped) return board;
+    if (pendingMoves.size > 0) {
+      isReadDue = true;
+      return board;
+    }
+  }
+};
+
 defineExpose({ refresh: () => refresh() });
 
 const { data, status, refresh } = await useDmsAsyncData(
   `kanban-${props.componentId}-${props.pageId}-${instanceId}`,
-  async () => {
-    const pages = await Promise.all(
-      boardColumns.value.map((col) => fetchColumnPage(col.value, 0)),
-    );
-    return Object.fromEntries(
-      boardColumns.value.map((col, index) => [col.value, pages[index]]),
-    );
-  },
+  readBoardAroundMoves,
   {
-    watch: [boardColumnsKey, () => props.baseQuery, pageSize],
+    watch: [groupByField, boardColumnsKey, () => props.baseQuery, pageSize],
     lazy: true,
 
     refreshOnPageRefresh: false,
   },
 );
 
+watch(groupByField, () => {
+  cells.value = {};
+});
+
 const isBoardLoading = computed(
   () => data.value === null && status.value !== "error",
 );
+
+const isLoadFailed = computed(() => status.value === "error");
+const isNothingLoaded = computed(() => Object.keys(cells.value).length === 0);
 
 watch(
   data,
   (next) => {
     if (!next) return;
+    shownKey = next.key;
     cells.value = Object.fromEntries(
-      Object.entries(next).map(([value, page]) => [
+      Object.entries(next.columns).map(([value, page]) => [
         value,
         {
           items: [...(page?.results ?? [])],
@@ -194,15 +270,8 @@ const loadMore = async (col: KanbanColumnDef) => {
   const cell = cells.value[col.value];
   if (!cell || cell.loadingMore) return;
   cell.loadingMore = true;
-  try {
-    const page = await fetchColumnPage(col.value, cell.items.length);
-    cell.items.push(...page.results);
-    cell.total = page.total;
-  } catch (error) {
-    console.warn("[kanban] failed to load more items", error);
-  } finally {
-    cell.loadingMore = false;
-  }
+  await refresh();
+  cell.loadingMore = false;
 };
 
 const setColumnItems = (col: KanbanColumnDef, items: T[]) => {
@@ -277,8 +346,6 @@ const persistGroupChange = async (
   });
 };
 
-const pendingMoves = new Map<string, Promise<void>>();
-
 const applyOptimisticMove = (
   item: T,
   fieldKey: string,
@@ -295,15 +362,6 @@ const applyOptimisticMove = (
   if (targetCell) targetCell.total += 1;
   const sourceCell = source ? cells.value[source.value] : undefined;
   if (sourceCell) sourceCell.total -= 1;
-};
-
-const awaitNewerMoves = async (itemId: string, current: Promise<void>) => {
-  let newer = pendingMoves.get(itemId);
-  while (newer && newer !== current) {
-    await newer.catch(() => {});
-    const next = pendingMoves.get(itemId);
-    newer = next === newer ? undefined : next;
-  }
 };
 
 const notifyMoveError = (error: Parameters<typeof presentError>[0]) => {
@@ -337,10 +395,14 @@ const onColumnChange = async (
   const fieldKey = groupByField.value;
   applyOptimisticMove(item, fieldKey, target);
 
-  const queued = (pendingMoves.get(itemId) ?? Promise.resolve())
+  const queued: Promise<void> = (pendingMoves.get(itemId) ?? Promise.resolve())
     .catch(() => {})
-    .then(() => persistGroupChange(itemId, fieldKey, target.rawValue));
+    .then(() => persistGroupChange(itemId, fieldKey, target.rawValue))
+    .finally(() => {
+      if (pendingMoves.get(itemId) === queued) pendingMoves.delete(itemId);
+    });
   pendingMoves.set(itemId, queued);
+  startedMoves += 1;
 
   try {
     await queued;
@@ -351,10 +413,11 @@ const onColumnChange = async (
     });
   } catch (error) {
     notifyMoveError(error);
-    await awaitNewerMoves(itemId, queued);
+    isReadDue = true;
+  }
+  if (isReadDue && pendingMoves.size === 0) {
+    isReadDue = false;
     await refresh();
-  } finally {
-    if (pendingMoves.get(itemId) === queued) pendingMoves.delete(itemId);
   }
 };
 
@@ -415,9 +478,17 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
       {{ t("dms.table.kanban.no_columns") }}
     </div>
 
+    <DmsBlockInlineStatus
+      v-if="boardColumns.length > 0 && isLoadFailed"
+      state="error"
+      class="px-4.5 pt-4"
+      :class="{ 'pb-4.5': isNothingLoaded }"
+      @retry="refresh()"
+    />
+
     <!-- v2 board: 240px columns on a muted band, inside the table card. -->
     <div
-      v-else
+      v-if="boardColumns.length > 0 && !(isLoadFailed && isNothingLoaded)"
       class="flex items-start gap-3 overflow-x-auto px-4.5 pt-4 pb-4.5"
     >
       <div
@@ -460,34 +531,11 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             aria-hidden="true"
             class="flex min-h-16 flex-col gap-2"
           >
-            <div
+            <KanbanCardSkeleton
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default grid gap-2 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-(--dms-card-shadow)"
-            >
-              <div class="-mb-0.5 flex min-h-5 items-center">
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-2.5 w-10"
-                />
-              </div>
-              <div class="flex h-4.25 items-center">
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-3 w-3/4"
-                />
-              </div>
-              <div
-                v-for="fieldColumn in cardColumns"
-                :key="fieldColumn.id"
-                class="-mt-0.5 flex h-4.5 items-center"
-              >
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-2.5 w-1/2"
-                />
-              </div>
-            </div>
+              :field-count="cardColumns.length"
+            />
           </div>
 
           <SortableList
@@ -513,52 +561,15 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   @edit="emit('card-click', element)"
                   @delete="emit('card-delete', element)"
                 />
-                <!-- v2 card: subtitle line (with its delete or lock), title, fields.
-                     Each line shrinks below a long word: a UUID truncates
-                     rather than overflowing the card. -->
-                <div
+                <KanbanCard
                   v-else
-                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-(--dms-card-shadow) transition-colors"
-                  @click="emit('card-click', element)"
+                  :title="getCardTitle(element)"
+                  :subtitle="getCardLine(element)"
+                  :is-locked="isItemLocked(element)"
+                  :is-deletable="canDeleteItem(element)"
+                  @open="emit('card-click', element)"
+                  @delete="emit('card-delete', element)"
                 >
-                  <div
-                    v-if="
-                      getCardLine(element) ||
-                      canDeleteItem(element) ||
-                      isItemLocked(element)
-                    "
-                    class="-mb-0.5 flex min-h-5 items-center gap-2"
-                  >
-                    <span
-                      v-if="getCardLine(element)"
-                      class="text-muted font-label min-w-0 truncate text-xs font-medium"
-                      :title="getCardLine(element)"
-                    >
-                      {{ getCardLine(element) }}
-                    </span>
-                    <UIcon
-                      v-if="isItemLocked(element)"
-                      name="i-ph-lock-simple"
-                      class="text-dimmed ms-auto size-3.25 shrink-0"
-                      :aria-label="t('dms.table.kanban.locked')"
-                    />
-                    <UButton
-                      v-else-if="canDeleteItem(element)"
-                      icon="i-ph-trash"
-                      color="error"
-                      variant="ghost"
-                      size="xs"
-                      square
-                      class="-my-1 ms-auto -me-1.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-                      :aria-label="t('dms.button.delete')"
-                      @click.stop="emit('card-delete', element)"
-                    />
-                  </div>
-                  <p
-                    class="text-highlighted text-md min-w-0 truncate leading-tight font-semibold"
-                  >
-                    {{ getCardTitle(element) }}
-                  </p>
                   <div
                     v-for="fieldColumn in cardColumns"
                     :key="fieldColumn.id"
@@ -566,7 +577,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   >
                     <FieldValue :column="fieldColumn" :item="element" />
                   </div>
-                </div>
+                </KanbanCard>
               </div>
             </template>
           </SortableList>

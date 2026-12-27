@@ -13,6 +13,43 @@ import { Form, FormEvents } from "@antelopejs/interface-dms/base/form";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { blocksCategory } from "./category";
 
+/** The form of the workspace profile, whose rules its route checks too. */
+export const workspaceForm = Form({
+  fetchUrl: "/api/blocks-feed/workspace",
+  submitUrl: "/api/blocks-feed/workspace",
+  fields: [
+    {
+      id: "name",
+      label: "Name",
+      description: "Shown in the sidebar and in emails.",
+      type: new DefaultDataTypes.StringType({ maxLength: 60 }),
+      required: true,
+    },
+    {
+      id: "slug",
+      label: "URL",
+      description: "app.antelopejs.com/<slug>",
+      type: new DefaultDataTypes.StringType({ maxLength: 32 }),
+    },
+    {
+      id: "language",
+      label: "Default language",
+      type: new DefaultDataTypes.SelectType({
+        items: [
+          { label: "English (UK)", value: "en-GB" },
+          { label: "Français", value: "fr-FR" },
+          { label: "Nederlands", value: "nl-BE" },
+        ],
+      }),
+    },
+    {
+      id: "description",
+      label: "Description",
+      type: new DefaultDataTypes.StringType({ textarea: true, rows: 3 }),
+    },
+  ],
+}).watch(FormEvents.SUBMIT_SUCCESS, BlockFunctions.REFRESH_PAGE);
+
 @RegisterPage()
 export class PageBlocksSettings extends PageController(
   "blocks-settings",
@@ -160,44 +197,7 @@ export class PageBlocksSettings extends PageController(
         skeletonCount: 3,
       }),
     )
-    .child(
-      "form",
-      Form({
-        fetchUrl: "/api/blocks-feed/workspace",
-        submitUrl: "/api/blocks-feed/workspace",
-        fields: [
-          {
-            id: "name",
-            label: "Name",
-            description: "Shown in the sidebar and in emails.",
-            type: new DefaultDataTypes.StringType({ maxLength: 60 }),
-            required: true,
-          },
-          {
-            id: "slug",
-            label: "URL",
-            description: "app.antelopejs.com/<slug>",
-            type: new DefaultDataTypes.StringType({ maxLength: 32 }),
-          },
-          {
-            id: "language",
-            label: "Default language",
-            type: new DefaultDataTypes.SelectType({
-              items: [
-                { label: "English (UK)", value: "en-GB" },
-                { label: "Français", value: "fr-FR" },
-                { label: "Nederlands", value: "nl-BE" },
-              ],
-            }),
-          },
-          {
-            id: "description",
-            label: "Description",
-            type: new DefaultDataTypes.StringType({ textarea: true, rows: 3 }),
-          },
-        ],
-      }).watch(FormEvents.SUBMIT_SUCCESS, BlockFunctions.REFRESH_PAGE),
-    );
+    .child("form", workspaceForm);
 
   static activity = Section({
     title: "Recent activity",

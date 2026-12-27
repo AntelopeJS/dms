@@ -1,19 +1,28 @@
 import {
   Controller,
   Get,
+  HTTPResult,
   JSONBody,
   Parameter,
   Post,
   Put,
   type QueryValue,
 } from "@antelopejs/interface-api";
+import { z } from "zod";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { ActivityFeedItem } from "@antelopejs/interface-dms/base/activity-feed";
+import { formSchema } from "@antelopejs/interface-dms/base/form";
+import type { JsonValue } from "@antelopejs/interface-dms/base/types";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound, serviceUnavailable } from "./demo-errors";
 import { ago, attentionEntries, workspaceActivity } from "./feed-data";
 import { ownEntry } from "../own-entry";
 import { queryText } from "../query-text";
+import { workspaceForm } from "./settings";
 
+const HTTP_BAD_REQUEST = 400;
+const JSON_TYPE = "application/json";
 const DEMO_LATENCY_MS = 700;
 
 /** Published when an entry is added to the workspace activity. */
@@ -70,11 +79,6 @@ interface WorkspaceSettings {
 
 const WORKSPACE_KEYS = ["name", "slug", "language", "description"] as const;
 
-/** Whether a submitted workspace field holds text, the only value a field takes. */
-function isFieldText(value: unknown): value is string {
-  return typeof value === "string";
-}
-
 const workspace: WorkspaceSettings = {
   name: "Acme Logistics",
   slug: "acme",
@@ -83,6 +87,9 @@ const workspace: WorkspaceSettings = {
 };
 
 export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
+  @AuthUser()
+  declare user: User;
+
   @Get("activity")
   getActivity() {
     return later({ items: [...addedEntries, ...workspaceActivity()] });
@@ -198,10 +205,20 @@ export class BlocksFeedApiController extends Controller("/api/blocks-feed") {
   }
 
   @Put("workspace")
-  updateWorkspace(@JSONBody() update: Partial<WorkspaceSettings>) {
+  async updateWorkspace(@JSONBody() body: Record<string, JsonValue>) {
+    const parsed = await formSchema(workspaceForm)
+      .partial()
+      .safeParseAsync(body);
+    if (!parsed.success) {
+      throw new HTTPResult(
+        HTTP_BAD_REQUEST,
+        JSON.stringify(parsed.error.issues),
+        JSON_TYPE,
+      );
+    }
     for (const key of WORKSPACE_KEYS) {
-      const value = update?.[key];
-      if (isFieldText(value)) workspace[key] = value;
+      const text = z.string().safeParse(parsed.data[key]);
+      if (text.success) workspace[key] = text.data;
     }
     return { ...workspace };
   }

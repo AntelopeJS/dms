@@ -147,6 +147,30 @@ describe("[unit] mockup sketch vocabulary", () => {
   });
 });
 
+describe("[unit] mockup sketch vocabulary: named states and nested rules", () => {
+  it("accepts in a state a variable the sketch's css declares, and warns once of what that css writes (fails when a state is read without the css, or the css is read again with each state)", () => {
+    expect(
+      warnings({
+        html: "<p>x</p>",
+        css: ":root{--gap:4px;color:#c10007}",
+        states: {
+          empty: '<p style="padding:var(--gap)">none</p>',
+          error: '<p style="padding:var(--gapp)">failed</p>',
+        },
+      }).map((warning) => warning.split(" is ")[0]),
+    ).to.deep.equal([`${AT}/css: #c10007`, `${AT}/states/error: var(--gapp)`]);
+  });
+
+  it("leaves an #id after a pseudo-class alone inside @media, and still reads the declarations around it (fails when a nested selector counts as a declaration)", () => {
+    expect(
+      warnings({
+        html: "<p>x</p>",
+        css: "@media (min-width:10px){a:hover #add{margin:0;color:#c10007}b:focus{--tone:#fff}}",
+      }).map((warning) => warning.split(" is ")[0]),
+    ).to.deep.equal([`${AT}/css: #c10007`, `${AT}/css: #fff`]);
+  });
+});
+
 describe("[unit] mockup sketches the DMS writes and sample values", () => {
   it("finds only public variables in the example the DMS ships and in the sketch Edit as mockup writes (fails when either keeps a --sketch-* name)", async () => {
     const example = await readExampleSpec();

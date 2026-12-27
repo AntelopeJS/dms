@@ -189,26 +189,23 @@ function readSpec(root: string, mockup: string) {
 
 /**
  * The mockups of the project at `root`, the current project by default, whose
- * `spec.json` names the design system `name`, by name. A mockup whose spec
- * cannot be read or is not an object names none.
+ * `spec.json` names the design system `name`, by name, one whose folder is a
+ * link included. A mockup whose spec cannot be read or is not an object names
+ * none.
  */
 export function designSystemUsers(
   name: DesignSystemName,
   root: string = resolveProjectPath(),
 ): string[] {
   const directory = path.join(root, MOCKUPS_DIRECTORY);
-  let entries: fs.Dirent[];
+  let mockups: string[];
   try {
-    entries = fs.readdirSync(directory, { withFileTypes: true });
+    mockups = fs.readdirSync(directory);
   } catch {
     return [];
   }
-  return entries
-    .filter(
-      (entry) =>
-        entry.isDirectory() && readSpec(root, entry.name).design === name,
-    )
-    .map((entry) => entry.name)
+  return mockups
+    .filter((mockup) => readSpec(root, mockup).design === name)
     .sort();
 }
 

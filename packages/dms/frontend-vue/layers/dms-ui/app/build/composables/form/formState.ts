@@ -54,15 +54,12 @@ function createFormState(props: FormProps) {
     },
   });
 
-  const { isLoading: loading, state } = useWatch(
-    props.watchActions || [],
-    props.componentId,
-    {
-      disabledFields: new Set<string>(),
-      hiddenFields: new Set<string>(),
-      requiredFields: new Set<string>(),
-    },
-  );
+  const loading = ref(false);
+  const { state } = useWatch(props.watchActions || [], props.componentId, {
+    disabledFields: new Set<string>(),
+    hiddenFields: new Set<string>(),
+    requiredFields: new Set<string>(),
+  });
   const initialValues = ref<FormData>({});
   const submitSucceeded = ref(false);
 

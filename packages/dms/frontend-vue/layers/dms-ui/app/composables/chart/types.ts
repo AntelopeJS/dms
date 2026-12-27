@@ -159,7 +159,12 @@ export type UiColor =
 export const NESTED_CHART_INJECT_KEY = Symbol("DmsChartCardNested");
 
 export interface NestedChartContext {
+  /** The card's series as a category axis draws them: each group key a label. */
   cardSeries: ChartSeries[];
+  /** The card's series for the axis type of the chart that draws them. */
+  cardSeriesOn?: (
+    xaxisType: "category" | "datetime" | "numeric",
+  ) => ChartSeries[];
   cardComparisonSeries: ChartSeries[];
   isLoading: boolean;
   hideLegend?: boolean;

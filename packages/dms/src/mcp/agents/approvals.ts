@@ -129,10 +129,7 @@ function impactOf(preview: ActionPreview): ConfirmDialogImpact[] {
   for (const line of previewDetails(preview)) {
     lines.push({ icon: CHANGE_ICON, label: line });
   }
-  return lines.filter(
-    (line, index) =>
-      lines.findIndex((other) => other.label === line.label) === index,
-  );
+  return lines;
 }
 
 async function dashboardOrigin(ctx: RequestContext): Promise<AuditOrigin> {

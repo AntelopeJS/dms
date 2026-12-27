@@ -4,7 +4,6 @@ import { readMatrixQuery } from "@antelopejs/interface-dms/base/matrix";
 import { BlocksDemoApiController } from "./blocks/api";
 import { BlocksFeedApiController } from "./blocks/feed-api";
 import { BlocksGuardApiController } from "./blocks/guard-api";
-import { BlocksLiveApiController } from "./blocks/live-api";
 import { CardsDemoApiController } from "./chart/api/cards";
 import { DashboardApiController } from "./chart/api/dashboard";
 import { TopListDemoApiController } from "./chart/api/top-lists";
@@ -39,7 +38,6 @@ function assertKeysAreUnknown(
 const blocks = new BlocksDemoApiController();
 const feed = new BlocksFeedApiController();
 const guard = new BlocksGuardApiController();
-const live = new BlocksLiveApiController();
 const cards = new CardsDemoApiController();
 const dashboard = new DashboardApiController();
 const topLists = new TopListDemoApiController();
@@ -61,9 +59,6 @@ export const settled = Promise.all([
   assertKeysAreUnknown("guard calls series preset", (key) =>
     guard.getCallsSeries(key),
   ),
-  assertKeysAreUnknown("live stats values", async (key) => ({
-    values: (await live.getStats(key)).items.map((item) => item.value),
-  })),
   assertKeysAreUnknown("card channels preset", (key) => cards.getChannels(key)),
   assertKeysAreUnknown("card latency preset", (key) => cards.getLatency(key)),
   assertKeysAreUnknown("top list route preset", (key) =>

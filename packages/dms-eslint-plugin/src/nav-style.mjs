@@ -9,12 +9,15 @@ const COLOUR_UTILITY = new RegExp(`^(${COLOUR_ROOT})-(.+)$`);
 const COLOUR_NAME =
   /^(?:transparent|current|inherit|white|black|primary|secondary|success|info|warning|error|neutral|default|muted|elevated|accented|inverted|dimmed|toned|highlighted|media-overlay|on-media-overlay|data-\d+|brand-[a-z0-9-]+|[a-z]+-\d{2,3})$/;
 const NOT_A_COLOUR_VALUE =
-  /^(?:\(\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[-?[\d.]+[a-z%]*\]$)/;
+  /^(?:\(\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[(?:calc|clamp|min|max)\(|\[-?[\d.]+[a-z%]*\]$)/;
 const NAV_VARIABLE =
   /--dms-(?:nav-active|nav-bar-active|sidebar-nav-active)-[a-z-]+/;
 const SIDEBAR_BACKGROUND = "--dms-sidebar-bg";
 const ACTIVE_STATE =
   /aria-\[?current|aria-current|router-link-(?:exact-)?active|data-active|data-\[active/;
+/** A variant, or the part of one, that applies when a state does not hold: `not-data-active`, `:not(.active)` or the `[active=false]` of `data-[active=false]`. */
+const NEGATED_STATE =
+  /(?<![a-z])not-(?:[\w-]*\[[^\]]*\]|[\w-]+)|:not\([^)]*\)|\[[^\]]*=["']?false["']?\]/g;
 const PROTECTED_VARIABLE =
   /--dms-(?:sidebar|nav-active|nav-bar-active|sidebar-nav-active)-[a-z0-9-]*/;
 const PROTECTED_DECLARATION = new RegExp(
@@ -81,7 +84,7 @@ export function isActiveKey(key) {
  * @returns {boolean} Whether one of them applies to the current page's link.
  */
 function hasActiveStateVariant(prefix) {
-  return ACTIVE_STATE.test(prefix);
+  return ACTIVE_STATE.test(prefix.replace(NEGATED_STATE, ""));
 }
 
 /**

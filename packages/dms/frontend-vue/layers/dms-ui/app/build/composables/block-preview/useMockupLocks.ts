@@ -164,9 +164,13 @@ export function useMockupLocks(options: MockupLocksOptions): MockupLocks {
   }
 
   async function take(pointer: string): Promise<void> {
+    const hadLock = options.held.value !== undefined;
     lose();
     const id = await requestLock(options, endpoint, pointer);
-    if (id === undefined) return;
+    if (id === undefined) {
+      if (hadLock) await free();
+      return;
+    }
     options.held.value = id;
     lastHeldBlockPointer = pointer;
     lastTaken = Date.now();

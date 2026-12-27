@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, basename, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileFunction } from "node:vm";
 import ts from "typescript";
-import { parse } from "vue/compiler-sfc";
+import { compileTemplate, parse } from "vue/compiler-sfc";
 
 /**
  * @typedef {object} ScannedExport
@@ -174,6 +174,8 @@ const registry = ts.createSourceFile(
 const componentGlobs = [];
 /** @type {Map<string, string>} */
 const componentAliases = new Map();
+/** @type {string | undefined} */
+let componentPrefix;
 /** @type {Set<string>} */
 const registryBindings = new Set();
 /**
@@ -245,6 +247,13 @@ function registryBinding(file, name) {
 function registered(node) {
   if (
     ts.isVariableDeclaration(node) &&
+    node.name.getText() === "COMPONENT_PREFIX" &&
+    node.initializer &&
+    ts.isStringLiteral(node.initializer)
+  )
+    componentPrefix = node.initializer.text;
+  if (
+    ts.isVariableDeclaration(node) &&
     node.name.getText() === "COMPONENT_ALIASES" &&
     node.initializer &&
     ts.isObjectLiteralExpression(node.initializer)
@@ -265,6 +274,8 @@ registered(registry);
 registryBinding(join(frontend, "layer-components.ts"), "components");
 if (!componentGlobs.length)
   throw new Error("No component discovery globs found");
+if (componentPrefix === undefined)
+  throw new Error("Component audit requires a literal COMPONENT_PREFIX");
 for (const { base, patterns } of componentGlobs)
   for (const pattern of patterns.filter((entry) => !entry.startsWith("!")))
     for (const file of globSync(resolve(base, pattern), {
@@ -276,9 +287,9 @@ for (const { base, patterns } of componentGlobs)
         .split(/[._-]+/)
         .map((part) => part[0].toUpperCase() + part.slice(1))
         .join("");
-      own(name, file, components);
+      own(componentPrefix + name, file, components);
       const alias = componentAliases.get(name);
-      if (alias !== undefined) own(alias, file, components);
+      if (alias !== undefined) own(componentPrefix + alias, file, components);
     }
 /** @type {Map<string, string>} */
 const sources = new Map();
@@ -300,7 +311,28 @@ for (const file of globSync(
         for (const child of node.children) template(child);
     };
     if (descriptor.template?.ast) template(descriptor.template.ast);
-    text = [descriptor.script?.content, descriptor.scriptSetup?.content]
+    const rendered = descriptor.template
+      ? compileTemplate({
+          source: descriptor.template.content,
+          filename: file,
+          id: file,
+          compilerOptions: { expressionPlugins: ["typescript"] },
+        })
+      : undefined;
+    if (rendered?.errors.length)
+      throw new Error(`Cannot compile the template of ${file}`, {
+        cause: rendered.errors[0],
+      });
+    const reads = new Set(
+      [...(rendered?.code ?? "").matchAll(/\b_ctx\.([\w$]+)/g)].map(
+        (match) => `;${match[1]};`,
+      ),
+    );
+    text = [
+      descriptor.script?.content,
+      descriptor.scriptSetup?.content,
+      ...reads,
+    ]
       .filter(Boolean)
       .join("\n");
     templateOffsets.set(posixPath(file) + ".audit.ts", text.length);
@@ -386,12 +418,14 @@ for (const file of program.getSourceFiles()) {
         ? components
         : owners;
     const holders = ts.isIdentifier(node) ? registry.get(node.text) : undefined;
+    const parent = node.parent;
     if (
       ts.isIdentifier(node) &&
       holders &&
-      !checker.getSymbolAtLocation(node)
+      !(ts.isShorthandPropertyAssignment(parent)
+        ? checker.getShorthandAssignmentValueSymbol(parent)
+        : checker.getSymbolAtLocation(node))
     ) {
-      const parent = node.parent;
       const property =
         (ts.isPropertyAccessExpression(parent) ||
           ts.isPropertyAssignment(parent) ||

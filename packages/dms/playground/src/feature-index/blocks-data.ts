@@ -49,7 +49,7 @@ export function feature(
   name: string,
   api: string,
   demo: string,
-  since?: string,
+  since?: PlaygroundFeature["since"],
 ): PlaygroundFeature {
   return { area: AREA, feature: name, api, demo, since };
 }

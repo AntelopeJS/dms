@@ -33,7 +33,14 @@ interface HeatmapOptions {
   plotOptions: {
     heatmap: {
       enableShades?: boolean;
-      colorScale?: { ranges: Array<{ color: string }> };
+      colorScale?: {
+        ranges: Array<{
+          color: string;
+          from: number;
+          to: number;
+          name: string;
+        }>;
+      };
     };
   };
 }
@@ -128,6 +135,28 @@ describe("heatmap colours", () => {
     expect(rangeColors(dark).at(-1)).toBe("rgb(0, 0, 255)");
 
     expect(dark.plotOptions.heatmap.enableShades).toBe(false);
+  });
+
+  it("gives rates between 0 and 1 a colour each (fails when the bounds are rounded to whole numbers)", async () => {
+    const rates = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1];
+    const options = await heatmapOptions({
+      color: ["#110000", "#220000", "#330000", "#440000", "#550000"],
+      staticDataset: [
+        { name: "Mon", data: rates.map((y, x) => ({ x: `${x}:00`, y })) },
+      ],
+    });
+    const ranges = options.plotOptions.heatmap.colorScale?.ranges ?? [];
+    const drawnIn = (rate: number) =>
+      ranges.findLast(({ from, to }) => rate >= from && rate <= to)?.name;
+    expect(rates.map(drawnIn)).toEqual([
+      "0 – 0.2",
+      "0 – 0.2",
+      "0.2 – 0.4",
+      "0.4 – 0.6",
+      "0.6 – 0.8",
+      "0.8 – 1",
+      "0.8 – 1",
+    ]);
   });
 
   it("leaves the theme of every other chart to its options", async () => {

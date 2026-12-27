@@ -18,10 +18,16 @@ export function useCodeUsages(
   isOpen: Readonly<Ref<boolean>>,
 ): Readonly<Ref<readonly CodeAtomUsage[]>> {
   const usages = shallowRef<readonly CodeAtomUsage[]>([]);
+  let asked = 0;
+  let counted = 0;
 
   async function read(): Promise<void> {
+    asked += 1;
+    const mine = asked;
     const answer = await get(`${DESIGN_API}/usages`).catch(() => undefined);
-    if (answer !== undefined) usages.value = parseCodeUsages(answer);
+    if (answer === undefined || mine < counted) return;
+    counted = mine;
+    usages.value = parseCodeUsages(answer);
   }
 
   watch(

@@ -18,6 +18,12 @@ interface Props {
   withSlot?: boolean;
 }
 
+/** The history an owner gives, its props left out when it has none. */
+const historyOf = ({ canUndo, canRedo }: Props) => ({
+  ...(canUndo !== undefined && { canUndo }),
+  ...(canRedo !== undefined && { canRedo }),
+});
+
 let app: App | undefined;
 
 afterEach(() => {
@@ -51,8 +57,7 @@ async function mountToolbar(props: Props = {}) {
             tool.value = next;
           },
           isHand: tool.value === "hand" || (props.isSpaceHeld ?? false),
-          canUndo: props.canUndo,
-          canRedo: props.canRedo,
+          ...historyOf(props),
           fitLabel: props.fitLabel,
           onUndo: undo,
           onRedo: redo,

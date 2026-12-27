@@ -40,6 +40,22 @@ export function blockStatics(cls: ClassDeclaration): PropertyDeclaration[] {
     });
 }
 
+/**
+ * Where a member goes to sit before `next`, above the comments about it. The
+ * class editor counts a comment on lines of its own as a member.
+ */
+export function memberPosition(
+  cls: ClassDeclaration,
+  next: PropertyDeclaration | undefined,
+): number {
+  const members = cls.getMembersWithComments();
+  let position = next ? members.indexOf(next) : members.length;
+  while (next && Node.isCommentNode(members[position - 1])) {
+    position -= 1;
+  }
+  return position;
+}
+
 function trailingComments(
   prop: PropertyDeclaration,
 ): { text: string; end: number } | undefined {
@@ -104,10 +120,7 @@ export function replaceStatics(
   texts: StaticText[],
 ): void {
   const statics = collectStatics(cls);
-  const anchor = blockStatics(cls)[0];
-  const position = anchor
-    ? cls.getMembers().indexOf(anchor)
-    : cls.getMembers().length;
+  const position = memberPosition(cls, blockStatics(cls)[0]);
   const className = cls.getName();
   const sourceFile = cls.getSourceFile();
   const spans = blockStatics(cls).map((prop) => {

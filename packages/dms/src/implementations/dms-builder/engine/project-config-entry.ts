@@ -42,7 +42,7 @@ function ensureObject(draft: ConfigDraft, path: string[]): void {
  * key by key into an object literal the property already holds, so the keys it does not name stay,
  * and replaces a scalar or an array. It is refused where the property holds an object with a
  * spread or a value that is not a literal: replacing that would lose what the builder cannot read.
- * Any other value replaces the property.
+ * Any other value replaces the property, and an undefined one leaves it as it is.
  */
 function mergeProperty(
   draft: ConfigDraft,
@@ -50,6 +50,9 @@ function mergeProperty(
   key: string,
   value: ConfigValue,
 ): void {
+  if (value === undefined) {
+    return;
+  }
   if (!isPlainObject(value)) {
     setProperty(draft, path, key, value);
     return;
@@ -72,7 +75,10 @@ function mergeValues(
   path: string[],
   values: ModuleEntryInput["config" | "exportPriority"],
 ): void {
-  if (!values || Object.keys(values).length === 0) {
+  if (
+    !values ||
+    Object.values(values).every((value: ConfigValue) => value === undefined)
+  ) {
     return;
   }
   ensureObject(draft, path);
@@ -89,6 +95,11 @@ function bindVariables(
 ): void {
   if (!env || Object.keys(env).length === 0) {
     return;
+  }
+  if (id.includes(".")) {
+    refuse(
+      `a variable cannot supply the config of module "${id}": a path of envOverrides ends the module's id at its first dot, so use an id without one`,
+    );
   }
   ensureObject(draft, [ENV_OVERRIDES]);
   for (const [configPath, variable] of Object.entries(env)) {
@@ -160,9 +171,13 @@ function mergedOverrides(
   return merged;
 }
 
-/** The pins-only spelling when nothing needs more, the array spelling otherwise. */
-function overridesValue(entries: ImportOverrideInput[]): ConfigValue {
+/** The pins-only spelling when nothing needs more and no array is written already, the array spelling otherwise. */
+function overridesValue(
+  entries: ImportOverrideInput[],
+  written: Node | undefined,
+): ConfigValue {
   if (
+    !Node.isArrayLiteralExpression(written) &&
     entries.every(
       (entry) => entry.id === undefined && entry.source !== undefined,
     )
@@ -197,7 +212,15 @@ function mergeOverrides(
   }
   const current = existingOverrides(written);
   const merged = mergedOverrides(id, current, added);
-  setProperty(draft, [MODULES, id], IMPORT_OVERRIDES, overridesValue(merged));
+  if (merged.length === current.length) {
+    return;
+  }
+  setProperty(
+    draft,
+    [MODULES, id],
+    IMPORT_OVERRIDES,
+    overridesValue(merged, written),
+  );
 }
 
 function existingStrings(initializer: Node, id: string): string[] {
@@ -285,6 +308,9 @@ export function createLocalModule(
     draft.scaffolds.some((earlier) => earlier.rootId === scaffold.rootId)
   ) {
     refuse(`the batch registers the module root "${scaffold.rootId}" twice`);
+  }
+  if (draft.scaffolds.some((earlier) => earlier.root === scaffold.root)) {
+    refuse(`the batch creates two modules at "${step.path}"`);
   }
   draft.scaffolds.push(scaffold);
   addModule(draft, step.id, { ...step.entry, source: scaffold.source });

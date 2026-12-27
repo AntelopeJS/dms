@@ -9,6 +9,7 @@ import { CATEGORIES, CRITIQUE, SPRINT } from "./fixtures/calendarData";
 import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
 import {
   all,
+  buttonLabelled,
   chipsOf,
   clickAt,
   dragThrough,
@@ -156,6 +157,33 @@ describe("a new event while its create is on its way", () => {
       id: "srv-1",
       revision: "n1",
       patch: { start: "2026-10-28T14:30:00+01:00" },
+    });
+  });
+});
+
+describe("a form opened while another event is still being saved", () => {
+  it("stays open with what was typed once that save is answered (fails when a late answer closes whichever form is open)", async () => {
+    const held = Promise.withResolvers<CalendarSaveResponse>();
+    const seen = new CalendarRoute({ events: [SPRINT, CRITIQUE] });
+    seen.willAnswer(held.promise);
+    const { el, settle } = await mountCalendar(seen, OPTIONS);
+    await editSprint(el);
+    await typeInto(inputOf(el, "title"), "Sprint kickoff");
+    await submitForm(el);
+    expect(seen.posts).toHaveLength(1);
+    buttonLabelled(el, "dms.calendar.details.close").click();
+    await settle();
+    await clickAt(one(el, "[data-calendar-occurrence=e2]"), { x: 0, y: 0 });
+    await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
+    await typeInto(inputOf(el, "title"), "Critique of the week");
+    held.resolve({});
+    await settle();
+    expect(all(el, "[data-calendar-event-form]")).toHaveLength(1);
+    expect(shownIn(el, "title")).toBe("Critique of the week");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      id: "e2",
+      patch: { title: "Critique of the week" },
     });
   });
 });

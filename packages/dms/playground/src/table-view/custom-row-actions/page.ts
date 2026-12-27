@@ -1,3 +1,4 @@
+import { HTTPResult } from "@antelopejs/interface-api";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
@@ -8,6 +9,8 @@ import { demoFormPages } from "../form-texts";
 import { demoGuide } from "../guide";
 import { customRowActionsTaskDataAPI } from "./data-api";
 
+const HTTP_FORBIDDEN = 403;
+const JSON_TYPE = "application/json";
 const ROUTES = "/api/tasks/custom-row-actions";
 /** A permission no role grants: only an owner is served the button. */
 const NEVER_GRANTED = "playground.never-granted";
@@ -36,7 +39,7 @@ export class PageTableViewCustomRowActions extends PageController(
     },
     {
       label: "Rename, Delete",
-      text: "Built-in actions with their own label and icon; delete asks a confirmation the server words per row (confirm.from): a completed task is blocked. successMessage counts the rows.",
+      text: "Built-in actions with their own label and icon; delete asks a confirmation the server words per row (confirm.from): a completed task is blocked, and a guard refuses a selection holding one. successMessage counts the rows.",
     },
     {
       label: "Select rows",
@@ -53,6 +56,18 @@ export class PageTableViewCustomRowActions extends PageController(
     labelKey: "name",
     formContainer: { type: "page", pages: demoFormPages("task") },
     defaultSort: { field: "due_date", desc: true },
+    guards: {
+      delete: async function (_ctx, { ids }) {
+        const tasks = await Promise.all(ids.map((id) => this.model.get(id)));
+        if (tasks.some((task) => task?.status === "completed")) {
+          throw new HTTPResult(
+            HTTP_FORBIDDEN,
+            JSON.stringify({ message: "A completed task cannot be deleted" }),
+            JSON_TYPE,
+          );
+        }
+      },
+    },
     customButtons: [
       {
         id: "complete-all",
@@ -125,6 +140,7 @@ export class PageTableViewCustomRowActions extends PageController(
           showLabel: true,
           variant: ButtonVariant.soft,
           color: "success",
+          permission: "edit",
           rule: { field: "status", notIn: ["completed", "cancelled"] },
           target: {
             type: "api",
@@ -200,6 +216,7 @@ export class PageTableViewCustomRowActions extends PageController(
         {
           label: "Set priority",
           icon: "i-ph-flag",
+          permission: "edit",
           bulk: true,
           target: {
             type: "drawer",

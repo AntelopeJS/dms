@@ -57,8 +57,8 @@ export interface ModuleInfo {
   description: string;
   icon: string;
   /**
-   * `id` of the page `/modules/<id>` opens. Without it, that is the module's
-   * first page by `order`; an id no page of the module has logs a warning and
+   * `id` of the page `/modules/<id>` opens. Without it, that is the first page
+   * of the module's menu; an id no page of the module has logs a warning and
    * falls back to that page.
    */
   landingPage?: string;

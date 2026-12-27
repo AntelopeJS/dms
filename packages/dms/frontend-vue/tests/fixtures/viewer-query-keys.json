@@ -6,7 +6,9 @@
     "state",
     "fixtures",
     "mode",
-    "component"
+    "component",
+    "store",
+    "focus"
   ],
   "pageOwned": ["record", "supplier", "q"]
 }

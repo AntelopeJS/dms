@@ -1,4 +1,4 @@
-import type { Ref } from "vue";
+import { onScopeDispose, type Ref } from "vue";
 import {
   type InstantSave,
   useInstantSave,
@@ -69,6 +69,9 @@ export function useAppearanceSave(): AppearanceSave {
   const shared = host ? savesByHeader.get(host) : undefined;
   if (shared) return shared;
   const save = createAppearanceSave();
-  if (host) savesByHeader.set(host, save);
+  if (host) {
+    savesByHeader.set(host, save);
+    onScopeDispose(() => savesByHeader.delete(host));
+  }
   return save;
 }

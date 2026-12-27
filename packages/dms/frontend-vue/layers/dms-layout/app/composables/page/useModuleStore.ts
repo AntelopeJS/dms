@@ -12,11 +12,20 @@ const ENDPOINT_STORE_ACTION = "/dms/store";
 /** How often the listing is read while an operation or the frontend runs. */
 const FOLLOW_INTERVAL_MS = 1000;
 
+/** Whether an operation runs, or the frontend lags behind a finished one. */
+function isMoving(listing: StoreListing | undefined): boolean {
+  const modules = listing?.modules ?? [];
+  return (
+    listing?.busy === true || modules.some((entry) => isAwaitingFrontend(entry))
+  );
+}
+
 /**
  * The module store of the Modules page: the listing, the operations, and the
  * follow-up that reads the listing again while something moves. An operation
  * the owner started here reloads the page once the frontend serves its
- * result, so a new module's pages appear without a manual refresh.
+ * result, so a new module's pages appear without a manual refresh. A refused
+ * one reads the listing again: the module may have changed in the meantime.
  *
  * The first read comes with the page (`useApiData`): a server render waits
  * for it and hands it over, so the tiles render with their store details and
@@ -55,14 +64,9 @@ export const useModuleStore = () => {
   );
   const awaitingReload = ref(new Set<string>());
   let followTimer: ReturnType<typeof setTimeout> | undefined;
+  let isStopped = false;
 
-  const isFollowing = computed(() => {
-    const modules = listing.value?.modules ?? [];
-    return (
-      listing.value?.busy === true ||
-      modules.some((entry) => isAwaitingFrontend(entry))
-    );
-  });
+  const isFollowing = computed(() => isMoving(listing.value));
 
   async function load(): Promise<void> {
     try {
@@ -71,11 +75,10 @@ export const useModuleStore = () => {
     } catch (error) {
       followError.value = error;
     }
-    reloadWhenServed();
+    if (!isStopped) reloadWhenServed();
     scheduleFollow();
   }
 
-  let isStopped = false;
   let stopWaiting: (() => void) | undefined;
 
   function start(): void {
@@ -115,7 +118,7 @@ export const useModuleStore = () => {
   }
 
   function scheduleFollow(): void {
-    if (import.meta.env.SSR) return;
+    if (import.meta.env.SSR || isStopped) return;
     if (followTimer) clearTimeout(followTimer);
     followTimer = undefined;
     if (!isFollowing.value) return;
@@ -127,10 +130,15 @@ export const useModuleStore = () => {
     entry: StoreListingEntry,
     body: StoreActionBody = { id: entry.id },
   ): Promise<void> {
-    listing.value = await $authFetch<StoreListing>(
-      `${ENDPOINT_STORE_ACTION}/${kind}`,
-      { method: "POST", body },
-    );
+    try {
+      listing.value = await $authFetch<StoreListing>(
+        `${ENDPOINT_STORE_ACTION}/${kind}`,
+        { method: "POST", body },
+      );
+    } catch (error) {
+      detach(load());
+      throw error;
+    }
     awaitingReload.value = new Set([...awaitingReload.value, entry.id]);
     scheduleFollow();
   }

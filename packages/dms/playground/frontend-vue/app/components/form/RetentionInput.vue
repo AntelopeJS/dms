@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useConfirmFrom } from "#dms-ui/app/composables/confirm/useConfirmFrom";
 import { useControlError } from "#dms-ui/app/composables/form/useControlError";
 import { useEnclosingForm } from "#dms-ui/app/composables/form/useEnclosingForm";
+import { FormEvents } from "#dms-ui/app/composables/form/types/events";
 import type { InputNumberAdjustment } from "#dms-ui/app/types/input-number";
 import DmsInputNumber from "#dms-ui/app/components/form/components/InputNumber.vue";
 
@@ -40,6 +41,7 @@ const { formatNumber } = useRegionalFormat();
 
 const adjustment = ref<InputNumberAdjustment | null>(null);
 let saved: number | null = null;
+let submitted: number | null = null;
 let confirmedValue: number | null = null;
 
 function isWholeWeeks(value: number): boolean {
@@ -75,12 +77,24 @@ async function askThenSubmit(days: number): Promise<void> {
 
 form?.addValidator(() => {
   if (!isLowered(model.value) || confirmedValue === model.value) {
-    saved = model.value ?? saved;
+    submitted = model.value ?? null;
+    confirmedValue = null;
     return true;
   }
   void askThenSubmit(model.value);
   return false;
 });
+
+function onSubmitSuccess(): void {
+  saved = submitted ?? saved;
+}
+
+onMounted(() =>
+  window.addEventListener(FormEvents.SUBMIT_SUCCESS, onSubmitSuccess),
+);
+onBeforeUnmount(() =>
+  window.removeEventListener(FormEvents.SUBMIT_SUCCESS, onSubmitSuccess),
+);
 
 function focusName(): void {
   void form?.focusField(NAME_FIELD);

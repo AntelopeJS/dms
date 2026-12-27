@@ -150,13 +150,39 @@ export function elementStyleWrites(node) {
 }
 
 /**
+ * @param {import("eslint").Rule.Node} node
+ * @returns {import("eslint").Rule.Node} The outermost expression `node` can be the value of: the conditionals, logical expressions and casts above it.
+ */
+function outermostValue(node) {
+  const { parent } = node;
+  const passesOn =
+    (parent?.type === "ConditionalExpression" && parent.test !== node) ||
+    parent?.type === "LogicalExpression" ||
+    (parent && wrapsExpression(parent));
+  return passesOn ? outermostValue(parent) : node;
+}
+
+/**
  * @param {import("eslint").Rule.Node} node A string literal or a template element of a script.
- * @returns {boolean} Whether `node` is the value of a mask property in an object, such as `maskImage: "linear-gradient(#000, transparent)"`: a colour in a mask is alpha only.
+ * @returns {boolean} Whether `node` is a value of a mask property, in an object such as `{ maskImage: "linear-gradient(#000, transparent)" }` or written to an element's style: a colour in a mask is alpha only.
  */
 export function isMaskValue(node) {
-  const value = node.type === "TemplateElement" ? node.parent : node;
-  const property = value.parent;
-  if (property?.type !== "Property" || property.value !== value) return false;
-  const name = keyName(property.key);
-  return name !== undefined && isMaskProperty(name);
+  const value = outermostValue(
+    node.type === "TemplateElement" ? node.parent : node,
+  );
+  const { parent } = value;
+  if (parent?.type === "Property") {
+    const name = parent.value === value ? keyName(parent.key) : undefined;
+    return name !== undefined && isMaskProperty(name);
+  }
+  return (
+    (parent?.type === "AssignmentExpression" ||
+      parent?.type === "CallExpression") &&
+    elementStyleWrites(parent).some(
+      (write) =>
+        write.value === value &&
+        write.property !== undefined &&
+        isMaskProperty(write.property),
+    )
+  );
 }

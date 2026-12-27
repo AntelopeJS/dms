@@ -15,6 +15,7 @@ import {
   type ClassDeclaration,
   Node,
   type ObjectLiteralExpression,
+  type PropertyDeclaration,
   type SourceFile,
 } from "ts-morph";
 import {
@@ -23,6 +24,7 @@ import {
   typedBlock,
   type TargetResult,
 } from "./block-target";
+import { blockStatics, memberPosition } from "./block-statics";
 import { buildCatalog } from "./catalog";
 import { ContainerChildren } from "./chain-parts";
 import { assertBlockAccess, formGuard } from "./connection-access";
@@ -165,7 +167,8 @@ export function checkVersion(
     : stale(sourceFile.getFilePath(), version);
 }
 
-function stale(ref: string, currentVersion: string): OpResult<never> {
+/** The refusal for a file that is not the one the caller, or the operation itself, read. */
+export function stale(ref: string, currentVersion: string): OpResult<never> {
   return {
     ok: false,
     error: { code: "stale", ref, currentVersion },
@@ -242,7 +245,7 @@ function ensureChildMetaObject(
     .asKindOrThrow(SyntaxKind.ObjectLiteralExpression);
 }
 
-export function staticPropertyNames(cls: ClassDeclaration): string[] {
+function staticPropertyNames(cls: ClassDeclaration): string[] {
   return cls
     .getStaticProperties()
     .filter((prop) => Node.isPropertyDeclaration(prop))
@@ -253,17 +256,13 @@ function insertStatic(
   cls: ClassDeclaration,
   name: string,
   initializer: string,
-  index?: number,
+  before: PropertyDeclaration | undefined,
 ): void {
-  const staticProps = cls
-    .getStaticProperties()
-    .filter((prop) => Node.isPropertyDeclaration(prop));
-  const members = cls.getMembers();
-  const position =
-    index !== undefined && index < staticProps.length
-      ? members.indexOf(staticProps[index])
-      : members.length;
-  cls.insertProperty(position, { isStatic: true, name, initializer });
+  cls.insertProperty(memberPosition(cls, before), {
+    isStatic: true,
+    name,
+    initializer,
+  });
 }
 
 /** The options a patch merges into, when the builder edits the block and reads every option. */
@@ -493,9 +492,12 @@ export function stageBlock(
       warnings: clamped.warnings,
     };
   }
-  const staticCount = staticPropertyNames(cls).length;
-  const warnings = clampIndex(input.index ?? staticCount, staticCount).warnings;
-  insertStatic(cls, input.name, valueText, input.index);
+  const blocks = blockStatics(cls);
+  const { index, warnings } = clampIndex(
+    input.index ?? blocks.length,
+    blocks.length,
+  );
+  insertStatic(cls, input.name, valueText, blocks[index]);
   return { path: `${input.page}#${input.name}`, warnings };
 }
 

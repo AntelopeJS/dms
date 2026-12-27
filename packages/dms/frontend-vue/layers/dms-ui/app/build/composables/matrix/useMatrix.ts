@@ -1,6 +1,8 @@
 import { computed, provide } from "vue";
+import type { Table } from "@tanstack/vue-table";
 import { isNumber, isString } from "#dms-core/app/utils/type-check";
 import type { FormField } from "../../../composables/form/types/field";
+import type { Data } from "../../../types/table/base";
 import type {
   BlockConflictMode,
   BlockSaveMode,
@@ -24,6 +26,13 @@ import { useMatrixFocus } from "./useMatrixFocus";
 import { useMatrixSave } from "./useMatrixSave";
 
 const DEFAULT_ROW_ID_KEY = "_id";
+
+/** The columns on screen from left to right: a pinned one leaves its place in the column order. */
+const drawnColumns = (table: Table<Data>) => [
+  ...table.getLeftVisibleLeafColumns(),
+  ...table.getCenterVisibleLeafColumns(),
+  ...table.getRightVisibleLeafColumns(),
+];
 
 /** What a Matrix reads from its options, as getters so each one follows the block's props. */
 export interface UseMatrixOptions {
@@ -123,17 +132,16 @@ export function useMatrix(options: UseMatrixOptions): MatrixContext {
         specs.value.has(active.value.columnId) &&
         table.getColumn(active.value.columnId)?.getIsVisible() === true;
       if (isShown) return focus.isActive(rowId, columnId);
-      const first = table
-        .getVisibleLeafColumns()
-        .find((column) => specs.value.has(column.id));
+      const first = drawnColumns(table).find((column) =>
+        specs.value.has(column.id),
+      );
       return (
         table.getRowModel().rows[0]?.id === rowId && first?.id === columnId
       );
     },
     focusOrderOf: (table) => ({
       rowIds: table.getRowModel().rows.map((row) => row.id),
-      columnIds: table
-        .getVisibleLeafColumns()
+      columnIds: drawnColumns(table)
         .map((column) => column.id)
         .filter((id) => specs.value.has(id)),
     }),

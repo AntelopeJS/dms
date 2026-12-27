@@ -58,6 +58,26 @@ async function moved(
   return updateAnnotation(MOCKUP, id, { place }, defaultMockupsDir());
 }
 
+const EXTENDED = "settings.workspace.members";
+
+/** Writes a spec whose pages `lead` and `merged` extend one page, which the viewer draws once, as `lead`. */
+async function putExtensions(id?: string): Promise<void> {
+  await writeFile(
+    join(defaultMockupsDir(), NAME, "spec.json"),
+    JSON.stringify({
+      version: 1,
+      pages: ["lead", "merged"].map((page) => ({
+        id: page,
+        title: page,
+        extends: EXTENDED,
+        tree: [
+          { ...(id && { id }), type: "KpiCard", options: { title: page } },
+        ],
+      })),
+    }),
+  );
+}
+
 const listedSchema = z.object({
   annotations: z.array(
     z.object({ text: z.string(), page: z.string().optional() }),
@@ -285,5 +305,46 @@ describe("[unit] mockup annotation pins: deleting and older files", () => {
     expect(note).to.include({ page: "home", path: "/pages/0/tree/0" });
     expect(note.offset).to.deep.equal({ x: 0, y: 0 });
     expect(written.version).to.equal(3);
+  });
+
+  for (const [ids, id] of [
+    ["no id", undefined],
+    ["an id its author wrote", "card"],
+  ] as const) {
+    it(`pins and serves a note on a block with ${ids} of a page merged into an extension on the page the viewer draws, and the AI finds it on the page that holds it (fails when the note is refused, or served on a page with no canvas)`, async () => {
+      await put(sketch("<p>a</p>"));
+      await putExtensions(id);
+
+      const note = await annotate("lead", "/pages/1/tree/0", "on merged");
+      const listed = await answer(
+        mockupTool("mockup_annotations"),
+        { mockup: NAME, page: "merged" },
+        listedSchema,
+      );
+
+      const place = { page: "lead", path: "/pages/1/tree/0" };
+      expect(note).to.include(place);
+      expect(await served(note.id)).to.include(place);
+      expect(listed.annotations).to.deep.equal([
+        { text: "on merged", page: "merged" },
+      ]);
+    });
+  }
+
+  it("refuses a note whose block is on neither the page it names nor one drawn on it (fails when the page is not checked)", async () => {
+    await putPages([sketch("<p>a</p>")], [sketch("<p>b</p>")]);
+
+    const created = await createAnnotation(
+      MOCKUP,
+      {
+        page: "page-0",
+        path: "/pages/1/tree/0",
+        text: "elsewhere",
+        offset: TOP_RIGHT,
+      },
+      defaultMockupsDir(),
+    );
+
+    expect(created).to.deep.equal({ kind: "no_node" });
   });
 });

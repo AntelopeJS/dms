@@ -1,6 +1,6 @@
-import { isJsonObject, isString, type JsonValue } from "../json";
+import { isJsonObject, isString, type JsonValue, property } from "../json";
 import type { TokenType } from "../token-values";
-import { evaluate } from "./arithmetic";
+import { evaluate, evaluateLength } from "./arithmetic";
 import { Collector, type Placement } from "./collect";
 import {
   FALLBACK_NOTE,
@@ -65,6 +65,8 @@ const HAS_REFERENCE = /\{[^{}]+\}|\$[\w.-]+/u;
 
 const MAX_EXPANDED_LENGTH = 1024;
 
+const MATH_NOTE = "math evaluated: the expression is not kept";
+
 interface SetToken {
   readonly set: string;
   readonly context: ImportContext;
@@ -83,9 +85,14 @@ const LOOP: Expansion = {
 
 const THEMES = ["light", "dark"] as const;
 
+const THEME_WORD = /(?<![a-z])(light|dark)(?:mode|theme)?(?![a-z])/giu;
+
 function contextOfSet(set: string): ImportContext {
-  if (/dark/iu.test(set)) return "dark";
-  return /light/iu.test(set) ? "light" : "base";
+  const words = set.replaceAll(/([a-z\d])([A-Z])/gu, "$1 $2");
+  const named = [...words.matchAll(THEME_WORD)].map(([, theme]) =>
+    theme?.toLowerCase(),
+  );
+  return THEMES.findLast((theme) => named.includes(theme)) ?? "base";
 }
 
 class Sets {
@@ -206,16 +213,21 @@ class Sets {
         else if (length > MAX_EXPANDED_LENGTH)
           failure = `expands to more than ${MAX_EXPANDED_LENGTH} characters through its references, the most an import reads`;
         if (failure !== undefined) return whole;
-        return evaluate(inner.text) === undefined ||
-          parseNumber(inner.text) !== undefined
-          ? inner.text
-          : `(${inner.text})`;
+        return isMath(inner.text) ? `(${inner.text})` : inner.text;
       },
     );
     return failure === undefined
       ? { text: substituted, references, themed }
       : { failure, themed };
   }
+}
+
+function isMath(text: string): boolean {
+  return (
+    parseNumber(text) === undefined &&
+    parseLength(text) === undefined &&
+    (evaluate(text) ?? evaluateLength(text)) !== undefined
+  );
 }
 
 function readDimension(text: string): Reading {
@@ -241,11 +253,19 @@ function readDimension(text: string): Reading {
       };
 }
 
+function readLengthMath(text: string): Reading | undefined {
+  const length = isMath(text) ? evaluateLength(text) : undefined;
+  if (length === undefined) return undefined;
+  return "reason" in length
+    ? { kind: "invalid", reason: length.reason }
+    : { value: { type: "dimension", value: length.value }, note: MATH_NOTE };
+}
+
 function readNumber(text: string): Reading {
-  const percent = /^(-?[\d.]+)%$/u.exec(text.trim())?.[1];
+  const percent = parseNumber(/^(-?[\d.]+)%$/u.exec(text.trim())?.[1] ?? "");
   if (percent !== undefined)
     return {
-      value: { type: "number", value: Number(percent) / 100 },
+      value: { type: "number", value: percent / 100 },
       note: "a percentage read as a fraction",
     };
   const number = parseNumber(text);
@@ -276,10 +296,10 @@ function readText(type: TokenType, text: string): Reading {
       const weight =
         WEIGHTS.get(text.toLowerCase().replaceAll(/[\s_-]/gu, "")) ??
         parseNumber(text);
-      return weight === undefined
+      return weight === undefined || weight < 1 || weight > 1000
         ? {
             kind: "invalid",
-            reason: `the font weight ${text.slice(0, 30)} has no number`,
+            reason: `the font weight ${text.slice(0, 30)} is no number from 1 to 1000`,
           }
         : { value: { type: "fontWeight", value: weight } };
     }
@@ -341,7 +361,7 @@ function read(
   if (HAS_REFERENCE.test(resolved))
     return {
       kind: "reference",
-      reason: "a reference to a token outside the export",
+      reason: "a reference to a token the import does not hold",
     };
   if (/^rgba?\(/iu.test(resolved) && resolved !== value)
     return {
@@ -349,6 +369,8 @@ function read(
       reason:
         "a color function over a reference (rgba({…}, a)): a formula, not a token",
     };
+  const length = type === "dimension" ? readLengthMath(resolved) : undefined;
+  if (length !== undefined) return length;
   const computed = resolved === value ? undefined : evaluate(resolved);
   if (computed !== undefined && "reason" in computed)
     return { kind: "invalid", reason: computed.reason };
@@ -359,7 +381,7 @@ function read(
   return computed !== undefined &&
     /[*/+]|\s-\s/u.test(value) &&
     "value" in reading
-    ? { ...reading, note: "math evaluated: the expression is not kept" }
+    ? { ...reading, note: MATH_NOTE }
     : reading;
 }
 
@@ -387,6 +409,16 @@ function readings(
     : owned;
 }
 
+function isModified({ type, extensions = {} }: FoundToken): boolean {
+  const studio = property(extensions, "studio.tokens");
+  return (
+    type === "color" &&
+    studio !== undefined &&
+    isJsonObject(studio) &&
+    property(studio, "modify") !== undefined
+  );
+}
+
 function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
   if (!isJsonObject(json)) return [];
   return Object.entries(json).flatMap(([set, tree]) =>
@@ -406,8 +438,8 @@ function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
  * or under light or dark when its name says so. References become aliases,
  * math is evaluated (once per theme when it reads a token each theme
  * defines), and Tokens Studio's types map onto the DTCG ones; its
- * composite types (typography, composition, border) and color functions over
- * references are left out with their reason. Names are scored, since Tokens
+ * composite types (typography, composition, border), modified colors and color
+ * functions over references are left out with their reason. Names are scored, since Tokens
  * Studio has no fixed vocabulary. Throws a `DesignError` when the text
  * is not JSON or is longer than 16,000,000 characters.
  */
@@ -415,10 +447,11 @@ export function importTokensStudio(text: string): ImportProposal {
   refuseLongSource([text]);
   const json = parseFile("tokens.json", text);
   const legacyTokensStudio = !text.includes('"$value"');
-  const sets = new Sets(setTokens(json, legacyTokensStudio));
+  const tokens = setTokens(json, legacyTokensStudio);
+  const sets = new Sets(tokens.filter((each) => !isModified(each.token)));
   const collector = new Collector();
   const ids = new Set(sets.tokens.map((each) => each.token.path.join(".")));
-  for (const each of sets.tokens) {
+  for (const each of tokens) {
     const id = each.token.path.join(".");
     const source = `${each.set}: ${id}`;
     const type = TYPES.get(each.token.type ?? "");
@@ -430,6 +463,15 @@ export function importTokensStudio(text: string): ImportProposal {
         each.token.type === "gradient"
           ? "a Tokens Studio gradient token: an import does not read stops, so write a gradient token by hand"
           : `a Tokens Studio ${each.token.type ?? "untyped"} token: a composite the DMS keeps as separate tokens`,
+      );
+      continue;
+    }
+    if (isModified(each.token)) {
+      collector.skip(
+        source,
+        each.set,
+        "formula",
+        "a color with a Tokens Studio modifier, such as lighten or alpha: a formula, not a token",
       );
       continue;
     }

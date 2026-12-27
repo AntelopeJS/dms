@@ -115,7 +115,13 @@ export async function syncFromBuild(
     const answer = await editPageAsMockup(
       mockupsDir,
       { pageRef: relation.ref },
-      { mockup: name, replace: true, digest: source.digest, refusals },
+      {
+        mockup: name,
+        page: pageId,
+        replace: true,
+        digest: source.digest,
+        refusals,
+      },
       pages,
     );
     return answer.ok
@@ -198,8 +204,11 @@ export async function withExtensionBaselines(
   const reads = new BuilderReads(reader);
   const versions = new Map<string, string>();
   for (const target of targets) {
-    const ref = await reads.refOf(target);
-    const read = ref === undefined ? undefined : await reads.structure(ref);
+    const found = await reads.refOf(target);
+    const read =
+      found.ok && found.ref !== undefined
+        ? await reads.structure(found.ref)
+        : undefined;
     if (read?.ok) versions.set(target, read.structure.version);
   }
   return {

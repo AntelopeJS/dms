@@ -6,6 +6,8 @@
  * @packageDocumentation
  */
 import { describe, expect, it, vi } from "vitest";
+import { useTableRows } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
+import { fetchClient } from "./fixtures/fetchClient";
 import {
   LOCATE_MAX_ROWS,
   LOCATE_WINDOW,
@@ -86,4 +88,42 @@ describe("locating a row in the table's result", () => {
     const locate = rowLocator({ list: async () => null, rowIdKey: "_id" });
     expect(await locate("r1")).toBeUndefined();
   });
+});
+
+describe("locating a row through a list route that caps its page", () => {
+  const CAP = 100;
+
+  it.each([150, 350])(
+    "finds row %i (fails when the rows of a window past the cap are skipped)",
+    async (target) => {
+      const rows = rowsOf(LOCATE_WINDOW * 2);
+      const { list } = useTableRows({
+        api: fetchClient(
+          async (
+            _url: string,
+            { query }: { query: { offset: number; limit: number } },
+          ) => {
+            const limit = Math.min(query.limit, CAP);
+            return {
+              results: rows.slice(query.offset, query.offset + limit),
+              total: rows.length,
+              offset: query.offset,
+              limit,
+            };
+          },
+        ),
+        location: "/api/orders",
+        columns: [],
+      });
+      const locate = rowLocator({
+        list: (offset, limit) => list({ offset, limit }),
+        rowIdKey: "_id",
+      });
+      expect(await locate(`r${target}`)).toMatchObject({
+        index: target,
+        prev: rows[target - 1],
+        next: rows[target + 1],
+      });
+    },
+  );
 });

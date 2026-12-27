@@ -192,6 +192,16 @@ describe("table search shortcut", () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it("focuses the current search without erasing it (fails when ⇧F clears what the table is filtered on)", async () => {
+    const container = mountActions(undefined, "acme");
+    await nextTick();
+    press("F", { shiftKey: true });
+    await settle();
+    const input = container.querySelector("input");
+    expect(document.activeElement).toBe(input);
+    expect(input?.getAttribute("modelValue")).toBe("acme");
+  });
+
   it("opens it on the table's own key, ⇧F no longer bound", async () => {
     const container = mountActions(undefined, "", "/");
     press("F", { shiftKey: true });
