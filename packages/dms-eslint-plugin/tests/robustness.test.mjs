@@ -249,3 +249,40 @@ vue.run("a ring drawn inside is no halo", dms.rules["no-raw-shadow"], {
     ),
   ],
 });
+
+vue.run(
+  "a rule after an odd token is read",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [
+      {
+        name: "a rule in a comment after a url is no rule; a reader that turns comments off once it saw a url reports it",
+        filename: "Card.vue",
+        code: '<style lang="scss">\n.a { background: url(//cdn.example.com/x.png); } // .b { padding: 13px; }\n.c { background: url("x.png" /* .d { padding: 13px; } */); }\n</style>',
+      },
+    ],
+    invalid: [
+      ["scss", ".a { background: url(//cdn.example.com/x.png); }"],
+      [
+        "scss",
+        ".a { background: URL( data:image/png;base64,iVBORw0KGgo//8AAP8= ); }",
+      ],
+      ["css", ".it\\'s { margin: 0; }"],
+      ["scss", ".it\\'s { margin: 0; }"],
+    ].map(([lang, rule]) => ({
+      name: `${rule} in ${lang}; a reader that opens a comment or a string there misses the next rule`,
+      filename: "Card.vue",
+      code: `<style lang="${lang}">\n${rule}\n.b { padding: 12px; }\n</style>`,
+      errors: [
+        {
+          message: use(
+            "calc(var(--spacing) * 3) (12 px)",
+            "padding: 12px",
+            SPACING,
+          ),
+          line: 3,
+        },
+      ],
+    })),
+  },
+);

@@ -9,6 +9,8 @@ const PROPERTY = /^(?:--[\w-]+|-?[A-Za-z][\w-]*)$/;
 const APPLY = /^@apply\s+/;
 const DESCRIPTORS = /^@(?:font-face|property)\b/i;
 const SCSS_DYNAMIC = /#\{|\$[\w-]/;
+/** An unquoted `url(…)`, which holds no comment and no string. */
+const BARE_URL = /url\(\s*(?!["'\s])[^)]*\)/iy;
 
 /**
  * @param {string} text
@@ -35,38 +37,35 @@ function blankInterpolations(text) {
 
 /**
  * @param {string} text
- * @param {boolean} scss Whether `//` starts a comment to the end of the line, outside quotes, and inside parentheses unless a `:` precedes it as in `url(http://…)`.
+ * @param {boolean} scss Whether `//` starts a comment to the end of the line, outside quotes and an unquoted `url(…)`.
  * @returns {string} `text` with each comment replaced by as many spaces, which keeps every offset.
  */
 function blankComments(text, scss) {
   let quote = "";
-  let depth = 0;
   let result = "";
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
-    if (quote) {
+    BARE_URL.lastIndex = index;
+    const url = quote ? undefined : BARE_URL.exec(text)?.[0];
+    if (url !== undefined) {
+      result += url;
+      index += url.length - 1;
+    } else if (char === "\\") result += char + (text[++index] ?? "");
+    else if (quote) {
       result += char;
-      if (char === "\\") result += text[++index] ?? "";
-      else if (char === quote) quote = "";
+      if (char === quote) quote = "";
     } else if (char === "/" && text[index + 1] === "*") {
       const close = text.indexOf("*/", index + 2);
       const end = close < 0 ? text.length : close + 2;
       result += " ".repeat(end - index);
       index = end - 1;
-    } else if (
-      scss &&
-      char === "/" &&
-      text[index + 1] === "/" &&
-      (depth === 0 || text[index - 1] !== ":")
-    ) {
+    } else if (scss && char === "/" && text[index + 1] === "/") {
       const newline = text.indexOf("\n", index);
       const end = newline < 0 ? text.length : newline;
       result += " ".repeat(end - index);
       index = end - 1;
     } else {
       if (char === '"' || char === "'") quote = char;
-      else if (char === "(") depth++;
-      else if (char === ")") depth = Math.max(0, depth - 1);
       result += char;
     }
   }
@@ -80,7 +79,7 @@ function blankComments(text, scss) {
  * one. The descriptors of `@font-face` and `@property` are not styles, so
  * they are left out.
  *
- * In SCSS, a `//` comment is blanked outside quotes, also inside parentheses unless it follows a `:` as `url(http://…)` does, a `#{…}`
+ * In SCSS, a `//` comment is blanked outside quotes and an unquoted `url(…)`, a `#{…}`
  * interpolation is opaque so its braces open no rule, and a declaration whose
  * property or value holds an interpolation or a `$variable` is not read.
  *
@@ -147,9 +146,9 @@ export function parseStyleText(text, base, { scss = false } = {}) {
 
   for (let index = 0; index < clean.length; index++) {
     const char = clean[index];
-    if (quote) {
-      if (char === "\\") index++;
-      else if (char === quote) quote = "";
+    if (char === "\\") index++;
+    else if (quote) {
+      if (char === quote) quote = "";
     } else if (char === '"' || char === "'") quote = char;
     else if (char === "(" || char === "[") depth++;
     else if (char === ")" || char === "]") depth = Math.max(0, depth - 1);
