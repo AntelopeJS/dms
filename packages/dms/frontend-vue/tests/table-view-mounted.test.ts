@@ -496,3 +496,29 @@ it("a settled not-found replaces even previously loaded rows and all table contr
   expect(host.textContent).not.toContain("dms.table.load_error_title");
   expect(host.querySelector("table, #refresh-trigger")).toBeNull();
 });
+
+it("lists by the compare mode a view gave a default filter after a reload (fails when the value comes back under the default's mode)", async () => {
+  const config: MountConfig = {
+    defaultFilters: [{ accessorKey: "name", mode: "is", value: "open" }],
+    views: {
+      layout: "strip",
+      items: [
+        {
+          id: "started",
+          label: "Started",
+          filters: [{ accessorKey: "name", mode: "is_not", value: "draft" }],
+        },
+      ],
+    },
+  };
+  const host = await mount(config);
+  await settleTable();
+  clickText(host, "Started");
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toBe("is_not:draft");
+  unmount();
+  queries.length = 0;
+  await mount(config);
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toBe("is_not:draft");
+});
