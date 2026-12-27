@@ -1,4 +1,5 @@
 import type {
+  BlockNode,
   FieldSpec,
   MappedResource,
   MapResourcesInput,
@@ -7,6 +8,7 @@ import type {
   TabsChoice,
 } from "@antelopejs/interface-dms-builder";
 import type { RelationDescription } from "@antelopejs/interface-database-catalog";
+import { z } from "zod";
 import { type TabsPlanning, plannedTabs } from "./column-display";
 import { MappingRefusal } from "./mapping-refusal";
 
@@ -53,6 +55,71 @@ interface NeededFlags {
   sortable: Set<string>;
 }
 
+const viewSchema = z.object({
+  filters: z.array(z.object({ accessorKey: z.string() })).default([]),
+  sort: z.array(z.object({ field: z.string() })).default([]),
+});
+
+/** The part of a TableView's options that names columns it filters on or sorts by. */
+const heldOptionsSchema = z.object({
+  tabsFrom: z.object({ column: z.string() }).optional().catch(undefined),
+  tabs: z
+    .array(
+      z.object({
+        filter: z.object({ accessorKey: z.string() }).optional(),
+      }),
+    )
+    .catch([]),
+  quickFilters: z.array(z.object({ field: z.string() })).catch([]),
+  views: z
+    .object({ items: z.array(viewSchema) })
+    .optional()
+    .catch(undefined),
+  grouped: z
+    .object({ groupByField: z.string(), count: z.boolean().optional() })
+    .optional()
+    .catch(undefined),
+  footer: z
+    .object({
+      summary: z.array(
+        z.object({ where: z.object({ field: z.string() }).optional() }),
+      ),
+    })
+    .optional()
+    .catch(undefined),
+});
+
+/** What the options a page holds filter on and sort by, without the ones the call replaces. */
+function heldFlags(
+  held: BlockNode["config"],
+  replaced: TableViewSettings | undefined,
+): NeededFlags {
+  const { tabsFrom, tabs, quickFilters, ...options } = heldOptionsSchema.parse(
+    held ?? {},
+  );
+  const views =
+    replaced?.views === undefined ? (options.views?.items ?? []) : [];
+  const grouped = replaced?.grouped === undefined ? options.grouped : undefined;
+  const summary =
+    replaced?.footer === undefined ? (options.footer?.summary ?? []) : [];
+  return {
+    filterable: new Set([
+      ...(tabsFrom ? [tabsFrom.column] : []),
+      ...tabs.flatMap(({ filter }) => (filter ? [filter.accessorKey] : [])),
+      ...quickFilters.map(({ field }) => field),
+      ...views.flatMap(({ filters }) =>
+        filters.map(({ accessorKey }) => accessorKey),
+      ),
+      ...summary.flatMap(({ where }) => (where ? [where.field] : [])),
+      ...(grouped?.count ? [grouped.groupByField] : []),
+    ]),
+    sortable: new Set([
+      ...views.flatMap(({ sort }) => sort.map(({ field }) => field)),
+      ...(grouped ? [grouped.groupByField] : []),
+    ]),
+  };
+}
+
 /**
  * The columns the table options filter on and sort by, which the controller must let the TableView do.
  */
@@ -85,19 +152,22 @@ function neededFlags(
 
 /**
  * Marks filterable or sortable the shown columns the page's tabs, views, footer figures and
- * grouping need: the builder writes the controller, so it gives the page what it asks of it.
+ * grouping need, the ones the call sends and the ones the page holds and keeps: the builder writes
+ * the controller, so it gives the page what it asks of it.
  */
 export function raiseFlags(
   where: string,
   apiFields: FieldSpec[],
   options: TableViewSettings | undefined,
-  tabsColumn: string | undefined,
+  { tabsColumn, held }: PageNeeds,
   warnings: OpWarning[],
 ): void {
-  const needed = neededFlags(options, tabsColumn);
+  const sent = neededFlags(options, tabsColumn);
+  const kept = heldFlags(held, options);
   for (const spec of apiFields) {
     for (const flag of ["filterable", "sortable"] as const) {
-      if (needed[flag].has(spec.name) && spec[flag] !== true) {
+      const isNeeded = sent[flag].has(spec.name) || kept[flag].has(spec.name);
+      if (isNeeded && spec[flag] !== true) {
         spec[flag] = true;
         warnings.push({
           code: "field_flag_set",
@@ -106,6 +176,14 @@ export function raiseFlags(
       }
     }
   }
+}
+
+/** What the page asks of the controller beside the table options the call sends. */
+interface PageNeeds {
+  /** The column the mapping's tabs read. */
+  tabsColumn?: string;
+  /** The options the page's TableView holds and keeps. */
+  held?: BlockNode["config"];
 }
 
 /** The column a table's tabs read, and whether they were left out. */

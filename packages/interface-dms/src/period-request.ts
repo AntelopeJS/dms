@@ -4,6 +4,7 @@ import {
   SetParameterProvider,
 } from "@antelopejs/interface-api";
 import { MakeParameterAndPropertyDecorator } from "@antelopejs/interface-core/decorators";
+import { isExistingDate } from "./base/internal/calendar-time";
 import {
   PERIOD_COMPARISONS,
   PERIOD_PRESETS,
@@ -94,11 +95,10 @@ function isOneOf<T extends string>(
 function readInstant(query: URLSearchParams, key: string): Date | undefined {
   const text = query.get(key);
   if (text === null) return undefined;
-  const time = ISO_INSTANT.test(text) ? Date.parse(text) : Number.NaN;
-  if (Number.isNaN(time)) {
+  if (!ISO_INSTANT.test(text) || !isExistingDate(text)) {
     refuse("not_an_instant", { name: key, text });
   }
-  return new Date(time);
+  return new Date(text);
 }
 
 function readWindow(

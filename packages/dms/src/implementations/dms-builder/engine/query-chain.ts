@@ -6,7 +6,7 @@ import {
   SyntaxKind,
 } from "ts-morph";
 import { literalScalar, literalString } from "./constant-value";
-import { isNumber, isString } from "./scalar-guards";
+import { isNumber, isScalar, isString, type Scalar } from "./scalar-guards";
 
 /** The comparison operators a filter may use, shared by validation and read-back. */
 export const FILTER_OPS = new Set<FilterOp>([
@@ -30,7 +30,7 @@ export function filterOpNamed(name: string): FilterOp | undefined {
  * it is the route's business, resolved separately on read-back.
  */
 type RawValue =
-  | { kind: "literal"; value: string | number | boolean | null }
+  | { kind: "literal"; value: Scalar }
   | { kind: "param"; name: string };
 
 export interface RawFilter {
@@ -90,7 +90,8 @@ export function returnedCall(
  * A filter arrow value: a literal baked in, or a bare identifier naming a model
  * parameter. Coercions (`Number`/`new Date`) live in the route, not here — the
  * one exception is a baked date, emitted `new Date("…")`, unwrapped to its
- * literal so it compares equal to the ISO string a caller passed.
+ * literal so it compares equal to the ISO string a caller passed. `null` is no
+ * value: a caller cannot pass it, so a chain comparing with it is not read.
  */
 function readValue(node: Node, params: Set<string>): RawValue | undefined {
   if (Node.isIdentifier(node)) {
@@ -99,12 +100,13 @@ function readValue(node: Node, params: Set<string>): RawValue | undefined {
       : undefined;
   }
   const literal = literalScalar(node);
-  if (literal !== undefined) {
+  if (isScalar(literal)) {
     return { kind: "literal", value: literal };
   }
   if (Node.isNewExpression(node)) {
     const callee = node.getExpression();
-    const date = literalScalar(node.getArguments()?.[0]);
+    const [instant, ...parts] = node.getArguments();
+    const date = parts.length === 0 ? literalScalar(instant) : undefined;
     if (
       Node.isIdentifier(callee) &&
       callee.getText() === "Date" &&
@@ -218,7 +220,7 @@ export function readChain(method: MethodDeclaration): RawChain | undefined {
 export type ParsedFilter = {
   field: string;
   op: FilterOp;
-  value: string | number | boolean | null | { $bind: string };
+  value: Scalar | { $bind: string };
 };
 
 /** The `where` a template's parameters carry once read back. */
@@ -245,6 +247,25 @@ export function whereParams(filters: RawFilter[]): ParsedWhere {
   };
 }
 
+const STRING_LITERAL =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`)/;
+
+/** The code between two strings of a body, as {@link canonicalBody} compares it. */
+function canonicalCode(code: string, parameters: string[]): string {
+  let text = code
+    .replace(/\s+/g, " ")
+    .replace(/\s*\.\s*/g, ".")
+    .replace(/,(\s*)(?=[)\]}])/g, "$1");
+  parameters.forEach((name, index) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(
+      new RegExp(`(?<![.\\w$])${escaped}\\b`, "g"),
+      `$${index}`,
+    );
+  });
+  return text;
+}
+
 /**
  * A chain's identity: its compiled body, with parameter names reduced to their
  * position and whitespace flattened.
@@ -258,6 +279,9 @@ export function whereParams(filters: RawFilter[]): ParsedWhere {
  * named after a field that happens to read like an operator must not rewrite
  * `.min("x")` into `.$0("x")`.
  *
+ * A string is kept as it is written: it holds the field read and the text compared,
+ * which tell two chains apart.
+ *
  * Whitespace around a member dot goes too, and so does a trailing comma before a
  * closing bracket — both are what wrapping a chain costs. A chain the emitter
  * wrote on one line and the project's formatter then broke onto its hops is the
@@ -265,17 +289,11 @@ export function whereParams(filters: RawFilter[]): ParsedWhere {
  * hand-owned and refuse to touch it.
  */
 export function canonicalBody(body: string, parameters: string[]): string {
-  let text = body
-    .replace(/\s+/g, " ")
-    .replace(/\s*\.\s*/g, ".")
-    .replace(/,(\s*)(?=[)\]}])/g, "$1")
+  return body
+    .split(STRING_LITERAL)
+    .map((part, index) =>
+      index % 2 === 1 ? part : canonicalCode(part, parameters),
+    )
+    .join("")
     .trim();
-  parameters.forEach((name, index) => {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    text = text.replace(
-      new RegExp(`(?<![.\\w$])${escaped}\\b`, "g"),
-      `$${index}`,
-    );
-  });
-  return text;
 }

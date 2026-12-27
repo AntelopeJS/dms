@@ -153,7 +153,7 @@ const removeQuery = defineTool({
   name: "builder_remove_query",
   title: "Remove query",
   description: withEscalationNote(
-    "Removes a query's route from the page, and its model method too once no route on any page still calls it. Works on an opaque query as well — the builder can always remove what it cannot edit. Does not detect blocks whose fetchUrl points at the removed route: fix those in the same turn.",
+    "Removes a query's route from the page, and its model method too once nothing else calls it. Works on an opaque query as well — the builder can always remove what it cannot edit. Does not detect blocks whose fetchUrl points at the removed route: fix those in the same turn.",
   ),
   effect: "builder",
   input: z.object({ query: QUERY_REF }),

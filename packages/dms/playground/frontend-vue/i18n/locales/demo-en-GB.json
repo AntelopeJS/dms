@@ -294,6 +294,7 @@
       },
       "hooks": {
         "bad_signature": "Bad signature",
+        "blocked": "The playground's hook refuses invitations to the blocked.test domain",
         "seats_full": "No seat left: free one or upgrade the plan to invite someone"
       },
       "realtime": {

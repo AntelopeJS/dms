@@ -17,6 +17,7 @@ import {
 } from "./calendarTime";
 
 const DAYS_PER_WEEK = 7;
+const MINUTES_PER_DAY = 1440;
 
 /** How far an occurrence moved, in the series' zone: whole days, and wall-clock minutes. */
 export interface CalendarZonedShift {
@@ -66,9 +67,10 @@ export function shiftBound(
   return zonedIso(zonedEpoch(day, minutes, timeZone), timeZone);
 }
 
+/** How long an event is on the wall clock of its zone: whole days, or minutes. */
 interface CalendarLength {
   days?: number;
-  ms?: number;
+  minutes?: number;
 }
 
 function lengthOf(
@@ -77,13 +79,10 @@ function lengthOf(
   timeZone: string,
 ): CalendarLength | null {
   if (!start || !end) return null;
-  if (isDayKey(start) || isDayKey(end)) {
-    const from = dayOf(start, timeZone);
-    const to = dayOf(end, timeZone);
-    return from && to ? { days: daysBetween(from, to) } : null;
-  }
-  const ms = Date.parse(end) - Date.parse(start);
-  return Number.isNaN(ms) ? null : { ms };
+  const shift = zonedShift(start, end, timeZone);
+  if (!shift) return null;
+  if (isDayKey(start) || isDayKey(end)) return { days: shift.days };
+  return { minutes: shift.days * MINUTES_PER_DAY + shift.minutes };
 }
 
 function addLength(
@@ -92,8 +91,11 @@ function addLength(
   timeZone: string,
 ): string | undefined {
   if (isDayKey(start)) return addDays(start, length.days ?? 0);
-  if (length.ms === undefined) return undefined;
-  return zonedIso(Date.parse(start) + length.ms, timeZone);
+  const day = dayOf(start, timeZone);
+  const wall = wallOf(start, timeZone);
+  if (length.minutes === undefined || !day || wall === null) return undefined;
+  const end = zonedEpoch(day, wall + length.minutes, timeZone);
+  return zonedIso(Math.max(end, Date.parse(start)), timeZone);
 }
 
 /** The zone a series keeps its wall clock and its days in: its own, else the calendar's. */

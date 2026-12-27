@@ -6,6 +6,8 @@ import {
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 
 /** A request the demo API "served", listed by the request log table. */
@@ -90,6 +92,9 @@ async function appendBatchAndPublish(): Promise<void> {
 export class RequestLogController extends Controller(
   "/api/playground/request-log",
 ) {
+  @AuthUser()
+  declare user: User;
+
   @Get("/")
   list(@Context() ctx: RequestContext) {
     const query = ctx.url.searchParams;

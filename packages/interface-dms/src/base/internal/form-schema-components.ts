@@ -65,33 +65,40 @@ const BROWSER_CHECKED_FORMATS: ReadonlySet<string> = new Set([
   "duration",
 ]);
 
+/** The regular expression flags that change what matches and that a JSON Schema `pattern` cannot carry. */
+const FLAGS_JSON_SCHEMA_LOSES = /[imsuv]/;
+
 /**
- * The pattern a string format the browser checks by its `format` (an e-mail,
- * a uuid, a date-time) checks with, as opposed to one `.regex()` or another
- * format adds.
+ * The pattern the browser must not check: the one of a string format it checks
+ * by its `format` (an e-mail, a uuid, a date-time), or one whose flags JSON
+ * Schema loses, which only the route can check.
  */
-function formatPattern(
+function uncheckedPattern(
   def: z.core.$ZodTypeDef | z.core.$ZodCheckDef,
 ): string | undefined {
   if (!("check" in def) || def.check !== "string_format") return undefined;
   if (!("format" in def) || !isString(def.format)) return undefined;
-  if (!BROWSER_CHECKED_FORMATS.has(def.format)) return undefined;
-  return "pattern" in def && def.pattern instanceof RegExp
-    ? def.pattern.source
-    : undefined;
+  if (!("pattern" in def) || !(def.pattern instanceof RegExp)) return undefined;
+  const isUnchecked =
+    BROWSER_CHECKED_FORMATS.has(def.format) ||
+    FLAGS_JSON_SCHEMA_LOSES.test(def.pattern.flags);
+  return isUnchecked ? def.pattern.source : undefined;
 }
 
 /**
- * Drops the patterns of the formats the browser checks by their `format`: the
- * same check written twice reports every bad value twice.
+ * Drops the patterns of the formats the browser checks by their `format`, as the
+ * same check written twice reports every bad value twice, and those whose flags
+ * the browser would lose, as it then refuses values the route accepts.
  */
-function dropFormatPatterns(
+function dropUncheckedPatterns(
   schema: z.core.$ZodType,
   checks: readonly z.core.$ZodCheck<never>[],
   json: z.core.JSONSchema.BaseSchema,
 ): void {
   const dropped = new Set(
-    [schema, ...checks].flatMap((node) => formatPattern(node._zod.def) ?? []),
+    [schema, ...checks].flatMap(
+      (node) => uncheckedPattern(node._zod.def) ?? [],
+    ),
   );
   const isDropped = (part: z.core.JSONSchema.BaseSchema) =>
     isString(part.pattern) && dropped.has(part.pattern);
@@ -107,8 +114,8 @@ function dropFormatPatterns(
  * The JSON Schema of a form's values the browser validates against: what each
  * field accepts as input, in draft-07, with a date written as a `date-time`
  * string, an object that strips unknown keys refusing them, a string format
- * checked by its `format` alone, and a kind JSON Schema cannot express
- * accepting anything.
+ * checked by its `format` alone, and a kind or a pattern flag JSON Schema cannot
+ * express accepting anything.
  *
  * @internal
  */
@@ -127,7 +134,7 @@ export function formJsonSchema(
       } else if (def.type === "object" && def.catchall === undefined) {
         jsonSchema.additionalProperties = false;
       } else if (def.type === "string") {
-        dropFormatPatterns(zodSchema, def.checks ?? [], jsonSchema);
+        dropUncheckedPatterns(zodSchema, def.checks ?? [], jsonSchema);
       }
     },
   });

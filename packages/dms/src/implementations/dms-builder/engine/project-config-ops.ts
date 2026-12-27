@@ -7,18 +7,22 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
+import { envValue } from "./env-lines";
+import { replaceFile } from "./file-batch";
 import { isInsideFolder } from "./file-paths";
 import { findConfigFile } from "./modules";
-import { invalidConfig, unsupported } from "./ops";
+import { invalidConfig, stale, unsupported } from "./ops";
+import { contentVersion } from "./page-structure";
 import { type ConfigDraft, openDraft, StepRefusal } from "./project-config";
 import { applyStep } from "./project-config-steps";
+import { withLineEndsOf } from "./project-config-text";
 import { ensureEnvFileLoaded } from "./project-env-loading";
 import { isScaffoldRefusal } from "./project-scaffold";
 import { invalidateResourceIndex } from "./resource-index";
 import { invalidateSourceIndex } from "./source-index";
 import {
   diffText,
-  getWritableProject,
+  openWritableProject,
   resetWritableProject,
   Transaction,
 } from "./writable";
@@ -27,11 +31,13 @@ const ENV_EXAMPLE = ".env.example";
 
 interface PlannedWrite {
   change: FileChange;
+  /** What the file held when the step read it; undefined for a file it creates. */
+  before: string | undefined;
   content: string;
 }
 
 function plannedWrites(draft: ConfigDraft): PlannedWrite[] {
-  const after = draft.file.getFullText();
+  const after = withLineEndsOf(draft.before, draft.file.getFullText());
   const writes: PlannedWrite[] = [
     {
       change: {
@@ -39,6 +45,7 @@ function plannedWrites(draft: ConfigDraft): PlannedWrite[] {
         kind: "modify",
         diff: diffText(draft.before, after),
       },
+      before: draft.before,
       content: after,
     },
   ];
@@ -49,6 +56,7 @@ function plannedWrites(draft: ConfigDraft): PlannedWrite[] {
         kind: "modify",
         diff: diffText(edit.before, edit.content),
       },
+      before: edit.before,
       content: edit.content,
     });
   }
@@ -56,6 +64,7 @@ function plannedWrites(draft: ConfigDraft): PlannedWrite[] {
     for (const [file, content] of scaffold.files) {
       writes.push({
         change: { path: file, kind: "create", diff: diffText("", content) },
+        before: undefined,
         content,
       });
     }
@@ -71,15 +80,17 @@ function envExampleWrite(draft: ConfigDraft): PlannedWrite | undefined {
   }
   const before = fs.readFileSync(file, "utf8");
   const missing = draft.variables.filter(
-    (variable) => !new RegExp(`^${variable}=`, "m").test(before),
+    (variable) => envValue(before, variable) === undefined,
   );
   if (missing.length === 0) {
     return undefined;
   }
   const separator = before.endsWith("\n") || before === "" ? "" : "\n";
-  const content = `${before}${separator}${missing.map((variable) => `${variable}=`).join("\n")}\n`;
+  const lines = missing.map((variable) => `${variable}=`).join("\n");
+  const content = withLineEndsOf(before, `${before}${separator}${lines}\n`);
   return {
     change: { path: file, kind: "modify", diff: diffText(before, content) },
+    before,
     content,
   };
 }
@@ -104,7 +115,7 @@ function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
   if (draft.scaffolds.length === 0) {
     return { ok: true };
   }
-  const project = getWritableProject();
+  const project = openWritableProject();
   project.compilerOptions.set({ rootDir: undefined });
   const transaction = new Transaction(project);
   for (const scaffold of draft.scaffolds) {
@@ -129,6 +140,22 @@ function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
   return { ok: true, transaction };
 }
 
+/** The refusal when a file the steps read was saved from outside since, which a write would overwrite. */
+function changedOutside(writes: PlannedWrite[]): OpResult<never> | undefined {
+  for (const { change, before } of writes) {
+    if (before === undefined) {
+      continue;
+    }
+    const text = fs.existsSync(change.path)
+      ? fs.readFileSync(change.path, "utf8")
+      : "";
+    if (text !== before) {
+      return stale(change.path, contentVersion(text));
+    }
+  }
+  return undefined;
+}
+
 /**
  * Writes each file, then the scaffolds' sources; when any of it fails, puts back the files
  * written before and removes the scaffolded folders, so a retry finds the project as it was.
@@ -142,12 +169,9 @@ function writeAllOrNone(
   try {
     for (const write of writes) {
       const file = write.change.path;
-      const before = fs.existsSync(file)
-        ? fs.readFileSync(file, "utf8")
-        : undefined;
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, write.content);
-      written.push({ path: file, before });
+      replaceFile(file, write.content);
+      written.push({ path: file, before: write.before });
     }
     return transaction?.flush() ?? [];
   } catch (error) {
@@ -155,7 +179,7 @@ function writeAllOrNone(
       if (before === undefined) {
         fs.rmSync(file, { force: true });
       } else {
-        fs.writeFileSync(file, before);
+        replaceFile(file, before);
       }
     }
     for (const scaffold of draft.scaffolds) {
@@ -166,7 +190,7 @@ function writeAllOrNone(
   }
 }
 
-/** Writes the configuration and the other files, then the scaffolds' sources once they typecheck. */
+/** Writes the configuration and the other files, then the scaffolds' sources once they typecheck; nothing when one was saved from outside meanwhile. */
 function commitDraft(
   draft: ConfigDraft,
   writes: PlannedWrite[],
@@ -174,6 +198,11 @@ function commitDraft(
   const checked = checkScaffolds(draft);
   if (!checked.ok) {
     return checked.result;
+  }
+  const changed = changedOutside(writes);
+  if (changed) {
+    resetWritableProject();
+    return changed;
   }
   const entries = writeAllOrNone(draft, writes, checked.transaction);
   resetWritableProject();

@@ -29,20 +29,21 @@ function objectSchemaOf(
   return { ...schema, properties };
 }
 
-const contributed = serializedOptions(
-  Form({
-    fields: [
-      {
-        id: "mastodonUrl",
-        label: "Mastodon profile",
-        description: "Added through the form's slot by another module",
-        type: new DefaultDataTypes.UrlType({
-          placeholder: "https://mastodon.social/@username",
-        }),
-      },
-    ],
-  }),
-);
+/** The fields the other module adds, whose rules the save route checks too. */
+export const contributedForm = Form({
+  fields: [
+    {
+      id: "mastodonUrl",
+      label: "Mastodon profile",
+      description: "Added through the form's slot by another module",
+      type: new DefaultDataTypes.UrlType({
+        placeholder: "https://mastodon.social/@username",
+      }),
+    },
+  ],
+});
+
+const contributed = serializedOptions(contributedForm);
 const contributedSchema = objectSchemaOf(contributed.schema);
 if (!contributedSchema) {
   throw new Error("The contributed form serialized no object schema");

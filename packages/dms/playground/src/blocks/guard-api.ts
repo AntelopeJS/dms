@@ -5,6 +5,8 @@ import {
   Post,
   type QueryValue,
 } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { notFound } from "./demo-errors";
 import { ownEntry } from "../own-entry";
@@ -58,6 +60,9 @@ function callSeries(total: number): number[] {
  * until a test call is sent, and a record that exists (`r1`) or is gone.
  */
 export class BlocksGuardApiController extends Controller("/api/blocks/guard") {
+  @AuthUser()
+  declare user: User;
+
   @Get("calls")
   getCalls(@Parameter("preset", "query") preset: QueryValue) {
     const calls = callsIn(queryText(preset));

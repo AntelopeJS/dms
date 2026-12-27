@@ -15,6 +15,7 @@ import {
   compileQuery,
   openModel,
   type OpenModel,
+  withRouteLabel,
 } from "./query-ops";
 import { dropOrphanedModelMethod, emitQuery } from "./query-ops-emit";
 import {
@@ -102,9 +103,9 @@ function openFor(input: AddQueryInput): OpenModel | OpResult<never> {
 /**
  * Write one query, replacing the route already serving that name.
  *
- * The method the previous route called is the preferred target, so a query that
- * was forked off a shared method keeps editing its own fork rather than
- * wandering back onto a method another query depends on.
+ * The method the previous route called on the same resource is the one it may
+ * rewrite, so a query that was forked off a shared method keeps editing its own
+ * fork rather than wandering back onto a method other code depends on.
  */
 function writeQuery(
   context: SyncContext,
@@ -115,13 +116,17 @@ function writeQuery(
   if ("ok" in opened) {
     return opened;
   }
-  const spec = compileQuery(input, opened.record);
-  if ("ok" in spec) {
-    return spec;
+  const compiled = compileQuery(input, opened.record);
+  if ("ok" in compiled) {
+    return compiled;
   }
   const route = previous
     ? findQueryRoute(context.pageClass, previous.name)
     : undefined;
+  const spec =
+    previous && route
+      ? withRouteLabel(compiled, opened.record, previous, route.method)
+      : compiled;
   const collision = checkCollisions(
     context.pageClass,
     opened.modelClass,
@@ -132,6 +137,7 @@ function writeQuery(
     return collision;
   }
   route?.method.remove();
+  const sameResource = previous?.resource === opened.record.ref;
   const target = emitQuery({
     pageClass: context.pageClass,
     pageFile: context.pageFile,
@@ -139,7 +145,7 @@ function writeQuery(
     spec,
     ref: queryRef(context.page, input.name),
     transaction: context.transaction,
-    preferred: previous?.modelMethod ?? spec.name,
+    current: sameResource ? previous?.modelMethod : undefined,
   });
   if ("ok" in target) {
     return target;
@@ -147,7 +153,7 @@ function writeQuery(
   if (
     previous?.resource !== undefined &&
     previous.modelMethod !== undefined &&
-    previous.modelMethod !== target.name
+    (!sameResource || previous.modelMethod !== target.name)
   ) {
     dropOrphanedModelMethod(
       previous.resource,

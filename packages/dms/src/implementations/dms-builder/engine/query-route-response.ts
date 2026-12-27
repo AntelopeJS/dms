@@ -3,7 +3,13 @@ import type {
   QueryStructure,
 } from "@antelopejs/interface-dms-builder";
 import { type CallExpression, type MethodDeclaration, Node } from "ts-morph";
-import { outputForResponseKey, responseForHelper } from "./query-emit";
+import { literalString, optionMember } from "./constant-value";
+import { getObjectProperty } from "./literals";
+import {
+  COMPARISON_PARAMETERS,
+  outputForResponseKey,
+  responseForHelper,
+} from "./query-emit";
 
 /** What unwrapping a route's return produced: the call, and how it was dressed. */
 export interface UnwrappedResponse {
@@ -11,6 +17,8 @@ export interface UnwrappedResponse {
   output: QueryOutputKind;
   response?: QueryStructure["response"];
   compare?: boolean;
+  /** What the route calls the series. */
+  label?: string;
 }
 
 /**
@@ -88,21 +96,91 @@ export function unwrapReturnedCall(
 /** The option a helper is handed the preceding period's calculation under. */
 const PREVIOUS_OPTION = "previous";
 
-/** Whether a helper's options hand it the preceding period. */
-function comparesPrevious(options: Node | undefined): boolean {
+const LABEL_OPTION = "label";
+
+function withoutSpaces(node: Node): string {
+  return node.getText().replace(/\s+/g, "");
+}
+
+/** The call a comparison runs: awaited as it is, or only when the request carries both bounds. */
+function precedingCall(previous: Node): CallExpression | undefined {
+  const guarded =
+    Node.isConditionalExpression(previous) &&
+    withoutSpaces(previous.getCondition()) ===
+      COMPARISON_PARAMETERS.join("&&") &&
+    previous.getWhenFalse().getText() === "undefined"
+      ? previous.getWhenTrue()
+      : previous;
+  const awaited = Node.isAwaitExpression(guarded)
+    ? guarded.getExpression()
+    : undefined;
+  return Node.isCallExpression(awaited) ? modelCallOf(awaited) : undefined;
+}
+
+/**
+ * Whether `previous` is `call` again over the bounds of the preceding period, the
+ * only comparison a route is written with.
+ */
+function repeatsOverPrecedingPeriod(
+  previous: Node,
+  call: CallExpression,
+): boolean {
+  const preceding = precedingCall(previous);
+  if (
+    !preceding ||
+    withoutSpaces(preceding.getExpression()) !==
+      withoutSpaces(call.getExpression())
+  ) {
+    return false;
+  }
+  const current = call.getArguments().map(withoutSpaces);
+  const shifted = preceding
+    .getArguments()
+    .map(withoutSpaces)
+    .filter((argument, index) => argument !== current[index]);
   return (
-    !!options &&
-    Node.isObjectLiteralExpression(options) &&
-    options.getProperty(PREVIOUS_OPTION) !== undefined
+    shifted.length === COMPARISON_PARAMETERS.length &&
+    COMPARISON_PARAMETERS.every(
+      (name) =>
+        shifted.includes(`newDate(${name})`) ||
+        shifted.includes(`newDate(String(${name}))`),
+    )
   );
+}
+
+/**
+ * What a helper is told beside the calculation, or `undefined` when the route tells
+ * it something the emitter would not write again.
+ */
+function readHelperOptions(
+  options: Node | undefined,
+  call: CallExpression,
+): Pick<UnwrappedResponse, "compare" | "label"> | undefined {
+  if (!options) {
+    return {};
+  }
+  if (!Node.isObjectLiteralExpression(options)) {
+    return undefined;
+  }
+  const label = literalString(getObjectProperty(options, LABEL_OPTION));
+  if (label === undefined && optionMember(options, LABEL_OPTION)) {
+    return undefined;
+  }
+  if (!optionMember(options, PREVIOUS_OPTION)) {
+    return { label };
+  }
+  const previous = getObjectProperty(options, PREVIOUS_OPTION);
+  return previous && repeatsOverPrecedingPeriod(previous, call)
+    ? { label, compare: true }
+    : undefined;
 }
 
 /**
  * `return chartCardData(await model.m(...).run(), { … })` — the arrangements a helper
  * builds rather than a property name.
  *
- * Only the first argument is the calculation; the options that follow, including
- * the preceding period's call, are read off the route separately.
+ * Only the first argument is the calculation; {@link readHelperOptions} reads the
+ * options that follow, including the preceding period's call.
  */
 function unwrapHelperCall(call: CallExpression): UnwrappedResponse | undefined {
   const callee = call.getExpression();
@@ -121,9 +199,7 @@ function unwrapHelperCall(call: CallExpression): UnwrappedResponse | undefined {
   if (!Node.isCallExpression(inner)) {
     return undefined;
   }
-  return {
-    call: modelCallOf(inner),
-    ...answered,
-    compare: comparesPrevious(options) || undefined,
-  };
+  const modelCall = modelCallOf(inner);
+  const told = readHelperOptions(options, modelCall);
+  return told && { call: modelCall, ...answered, ...told };
 }

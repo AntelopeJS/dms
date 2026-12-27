@@ -4,8 +4,8 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import { literalString } from "./constant-value";
-import type { ConfigDraft } from "./project-config";
+import { literalString, optionMember } from "./constant-value";
+import { type ConfigDraft, endOfLineComments } from "./project-config";
 
 const LOAD_ENV_FILE = "loadEnvFile";
 const DOTENV = /^dotenv(\/|$)/;
@@ -155,7 +155,7 @@ function dotenvLoadsProjectEnv(
   if (!Node.isObjectLiteralExpression(options)) {
     return false;
   }
-  const pathOption = options.getProperty("path");
+  const pathOption = optionMember(options, "path");
   if (pathOption === undefined) {
     return true;
   }
@@ -263,7 +263,10 @@ export function ensureEnvFileLoaded(draft: ConfigDraft): void {
   const exists = ensureNamedImport(draft.file, EXISTS, 0);
   const join = ensureNamedImport(draft.file, JOIN, exists.inserted ? 1 : 0);
   const imports = draft.file.getImportDeclarations();
-  const position = imports[imports.length - 1].getEnd();
+  const position = endOfLineComments(
+    draft.file.getFullText(),
+    imports[imports.length - 1].getEnd(),
+  );
   const envFile = freeName(draft.file, ENV_FILE_CONSTANT);
   draft.file.insertText(
     position,
