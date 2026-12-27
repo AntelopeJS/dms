@@ -73,3 +73,14 @@ await test("a filter names a whole value, or the whole day of a timestamp (fails
   assert.equal(eventCount("filter_site=is:CH-0101,CH-0108"), 8);
   assert.equal(eventCount("filter_at=is:2030-01-10"), 29);
 });
+
+await test("a read no fixture serves answers 404 (fails when it answers a count of its own, as a write does)", () => {
+  assert.equal(
+    answerDocsFixture({
+      method: "GET",
+      path: "projects/count/batch",
+      query: new URLSearchParams({ query: "on-hold?filter_status=is:on_hold" }),
+    }).status,
+    404,
+  );
+});

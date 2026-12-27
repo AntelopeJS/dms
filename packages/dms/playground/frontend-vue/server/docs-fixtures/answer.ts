@@ -226,23 +226,6 @@ const writtenCount = (rows: FixtureRow[], query: URLSearchParams): number =>
     ? matching(rows, query).length
     : idsOf(query).length;
 
-function countBatch(
-  rows: FixtureRow[],
-  body: FixtureValue | undefined,
-): FixtureAnswer {
-  const queries = fieldsOf(body).queries;
-  const totals: Record<string, number> = {};
-  for (const entry of Array.isArray(queries) ? queries : []) {
-    const { id, query } = fieldsOf(entry);
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(fieldsOf(query)))
-      params.append(key, textOf(value));
-    const key = textOf(id);
-    if (key) totals[key] = matching(rows, params).length;
-  }
-  return { status: 200, body: totals };
-}
-
 function summary(
   rows: FixtureRow[],
   dataset: Dataset,
@@ -367,8 +350,8 @@ function write(
 /**
  * Answers a request under {@link DOCS_FIXTURES_PREFIX} as a data controller or
  * a source route would: `<set>` or `<set>/list`, `<set>/get`, `<set>/rows/<id>`,
- * `<set>/count/batch`, `<set>/summary`, and writes (`new`, `edit`, `delete`,
- * any custom action), which keep nothing. `unavailable` always fails.
+ * `<set>/summary`, and writes (`new`, `edit`, `delete`, any custom action),
+ * which keep nothing. `unavailable` always fails.
  */
 export function answerDocsFixture(request: FixtureRequest): FixtureAnswer {
   const [name = "", action = "list", rowId] = request.path.split("/");
@@ -397,6 +380,6 @@ export function answerDocsFixture(request: FixtureRequest): FixtureAnswer {
   if (isRead && action === "confirm") return deleteConfirm(rows, rowId);
   if (isRead && action === "summary")
     return summary(rows, dataset, request.query);
-  if (action === "count") return countBatch(rows, request.body);
+  if (isRead) return { status: 404, body: { message: "Not found" } };
   return write(name, rows, action, request);
 }
