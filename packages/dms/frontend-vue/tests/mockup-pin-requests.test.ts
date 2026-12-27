@@ -163,3 +163,25 @@ describe("a pin's card while its request fails or waits", () => {
     expect(find(card("a2"))).not.toBeNull();
   });
 });
+
+describe("dragging a pin again before its last move answers", () => {
+  const pin = () => find('[data-dms-mockup-pin="a1"]');
+
+  async function drag(x: number, y: number): Promise<void> {
+    pin()?.dispatchEvent(pointer("pointerdown", 1, 1));
+    window.dispatchEvent(pointer("pointermove", x, y));
+    await flush();
+    window.dispatchEvent(pointer("pointerup", x, y));
+    await flush();
+  }
+
+  it("keeps it where it was dropped last (fails when the first answer puts the pin back at the first drop)", async () => {
+    const answer = hold("PATCH");
+    await drag(100, 90);
+    await drag(300, 115);
+    await answer(0, annotation({ id: "a1", offset: { x: 0.25, y: 0.5 } }));
+
+    expect(writes()).toHaveLength(2);
+    expect(pin()?.style.left).toBe("300px");
+  });
+});

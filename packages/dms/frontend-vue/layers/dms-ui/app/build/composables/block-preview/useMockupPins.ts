@@ -220,6 +220,7 @@ function usePinPress(core: PinsCore) {
   const dragged = ref<PinInFlight>();
   const landing = ref<PinInFlight>();
   let pressed: Press | undefined;
+  let moves = 0;
 
   function toggleCard(id: string): void {
     core.openId.value = core.openId.value === id ? undefined : id;
@@ -228,11 +229,12 @@ function usePinPress(core: PinsCore) {
   async function move(id: string, at: PagePoint): Promise<void> {
     const canvas = core.canvasOf(at.page);
     if (!canvas) return;
+    const turn = ++moves;
     landing.value = { id, at };
     await core.options.session.updateAnnotation(id, {
       place: pinDropAt(at.point, canvas).place,
     });
-    if (landing.value?.id === id) landing.value = undefined;
+    if (turn === moves) landing.value = undefined;
   }
 
   function abandon(): void {
