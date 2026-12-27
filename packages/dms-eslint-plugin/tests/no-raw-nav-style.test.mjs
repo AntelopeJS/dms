@@ -410,3 +410,22 @@ typescript.run(
     ),
   },
 );
+
+typescript.run("a calculated length is no color", rule, {
+  valid: [
+    passes(
+      "a calculated width and size pass in an active branch; a check that takes every bracket for a color reports them",
+      compound(
+        "navigationMenu",
+        "border-[calc(var(--border-width-thin)*1.5)] text-[clamp(1rem,2vw,2rem)]",
+      ),
+    ),
+  ],
+  invalid: [
+    fails(
+      "a color function in a bracket still fails",
+      compound("navigationMenu", "border-[color-mix(in_srgb,red,blue)]"),
+      [active("border-[color-mix(in_srgb,red,blue)]")],
+    ),
+  ],
+});
