@@ -34,6 +34,7 @@ import {
   readLegacyFontFiles,
 } from "./design-migration-fonts";
 import {
+  logoPatch,
   type LogoMoves,
   migrateLogos,
   NO_LOGOS,
@@ -420,7 +421,7 @@ function themePatch(
   if (inputRoles.size > 0) patch.inputRoles = Object.fromEntries(inputRoles);
   const { logo, moved } = config.logos;
   if (logo !== undefined && moved.length > 0)
-    patch.brand = { logo: { ...logo } };
+    patch.brand = { logo: logoPatch(logo) };
   return patch;
 }
 
