@@ -354,6 +354,48 @@ function registerKeyAndTargetCases(): void {
     expect(captured.messages[0]).to.contain("FirstExtension");
   });
 
+  it("applies an extension refused for a taken key once the one holding it leaves (fails when a refusal lasts until the page registers again)", async () => {
+    class Target extends definePage("pe-key-freed") {
+      static table = CustomComponent("Table").meta({ name: "Table" });
+    }
+    await registerPage(Target);
+    const extensionNamed = (extensionName: string): PageExtensionInfo => ({
+      extensionName,
+      targetFullId: "pages.pe-key-freed",
+      components: [
+        {
+          key: "banner",
+          component: CustomComponent(extensionName).meta({
+            name: extensionName,
+          }),
+          side: "end",
+          order: 0,
+        },
+      ],
+    });
+    const holder = extensionNamed("Holder");
+    const refused = extensionNamed("Refused");
+    const captured = captureErrors();
+    try {
+      pageInternal.RegisterPageExtension.register(holder);
+      await settle();
+      pageInternal.RegisterPageExtension.register(refused);
+      await settle();
+      expect(captured.messages).to.have.lengthOf(1);
+      pageInternal.RegisterPageExtension.unregister(holder);
+      await settle();
+      expect(await layoutKeys("/pe-key-freed")).to.deep.equal([
+        "table",
+        "banner",
+      ]);
+      expect(captured.messages).to.have.lengthOf(1);
+    } finally {
+      captured.restore();
+      pageInternal.RegisterPageExtension.unregister(refused);
+      await settle();
+    }
+  });
+
   it("skips an extension anchored on a key the target page does not declare", async () => {
     class Target extends definePage("pe-bad-anchor") {
       static table = CustomComponent("Table").meta({ name: "Table" });
