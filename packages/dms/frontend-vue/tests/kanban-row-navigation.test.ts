@@ -24,13 +24,23 @@ import {
   watch,
 } from "vue";
 import { defined } from "./helpers/defined";
+import { answerList } from "./fixtures/listRoute";
 
-const flushPromises = () => new Promise((resolve) => setTimeout(resolve));
+/** Lets every read under way answer, and the board draw it. */
+const settle = async () => {
+  for (let round = 0; round < 3; round += 1)
+    await new Promise((resolve) => setTimeout(resolve));
+  await nextTick();
+};
 
 interface Deal {
   _id: string;
-  stage: string;
+  stage?: string;
+  isActive?: boolean;
+  isFeatured?: boolean;
 }
+
+type ListQuery = Record<string, string | string[] | number>;
 
 const DEALS: Deal[] = [
   { _id: "d1", stage: "lead" },
@@ -64,15 +74,15 @@ const STAGE_COLUMN: TableViewColumn = {
 let app: App | undefined;
 let host: HTMLDivElement;
 
-const authFetch = vi.fn(
-  async (_url: string, { query }: { query: Record<string, string> }) => {
-    const stage = defined(query.filter_stage).replace("is:", "");
-    const results = DEALS.filter((deal) => deal.stage === stage);
-    return { results, total: results.length };
-  },
+/** What the list route answers, set by a test that reads other rows. */
+let answer: (query: ListQuery) => ReturnType<typeof answerList<Deal>>;
+
+const authFetch = vi.fn(async (_url: string, { query }: { query: ListQuery }) =>
+  answer(query),
 );
 
 beforeEach(() => {
+  answer = (query) => answerList(DEALS, query);
   for (const [name, value] of Object.entries({
     computed,
     ref,
@@ -97,19 +107,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mountBoard(onRowsShown: (rows: Deal[]) => void) {
+interface BoardSetup {
+  groupByField?: string;
+  columns?: TableViewColumn[];
+  baseQuery?: Record<string, string>;
+  columnPageSize?: number;
+}
+
+/** Mounts a board; `shown` reads the ids of the cards it last said it shows, column by column. */
+async function mountBoard(setup: BoardSetup = {}) {
   const { default: KanbanBoard } =
     await import("../layers/dms-ui/app/components/table-view/KanbanBoard.vue");
+  const state = ref({
+    groupByField: "stage",
+    columns: [STAGE_COLUMN],
+    baseQuery: {},
+    ...setup,
+  });
+  const board = ref<{ refresh: () => Promise<void> } | null>(null);
+  let rows: Deal[] = [];
   app = createApp({
     render: () =>
       h(Suspense, null, {
         default: () =>
           h(KanbanBoard, {
-            groupByField: "stage",
+            ref: board,
             location: "/deals",
-            columns: [STAGE_COLUMN],
-            baseQuery: {},
-            onRowsShown,
+            ...state.value,
+            onRowsShown: (next: Deal[]) => {
+              rows = next;
+            },
           }),
       }),
   });
@@ -117,20 +144,53 @@ async function mountBoard(onRowsShown: (rows: Deal[]) => void) {
     app.component(name, defineComponent({ setup: () => () => h("span") }));
   }
   app.mount(host);
-  await flushPromises();
-  await nextTick();
+  await settle();
+  return {
+    state,
+    shown: () => rows.map((deal) => deal._id),
+    refresh: async () => {
+      await defined(board.value).refresh();
+      await settle();
+    },
+  };
 }
 
 describe("a board's rows for its drawers", () => {
   it("hands the cards it shows, column by column", async () => {
-    const shown: Deal[][] = [];
-    await mountBoard((rows) => shown.push(rows));
-    expect(shown.at(-1)?.map((deal) => deal._id)).toEqual([
-      "d1",
-      "d3",
-      "d4",
-      "d2",
-      "d5",
-    ]);
+    const { shown } = await mountBoard();
+    expect(shown()).toEqual(["d1", "d3", "d4", "d2", "d5"]);
+  });
+});
+
+const flagColumn = (field: string): TableViewColumn => ({
+  id: field,
+  header: field,
+  accessorKey: field,
+  listable: true,
+  type: {
+    id: "boolean",
+    compareModes: [],
+    filterComponents: {},
+    inputComponent: {},
+  },
+});
+
+describe("what a board reads", () => {
+  it("groups the cards again by another field whose columns have the same values (fails when the cards stay grouped by the first field)", async () => {
+    const deals: Deal[] = [
+      { _id: "active", isActive: true, isFeatured: false },
+      { _id: "featured", isActive: false, isFeatured: true },
+    ];
+    answer = (query) => answerList(deals, query);
+    const { state, shown } = await mountBoard({
+      groupByField: "isActive",
+      columns: [flagColumn("isActive"), flagColumn("isFeatured")],
+    });
+    expect(shown()).toEqual(["featured", "active"]);
+
+    state.value.groupByField = "isFeatured";
+    await settle();
+
+    expect(shown()).toEqual(["active", "featured"]);
   });
 });

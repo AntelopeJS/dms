@@ -150,12 +150,16 @@ const { data, status, refresh } = await useDmsAsyncData(
     );
   },
   {
-    watch: [boardColumnsKey, () => props.baseQuery, pageSize],
+    watch: [groupByField, boardColumnsKey, () => props.baseQuery, pageSize],
     lazy: true,
 
     refreshOnPageRefresh: false,
   },
 );
+
+watch(groupByField, () => {
+  cells.value = {};
+});
 
 const isBoardLoading = computed(
   () => data.value === null && status.value !== "error",
