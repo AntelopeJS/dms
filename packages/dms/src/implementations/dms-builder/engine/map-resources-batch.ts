@@ -30,11 +30,14 @@ import {
 } from "./map-resources-plan";
 import { plannedPage } from "./planned-page";
 import type { ResourceNames } from "./resource-emit";
-import { mappedRecordsOf } from "./resource-index";
 import { humanized } from "./name-words";
 import { pathPart, refuseClashingNames } from "./mapped-names";
 import { moduleMismatch } from "./modules";
-import { listResourceRecords, relationOf } from "./resource-index";
+import {
+  listResourceRecords,
+  mappedRecordsOf,
+  relationOf,
+} from "./resource-index";
 import { findCategoryRecord } from "./source-index";
 
 /** Refuses a relation whose folder and route are another's, as `order_items` and `Order-Items` share. */
