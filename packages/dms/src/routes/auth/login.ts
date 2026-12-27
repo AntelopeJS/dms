@@ -5,6 +5,7 @@ import {
   type UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { clearFailedPasswords, recordFailedPassword } from "../../hooks";
+import { rememberProvenPassword } from "../../pages/account";
 import type { ClientOrigin } from "../../utils";
 import { authSchema } from "../../validation";
 import { takeLoginTry } from "../../utils";
@@ -51,6 +52,7 @@ export async function login(
   );
   assert(isPasswordValid, HTTP_UNAUTHORIZED, INVALID_CREDENTIALS_MESSAGE);
   endCount();
+  rememberProvenPassword(user);
   fireAndForget(
     upgradePasswordHash(userModel, user, password),
     "password hash upgrade",
