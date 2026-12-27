@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, type VNode } from "vue";
+import { computed, onBeforeUnmount, ref, type VNode, watch } from "vue";
 import type {
   DrawerLayout,
   DrawerSide,
@@ -42,6 +42,7 @@ defineSlots<{
 
 const WIDTH_STEP = 16;
 const isDragging = ref(false);
+let endDrag: (() => void) | undefined;
 const collapsed = computed(() => props.layout.collapsed.value);
 /** Toward the canvas while folded, the way the panel folds while open. */
 const caret = computed(() =>
@@ -73,16 +74,21 @@ function drag(event: PointerEvent): void {
       false,
     );
   const stop = () => {
+    endDrag = undefined;
     isDragging.value = false;
     layout.resize(layout.width.value, true);
     edge.removeEventListener("pointermove", move);
     edge.removeEventListener("pointerup", stop);
     edge.removeEventListener("pointercancel", stop);
   };
+  endDrag = stop;
   edge.addEventListener("pointermove", move);
   edge.addEventListener("pointerup", stop);
   edge.addEventListener("pointercancel", stop);
 }
+
+watch(collapsed, () => endDrag?.());
+onBeforeUnmount(() => endDrag?.());
 
 function nudge(event: KeyboardEvent): void {
   const toward = new Map([
