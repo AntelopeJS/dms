@@ -175,8 +175,8 @@ function itemSegments(
 
 /**
  * Lays out a week row: each event on the lowest free lane over its days; a
- * day holding more than `maxEventsPerDay` draws one lane less and a "+N
- * more" in its place, and a bar crossing it is cut there.
+ * day with an event past its first `maxEventsPerDay` lanes draws one lane less
+ * and a "+N more" in its place, and a bar crossing it is cut there.
  */
 export function layoutMonthWeek(
   days: CalendarDay[],
@@ -193,17 +193,17 @@ export function layoutMonthWeek(
       dayEvents[column]?.push(item.occurrence);
     }
   }
-  const visibleLanes = dayEvents.map((events) =>
-    events.length > limit ? limit - 1 : limit,
+  const laneOf = (item: WeekItem) => lanes.get(item.key) ?? 0;
+  const visibleLanes = days.map((_, column) =>
+    items.some(
+      (item) =>
+        item.first <= column && item.last >= column && laneOf(item) >= limit,
+    )
+      ? limit - 1
+      : limit,
   );
   const segments = items.flatMap((item) =>
-    itemSegments(
-      item,
-      lanes.get(item.key) ?? 0,
-      visibleLanes,
-      days,
-      hiddenDays,
-    ),
+    itemSegments(item, laneOf(item), visibleLanes, days, hiddenDays),
   );
   const drawn = days.map(() => 0);
   for (const segment of segments) {

@@ -229,6 +229,32 @@ describe("the month view crowds a day", () => {
       ),
     ).toBeDefined();
   });
+
+  it("gives the 'more' of a day the place of its third lane when a bar sits below it, though the day holds three events; fails on a 'more' drawn over a chip", async () => {
+    const bar = (id: string, start: string, end: string): CalendarEvent => ({
+      id,
+      title: id,
+      start,
+      end,
+      allDay: true,
+    });
+    const { el } = await mountCalendar(
+      route([
+        bar("a", "2026-10-26", "2026-10-27"),
+        bar("b", "2026-10-27", "2026-10-30"),
+        bar("c", "2026-10-27", "2026-10-29"),
+        bar("d", "2026-10-27", "2026-10-28"),
+      ]),
+      { views: ["month"] },
+    );
+    const more = "button[aria-label^='dms.calendar.month.more_label']";
+    expect(
+      all(el, more).map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      'dms.calendar.month.more_label {"count":2,"day":"Tuesday, 27 October 2026"}',
+      'dms.calendar.month.more_label {"count":2,"day":"Wednesday, 28 October 2026"}',
+    ]);
+  });
 });
 
 describe("the legend, the search and a quickFilter narrow the events", () => {
