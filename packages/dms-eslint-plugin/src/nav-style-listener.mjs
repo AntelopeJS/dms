@@ -1,7 +1,7 @@
 import { createBindings } from "./bindings.mjs";
 import { CssSourceCode, isDeclarationNode } from "./css-language.mjs";
 import { isString } from "./exemptions.mjs";
-import { NOWHERE, placeOf } from "./nav-place.mjs";
+import { NOWHERE, isSidebarElement, placeOf } from "./nav-place.mjs";
 import {
   activeColourMessage,
   declaredVariableMessage,
@@ -11,8 +11,11 @@ import {
   isSidebarFile,
   sidebarBackgroundMessage,
 } from "./nav-style.mjs";
+import { blankComments } from "./declarations.mjs";
+import { styleBlocksOf } from "./style-blocks.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { classTokens } from "./undo-listener.mjs";
+import { writtenText } from "./written-text.mjs";
 
 /**
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
@@ -28,8 +31,6 @@ import { classTokens } from "./undo-listener.mjs";
 
 const TOKEN = /\S+/g;
 const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
-const SIDEBAR_ELEMENT = /^(?:UDashboardSidebar|u-dashboard-sidebar)$/;
-const SIDEBAR_MARKER = "data-dms-persistent-sidebar";
 const SCOPE_SELECTOR = /(?:^|,)\s*\.dms-sidebar\s*(?:,|$)/;
 const SCOPE_STYLESHEET =
   /(?:^|[\\/])layers[\\/]dms-layout[\\/]app[\\/]assets[\\/]css[\\/]main\.css$/;
@@ -59,32 +60,25 @@ function enclosingSelector(text, offset) {
 
 /**
  * @param {RuleContext} context
- * @returns {{ report: Report, offsetOf: (node: Spanned, text: string) => number | undefined }} The reporter of the rule, which says each place once, and the offset in the file of a text a node writes as is.
+ * @returns {Report} The reporter of the rule, which says each place once.
  */
-function createReporting(context) {
+function createReport(context) {
   const { sourceCode } = context;
   /** @type {Set<string>} */
   const reported = new Set();
-  return {
-    report(node, start, length, message) {
-      const loc =
-        start === undefined
-          ? node.loc
-          : {
-              start: sourceCode.getLocFromIndex(start),
-              end: sourceCode.getLocFromIndex(start + length),
-            };
-      if (!loc) return;
-      const key = `${loc.start.line}:${loc.start.column}:${message}`;
-      if (reported.has(key)) return;
-      reported.add(key);
-      context.report({ loc, messageId: "debt", data: { message } });
-    },
-    offsetOf(node, text) {
-      const [from, to] = node.range ?? [0, 0];
-      const offset = sourceCode.text.slice(from, to).indexOf(text);
-      return offset < 0 ? undefined : from + offset;
-    },
+  return (node, start, length, message) => {
+    const loc =
+      start === undefined
+        ? node.loc
+        : {
+            start: sourceCode.getLocFromIndex(start),
+            end: sourceCode.getLocFromIndex(start + length),
+          };
+    if (!loc) return;
+    const key = `${loc.start.line}:${loc.start.column}:${message}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    context.report({ loc, messageId: "debt", data: { message } });
   };
 }
 
@@ -93,7 +87,7 @@ function createReporting(context) {
  * @returns {RuleListener} The visitor that reports each protected variable a stylesheet declares outside the rule of the `dms-sidebar` scope.
  */
 function stylesheetListener(context) {
-  const { report } = createReporting(context);
+  const report = createReport(context);
   const { text } = context.sourceCode;
   const ownsScope = SCOPE_STYLESHEET.test(context.filename);
   return {
@@ -109,12 +103,12 @@ function stylesheetListener(context) {
 
 /**
  * @param {Report} report
- * @param {(node: Spanned, text: string) => number | undefined} offsetOf
+ * @param {import("eslint").SourceCode} sourceCode
  * @returns {(node: Spanned, text: string, place: Place) => void} The reader of a string: a class list, a style or a stylesheet's text.
  */
-function stringReader(report, offsetOf) {
-  return (node, text, place) => {
-    const base = offsetOf(node, text);
+function stringReader(report, sourceCode) {
+  return (node, value, place) => {
+    const { text, start: base } = writtenText(sourceCode, node, value);
     const at = (/** @type {number} */ index) =>
       base === undefined ? undefined : base + index;
     for (const { index, name } of declaredVariables(text))
@@ -155,21 +149,6 @@ function declarationListener(report) {
 }
 
 /**
- * @param {TemplateElement} node
- * @returns {boolean} Whether `node` is the sidebar: a `UDashboardSidebar` or an element marked as the persistent one.
- */
-function isSidebarElement(node) {
-  return (
-    SIDEBAR_ELEMENT.test(node.rawName) ||
-    node.startTag.attributes.some((attribute) =>
-      attribute.directive
-        ? attribute.key.argument?.name === SIDEBAR_MARKER
-        : attribute.key.name === SIDEBAR_MARKER,
-    )
-  );
-}
-
-/**
  * @param {RuleContext} context
  * @param {TemplateServices} services
  * @param {RuleListener} script
@@ -187,7 +166,7 @@ function templateListener(context, services, script, report, read) {
       /** @param {TemplateElement} node */
       VElement(node) {
         if (!isSidebarElement(node)) return;
-        const tokens = classTokens(
+        const { tokens } = classTokens(
           sourceCode,
           node.startTag.attributes,
           bindings,
@@ -209,12 +188,19 @@ function templateListener(context, services, script, report, read) {
     {
       ...script,
       Program() {
-        for (const block of services.getDocumentFragment?.()?.children ?? []) {
-          if (block.name !== "style") continue;
-          const start = block.startTag.range[1];
-          const end = block.endTag?.range[0] ?? block.range[1];
-          read(block, sourceCode.text.slice(start, end), NOWHERE);
-        }
+        for (const { block, text, start, scss } of styleBlocksOf(
+          services,
+          sourceCode.text,
+        ))
+          for (const { index, name } of declaredVariables(
+            blankComments(text, scss),
+          ))
+            report(
+              block,
+              start + index,
+              name.length,
+              declaredVariableMessage(name),
+            );
       },
     },
   );
@@ -228,8 +214,8 @@ function templateListener(context, services, script, report, read) {
 export function navStyleListener(context, services) {
   if (context.sourceCode instanceof CssSourceCode)
     return stylesheetListener(context);
-  const { report, offsetOf } = createReporting(context);
-  const read = stringReader(report, offsetOf);
+  const report = createReport(context);
+  const read = stringReader(report, context.sourceCode);
   const file = {
     navigation: isNavigationFile(context.filename),
     sidebar: isSidebarFile(context.filename),

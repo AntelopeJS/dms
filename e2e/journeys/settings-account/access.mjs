@@ -6,6 +6,9 @@ import { isMemberRow, listOf, stringIn } from "../../rows.mjs";
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  */
 
+/** A stored password's hash, or a JSON field the account and its sessions keep a secret in. */
+const STORED_SECRET = /\$scrypt\$|"(?:password|\w*(?:[tT]oken(?:Hash)?|Secret|BackupCodes|EmailCode))":/;
+
 /**
  * Whether a parsed JSON value is an object or an array, not a primitive or `null`.
  * @param {unknown} value
@@ -128,6 +131,7 @@ export const accessJourneys = [
         ctx.holds("it names the full name", text.includes(ADMIN_NAME), "name missing"),
         ctx.holds("it is an object", isJsonObject(data), text.slice(0, 80)),
         ctx.holds("it leaves the password out", !text.includes(admin.password), "password present"),
+        ctx.equal("a stored secret in it", STORED_SECRET.exec(text)?.[0], undefined),
       ]);
     },
   },

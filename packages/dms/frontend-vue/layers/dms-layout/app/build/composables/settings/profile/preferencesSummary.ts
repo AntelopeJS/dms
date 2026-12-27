@@ -146,18 +146,20 @@ export function tallySubjects(
 
 /**
  * `3 unread notifications · 6 of 9 subjects on · email coming soon`. Without
- * a tally (the preferences did not load) the subjects are left out.
+ * a tally (the preferences did not load) the subjects are left out, and so is
+ * the e-mail once a module delivers it (`isEmailSoon` false).
  */
 export function buildNotificationsSummary(
   t: SummaryTranslate,
   unread: number,
   subjects?: SubjectTally,
+  isEmailSoon = true,
 ): string {
   const parts = [t(`${KEY}.notifications_unread`, { count: unread }, unread)];
   if (subjects && subjects.total > 0) {
     parts.push(t(`${KEY}.notifications_subjects`, { ...subjects }));
   }
-  parts.push(t(`${KEY}.notifications_email_soon`));
+  if (isEmailSoon) parts.push(t(`${KEY}.notifications_email_soon`));
   return parts.join(SEPARATOR);
 }
 

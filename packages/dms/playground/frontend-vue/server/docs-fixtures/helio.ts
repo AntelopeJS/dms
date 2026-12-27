@@ -274,12 +274,13 @@ const PRODUCTION_KWH = [1840, 2210, 1975, 2460, 2380, 1620, 2590] as const;
 
 /**
  * Fixed answers of the read-only routes the chart cards, guards and lists
- * of the examples call, keyed by their path under `/docs-fixtures/`.
+ * of the examples call, keyed by their path under `/docs-fixtures/`. Each is
+ * built when it is read: its days move with the calendar.
  */
-export const HELIO_DOCUMENTS = new Map<string, FixtureValue>([
+export const HELIO_DOCUMENTS = new Map<string, () => FixtureValue>([
   [
     "production",
-    {
+    () => ({
       value: PRODUCTION_KWH.reduce((total, kwh) => total + kwh, 0),
       delta: 8.6,
       series: [
@@ -291,11 +292,11 @@ export const HELIO_DOCUMENTS = new Map<string, FixtureValue>([
           })),
         },
       ],
-    },
+    }),
   ],
   [
     "projects-by-type",
-    {
+    () => ({
       value: 32,
       series: [
         {
@@ -308,18 +309,18 @@ export const HELIO_DOCUMENTS = new Map<string, FixtureValue>([
           ],
         },
       ],
-    },
+    }),
   ],
-  ["customer", { id: "customer-3", name: "Garage Delvaux SA" }],
+  ["customer", () => ({ id: "customer-3", name: "Garage Delvaux SA" })],
   [
     "customer/facts",
-    {
+    () => ({
       items: [
         { label: "Customer", value: "Garage Delvaux SA" },
         { label: "VAT number", value: "BE0476123987", type: "mono" },
         { label: "Status", value: "Active", type: "status", tone: "success" },
       ],
-    },
+    }),
   ],
-  ["alerts", []],
+  ["alerts", () => []],
 ]);

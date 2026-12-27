@@ -65,4 +65,20 @@ describe("[unit] mcp tool schemas", () => {
       definitions[properties.root.$ref.replace("#/definitions/", "")];
     expect(node?.properties.children.items.$ref).to.equal(properties.root.$ref);
   });
+
+  it("refuses an argument the tool does not name, as its schema says, rather than answer without it (fails when the unknown key is dropped)", async () => {
+    const tool = defineTool({
+      name: "greet",
+      title: "Greet",
+      description: "Greets.",
+      effect: "read",
+      input: z.object({ name: z.string() }),
+      run: async ({ name }) => textResult(name),
+    });
+    expect(tool.inputSchema.additionalProperties).to.equal(false);
+    const refused = await tool.call({ name: "Ada", title: "Countess" });
+    expect(refused.isError).to.equal(true);
+    expect(refused.content[0]?.text).to.include('"title"');
+    expect(await tool.call({ name: "Ada" })).to.deep.equal(textResult("Ada"));
+  });
 });

@@ -53,6 +53,8 @@ export interface GeneratedPage {
 
 /** The page a node is compiled on: where its fixture references and its links point. */
 export interface FixtureScope extends LinkScope {
+  /** The page the viewer draws the nodes on: `pageId`, or the lead of the pages extending one target. */
+  hostId: string;
   /** What the page's nodes likely do not show as meant, filled as they compile. */
   warnings: MockupWarning[];
   fixtures: JsonObject;

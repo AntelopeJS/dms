@@ -449,6 +449,7 @@ function joins(head: MockupVersion, options: RecordOptions, at: Date): boolean {
  * page build is one version. A write with a group replaces the newest version
  * when that version has the same group, however long ago, and never one with
  * another group or none. A spec equal to the newest version records nothing.
+ * The number follows the highest on disk, read or not.
  * Callers hold the spec lock of `name`.
  */
 export function recordVersion(
@@ -486,7 +487,7 @@ export async function recordIn(
   const at = options.at ?? new Date();
   const joined = head && joins(head, options, at) ? head : undefined;
   const earlier = joined ? await readAt(directory, seqs.at(-2)) : head;
-  const seq = joined ? joined.seq : (head?.seq ?? 0) + 1;
+  const seq = joined ? joined.seq : (seqs.at(-1) ?? 0) + 1;
   const pages = countPageChanges(earlier?.spec, spec);
   const parent = joined ? joined.parent : options.parent;
   const { summary, phrases } = summaryOf(options, earlier?.spec, spec);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  importTailwind,
   applyImport,
   LEFTOVER_KINDS,
   reviewImport,
@@ -160,5 +161,28 @@ await test("a near-white color taken for a role is flagged as a background, as s
       (warning) =>
         warning.kind === "role-near-white" && warning.role === "secondary",
     ),
+  );
+});
+
+await test("a font placed on a DMS variable is flagged when its stack asks for a named font first, with or without a generic family after it, also through another row; a review that looks only for a generic family the import added passes Satoshi, sans-serif and fails it", () => {
+  const flagged = (/** @type {string} */ css) =>
+    reviewImport(importTailwind(css)).filter(
+      ({ kind }) => kind === "font-files",
+    );
+  const sans = { kind: "font-files", row: "--font-sans" };
+  for (const css of [
+    '@theme { --font-sans: "Satoshi", sans-serif; }',
+    "@theme { --font-sans: Satoshi; }",
+  ])
+    assert.deepEqual(flagged(css), [sans]);
+  assert.deepEqual(
+    flagged(
+      "@theme { --font-brand: Satoshi, serif; --font-sans: var(--font-brand); }",
+    ),
+    [{ kind: "font-files", row: "--font-brand" }, sans],
+  );
+  assert.deepEqual(
+    flagged("@theme { --font-sans: ui-sans-serif, Satoshi; }"),
+    [],
   );
 });

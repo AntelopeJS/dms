@@ -407,9 +407,9 @@ function tableActions(
 
 const ChildSchema = z.object({ id: z.string(), component: z.unknown() });
 const ComponentSchema = z.looseObject({
-  componentName: z.unknown(),
-  options: z.unknown(),
-  children: z.unknown(),
+  componentName: z.unknown().optional(),
+  options: z.unknown().optional(),
+  children: z.unknown().optional(),
 });
 
 interface Collected {

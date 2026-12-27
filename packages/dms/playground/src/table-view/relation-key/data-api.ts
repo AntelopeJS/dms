@@ -8,6 +8,7 @@ import {
   AccessMode,
   Joined,
   Listable,
+  Mandatory,
   ModelReference,
   Optional,
   Sortable,
@@ -49,7 +50,8 @@ export class relDeptDataAPI extends DataController(
   @Select()
   @Listable()
   @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
-  @Access(AccessMode.ReadOnly)
+  @Mandatory("new", "edit")
+  @Access(AccessMode.ReadWrite)
   declare code: string;
 
   @Searchable()
@@ -60,14 +62,20 @@ export class relDeptDataAPI extends DataController(
     type: new DefaultDataTypes.StringType({ placeholder: "Department name" }),
     filterable: true,
   })
+  @Mandatory("new", "edit")
   @Access(AccessMode.ReadWrite)
   declare name: string;
 }
 
+/** The members a relation picks from. A member is named by its user, so the picker offers no form to add one. */
 @RegisterDataController()
 export class relMemberDataAPI extends DataController(
   RelMember,
-  TableViewRoutes.All,
+  {
+    get: TableViewRoutes.Get,
+    list: TableViewRoutes.List,
+    select: TableViewRoutes.Select,
+  },
   Controller("/api/rel-member"),
 ) {
   @ModelReference()
@@ -145,7 +153,6 @@ export class relAssignDataAPI extends DataController(
     name: "Member (by _id)",
     type: new DefaultDataTypes.RelationType({
       dataApiController: relMemberDataAPI,
-      addForm: demoAddForm("member"),
       keyMapping: { label: "name", value: "_id" },
     }),
     order: 3,
@@ -160,7 +167,6 @@ export class relAssignDataAPI extends DataController(
     name: "Member (by userId)",
     type: new DefaultDataTypes.RelationType({
       dataApiController: relMemberDataAPI,
-      addForm: demoAddForm("member"),
       index: "userId",
       keyMapping: { label: "name", value: "userId" },
     }),

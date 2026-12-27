@@ -191,3 +191,53 @@ await test("the manifest ships the bins, the subpath and its types; a manifest w
     pathToFileURL(join(PACKAGE, "bin", "no-suppressions.mjs")).href,
   );
 });
+
+await test("a hook that exports GIT_DIR still has the whole repository read from any folder; a check that lets git take the folder for the root of the hook's repository passes the rest of it", () => {
+  const directory = repository(
+    "hook",
+    ["eslint-suppressions.json", "layer/package.json"],
+    "",
+  );
+  process.env.GIT_DIR = join(directory, ".git");
+  try {
+    assert.deepEqual(findSuppressionFiles(join(directory, "layer")), [
+      "eslint-suppressions.json",
+    ]);
+  } finally {
+    delete process.env.GIT_DIR;
+  }
+});
+
+await test("a file in conflict during a merge is listed once; a check that prints each version git holds of it lists it three times", () => {
+  const directory = repository("conflict", ["eslint-suppressions.json"], "");
+  const hash = spawnSync(
+    "git",
+    ["hash-object", "-w", "eslint-suppressions.json"],
+    { cwd: directory, encoding: "utf8" },
+  ).stdout.trim();
+  const versions = [1, 2, 3].map(
+    (stage) => `100644 ${hash} ${stage}\teslint-suppressions.json\n`,
+  );
+  const update = spawnSync("git", ["update-index", "--index-info"], {
+    cwd: directory,
+    input: versions.join(""),
+    encoding: "utf8",
+  });
+  assert.equal(update.status, 0, update.stderr);
+  assert.deepEqual(findSuppressionFiles(directory), [
+    "eslint-suppressions.json",
+  ]);
+});
+
+await test("a repository git refuses to read exits with 2; a check that takes any failure of git for a folder outside a repository passes the file at the root", () => {
+  const directory = repository(
+    "refused",
+    ["eslint-suppressions.json", "layer/package.json"],
+    "",
+  );
+  writeFileSync(join(directory, ".git", "config"), "[broken");
+  const result = run(join(directory, "layer"), []);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /^dms-no-suppressions: git .*config/);
+  assert.equal(result.stdout, "");
+});

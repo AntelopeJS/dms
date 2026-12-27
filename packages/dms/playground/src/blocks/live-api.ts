@@ -1,16 +1,12 @@
-import {
-  Controller,
-  Get,
-  Parameter,
-  Post,
-  type QueryValue,
-} from "@antelopejs/interface-api";
+import { Controller, Get, Post } from "@antelopejs/interface-api";
 import type { ActivityFeedItem } from "@antelopejs/interface-dms/base/activity-feed";
 import type { StatGroupItem } from "@antelopejs/interface-dms/base/stat-group";
 import type { Tone } from "@antelopejs/interface-dms/base/types";
+import {
+  Period,
+  type PeriodRequest,
+} from "@antelopejs/interface-dms/period-request";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
-import { ownEntry } from "../own-entry";
-import { queryText } from "../query-text";
 
 /** Published on each batch of requests the live page follows. */
 export const LIVE_DEMO_TOPIC = "blocks:live-demo";
@@ -21,12 +17,9 @@ const BATCH_SERVER_ERRORS = 2;
 const BURST_BATCHES = 3;
 const BURST_INTERVAL_MS = 1_500;
 const MAX_FEED_ENTRIES = 30;
-const PRESET_SCALES = {
-  "last-hour": 1,
-  "last-24h": 24,
-  "last-7-days": 168,
-  "last-30-days": 720,
-} satisfies Record<string, number>;
+const MS_PER_HOUR = 3_600_000;
+/** The hours all time counts for: a year, more than any window counts. */
+const ALL_TIME_HOURS = 8_760;
 const HTTP_STATUSES = [200, 200, 201, 200, 404, 200, 500];
 const ROUTES = [
   "GET /api/orders",
@@ -110,20 +103,28 @@ function publishLater(delayMs: number): void {
   }, delayMs);
 }
 
-function liveStats(preset: string | undefined): StatGroupItem[] {
-  const scale = ownEntry(PRESET_SCALES, preset ?? "") ?? 1;
+/** The hours of a period: `totals` counts one hour. */
+function hoursIn({ range }: PeriodRequest): number {
+  if (!range) return ALL_TIME_HOURS;
+  const length = range.to.getTime() - range.from.getTime();
+  const hours = Math.max(Math.round(length / MS_PER_HOUR), 1);
+  return Math.min(hours, ALL_TIME_HOURS);
+}
+
+function liveStats(period: PeriodRequest): StatGroupItem[] {
+  const hours = hoursIn(period);
   return [
     {
       icon: "i-ph-arrows-left-right",
       eyebrow: "Requests",
-      value: totals.requests * scale,
-      detail: preset ?? "last-hour",
+      value: totals.requests * hours,
+      detail: period.preset ?? "all",
     },
     {
       icon: "i-ph-x-circle",
       tone: "error",
       eyebrow: "5xx",
-      value: totals.serverErrors * scale,
+      value: totals.serverErrors * hours,
       detailTone: "error",
     },
     {
@@ -139,13 +140,13 @@ function liveStats(preset: string | undefined): StatGroupItem[] {
 /** Routes of the live mode demo: figures, a request log and the publishers. */
 export class BlocksLiveApiController extends Controller("/api/blocks/live") {
   @Get("stats")
-  getStats(@Parameter("preset", "query") preset: QueryValue) {
-    return later({ items: liveStats(queryText(preset)) });
+  getStats(@Period() period: PeriodRequest) {
+    return later({ items: liveStats(period) });
   }
 
   @Get("requests")
   getRequests() {
-    return later({ items: feed, count: feed.length });
+    return later({ items: [...feed], count: feed.length });
   }
 
   @Get("health")

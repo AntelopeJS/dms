@@ -131,6 +131,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("offers a retry when the roles could not be loaded, rather than saying there are none", async () => {
+  authFetch.mockRejectedValueOnce({ statusCode: 503 });
+  await mountPicker({ modelValue: ["admin"] });
+  await vi.waitFor(() =>
+    expect(host.textContent).toContain("dms.table.load_error_title"),
+  );
+  expect(host.textContent).not.toContain("invite.no_roles");
+
+  defined(host.querySelector("button")).click();
+  await vi.waitFor(() => expect(pressed()).toEqual(["Admin"]));
+});
+
 it("offers the server's roles and picks and unpicks them", async () => {
   await mountPicker();
 

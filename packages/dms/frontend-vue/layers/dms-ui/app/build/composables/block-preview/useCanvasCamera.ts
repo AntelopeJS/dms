@@ -105,6 +105,7 @@ function between(
 
 function useCamera(camera: Ref<CanvasView>) {
   let easing: number | undefined;
+  let target = camera.value;
 
   function stop(): void {
     if (easing !== undefined) cancelAnimationFrame(easing);
@@ -122,6 +123,7 @@ function useCamera(camera: Ref<CanvasView>) {
       return;
     }
     stop();
+    target = next;
     const from = camera.value;
     const start = performance.now();
     const frame = (now: number) => {
@@ -134,7 +136,13 @@ function useCamera(camera: Ref<CanvasView>) {
 
   onBeforeUnmount(stop);
 
-  return { camera, jump, ease };
+  return {
+    camera,
+    jump,
+    ease,
+    /** Where the camera is going, or stands once it is still. */
+    aim: () => (easing === undefined ? camera.value : target),
+  };
 }
 
 /** The element the frames are drawn in, its size, the room nothing floats over, and where a point of the screen falls on it. */
@@ -214,7 +222,7 @@ export function useCanvasCamera(
   viewport: CanvasViewport = useCanvasViewport(),
 ): CanvasCamera & { viewport: CanvasViewport } {
   const { frames, isOpen, fitPadding, revealPadding } = options;
-  const { camera, jump, ease, isFitted } = useKeptCamera(options);
+  const { camera, jump, ease, aim, isFitted } = useKeptCamera(options);
   const isMoving = ref(false);
   const rest = useTimeoutFn(
     () => {
@@ -283,8 +291,11 @@ export function useCanvasCamera(
     }
   }
 
-  const zoomed = (zoom: number, at: ViewportPoint): CanvasView =>
-    zoomAt(camera.value, zoom, at, zoomFloor(fitted()));
+  const zoomed = (
+    zoom: number,
+    at: ViewportPoint,
+    from = camera.value,
+  ): CanvasView => zoomAt(from, zoom, at, zoomFloor(fitted()));
 
   return {
     camera,
@@ -302,8 +313,9 @@ export function useCanvasCamera(
       moved(zoomed(camera.value.zoom * factor, at));
     },
     step: (direction) => {
-      const zoom = camera.value.zoom * ZOOM_STEP ** direction;
-      moved(zoomed(zoom, viewport.middle()), true);
+      const from = aim();
+      const zoom = from.zoom * ZOOM_STEP ** direction;
+      moved(zoomed(zoom, viewport.middle(), from), true);
     },
     reset: () => {
       moved(zoomed(1, viewport.middle()), true);

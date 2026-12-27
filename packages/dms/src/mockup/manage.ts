@@ -1,11 +1,21 @@
 import { randomBytes } from "node:crypto";
-import { cp, lstat, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+  cp,
+  lstat,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { serialized } from "./annotations-file";
 import { removeHistory, renameHistory } from "./history";
 import { join } from "node:path";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
   EXPORT_PDF_FILE,
+  isNothingThere,
   MISSING_FILE,
   mockupDirectory,
   parseFsError,
@@ -17,6 +27,7 @@ import {
   readSpecFile,
   specFileText,
   specTooLarge,
+  startHistory,
   withSpecLock,
 } from "./source";
 
@@ -62,7 +73,7 @@ async function hasSpecEntry(
     await lstat(join(mockupDirectory(mockupsDir, name), SPEC_FILE));
     return true;
   } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return false;
+    if (isNothingThere(parseFsError(error))) return false;
     throw error;
   }
 }
@@ -70,9 +81,19 @@ async function hasSpecEntry(
 /**
  * Renames mockup `name`: its title when `change.title` is given, then its
  * folder when `change.name` is given. The new name is a valid
- * {@link MockupName}, which no other directory of `mockupsDir` has.
+ * {@link MockupName}, which no other directory of `mockupsDir` has. Renames
+ * and duplicates of one `mockupsDir` run one at a time, so of two that want
+ * one name the second finds it taken.
  */
 export function renameMockup(
+  mockupsDir: string,
+  name: MockupName,
+  change: { name?: MockupName; title?: string },
+): Promise<ManageResult<MockupNamed>> {
+  return serialized(mockupsDir, () => renameLocked(mockupsDir, name, change));
+}
+
+function renameLocked(
   mockupsDir: string,
   name: MockupName,
   change: { name?: MockupName; title?: string },
@@ -80,10 +101,17 @@ export function renameMockup(
   return withSpecLock(mockupsDir, name, async (_write, _stamp, set) => {
     const read = await readSpecFile(mockupsDir, name);
     if (read.kind === "missing") return { kind: "no_mockup" };
-    if (read.kind === "refused" && change.title !== undefined) {
-      return { kind: "unwritable", reason: read.reason };
+    if (change.title !== undefined) {
+      if (read.kind === "refused") {
+        return { kind: "unwritable", reason: read.reason };
+      }
+      if (!parseSpecObject(read.text)) {
+        return {
+          kind: "unwritable",
+          reason: `mockups/${name}/${SPEC_FILE} holds no JSON object, so its title cannot be written`,
+        };
+      }
     }
-    const text = read.kind === "text" ? read.text : undefined;
     const target = change.name ?? name;
     if (
       target !== name &&
@@ -91,12 +119,8 @@ export function renameMockup(
     ) {
       return { kind: "exists" };
     }
-    if (
-      change.title !== undefined &&
-      text !== undefined &&
-      parseSpecObject(text)
-    ) {
-      await set(text, [{ path: "", key: "title", value: change.title }]);
+    if (change.title !== undefined && read.kind === "text") {
+      await set(read.text, [{ path: "", key: "title", value: change.title }]);
     }
     if (target !== name) {
       await rename(
@@ -170,16 +194,28 @@ function copiedSpecText(
   };
 }
 
+type DuplicateResult = ManageResult<MockupNamed> | { kind: "no_free_name" };
+
 /**
  * Copies mockup `name` as `target`, or as the first free `<name>-copy` when
  * `target` is not given. The copy has the files of the original but its
- * comments, its build and its exported PDF, and starts as a draft.
+ * comments, its build and its exported PDF, and starts as a draft with no
+ * history. It is a folder and a spec of its own even when the original's are
+ * links.
  */
-export async function duplicateMockup(
+export function duplicateMockup(
   mockupsDir: string,
   name: MockupName,
   target?: MockupName,
-): Promise<ManageResult<MockupNamed> | { kind: "no_free_name" }> {
+): Promise<DuplicateResult> {
+  return serialized(mockupsDir, () => copyMockup(mockupsDir, name, target));
+}
+
+async function copyMockup(
+  mockupsDir: string,
+  name: MockupName,
+  target: MockupName | undefined,
+): Promise<DuplicateResult> {
   const read = await readSpecFile(mockupsDir, name);
   if (read.kind === "missing") return { kind: "no_mockup" };
   if (read.kind === "refused")
@@ -196,11 +232,12 @@ export async function duplicateMockup(
     `.copy-${randomBytes(6).toString("hex")}${TEMPORARY_SUFFIX}`,
   );
   try {
-    await cp(mockupDirectory(mockupsDir, name), staging, {
+    const original = await realpath(mockupDirectory(mockupsDir, name));
+    await cp(original, staging, {
       recursive: true,
       filter: (source) =>
-        ![ANNOTATIONS_FILE, BUILD_FILE, EXPORT_PDF_FILE].some(
-          (file) => source === join(mockupDirectory(mockupsDir, name), file),
+        ![SPEC_FILE, ANNOTATIONS_FILE, BUILD_FILE, EXPORT_PDF_FILE].some(
+          (file) => source === join(original, file),
         ),
     });
     await writeFile(join(staging, SPEC_FILE), copied.text, "utf8");
@@ -212,5 +249,6 @@ export async function duplicateMockup(
     }
     throw error;
   }
+  await startHistory(mockupsDir, copy);
   return { kind: "done", name: copy };
 }

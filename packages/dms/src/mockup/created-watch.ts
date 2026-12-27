@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { detach } from "./detach";
 import {
+  isNothingThere,
   MISSING_FILE,
   mockupDirectory,
   parseFsError,
@@ -99,7 +100,7 @@ export class CreatedWatcher {
           await stat(join(mockupDirectory(this.mockupsDir, name), SPEC_FILE));
           return name;
         } catch (error) {
-          if (parseFsError(error).code === MISSING_FILE) return undefined;
+          if (isNothingThere(parseFsError(error))) return undefined;
           throw error;
         }
       }),

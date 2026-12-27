@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { posix, relative, resolve, sep } from "node:path";
+import { gitEnvironment } from "./git-environment.mjs";
 
 /**
  * @typedef {{ file: string, line: number, column: number, ruleId: string, message: string }} Finding
@@ -10,12 +11,11 @@ import { posix, relative, resolve, sep } from "node:path";
  */
 
 const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+/** The header line of a file whose new version is a symbolic link, whose content is a path. */
+const LINK = /^(?:new file mode|index \S+) 120000$/;
 const QUOTED_ESCAPES = /\\(["\\tn])/g;
 /** @type {Readonly<Record<string, string>>} */
 const ESCAPED = { '"': '"', "\\": "\\", t: "\t", n: "\n" };
-
-/** The variables a git hook exports that make git root the work tree at the working directory. */
-const HOOK_REPOSITORY = new Set(["GIT_DIR", "GIT_WORK_TREE"]);
 
 /**
  * @param {string} cwd
@@ -23,13 +23,10 @@ const HOOK_REPOSITORY = new Set(["GIT_DIR", "GIT_WORK_TREE"]);
  * @returns {string} What `git <args>` prints, git finding the repository from `cwd`.
  */
 function git(cwd, args) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !HOOK_REPOSITORY.has(name)),
-  );
   const run = spawnSync(
     "git",
     ["-c", "core.quotePath=false", "-c", "diff.renames=true", ...args],
-    { cwd, env, encoding: "utf8", maxBuffer: 1 << 28 },
+    { cwd, env: gitEnvironment(), encoding: "utf8", maxBuffer: 1 << 28 },
   );
   if (run.error) throw run.error;
   if (run.status !== 0) {
@@ -50,7 +47,7 @@ function unquote(name) {
 }
 
 /**
- * The lines a `git diff -U0` adds, per file. A new file adds every line.
+ * The lines a `git diff -U0` adds, per file. A new file adds every line, and a symbolic link has none.
  *
  * @param {string} diff The output of `git diff -U0 --no-prefix`.
  * @returns {Map<string, LineRange[]>} Inclusive line ranges by path.
@@ -60,6 +57,7 @@ export function addedLines(diff) {
   const added = new Map();
   /** @type {LineRange[] | undefined} */
   let ranges;
+  let link = false;
   let removed = 0;
   let inserted = 0;
   for (const line of diff.split("\n")) {
@@ -68,9 +66,11 @@ export function addedLines(diff) {
       else if (line.startsWith("+")) inserted -= 1;
       continue;
     }
+    if (line.startsWith("diff --git ")) link = false;
+    else if (LINK.test(line)) link = true;
     if (line.startsWith("+++ ")) {
       const name = unquote(line.slice(4).replace(/\t$/, ""));
-      ranges = name === "/dev/null" ? undefined : [];
+      ranges = link || name === "/dev/null" ? undefined : [];
       if (ranges) added.set(name, ranges);
       continue;
     }
@@ -150,12 +150,15 @@ function plan(cwd, { files, staged, base }) {
     "diff",
     ...diffArgs,
     "-U0",
+    "--inter-hunk-context=0",
+    "--ignore-submodules",
     "--no-color",
     "--no-ext-diff",
     "--no-prefix",
     "--find-renames",
     "--relative",
     "--diff-filter=ACMR",
+    "--",
   ]);
   const added = addedLines(diff);
   const listed = files.length === 0 ? [...added.keys()] : files;
@@ -214,6 +217,11 @@ export async function designLint(options) {
       { filePath: resolve(cwd, file), warnIgnored: false },
     );
     for (const { messages } of results) {
+      const broken = messages.find(({ fatal }) => fatal);
+      if (broken)
+        throw new Error(
+          `${file}:${broken.line}:${broken.column} does not parse: ${oneLine(broken.message)}`,
+        );
       for (const { ruleId, line, column, endLine, message } of messages) {
         if (!ruleId?.startsWith("dms/")) continue;
         if (ranges && !touches(ranges, line, endLine ?? line)) continue;

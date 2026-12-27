@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePresetRange } from "../layers/dms-core/app/composables/period/presetResolvers";
 import { resolveComparisonRange } from "../layers/dms-core/app/composables/period/compareResolvers";
 import {
@@ -66,6 +66,22 @@ describe("relative presets", () => {
       ),
     );
     expect(lengths).toEqual([7, 30, 90]);
+  });
+});
+
+describe("day presets around a clock change", () => {
+  beforeEach(() => vi.stubEnv("TZ", "Europe/Brussels"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["yesterday", new Date("2026-03-29T22:30:00Z"), "2026-03-28T23:00:00Z"],
+    ["yesterday", new Date("2026-10-25T22:30:00Z"), "2026-10-23T22:00:00Z"],
+    ["last-7-days", new Date("2026-03-29T22:30:00Z"), "2026-03-23T23:00:00Z"],
+    ["last-30-days", new Date("2026-10-29T22:30:00Z"), "2026-09-29T22:00:00Z"],
+  ] as const)("starts %s on its own midnight at %s", (preset, now, from) => {
+    expect(boundedPresetRange(preset, now, FALLBACK).from).toEqual(
+      new Date(from),
+    );
   });
 });
 
@@ -185,5 +201,41 @@ describe("calendar comparisons", () => {
         now: TODAY,
       }),
     ).toEqual({ from: new Date(2026, 7, 1), to: endOf(2026, 7, 31) });
+  });
+
+  it("compares a leap February to the February of the year before", () => {
+    const february = { from: new Date(2028, 1, 1), to: endOf(2028, 1, 29) };
+    expect(resolveComparisonRange("previous-year", february, null)).toEqual({
+      from: new Date(2027, 1, 1),
+      to: endOf(2027, 1, 28),
+    });
+  });
+
+  it.each([
+    ["previous-period", new Date(2026, 11, 1), endOf(2026, 11, 31)],
+    ["previous-year", new Date(2026, 0, 1), endOf(2026, 0, 31)],
+  ] as const)(
+    "compares all of a range that has not started yet (%s)",
+    (comparison, from, to) => {
+      const january = { from: new Date(2027, 0, 1), to: endOf(2027, 0, 31) };
+      expect(
+        resolveComparisonRange(comparison, january, null, {
+          preset: "custom",
+          now: TODAY,
+        }),
+      ).toEqual({ from, to });
+    },
+  );
+
+  it("compares the year to date to the same days, on a month's last day too", () => {
+    const lastOfSeptember = new Date(2026, 8, 30, 10);
+    expect(
+      resolveComparisonRange(
+        "previous-period",
+        boundedPresetRange("ytd", lastOfSeptember, FALLBACK),
+        null,
+        { preset: "ytd", now: lastOfSeptember },
+      ),
+    ).toEqual({ from: new Date(2025, 0, 1), to: endOf(2025, 8, 30) });
   });
 });

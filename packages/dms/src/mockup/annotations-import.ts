@@ -69,6 +69,7 @@ async function noteOf(
       anchor: anchored.anchor,
       offset: place.offset,
       text,
+      importedText: text,
       status: "open",
       createdAt: new Date().toISOString(),
       ...(version !== undefined && { version }),
@@ -80,8 +81,9 @@ async function noteOf(
 /**
  * Adds the comments of a customer as open notes on the current spec. A
  * comment imported before is not added again: its note takes the text when the
- * customer changed it since, open again, and stays where it is. Undefined when
- * the mockup does not exist.
+ * customer changed it since, open again, and stays where it is. A text only
+ * the team changed stays as the team wrote it. Undefined when the mockup does
+ * not exist.
  */
 export async function importAnnotations(
   name: MockupName,
@@ -102,13 +104,16 @@ export async function importAnnotations(
     for (const comment of comments) {
       const id = `${CUSTOMER_PREFIX}${comment.id}`;
       const known = notes.get(id);
-      if (known?.text === comment.text) {
+      if (known && (known.importedText ?? known.text) === comment.text) {
         imported.unchanged.push(comment.id);
         continue;
       }
       const { text } = comment;
       const note = known
-        ? withStatusAndText(known, { text, status: "open" }, version)
+        ? {
+            ...withStatusAndText(known, { text, status: "open" }, version),
+            importedText: text,
+          }
         : await noteOf(held, id, comment, version);
       if (note) notes.set(id, note);
       imported[known ? "updated" : note ? "added" : "missing"].push(comment.id);

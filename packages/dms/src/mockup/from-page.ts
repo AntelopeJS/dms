@@ -108,7 +108,7 @@ function heldBlockOf(
 
 /**
  * The fixture key that stands for `route` read as `kind`: the same for every
- * block reading it, unique on the page, and recorded with the live route and
+ * block reading the same `sample` of it, unique on the page, and recorded with the live route and
  * its sample value.
  */
 function keyFor(
@@ -117,7 +117,7 @@ function keyFor(
   sample: Json,
   kind: "fixture" | "rows",
 ): string {
-  const id = `${kind} ${route}`;
+  const id = JSON.stringify([kind, route, sample]);
   const known = c.keys.get(id);
   if (known !== undefined) return known;
   const prefix = kind === "rows" ? "rows-" : "";

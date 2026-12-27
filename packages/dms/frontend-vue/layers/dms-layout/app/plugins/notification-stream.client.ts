@@ -1,5 +1,7 @@
 import type { RealtimeEvent } from "#dms-core/app/composables/realtime/useUserRealtime";
 import { isString } from "#dms-core/app/utils/type-check";
+import { detach } from "#dms-ui/app/entries/composables/detach";
+import { settleWidgetRequest } from "../build/components/notification/widgetRequest";
 import {
   feedCountsOf,
   isIdList,
@@ -21,6 +23,8 @@ export default defineDmsPlugin(() => {
     handleRemoteRead,
     handleRemoteUnread,
     handleRemoteAllRead,
+    resetFeed,
+    fetchBellCounts,
   } = useNotifications();
   const realtime = useUserRealtime();
 
@@ -63,11 +67,14 @@ export default defineDmsPlugin(() => {
   let unsubscribe: (() => void) | undefined;
 
   watch(
-    () => (loggedIn.value ? user.value?._id : undefined),
-    (userId) => {
+    () => (loggedIn.value ? user.value?._id : undefined) ?? null,
+    (userId, previousId) => {
       unsubscribe?.();
       unsubscribe = undefined;
+      const hasChanged = previousId !== undefined;
+      if (hasChanged) resetFeed();
       if (!isString(userId) || userId === "") return;
+      if (hasChanged) detach(settleWidgetRequest(fetchBellCounts));
       unsubscribe = realtime.subscribe(
         `${NOTIFICATION_TOPIC_PREFIX}${userId}`,
         async (event) => {

@@ -20,6 +20,7 @@ interface TreeNode {
   fullSlug: string;
   layoutUrl?: string;
   hasAccess?: boolean;
+  hidden?: boolean;
   isModuleRoot?: boolean;
   children: Record<string, TreeNode>;
   childrenOrders: string[];
@@ -140,6 +141,19 @@ describe("entering a module", () => {
   it("goes to the first page when there is no landingPage", async () => {
     stubSiteLayout(apiModule());
     expect(await enter("/modules/api")).toBe("/modules/api/routes");
+  });
+
+  it("goes to the first page of the menu, never to a hidden record page sorted before it", async () => {
+    const pages = [
+      node("route", "/modules/api/route/:id", [], { ...PAGE, hidden: true }),
+      node("import", "/modules/api/import", [], { ...PAGE, hidden: true }),
+    ];
+    const list = node("routes", "/modules/api/routes", [], PAGE);
+    const root = { isModuleRoot: true };
+    stubSiteLayout(node("api", "/modules/api", [...pages, list], root));
+    expect(await enter("/modules/api")).toBe("/modules/api/routes");
+    stubSiteLayout(node("api", "/modules/api", pages, root));
+    expect(await enter("/modules/api")).toBe("/modules/api/import");
   });
 
   it("goes to the first page the caller may open when the landingPage is closed to them", async () => {

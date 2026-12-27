@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type McpActionProposal, McpActionProposalModel } from "../../db";
 import type { MemberClient } from "../data/as-member";
 import { listPages } from "../data/catalog";
+import { DATA_LIST_PAGES_TOOL_NAME } from "../data/constants";
 import { PageLayoutSchema } from "../data/layouts";
 import { containsHiddenValue, HIDDEN_VALUE_REFUSAL } from "../hidden-values";
 import { type JsonObject, JsonObjectSchema } from "../json";
@@ -50,7 +51,7 @@ export async function pageActions(
   if (page === undefined) {
     throw new ActionRefusal(
       "no_page",
-      `No page ${path} is served to this member: call list_pages.`,
+      `No page ${path} is served to this member: call ${DATA_LIST_PAGES_TOOL_NAME}.`,
     );
   }
   const layout = await reader.get(page.layoutUrl, PageLayoutSchema);

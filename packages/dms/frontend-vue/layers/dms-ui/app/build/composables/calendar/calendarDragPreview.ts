@@ -30,7 +30,7 @@ export interface CalendarDragDeps {
   options: Readonly<Ref<ResolvedCalendarOptions>>;
   /** The view drawn: its hidden days. */
   view: Readonly<Ref<ResolvedCalendarView>>;
-  /** The range shown: a drag in progress ends when it moves. */
+  /** The range shown: when it moves, a moved event no longer takes the focus back, and a drag in progress goes on over the new days. */
   range: Readonly<Ref<CalendarViewRange>>;
   apply: CalendarContext["apply"];
   createAt: CalendarContext["createAt"];

@@ -153,16 +153,8 @@ function roleOf(choice: string): Role | undefined {
   return ROLES.find((role) => choice === `role:${role}`);
 }
 
-/** The row with the person's choice for it, claiming a role in `roles` when the choice is one. */
-function chosen(
-  row: ImportRow,
-  choice: string,
-  roles: Partial<Record<Role, RoleSource>>,
-): ImportRow {
-  const role = roleOf(choice);
-  if (role !== undefined) {
-    roles[role] = { kind: "color", row: row.id, confidence: 1 };
-  }
+/** The row with the person's choice for it. */
+function chosen(row: ImportRow, choice: string): ImportRow {
   const path = choice.startsWith("token:") ? choice.slice(6) : undefined;
   return {
     ...row,
@@ -196,7 +188,10 @@ export function mapProposal(
         pointer: `/mapping/${index}/choice`,
         message: `${JSON.stringify(choice)} is not a place for a ${found.type}`,
       });
-    } else choices.set(row, choice);
+    } else {
+      choices.delete(row);
+      choices.set(row, choice);
+    }
   });
   if (issues.length > 0) return issues;
   const roles: Partial<Record<Role, RoleSource>> = {};
@@ -206,9 +201,13 @@ export function mapProposal(
       roles[role] = source;
     }
   }
+  for (const [row, choice] of choices) {
+    const role = roleOf(choice);
+    if (role !== undefined) roles[role] = { kind: "color", row, confidence: 1 };
+  }
   const mapped = proposal.rows.map((row) => {
     const choice = choices.get(row.id);
-    return choice === undefined ? row : chosen(row, choice, roles);
+    return choice === undefined ? row : chosen(row, choice);
   });
   return { ...proposal, rows: mapped, roles };
 }

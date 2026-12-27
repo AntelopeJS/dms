@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   mkdir,
   mkdtemp,
@@ -225,6 +226,26 @@ describe("[unit] a sketch that became a reusable component", () => {
     expect(issues.map(({ path }) => path)).to.deep.equal([
       "/pages/0/tree/0/options/component/name",
     ]);
+  });
+});
+
+describe("[unit] the fingerprint of a sketch", () => {
+  it("is the same in every language the server runs in (fails when the states are sorted by the locale: Czech puts checkout after draft)", () => {
+    const module = require.resolve("../../../mockup/sketch-link");
+    const states = { checkout: "<p>a</p>", draft: "<p>b</p>" };
+    const fingerprintIn = (locale: string) =>
+      execFileSync(
+        process.execPath,
+        [
+          "-e",
+          `process.stdout.write(require(${JSON.stringify(module)}).sketchFingerprint(${JSON.stringify({ html: HTML, states })}))`,
+        ],
+        { env: { ...process.env, LC_ALL: locale }, encoding: "utf8" },
+      );
+
+    expect(fingerprintIn("cs_CZ.UTF-8")).to.equal(
+      sketchFingerprint({ html: HTML, states }),
+    );
   });
 });
 

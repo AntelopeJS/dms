@@ -76,10 +76,6 @@
       "department": {
         "new_title": "New department",
         "new_description": "Its code and its name."
-      },
-      "member": {
-        "new_title": "New member",
-        "new_description": "The demo member’s name and user id."
       }
     },
     "widgets": {

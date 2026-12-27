@@ -80,7 +80,7 @@ function fakeWorkbench(name = "demo") {
     $authFetch: () =>
       Promise.resolve({ compositions: [{ name: "loyalty-banner" }] }),
     spec,
-    pages: ref(SPEC.pages.map(({ id, title }) => ({ id, title }))),
+    pages: ref(SPEC.pages.map(({ id, title }) => ({ id, title, paths: {} }))),
     catalog: { byType: shallowRef(new Map([[KPI.type, KPI]])) },
     session: { annotations: shallowRef([NOTE]) },
     mode,

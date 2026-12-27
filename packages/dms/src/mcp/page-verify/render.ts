@@ -168,11 +168,7 @@ export interface ErrorSink {
  * page into `sink`. A resource the browser failed to load is recorded once,
  * as its request.
  */
-export function captureErrors(
-  page: Page,
-  origin: string,
-  sink: ErrorSink,
-): void {
+export function captureErrors(page: Page, sink: ErrorSink): void {
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
@@ -187,7 +183,6 @@ export function captureErrors(
   });
   page.on("response", (response) => {
     if (response.status() < HTTP_ERROR_STATUS) return;
-    if (!response.url().startsWith(origin)) return;
     sink.failedRequests.push({
       viewport: sink.viewport,
       method: response.request().method(),

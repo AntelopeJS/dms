@@ -168,9 +168,10 @@ export const storedAccountJourneys = [
 
       await tab.click({ role: "button", name: "Verify Admin" });
       await tab.click({ role: "menuitem", name: "Logout" });
+      const signedOut = await tab.at(/^\/auth/);
       const afterLogout = await cookieNames(context, origin);
       await ctx.verify("the logout returns to sign-in and the browser drops the session and the stored account", [
-        tab.at(/^\/auth/),
+        signedOut,
         ctx.holds("the stored account is gone", !afterLogout.includes(accountCookie), afterLogout.join(", ")),
         ctx.holds("the session cookies are gone", sessionCookies.every((name) => !afterLogout.includes(name)), afterLogout.join(", ")),
       ]);

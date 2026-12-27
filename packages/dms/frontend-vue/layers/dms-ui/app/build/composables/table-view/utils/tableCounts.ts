@@ -33,6 +33,8 @@ export interface TableCountState {
   /** The filters on screen: the open view's, as the user edited them. */
   columnFilters: TableFilter[];
   search?: string;
+  /** The table lists its archive, which the menu badge leaves out. */
+  showArchived?: boolean;
 }
 
 export interface TableCountQueriesInput extends TableCountState {
@@ -58,9 +60,10 @@ const countQuery = (
     globalFilter: search,
   });
 
-/** Whether a tab's counter counts fewer rows than its whole page holds. */
+/** Whether a tab's counter counts other rows than its whole page holds. */
 export const isCountNarrowed = (state: TableCountState): boolean =>
   !!state.search ||
+  !!state.showArchived ||
   state.scopeFilters.some(isFilterEffective) ||
   state.columnFilters.some(isFilterEffective);
 
@@ -91,7 +94,10 @@ export function buildTableCountQueries(
       .filter((tab) => tab.hasNavBadge)
       .map((tab) => ({
         id: `${NAV_BADGE_COUNT_ID_PREFIX}${tab.id}`,
-        query: countQuery([], tab.filters),
+        query: {
+          ...countQuery([], tab.filters),
+          ...(input.showArchived && { showArchived: false }),
+        },
       })),
     ...input.views.map((view) => ({
       id: `${VIEW_COUNT_ID_PREFIX}${view.id}`,

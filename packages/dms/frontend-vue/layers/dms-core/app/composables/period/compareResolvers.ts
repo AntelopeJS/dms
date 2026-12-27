@@ -10,15 +10,11 @@ function isLocalMidnight(date: Date): boolean {
   return hours === 0 && minutes === 0 && seconds === 0 && milliseconds === 0;
 }
 
-/** `date` moved by whole calendar days and years, its time of day kept. */
-function shiftCalendar(date: Date, days: number, years: number): Date {
+/** `date` moved by whole calendar days, its time of day kept. */
+function shiftDays(date: Date, days: number): Date {
   const clock = readerClock();
   const wall = clock.wall(date);
-  return clock.instant({
-    ...wall,
-    year: wall.year + years,
-    day: wall.day + days,
-  });
+  return clock.instant({ ...wall, day: wall.day + days });
 }
 
 /** A range of whole local days: midnight to the last millisecond of a day. */
@@ -114,17 +110,19 @@ function endOfDay(date: Date): Date {
 /**
  * What a comparison measures of a range: all of it, or what has elapsed of
  * it when it runs past today — the rest holds no data yet, and comparing it
- * with a whole period reads as a fall.
+ * with a whole period reads as a fall. A range still to come has no elapsed
+ * part: all of it is compared.
  */
 function elapsedEnd(range: PeriodRange, now: Date | undefined): Date {
   if (!now) return range.to;
   const today = endOfDay(now);
+  if (range.from.getTime() > today.getTime()) return range.to;
   return range.to.getTime() > today.getTime() ? today : range.to;
 }
 
 /**
  * The same span of the calendar `months` earlier: the whole month, quarter
- * or year before when the range is complete and ends with a month, else its
+ * or year before when the range is complete and lasts that long, else its
  * elapsed days (the 1st to the 18th of the month before).
  */
 function shiftCalendarPeriod(
@@ -134,7 +132,10 @@ function shiftCalendarPeriod(
 ): PeriodRange {
   const from = shiftMonths(range.from, -months);
   const isComplete = end.getTime() === range.to.getTime();
-  if (isComplete && isMonthStart(afterRange(range))) {
+  const next = afterRange(range);
+  const isWholeSpan =
+    isMonthStart(next) && monthsBetween(range.from, next) === months;
+  if (isComplete && isWholeSpan) {
     return { from, to: new Date(range.from.getTime() - NON_OVERLAP_GAP_MS) };
   }
   return { from, to: endOfDay(shiftMonths(end, -months)) };
@@ -156,7 +157,7 @@ function shiftEqualLength(range: PeriodRange): PeriodRange {
     const end = range.to.getTime() + NON_OVERLAP_GAP_MS;
     const days = Math.round((end - range.from.getTime()) / MS_PER_DAY);
     return {
-      from: shiftCalendar(range.from, -days, 0),
+      from: shiftDays(range.from, -days),
       to: new Date(range.from.getTime() - NON_OVERLAP_GAP_MS),
     };
   }
@@ -178,8 +179,8 @@ function shiftPreviousYear(
     return shiftCalendarPeriod(range, MONTHS_PER_YEAR, end);
   }
   return {
-    from: shiftCalendar(range.from, 0, -1),
-    to: shiftCalendar(range.to, 0, -1),
+    from: shiftMonths(range.from, -MONTHS_PER_YEAR),
+    to: shiftMonths(range.to, -MONTHS_PER_YEAR),
   };
 }
 

@@ -103,8 +103,7 @@ export function useTableViewShortcuts<T extends Data>(
     TableViewScope<T>,
     | "refresh"
     | "configuration"
-    | "rowActions"
-    | "queryFilters"
+    | "rowOpen"
     | "filterState"
     | "urlFilters"
     | "listState"
@@ -112,8 +111,7 @@ export function useTableViewShortcuts<T extends Data>(
 ) {
   const { refreshByUser } = scope.refresh;
   const { tableProps } = scope.configuration;
-  const { newRow } = scope.rowActions;
-  const { queryParamDefaults } = scope.queryFilters;
+  const { handleRowAdd } = scope.rowOpen;
   const { globalFilter } = scope.filterState;
   const { rowSelect } = scope.urlFilters;
   const { shownData } = scope.listState;
@@ -121,7 +119,7 @@ export function useTableViewShortcuts<T extends Data>(
     buildTableViewShortcuts({
       refresh: refreshByUser,
       tableProps,
-      newRow: () => newRow(queryParamDefaults.value),
+      newRow: () => detach(handleRowAdd()),
       globalFilter,
       rowSelect,
       data: shownData,

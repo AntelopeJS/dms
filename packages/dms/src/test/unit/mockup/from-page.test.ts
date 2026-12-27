@@ -321,6 +321,37 @@ describe("[unit] mockup conversion of a data block's sample", () => {
     }
   });
 
+  it("samples one route for each block as that block reads it, and once for two blocks that read it alike (fails when a chart draws the figure of the card before it)", () => {
+    const at = (name: string, block: BlockDraft): BlockDraft => ({
+      ...block,
+      name,
+      config: { ...block.config, fetchUrl: "/api/shared" },
+    });
+    const drafts = Object.fromEntries(
+      DATA_BLOCKS.map((block) => [block.name, block]),
+    );
+    const converted = convert([
+      at("first", drafts.kpi),
+      at("second", drafts.kpi),
+      at("trend", drafts.card),
+    ]);
+    const read = parseSpec(
+      JSON.stringify({ version: 1, pages: [converted.page] }),
+    );
+
+    expect(
+      read.ok &&
+        compileSpec(NAME, read.spec).warnings.filter(
+          ({ message }) =>
+            message.includes("/api/shared") || message.startsWith("fixture"),
+        ),
+    ).to.deep.equal([]);
+    expect(Object.values(converted.page.liveRoutes ?? {})).to.deep.equal([
+      "/api/shared",
+      "/api/shared",
+    ]);
+  });
+
   it("gives a chart a series of plausible points and a top list its items", () => {
     const { fixtures } = convert(DATA_BLOCKS).page;
     const series = z

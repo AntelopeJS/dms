@@ -127,6 +127,26 @@ describe("[unit] mockup history: recording", () => {
     expect(again).to.equal(undefined);
     expect(await readVersions(mockups, DESK)).to.have.length(1);
   });
+
+  it("numbers a version after a newest one that does not read, and keeps the older ones (fails when it starts again at 1 over the first version)", async () => {
+    const first = specOf(page("a", "A"));
+    await recordVersion(mockups, DESK, first, { by: "ai", at: at(0) });
+    await recordVersion(mockups, DESK, specOf(page("b", "B")), {
+      by: "you",
+      at: at(1000),
+    });
+    await writeFile(join(historyDirectory(mockups, DESK), "2.json"), '{"seq":');
+
+    const next = specOf(page("c", "C"));
+    await recordVersion(mockups, DESK, next, { by: "ai", at: at(2000) });
+
+    expect(
+      (await readVersions(mockups, DESK)).map(({ seq, spec }) => [seq, spec]),
+    ).to.deep.equal([
+      [1, first],
+      [3, next],
+    ]);
+  });
 });
 
 describe("[unit] mockup history: coalescing", () => {

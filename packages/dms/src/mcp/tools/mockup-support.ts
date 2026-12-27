@@ -9,6 +9,7 @@ import {
   mockupWriteGroupSchema,
   type MockupName,
   parseMockupName,
+  projectCompile,
   readSpecSource,
   RESERVED_MOCKUP_NAMES,
   specValueAt,
@@ -173,7 +174,14 @@ export function saveSpec(
   return withSpecLock(mockupsDir, name, async (write) => {
     const current = await readSpecSource(mockupsDir, name);
     const next = await withExtensionBaselines(
-      pages ? await withBuiltPages(spec, name, pages) : spec,
+      pages
+        ? await withBuiltPages(
+            spec,
+            name,
+            pages,
+            await projectCompile(mockupsDir),
+          )
+        : spec,
       mockupBuildReader(),
     );
     return (

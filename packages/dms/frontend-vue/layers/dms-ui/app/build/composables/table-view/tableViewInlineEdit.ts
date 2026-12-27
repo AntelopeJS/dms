@@ -24,7 +24,7 @@ export function useTableViewInlineEdit<T extends Data>(
     labelKey,
     formComponents,
   } = scope.configuration;
-  const { data } = scope.listState;
+  const { data, readOrder } = scope.listState;
   const { $authFetch, tableRows } = scope.rows;
   const { showArchived } = scope.filterState;
   const { isRowActionEnabled } = scope.displaySelection;
@@ -48,6 +48,7 @@ export function useTableViewInlineEdit<T extends Data>(
       isRowActionEnabled(tableProps.value.rowActions?.edit, row),
     isEnabled: computed(() => !tableRows.isSource && !showArchived.value),
     getRow: (id) => tableRows.getRow(id),
+    readOrder,
     onSaved: () => refreshCounts(),
     onError: (failure) =>
       errorPresenter.presentError(

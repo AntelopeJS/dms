@@ -88,6 +88,24 @@ const schemaSchema = z.object({
 });
 
 describe("[unit] mockup top bar actions and dock widgets, compiled", () => {
+  it("links each popover and dock card to a page of the spec (fails when one of them takes no page link)", () => {
+    const html = '<a href="page:home">Home</a>';
+    const { topBar, dock, issues } = compiled(
+      specWith(
+        [{ ...HELP, popover: { html } }],
+        [{ ...SYNC, html, popover: { html } }],
+      ),
+    );
+
+    expect(issues).to.deep.equal([]);
+    const drawn = '<a href="/studio/demo?page=home" target="_top">Home</a>';
+    expect([
+      topBar?.actions[0]?.popover?.html,
+      dock?.widgets[0]?.html,
+      dock?.widgets[0]?.popover?.html,
+    ]).to.deep.equal([drawn, drawn, drawn]);
+  });
+
   it("compiles an action of each kind and a widget with and without a popover to the viewer's state, defaults applied (fails when a target stays a page: link, a default height is missing or the popover is dropped)", () => {
     const { topBar, dock, issues } = compiled(
       specWith([INBOX, HELP], [SYNC, QUOTA]),

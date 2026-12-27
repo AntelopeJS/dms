@@ -3,7 +3,7 @@ import type { ColorValue } from "../color";
 import { compileDesign } from "../compile";
 import { DesignError } from "../design-error";
 import { dmsDefaultDesign } from "../dms-default";
-import { type DesignEnvelope, THEME_FILE } from "../envelope";
+import { type ColorMode, type DesignEnvelope, THEME_FILE } from "../envelope";
 import type { JsonObject, JsonValue } from "../json";
 import { compareNames } from "../natural-order";
 import {
@@ -13,6 +13,7 @@ import {
   type PaletteStep,
 } from "../palette";
 import { parseDesign } from "../read-design";
+import { resolveDesign } from "../resolve";
 import { paletteTokens } from "../role-palettes";
 import { dtcgValue } from "../token-json";
 import type { TokenType, TypedValue } from "../token-values";
@@ -44,7 +45,6 @@ type TokenFile = keyof typeof TOKEN_FILES;
 
 const SEED_CONTEXTS: readonly ImportContext[] = [
   "light",
-  "base",
   "dark",
   "light-increased",
   "dark-increased",
@@ -200,7 +200,6 @@ class Writer {
 
   seed(row: ImportRow): Seed | undefined {
     for (const context of SEED_CONTEXTS) {
-      if (row.values[context] === undefined) continue;
       const color = this.literal(row.id, context);
       if (color?.type === "color") return { context, color: color.value };
     }
@@ -223,17 +222,26 @@ class Writer {
       ...at("light-increased").keys(),
       ...at("dark-increased").keys(),
     ]);
-    const under = (
-      path: string,
-      context: ImportContext,
-      other: ImportContext,
-    ) =>
-      [...CONTEXT_FALLBACKS[context], other]
+    const { sources } = dmsDefaultDesign();
+    const defaults = {
+      light: resolveDesign(sources, { theme: "light", contrast: "increased" }),
+      dark: resolveDesign(sources, { theme: "dark", contrast: "increased" }),
+    };
+    const under = (path: string, theme: ColorMode): Entry | undefined => {
+      const given = CONTEXT_FALLBACKS[`${theme}-increased`]
         .map((each) => at(each).get(path))
         .find((entry) => entry !== undefined);
+      const token = defaults[theme].get(path);
+      return (
+        given ??
+        (token === undefined
+          ? undefined
+          : { type: token.type, value: dtcgValue(token) })
+      );
+    };
     for (const path of increased) {
-      const light = under(path, "light-increased", "dark-increased");
-      const dark = under(path, "dark-increased", "light-increased");
+      const light = under(path, "light") ?? at("dark-increased").get(path);
+      const dark = under(path, "dark") ?? at("light-increased").get(path);
       if (light === undefined || dark === undefined) continue;
       if (JSON.stringify(light) === JSON.stringify(dark)) {
         table("increased").set(path, light);
@@ -331,7 +339,7 @@ function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   }
   const variable = ROLE_VARIABLES.get(role);
   if (variable === undefined) return;
-  writer.write(seed.context === "base" ? "light" : seed.context, variable, {
+  writer.write(seed.context, variable, {
     type: "color",
     value: `{color.${role}.${palette.anchor}}`,
   });
@@ -406,11 +414,11 @@ function designFiles(
  * light. The other contexts follow the generated palette through the DMS
  * formulas.
  * Values at increased contrast go through `<path>-hc` helpers, since the
- * resolver's contrast contexts apply to both themes. The brand, vision and
- * input roles of `current` are kept. Returns `theme.json`, the resolver
- * document and the token files it lists; throws a {@link DesignError} when
- * the result does not compile over the DMS default, such as a row mapped to a token that another
- * row's path makes a group.
+ * resolver's contrast contexts apply to both themes. The roles and the
+ * resolver of `current` are replaced, its other fields kept. Returns
+ * `theme.json`, the resolver document and the token files it lists; throws a
+ * {@link DesignError} when the result does not compile over the DMS default,
+ * such as a row mapped to a token that another row's path makes a group.
  */
 export function applyImport(
   proposal: ImportProposal,

@@ -1,6 +1,6 @@
 import type { FixtureScope } from "./fixtures";
 import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
-import type { MockupNode } from "./model";
+import type { MockupIssue, MockupNode } from "./model";
 import { fixtureQueryIssue } from "./table-param-filters";
 import { userText } from "./warning-text";
 
@@ -18,6 +18,18 @@ export const FIXTURE_ROWS_CAPABILITIES = {
   paginate: true,
   filter: true,
 };
+
+/** The issue, at `path`, of a fixture named where rows are read or saved that holds none. */
+export function notRowsIssue(key: string, path: string): MockupIssue {
+  return {
+    path,
+    message: `the fixture "${key}" is not an array of row objects`,
+    ...userText(
+      `Fixture "${key}" is not table rows`,
+      "Make it an array of row objects",
+    ),
+  };
+}
 
 export function rowsOf(
   node: MockupNode,
@@ -42,14 +54,7 @@ export function rowsOf(
   const source = checkFixture(scope, key, at);
   if (!source) return undefined;
   if (!parseRows(source.value)) {
-    scope.issues.push({
-      path: at,
-      message: `the fixture "${key}" is not an array of row objects`,
-      ...userText(
-        `Fixture "${key}" is not table rows`,
-        "Make it an array of row objects",
-      ),
-    });
+    scope.issues.push(notRowsIssue(key, at));
     return undefined;
   }
   return { url: dataUrl(scope, key, "rows"), pageId: source.pageId, key };

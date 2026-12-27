@@ -124,6 +124,7 @@ function usePressDrag(target: Strip): void {
   useEventListener(target, "pointermove", (event: PointerEvent) => {
     const strip = toValue(target);
     if (!strip || press?.pointerId !== event.pointerId) return;
+    if (event.buttons === 0) return endPress(event);
     const travel = event.clientX - press.x;
     if (!press.dragging) {
       if (Math.abs(travel) < DRAG_THRESHOLD) return;

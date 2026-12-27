@@ -145,6 +145,7 @@ const price = computed(() => {
         variant="ghost"
         size="xs"
         square
+        :aria-label="$t('dms.button.delete')"
         class="opacity-0 transition-opacity group-hover:opacity-100"
         @click.stop="actions.delete([rowId])"
       />
