@@ -1,4 +1,4 @@
-import type { PreviewSystemLogos } from "./blockPreviewVariables";
+import { isLogoUrl, type PreviewSystemLogos } from "./blockPreviewVariables";
 import type { DesignScheme } from "./designSystem";
 import type { DesignLogoSlot } from "./designSystemEdits";
 
@@ -109,13 +109,16 @@ export function followNote(tile: LogoTile): "light" | "full" | undefined {
 /**
  * The logos a page frame draws in place of the project's while a system
  * that is not the ★ is read, each slot in both schemes with the fallbacks already applied; a
- * slot no tile draws is left out, and so is the whole set with none.
+ * slot no tile draws, or whose URL a frame refuses, is left out, and so is
+ * the whole set with none.
  */
 export function previewLogos(
   tiles: readonly LogoTile[],
 ): PreviewSystemLogos | undefined {
-  const srcOf = (key: LogoTileKey) =>
-    tiles.find((tile) => tile.key === key)?.src;
+  const srcOf = (key: LogoTileKey) => {
+    const src = tiles.find((tile) => tile.key === key)?.src;
+    return isLogoUrl(src) ? src : undefined;
+  };
   const sources = (light: LogoTileKey, dark: LogoTileKey) => {
     const lit = srcOf(light);
     return lit === undefined

@@ -59,7 +59,8 @@ const LOGO_URL = new RegExp(
 const LOGO_DATA_URL =
   /^data:image\/(?:png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z\d+/]+={0,2}$/u;
 
-const isLogoUrl = (url: unknown): url is string =>
+/** Whether a preview frame draws a logo served at `url`: it refuses every asset of a design that holds another one. */
+export const isLogoUrl = (url: unknown): url is string =>
   isString(url) && (LOGO_URL.test(url) || LOGO_DATA_URL.test(url));
 
 function isSystemLogoSources(
