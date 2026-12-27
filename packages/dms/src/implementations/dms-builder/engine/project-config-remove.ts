@@ -20,6 +20,7 @@ import {
   writtenModules,
 } from "./project-config-readers";
 
+const ENVIRONMENTS = "environments";
 const LINE_REST = /^[ \t]*/;
 const LEADING_COMMA = /,[ \t]*$/;
 
@@ -63,15 +64,53 @@ function removeProperty(draft: ConfigDraft, path: string[], key: string): void {
   );
 }
 
-function variablesSupplying(draft: ConfigDraft, id: string): string[] {
-  const overrides = objectAt(draft, [ENV_OVERRIDES]);
+/** Where the configuration declares modules and overrides: its root, then each environment. */
+function scopesOf(draft: ConfigDraft): string[][] {
+  const environments = objectAt(draft, [ENVIRONMENTS])?.getProperties() ?? [];
+  return [
+    [],
+    ...environments
+      .filter(Node.isPropertyAssignment)
+      .map((property) => [ENVIRONMENTS, propertyKey(property.getNameNode())]),
+  ];
+}
+
+/** The nodes of the `envOverrides` at `path` that supply the module: a whole variable, or one path of its list. */
+function suppliesOf(draft: ConfigDraft, path: string[], id: string): Node[] {
   const prefix = `${MODULES}.${id}.`;
-  return (overrides?.getProperties() ?? [])
+  const supplies = (node: Node | undefined) =>
+    literalString(node)?.startsWith(prefix) === true;
+  return (objectAt(draft, path)?.getProperties() ?? [])
     .filter(Node.isPropertyAssignment)
-    .filter((property) =>
-      literalString(property.getInitializer())?.startsWith(prefix),
-    )
-    .map((property) => propertyKey(property.getNameNode()));
+    .flatMap((property): Node[] => {
+      const target = property.getInitializer();
+      if (!Node.isArrayLiteralExpression(target)) {
+        return supplies(target) ? [property] : [];
+      }
+      const elements = target.getElements();
+      const supplying = elements.filter(supplies);
+      return supplying.length === elements.length && elements.length > 0
+        ? [property]
+        : supplying;
+    });
+}
+
+/** Removes a module's entry and the overrides that supply its configuration from one scope. */
+function removeFromScope(
+  draft: ConfigDraft,
+  scope: string[],
+  id: string,
+): void {
+  const overrides = [...scope, ENV_OVERRIDES];
+  let [supply] = suppliesOf(draft, overrides, id);
+  while (supply) {
+    removeNode(draft, supply);
+    [supply] = suppliesOf(draft, overrides, id);
+  }
+  const modules = objectAt(draft, [...scope, MODULES]);
+  if (modules && propertyNamed(modules, id)) {
+    removeProperty(draft, [...scope, MODULES], id);
+  }
 }
 
 export function removeModule(draft: ConfigDraft, step: RemoveModuleStep): void {
@@ -90,10 +129,9 @@ export function removeModule(draft: ConfigDraft, step: RemoveModuleStep): void {
       `module "${step.id}" is still a source in the importOverrides of ${users.join(", ")}`,
     );
   }
-  for (const variable of variablesSupplying(draft, step.id)) {
-    removeProperty(draft, [ENV_OVERRIDES], variable);
+  for (const scope of scopesOf(draft)) {
+    removeFromScope(draft, scope, step.id);
   }
-  removeProperty(draft, [MODULES], step.id);
 }
 
 /** The elements of a module's `importOverrides` array that declare the connection, as written. */
