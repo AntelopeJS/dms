@@ -262,10 +262,10 @@ function readLengthMath(text: string): Reading | undefined {
 }
 
 function readNumber(text: string): Reading {
-  const percent = /^(-?[\d.]+)%$/u.exec(text.trim())?.[1];
+  const percent = parseNumber(/^(-?[\d.]+)%$/u.exec(text.trim())?.[1] ?? "");
   if (percent !== undefined)
     return {
-      value: { type: "number", value: Number(percent) / 100 },
+      value: { type: "number", value: percent / 100 },
       note: "a percentage read as a fraction",
     };
   const number = parseNumber(text);

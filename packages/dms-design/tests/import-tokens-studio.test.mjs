@@ -355,3 +355,25 @@ await test("a set applies in a theme when a word of its name is light or dark, h
   ])
     assert.deepEqual(contextsOf(set), ["dark"], set);
 });
+
+await test("a percentage whose number does not read is left out, and one that reads is a fraction; an import that turns 1.2.3% into NaN fails it", () => {
+  const { rows, leftovers } = importTokensStudio(
+    JSON.stringify({
+      core: {
+        broken: { $type: "opacity", $value: "1.2.3%" },
+        half: { $type: "opacity", $value: "50%" },
+      },
+    }),
+  );
+  assert.deepEqual(
+    rows.map(({ id, values: { base } }) => [
+      id,
+      base?.kind === "literal" ? base.css : undefined,
+    ]),
+    [["half", "0.5"]],
+  );
+  assert.deepEqual(
+    leftovers.map(({ source, kind }) => [source, kind]),
+    [["core: broken", "invalid"]],
+  );
+});
