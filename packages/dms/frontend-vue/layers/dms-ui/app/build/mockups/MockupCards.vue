@@ -94,7 +94,7 @@ async function rename(change: MockupRenameRequest): Promise<void> {
   isRenaming.value = true;
   try {
     await renameMockup($authFetch, target.name, change);
-    renaming.value = undefined;
+    if (renaming.value === target) renaming.value = undefined;
     await props.context.refresh();
   } catch (error) {
     presentError(error, { fallbackKey: "dms.mockup.rename_failed" });
