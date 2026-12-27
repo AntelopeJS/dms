@@ -47,7 +47,7 @@ function removeLastOwner(): Promise<void> {
     userId: USER_ID,
     isTenantOwner: true,
   });
-  return assertNotLastPlatformOwnerOnDelete([target]);
+  return assertNotLastPlatformOwnerOnDelete(DEFAULT_TENANT_ID, [target]);
 }
 
 function unloadRegisteringModule(): void {
@@ -59,6 +59,16 @@ function unloadRegisteringModule(): void {
 describe("Platform ownership in and out of SaaS mode", () => {
   beforeEach(resetDatabase);
   afterEach(unloadRegisteringModule);
+
+  it("lets an owner of another workspace go, whoever owns the platform (fails when every removal is counted against the platform)", async () => {
+    const target = TenantMemberModel.fromPlainData({
+      userId: USER_ID,
+      isTenantOwner: true,
+    });
+    await insertUser(true);
+
+    await assertNotLastPlatformOwnerOnDelete("another-workspace", [target]);
+  });
 
   it("mirrors the default tenant's owner flag into users.owner outside SaaS mode", async () => {
     await insertUser(false);

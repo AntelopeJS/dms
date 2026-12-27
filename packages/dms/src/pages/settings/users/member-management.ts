@@ -1,6 +1,7 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   RoleModel,
   type TenantMember,
@@ -247,11 +248,13 @@ export function memberRemovalConfirm(
  * Outside SaaS mode the platform owners are the default tenant's owners, so
  * removing the last of them would leave the platform without one. In SaaS mode
  * tenant owners are customers and platform ownership is managed separately.
+ * Removing an owner of another tenant takes nothing from the platform.
  */
 export async function assertNotLastPlatformOwnerOnDelete(
+  tenantId: string,
   targets: TenantMember[],
 ): Promise<void> {
-  if (await isSaasMode()) return;
+  if (tenantId !== DEFAULT_TENANT_ID || (await isSaasMode())) return;
   const userModel = GetModel(UserModel);
   const removedOwnerUserIds = targets
     .filter((target) => target.isTenantOwner === true)
@@ -291,7 +294,7 @@ export async function prepareMemberRemoval(
   targets: TenantMember[],
 ): Promise<void> {
   await assertTenantKeepsOwner(tenantId, targets);
-  await assertNotLastPlatformOwnerOnDelete(targets);
+  await assertNotLastPlatformOwnerOnDelete(tenantId, targets);
   const userModel = GetModel(UserModel);
   for (const target of targets) {
     await clearPlatformOwnerOnMemberRemoval(
@@ -551,7 +554,7 @@ export async function previewMemberRemoval(
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(userId);
   if (!member) return { removed: false, userId, wasTenantOwner: false };
   await assertTenantKeepsOwner(tenantId, [member]);
-  await assertNotLastPlatformOwnerOnDelete([member]);
+  await assertNotLastPlatformOwnerOnDelete(tenantId, [member]);
   await assertTenantOpen(tenantId);
   return {
     removed: true,
