@@ -48,7 +48,8 @@ const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
 const { report } = useControlError();
 
-const { color, ariaAttrs, emitFormInput, emitFormBlur } = useFormField();
+const { color, labelId, ariaAttrs, emitFormInput, emitFormBlur } =
+  useFormField();
 const isInvalid = computed(() => color.value === "error");
 
 const LINE_HEIGHT_PX = 19;
@@ -70,6 +71,8 @@ const sizeStyle = computed(() => ({
 const contentAttributes = computed<Record<string, string>>(() => {
   const attributes: Record<string, string> = {};
   if (props.id) attributes.id = props.id;
+  const label = labelId.value ?? (props.id && `${props.id}-label`);
+  if (label) attributes["aria-labelledby"] = label;
   const aria = ariaAttrs.value ?? {};
   if (aria["aria-invalid"]) attributes["aria-invalid"] = "true";
   if (aria["aria-describedby"]) {

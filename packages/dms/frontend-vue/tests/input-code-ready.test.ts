@@ -8,6 +8,8 @@ import {
 } from "@nuxt/ui/composables/useFormField";
 import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import { defined } from "./helpers/defined";
+import FormField from "@nuxt/ui/components/FormField.vue";
+import FieldRow from "../layers/dms-ui/app/components/field-row/FieldRow.vue";
 import InputCode from "../layers/dms-ui/app/components/form/components/InputCode.vue";
 
 let app: Vue.App | undefined;
@@ -15,6 +17,10 @@ let app: Vue.App | undefined;
 beforeEach(() => {
   for (const [name, value] of Object.entries(Vue)) vi.stubGlobal(name, value);
   vi.stubGlobal("useI18n", () => ({ t: String }));
+  vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
+  vi.stubGlobal("useDefinedFunctions", () => ({
+    getFunction: () => undefined,
+  }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
 });
 
@@ -67,6 +73,36 @@ async function mountInForm(language: string, initial: string | null) {
   );
   return { model, emitted, formEvent, syntaxError, editor };
 }
+
+it.each([
+  {
+    row: "a form's row",
+    field: () =>
+      Vue.h(FieldRow, { label: "Query", labelFor: "query" }, () =>
+        Vue.h(FormField, { name: "query" }, () =>
+          Vue.h(InputCode, { id: "query", language: "sql" }),
+        ),
+      ),
+  },
+  {
+    row: "a labelled UFormField",
+    field: () =>
+      Vue.h(FormField, { name: "query", label: "Query" }, () =>
+        Vue.h(InputCode, { id: "query", language: "sql" }),
+      ),
+  },
+])("names the editor by the label of $row", async ({ field }) => {
+  const root = document.createElement("div");
+  app = Vue.createApp({ render: field });
+  app.component("UKbd", Vue.defineComponent({ render: () => Vue.h("kbd") }));
+  app.mount(root);
+  await vi.waitFor(() => expect(root.querySelector("pre")).toBeNull());
+  const editor = defined(root.querySelector('[role="textbox"]'));
+  const labelId = defined(editor.getAttribute("aria-labelledby"));
+  expect(root.querySelector(`[id="${labelId}"]`)?.textContent?.trim()).toBe(
+    "Query",
+  );
+});
 
 it.each([
   { set: null, shown: "" },
