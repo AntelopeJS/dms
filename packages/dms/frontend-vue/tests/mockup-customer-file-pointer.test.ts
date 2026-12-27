@@ -55,3 +55,20 @@ it("leaves the diagram where it is when the mouse comes back after a press relea
 
   expect(world.style.transform).toBe(before);
 });
+
+it("adds a comment in the place of the last one when that one was left empty (fails when pressing the button drops the empty comment, which moves the button from under the press)", async () => {
+  await file.open("leads");
+  await file.clickAt(200, 200);
+  const add = defined(file.find(".cf-add"));
+  const press = new file.window.window.MouseEvent("mousedown", {
+    bubbles: true,
+    cancelable: true,
+  });
+
+  add.dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+  add.click();
+  await flush();
+
+  expect(file.comments()).toEqual([""]);
+});
