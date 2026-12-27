@@ -247,3 +247,53 @@ await test("an imported palette named like a role gives the role, whatever color
   for (const [step, value] of Object.entries(steps))
     assert.equal(cssAt(files, "light", `color.primary.${step}`), value, step);
 });
+
+await test("math on lengths of one unit gives a length in that unit, and math with no length as its result is left out; an import that evaluates unitless numbers alone calls 4px * 2 a multi-value and fails it", () => {
+  const sizes = {
+    base: "4px",
+    rem: "1rem",
+    sum: "{base} + 2px",
+    double: "{base} * 2",
+    nested: "{sum} * 2",
+    half: "{rem}/2",
+    minus: "{base} - 1px",
+    written: "1.5rem * 2",
+    mixed: "{base} + {rem}",
+    unitless: "{base} + 2",
+    square: "{base} * {base}",
+    ratio: "{base} / 2px",
+    pair: "4px -8px",
+  };
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      core: Object.fromEntries(
+        Object.entries(sizes).map(([name, value]) => [
+          name,
+          { $type: "dimension", $value: value },
+        ]),
+      ),
+    }),
+  );
+  const values = Object.fromEntries(
+    proposal.rows.map(({ id, values: { base } }) => [
+      id,
+      base?.kind === "literal" ? base.css : undefined,
+    ]),
+  );
+  assert.deepEqual(values, {
+    base: "4px",
+    rem: "1rem",
+    sum: "6px",
+    double: "8px",
+    nested: "12px",
+    half: "0.5rem",
+    minus: "3px",
+    written: "3rem",
+  });
+  assert.deepEqual(
+    proposal.leftovers.map(({ source }) => source),
+    ["mixed", "unitless", "square", "ratio", "pair"].map(
+      (name) => `core: ${name}`,
+    ),
+  );
+});

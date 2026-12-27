@@ -1,6 +1,6 @@
 import { isJsonObject, isString, type JsonValue } from "../json";
 import type { TokenType } from "../token-values";
-import { evaluate } from "./arithmetic";
+import { evaluate, evaluateLength } from "./arithmetic";
 import { Collector, type Placement } from "./collect";
 import {
   FALLBACK_NOTE,
@@ -64,6 +64,8 @@ const WHOLE_REFERENCE = /^(?:\{([^{}]+)\}|\$([\w.-]+))$/u;
 const HAS_REFERENCE = /\{[^{}]+\}|\$[\w.-]+/u;
 
 const MAX_EXPANDED_LENGTH = 1024;
+
+const MATH_NOTE = "math evaluated: the expression is not kept";
 
 interface SetToken {
   readonly set: string;
@@ -206,16 +208,21 @@ class Sets {
         else if (length > MAX_EXPANDED_LENGTH)
           failure = `expands to more than ${MAX_EXPANDED_LENGTH} characters through its references, the most an import reads`;
         if (failure !== undefined) return whole;
-        return evaluate(inner.text) === undefined ||
-          parseNumber(inner.text) !== undefined
-          ? inner.text
-          : `(${inner.text})`;
+        return isMath(inner.text) ? `(${inner.text})` : inner.text;
       },
     );
     return failure === undefined
       ? { text: substituted, references, themed }
       : { failure, themed };
   }
+}
+
+function isMath(text: string): boolean {
+  return (
+    parseNumber(text) === undefined &&
+    parseLength(text) === undefined &&
+    (evaluate(text) ?? evaluateLength(text)) !== undefined
+  );
 }
 
 function readDimension(text: string): Reading {
@@ -239,6 +246,14 @@ function readDimension(text: string): Reading {
         value: { type: "dimension", value: { value: number, unit: "px" } },
         note: "a unitless value read as px",
       };
+}
+
+function readLengthMath(text: string): Reading | undefined {
+  const length = isMath(text) ? evaluateLength(text) : undefined;
+  if (length === undefined) return undefined;
+  return "reason" in length
+    ? { kind: "invalid", reason: length.reason }
+    : { value: { type: "dimension", value: length.value }, note: MATH_NOTE };
 }
 
 function readNumber(text: string): Reading {
@@ -349,6 +364,8 @@ function read(
       reason:
         "a color function over a reference (rgba({…}, a)): a formula, not a token",
     };
+  const length = type === "dimension" ? readLengthMath(resolved) : undefined;
+  if (length !== undefined) return length;
   const computed = resolved === value ? undefined : evaluate(resolved);
   if (computed !== undefined && "reason" in computed)
     return { kind: "invalid", reason: computed.reason };
@@ -359,7 +376,7 @@ function read(
   return computed !== undefined &&
     /[*/+]|\s-\s/u.test(value) &&
     "value" in reading
-    ? { ...reading, note: "math evaluated: the expression is not kept" }
+    ? { ...reading, note: MATH_NOTE }
     : reading;
 }
 
