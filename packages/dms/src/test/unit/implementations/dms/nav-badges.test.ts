@@ -18,6 +18,7 @@ import type {
 } from "@antelopejs/interface-dms/component";
 import {
   PageController,
+  type PageExtensionInfo,
   PageMetadata,
   internal as pageInterfaceInternal,
   pagesCategory,
@@ -34,6 +35,7 @@ import {
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
 import { requestContextFixture } from "../../../helpers/request-context";
+import { settle } from "../../interfaces/dms/page-extension.helpers";
 
 const TENANT = "nb-tenant";
 const USER = userFixture({ _id: "nb-member" });
@@ -127,6 +129,19 @@ class PageNbStatic extends PageController("nb-static", {
 }) {
   static table = publishing("NbStaticTable", counting(4));
 }
+
+const EXTENSION: PageExtensionInfo = {
+  extensionName: "NbExtension",
+  targetFullId: "pages.nb-toned",
+  components: [
+    {
+      key: "extra",
+      component: publishing("NbExtraBlock", counting(5)),
+      side: "end",
+      order: 0,
+    },
+  ],
+};
 
 async function registerPage(
   page: ControllerClass,
@@ -242,6 +257,20 @@ describe("[unit] implementations/dms/page — navigation badges of a page visit"
 
     expect(badges["pages.nb-refusing"]).to.equal(undefined);
     expect(badges["pages.nb-members"]).to.equal("16");
+  });
+
+  it("adds the count of a block an extension places on the page, until the extension leaves (fails when only the page's own components are read)", async () => {
+    pageInterfaceInternal.RegisterPageExtension.register(EXTENSION);
+    await settle();
+    try {
+      const badges = await badgesFor(ALL_PAGES);
+      expect(badges["pages.nb-toned"]).to.equal("7");
+    } finally {
+      pageInterfaceInternal.RegisterPageExtension.unregister(EXTENSION);
+      await settle();
+    }
+    const badges = await badgesFor(ALL_PAGES);
+    expect(badges["pages.nb-toned"]).to.equal("2");
   });
 
   it("serves a bare count without a tone, drawn neutral", async () => {
