@@ -104,7 +104,8 @@ function readValue(node: Node, params: Set<string>): RawValue | undefined {
   }
   if (Node.isNewExpression(node)) {
     const callee = node.getExpression();
-    const date = literalScalar(node.getArguments()?.[0]);
+    const [instant, ...parts] = node.getArguments();
+    const date = parts.length === 0 ? literalScalar(instant) : undefined;
     if (
       Node.isIdentifier(callee) &&
       callee.getText() === "Date" &&
