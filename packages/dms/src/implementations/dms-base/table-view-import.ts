@@ -57,7 +57,6 @@ const CsvEntries = z.array(
   z.object({
     record: z.array(z.string()),
     raw: z.string(),
-    info: z.object({ lines: z.number() }),
   }),
 );
 
@@ -73,10 +72,19 @@ const refusal = (
   ...rest,
 });
 
-/** The line breaks inside a record's own text, those of a quoted cell. */
-function breaksWithin(raw: string): number {
-  const text = raw.replace(/^(?:\r?\n)+/, "").replace(/\r?\n$/, "");
-  return (text.match(/\n/g) ?? []).length;
+/** The parser keeps only the `\r` of the CRLF that ends a record or an empty line. */
+const lineBreaks = (text: string): number =>
+  (text.match(/\r\n?|\n/g) ?? []).length;
+
+/** The records with the line each starts on: `raw` holds the empty lines skipped before it. */
+function numberedRecords(entries: z.infer<typeof CsvEntries>): CsvRecord[] {
+  let next = HEADER_LINE;
+  return entries.map(({ record, raw }) => {
+    const skipped = /^[\r\n]*/.exec(raw)?.[0] ?? "";
+    const line = next + lineBreaks(skipped);
+    next += lineBreaks(raw);
+    return { line, cells: record.map(textOfSpreadsheetCell) };
+  });
 }
 
 function readCsv(text: string): CsvRead {
@@ -84,16 +92,10 @@ function readCsv(text: string): CsvRead {
     const entries = CsvEntries.parse(
       parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text, {
         skip_empty_lines: true,
-        info: true,
         raw: true,
       }),
     );
-    return {
-      records: entries.map(({ record, raw, info }) => ({
-        line: info.lines - breaksWithin(raw),
-        cells: record.map(textOfSpreadsheetCell),
-      })),
-    };
+    return { records: numberedRecords(entries) };
   } catch (error) {
     const fault = CsvFault.safeParse(error);
     if (!fault.success) throw error;

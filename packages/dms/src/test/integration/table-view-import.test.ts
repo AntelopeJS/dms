@@ -159,6 +159,7 @@ describe("[integration] table view import", () => {
   roundTripCases();
   moneyCases();
   refusalCases();
+  lineCases();
   accessCases();
 });
 
@@ -390,6 +391,24 @@ function refusalCases(): void {
     expect(await storedWith({ reference: "SHARED", note: "older" })).to.equal(
       1,
     );
+  });
+}
+
+function lineCases(): void {
+  it("names the line of a bad cell after a cell that holds a line break, whichever kind (fails when a CRLF in a cell counts as two lines)", async () => {
+    for (const lineBreak of ["\n", "\r\n"]) {
+      const refused = await importCsv(
+        owner,
+        `reference,note,quantity\r\nA,"x${lineBreak}y",1\r\n\r\nB,z,abc\r\n`,
+      );
+      expect(parseBody(Refused, refused).refusals).to.deep.equal([
+        {
+          row: 5,
+          column: "quantity",
+          reason: refusalKey("import_not_a_number"),
+        },
+      ]);
+    }
   });
 }
 
