@@ -406,11 +406,11 @@ function designFiles(
  * light. The other contexts follow the generated palette through the DMS
  * formulas.
  * Values at increased contrast go through `<path>-hc` helpers, since the
- * resolver's contrast contexts apply to both themes. The brand, vision and
- * input roles of `current` are kept. Returns `theme.json`, the resolver
- * document and the token files it lists; throws a {@link DesignError} when
- * the result does not compile over the DMS default, such as a row mapped to a token that another
- * row's path makes a group.
+ * resolver's contrast contexts apply to both themes. The roles and the
+ * resolver of `current` are replaced, its other fields kept. Returns
+ * `theme.json`, the resolver document and the token files it lists; throws a
+ * {@link DesignError} when the result does not compile over the DMS default,
+ * such as a row mapped to a token that another row's path makes a group.
  */
 export function applyImport(
   proposal: ImportProposal,
