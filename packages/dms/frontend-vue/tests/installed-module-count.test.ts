@@ -289,6 +289,35 @@ describe("the badge beside the Modules page", () => {
     expect(badgeOf(layout)).toBe("3");
   });
 
+  const registeredReads = () =>
+    authFetch.mock.calls.filter(([url]) => url === ENDPOINT_MODULES_LISTING)
+      .length;
+
+  it("reads the registered modules once, however often the page on screen refreshes its data (fails when the badge follows the page's topics, which runs every module's status hooks for each saved row)", async () => {
+    shown.value = false;
+    const layout = mount(Layout);
+    await settle();
+    await engine.refreshDmsPageData();
+    await engine.refreshDmsPageData();
+    await settle();
+
+    expect(registeredReads()).toBe(1);
+    expect(badgeOf(layout)).toBe("3");
+  });
+
+  it("reads the registered modules again with the Modules page on screen, and the badge follows (fails when the badge's opt-out reaches the page's listing)", async () => {
+    const layout = mount(Layout);
+    await settle();
+    const readsBefore = registeredReads();
+
+    registered = [registeredModule("orders"), registeredModule("billing")];
+    await engine.refreshDmsPageData();
+    await settle();
+
+    expect(registeredReads()).toBe(readsBefore + 1);
+    expect([badgeOf(layout), pageOf(layout)]).toEqual(["4", "4"]);
+  });
+
   it.each<{ name: string; after: Installation[]; count: number }>([
     {
       name: "a removal",

@@ -1,9 +1,16 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import {
+  buildNewUserNotification,
+  UserNotificationsModel,
+} from "../../db/models";
+import { userNotificationsTableName } from "../../db/tables";
 import { internal } from "../../implementations/dms-notifications";
 import { SendableNotification } from "@antelopejs/interface-dms/notifications/sendable";
 import type { NotificationData } from "@antelopejs/interface-dms/notifications/types";
 import { authorizedClient, registerUser, welcomeStored } from "../helpers/auth";
+import { databaseReads } from "../helpers/database-reads";
 import { resetDatabase } from "../helpers/db";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { defined } from "../helpers/defined";
@@ -11,6 +18,8 @@ import { defined } from "../helpers/defined";
 const LOCATION = pageRoutePath("/settings/user/notifications");
 const HTTP_OK = 200;
 const SENT = 3;
+const READ = 5;
+const UNREAD = 2;
 
 const data: NotificationData = {
   icon: "i-ph-bell",
@@ -34,19 +43,25 @@ interface InboxPage {
   total: number;
 }
 
+async function readInbox(
+  client: AxiosInstance,
+  query: Record<string, string | number>,
+): Promise<InboxPage> {
+  const response = await client.get<InboxPage>(`${LOCATION}/inbox`, {
+    params: query,
+  });
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  return response.data;
+}
+
 describe("[integration] notifications inbox table", () => {
   let client: AxiosInstance;
   let userId: string;
 
   let baseline: Record<"all" | "unread" | "read", InboxPage["total"]>;
 
-  const inbox = async (query: Record<string, string | number>) => {
-    const response = await client.get<InboxPage>(`${LOCATION}/inbox`, {
-      params: query,
-    });
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    return response.data;
-  };
+  const inbox = (query: Record<string, string | number>) =>
+    readInbox(client, query);
 
   before(async () => {
     await resetDatabase();
@@ -151,5 +166,43 @@ describe("[integration] notifications inbox table", () => {
     expect(
       (await inbox({ limit: 1, filter_isRead: "is:false" })).total,
     ).to.equal(unreadBefore);
+  });
+});
+
+describe("[integration] notifications inbox totals", () => {
+  it("reads the rows and one total for All and for Unread (fails when either also runs the other's count)", async () => {
+    await resetDatabase();
+    const { userId, accessToken } = await registerUser();
+    const client = authorizedClient(accessToken);
+    await welcomeStored(userId);
+    const feed = GetModel(UserNotificationsModel);
+    await feed.deleteAll(userId);
+    const store = (recipient: string, id?: string) =>
+      feed.create({ ...buildNewUserNotification(recipient, data), id });
+    for (let read = 0; read < READ; read++) {
+      await feed.markAsRead((await store(userId))._id);
+    }
+    for (let unread = 0; unread < UNREAD; unread++) await store(userId);
+    await feed.delete((await store(userId, "inbox-totals-dismissed"))._id);
+    await store("inbox-totals-other-user");
+
+    const tab = async (query: Record<string, string>) => {
+      let total: number | undefined;
+      const reads = await databaseReads(async () => {
+        ({ total } = await readInbox(client, query));
+      });
+      return {
+        total,
+        reads: reads.filter(({ table }) => table === userNotificationsTableName)
+          .length,
+      };
+    };
+
+    expect(await tab({})).to.deep.equal({ total: READ + UNREAD, reads: 2 });
+    expect(await tab({ filter_isRead: "is:false" })).to.deep.equal({
+      total: UNREAD,
+      reads: 2,
+    });
+    expect((await tab({ filter_isRead: "is:true" })).total).to.equal(READ);
   });
 });
