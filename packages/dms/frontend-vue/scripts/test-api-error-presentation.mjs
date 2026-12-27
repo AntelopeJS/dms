@@ -23,6 +23,10 @@ const rejected = [
   `import { ERROR_COLOR } from './colors'; try {} catch (error) { toast.add({ color: ERROR_COLOR }) }`,
   `const payload = { color: 'error' }; try {} catch (error) { toast.add(payload) }`,
   `save().catch(error => { toast.add({ title: t('save.failed') }) })`,
+  `function failed() { const notice = { color: 'error' }; toast.add(notice) } function copied() { const notice = { color: 'success' }; show(notice) }`,
+  `function save() { const { add } = useToast(); try {} catch { add({ title }) } } function rows() { const { add } = useFieldArray(); add({}) }`,
+  `const notice = { color: 'success' }; function show(notice) { try {} catch { toast.add(notice) } }`,
+  `function save(ok) { if (ok) { var notice = { color: 'error' } } toast.add(notice) }`,
 ];
 for (const source of rejected)
   assert.equal(
@@ -36,6 +40,9 @@ const allowed = [
   `try { await track() } catch {} finally { loading.value = false }`,
   `toast.add({ color: 'info', title: t('product.notice') })`,
   `save().catch(() => { toast.add({ color: 'success' }) })`,
+  `function copied() { const notice = { color: 'success' }; toast.add(notice) } function failed() { const notice = { color: 'error' }; presentNotice(notice) }`,
+  `function rows() { const { add } = useFieldArray(); try {} catch { add({ id: 1 }) } } function done() { const { add } = useToast(); add({ color: 'success' }) }`,
+  `const { add } = useToast(); function rows(add) { try {} catch { add({ id: 1 }) } }`,
 ];
 for (const source of allowed)
   assert.equal(

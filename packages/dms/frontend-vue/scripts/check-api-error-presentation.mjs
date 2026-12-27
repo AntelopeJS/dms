@@ -31,13 +31,19 @@ const SKIP = new Set(["node_modules", "dist", "tests", "test", "fixtures"]);
  * @property {TsExpression} owner The object it is destructured from.
  */
 
-/** @typedef {Map<string, TsExpression | DestructuredBinding>} Bindings */
+/**
+ * What each scope of a file declares, by name: an initializer, a destructured
+ * property with its owner, or `undefined` for a value the file does not show,
+ * such as a parameter.
+ *
+ * @typedef {Map<TsNode, Map<string, TsExpression | DestructuredBinding | undefined>>} Bindings
+ */
 
 /**
  * @typedef {object} Scope
  * @property {TypeScript} ts The TypeScript module.
  * @property {TsSourceFile} tree The parsed source file.
- * @property {Bindings} bindings The variable bindings of the file.
+ * @property {Bindings} bindings What the scopes of the file declare.
  */
 
 /**
@@ -119,32 +125,94 @@ export function apiErrorScripts(file, source, tools) {
 }
 
 /**
+ * @param {import("typescript").VariableDeclaration | import("typescript").ParameterDeclaration} declaration
+ * @param {TypeScript} ts
+ * @returns {TsNode} The node whose scope holds what `declaration` declares.
+ */
+function scopeOf(declaration, ts) {
+  const isVar =
+    ts.isVariableDeclarationList(declaration.parent) &&
+    !(declaration.parent.flags & ts.NodeFlags.BlockScoped);
+  /** @type {TsNode} */
+  let scope = declaration.parent;
+  while (
+    !ts.isSourceFile(scope) &&
+    !ts.isModuleBlock(scope) &&
+    !ts.isFunctionLike(scope) &&
+    (isVar ||
+      !(
+        ts.isBlock(scope) ||
+        ts.isCaseBlock(scope) ||
+        ts.isForStatement(scope) ||
+        ts.isForOfStatement(scope) ||
+        ts.isForInStatement(scope) ||
+        ts.isCatchClause(scope)
+      ))
+  )
+    scope = scope.parent;
+  return scope;
+}
+
+/**
  * @param {TsSourceFile} tree
  * @param {TypeScript} ts
- * @returns {Bindings} Each variable `tree` declares with an initializer, by name: its initializer, or the destructured property with its owner.
+ * @returns {Bindings} What the variables and parameters of `tree` declare, by scope.
  */
 function bindingsOf(tree, ts) {
   /** @type {Bindings} */
   const bindings = new Map();
+  /**
+   * @param {TsNode} scope
+   * @param {import("typescript").BindingName} name
+   * @param {TsExpression | DestructuredBinding | undefined} value
+   */
+  const declare = (scope, name, value) => {
+    if (ts.isIdentifier(name)) {
+      const names = bindings.get(scope) ?? new Map();
+      bindings.set(scope, names.set(name.text, value));
+      return;
+    }
+    for (const item of name.elements) {
+      if (ts.isOmittedExpression(item)) continue;
+      const isProperty =
+        ts.isObjectBindingPattern(name) && ts.isIdentifier(item.name);
+      declare(
+        scope,
+        item.name,
+        isProperty && value && !("binding" in value)
+          ? {
+              binding: (item.propertyName ?? item.name).getText(tree),
+              owner: value,
+            }
+          : undefined,
+      );
+    }
+  };
   /** @param {TsNode} node */
   const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && node.initializer) {
-      if (ts.isIdentifier(node.name))
-        bindings.set(node.name.text, node.initializer);
-      if (ts.isObjectBindingPattern(node.name)) {
-        for (const item of node.name.elements) {
-          if (ts.isIdentifier(item.name))
-            bindings.set(item.name.text, {
-              binding: item.propertyName?.getText(tree) ?? item.name.text,
-              owner: node.initializer,
-            });
-        }
-      }
-    }
+    if (ts.isVariableDeclaration(node))
+      declare(scopeOf(node, ts), node.name, node.initializer);
+    if (ts.isParameter(node)) declare(scopeOf(node, ts), node.name, undefined);
     ts.forEachChild(node, visit);
   };
   visit(tree);
   return bindings;
+}
+
+/**
+ * @param {Scope} scope
+ * @param {import("typescript").Identifier} identifier
+ * @returns {TsExpression | DestructuredBinding | undefined} What the nearest declaration of `identifier` holds, or `undefined` when the file does not show it.
+ */
+function bindingFor({ bindings }, identifier) {
+  /** @type {TsNode} */
+  let node = identifier;
+  while (node.parent) {
+    node = node.parent;
+    const names = bindings.get(node);
+    if (names?.has(identifier.text)) return names.get(identifier.text);
+  }
+  return undefined;
 }
 
 /**
@@ -167,23 +235,17 @@ function unwrap(ts, node) {
 /**
  * @param {Scope} scope
  * @param {TsNode | undefined} node
- * @param {Set<string>} [seen]
- * @returns {TsNode | undefined} The initializer `node` resolves to through the scope's bindings, or `undefined` when it does not resolve.
+ * @param {Set<TsNode>} [seen]
+ * @returns {TsNode | undefined} The initializer `node` resolves to through the scope's bindings, or `node` when it does not resolve.
  */
 function resolveBinding(scope, node, seen = new Set()) {
-  const { ts, bindings } = scope;
+  const { ts } = scope;
   node = unwrap(ts, node);
-  if (
-    node &&
-    ts.isIdentifier(node) &&
-    bindings.has(node.text) &&
-    !seen.has(node.text)
-  ) {
-    seen.add(node.text);
-    const next = bindings.get(node.text);
-    if (next && !("binding" in next)) return resolveBinding(scope, next, seen);
-  }
-  return node;
+  const next =
+    node && ts.isIdentifier(node) ? bindingFor(scope, node) : undefined;
+  if (!next || "binding" in next || seen.has(next)) return node;
+  seen.add(next);
+  return resolveBinding(scope, next, seen);
 }
 
 /**
@@ -216,7 +278,7 @@ function isToastMethod(name) {
  * @returns {"add" | "update" | null} The toast method `call` invokes, or `null` when it is not one.
  */
 function methodOf(scope, call) {
-  const { ts, bindings } = scope;
+  const { ts } = scope;
   const expression = unwrap(ts, call.expression);
   if (
     expression &&
@@ -226,7 +288,7 @@ function methodOf(scope, call) {
   )
     return expression.name.text;
   if (expression && ts.isIdentifier(expression)) {
-    const binding = bindings.get(expression.text);
+    const binding = bindingFor(scope, expression);
     if (
       binding &&
       "binding" in binding &&
