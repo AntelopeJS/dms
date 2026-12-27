@@ -92,6 +92,13 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
       "a base the file cannot read keeps the md:text class",
       '<UInput size="xs" class="text-[13px] md:text-xs" />',
     ),
+    ...["cls", "cn('text-sm')", "`text-${step}`", "{ [step]: open }"].map(
+      (bound) =>
+        passes(
+          `an xs input with :class="${bound}", which may set its text size, keeps md:text-xs; a rule that takes a class it cannot read for no size reports it`,
+          `<UInput size="xs" class="md:text-xs" :class="${bound}" />`,
+        ),
+    ),
     passes(
       "an xs input with a bound size of xs or md keeps md:text-xs",
       "<UInput :size=\"dense ? 'xs' : 'md'\" class=\"md:text-xs\" />",

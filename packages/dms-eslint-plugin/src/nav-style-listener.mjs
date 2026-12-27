@@ -187,7 +187,7 @@ function templateListener(context, services, script, report, read) {
       /** @param {TemplateElement} node */
       VElement(node) {
         if (!isSidebarElement(node)) return;
-        const tokens = classTokens(
+        const { tokens } = classTokens(
           sourceCode,
           node.startTag.attributes,
           bindings,

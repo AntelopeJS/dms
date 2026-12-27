@@ -85,11 +85,12 @@ function offsetOf(sourceCode, node, text) {
  * @param {import("eslint").SourceCode} sourceCode
  * @param {readonly (TemplateAttribute | TemplateDirective)[]} attributes
  * @param {Bindings} bindings
- * @returns {Token[]} The class tokens of the static `class` and every `:class`.
+ * @returns {{ tokens: Token[], complete: boolean }} The class tokens of the static `class` and every `:class`, and whether every one was read.
  */
 export function classTokens(sourceCode, attributes, bindings) {
   /** @type {Token[]} */
   const tokens = [];
+  let complete = true;
   /**
    * @param {string} text
    * @param {number | undefined} base The offset of `text` in the file.
@@ -112,10 +113,9 @@ export function classTokens(sourceCode, attributes, bindings) {
         add(value.value, offsetOf(sourceCode, value, value.value), true, value);
       continue;
     }
-    for (const { value, node, certain, bound } of bindings.resolve(
-      attribute.value,
-      true,
-    ).leaves)
+    const resolved = bindings.resolve(attribute.value, true);
+    complete &&= resolved.complete;
+    for (const { value, node, certain, bound } of resolved.leaves)
       add(
         value,
         bound ? undefined : offsetOf(sourceCode, node, value),
@@ -123,7 +123,7 @@ export function classTokens(sourceCode, attributes, bindings) {
         attribute.value ?? attribute,
       );
   }
-  return tokens;
+  return { tokens, complete };
 }
 
 /**
@@ -151,12 +151,12 @@ export function undoListener(context, services) {
         const props = new Set(
           attributes.map(attributeName).filter((name) => name !== undefined),
         );
-        const tokens = classTokens(sourceCode, attributes, bindings);
+        const list = classTokens(sourceCode, attributes, bindings);
         /** @type {Set<string>} */
         const reported = new Set();
-        for (const token of tokens)
+        for (const token of list.tokens)
           for (const undoClass of undoCase.undoes) {
-            const why = whyUndoes(undoClass, token.text, tokens, props);
+            const why = whyUndoes(undoClass, token.text, list, props);
             if (why === undefined) continue;
             const loc =
               token.start === undefined
