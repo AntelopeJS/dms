@@ -16,6 +16,7 @@ import { CELL_PILL } from "../../atoms/badge";
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { IdentityCell } from "./identityCell";
+import { readRelationLabel } from "./relationBadges";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
 
@@ -53,6 +54,8 @@ interface IdentityOptions {
   emptyLabel?: string;
   /** Icon tile of a row without a value. */
   emptyIcon?: string;
+  /** The column's own type options: a relation's key mapping names its label. */
+  typeOptions?: { keyMapping?: { label?: string; value?: string } };
 }
 
 const matchesBadge = (badge: IdentityBadgeOption, value: CellValue): boolean =>
@@ -73,6 +76,17 @@ const isAvatarFile = (value: CellValue): value is AvatarFile =>
 
 const avatarOf = (value: CellValue): AvatarFile | string | null | undefined =>
   value === null || isString(value) || isAvatarFile(value) ? value : undefined;
+
+/** The name a value stands for: a related row reads as its label, not as an object. */
+function identityTitle(value: CellValue, opts: IdentityOptions): string {
+  if (!isObject(value) || value === null) return stringOf(value) ?? "";
+  const mapping = opts.typeOptions?.keyMapping;
+  return readRelationLabel(
+    value,
+    mapping?.label || DEFAULT_RELATION_LABEL_KEY,
+    mapping?.value || undefined,
+  );
+}
 
 /**
  * `identity`: avatar or icon tile, the value as the name, a "You" tag on the
@@ -97,7 +111,7 @@ export function renderIdentity(
     isStringTranslated: false,
   });
   return h(IdentityCell, {
-    title: stringOf(value) ?? "",
+    title: identityTitle(value, opts),
     subtitle: subtitle?.text ?? "",
     subtitleClass: toneClass(subtitle?.tone ?? opts.subtitleTone, "dimmed"),
     emptyLabel: opts.emptyLabel ? processI18n(opts.emptyLabel) : undefined,
