@@ -287,6 +287,13 @@ function stepsAfterRemoval(
     : [...steps];
 }
 
+/** `node` in its parent's default slot: a slot is the parent's, and shows one block. */
+function withoutSlot(node: MockupSpecNode): MockupSpecNode {
+  if (node.slot === undefined) return node;
+  const { slot: _slot, ...rest } = node;
+  return rest;
+}
+
 function moveNode(
   spec: MockupSpecDocument,
   edit: Extract<MockupEdit, { kind: "moveNode" }>,
@@ -309,7 +316,8 @@ function moveNode(
     from.parentSteps,
     (list) => removeAt(list, from.index),
   );
-  return insertNode(removed, from.address.page, target, edit.index, from.node);
+  const moved = isSameList ? from.node : withoutSlot(from.node);
+  return insertNode(removed, from.address.page, target, edit.index, moved);
 }
 
 /** `node` and its children without the ids the backend stamped, so their notes stay on the original. */
