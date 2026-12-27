@@ -187,6 +187,22 @@ describe("calendar comparisons", () => {
     ).toEqual({ from: new Date(2026, 7, 1), to: endOf(2026, 7, 31) });
   });
 
+  it.each([
+    ["previous-period", new Date(2026, 11, 1), endOf(2026, 11, 31)],
+    ["previous-year", new Date(2026, 0, 1), endOf(2026, 0, 31)],
+  ] as const)(
+    "compares all of a range that has not started yet (%s)",
+    (comparison, from, to) => {
+      const january = { from: new Date(2027, 0, 1), to: endOf(2027, 0, 31) };
+      expect(
+        resolveComparisonRange(comparison, january, null, {
+          preset: "custom",
+          now: TODAY,
+        }),
+      ).toEqual({ from, to });
+    },
+  );
+
   it("compares the year to date to the same days, on a month's last day too", () => {
     const lastOfSeptember = new Date(2026, 8, 30, 10);
     expect(

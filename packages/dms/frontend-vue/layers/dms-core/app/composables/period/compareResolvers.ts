@@ -114,11 +114,13 @@ function endOfDay(date: Date): Date {
 /**
  * What a comparison measures of a range: all of it, or what has elapsed of
  * it when it runs past today — the rest holds no data yet, and comparing it
- * with a whole period reads as a fall.
+ * with a whole period reads as a fall. A range still to come has no elapsed
+ * part: all of it is compared.
  */
 function elapsedEnd(range: PeriodRange, now: Date | undefined): Date {
   if (!now) return range.to;
   const today = endOfDay(now);
+  if (range.from.getTime() > today.getTime()) return range.to;
   return range.to.getTime() > today.getTime() ? today : range.to;
 }
 
