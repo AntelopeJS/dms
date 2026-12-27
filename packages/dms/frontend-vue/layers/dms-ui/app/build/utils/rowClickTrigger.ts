@@ -47,7 +47,7 @@ const endsTextSelection: RowClickGuard = () => {
 };
 
 const ROW_CLICK_TRIGGERS: Record<TableViewRowClick, RowClickTrigger | null> = {
-  double: { eventType: "dblclick", guards: [] },
+  double: { eventType: "dblclick", guards: [isOnRowControl] },
   single: {
     eventType: "click",
     guards: [isRepeatClick, isOnRowControl, endsTextSelection],
