@@ -1,13 +1,16 @@
 import path from "node:path";
-import type {
-  ConnectionDetails,
-  ConnectionModule,
-  ConnectionWiring,
-  OpResult,
-  ProjectConfigResult,
+import {
+  type ConnectionDetails,
+  type ConnectionModule,
+  type ConnectionWiring,
+  DATABASE_ENGINE_SCHEMES,
+  type OpResult,
+  type ProjectConfigResult,
 } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression } from "ts-morph";
 import { CATALOG_INTERFACE, DATABASE_INTERFACE } from "./interface-ids";
+import { DATABASE_ENGINES } from "./database-access";
+import { driverPackageName } from "./driver-packages";
 import { hasReadableHost, HOST_PROBLEM } from "./database-host";
 import { databasePriority, defaultDatabaseProvider } from "./database-pin";
 import { ownConnections } from "./own-connections";
@@ -58,15 +61,25 @@ function localPath(entry: ObjectLiteralExpression): string | undefined {
   return literalString(propertyNamed(source, "path")?.getInitializer());
 }
 
-/** The variables `envOverrides` maps into the driver's configuration, by the path they supply. */
-function variablesOf(draft: ConfigDraft, driver: string): Map<string, string> {
+/**
+ * The variables `envOverrides` maps into the driver's configuration, with the path each supplies;
+ * none for one that supplies a list of paths.
+ */
+function variablesOf(
+  draft: ConfigDraft,
+  driver: string,
+): Map<string, string | undefined> {
   const prefix = `${MODULES}.${driver}.`;
-  const supplying = new Map<string, string>();
+  const supplying = new Map<string, string | undefined>();
   for (const property of (
     objectAt(draft, [ENV_OVERRIDES])?.getProperties() ?? []
   ).filter(Node.isPropertyAssignment)) {
-    const target = literalString(property.getInitializer());
-    if (target?.startsWith(prefix)) {
+    const written = property.getInitializer();
+    const target = literalString(written);
+    const paths = Node.isArrayLiteralExpression(written)
+      ? written.getElements().map(literalString)
+      : [target];
+    if (paths.some((supplied) => supplied?.startsWith(prefix))) {
       supplying.set(propertyKey(property.getNameNode()), target);
     }
   }
@@ -76,6 +89,16 @@ function variablesOf(draft: ConfigDraft, driver: string): Map<string, string> {
 function openConfig(): ConfigDraft | undefined {
   const configPath = findConfigFile();
   return configPath ? openDraft(configPath) : undefined;
+}
+
+/** Each local module the configuration names, by id, with its folder. */
+export function localModuleFolders(): [string, string][] {
+  const draft = openConfig();
+  const root = resolveProjectRoot();
+  return (draft ? moduleEntries(draft) : []).flatMap(([id, entry]) => {
+    const local = localPath(entry);
+    return local === undefined ? [] : [[id, path.resolve(root, local)]];
+  });
 }
 
 /** The local modules that read `interface-database` through the driver, with the connection each records. */
@@ -240,9 +263,17 @@ export function boundModulesSentence(connection: string): string {
     : `the modules bound to "${connection}" are ${bound.join(", ")}`;
 }
 
+/**
+ * What the variable supplying a connection's URL holds. It is `unset` when it is wired and holds no
+ * URL, so a new one has nothing to keep.
+ */
 type UrlRead =
-  | { ok: true; wiring: ConnectionWiring; url: URL }
-  | { ok: false; message: string };
+  | { kind: "url"; wiring: ConnectionWiring; url: URL }
+  | { kind: "unset"; wiring: ConnectionWiring; message: string }
+  | { kind: "refused"; message: string };
+
+/** The start of a MongoDB URL that names several hosts, which `URL` does not parse. */
+const SEVERAL_HOSTS = /^mongodb:\/\/[^/?]*,/;
 
 function wiredUrl(
   connection: string,
@@ -250,22 +281,51 @@ function wiredUrl(
 ): UrlRead {
   if (!wiring?.variable) {
     return {
-      ok: false,
+      kind: "refused",
       message: `the connection "${connection}" has no variable supplying its URL`,
     };
   }
-  const value = projectVariable(wiring.variable);
+  const { variable } = wiring;
+  const value = projectVariable(variable);
   if (value === undefined) {
     return {
-      ok: false,
-      message: `${wiring.variable} is not set in the project's .env`,
+      kind: "unset",
+      wiring,
+      message: `${variable} is not set in the project's .env`,
+    };
+  }
+  if (SEVERAL_HOSTS.test(value)) {
+    return {
+      kind: "refused",
+      message: `${variable} names several hosts, which these details cannot hold: edit it in the project's .env`,
     };
   }
   try {
-    return { ok: true, wiring, url: new URL(value) };
+    return { kind: "url", wiring, url: new URL(value) };
   } catch {
-    return { ok: false, message: `${wiring.variable} does not hold a URL` };
+    return {
+      kind: "unset",
+      wiring,
+      message: `${variable} does not hold a URL`,
+    };
   }
+}
+
+/** The URL schemes the connection's driver reads, when its entry names a driver the builder installs. */
+function driverSchemes(
+  wiring: ConnectionWiring,
+): readonly string[] | undefined {
+  const draft = openConfig();
+  const entry =
+    draft && moduleEntries(draft).find(([id]) => id === wiring.driver)?.[1];
+  const source = entry && propertyNamed(entry, "source")?.getInitializer();
+  const name = Node.isObjectLiteralExpression(source)
+    ? literalString(propertyNamed(source, "package")?.getInitializer())
+    : undefined;
+  const engine = DATABASE_ENGINES.find(
+    (candidate) => driverPackageName(candidate) === name,
+  );
+  return engine && DATABASE_ENGINE_SCHEMES[engine];
 }
 
 function connectionUrl(connection: string): UrlRead {
@@ -273,7 +333,7 @@ function connectionUrl(connection: string): UrlRead {
     return wiredUrl(connection, connectionWiring(connection));
   } catch (error) {
     if (isConnectionRefusal(error)) {
-      return { ok: false, message: error.message };
+      return { kind: "refused", message: error.message };
     }
     throw error;
   }
@@ -315,7 +375,7 @@ export function connectionDetails(
   wiring: ConnectionWiring,
 ): OpResult<ConnectionDetails> {
   const read = wiredUrl(wiring.connection, wiring);
-  if (!read.ok) {
+  if (read.kind !== "url") {
     return invalidConfig<ConnectionDetails>(read.message);
   }
   const { url } = read;
@@ -384,14 +444,15 @@ function droppedSecrets(saved: URL, next: URL): [string, string][] {
  * Writes a connection's new URL into `.env`. A URL with no password keeps the current one while it
  * reaches the same host, port and user, so the password never has to travel back to change something
  * else, and never follows the connection to another server. The URL's other secret parameters are
- * kept the same way. Takes effect on the next restart.
+ * kept the same way. A variable that is not set, or holds no URL, gets the new one as it is. Takes
+ * effect on the next restart.
  */
 export function setConnectionUrl(
   connection: string,
   value: string,
 ): OpResult<{ variable: string }> {
   const read = connectionUrl(connection);
-  if (!read.ok) {
+  if (read.kind === "refused") {
     return invalidConfig<{ variable: string }>(read.message);
   }
   let next: URL;
@@ -402,13 +463,18 @@ export function setConnectionUrl(
       "the new details do not make a URL",
     );
   }
-  if (next.protocol !== read.url.protocol) {
+  const schemes =
+    read.kind === "url" ? [read.url.protocol] : driverSchemes(read.wiring);
+  if (schemes && !schemes.includes(next.protocol)) {
     return invalidConfig<{ variable: string }>(
-      `the connection reads ${read.url.protocol.replace(/:$/, "")} URLs`,
+      `the connection reads ${schemes.map((scheme) => scheme.replace(/:$/, "")).join(" or ")} URLs`,
     );
   }
   if (!hasReadableHost(next.href)) {
     return invalidConfig<{ variable: string }>(HOST_PROBLEM);
+  }
+  if (read.kind === "unset") {
+    return writeConnectionUrl(read.wiring, next.href);
   }
   if (
     savedPassword(next) === undefined &&

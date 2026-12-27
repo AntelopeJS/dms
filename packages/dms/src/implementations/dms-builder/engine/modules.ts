@@ -188,6 +188,15 @@ export function moduleOfFile(filepath: string): ModuleRoot | undefined {
     .sort((left, right) => right.root.length - left.root.length)[0];
 }
 
+/** Whether a source file is the entry of the module it belongs to. */
+export function isModuleEntry(filepath: string): boolean {
+  const module = moduleOfFile(filepath);
+  return (
+    module !== undefined &&
+    path.relative(module.root, filepath) === MODULE_ENTRY
+  );
+}
+
 /**
  * The project's sources and every other module's, in one ts-morph project: each file resolves its
  * imports from its own module's `node_modules`, and one typecheck covers every module an operation

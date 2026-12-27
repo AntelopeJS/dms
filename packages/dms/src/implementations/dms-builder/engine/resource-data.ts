@@ -1,4 +1,5 @@
 import { Schema } from "@antelopejs/interface-database";
+import { isPerTenantSchema } from "./query-emit";
 
 /**
  * Delete every row of a resource's database table. `@Fixture` re-seeds a table
@@ -8,8 +9,9 @@ import { Schema } from "@antelopejs/interface-database";
  * DB-agnostic (goes through the `@antelopejs/interface-database` abstraction, the
  * same handle the fixture loader uses). Returns `undefined` when the data was
  * cleared or there was nothing to clear (schema not registered — e.g. no DB
- * wired); returns an error detail string only when a wired DB actually failed the
- * delete, so the caller can surface a `data_not_dropped` warning.
+ * wired); returns a detail string when rows remain, because a wired DB failed the
+ * delete or because they belong to the tenants of a per-tenant schema, so the
+ * caller can surface a `data_not_dropped` warning.
  */
 export async function dropResourceData(
   schemaId: string,
@@ -21,7 +23,9 @@ export async function dropResourceData(
   }
   try {
     await schema.instance().table(tableName).delete().run();
-    return undefined;
+    return isPerTenantSchema(schemaId)
+      ? "the rows of each tenant are left in place"
+      : undefined;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

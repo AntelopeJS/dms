@@ -245,10 +245,12 @@ export const GetDatabaseConnection =
 /**
  * Takes a connection out of the configuration: its catalog connections, its tables module and
  * that module's folder, and its driver when it was added for this connection alone. The driver's
- * variables leave `.env` and `.env.example` with it. The database itself is not touched.
+ * variables leave `.env` and `.env.example` with it, but one the configuration still names. The
+ * database itself is not touched.
  *
  * A removal is all or nothing: when the configuration cannot be written, the folder and `.env` are
- * put back. A connection no module declares is `unsupported`.
+ * put back. A connection no module declares is `unsupported`, and one whose folder holds the files
+ * of a module that stays is `invalid_config`.
  *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */

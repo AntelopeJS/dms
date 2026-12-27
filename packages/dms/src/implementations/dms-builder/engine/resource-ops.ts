@@ -52,7 +52,7 @@ import { mappedConnectionOfFile } from "./mapped-modules";
 import { moduleOfFile } from "./modules";
 import { RESERVED_FIELD_NAMES } from "./reserved-names";
 
-interface OpenResource {
+export interface OpenResource {
   project: Project;
   databaseFile: SourceFile;
   dataApiFile: SourceFile;
