@@ -307,4 +307,61 @@ describe("a card dropped on a column the server accepts", () => {
 
     expect(shownCards()).toEqual([[], ["w1", "w2", "w3", "w4", "d1"]]);
   });
+
+  it("stays there when the board read its rows before the move was saved (fails when that read puts it back in its old column for good)", async () => {
+    const saved = Promise.withResolvers<undefined>();
+    const { refresh } = await mountBoard({
+      fetch: savingRoutes({ lead: ["d1"], lost: [] }, () => saved.promise),
+    });
+    dragFirstCard(0, 1);
+    await settle();
+    await refresh();
+    saved.resolve(undefined);
+    await settle();
+
+    expect(shownCards()).toEqual([[], ["d1"]]);
+  });
+
+  it("stays there when a read that began before the drop answers after the save (fails when only the reads begun during a move are asked again)", async () => {
+    const answered = Promise.withResolvers<undefined>();
+    const routes = savingRoutes({ lead: ["d1"], lost: [] });
+    let isHeld = false;
+    const { refresh } = await mountBoard({
+      fetch: async (url, options) => {
+        const answer = await routes(url, options);
+        if (isHeld && url.endsWith("/list")) await answered.promise;
+        return answer;
+      },
+    });
+    isHeld = true;
+    const read = refresh();
+    dragFirstCard(0, 1);
+    await settle();
+    answered.resolve(undefined);
+    await read;
+
+    expect(shownCards()).toEqual([[], ["d1"]]);
+  });
+
+  it("stays there when another card's move was refused meanwhile, which goes back (fails when the refusal reads the board before the other move is saved)", async () => {
+    const moves = {
+      d1: Promise.withResolvers<undefined>(),
+      d2: Promise.withResolvers<undefined>(),
+    };
+    await mountBoard({
+      fetch: savingRoutes({ lead: ["d1", "d2"], lost: [] }, (id) =>
+        id === "d1" ? moves.d1.promise : moves.d2.promise,
+      ),
+    });
+    dragFirstCard(0, 1);
+    await settle();
+    dragFirstCard(0, 1);
+    await settle();
+    moves.d1.reject(refusal);
+    await settle();
+    moves.d2.resolve(undefined);
+    await settle();
+
+    expect(shownCards()).toEqual([["d1"], ["d2"]]);
+  });
 });

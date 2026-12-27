@@ -173,24 +173,47 @@ const boardKey = computed(() =>
 );
 let shownKey: string | undefined;
 
+/** The last move of each card not saved or refused yet. */
+const pendingMoves = new Map<string, Promise<void>>();
+let startedMoves = 0;
+/** The cards may show from before a move: they are read again once every move is over. */
+let isReadDue = false;
+
+const readBoard = async () => {
+  const key = boardKey.value;
+  const shown = shownKey === key ? cells.value : {};
+  const columns = await Promise.all(
+    boardColumns.value.map(async ({ value }) => {
+      const cell = shown[value];
+      const loaded = cell?.items.length ?? 0;
+      const wanted = cell?.loadingMore ? loaded + pageSize.value : loaded;
+      const count = Math.max(pageSize.value, wanted);
+      return [value, await readColumn(value, count)] as const;
+    }),
+  );
+  return { key, columns: Object.fromEntries(columns) };
+};
+
+/** Reads the board, again when a move that began or was under way meanwhile is over. */
+const readBoardAroundMoves = async () => {
+  for (;;) {
+    const movesBefore = startedMoves;
+    const wasMoving = pendingMoves.size > 0;
+    const board = await readBoard();
+    const isOverlapped = wasMoving || startedMoves !== movesBefore;
+    if (!isOverlapped) return board;
+    if (pendingMoves.size > 0) {
+      isReadDue = true;
+      return board;
+    }
+  }
+};
+
 defineExpose({ refresh: () => refresh() });
 
 const { data, status, refresh } = await useDmsAsyncData(
   `kanban-${props.componentId}-${props.pageId}-${instanceId}`,
-  async () => {
-    const key = boardKey.value;
-    const shown = shownKey === key ? cells.value : {};
-    const columns = await Promise.all(
-      boardColumns.value.map(async ({ value }) => {
-        const cell = shown[value];
-        const loaded = cell?.items.length ?? 0;
-        const wanted = cell?.loadingMore ? loaded + pageSize.value : loaded;
-        const count = Math.max(pageSize.value, wanted);
-        return [value, await readColumn(value, count)] as const;
-      }),
-    );
-    return { key, columns: Object.fromEntries(columns) };
-  },
+  readBoardAroundMoves,
   {
     watch: [groupByField, boardColumnsKey, () => props.baseQuery, pageSize],
     lazy: true,
@@ -317,8 +340,6 @@ const persistGroupChange = async (
   });
 };
 
-const pendingMoves = new Map<string, Promise<void>>();
-
 const applyOptimisticMove = (
   item: T,
   fieldKey: string,
@@ -335,15 +356,6 @@ const applyOptimisticMove = (
   if (targetCell) targetCell.total += 1;
   const sourceCell = source ? cells.value[source.value] : undefined;
   if (sourceCell) sourceCell.total -= 1;
-};
-
-const awaitNewerMoves = async (itemId: string, current: Promise<void>) => {
-  let newer = pendingMoves.get(itemId);
-  while (newer && newer !== current) {
-    await newer.catch(() => {});
-    const next = pendingMoves.get(itemId);
-    newer = next === newer ? undefined : next;
-  }
 };
 
 const notifyMoveError = (error: Parameters<typeof presentError>[0]) => {
@@ -377,10 +389,14 @@ const onColumnChange = async (
   const fieldKey = groupByField.value;
   applyOptimisticMove(item, fieldKey, target);
 
-  const queued = (pendingMoves.get(itemId) ?? Promise.resolve())
+  const queued: Promise<void> = (pendingMoves.get(itemId) ?? Promise.resolve())
     .catch(() => {})
-    .then(() => persistGroupChange(itemId, fieldKey, target.rawValue));
+    .then(() => persistGroupChange(itemId, fieldKey, target.rawValue))
+    .finally(() => {
+      if (pendingMoves.get(itemId) === queued) pendingMoves.delete(itemId);
+    });
   pendingMoves.set(itemId, queued);
+  startedMoves += 1;
 
   try {
     await queued;
@@ -391,10 +407,11 @@ const onColumnChange = async (
     });
   } catch (error) {
     notifyMoveError(error);
-    await awaitNewerMoves(itemId, queued);
+    isReadDue = true;
+  }
+  if (isReadDue && pendingMoves.size === 0) {
+    isReadDue = false;
     await refresh();
-  } finally {
-    if (pendingMoves.get(itemId) === queued) pendingMoves.delete(itemId);
   }
 };
 
