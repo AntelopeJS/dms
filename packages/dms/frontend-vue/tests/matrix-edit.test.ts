@@ -15,9 +15,11 @@ import {
   words,
   type FakeRoute,
   type Outputs,
+  type SaveAnswer,
   type ToastCall,
 } from "./helpers/matrix-runtime";
 import { buttonLabelled, saveBarOf } from "./helpers/matrix-assertions";
+import { deferred } from "./helpers/block-save-harness";
 import { defined } from "./helpers/defined";
 
 let route: FakeRoute;
@@ -156,6 +158,23 @@ describe("an immediate edit", () => {
     expect(route.saves()[0]?.changes).toEqual([
       { rowId: "r1", columnId: "active", value: false, previous: true },
     ]);
+  });
+});
+
+describe("an edit made while the last one of its cell saves", () => {
+  it("writes the first value back over the one being saved (fails when the cell keeps a value the user undid)", async () => {
+    const first = deferred<SaveAnswer>();
+    route.onSave = () => (route.saves().length === 1 ? first.promise : {});
+    const host = await mount();
+    await typeInto(host, "r1", "price", "700");
+    await typeInto(host, "r1", "price", "649");
+    first.resolve({});
+    await settle();
+    expect(route.saves().map((save) => save.changes)).toEqual([
+      [change("price", 700, 649)],
+      [change("price", 649, 700)],
+    ]);
+    expect(cellAt(host, "r1", "price").textContent).toBe("€649.00");
   });
 });
 

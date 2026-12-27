@@ -181,7 +181,10 @@ function commitValue(next: JsonValue): void {
       rowId: rowId.value,
       columnId: columnId.value,
       value: next,
-      previous: stored.value,
+      previous:
+        edit.value?.status === "saving"
+          ? edit.value.change.value
+          : stored.value,
     },
     rowLabel.value,
   );
