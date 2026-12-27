@@ -111,6 +111,57 @@ const TOKYO_DAY = [
   "2026-12-27T14:59:00Z",
 ];
 
+const OPS_ROUTES = {
+  latency: (period: PeriodRequest) => dashboard.getLatency(period),
+  "latency-band-line": (period: PeriodRequest) =>
+    dashboard.getLatencyBandLine(period),
+  replicas: (period: PeriodRequest) => dashboard.getReplicas(period),
+};
+
+/** 07:20 on December 27 in Tokyo, still December 26 in UTC. */
+const TOKYO_MORNING = "2026-12-26T22:20:00Z";
+
+const OPS_PERIODS = [
+  {
+    name: "the last hour",
+    period: rollingRequest("last-hour", TOKYO_MORNING),
+    first: "06:25",
+    last: "07:20",
+    count: 12,
+  },
+  {
+    name: "the last 24 hours",
+    period: rollingRequest("last-24h", TOKYO_MORNING),
+    first: "08:00",
+    last: "07:00",
+    count: 24,
+  },
+  {
+    name: "one past day",
+    period: daysRequest(
+      TOKYO,
+      "custom",
+      "2026-12-24T15:00:00Z",
+      "2026-12-25T14:59:59.999Z",
+    ),
+    first: "00:00",
+    last: "23:00",
+    count: 24,
+  },
+  {
+    name: "the last 7 days",
+    period: daysRequest(
+      TOKYO,
+      "last-7-days",
+      "2026-12-20T15:00:00Z",
+      "2026-12-27T14:59:59.999Z",
+    ),
+    first: "2026-12-21",
+    last: "2026-12-27",
+    count: 7,
+  },
+];
+
 /** Resolves when every case has run. */
 export const settled = Promise.all([
   test("a short ranking starts the full one; fails when the limit cuts the products before they are ranked", () => {
@@ -158,4 +209,31 @@ export const settled = Promise.all([
       assert.ok(hour <= day / 8, `${hour} in an hour, ${day} in 24`);
     }),
   ),
+  ...Object.entries(OPS_ROUTES).flatMap(([route, read]) =>
+    OPS_PERIODS.map(({ name, period, first, last, count }) =>
+      test(`${route} covers ${name} in the reader's time; fails when the route answers the server's last 24 hours`, () => {
+        const labels = at(TOKYO_MORNING, () =>
+          read(period).series[0].data.map(({ x }) => x),
+        );
+        assert.deepEqual(
+          [labels[0], labels.at(-1), labels.length],
+          [first, last, count],
+        );
+      }),
+    ),
+  ),
+  test("the latency KPI is the average of the p95 line of its period; fails when one of them ignores the period", () => {
+    const [kpi, line] = at(TOKYO_MORNING, () => {
+      const period = OPS_PERIODS[3].period;
+      return [
+        dashboard.getKpi("latency", period),
+        dashboard.getLatencyBandLine(period).series[1].data,
+      ] as const;
+    });
+    assert.deepEqual(
+      kpi.sparkline,
+      line.map(({ y }) => y),
+    );
+    assert.equal(kpi.sparkline.length, 7);
+  }),
 ]);

@@ -9,7 +9,8 @@ import {
 const ONE_DAY_MS = 86400000;
 const DEFAULT_PERIOD_DAYS = 30;
 const MAX_PERIOD_DAYS = 366;
-const FALLBACK_TIME_ZONE = "UTC";
+/** The zone of a request that names none. */
+export const FALLBACK_TIME_ZONE = "UTC";
 
 function daysFrom(start: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => addDays(start, index));

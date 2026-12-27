@@ -33,7 +33,7 @@ import {
   buildSeries,
 } from "./dashboard-data";
 import { periodSeed } from "./dashboard-periods";
-import { opsHourLabels, latencyPoints } from "./dashboard-latency";
+import { opsLabels, latencyPoints } from "./dashboard-latency";
 import { DAILY_METRICS, dailyFigures, kpiOf } from "./dashboard-kpis";
 import { queryText } from "../../query-text";
 
@@ -96,8 +96,8 @@ export class DashboardApiController extends Controller("/api/dashboard") {
   }
 
   @Get("latency")
-  getLatency(): RangeChartPayload {
-    const points = latencyPoints();
+  getLatency(@Period() period: PeriodRequest): RangeChartPayload {
+    const points = latencyPoints(period);
     return {
       series: [
         {
@@ -119,8 +119,8 @@ export class DashboardApiController extends Controller("/api/dashboard") {
   }
 
   @Get("latency-band-line")
-  getLatencyBandLine(): BandLinePayload {
-    const points = latencyPoints();
+  getLatencyBandLine(@Period() period: PeriodRequest): BandLinePayload {
+    const points = latencyPoints(period);
     return {
       series: [
         {
@@ -139,13 +139,12 @@ export class DashboardApiController extends Controller("/api/dashboard") {
   }
 
   @Get("replicas")
-  getReplicas(): ChartPayload {
+  getReplicas(@Period() period: PeriodRequest): ChartPayload {
     const spread = REPLICA_MAX - REPLICA_MIN;
-    const data = opsHourLabels().map((label, index) => ({
+    const seed = REPLICA_SEED + periodSeed(period);
+    const data = opsLabels(period).map((label, index) => ({
       x: label,
-      y:
-        REPLICA_MIN +
-        Math.round(deterministicRandom(REPLICA_SEED, index) * spread),
+      y: REPLICA_MIN + Math.round(deterministicRandom(seed, index) * spread),
     }));
     return { series: [{ name: "replicas", data }] };
   }

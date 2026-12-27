@@ -129,7 +129,7 @@ const LATENCY_PREVIOUS_RATIO_RANGE = 0.3;
 
 /** The average p95 of the latency charts, in milliseconds. */
 function latencyKpi(period: PeriodRequest): KpiCardPayload {
-  const sparkline = latencyPoints().map((point) => point.p95);
+  const sparkline = latencyPoints(period).map((point) => point.p95);
   const current = Math.round(
     sparkline.reduce((acc, value) => acc + value, 0) / sparkline.length,
   );
