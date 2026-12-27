@@ -228,6 +228,22 @@ function registerPendingSaveTests() {
   });
 }
 
+it("retries what failed without undoing a text typed since (fails when Retry writes the refused text over the newer one)", async () => {
+  const server = deferredServer();
+  const { values, instant } = setup(server.save);
+  instant.changeMany({ name: "First", theme: "dark" });
+  defined(server.calls[0]).reject(new Error("refused"));
+  await settle();
+
+  instant.change("name", "Second", { debounce: true });
+  instant.retry();
+  expect(values).toMatchObject({ name: "Second", theme: "dark" });
+  expect(server.save).toHaveBeenLastCalledWith({ theme: "dark" });
+
+  vi.advanceTimersByTime(INSTANT_SAVE_DEBOUNCE_MS);
+  expect(server.save).toHaveBeenLastCalledWith({ name: "Second" });
+});
+
 describe("an instantly saved value that can hold nothing", () => {
   function draftOf(note?: string) {
     const values = reactive<{ note?: string }>({ note });
