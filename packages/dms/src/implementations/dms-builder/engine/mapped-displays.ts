@@ -6,6 +6,7 @@ import type {
   ColumnPresentation,
 } from "@antelopejs/interface-dms-builder";
 import { badgeTabs } from "@antelopejs/interface-dms/base/internal/column-badges";
+import { ts } from "ts-morph";
 import { buildPageBlocks } from "./block-tree";
 import { displayOfDataType } from "./column-display";
 import { presentationOf } from "./column-presentation";
@@ -22,11 +23,17 @@ import {
   listPageRecords,
 } from "./source-index";
 
-const QUOTES = /^["']|["']$/g;
-
-/** A property name as the code holds it, without the quotes a name that is not an identifier needs. */
-export function propertyName(name: string): string {
-  return name.replace(QUOTES, "");
+/** The name a property's text spells: the value of a quoted name, any other as it is. */
+export function propertyName(text: string): string {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.ESNext,
+    true,
+    ts.LanguageVariant.Standard,
+    text,
+  );
+  return scanner.scan() === ts.SyntaxKind.StringLiteral
+    ? scanner.getTokenValue()
+    : text;
 }
 
 /** The id a mapping gives the page of a relation: its schema's folder and its own. */
