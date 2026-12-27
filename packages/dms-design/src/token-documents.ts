@@ -60,7 +60,7 @@ export interface SourceToken {
   readonly declaredBy: StylesheetPackage | undefined;
 }
 
-const NAME = /^[\w-]+$/u;
+export const TOKEN_NAME = /^[\w-]+$/u;
 const GROUP_PROPERTIES = new Set([
   "$type",
   "$description",
@@ -317,7 +317,7 @@ function visitGroup(
     if (key.startsWith("$")) continue;
     if (!walk.budget.take()) return;
     const childPath = [...path, key];
-    if (!NAME.test(key)) {
+    if (!TOKEN_NAME.test(key)) {
       report(
         walk,
         childPath,

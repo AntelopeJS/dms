@@ -7,6 +7,7 @@ import postcss, {
 } from "postcss";
 import { parseCssColor } from "../css-color";
 import { DesignError } from "../design-error";
+import { TOKEN_NAME } from "../token-documents";
 import type { TokenType, TypedValue } from "../token-values";
 import { evaluate } from "./arithmetic";
 import { Collector, type Placement } from "./collect";
@@ -427,6 +428,12 @@ function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
       ? undefined
       : paletteStep(["color", tone[1] ?? "", tone[2] ?? ""]);
   if (step !== undefined) return placer.palette(step);
+  if (!TOKEN_NAME.test(id))
+    return {
+      target: undefined,
+      confidence: 0,
+      note: "no token takes this name: it holds more than letters, digits, - and _",
+    };
   if (namespaceOf(id) !== undefined)
     return { target: { kind: "token", path: themePath(id) }, confidence: 1 };
   return placer.guess(id, id, type);

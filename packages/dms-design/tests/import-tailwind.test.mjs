@@ -461,3 +461,14 @@ await test("a value under a color scheme query applies in that theme, also throu
     );
   }
 });
+
+await test("a theme variable whose escaped name no token can take, as --spacing-0\\.5, is left for the person to map; an import that places it refuses the whole theme and fails it", () => {
+  const { proposal, files } = placedFrom(
+    "@theme { --spacing-0\\.5: 2px; --radius-md: 9px; }",
+  );
+  const [spacing] = proposal.rows;
+  assert.equal(spacing?.id, "--spacing-0\\.5");
+  assert.equal(spacing?.target, undefined);
+  assert.ok(spacing?.notes.some((note) => note.includes("letters, digits")));
+  assert.equal(cssAt(files, "light", "radius.md"), "9px");
+});
