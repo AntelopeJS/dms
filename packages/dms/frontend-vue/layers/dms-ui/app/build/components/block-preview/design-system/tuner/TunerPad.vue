@@ -50,6 +50,7 @@ function move(event: PointerEvent): void {
 }
 
 function press(event: PointerEvent): void {
+  if (event.button !== 0) return;
   pad.value?.setPointerCapture(event.pointerId);
   isDragging.value = true;
   emit("start");
