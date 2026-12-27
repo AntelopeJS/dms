@@ -2,6 +2,7 @@ import { expect } from "chai";
 import {
   checkInteractions,
   type DataBlock,
+  type Interaction,
   tabData,
   type WriteGuard,
 } from "../../../mcp/page-verify";
@@ -43,6 +44,28 @@ function tabsMarkup(count: number): string {
     (_, index) =>
       `<button role="tab" aria-selected="${index === 0}">T${index + 1}</button>`,
   ).join("");
+}
+
+/** Marks the empty fields of a form invalid when it is submitted. */
+function validateOnSubmit(form: Element, onValid: () => void = () => {}): void {
+  form.querySelector("[type=submit]")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    const empty = [...form.querySelectorAll("input")].filter(
+      (input) => (input.getAttribute("value") ?? "") === "",
+    );
+    for (const input of empty) input.setAttribute("aria-invalid", "true");
+    if (empty.length === 0) onValid();
+  });
+  form.addEventListener("input", (event) => {
+    const { target } = event;
+    for (const input of form.querySelectorAll("input")) {
+      if (input === target) input.removeAttribute("aria-invalid");
+    }
+  });
+}
+
+function formsOf(interactions: Interaction[]): Interaction[] {
+  return interactions.filter(({ kind }) => kind === "form");
 }
 
 describe("[unit] page_verify tabs", function () {
@@ -102,5 +125,44 @@ describe("[unit] page_verify tabs", function () {
         source: "/api/orders/list",
       },
     ]);
+  });
+});
+
+describe("[unit] page_verify forms", function () {
+  this.timeout(CHECK_TIMEOUT_MS);
+
+  it("checks the form of the dialog a button opens, not the page's own form behind it (fails when the first form in the document is taken for it)", async () => {
+    const { interactions } = await check({
+      content: `<form id="own"><input name="a"><button type="submit">Save</button></form><button id="open">New order</button>`,
+      run(document) {
+        for (const form of all(document, "#own")) validateOnSubmit(form);
+        document.querySelector("#open")?.addEventListener("click", () => {
+          const dialog = document.createElement("div");
+          dialog.setAttribute("role", "dialog");
+          dialog.innerHTML = `<form><input name="ref"><button type="submit">Create</button></form>`;
+          document.body.append(dialog);
+          for (const form of all(document, "[role=dialog] form")) {
+            validateOnSubmit(form);
+          }
+        });
+      },
+    });
+
+    expect(formsOf(interactions).map(({ detail }) => detail)).to.deep.equal([
+      "validation shown on an empty submit",
+      "validation shown on an empty submit",
+    ]);
+  });
+
+  it("leaves out a form in a tab that is not shown (fails when it submits that form through the visible one's button)", async () => {
+    const form = `<form><input name="a"><button type="submit">Save</button></form>`;
+    const { interactions } = await check({
+      content: `<div>${form}</div><div style="display:none">${form}</div>`,
+      run(document) {
+        for (const each of all(document, "form")) validateOnSubmit(each);
+      },
+    });
+
+    expect(formsOf(interactions).map(({ ok }) => ok)).to.deep.equal([true]);
   });
 });
