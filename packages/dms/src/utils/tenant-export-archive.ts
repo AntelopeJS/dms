@@ -91,8 +91,13 @@ class ExportArchiveWriter {
     return this.append({ name, mode: GENERATED_ENTRY_MODE }, () => payload);
   }
 
+  /** The stream may fail while the entries before it are written: its error is thrown at its turn. */
   appendStream(name: string, stream: Readable): Promise<void> {
-    return this.append({ name, mode: GENERATED_ENTRY_MODE }, () => stream);
+    stream.on("error", () => undefined);
+    return this.append({ name, mode: GENERATED_ENTRY_MODE }, () => {
+      if (stream.errored) throw stream.errored;
+      return stream;
+    });
   }
 
   async appendFile(name: string, localPath: string): Promise<void> {

@@ -375,3 +375,30 @@ describe("[unit] utils/tenant-export-archive streams", () => {
     expect(dump.content.length).to.equal(LARGE_CHUNK_COUNT * CHUNK_BYTES);
   });
 });
+
+describe("[unit] utils/tenant-export-archive, from a source of its own", () => {
+  afterEach(unregisterAll);
+
+  it("names a stream that breaks while the one before it is written (fails when its error has no listener and stops the server)", async () => {
+    const waiting = new Readable({ read: () => undefined });
+    register("alpha", async (_tenantId, archive) => {
+      const slow = Readable.from(
+        (async function* () {
+          waiting.destroy(new Error("the source broke"));
+          await delay(SETTLE_MS);
+          yield Buffer.from("slow");
+        })(),
+      );
+      await Promise.all([
+        archive.addStream("slow.txt", slow),
+        archive.addStream("waiting.txt", waiting),
+      ]);
+    });
+
+    const { summary } = await build();
+
+    expect(summary.failures).to.deep.equal([
+      { source: "alpha", error: "the source broke" },
+    ]);
+  });
+});
