@@ -116,9 +116,6 @@ const pendingMethodTitle = computed(() => {
       })
     : "";
 });
-const isUnsaved = computed(() =>
-  attention.value.includes("backup_codes_unsaved"),
-);
 const isLow = computed(() => attention.value.includes("backup_codes_low"));
 
 const backupTone = computed(() =>
@@ -373,7 +370,6 @@ async function confirmRegenerate(code: string): Promise<void> {
 }
 
 async function markSaved(): Promise<void> {
-  if (!isUnsaved.value) return;
   try {
     await $authFetch(`${TWO_FACTOR_URL}/backup-codes-saved`, {
       method: "POST",
