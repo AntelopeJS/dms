@@ -534,10 +534,14 @@ const VISION_MARKUP: readonly (readonly [RegExp, string])[] = [
 
 /** A vision as one line of plain text, its Markdown read and not shown. */
 export function visionText(markdown: string): string {
-  return VISION_MARKUP.reduce(
-    (text, [markup, kept]) => text.replace(markup, kept),
-    markdown,
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  let text = markdown;
+  let marked: string;
+  do {
+    marked = text;
+    text = VISION_MARKUP.reduce(
+      (left, [markup, kept]) => left.replace(markup, kept),
+      marked,
+    );
+  } while (text !== marked);
+  return text.replace(/\s+/g, " ").trim();
 }
