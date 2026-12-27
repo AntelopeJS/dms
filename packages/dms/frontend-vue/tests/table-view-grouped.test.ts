@@ -360,9 +360,9 @@ describe("grouped order", () => {
   });
 });
 
-describe("useGroupedRows", () => {
-  let app: App | undefined;
+let app: App | undefined;
 
+function useGroupedRowsRuntime() {
   beforeEach(() => {
     vi.stubGlobal("computed", computed);
     vi.stubGlobal("ref", ref);
@@ -381,6 +381,10 @@ describe("useGroupedRows", () => {
     app = undefined;
     vi.unstubAllGlobals();
   });
+}
+
+describe("useGroupedRows", () => {
+  useGroupedRowsRuntime();
 
   it("counts the groups listed, with the rows' own filters, and heads them", async () => {
     const asked: unknown[] = [];
@@ -469,5 +473,41 @@ describe("useGroupedRows", () => {
       expect.objectContaining({ title: "dms.table.load_error_title" }),
     );
     expect(grouped?.grouping.value?.countOf?.("open")).toBe(12);
+  });
+});
+
+describe("group counts that answer out of order", () => {
+  useGroupedRowsRuntime();
+
+  it("keeps the counts of the latest search (fails when an older answer lands last)", async () => {
+    const search = ref("a");
+    const answers: Array<(counts: Record<string, number>) => void> = [];
+    let grouped: ReturnType<typeof useGroupedRows> | undefined;
+    app = createApp(
+      defineComponent({
+        setup() {
+          grouped = useGroupedRows({
+            grouped: { groupByField: "status", count: true },
+            isActive: computed(() => true),
+            columns: [tableViewColumn("status", { header: "Status" })],
+            rows: computed(() => [{ _id: "1", status: "open" }]),
+            countQuery: () => ({ search: search.value }),
+            countBatch: () => new Promise((resolve) => answers.push(resolve)),
+          });
+          return () => h("div");
+        },
+      }),
+    );
+    app.mount(document.createElement("div"));
+    await nextTick();
+    search.value = "ab";
+    await nextTick();
+    defined(answers[1])({ open: 3 });
+    await nextTick();
+    defined(answers[0])({ open: 40 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(answers).toHaveLength(2);
+    expect(grouped?.grouping.value?.countOf?.("open")).toBe(3);
   });
 });
