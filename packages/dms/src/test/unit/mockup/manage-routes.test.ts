@@ -38,6 +38,7 @@ const NOTE = {
 };
 
 const namedSchema = z.object({ name: z.string() });
+const digestSchema = z.object({ digest: z.string() });
 const summariesSchema = z.object({
   results: z.array(
     z.object({
@@ -276,5 +277,18 @@ describe("[unit] mockup routes: rename, duplicate and delete of links, broken sp
 
     expect(deleted.status).to.equal(404);
     expect(await readFile(path, "utf8")).to.equal("todo");
+  });
+
+  it("refuses a write over a mockup deleted since the editor read it, and leaves it deleted (fails when the save makes the mockup again)", async () => {
+    const { owner } = served();
+    const { digest } = digestSchema.parse(
+      (await owner.get(`${BASE}/desk/spec`)).data,
+    );
+    await owner.delete(`${BASE}/desk`);
+
+    const late = await owner.put(`${BASE}/desk/spec`, { spec: SPEC, digest });
+
+    expect(late.status).to.equal(404);
+    expect(await namesOf()).to.deep.equal([]);
   });
 });
