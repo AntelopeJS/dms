@@ -63,6 +63,8 @@ import { RESOURCE_FORM_TYPE, resourceForm } from "./resource-form-block";
 export interface ControllerBlock {
   /** The options a spec writes, described for the JSON Schema. */
   options(descriptor: BlockTypeDescriptor): Record<string, BlockOptionSchema>;
+  /** Every key its options take, described or not, when it refuses any other. */
+  optionKeys?: readonly string[];
   compile(node: MockupNode, pointer: string, scope: FixtureScope): MockupNode;
 }
 
@@ -388,6 +390,7 @@ function buildTable(
  * the preview shows as a block that needs a backend.
  */
 const tableView: ControllerBlock = {
+  optionKeys: Object.keys(tableSourceSchema.shape),
   options: (descriptor) => ({
     ...Object.fromEntries(
       Object.entries(descriptor.config).filter(([key]) =>
@@ -409,6 +412,7 @@ const tableView: ControllerBlock = {
       description: "The columns, keyed by row field.",
       values: {
         type: "object",
+        keys: { type: "string", enum: Object.keys(columnSchema.shape) },
         properties: {
           name: { type: "string", optional: true },
           type: {

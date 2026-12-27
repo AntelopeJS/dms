@@ -462,5 +462,14 @@ describe("[unit] mockup $generate fixtures: JSON Schema", () => {
     expect(
       check({ p: { $generate: { fields: { a: { money: [1] } } } } }),
     ).to.equal(false);
+    expect(
+      check({ p: { $generate: { fields: { a: { money: [1.5, 2] } } } } }),
+    ).to.equal(false);
+    expect(
+      check({ p: { $generate: { fields: { a: { number: [1.5, 2] } } } } }),
+    ).to.equal(true);
+    expect(check({ p: { $generate: { fields: { "": "id" } } } })).to.equal(
+      false,
+    );
   });
 });

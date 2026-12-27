@@ -746,9 +746,6 @@
           }
         },
         {
-          "required": [
-            "tree"
-          ],
           "properties": {
             "custom": {
               "const": false
@@ -1279,6 +1276,9 @@
             "fields": {
               "type": "object",
               "minProperties": 1,
+              "propertyNames": {
+                "minLength": 1
+              },
               "description": "The value of each row field, by its kind.",
               "additionalProperties": {
                 "anyOf": [
@@ -1331,10 +1331,10 @@
                         "type": "array",
                         "prefixItems": [
                           {
-                            "type": "number"
+                            "type": "integer"
                           },
                           {
-                            "type": "number"
+                            "type": "integer"
                           }
                         ],
                         "minItems": 2,
@@ -1388,9 +1388,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ActivityFeed"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -2106,9 +2110,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Banner"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -2633,9 +2641,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Calendar"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -4626,9 +4638,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Card"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -4744,9 +4760,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartArea"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -5165,9 +5185,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartBar"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -5599,9 +5623,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartCandlestick"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -6010,11 +6038,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartCard"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -6144,9 +6177,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartColumn"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -6570,9 +6607,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartDonut"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -6733,9 +6774,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartHeatmap"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -7027,9 +7072,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartLine"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -7444,9 +7493,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartMixed"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -7885,9 +7938,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartPie"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -8036,9 +8093,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartRadar"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -8445,9 +8506,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartRadialBar"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -8604,9 +8669,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartRangeArea"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -9021,9 +9090,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ChartScatter"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -9434,9 +9507,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "CodeBlock"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -9703,11 +9780,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Composition"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "oneOf": [
@@ -9798,11 +9880,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "EmptyState"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -9966,9 +10053,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "FieldRow"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -10025,9 +10116,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Form"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -10475,9 +10570,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Grid"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -10519,9 +10618,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "GridRow"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -10550,11 +10653,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Guard"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -10772,9 +10880,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "HStack"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -10844,9 +10956,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "KeyValueList"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -11139,11 +11255,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "KpiCard"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -11311,9 +11432,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "LiveToggle"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -11377,11 +11502,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Matrix"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -11634,9 +11764,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Meter"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -12257,9 +12391,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "NavCardGrid"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -12616,9 +12754,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "PageToolbar"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -12667,9 +12809,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "PeriodSelector"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -12872,9 +13018,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Placeholder"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -12918,9 +13068,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "ResourceForm"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -13368,9 +13522,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Section"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -13419,9 +13577,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Spacer"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -13466,9 +13628,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "StatGroup"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -13744,11 +13910,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "Tab"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -13975,11 +14146,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "TableView"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -14904,7 +15080,23 @@
                     },
                     "required": [
                       "type"
-                    ]
+                    ],
+                    "propertyNames": {
+                      "enum": [
+                        "name",
+                        "description",
+                        "type",
+                        "order",
+                        "isVisible",
+                        "filterable",
+                        "cellWrap",
+                        "size",
+                        "sortable",
+                        "display",
+                        "group",
+                        "typeOptions"
+                      ]
+                    }
                   },
                   "description": "The columns, keyed by row field."
                 },
@@ -15382,7 +15574,53 @@
               "required": [
                 "fetchUrl",
                 "columns"
-              ]
+              ],
+              "propertyNames": {
+                "enum": [
+                  "caption",
+                  "layout",
+                  "density",
+                  "maxHeight",
+                  "rowClick",
+                  "pageSize",
+                  "searchPlaceholder",
+                  "searchShortcut",
+                  "labelKey",
+                  "customButtons",
+                  "displays",
+                  "defaultDisplay",
+                  "mobileDisplay",
+                  "card",
+                  "expandable",
+                  "tabs",
+                  "quickFilters",
+                  "defaultSort",
+                  "pinnedRows",
+                  "realtimeTopic",
+                  "liveHold",
+                  "queryParamFilters",
+                  "routeParamFilters",
+                  "rowIdKey",
+                  "rowActions",
+                  "footer",
+                  "inlineEdit",
+                  "archiveMode",
+                  "archivedCountLabel",
+                  "fetchUrl",
+                  "fetchRowUrl",
+                  "periodScope",
+                  "capabilities",
+                  "formContainer",
+                  "columns",
+                  "columnGroups",
+                  "pagination",
+                  "emptyStates",
+                  "kanban",
+                  "grouped",
+                  "views",
+                  "tabsFrom"
+                ]
+              }
             },
             "children": {
               "type": "array",
@@ -15407,11 +15645,16 @@
         {
           "type": "object",
           "required": [
-            "type"
+            "type",
+            "options"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "TopListCard"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -15790,9 +16033,13 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "properties": {
             "type": {
               "const": "VStack"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -15858,10 +16105,14 @@
             "type",
             "options"
           ],
+          "additionalProperties": false,
           "description": "Static HTML and CSS of a part the DMS has no block for.",
           "properties": {
             "type": {
               "const": "sketch"
+            },
+            "componentName": {
+              "type": "string"
             },
             "options": {
               "type": "object",
@@ -15951,11 +16202,7 @@
           "required": [
             "componentName"
           ],
-          "not": {
-            "required": [
-              "type"
-            ]
-          },
+          "additionalProperties": false,
           "description": "A block named by the component it emits, e.g. dms-kpi-card.",
           "properties": {
             "componentName": {

@@ -61,7 +61,10 @@ const OPTION_TYPES: Record<BlockOptionSchema["type"], Describe> = {
   number: () => ({ type: "number" }),
   boolean: () => ({ type: "boolean" }),
   unknown: () => ({}),
-  object: (option) => objectSchema(option.properties ?? {}),
+  object: (option) => ({
+    ...objectSchema(option.properties ?? {}),
+    ...keyNames(option),
+  }),
   array: (option) => ({
     type: "array",
     ...(option.items && { items: describeOption(option.items) }),
@@ -74,11 +77,16 @@ const OPTION_TYPES: Record<BlockOptionSchema["type"], Describe> = {
     ...(option.values && {
       additionalProperties: describeOption(option.values),
     }),
-    ...(option.keys?.enum && { propertyNames: { enum: option.keys.enum } }),
+    ...keyNames(option),
   }),
   union: (option): JsonObject =>
     option.oneOf?.length ? { anyOf: option.oneOf.map(describeOption) } : {},
 };
+
+/** The keys an option's object may hold, when it names them all. */
+function keyNames({ keys }: BlockOptionSchema): JsonObject {
+  return keys?.enum ? { propertyNames: { enum: keys.enum } } : {};
+}
 
 function annotations(option: BlockOptionSchema): JsonObject {
   const value: JsonObject = {};
@@ -125,6 +133,11 @@ function objectSchema(
   };
 }
 
+/** Whether `options` refuses an empty object, so a node must write some. */
+function needsOptions(options: JsonObject): boolean {
+  return options.required !== undefined || options.oneOf !== undefined;
+}
+
 const NODE_PLACEMENT: JsonObject = {
   id: { type: "string", description: "The child's id under its parent." },
   slot: { type: "string", description: "The parent's slot it renders in." },
@@ -134,9 +147,11 @@ const NODE_PLACEMENT: JsonObject = {
 function blockNode(type: string, options: JsonObject): JsonObject {
   return {
     type: "object",
-    required: ["type"],
+    required: ["type", ...(needsOptions(options) ? ["options"] : [])],
+    additionalProperties: false,
     properties: {
       type: { const: type },
+      componentName: { type: "string" },
       options,
       children: { type: "array", items: NODE_REF },
       ...NODE_PLACEMENT,
@@ -148,7 +163,14 @@ function blockNode(type: string, options: JsonObject): JsonObject {
 function blockOptions(descriptor: BlockTypeDescriptor): JsonObject | undefined {
   if (descriptor.type === COMPOSITION_TYPE) return COMPOSITION_OPTIONS;
   const block = CONTROLLER_BLOCKS.get(descriptor.type);
-  if (block) return objectSchema(block.options(descriptor));
+  if (block) {
+    return {
+      ...objectSchema(block.options(descriptor)),
+      ...(block.optionKeys && {
+        propertyNames: { enum: [...block.optionKeys] },
+      }),
+    };
+  }
   return descriptor.controllerArg
     ? undefined
     : objectSchema(previewOptionsOf(descriptor));
@@ -157,9 +179,11 @@ function blockOptions(descriptor: BlockTypeDescriptor): JsonObject | undefined {
 const SKETCH_NODE: JsonObject = {
   type: "object",
   required: ["type", "options"],
+  additionalProperties: false,
   description: "Static HTML and CSS of a part the DMS has no block for.",
   properties: {
     type: { const: SKETCH_TYPE },
+    componentName: { type: "string" },
     options: {
       type: "object",
       required: ["html"],
@@ -192,7 +216,7 @@ const SKETCH_NODE: JsonObject = {
 const COMPONENT_NODE: JsonObject = {
   type: "object",
   required: ["componentName"],
-  not: { required: ["type"] },
+  additionalProperties: false,
   description: "A block named by the component it emits, e.g. dms-kpi-card.",
   properties: {
     componentName: { type: "string" },
