@@ -141,6 +141,8 @@ const { localizedSchema, errorNames, clearServerErrors } =
   formComponentValidation({
     validationSchema,
     allFields,
+    disabledFields,
+    hiddenFields,
     state,
     isFieldRequired,
     processApiMessage,

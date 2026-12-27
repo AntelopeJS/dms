@@ -365,7 +365,8 @@ export function buildValidationSchema(
   const fieldSchemas: Record<string, z.ZodTypeAny> = {};
   for (const [key, fieldSchema] of Object.entries(baseSchema.shape)) {
     const isInactive = disabled?.has(key) || hidden?.has(key);
-    if (isInactive) fieldSchemas[key] = fieldSchema.optional().nullable();
+    if (isInactive)
+      fieldSchemas[key] = z.union([fieldSchema.optional().nullable(), z.any()]);
     else if (required?.has(key))
       fieldSchemas[key] = makeFieldSchemaRequired(fieldSchema);
     else fieldSchemas[key] = fieldSchema;
