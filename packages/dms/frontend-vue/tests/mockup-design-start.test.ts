@@ -113,6 +113,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a role given to two rows of an import", () => {
+  beforeEach(() => mount());
+
+  it("sends a role to the row it was picked for last, the row the import proposed it for included (fails when the role stays with the row picked before)", async () => {
+    await pickFromInspector("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+    await openUnplaced();
+
+    await choose("--chart-1", "role:primary");
+    await choose("--primary", "role:primary");
+    expect(runtime.design.imports.at(-1)?.mapping).toEqual([
+      { row: "--chart-1", choice: "role:primary" },
+      { row: "--primary", choice: "role:primary" },
+    ]);
+
+    await choose("--chart-1", "role:primary");
+    expect(runtime.design.imports.at(-1)?.mapping.at(-1)).toEqual({
+      row: "--chart-1",
+      choice: "role:primary",
+    });
+  });
+});
+
 describe("an import from the design system inspector", () => {
   beforeEach(() => mount());
 
