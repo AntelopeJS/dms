@@ -165,3 +165,9 @@ it("says why its rows are missing when the server refuses them", async () => {
     }),
   );
 });
+
+it("reads as its label and its pick, with no name of its own over them", async () => {
+  await mountCascader("milk");
+  await vi.waitFor(() => expect(trigger().textContent).toContain("Milk"));
+  expect(trigger().hasAttribute("aria-label")).toBe(false);
+});

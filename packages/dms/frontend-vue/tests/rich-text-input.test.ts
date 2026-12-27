@@ -3,6 +3,7 @@ import { afterEach, expect, it } from "vitest";
 import { type App, type VNodeChild, createApp, h, nextTick, ref } from "vue";
 import Button from "@nuxt/ui/components/Button.vue";
 import Input from "@nuxt/ui/components/Input.vue";
+import FieldRow from "../layers/dms-ui/app/components/field-row/FieldRow.vue";
 import RichText from "../layers/dms-ui/app/components/form/components/RichText.vue";
 import { host, t } from "./helpers/form-runtime";
 import { defined } from "./helpers/defined";
@@ -70,4 +71,14 @@ it("inserts the link on Enter without submitting the form around it", async () =
   await nextTick();
   expect(value.value).toContain('href="https://example.com"');
   expect(enter.defaultPrevented).toBe(true);
+});
+
+it("is named by the label of its row, which names native controls alone", async () => {
+  await mountEditor((editor) =>
+    h(FieldRow, { label: "Biography", labelFor: "bio" }, () => editor),
+  );
+  const labelledBy = defined(editable().getAttribute("aria-labelledby"));
+  expect(document.getElementById(labelledBy)?.textContent).toContain(
+    "Biography",
+  );
 });

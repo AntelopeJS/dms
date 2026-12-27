@@ -396,7 +396,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
           FIELD_TRIGGER_CLASS,
           invalid && FIELD_TRIGGER_INVALID_CLASS,
         ]"
-        :aria-label="placeholderLabel"
+        :aria-description="t('dms.a11y.show_options')"
         v-bind="ariaAttrs"
       >
         <span
