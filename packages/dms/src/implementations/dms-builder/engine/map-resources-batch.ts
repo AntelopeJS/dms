@@ -29,7 +29,31 @@ import { mappedRecordsOf } from "./resource-index";
 import { humanized } from "./name-words";
 import { pathPart } from "./mapped-names";
 import { moduleMismatch } from "./modules";
+import { listResourceRecords, relationOf } from "./resource-index";
 import { findCategoryRecord } from "./source-index";
+
+/** Refuses a relation whose folder and route are another's, as `order_items` and `Order-Items` share. */
+function refuseSharedRef(
+  relation: string,
+  ref: string,
+  targets: Map<string, BatchTarget>,
+): void {
+  const other = [
+    ...[...targets.values()].map((target) => ({
+      ref: target.ref,
+      relation: target.resource.relation,
+    })),
+    ...listResourceRecords().map((record) => ({
+      ref: record.ref,
+      relation: relationOf(record),
+    })),
+  ].find((taken) => taken.ref === ref && taken.relation !== relation);
+  if (other) {
+    refuse(
+      `its folder and route are those of ${other.relation}, whose name differs only in case or punctuation, so one of the two can be mapped`,
+    );
+  }
+}
 
 function targetsOf(
   input: MapResourcesInput,
@@ -46,11 +70,14 @@ function targetsOf(
   for (const resource of input.resources) {
     let description: RelationDescription;
     let names: ResourceNames;
+    let ref: string;
     try {
       description = describedAs(descriptions, resource.relation);
       const className =
         resource.className ?? recorded.get(resource.relation)?.className;
       names = namesFor(input, { ...resource, className }, description);
+      ref = names.route.replace(/^\/api\//, "");
+      refuseSharedRef(resource.relation, ref, targets);
     } catch (error) {
       if (error instanceof MappingRefusal) {
         refused.set(resource.relation, error.message);
@@ -79,7 +106,7 @@ function targetsOf(
       resource: { ...resource, tableView, label },
       description,
       names,
-      ref: names.route.replace(/^\/api\//, ""),
+      ref,
     });
   }
   return targets;

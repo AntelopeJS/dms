@@ -291,7 +291,8 @@ export interface MapResourcesPreview {
  *
  * A relation with a refused choice is left out with a `relation_skipped` warning, and the others
  * are written. The call fails when every relation is refused, when one is listed twice, and when
- * two share a class name.
+ * two share a class name. A relation whose name differs from a mapped one's only in case or
+ * punctuation is refused: both would take the same folder and route.
  *
  * The pages go in the category `pages.<connection>`, which the call creates when it is missing.
  * The module's `package.json` records the connection and the `excluded` relations. The write routes
