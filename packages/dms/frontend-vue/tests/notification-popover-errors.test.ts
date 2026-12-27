@@ -282,6 +282,22 @@ it("marks a notification read when it is clicked", async () => {
   );
 });
 
+it.each(["Enter", " "])(
+  "opens a notification from the keyboard, with the key %j",
+  async (key) => {
+    notifications.notifications.value = [UNREAD_NOTIFICATION];
+    await mountPopover();
+    await openPopover();
+    const card = defined(host.querySelector<HTMLElement>("[data-card]"));
+    expect(card.tabIndex).toBe(0);
+    expect(card.getAttribute("role")).toBe("button");
+    card.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    await vi.waitFor(() =>
+      expect(notifications.markAsRead).toHaveBeenCalledExactlyOnceWith("n1"),
+    );
+  },
+);
+
 it("shows a notification's exact date and time when its time is hovered", async () => {
   notifications.notifications.value = [UNREAD_NOTIFICATION];
   await mountPopover();
