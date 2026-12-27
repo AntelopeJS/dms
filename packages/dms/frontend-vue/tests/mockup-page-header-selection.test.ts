@@ -11,6 +11,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
@@ -41,6 +42,7 @@ const BLOCKS = [
   { path: "block-0", rect: { x: 0, y: 200, width: 400, height: 100 } },
 ];
 
+let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
 const find = (selector: string) =>
@@ -75,7 +77,7 @@ async function type(selector: string, value: string): Promise<void> {
 }
 
 beforeEach(async () => {
-  stubMockupRuntime({ spec: spec() });
+  runtime = stubMockupRuntime({ spec: spec() });
   viewer = await mountViewer();
   await viewer.publish("state", STATE);
   await viewer.say({ type: "ready" });
@@ -124,6 +126,16 @@ describe("selecting the page header of a mockup page", () => {
 
     expect(headerOutlined()).toBe(true);
     expect(find("[data-dms-mockup-page-inspector]")).not.toBeNull();
+  });
+
+  it("keeps the page on the row it shows while its title is typed (fails when the edit opens the page again, on its sample row)", async () => {
+    runtime.route.query = { page: "orders", record: "o-7" };
+    await flush();
+    await viewer.say({ type: "select-header" });
+    await type("[data-dms-mockup-page-title]", "Purchases");
+
+    expect(runtime.route.query).toEqual({ page: "orders", record: "o-7" });
+    expect(runtime.pushes).toEqual([]);
   });
 
   it("is cleared by a click on the empty page, by a click on the canvas around it and by Escape, in the page or in a field of the inspector", async () => {
