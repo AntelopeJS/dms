@@ -34,16 +34,17 @@ import {
   COMPARISON_PARAMETERS,
   isPerTenantSchema,
   outputForTemplate,
+  periodParameters,
   RESPONSE_KEYS,
   type ScalarAnswer,
   seriesNaming,
   type SeriesNaming,
 } from "./query-emit";
 import { executePlan, type PlanStream } from "./query-plan-execute";
-import { allPlanFilters, type QueryPlan } from "./query-plan";
+import { emitPlan } from "./query-plan";
 import {
   getQueryTemplate,
-  isParamBinding,
+  type MethodParam,
   templateParamIssues,
 } from "./query-template";
 import { findResourceRecord, type ResourceRecord } from "./resource-index";
@@ -212,46 +213,22 @@ function arrange(
 }
 
 /**
- * The names the plan binds a date field to, once each: the period a comparison
- * shifts. A ratio binding the same pair on both sides has one pair.
- */
-function periodBounds(
-  plan: QueryPlan,
-  fields: ResourceFieldStructure[],
-): string[] {
-  const dates = new Set(
-    fields
-      .filter((field) => field.dataType?.$dataType === "date")
-      .map((field) => field.name),
-  );
-  return [
-    ...new Set(
-      allPlanFilters(plan).flatMap((filter) =>
-        dates.has(filter.field) && isParamBinding(filter.value)
-          ? [filter.value.$param.name]
-          : [],
-      ),
-    ),
-  ];
-}
-
-/**
  * The arguments the route hands the calculation for the preceding period: the
  * comparison's bounds, in the place of the two date bounds the query binds — the
  * same substitution the emitted route makes. None when the caller sent no
  * comparison bounds.
  */
 function precedingArguments(
-  bounds: string[],
+  bounds: MethodParam[],
   args: ConfigObject,
 ): ConfigObject | undefined {
   const preceding: ConfigObject = { ...args };
-  for (const [at, name] of bounds.entries()) {
+  for (const [at, { routeName }] of bounds.entries()) {
     const value = args[COMPARISON_PARAMETERS[at]];
     if (value === undefined) {
       return undefined;
     }
-    preceding[name] = value;
+    preceding[routeName] = value;
   }
   return preceding;
 }
@@ -289,10 +266,11 @@ export async function runPlanPreview(
     const plan = template.plan(params, fields);
     const args = request.args ?? {};
     const rows = await executePlan(table, plan, fields, args).run();
-    const bounds = periodBounds(plan, fields);
-    const applies =
-      query.compare === true && bounds.length === COMPARISON_PARAMETERS.length;
-    const preceding = applies ? precedingArguments(bounds, args) : undefined;
+    const bounds = query.compare
+      ? periodParameters(emitPlan(plan, fields).parameters)
+      : undefined;
+    const applies = bounds !== undefined;
+    const preceding = bounds ? precedingArguments(bounds, args) : undefined;
     const previous = preceding
       ? readRows(await executePlan(table, plan, fields, preceding).run())
       : undefined;

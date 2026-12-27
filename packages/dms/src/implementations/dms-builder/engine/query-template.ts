@@ -30,6 +30,9 @@ export type QueryParams = NonNullable<AddQueryInput["params"]>;
 /** A template's parameters as read back from a model method, with `where` typed. */
 export type ParsedParams = QueryParams & ParsedWhere;
 
+/** The end of a period a date value sets. */
+export type PeriodBound = "from" | "to";
+
 /** A parameter the compiled chain needs, supplied by the route. */
 export interface MethodParam {
   /** The model method's parameter name — template-derived, e.g. `minPrice`. */
@@ -40,6 +43,8 @@ export interface MethodParam {
   type: string;
   /** Where the route reads it from. */
   in: "query" | "param";
+  /** The end of a period a `Date` sets, when every filter reading it orders by it the same way. */
+  bound?: PeriodBound;
 }
 
 export interface CompiledChain {

@@ -26,6 +26,7 @@ import {
   fallbackTypeWarning,
   isParamBinding,
   type MethodParam,
+  type PeriodBound,
   unvalidatedParam,
 } from "./query-template";
 import { isString } from "./scalar-guards";
@@ -113,13 +114,6 @@ export type QueryPlan = MeasurePlan | RatioPlan;
 
 export function isRatioPlan(plan: QueryPlan): plan is RatioPlan {
   return plan.kind === "ratio";
-}
-
-/** The filters of every calculation a plan makes, in the order they are written. */
-export function allPlanFilters(plan: QueryPlan): PlanFilter[] {
-  return isRatioPlan(plan)
-    ? [...plan.numerator.filters, ...plan.denominator.filters]
-    : plan.filters;
 }
 
 /** The helper a ratio's body wraps its two sides in, and where the model imports it from. */
@@ -216,6 +210,17 @@ interface ParamArgument {
   taken: Set<string>;
 }
 
+/** The end of a period a value of type `ts` sets when a field is compared with it by `op`. */
+function periodBound(ts: string, op: FilterOp): PeriodBound | undefined {
+  if (ts !== "Date") {
+    return undefined;
+  }
+  if (op === "ge" || op === "gt") {
+    return "from";
+  }
+  return op === "le" || op === "lt" ? "to" : undefined;
+}
+
 /**
  * Binds the parameter, or reuses the binding a previous filter already made for
  * this public name — `checkParamConflicts` has established they agree. The model
@@ -231,12 +236,18 @@ function paramArgument({
   taken,
 }: ParamArgument): string {
   const routeName = value.$param.name;
+  const bound = periodBound(ts, op);
   let param = parameters.get(routeName);
   if (!param) {
     const name = deriveName(field, op, taken);
     taken.add(name);
     param = { name, routeName, type: ts, in: value.$param.in ?? "query" };
+    if (bound) {
+      param.bound = bound;
+    }
     parameters.set(routeName, param);
+  } else if (param.bound !== bound) {
+    delete param.bound;
   }
   return param.name;
 }

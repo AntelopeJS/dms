@@ -55,7 +55,8 @@ export type FilterOp = "eq" | "ne" | "gt" | "ge" | "lt" | "le";
  *
  * Two filters may bind one name only when they agree on its type and on `in`. In
  * a query that binds exactly two date values from the query string, a request may
- * leave either out, which leaves that end of the period open.
+ * leave out one that `gt`, `ge`, `lt` or `le` compares with, which leaves that end
+ * of the period open.
  */
 export type QueryParamBinding = {
   $param: {
@@ -188,7 +189,8 @@ export interface AddQueryInput {
    * variation. Only meaningful when the query binds a period, and for a scalar
    * or a series alike.
    *
-   * It applies when the query binds exactly two date values. The route reads the
+   * It applies when the query binds exactly two date values: the start of a
+   * period, with `gt` or `ge`, and its end, with `lt` or `le`. The route reads the
    * preceding period from `compareFrom` and `compareTo`, and a request without
    * both gets no comparison.
    */
