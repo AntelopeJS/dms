@@ -45,6 +45,7 @@ import { emitPlan } from "./query-plan";
 import {
   getQueryTemplate,
   type MethodParam,
+  type QueryTemplate,
   templateParamIssues,
 } from "./query-template";
 import { findResourceRecord, type ResourceRecord } from "./resource-index";
@@ -238,6 +239,18 @@ function preview(data: QueryPreview): OpResult<QueryPreview> {
   return { ok: true, data, changes: [] };
 }
 
+/** The refusal of parameters the template cannot plan, the ones `AddQuery` refuses. */
+function paramRefusal(
+  template: QueryTemplate,
+  query: PreviewRequest["query"],
+  fields: ResourceFieldStructure[],
+): OpResult<never> | undefined {
+  const issues = templateParamIssues(template, query.params ?? {}, fields);
+  return issues.length > 0
+    ? { ok: false, error: { code: "invalid_config", issues } }
+    : undefined;
+}
+
 /**
  * Run a query against a table already opened.
  *
@@ -257,11 +270,11 @@ export async function runPlanPreview(
       `unknown query template "${query.template}"; call ListQueryTemplates for valid ids`,
     );
   }
-  const params = query.params ?? {};
-  const issues = templateParamIssues(template, params, fields);
-  if (issues.length > 0) {
-    return { ok: false, error: { code: "invalid_config", issues } };
+  const refused = paramRefusal(template, query, fields);
+  if (refused) {
+    return refused;
   }
+  const params = query.params ?? {};
   try {
     const plan = template.plan(params, fields);
     const args = request.args ?? {};
@@ -358,6 +371,15 @@ export async function runQueryPreview(
   if (!structure.ok) {
     return structure;
   }
+  const { fields } = structure.data;
+  if (isPerTenantSchema(record.schema) && !request.tenant) {
+    return (
+      paramRefusal(template, query, fields) ??
+      invalidConfig<QueryPreview>(
+        `each tenant has its own rows of "${record.ref}" and this preview names no tenant, so it has no rows to read; the query can still be written, and its route reads the tenant of each request`,
+      )
+    );
+  }
   const table = openTable(
     record,
     previewInstance(record.schema, request.tenant),
@@ -367,5 +389,5 @@ export async function runQueryPreview(
       `schema "${record.schema}" is not registered, so there is no table to read`,
     );
   }
-  return runPlanPreview(table, request, structure.data.fields);
+  return runPlanPreview(table, request, fields);
 }
