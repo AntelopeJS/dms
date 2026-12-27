@@ -58,3 +58,41 @@ describe("migrating a theme layer: a logo over one the design holds; a patch tha
     );
   });
 });
+
+describe("migrating a theme layer with a logo change in the same update; an update that looks for the migrated files on disk alone refuses it", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => createDesignFixture());
+  afterEach(() => destroyDesignFixture());
+
+  it("applies an alt and an upload for another slot over the migrated logo", async () => {
+    await migrate("", LAYER_LOGO, {
+      theme: { brand: { logo: { alt: "Shop" } } },
+      uploads: [upload("favicon", "light", PNG_LOGO, "image/png")],
+    });
+    const light = named("default", "light", LAYER_PNG);
+    const favicon = named("favicon", "light", PNG_LOGO);
+    expect(designFileNames("brand")).to.deep.equal([light, favicon]);
+    expect(readDesignJson("theme.json")).to.deep.equal({
+      brand: {
+        logo: {
+          alt: "Shop",
+          default: { light: `brand/${light}` },
+          favicon: { light: `brand/${favicon}` },
+        },
+      },
+    });
+  });
+
+  it("writes the upload alone for the slot both set, and keeps its file when the design held the same bytes", async () => {
+    await putLogos(["light", PNG_LOGO]);
+    await migrate("", LAYER_LOGO, {
+      uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+    });
+    const light = named("default", "light", PNG_LOGO);
+    expect(designFileNames("brand")).to.deep.equal([light]);
+    expect(readDesignJson("theme.json")).to.deep.equal({
+      brand: { logo: { default: { light: `brand/${light}` } } },
+    });
+  });
+});
