@@ -116,10 +116,11 @@ export function TableView<T extends ControllerClass>(
       );
     }
 
-    options.rowActions = applyArchiveModeDefaultRules(
+    const rowActions = applyArchiveModeDefaultRules(
       options.rowActions,
       meta.archiveField,
     );
+    options = { ...options, rowActions };
   }
 
   validateTableViewOptions(controller.name, meta, options);
