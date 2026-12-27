@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The playground's own table display (`TaskCardsDisplay`): what it draws
- * while the list is read.
+ * while the list is read, and opening a card from the keyboard.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,7 @@ import "./helpers/table-runtime";
 import { computed, createApp, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UButton } from "./helpers/mockup-ui-stubs";
+import { defined } from "./helpers/defined";
 
 const ROW = { _id: "task-1", name: "Site survey" };
 const EMPTY_STATE = "output";
@@ -89,5 +90,24 @@ describe("TaskCardsDisplay", () => {
     const first = await mountCards({ loading: true, firstPageLoading: true });
     expect(first.querySelector(EMPTY_STATE)).toBeNull();
     expect(first.querySelector(SKELETON)).not.toBeNull();
+  });
+
+  it("opens the focused card with Enter, and not from a button inside it (fails when a card only takes clicks, or takes every Enter)", async () => {
+    const host = await mountCards({ items: [ROW] });
+    const card = defined(host.querySelector("article"));
+    const enter = () =>
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
+    expect(card.tabIndex).toBe(0);
+
+    defined(card.querySelector("button")).dispatchEvent(enter());
+    expect(edit).not.toHaveBeenCalled();
+
+    card.dispatchEvent(enter());
+    expect(edit).toHaveBeenCalledExactlyOnceWith(ROW);
+  });
+
+  it("is no tab stop for a reader who cannot edit (fails when every card is focusable)", async () => {
+    const host = await mountCards({ items: [ROW], canEdit: false });
+    expect(defined(host.querySelector("article")).tabIndex).toBe(-1);
   });
 });

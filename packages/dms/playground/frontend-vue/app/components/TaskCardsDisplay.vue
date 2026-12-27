@@ -157,14 +157,16 @@ const openItem = (item: DisplayRow) => {
       <article
         v-for="item in context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 @container relative rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs transition-colors"
+        class="group border-default hover:border-primary/35 @container relative rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
         :class="{
           'border-primary ring-primary ring': context.selection.isSelected(
             rowId(item),
           ),
           'cursor-pointer': context.actions.canEdit,
         }"
+        :tabindex="context.actions.canEdit ? 0 : undefined"
         @click="openItem(item)"
+        @keydown.enter.self="openItem(item)"
       >
         <header class="flex items-center gap-2.5">
           <span
