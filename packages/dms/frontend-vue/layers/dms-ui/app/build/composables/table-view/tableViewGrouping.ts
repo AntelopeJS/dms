@@ -22,6 +22,7 @@ export function useTableViewReorder<T extends Data>(
     | "displayOptions"
     | "sortRecovery"
     | "arrival"
+    | "footer"
     | "props"
   >,
 ) {
@@ -43,6 +44,7 @@ export function useTableViewReorder<T extends Data>(
     rowIdKey: props.rowIdKey ?? ROW_ID_DEFAULT_KEY,
     location,
     api: $authFetch,
+    listQuery: () => scope.footer.baseQuery.value,
     canEdit: computed(() => isActionEnabled(tableProps.value.rowActions?.edit)),
     isNarrowed: computed(
       () =>

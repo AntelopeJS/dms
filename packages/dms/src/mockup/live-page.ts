@@ -31,7 +31,7 @@ import { jsonObjectSchema, parseMockupName, specSchema } from "./model";
 import { mockupViewerUrl } from "./page-links";
 import { menuOrder, placePage, withCategory } from "./page-placement";
 import { sectionCategory } from "./live-page-section";
-import { queued } from "./queue";
+import { queued } from "../utils";
 import {
   projectDefinitions,
   readSpecSource,
