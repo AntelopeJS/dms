@@ -155,7 +155,7 @@ function readTyped(token: FoundToken, name: string): Reading {
       const families = isString(value)
         ? parseFamilies(value)
         : isJsonList(value)
-          ? value.filter(isString)
+          ? value.filter(isString).filter((family) => family.trim() !== "")
           : undefined;
       if (families === undefined || families.length === 0)
         return { kind: "invalid", reason: "a font family that is not text" };

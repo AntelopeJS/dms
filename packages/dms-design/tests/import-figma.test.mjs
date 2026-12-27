@@ -252,3 +252,29 @@ await test("a file that is not JSON is refused with a DesignError naming it; an 
   );
   assert.equal(issues[0]?.file, "Light.tokens.json");
 });
+
+await test("a blank name in a list of font families is left out of the stack, and a list of blanks is no family; an importer that keeps the blank has the whole import refused and fails it", () => {
+  /** @param {string[]} families */
+  const importFamilies = (families) =>
+    importFigma([
+      {
+        name: "Light.tokens.json",
+        text: JSON.stringify({
+          $extensions: { "com.figma.modeName": "Light" },
+          font: { body: { $type: "fontFamily", $value: families } },
+        }),
+      },
+    ]);
+  assert.equal(
+    cssAt(
+      applyImport(importFamilies(["Inter", " "])),
+      "light",
+      "normal",
+      "font.sans",
+    ),
+    '"Inter", sans-serif',
+  );
+  const blank = importFamilies([""]);
+  assert.deepEqual(blank.rows, []);
+  assert.equal(blank.leftovers[0]?.kind, "invalid");
+});
