@@ -13,7 +13,7 @@ import {
   parseStylesheet,
   type SourceRange,
 } from "./design-migration-css";
-import { isJsonObject } from "./design-layout";
+import { isJsonObject, TOKEN_FILES } from "./design-layout";
 import {
   fontFilesOf,
   type HostedFace,
@@ -214,8 +214,8 @@ function hasRoomFor(tree: DesignJsonObject, path: string): boolean {
   return !Object.hasOwn(node, last) || isToken(node[last]);
 }
 
-function setToken(tree: DesignJsonObject, token: PlacedToken): void {
-  const names = token.path.split(".");
+function setNode(tree: DesignJsonObject, path: string, node: DesignJson): void {
+  const names = path.split(".");
   const last = names.pop() ?? "";
   let group = tree;
   for (const name of names) {
@@ -224,7 +224,28 @@ function setToken(tree: DesignJsonObject, token: PlacedToken): void {
     group[name] = child;
     group = child;
   }
-  group[last] = { $type: token.type, $value: token.value };
+  group[last] = node;
+}
+
+/** The mode files a value in the base file must clear: a token the design holds there would win over it. */
+function clearedFiles(tokens: readonly PlacedToken[]): DesignTokenFile[] {
+  const files = tokens.map((token) => token.file);
+  return files.includes("base")
+    ? TOKEN_FILES.filter((file) => !files.includes(file))
+    : [];
+}
+
+/** Sets the tokens of one variable in the patch of each file. */
+function placeTokens(
+  patches: Readonly<Record<DesignTokenFile, DesignJsonObject>>,
+  tokens: readonly PlacedToken[],
+): void {
+  for (const { file, path, type, value } of tokens) {
+    setNode(patches[file], path, { $type: type, $value: value });
+    for (const cleared of clearedFiles(tokens)) {
+      setNode(patches[cleared], path, null);
+    }
+  }
 }
 
 interface Decisions {
@@ -348,7 +369,7 @@ export function migrateStylesheets(
       });
     }
     if (outcome.kind === "moved") {
-      for (const token of outcome.tokens) setToken(tokens[token.file], token);
+      placeTokens(tokens, outcome.tokens);
     }
   }
   const faces = movedFaces(reading, outcomes, fonts);
