@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { BuildPreviews } from "../../../composables/block-preview/useBuildPreviews";
 import { useMockupBuildText } from "../../../composables/block-preview/useMockupBuildText";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
+import { specPagesOf } from "../../../utils/mockupBuildPlan";
 import { moduleOfPage } from "../../../utils/mockupModuleNavigation";
 import MockupBuildFigure from "./MockupBuildFigure.vue";
 import MockupBuildHeading from "./MockupBuildHeading.vue";
@@ -28,7 +29,11 @@ const entryPages = computed(() => {
   const entry = picked.value;
   if (entry?.kind === "model") {
     const ids = new Set(entry.model.pages);
-    return pages.value.filter(({ id }) => ids.has(id));
+    return pages.value.filter((page) =>
+      specPagesOf(page, props.workbench.editor.spec.value).some((id) =>
+        ids.has(id),
+      ),
+    );
   }
   return entry?.kind === "module"
     ? pages.value.filter((page) => moduleOfPage(page) === entry.id)

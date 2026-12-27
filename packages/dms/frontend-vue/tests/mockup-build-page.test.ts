@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
+import { defined } from "./helpers/defined";
 import { BUILD_STATE, buildPage } from "./helpers/mockup-build-page";
 
 const page = buildPage();
@@ -21,6 +22,42 @@ describe("the entry picked in the build page's list", () => {
 
     await pick("page:quote");
     expect(scrolled).toHaveBeenCalled();
+  });
+
+  it("names the page that reads a model through its second extension (fails when only the id of the page shown is looked up)", async () => {
+    await mount();
+    const { file } = page.runtime();
+    const extension = { extends: "crm.orders", tree: [] };
+    file.spec = {
+      ...file.spec,
+      pages: [
+        ...file.spec.pages,
+        { id: "ext-a", title: "A", ...extension },
+        { id: "ext-b", title: "B", ...extension },
+      ],
+    };
+    file.version += 1;
+    await page.viewer().publish("state", {
+      ...BUILD_STATE,
+      revision: 2,
+      pages: [
+        ...BUILD_STATE.pages,
+        {
+          ...defined(BUILD_STATE.pages[0]),
+          id: "ext-a",
+          title: "Orders",
+          built: undefined,
+          place: { kind: "extension", target: "crm.orders", menu: "app" },
+        },
+      ],
+      entities: [{ name: "Parcel", fields: [], rows: [], pages: ["ext-b"] }],
+    });
+    await vi.waitFor(() =>
+      expect(find('[data-dms-mockup-build-model="Parcel"]')).not.toBeNull(),
+    );
+    await pick("model:Parcel");
+
+    expect(texts("[data-dms-mockup-build-entry-page]")).toEqual(["Orders"]);
   });
 });
 
