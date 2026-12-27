@@ -105,6 +105,12 @@ describe("what is written into the project", () => {
     ).toBe("mongodb://u:p@h:27017/shop");
   });
 
+  it("keeps every value of a parameter the URL repeats, in order (fails when only the last is written, so the driver loses the order it falls back in)", () => {
+    const typed =
+      "mongodb://u:p@h:27017/shop?readPreference=secondary&readPreferenceTags=dc%3Any&readPreferenceTags=dc%3Aparis";
+    expect(connectVariables(target("mongodb", typed))[0]?.value).toBe(typed);
+  });
+
   it("names the modules and variables after the connection, as the builder does (fails on a name the builder's repair would not recognise)", () => {
     expect(managedNames("shop")).toEqual({
       driverModule: "builder-db-shop",
