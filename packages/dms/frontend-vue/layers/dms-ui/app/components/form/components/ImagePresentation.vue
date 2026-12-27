@@ -105,6 +105,7 @@ const {
                 color="neutral"
                 variant="solid"
                 class="bg-default/90 text-muted hover:bg-default hover:text-primary shadow-sm backdrop-blur-(--dms-blur-chrome)"
+                :aria-label="t('dms.form.image.set_principal')"
                 @click.stop="setPrincipal(item.id)"
               />
             </UTooltip>
@@ -115,6 +116,7 @@ const {
                 color="neutral"
                 variant="solid"
                 class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-(--dms-blur-chrome)"
+                :aria-label="t('dms.form.image.edit_alt')"
                 @click.stop="openDetail(item.id)"
               />
             </UTooltip>
@@ -125,6 +127,7 @@ const {
                 color="neutral"
                 variant="solid"
                 class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-(--dms-blur-chrome)"
+                :aria-label="t('dms.form.image.delete')"
                 @click.stop="removeItem(item.id)"
               />
             </UTooltip>
@@ -279,6 +282,7 @@ const {
                 color="neutral"
                 variant="solid"
                 class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-(--dms-blur-chrome)"
+                :aria-label="t('dms.form.image.replace')"
                 @click="openFilePicker"
               />
             </UTooltip>
@@ -289,6 +293,7 @@ const {
                 color="neutral"
                 variant="solid"
                 class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-(--dms-blur-chrome)"
+                :aria-label="t('dms.form.image.delete')"
                 @click="removeItem(singleItem.id)"
               />
             </UTooltip>

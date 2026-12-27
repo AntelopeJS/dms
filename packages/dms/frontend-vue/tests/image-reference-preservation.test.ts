@@ -44,7 +44,7 @@ function registerUi(app: App) {
     defineComponent({
       props: { label: String, icon: String },
       setup: (props) => () =>
-        h("button", { "aria-label": props.label || props.icon }, props.label),
+        h("button", { "data-icon": props.icon }, props.label),
     }),
   );
   app.component("UIcon", defineComponent({ setup: () => () => h("span") }));
@@ -66,14 +66,14 @@ function registerUi(app: App) {
   app.component("UModal", defineComponent({ setup: () => () => null }));
 }
 
-function mountImage(values = [original, sibling]) {
+function mountImage(values = [original, sibling], multiple = true) {
   const model = ref(values);
   const { app, container } = mountInBrowser(
     {
       render: () =>
         h(Image, {
-          modelValue: model.value,
-          multiple: true,
+          modelValue: multiple ? model.value : model.value[0],
+          multiple,
           "onUpdate:modelValue": emit,
         }),
     },
@@ -86,11 +86,11 @@ function mountImage(values = [original, sibling]) {
   return { container, model };
 }
 
-function button(container: HTMLElement, label: string): HTMLButtonElement {
+function button(container: HTMLElement, control: string): HTMLButtonElement {
   const result = Array.from(container.querySelectorAll("button")).find(
-    (element) => element.getAttribute("aria-label") === label,
+    (element) => (element.textContent || element.dataset.icon) === control,
   );
-  if (!result) throw new Error(`Missing button ${label}`);
+  if (!result) throw new Error(`Missing button ${control}`);
   return result;
 }
 
@@ -197,6 +197,33 @@ it("shows its stored images and takes a new one over plain HTTP, where crypto.ra
     { key: "staging/new.png", alt: undefined, principal: undefined },
   ]);
 });
+
+it.each([
+  {
+    multiple: true,
+    names: [
+      "dms.form.image.set_principal",
+      "dms.form.image.edit_alt",
+      "dms.form.image.delete",
+    ],
+  },
+  {
+    multiple: false,
+    names: ["dms.form.image.replace", "dms.form.image.delete"],
+  },
+])(
+  "names the icon buttons over an image (multiple: $multiple)",
+  async ({ multiple, names }) => {
+    const { container } = mountImage([sibling], multiple);
+    await settle();
+    const iconButtons = [
+      ...container.querySelectorAll("button[data-icon]:empty"),
+    ];
+    expect(
+      iconButtons.map((element) => element.getAttribute("aria-label")),
+    ).toEqual(names);
+  },
+);
 
 it("removes a denied reference only when explicitly removed", async () => {
   const { container } = mountImage();
