@@ -390,8 +390,8 @@ export function tokenValue(
   kind: AdvancedToken["kind"],
   text: string,
 ): DesignJson | undefined {
-  if (kind === "color" && HEX_VALUE.test(text)) {
-    const hex = text.toLowerCase();
+  const hex = kind === "color" ? fullHex(text) : undefined;
+  if (hex !== undefined) {
     const components = [1, 3, 5].map(
       (start) =>
         Math.round(
