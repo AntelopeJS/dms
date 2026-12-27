@@ -7,10 +7,11 @@ import {
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formSchema } from "@antelopejs/interface-dms/base/form";
-import { type DemoBody, JSON_TYPE } from "../form/demo-record-api";
+import type { JsonValue } from "@antelopejs/interface-dms/base/types";
 import { DEMO_CONTACT_API, DemoModuleFormPage } from "./form-page";
 
 const HTTP_BAD_REQUEST = 400;
+const JSON_TYPE = "application/json";
 
 interface ContactReceipt {
   success: true;
@@ -25,7 +26,9 @@ export class DemoModuleContactApiController extends Controller(
   declare user: User;
 
   @Post("")
-  async send(@JSONBody() body: DemoBody): Promise<ContactReceipt> {
+  async send(
+    @JSONBody() body: Record<string, JsonValue>,
+  ): Promise<ContactReceipt> {
     const parsed = await formSchema(DemoModuleFormPage.form).safeParseAsync(
       body,
     );
