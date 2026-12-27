@@ -61,7 +61,11 @@ const forced = (state: SampleState): Record<string, string> =>
         v-bind="forced(state)"
       >
         <DesignSurfaceAtoms>
-          <DesignInputSample :variant="variant.variant" :state="state" />
+          <DesignInputSample
+            :key="variant.variant"
+            :variant="variant.variant"
+            :state="state"
+          />
         </DesignSurfaceAtoms>
       </div>
     </div>
