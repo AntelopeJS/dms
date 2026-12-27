@@ -4,6 +4,7 @@ import { basename, join, normalize, relative } from "node:path";
 import { gitEnvironment } from "./git-environment.mjs";
 
 const SUPPRESSIONS_FILE = "eslint-suppressions.json";
+const OUTSIDE_REPOSITORY = /not a git repository \(or any/;
 const SKIPPED_DIRECTORIES = new Set([
   "node_modules",
   ".git",
@@ -15,16 +16,18 @@ const SKIPPED_DIRECTORIES = new Set([
 /**
  * @param {string} cwd
  * @param {string[]} args
- * @returns {string | undefined} What `git` prints, or `undefined` when it fails.
+ * @returns {string | undefined} What `git` prints, or `undefined` outside a repository or without git. Any other failure throws.
  */
 function git(cwd, args) {
   const result = spawnSync("git", args, {
     cwd,
-    env: gitEnvironment(),
+    env: { ...gitEnvironment(), LC_ALL: "C" },
     encoding: "utf8",
     maxBuffer: Infinity,
   });
-  return result.status === 0 ? result.stdout : undefined;
+  if (result.status === 0) return result.stdout;
+  if (result.error || OUTSIDE_REPOSITORY.test(result.stderr)) return undefined;
+  throw new Error(`git ${args[0]} failed: ${result.stderr.trim()}`);
 }
 
 /**
@@ -50,7 +53,7 @@ function walk(root, directory, found) {
  * what `.gitignore` excludes, such as `node_modules` and build output, is not
  * read. Outside one, the files under `cwd`, without entering a directory named
  * `node_modules`, `.git`, `dist`, `.nuxt` or `.output`. A directory that cannot
- * be read throws.
+ * be read throws, and so does a repository git refuses to read.
  *
  * @param {string} [cwd] A folder of the repository, the working directory by default.
  * @returns {string[]} Each path, relative to the repository's root, or to `cwd` outside a repository.

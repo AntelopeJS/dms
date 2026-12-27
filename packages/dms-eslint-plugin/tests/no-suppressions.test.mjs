@@ -228,3 +228,16 @@ await test("a file in conflict during a merge is listed once; a check that print
     "eslint-suppressions.json",
   ]);
 });
+
+await test("a repository git refuses to read exits with 2; a check that takes any failure of git for a folder outside a repository passes the file at the root", () => {
+  const directory = repository(
+    "refused",
+    ["eslint-suppressions.json", "layer/package.json"],
+    "",
+  );
+  writeFileSync(join(directory, ".git", "config"), "[broken");
+  const result = run(join(directory, "layer"), []);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /^dms-no-suppressions: git .*config/);
+  assert.equal(result.stdout, "");
+});

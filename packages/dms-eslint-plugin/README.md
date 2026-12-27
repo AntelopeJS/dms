@@ -56,7 +56,7 @@ In an e-mail `padding: 12px`, `font-size: 13px` and `box-shadow: 0 1px 2px rgba(
 
 The package ships two commands. Neither adds a dependency: `dms-design-lint` uses the `eslint` peer.
 
-`dms-no-suppressions` reads the whole repository that holds the working directory. It prints the path of each `eslint-suppressions.json` in it, relative to the repository's root, and exits with 1. In a git repository it reads the files git tracks or would track, so what `.gitignore` excludes, such as `node_modules` and build output, is skipped. Outside one it reads the working directory and skips `node_modules`, `.git`, `dist`, `.nuxt` and `.output`. It prints nothing and exits with 0 when it finds none, and exits with 2 when given an argument or on a directory it cannot read. A module that publishes calls it from its own script:
+`dms-no-suppressions` reads the whole repository that holds the working directory. It prints the path of each `eslint-suppressions.json` in it, relative to the repository's root, and exits with 1. In a git repository it reads the files git tracks or would track, so what `.gitignore` excludes, such as `node_modules` and build output, is skipped. Outside one it reads the working directory and skips `node_modules`, `.git`, `dist`, `.nuxt` and `.output`. It prints nothing and exits with 0 when it finds none, and exits with 2 when given an argument or on a directory or a repository it cannot read. A module that publishes calls it from its own script:
 
 ```js
 import { checkNoSuppressions } from "@antelopejs/dms-eslint-plugin/no-suppressions";
