@@ -11,6 +11,7 @@ import {
   PageController,
   internal as pageInterfaceInternal,
   pagesCategory,
+  RegisterDynamicMenuProvider,
 } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
@@ -67,5 +68,31 @@ describe("[unit] implementations/dms — what several modules register at one pl
       .to.include("replaced-second")
       .and.not.include("replaced-first");
     expect(await menuEntries()).to.not.include("replaced-second");
+  });
+
+  it("serves the menu without the entries of a provider that answers a link no address can hold (fails when the error refuses the whole layout)", async () => {
+    const urlSlug = "shared-registrations-record/:id";
+    const unregister = await registerPage("shared-record", { urlSlug });
+    const provide = (id: string, recordId: string) =>
+      RegisterDynamicMenuProvider(pagesCategory.fullId, async () => [
+        {
+          id,
+          displayName: id,
+          fullSlug: `/${urlSlug}`,
+          params: { id: recordId },
+        },
+      ]);
+    const disposals = [
+      provide("broken", "half a pair \ud83d"),
+      provide("sound", "1"),
+    ];
+    try {
+      expect(await menuEntries())
+        .to.include("sound")
+        .and.not.include("broken");
+    } finally {
+      for (const dispose of disposals) dispose();
+      unregister();
+    }
   });
 });
