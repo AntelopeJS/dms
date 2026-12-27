@@ -85,9 +85,14 @@ const LOOP: Expansion = {
 
 const THEMES = ["light", "dark"] as const;
 
+const THEME_WORD = /(?<![a-z])(light|dark)(?:mode|theme)?(?![a-z])/giu;
+
 function contextOfSet(set: string): ImportContext {
-  if (/dark/iu.test(set)) return "dark";
-  return /light/iu.test(set) ? "light" : "base";
+  const words = set.replaceAll(/([a-z\d])([A-Z])/gu, "$1 $2");
+  const named = [...words.matchAll(THEME_WORD)].map(([, theme]) =>
+    theme?.toLowerCase(),
+  );
+  return THEMES.findLast((theme) => named.includes(theme)) ?? "base";
 }
 
 class Sets {

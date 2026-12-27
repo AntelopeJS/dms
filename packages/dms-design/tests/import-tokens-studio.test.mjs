@@ -327,3 +327,31 @@ await test("a color with a Tokens Studio modifier is left out with its reason, a
     ],
   );
 });
+
+await test("a set applies in a theme when a word of its name is light or dark, however the name writes it; an import that finds light in highlight leaves dark without its values and fails it", () => {
+  const contextsOf = (/** @type {string} */ set) => {
+    const [found] = importTokensStudio(
+      JSON.stringify({ [set]: { a: { $type: "color", $value: "#123456" } } }),
+    ).rows;
+    return Object.keys(found?.values ?? {});
+  };
+  for (const set of ["components/highlight", "spotlight", "global"])
+    assert.deepEqual(contextsOf(set), ["base"], set);
+  for (const set of [
+    "light",
+    "theme/Light",
+    "lightMode",
+    "colorsLight",
+    "LIGHT_2",
+    "lighttheme",
+  ])
+    assert.deepEqual(contextsOf(set), ["light"], set);
+  for (const set of [
+    "dark",
+    "Dark mode",
+    "themeDark",
+    "darkmode",
+    "semantic-dark",
+  ])
+    assert.deepEqual(contextsOf(set), ["dark"], set);
+});
