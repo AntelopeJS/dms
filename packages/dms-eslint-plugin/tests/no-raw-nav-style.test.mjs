@@ -429,3 +429,21 @@ typescript.run("a calculated length is no color", rule, {
     ),
   ],
 });
+
+vue.run("the root slot of an element in a sidebar file", rule, {
+  valid: [
+    {
+      name: "the root of a card in the sidebar passes; a check that takes every root of the file for the sidebar's reports it",
+      filename: "AppSidebar.vue",
+      code: `<template><UDashboardSidebar class="dms-sidebar"><UCard :ui="{ root: 'bg-elevated' }" /></UDashboardSidebar></template>`,
+    },
+  ],
+  invalid: [
+    {
+      name: "the root of the sidebar itself fails; a check that reads no root in a template misses it",
+      filename: "AppSidebar.vue",
+      code: `<template><UDashboardSidebar :ui="{ root: 'bg-elevated' }" /></template>`,
+      errors: [{ message: background("bg-elevated") }],
+    },
+  ],
+});

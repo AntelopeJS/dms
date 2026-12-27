@@ -1,7 +1,7 @@
 import { createBindings } from "./bindings.mjs";
 import { CssSourceCode, isDeclarationNode } from "./css-language.mjs";
 import { isString } from "./exemptions.mjs";
-import { NOWHERE, placeOf } from "./nav-place.mjs";
+import { NOWHERE, isSidebarElement, placeOf } from "./nav-place.mjs";
 import {
   activeColourMessage,
   declaredVariableMessage,
@@ -28,8 +28,6 @@ import { classTokens } from "./undo-listener.mjs";
 
 const TOKEN = /\S+/g;
 const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
-const SIDEBAR_ELEMENT = /^(?:UDashboardSidebar|u-dashboard-sidebar)$/;
-const SIDEBAR_MARKER = "data-dms-persistent-sidebar";
 const SCOPE_SELECTOR = /(?:^|,)\s*\.dms-sidebar\s*(?:,|$)/;
 const SCOPE_STYLESHEET =
   /(?:^|[\\/])layers[\\/]dms-layout[\\/]app[\\/]assets[\\/]css[\\/]main\.css$/;
@@ -152,21 +150,6 @@ function declarationListener(report) {
           report(node, undefined, 0, declaredVariableMessage(property));
     },
   };
-}
-
-/**
- * @param {TemplateElement} node
- * @returns {boolean} Whether `node` is the sidebar: a `UDashboardSidebar` or an element marked as the persistent one.
- */
-function isSidebarElement(node) {
-  return (
-    SIDEBAR_ELEMENT.test(node.rawName) ||
-    node.startTag.attributes.some((attribute) =>
-      attribute.directive
-        ? attribute.key.argument?.name === SIDEBAR_MARKER
-        : attribute.key.name === SIDEBAR_MARKER,
-    )
-  );
 }
 
 /**
