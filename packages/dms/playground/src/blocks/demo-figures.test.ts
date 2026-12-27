@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PeriodRequest } from "@antelopejs/interface-dms/period-request";
+import { BlocksGuardApiController } from "./guard-api";
 import { BlocksLiveApiController } from "./live-api";
 
+const guard = new BlocksGuardApiController();
 const live = new BlocksLiveApiController();
 
 const window = (from: string, to: string) => ({
@@ -35,7 +37,7 @@ const PERIODS: PeriodRequest[] = [
 ];
 
 /** Resolves when every case has run. */
-export const settled =
+export const settled = Promise.all([
   test("a longer period counts more requests; fails when all time or a custom range counts as one hour", async () => {
     const answers = await Promise.all(
       PERIODS.map((period) => live.getStats(period)),
@@ -45,4 +47,17 @@ export const settled =
       requests,
       [...new Set(requests)].sort((left, right) => left - right),
     );
-  });
+  }),
+  ...["last-24h", "last-7-days"].map((preset) =>
+    test(`the points of the ${preset} call charts add up to the KPI; fails when each point is rounded on its own`, async () => {
+      const [kpi, chart] = await Promise.all([
+        guard.getCallsKpi(preset),
+        guard.getCallsSeries(preset),
+      ]);
+      const sum = (points: number[]) =>
+        points.reduce((total, point) => total + point, 0);
+      assert.equal(sum(kpi.sparkline), kpi.value);
+      assert.equal(sum(chart.series[0].data.map(({ y }) => y)), kpi.value);
+    }),
+  ),
+]);
