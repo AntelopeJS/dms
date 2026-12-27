@@ -80,4 +80,25 @@ describe("a chain a developer wrote that a template cannot express: read as the 
     expect(result).to.have.nested.property("warnings[0].code", "query_opaque");
     expect(app.read(MODEL_FILE)).to.contain(known);
   });
+
+  it("does not choose which groups a limit without an order keeps", async function () {
+    this.timeout(60_000);
+    expectOk(
+      await AddQuery(PAGE, {
+        name: "statuses",
+        resource: "order",
+        template: "series",
+        params: { groupBy: "status", limit: 3 },
+      }),
+      "AddQuery",
+    );
+    editByHand(app, MODEL_FILE, '.orderBy("x", "asc")', "");
+
+    const result = await ConfigureQuery(`${PAGE}@statuses`, {
+      endpoint: "/stats/moved",
+    });
+
+    expect(app.read(MODEL_FILE)).to.not.contain("orderBy");
+    expect(result).to.have.nested.property("error.code", "opaque_target");
+  });
 });
