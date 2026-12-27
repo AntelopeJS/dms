@@ -176,9 +176,11 @@ describe("DmsDropZone accept", () => {
     ["", "a.pdf", "application/pdf", true],
   ])("accept %s keeps a drop of %s (%s): %s", (accept, name, type, kept) => {
     const onSelect = vi.fn();
-    const { label } = mount({ accept, onSelect });
+    const onRefuse = vi.fn();
+    const { label } = mount({ accept, onSelect, onRefuse });
     label.dispatchEvent(dragEvent("drop", [new File(["x"], name, { type })]));
 
     expect(onSelect).toHaveBeenCalledTimes(kept ? 1 : 0);
+    expect(onRefuse).toHaveBeenCalledTimes(kept ? 0 : 1);
   });
 });

@@ -42,6 +42,12 @@ function add(list: readonly File[]): void {
   problems.value = checked.problems;
 }
 
+/** Says why the files a drop left out were not added, beside what the same drop refused. */
+function refuse(list: readonly File[], added: readonly File[]): void {
+  const ofAdded = added.length > 0 ? problems.value : [];
+  problems.value = [...ofAdded, ...addReferences(files.value, list).problems];
+}
+
 function remove(index: number): void {
   files.value = files.value.filter((_, at) => at !== index);
   problems.value = [];
@@ -61,6 +67,7 @@ function remove(index: number): void {
       class="flex-col gap-2 p-4 text-center"
       data-dms-mockup-new-dropzone
       @select="add"
+      @refuse="refuse"
     >
       <span
         class="text-default inline-flex items-center gap-1.5 text-sm font-medium"
