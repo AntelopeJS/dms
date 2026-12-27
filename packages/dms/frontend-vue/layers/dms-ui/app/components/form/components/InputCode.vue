@@ -92,15 +92,27 @@ function checkSyntax(text: string): void {
   }
 }
 
+let fetched: Promise<CodeEditorCompletion[]> | undefined;
+
+async function fetchCompletions(url: string): Promise<CodeEditorCompletion[]> {
+  const response = await $authFetch<
+    CodeEditorCompletion[] | CompletionsResponse
+  >(url);
+  return Array.isArray(response) ? response : (response.items ?? []);
+}
+
+/** The field's own completions, then the ones its URL answers, asked for once and again after a failure. */
 async function loadCompletions(): Promise<CodeEditorCompletion[]> {
   const fixed = props.completions ?? [];
   const url = pageRequestUrl(props.completionsUrl);
   if (!url) return fixed;
-  const response = await $authFetch<
-    CodeEditorCompletion[] | CompletionsResponse
-  >(url).catch(() => []);
-  const fetched = Array.isArray(response) ? response : (response.items ?? []);
-  return [...fixed, ...fetched];
+  fetched ??= fetchCompletions(url);
+  try {
+    return [...fixed, ...(await fetched)];
+  } catch {
+    fetched = undefined;
+    return fixed;
+  }
 }
 
 const iconElements = new Set<HTMLElement>();
