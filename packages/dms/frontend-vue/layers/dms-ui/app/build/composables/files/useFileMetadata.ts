@@ -1,3 +1,4 @@
+import { useDocumentVisibility } from "@vueuse/core";
 import {
   effectScope,
   getCurrentInstance,
@@ -49,8 +50,9 @@ const isExpired = (metadata: FileMetadata): boolean =>
  * value, an upload) is read in the browser. While a component shows a file,
  * its URL is read again before it expires, and a failed read that may heal
  * (network, 5xx, rate limiting) is retried with a growing delay; a refused or
- * missing file (another 4xx) is not. A refresh of the page reads again only
- * the files without a usable URL.
+ * missing file (another 4xx) is not. In a hidden tab these reads wait until
+ * the tab shows again. A refresh of the page reads again only the files
+ * without a usable URL that have no such read waiting.
  *
  * `lastRead` answers the last metadata read, its URL possibly expired;
  * `metadata` answers only one still usable. `resolve(key, true)` reads it
@@ -70,6 +72,8 @@ export function useFileMetadata(storage?: string) {
   const reads = shallowReactive(new Map<string, ApiDataResult<FileMetadata>>());
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const failures = new Map<string, number>();
+  const visibility = useDocumentVisibility();
+  const overdue = new Set<string>();
 
   function schedule(key: string, delay: number, read: () => Promise<void>) {
     clearTimeout(timers.get(key));
@@ -77,10 +81,16 @@ export function useFileMetadata(storage?: string) {
       key,
       setTimeout(() => {
         timers.delete(key);
-        read().catch(() => undefined);
+        if (visibility.value === "hidden") overdue.add(key);
+        else read().catch(() => undefined);
       }, delay),
     );
   }
+
+  watch(visibility, (state) => {
+    if (state === "hidden") return;
+    for (const key of overdue) resolve(key, true).catch(() => undefined);
+  });
 
   function follow(key: string, result: ApiDataResult<FileMetadata>): void {
     const refresh = () => result.refresh({ dedupe: "defer" });
@@ -89,6 +99,7 @@ export function useFileMetadata(storage?: string) {
       ([metadata, error, status]) => {
         if (status === "pending" || status === "idle") return;
         clearTimeout(timers.get(key));
+        overdue.delete(key);
         if (error) {
           const attempts = (failures.get(key) ?? 0) + 1;
           failures.set(key, attempts);
@@ -123,7 +134,7 @@ export function useFileMetadata(storage?: string) {
           }),
         {
           get refreshOnPageRefresh() {
-            return metadata(key) === undefined;
+            return metadata(key) === undefined && !overdue.has(key);
           },
         },
       );

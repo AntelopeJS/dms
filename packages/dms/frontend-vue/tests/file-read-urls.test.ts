@@ -265,12 +265,12 @@ function registerFileUrlRefreshTests() {
   });
 }
 
-function registerPageRefreshTests() {
-  const link = (name: string) => ({
-    url: `https://example.test/${name}`,
-    expiresAt: Date.now() + URL_TTL_MS,
-  });
+const link = (name: string) => ({
+  url: `https://example.test/${name}`,
+  expiresAt: Date.now() + URL_TTL_MS,
+});
 
+function registerPageRefreshTests() {
   it("keeps a link that still works through the page's refreshes, and renews it before it expires (fails when each refresh of the page signs every file on screen again)", async () => {
     authFetch.mockImplementation(() =>
       Promise.resolve(link(`read-${metadataCalls().length}`)),
@@ -319,6 +319,97 @@ function registerPageRefreshTests() {
     scope.stop();
   });
 }
+
+describe("file read URLs in a hidden tab", () => {
+  const OTHER_KEY = "localized/other.png";
+  const ROUND_TRIP_MS = 50;
+  const setVisibility = (state: "visible" | "hidden") => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(START_TIME);
+    browserRuntime();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reads nothing while the tab is hidden, then each file once as it shows again (fails when a hidden tab renews its links, or a page refresh reads the ones it let expire)", async () => {
+    authFetch.mockImplementation(async () => {
+      const answer = link(`read-${metadataCalls().length}`);
+      await new Promise((done) => setTimeout(done, ROUND_TRIP_MS));
+      return answer;
+    });
+    const scope = effectScope();
+    const urls = defined(scope.run(() => useFileReadUrls()));
+    detach(urls.resolve(RESOURCE_KEY));
+    detach(urls.resolve(OTHER_KEY));
+    await vi.advanceTimersByTimeAsync(ROUND_TRIP_MS);
+
+    for (const readsBefore of [2, 4]) {
+      setVisibility("hidden");
+      await vi.advanceTimersByTimeAsync(URL_TTL_MS * 10);
+      detach(engine.refreshDmsPageData());
+      await vi.advanceTimersByTimeAsync(ROUND_TRIP_MS);
+      expect(metadataCalls()).toHaveLength(readsBefore);
+
+      setVisibility("visible");
+      await nextTick();
+      detach(engine.refreshDmsPageData());
+      await vi.advanceTimersByTimeAsync(ROUND_TRIP_MS);
+      expect(metadataCalls()).toHaveLength(readsBefore + 2);
+      expect(urls.getUrl(RESOURCE_KEY)).toBe(
+        `https://example.test/read-${readsBefore + 1}`,
+      );
+    }
+
+    setVisibility("hidden");
+    await vi.advanceTimersByTimeAsync(URL_TTL_MS);
+    scope.stop();
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(ROUND_TRIP_MS);
+    expect(metadataCalls()).toHaveLength(6);
+  });
+
+  it("reads nothing as the tab shows again with a link that still works (fails when each return to the tab reads every file)", async () => {
+    authFetch.mockImplementation(() => Promise.resolve(link("file")));
+    const scope = effectScope();
+    const files = defined(scope.run(() => useFileMetadata()));
+    await files.resolve(RESOURCE_KEY);
+
+    setVisibility("hidden");
+    await vi.advanceTimersByTimeAsync(URL_TTL_MS / 2);
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(metadataCalls()).toHaveLength(1);
+
+    setVisibility("hidden");
+    await vi.advanceTimersByTimeAsync(URL_TTL_MS);
+    await files.resolve(RESOURCE_KEY, true);
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(metadataCalls()).toHaveLength(2);
+    scope.stop();
+  });
+
+  it("reads a refused file again on a page refresh of a hidden tab (fails when a hidden tab leaves every file out of the page's refreshes)", async () => {
+    authFetch.mockRejectedValueOnce(
+      Object.assign(new Error("Forbidden"), { statusCode: 403 }),
+    );
+    const scope = effectScope();
+    const urls = defined(scope.run(() => useFileReadUrls()));
+    await urls.resolve(RESOURCE_KEY).catch(() => {});
+
+    authFetch.mockResolvedValue(link("granted"));
+    setVisibility("hidden");
+    await engine.refreshDmsPageData();
+    expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/granted");
+    scope.stop();
+  });
+});
 
 function registerDeferredFileUrlTests() {
   it("does not restart refresh timers when an in-flight lookup finishes after disposal", async () => {
