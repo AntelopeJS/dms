@@ -28,22 +28,30 @@ function labelText(property: PropertyAssignment): string | undefined {
   return literalString(value) ?? value?.getText();
 }
 
+/** The options of the relation columns in `file` pointing at `apiName`. */
+function pointingConfigs(
+  file: SourceFile,
+  apiName: string,
+): ObjectLiteralExpression[] {
+  return relationConfigs(file).filter((config) => {
+    const controller = optionMember(config, "dataApiController");
+    return (
+      Node.isPropertyAssignment(controller) &&
+      controller.getInitializer()?.getText() === apiName
+    );
+  });
+}
+
 /** The `keyMapping` objects of the relation columns in `file` pointing at `apiName`. */
 function pointingMappings(
   file: SourceFile,
   apiName: string,
 ): ObjectLiteralExpression[] {
-  return relationConfigs(file).flatMap((config) => {
-    const controller = optionMember(config, "dataApiController");
+  return pointingConfigs(file, apiName).flatMap((config) => {
     const keyMapping = optionMember(config, "keyMapping");
-    if (
-      !Node.isPropertyAssignment(controller) ||
-      controller.getInitializer()?.getText() !== apiName ||
-      !Node.isPropertyAssignment(keyMapping)
-    ) {
-      return [];
-    }
-    const mapping = keyMapping.getInitializer();
+    const mapping = Node.isPropertyAssignment(keyMapping)
+      ? keyMapping.getInitializer()
+      : undefined;
     return Node.isObjectLiteralExpression(mapping) ? [mapping] : [];
   });
 }
@@ -78,16 +86,23 @@ function otherFiles(
 }
 
 /**
- * Why the batch cannot be written, when it leaves a relation with no label while a column of the
- * module's other relations shows it by its label: that column would point at nothing to show.
+ * Why the batch cannot be written, when it takes from a relation what a column of the module's
+ * other relations needs: the TableView its rows are picked from, or the label they show.
  */
-export function unlabelledTargetRefusal(
+export function pointedAtRefusal(
   project: Project,
   records: Map<string, ResourceRecord>,
   plan: MappingPlan,
 ): string | undefined {
+  const unserved = plan.resources.filter((resource) => !resource.tableView);
   const unlabelled = plan.resources.filter((resource) => !resource.label);
   for (const [relation, file] of otherFiles(project, records, plan)) {
+    const hidden = unserved.find(
+      (resource) => pointingConfigs(file, resource.names.apiName).length > 0,
+    );
+    if (hidden) {
+      return `${relation} refers to ${hidden.relation}, which would have no TableView to pick its rows from: map ${relation} again first, with \`relation: null\` on that column`;
+    }
     const target = unlabelled.find(
       (resource) => pointingMappings(file, resource.names.apiName).length > 0,
     );

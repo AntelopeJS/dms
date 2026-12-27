@@ -178,7 +178,8 @@ export interface MappedResource {
   tableOptions?: TableViewSettings;
   /**
    * False maps the relation for stats only: its controller serves no route, so queries can name
-   * it as a resource, and it gets no TableView or page. Forced false without a key.
+   * it as a resource, and it gets no TableView or page. Forced false without a key. The call is
+   * `unsupported` when a relation mapped before and left out of it points at this one.
    */
   tableView: boolean;
   /**
