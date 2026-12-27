@@ -177,23 +177,35 @@ function onFocusOut(event: FocusEvent) {
   emitFormBlur();
 }
 
+/** Whether an address holds the country it starts on and nothing else. */
+const holdsOnlyDefaultCountry = (address: AddressValue): boolean =>
+  address.countryCode === defaultCountryCode.value &&
+  PARTS.every(
+    (part) => part === ADDRESS_PART_NAMES.countryCode || !address[part]?.trim(),
+  );
+
+const writeAddress = (address: AddressValue) => {
+  modelValue.value = holdsOnlyDefaultCountry(address)
+    ? { ...address, countryCode: "" }
+    : address;
+  emitFormInput();
+};
+
 const updateField = <K extends keyof AddressValue>(
   field: K,
   value: AddressValue[K],
 ) => {
-  modelValue.value = {
+  writeAddress({
     ...safeModelValue.value,
     [field]: value,
-  };
-  emitFormInput();
+  });
 };
 
 const patchFields = (patch: Partial<AddressValue>) => {
-  modelValue.value = {
+  writeAddress({
     ...safeModelValue.value,
     ...patch,
-  };
-  emitFormInput();
+  });
 };
 
 const staticCountryOptions = computed(() => {

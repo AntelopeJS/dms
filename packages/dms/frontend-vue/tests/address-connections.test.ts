@@ -5,6 +5,7 @@ import Input from "@nuxt/ui/components/Input.vue";
 import SelectMenu from "@nuxt/ui/components/SelectMenu.vue";
 import InputAddress from "../layers/dms-ui/app/components/form/components/InputAddress.vue";
 import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
+import { isBlankValue } from "../layers/dms-core/app/composables/useFormValidation";
 import { host, i18n, t } from "./helpers/form-runtime";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
@@ -162,6 +163,31 @@ it("keeps naming the address's country once the module's list, which lacks it, i
   countryTrigger().click();
   await vi.waitFor(() => expect(countryNames()).toEqual([name, "Wallonia"]));
   expect(countryTrigger().textContent).toContain(name);
+});
+
+it("reads as empty again once the only part typed is erased, whatever its default country", async () => {
+  await mountAddress({ defaultCountry: "BE" });
+  typeStreet("R");
+  await nextTick();
+  expect(address.value).toMatchObject({ streetName: "R", countryCode: "BE" });
+  typeStreet("");
+  await nextTick();
+  expect(isBlankValue(address.value, "address")).toBe(true);
+  expect(countryTrigger().textContent).toContain(t("country.BE"));
+});
+
+it("keeps a country picked other than the default one when nothing else is filled", async () => {
+  await mountAddress({ defaultCountry: "BE" });
+  countryTrigger().click();
+  await vi.waitFor(() => expect(countryNames()).toContain(t("country.FR")));
+  defined(
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent?.includes(t("country.FR")),
+    ),
+  ).click();
+  await vi.waitFor(() =>
+    expect(address.value).toMatchObject({ countryCode: "FR" }),
+  );
 });
 
 it("rejects street suggestions reopened by an answer arriving after focus left", async () => {
