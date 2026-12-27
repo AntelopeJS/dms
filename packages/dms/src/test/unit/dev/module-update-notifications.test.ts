@@ -61,6 +61,11 @@ describe("[unit] dev/module-update-notifications", () => {
     it("ignores non-semver specs such as dist-tags", () => {
       expect(isUpToDate("beta", "2.0.0")).to.equal(true);
     });
+
+    it("offers no release older than the range (fails when any release outside the range counts as an update)", () => {
+      expect(isUpToDate("^2.0.0-beta.1", "1.9.0")).to.equal(true);
+      expect(isUpToDate("^1.0.0 || ^3.0.0", "2.0.0")).to.equal(true);
+    });
   });
 
   describe("formatModuleList", () => {
