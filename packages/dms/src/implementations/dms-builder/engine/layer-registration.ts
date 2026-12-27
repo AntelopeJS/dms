@@ -173,6 +173,13 @@ function ensureAsyncStartFunction(
   return existing;
 }
 
+/** Whether the barrel exports a `start` that another file declares, which a `start` of its own would replace. */
+function reexportsStart(barrel: SourceFile): boolean {
+  const exported =
+    barrel.getExportedDeclarations().get(START_FUNCTION_NAME) ?? [];
+  return exported.some((node) => node.getSourceFile() !== barrel);
+}
+
 /** Whether `start` can return before a statement added at the end of its body runs. */
 function returnsBeforeItsEnd(start: FunctionDeclaration): boolean {
   return start
@@ -287,7 +294,7 @@ function declaration(
  * `dmsFrontend`. A `start()` that registers the layer with an object literal
  * (what the builder wrote before it declared the module) has that literal
  * moved into the file. Refuses a project whose `start()` cannot run to its
- * end, that has no `main`, or that registers a frontend module in a way it
+ * end or comes from another file, that has no `main`, or that registers a frontend module in a way it
  * does not recognize, and edits nothing then.
  *
  * Tracks what it edits in `transaction`, to be committed or rolled back by
@@ -304,6 +311,11 @@ export function declareLayer(
   if (!main) {
     return refusal(
       `${manifestPath(root)} has no main naming the compiled entry: the frontend loader reads the frontend module from compiled JavaScript, so add one (for example "dist/index.js")`,
+    );
+  }
+  if (reexportsStart(barrel)) {
+    return refusal(
+      `${path.relative(root, barrel.getFilePath())} takes start() from another file, and one written here would replace it: declare start() in ${path.relative(root, barrel.getFilePath())} and call the other from it`,
     );
   }
   transaction.track(barrel);
