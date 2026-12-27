@@ -75,3 +75,15 @@ describe("route param filter defaults filling the new form", () => {
     );
   });
 });
+
+it("submits a route parameter as its record is named, not percent-encoded (fails when the text of the path is stored)", () => {
+  const { pathname } = new URL("/tags/café crème 100%25", "http://dms.test");
+  const context = contextOf("/tags/:name", pathname);
+
+  expect(resolveSubmitDefaults({ tag: "{{params.name}}" }, context)).toEqual({
+    tag: "café crème 100%",
+  });
+  expect(replaceUrlVariables("/api/tags/{{params.name}}", context)).toBe(
+    "/api/tags/caf%C3%A9%20cr%C3%A8me%20100%25",
+  );
+});
