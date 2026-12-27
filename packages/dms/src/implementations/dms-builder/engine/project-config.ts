@@ -13,7 +13,9 @@ import {
   type PropertyAssignment,
   type SourceFile,
   SyntaxKind,
+  ts,
 } from "ts-morph";
+import { keepComments } from "./kept-comments";
 import { hasUnreadableMember, shorthandNamed } from "./literal-overrides";
 import { literalString, propertyKey } from "./constant-value";
 import { configObject } from "./modules";
@@ -273,6 +275,25 @@ function rebased(value: string, base: string): string {
   return value.replace(/\n/g, `\n${base}`);
 }
 
+/** Where the comments that follow `position` on its line end, or `position` when none does. */
+export function endOfLineComments(text: string, position: number): number {
+  return ts.getTrailingCommentRanges(text, position)?.at(-1)?.end ?? position;
+}
+
+/** Each property of an object written on one line, with the comments around it, and the comments after the last. */
+function spacedProperties(owner: ObjectLiteralExpression): string[] {
+  const text = owner.getSourceFile().getFullText();
+  const list = owner.compilerNode.properties;
+  const end = owner.getEnd() - 1;
+  const lines = list.map((property, index) => {
+    const next = list[index + 1];
+    const last = list.hasTrailingComma ? list.end - 1 : end;
+    return `${text.slice(property.pos, next ? next.pos - 1 : last).trim()},`;
+  });
+  const rest = list.hasTrailingComma ? text.slice(list.end, end).trim() : "";
+  return rest === "" ? lines : [...lines, rest];
+}
+
 /** The object rewritten over several lines, so a property can be added below the others. */
 function expanded(
   draft: ConfigDraft,
@@ -281,11 +302,21 @@ function expanded(
 ): string {
   const base = lineIndent(draft, owner);
   const inner = base + draft.unit;
-  const lines = [
-    ...owner.getProperties().map((property) => property.getText()),
-    extra,
-  ];
-  return `{\n${lines.map((line) => `${inner}${line},`).join("\n")}\n${base}}`;
+  const lines = [...spacedProperties(owner), `${extra},`];
+  return `{\n${lines.map((line) => `${inner}${line}`).join("\n")}\n${base}}`;
+}
+
+/** Writes the first property of an object below the comments it holds. */
+function addFirstProperty(
+  draft: ConfigDraft,
+  owner: ObjectLiteralExpression,
+  property: string,
+): void {
+  const base = lineIndent(draft, owner);
+  const close = owner.getEnd() - 1;
+  const text = draft.file.getFullText();
+  const start = text.slice(0, close).trimEnd().length;
+  replace(draft, start, close, `\n${base}${draft.unit}${property},\n${base}`);
 }
 
 function isMultiline(owner: ObjectLiteralExpression): boolean {
@@ -305,6 +336,10 @@ function addProperty(
   if (properties.length === 0 || !isMultiline(owner)) {
     const inner = lineIndent(draft, owner) + draft.unit;
     const property = `${keyText(key)}: ${rebased(value, inner)}`;
+    if (properties.length === 0) {
+      addFirstProperty(draft, owner, property);
+      return;
+    }
     replace(
       draft,
       owner.getStart(),
@@ -314,20 +349,22 @@ function addProperty(
     return;
   }
   const indent = lineIndent(draft, properties[properties.length - 1]);
-  const { end: at, hasTrailingComma } = owner.compilerNode.properties;
+  const { end, hasTrailingComma } = owner.compilerNode.properties;
+  const text = draft.file.getFullText();
+  const at = endOfLineComments(text, end);
   const lead = hasTrailingComma ? "" : ",";
   replace(
     draft,
+    end,
     at,
-    at,
-    `${lead}\n${indent}${keyText(key)}: ${rebased(value, indent)},`,
+    `${lead}${text.slice(end, at)}\n${indent}${keyText(key)}: ${rebased(value, indent)},`,
   );
 }
 
 /**
- * Sets `key` on the object at `path`, replacing its value when present. A shorthand member of that
- * name is replaced by an assignment, unless the value is an object: the shorthand's value is a
- * variable the builder cannot read. An object holding a member under a name the builder cannot
+ * Sets `key` on the object at `path`, replacing its value when present and keeping the comments in
+ * it. A shorthand member of that name is replaced by an assignment, unless the value is an object:
+ * the shorthand's value is a variable the builder cannot read. An object holding a member under a name the builder cannot
  * read, a computed name, a method or an accessor, may hold `key` there, so it is refused.
  */
 export function setProperty(
@@ -361,7 +398,12 @@ export function setProperty(
   }
   const initializer = existing.getInitializerOrThrow();
   const text = rebased(literal, lineIndent(draft, existing));
-  replace(draft, initializer.getStart(), initializer.getEnd(), text);
+  replace(
+    draft,
+    initializer.getStart(),
+    initializer.getEnd(),
+    keepComments(initializer.getText(), text),
+  );
 }
 
 /** Where `key` of the object at `path` sits: by its key path in a module's entry, else from the root. */

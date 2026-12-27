@@ -160,9 +160,13 @@ function mergedOverrides(
   return merged;
 }
 
-/** The pins-only spelling when nothing needs more, the array spelling otherwise. */
-function overridesValue(entries: ImportOverrideInput[]): ConfigValue {
+/** The pins-only spelling when nothing needs more and no array is written already, the array spelling otherwise. */
+function overridesValue(
+  entries: ImportOverrideInput[],
+  written: Node | undefined,
+): ConfigValue {
   if (
+    !Node.isArrayLiteralExpression(written) &&
     entries.every(
       (entry) => entry.id === undefined && entry.source !== undefined,
     )
@@ -197,7 +201,15 @@ function mergeOverrides(
   }
   const current = existingOverrides(written);
   const merged = mergedOverrides(id, current, added);
-  setProperty(draft, [MODULES, id], IMPORT_OVERRIDES, overridesValue(merged));
+  if (merged.length === current.length) {
+    return;
+  }
+  setProperty(
+    draft,
+    [MODULES, id],
+    IMPORT_OVERRIDES,
+    overridesValue(merged, written),
+  );
 }
 
 function existingStrings(initializer: Node, id: string): string[] {
