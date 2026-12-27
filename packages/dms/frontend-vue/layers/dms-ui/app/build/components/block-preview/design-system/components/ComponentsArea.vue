@@ -13,6 +13,7 @@ import type { JsonValue } from "../../../../../../../dms-core/app/types/json";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import { detach } from "../../../../composables/detach";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
+import { followNode } from "../../../../composables/block-preview/mockupAdoptedPointer";
 import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsages";
 import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import {
@@ -98,6 +99,7 @@ const {
   components: canvas,
   design,
   designVersions: versions,
+  editor,
   spec,
   mode,
   health,
@@ -126,6 +128,7 @@ const compositions = {
   read: listed.read,
 };
 const converting = ref<string>();
+followNode(editor.adoption, converting);
 const usages = computed((): readonly AtomUsage[] => [
   ...(spec.value ? mockupAtomUsages(spec.value) : []),
   ...codeUsages.value,
@@ -433,7 +436,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
     <MockupConvertModal
       v-if="spec"
       v-model:pointer="converting"
-      :spec="spec"
+      :editor="editor"
       @converted="converted"
     />
   </div>

@@ -6,6 +6,7 @@ import type {
   MockupSpecDocument,
   MockupSpecNode,
 } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { installApiErrorRuntime } from "./helpers/api-error-runtime";
 import { defined } from "./helpers/defined";
 import {
   flush,
@@ -17,6 +18,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
+const CONVERT_URL = "/api/mockup-components";
 const ROW_HEIGHT = 100;
 const TABLE: MockupBlockType = {
   type: "Table",
@@ -37,6 +39,13 @@ const PROMO: MockupSpecNode = {
   type: "sketch",
   options: { html: "<div>-10%</div>" },
 };
+const CONVERTED: MockupSpecNode = {
+  ...CLUB,
+  options: {
+    html: "<div>Gold</div>",
+    component: { name: "club-card", sketch: "a".repeat(64) },
+  },
+};
 
 const spec = (...tree: MockupSpecNode[]): MockupSpecDocument => ({
   version: 1,
@@ -45,6 +54,7 @@ const spec = (...tree: MockupSpecNode[]): MockupSpecDocument => ({
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
+let answer: PromiseWithResolvers<object>;
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
@@ -102,10 +112,15 @@ async function written(): Promise<MockupSpecNode[]> {
 }
 
 beforeEach(async () => {
+  answer = Promise.withResolvers();
   runtime = stubMockupRuntime({
     spec: spec(REVENUE, CLUB, PROMO),
     blocks: [TABLE],
   });
+  installApiErrorRuntime();
+  runtime.intercept((url) =>
+    url === CONVERT_URL ? answer.promise : undefined,
+  );
   viewer = await mountViewer();
   await drawn();
   await viewer.say({ type: "ready" });
@@ -180,5 +195,59 @@ describe("Replace while the AI adds a block above", () => {
       "Table",
       "sketch",
     ]);
+  });
+});
+
+async function convertClub(): Promise<void> {
+  await viewer.say({ type: "select", path: "block-1" });
+  await click("[data-dms-mockup-convert-open]");
+  const name = find("[data-dms-mockup-convert-name]");
+  if (!(name instanceof HTMLInputElement)) throw new Error("no name input");
+  name.value = "club-card";
+  name.dispatchEvent(new Event("input"));
+  await flush();
+}
+
+const submit = () => click("[data-dms-mockup-convert-submit]");
+
+describe("Convert to reusable component while the spec changes", () => {
+  it("sends the section its dialog was opened on, under the name typed (fails when it sends the block that took its place, or the name is lost)", async () => {
+    await convertClub();
+    await theAIWrites(NEW, REVENUE, CLUB, PROMO);
+    await submit();
+
+    const sent = runtime.authFetch.mock.calls.find(
+      ([url, init]) => url === CONVERT_URL && init?.method === "POST",
+    );
+    expect(sent?.[1]?.body).toEqual({ component: "club-card", node: CLUB });
+  });
+
+  it("puts the component where the section is once the server answers (fails when it overwrites the block that took its place)", async () => {
+    await convertClub();
+    await submit();
+    await theAIWrites(NEW, REVENUE, CLUB, PROMO);
+    answer.resolve({ node: CONVERTED });
+
+    expect(await written()).toEqual([NEW, REVENUE, CONVERTED, PROMO]);
+  });
+
+  it("follows the section through the developer's own edits once the dialog is closed (fails when only a change from outside is followed)", async () => {
+    await convertClub();
+    await submit();
+    await click("[data-dms-mockup-convert] button");
+    await viewer.say({ type: "select", path: "block-0" });
+    await click("[data-dms-mockup-remove]");
+    answer.resolve({ node: CONVERTED });
+
+    expect(await written()).toEqual([CONVERTED, PROMO]);
+  });
+
+  it("changes nothing when the section is gone (fails when the component overwrites the block after it)", async () => {
+    await convertClub();
+    await submit();
+    await theAIWrites(REVENUE, PROMO);
+    answer.resolve({ node: CONVERTED });
+
+    expect(await written()).toEqual([REVENUE, PROMO]);
   });
 });

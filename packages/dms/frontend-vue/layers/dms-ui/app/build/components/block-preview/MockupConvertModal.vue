@@ -7,21 +7,22 @@ import {
   linkedComponentOf,
   MOCKUP_COMPONENTS_ENDPOINT,
 } from "../../utils/mockupComponents";
-import {
-  nodeAt,
-  type MockupSpecDocument,
-  type MockupSpecNode,
-} from "../../utils/mockupSpec";
+import { nodeAt, type MockupSpecNode } from "../../utils/mockupSpec";
+import { followNode } from "../../composables/block-preview/mockupAdoptedPointer";
+import type { MockupSpecEditor } from "../../composables/block-preview/useMockupSpec";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 
 /**
  * Converts the custom section at `pointer` into a reusable component under
  * the name the developer gives, the component's own for a custom zone linked
  * already: the server writes the component, and the node it answers is
- * handed back to be put in place as any edit. A refusal shows the reason the
- * server gave.
+ * handed back to be put in place as any edit, where the section is by then,
+ * or dropped when the section is gone. A refusal shows the reason the server
+ * gave.
  */
-const props = defineProps<{ spec: MockupSpecDocument }>();
+const props = defineProps<{
+  editor: Pick<MockupSpecEditor, "spec" | "adoption" | "ownEdit">;
+}>();
 /** The spec's `pointer` of the section to convert: the dialog is open while it is set. */
 const pointer = defineModel<string>("pointer");
 const emit = defineEmits<{
@@ -35,22 +36,27 @@ const name = ref("");
 const error = ref<string>();
 const isSending = ref(false);
 let opening = 0;
+const sent = ref<string>();
+followNode(props.editor.adoption, sent);
+followNode(props.editor.ownEdit, sent);
 
-const node = computed(() =>
-  pointer.value ? nodeAt(props.spec, pointer.value) : undefined,
-);
+const isOpen = computed(() => pointer.value !== undefined);
+const node = computed(() => {
+  const spec = props.editor.spec.value;
+  return spec && pointer.value ? nodeAt(spec, pointer.value) : undefined;
+});
 const section = computed(() => customSectionOf(node.value));
 const isValid = computed(() => COMPONENT_NAME_PATTERN.test(name.value));
 
-watch(pointer, () => {
+watch(isOpen, () => {
   opening += 1;
   name.value = linkedComponentOf(node.value) ?? "";
   error.value = undefined;
 });
 
 async function convert(): Promise<void> {
-  const at = pointer.value;
-  if (!at || !node.value || !isValid.value || isSending.value) return;
+  if (!node.value || !isValid.value || isSending.value) return;
+  sent.value = pointer.value;
   const asked = opening;
   isSending.value = true;
   error.value = undefined;
@@ -62,7 +68,7 @@ async function convert(): Promise<void> {
     const converted = isObjectValue(answer) ? answer.node : undefined;
     if (!isObjectValue(converted)) throw new Error("no node answered");
     if (asked === opening) pointer.value = undefined;
-    emit("converted", at, converted);
+    if (sent.value) emit("converted", sent.value, converted);
   } catch (cause) {
     if (asked !== opening) return;
     error.value = resolveError(cause, {
@@ -76,7 +82,7 @@ async function convert(): Promise<void> {
 
 <template>
   <UModal
-    :open="pointer !== undefined"
+    :open="isOpen"
     :title="t('dms.mockup.convert_title')"
     @update:open="(open: boolean) => !open && (pointer = undefined)"
   >

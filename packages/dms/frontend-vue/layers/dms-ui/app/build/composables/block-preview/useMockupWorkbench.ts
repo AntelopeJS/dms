@@ -74,6 +74,7 @@ function useWorkbenchMockup(
   const replacing = ref<string>();
   const converting = ref<string>();
   followNode(editor.adoption, replacing);
+  followNode(editor.adoption, converting);
   const showsShortcuts = ref(false);
   const ownAgentDraft = useMockupOwnAgentDraft().take(options.name);
   const showsAgent = ref(ownAgentDraft !== undefined);

@@ -35,6 +35,7 @@ const {
   state,
   isConnected,
   history,
+  editor,
   spec,
   catalog,
   replacing,
@@ -354,7 +355,7 @@ function tune(): void {
     <MockupConvertModal
       v-if="spec"
       v-model:pointer="converting"
-      :spec="spec"
+      :editor="editor"
       @converted="
         (pointer, node) => editing.edit({ kind: 'replaceNode', pointer, node })
       "
