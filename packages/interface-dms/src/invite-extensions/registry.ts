@@ -51,15 +51,18 @@ function assertUsableKey(key: string): void {
  *
  * An invitee who already has an account is added to the tenant on the spot and
  * no invitation row is written: `onAccept` still runs, with `inviteId` unset.
- * `onCleanup` runs when the invitation is cancelled or replaced and when a
- * member is removed — never on acceptance, which also deletes the invitation.
+ * `onCleanup` runs when the invitation is cancelled, replaced or expires, and
+ * when a member is removed — never on acceptance, which also deletes the
+ * invitation.
  *
  * The fields also appear in the edit form of a pending invitation, prefilled
  * with the stored payload: an admin can change it until the invitee accepts,
  * unless `editable` is `false`, and `onUpdate` hears about each change.
  *
  * The registration is bound to the registering module and lifted when it
- * stops, so the fields leave the modal with it.
+ * stops, so the fields leave the modal with it. An invitation that carries its
+ * payload then cannot be accepted, cancelled or replaced until a module
+ * registers the key again: the DMS stores the outcome and waits.
  *
  * ```ts
  * RegisterInviteExtension({

@@ -57,6 +57,16 @@ describe("navigate_to_page", () => {
     expect(JSON.stringify(result)).to.include(`${route}?name=x`);
   });
 
+  it("answers a path of 100,000 slashes in under 2 seconds (fails on a pattern that looks for the end of the path again from each slash, 6 seconds or more)", async () => {
+    const started = performance.now();
+    const result = await navigateToPage.call({
+      path: `a${"/".repeat(100_000)}a`,
+    });
+
+    expect(JSON.stringify(result)).to.include("unknown_route");
+    expect(performance.now() - started).to.be.lessThan(2000);
+  });
+
   it("says no tab moved when no dashboard is open", async () => {
     const result = await navigateToPage.call({ path: registeredRoute() });
 

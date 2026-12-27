@@ -13,7 +13,7 @@ export const pickedValues = (
   id: string,
 ): string[] => (Object.hasOwn(values, id) ? values[id] : undefined) ?? [];
 
-const TAG_PATTERN = /<[^>]*>/g;
+const TAG_PATTERN = /<[^<>]*>/g;
 const DIACRITICS = /\p{M}/gu;
 
 /** Text as a search compares it: lower case, accents and HTML tags left out. */

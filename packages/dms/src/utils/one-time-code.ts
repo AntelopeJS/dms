@@ -18,7 +18,7 @@ export function hashCode(userId: string, code: string): string {
     .digest("hex");
 }
 
-/** Constant-time comparison of two hashes. */
+/** Constant-time comparison of two hashes or codes. */
 export function hashesMatch(left: string, right: string): boolean {
   const [a, b] = [Buffer.from(left), Buffer.from(right)];
   return a.length === b.length && timingSafeEqual(a, b);

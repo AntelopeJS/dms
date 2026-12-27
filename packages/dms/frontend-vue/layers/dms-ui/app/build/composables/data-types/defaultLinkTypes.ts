@@ -2,6 +2,7 @@ import type {
   DataType,
   DataTypeFormatter,
 } from "#dms-core/app/composables/data-types/useDataType";
+import { isSafeLink } from "#dms-core/app/utils/safe-link";
 import { isString } from "#dms-core/app/utils/type-check";
 import UAvatar from "@nuxt/ui/components/Avatar.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
@@ -29,7 +30,8 @@ function createLinkRenderer(options: LinkRendererOptions) {
   return (value: CellValue, _locale: string) => {
     if (!value || !isString(value)) return String(value);
 
-    const href = options.hrefPrefix ? `${options.hrefPrefix}${value}` : value;
+    const href = `${options.hrefPrefix ?? ""}${value}`;
+    if (!isSafeLink(href)) return value;
 
     return h(
       ULink,

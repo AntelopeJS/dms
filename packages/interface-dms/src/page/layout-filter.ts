@@ -1,17 +1,11 @@
-import type { WatchAction } from "../watch-actions";
 import type {
   ChildSerialized,
   ComponentFilterContext,
   ComponentInfoSerialized,
 } from "../component";
 import { HasPermission } from "../permissions";
-import {
-  isNull,
-  isObject,
-  isPlainObject,
-  isString,
-} from "../utils/internal/type-check";
 import type { ComponentTreeNode } from "./component-tree";
+import { withPermittedWatches } from "./internal/watch-filter";
 
 /**
  * Every component of the page, keyed by the permission id of its position —
@@ -48,87 +42,14 @@ async function filterComponentInfo(
     );
   }
 
-  if (holdsWatchActions(filtered.options)) {
-    filtered.options = await filterRequiredPermissionWatches(
+  if (filtered.options) {
+    filtered.options = await withPermittedWatches(
       filtered.options,
       permissions,
     );
   }
 
   return filtered;
-}
-
-type GatedWatch = Pick<WatchAction, "requirePermission">;
-
-const isList = (value: unknown): value is unknown[] => Array.isArray(value);
-
-const isGatedWatch = (value: unknown): value is GatedWatch =>
-  isObject(value) &&
-  !isNull(value) &&
-  (!("requirePermission" in value) ||
-    value.requirePermission === undefined ||
-    isString(value.requirePermission));
-
-/** Whether `value` or anything nested in it carries `watchActions`. */
-function holdsWatchActions(value: ComponentInfoSerialized["options"]): boolean {
-  if (Array.isArray(value)) return value.some(holdsWatchActions);
-  return (
-    isPlainObject(value) &&
-    ("watchActions" in value || Object.values(value).some(holdsWatchActions))
-  );
-}
-
-/**
- * The watch actions the caller may run: one gated by `requirePermission` is
- * kept only when the caller holds that permission as everywhere else (an
- * owner's `*` and the permission's ancestors included).
- *
- * Checked on the component's own options and on every component embedded in
- * them: a host serializes what it opens (a table view's forms in a drawer or a
- * modal, a dialog's content) into its options with `serializeSync()`, so those
- * are not nodes of the page's tree. `watchActions` is the transport key the
- * builder alone fills (it strips one a caller passes), so any object holding
- * it is a component's options. A value with no gated watch keeps its identity.
- * A watch the walker cannot read (not an object, or a `requirePermission` that
- * is no string) is withheld, since no permission could grant it.
- */
-async function filterRequiredPermissionWatches(
-  value: ComponentInfoSerialized["options"],
-  permissions: Set<string>,
-): Promise<ComponentInfoSerialized["options"]> {
-  if (Array.isArray(value)) {
-    const items = await Promise.all(
-      value.map((item) => filterRequiredPermissionWatches(item, permissions)),
-    );
-    return items.every((item, index) => item === value[index]) ? value : items;
-  }
-  if (!isPlainObject(value)) return value;
-  const entries = await Promise.all(
-    Object.entries(value).map(
-      async ([key, item]) =>
-        [
-          key,
-          await filterRequiredPermissionWatches(item, permissions),
-        ] as const,
-    ),
-  );
-  const changed = entries.some(([key, item]) => item !== value[key]);
-  const next = changed ? Object.fromEntries(entries) : value;
-  const watches = next.watchActions;
-  if (!isList(watches)) return next;
-  const granted = await Promise.all(
-    watches.map(
-      async (watch) =>
-        isGatedWatch(watch) &&
-        (!watch.requirePermission ||
-          (await HasPermission(permissions, watch.requirePermission))),
-    ),
-  );
-  if (granted.every(Boolean)) return next;
-  return {
-    ...next,
-    watchActions: watches.filter((_, index) => granted[index]),
-  };
 }
 
 /**
@@ -192,6 +113,13 @@ async function filterAccessibleChildren(
   );
 }
 
+/**
+ * The components `permissions` grants, each with its children filtered the same
+ * way, its own filter run and its watches narrowed.
+ *
+ * @param components The page's serialized components by key
+ * @param basePath The page's permission id, which each key extends
+ */
 export async function filterComponents(
   components: Record<string, ComponentInfoSerialized>,
   basePath: string,

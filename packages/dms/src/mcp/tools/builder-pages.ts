@@ -18,7 +18,7 @@ import { z } from "zod";
 import { hiddenOptionsOf } from "../hidden-values";
 import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import { repeatConfirmation } from "../confirmation-gate";
-import { defineTool, jsonResult, textResult } from "../tool";
+import { defineTool, textResult } from "../tool";
 import {
   BLOCK_PATH,
   BLOCK_PATH_FORMAT,
@@ -152,9 +152,6 @@ const addBlock = defineTool({
   }),
   async run(input) {
     if (containsExprSentinel.parse(input.config)) return exprRefusal();
-    const { isBlockName } =
-      await import("../../implementations/dms-builder/engine");
-    if (!isBlockName(input.name)) return nameRefusal(input.name);
     return opResult(await AddBlock(input, { agent: true }));
   },
 });
@@ -175,25 +172,6 @@ async function droppedHiddenOptions(
     .filter((segment) => segment.length > 0);
   return hiddenOptionsOf(shownPageStructure(structure.data), segments).filter(
     (key) => !Object.hasOwn(patch, key),
-  );
-}
-
-/** The refusal of a block name a block path could not tell apart from a path, as builder_compose_page refuses it. */
-function nameRefusal(name: string) {
-  return jsonResult(
-    {
-      ok: false,
-      error: {
-        code: "invalid_config",
-        issues: [
-          {
-            pointer: "/name",
-            message: `"${name}" is not a valid block name; expected an identifier`,
-          },
-        ],
-      },
-    },
-    true,
   );
 }
 

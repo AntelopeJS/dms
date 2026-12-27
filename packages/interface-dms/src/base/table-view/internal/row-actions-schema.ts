@@ -4,12 +4,20 @@ import type { CustomRowAction, RowActionRule } from "../../types/row-action";
 import type { TableViewRowActionOptions } from "../options";
 
 const rowActionConfigSchema = z.object({
-  isEnabled: z.boolean().optional(),
-  isVisible: z.boolean().optional(),
-  rule: ui(opaqueOption<RowActionRule>().optional(), {
-    label: "Rule",
-    widget: "json",
-  }),
+  isEnabled: z
+    .boolean()
+    .optional()
+    .describe("Turns the action off when `false`. On by default."),
+  isVisible: z
+    .boolean()
+    .optional()
+    .describe("Draws the action as an icon on the row, not in its ⋯ menu."),
+  rule: ui(
+    opaqueOption<RowActionRule>()
+      .optional()
+      .describe("Which rows offer the action: a rule on their fields."),
+    { label: "Rule", widget: "json" },
+  ),
 });
 
 interface RowActionDefaults {
@@ -40,31 +48,51 @@ const rowActionOption = (
 
 /** @internal The builder schema of a table view's `rowActions`. */
 export const rowActionsSchema = z.object({
-  add: rowActionOption("Adding data", 1),
-  edit: rowActionOption("Editing data", 2),
-  delete: rowActionOption("Deleting data", 3),
+  add: rowActionOption("Adding data", 1, {
+    note: "The button that opens the creation form. Needs the `new` route.",
+  }),
+  edit: rowActionOption("Editing data", 2, {
+    note: "Opens the edit form of a row. Needs the `edit` route.",
+  }),
+  delete: rowActionOption("Deleting data", 3, {
+    note: "Deletes a row after a confirmation. Needs the `delete` route.",
+  }),
   details: rowActionOption("View details", 6, {
     offered: false,
     note: "Offered while editing is off: editing already opens the row.",
   }),
-  duplicate: rowActionOption("Duplicate", 7),
+  duplicate: rowActionOption("Duplicate", 7, {
+    note: "Opens the creation form filled in from the row. Needs the `add` permission.",
+  }),
   archive: rowActionOption("Archive", 8, {
-    note: "Offered while ghost delete is on.",
+    note: "Moves a row to the archive. Offered while ghost delete (`archiveMode`) is on.",
   }),
   restore: rowActionOption("Restore", 9, {
-    note: "Offered while ghost delete is on.",
+    note: "Takes a row out of the archive. Offered while ghost delete (`archiveMode`) is on.",
   }),
-  copyLink: rowActionOption("Copy link", 10),
-  hasSelection: ui(z.boolean().optional(), {
-    label: "Row selection",
-    order: 11,
-    group: "features",
-    widget: "switch",
+  copyLink: rowActionOption("Copy link", 10, {
+    note: "Copies a link that opens the row. Needs the `view` permission.",
   }),
-  custom: ui(opaqueOption<CustomRowAction[]>().optional(), {
-    label: "Custom actions",
-    hidden: true,
-  }),
+  hasSelection: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "A checkbox on each row, to delete, archive, restore or export several at once. Off by default.",
+      ),
+    {
+      label: "Row selection",
+      order: 11,
+      group: "features",
+      widget: "switch",
+    },
+  ),
+  custom: ui(
+    opaqueOption<CustomRowAction[]>()
+      .optional()
+      .describe("Actions a module adds to the rows."),
+    { label: "Custom actions", hidden: true },
+  ),
   menuLabel: ui(
     z
       .string()

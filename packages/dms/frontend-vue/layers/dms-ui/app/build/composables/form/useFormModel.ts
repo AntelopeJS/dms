@@ -8,7 +8,6 @@ import type {
   FormFieldValue,
 } from "../../../composables/form/types/value";
 import type {
-  FieldCondition,
   FormField,
   FormFieldOrGroup,
 } from "../../../composables/form/types/field";
@@ -23,6 +22,7 @@ import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { isBlankValue } from "#dms-core/app/composables/useFormValidation";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import { isPlainObject, sameFormValue } from "../unsaved-changes/formValue";
+import { meetsFieldCondition } from "./fieldCondition.generated";
 import { createStartingValueTracker } from "./fieldValueRule";
 import { cloneFormValue, isFormFieldValue } from "./formClone";
 import {
@@ -403,11 +403,6 @@ export function isFieldMarkedRequired(
   return !!field.required || (required?.has(field.id) ?? false);
 }
 
-const meetsCondition = (
-  condition: FieldCondition,
-  values: FormState,
-): boolean => condition.in.includes(ownValue(values, condition.field) ?? null);
-
 /** Combines watch-driven inactive fields with the conditions on current values. */
 export function withConditionFields(
   fields: ReadonlyArray<Pick<FormField, "id" | "visibleWhen" | "disabledWhen">>,
@@ -417,9 +412,9 @@ export function withConditionFields(
   const disabled = new Set(watched.disabled);
   const hidden = new Set(watched.hidden);
   for (const field of fields) {
-    if (field.visibleWhen && !meetsCondition(field.visibleWhen, values))
+    if (field.visibleWhen && !meetsFieldCondition(field.visibleWhen, values))
       hidden.add(field.id);
-    if (field.disabledWhen && meetsCondition(field.disabledWhen, values))
+    if (field.disabledWhen && meetsFieldCondition(field.disabledWhen, values))
       disabled.add(field.id);
   }
   return { disabled, hidden };

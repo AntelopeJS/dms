@@ -25,7 +25,8 @@ import { submitMockup, type MockupDatabaseChoice } from "./submitMockup";
  * showing the request to copy into the developer's own coding agent. At its
  * top is the slot where dms-assistant draws its "connect the assistant"
  * block, the one provided under `ASSISTANT_SIGN_IN_KEY`; the page works
- * without it. `?title=` and `?description=` prefill the fields. Beside the
+ * without it. `?title=` and `?description=` prefill the fields; the page then
+ * asks before it sends the assistant what a link wrote. Beside the
  * form, and below it on a narrow screen, a column says what the form as it
  * stands will get, from the form alone: no request, no AI.
  */
@@ -35,14 +36,17 @@ const DESCRIPTION_ROWS = 10;
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
 const { presentError } = useApiErrorPresenter();
+const { confirm } = useConfirm();
 const router = useDmsRouter();
 const route = useDmsRoute();
 const assistant = useAssistantActions();
 const signIn = useAssistantSignIn();
 const ownAgentDraft = useMockupOwnAgentDraft();
 
-const description = ref(readQueryValue(route.query.description) ?? "");
-const typedTitle = ref<string | undefined>(readQueryValue(route.query.title));
+const linkedDescription = readQueryValue(route.query.description);
+const linkedTitle = readQueryValue(route.query.title);
+const description = ref(linkedDescription ?? "");
+const typedTitle = ref<string | undefined>(linkedTitle);
 const files = ref<File[]>([]);
 const database = ref<MockupDatabaseChoice>();
 const databaseTables = ref<number>();
@@ -94,8 +98,18 @@ const canSubmit = computed(
     trimmed.value !== "" && !isCreating.value && !isWaitingForDatabase.value,
 );
 
+/** Whether to send the assistant a request a link filled in. */
+async function mayCreate(): Promise<boolean> {
+  if (!hasAssistant.value || !(linkedDescription || linkedTitle)) return true;
+  return confirm({
+    title: t("dms.mockup.new_link_title"),
+    description: t("dms.mockup.new_link_description"),
+    confirmLabel: t("dms.mockup.new_create"),
+  });
+}
+
 async function create(): Promise<void> {
-  if (!canSubmit.value) return;
+  if (!canSubmit.value || !(await mayCreate())) return;
   isCreating.value = true;
   try {
     const created = await submitMockup(

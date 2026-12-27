@@ -17,7 +17,12 @@ import { DefaultDataCompareTypes } from "../compare-types";
 
 /** {@link FormComponents.RelationFilterBy}, `field` typed on the related row. */
 export interface RelationFilterBy<T extends ControllerClass> {
+  /**
+   * Field of the related table to match. It must be filterable there
+   * (`filterable: true` or `@Filter`).
+   */
   field: keyof InstanceType<T> & string;
+  /** Id of the form field whose value the related `field` must equal. */
   from: string;
 }
 
@@ -45,7 +50,18 @@ function relationDefaultCompareMode(multiple?: boolean) {
 }
 
 /**
- * The `relation` data type.
+ * The `relation` data type: a row of another table, picked in a searchable list
+ * its `select` route answers. The value is the id of the row, a list of ids with
+ * `multiple`. Unless `filterOnly` is set, the lists of the data controller carry
+ * the related row in place of the id.
+ *
+ * It filters with `is` (the default), `is_not`, `is_empty` and `is_not_empty`;
+ * with `multiple`, with `include` (the default), `exclude`,
+ * `array_contains_string`, `is_empty` and `is_not_empty`.
+ *
+ * In a form, the picker also offers to add a related row when the related
+ * controller has a `new` route and the user holds the `add` permission of a
+ * table view on it.
  *
  * @docsApi
  */
@@ -53,15 +69,40 @@ function relationDefaultCompareMode(multiple?: boolean) {
 export class RelationType<T extends ControllerClass> extends DataType {
   constructor(
     public readonly options: {
+      /** i18n key with `$`, or a literal. */
       placeholder?: string;
+      /**
+       * Several rows can be picked, and the value is the list of their values. A
+       * table cell shows a badge per row, and `+N` for the ones past three.
+       */
       multiple?: boolean;
+      /**
+       * Picking the selected row again clears the value. On by default; ignored
+       * with `multiple`, where a second pick always takes a row off the list.
+       */
       deselectable?: boolean;
+      /** Data controller of the related table. It needs a `select` route. */
       dataApiController: T;
+      /**
+       * Index of the related table the stored value is looked up in. The primary
+       * key without it.
+       */
       index?: string;
+      /** Which field of a related row fills each part of the picker. */
       keyMapping?: {
+        /** Field shown as the row's name. The picker reads `label` without it. */
         label?: keyof InstanceType<T> & string;
+        /** Field stored as the value. The picker reads `value` without it. */
         value?: keyof InstanceType<T> & string;
+        /**
+         * Field holding the row's picture, an image URL or a stored image. Rows
+         * show no picture without it.
+         */
         avatar?: keyof InstanceType<T> & string;
+        /**
+         * Field that makes a row impossible to pick when it is truthy. The
+         * picker reads `disabled` without it.
+         */
         disabled?: keyof InstanceType<T> & string;
       };
       /**
@@ -86,7 +127,7 @@ export class RelationType<T extends ControllerClass> extends DataType {
        * The backend filter operates on the stored scalar, which already holds
        * exactly the value the relation picker emits (`keyMapping.value`, or
        * the `index` value), so equality filtering stays correct without the
-       * join.
+       * join. A table cell or a card of the column then shows the raw id.
        */
       filterOnly?: boolean;
       /**
@@ -99,7 +140,8 @@ export class RelationType<T extends ControllerClass> extends DataType {
        * Lists only the related rows whose `field` equals the form's value
        * of `from`, e.g. `{ field: "customer", from: "customer" }` for a
        * ticket's site. `field` must be filterable on the related
-       * controller: declaring it otherwise throws at registration.
+       * controller: declaring it otherwise throws at registration. It narrows
+       * what the picker offers and refuses nothing on save.
        */
       filterBy?: RelationFilterBy<T>;
       /**
@@ -109,7 +151,9 @@ export class RelationType<T extends ControllerClass> extends DataType {
        * one the related field's filter takes (`eq` or `ne` for an archive
        * field, a compare mode such as `is` or `is_not` for a filterable
        * column). `accessorKey` must be filterable on the related controller:
-       * declaring it otherwise throws at registration.
+       * declaring it otherwise throws at registration. It narrows what the
+       * picker of a form offers and refuses nothing on save; the picker of a
+       * table filter reaches every row.
        */
       filter?: TableViewTabFilter & {
         accessorKey: keyof InstanceType<T> & string;
@@ -203,24 +247,53 @@ export class RelationType<T extends ControllerClass> extends DataType {
  * the widget rebuilds the tree client-side and displays the full path
  * (e.g. `Electronics / Audio / Headphones`) in table cells.
  *
+ * It filters as {@link RelationType} does.
+ *
  * @docsApi
  */
 @RegisterDataType("cascader_relation")
 export class CascaderRelationType<T extends ControllerClass> extends DataType {
   constructor(
     public readonly options: {
+      /** i18n key with `$`, or a literal. "Select an item" without it. */
       placeholder?: string;
+      /**
+       * Several rows can be picked, and the value is the list of their values. A
+       * table cell shows a badge per row, and `+N` for the ones past three.
+       */
       multiple?: boolean;
+      /**
+       * Picking the selected row again clears the value. On by default; ignored
+       * with `multiple`, where a second pick always takes a row off the list.
+       */
       deselectable?: boolean;
+      /** Data controller of the related table. It needs a `select` route. */
       dataApiController: T;
+      /**
+       * Index of the related table the stored value is looked up in. The primary
+       * key without it.
+       */
       index?: string;
+      /** Which field of a related row fills each part of the picker. */
       keyMapping: {
+        /** Field shown as the row's name, alone and in the path of its children. */
         label: keyof InstanceType<T> & string;
+        /** Field stored as the value. */
         value: keyof InstanceType<T> & string;
+        /**
+         * Field holding the `value` of the parent row. A row with no parent, or
+         * whose parent is not in the list, is a root.
+         */
         parent: keyof InstanceType<T> & string;
+        /**
+         * Field that makes a row, and every row under it, impossible to pick
+         * when it is truthy.
+         */
         disabled?: keyof InstanceType<T> & string;
       };
+      /** Levels listed, a root being level 1. Deeper rows are left out. */
       maxDepth?: number;
+      /** Only a row with no row listed under it can be picked. */
       leafOnly?: boolean;
       /**
        * Use the cascader relation purely as a native FILTER, without

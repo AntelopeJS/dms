@@ -10,7 +10,7 @@ const UPLOAD_VALIDATION_ERROR_NAME = "UploadValidationError";
  * files — and an empty `allowedMimetypes` means "no mimetype restriction".
  */
 export function buildUploadConstraints(
-  config: UploadsConfig,
+  config: Pick<UploadsConfig, "maxSize" | "allowedMimetypes">,
 ): UploadConstraints {
   const constraints: UploadConstraints = {};
   if (config.maxSize > 0) {

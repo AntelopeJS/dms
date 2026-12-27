@@ -8,11 +8,56 @@ import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { startTimeOf } from "./identity.mjs";
+import { decode, isNumber, objectOf } from "./json.mjs";
 import { killRecorded, restartablePort } from "./processes.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 import { waitForBackend, waitForDashboard } from "./waits.mjs";
 
-const SERVE = `require("node:http").createServer((_, res) => res.end("ok")).listen(Number(process.argv[1]), "127.0.0.1")`;
+const SERVE = `require("node:http").createServer((_, res) => res.end(JSON.stringify({ provisioned: true }))).listen(Number(process.argv[1]), "127.0.0.1")`;
+
+const DEFAULT_TENANT = "/api/system-state/default-tenant";
+
+/** A backend whose default tenant is provisioned once a POST says so, and which reports how often it was asked before. */
+const PROVISIONING = `
+let asked = 0;
+let provisioned = false;
+require("node:http").createServer((req, res) => {
+  if (req.method === "POST") provisioned = true;
+  else if (req.url === "${DEFAULT_TENANT}") asked += 1;
+  res.end(JSON.stringify({ provisioned, asked }));
+}).listen(Number(process.argv[1]), "127.0.0.1")`;
+
+/** A backend of a version without the default tenant's route. */
+const WITHOUT_ROUTE = `
+require("node:http").createServer((req, res) => {
+  res.statusCode = req.url === "${DEFAULT_TENANT}" ? 404 : 200;
+  res.end("Not Found");
+}).listen(Number(process.argv[1]), "127.0.0.1")`;
+
+const ASKED_TIMEOUT_MS = 10_000;
+
+const isAsked = objectOf({ asked: isNumber });
+
+/**
+ * Waits until the {@link PROVISIONING} backend on `port` was asked twice
+ * whether its default tenant is provisioned.
+ *
+ * @param {number} port The port
+ * @returns {Promise<void>}
+ * @throws When it was not within {@link ASKED_TIMEOUT_MS}
+ */
+async function askedTwice(port) {
+  const deadline = Date.now() + ASKED_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const url = `http://127.0.0.1:${port}/asked`;
+    const answer = await fetch(url).catch(() => null);
+    /** @type {unknown} */
+    const body = await answer?.json();
+    if (answer && decode(isAsked, body, url, "a count").asked >= 2) return;
+    await sleep(20);
+  }
+  throw new Error(`nobody asked the backend on ${port} twice`);
+}
 
 /**
  * Starts `node -e code port` in a process group of its own and returns its
@@ -74,10 +119,7 @@ await test(
     await stranger(t, port);
     const backend = started("backend", "setTimeout(() => {}, 2000)", port);
 
-    await assert.rejects(
-      waitForBackend(backend, async () => true),
-      /does not listen on/,
-    );
+    await assert.rejects(waitForBackend(backend), /does not listen on/);
   },
 );
 
@@ -102,7 +144,7 @@ await test("a server that a started process runs in a child of its own passes bo
   const record = started("backend", parent, port);
   t.after(() => killRecorded([record]));
 
-  await assert.doesNotReject(waitForBackend(record, async () => true));
+  await assert.doesNotReject(waitForBackend(record));
   await assert.doesNotReject(waitForDashboard(dashboardOn(port), record));
 });
 
@@ -120,7 +162,7 @@ await test(
     t.after(() => killRecorded([backend]));
 
     await assert.rejects(
-      waitForBackend(backend, async () => true),
+      waitForBackend(backend),
       new RegExp(
         `backend found port ${port} in use when it started and listens on another one; see .*backend\\.log`,
         "u",
@@ -141,43 +183,41 @@ await test("a backend whose log names another port's fallback passes its wait (c
   const record = { ...started("backend", SERVE, port), log };
   t.after(() => killRecorded([record]));
 
-  await assert.doesNotReject(waitForBackend(record, async () => true));
+  await assert.doesNotReject(waitForBackend(record));
 });
 
 await test("a backend that answers 200 stays unready until its default tenant is provisioned (catches a wait that returns at the first 200 or after one unprovisioned poll)", async (t) => {
   const port = await restartablePort(reservedPorts({}));
-  const record = started("backend", SERVE, port);
+  const record = started("backend", PROVISIONING, port);
   t.after(() => killRecorded([record]));
-  const secondPoll = Promise.withResolvers();
-  let polls = 0;
-  let provisioned = false;
   let done = false;
 
-  const wait = waitForBackend(record, async () => {
-    polls += 1;
-    if (polls === 2) secondPoll.resolve();
-    return provisioned;
-  }).then(() => {
+  const wait = waitForBackend(record).then(() => {
     done = true;
   });
-  await Promise.race([secondPoll.promise, wait]);
+  await Promise.race([askedTwice(port), wait]);
   assert.equal(done, false);
-  provisioned = true;
+  await fetch(`http://127.0.0.1:${port}/`, { method: "POST" });
   await wait;
+});
+
+await test("a backend of a version that does not tell whether its default tenant is provisioned is ready once it answers (catches a wait that never ends on the base version's backend)", async (t) => {
+  const port = await restartablePort(reservedPorts({}));
+  const record = started("backend", WITHOUT_ROUTE, port);
+  t.after(() => killRecorded([record]));
+
+  await assert.doesNotReject(waitForBackend(record));
 });
 
 await test("a backend that exits while its default tenant is provisioning fails its wait (catches a tenant poll that ignores the process)", async () => {
   const port = await restartablePort(reservedPorts({}));
-  const record = started("backend", SERVE, port);
-  let polls = 0;
-
-  await assert.rejects(
-    waitForBackend(record, async () => {
-      polls += 1;
-      if (polls === 2) await killRecorded([record]);
-      await sleep(200);
-      return false;
-    }),
+  const record = started("backend", PROVISIONING, port);
+  const rejected = assert.rejects(
+    waitForBackend(record),
     /the process exited first/,
   );
+  await askedTwice(port);
+  await killRecorded([record]);
+
+  await rejected;
 });

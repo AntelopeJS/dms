@@ -1,18 +1,21 @@
 import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import type { RequestContext } from "@antelopejs/interface-api";
-import type { DataControllerInstance } from "@antelopejs/interface-data-api";
+import {
+  type DataControllerInstance,
+  DefaultRoutes,
+} from "@antelopejs/interface-data-api";
 import type { Validation } from "@antelopejs/interface-data-api/components";
 import type { FieldValues } from "@antelopejs/interface-data-api/metadata";
 import { z } from "zod";
 import type { User } from "../../../auth/db";
 import { isNumber, isString } from "../../../utils/internal/type-check";
 import {
-  deleteRows,
   readImportRows,
   type TableViewImportRefusal,
   type TableViewImportResult,
 } from "../data-functions";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
+import { CREATED_ROW } from "./audit";
 import { refusedFieldsOfNewRow } from "./column-conditions";
 import type { TableViewImportRow } from "./data-functions";
 import { getTableViewMetaFor } from "./meta";
@@ -137,11 +140,18 @@ async function createRows(
   const idKey =
     getTableViewMetaFor(controller).options.rowIdKey || DEFAULT_ROW_ID_FIELD;
   const ids: string[] = [];
+  const primaryKeys: string[] = [];
   for (const { line, body } of rows) {
     try {
-      ids.push(createdKey(await createRow(body), idKey));
+      const created = await createRow(body);
+      primaryKeys.push(CREATED_ROW.parse(created)._id);
+      ids.push(createdKey(created, idKey));
     } catch (error) {
-      if (ids.length > 0) await deleteRows(controller, ctx, ids);
+      if (primaryKeys.length > 0) {
+        await DefaultRoutes.Delete.func.call(controller, ctx, {
+          id: primaryKeys,
+        });
+      }
       if (IsHTTPResult(error) && error.getStatus() < HTTP_SERVER_ERROR) {
         throw refused(refusalsOfCreation(line, error));
       }
@@ -154,8 +164,9 @@ async function createRows(
 /**
  * Reads the file, checks every row against what the `new` route would refuse
  * before it writes, then creates the rows one after the other through the
- * route. A row the route still refuses deletes the rows created before it, so
- * a refused import stores nothing.
+ * route. A row the route still refuses deletes the rows created before it, each
+ * by its primary key, so a refused import stores nothing and leaves alone a row
+ * that shares their row id value.
  *
  * @internal
  */

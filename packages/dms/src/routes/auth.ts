@@ -23,6 +23,7 @@ import type { OAuthAuthorizeUrl } from "./auth/oauth";
 import type { LoginOutcome } from "./auth/session-response";
 import type {
   AuthResponse,
+  PasswordResetResponse,
   TenantAssignmentRequiredResponse,
   TwoFactorRequiredResponse,
 } from "./auth/types";
@@ -76,7 +77,9 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/validate-invite-token")
-  validateInviteToken(@JSONBody() body: unknown): Promise<void> {
+  validateInviteToken(
+    @JSONBody() body: unknown,
+  ): Promise<authRoutes.InviteLinkAnswer> {
     return authRoutes.validateInviteToken(
       assertValidation(body, (value) =>
         authSchema.validateInviteToken.parse(value),
@@ -124,7 +127,9 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/verify-2fa")
-  verify2FA(@JSONBody() body: unknown): Promise<AuthResponse> {
+  verify2FA(
+    @JSONBody() body: unknown,
+  ): Promise<AuthResponse | TenantAssignmentRequiredResponse> {
     return authRoutes.verify2FA(
       this.userModel,
       this.sessionModel,
@@ -140,6 +145,7 @@ export class AuthController extends Controller("/api/auth") {
 
   @Post("/session-handoff")
   sessionHandoff(@JSONBody() body: unknown): Promise<AuthResponse> {
+    authRoutes.assertOAuthRelay(this.oauthRelayHeader);
     return authRoutes.redeemSessionHandoff(
       this.sessionModel,
       assertValidation(body, (value) => authSchema.sessionHandoff.parse(value)),
@@ -161,7 +167,6 @@ export class AuthController extends Controller("/api/auth") {
   @Post("/refresh")
   refresh(@JSONBody() body: unknown): Promise<AuthResponse> {
     return authRoutes.refresh(
-      this.userModel,
       this.sessionModel,
       assertValidation(body, (value) => authSchema.refresh.parse(value)),
     );
@@ -170,7 +175,6 @@ export class AuthController extends Controller("/api/auth") {
   @Post("/switch-tenant")
   switchTenant(@JSONBody() body: unknown): Promise<AuthResponse> {
     return authRoutes.switchTenant(
-      this.userModel,
       this.sessionModel,
       assertValidation(body, (value) =>
         authRoutes.switchTenantSchema.parse(value),
@@ -205,8 +209,16 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/request-email-verification")
-  requestEmailVerification(@AuthRawUser() user: User): Promise<void> {
-    return authRoutes.requestEmailVerification(this.userModel, user);
+  async requestEmailVerification(
+    @AuthRawUser() user: User,
+    @JSONBody() body: unknown,
+  ): Promise<void> {
+    const request = assertValidation(body, (value) =>
+      authSchema.requestEmailVerification.parse(value),
+    );
+    if (request?.keep_live_code && authRoutes.hasLiveValidationCode(user))
+      return;
+    await authRoutes.requestEmailVerification(this.userModel, user);
   }
 
   @Post("/forgot-password")
@@ -228,7 +240,7 @@ export class AuthController extends Controller("/api/auth") {
   }
 
   @Post("/reset-password")
-  resetPassword(@JSONBody() body: unknown): Promise<void> {
+  resetPassword(@JSONBody() body: unknown): Promise<PasswordResetResponse> {
     return authRoutes.resetPassword(
       this.userModel,
       this.sessionModel,

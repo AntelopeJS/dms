@@ -40,6 +40,11 @@ const templates = {
     "i-ph-plugs-connected",
     "warning",
   ),
+  loginMethodRemoved: securityTemplate(
+    "login_method_removed",
+    "i-ph-plugs",
+    "warning",
+  ),
   passwordReset: securityTemplate("password_reset", "i-ph-key", "warning"),
   emailChanged: securityTemplate(
     "email_changed",
@@ -155,6 +160,15 @@ export function notifyLoginMethodAdded(
   });
 }
 
+export function notifyLoginMethodRemoved(
+  userId: string,
+  providerName: string,
+): Promise<void> {
+  return emitNotification(userId, templates.loginMethodRemoved, {
+    params: { provider: providerName },
+  });
+}
+
 export function notifyEmailChanged(
   userId: string,
   newEmail: string,
@@ -240,8 +254,8 @@ export interface TwoFactorLockoutAlert {
 }
 
 /**
- * Warns that someone gave the account's password, then too many two-factor
- * codes.
+ * Warns that the account's wrong two-factor codes reached their limit, at
+ * sign-in or on the Security page.
  *
  * @param burstId Identity of the burst, so it is reported once
  */

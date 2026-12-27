@@ -4,6 +4,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
 import {
   Hook,
+  type MemberRemovedHookPayload,
   RegisterHook,
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
@@ -20,20 +21,29 @@ import {
   addressesOf,
   eraseFromInvitations,
   eraseInviter,
+  expireInvitesSentBy,
 } from "./internal/invited-member";
 import {
   type DeletedMember,
   eraseFromNotifications,
 } from "./internal/notified-member";
 
-/** Deletes what the user let an agent do in their name. It already stopped working with the account. */
+/**
+ * Deletes what the user let an agent do in their name, in every workspace. The
+ * approvals go first: a code exchange under way opens its connection, then
+ * drops it when its approval is gone.
+ */
+export async function revokeAgentAccess(userId: string): Promise<void> {
+  await GetModel(OAuthAuthorizationModel).purgeUser(userId);
+  await GetModel(AgentConnectionModel).purgeUser(userId);
+  await GetModel(MemberTokenModel).purgeUser(userId);
+  await GetModel(McpActionProposalModel, CROSS_INSTANCE).purgeUser(userId);
+}
+
 async function eraseAgentAccess({
   userId,
 }: UserDeletedHookPayload): Promise<void> {
-  await GetModel(MemberTokenModel).purgeUser(userId);
-  await GetModel(AgentConnectionModel).purgeUser(userId);
-  await GetModel(OAuthAuthorizationModel).purgeUser(userId);
-  await GetModel(McpActionProposalModel, CROSS_INSTANCE).purgeUser(userId);
+  await revokeAgentAccess(userId);
 }
 
 /** Deletes the exports the user started in the workspaces they left before the deletion. */
@@ -88,6 +98,15 @@ export async function eraseNotificationsTogether(
   for (const userId of userIds) searchedTogether.add(userId);
 }
 
+/** Ends the invitations a removed member sent in the workspace they leave. */
+async function endInvitesOfRemoved({
+  tenantId,
+  userIds,
+}: MemberRemovedHookPayload): Promise<undefined> {
+  for (const userId of userIds) await expireInvitesSentBy(tenantId, userId);
+  return undefined;
+}
+
 const HANDLERS = [
   eraseAgentAccess,
   eraseExports,
@@ -97,10 +116,12 @@ const HANDLERS = [
 
 /**
  * Erases a deleted user from the rows the DMS keeps for other people. Each
- * handler runs again by itself until it succeeds.
+ * handler runs again by itself until it succeeds. A member who only leaves a
+ * workspace takes the invitations they sent there with them.
  */
 export function registerMemberErasure(): void {
   for (const handler of HANDLERS) RegisterHook(Hook.USER_DELETED, handler);
+  RegisterHook(Hook.MEMBER_REMOVED, endInvitesOfRemoved);
 }
 
 /** The handlers `registerMemberErasure` registers, as an erasure stores those left to run. */

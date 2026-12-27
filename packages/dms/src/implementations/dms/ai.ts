@@ -9,10 +9,8 @@ import {
 } from "@antelopejs/interface-dms/ai";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
-import {
-  GetEffectiveUserPermissions,
-  HasPermission,
-} from "@antelopejs/interface-dms/permissions";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
+import { HasPermission } from "@antelopejs/interface-dms/permissions";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
@@ -31,16 +29,13 @@ export function GetAiConfig(): AiConfig {
 async function permissionsOf(
   userId: string,
   tenantId: string,
-): Promise<Set<string>> {
+): Promise<Set<string> | undefined> {
   const user = await GetModel(UserModel).get(userId);
-  if (user === undefined) return new Set();
-  const member = await GetModel(TenantMemberModel, tenantId).getByUser(userId);
-  return GetEffectiveUserPermissions(
-    user,
-    tenantId,
-    member?.roleIds ?? [],
-    GetModel(RoleModel, tenantId),
-  );
+  if (user === undefined) return undefined;
+  return loadMemberPermissions(user, tenantId, {
+    memberModel: GetModel(TenantMemberModel, tenantId),
+    roleModel: GetModel(RoleModel, tenantId),
+  });
 }
 
 export async function GetMemberAiState(
@@ -50,8 +45,8 @@ export async function GetMemberAiState(
   const config = aiConfig();
   const permissions = await permissionsOf(userId, tenantId);
   const [mayRead, mayAct, subscription] = await Promise.all([
-    HasPermission(permissions, AI_READ_PERMISSION_ID),
-    HasPermission(permissions, AI_ACT_PERMISSION_ID),
+    !!permissions && HasPermission(permissions, AI_READ_PERMISSION_ID),
+    !!permissions && HasPermission(permissions, AI_ACT_PERMISSION_ID),
     memberAiSubscription(userId),
   ]);
   return {

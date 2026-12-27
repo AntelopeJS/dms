@@ -222,6 +222,14 @@ const toneIconClass = computed(() =>
     :refreshing="isRefreshing"
     :aria-busy="isFirstLoad"
   >
+    <template v-if="hasError" #status>
+      <DmsBlockInlineStatus
+        class="min-w-0 flex-wrap"
+        :state="notFound ? 'not-found' : 'error'"
+        :not-found="notFound"
+        @retry="refresh()"
+      />
+    </template>
     <template #value>
       <span
         v-if="formattedParts.unit && formattedParts.unitIsPrefix"
@@ -242,7 +250,10 @@ const toneIconClass = computed(() =>
          comparison selected it goes. So does the sparkline's box keep its
          place, from the first load on: the aside is taller than the value
          column with it, and the card would grow. -->
-    <template v-if="showTrendLine || previousText || showSparkline" #aside>
+    <template
+      v-if="!hasError && (showTrendLine || previousText || showSparkline)"
+      #aside
+    >
       <div class="ml-auto grid shrink-0 justify-items-end gap-1">
         <div
           v-if="showTrendLine || previousText"

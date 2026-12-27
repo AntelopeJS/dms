@@ -12,6 +12,7 @@ import {
 } from "../dist/invite-extensions/internal/registry.js";
 import { CollectInviteExtensionPayloads } from "../dist/invite-extensions/internal/delivery.js";
 import { CollectInviteExtensionEdits } from "../dist/invite-extensions/internal/edit.js";
+import * as z from "zod";
 
 internal.RegisterInviteExtension.onHandlers(
   applyInviteExtension,
@@ -102,4 +103,23 @@ for (const { flow, collect, body } of submissions) {
       assert.equal(failure.body, expected);
     });
   }
+}
+
+for (const { flow, collect } of submissions) {
+  await test(`${flow}: a field named __proto__ is checked as a field, and gives the slice no value it does not store`, () => {
+    clearInviteExtensions();
+    RegisterInviteExtension({
+      key: "billing",
+      component: {},
+      schema: z.object({ costCenter: z.string() }),
+      onAccept() {},
+    });
+    const body = { ["billing____proto__"]: { costCenter: "unstored" } };
+
+    const failure = failureOf(collect, body);
+
+    assert.ok(IsHTTPResult(failure), `got ${String(failure)}`);
+    assert.equal(failure.status, 400);
+    assert.match(String(failure.body), /billing__costCenter/);
+  });
 }

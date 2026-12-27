@@ -6,6 +6,7 @@ import { TenantMemberModel } from "../db/models/tenantMembers.model";
 import type { TenantMember } from "../db/tables/tenantMembers.table";
 import { ExecuteHooks, Hook, type MemberChange } from "../hooks";
 import { describeMembershipPatch } from "./member-changes";
+import { inMemberAddTurn } from "./member-add-turn";
 import { applyAdmittedTenantOwnership } from "./tenant-ownership";
 import { syncPlatformOwnerOnTenantOwnerChange } from "../tenant-ownership";
 
@@ -50,18 +51,32 @@ async function beginMembership(resolution: InviteResolution): Promise<void> {
     await model.advanceMembership(resolution, "applied");
     return;
   }
-  await ExecuteHooks(Hook.MEMBER_BEING_ADDED, {
+  const isApplied = await inMemberAddTurn(
     tenantId,
-    userId,
-    isTenantOwner: invite.asTenantOwner,
-    deliveryId: resolution._id,
-  });
-  if (!(await model.advanceMembership(resolution, "applying"))) return;
-  await applyAdmittedTenantOwnership(GetModel(UserModel), userId, tenantId, {
-    roleIds: invite.roles_ids,
-    isTenantOwner: invite.asTenantOwner,
-    deliveryId: resolution._id,
-  });
+    () =>
+      ExecuteHooks(Hook.MEMBER_BEING_ADDED, {
+        tenantId,
+        userId,
+        isTenantOwner: invite.asTenantOwner,
+        deliveryId: resolution._id,
+      }),
+    async () => {
+      if (!(await model.advanceMembership(resolution, "applying")))
+        return false;
+      await applyAdmittedTenantOwnership(
+        GetModel(UserModel),
+        userId,
+        tenantId,
+        {
+          roleIds: invite.roles_ids,
+          isTenantOwner: invite.asTenantOwner,
+          deliveryId: resolution._id,
+        },
+      );
+      return true;
+    },
+  );
+  if (!isApplied) return;
   const current = await model.get(resolution._id);
   if (!current) throw new Error("Invite decision disappeared");
   await model.advanceMembership(current, "applied");

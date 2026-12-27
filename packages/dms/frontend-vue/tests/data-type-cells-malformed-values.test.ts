@@ -1,8 +1,13 @@
-import { h } from "vue";
+import { computed, createSSRApp, h, ref, useAttrs } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { changedFormKeys } from "../layers/dms-ui/app/entries/composables/unsaved-changes/formValue";
-import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
+import type {
+  DataType,
+  DataTypeFormatter,
+} from "../layers/dms-core/app/composables/data-types/useDataType";
+import DisplayValue from "../layers/dms-ui/app/components/form/components/DisplayValue.vue";
 import { childOf } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
 
 describe("changedFormKeys reads own keys only", () => {
@@ -56,9 +61,14 @@ beforeAll(async () => {
   vi.stubGlobal("useDmsApp", () => ({
     $i18n: { t: (key: string) => key, locale: { value: "en" } },
   }));
+  vi.stubGlobal("useI18n", () => ({
+    t: (key: string) => key,
+    locale: ref("en"),
+  }));
   vi.stubGlobal("useDataTypes", () => ({
     registerDataType: (dataType: DataType) =>
       registered.set(dataType.id, dataType.formatter),
+    getDataType: (id: string) => ({ id, formatter: registered.get(id) }),
   }));
   const { registerDefaultDataTypes } =
     await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
@@ -92,5 +102,54 @@ describe("an identity cell given a malformed avatar", () => {
     expect(avatarOf({ key: "avatars/ada.png" })).toEqual({
       key: "avatars/ada.png",
     });
+  });
+});
+
+describe("a record value that is marked as a node of Vue", () => {
+  const FORGED: unknown = JSON.parse(
+    '{"__v_isVNode":true,"type":"img","props":{"src":"x","onerror":"window.__pwn = 1"},"shapeFlag":1}',
+  );
+  const TEXT = "[object Object]";
+
+  async function drawn(
+    id: string,
+    value: Parameters<DataTypeFormatter>[0],
+  ): Promise<string> {
+    const { useColumnValueRenderer } =
+      await import("../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer");
+    const { renderColumnValue } = useColumnValueRenderer();
+    const type = {
+      id,
+      compareModes: [],
+      filterComponents: {},
+      inputComponent: {},
+    };
+    const node = renderColumnValue({ accessorKey: "value", type }, { value });
+    return renderToString(createSSRApp({ render: () => h("div", [node]) }));
+  }
+
+  it("is written as text in a cell of any type, alone or in a list (fails when the mark alone makes a value a node)", async () => {
+    for (const type of ["unknown_type", "string", "select", "uuid"])
+      for (const value of [FORGED, [FORGED], ["a", { nested: FORGED }]]) {
+        const html = await drawn(type, value);
+        expect(html).not.toContain("<img");
+        expect(html).toContain("[object ");
+      }
+  });
+
+  it("is written as text in a read-only field", async () => {
+    vi.stubGlobal("computed", computed);
+    vi.stubGlobal("useAttrs", useAttrs);
+    const app = createSSRApp({
+      render: () => h(DisplayValue, { modelValue: FORGED, type: "string" }),
+    });
+    const html = await renderToString(app);
+    expect(html).not.toContain("<img");
+    expect(html).toContain(TEXT);
+  });
+
+  it("leaves a plain object to the formatter of its type", async () => {
+    const value = { city: "Liège", postalCode: "4000" };
+    expect(await drawn("address", value)).toContain("4000 Liège");
   });
 });

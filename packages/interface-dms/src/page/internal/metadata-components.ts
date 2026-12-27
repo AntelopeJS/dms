@@ -12,6 +12,7 @@ import { PageDeclarationConflictError } from "../declaration-conflict";
 import type { ComponentNodeMap } from "../layout-filter";
 import type { PageMetadata } from "../metadata";
 import { collectComponentTree } from "./component-tree";
+import { getDeclaredComponentChildren } from "./component-target";
 import { opensToMembers } from "./member-access";
 import type { PageRegistration } from "./page-registration";
 import { pageMetadataByFullId, permissionMap } from "./registry";
@@ -62,6 +63,30 @@ interface ComponentRegistrationContext {
   title(node: ComponentTreeNode): string;
 }
 
+const warnedSharedSlots = new Set<string>();
+
+/**
+ * Warns, once per block and slot, about children declared in the same slot: a
+ * component draws one child per slot, the last one.
+ */
+function warnIfChildrenShareSlot(
+  { component, permissionId }: ComponentTreeNode,
+  pageId: string | undefined,
+): void {
+  const slots = new Map<string, string[]>();
+  for (const { id, slot } of getDeclaredComponentChildren(component)) {
+    if (slot) slots.set(slot, [...(slots.get(slot) ?? []), id]);
+  }
+  for (const [slot, ids] of slots) {
+    const key = `${permissionId} ${slot}`;
+    if (ids.length < 2 || warnedSharedSlots.has(key)) continue;
+    warnedSharedSlots.add(key);
+    Logging.Warn(
+      `[DMS] Page "${pageId}": the children ${ids.map((id) => `"${id}"`).join(", ")} of block "${permissionId}" share its slot "${slot}", so only "${ids.at(-1)}" shows. Keep one child per slot; a stack can hold several.`,
+    );
+  }
+}
+
 /** @internal */
 export function registerComponentNode(
   node: ComponentTreeNode,
@@ -70,6 +95,7 @@ export function registerComponentNode(
   const { component, permissionId } = node;
   context.componentMap().set(permissionId, node);
   if (node.access === "withheld") return;
+  warnIfChildrenShareSlot(node, context.pageInfo()?.fullId);
   if (node.access === "own" && !permissionMap.has(component))
     permissionMap.set(component, permissionId);
   if (context.registersComponentPermissions() && node.access === "own") {

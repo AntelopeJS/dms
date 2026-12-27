@@ -1,10 +1,10 @@
+import { AutomationRegistrationLifecycle } from "@antelopejs/interface-dms/utils/registration-lifecycle";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { ACTIONS } from "./actions";
 import {
   type AutomationInterface,
   getAutomationInterface,
 } from "./automation-interface";
-import { AutomationRegistrationLifecycle } from "./registration-lifecycle";
 import {
   connectAutomationEventSources,
   disconnectAutomationEventSources,
@@ -87,7 +87,6 @@ export * from "./action-support";
 export * from "./actions";
 export * from "./i18n";
 export * from "./member-events";
-export * from "./registration-lifecycle";
 export * from "./send-notification";
 export * from "./sources";
 export * from "./tenant-deletion";

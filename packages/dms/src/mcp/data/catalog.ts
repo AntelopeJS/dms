@@ -37,19 +37,21 @@ async function findPage(reader: MemberReader, path: string): Promise<DataPage> {
   return page;
 }
 
+export async function tablesOf(
+  reader: MemberReader,
+  page: DataPage,
+): Promise<DataTable[]> {
+  const layout = await reader.get(page.layoutUrl, PageLayoutSchema);
+  const excluded = await reader.excludedFields();
+  return servedTables(layout).map((table) => withExclusions(table, excluded));
+}
+
 export async function describePage(
   reader: MemberReader,
   path: string,
 ): Promise<{ page: DataPage; tables: DataTable[] }> {
   const page = await findPage(reader, path);
-  const layout = await reader.get(page.layoutUrl, PageLayoutSchema);
-  const excluded = await reader.excludedFields();
-  return {
-    page,
-    tables: servedTables(layout).map((table) =>
-      withExclusions(table, excluded),
-    ),
-  };
+  return { page, tables: await tablesOf(reader, page) };
 }
 
 /** A table of a page, as the page served to the member shows it. */

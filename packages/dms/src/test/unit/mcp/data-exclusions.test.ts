@@ -118,6 +118,24 @@ describe("[unit] a workspace's exclusions reach every table reading their route"
     ]);
   });
 
+  it("refuses a search, of a table view or of a module's route, when the excluded field is no column of the table (fails when only the table's columns are read)", () => {
+    const excluded = new Map([["/api/sales", new Set(["margin"])]]);
+    const source = {
+      fetchUrl: "/api/sales",
+      search: true,
+      sort: false,
+      paginate: true,
+      filter: false,
+    };
+    for (const table of [SALES, { ...SALES, source }]) {
+      const query = new URLSearchParams({ search: "42" });
+      expect(rowsRequest(table, query).pathAndQuery).to.include("search=42");
+      expect(() => rowsRequest(withExclusions(table, excluded), query))
+        .to.throw(DataRefusal)
+        .with.property("reason", "not_searchable");
+    }
+  });
+
   it("leaves a table of another route as it is", () => {
     const excluded = new Map([["/api/orders", new Set(["amount"])]]);
     expect(withExclusions(SALES, excluded)).to.deep.equal(SALES);

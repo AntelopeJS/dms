@@ -1,3 +1,4 @@
+import { remembered } from "#dms-core/app/utils/regional";
 import type { CalendarDayKey } from "./calendarModel";
 
 export const MINUTES_PER_DAY = 1440;
@@ -10,7 +11,6 @@ const DAY_KEY_LENGTH = 10;
 const DAY_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})/;
 const PAD = 2;
-const YEAR_PAD = 4;
 const OFFSET_BUCKET_MS = 15 * MINUTE_MS;
 const OFFSET_CACHE_LIMIT = 20_000;
 const THURSDAY = 4;
@@ -34,13 +34,21 @@ export interface DayParts {
   day: number;
 }
 
-const pad = (value: number, length = PAD) =>
-  String(value).padStart(length, "0");
+const pad = (value: number) => String(value).padStart(PAD, "0");
+
+const FIRST_DAY = Date.UTC(100, 0, 1);
+const LAST_DAY = Date.UTC(9999, 11, 31);
+
+/** `utc`, or the nearest instant whose year a day key writes with four digits. */
+const withinDayKeys = (utc: number) =>
+  Number.isNaN(utc) ? LAST_DAY : Math.min(Math.max(utc, FIRST_DAY), LAST_DAY);
+
+const keyOfUtc = (utc: number) =>
+  new Date(withinDayKeys(utc)).toISOString().slice(0, DAY_KEY_LENGTH);
 
 /** `YYYY-MM-DD` of a date. */
 export function dayKeyOf(year: number, month: number, day: number): string {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return `${pad(date.getUTCFullYear(), YEAR_PAD)}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  return keyOfUtc(Date.UTC(year, month - 1, day));
 }
 
 /** Whether `text` is a day key that exists (`2026-02-30` is not). */
@@ -66,8 +74,6 @@ const utcOfDay = (key: CalendarDayKey) => {
   const { year, month, day } = parseDayKey(key);
   return Date.UTC(year, month - 1, day);
 };
-
-const keyOfUtc = (utc: number) => new Date(utc).toISOString().slice(0, 10);
 
 export function addDays(key: CalendarDayKey, days: number): CalendarDayKey {
   return keyOfUtc(utcOfDay(key) + days * DAY_MS);
@@ -142,21 +148,21 @@ const partFormatters = new Map<string, Intl.DateTimeFormat>();
 const offsetCache = new Map<string, number>();
 
 function partFormatter(timeZone: string): Intl.DateTimeFormat {
-  let formatter = partFormatters.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-    });
-    partFormatters.set(timeZone, formatter);
-  }
-  return formatter;
+  return remembered(
+    partFormatters,
+    timeZone,
+    () =>
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+      }),
+  );
 }
 
 function readOffset(epoch: number, timeZone: string): number {
@@ -268,7 +274,7 @@ export function parseInstant(
   if (!text) return null;
   if (isDayKey(text)) return dayStartEpoch(text, timeZone);
   const epoch = Date.parse(text);
-  return Number.isNaN(epoch) ? null : epoch;
+  return Number.isNaN(epoch) ? null : withinDayKeys(epoch);
 }
 
 /** The day an all-day bound names: a day key, or the day of an ISO date-time in the zone. */
@@ -280,7 +286,9 @@ export function parseDay(
   const head = text.slice(0, DAY_KEY_LENGTH);
   if (text.length === DAY_KEY_LENGTH) return isDayKey(head) ? head : null;
   const epoch = Date.parse(text);
-  return Number.isNaN(epoch) ? null : zonedDayKey(epoch, timeZone);
+  return Number.isNaN(epoch)
+    ? null
+    : zonedDayKey(withinDayKeys(epoch), timeZone);
 }
 
 /** Whether a zone name is one this runtime knows. */

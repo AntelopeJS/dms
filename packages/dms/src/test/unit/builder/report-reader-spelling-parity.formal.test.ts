@@ -286,7 +286,6 @@ describe("[formal] the report-only readers of the builder engine answer the same
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "status",

@@ -5,10 +5,12 @@
  *
  * @packageDocumentation
  */
-import { createApp, ref } from "vue";
+import { createApp, defineComponent, h, ref, shallowRef } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { setLocalFetchAnswerer } from "../layers/dms-core/app/utils/localFetchAnswers";
+import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
+import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { createPreviewFixtureAnswers } from "../layers/dms-ui/app/entries/utils/previewFixtureAnswers";
 
 const engine = await import("#dms/frontend-module");
@@ -138,4 +140,72 @@ it("goes back to the network once the answerer is removed (fails when a frame th
   await $authFetch(`${FIXTURES}/orders`);
 
   expect(sent).toEqual([`GET https://backend.test${FIXTURES}/orders`]);
+});
+
+/** Mounts the embed side of `/dms-preview` as a frame of the mockup viewer; the returned function takes it down. */
+function mountViewerFrame(): () => void {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  const app = createApp(
+    defineComponent({
+      setup() {
+        const root = shallowRef<HTMLElement | null>(null);
+        useBlockPreviewEmbed({
+          root,
+          initialState: { tree: [{ type: "Form" }] },
+          setLocale: () => undefined,
+          isMockupFrame: true,
+        });
+        return () => h("div", { ref: root });
+      },
+    }),
+  );
+  app.mount(document.createElement("div"));
+  return () => app.unmount();
+}
+
+function renderFrom(origin: string): void {
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: {
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [{ type: "Form" }],
+      },
+      source: window.parent,
+      origin,
+    }),
+  );
+}
+
+it("sends a write from a preview frame only while the tree drawn is the viewer's, and every read (fails when a button of a link's or another site's tree saves with the visitor's session, through the raw fetch or a lower-case method included)", async () => {
+  const $authFetch = authFetch();
+  const unmount = mountViewerFrame();
+  const save = () => $authFetch("/api/orders/o1", { method: "delete" });
+  const refusal = {
+    status: 403,
+    data: { message: "$error.read_only_demo" },
+  };
+
+  await expect(save()).rejects.toMatchObject(refusal);
+  await expect(
+    $authFetch.raw("/api/orders", { method: "POST", body: {} }),
+  ).rejects.toMatchObject(refusal);
+  await $authFetch("/api/orders");
+  expect(sent.splice(0)).toEqual(["GET https://backend.test/api/orders"]);
+
+  renderFrom(window.location.origin);
+  await save();
+  renderFrom("https://docs.example");
+  await expect(save()).rejects.toMatchObject(refusal);
+  expect(sent.splice(0)).toHaveLength(1);
+
+  unmount();
+  await save();
+  expect(sent).toHaveLength(1);
 });

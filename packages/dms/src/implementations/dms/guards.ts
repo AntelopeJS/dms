@@ -7,21 +7,20 @@ import {
 } from "@antelopejs/interface-dms/component";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { TenantGuardOptions } from "@antelopejs/interface-dms/guards";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
 import {
   type PermissionGuard,
   permissionGuards,
 } from "@antelopejs/interface-dms/internal/permission-guards";
 import { GetPermissionId } from "@antelopejs/interface-dms/page";
-import {
-  GetEffectiveUserPermissions,
-  HasPermission,
-} from "@antelopejs/interface-dms/permissions";
+import { HasPermission } from "@antelopejs/interface-dms/permissions";
 import { AssertTenantAccess } from "@antelopejs/interface-dms/tenant-access";
 import { isClass } from "@antelopejs/interface-dms/utils/internal/type-check";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { internal as authInternal } from "../dms-auth";
 
 const HTTP_FORBIDDEN_STATUS = 403;
+const NOT_A_MEMBER_MESSAGE = "error.not_a_member";
 
 function forbiddenMissingPermission(permissionId: string): HTTPResult {
   return new HTTPResult(HTTP_FORBIDDEN_STATUS, {
@@ -95,16 +94,13 @@ export namespace internal {
     if (!tenantId) {
       throw forbiddenMissingPermission(permissionId);
     }
-    const roleModel = GetModel(RoleModel, tenantId);
-    const memberModel = GetModel(TenantMemberModel, tenantId);
-    const member = await memberModel.getByUser(user._id);
-    const roleIds = member?.roleIds ?? [];
-    const permissions = await GetEffectiveUserPermissions(
-      user,
-      tenantId,
-      roleIds,
-      roleModel,
-    );
+    const permissions = await loadMemberPermissions(user, tenantId, {
+      memberModel: GetModel(TenantMemberModel, tenantId),
+      roleModel: GetModel(RoleModel, tenantId),
+    });
+    if (!permissions) {
+      throw new HTTPResult(HTTP_FORBIDDEN_STATUS, NOT_A_MEMBER_MESSAGE);
+    }
     if (await HasPermission(permissions, permissionId)) {
       return user;
     }

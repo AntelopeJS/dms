@@ -149,20 +149,20 @@ PollReadUsers(p) ==
 (* ---------------------------- OAuth sign-in ---------------------------- *)
 
 (* An unknown provider identity signs in: oauthCallback calls             *)
-(* resolveOAuthUser (callback.ts:82-88). Before it creates an account it   *)
+(* resolveOAuthUser (callback.ts:84-93). Before it creates an account it   *)
 (* reads has_onboarded, then counts owners when the flag is false, and     *)
 (* refuses while neither shows an owner.                                    *)
 OAuthReadState ==
   /\ oauth = "idle"
-  /\ oauth' = IF onboarded \/ ownerRows /= {}      \* identity-resolution.ts:118-121
+  /\ oauth' = IF onboarded \/ ownerRows /= {}      \* identity-resolution.ts:93-96
               THEN "create"
-              ELSE "refused"                       \* identity-resolution.ts:130-134
+              ELSE "refused"                       \* identity-resolution.ts:105-109
   /\ UNCHANGED <<ownerRows, onboarded, rpc, answer, ppc, tokenRow>>
 
 (* It creates the account with owner: false. *)
 OAuthCreatesUser ==
   /\ oauth = "create"
-  /\ oauth' = "done"                  \* identity-resolution.ts:136-145
+  /\ oauth' = "done"                  \* identity-resolution.ts:111-121
   /\ UNCHANGED <<ownerRows, onboarded, rpc, answer, ppc, tokenRow>>
 
 (* Every request has answered. *)

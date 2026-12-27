@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
+import { router } from "@inertiajs/vue3";
 import { useSessionHandoff } from "../layers/dms-layout/app/entries/composables/security/useSessionHandoff";
 import { useMultiAccount } from "../layers/dms-core/app/composables/auth/useMultiAccount";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
@@ -15,7 +16,26 @@ const refreshUser = vi.fn(async () => {
 });
 const fetchCalls: Array<[string, unknown]> = [];
 
+type ReplacedProps = Parameters<typeof router.replace>[0]["props"];
+type PropsUpdate = Extract<ReplacedProps, (...args: never[]) => void>;
+
+function isPropsUpdate(props: ReplacedProps): props is PropsUpdate {
+  return props instanceof Function;
+}
+
+/** The props Inertia holds with the page on screen. */
+let pageProps: Parameters<PropsUpdate>[0];
+
 beforeEach(() => {
+  pageProps = {
+    errors: {},
+    path: "/settings/user/security",
+    user: user.value,
+    session: { accountId: "account-before" },
+  };
+  vi.spyOn(router, "replace").mockImplementation((params) => {
+    if (isPropsUpdate(params.props)) pageProps = params.props(pageProps, {});
+  });
   installAuthSettingsRuntime();
   browserRuntime();
   localStorage.clear();
@@ -40,6 +60,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -78,6 +99,19 @@ it("reopens the session from the handoff, then drops the account it replaced", a
       accountId: "account-after",
     }),
   ]);
+});
+
+it("leaves no trace of the replaced session in the page's props", async () => {
+  await useSessionHandoff()({
+    endpoint: "/api/auth/session-handoff",
+    payload: { token: "handoff" },
+  });
+  expect(pageProps).toEqual({
+    errors: {},
+    path: "/settings/user/security",
+    user: user.value,
+    session: { accountId: "account-after" },
+  });
 });
 
 it("does nothing without a handoff", async () => {

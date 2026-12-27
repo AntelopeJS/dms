@@ -23,6 +23,7 @@ import { isNumber } from "../utils/internal/type-check";
 
 /** One measured group: what it is, and what was measured. */
 export interface SeriesPoint {
+  /** The key of the group: a value, or the stamp of a {@link SeriesBucket}. */
   x: number | string;
   /** Null for a group the calculation found nothing to measure in. */
   y: number | null;
@@ -36,10 +37,16 @@ export interface SeriesPoint {
  */
 export type SeriesBucket = "day" | "week" | "month" | "quarter" | "year";
 
-/** How the headline figure is taken from the points. */
+/**
+ * How the headline figure is taken from the points. `count` and `sum` add the
+ * groups up. `avg` is the average of the group averages, which is not the
+ * average over all the rows when the groups differ in size.
+ */
 export type SeriesMeasure = "count" | "sum" | "avg" | "min" | "max";
 
+/** What {@link chartCardData}, {@link kpiCardData} and {@link topListData} are told about the points. */
 export interface SeriesOptions {
+  /** What the query measured per group. */
   measure: SeriesMeasure;
   /**
    * What a legend and a tooltip call the series. The caller is expected to supply
@@ -97,10 +104,13 @@ export interface ComparedFigure {
   delta?: number;
 }
 
+/** What `chartCardData` hands a `ChartCard`: its figure and the series it draws. */
 export interface ChartCardData extends ComparedFigure {
   /** Absent when no group was measured; see `headline`. */
   value?: number;
+  /** One series, holding every point. */
   series: ChartSeries[];
+  /** The preceding period's points. Absent when `previous` holds none. */
   comparisonSeries?: ChartSeries[];
 }
 
@@ -108,18 +118,25 @@ export interface ChartCardData extends ComparedFigure {
 export interface KpiCardData extends ComparedFigure {
   /** Absent when no group was measured; see `headline`. */
   value?: number;
+  /** The measured groups in order. Absent under two of them. */
   sparkline?: number[];
 }
 
 /** One group of a `TopListCard`, with its change over the preceding period. */
 export interface TopListEntry {
+  /** The key of the group, as the query answered it. */
   id: string | number;
+  /** The group's key as a person reads it: "Aug 2026" for the stamp 202608. */
   title: string;
   value: number;
+  /**
+   * The change in percent. Absent when the preceding period measured nothing for
+   * the group, or measured a zero the figure moved away from.
+   */
   delta?: number | null;
 }
 
-/** What `topListData` hands a `TopListCard`: one entry per measured group. */
+/** What `topListData` hands a `TopListCard`: one entry per measured group, in the order of the points. */
 export interface TopListData {
   items: TopListEntry[];
 }

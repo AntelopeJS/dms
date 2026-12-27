@@ -201,6 +201,8 @@ export interface ComponentInfo<T = object> {
   componentName?: string;
   options?: T;
   children?: ComponentChild<T>[];
+  /** The name a refresh reloads the block by (`.refreshName()` in interface-dms). */
+  refreshName?: string;
 }
 
 export interface ResolvedComponentInfo<T = object> {
@@ -208,6 +210,7 @@ export interface ResolvedComponentInfo<T = object> {
   options?: T;
   component: unknown;
   componentName?: string;
+  refreshName?: string;
   children: ResolvedComponentInfo[];
   slot?: string;
   [key: string]: ComponentChild<T>[string];

@@ -6,6 +6,7 @@ import type {
   FormField,
   FormFieldOrGroup,
 } from "../../../composables/form/types/field";
+import { fieldTestsOf } from "../form/fieldCondition.generated";
 import {
   collectSubmitData,
   createFieldValueComparer,
@@ -112,6 +113,12 @@ function useInlineEditCells<T extends Data>(
     (column) => column.field,
   );
 
+  const listedFields = new Set(
+    options.columns
+      .filter((column) => column.listable)
+      .map((column) => column.accessorKey),
+  );
+
   const rowIdOf = (row: T): string | undefined => {
     const id = readRowField(row, options.rowIdKey);
     return id === undefined || id === null ? undefined : String(id);
@@ -126,12 +133,13 @@ function useInlineEditCells<T extends Data>(
     options.isEnabled.value ? editableColumns.get(columnId) : undefined;
 
   const isLockedOnRow = (row: T, field: FormField): boolean => {
-    const conditions = [field.disabledWhen, field.visibleWhen];
-    const isUnread = conditions.some(
-      (condition) =>
-        condition !== undefined &&
-        readRowField(row, condition.field) === undefined,
-    );
+    const isUnread = [field.disabledWhen, field.visibleWhen]
+      .flatMap((condition) => (condition ? fieldTestsOf(condition) : []))
+      .some(
+        ({ test }) =>
+          !listedFields.has(test.field) &&
+          readRowField(row, test.field) === undefined,
+      );
     if (isUnread) return true;
     const { disabled, hidden } = withConditionFields(conditionFields, row, {});
     return disabled.has(field.id) || hidden.has(field.id);

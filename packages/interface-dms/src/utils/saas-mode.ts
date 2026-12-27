@@ -23,7 +23,8 @@ export namespace internal {
  *   so becoming, or ceasing to be, an owner of the default tenant does not
  *   grant or revoke platform ownership;
  * - removing members no longer refuses to remove the last platform owner,
- *   since tenant owners are customers, not platform owners.
+ *   since tenant owners are customers, not platform owners. The last owner of
+ *   a tenant is still refused.
  *
  * The SaaS module (`dms-saas`) calls it from its `construct()`. The DMS names
  * no package and scans no module: this registration is the only signal.

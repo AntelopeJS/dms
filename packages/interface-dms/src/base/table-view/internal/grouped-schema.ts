@@ -13,9 +13,15 @@ export const groupedSchema = z.object({
     z.string().describe("Sortable field the rows are grouped on."),
     { label: "Group by", widget: "field", fieldAspect: "sortable" },
   ),
-  by: ui(z.enum(["value", "day", "week"]).optional(), {
-    label: "Group by value, day or week",
-  }),
+  by: ui(
+    z
+      .enum(["value", "day", "week"])
+      .optional()
+      .describe(
+        "One group per value (the default), or per day or week of a date field.",
+      ),
+    { label: "Group by value, day or week" },
+  ),
   order: ui(
     z
       .union([z.literal("items"), groupOrderSchema])
@@ -25,17 +31,36 @@ export const groupedSchema = z.object({
       ),
     { label: "Group order", widget: "json" },
   ),
-  collapsible: ui(z.boolean().optional(), {
-    label: "Collapsible groups",
-    widget: "switch",
-  }),
-  count: ui(z.boolean().optional(), {
-    label: "Count rows per group",
-    widget: "switch",
-  }),
-  pinned: ui(z.boolean().optional(), {
-    label: "Pinned group",
-    widget: "switch",
-  }),
-  pinnedLabel: ui(z.string().optional(), { label: "Pinned group label" }),
+  collapsible: ui(
+    z
+      .boolean()
+      .optional()
+      .describe("A click on a group's header folds its rows. Off by default."),
+    { label: "Collapsible groups", widget: "switch" },
+  ),
+  count: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Shows how many rows each group holds. The field must be filterable. Off by default.",
+      ),
+    { label: "Count rows per group", widget: "switch" },
+  ),
+  pinned: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Gathers the rows `pinnedRows` names in a group of their own, before the others.",
+      ),
+    { label: "Pinned group", widget: "switch" },
+  ),
+  pinnedLabel: ui(
+    z
+      .string()
+      .optional()
+      .describe('Heading of the pinned group; "Pinned" when left out.'),
+    { label: "Pinned group label" },
+  ),
 }) satisfies BlockOptionsFor<GroupedOptions>;

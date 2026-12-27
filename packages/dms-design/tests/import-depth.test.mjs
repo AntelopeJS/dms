@@ -297,3 +297,51 @@ await test("a source longer than 16,000,000 characters is refused with a DesignE
     );
   }
 });
+
+const IMPORT_MS = 3000;
+
+/** @param {string} css */
+const importMs = (css) => {
+  const started = performance.now();
+  importTailwind(css);
+  return performance.now() - started;
+};
+
+await test("arithmetic of 100,000 terms before 100,000 spaces imports in under 3 seconds; a reader that looks at the spaces again after each term takes about 20 and fails it", () => {
+  const terms = `${"1+".repeat(100_000)}1${" ".repeat(100_000)}`;
+  const elapsed = importMs(`@theme { --spacing-x: calc(${terms}); }`);
+  assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
+});
+
+await test("a run of 80,000 digits that ends in no unit imports in under 3 seconds, and 12, 12., 1.5 and .5 keep their value; a pattern that splits the digits every way takes about 25 and fails it", () => {
+  const elapsed = importMs(`@theme { --spacing-x: ${"1".repeat(80_000)}x; }`);
+  assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
+  const lengths = {
+    a: "12px",
+    b: "12.px",
+    c: "1.5px",
+    d: ".5px",
+    e: "1.5e1px",
+  };
+  const css = Object.entries(lengths).map(
+    ([id, text]) => `--spacing-${id}: ${text};`,
+  );
+  assert.deepEqual(
+    importTailwind(`@theme { ${css.join(" ")} }`).rows.map(
+      ({ values }) => values.base?.kind === "literal" && values.base.css,
+    ),
+    ["12px", "12px", "1.5px", "0.5px", "15px"],
+  );
+});
+
+await test("a bare namespace variable declared 60,000 times imports in under 3 seconds, and is left out only when the namespace has a member; an import that searches every declaration for each takes about 40 and fails it", () => {
+  const elapsed = importMs(`@theme { ${"--color: #ff0000;".repeat(60_000)} }`);
+  assert.ok(elapsed < IMPORT_MS, `${elapsed} ms`);
+  const ids = (/** @type {string} */ css) =>
+    importTailwind(`@theme { ${css} }`).rows.map(({ id }) => id);
+  assert.deepEqual(ids("--color: #ff0000; --colors-a: #ff0000;"), [
+    "--color",
+    "--colors-a",
+  ]);
+  assert.deepEqual(ids("--color: #ff0000; --color-a: #ff0000;"), ["--color-a"]);
+});

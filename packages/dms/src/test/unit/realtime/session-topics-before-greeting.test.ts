@@ -17,6 +17,7 @@ import { defined } from "../../helpers/defined";
 const USER = userFixture({
   _id: "greeting-topics-user",
   email: "g@example.com",
+  owner: true,
 });
 const TENANT = "greeting-topics-tenant";
 

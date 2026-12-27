@@ -3,8 +3,18 @@ import { sendEmailValidationEmail } from "@antelopejs/interface-dms/auth";
 import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import randomstring from "randomstring";
 import { getAuthConfig } from "../config";
+import { writeUser } from "./user-writes";
 
 const EMAIL_VERIFICATION_RATE_LIMIT_MS = 60 * 1000;
+
+export function hasLiveValidationCode(user: User): boolean {
+  return (
+    !!user.validationToken &&
+    !!user.validationRequestedAt &&
+    Date.now() - user.validationRequestedAt.getTime() <
+      getAuthConfig().emailValidationTokenLifetime
+  );
+}
 
 export async function requestEmailVerification(
   userModel: UserModel,
@@ -23,12 +33,12 @@ export async function requestEmailVerification(
     );
   }
 
-  user.validationToken = randomstring.generate({
-    length: 6,
-    capitalization: "uppercase",
+  await writeUser(userModel, user, {
+    validationToken: randomstring.generate({
+      length: 6,
+      capitalization: "uppercase",
+    }),
+    validationRequestedAt: new Date(),
   });
-  user.validationRequestedAt = new Date();
-
-  await userModel.update(user);
   await sendEmailValidationEmail(user);
 }

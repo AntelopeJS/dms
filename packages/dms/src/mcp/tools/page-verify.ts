@@ -2,7 +2,7 @@ import { z } from "zod";
 import { DEFAULT_CLIENT_BASE_URL, getClientBaseUrl } from "../../config";
 import { redactVerifyReport } from "../page-verify/redact-report";
 import { NAMED_VIEWPORTS } from "../page-verify/report";
-import { defineTool, textResult } from "../tool";
+import { defineTool, type McpToolResult, textResult } from "../tool";
 
 const MAX_PAGES = 10;
 
@@ -58,45 +58,54 @@ const PageVerifyInput = z.object({
     .describe(
       "The mockup page id to compare with. Default: the mockup's first page.",
     ),
-  submit: z
-    .boolean()
-    .optional()
-    .describe(
-      "Let forms submit (required fields get sample values) and let any other write through. Default false: every write the page tries is held back.",
-    ),
 });
+
+async function verified(
+  args: z.infer<typeof PageVerifyInput>,
+  { tool, submit }: { tool: string; submit: boolean },
+): Promise<McpToolResult> {
+  const { verifyPages } = await import("../page-verify");
+  try {
+    const report = await verifyPages({
+      pages: Array.isArray(args.page) ? args.page : [args.page],
+      ...(args.role !== undefined && { role: args.role }),
+      viewports: args.viewports ?? Object.values(NAMED_VIEWPORTS),
+      ...(args.mockup !== undefined && {
+        mockup: {
+          name: args.mockup,
+          ...(args.mockupPage !== undefined && { page: args.mockupPage }),
+        },
+      }),
+      submit,
+      origin: dashboardOrigin(),
+    });
+    return textResult(JSON.stringify(redactVerifyReport(report)), !report.ok);
+  } catch (error) {
+    return textResult(
+      `${tool} could not run: ${error instanceof Error ? error.message : String(error)}`,
+      true,
+    );
+  }
+}
 
 const verifyPageTool = defineTool({
   name: "page_verify",
   title: "Verify pages in a browser",
   description:
-    "Opens each page in a headless Chromium signed in as a role and answers a JSON report: `ok`, then per page `failures` (one line per failed check: read these first), the render at each viewport, read from the page's DOM (every block present and visible, sideways scrolling, overlapping blocks, values still marked as sample data with data-fixture), the data state of each table, chart and KPI (`ok`, `empty`, `error`, `loading`, `needs_backend`), console errors (by their error class only) and failed requests (`other origin` for another origin, and their path only when a block of the run reads it), interactions (links answer, tabs select, sort and search respond, forms open and validate on an empty submit; each control named by its kind and an ordinal, `tab #2`, never by the text the page shows) and, for every role of the workspace, whether the page opens as the role's grants say. With `mockup`, each mockup block is paired with a page block (a Composition whose `builtBy` names a custom component with the block drawing that component, a missing one reported as a broken link), and the report's top-level `failures` names each catalog module the mockup lists that the backend does not run, with the command that adds it. No screenshot is taken, of the page or of the mockup, since either can show the values of rows. Writes are held back unless `submit` is true. The first call installs Chromium (about 330 MB, once, in Playwright's browser cache). Development only.",
+    "Opens each page in a headless Chromium signed in as a role and answers a JSON report: `ok`, then per page `failures` (one line per failed check: read these first), the render at each viewport, read from the page's DOM (every block present and visible, sideways scrolling, overlapping blocks, values still marked as sample data with data-fixture), the data state of each table, chart and KPI (`ok`, `empty`, `error`, `loading`, `needs_backend`), console errors (by their error class only) and failed requests (`other origin` for another origin, and their path only when a block of the run reads it), interactions (links answer, tabs select, sort and search respond, forms open and validate on an empty submit; each control named by its kind and an ordinal, `tab #2`, never by the text the page shows) and, for every role of the workspace, whether the page opens as the role's grants say. With `mockup`, each mockup block is paired with a page block (a Composition whose `builtBy` names a custom component with the block drawing that component, a missing one reported as a broken link), and the report's top-level `failures` names each catalog module the mockup lists that the backend does not run, with the command that adds it. No screenshot is taken, of the page or of the mockup, since either can show the values of rows. Every write the page tries is held back; page_verify_submit lets them through. The first call installs Chromium (about 330 MB, once, in Playwright's browser cache). Development only.",
   effect: "read",
   input: PageVerifyInput,
-  async run(args) {
-    const { verifyPages } = await import("../page-verify");
-    try {
-      const report = await verifyPages({
-        pages: Array.isArray(args.page) ? args.page : [args.page],
-        ...(args.role !== undefined && { role: args.role }),
-        viewports: args.viewports ?? Object.values(NAMED_VIEWPORTS),
-        ...(args.mockup !== undefined && {
-          mockup: {
-            name: args.mockup,
-            ...(args.mockupPage !== undefined && { page: args.mockupPage }),
-          },
-        }),
-        submit: args.submit ?? false,
-        origin: dashboardOrigin(),
-      });
-      return textResult(JSON.stringify(redactVerifyReport(report)), !report.ok);
-    } catch (error) {
-      return textResult(
-        `page_verify could not run: ${error instanceof Error ? error.message : String(error)}`,
-        true,
-      );
-    }
-  },
+  run: (args) => verified(args, { tool: "page_verify", submit: false }),
 });
 
-export const PAGE_VERIFY_TOOLS = [verifyPageTool];
+const submitPageTool = defineTool({
+  name: "page_verify_submit",
+  title: "Verify pages and submit their forms",
+  description:
+    "Runs page_verify with the pages' writes let through: a form whose empty submit showed validation is filled with sample values and submitted, and every other write the page tries reaches the backend, as the owner or as the member of `role`. It creates and changes real records, so call it only on a database the user agreed to write to. Takes the arguments of page_verify and answers the same report. Development only, and not available in MCP mode.",
+  effect: "project",
+  input: PageVerifyInput,
+  run: (args) => verified(args, { tool: "page_verify_submit", submit: true }),
+});
+
+export const PAGE_VERIFY_TOOLS = [verifyPageTool, submitPageTool];

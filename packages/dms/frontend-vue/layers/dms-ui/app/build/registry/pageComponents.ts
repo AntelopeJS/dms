@@ -25,6 +25,7 @@ export const DMS_PAGE_SECTIONS: ReadonlySet<string> = new Set([
   "DmsRegionTimeZoneInput",
   "DmsSecurityEmail",
   "DmsSecurityPassword",
+  "DmsSecurityProviders",
   "DmsSecuritySessions",
   "DmsSecurityStatus",
   "DmsSecurityTwoFactor",

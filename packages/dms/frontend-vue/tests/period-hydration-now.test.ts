@@ -117,6 +117,7 @@ async function serverRender() {
     return { html, payload: engine.serializeDmsPayload(runtime) };
   } finally {
     vi.stubGlobal("window", browserWindow);
+    engine.setDmsServerRuntimeResolver(() => undefined);
   }
 }
 

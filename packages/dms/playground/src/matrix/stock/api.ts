@@ -20,6 +20,9 @@ export class MatrixStockController extends Controller(STOCK_API) {
     @JSONBody() body: unknown,
     @AuthUserWithPermission(PageMatrixStock.grid.editAction) _user: User,
   ): MatrixSaveResponse {
-    return saveMatrixChanges(readSaveRequest(body), stockStore).response;
+    return saveMatrixChanges(
+      readSaveRequest(body, PageMatrixStock.grid),
+      stockStore,
+    ).response;
   }
 }

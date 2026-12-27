@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -32,6 +32,12 @@ for (const name of [
 ]) {
   process.env[name] ??= randomBytes(SECRET_BYTES).toString("hex");
 }
+process.env.DMS_OAUTH_RELAY_SECRET ??= createHmac(
+  "sha256",
+  process.env.DMS_JWT_SECRET ?? "",
+)
+  .update("oauth-relay")
+  .digest("hex");
 process.env.DMS_CLIENT_BASE_URL ??= previewUrl;
 process.env.DMS_API_BASE_URL = apiUrl;
 process.env.DMS_DOCS_PREVIEW = "1";

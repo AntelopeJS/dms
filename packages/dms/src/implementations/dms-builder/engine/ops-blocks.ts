@@ -11,6 +11,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { Node, type SourceFile } from "ts-morph";
 import { resolveBlockTarget } from "./block-target";
+import { ContainerChildren } from "./chain-parts";
 import {
   applyImportRef,
   importStatement,
@@ -53,7 +54,6 @@ import {
 import { applyPatch, optionsPatch } from "./options-patch";
 import {
   checkVersion,
-  childArgsOf,
   clampIndex,
   commit,
   duplicate,
@@ -64,7 +64,7 @@ import {
   notFound,
   opaque,
   openPage,
-  setChildren,
+  resolveContainer,
   unsupported,
 } from "./ops";
 const DMS_PAGE_MODULE = "@antelopejs/interface-dms/page";
@@ -116,9 +116,9 @@ export function removeBlock(targetPath: string, opts?: MutationOpts): OpResult {
   if (index < 0) {
     return notFound(targetPath);
   }
-  const args = childArgsOf(resolved.target);
-  args.splice(index, 1);
-  setChildren(resolved.target, args);
+  const children = new ContainerChildren(resolved.target);
+  children.take(index);
+  children.write();
   return commit(transaction, undefined);
 }
 
@@ -165,26 +165,24 @@ export function moveBlock(
   }
   const transaction = new Transaction(context.sourceFile.getProject());
   transaction.track(context.sourceFile);
-  const args = childArgsOf(source.target);
-  const [moved] = args.splice(sourceIndex, 1);
+  const siblings = new ContainerChildren(source.target);
+  const moved = siblings.take(sourceIndex);
   if (destParsed.segments.join("/") === sourceParentSegments.join("/")) {
-    const { index, warnings } = clampIndex(dest.index, args.length);
-    args.splice(index, 0, moved);
-    setChildren(source.target, args);
+    const { index, warnings } = clampIndex(dest.index, siblings.count);
+    siblings.put(index, moved);
+    siblings.write();
     return commit(transaction, undefined, warnings);
   }
-  setChildren(source.target, args);
-  const destResolved = resolveBlockTarget(cls, destParsed.segments);
-  if (!destResolved.ok || !destResolved.target.editable) {
+  siblings.write();
+  const container = resolveContainer(cls, dest.parent, childId);
+  if (!("target" in container)) {
     transaction.rollback();
-    return destResolved.ok === false && destResolved.reason === "not_found"
-      ? notFound(dest.parent)
-      : opaque(dest.parent);
+    return container;
   }
-  const destArgs = childArgsOf(destResolved.target);
-  const { index, warnings } = clampIndex(dest.index, destArgs.length);
-  destArgs.splice(index, 0, moved);
-  setChildren(destResolved.target, destArgs);
+  const children = new ContainerChildren(container.target);
+  const { index, warnings } = clampIndex(dest.index, children.count);
+  children.put(index, moved);
+  children.write();
   return commit(transaction, undefined, warnings);
 }
 

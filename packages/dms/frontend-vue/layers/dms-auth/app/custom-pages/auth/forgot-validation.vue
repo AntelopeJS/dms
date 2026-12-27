@@ -1,17 +1,25 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
+import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
 import AuthBackLink from "../../build/components/AuthBackLink.vue";
-import DmsOtpInput from "#dms-ui/app/entries/components/form/OtpInput";
 import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import AuthResendCode from "../../build/components/AuthResendCode.vue";
-import { useAuthFormError } from "../../build/composables/useAuthFormError";
-import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
+import {
+  type AuthFormHandle,
+  useAuthFormError,
+} from "../../build/composables/useAuthFormError";
+import { useFirstCheckMessages } from "../../build/composables/useAuthFieldRules";
+import {
+  focusFirstFormError,
+  REQUIRED_MESSAGE,
+  useLiveFormErrors,
+  useLocalizedSchema,
+} from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
-const { processApiMessage } = useTranslation();
 const { t } = useI18n();
 const toast = useToast();
 const dmsApp = useDmsApp();
@@ -28,31 +36,22 @@ if (!route.query.email) {
   });
 }
 
-const PIN_LENGTH = 6;
-
 const CODE_ERRORS = {
-  "error.invalid_or_expired_token": "token",
+  "error.invalid_or_expired_token": "code",
 } as const;
 const COOLDOWN_DURATION = 60;
 
 const email = computed(() => route.query.email);
 
 const isLoading = ref(false);
-const form = useTemplateRef("form");
-const codeInput = useTemplateRef<{ focus: () => void }>("codeInput");
-const codeError = ref<string>();
+const form = useTemplateRef<AuthFormHandle>("form");
 
-interface CodeState {
-  pin?: string[];
-}
-const state = reactive<CodeState>({});
-
-watch(
-  () => state.pin,
-  (digits) => {
-    if (digits?.some(Boolean)) codeError.value = undefined;
-  },
-);
+const fields = z.object({ code: z.string().trim().min(1) });
+type Schema = z.output<typeof fields>;
+const schema = useLocalizedSchema(fields);
+useFirstCheckMessages([REQUIRED_MESSAGE]);
+const state = reactive<Partial<Schema>>({ code: undefined });
+useLiveFormErrors(form, state);
 
 const { cooldown, startCooldown } = useCooldown(COOLDOWN_DURATION);
 
@@ -60,18 +59,11 @@ onMounted(() => {
   startCooldown();
 });
 
-async function onSubmit(event: FormSubmitEvent<CodeState>) {
-  const missing = codeEntryError(event.data.pin, PIN_LENGTH);
-  if (missing) {
-    codeError.value = processApiMessage(missing);
-    codeInput.value?.focus();
-    return;
-  }
+async function onSubmit(event: FormSubmitEvent<Schema>) {
+  const token = event.data.code;
   try {
     isLoading.value = true;
     clearFormError();
-    codeError.value = undefined;
-    const token = (event.data.pin ?? []).join("");
 
     await $authFetch("/api/auth/validate-forgot-password-token", {
       method: "POST",
@@ -88,28 +80,14 @@ async function onSubmit(event: FormSubmitEvent<CodeState>) {
       }),
     );
   } catch (error: unknown) {
-    const isCodeError = await showError(error, "page.forgot.error_title", {
-      fields: ["token"],
+    await showError(error, "page.forgot.error_title", {
+      fields: ["code"],
       codes: CODE_ERRORS,
-      show: (_field, message) => {
-        codeError.value = message;
-      },
+      form,
     });
-    if (isCodeError) state.pin = [];
   } finally {
     isLoading.value = false;
   }
-
-  if (codeError.value) {
-    await nextTick();
-    codeInput.value?.focus();
-  }
-}
-
-function onUpdatePin(value: string[] | undefined) {
-  if ((value ?? []).join("").length !== PIN_LENGTH) return;
-
-  form.value?.submit();
 }
 
 async function requestForgotPassword() {
@@ -126,11 +104,11 @@ async function requestForgotPassword() {
     startCooldown();
 
     clearFormError();
-    codeError.value = undefined;
+    form.value?.setErrors([]);
 
     toast.add({
       title: t("page.validate.request_sended"),
-      description: t("page.validate.request_sended_description"),
+      description: t("page.forgot.request_sent_description"),
       color: "success",
     });
   } catch (error: unknown) {
@@ -157,26 +135,26 @@ async function requestForgotPassword() {
 
     <UForm
       ref="form"
+      :schema="schema"
       :state="state"
       novalidate
       class="mt-5.5 grid gap-4"
       @submit="onSubmit"
+      @error="focusFirstFormError($event.errors)"
     >
       <AuthFormAlert :error="formError" />
 
-      <DmsOtpInput
-        ref="codeInput"
-        v-model="state.pin"
-        :label="$t('page.auth.code.label')"
-        size="xl"
-        is-split
-        is-centered
-        :error="codeError"
-        :length="PIN_LENGTH"
-        :disabled="isLoading"
-        is-otp
-        @update:model-value="onUpdatePin"
-      />
+      <UFormField :label="$t('page.auth.code.label')" name="code">
+        <UInput
+          v-model="state.code"
+          :disabled="isLoading"
+          autocomplete="one-time-code"
+          spellcheck="false"
+          size="lg"
+          class="w-full"
+          :ui="{ base: 'font-label tracking-widest uppercase' }"
+        />
+      </UFormField>
 
       <UButton
         :loading="isLoading"

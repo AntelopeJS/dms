@@ -8,8 +8,8 @@ import type {
   CalendarEventPatch,
   CalendarRecurringScope,
 } from "../../../types/calendar.generated";
-import type { FieldCondition } from "../../../composables/form/types/field";
 import type { CalendarDetailsState, CalendarOccurrence } from "./calendarModel";
+import { meetsFieldCondition } from "../form/fieldCondition.generated";
 import { calendarNewId } from "./calendarApply";
 import {
   zonedDayKey,
@@ -246,16 +246,10 @@ export function calendarActionRow(
   };
 }
 
-/** Whether an action or a field condition holds on an event's row. */
-export function meetsRowCondition(
-  condition: FieldCondition | undefined,
+export const isActionOffered = (
+  { visibleWhen }: Pick<CalendarEventActionSerialized, "visibleWhen">,
   row: Data,
-): boolean {
-  if (!condition) return true;
-  return condition.in.includes(
-    Object.hasOwn(row, condition.field) ? row[condition.field] : undefined,
-  );
-}
+): boolean => !visibleWhen || meetsFieldCondition(visibleWhen, row);
 
 /** The letters, lower-cased, that event actions set as their `shortcut`. */
 export function shortcutLetters(
@@ -281,18 +275,6 @@ export function shortcutAction(
   return actions.find(
     (action) =>
       action.shortcut?.toLowerCase() === letter.toLowerCase() &&
-      meetsRowCondition(action.visibleWhen, row),
-  );
-}
-
-/** Whether the occurrence can be edited in the form. */
-export function isOccurrenceEditable(
-  occurrence: CalendarOccurrence,
-  editable: boolean,
-): boolean {
-  if (!editable) return false;
-  return (
-    occurrence.event.editable !== false &&
-    occurrence.category?.editable !== false
+      isActionOffered(action, row),
   );
 }

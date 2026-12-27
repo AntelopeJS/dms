@@ -20,9 +20,11 @@ import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 
 /** One entry of an activity feed. */
 export interface ActivityFeedItem {
+  /** Stable key; the position is used without one. */
   id?: string;
   /** Icon of the entry's well, e.g. `i-ph-check-circle`. */
   icon?: string;
+  /** Tone of the icon's well. Defaults to `neutral`. */
   tone?: Tone;
   /**
    * Title: a literal, a `$`-prefixed i18n key, or a `ComposedText` that
@@ -63,6 +65,7 @@ export interface ActivityFeedItem {
  * optionally how many there are in all, shown beside the title.
  */
 export interface ActivityFeedResponse {
+  /** Newest first. */
   items: ActivityFeedItem[];
   /**
    * The count beside the title: every entry the source holds, more than
@@ -211,11 +214,17 @@ export const ActivityFeedSchema = z.object({
       group: "content",
     },
   ),
-  items: ui(z.array(ActivityFeedItemSchema).optional(), {
-    label: "Static entries",
-    group: "content",
-    widget: "json",
-  }),
+  items: ui(
+    z
+      .array(ActivityFeedItemSchema)
+      .optional()
+      .describe("Entries shown when no data source is set, newest first."),
+    {
+      label: "Static entries",
+      group: "content",
+      widget: "json",
+    },
+  ),
   count: ui(
     z
       .number()
@@ -247,12 +256,19 @@ export const ActivityFeedSchema = z.object({
       initial: true,
     },
   ),
-  maxItems: ui(z.number().int().optional(), {
-    label: "Maximum entries",
-    group: "appearance",
-    widget: "number",
-    min: 1,
-  }),
+  maxItems: ui(
+    z
+      .number()
+      .int()
+      .optional()
+      .describe("Shows at most this many entries; all of them when left out."),
+    {
+      label: "Maximum entries",
+      group: "appearance",
+      widget: "number",
+      min: 1,
+    },
+  ),
   visibleItems: ui(
     z
       .number()
@@ -291,11 +307,19 @@ export const ActivityFeedSchema = z.object({
     "Buttons at the top of the card, each opening a page.",
   ),
   ...blockItemsSourceOptions(),
-  mono: ui(z.boolean().optional(), {
-    label: "Mono text",
-    group: "appearance",
-    widget: "switch",
-  }),
+  mono: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Writes titles and details in the fixed-width font, for paths and logs.",
+      ),
+    {
+      label: "Mono text",
+      group: "appearance",
+      widget: "switch",
+    },
+  ),
   card: blockCardOption(true),
 }) satisfies BlockOptionsFor<ActivityFeedProps>;
 

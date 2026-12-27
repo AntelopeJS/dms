@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { runInBatches } from "../utils/run-in-batches/index";
 import {
@@ -59,6 +60,19 @@ const buildActorRowKey = (
   actorId: string,
 ): string => JSON.stringify([topic, rowId, actorId]);
 
+/**
+ * What viewers know a holder's session by: the same on every instance and for
+ * as long as the session lives, and not the id a request names the session with.
+ */
+const holderReference = (sessionId: string): string =>
+  createHash("sha256").update(sessionId).digest("base64url");
+
+/** The entry as the sessions viewing its topic receive it. */
+export const viewedPresenceEntry = (entry: PresenceEntry): PresenceEntry => ({
+  ...entry,
+  sessionId: holderReference(entry.sessionId),
+});
+
 const presenceEvent = (
   type: (typeof PRESENCE_EVENT_TYPE)[keyof typeof PRESENCE_EVENT_TYPE],
   entry: PresenceEntry,
@@ -68,7 +82,7 @@ const presenceEvent = (
   payload: {
     rowId: entry.rowId,
     actor: entry.actor,
-    sessionId: entry.sessionId,
+    sessionId: holderReference(entry.sessionId),
     since: entry.since,
   },
   actorId: entry.actor.id,

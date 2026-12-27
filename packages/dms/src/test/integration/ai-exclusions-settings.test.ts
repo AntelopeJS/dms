@@ -1,5 +1,7 @@
+import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { expect } from "chai";
 import { z } from "zod";
+import { readAiExclusions } from "../../db";
 import { resetDatabase } from "../helpers/db";
 import {
   addSales,
@@ -218,5 +220,21 @@ describe("[integration] a workspace's settings page sets the fields it hides fro
     expect(await hideFromAi(readerA, SALES_ROUTE, [])).to.equal(HTTP_FORBIDDEN);
     expect(await entriesOf(ownerA)).to.have.length(1);
     expect(await salesReadBy(readerA)).to.not.include("4417.25");
+  });
+
+  it("leaves no row of a deleted workspace, and every row of another (fails when the deletion skips the hidden fields, or deletes them across workspaces)", async () => {
+    const deleted = await newMember(freshTenantId("deleted"), "owner");
+    const other = await newMember(freshTenantId("kept"), "owner");
+    for (const owner of [deleted, other]) {
+      for (const route of [SALES_ROUTE, CUSTOMERS_ROUTE]) {
+        expect(await hideFromAi(owner, route, ["label"])).to.equal(HTTP_OK);
+      }
+      expect(await readAiExclusions(owner.tenantId)).to.have.length(2);
+    }
+
+    await ExecuteHooks(Hook.TENANT_DELETED, deleted.tenantId);
+
+    expect(await readAiExclusions(deleted.tenantId)).to.deep.equal([]);
+    expect(await readAiExclusions(other.tenantId)).to.have.length(2);
   });
 });

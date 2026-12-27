@@ -20,4 +20,6 @@ export class TenantLifecycle extends Table {
   @Field("boolean") declare closed: boolean;
   @Field(["string"]) declare activeAttemptIds: string[];
   @Field("string") declare barrierId?: string | null;
+  /** The member addition whose turn it is, of those admitted at once. */
+  @Field("string") declare memberAddId?: string | null;
 }

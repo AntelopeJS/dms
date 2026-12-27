@@ -207,6 +207,54 @@ function keepsThePasswordHoweverTheUrlGivesIt(): void {
   });
 }
 
+function keepsTheOtherSecretsOfTheUrl(): void {
+  it("answers no secret the URL gives as another parameter, and keeps each one on the same server only (fails when only the password parameter is left out, or when saving the answered details drops the others)", () => {
+    const secrets = "sslpassword=s1&PASSWORD=s2&proxyPassword=s3&token=s4";
+    const mechanism = "authMechanismProperties=AWS_SESSION_TOKEN%3As5";
+    expectOk(
+      setConnectionUrl(
+        "erp",
+        `postgres://reader:${PASSWORD}@db.example:5432/erp?sslmode=require&${secrets}&${mechanism}`,
+      ),
+      "setConnectionUrl",
+    );
+    const read = connectionDetails(defined(connectionWiring("erp")));
+    expect(expectOk(read, "connectionDetails").options).to.deep.equal({
+      sslmode: "require",
+    });
+    expectOk(
+      setConnectionUrl("erp", "postgres://reader@db.example:5432/erp2?token="),
+      "setConnectionUrl",
+    );
+    const saved = projectVariable("BUILDER_DB_ERP_URL") ?? "";
+    expect(
+      Object.fromEntries(new globalThis.URL(saved).searchParams),
+    ).to.deep.equal({
+      token: "",
+      sslpassword: "s1",
+      PASSWORD: "s2",
+      proxyPassword: "s3",
+      authMechanismProperties: "AWS_SESSION_TOKEN:s5",
+    });
+    const moved = setConnectionUrl(
+      "erp",
+      "postgres://reader:new@db2.example:5432/erp",
+    );
+    expect(moved.ok ? "" : JSON.stringify(moved.error)).to.match(
+      /sslpassword, PASSWORD, proxyPassword, authMechanismProperties is kept only/,
+    );
+    expect(projectVariable("BUILDER_DB_ERP_URL")).to.equal(saved);
+    expectOk(
+      setConnectionUrl(
+        "erp",
+        `${URL}&sslpassword=&PASSWORD=&proxyPassword=&authMechanismProperties=`,
+      ),
+      "setConnectionUrl",
+    );
+    expectOk(setConnectionUrl("erp", URL), "setConnectionUrl");
+  });
+}
+
 function keepsADriverOthersReadThrough(): void {
   it("keeps a driver another module of the project reads through, with its URL", async () => {
     expectOk(
@@ -470,6 +518,7 @@ describe("a database connection after it was made: its details edited, then take
 
   editsTheConnectionUrl();
   keepsThePasswordHoweverTheUrlGivesIt();
+  keepsTheOtherSecretsOfTheUrl();
   keepsADriverOthersReadThrough();
   readsTheWiringOfAConfigWrittenByHand();
   removesTheConnection();

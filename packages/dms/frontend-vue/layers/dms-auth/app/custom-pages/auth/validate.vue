@@ -8,6 +8,8 @@ import AuthResendCode from "../../build/components/AuthResendCode.vue";
 import { useAuthFormError } from "../../build/composables/useAuthFormError";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
+import { resolveApiErrorMessage } from "#dms-core/app/composables/resolveApiError";
+import { sanitizeRedirectPath } from "../../../shared/oauth";
 
 const route = useDmsRoute();
 const { processApiMessage } = useTranslation();
@@ -20,13 +22,19 @@ const { formError, showFormError, clearFormError, showError } =
   useAuthFormError();
 const hydrated = useHydrated();
 
-if (!route.query.id) {
+if (!useDmsRuntimeConfig().public.dms.mustValidateEmail) {
   throw createDmsError({
     statusCode: HTTP_BAD_REQUEST,
     statusMessage: INVALID_REQUEST,
-    message: "Missing required id parameter",
+    message: "Email validation is disabled",
   });
 }
+
+const { loggedIn } = useDmsUserSession();
+const destination = sanitizeRedirectPath(route.query.redirect) || homepage;
+const REPLACE = { replace: true } as const;
+const REQUEST_ENDPOINT = "/api/auth/request-email-verification";
+const ALREADY_VALIDATED = "error.email_already_validated";
 
 const PIN_LENGTH = 6;
 
@@ -55,8 +63,35 @@ watch(
 
 const { cooldown, startCooldown } = useCooldown(COOLDOWN_DURATION);
 
-onMounted(() => {
+function openDestination() {
+  return dmsApp.runWithContext(() =>
+    usePostLoginRedirect(destination, REPLACE),
+  );
+}
+
+async function requestFirstCode() {
+  try {
+    await $authFetch(REQUEST_ENDPOINT, {
+      method: "POST",
+      body: { keep_live_code: true },
+    });
+  } catch (error: unknown) {
+    if (resolveApiErrorMessage(error) === ALREADY_VALIDATED)
+      return openDestination();
+    await showFormError(error, "page.validate.error_title");
+  }
+}
+
+onMounted(async () => {
+  if (!loggedIn.value) {
+    await navigateDms(
+      { path: "/auth", query: { redirect: destination } },
+      REPLACE,
+    );
+    return;
+  }
   startCooldown();
+  await requestFirstCode();
 });
 
 async function onSubmit(event: FormSubmitEvent<CodeState>) {
@@ -72,13 +107,10 @@ async function onSubmit(event: FormSubmitEvent<CodeState>) {
     codeError.value = undefined;
     await $authFetch("/api/auth/verify-email", {
       method: "POST",
-      body: {
-        token: (event.data.pin ?? []).join(""),
-        user_id: route.query.id,
-      },
+      body: { token: (event.data.pin ?? []).join("") },
     });
 
-    await dmsApp.runWithContext(() => navigateDms(homepage));
+    await openDestination();
   } catch (error: unknown) {
     const isCodeError = await showError(error, "page.validate.error_title", {
       fields: ["token"],
@@ -107,9 +139,7 @@ function onUpdatePin(value: string[] | undefined) {
 async function requestEmailValidation() {
   try {
     isLoading.value = true;
-    await $authFetch("/api/auth/request-email-verification", {
-      method: "POST",
-    });
+    await $authFetch(REQUEST_ENDPOINT, { method: "POST" });
 
     startCooldown();
 

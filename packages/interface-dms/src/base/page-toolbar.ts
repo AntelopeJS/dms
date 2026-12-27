@@ -27,6 +27,7 @@ import type { JsonValue } from "./types/json";
 export const PAGE_TOOLBAR_SIZES = ["xs", "sm", "md"] as const;
 export type PageToolbarSize = (typeof PAGE_TOOLBAR_SIZES)[number];
 
+/** The options `PageToolbar` takes. */
 export interface PageToolbarProps extends BaseComponentProps {
   /**
    * The size of the `LiveToggle` and `PeriodSelector` it holds, and of its

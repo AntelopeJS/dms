@@ -143,7 +143,9 @@ export function payloadOf(
 }
 
 /**
- * The submitted values of one extension's fields, keyed by unprefixed id.
+ * The submitted values of one extension's fields, keyed by unprefixed id. Each
+ * one is an own key of the slice, whatever its name, so the schema checks
+ * exactly what is stored.
  *
  * @internal
  */
@@ -151,14 +153,12 @@ export function sliceOf(
   key: string,
   body: InviteFieldValues,
 ): InviteFieldValues {
-  const slice: InviteFieldValues = {};
-  for (const [id, value] of Object.entries(body)) {
-    const split = splitInviteExtensionFieldId(id);
-    if (split?.key === key) {
-      slice[split.fieldId] = value;
-    }
-  }
-  return slice;
+  return Object.fromEntries(
+    Object.entries(body).flatMap(([id, value]) => {
+      const split = splitInviteExtensionFieldId(id);
+      return split?.key === key ? [[split.fieldId, value]] : [];
+    }),
+  );
 }
 
 /**

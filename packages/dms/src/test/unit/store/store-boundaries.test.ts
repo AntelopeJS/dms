@@ -209,8 +209,12 @@ const REGISTRY_DOCUMENTS = new Map<string, Json>([
   ["interfaces/5/manifest.json", { modules: [LISTED_MODULE] }],
 ]);
 
+/** A dependency name npm would read as an option, which the stand-in answers as an interface. */
+const OPTION_NAME = "--registry=https://registry.invalid/interface-option";
+
 const NPM_ANSWERS = new Map<string, Json>([
   ["@acme/interface-nulled@^1.0.0", {}],
+  [`${OPTION_NAME}@^1.0.0`, {}],
   ["@acme/interface-listed@^1.0.0", { standalone: false }],
   ["@acme/interface-notmanifest@^1.0.0", ["x"]],
   ["@acme/interface-severalreleases@^1.0.0", [{ standalone: true }, {}]],
@@ -318,6 +322,10 @@ describe("[unit] store/boundaries — interfaces registry", () => {
     expect(await missingOf("@acme/interface-listed")).to.deep.equal([
       { interfacePackage: "@acme/interface-listed", candidates: [LISTED] },
     ]);
+  });
+
+  it("takes a dependency under a name npm reads as an option for a library, without asking npm (fails when the name reaches npm view unchecked)", async () => {
+    expect(await missingOf(OPTION_NAME)).to.deep.equal([]);
   });
 
   it("takes a dependency whose npm answer is no manifest for a library", async () => {

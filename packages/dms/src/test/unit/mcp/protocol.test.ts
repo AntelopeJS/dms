@@ -24,6 +24,7 @@ const ListAnswerSchema = z.object({
       z.object({
         name: z.string(),
         inputSchema: SchemaObjectSchema,
+        annotations: z.object({ readOnlyHint: z.boolean() }),
       }),
     ),
   }),
@@ -290,6 +291,7 @@ const PROJECT_TOOLS = [
   "builder_configure_project",
   "builder_delete_resource",
   "builder_set_connection_access",
+  "page_verify_submit",
 ];
 
 function narrowsAccessPerRequest(): void {
@@ -342,7 +344,7 @@ function narrowsAccessPerRequest(): void {
 }
 
 function servesTheRealTools(): void {
-  it("serves the builder tools under safe access and keeps the project configuration, connection access, resource deletion and module installs out", async () => {
+  it("serves the builder tools under safe access and keeps the project configuration, connection access, resource deletion, module installs and submitted forms out", async () => {
     const safe = await listed("safe", MCP_TOOLS);
     const full = await listed("full", MCP_TOOLS);
     expect(safe).to.include.members([
@@ -359,6 +361,7 @@ function servesTheRealTools(): void {
       "builder_set_connection_access",
       "builder_delete_resource",
       "mockup_install_modules",
+      "page_verify_submit",
     ]);
     expect(full).to.include.members([
       ...safe,
@@ -366,8 +369,9 @@ function servesTheRealTools(): void {
       "builder_set_connection_access",
       "builder_delete_resource",
       "mockup_install_modules",
+      "page_verify_submit",
     ]);
-    expect(full).to.have.lengthOf(safe.length + 4);
+    expect(full).to.have.lengthOf(safe.length + 5);
   });
 
   it("serves the design tools under safe access, since they edit through the builder", async () => {
@@ -375,6 +379,27 @@ function servesTheRealTools(): void {
       "design_get",
       "design_update",
       "builder_create_frontend_layer",
+    ]);
+  });
+
+  it("serves the page check as a read tool that takes no way to write, and the one that submits forms as a tool that writes (fails when an argument of a tool listed read-only lets a page write)", async () => {
+    const reply = await answerMcpMessage(
+      { access: "full", tools: MCP_TOOLS },
+      request(1, "tools/list"),
+      undefined,
+    );
+    const { tools } = ListAnswerSchema.parse(reply).result;
+    const readOnly = (name: string) =>
+      tools.find((tool) => tool.name === name)?.annotations.readOnlyHint;
+    expect(readOnly("page_verify")).to.equal(true);
+    expect(readOnly("page_verify_submit")).to.equal(false);
+    const check = tools.find(({ name }) => name === "page_verify");
+    expect(check?.inputSchema.properties).to.have.all.keys([
+      "page",
+      "role",
+      "viewports",
+      "mockup",
+      "mockupPage",
     ]);
   });
 

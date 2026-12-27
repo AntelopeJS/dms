@@ -10,6 +10,7 @@ import { propertyKey } from "./paths";
 import { type EmitContext, serializeValue } from "./value";
 import { pruneUnusedLocals, referencedLocalNames } from "./local-bindings";
 import { pruneUnusedImports, referencedImportNames } from "./writable";
+import { hasComments, keepComments } from "./kept-comments";
 import { assertOneTabsSource, TABS_SOURCES } from "./tabs-sources";
 
 type OptionsPatchValue =
@@ -93,9 +94,39 @@ export function applyPatch(
 }
 
 /**
+ * The text of `obj` once `initializers` are written into it. A member that stays
+ * keeps its place, so that {@link keepComments} finds its comments.
+ */
+function patchedText(
+  obj: ObjectLiteralExpression,
+  initializers: Map<string, string | undefined>,
+  replace: boolean,
+): string {
+  const added = new Map(initializers);
+  const members = obj.getProperties().flatMap((property) => {
+    const key = [...added.keys()].find(
+      (name) => obj.getProperty(name) === property,
+    );
+    if (key === undefined) return replace ? [] : [property.getText()];
+    const initializer = added.get(key);
+    added.delete(key);
+    return initializer === undefined
+      ? []
+      : [`${propertyKey(key)}: ${initializer}`];
+  });
+  for (const [key, initializer] of added) {
+    if (initializer !== undefined) {
+      members.push(`${propertyKey(key)}: ${initializer}`);
+    }
+  }
+  return `{ ${members.join(", ")} }`;
+}
+
+/**
  * Writes `patch` into an object literal: an `undefined` value removes its key,
  * any other value replaces the key's member in place, shorthand included, or is
- * added. Bindings the old values read are left as they are.
+ * added. A comment goes only with the option or element it is about. Bindings
+ * the old values read are left as they are.
  */
 export function writePatch(
   obj: ObjectLiteralExpression,
@@ -109,6 +140,17 @@ export function writePatch(
       key,
       value === undefined ? undefined : serializeValue(value, ctx),
     );
+  }
+  if (hasComments(obj.compilerNode)) {
+    const text = keepComments(
+      obj.getText(),
+      patchedText(obj, initializers, replace),
+    );
+    obj.replaceWithText((writer) => {
+      writer.queueIndentationLevel(0);
+      writer.write(text);
+    });
+    return;
   }
   if (replace) {
     for (const prop of obj.getProperties()) {

@@ -277,11 +277,17 @@ function rowIdOf(
   return ROW_ID.safeParse(row?.get(idField)).data;
 }
 
+/** The row a write found under an id: none when the table holds none, `unread` when the read failed. */
+type RowBefore = AuditedRow | undefined | "unread";
+
+const readRowOf = (before: RowBefore): AuditedRow | undefined =>
+  before === "unread" ? undefined : before;
+
 async function rowBefore(
   controller: AuditedController,
   audited: AuditedTable,
   id: string,
-): Promise<AuditedRow | undefined> {
+): Promise<RowBefore> {
   try {
     return await readRow(controller, audited, id, audited.idField);
   } catch (error) {
@@ -289,7 +295,7 @@ async function rowBefore(
       "read the row before a write",
       error instanceof Error ? error : String(error),
     );
-    return undefined;
+    return "unread";
   }
 }
 
@@ -338,7 +344,7 @@ export async function beginAuditedRowWrite(
   }
   const before =
     action === "update" && id !== undefined
-      ? await rowBefore(controller, audited, id)
+      ? readRowOf(await rowBefore(controller, audited, id))
       : undefined;
   return {
     run: (route) => runRecordedByTableView(audited.table, route),
@@ -365,29 +371,39 @@ export async function beginAuditedRowWrite(
 }
 
 /**
- * The rows a write is about to change, by id, when the event reads them: a
- * delete's values on a table view that records values, an archive's or a
- * restore's label.
+ * Whether a write handed this id changes a row: the table holds it, and an
+ * archive or a restore finds its flag the other way. A row whose read failed
+ * counts as changed, so its write is never left out of the trail.
  */
+function changesRow(
+  audited: AuditedTable,
+  action: "delete" | "archive" | "restore",
+  before: RowBefore,
+): boolean {
+  if (before === "unread") return true;
+  if (!before) return false;
+  if (action === "delete" || audited.archiveField === undefined) return true;
+  const archived = before.get(audited.archiveField) === true;
+  return archived !== (action === "archive");
+}
+
+/** The rows a write is about to change, by the id it was handed. */
 async function snapshotsBefore(
   controller: AuditedController,
   audited: AuditedTable,
   action: "delete" | "archive" | "restore",
   ids: string[],
-): Promise<Map<string, AuditedRow>> {
-  const snapshots = new Map<string, AuditedRow>();
-  const reads =
-    action === "delete"
-      ? audited.recordsValues
-      : audited.labelField !== undefined;
-  if (!reads) return snapshots;
+): Promise<Map<string, AuditedRow | undefined>> {
+  const snapshots = new Map<string, AuditedRow | undefined>();
   for (let start = 0; start < ids.length; start += SNAPSHOT_READS_AT_ONCE) {
     const batch = ids.slice(start, start + SNAPSHOT_READS_AT_ONCE);
     const rows = await Promise.all(
       batch.map((id) => rowBefore(controller, audited, id)),
     );
     rows.forEach((row, index) => {
-      if (row) snapshots.set(batch[index], row);
+      if (changesRow(audited, action, row)) {
+        snapshots.set(batch[index], readRowOf(row));
+      }
     });
   }
   return snapshots;
@@ -396,8 +412,8 @@ async function snapshotsBefore(
 /** What a `delete`, `archive` or `restore` hands the audit trail once it answered. */
 interface RowsWrite extends WriteContext {
   action: "delete" | "archive" | "restore";
-  ids: string[];
-  snapshots: Map<string, AuditedRow>;
+  /** The rows the write changes, by id: `undefined` for one that could not be read. */
+  snapshots: Map<string, AuditedRow | undefined>;
 }
 
 /** The archive flag before and after an archive or a restore, when its values are recorded. */
@@ -429,11 +445,10 @@ export function deletedValues(
 }
 
 function rowsWriteEvents(base: EventBase, write: RowsWrite): AuditEvent[] {
-  const { audited, action, ids, snapshots } = write;
+  const { audited, action, snapshots } = write;
   const changedFields =
     action !== "delete" && audited.archiveField ? [audited.archiveField] : [];
-  return ids.map((id) => {
-    const snapshot = snapshots.get(id);
+  return [...snapshots].map(([id, snapshot]) => {
     const recordId = rowIdOf(snapshot, audited.idField) ?? id;
     const values =
       action === "delete"
@@ -461,7 +476,7 @@ async function prepareRowsWrite(
   try {
     const audited = auditedTableOf(controller);
     const snapshots = await snapshotsBefore(controller, audited, action, ids);
-    return { ctx, audited, action, at, ids, snapshots };
+    return { ctx, audited, action, at, snapshots };
   } catch (error) {
     logFailure(
       `prepare a ${action}`,
@@ -473,10 +488,11 @@ async function prepareRowsWrite(
 
 /**
  * `baseRoute`, the write of a `delete`, `archive` or `restore`, recording one
- * event per row it was handed once it answered, dated when the write began.
- * It sits below the row rules, so a row they refused is never recorded. A
- * delete on a table view that records values reads the rows first, and
- * records their opted-in values as `before`.
+ * event per row it changed once it answered, dated when the write began. It
+ * reads the rows first: an id the table holds no row for, or a row already
+ * archived or restored, records nothing. It sits below the row rules, so a row
+ * they refused is never recorded. A delete records the opted-in values as
+ * `before`.
  *
  * @internal
  */

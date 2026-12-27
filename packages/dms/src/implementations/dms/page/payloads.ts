@@ -3,7 +3,13 @@ import { ownValue, pagesBySlug } from "../../../utils";
 import {
   MODULE_URL_PREFIX,
   GetPageLayoutBySlug,
+  type PageInfo,
+  type PageLayout,
+  type PageLayoutHandler,
+  type PageLayoutRequest,
 } from "@antelopejs/interface-dms/page";
+import { gateAllowsSurface } from "@antelopejs/interface-dms/internal/tenant-access";
+import { AssertTenantAccess } from "@antelopejs/interface-dms/tenant-access";
 import { assert } from "@antelopejs/interface-api-util";
 import { withCategoryRefs, treeWithCategoryRefs } from "../menu-categories";
 import {
@@ -121,8 +127,54 @@ export function resolveModuleAddressSlug(path: string): string | undefined {
   return landingSlug === path ? undefined : landingSlug;
 }
 
+/** A page as its layout is served: its registration, and the handler that builds the layout. */
+export interface ServedLayoutPage {
+  info: PageInfo;
+  handler: PageLayoutHandler;
+}
+
+/**
+ * The page registered at `slug`.
+ *
+ * @throws HTTPResult(404) when no module registers one there
+ */
+export function findLayoutPage(slug: string): ServedLayoutPage {
+  const info = ownValue(pagesBySlug, slug);
+  const handler = GetPageLayoutBySlug(slug);
+  assert(info && handler, 404, "error.page_not_found");
+  return { info, handler };
+}
+
+/** The layout of a page that shows nothing: the default frame, with no header button and no block. */
+function emptyPageLayout(): PageLayout {
+  return { layout: DefaultLayout(), components: {} };
+}
+
+/**
+ * The layout of `page` for the caller of `request`. A caller who cannot open
+ * the page gets an empty layout, and nothing of the page runs for them: not
+ * its `record` loader, not a filter or a slot of its blocks.
+ *
+ * @throws HTTPResult(403) with the code of the tenant access gate that refuses
+ * the page
+ */
+export async function servePageLayout(
+  { info, handler }: ServedLayoutPage,
+  request: PageLayoutRequest,
+  context: RequestAccessContext,
+  requestContext: RequestContext | undefined,
+): Promise<PageLayout> {
+  const { user, tenantId } = request;
+  if (user && !gateAllowsSurface(info, context.gateDenied)) {
+    await AssertTenantAccess(user._id, tenantId);
+  }
+  if (!(await computeEntryAccess(info, context))) return emptyPageLayout();
+  const serve = () => handler(request);
+  return requestContext ? withLayoutRequest(requestContext, serve) : serve();
+}
+
 function normalizePageSlug(slug: string): string {
-  return `/${slug.replace(/^\/+|\/+$/g, "")}`;
+  return `/${slug.replace(/^\/+|(?<!\/)\/+$/g, "")}`;
 }
 
 /**
@@ -157,7 +209,7 @@ export async function buildHomepageStandIn(
     roleModel,
     tenantId,
   );
-  const layout = { layout: DefaultLayout(), components: {} };
+  const layout = emptyPageLayout();
   const navBadges = await resolvePageNavBadges(user, context, requestContext);
   if (!includeShared) return { layout, navBadges };
   const shared = await buildSiteLayoutFor(user, tenantId, context);
@@ -189,41 +241,35 @@ export async function buildPagePayload(
     requestContext,
   ] = arguments_;
   const normalizedSlug = normalizePageSlug(slug);
-  const registeredSlug = resolveServedPageSlug(normalizedSlug);
-  assert(registeredSlug, 404, "error.page_not_found");
-  const handler = GetPageLayoutBySlug(registeredSlug);
-  assert(handler, 404, "error.page_not_found");
-  const route = pagesBySlug[registeredSlug];
-  assert(route, 404, "error.page_not_found");
+  const page = findLayoutPage(
+    resolveServedPageSlug(normalizedSlug) ?? normalizedSlug,
+  );
+  const { fullSlug } = page.info;
   const context = await buildAccessContext(
     user,
     memberModel,
     roleModel,
     tenantId,
   );
-  const serveLayout = () =>
-    handler({
-      user,
-      memberModel,
-      roleModel,
-      tenantId,
-      query:
-        requestContext && pageQueryOf(requestContext, PAGE_REQUEST_PARAMETERS),
-      params: pageParamsOf(registeredSlug, normalizedSlug),
-    });
+  const request: PageLayoutRequest = {
+    user,
+    memberModel,
+    roleModel,
+    tenantId,
+    query:
+      requestContext && pageQueryOf(requestContext, PAGE_REQUEST_PARAMETERS),
+    params: pageParamsOf(fullSlug, normalizedSlug),
+  };
   const [layout, navBadges] = await Promise.all([
-    requestContext
-      ? withLayoutRequest(requestContext, serveLayout)
-      : serveLayout(),
+    servePageLayout(page, request, context, requestContext),
     resolvePageNavBadges(user, context, requestContext),
   ]);
   const routes = withCategoryRefs(
-    await annotateRegistryAccess({ [registeredSlug]: route }, context),
+    await annotateRegistryAccess({ [fullSlug]: page.info }, context),
   );
-  if (!includeShared)
-    return { route: routes[registeredSlug], layout, navBadges };
+  if (!includeShared) return { route: routes[fullSlug], layout, navBadges };
   const shared = await buildSiteLayoutFor(user, tenantId, context);
-  return { route: routes[registeredSlug], shared, layout, navBadges };
+  return { route: routes[fullSlug], shared, layout, navBadges };
 }
 
 export async function annotateRegistryAccess<T extends NavigationEntry>(

@@ -24,7 +24,7 @@ import {
 } from "@antelopejs/interface-dms/base/data-types";
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
-import { ownValue } from "../../utils";
+import { ownValue, textOfSpreadsheetCell } from "../../utils";
 import {
   type DecodedCell,
   decodeCell,
@@ -91,7 +91,7 @@ function readCsv(text: string): CsvRead {
     return {
       records: entries.map(({ record, raw, info }) => ({
         line: info.lines - breaksWithin(raw),
-        cells: record,
+        cells: record.map(textOfSpreadsheetCell),
       })),
     };
   } catch (error) {

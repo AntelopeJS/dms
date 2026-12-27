@@ -332,9 +332,7 @@
       },
       "input": {
         "show_password": "Afficher le mot de passe",
-        "hide_password": "Masquer le mot de passe",
-        "show": "Afficher",
-        "hide": "Masquer"
+        "hide_password": "Masquer le mot de passe"
       },
       "validation": {
         "password_mismatch": "Les mots de passe ne correspondent pas",
@@ -654,6 +652,10 @@
           "title": "Connexion {provider} liée",
           "description": "Vous pouvez désormais vous connecter avec {provider}. Ce n'était pas vous ? Changez votre mot de passe et vérifiez vos méthodes de connexion dans Sécurité."
         },
+        "login_method_removed": {
+          "title": "Connexion {provider} déliée",
+          "description": "{provider} n'ouvre plus votre compte. Ce n'était pas vous ? Changez votre mot de passe et vérifiez vos méthodes de connexion dans Sécurité."
+        },
         "password_reset": {
           "title": "Mot de passe réinitialisé par code e-mail",
           "description": "Le code a été envoyé à {email}. Ce n'était pas vous ? Quelqu'un a accès à cette boîte mail : sécurisez-la d'abord, puis réinitialisez à nouveau votre mot de passe."
@@ -699,8 +701,8 @@
           "title_one": "Mise à jour disponible pour {count} module"
         },
         "backup_code_used": {
-          "title": "Un code de secours a servi à vous connecter — il en reste {left}",
-          "title_none": "Votre dernier code de secours a servi à vous connecter",
+          "title": "Un code de secours a été utilisé — il en reste {left}",
+          "title_none": "Votre dernier code de secours a été utilisé",
           "description": "Si c'était vous, rien à faire. Ce n'était pas vous ? Changez votre mot de passe et générez de nouveaux codes de secours dans Sécurité.",
           "description_low": "Il vous en reste peu : générez dès maintenant de nouveaux codes de secours dans Sécurité. Ce n'était pas vous ? Changez aussi votre mot de passe.",
           "description_none": "Il ne vous reste aucun code de secours : générez-en de nouveaux dans Sécurité dès maintenant pour ne pas risquer de perdre l'accès. Ce n'était pas vous ? Changez aussi votre mot de passe."
@@ -712,7 +714,7 @@
         },
         "two_factor_lockout": {
           "title": "{count} codes d'authentification à deux facteurs erronés sur votre compte",
-          "description": "Quelqu'un a saisi votre mot de passe, puis {count} codes d'authentification à deux facteurs erronés en moins de {minutes} minutes ; les codes sont refusés pour un temps. Vous ne reconnaissez pas ces tentatives ? Votre mot de passe est connu : changez-le dans Sécurité."
+          "description": "{count} codes d'authentification à deux facteurs erronés ont été saisis en moins de {minutes} minutes, à la connexion ou dans Sécurité ; les codes sont refusés pour un temps. Vous ne reconnaissez pas ces tentatives ? Quelqu'un connaît votre mot de passe ou utilise l'une de vos sessions : changez votre mot de passe dans Sécurité, ce qui déconnecte vos autres sessions."
         },
         "roles_changed": {
           "title": "Vos rôles sont désormais : {roles}",
@@ -890,6 +892,10 @@
       "held_sorted": "tri autre que celui par défaut",
       "held_scrolled": "défilé vers le bas"
     },
+    "link_action": {
+      "title": "Lancer cette action ?",
+      "description": "Un lien a ouvert cette page et demande de la lancer. Continuez seulement si vous vous y attendiez."
+    },
     "record_link": {
       "not_found_title": "Cette entrée n’est plus disponible",
       "not_found_description": "Le lien mène à une entrée supprimée, ou que cette liste ne peut pas afficher.",
@@ -916,6 +922,10 @@
       "frozen_toast": "Aperçu : contenu réel, interactions désactivées",
       "sketch_label": "Nouveau composant",
       "sketch_caption_help": "À propos de ce nouveau composant"
+    },
+    "unknown_component": {
+      "message": "Cette partie de la page ne peut pas être affichée.",
+      "check": "Vérifiez le componentName envoyé par le backend, et qu’un module frontend installé enregistre un composant sous ce nom."
     },
     "mockup": {
       "pages_count": "{count} pages",
@@ -1033,6 +1043,8 @@
       "new_database_empty": "La base de données n’a aucune table à dessiner.",
       "new_create": "Créer la maquette",
       "new_failed": "La maquette n’a pas pu être créée.",
+      "new_link_title": "Envoyer cette demande à l’assistant ?",
+      "new_link_description": "Un lien a rempli le titre ou la description. L’assistant les suit dans votre projet : lisez-les d’abord.",
       "new_own_agent_note": "Aucun assistant DMS n’est connecté : le visualiseur s’ouvre avec un prompt à copier dans votre propre agent.",
       "new_summary": {
         "title": "Ce que vous obtiendrez",

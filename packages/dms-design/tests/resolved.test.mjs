@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { blockOf, palette, srgb, tokensDesign } from "./helpers/designs.mjs";
@@ -196,4 +197,27 @@ await test("formulas that read each other resolve in any order, and a cycle has 
     ),
     { "--ink": "#204060", "--inner": "#204060", "--outer": "#204060" },
   );
+});
+
+await test("a font family whose name reads as a var() leaves the formula that reads it without a value, and the compile ends; a compiler that evaluates the name again and again fails it", () => {
+  const { status, stdout } = spawnSync(
+    process.execPath,
+    [
+      "--max-old-space-size=256",
+      "--input-type=module",
+      "--eval",
+      `import { compileDesign } from ${JSON.stringify(import.meta.resolve("../dist/index.js"))};
+      import { tokensDesign } from ${JSON.stringify(import.meta.resolve("./helpers/designs.mjs"))};
+      const sans = { $type: "fontFamily", $value: ["var(--font-sans)"] };
+      const formulas = { light: { "--text": "var(--font-sans)", "--unit": "1px" } };
+      const compiled = compileDesign([tokensDesign({ base: { font: { sans } } })], { formulas });
+      console.log(JSON.stringify(compiled.resolved.light));`,
+    ],
+    { encoding: "utf8", timeout: 20_000 },
+  );
+  assert.equal(status, 0);
+  assert.deepEqual(JSON.parse(stdout), {
+    "--font-sans": '"var(--font-sans)"',
+    "--unit": "1px",
+  });
 });

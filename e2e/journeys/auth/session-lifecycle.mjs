@@ -15,7 +15,8 @@ import { storedRoles } from "../settings-roles/steps.mjs";
 
 const MEMBERS = "/settings/workspace/members";
 const ON_MEMBERS = new RegExp(`^${MEMBERS}$`);
-const SESSION_COOKIE = /^dms_session_[0-9a-f]+$/;
+const HOST_PREFIX = "__Host-";
+const SESSION_COOKIE = new RegExp(`^(${HOST_PREFIX})?dms_session_[0-9a-f]+$`);
 const ACCOUNT_COOKIE = /^dms_account_([0-9a-f]{32})(_[0-9a-f]+)?$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SESSION_LIFETIME_MS = 30 * DAY_MS;
@@ -164,7 +165,7 @@ async function sessionUser(ctx, jar, cookies, label) {
 async function visitWith(ctx, jar, cookies, label) {
   const tab = await ctx.tab(label);
   const domain = new URL(jar.origin).hostname;
-  await tab.page.context().addCookies(cookies.map((cookie) => ({ ...cookie, domain, path: "/", httpOnly: true, sameSite: "Lax" })));
+  await tab.page.context().addCookies(cookies.map((cookie) => ({ ...cookie, domain, path: "/", httpOnly: true, sameSite: "Lax", secure: cookie.name.startsWith(HOST_PREFIX) })));
   await tab.goto(MEMBERS);
   return tab;
 }

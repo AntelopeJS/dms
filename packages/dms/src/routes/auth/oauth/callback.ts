@@ -1,22 +1,22 @@
 import type { ClientOrigin } from "../../../utils";
 import { assert } from "@antelopejs/interface-api-util";
-import {
-  announceRegistration,
-  linkExternalIdentity,
-} from "@antelopejs/interface-dms/auth";
+import { announceRegistration } from "@antelopejs/interface-dms/auth";
 import type {
   SessionModel,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { notifyLoginMethodAdded } from "../../../utils";
 import { authSchema, validateFields } from "../../../validation";
 import { consumeInvite, resolveValidInvite } from "../invite";
+import { bindLoginProvider, challengeLink } from "../link-challenge";
 import { type LoginOutcome, resolveLoginOutcome } from "../session-response";
-import { getEnabledOAuthProvider, resolveOAuthPolicy } from "./config";
+import {
+  getEnabledOAuthProvider,
+  mustConfirmLink,
+  resolveOAuthPolicy,
+} from "./config";
 import { resolveOAuthUser } from "./identity-resolution";
 import { assertValidOAuthState } from "./state";
 import { exchangeCodeForAccessToken } from "./token-exchange";
-import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 const HTTP_FORBIDDEN = 403;
 const EMAIL_NOT_VERIFIED_MESSAGE = "error.oauth.email_not_verified";
@@ -42,8 +42,10 @@ export interface OAuthCallbackInput {
  * the provider e-mail before any account is touched, so a mismatch leaves
  * nothing behind, and only a provider-verified e-mail may redeem one — the
  * same bar every other invitation-driven resolution sets, applied here even
- * for an already-linked account whose plain login skips that check. Linking a provider to an account that predates it raises a
- * security notification to its owner, like the other credential changes do.
+ * for an already-linked account whose plain login skips that check. A provider
+ * that signs in to an account that predates it is bound once a code from that
+ * account came back, unless the invitation was emailed to its address; the
+ * owner gets a security notification, like for the other credential changes.
  *
  * @param userModel Users model
  * @param sessionModel Sessions model
@@ -79,26 +81,27 @@ export async function oauthCallback({
     ? await resolveValidInvite(payload.invite, identity.email)
     : undefined;
 
-  const { user, isRegistration } = await resolveOAuthUser(userModel, {
-    provider: providerId,
-    identity,
-    policy: resolveOAuthPolicy(),
-    hasValidInvitation: Boolean(resolvedInvite),
-    language: payload.language,
-  });
+  const { user, isRegistration, isFirstLink } = await resolveOAuthUser(
+    userModel,
+    {
+      provider: providerId,
+      identity,
+      policy: resolveOAuthPolicy(),
+      hasValidInvitation: Boolean(resolvedInvite),
+      language: payload.language,
+    },
+  );
 
-  const { wasCreated } = await linkExternalIdentity(user._id, {
+  const link = {
     provider: providerId,
     providerAccountId: identity.providerAccountId,
     email: identity.email,
-  });
-
-  if (wasCreated && !isRegistration) {
-    fireAndForget(
-      notifyLoginMethodAdded(user._id, enabled.provider.displayName),
-      "login method added notification",
-    );
-  }
+    invite: payload.invite,
+  };
+  const hasReadAddress = resolvedInvite?.invite.isLinkEmailed === true;
+  if (isFirstLink && !hasReadAddress && mustConfirmLink())
+    return challengeLink(user, link);
+  await bindLoginProvider(user, link, isRegistration);
 
   if (resolvedInvite) {
     await consumeInvite(userModel, user._id, resolvedInvite);

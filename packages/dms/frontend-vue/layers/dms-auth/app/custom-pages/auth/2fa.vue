@@ -6,6 +6,10 @@ import DmsOtpInput from "#dms-ui/app/entries/components/form/OtpInput";
 import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import { useAuthFormError } from "../../build/composables/useAuthFormError";
 import { AUTH_LINK_CLASS } from "../../build/utils/authStyles";
+import {
+  isTenantAssignmentRequired,
+  noWorkspaceRoute,
+} from "../../build/utils/noWorkspaceRoute";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
@@ -68,6 +72,8 @@ const backupTarget = computed(() => ({
   query: withAccountsFlag(route.query, {
     token: token.value,
     methods: route.query.methods,
+    invite: route.query.invite,
+    provider: route.query.provider,
   }),
 }));
 
@@ -106,14 +112,23 @@ async function verify() {
   clearFormError();
   codeError.value = undefined;
   try {
-    await $fetch("/auth/verify-2fa", {
+    const response: unknown = await $fetch("/auth/verify-2fa", {
       method: "POST",
       body: {
         token: token.value,
         code,
         method: activeMethod.value,
+        invite: route.query.invite,
       },
     });
+
+    if (isTenantAssignmentRequired(response)) {
+      await navigateDms(
+        noWorkspaceRoute({ token: response.tenant_assignment_token }),
+        { replace: true },
+      );
+      return;
+    }
 
     await usePostLoginRedirect(undefined, { replace: true });
   } catch (error: unknown) {
@@ -144,7 +159,11 @@ function switchMethod(method: TwoFactorMethod) {
 <template>
   <StageCard
     :icon="METHOD_ICONS[activeMethod]"
-    :title="$t('page.2fa.title')"
+    :title="
+      route.query.provider
+        ? $t('page.2fa.link_title', { provider: route.query.provider })
+        : $t('page.2fa.title')
+    "
     :description="$t(METHOD_DESCRIPTION_KEYS[activeMethod])"
   >
     <form class="mt-5.5 grid gap-4" @submit.prevent="verify">

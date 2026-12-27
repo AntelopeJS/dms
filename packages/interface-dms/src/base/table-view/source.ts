@@ -55,6 +55,11 @@ export interface TableViewSourceCapabilities {
 /**
  * The source table's options, the ones a read-only list can honour, plus
  * `periodScope`: the rows of a report follow a `PeriodSelector` like a chart.
+ *
+ * Registration refuses a filter tab, `quickFilters` or `queryParamFilters`
+ * without `capabilities.filter`, and `expandable.lazyLoad`. It also refuses a
+ * name `columns` does not have in `labelKey`, `card.fields`, `expandable`,
+ * `quickFilters` or a filter tab.
  */
 export interface TableViewSourceOptions extends Pick<
   TableViewOptions,
@@ -105,12 +110,14 @@ export interface TableViewSourceOptions extends Pick<
    * itself, or an error (a 404) when it is gone.
    *
    * A deep link (`?record=<id>`) to a row the table does not list — an older
-   * request beyond the first page — opens through it; the side panel or
-   * drawer then shows the row without its position among the rows shown.
-   * Without it, a deep link opens only a listed row.
+   * request beyond the first page — opens through it. The table then looks for
+   * the row in its list, 200 rows at a time and up to 5,000: the side panel or
+   * drawer shows no position when the list does not hold it. Without it, a deep
+   * link opens only a listed row.
    *
    * It is sent no query: one row by id depends on no period, filter, search
    * or page, so a `PeriodSelector` scoping the table does not reach it.
+   * Registration refuses a URL without `{{row.id}}`.
    * @example "/api/requests/{{row.id}}"
    */
   fetchRowUrl?: string;
@@ -127,7 +134,10 @@ export interface TableViewSourceOptions extends Pick<
   periodScope?: string;
   /** What the route handles itself; the browser does the rest. */
   capabilities?: TableViewSourceCapabilities;
-  /** Custom actions only: there are no built-in forms over a source. */
+  /**
+   * Custom actions only: there are no built-in forms over a source.
+   * `hasSelection` draws no checkbox, for want of a built-in bulk action.
+   */
   rowActions?: Pick<
     TableViewRowActionOptions,
     "custom" | "hasSelection" | "menuLabel"
@@ -138,12 +148,17 @@ export interface TableViewSourceOptions extends Pick<
 
 /** Where a source table reads its rows, as it reaches the client. */
 export interface TableViewSourceSerialized {
+  /**
+   * Route answering `{ results, total }`, its `{{params.X}}` and `{{query.X}}`
+   * tokens still to fill from the page URL.
+   */
   fetchUrl: string;
   /**
    * Route answering one row, `{{row.id}}` its id (see
    * `TableViewSourceOptions`).
    */
   fetchRowUrl?: string;
+  /** What the route handles itself; the browser does the rest. */
   capabilities: TableViewSourceCapabilities;
   /** Id of the `PeriodSelector` whose period is sent to `fetchUrl`. */
   periodScope?: string;

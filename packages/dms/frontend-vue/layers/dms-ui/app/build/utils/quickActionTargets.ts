@@ -50,3 +50,30 @@ export function runMountedQuickAction(
   }
   return false;
 }
+
+let pressedButton: string | undefined;
+
+function buttonKey(componentId: string, buttonId: string): string {
+  return JSON.stringify([componentId, buttonId]);
+}
+
+/**
+ * Notes that the user pressed the button `buttonId` of the table view
+ * `componentId`, before the visit whose address names it.
+ */
+export function notePressedButton(componentId: string, buttonId: string) {
+  pressedButton = buttonKey(componentId, buttonId);
+}
+
+/**
+ * Whether the button an address names is the one the user just pressed, and
+ * not one a link names. A press counts once.
+ */
+export function takePressedButton(
+  componentId: string,
+  buttonId: string,
+): boolean {
+  if (pressedButton !== buttonKey(componentId, buttonId)) return false;
+  pressedButton = undefined;
+  return true;
+}

@@ -11,7 +11,12 @@ import {
 import { z } from "zod";
 import { repeatConfirmation } from "../confirmation-gate";
 import { defineTool, type McpToolResult, textResult } from "../tool";
-import { opResult, redactedOpResult } from "./builder-shared";
+import {
+  containsExprSentinel,
+  exprRefusal,
+  opResult,
+  redactedOpResult,
+} from "./builder-shared";
 import { CELL_DISPLAY, COLUMN_PRESENTATION } from "./builder-resources";
 import { TABLE_VIEW_SETTINGS } from "./builder-table-view";
 import { BOUND_MODULE, CONNECTION } from "./builder-connection-access";
@@ -222,6 +227,7 @@ export const mapResources = defineTool({
   effect: "builder",
   input: MAP_RESOURCES_INPUT,
   async run(sent, sessionId) {
+    if (containsExprSentinel.parse(sent)) return exprRefusal();
     const input = withReadBadges(sent);
     const preview = await PreviewMapResources(input);
     if (!preview.ok) return opResult(preview);

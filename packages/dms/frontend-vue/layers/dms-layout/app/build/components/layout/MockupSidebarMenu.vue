@@ -64,6 +64,7 @@ const editing = inject(
       sections: () => props.navigation.sections,
       edit: requestSectionEdit,
       t,
+      localize: processI18n,
     }),
   true,
 );

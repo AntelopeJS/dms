@@ -13,9 +13,10 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Reads and writes accounts. Every tenant shares them, so its model takes no tenant id. */
 export class UserModel extends BasicDataModel(User, USERS_TABLE_NAME) {
   /**
-   * Get the user by their email
+   * Get the user by their email, trimmed and lowercased before the lookup
    *
    * @param email The email of the user
    * @returns The user or undefined if not found
@@ -29,6 +30,7 @@ export class UserModel extends BasicDataModel(User, USERS_TABLE_NAME) {
       .then((res) => (res ? UserModel.fromDatabase(res) : undefined));
   }
 
+  /** The platform owners (`owner` is `true`), not the owners of one tenant. */
   async getOwners(): Promise<User[]> {
     return await this.table
       .filter((user) => user.key("owner").eq(true))
@@ -40,6 +42,13 @@ export class UserModel extends BasicDataModel(User, USERS_TABLE_NAME) {
       );
   }
 
+  /**
+   * How many platform owners would remain without some users. Refuse to remove
+   * the `owner` flag from those users when it answers 0.
+   *
+   * @param excludedIds Users to leave out of the count. An empty array counts
+   * every platform owner.
+   */
   async countOwnersExcluding(excludedIds: string[]): Promise<number> {
     if (excludedIds.length === 0) {
       return this.table

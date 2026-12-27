@@ -5,6 +5,7 @@ import {
   matchesRegisteredRedirectUri,
   memberScopeOf,
   oauthScopeOf,
+  redirectHostOf,
   verifiesChallenge,
 } from "../../implementations/dms-auth/services";
 
@@ -58,6 +59,28 @@ describe("[unit] mcp OAuth rules", () => {
     expect(
       matchesRegisteredRedirectUri("https://a.example/cb/", registered),
     ).to.equal(false);
+  });
+
+  it("names the host of a web redirect, and the scheme too of an app's own (fails if an app's URI reads as a website)", () => {
+    expect(
+      [
+        "https://claude.ai/api/callback",
+        "https://agent.example:8443/callback",
+        "http://127.0.0.1:43123/callback",
+        "http://localhost/callback",
+        "x-agent://claude.ai/callback",
+        "cursor://anysphere.cursor-mcp/oauth/callback",
+        "com.example.agent:/callback",
+      ].map(redirectHostOf),
+    ).to.deep.equal([
+      "claude.ai",
+      "agent.example:8443",
+      "127.0.0.1:43123",
+      "localhost",
+      "x-agent://claude.ai",
+      "cursor://anysphere.cursor-mcp",
+      "com.example.agent://",
+    ]);
   });
 
   it("accepts the verifier of an S256 challenge and nothing else, the challenge itself included (fails if plain PKCE is accepted)", () => {

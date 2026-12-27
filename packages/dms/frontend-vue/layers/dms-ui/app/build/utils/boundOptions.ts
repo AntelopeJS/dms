@@ -2,7 +2,7 @@ import type { ButtonProps } from "@nuxt/ui";
 import type { ComponentInfo } from "#dms-core/app/types/page";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { safeLinkTarget } from "./link";
-import { isUnsafeOptionKey } from "./renderSafety";
+import { unsafeKeyOf, unsafePartKey } from "./renderSafety";
 
 const OPTIONS_NAMING_NO_EVENT: ReadonlySet<string> = new Set([
   "onlineLabel",
@@ -10,15 +10,18 @@ const OPTIONS_NAMING_NO_EVENT: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The first key of `options` that {@link isUnsafeOptionKey} refuses for
- * binding them onto a component or an element, if any.
+ * The first key of `options` that {@link unsafeKeyOf} refuses for binding them
+ * onto a component or an element, or {@link unsafePartKey} for binding them
+ * onto a part of it, if any.
  */
 export function unsafeOptionKey(
   options: ComponentInfo["options"] | null,
 ): string | undefined {
-  return Object.keys(options ?? {}).find(
-    (key) => !OPTIONS_NAMING_NO_EVENT.has(key) && isUnsafeOptionKey(key),
+  if (!options) return undefined;
+  const bound = Object.entries(options).filter(
+    ([key]) => !OPTIONS_NAMING_NO_EVENT.has(key),
   );
+  return unsafeKeyOf(Object.fromEntries(bound)) ?? unsafePartKey(options);
 }
 
 function linkTarget(to: ButtonProps["to"]): string | undefined {

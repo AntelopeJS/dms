@@ -14,6 +14,7 @@ import {
 const SERIES_WEEK_START = 1;
 const MONTHS_PER_YEAR = 12;
 const MAX_CANDIDATES = 20_000;
+const MAX_SHOWN = 400;
 
 /** The days a series falls on within a window, and the day it ends. */
 export interface RecurrenceWindow {
@@ -27,8 +28,10 @@ export interface RecurrenceWindow {
 
 type DayWalk = (visit: (day: CalendarDayKey) => boolean) => void;
 
-const interval = (rule: CalendarRecurrence) =>
-  Math.max(1, Math.floor(rule.interval ?? 1));
+const interval = (rule: CalendarRecurrence) => {
+  const step = Math.floor(rule.interval ?? 1);
+  return step >= 1 && Number.isFinite(step) ? step : 1;
+};
 
 function walkDaily(start: CalendarDayKey, rule: CalendarRecurrence): DayWalk {
   return (visit) => {
@@ -84,7 +87,9 @@ const WALKS: Record<
  * The days a series starting on `start` falls on within the window: an
  * occurrence counts while it covers a day of it. `count` counts every
  * occurrence from the start, excluded ones included; `until` is the last day
- * an occurrence may start on.
+ * an occurrence may start on. The last {@link MAX_SHOWN} are kept, more than a
+ * year of days: a series whose occurrences last for years covers a day by
+ * thousands of them.
  */
 export function expandRecurrence(
   start: CalendarDayKey,
@@ -107,7 +112,7 @@ export function expandRecurrence(
     if (lastDay >= window.from && !exceptions.has(day)) days.push(day);
     return seen < limit;
   });
-  return days;
+  return days.slice(-MAX_SHOWN);
 }
 
 /** The key of an occurrence of a series: `<event id>@<day of its start>`. */

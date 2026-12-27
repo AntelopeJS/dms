@@ -1,4 +1,4 @@
-import { answerFetchLocally } from "../../utils/localFetchAnswers";
+import { answerFetchLocally, fetchGate } from "../../utils/localFetchAnswers";
 import { isObject } from "../../utils/type-check";
 
 export const CONTENT_LANGUAGE_HEADER = "x-content-language";
@@ -61,6 +61,7 @@ export const useAuthFetch = () => {
   const baseFetch = $fetch.create({
     baseURL: config.public.dms.baseURL,
     onRequest({ options }) {
+      fetchGate.refuse?.(options.method ?? "GET");
       if (!options.headers.has(CONTENT_LANGUAGE_HEADER)) {
         options.headers.set(CONTENT_LANGUAGE_HEADER, dmsApp.$i18n.locale.value);
       }

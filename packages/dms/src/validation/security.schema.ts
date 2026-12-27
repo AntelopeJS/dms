@@ -1,19 +1,21 @@
 import * as z from "zod";
-import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
+import { currentPasswordSchema } from "./current-password";
 import { VALIDATION_KEYS } from "./field-refusal";
 import { passwordSchema } from "./password";
 
-/** Longest current password accepted for verification; bounds hashing work. */
-const MAX_CURRENT_PASSWORD_LENGTH = 1024;
-
 const EMAIL_CHANGE_CODE_PATTERN = /^\d{6}$/;
 
-const currentPasswordSchema = z
-  .string()
-  .min(1)
-  .max(MAX_CURRENT_PASSWORD_LENGTH)
-  .transform(normalizePassword);
+const MAX_CODE_LENGTH = 16;
+const MAX_IDENTITY_ID_LENGTH = 512;
+
+/** What proves that the holder of a session holds its account. */
+export const identityProofSchema = z.object({
+  currentPassword: currentPasswordSchema.optional(),
+  code: z.string().max(MAX_CODE_LENGTH).optional(),
+});
+
+export type IdentityProof = z.infer<typeof identityProofSchema>;
 
 /**
  * Bodies of the account security routes. Changing a credential always asks
@@ -21,13 +23,13 @@ const currentPasswordSchema = z
  * account by rewriting its sign-in email or password.
  */
 export const securitySchema = {
-  changePassword: z.object({
-    currentPassword: currentPasswordSchema.optional(),
+  changePassword: identityProofSchema.extend({
     password: passwordSchema,
   }),
   changeEmail: z.object({
     email: z.string().email(),
     currentPassword: currentPasswordSchema,
+    code: identityProofSchema.shape.code,
   }),
   confirmEmailChange: z.object({
     code: z
@@ -35,7 +37,9 @@ export const securitySchema = {
       .regex(EMAIL_CHANGE_CODE_PATTERN, VALIDATION_KEYS.codeIncomplete),
   }),
 
-  addTwoFactorMethod: z.object({
-    currentPassword: currentPasswordSchema.optional(),
+  addTwoFactorMethod: identityProofSchema,
+
+  unlinkProvider: identityProofSchema.extend({
+    id: z.string().max(MAX_IDENTITY_ID_LENGTH),
   }),
 };

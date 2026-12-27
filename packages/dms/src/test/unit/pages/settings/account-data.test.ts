@@ -119,6 +119,7 @@ function exportOf(user: User) {
   };
   return buildAccountExport({
     user,
+    hasPassword: true,
     notificationPreferences: { "security.sign_in": true },
     memberships: [membership({ isTenantOwner: true, otherOwners: 2 })],
     notifications: [

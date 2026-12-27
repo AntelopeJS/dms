@@ -42,6 +42,7 @@ import {
   validateFields,
   validateFieldsAsync,
 } from "../../../validation";
+import { type UserChanges, writeUser } from "../../../utils";
 import { loadProfileAccess, type ProfileAccess } from "./profile-access";
 import {
   AVATAR_ATTACHMENT_FIELD,
@@ -251,10 +252,10 @@ export class ProfileSettingsController extends PageController("profile", {
       HTTP_BAD_REQUEST,
       "error.email_change_requires_current_password",
     );
-    this.user.name = name;
-    if (language) this.user.language = language;
-    if (avatar !== undefined) this.user.avatar = avatar;
-    await userModel.update(this.user);
+    const changes: UserChanges = { name };
+    if (language) changes.language = language;
+    if (avatar !== undefined) changes.avatar = avatar;
+    await writeUser(userModel, this.user, changes);
   }
 
   /**

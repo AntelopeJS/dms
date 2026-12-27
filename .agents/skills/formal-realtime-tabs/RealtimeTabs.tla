@@ -18,7 +18,7 @@ FramesFor(c, w) ==
   LET ss == Ascending({s \in Sess : sess[s].alive /\ sess[s].page /\ sess[s].conn = c})
   IN [i \in 1..Len(ss) |-> DataFrame(ss[i], w)]
 
-NewConn(c) == [conn EXCEPT ![c] = [open |-> TRUE, q |-> <<Hello>>]] \* routes/realtime.ts:240-245
+NewConn(c) == [conn EXCEPT ![c] = [open |-> TRUE, q |-> <<Hello>>]] \* routes/realtime.ts:250-256
 
 (***************************************************************************)
 (* The world around the tabs.                                              *)
@@ -52,7 +52,7 @@ OpenTab ==
   /\ UNCHANGED <<stored, drops, closes, nconn, conn, nsess, sess, lead>>
 
 (* A tab goes. The browser aborts its stream when it led (the backend ends *)
-(* its sessions, routes/realtime.ts:254-264) and releases its locks: the  *)
+(* its sessions, routes/realtime.ts:265-276) and releases its locks: the  *)
 (* leader ends the tab's sessions (sharedRealtimeConnection.ts:279-305,   *)
 (* crossTab.ts:164-176), and the next tab leads.                          *)
 CloseTab(t) ==
@@ -186,7 +186,7 @@ TabReceives(t) ==
   /\ UNCHANGED <<stored, drops, closes, nconn, nsess>>
 
 (* POST /session reaches the backend: a session on a connection it knows,  *)
-(* else `ok: false` (routes/realtime.ts:281-301).                          *)
+(* else `ok: false` (routes/realtime.ts:295-316).                          *)
 SessionServed(t) ==
   /\ IsOpen(t)
   /\ tab[t].ask.ph = "sent"
@@ -251,7 +251,7 @@ StartReconcile(t) ==
   /\ UNCHANGED <<stored, drops, closes, nconn, conn, nsess, sess, lead, chan>>
 
 (* POST /subscribe/P: the backend puts a live session on P and subscribes  *)
-(* it to P's topics before it answers (routes/realtime.ts:343-363, 207-225), *)
+(* it to P's topics before it answers (routes/realtime.ts:363-383, 230-248), *)
 (* then dates their last event (topicAges, InMemoryBroker.unchangedSince). *)
 SubscribeServed(t) ==
   /\ IsOpen(t)

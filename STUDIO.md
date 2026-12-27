@@ -131,7 +131,7 @@ A rename of a hook breaks the tests that select it: search `e2e/` and `packages/
 
 ## Tests and journeys
 
-Vitest files under [`packages/dms/frontend-vue/tests`](packages/dms/frontend-vue/tests) mount the viewer with the helpers of [`helpers/mockup-runtime.ts`](packages/dms/frontend-vue/tests/helpers/mockup-runtime.ts). A journey is one entry of the `journeys` array a file of [`e2e/journeys`](e2e/journeys) exports, run in a browser against the playground by [`zz-journeys.spec.ts`](e2e/zz-journeys.spec.ts). [The e2e kit](packages/dms/docs/02.building/16.e2e-kit.md) documents both.
+Vitest files under [`packages/dms/frontend-vue/tests`](packages/dms/frontend-vue/tests) mount the viewer with the helpers of [`helpers/mockup-runtime.ts`](packages/dms/frontend-vue/tests/helpers/mockup-runtime.ts). A journey is one entry of the `journeys` array a file of [`e2e/journeys`](e2e/journeys) exports, run in a browser against the playground by [`zz-journeys.spec.ts`](e2e/zz-journeys.spec.ts). [Test your module end to end](packages/dms/docs/09.shipping/03.end-to-end-tests.md) explains both.
 
 | Part | Vitest | Browser |
 | --- | --- | --- |
@@ -171,6 +171,6 @@ On the server, [`engine/design.ts`](packages/dms/src/implementations/dms-builder
 | [`DesignAtomSample.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/design-system/components/DesignAtomSample.vue), [`AtomVariants.vue`](packages/dms/frontend-vue/layers/dms-ui/app/build/components/block-preview/design-system/components/AtomVariants.vue) | Its sample and its variant list on the card |
 | [`ui-en-GB.json`](packages/dms/frontend-vue/layers/dms-ui/i18n/locales/ui-en-GB.json), [`ui-fr-FR.json`](packages/dms/frontend-vue/layers/dms-ui/i18n/locales/ui-fr-FR.json) | The `atom_*`, `card_*`, `choice_*` and `value_*` labels |
 | [`design-input.ts`](packages/dms/src/implementations/dms-builder/engine/design-input.ts), [`design-choices.ts`](packages/dms/src/utils/design-context/design-choices.ts) | What `design_update` accepts and what the agents' context lists |
-| [`11.design-system.md`](packages/interface-dms-builder/docs/11.design-system.md), [`SKILL.md`](packages/dms/skills/dms-mockup/SKILL.md) | The section of the atom for module authors, and the mockup skill |
+| [`2.theme-settings.md`](packages/dms/docs/05.design-system/2.theme-settings.md), [`SKILL.md`](packages/dms/skills/dms-mockup/SKILL.md) | The section of the atom for module authors, and the mockup skill |
 
 A preset that sets the atom also changes its `theme.json` and adds a reference image under [`e2e/reference/baselines`](e2e/reference/baselines).

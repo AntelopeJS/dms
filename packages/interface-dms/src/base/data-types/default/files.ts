@@ -12,7 +12,8 @@ import { RichTextTypeOptions, StringTimeTypeOptions } from "./options";
 import type { ImageValue } from "../../../types";
 
 /**
- * The `rich_text` data type.
+ * The `rich_text` data type: formatted text, held as HTML. It has no compare
+ * mode, so a column of this type cannot be filtered.
  *
  * @docsApi
  */
@@ -34,7 +35,10 @@ export class RichTextType extends DataType {
 }
 
 /**
- * The `string_time` data type.
+ * The `string_time` data type: a duration typed as text ("1:30", "1h30") and
+ * held as a number of milliseconds. It filters with `is` (the default),
+ * `is_not`, `greater_than`, `greater_than_or_equal_to`, `less_than`,
+ * `less_than_or_equal_to`, `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -80,13 +84,35 @@ export class StringTimeType extends DataType {
   }
 }
 
+/** The most files one value of a multiple file or image field holds, unless its type says so with `max`. */
+const DEFAULT_MAX_FILES = 100;
+
 export interface FileTypeOptions extends Record<string, unknown> {
+  /** Several files can be uploaded, and the value is the list of their keys. */
   multiple?: boolean;
+  /** The most files a `multiple` field takes. 100 when left out. */
+  max?: number;
+  /**
+   * What a file must respect. The DMS checks it as the file is uploaded, and
+   * again on the stored file when the value is saved.
+   */
   constraints?: UploadConstraints;
+  /** Folder of the storage the uploads go to. */
   path?: string;
+  /** Name of the file storage to use. The default storage without it. */
   storage?: string;
+  /** Has no effect: the type does not pass it to the frontend. */
   fallback?: string;
+  /**
+   * Identity of the field the uploads belong to, `<location>#<column>` for a
+   * table column. A table view sets it on its columns, replacing any value.
+   * Without one the DMS refuses the upload.
+   */
   attachmentField?: string;
+  /**
+   * Who can read the uploads by their link: `public`, anyone; `private`, a
+   * link that expires. Defaults to `private`.
+   */
   visibility?: "private" | "public";
 }
 
@@ -153,7 +179,14 @@ function createFileValidationSchema(
 }
 
 /**
- * The `file` data type.
+ * The `file` data type. The value is the key of the stored file, a list of them
+ * with `multiple`. It has no compare mode, so a column of this type cannot be
+ * filtered.
+ *
+ * A table view deletes a file from its storage once the record that named it no
+ * longer does, or is deleted, even when another record names the same key. When
+ * the storage cannot be reached, saving fails with a server error and does not
+ * report the value as invalid.
  *
  * @docsApi
  */
@@ -184,7 +217,7 @@ export class FileType extends DataType {
     );
 
     if (this.options.multiple) {
-      return z.array(fileSchema);
+      return z.array(fileSchema).max(this.options.max ?? DEFAULT_MAX_FILES);
     }
 
     return fileSchema;
@@ -194,13 +227,35 @@ export class FileType extends DataType {
 export type { ImageValue };
 
 export interface ImageTypeOptions extends Record<string, unknown> {
+  /** Several images can be uploaded, and the value is the list of them. */
   multiple?: boolean;
+  /** The most images a `multiple` field takes, 100 when left out. A longer list is refused. */
   max?: number;
+  /**
+   * What a file must respect. The DMS checks it as the file is uploaded, and
+   * again on the stored file when the value is saved. Any image is accepted
+   * without `allowedMimetypes`.
+   */
   constraints?: UploadConstraints;
+  /** Folder of the storage the uploads go to. */
   path?: string;
+  /** Name of the file storage to use. The default storage without it. */
   storage?: string;
+  /**
+   * Shrinks an image in the browser before it is uploaded.
+   * `constraints.maxSize` then applies to the shrunk file.
+   */
   resize?: FormComponents.ImageResizeOptions;
+  /**
+   * Identity of the field the uploads belong to, `<location>#<column>` for a
+   * table column. A table view sets it on its columns, replacing any value.
+   * Without one the DMS refuses the upload.
+   */
   attachmentField?: string;
+  /**
+   * Who can read the uploads by their link: `public`, anyone; `private`, a
+   * link that expires. Defaults to `private`.
+   */
   visibility?: "private" | "public";
 }
 
@@ -234,7 +289,14 @@ function hasAtMostOnePrincipal(images: ImageValue[]): boolean {
 }
 
 /**
- * The `image` data type.
+ * The `image` data type. The value is an {@link ImageValue}, a list of them with
+ * `multiple`, of which at most one is `principal`. It has no compare mode, so a
+ * column of this type cannot be filtered.
+ *
+ * A table view deletes a file from its storage once the record that named it no
+ * longer does, or is deleted, even when another record names the same key. When
+ * the storage cannot be reached, saving fails with a server error and does not
+ * report the value as invalid.
  *
  * @docsApi
  */
@@ -270,13 +332,11 @@ export class ImageType extends DataType {
       return imageSchema;
     }
 
-    const arraySchema =
-      this.options.max !== undefined
-        ? z.array(imageSchema).max(this.options.max)
-        : z.array(imageSchema);
-
-    return arraySchema.refine(hasAtMostOnePrincipal, {
-      message: "Only one image can be marked as principal",
-    });
+    return z
+      .array(imageSchema)
+      .max(this.options.max ?? DEFAULT_MAX_FILES)
+      .refine(hasAtMostOnePrincipal, {
+        message: "Only one image can be marked as principal",
+      });
   }
 }

@@ -71,13 +71,13 @@ None stand. The check passes on `next` at the sync commit.
 | `builder_add_block`, `builder_configure_block` | `packages/dms/src/mcp/tools/builder-pages.ts` |
 | `builder_compose_page` | `packages/dms/src/mcp/tools/builder-compose.ts` |
 | `mockup_apply_to_page` | `packages/dms/src/mcp/tools/mockup-apply-to-page.ts` (`judgedWriter`), `packages/dms/src/mockup/apply-to-page.ts` |
-| The block a patch is merged into | `packages/dms/src/implementations/dms-builder/engine/configure-target.ts` |
+| The block a patch is merged into | `packages/dms/src/implementations/dms-builder/engine/ops.ts` (`patchedOptions`) |
 
 The sync commit is `daa3203f4` on AntelopeJS/dms `next`.
 
 ## Bounds and what is left out
 
-A pass covers these bounds only: seed 1074, 12 generated option sets per tool and block type, three block types, one page, one resource.
+A pass covers these bounds only: seed 1074, 12 generated option sets per tool and block type, three block types, one page, one resource. The `saveUrl` of a Matrix or a Calendar is not generated here: `packages/dms/src/test/unit/builder/block-request-targets.test.ts` checks it.
 
 The check leaves out:
 

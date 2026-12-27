@@ -3,6 +3,7 @@ import { validateTwoFactorToken } from "@antelopejs/interface-dms/auth";
 import type { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { sendNewEmailCode } from "../../utils";
 import { authSchema } from "../../validation";
+import { challengeMethods, pendingLinkOf } from "./link-challenge";
 import { assertTwoFactorChallengeOpen } from "./two-factor-throttle";
 
 type Request2FAEmailResult = { success: boolean };
@@ -16,7 +17,7 @@ export async function request2FAEmail(
   const { user } = await validateTwoFactorToken(token);
 
   assert(
-    user.twoFactorMethods?.includes("email"),
+    challengeMethods(user, pendingLinkOf(token)).includes("email"),
     400,
     "error.2fa_email_not_enabled",
   );

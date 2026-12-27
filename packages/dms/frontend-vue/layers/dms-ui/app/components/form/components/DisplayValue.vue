@@ -2,6 +2,7 @@
 import { isVNode } from "vue";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import { isString } from "#dms-core/app/utils/type-check";
+import { recordValue } from "../../../build/composables/data-types/cellHelpers";
 import { NUMERIC_TYPE_IDS } from "../../../build/composables/data-types/useColumnValueRenderer";
 import BlockPreviewIssue from "../../../build/components/block-preview/BlockPreviewIssue.vue";
 import { unsafeOptionKey } from "../../../build/utils/boundOptions";
@@ -40,10 +41,11 @@ const formattedValue = computed(() => {
   if (isEmptyValue(props.modelValue)) return EMPTY_FALLBACK;
   const formatter = dataType.value?.formatter?.default;
   if (!formatter) return String(props.modelValue);
+  const value = recordValue(props.modelValue);
   const formatterOptions = props.label
     ? { ...options, fieldLabel: props.label }
     : options;
-  return formatter(props.modelValue, locale.value, formatterOptions, props.row);
+  return formatter(value, locale.value, formatterOptions, props.row);
 });
 
 const isVNodeValue = computed(() => isVNode(formattedValue.value));

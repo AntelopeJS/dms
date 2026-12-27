@@ -35,7 +35,11 @@ import { recordedSseStream } from "../../helpers/recorded-sse-stream";
 import { helloConnectionId } from "../../helpers/sse-frames";
 import { userFixture } from "../../helpers/user-fixture";
 
-const USER = userFixture({ _id: "missed-events-user", email: "m@example.com" });
+const USER = userFixture({
+  _id: "missed-events-user",
+  email: "m@example.com",
+  owner: true,
+});
 const TENANT = "missed-events-tenant";
 const OTHER_TENANT = "missed-events-other";
 const PAGE_ID = "pages.missed-events-page";

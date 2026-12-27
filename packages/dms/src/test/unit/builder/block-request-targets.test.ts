@@ -2,6 +2,7 @@ import { expect } from "chai";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import {
   addForm,
+  ALLOWED_LOAD,
   ATTACKER_URL,
   call,
   CONNECT_CHECK,
@@ -168,6 +169,38 @@ describe("[unit] a block the builder writes for an agent sends requests only to 
       "/blocks/3/config/rowActions/custom/3/target/url",
     ]);
   });
+  it("refuses a Matrix and a Calendar that save outside the page's data API, and writes nothing (fails when saveUrl, at the top or under source, is not judged as a request)", async () => {
+    const before = readShop(PAGE_FILE);
+    const columns = { title: { name: "Title", type: { $dataType: "string" } } };
+    expect(
+      await refusedPointers("builder_compose_page", {
+        pageRef: PAGE,
+        blocks: [
+          {
+            name: "grid",
+            type: "Matrix",
+            config: {
+              fetchUrl: ALLOWED_LOAD,
+              saveUrl: `${CONNECT_CHECK}?id={{params.id}}`,
+              columns,
+            },
+          },
+          {
+            name: "agenda",
+            type: "Calendar",
+            config: {
+              source: { fetchUrl: ALLOWED_LOAD, saveUrl: CONNECT_CHECK },
+            },
+          },
+        ],
+      }),
+    ).to.deep.equal([
+      "/blocks/0/config/saveUrl",
+      "/blocks/1/config/source/saveUrl",
+    ]);
+    expect(readShop(PAGE_FILE)).to.equal(before);
+  });
+
   it("refuses a block name a path could not tell from a nested block", async () => {
     expect(
       await refusedPointers("builder_add_block", {

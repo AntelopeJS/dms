@@ -1,4 +1,6 @@
 import { isObject } from "../../../dms-core/app/utils/type-check";
+import { useEmailValidationRoute } from "../build/composables/useEmailValidationRoute";
+
 interface AuthMiddlewareOptions {
   navigateAuthenticatedTo?: string;
   navigateUnauthenticatedTo?: string;
@@ -30,22 +32,7 @@ async function loadPermissionsIfNeeded(
   }
 }
 
-function handleAuthenticatedUser(
-  to: ReturnType<typeof useDmsRoute>,
-  options: MiddlewareMeta,
-) {
-  const authConfig = useDmsRuntimeConfig().public.dms;
-  const { user } = useDmsUserSession();
-
-  if (authConfig.mustValidateEmail && !user.value?.isValidated) {
-    if (to.path === "/auth/validate") return;
-
-    return navigateDms({
-      path: "/auth/validate",
-      query: { redirect: to.fullPath },
-    });
-  }
-
+function handleAuthenticatedUser(options: MiddlewareMeta) {
   if (isAuthOptions(options) && options.navigateAuthenticatedTo) {
     return navigateDms(options.navigateAuthenticatedTo);
   }
@@ -81,7 +68,8 @@ async function isPublicAccessRoute(to: ReturnType<typeof useDmsRoute>) {
 export default defineDmsMiddleware(async (to) => {
   if (to.matched.length === 0) return;
 
-  if (useDmsError().value) return abortDmsNavigation();
+  const validation = useEmailValidationRoute()(to.fullPath);
+  if (useDmsError().value && !validation) return abortDmsNavigation();
 
   const options = to.meta.auth;
   if (!options) return;
@@ -92,9 +80,13 @@ export default defineDmsMiddleware(async (to) => {
 
   if (await isPublicAccessRoute(to)) return;
 
+  if (validation) {
+    return to.path === validation.path ? undefined : navigateDms(validation);
+  }
+
   if (loggedIn.value) {
     await loadPermissionsIfNeeded(permissions, errorPresenter);
-    return handleAuthenticatedUser(to, options);
+    return handleAuthenticatedUser(options);
   }
 
   return handleUnauthenticatedUser(to, options);

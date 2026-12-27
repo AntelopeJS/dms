@@ -28,6 +28,7 @@ const member: DemoRecord = {
   joinedOn: "2025-03-14",
   plan: "team",
   seats: 12,
+  approver: "",
 };
 
 /** Loads and saves the "Watch actions" demo form. */

@@ -56,9 +56,11 @@ import {
 } from "./config";
 import {
   CLEANUP_USER_INVITES_CRON_NAME,
+  logCronFailure,
   registerDmsCrons,
   runCleanupUserInvites,
   runSweepStaleExports,
+  setCronsStopping,
   SWEEP_STALE_EXPORTS_CRON_NAME,
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
@@ -96,13 +98,6 @@ import {
 import { accountDeletionSteps } from "./pages/account";
 import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
-import {
-  BUILDER_PAGES,
-  defaultMockupsDir,
-  endMockupEngine,
-  startMockupEngine,
-  stopMockupEngine,
-} from "./mockup";
 import { deriveOAuthRelaySecret } from "./routes/oauth";
 import { frontendModule } from "./frontend-module";
 import {
@@ -113,6 +108,7 @@ import {
 import { allowClientOrigin } from "./config/client-origin-cors";
 import {
   ensureDefaultTenantExists,
+  holdExportScratch,
   holdLifecycleAdmissions,
   provisionDefaultTenant,
   registerExistingTenantInstances,
@@ -127,10 +123,13 @@ let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 let stopUserErasures: (() => void) | undefined;
 let formerMembersErasure: Promise<void> | undefined;
+let formerMembersSearch = new AbortController();
 let stopHoldingAdmissions: () => Promise<void> = () => Promise.resolve();
+let releaseExportScratch: () => Promise<void> = () => Promise.resolve();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
+let mockup: typeof import("./mockup") | undefined;
 
 export async function construct(config: Config): Promise<void> {
   const { dev, env, projectPath } = await GetRuntimeInfo();
@@ -165,11 +164,12 @@ export async function construct(config: Config): Promise<void> {
   }
   if (dev) {
     registerDevReloadRoute();
-    startMockupEngine(
+    mockup = await import("./mockup");
+    mockup.startMockupEngine(
       undefined,
-      isBuilderEnabled(dev) ? BUILDER_PAGES : undefined,
+      isBuilderEnabled(dev) ? mockup.BUILDER_PAGES : undefined,
     );
-    await (await import("./mcp")).startMockupExport(defaultMockupsDir());
+    await (await import("./mcp")).startMockupExport(mockup.defaultMockupsDir());
   }
 
   mcp = await import("./mcp");
@@ -343,18 +343,23 @@ export function destroy(): void {
   mcp?.stopMcp();
   cancelDeferredNotifications();
   closeDevReloadStreams();
-  endMockupEngine();
+  mockup?.endMockupEngine();
 }
 
 function onModulesStarted(): void {
   connectTenantProvisioningSource();
   stopUserErasures ??= startUserErasures(accountDeletionSteps);
-  formerMembersErasure ??= eraseFormerMembers().catch((error: unknown) => {
-    Logging.Error(
-      "[DMS] could not look for the members deleted before:",
-      error,
+  if (!formerMembersErasure) {
+    formerMembersSearch = new AbortController();
+    formerMembersErasure = eraseFormerMembers(formerMembersSearch.signal).catch(
+      (error: unknown) => {
+        Logging.Error(
+          "[DMS] could not look for the members deleted before:",
+          error,
+        );
+      },
     );
-  });
+  }
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -365,6 +370,7 @@ function onModulesStarted(): void {
 }
 
 export async function start(): Promise<void> {
+  setCronsStopping(false);
   assertPermissionGuardsResolve();
   await allowClientOrigin();
   await configureRealtime(globalRealtimeConfig);
@@ -385,13 +391,14 @@ export async function start(): Promise<void> {
     SWEEP_STALE_EXPORTS_CRON_NAME,
     runSweepStaleExports,
   ).catch((error: unknown) => {
-    Logging.Error(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
+    logCronFailure(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
   });
+  releaseExportScratch = holdExportScratch();
   cronTasks = registerDmsCrons();
 
   void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
     (error: unknown) => {
-      Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
+      logCronFailure(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
     },
   );
   await registerAutomationNodes(MEMBER_ACTIONS);
@@ -401,6 +408,7 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  setCronsStopping(true);
   Events.ModulesStarted.unregister(onModulesStarted);
   stopUserErasures?.();
   stopUserErasures = undefined;
@@ -408,11 +416,13 @@ export async function stop(): Promise<void> {
   WriteObservers.unregister(forgetWrittenMembers);
   stopReadingRowsBeforeWrites();
   await settleObservedWrites();
+  formerMembersSearch.abort();
   await formerMembersErasure;
   formerMembersErasure = undefined;
   provisioningWait.abort();
   await defaultTenantProvisioning;
   await staleExportsSweep;
+  await releaseExportScratch();
   await stopHoldingAdmissions();
   UnsettleHook(Hook.DATABASE_INITIALIZED);
   stopPendingExtensionReport();
@@ -433,7 +443,7 @@ export async function stop(): Promise<void> {
     await stopRealtime();
     cancelDeferredNotifications();
     closeDevReloadStreams();
-    stopMockupEngine();
+    mockup?.stopMockupEngine();
     await (await import("./mcp")).stopMockupExport();
   }
 }

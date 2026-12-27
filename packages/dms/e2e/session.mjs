@@ -11,7 +11,7 @@ const OK_MIN = 200;
 const OK_MAX = 299;
 
 /**
- * @typedef {{ status: number | null, body: unknown, error: string | null }} ApiAnswer
+ * @typedef {{ status: number | null, body: unknown, error: string | null }} ApiAnswer The answer of the backend. `status` is `null` and `error` says why when none came, after 30 seconds at most
  */
 
 /**

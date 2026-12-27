@@ -1,10 +1,13 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { User } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
 import { getAuthConfig } from "../../../config";
 import { SignInAttemptsModel } from "../../../db/models";
 import { registerUser } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { createClient } from "../../helpers/http";
+import { spendClientTries } from "../../helpers/login-tries";
+import { takeLoginTry } from "../../../utils";
 
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
@@ -31,11 +34,8 @@ async function signIn(email: string, password: string, client: string) {
   return response.status;
 }
 
-describe("[integration] auth/login throttle", function () {
-  this.timeout(SIGN_IN_SERIES_TIMEOUT_MS);
-
+function trustOneProxyInSuite(): void {
   let previousProxies: number | undefined;
-  let client: string;
 
   before(() => {
     previousProxies = getAuthConfig().trustedProxies;
@@ -45,13 +45,103 @@ describe("[integration] auth/login throttle", function () {
   after(() => {
     getAuthConfig().trustedProxies = previousProxies;
   });
+}
+
+/** Holds the password checks that start from now on, until `release`. */
+function holdPasswordChecks() {
+  const started = Promise.withResolvers<void>();
+  const released = Promise.withResolvers<void>();
+  Object.defineProperty(User.prototype, "testHashAsync", {
+    configurable: true,
+    async value(this: User, field: "password", password: string) {
+      started.resolve();
+      await released.promise;
+      return this.testHash(field, password);
+    },
+  });
+  return {
+    started: started.promise,
+    release: () => {
+      Reflect.deleteProperty(User.prototype, "testHashAsync");
+      released.resolve();
+    },
+  };
+}
+
+describe("[integration] auth/login tries made at once", function () {
+  this.timeout(SIGN_IN_SERIES_TIMEOUT_MS);
+
+  let client: string;
+
+  trustOneProxyInSuite();
 
   beforeEach(async () => {
     await resetDatabase();
     client = freshClient();
   });
 
-  it("refuses an account its right password after too many wrong ones", async () => {
+  it("counts the tries of one burst before it checks any password (fails when a try is counted once its password is checked)", async () => {
+    const user = await registerUser();
+    const wrong = await Promise.all(
+      Array.from({ length: FAILURES_PER_ACCOUNT * 3 }, () =>
+        signIn(user.email, WRONG_PASSWORD, client),
+      ),
+    );
+
+    expect(
+      wrong.filter((status) => status === HTTP_UNAUTHORIZED),
+    ).to.have.length(FAILURES_PER_ACCOUNT);
+    expect(await signIn(user.email, user.password, client)).to.equal(
+      HTTP_TOO_MANY_REQUESTS,
+    );
+  });
+
+  it("signs in with a right password whose try was taken in time, though wrong ones spend the rest meanwhile (fails when the limit is checked again after the password)", async () => {
+    const user = await registerUser();
+    const checks = holdPasswordChecks();
+    const right = signIn(user.email, user.password, client);
+    try {
+      await checks.started;
+      for (let taken = 1; taken < FAILURES_PER_ACCOUNT; taken++) {
+        takeLoginTry({ email: user.email, ip: client });
+      }
+      expect(await signIn(user.email, user.password, client)).to.equal(
+        HTTP_TOO_MANY_REQUESTS,
+      );
+    } finally {
+      checks.release();
+    }
+    expect(await right).to.equal(HTTP_OK);
+  });
+
+  it("does not count a right password against its client address", async () => {
+    const user = await registerUser();
+    spendClientTries(client, FAILURES_PER_CLIENT - 1);
+
+    expect(await signIn(user.email, user.password, client)).to.equal(HTTP_OK);
+    expect(await signIn(user.email, user.password, client)).to.equal(HTTP_OK);
+    expect(await signIn(user.email, WRONG_PASSWORD, client)).to.equal(
+      HTTP_UNAUTHORIZED,
+    );
+    expect(await signIn(user.email, user.password, client)).to.equal(
+      HTTP_TOO_MANY_REQUESTS,
+    );
+  });
+});
+
+describe("[integration] auth/login throttle", function () {
+  this.timeout(SIGN_IN_SERIES_TIMEOUT_MS);
+
+  let client: string;
+
+  trustOneProxyInSuite();
+
+  beforeEach(async () => {
+    await resetDatabase();
+    client = freshClient();
+  });
+
+  it("refuses a device the account does not know the right password after too many wrong ones", async () => {
     const user = await registerUser();
     for (let attempt = 0; attempt < FAILURES_PER_ACCOUNT; attempt++) {
       expect(await signIn(user.email, WRONG_PASSWORD, client)).to.equal(
@@ -61,17 +151,6 @@ describe("[integration] auth/login throttle", function () {
     expect(await signIn(user.email, user.password, client)).to.equal(
       HTTP_TOO_MANY_REQUESTS,
     );
-  });
-
-  it("refuses a right password sent in the same burst as too many wrong ones", async () => {
-    const user = await registerUser();
-    const wrong = Array.from({ length: FAILURES_PER_ACCOUNT * 2 }, () =>
-      signIn(user.email, WRONG_PASSWORD, client),
-    );
-    const right = signIn(user.email, user.password, client);
-
-    await Promise.all(wrong);
-    expect(await right).to.equal(HTTP_TOO_MANY_REQUESTS);
   });
 
   it("throttles an unknown address the same, telling nothing of its existence", async () => {
@@ -110,6 +189,20 @@ describe("[integration] auth/login throttle", function () {
         HTTP_OK,
       );
     });
+  });
+
+  it("counts the addresses of one IPv6 network as one client", async () => {
+    const network = `2001:db8:0:${next()}`;
+    for (let attempt = 0; attempt < FAILURES_PER_CLIENT; attempt++) {
+      spendClientTries(`${network}::${attempt + 1}`, 1);
+    }
+    const user = await registerUser();
+    expect(await signIn(user.email, user.password, `${network}::ff`)).to.equal(
+      HTTP_TOO_MANY_REQUESTS,
+    );
+    expect(
+      await signIn(user.email, user.password, `2001:db8:1:${next()}::1`),
+    ).to.equal(HTTP_OK);
   });
 
   it("reads a bounded burst however many failures are stored", async () => {

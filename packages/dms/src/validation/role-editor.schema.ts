@@ -1,3 +1,4 @@
+import { rolePermissionsSchema } from "@antelopejs/interface-dms/internal/permission-requirements";
 import { z } from "zod";
 
 /** Bound on a role name; the editor mirrors it as the field's `maxLength`. */
@@ -17,7 +18,7 @@ const roleName = z
 export const roleEditorSchema = z.object({
   name: roleName,
   description: z.string().trim().max(ROLE_DESCRIPTION_MAX_LENGTH).default(""),
-  permissions: z.array(z.string().min(1)).default([]),
+  permissions: rolePermissionsSchema.default([]),
 });
 
 export const roleDuplicateSchema = z.object({
@@ -30,17 +31,12 @@ export const roleDeleteSchema = z.object({
   reassignTo: z.string().min(1).nullish(),
 });
 
-/** Bound on the ids and the page path of a role preview request. */
-const ROLE_PREVIEW_ID_MAX_LENGTH = 256;
-const ROLE_PREVIEW_MAX_PERMISSIONS = 5000;
+/** Bound on the page path of a role preview request. */
 const ROLE_PREVIEW_PATH_MAX_LENGTH = 2048;
 
 export const rolePreviewSchema = z.object({
   /** The role's permissions as edited, unsaved changes included. */
-  permissions: z
-    .array(z.string().min(1).max(ROLE_PREVIEW_ID_MAX_LENGTH))
-    .max(ROLE_PREVIEW_MAX_PERMISSIONS)
-    .default([]),
+  permissions: rolePermissionsSchema.default([]),
   /** Path of the page being previewed; the menu alone when omitted. */
   path: z.string().min(1).max(ROLE_PREVIEW_PATH_MAX_LENGTH).optional(),
 });

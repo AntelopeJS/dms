@@ -18,12 +18,19 @@ const METHOD_LABELS = {
   email: `${TEXTS}.activity.method.email`,
 } satisfies Record<string, string>;
 
-/** The user's language, named in itself: "Français", "English". */
+/**
+ * The user's language, named in itself: "Français", "English". A stored value
+ * that is no language tag, which `Intl` throws on, reads as it is.
+ */
 export function languageName(language: string): string {
-  const name =
-    new Intl.DisplayNames([language], { type: "language" }).of(language) ??
-    language;
-  return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+  try {
+    const name =
+      new Intl.DisplayNames([language], { type: "language" }).of(language) ??
+      language;
+    return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+  } catch {
+    return language;
+  }
 }
 
 function twoFactorItem(user: User): KeyValueListItem {

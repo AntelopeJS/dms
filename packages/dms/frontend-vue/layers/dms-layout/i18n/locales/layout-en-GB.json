@@ -325,6 +325,7 @@
           },
           "roles_required": "At least one role is required when the user is not an owner",
           "already_member": "Already a member of this workspace",
+          "too_many_emails": "Too many invitation emails in the last hour. Try again later.",
           "header_button": "Invite members",
           "partial_title": "Invitations sent: {sent}",
           "partial_description": "{count} address was skipped: already a member or refused. | {count} addresses were skipped: already members or refused.",
@@ -341,6 +342,7 @@
         "action": {
           "validate_email": "Mark as verified",
           "validate_email_success": "Email validated successfully",
+          "validate_email_owners_only": "Only a platform owner can mark an address as verified.",
           "validate_email_confirm_title": "Mark {name}’s email as verified?",
           "validate_email_confirm_description": "They won’t need to confirm their address. Only do this if you know it belongs to them.",
           "change_roles": "Change roles",
@@ -589,7 +591,7 @@
         },
         "warning": {
           "members": "Anyone with this access can change any member’s roles and make anyone an owner, themselves included. It amounts to owner-level access.",
-          "invites": "Anyone with this access can invite people, or change pending invitations, with any role or as owners. It amounts to owner-level access.",
+          "invites": "Anyone with this access can invite people, or change pending invitations and copy their sign-up link, with any role or as owners. It amounts to owner-level access.",
           "roles": "Anyone with this access can change what every role grants, their own included, but can only grant permissions they hold.",
           "roles_add": "Anyone with this access can create roles, granting only permissions they hold.",
           "roles_delete": "Anyone with this access can delete a role and move its members to any other role, a stronger one included."
@@ -714,6 +716,8 @@
             "backup_codes_generated": "New backup codes generated",
             "login_method_added": "{provider} sign-in linked",
             "login_method_added_unnamed": "Sign-in method linked",
+            "login_method_removed": "{provider} sign-in unlinked",
+            "login_method_removed_unnamed": "Sign-in method unlinked",
             "account_created": "Account created",
             "workspace_joined": "Joined {workspace}",
             "workspace_joined_unnamed": "Joined a workspace",

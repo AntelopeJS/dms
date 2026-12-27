@@ -1,4 +1,4 @@
-import { readerTimeZone } from "../../utils/regional";
+import { readerTimeZone, remembered } from "../../utils/regional";
 
 /** The fields of a wall-clock time, months counted from 0 as `Date` does. */
 export interface WallTime {
@@ -48,21 +48,21 @@ const WALL_PARTS = ["year", "month", "day", "hour", "minute", "second"];
 const zonedFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function zonedFormatter(timeZone: string): Intl.DateTimeFormat {
-  let formatter = zonedFormatters.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-    });
-    zonedFormatters.set(timeZone, formatter);
-  }
-  return formatter;
+  return remembered(
+    zonedFormatters,
+    timeZone,
+    () =>
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+      }),
+  );
 }
 
 function utcOf(wall: WallTime): number {

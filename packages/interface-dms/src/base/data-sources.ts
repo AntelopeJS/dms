@@ -17,6 +17,7 @@ export interface DataSourceDefinition {
   id: string;
   /** What a person picking a source reads. */
   title: string;
+  /** What the source answers, listed with its title in the builder's catalog. */
   description?: string;
   /** The shape the route answers with, so only blocks that can read it offer it. */
   // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Published source compatibility property and type cannot be renamed.
@@ -39,7 +40,9 @@ export interface DataSourceDefinition {
 
 /** The query parameters a source reads its period bounds from. */
 export interface DataSourcePeriod {
+  /** Name of the query parameter that carries the start of the period. */
   from: string;
+  /** Name of the query parameter that carries the end of the period. */
   to: string;
 }
 

@@ -43,7 +43,7 @@ export interface ConsentRequest {
    * registered client.
    */
   clientIdHost?: string;
-  /** The host the member is sent back to once they answer. */
+  /** Where the member is sent back to once they answer: a host, or `scheme://authority` for an app's own scheme. */
   redirectHost: string;
   requestedScope: MemberTokenScope;
   workspaces: ConsentWorkspace[];

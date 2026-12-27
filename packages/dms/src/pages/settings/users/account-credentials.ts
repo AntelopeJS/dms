@@ -4,12 +4,21 @@ import type {
   User,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { notifyPasswordChanged, generateAuthKey } from "../../../utils";
+import {
+  generateAuthKey,
+  NO_PASSWORD_RESET,
+  notifyPasswordChanged,
+  type UserChanges,
+  writeUser,
+} from "../../../utils";
 import { generateSessionHandoffToken } from "../../../implementations/dms-auth/services";
+import { revokeAgentAccess } from "../../../hooks";
+import { announceSignInsEnded } from "../../../realtime";
 import { SESSION_HANDOFF_ENDPOINT } from "../../../config/session-handoff";
 import { securitySchema } from "../../../validation";
-import { assertCurrentPasswordIfSet } from "./current-password";
+import { hasPassword } from "./current-password";
 import { findPendingEmail } from "./email-change";
+import { proveIdentity } from "./identity-proof";
 import {
   formatSession,
   type SessionClaims,
@@ -128,22 +137,30 @@ export async function revokeSession(
     "error.unauthorized",
   );
   await sessionModel.delete(id);
+  announceSignInsEnded(user._id);
   return { success: true, count: 1 };
 }
 
 /**
- * Signs out every session, this one included, and rotates the auth key so
- * tokens already issued stop verifying.
+ * Signs out every session, this one included, rotates the auth key so tokens
+ * already issued stop verifying, and ends the account's agent connections.
+ *
+ * @param changes What else to write on the account, in the same write
  */
 export async function revokeAllSessions(
   user: User,
   sessionModel: SessionModel,
   userModel: UserModel,
+  changes: UserChanges = {},
 ): Promise<SessionsRevokedResult> {
+  await writeUser(userModel, user, {
+    ...changes,
+    authKey: generateAuthKey(),
+  });
   const sessions = await sessionModel.getByUserId(user._id);
   await sessionModel.deleteByUserId(user._id);
-  user.authKey = generateAuthKey();
-  await userModel.update(user);
+  announceSignInsEnded(user._id);
+  await revokeAgentAccess(user._id);
   return { success: true, count: sessions.length };
 }
 
@@ -156,6 +173,7 @@ async function deleteOtherSessions(
     (session) => session._id !== currentSessionId,
   );
   for (const session of others) await sessionModel.delete(session._id);
+  announceSignInsEnded(user._id);
   return others.length;
 }
 
@@ -172,34 +190,40 @@ async function handOffCurrentSession(
 
 /**
  * Signs out every session but the caller's: rotates the auth key, so every
- * token issued so far stops verifying, deletes the other sessions, and hands
- * the caller's session a way back in (`sessionHandoff`). Whatever else the
- * caller changed on `user` is saved with the new key.
+ * token issued so far stops verifying, deletes the other sessions, ends the
+ * account's agent connections, and hands the caller's session a way back in
+ * (`sessionHandoff`).
  *
  * @param user The signed-in user
  * @param context User model, session model and the caller's session
+ * @param changes What else to write on the account, in the same write
  */
 export async function revokeOtherSessions(
   user: User,
   context: PasswordChangeContext,
+  changes: UserChanges = {},
 ): Promise<SessionsRevokedResult> {
-  user.authKey = generateAuthKey();
-  await context.userModel.update(user);
+  await writeUser(context.userModel, user, {
+    ...changes,
+    authKey: generateAuthKey(),
+  });
   const count = await deleteOtherSessions(
     user,
     context.sessionModel,
     context.session.sessionId,
   );
+  await revokeAgentAccess(user._id);
   const sessionHandoff = await handOffCurrentSession(user, context);
   return { success: true, count, sessionHandoff };
 }
 
 /**
- * Changes the password once the current one is proven and signs out every
- * other session (see {@link revokeOtherSessions}).
+ * Changes the password once {@link proveIdentity} passed and signs out every
+ * other session (see {@link revokeOtherSessions}). A reset code sent earlier
+ * stops working.
  *
  * @param user The signed-in user
- * @param body `{ currentPassword, password }`
+ * @param body `{ password }` and the proof
  * @param context User model and the session context
  */
 export async function changePassword(
@@ -207,12 +231,14 @@ export async function changePassword(
   body: ReturnType<typeof securitySchema.changePassword.parse>,
   context: PasswordChangeContext,
 ): Promise<PasswordChangeResult> {
-  const { currentPassword, password } = body;
-  await assertCurrentPasswordIfSet(context.userModel, user, currentPassword);
+  const { password } = body;
+  await proveIdentity(context.userModel, user, body);
   const passwordChangedAt = new Date();
-  await user.setHashAsync("password", password);
-  user.passwordChangedAt = passwordChangedAt;
-  const revoked = await revokeOtherSessions(user, context);
+  const revoked = await revokeOtherSessions(user, context, {
+    password,
+    passwordChangedAt,
+    ...NO_PASSWORD_RESET,
+  });
   fireAndForget(
     notifyPasswordChanged(user._id),
     "password change notification",
@@ -234,16 +260,17 @@ export async function getSecurityOverview(
   user: User,
   sessionModel: SessionModel,
 ): Promise<SecurityOverview> {
-  const [sessions, pendingEmail] = await Promise.all([
+  const [sessions, pendingEmail, isPasswordSet] = await Promise.all([
     sessionModel.getByUserId(user._id),
     findPendingEmail(user._id),
+    hasPassword(user),
   ]);
   const twoFactor = getTwoFactorStatus(user);
   return {
     email: user.email,
     pendingEmail,
     isValidated: !!user.isValidated,
-    hasPassword: !!user.password,
+    hasPassword: isPasswordSet,
     passwordChangedAt: user.passwordChangedAt ?? null,
     accountCreatedAt: user.createdAt,
     twoFactor,

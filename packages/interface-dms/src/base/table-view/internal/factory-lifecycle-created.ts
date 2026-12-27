@@ -11,6 +11,7 @@ import type { FormBuilder } from "../../form-types";
 import { FormPageLayout } from "../../layouts";
 import type { TableViewMeta } from "../meta";
 import type { TableViewOptions, TableViewOptionsSerialized } from "../options";
+import { warnIfKanbanColumnUnfilterable } from "./kanban-filterable";
 import {
   applyFormPageSubmitDefaults,
   applyFormRedirect,
@@ -53,6 +54,12 @@ export function tableViewCreated<T extends ControllerClass>(
     throw new Error("Parent page info not found");
   }
   const parentInfo = parentPage.pageInfo;
+  warnIfKanbanColumnUnfilterable(
+    parentInfo.fullId,
+    controller.name,
+    meta,
+    options.kanban,
+  );
 
   const customPages =
     options.formContainer?.type === "page"

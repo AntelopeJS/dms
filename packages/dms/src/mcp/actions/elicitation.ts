@@ -14,6 +14,7 @@ import { approvesInChat, type McpMember } from "../member";
 import {
   ANSWER_POLL_MS,
   ELICITATION_ID_PREFIX,
+  MAX_WAITING_EXECUTES,
   PREVIEW_META_KEY,
 } from "./constants";
 import { PreviewSchema, previewText } from "./preview";
@@ -96,12 +97,36 @@ function requestedSchemaOf(proposal: McpActionProposal) {
   } satisfies JsonObject;
 }
 
+const waitingCalls = new Map<string, number>();
+
+/**
+ * Runs `wait`, which holds its call open until a member answers, unless
+ * {@link MAX_WAITING_EXECUTES} calls counted under `rateKey` already wait.
+ *
+ * @returns What `wait` answers, or `"full"` when it did not run
+ */
+export async function withinWaitingLimit<Answer>(
+  rateKey: string,
+  wait: () => Promise<Answer>,
+): Promise<Answer | "full"> {
+  const others = waitingCalls.get(rateKey) ?? 0;
+  if (others >= MAX_WAITING_EXECUTES) return "full";
+  waitingCalls.set(rateKey, others + 1);
+  try {
+    return await wait();
+  } finally {
+    const left = (waitingCalls.get(rateKey) ?? 1) - 1;
+    if (left === 0) waitingCalls.delete(rateKey);
+    else waitingCalls.set(rateKey, left);
+  }
+}
+
 /**
  * Waits for the member's answer on the proposal's row, wherever it came from,
- * until the proposal expires or the request closes.
+ * until the proposal expires or is deleted, or the request closes.
  *
- * @returns The answer, `undefined` when none came before the proposal expired,
- * or `"closed"` when the request closed first
+ * @returns The answer, `undefined` when none came before the proposal expired
+ * or was deleted, or `"closed"` when the request closed first
  */
 export async function waitForAnswer(
   channel: McpChannel,
@@ -113,8 +138,9 @@ export async function waitForAnswer(
   const { signal } = channel;
   while (now() < proposal.expiresAt.getTime()) {
     await sleep(ANSWER_POLL_MS, undefined, { signal }).catch(() => undefined);
-    const answer = answerOf(await model.find(proposal._id));
-    if (answer !== undefined) return answer;
+    const stored = await model.find(proposal._id);
+    const answer = answerOf(stored);
+    if (answer !== undefined || stored === undefined) return answer;
     if (signal.aborted) return "closed";
   }
   return answerOf(await model.find(proposal._id));

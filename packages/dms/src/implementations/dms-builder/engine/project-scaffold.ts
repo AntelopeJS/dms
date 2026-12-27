@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ts } from "ts-morph";
 import { z } from "zod";
-import { posixRelative } from "./file-paths";
+import { landsInFolder, posixRelative } from "./file-paths";
 import { isString } from "./scalar-guards";
 import type { LocalModuleRoot } from "@antelopejs/interface-dms-builder";
 import { slugIssue } from "./ops-blocks";
@@ -384,10 +384,15 @@ function tsconfigText(
   return `${JSON.stringify({ ...config, include: ["src/**/*.ts"] }, null, 2)}\n`;
 }
 
+/** Whether a folder of the project holds no source: installed packages, or a tool's hidden files. */
+function isUnwatchedFolder(name: string): boolean {
+  return name === "node_modules" || name.startsWith(".");
+}
+
 /**
  * The files of a new local module at `relativePath` under the project, and the source its entry
  * names: watched and rebuilt on change, as the project's own module is. Refused when the path
- * leaves the project or already exists.
+ * leaves the project, through a link in it too, lies in no source folder or already exists.
  */
 export function scaffoldLocalModule(
   id: string,
@@ -397,6 +402,14 @@ export function scaffoldLocalModule(
 ): Scaffold {
   const projectRoot = resolveProjectRoot();
   const root = localModuleRoot(relativePath);
+  if (
+    !landsInFolder(projectRoot, root) ||
+    path.relative(projectRoot, root).split(path.sep).some(isUnwatchedFolder)
+  ) {
+    throw new ScaffoldRefusal(
+      `module path "${relativePath}" is no source folder of the project: it follows a link out of it, or lies in node_modules or a hidden folder`,
+    );
+  }
   if (fs.existsSync(root)) {
     throw new ScaffoldRefusal(`module path "${relativePath}" already exists`);
   }

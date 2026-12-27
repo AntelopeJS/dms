@@ -4,7 +4,7 @@ import geistVariable from "../assets/fonts/Geist-Variable.woff2";
 const FONT_TYPE = "font/woff2";
 const FALLBACK_STYLE_ID = "dms-geist-fallback";
 
-/** A system font drawn at Geist's width and line height, in percent of its own. */
+/** A system font drawn at the width and line height of the font it stands in for, in percent of its own. */
 interface FallbackFace {
   /** The weights of the text it draws. */
   weight: string;
@@ -23,7 +23,7 @@ interface FallbackFace {
  * is the width of English and French interface text in Geist over its width in
  * the font, and the other two are Geist's own metrics divided by it.
  */
-const FALLBACK_FACES: readonly FallbackFace[] = [
+const GEIST_FACES: readonly FallbackFace[] = [
   {
     weight: "400",
     local: ["DejaVu Sans"],
@@ -90,22 +90,71 @@ const FALLBACK_FACES: readonly FallbackFace[] = [
 ];
 
 /**
- * Latin letters and punctuation, all of which Geist has. A character Geist
- * lacks (⌘, Greek…) never waits for it, so the next font of the stack draws
- * it, at its own size.
+ * The fonts that stand in for Geist Mono: Droid Sans Mono on Android,
+ * Liberation Mono on Linux or Courier New, of the same widths; Menlo on macOS
+ * and iOS or DejaVu Sans Mono, of the same widths, on Linux; Consolas on
+ * Windows. A Mac has Courier New too, so Menlo's face comes after it.
+ * Every character and weight of these fonts has one width, so one face draws
+ * them all: `sizeAdjust` is Geist Mono's 0.6 em over that width. A bold text
+ * is the regular font thickened by the browser, at the same width.
  */
-const FALLBACK_RANGE =
-  "U+20-7E,U+A0-AC,U+AE-113,U+116-12B,U+12E-137,U+139-13E,U+141-148,U+14A-14D,U+150-17E,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+20AC,U+2122";
+const GEIST_MONO_FACES: readonly FallbackFace[] = [
+  {
+    weight: "400",
+    local: [
+      "Liberation Mono",
+      "Droid Sans Mono",
+      "DroidSansMono",
+      "Courier New",
+      "CourierNewPSMT",
+    ],
+    sizeAdjust: 99.98,
+    ascent: 100.52,
+    descent: 29.5,
+  },
+  {
+    weight: "400",
+    local: ["DejaVu Sans Mono", "Menlo Regular", "Menlo-Regular"],
+    sizeAdjust: 99.66,
+    ascent: 100.84,
+    descent: 29.6,
+  },
+  {
+    weight: "400",
+    local: ["Consolas"],
+    sizeAdjust: 109.13,
+    ascent: 92.09,
+    descent: 27.03,
+  },
+];
 
 /**
- * The rules of the family `font.sans` of the DMS default names after Geist.
- * They share one name, and for each weight the last whose font is installed is
- * drawn.
+ * Latin letters and punctuation, all of which Geist and Geist Mono have. A
+ * character they lack (⌘, Greek…) never waits for them, so the next font of
+ * the stack draws it, at its own size.
  */
-const FALLBACK_CSS = FALLBACK_FACES.map(
-  ({ weight, local, sizeAdjust, ascent, descent }) =>
-    `@font-face{font-family:"Geist Fallback";font-weight:${weight};src:${local.map((name) => `local("${name}")`).join(",")};size-adjust:${sizeAdjust}%;ascent-override:${ascent}%;descent-override:${descent}%;line-gap-override:0%;unicode-range:${FALLBACK_RANGE}}`,
-).join("");
+const FALLBACK_RANGE =
+  "U+20-7E,U+A0-AC,U+AE-113,U+116-12B,U+12E-131,U+134-137,U+139-13E,U+141-148,U+14A-14D,U+150-17E,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+20AC,U+2122";
+
+/**
+ * The rules of a family the DMS default's font stacks name right after the
+ * font it stands in for. They share one name, and for each weight the last
+ * whose font is installed is drawn.
+ */
+function fallbackRules(family: string, faces: readonly FallbackFace[]): string {
+  return faces
+    .map(
+      ({ weight, local, sizeAdjust, ascent, descent }) =>
+        `@font-face{font-family:"${family}";font-weight:${weight};src:${local.map((name) => `local("${name}")`).join(",")};size-adjust:${sizeAdjust}%;ascent-override:${ascent}%;descent-override:${descent}%;line-gap-override:0%;unicode-range:${FALLBACK_RANGE}}`,
+    )
+    .join("");
+}
+
+/** Empty in the browser's build, which leaves the faces out of the entry every page loads. */
+const FALLBACK_CSS = import.meta.env.SSR
+  ? fallbackRules("Geist Fallback", GEIST_FACES) +
+    fallbackRules("Geist Mono Fallback", GEIST_MONO_FACES)
+  : "";
 
 /**
  * Server only: both only matter until the first paint has its font. A

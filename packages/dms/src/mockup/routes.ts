@@ -35,7 +35,9 @@ import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
 import {
   attachSessionFeed,
+  detachSessionFeed,
   feedRequestSchema,
+  type FeedTarget,
   feedTargetOf,
 } from "../realtime";
 import { readExampleSpec } from "./example";
@@ -201,6 +203,35 @@ function write(out: PassThrough, payload: string): void {
   }
 }
 
+/** Keeps the stream `out` alive, and calls `drop` once the caller of `route` loses the access it was opened with, until the returned function is called. */
+function keepOpen(
+  route: MockupOwnerController,
+  out: PassThrough,
+  drop: () => void,
+): () => void {
+  const keepalive = startKeepalive(out);
+  const stopChecks = route.watchAccess(drop);
+  return () => {
+    clearInterval(keepalive);
+    stopChecks();
+  };
+}
+
+/** Attaches the feed that `stop` ends to its session, and ends it once the caller of `route` loses the access it was opened with. */
+function attachCheckedFeed(
+  route: MockupOwnerController,
+  { sessionId, feed }: FeedTarget,
+  stop: () => void,
+): boolean {
+  const stopChecks = route.watchAccess(() =>
+    detachSessionFeed(sessionId, feed),
+  );
+  return attachSessionFeed(sessionId, feed, () => {
+    stopChecks();
+    stop();
+  });
+}
+
 /**
  * Registers the mockup API under `/api/mockup`. Development only, and platform
  * owners only: it serves the files of the project it runs in. The MCP mockup
@@ -255,13 +286,13 @@ export function registerMockupRoutes(engine: MockupEngine) {
       const name = nameOf(rawName);
       const id = parseViewerId(context.url.searchParams.get("viewer"));
       let stop: (() => void) | undefined;
-      let keepalive: NodeJS.Timeout | undefined;
+      let stopTimers: (() => void) | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
         if (!open) return;
         open = false;
-        clearInterval(keepalive);
         engine.streams.delete(out);
+        stopTimers?.();
         stop?.();
         out.end();
       };
@@ -279,7 +310,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       }
       engine.streams.add(out);
       write(out, SSE_HELLO);
-      keepalive = startKeepalive(out);
+      stopTimers = keepOpen(this, out, drop);
       stop = await followMockup(engine, name, id && { id, ...owner }, (event) =>
         write(out, formatEvent(event)),
       );
@@ -316,7 +347,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
         (event) => target.send(event.event, { ...event.data }),
       );
       if (!stop) throw notFound("mockup");
-      const ok = attachSessionFeed(target.sessionId, target.feed, stop);
+      const ok = attachCheckedFeed(this, target, stop);
       if (ok) startAddingBuiltPages(engine, name, owner.name);
       return { ok };
     }
@@ -363,13 +394,13 @@ function registerCreatedRoute(engine: MockupEngine) {
     ): Promise<void> {
       await this.assertOwner();
       let unsubscribe: (() => void) | undefined;
-      let keepalive: NodeJS.Timeout | undefined;
+      let stopTimers: (() => void) | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
         if (!open) return;
         open = false;
-        clearInterval(keepalive);
         engine.streams.delete(out);
+        stopTimers?.();
         unsubscribe?.();
         out.end();
       };
@@ -387,7 +418,7 @@ function registerCreatedRoute(engine: MockupEngine) {
       if (!open) unsubscribe();
       else {
         write(out, SSE_HELLO);
-        keepalive = startKeepalive(out);
+        stopTimers = keepOpen(this, out, drop);
       }
     }
 
@@ -407,7 +438,7 @@ function registerCreatedRoute(engine: MockupEngine) {
       const stop = await store.subscribeCreated((created) =>
         target.send(CREATED_EVENT, { ...created }),
       );
-      return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
+      return { ok: attachCheckedFeed(this, target, stop) };
     }
   }
   return MockupCreatedController;

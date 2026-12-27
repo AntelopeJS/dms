@@ -33,7 +33,7 @@ import type {
   FormContainerPageTexts,
   ConfirmDialogSerialized,
 } from "@antelopejs/interface-dms/base/table-view";
-import { requestEmailVerification } from "../../../utils";
+import { requestEmailVerification, writeUser } from "../../../utils";
 import {
   memberInviteSchema,
   memberOwnershipSchema,
@@ -83,7 +83,10 @@ export const INVITES_API_LOCATION = "/api/tables/admin-invites";
 
 export const MEMBER_INVITE_BUTTON_ID = "invite";
 
+const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const VALIDATE_EMAIL_OWNERS_ONLY =
+  "$page.settings.members.action.validate_email_owners_only";
 const USER_NOT_FOUND = "$page.settings.members.error.user_not_found";
 
 /**
@@ -416,7 +419,12 @@ export class MembersSettingsController extends PageController("members", {
     const extensions = CollectInviteExtensionPayloads(body);
     const results = await inviteMembers(
       payload,
-      { tenantId: getRequestTenantId(ctx), userId: user._id, name: user.name },
+      {
+        tenantId: getRequestTenantId(ctx),
+        userId: user._id,
+        name: user.name,
+        permissionId: membersTableAddAction.permissionId,
+      },
       extensions,
     );
     if (countSuccessfulInvites(results) === 0) throw batchFailure(results);
@@ -497,19 +505,25 @@ export class MembersSettingsController extends PageController("members", {
     await requestEmailVerification(userModel, user);
   }
 
+  /**
+   * Marks a member's address as verified without their proof. Every workspace
+   * trusts the mark, so only a platform owner may set it.
+   */
   @Post("/:id/validate-email")
   async validateMemberEmail(
     @Context() ctx: RequestContext,
     @Parameter("id", "param") memberId: string,
-    @AuthUserWithPermission(membersTableEditAction) _user: User,
+    @AuthUserWithPermission(membersTableEditAction) caller: User,
     @Model(UserModel) userModel: UserModel,
   ): Promise<void> {
+    assert(caller.owner, HTTP_FORBIDDEN, VALIDATE_EMAIL_OWNERS_ONLY);
     const member = await requireMember(getRequestTenantId(ctx), memberId);
     const user = await userModel.get(member.userId);
     assert(user, HTTP_NOT_FOUND, USER_NOT_FOUND);
-    user.isValidated = true;
-    user.validationToken = null;
-    user.validationRequestedAt = null;
-    await userModel.update(user);
+    await writeUser(userModel, user, {
+      isValidated: true,
+      validationToken: null,
+      validationRequestedAt: null,
+    });
   }
 }

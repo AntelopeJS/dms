@@ -11,6 +11,8 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 export const PROPOSAL_TTL_MS = 10 * MILLISECONDS_PER_MINUTE;
 export const EXECUTE_WINDOW_MS = 60 * MILLISECONDS_PER_MINUTE;
 export const EXECUTES_PER_WINDOW = 30;
+/** How many `execute_action` calls of one agent wait for a member at once, on each instance. */
+export const MAX_WAITING_EXECUTES = 10;
 export const MAX_PROPOSAL_ROWS = 20;
 export const NAMED_ROWS = 3;
 export const ANSWER_POLL_MS = 500;

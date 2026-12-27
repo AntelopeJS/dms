@@ -62,7 +62,9 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       segments: [
         { from: "1.8.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
         { from: "1.8.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
-        { from: "1.9.0", interfaceDatabase: ">=0.4.6 <0.5.0" },
+        { from: "1.9.0", interfaceDatabase: ">=0.4.6 <0.4.7" },
+        { from: "1.9.5", interfaceDatabase: ">=0.4.7 <0.5.0" },
+        { from: "1.10.0", interfaceDatabase: ">=0.4.7 <0.5.0" },
       ],
     },
   ],

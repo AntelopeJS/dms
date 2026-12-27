@@ -7,6 +7,7 @@ import {
   ACTIVITY,
   RECORD,
   SETTINGS,
+  REFRESH,
   TABS_BASIC,
   METERS,
   GUARD,
@@ -87,6 +88,16 @@ export const PLUMBING: PlaygroundFeature[] = [
     ".watch(FormEvents.SUBMIT_SUCCESS, BlockFunctions.REFRESH_PAGE)",
     SETTINGS,
     "0.6.1",
+  ),
+  feature(
+    "Only the named blocks read again after a form saves",
+    '.refreshName("workspace"), REFRESH_PAGE { params: { blocks: "workspace" } }',
+    REFRESH,
+  ),
+  feature(
+    "Only the named blocks read again after a header action",
+    'headerActions refreshBlocks: "figures"',
+    REFRESH,
   ),
   feature(
     "Page blocks read again on a tab change",

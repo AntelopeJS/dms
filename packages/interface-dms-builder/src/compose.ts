@@ -25,10 +25,13 @@ export interface ComposeQuery extends Omit<AddQueryInput, "name"> {
 
 /** One block of a composed page; a container carries its blocks in `children`. */
 export interface ComposeBlock {
-  /** Unique among its siblings. */
+  /**
+   * Unique among its siblings. Must be an identifier, else `invalid_config`.
+   */
   name: string;
   /** A block type from the catalog, e.g. `GridRow`, `KpiCard`, `ChartCard`. */
   type: string;
+  /** The block's options, without the key `query.into` names: the builder writes the route there. */
   config?: AddBlockInput["config"];
   /** The resource whose DataAPI leads a controller-leading block such as `TableView`. */
   controller?: ResourceRef;
@@ -42,7 +45,10 @@ export interface ComposeBlock {
   children?: ComposeBlock[];
 }
 
-/** Where the new blocks go among the siblings already there: next to the block named. */
+/**
+ * Where the new blocks go among the siblings already there: next to the block named. Give
+ * `before` or `after`, not both. A name no sibling has is `invalid_config`.
+ */
 export interface ComposePlacement {
   before?: string;
   after?: string;
@@ -51,12 +57,15 @@ export interface ComposePlacement {
 /**
  * Input for `ComposePage`: builds a whole page, or extends one, in one call.
  * Name the page with `page`, or give the fields of one to create with `create`.
+ * Exactly one of the two is sent. `parent` and `placement` are refused with
+ * `create`.
  */
 export interface ComposePageInput {
   page?: PageRef;
   /**
    * The page to create. With no `module`, it goes into the module that declares its category and
-   * every resource its blocks read, when one module declares them all; else the project's own.
+   * every resource its blocks read, when one module declares them all; else the project's own. A
+   * module also counts as declaring the category it registers as its root.
    */
   create?: CreatePageInput;
   /** An existing container to add the blocks under; omit for the page itself. */
@@ -81,6 +90,7 @@ export interface ComposedBlock {
   /** Where the block sits in the input, e.g. `/blocks/1/children/0`. */
   pointer: string;
   path: BlockPath;
+  /** Absent for a block that reads no query. */
   query?: QueryRef;
   /** The route the block reads, as written into its config. */
   route?: string;
@@ -88,19 +98,25 @@ export interface ComposedBlock {
 
 /** What one block's query answered in a preview. */
 export interface ComposePreviewBlock {
+  /** Where the block sits in the input, e.g. `/blocks/1/children/0`. */
   pointer: string;
+  /** The block's `name`. */
   block: string;
   /** `empty`: no rows. `zero`: rows, but every figure is zero or missing. `error`: the query was refused. */
   status: "ok" | "empty" | "zero" | "error";
+  /** Absent when `status` is `error`. */
   preview?: QueryPreview;
   /** Why the query was refused, when `status` is `error`. */
   error?: string;
 }
 
+/** What `ComposePage` wrote or, for a preview, what its queries answered. */
 export interface ComposePageData {
+  /** For the preview of a page to create, its bare `create.name`, which is not a ref. */
   page: PageRef;
   /** False for a preview. */
   written: boolean;
+  /** Empty for a preview. */
   blocks: ComposedBlock[];
   /** One entry per block that reads a query; filled by a preview. */
   previews: ComposePreviewBlock[];
@@ -112,6 +128,9 @@ export interface ComposePageData {
  * refusal is `invalid_config` whose issues carry a JSON pointer into the input
  * (`/blocks/2/children/0/query/params/...`) per refused block, or
  * `typecheck_failed` when the whole would not compile.
+ *
+ * A block that would write to a table mapped from a connection with `read`
+ * access is `invalid_config`, as in `AddBlock`.
  */
 export const ComposePage =
   InterfaceFunction<

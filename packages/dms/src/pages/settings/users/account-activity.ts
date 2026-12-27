@@ -30,6 +30,7 @@ export type AccountActivityType =
   | "two_factor_disabled"
   | "backup_codes_generated"
   | "login_method_added"
+  | "login_method_removed"
   | "account_created"
   | "workspace_joined"
   | "invite_sent"
@@ -69,7 +70,7 @@ export interface AccountActivityEvent {
   /** The session the request comes from ("This device"). */
   current?: boolean;
   method?: TwoFactorMethod;
-  /** Single sign-on provider linked to the account. */
+  /** Single sign-on provider linked to the account, or unlinked from it. */
   provider?: string;
   /** The new sign-in email, or the address the user invited. */
   email?: string;
@@ -169,8 +170,9 @@ export function notificationToEvent(
     case "backup_codes_regenerated":
       return { type: "backup_codes_generated", date };
     case "login_method_added":
+    case "login_method_removed":
       return {
-        type: "login_method_added",
+        type: messageId,
         date,
         provider: textParam(params, "provider"),
       };

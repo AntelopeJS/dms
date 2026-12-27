@@ -13,6 +13,7 @@ const FORM_PERMISSION = `${pageCategory.fullId}.${PAGE_ID}.form`;
 const OWNER_FIELD = "isOwner";
 const LOCK_FIELD = "lockOwner";
 const PLAN_FIELD = "plan";
+const SEATS_FIELD = "seats";
 const SEATS_BY_PLAN = { solo: 1, team: 5, enterprise: 50 };
 
 const whenField = (fieldId: string, value: boolean) => [
@@ -38,7 +39,7 @@ export class PageFormWatchActions extends PageController(
     category: pageCategory,
     order: 60,
     description:
-      "Toggle Is owner: other fields get disabled, hidden or required; Lock ownership disables Is owner; picking a plan writes its seats. Open the browser console, then save or discard to see the form events logged.",
+      "Toggle Is owner: other fields get disabled, hidden or required; Lock ownership disables Is owner; picking a plan writes its seats, and 20 seats show the Approver. Open the browser console, then save or discard to see the form events logged.",
     setupId: "dms:demo:form-lifecycle",
   },
   FormPageLayout(),
@@ -105,11 +106,25 @@ export class PageFormWatchActions extends PageController(
         }),
       },
       {
-        id: "seats",
+        id: SEATS_FIELD,
         label: "Seats",
         description:
           "Opens with the stored 12, not the plan's 5: only a change writes.",
         type: new DefaultDataTypes.NumberType({ min: 1 }),
+      },
+      {
+        id: "approver",
+        label: "Approver",
+        description: "Shown from 20 seats on, or for an owner: visibleWhen.",
+        type: new DefaultDataTypes.StringType({
+          placeholder: "Who approves the seats",
+        }),
+        visibleWhen: {
+          any: [
+            { field: SEATS_FIELD, atLeast: 20 },
+            { field: OWNER_FIELD, in: [true] },
+          ],
+        },
       },
     ],
   })
@@ -148,7 +163,7 @@ export class PageFormWatchActions extends PageController(
       onParam: whenLocked(false),
     })
     .watch(FormEvents.FIELD_CHANGE, FormFunctions.SET_FIELD_VALUE, {
-      params: { targetField: "seats", valueMap: SEATS_BY_PLAN },
+      params: { targetField: SEATS_FIELD, valueMap: SEATS_BY_PLAN },
       onParam: { key: "fieldId", value: PLAN_FIELD },
     })
     .watchFilter((permissions, watches, permissionId) => {

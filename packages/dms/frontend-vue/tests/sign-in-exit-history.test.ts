@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
   createApp,
@@ -15,7 +15,10 @@ import {
   type Component,
 } from "vue";
 import { usePostLoginRedirect } from "../layers/dms-auth/app/composables/usePostLoginRedirect";
-import type { DmsFrontendRuntime } from "#dms/frontend-module";
+import {
+  type DmsFrontendRuntime,
+  setupFrontendModules,
+} from "#dms/frontend-module";
 import type { withAccountsFlag } from "../layers/dms-auth/app/utils/accountsFlow";
 import {
   installAuthSettingsRuntime,
@@ -25,6 +28,8 @@ import { defined } from "./helpers/defined";
 
 const { default: OAuthCompletePage } =
   await import("../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue");
+const { default: LoginPage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/login.vue");
 const { default: TwoFactorPage } =
   await import("../layers/dms-auth/app/custom-pages/auth/2fa.vue");
 const { default: BackupCodePage } =
@@ -80,6 +85,7 @@ function installRuntime() {
   vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useHomepage", () => HOMEPAGE);
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: { dms: {} } }));
   vi.stubGlobal("useDmsApp", () => ({
     runWithContext: <Result>(fn: () => Result) => fn(),
     $i18n: { setLocale: vi.fn() },
@@ -183,4 +189,97 @@ it("replaces the backup code page with the destination", async () => {
     expect.objectContaining({ method: "POST" }),
   );
   expect(navigate).toHaveBeenCalledWith(HOMEPAGE, { replace: true });
+});
+
+describe("the destination a sign-in address names", () => {
+  const FOREIGN = [
+    "https://elsewhere.example/",
+    "//elsewhere.example/",
+    "/\t/elsewhere.example/",
+    "/\n/elsewhere.example/",
+    "/\\elsewhere.example/",
+    "reports",
+  ];
+  const OWN = "/reports?next=https://a.example/b#top";
+
+  beforeEach(() => {
+    vi.stubGlobal("useAuthLinks", () => ({ links: ref([]) }));
+    vi.stubGlobal("useSystemState", () => ({ metaTitle: ref(undefined) }));
+    vi.stubGlobal("useOAuthErrorToast", () => {});
+    vi.stubGlobal("isFromAccountsList", () => false);
+    vi.stubGlobal("useDmsRuntimeConfig", () => ({
+      public: { dms: { loginPrefill: {} } },
+    }));
+  });
+
+  async function signIn(redirect: string) {
+    route = { path: "/auth", query: { redirect } };
+    fetchApi.mockResolvedValueOnce({ user: { _id: "user" } });
+    mountPage(LoginPage);
+    await settle();
+    await submit("");
+  }
+
+  async function completeOAuth(redirect: string) {
+    route = { path: "/auth/oauth/complete", query: { redirect } };
+    fetchApi.mockResolvedValueOnce({ kind: "none" });
+    mountPage(OAuthCompletePage);
+    await settle();
+  }
+
+  it.each(FOREIGN)("is the homepage for %j", async (redirect) => {
+    await signIn(redirect);
+    expect(navigate.mock.calls).toEqual([[HOMEPAGE, {}]]);
+    app.unmount();
+    navigate.mockReset();
+    await completeOAuth(redirect);
+    expect(navigate.mock.calls).toEqual([[HOMEPAGE, { replace: true }]]);
+  });
+
+  it("is a page of this site with its query and hash", async () => {
+    await signIn(OWN);
+    expect(navigate.mock.calls).toEqual([[OWN, {}]]);
+    app.unmount();
+    navigate.mockReset();
+    await completeOAuth(OWN);
+    expect(navigate.mock.calls).toEqual([[OWN, { replace: true }]]);
+  });
+});
+
+describe("a right second factor on an account without a workspace", () => {
+  const ASSIGNMENT = {
+    requires_tenant_assignment: true,
+    tenant_assignment_token: "assignment-1",
+  };
+  const PAGES = [
+    { page: TwoFactorPage, path: "/auth/2fa" },
+    { page: BackupCodePage, path: "/auth/backup" },
+  ];
+
+  it.each(PAGES)(
+    "leaves $path for the workspace page with the assignment token",
+    async ({ page, path }) => {
+      await setupFrontendModules([
+        {
+          name: "workspace-signup",
+          options: { public: {} },
+          module: {
+            setup: (sdk) => sdk.registerPage("auth/no-workspace", Passthrough),
+          },
+        },
+      ]);
+      route = { path, query: { token: "spent-token", methods: "totp" } };
+      fetchApi.mockResolvedValueOnce(ASSIGNMENT);
+      mountPage(page);
+      await settle();
+      await submit("123456");
+
+      expect(navigate.mock.calls).toEqual([
+        [
+          { path: "/auth/no-workspace", query: { token: "assignment-1" } },
+          { replace: true },
+        ],
+      ]);
+    },
+  );
 });

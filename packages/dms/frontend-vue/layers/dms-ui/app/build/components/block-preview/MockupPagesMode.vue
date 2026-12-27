@@ -7,6 +7,7 @@ import { registryVariantOf } from "../../utils/designTuner";
 import { blockSelectionName } from "../../utils/mockupInspectorRail";
 import { specCategories } from "../../utils/mockupSections";
 import { nodeAt } from "../../utils/mockupSpec";
+import { displayTitle } from "../../utils/mockupTitles";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupConvertModal from "./MockupConvertModal.vue";
@@ -110,11 +111,15 @@ const selectedRows = computed(() => {
     : [];
 });
 const railOf = useInspectorRail();
+const { processI18n } = useTranslation();
 /** What the inspector's rail names: the table the diagram selects, else the page whose header is selected, else the block selected on the page. */
 const selectionName = computed(() => {
   if (isTableInspected.value) return selectedTable.value?.name;
   if (editing.pageSelected.value) {
-    return spec.value?.pages[pageIndex.value]?.title;
+    const title = spec.value?.pages[pageIndex.value]?.title;
+    return title === undefined
+      ? undefined
+      : displayTitle(title, (text) => processI18n(text));
   }
   const pointer = editing.selection.value;
   const node = pointer && spec.value ? nodeAt(spec.value, pointer) : undefined;

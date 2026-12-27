@@ -63,7 +63,8 @@ function urlRule(isAllowed: (url: string) => boolean): OptionRule {
 /**
  * What a tree an embedding page hands over may not make the preview do with
  * the visitor's session: call another site, or write on load (`fetchUrl`
- * read with `POST`). A user action (a form's submit) stays the user's.
+ * read with `POST`). What a user action writes (a form's submit) is held at
+ * the request, by the admission of the tree it is drawn from.
  */
 function optionRules(isUrlAllowed: (url: string) => boolean): OptionRule[] {
   return [

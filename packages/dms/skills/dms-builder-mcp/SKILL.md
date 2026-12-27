@@ -17,7 +17,7 @@ Settle these three before the first edit. They decide every later branch.
    - The project's `.mcp.json` names a `dms` server, but the tools are absent: the DMS writes that entry under `ajs project dev`, and the tools answer only while it runs. Ask the user to start `ajs project dev`, then to reload the MCP servers (`/mcp` in Claude Code).
    - Codex reads its MCP servers from its `config.toml`, never from `.mcp.json`: the user declares `[mcp_servers.dms]` there, with the absolute path of the project's `node_modules/.cache/dms/mcp-bridge.cjs`, as https://dms.antelopejs.com/docs/ai-and-claude-code/mcp-server shows, then restarts Codex.
    - No such entry, or the user wants to go on without the dev server: **code path**. Edit the TypeScript yourself with **dms-pages**, then verify as _Verify_ below says.
-2. **MCP mode.** It is `mcp.access: "safe"` in the dms config; the default, `"full"`, is what a plain harness gets, and the dms-assistant chat runs it. In MCP mode the DMS MCP refuses its project tools (`builder_configure_project`, `builder_delete_resource`). The server cannot stop your harness from editing files, so the rule is yours to hold: write only through the builder tools, never by a file edit. A step they cannot do (_Errors_ below) goes to the user.
+2. **MCP mode.** It is `mcp.access: "safe"` in the dms config; the default, `"full"`, is what a plain harness gets, and the dms-assistant chat runs it. In MCP mode the DMS MCP refuses its project tools (`builder_configure_project`, `builder_delete_resource`, `page_verify_submit`). The server cannot stop your harness from editing files, so the rule is yours to hold: write only through the builder tools, never by a file edit. A step they cannot do (_Errors_ below) goes to the user.
 3. **The asking tool.** In the dms-assistant chat, `ask_user` asks the user a closed question. Elsewhere, use your harness's own question tool (`AskUserQuestion` in Claude Code), or ask one closed question in chat.
 
 ## Addressing
@@ -94,7 +94,7 @@ No tool moves the ★. The platform owner moves it from a system's Design system
 
 A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over the design system. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change and no `mockup`, which writes the ★ system, and report what its answer's `themeLayer.kept` left in the layer.
 
-`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit the folder of the design system in use as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
+`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit the folder of the design system in use as https://dms.antelopejs.com/docs/design-system/overview says.
 
 ## Errors
 

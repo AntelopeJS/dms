@@ -1,13 +1,20 @@
 import { ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
-import { ComponentBuilder } from "@antelopejs/interface-dms/component";
+import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
+import {
+  ComponentBuilder,
+  type ComponentInfoSerialized,
+} from "@antelopejs/interface-dms/component";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import {
   type ComponentNodeMap,
   filterComponents,
 } from "@antelopejs/interface-dms/page/layout-filter";
+import { filterLayoutHeaderActions } from "@antelopejs/interface-dms/page/internal/layout-filter";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
+import { z } from "zod";
+import { headerActionsOf } from "../../../helpers/serialized-options";
 
 const CONTEXT = { tenantId: "tenant", user: undefined };
 
@@ -71,19 +78,22 @@ async function servedWatchIds(
   );
 }
 
-describe("[unit] interfaces/dms/page — the watches embedded in a component's options", () => {
-  before(() => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    for (const permission of REGISTERED) {
-      permissionsInterface.RegisterPermission(permission.id, permission);
-    }
-  });
+function registerPermissions(): void {
+  ImplementInterface(permissionsInterface, permissionsImpl);
+  for (const permission of REGISTERED) {
+    permissionsInterface.RegisterPermission(permission.id, permission);
+  }
+}
 
-  after(() => {
-    for (const { id } of REGISTERED) {
-      permissionsInterface.UnregisterPermission(id);
-    }
-  });
+function unregisterPermissions(): void {
+  for (const { id } of REGISTERED) {
+    permissionsInterface.UnregisterPermission(id);
+  }
+}
+
+describe("[unit] interfaces/dms/page — the watches embedded in a component's options", () => {
+  before(registerPermissions);
+  after(unregisterPermissions);
 
   it("serves the open watch and the granted one, and withholds the one the caller lacks", async () => {
     expect(
@@ -107,5 +117,88 @@ describe("[unit] interfaces/dms/page — the watches embedded in a component's o
         new Set(["*"]),
       ),
     ).to.deep.equal(["open"]);
+  });
+});
+
+describe("[unit] interfaces/dms/page — the watches of a block a header button opens", () => {
+  const watchedBlock = (nested?: ComponentBuilder<object>) => {
+    const block = new ComponentBuilder<object>("WatchedBlock")
+      .options({})
+      .watch("CHANGE", "open")
+      .watch("CHANGE", "granted", { requirePermission: HELD })
+      .watch("CHANGE", "withheld", { requirePermission: DENIED });
+    return nested ? block.child("nested", nested) : block;
+  };
+  const watched = DefaultLayout({
+    headerActions: [
+      {
+        id: "edit",
+        label: "Edit",
+        target: { type: "drawer", component: watchedBlock(watchedBlock()) },
+      },
+      {
+        id: "close",
+        label: "Close",
+        target: { type: "api", url: "/api/close", successMessage: "Closed" },
+        confirm: { title: "Close?", component: watchedBlock() },
+      },
+    ],
+  });
+  const WatchedBlock = z.object({
+    options: z.object({
+      watchActions: z.array(z.object({ functionId: z.string() })),
+    }),
+  });
+  const watchIds = (block: ComponentInfoSerialized | undefined) =>
+    WatchedBlock.parse(block).options.watchActions.map(
+      ({ functionId }) => functionId,
+    );
+
+  async function watchesInDrawerNestedAndConfirm(granted: string[]) {
+    const { headerActions } = headerActionsOf(
+      await filterLayoutHeaderActions(
+        watched,
+        async () => new Set(withPermissionAncestors(granted)),
+        CONTEXT,
+        PAGE,
+      ),
+    );
+    const [edit, close] = headerActions;
+    const drawer =
+      edit?.target && "component" in edit.target
+        ? edit.target.component
+        : undefined;
+    const confirm =
+      close?.confirm && "component" in close.confirm
+        ? close.confirm.component
+        : undefined;
+    return {
+      drawer: watchIds(drawer),
+      nested: watchIds(drawer?.children?.[0]?.component),
+      confirm: watchIds(confirm),
+    };
+  }
+
+  before(registerPermissions);
+  after(unregisterPermissions);
+
+  it("leaves out those whose permission the caller lacks, as in the page (fails when only the page's own components are checked)", async () => {
+    const kept = ["open", "granted"];
+    expect(await watchesInDrawerNestedAndConfirm([HELD])).to.deep.equal({
+      drawer: kept,
+      nested: kept,
+      confirm: kept,
+    });
+  });
+
+  it("serves them all to a caller who holds each permission", async () => {
+    const all = ["open", "granted", "withheld"];
+    expect(await watchesInDrawerNestedAndConfirm([HELD, DENIED])).to.deep.equal(
+      {
+        drawer: all,
+        nested: all,
+        confirm: all,
+      },
+    );
   });
 });

@@ -190,6 +190,17 @@ function registerGuardDataTests() {
     expect(html).not.toContain("data-children");
   });
 
+  it("draws no empty state for an unsafe option of the answer's emptyState (fails when only the declared fallback is checked)", async () => {
+    authFetch.mockResolvedValue({
+      summary: { calls: 0 },
+      emptyState: { title: "Idle", onclick: "window.__pwn = 1" },
+    });
+    const html = await render(GUARD);
+    expect(html).not.toContain("onclick");
+    expect(html).not.toContain("Idle");
+    expect(html).not.toContain("data-children");
+  });
+
   it("lays the answer's own emptyState over the fallback", async () => {
     authFetch.mockResolvedValue({
       summary: { calls: 0 },

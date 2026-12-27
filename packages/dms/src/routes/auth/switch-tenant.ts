@@ -4,14 +4,11 @@ import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   generateAccessToken,
   generateRefreshToken,
-  validateRefreshToken,
 } from "@antelopejs/interface-dms/auth";
-import {
-  isCurrentRefreshToken,
-  type SessionModel,
-  type UserModel,
-} from "@antelopejs/interface-dms/auth/db";
+import type { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
+import { verifyRefreshToken } from "../../implementations/dms-auth";
+import { announceSignInsEnded } from "../../realtime";
 import type { AuthResponse } from "./types";
 
 const HTTP_FORBIDDEN = 403;
@@ -31,48 +28,32 @@ async function assertMembership(
 }
 
 export async function switchTenant(
-  userModel: UserModel,
   sessionModel: SessionModel,
   body: ReturnType<typeof switchTenantSchema.parse>,
 ): Promise<AuthResponse> {
   const { refreshToken, tenantId } = body;
 
-  const tokenPayload = await validateRefreshToken(refreshToken);
-  assert(tokenPayload.sessionId, 401, "error.invalid_token");
-
-  const user = await userModel.get(tokenPayload.id);
-  assert(user, 401, "error.invalid_token");
+  const { user, claims } = await verifyRefreshToken(refreshToken);
 
   await assertMembership(user._id, tenantId);
 
-  const session = await sessionModel.get(tokenPayload.sessionId);
-  assert(session, 401, "error.session_expired");
-  assert(
-    isCurrentRefreshToken(session, refreshToken),
-    401,
-    "error.session_expired",
-  );
-  sessionModel
-    .update(tokenPayload.sessionId, { lastActiveAt: new Date() })
-    .catch(() => {});
-
-  const accessTokenData = await generateAccessToken(
-    tenantId,
-    user,
-    tokenPayload.sessionId,
-  );
+  const { sessionId } = claims;
+  const accessTokenData = await generateAccessToken(tenantId, user, sessionId);
 
   const refreshTokenData = await generateRefreshToken(
     tenantId,
     user,
-    tokenPayload.sessionId,
+    sessionId,
   );
   const nextRefreshToken = refreshTokenData.token;
 
-  await sessionModel.replaceRefreshToken(
-    tokenPayload.sessionId,
+  const isExchanged = await sessionModel.exchangeRefreshToken(
+    sessionId,
+    refreshToken,
     nextRefreshToken,
   );
+  if (!isExchanged) announceSignInsEnded(user._id);
+  assert(isExchanged, 401, "error.session_expired");
 
   return {
     token_type: "Bearer",

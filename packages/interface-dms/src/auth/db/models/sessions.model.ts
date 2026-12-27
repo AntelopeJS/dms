@@ -53,7 +53,9 @@ function openRefreshToken(sealed: string, predecessor: string): string | null {
 }
 
 /**
- * Whether a presented refresh token is the session's current one.
+ * Whether a presented refresh token is the session's current one. The two
+ * hashes are compared in constant time. A session that holds no token yet
+ * answers false.
  *
  * @param session The session the token claims
  * @param presentedToken Token the client presented
@@ -77,14 +79,26 @@ function recoverSuccessor(
   return openRefreshToken(session.sealedRefreshToken, presentedToken);
 }
 
+/**
+ * Reads, rotates and revokes sessions. Every tenant shares them, so their model
+ * takes no tenant id.
+ */
 export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
   /**
    * Atomically rotates a token or resolves its immediate predecessor within
    * the rotation grace window. Any other token is a replay of a superseded
    * one: the session is deleted.
    *
+   * The grace window lasts 15 seconds. A client that presents the immediate
+   * predecessor within it gets the current token back, so two tabs that refresh
+   * at once both stay signed in. The predecessor after that window counts as a
+   * replay. A rotation also sets `lastActiveAt`.
+   *
+   * @param sessionId The session the presented token names
    * @param presentedToken A token whose signature the caller verified and
    * whose claims name `sessionId`
+   * @param refreshToken The new token, which becomes the current one
+   * @param rotatedAt When the rotation happens, now by default
    * @returns The session's current token, or `null` when the presented one
    * is refused
    */
@@ -94,11 +108,7 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
     refreshToken: string,
     rotatedAt = new Date(),
   ): Promise<string | null> {
-    const modified = await this.table
-      .getAll(sessionId)
-      .filter((row) =>
-        row.key("refreshTokenHash").eq(hashRefreshToken(presentedToken)),
-      )
+    const modified = await this.currentTokenIs(sessionId, presentedToken)
       .update({
         refreshTokenHash: hashRefreshToken(refreshToken),
         sealedRefreshToken: sealRefreshToken(refreshToken, presentedToken),
@@ -109,18 +119,77 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
       .run();
     if (modified > 0) return refreshToken;
 
-    const session = await this.get(sessionId);
-    if (!session) return null;
-    if (
-      isImmediateRefreshTokenPredecessor(session, presentedToken, rotatedAt)
-    ) {
-      return recoverSuccessor(session, presentedToken);
-    }
-    await this.delete(sessionId);
-    return null;
+    const session = await this.endIfReplayed(
+      sessionId,
+      presentedToken,
+      rotatedAt,
+    );
+    return session ? recoverSuccessor(session, presentedToken) : null;
   }
 
-  /** Replaces a refresh token without retaining predecessor eligibility. */
+  /**
+   * Atomically exchanges the session's current token for `refreshToken`, of
+   * another workspace. Unlike {@link rotateRefreshToken}, a second holder of
+   * the presented token gets no successor: that one opens another workspace
+   * than the token it holds. Within the rotation grace window it is refused;
+   * past it, or for an older token, the session is deleted.
+   *
+   * @param presentedToken A token whose signature the caller verified and
+   * whose claims name `sessionId`
+   * @returns Whether `refreshToken` is now the session's
+   */
+  async exchangeRefreshToken(
+    sessionId: string,
+    presentedToken: string,
+    refreshToken: string,
+    exchangedAt = new Date(),
+  ): Promise<boolean> {
+    const modified = await this.currentTokenIs(sessionId, presentedToken)
+      .update({
+        refreshTokenHash: hashRefreshToken(refreshToken),
+        sealedRefreshToken: null,
+        previousRefreshTokenHash: hashRefreshToken(presentedToken),
+        refreshTokenRotatedAt: exchangedAt,
+        lastActiveAt: exchangedAt,
+      })
+      .run();
+    if (modified > 0) return true;
+    await this.endIfReplayed(sessionId, presentedToken, exchangedAt);
+    return false;
+  }
+
+  private currentTokenIs(sessionId: string, presentedToken: string) {
+    return this.table
+      .getAll(sessionId)
+      .filter((row) =>
+        row.key("refreshTokenHash").eq(hashRefreshToken(presentedToken)),
+      );
+  }
+
+  /**
+   * Deletes the session a superseded token names, unless that token is the
+   * immediate predecessor within the rotation grace window.
+   *
+   * @returns The session, when it is kept
+   */
+  private async endIfReplayed(
+    sessionId: string,
+    presentedToken: string,
+    now: Date,
+  ): Promise<Session | undefined> {
+    const session = await this.get(sessionId);
+    if (!session) return undefined;
+    if (isImmediateRefreshTokenPredecessor(session, presentedToken, now))
+      return session;
+    await this.delete(sessionId);
+    return undefined;
+  }
+
+  /**
+   * Replaces a refresh token without retaining predecessor eligibility. Only
+   * the sha256 of the new token is stored. The token it replaces gets no grace
+   * window.
+   */
   async replaceRefreshToken(
     sessionId: string,
     refreshToken: string,
@@ -158,6 +227,7 @@ export class SessionModel extends BasicDataModel(Session, SESSIONS_TABLE_NAME) {
       );
   }
 
+  /** Signs the user out of every device, their access tokens included. */
   deleteByUserId(userId: string): Promise<void> {
     return this.table
       .getAll(userId, "userId")

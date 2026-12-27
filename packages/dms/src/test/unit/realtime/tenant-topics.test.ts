@@ -29,7 +29,11 @@ import { helloConnectionId, parseFrameData } from "../../helpers/sse-frames";
 import { userFixture } from "../../helpers/user-fixture";
 import { defined } from "../../helpers/defined";
 
-const USER = userFixture({ _id: "tenant-topics-user", email: "u@example.com" });
+const USER = userFixture({
+  _id: "tenant-topics-user",
+  email: "u@example.com",
+  owner: true,
+});
 const PAGE_ID = "tenant-topics-page";
 const TOPIC = "tenant-topics:orders";
 const TENANT_A = "tenant-a";
@@ -167,7 +171,7 @@ describe("[unit] realtime — tenant-scoped page topics", () => {
     expect(browser.stream.isEnded()).to.equal(false);
   });
 
-  it("ends a session whose page request comes from another account", async () => {
+  it("leaves a session as it is when another account's page request names it", async () => {
     const browser = await openOnPage(TENANT_A);
 
     const isOnPage = await ensureSessionOnPage(browser.sessionId, PAGE_ID, {
@@ -176,8 +180,8 @@ describe("[unit] realtime — tenant-scoped page topics", () => {
     });
 
     expect(isOnPage).to.equal(false);
-    expect(getSessionInfo(browser.sessionId)).to.equal(undefined);
-    expect(sessionEndedFrames(browser)).to.have.length(1);
+    expect(getSessionInfo(browser.sessionId)?.pageId).to.equal(PAGE_ID);
+    expect(sessionEndedFrames(browser)).to.have.length(0);
   });
 
   it("reaches the new workspace once the tab opens a new session after a switch", async () => {

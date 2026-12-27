@@ -77,4 +77,22 @@ describe("interpolateUrl", () => {
       expect(interpolateUrl("{{row.site}}", { site })).toBe("");
     }
   });
+
+  it("reads the scheme of a filled address as the URL standard does (fails when a pattern reads the text as it is stored)", () => {
+    for (const site of [
+      "java\tscript:alert(1)",
+      "java\nscript:alert(1)",
+      "javascript\t:alert(1)",
+      "\u0001javascript:alert(1)",
+      "\u001Fjavascript:alert(1)",
+    ]) {
+      expect(interpolateUrl("{{row.site}}", { site })).toBe("");
+    }
+  });
+
+  it("keeps a call address the row brings in", () => {
+    expect(interpolateUrl("{{row.site}}", { site: "tel:+3220000000" })).toBe(
+      "tel:+3220000000",
+    );
+  });
 });

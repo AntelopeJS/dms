@@ -19,9 +19,12 @@ import {
   generateCode,
   hashCode,
   hashesMatch,
+  NO_PASSWORD_RESET,
+  writeUser,
 } from "../../../utils";
 import { securitySchema } from "../../../validation";
-import { assertCurrentPassword } from "./current-password";
+import { hasPassword } from "./current-password";
+import { methodsOf, proveIdentity } from "./identity-proof";
 import { assertEmailAvailable } from "./profile-helpers";
 
 const HTTP_BAD_REQUEST = 400;
@@ -33,6 +36,7 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 const REQUEST_INTERVAL_MS = 60 * 1000;
 /** Codes tried against one before it is burnt and a new one must be asked. */
 const MAX_CODE_ATTEMPTS = 5;
+const EMAIL_METHOD = "email";
 const TOO_MANY_ATTEMPTS = "error.email_change_too_many_attempts";
 
 export interface EmailChangeRequested {
@@ -85,10 +89,12 @@ async function assertCodeMatches(
 /**
  * Starts a change of the sign-in email once the current password is proven:
  * a code goes to the new address, a notice to the current one, and the
- * account keeps its address until {@link confirmEmailChange}.
+ * account keeps its address until {@link confirmEmailChange}. When codes by
+ * email are a second factor, the change moves it, so it needs a code too: of
+ * any factor, as the current mailbox may be out of reach.
  *
  * @param user The signed-in user
- * @param body `{ email, currentPassword }`
+ * @param body `{ email, currentPassword, code? }`
  * @param userModel Model the account is read from
  */
 export async function requestEmailChange(
@@ -96,11 +102,14 @@ export async function requestEmailChange(
   body: ReturnType<typeof securitySchema.changeEmail.parse>,
   userModel: UserModel,
 ): Promise<EmailChangeRequested> {
-  const { email, currentPassword } = body;
+  const { email } = body;
   const now = Date.now();
 
   await assertMayRequest(user._id, normalizeEmail(email), now);
-  await assertCurrentPassword(userModel, user, currentPassword);
+  assert(await hasPassword(user), HTTP_BAD_REQUEST, "error.password_not_set");
+  const methods = methodsOf(user);
+  const movesFactor = methods.includes(EMAIL_METHOD);
+  await proveIdentity(userModel, user, body, movesFactor ? methods : []);
   const available = await assertEmailAvailable(userModel, email, user._id);
   assert(available !== user.email, HTTP_BAD_REQUEST, "error.email_unchanged");
 
@@ -125,7 +134,8 @@ export async function requestEmailChange(
 
 /**
  * Moves the account to the pending address once its code comes back, and
- * marks it validated: the code proves the user reads it. The address is
+ * marks it validated: the code proves the user reads it. A password reset
+ * asked for at the previous address ends there. The address is
  * checked again: another account may have taken it meanwhile. After
  * {@link MAX_CODE_ATTEMPTS} tries the code is burnt and a new one must be
  * asked.
@@ -156,11 +166,13 @@ export async function confirmEmailChange(
     pending.email,
     user._id,
   );
-  user.email = available;
-  user.isValidated = true;
-  user.validationToken = null;
-  user.validationRequestedAt = null;
-  await userModel.update(user);
+  await writeUser(userModel, user, {
+    email: available,
+    isValidated: true,
+    validationToken: null,
+    validationRequestedAt: null,
+    ...NO_PASSWORD_RESET,
+  });
   await changes.close(user._id);
   fireAndForget(
     notifyEmailChanged(user._id, available),

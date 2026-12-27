@@ -342,3 +342,25 @@ await test("a translucent fill is read on the card surface over every colour the
     "the pale ink reads on the fill over the opaque card",
   );
 });
+
+await test("a gradient stop of 80,000 digits that ends in no unit is refused in under a second, and stops at 12%, 12.%, 1.5% and .5% are read; a pattern that splits the digits every way takes about 7 and fails it", () => {
+  const shows = (/** @type {string} */ stop) =>
+    canvasColours(
+      colour("#000000"),
+      `linear-gradient(#ff0000 ${stop}, #0000ff)`,
+    );
+  const start = performance.now();
+  assert.equal(
+    canvasColours(
+      colour("#000000"),
+      `linear-gradient(${"1".repeat(80_000)}!, #0000ff)`,
+    ),
+    undefined,
+  );
+  const elapsed = performance.now() - start;
+  assert.ok(elapsed < 1_000, `${elapsed} ms`);
+  for (const stop of ["12%", "12.%", "1.5%", ".5%"]) {
+    assert.equal(shows(stop)?.length, shows("50%")?.length, stop);
+    assert.ok(hexes(shows(stop))?.includes("#ff0000"), stop);
+  }
+});

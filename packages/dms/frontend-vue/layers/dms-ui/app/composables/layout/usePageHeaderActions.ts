@@ -15,6 +15,7 @@ import {
   type ShallowRef,
   type VNodeChild,
 } from "vue";
+import { loadingComponents } from "./pageHeaderLoads";
 
 /** Renders the actions shown on the right of the page header. */
 export type PageHeaderActionsRender = () => VNodeChild;
@@ -50,7 +51,11 @@ export interface PageHeaderActionsHost {
   actionsOrder: Readonly<Ref<number>>;
   /** Places the page's actions among the served buttons. */
   setActionsOrder: (order: number) => void;
-  /** Once the page in the slot has set up and set its actions. */
+  /**
+   * Once the page in the slot has set up and set its actions. A server render
+   * also waits for the lazy components still loading, then one macrotask for
+   * what they draw to set up.
+   */
   isReady: Readonly<Ref<boolean>>;
   /** Called right after the page in the slot rendered (its sync setup ran). */
   markSlotRendered: () => void;
@@ -85,7 +90,13 @@ export const providePageHeaderActions = (): PageHeaderActionsHost => {
     resolveReady();
   };
   const settle = () => {
-    if (slotRendered && pending === 0) markReady();
+    if (!slotRendered || pending > 0) return;
+    if (!import.meta.env.SSR || loadingComponents.size === 0) {
+      markReady();
+      return;
+    }
+    const recheck = () => setTimeout(settle);
+    void Promise.allSettled(loadingComponents).then(recheck, recheck);
   };
   if (import.meta.env.SSR) setTimeout(markReady, SERVER_READY_TIMEOUT_MS);
 

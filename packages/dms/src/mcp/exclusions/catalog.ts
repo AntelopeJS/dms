@@ -1,11 +1,13 @@
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { metadataOwner } from "@antelopejs/interface-dms/page/internal/metadata-owner";
+import { pageMetadataByFullId } from "@antelopejs/interface-dms/page/internal/registry";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { StoredAiExclusion } from "../../db";
 import { type MemberReader, memberReader } from "../data/as-member";
-import { describePage, listPages } from "../data/catalog";
+import { listPages, tablesOf } from "../data/catalog";
 import { dataRouteOf } from "../data/exclusions";
-import type { DataPage, DataTable } from "../data/layouts";
+import { type DataPage, type DataTable, servedTables } from "../data/layouts";
 import { DataRefusal } from "../data/refusal";
 import { verifiedSessionClaims } from "../../implementations/dms-auth/services";
 import { pageStructureVersion } from "../../implementations/dms/services";
@@ -113,13 +115,17 @@ const visiblePagesCache = new VisiblePagesCache<VisiblePage[]>({
 async function lookUpVisiblePages(
   ctx: RequestContext,
   user: User,
+  layoutUrls?: ReadonlySet<string>,
 ): Promise<VisiblePage[]> {
   const reader = readerOf(ctx, user);
-  const pages = (await listPages(reader)).filter((p) => !isDmsPage(p.path));
+  const pages = (await listPages(reader)).filter(
+    ({ path, layoutUrl }) =>
+      !isDmsPage(path) && (layoutUrls?.has(layoutUrl) ?? true),
+  );
   const described = await Promise.all(
     pages.map(async (page) => {
       try {
-        return { page, tables: (await describePage(reader, page.path)).tables };
+        return { page, tables: await tablesOf(reader, page) };
       } catch (error) {
         if (error instanceof DataRefusal) return { page, tables: [] };
         throw error;
@@ -142,6 +148,28 @@ export function visiblePages(
   return visiblePagesCache.get(getRequestTenantId(ctx), user._id, () =>
     lookUpVisiblePages(ctx, user),
   );
+}
+
+function layoutUrlsReading(routes: ReadonlySet<string>): Set<string> {
+  const layoutUrls = new Set<string>();
+  for (const metadata of pageMetadataByFullId.values()) {
+    const { layoutRef } = metadataOwner(metadata);
+    if (!layoutRef || !metadata.pageInfo) continue;
+    const isReading = servedTables(layoutRef).some((table) =>
+      routes.has(dataRouteOf(table)),
+    );
+    if (isReading) layoutUrls.add(metadata.pageInfo.layoutUrl);
+  }
+  return layoutUrls;
+}
+
+export async function visiblePagesReading(
+  ctx: RequestContext,
+  user: User,
+  routes: ReadonlySet<string>,
+): Promise<VisiblePage[]> {
+  if (routes.size === 0) return [];
+  return lookUpVisiblePages(ctx, user, layoutUrlsReading(routes));
 }
 
 function pageTitle(page: DataPage): string {

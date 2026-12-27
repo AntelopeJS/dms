@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createRunFolders, loadRun, saveRun } from "./run-state.mjs";
-import { down } from "./stack.mjs";
+import { down } from "./down.mjs";
 
 const SERVER = {
   name: "browser",

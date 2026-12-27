@@ -10,7 +10,8 @@ export type RecordWithDefault<T> = Record<string, T> & { default: T };
  * Keys of a data type's `formatter` record: `default` (required), `cell` (a
  * shorter grid rendering), `full` (the whole value, for a `fullWidth` field of
  * a detail band), `empty` (drawn instead of the fallback for a null/undefined
- * value), and one per compare mode for filter chips.
+ * value), and one per compare mode for filter chips. An entry for a compare mode
+ * returns a text: for anything else, the chip shows the stored value.
  *
  * @typeParam Value - What a field of the row holds, the formatted one included.
  * @typeParam Options - The options of the field's control.

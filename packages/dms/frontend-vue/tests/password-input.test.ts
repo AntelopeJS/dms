@@ -44,6 +44,9 @@ const Button: FunctionalComponent<ButtonStubProps> = (props, { attrs }) =>
 Button.props = ["label", "icon"];
 Button.inheritAttrs = false;
 
+const FormField: FunctionalComponent = (_props, { slots }) =>
+  h("div", slots.default?.());
+
 let app: App | undefined;
 let host: HTMLDivElement;
 
@@ -110,10 +113,22 @@ it("hides the value until the eye shows it, and says which it does", async () =>
   expect(toggle().dataset.icon).toBe("i-ph-eye-slash");
 });
 
-it("writes Show / Hide on the toggle of a new password, with the lock icon", async () => {
-  await mount({ labelledToggle: true, hasLockIcon: true });
-  expect(toggle().textContent).toBe("dms.form.input.show");
+it("keeps a new password's toggle to its eye icon, shown or hidden (fails when a word widens it over the end of a long value)", async () => {
+  const { default: NewPasswordField } =
+    await import("../layers/dms-auth/app/entries/components/AuthNewPasswordField");
+  app = createApp(NewPasswordField, { label: "New password" });
+  app.component("UInput", Input);
+  app.component("UButton", Button);
+  app.component("UFormField", FormField);
+  app.component("DmsPasswordRules", { render: () => null });
+  app.mount(host);
+
   expect(input().dataset.icon).toBe("i-ph-lock-simple");
+  expect(toggle().textContent).toBe("");
+  toggle().click();
+  await nextTick();
+  expect(input().type).toBe("text");
+  expect(toggle().textContent).toBe("");
 });
 
 it("keeps the caller's colour unless the value is invalid", async () => {

@@ -2,7 +2,11 @@ import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
-import { SessionModel, type User } from "@antelopejs/interface-dms/auth/db";
+import {
+  SessionModel,
+  type User,
+  UserExternalIdentityModel,
+} from "@antelopejs/interface-dms/auth/db";
 import { signup } from "../../routes/authentication";
 import { seedUserInvite } from "../helpers/fixtures";
 import { SingleAccountUserModel } from "../helpers/recording-user-model";
@@ -10,6 +14,7 @@ import { userFixture } from "../helpers/user-fixture";
 
 const HTTP_BAD_REQUEST = 400;
 const EMAIL_TAKEN = "error.email_already_used";
+const EMAILED_LINK_REQUIRED = "error.invite_email_link_required";
 const INVALID_TOKEN = "error.invalid_token";
 
 const WORKSPACE_ID = "signup-guard-workspace";
@@ -92,6 +97,26 @@ function writtenDraft(attempt: SignupAttempt, draft: User): User {
   return written;
 }
 
+/** Signs up over `draft` while the database refuses to write the account. */
+async function expectWriteFailure(draft: User, token: string): Promise<void> {
+  const failure = new Error("the account could not be written");
+  const userModel = new SingleAccountUserModel(draft);
+  userModel.update = () => Promise.reject(failure);
+  const outcome = await signup(
+    userModel,
+    GetModel(SessionModel),
+    {
+      name: INVITEE_NAME,
+      email: draft.email,
+      password: INVITEE_PASSWORD,
+      token,
+    },
+    USER_AGENT,
+    { ip: IP },
+  ).catch((error: unknown) => error);
+  expect(outcome).to.equal(failure);
+}
+
 function expectRefusal(attempt: SignupAttempt, message: string): void {
   const refusal = attempt.error;
   if (!IsHTTPResult(refusal)) {
@@ -102,7 +127,7 @@ function expectRefusal(attempt: SignupAttempt, message: string): void {
 }
 
 describe("[unit] auth/signup — overwriting an existing account", () => {
-  it("refuses an unvalidated account that already belongs to a workspace", async () => {
+  it("refuses an unvalidated account that belongs to a workspace through a copied link", async () => {
     const provisioned = buildAccount(
       "signup-guard-provisioned",
       "provisioned@acme.dev",
@@ -110,11 +135,14 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
     );
     const heldPassword = provisioned.password;
     await joinWorkspace(provisioned._id);
-    const { token } = await seedUserInvite({ email: provisioned.email });
+    const { token } = await seedUserInvite({
+      email: provisioned.email,
+      isLinkEmailed: false,
+    });
 
     const attempt = await attemptSignup(provisioned, token);
 
-    expectRefusal(attempt, EMAIL_TAKEN);
+    expectRefusal(attempt, EMAILED_LINK_REQUIRED);
     expect(attempt.updatedUsers).to.deep.equal([]);
     expect(provisioned.name).to.equal(HOLDER_NAME);
     expect(provisioned.password).to.equal(heldPassword);
@@ -128,7 +156,10 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       false,
     );
     await joinWorkspace(provisioned._id);
-    const { token } = await seedUserInvite({ email: provisioned.email });
+    const { token } = await seedUserInvite({
+      email: provisioned.email,
+      isLinkEmailed: false,
+    });
 
     const attempt = await attemptSignup(
       provisioned,
@@ -136,7 +167,7 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
       "Mixed-Case@Acme.dev",
     );
 
-    expectRefusal(attempt, EMAIL_TAKEN);
+    expectRefusal(attempt, EMAILED_LINK_REQUIRED);
     expect(attempt.updatedUsers).to.deep.equal([]);
   });
 
@@ -223,5 +254,30 @@ describe("[unit] auth/signup — overwriting an existing account", () => {
     const attempt = await attemptSignup(provisioned, UNKNOWN_INVITE_TOKEN);
 
     expectRefusal(attempt, INVALID_TOKEN);
+  });
+});
+
+describe("[unit] auth/signup — a taken-over draft that cannot be written", () => {
+  it("leaves its earlier provider account unbound", async () => {
+    const draft = buildAccount(
+      "signup-guard-draft-bound",
+      "draft-bound@acme.dev",
+      false,
+    );
+    const identities = GetModel(UserExternalIdentityModel);
+    await identities.insert({
+      _id: "google:signup-guard-earlier",
+      userId: draft._id,
+      provider: "google",
+      providerAccountId: "signup-guard-earlier",
+      email: "earlier@acme.dev",
+      createdAt: new Date(),
+      lastLoginAt: new Date(),
+    });
+    const { token } = await seedUserInvite({ email: draft.email });
+
+    await expectWriteFailure(draft, token);
+
+    expect(await identities.getByUserId(draft._id)).to.deep.equal([]);
   });
 });

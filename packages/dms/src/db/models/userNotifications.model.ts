@@ -219,27 +219,27 @@ export class UserNotificationsModel extends BasicDataModel(
 
   /** The message keys and category / subject pairs of the user's visible feed. */
   async getFeedFacets(userId: string): Promise<UserNotificationFacets> {
-    const [titles, descriptions, categoryIds] = await Promise.all([
-      this.visibleFeed(userId).distinct("title").run(),
-      this.visibleFeed(userId).distinct("description").run(),
-      this.visibleFeed(userId).distinct("categoryId").run(),
-    ]);
-    const subjects = await Promise.all(
-      categoryIds.filter(Boolean).map(async (categoryId) => {
-        const subjectIds = await this.visibleFeed(userId)
-          .filter((row) => row.key("categoryId").eq(categoryId))
-          .distinct("subjectId")
-          .run();
-        return subjectIds
-          .filter(Boolean)
-          .map((subjectId) => ({ categoryId, subjectId }));
-      }),
-    );
-    const messageKeys = [...new Set([...titles, ...descriptions])]
+    const kinds = await this.visibleFeed(userId)
+      .pluck("title", "description", "categoryId", "subjectId")
+      .distinct()
+      .run();
+    const messageKeys = [
+      ...new Set(
+        kinds.flatMap(({ title, description }) => [title, description]),
+      ),
+    ]
       .filter((value) => isString(value) && value.startsWith("$"))
       .map((value) => value.slice(1))
       .sort();
-    return { messageKeys, subjects: subjects.flat() };
+    const subjects = new Map(
+      kinds
+        .filter(({ categoryId, subjectId }) => categoryId && subjectId)
+        .map(({ categoryId, subjectId }) => [
+          JSON.stringify([categoryId, subjectId]),
+          { categoryId, subjectId },
+        ]),
+    );
+    return { messageKeys, subjects: [...subjects.values()] };
   }
 
   async getUnreadByUserId(

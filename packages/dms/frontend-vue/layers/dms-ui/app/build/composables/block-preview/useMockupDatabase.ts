@@ -15,6 +15,7 @@ import {
   type ExplorerTable,
   type ExplorerView,
 } from "../../utils/mockupSchema";
+import { withDisplayTitles } from "../../utils/mockupTitles";
 
 interface DatabaseOptions {
   /** The state on screen: the previewed version's, else the current one's. */
@@ -74,6 +75,7 @@ export interface MockupDatabase {
  * the data, and it ends with the explorer.
  */
 export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
+  const { processI18n } = useTranslation();
   const entities = computed(() => options.shown.value?.entities ?? []);
   const isAvailable = computed(() => entities.value.length > 0);
   const isOpen = ref(false);
@@ -104,7 +106,9 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   );
   const usedBy = computed(() => {
     const titles = new Map(
-      (options.shown.value?.pages ?? []).map((page) => [page.id, page.title]),
+      withDisplayTitles(options.shown.value?.pages ?? [], (text) =>
+        processI18n(text),
+      ).map((page) => [page.id, page.title]),
     );
     return (entity.value?.pages ?? []).map((id) => ({
       id,

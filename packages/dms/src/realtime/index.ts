@@ -34,6 +34,8 @@ export * from "./redis-broker";
 
 export * from "./registry";
 
+export * from "./sign-ins";
+
 export * from "./sse";
 
 type ResolvedDriver = "redis" | "memory";

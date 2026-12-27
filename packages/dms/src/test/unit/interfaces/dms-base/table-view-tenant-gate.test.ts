@@ -304,6 +304,14 @@ describe("[unit] interfaces/dms-base/table-view — bypassTenantAccessGate", () 
     ImplementInterface(tenantAccessInterface, tenantAccessImpl);
 
     await RegisterSchema(TENANT_SCHEMA_NAME);
+    for (const tenantId of [DENIED_TENANT, ALLOWED_TENANT]) {
+      await GetModel(TenantMemberModel, tenantId).insert({
+        userId: MEMBER._id,
+        roleIds: [],
+        isTenantOwner: false,
+        invitedBy: null,
+      });
+    }
 
     tenantAccessInterface.RegisterTenantAccessGate(gateInfo);
   });

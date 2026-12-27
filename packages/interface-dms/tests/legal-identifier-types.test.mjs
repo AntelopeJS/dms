@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CreateDataType, serializeType } from "../dist/base/data-types/core.js";
+import {
+  CreateDataType,
+  dataTypeFilter,
+  serializeType,
+} from "../dist/base/data-types/core.js";
 import { DefaultDataTypes } from "../dist/base/data-types/default-types.js";
 
 /**
@@ -188,4 +192,16 @@ await test("a company number filter compares text, not the number its digits spe
   assert.deepEqual(filterQuery(belgian, "contains", "0123.456"), {
     match: "(?i)0123456",
   });
+});
+
+await test("dataTypeFilter compares a field as its data type does (fails when the type's filter is handed over unbound, or its value and mode are swapped)", () => {
+  const vat = new DefaultDataTypes.VatNumberType({ defaultCountry: "BE" });
+  const proxy = {
+    /** @param {unknown} compared */
+    eq: (compared) => ({ eq: compared }),
+  };
+  assert.deepEqual(
+    dataTypeFilter(vat)({}, proxy, "vat", "0123.456.749", "is", {}),
+    { eq: "BE0123456749" },
+  );
 });

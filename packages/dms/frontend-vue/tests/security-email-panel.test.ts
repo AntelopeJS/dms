@@ -22,6 +22,7 @@ const overview = ref({
   email: "admin@example.com",
   isValidated: true,
   hasPassword: true,
+  twoFactor: { methods: ["email"] },
 });
 const refresh = vi.fn(async () => ({ ...overview.value }));
 const refreshSession = vi.fn(async () => {});
@@ -187,6 +188,7 @@ beforeEach(() => {
     email: "admin@example.com",
     isValidated: true,
     hasPassword: true,
+    twoFactor: { methods: ["email"] },
   };
   authFetch.mockReset();
   addToast.mockReset();
@@ -346,6 +348,87 @@ it("moves to the new address once its code is confirmed", async () => {
   });
   expect(refreshSession).toHaveBeenCalled();
   expect(host.querySelector("[data-code-modal]")).toBeNull();
+});
+
+it("asks for a code when the change needs one, and sends the change again with it", async () => {
+  authFetch.mockImplementation(async (_url, options) => {
+    const code = JSON.stringify(options?.body).match(/"code":"(\w+)"/)?.[1];
+    if (code === "ABCD1234") return { pendingEmail: "new@example.com" };
+    throw code
+      ? { statusCode: 401, data: "error.invalid_2fa_code" }
+      : { statusCode: 400, data: "error.proof_code_required" };
+  });
+  await mountEmail();
+  await openPanel();
+  await type(emailInput(), "new@example.com");
+  await type(passwordInput(), "secret");
+  defined(form()).dispatchEvent(new Event("submit"));
+  await flush();
+  expect(host.querySelector("[data-code-modal]")?.textContent).toContain(
+    "page.settings.security.proof.title",
+  );
+
+  await type(
+    host.querySelector<HTMLInputElement>('[data-testid="code"]'),
+    "123456",
+  );
+  await flush();
+  expect(host.querySelector("[data-code-modal]")?.textContent).toContain(
+    "error.invalid_2fa_code",
+  );
+  expect(form()).not.toBeNull();
+
+  defined(
+    [...host.querySelectorAll("button")].find(
+      (button) =>
+        button.textContent === "page.settings.security.proof.use_backup",
+    ),
+  ).click();
+  await flush();
+  await type(
+    host.querySelector<HTMLInputElement>("#security-backup-code"),
+    "abcd1234",
+  );
+  defined(
+    host.querySelector<HTMLFormElement>("[data-code-modal] form"),
+  ).dispatchEvent(new Event("submit"));
+  await vi.waitFor(() => expect(form()).toBeNull());
+
+  expect(authFetch).toHaveBeenLastCalledWith(
+    "/dms/pages/settings/user/security/email",
+    {
+      method: "POST",
+      body: {
+        email: "new@example.com",
+        currentPassword: "secret",
+        code: "ABCD1234",
+      },
+    },
+  );
+});
+
+it("leaves the form as it was when the user closes the code dialog", async () => {
+  authFetch.mockRejectedValue({
+    statusCode: 400,
+    data: "error.proof_code_required",
+  });
+  await mountEmail();
+  await openPanel();
+  await type(emailInput(), "new@example.com");
+  await type(passwordInput(), "secret");
+  defined(form()).dispatchEvent(new Event("submit"));
+  await flush();
+  defined(
+    [
+      ...host.querySelectorAll<HTMLButtonElement>("[data-code-modal] button"),
+    ].find((button) => button.textContent === "page.settings.security.cancel"),
+  ).click();
+  await flush();
+
+  expect(host.querySelector("[data-code-modal]")).toBeNull();
+  expect(emailInput()?.value).toBe("new@example.com");
+  expect(authFetch).toHaveBeenCalledOnce();
+  expect(addToast).not.toHaveBeenCalled();
 });
 
 it("shows a wrong current password under its field, without a toast", async () => {

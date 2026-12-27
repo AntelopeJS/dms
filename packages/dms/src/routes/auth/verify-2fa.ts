@@ -1,28 +1,28 @@
-import crypto from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
-import {
-  createSession,
-  generateAccessToken,
-  generateRefreshToken,
-  sanitizeUser,
-  validateTwoFactorToken,
-} from "@antelopejs/interface-dms/auth";
+import { validateTwoFactorToken } from "@antelopejs/interface-dms/auth";
 import type {
   SessionModel,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import {
   notifyBackupCodeUsed,
+  acceptBackupCode,
+  acceptEmailCode,
   acceptTotpCode,
-  consumeEmailCode,
-  emailCodeMatches,
   isEmailCodeExpired,
 } from "../../utils";
 import type { ClientOrigin } from "../../utils";
-import { recordSignIn } from "../../hooks";
 import { authSchema } from "../../validation";
+import { joinThroughInvite, resolveInviteOfAccount } from "./invite";
+import {
+  bindLoginProvider,
+  challengeMethods,
+  pendingLinkOf,
+} from "./link-challenge";
+import { pickInitialTenantId } from "./pick-tenant";
+import { completeSignIn } from "./session-response";
 import { answerTwoFactorChallenge } from "./two-factor-throttle";
-import type { AuthResponse } from "./types";
+import type { AuthResponse, TenantAssignmentRequiredResponse } from "./types";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 type VerifyMethod = "totp" | "email" | "backup";
@@ -30,6 +30,8 @@ type VerifyMethod = "totp" | "email" | "backup";
 interface VerifyMethodParams {
   user: Awaited<ReturnType<typeof validateTwoFactorToken>>["user"];
   code: string;
+  /** The methods that answer the challenge. */
+  methods: string[];
   userModel: UserModel;
 }
 
@@ -37,12 +39,8 @@ const verifyMethods: Record<
   VerifyMethod,
   (params: VerifyMethodParams) => Promise<void>
 > = {
-  async totp({ user, code, userModel }) {
-    assert(
-      user.twoFactorMethods?.includes("totp"),
-      401,
-      "error.2fa_method_not_enabled",
-    );
+  async totp({ user, code, methods, userModel }) {
+    assert(methods.includes("totp"), 401, "error.2fa_method_not_enabled");
     assert(user.twoFactorSecret, 401, "error.2fa_not_configured");
     assert(
       await acceptTotpCode(userModel, user, user.twoFactorSecret, code),
@@ -51,49 +49,51 @@ const verifyMethods: Record<
     );
   },
 
-  async email({ user, code, userModel }) {
-    assert(
-      user.twoFactorMethods?.includes("email"),
-      401,
-      "error.2fa_method_not_enabled",
-    );
+  async email({ user, code, methods, userModel }) {
+    assert(methods.includes("email"), 401, "error.2fa_method_not_enabled");
     assert(user.twoFactorEmailCode, 401, "error.2fa_code_expired");
     assert(!isEmailCodeExpired(user), 401, "error.2fa_code_expired");
-    assert(emailCodeMatches(user, code), 401, "error.invalid_2fa_code");
-
-    consumeEmailCode(user);
-    await userModel.update(user);
+    assert(
+      await acceptEmailCode(userModel, user, code),
+      401,
+      "error.invalid_2fa_code",
+    );
   },
 
   async backup({ user, code, userModel }) {
     assert(user.twoFactorBackupCodes?.length > 0, 401, "error.no_backup_codes");
-
-    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
-    const matchIndex = user.twoFactorBackupCodes.indexOf(codeHash);
-    assert(matchIndex >= 0, 401, "error.invalid_backup_code");
-
-    user.twoFactorBackupCodes.splice(matchIndex, 1);
-    await userModel.update(user);
+    assert(
+      await acceptBackupCode(userModel, user, code),
+      401,
+      "error.invalid_backup_code",
+    );
   },
 };
 
+/**
+ * Answer a two-factor challenge. A challenge given to a user who belonged to
+ * no workspace carries an empty tenant, looked up again once the code is right.
+ * A challenge issued for a provider account binds it once the code is right.
+ * With the token of an invitation, the account joins its workspace first.
+ */
 export async function verify2FA(
   userModel: UserModel,
   sessionModel: SessionModel,
   body: ReturnType<typeof authSchema.verify2FA.parse>,
   userAgent: string,
   origin: ClientOrigin,
-): Promise<AuthResponse> {
+): Promise<AuthResponse | TenantAssignmentRequiredResponse> {
   const { token, code, method } = body;
 
-  const twoFactorPayload = await validateTwoFactorToken(token);
-  const { user, tenantId } = twoFactorPayload;
-  assert(tenantId, 401, "error.invalid_token");
+  const { user, tenantId } = await validateTwoFactorToken(token);
 
+  const link = pendingLinkOf(token);
+  const invite = body.invite ?? link?.invite;
+  const methods = challengeMethods(user, link);
   const verifier = verifyMethods[method];
   assert(verifier, 400, "error.invalid_2fa_method");
   await answerTwoFactorChallenge(user._id, token, () =>
-    verifier({ user, code, userModel }),
+    verifier({ user, code, methods, userModel }),
   );
   if (method === "backup") {
     fireAndForget(
@@ -101,29 +101,25 @@ export async function verify2FA(
       "backup code used notification",
     );
   }
-  await recordSignIn(user, userAgent, origin);
 
-  const sessionId = await createSession(
+  if (link) await bindLoginProvider(user, link);
+  if (invite) {
+    const resolved = await resolveInviteOfAccount(invite, user);
+    const member = await joinThroughInvite(userModel, user, resolved);
+    return completeSignIn(
+      sessionModel,
+      resolved.tenantId,
+      member,
+      userAgent,
+      origin,
+    );
+  }
+
+  return completeSignIn(
     sessionModel,
-    user._id,
-    userAgent,
-    origin.ip,
-  );
-
-  const accessTokenData = await generateAccessToken(tenantId, user, sessionId);
-  const refreshTokenData = await generateRefreshToken(
-    tenantId,
+    tenantId || (await pickInitialTenantId(user._id)),
     user,
-    sessionId,
+    userAgent,
+    origin,
   );
-
-  await sessionModel.replaceRefreshToken(sessionId, refreshTokenData.token);
-
-  return {
-    token_type: "Bearer",
-    access_token: accessTokenData.token,
-    expires_in: accessTokenData.expiresIn,
-    refresh_token: refreshTokenData.token,
-    user: await sanitizeUser(user),
-  };
 }

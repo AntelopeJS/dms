@@ -101,9 +101,15 @@ export async function sendEmailValidationEmail(user: User): Promise<void> {
   });
 }
 
+/** Hours the account's reset code still works for, to one decimal. */
+function resetCodeHoursLeft({ forgotPasswordRequestedAt }: User): number {
+  const age = Date.now() - (forgotPasswordRequestedAt?.getTime() ?? Date.now());
+  const left = getAuthConfig().passwordRecoverTokenLifetime - age;
+  return Math.round((left / MILLISECONDS_PER_HOUR) * 10) / 10;
+}
+
 export async function sendEmailForgotEmail(user: User): Promise<void> {
-  const expiryHours =
-    getAuthConfig().passwordRecoverTokenLifetime / MILLISECONDS_PER_HOUR;
+  const expiryHours = resetCodeHoursLeft(user);
 
   const html = await GenerateHtml(
     ResetPasswordTemplate,

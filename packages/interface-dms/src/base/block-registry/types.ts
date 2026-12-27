@@ -40,6 +40,10 @@ export type BlockOptionWidget =
 export interface BlockOptionUi {
   /** Human label; defaults to the option key when absent. */
   label?: string;
+  /**
+   * Without it, the Studio offers a select for an option with `enum` values,
+   * else the control of the option's type.
+   */
   widget?: BlockOptionWidget;
   /** Section the option is grouped under in the config panel. */
   group?: BlockOptionGroup;
@@ -47,9 +51,16 @@ export interface BlockOptionUi {
   order?: number;
   /** Excluded from the config panel (transport-only options). */
   hidden?: boolean;
+  /** Shown in the empty input; it is never saved as the value. */
   placeholder?: string;
+  /**
+   * Smallest value the input offers, and the value a required number starts at
+   * in a new block. Only the schema refuses a smaller one.
+   */
   min?: number;
+  /** Largest value the input offers. Only the schema refuses a larger one. */
   max?: number;
+  /** Increment of the input. Only the schema refuses a value between two steps. */
   step?: number;
   /**
    * Dotted path to the option whose value scopes this one — a `field` widget
@@ -178,11 +189,20 @@ export type BlockOptionType =
  * `values` and `oneOf`.
  */
 export interface BlockOptionSchema {
+  /**
+   * `union` has its branches in `oneOf`. `unknown` is an option its zod schema
+   * does not describe.
+   */
   type: BlockOptionType;
+  /** Present only when `true`. */
   optional?: boolean;
+  /** Present only when `true`. */
   nullable?: boolean;
+  /** The text of the schema's outermost `.describe()`. */
   description?: string;
+  /** A copy of the value the schema gives to `.default()`. */
   default?: unknown;
+  /** The values accepted, for an enum or a union of literals. */
   enum?: Array<string | number | boolean>;
   /** Object shape, keyed by property name. */
   properties?: Record<string, BlockOptionSchema>;
@@ -208,11 +228,13 @@ export interface BlockOptionSchema {
    * as far as it goes; the value has more structure below it.
    */
   truncated?: boolean;
+  /** The hints `ui()` attached to the option. */
   ui?: BlockOptionUi;
 }
 
 /** A named region a container block renders its children into. */
 export interface BlockSlotDefinition {
+  /** What a child's `slot` names. */
   id: string;
   label?: string;
   description?: string;
@@ -236,13 +258,20 @@ export interface BlockDynamicSlots {
  * built-in block type declares its `level` and `madeOf`.
  */
 export interface BlockTypeMeta extends ComponentAnatomy {
+  /** Shown by the Studio in place of the block's `type`. */
   name: string;
+  /** The Studio's Add tab draws a square without it. */
   icon?: string;
+  /** Shown in the Studio's Add tab on hover, and searched there. */
   description?: string;
   /** Palette section, e.g. `layout` | `data` | `visualization`. */
   group?: BlockTypeGroup;
 }
 
+/**
+ * The palette section a block type is listed in. The Studio lists a block type
+ * without one under `other`.
+ */
 export type BlockTypeGroup = "layout" | "content" | "data" | "visualization";
 
 /**
@@ -303,8 +332,14 @@ export interface BlockSampleParent {
 
 /** One child of a {@link BlockSample}, written as a mockup node. */
 export interface BlockSampleChild {
+  /** The child's block type, a key of the catalog (`HStack`). */
   type: string;
+  /**
+   * The child's id under its parent, its position by default. It can name a
+   * block option the child fills (`chart` in a `ChartCard`).
+   */
   id?: string;
+  /** The `id` of the parent's slot the child goes in. */
   slot?: string;
   /** The columns the child spans in a `GridRow`. */
   colSpan?: number;
@@ -331,7 +366,9 @@ export interface BlockTypeDefinition {
   container?: boolean;
   /** Block types accepted as children; any type when absent. */
   allowedChildren?: string[];
+  /** The regions a child's `slot` can name. */
   slots?: BlockSlotDefinition[];
+  /** Regions the block's own options list, on top of `slots`. */
   dynamicSlots?: BlockDynamicSlots;
   /** Schema of the metadata a child carries, e.g. `{ colSpan }`. */
   childMeta?: z.ZodType;
@@ -376,7 +413,9 @@ export interface BlockTypeDescriptor extends Omit<
   BlockTypeDefinition,
   "schema" | "childMeta"
 > {
+  /** The options by key. `{}` for a type that declares no object schema. */
   config: Record<string, BlockOptionSchema>;
+  /** The metadata of a child by key. Absent when the type declares none. */
   childMeta?: Record<string, BlockOptionSchema>;
   /** Option values the factory applies when the caller omits them. */
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published descriptors retain arbitrary default values from each block's registered schema.

@@ -80,7 +80,7 @@ const NUMERIC_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-const MAX_DATE_TIME_FORMATS = 500;
+const MAX_KEPT = 500;
 const MID_WINTER = new Date(Date.UTC(2026, 0));
 const MID_SUMMER = new Date(Date.UTC(2026, 6));
 
@@ -94,6 +94,26 @@ const runtimeZoneOffsets = (): number[] => [
   MID_SUMMER.getTimezoneOffset(),
 ];
 
+/**
+ * What `cache` keeps under `key`, or what `read` gives, then kept. A cache
+ * that is full starts over: a server keeps one for every visitor, and part of
+ * its keys, a time zone for one, comes from the browser.
+ *
+ * @internal
+ */
+export function remembered<Value extends NonNullable<unknown>>(
+  cache: Map<string, Value>,
+  key: string,
+  read: () => Value,
+): Value {
+  const kept = cache.get(key);
+  if (kept !== undefined) return kept;
+  const value = read();
+  if (cache.size >= MAX_KEPT) cache.clear();
+  cache.set(key, value);
+  return value;
+}
+
 function dateTimeFormat(
   locale: string,
   options: Intl.DateTimeFormatOptions,
@@ -103,26 +123,23 @@ function dateTimeFormat(
     options,
     options.timeZone ?? runtimeZoneOffsets(),
   ]);
-  const kept = dateTimeFormats.get(key);
-  if (kept) return kept;
-  const format = new Intl.DateTimeFormat(locale, options);
-  if (dateTimeFormats.size >= MAX_DATE_TIME_FORMATS) dateTimeFormats.clear();
-  dateTimeFormats.set(key, format);
-  return format;
+  return remembered(
+    dateTimeFormats,
+    key,
+    () => new Intl.DateTimeFormat(locale, options),
+  );
 }
 
 /** Whether the runtime knows `timeZone` (an unknown one would throw in Intl). */
 export function isKnownTimeZone(timeZone: string): boolean {
-  const known = knownTimeZones.get(timeZone);
-  if (known !== undefined) return known;
-  let isKnown = true;
-  try {
-    new Intl.DateTimeFormat("en", { timeZone });
-  } catch {
-    isKnown = false;
-  }
-  knownTimeZones.set(timeZone, isKnown);
-  return isKnown;
+  return remembered(knownTimeZones, timeZone, () => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone });
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** The time zone the browser (or the server, while rendering) runs in. */

@@ -76,9 +76,15 @@ export function matchesRegisteredRedirectUri(
   });
 }
 
-/** The host the member is sent back to, as the consent page names it. */
+/**
+ * Where the member is sent back to, as the consent page names it: the host of
+ * a web URL, or the scheme and authority of an app's own, whose authority is
+ * the app's choice and names no website.
+ */
 export function redirectHostOf(uri: string): string {
   const url = parsed(uri);
   if (!url) return uri;
-  return url.host === "" ? `${url.protocol}//` : url.host;
+  return url.protocol === "https:" || isLoopbackHttp(url)
+    ? url.host
+    : `${url.protocol}//${url.host}`;
 }

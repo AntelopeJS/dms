@@ -2,6 +2,7 @@ const root = "^packages/interface-dms/src/";
 const tiers = [
   ["index.ts", "user-data-contract.ts"],
   ["invites.ts"],
+  ["invite-options.ts"],
   ["invite-resolution.ts", "invite-extensions.ts"],
   [
     "data-controllers/",
@@ -30,6 +31,7 @@ const tiers = [
   ["db/", "request-tenant.ts"],
   ["auth/"],
   ["hooks.ts"],
+  ["hook-types.ts"],
   ["audit-trail.ts"],
   [
     "tenant-export.ts",
@@ -79,13 +81,23 @@ const internals = new Map(
     ],
     "invites.ts": ["invite-handout", "invites"],
     "permission-gate.ts": ["permission-gate"],
-    "permissions.ts": ["permission-ids", "permission-requirements"],
+    "permissions.ts": [
+      "member-permissions",
+      "permission-ids",
+      "permission-requirements",
+    ],
     "tenant-access.ts": ["tenant-access"],
-    "tenant-ownership.ts": ["member-changes", "tenant-ownership"],
+    "tenant-ownership.ts": [
+      "member-add-turn",
+      "member-changes",
+      "tenant-ownership",
+    ],
     "uploads.ts": ["uploads"],
     "user-data-contract.ts": ["stored-events"],
   }),
 );
+/** The public files that make one unit with the file naming them, since each side's types name the other's. */
+const parts = new Map([["component.ts", ["component-parts.ts"]]]);
 /**
  * @param {string} text
  * @returns {string}
@@ -99,7 +111,9 @@ const unitPaths = (unit) =>
   unit.endsWith("/")
     ? [`${root}${unit}`]
     : [
-        `${root}${escape(unit)}$`,
+        ...[unit, ...(parts.get(unit) ?? [])].map(
+          (file) => `${root}${escape(file)}$`,
+        ),
         ...(internals.get(unit) ?? []).map(
           (file) => `${root}internal/${escape(file)}\\.ts$`,
         ),

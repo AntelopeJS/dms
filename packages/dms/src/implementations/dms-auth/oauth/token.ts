@@ -127,9 +127,14 @@ async function exchangeCode(
     },
     now,
   );
-  await GetModel(OAuthAuthorizationModel).update(authorization._id, {
-    connectionId: tokens.connectionId,
-  });
+  const stands = await GetModel(OAuthAuthorizationModel).linkConnection(
+    authorization._id,
+    tokens.connectionId,
+  );
+  if (!stands) {
+    await revokeAgentConnection(tokens.connectionId);
+    return invalidGrant();
+  }
   return tokenAnswer(tokens);
 }
 

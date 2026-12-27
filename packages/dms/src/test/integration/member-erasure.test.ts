@@ -289,7 +289,10 @@ describe("[integration] what the DMS keeps of a deleted member", () => {
     expect(stillSent.invitedBy).to.equal(null);
     expect(
       await linkAnswer(defined(sent.token), stillSent.email),
-    ).to.have.property("status", HTTP_OK);
+    ).to.deep.equal({
+      status: HTTP_BAD_REQUEST,
+      data: "error.invite_expired",
+    });
   });
 
   it("finds the member under any param name a module gives (fails when a name with a dot or a dollar is read as a path)", async () => {
@@ -327,6 +330,45 @@ describe("[integration] what the DMS keeps of a deleted member", () => {
     expect((await deleteAccountOf(member)).status).to.equal(HTTP_OK);
     expect(await paramsOf(old)).to.deep.equal({ actor: DELETED_MEMBER });
     expect(await paramsOf(namesake)).to.deep.equal(byNamesake);
+  });
+});
+
+describe("[integration] a deleted member's name in the notifications that hold no id", () => {
+  let owner: RegisteredUser;
+
+  beforeEach(async () => {
+    owner = await seedWorkspaces();
+  });
+
+  it("keeps a name another account bears, until the last of them goes (fails when the name alone picks the notifications)", async () => {
+    const actor = await registerUser({ name: MEMBER_NAME });
+    const namesake = await registerUser({ name: MEMBER_NAME });
+    const byName = { actor: MEMBER_NAME };
+    const notified = await notify(
+      owner.userId,
+      `${MESSAGES}.member_removed.title`,
+      byName,
+    );
+
+    expect((await deleteAccountOf(namesake)).status).to.equal(HTTP_OK);
+    expect(await paramsOf(notified)).to.deep.equal(byName);
+
+    expect((await deleteAccountOf(actor)).status).to.equal(HTTP_OK);
+    expect(await paramsOf(notified)).to.deep.equal({ actor: DELETED_MEMBER });
+  });
+
+  it("keeps a name in a notification older than the account (fails when a new account takes a former one's name out)", async () => {
+    const byName = { actor: MEMBER_NAME };
+    const notified = await notify(
+      owner.userId,
+      `${MESSAGES}.member_removed.title`,
+      byName,
+    );
+    await sleep(POLL_MS);
+    const newcomer = await registerUser({ name: MEMBER_NAME });
+
+    expect((await deleteAccountOf(newcomer)).status).to.equal(HTTP_OK);
+    expect(await paramsOf(notified)).to.deep.equal(byName);
   });
 });
 

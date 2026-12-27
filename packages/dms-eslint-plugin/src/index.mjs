@@ -12,7 +12,7 @@ export { variablesDeclaredIn } from "./variables.mjs";
  */
 
 const DOCS =
-  "https://dms.antelopejs.com/docs/building/design-system-lint-rules";
+  "https://github.com/AntelopeJS/dms/blob/main/packages/dms-eslint-plugin/docs/rules.md";
 
 /** @type {Readonly<Record<DesignRule, string>>} */
 const RULES = {

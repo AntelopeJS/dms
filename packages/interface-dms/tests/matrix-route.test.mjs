@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IsHTTPResult } from "@antelopejs/interface-api";
+import { StringType } from "../dist/base/data-types/default/numbers.js";
 import {
   isMatrixConflict,
+  Matrix,
   readMatrixQuery,
   readSaveRequest,
 } from "../dist/base/matrix.js";
@@ -165,6 +167,30 @@ await test("refuses a body that is no save request with not_a_save_request (fail
     { changes: [change], conflicts: "merge" },
   ])
     assertRefused(() => readSaveRequest(body), "not_a_save_request", undefined);
+});
+
+await test("refuses a change of a column the grid does not let the user edit, naming it, and takes the editable one (fails a reader that never looks at the grid's columns)", () => {
+  const grid = Matrix({
+    fetchUrl: "/api/stock",
+    columns: {
+      store: { name: "Store", type: new StringType(), editable: false },
+      qty: { name: "Quantity", type: new StringType() },
+    },
+  });
+
+  assert.deepEqual(readSaveRequest({ changes: [change] }, grid), {
+    changes: [change],
+  });
+  for (const column of ["store", "undeclared", "constructor"])
+    assertRefused(
+      () =>
+        readSaveRequest(
+          { changes: [change, { ...change, columnId: column }] },
+          grid,
+        ),
+      "column_not_editable",
+      { column },
+    );
 });
 
 await test("is a conflict when detecting and the stored value moved (fails a check that ignores the stored value)", () => {

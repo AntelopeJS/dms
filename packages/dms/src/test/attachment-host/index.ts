@@ -21,6 +21,7 @@ import "./row-id-key";
 import "./member-visits";
 import "./observed-notes";
 import "./picker-targets";
+import "./record-pages";
 import { registerObservedDeletionHooks } from "./observed-notes-deletion-hooks";
 
 /**

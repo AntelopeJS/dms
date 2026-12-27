@@ -3,12 +3,13 @@ import {
   isNumber,
 } from "../../../../../dms-core/app/utils/type-check";
 import { readonly, ref, type Ref } from "vue";
+import type { JsonValue } from "../../../../../dms-core/app/types/json";
 
 /** What a block's gate counts: a realtime message, or the browser event of a page refresh. */
 export interface LiveEvent {
   topic?: unknown;
   type?: string;
-  payload?: { ids?: unknown; count?: unknown };
+  payload?: { [key: string]: JsonValue };
 }
 
 function rowKeysOf(event: LiveEvent): string[] {
@@ -42,12 +43,14 @@ export class MissedTally {
   /** The rows and events counted since the last reset. */
   readonly total: Readonly<Ref<number>> = readonly(this.count);
 
-  add(event: LiveEvent | undefined): void {
+  /** Counts `event`; `false` when it is already counted. */
+  add(event: LiveEvent | undefined): boolean {
     if (event) {
-      if (this.events.has(event)) return;
+      if (this.events.has(event)) return false;
       this.events.add(event);
     }
     this.count.value += this.weightOf(event);
+    return true;
   }
 
   reset(): void {

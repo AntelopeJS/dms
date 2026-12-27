@@ -86,16 +86,14 @@ export interface CalendarGridSlotLine {
 
 function byDay<T extends CalendarPlacedSpan>(
   spans: T[],
+  days: readonly CalendarDay[],
 ): Map<CalendarDayKey, T[]> {
-  const index = new Map<CalendarDayKey, T[]>();
-  for (const span of spans) {
-    for (let day = span.startDay; day <= span.endDay; day = addDays(day, 1)) {
-      const list = index.get(day);
-      if (list) list.push(span);
-      else index.set(day, [span]);
-    }
-  }
-  return index;
+  return new Map(
+    days.map(({ key }) => [
+      key,
+      spans.filter((span) => span.startDay <= key && key <= span.endDay),
+    ]),
+  );
 }
 
 function gridMetrics(
@@ -230,8 +228,14 @@ function useGridHours(
   );
 }
 
-const timedByDay = (occurrences: readonly CalendarOccurrence[]) =>
-  byDay([...occurrences].filter((item) => !isAllDayRowItem(item)));
+const timedByDay = (
+  occurrences: readonly CalendarOccurrence[],
+  days: readonly CalendarDay[],
+) =>
+  byDay(
+    occurrences.filter((item) => !isAllDayRowItem(item)),
+    days,
+  );
 
 function useSlotLines(
   ctx: CalendarContext,
@@ -263,13 +267,13 @@ export function useCalendarTimeGrid(ctx: CalendarContext) {
       isByResource.value ? ctx.shownResources.value : null,
     ),
   );
-  const timed = computed(() => timedByDay(ctx.occurrences.value));
+  const timed = computed(() => timedByDay(ctx.occurrences.value, days.value));
   const timedOfResource = computed(
     () =>
       new Map(
         [...ctx.resourceOccurrences.value].map(([id, list]) => [
           id,
-          timedByDay(list),
+          timedByDay(list, days.value),
         ]),
       ),
   );

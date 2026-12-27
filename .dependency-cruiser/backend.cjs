@@ -79,6 +79,7 @@ const faces = new Map(
       "email-subjects",
       "own-value",
       "image-signatures",
+      "load-project-config",
       "client-ip/index",
       "notification-registry/index",
       "request-email-verification/index",
