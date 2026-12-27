@@ -316,10 +316,10 @@ function colorOf(scope, payload) {
   if (!color) return "neutral";
   const value = resolveBinding(
     scope,
-    ts.isPropertyAssignment(color) ? color.initializer : undefined,
+    ts.isPropertyAssignment(color) ? color.initializer : color.name,
   );
   if (!value) return "dynamic";
-  if (ts.isStringLiteral(value)) return value.text;
+  if (ts.isStringLiteralLike(value)) return value.text;
   if (
     ts.isPropertyAccessExpression(value) &&
     value.expression.getText(tree) === "Color"
