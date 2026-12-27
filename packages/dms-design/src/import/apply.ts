@@ -44,7 +44,6 @@ type TokenFile = keyof typeof TOKEN_FILES;
 
 const SEED_CONTEXTS: readonly ImportContext[] = [
   "light",
-  "base",
   "dark",
   "light-increased",
   "dark-increased",
@@ -200,7 +199,6 @@ class Writer {
 
   seed(row: ImportRow): Seed | undefined {
     for (const context of SEED_CONTEXTS) {
-      if (row.values[context] === undefined) continue;
       const color = this.literal(row.id, context);
       if (color?.type === "color") return { context, color: color.value };
     }
@@ -331,7 +329,7 @@ function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   }
   const variable = ROLE_VARIABLES.get(role);
   if (variable === undefined) return;
-  writer.write(seed.context === "base" ? "light" : seed.context, variable, {
+  writer.write(seed.context, variable, {
     type: "color",
     value: `{color.${role}.${palette.anchor}}`,
   });

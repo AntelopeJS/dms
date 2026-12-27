@@ -8,6 +8,7 @@ import {
   importTailwind,
   parseCssColor,
   resolveDesign,
+  reviewImport,
 } from "../dist/index.js";
 import { lightnessOf } from "./helpers/oklab.mjs";
 import {
@@ -500,4 +501,27 @@ await test("a theme variable whose name the DMS default or the theme itself uses
   assert.equal(resolved.light["--color-brand-claude"], "#445566");
   assert.equal(resolved.light["--color-media-overlay"], "#778899");
   assert.equal(resolved.light["--color-media-overlay-500"], "#aabbcc");
+});
+
+await test("a role that reads a variable each theme sets keeps its color, and a role palette whose given step reads one is completed; an apply that looks for the color under every input alone drops the first and refuses the second, and fails it", () => {
+  const hue = ":root { --hue: #7c3aed; } .dark { --hue: #a78bfa; }";
+  const role = placedFrom(`${hue} :root { --primary: var(--hue); }`);
+  assert.equal(role.proposal.roles.primary?.kind, "color");
+  const { resolved, uiColors } = overDefault(role.files);
+  assert.equal(uiColors.primary, "primary");
+  assert.equal(resolved.light["--ui-primary"], "#7c3aed");
+  const palette = placedFrom(
+    `${hue} @theme { --color-brand-500: var(--hue); }`,
+  );
+  assert.equal(cssAt(palette.files, "light", "color.brand.500"), "#7c3aed");
+  assert.equal(cssAt(palette.files, "dark", "color.brand.500"), "#a78bfa");
+});
+
+await test("the review reads a role's color through a variable each theme sets; a review that looks for it under every input alone says nothing of an almost white primary and fails it", () => {
+  const warnings = reviewImport(
+    importTailwind(
+      ":root { --hue: #fdfdfd; --primary: var(--hue); } .dark { --hue: #fefefe; }",
+    ),
+  );
+  assert.ok(warnings.some(({ kind }) => kind === "role-near-white"));
 });

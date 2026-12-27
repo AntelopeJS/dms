@@ -50,7 +50,6 @@ export interface ImportSummary {
 
 const SEED_CONTEXTS: readonly ImportContext[] = [
   "light",
-  "base",
   "dark",
   "light-increased",
   "dark-increased",
@@ -77,11 +76,9 @@ class Rows {
   }
 
   seed(id: string): ColorValue | undefined {
-    const row = this.#rows.get(id);
-    const context = SEED_CONTEXTS.find(
-      (each) => row?.values[each] !== undefined,
+    return SEED_CONTEXTS.map((context) => this.color(id, context)).find(
+      (color) => color !== undefined,
     );
-    return context === undefined ? undefined : this.color(id, context);
   }
 }
 
