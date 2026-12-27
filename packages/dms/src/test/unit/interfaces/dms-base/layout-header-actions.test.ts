@@ -8,6 +8,7 @@ import {
 } from "@antelopejs/interface-dms/page/internal/layout-filter";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import { resolveCustomButtons } from "@antelopejs/interface-dms/base/table-view/internal/request-filter";
+import { serializeCustomButtons } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import type { CustomButton } from "@antelopejs/interface-dms/base/types/custom-button";
 import { headerActionsOf } from "../../../helpers/serialized-options";
 import { defined } from "../../../helpers/defined";
@@ -111,6 +112,29 @@ describe("[unit] interfaces/dms-base/layouts — header buttons", () => {
       fullWidth: true,
       headerActions: [],
     });
+  });
+});
+
+describe("[unit] interfaces/dms-base/table-view — a header button without an id", () => {
+  it("names itself, so the header opens it and not the add form (fails when the button is served without an id)", () => {
+    const target = { type: "page", url: "/logs" } as const;
+    const [headless, inline] = defined(
+      serializeCustomButtons([
+        { label: "Purge logs", placement: "header", target },
+        { label: "Refresh", target },
+      ]),
+    );
+    const [served] = headerActionsOf(
+      withComponentHeaderButtons(DefaultLayout(), {
+        table: {
+          componentName: "dms-table-view",
+          options: { customButtons: [headless] },
+        },
+      }),
+    ).headerActions;
+
+    expect(served).to.include({ id: "table:header-0", buttonId: "header-0" });
+    expect(inline).to.not.have.property("id");
   });
 });
 

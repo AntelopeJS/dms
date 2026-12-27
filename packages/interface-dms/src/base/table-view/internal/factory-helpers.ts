@@ -84,15 +84,19 @@ export function serializeCustomButtons(
   buttons: CustomButton[] | undefined,
 ): CustomButtonSerialized[] | undefined {
   return buttons?.map(
-    ({
-      permission: _permission,
-      permissionId: _permissionId,
-      availability: _availability,
-      confirm,
-      ...btn
-    }) => {
+    (
+      {
+        permission: _permission,
+        permissionId: _permissionId,
+        availability: _availability,
+        confirm,
+        ...btn
+      },
+      index,
+    ) => {
       const served: CustomButtonSerialized = {
         ...btn,
+        ...(btn.placement === "header" && { id: btn.id ?? `header-${index}` }),
         target: serializeActionTarget(btn.target),
       };
       if (confirm) served.confirm = serializeActionConfirm(confirm);
