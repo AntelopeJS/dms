@@ -16,6 +16,7 @@ import { resetDatabase } from "../helpers/db";
 
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
 const SETTLE_MS = 200;
 
 const tickets = () => GetModel(RowKeyTicketModel);
@@ -164,6 +165,19 @@ describe("[integration] a table view whose row id key is not the primary key", (
     expect(listed.status, JSON.stringify(listed.data)).to.equal(HTTP_OK);
     const refs = ListedRefs.parse(listed.data).results.map((row) => row.ref);
     expect(refs).to.deep.equal(["L-1"]);
+  });
+
+  it("reads one row at the column the row id key is stored in, and 404s an unknown key (fails when the get route reads the primary key)", async () => {
+    await insertTicket({ _id: "G-1", code: "G-decoy", status: LOCKED_STATUS });
+    await insertTicket({ code: "G-1", status: OPEN_STATUS });
+
+    for (const location of [BY_CODE_LOCATION, BY_REF_LOCATION]) {
+      const read = await owner.get(`${location}/get?id=G-1`);
+      expect(read.status, JSON.stringify(read.data)).to.equal(HTTP_OK);
+      expect(read.data).to.include({ status: OPEN_STATUS });
+      const missing = await owner.get(`${location}/get?id=G-none`);
+      expect(missing.status).to.equal(HTTP_NOT_FOUND);
+    }
   });
 
   it("hands a bulk action every matching row by the value at the column the row id key is stored in (fails when it plucks the field name)", async () => {
