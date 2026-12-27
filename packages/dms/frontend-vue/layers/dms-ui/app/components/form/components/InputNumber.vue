@@ -217,6 +217,7 @@ function redraw(input: HTMLInputElement): void {
 
 /** Once the field applied the typed text: on leaving it, or on Enter. */
 async function settle(event: Event): Promise<void> {
+  report(valueError.value);
   if (typedText === null) return;
   const text = typedText;
   typedText = null;

@@ -333,7 +333,8 @@
       },
       "input": {
         "show_password": "Show password",
-        "hide_password": "Hide password"
+        "hide_password": "Hide password",
+        "confirm_password": "Confirm password"
       },
       "validation": {
         "password_mismatch": "Passwords do not match",
@@ -466,6 +467,9 @@
         "country": "Country",
         "country_search": "Search a country or a code",
         "country_none": "No country matches “{search}”."
+      },
+      "color": {
+        "picker": "Pick a colour"
       },
       "code": {
         "completion_footer": "↵ insert · Esc close",

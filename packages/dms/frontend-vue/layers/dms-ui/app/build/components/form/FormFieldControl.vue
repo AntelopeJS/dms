@@ -11,7 +11,10 @@ import {
   fieldErrorPattern,
   injectFormEntryContext,
 } from "../../composables/form/formEntryContext";
-import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
+import {
+  formErrorsInjectionKey,
+  formLoadingInjectionKey,
+} from "@nuxt/ui/composables/useFormField";
 import DmsFormErrorText from "./FormErrorText.vue";
 import DmsFormFieldNotes from "./FormFieldNotes.vue";
 import { readonlyFieldValue } from "../../composables/form/readonlyValue";
@@ -27,6 +30,8 @@ const { state, initialValues, loading } = context;
 const { processI18n } = useTranslation();
 
 const isDisabled = computed(() => context.isFieldDisabled(props.field));
+
+const isSubmitting = inject(formLoadingInjectionKey, null);
 
 const READS_AS_CONTROL = new Set(["array", "key_value"]);
 const TITLED_CONTROLS = new Set(["dms-boolean-card"]);
@@ -54,6 +59,12 @@ const localeTexts = computed(() => {
   const value = ownValue(state.value, props.field.id);
   return isLocaleTexts(value) ? value : undefined;
 });
+/** A list keeps its rows in place during a save, where disabled it reads as a table. */
+const isLocked = computed(
+  () =>
+    isDisabled.value ||
+    (!!isSubmitting?.value && !READS_AS_CONTROL.has(props.field.type ?? "")),
+);
 const component = computed(() =>
   resolveDataComponent(props.field.component, resolveDmsComponent),
 );
@@ -154,7 +165,7 @@ const offered = computed(() =>
         v-else-if="isReady"
         :id="field.id"
         v-model="state[field.id]"
-        :disabled="isDisabled"
+        :disabled="isLocked"
         class="w-full"
         v-bind="{ ...offered, ...field.component.options }"
       />

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
+import UForm from "@nuxt/ui/components/Form.vue";
 import { host, mountForm, unmountForm } from "./helpers/form-runtime";
 import { engine } from "./helpers/api-data-runtime";
+import { defined } from "./helpers/defined";
 
 it("rejects a form cache shared across record URLs or a successful record reset to idle", async () => {
   await engine.setupFrontendModules([]);
@@ -32,4 +34,48 @@ it("rejects a form cache shared across record URLs or a successful record reset 
     "/api/people/grace",
     "/api/people/ada",
   ]);
+});
+
+it("takes a later read of the record after an instant save", async () => {
+  await engine.setupFrontendModules([]);
+  const runtime = engine.createDmsFrontendRuntime();
+  const stored = { name: "Ada", city: "Liège" };
+  vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
+  vi.stubGlobal("useEventedAction", () => ({
+    execute: <Result>(action: () => Promise<Result>) => action(),
+  }));
+  vi.stubGlobal("useAuthFetch", () => ({
+    $authFetch: async (
+      url: string,
+      options?: { body?: Partial<typeof stored> },
+    ) => {
+      if (url === "/api/save") Object.assign(stored, options?.body);
+      return { ...stored };
+    },
+  }));
+  await mountForm(
+    {
+      saveMode: "instant",
+      fetchUrl: "/api/people/ada",
+      fields: ["name", "city"].map((id) => ({
+        id,
+        label: id,
+        type: "select",
+        component: { componentName: "Text" },
+      })),
+    },
+    undefined,
+    (app) => {
+      engine.provideDmsFrontendRuntime(app, runtime);
+      app.component("UForm", UForm);
+    },
+  );
+  const [name, city] = [...host.querySelectorAll("input")];
+  defined(name).value = "Grace";
+  defined(name).dispatchEvent(new Event("input", { bubbles: true }));
+  await vi.waitFor(() => expect(stored.name).toBe("Grace"));
+
+  stored.city = "Namur";
+  await engine.refreshDmsData();
+  await vi.waitFor(() => expect(defined(city).value).toBe("Namur"));
 });

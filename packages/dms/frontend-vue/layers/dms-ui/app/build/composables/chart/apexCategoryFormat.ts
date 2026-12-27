@@ -9,14 +9,15 @@ export function isHorizontalBar(input: UseApexChartInput): boolean {
   return input.type === "bar" && input.orientation !== "vertical";
 }
 
-const TIMESTAMP = /^-?\d+$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The instant a category names, a day without a time read as a local one. */
-function categoryDate(value: string | number): Date {
-  if (!isString(value)) return new Date(value);
-  if (TIMESTAMP.test(value)) return new Date(Number(value));
-  return new Date(DAY.test(value) ? `${value}T00:00:00` : value);
+/**
+ * A date with no time (`2026-10-01`) as the reader's midnight of that day.
+ * `Date` reads it as midnight UTC, the day before for a reader west of UTC.
+ * Any other value is returned as it is.
+ */
+export function atLocalMidnight<Value>(value: Value) {
+  return isString(value) && DATE_ONLY.test(value) ? `${value}T00:00:00` : value;
 }
 
 /**
@@ -34,7 +35,11 @@ export function categoryLabelFormatter(
   if (input.xaxisType !== "datetime") return undefined;
   const format = new Intl.DateTimeFormat(input.locale, { dateStyle: "medium" });
   return (value) => {
-    const date = categoryDate(value);
+    const date = new Date(
+      isString(value) && /^-?\d+$/.test(value)
+        ? Number(value)
+        : atLocalMidnight(value),
+    );
     return Number.isNaN(date.getTime()) ? String(value) : format.format(date);
   };
 }

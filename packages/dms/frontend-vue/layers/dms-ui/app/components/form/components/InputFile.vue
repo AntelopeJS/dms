@@ -46,7 +46,8 @@ const { presentError, resolveError } = useApiErrorPresenter();
 const { emitFormChange, color, highlight, ariaAttrs } = useFormField();
 
 const rejections = ref<string[]>([]);
-const rejectionId = fieldErrorId(`file-${useId()}`);
+const fieldId = useId();
+const rejectionId = fieldErrorId(`file-${fieldId}`);
 
 const dropZoneAria = computed(() =>
   rejections.value.length
@@ -129,8 +130,10 @@ const uploadFile = async (
   return presign.resourceKey;
 };
 
+let uploadCount = 0;
+
 const processFile = async (file: File) => {
-  const uploadId = crypto.randomUUID();
+  const uploadId = `${fieldId}-${++uploadCount}`;
 
   uploadingFiles.value.push({
     id: uploadId,
@@ -260,7 +263,9 @@ const maxSizeFormatted = computed(() => {
   return formatFileSize(props.constraints.maxSize);
 });
 
-const isUploading = computed(() => uploadingFiles.value.length > 0);
+const isUploading = computed(() =>
+  uploadingFiles.value.some((item) => !item.error),
+);
 
 const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
 </script>

@@ -333,7 +333,8 @@
       },
       "input": {
         "show_password": "Afficher le mot de passe",
-        "hide_password": "Masquer le mot de passe"
+        "hide_password": "Masquer le mot de passe",
+        "confirm_password": "Confirmer le mot de passe"
       },
       "validation": {
         "password_mismatch": "Les mots de passe ne correspondent pas",
@@ -466,6 +467,9 @@
         "country": "Pays",
         "country_search": "Rechercher un pays ou un indicatif",
         "country_none": "Aucun pays ne correspond à « {search} »."
+      },
+      "color": {
+        "picker": "Choisir une couleur"
       },
       "code": {
         "completion_footer": "↵ insérer · Échap fermer",

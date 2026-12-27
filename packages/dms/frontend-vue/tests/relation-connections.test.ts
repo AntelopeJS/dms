@@ -48,12 +48,19 @@ afterEach(() => {
 });
 
 interface MountOptions {
-  relationProps?: { filter: TableFilter };
+  relationProps?: { filter?: TableFilter; initialValue?: undefined };
   hasPermission?: (id: string) => boolean;
   /** The form the picker fills; none for a table filter's picker. */
   formContext?: FormEntryContext;
   /** Wraps the picker in a form field of this label, as a form draws it. */
   fieldLabel?: string;
+  /** What the `select` route answers; no row by default. */
+  answer?: (params: SearchParams) => Promise<RelationAnswer>;
+}
+
+interface RelationAnswer {
+  results: { value: string; label: string }[];
+  total: number;
 }
 
 function formContextOf(state: FormData): FormEntryContext {
@@ -89,12 +96,17 @@ async function mountRelation(options: MountOptions = {}) {
   }));
   vi.stubGlobal("useLeaveGuard", () => ({ clearGuards: vi.fn() }));
   const authFetch = vi.fn(
-    async (_url: string, _request?: { params?: SearchParams }) => ({
-      results: [],
-      total: 0,
-    }),
+    async (
+      _url: string,
+      request?: { params?: SearchParams },
+    ): Promise<RelationAnswer> =>
+      options.answer
+        ? options.answer(request?.params ?? {})
+        : { results: [], total: 0 },
   );
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  const presentError = vi.fn();
+  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
   const drawer = shallowRef<DrawerOptions>();
   const open = vi.fn((options: DrawerOptions) => {
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
@@ -188,7 +200,7 @@ async function mountRelation(options: MountOptions = {}) {
   await vi.waitFor(() =>
     expect(host.querySelector('[aria-haspopup="listbox"]')).not.toBeNull(),
   );
-  return { selected, updates, open, authFetch };
+  return { selected, updates, open, authFetch, presentError };
 }
 
 async function openMenu() {
@@ -265,6 +277,57 @@ it("searches a form's picker with its fixed filter", async () => {
 it("leaves the fixed filter out of a table filter's picker", async () => {
   const params = await searchParamsOnOpen({});
   expect(params).not.toHaveProperty("filter_isArchived");
+});
+
+it("says why its rows are missing when the server refuses the search", async () => {
+  const refusal = Object.assign(new Error("Forbidden"), { status: 403 });
+  const { presentError } = await mountRelation({
+    answer: async () => {
+      throw refusal;
+    },
+  });
+  await openMenu();
+  await vi.waitFor(() =>
+    expect(presentError).toHaveBeenCalledExactlyOnceWith(refusal, {
+      fallbackKey: "dms.form.error_title",
+    }),
+  );
+});
+
+it("names a pick shown as not found by the row a later search answers", async () => {
+  const people = [
+    { label: "Ann", value: "ann" },
+    { label: "Bob", value: "bob" },
+  ];
+  await mountRelation({
+    relationProps: { initialValue: undefined },
+    answer: async ({ ids, search }) => {
+      if (ids) throw new Error("Service unavailable");
+      const results = people.filter(({ value }) => !search || value === search);
+      return { results, total: results.length };
+    },
+  });
+  const trigger = defined(
+    host.querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]'),
+  );
+  const notFound = t("dms.form.relation.not_found");
+  await vi.waitFor(() => expect(trigger.textContent).toContain(notFound));
+  expect(trigger.title).toBe("ann");
+
+  await openMenu();
+  await vi.waitFor(() => expect(trigger.textContent).toContain("Ann"));
+  expect(trigger.title).toBe("");
+  const options = () =>
+    [...document.body.querySelectorAll('[role="option"]')].map((option) =>
+      option.textContent?.trim(),
+    );
+  expect(options()).toEqual(["Ann", "Bob"]);
+
+  const search = defined(document.body.querySelector("input"));
+  search.value = "bob";
+  search.dispatchEvent(new Event("input", { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(trigger.textContent).toContain("Ann");
 });
 
 it("offers a member no relation add whose table declares no add permission", async () => {

@@ -73,9 +73,9 @@ const { data, status, execute } = await useDmsAsyncData(
     if (!url) return Promise.resolve({ results: [], total: 0 });
     return $authFetch<CascaderResponse>(url, {
       params: { limit: CASCADER_FETCH_LIMIT },
-      onRequestError: ({ error }: { error: Error }) => {
-        presentError(error, { fallbackKey: "dms.form.error_title" });
-      },
+    }).catch((error: Error) => {
+      presentError(error, { fallbackKey: "dms.form.error_title" });
+      throw error;
     });
   },
 
@@ -276,7 +276,6 @@ function moveHighlight(delta: number) {
 }
 
 function enterChildren() {
-  if (isSearching.value) return;
   const node = highlightedNode();
   if (!node || node.disabled || node.children.length === 0) return;
   activePath.value = [
@@ -291,7 +290,7 @@ function enterChildren() {
 }
 
 function exitChildren() {
-  if (isSearching.value || highlighted.value.column === 0) return;
+  if (highlighted.value.column === 0) return;
   const parentColumn = highlighted.value.column - 1;
   const parentValue = activePath.value[parentColumn];
   activePath.value = activePath.value.slice(0, parentColumn);
@@ -325,7 +324,10 @@ const keyHandlers: Record<KeyboardEvent["key"], () => void> = {
   },
 };
 
+const CARET_KEYS = ["ArrowLeft", "ArrowRight"];
+
 function handleKeydown(event: KeyboardEvent) {
+  if (isSearching.value && CARET_KEYS.includes(event.key)) return;
   const handler = ownValue(keyHandlers, event.key);
   if (!handler) return;
   event.preventDefault();
@@ -394,7 +396,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
           FIELD_TRIGGER_CLASS,
           invalid && FIELD_TRIGGER_INVALID_CLASS,
         ]"
-        :aria-label="placeholderLabel"
+        :aria-description="t('dms.a11y.show_options')"
         v-bind="ariaAttrs"
       >
         <span
@@ -463,6 +465,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
                 highlighted.index === index ? 'true' : undefined
               "
               :class="nodeClasses(node, highlighted.index === index)"
+              @focus="highlighted = { column: 0, index }"
               @click="handleSearchNodeClick(node)"
             >
               <span class="truncate">{{ formatCascaderPath(node) }}</span>
@@ -501,6 +504,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
                         highlighted.index === index),
                   )
                 "
+                @focus="highlighted = { column: columnIndex, index }"
                 @click="handleColumnNodeClick(node, columnIndex)"
               >
                 <span class="truncate">{{ node.label }}</span>

@@ -150,6 +150,7 @@ export function formatDeltaPercent(
 
 export interface FormattedValueParts {
   value: string;
+  /** The currency or the magnitude; a minus written before it comes with it (`-€`). */
   unit: string;
   unitIsPrefix: boolean;
 }
@@ -195,20 +196,25 @@ export function formatValueParts(
   const isUnitPart = (part: Intl.NumberFormatPart) =>
     part.type === config.unitPartType;
   const firstUnitIndex = parts.findIndex(isUnitPart);
-  const firstValueIndex = parts.findIndex(
-    (part) => !isUnitPart(part) && part.value.trim() !== "",
+  const firstFigureIndex = parts.findIndex(
+    (part) =>
+      !isUnitPart(part) && part.type !== "minusSign" && part.type !== "literal",
   );
+  const unitIsPrefix =
+    firstUnitIndex !== -1 && firstUnitIndex < firstFigureIndex;
+  const isWrittenWithUnit = (part: Intl.NumberFormatPart, index: number) =>
+    isUnitPart(part) || (unitIsPrefix && index < firstUnitIndex);
 
   return {
     value: parts
-      .filter((part) => !isUnitPart(part))
+      .filter((part, index) => !isWrittenWithUnit(part, index))
       .map((part) => part.value)
       .join("")
       .trim(),
     unit: parts
-      .filter(isUnitPart)
+      .filter(isWrittenWithUnit)
       .map((part) => part.value)
       .join(""),
-    unitIsPrefix: firstUnitIndex !== -1 && firstUnitIndex < firstValueIndex,
+    unitIsPrefix,
   };
 }

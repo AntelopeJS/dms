@@ -187,6 +187,28 @@ describe("the blocks of a preview frame across renders", () => {
     expect(shown()).toBe('{"value":3}');
   });
 
+  it("says so when a preview drawn in a page cannot read the block types (fails when it stays blank)", async () => {
+    app?.unmount();
+    vi.stubGlobal("useAuthFetch", () => ({
+      $authFetch: () => Promise.reject(new Error("503")),
+    }));
+    const { default: BlockPreview } =
+      await import("../layers/dms-ui/app/components/block-preview/BlockPreview.vue");
+    app = createApp(BlockPreview, { tree: { type: "Probe" } });
+    app.component(
+      "UAlert",
+      defineComponent({
+        props: { title: String, description: String },
+        setup: (props) => () =>
+          h("div", { role: "alert" }, [props.title, props.description]),
+      }),
+    );
+    app.mount(host);
+    await flush();
+
+    expect(host.textContent).toContain("dms.blocks.load_error");
+  });
+
   it("remounts the blocks on each render that names no scope, as every render did before scopes (fails when a render with no scope patches in place)", async () => {
     await render({ fixtures: revenue(9) });
     await render({ fixtures: revenue(9) });

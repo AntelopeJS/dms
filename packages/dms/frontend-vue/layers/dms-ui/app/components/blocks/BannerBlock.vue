@@ -123,7 +123,7 @@ const dismissed = useDmsCookie<string[]>(DISMISSED_COOKIE, {
   maxAge: DISMISSED_MAX_AGE_S,
   sameSite: "lax",
 });
-const isClosed = ref(false);
+const closedKey = ref<string>();
 
 const storageKey = computed(
   () =>
@@ -132,7 +132,7 @@ const storageKey = computed(
 );
 const isDismissed = computed(
   () =>
-    isClosed.value ||
+    closedKey.value === storageKey.value ||
     Boolean(
       banner.value.dismissible &&
       storageKey.value &&
@@ -145,8 +145,8 @@ const isVisible = computed(
 const isCompact = computed(() => banner.value.size === "sm");
 
 function dismiss(): void {
-  isClosed.value = true;
   const key = storageKey.value;
+  closedKey.value = key;
   if (!key || dismissed.value.includes(key)) return;
   dismissed.value = [...dismissed.value, key].slice(-DISMISSED_MAX_KEYS);
 }

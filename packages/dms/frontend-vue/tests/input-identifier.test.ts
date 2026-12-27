@@ -260,6 +260,21 @@ describe("InputIdentifier", () => {
     expect(reported.get("iban")).toBeUndefined();
   });
 
+  it("drops the refusal of a typed text once the form sets another value", async () => {
+    model.value = "BE68539007547034";
+    await mount({ identifier: "iban" });
+    typeText("BE00");
+    await flush();
+    blurText();
+    await flush();
+    expect(reported.get("iban")).toBeDefined();
+
+    model.value = "BE68539007547034";
+    await flush();
+    expect(shown()).toBe("BE68 5390 0754 7034");
+    expect(reported.get("iban")).toBeUndefined();
+  });
+
   it("refuses nothing once emptied", async () => {
     await mount({ identifier: "bic" });
     typeText("EXAM");
