@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { h, nextTick, type Component } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RowNavigation } from "../layers/dms-ui/app/types/row-navigation";
 import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import RowHeader from "../layers/dms-ui/app/entries/components/containers/row/RowHeader";
@@ -9,6 +9,10 @@ import {
   deepLinkOutcome,
   isDeepLinkAction,
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/recordLink";
+import {
+  registerUnsavedChanges,
+  resetUnsavedChanges,
+} from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
 import {
   PANEL_COMPONENT,
   mountedApp,
@@ -86,6 +90,35 @@ describe("a row drawer's header", () => {
       `orders-page-orders-${PANEL_COMPONENT}`,
     );
   });
+});
+
+describe("a row drawer whose form holds unsaved changes", () => {
+  afterEach(resetUnsavedChanges);
+
+  const openDirty = async (shouldLeave: boolean) => {
+    const { drawer } = await openOn(drawerAction({ rowTitle: "{name}" }));
+    const prompt = vi.fn(async () => shouldLeave);
+    registerUnsavedChanges(
+      { isDirty: () => true, containerId: drawer.options.containerId },
+      prompt,
+    );
+    return { drawer, prompt };
+  };
+
+  it.each([
+    ["Second", true],
+    ["First", false],
+  ])(
+    "shows %s once the user answered %s to J (fails when a step drops the form unasked)",
+    async (shown, shouldLeave) => {
+      const { drawer, prompt } = await openDirty(shouldLeave);
+      press("j");
+      expect(latest(drawer).title).toBe("First");
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(prompt).toHaveBeenCalledOnce();
+      expect(latest(drawer).title).toBe(shown);
+    },
+  );
 });
 
 describe("the row header", () => {

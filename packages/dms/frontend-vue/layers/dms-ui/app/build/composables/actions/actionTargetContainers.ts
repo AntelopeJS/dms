@@ -8,6 +8,8 @@ import DmsRowHeader from "../../components/containers/row/RowHeader.vue";
 import DmsRowNotFound from "../../components/containers/row/RowNotFound.vue";
 import { drawerRowHeaderProps } from "../../components/containers/row/drawerRowHeader";
 import { dmsOwnDrawer } from "../containers/context";
+import { detach } from "../detach";
+import { confirmLeave, hasUnsavedChanges } from "../unsaved-changes/registry";
 import { listenRowSteps, trackRowNavigation } from "./rowNavigation";
 import {
   targetComponentOf,
@@ -84,7 +86,14 @@ export function handleComponentTarget(
   let stopNavigation: (() => void) | undefined;
   let closed = false;
   const showRowOpen = (row: Data) => {
-    if (!closed) showRow(row);
+    if (closed) return;
+    const leaving = { containerId: run.containerId };
+    if (!hasUnsavedChanges(leaving)) return showRow(row);
+    detach(
+      confirmLeave(leaving).then((shouldLeave) => {
+        if (shouldLeave && !closed) showRow(row);
+      }),
+    );
   };
   const showRowById = rowShower(showRowOpen);
   const trackNavigation = (row?: Data) => {
