@@ -312,7 +312,7 @@ const isAnyFieldLoading = computed(() => fieldLoadingStates.value.size > 0);
 
 function onSubmit(event: Parameters<typeof handleSubmit>[0]) {
   if (loadFailure.value || !runValidators()) return;
-  handleSubmit(event);
+  return handleSubmit(event);
 }
 
 provide(FORM_VALIDATOR_KEY, registerValidator);
