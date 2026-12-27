@@ -6,7 +6,7 @@ import {
   PriceType,
   SelectType,
 } from "../dist/base/data-types/default/choices.js";
-import { badgeItems } from "../dist/base/internal/column-badges.js";
+import { badgeItems, badgeTabs } from "../dist/base/internal/column-badges.js";
 import { TableView } from "../dist/base/table-view/factory.js";
 import { TableViewMeta } from "../dist/base/table-view/meta.js";
 
@@ -126,4 +126,11 @@ await test("a badge keeps the accents and symbols of its value, and only humaniz
     "Order paid",
     "Paid",
   ]);
+});
+
+await test("every tab of a column has its own id (fails when a suffixed id is not checked against the ids taken)", () => {
+  const ids = badgeTabs("status", badgeItems(["2", "новый", "оплачен"])).map(
+    (tab) => tab.id,
+  );
+  assert.deepEqual(ids, ["status-2", "status", "status-3"]);
 });

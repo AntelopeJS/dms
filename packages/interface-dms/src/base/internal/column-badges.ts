@@ -119,7 +119,10 @@ export function badgeTabs(
   const taken = new Set<string>([ALL_TAB_ID]);
   const tabs = badges.map((badge, index) => {
     const id = tabId(column, badge.value);
-    const unique = taken.has(id) ? `${id}-${index}` : id;
+    let unique = id;
+    for (let next = index; taken.has(unique); next += 1) {
+      unique = `${id}-${next}`;
+    }
     taken.add(unique);
     return {
       id: unique,
