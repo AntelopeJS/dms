@@ -92,6 +92,7 @@ async function requestEmailCode() {
       body: { token: token.value },
     });
     isEmailSent.value = true;
+    clearFormError();
     toast.add({
       title: t("page.2fa.email_sent"),
       color: "success",
