@@ -185,6 +185,42 @@ describe("the editor's history across a switch of system", () => {
     scope.stop();
   });
 
+  it("is ready for the next change once a write landed after the system read changed (fails when the status stays on writing, which locks the settings of the system switched to)", async () => {
+    const { system, named, held, scope } = editor();
+    await system.load();
+    let release = () => {};
+    held.set(
+      "PATCH /api/mockup-design?mockup=demo",
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+
+    const writing = system.apply(change);
+    await settle();
+    expect(system.status.value).toBe("writing");
+    named.value = "summer";
+    await settle();
+    release();
+    await writing;
+
+    expect(system.snapshot.value?.system.name).toBe("summer");
+    expect(system.status.value).toBe("ready");
+    scope.stop();
+  });
+
+  it("no longer says it writes once the design read back is not editable (fails when the status stays on writing in place of why the design is locked)", async () => {
+    const { system, design, scope } = editor();
+    await system.load();
+    design.locked = "uses a reference";
+
+    await system.apply(change);
+
+    expect(system.isEditable.value).toBe(false);
+    expect(system.status.value).toBe("ready");
+    scope.stop();
+  });
+
   it("sends every write naming the mockup, so the server writes its system (fails when a write is sent unnamed)", async () => {
     const { system, requests, scope } = editor();
     await system.load();

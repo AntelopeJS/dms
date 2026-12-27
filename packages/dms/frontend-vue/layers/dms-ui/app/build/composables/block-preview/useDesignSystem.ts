@@ -269,10 +269,10 @@ export function useDesignSystem(options: DesignSystemOptions) {
     const action = designAction(change, undone);
     const phrases = writePhrases(change, before, undone, taken);
     if (!(await send(patch, query, { action, version, phrases }))) return;
-    if (!(await load()) || !snapshot.value?.document) return;
-    if (target.place() !== place) return;
+    if (!(await load())) return;
     status.value = "ready";
     problem.value = undefined;
+    if (!snapshot.value?.document || target.place() !== place) return;
     last.value = { kind: change.kind, undone };
     const inverse = inverseOf(snapshot.value.document, before, logo);
     return {
