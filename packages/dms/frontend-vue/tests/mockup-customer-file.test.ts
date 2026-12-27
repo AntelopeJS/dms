@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ImportAnswer } from "../layers/dms-ui/app/build/customer-file/customerImport";
+import type { ImportAnswer } from "../layers/dms-ui/app/entries/customer-file/customerImport";
 import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { crmPages, CRM_CATEGORIES } from "./helpers/crm-mockup";
 import {
