@@ -164,7 +164,7 @@ async function assertImplements(
   interfacePackage: string,
 ): Promise<void> {
   const module = await describeRuntimeModule(key);
-  const implemented = module ? await implementedBy(module.localPath) : [];
+  const implemented = module ? await implementedBy(module) : [];
   if (!implemented.includes(interfacePackage)) {
     throw new Error(`${key} does not implement ${interfacePackage}`);
   }

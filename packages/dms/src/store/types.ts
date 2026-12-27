@@ -61,6 +61,8 @@ export interface RuntimeModule {
   sourceKind?: ModuleSourceKind;
   status: string;
   localPath: string;
+  /** Interfaces its config entry keeps it from providing. */
+  disabledExports?: readonly string[];
 }
 
 export type StoreOperationKind =

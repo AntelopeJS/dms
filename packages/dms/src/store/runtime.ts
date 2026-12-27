@@ -104,6 +104,7 @@ async function describeModule(
       sourceKind: sourceKindOf(source),
       status: info.status,
       localPath: info.localPath,
+      disabledExports: info.disabledExports,
     };
   } catch {
     return undefined;
