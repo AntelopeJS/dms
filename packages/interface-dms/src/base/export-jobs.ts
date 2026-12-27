@@ -337,7 +337,7 @@ export const downloadExportJobProxy =
  *
  * Once `generate` resolves, the DMS uploads the file to the file storage, marks
  * the job completed, then delivers it. The file and the job are deleted after
- * the first download, unless `retainUntilExpiry` is set.
+ * the first complete download, unless `retainUntilExpiry` is set.
  *
  * It fails with a 401 without a `user`, and with a 400 on an unknown `delivery`
  * or an email delivery without a `deliveryPath`.
@@ -375,9 +375,10 @@ export function getExportJobStatus<TContext = unknown>(
 
 /**
  * Streams a completed export job to the response. Returns once the pipe is
- * started, not once it has drained. When the response closes, the DMS deletes
- * the job and its stored file, unless the job was started with
- * `retainUntilExpiry`.
+ * started, not once it has drained. Once the whole file was read, the DMS
+ * deletes the job and its stored file, unless the job was started with
+ * `retainUntilExpiry`. A download that is cut leaves both for another try,
+ * until the export expires.
  *
  * It refuses a caller as `getExportJobStatus` does. A job that is not completed
  * fails with a 400.
