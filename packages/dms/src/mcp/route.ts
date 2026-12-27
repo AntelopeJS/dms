@@ -3,6 +3,8 @@ import type { IncomingMessage } from "node:http";
 import {
   Context,
   Controller,
+  Delete,
+  Get,
   HTTPResult,
   IsHTTPResult,
   Parameter,
@@ -78,6 +80,7 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const HTTP_METHOD_NOT_ALLOWED = 405;
 /** A member call that arrived on no TCP address: its tools would have no origin to read from. */
 const HTTP_MISDIRECTED = 421;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -266,6 +269,20 @@ function closedSignal(ctx: RequestContext): AbortSignal {
 }
 
 export class McpController extends Controller(CONTROLLER_LOCATION) {
+  /**
+   * Streamable HTTP asks for a 405 from a server that opens no stream of its
+   * own and ends no session: a 404 tells the client its session is gone.
+   */
+  @Get(HANDLER_LOCATION)
+  @Delete(HANDLER_LOCATION)
+  refuseMethod(): HTTPResult {
+    const refusal = new HTTPResult(HTTP_METHOD_NOT_ALLOWED, {
+      error: "method_not_allowed",
+    });
+    refusal.addHeader("Allow", "POST");
+    return refusal;
+  }
+
   @Post(HANDLER_LOCATION)
   async answer(
     @Context() ctx: RequestContext,
