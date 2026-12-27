@@ -121,6 +121,9 @@ export interface MappedField extends Omit<ColumnPresentation, "display"> {
    * Left out, a column the database declares a foreign key onto a relation of this call or one
    * mapped before, with a TableView and a single-column key that the foreign key uses, becomes a
    * relation column onto it. Null writes the column plain, as its own value.
+   *
+   * A module cannot load two relations that point at each other, directly or through others. The
+   * column that would close such a circle is written plain, with a `display_dropped` warning.
    */
   relation?: string | null;
 }

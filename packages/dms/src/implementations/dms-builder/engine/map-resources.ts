@@ -324,13 +324,16 @@ function planned(
   try {
     const chosen = withDeclaredRelations(rows.input, descriptions);
     const plan = planMapping(
-      chosen,
+      chosen.input,
       descriptions,
       src,
-      mappedTargets(chosen, descriptions),
+      mappedTargets(chosen.input, descriptions),
       defaults,
     );
-    return { ...plan, warnings: [...rows.warnings, ...plan.warnings] };
+    return {
+      ...plan,
+      warnings: [...rows.warnings, ...chosen.warnings, ...plan.warnings],
+    };
   } catch (error) {
     if (error instanceof MappingRefusal) {
       return invalidConfig<MapResourcesResult>(error.message);
