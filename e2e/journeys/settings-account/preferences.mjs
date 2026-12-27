@@ -71,7 +71,7 @@ export const preferenceJourneys = [
       await tab.signIn("admin");
       await tab.goto(APPEARANCE);
       await ctx.verify("the default is the system theme, light here", [
-        tab.enabled({ role: "radio", name: /^System/ }),
+        ctx.equal("System checked", await tab.page.getByRole("radio", { name: /^System/ }).isChecked(), true),
         ctx.equal("dark class", await htmlHasClass(tab, "dark"), false),
       ]);
       await tick(tab, "radio", /^Dark/);
