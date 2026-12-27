@@ -176,7 +176,7 @@ export class UserNotificationsModel extends BasicDataModel(
   /** Totals behind the All and Unread tabs of the inbox. */
   async countFeed(userId: string): Promise<UserNotificationCounts> {
     const [all, unread] = await Promise.all([
-      this.visibleFeed(userId).count().run(),
+      this.countVisible(userId),
       this.countUnread(userId),
     ]);
     return { all, unread };
@@ -298,6 +298,10 @@ export class UserNotificationsModel extends BasicDataModel(
     return rows
       .map((row) => UserNotificationsModel.fromDatabase(row))
       .filter((row): row is UserNotification => row !== undefined);
+  }
+
+  async countVisible(userId: string): Promise<number> {
+    return this.visibleFeed(userId).count().run();
   }
 
   async countUnread(userId: string): Promise<number> {
