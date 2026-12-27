@@ -209,3 +209,41 @@ await test("a font weight outside 1 to 1000, which no token holds, is left out w
     ],
   );
 });
+
+await test("an imported palette named like a role gives the role, whatever color a name suggests for it; an import that lets the guess win overwrites primary.600 with a step generated from chart.accent and fails it", () => {
+  const color = (/** @type {string} */ value) => ({
+    $type: "color",
+    $value: value,
+  });
+  const steps = {
+    50: "#eff6ff",
+    100: "#dbeafe",
+    200: "#bfdbfe",
+    300: "#93c5fd",
+    400: "#60a5fa",
+    500: "#3b82f6",
+    600: "#2563eb",
+    700: "#1d4ed8",
+    800: "#1e40af",
+    900: "#1e3a8a",
+    950: "#172554",
+  };
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      global: {
+        primary: Object.fromEntries(
+          Object.entries(steps).map(([step, value]) => [step, color(value)]),
+        ),
+        chart: { accent: color("#f97316") },
+      },
+    }),
+  );
+  assert.deepEqual(proposal.roles.primary, {
+    kind: "palette",
+    palette: "primary",
+    confidence: 0.9,
+  });
+  const files = applyImport(proposal);
+  for (const [step, value] of Object.entries(steps))
+    assert.equal(cssAt(files, "light", `color.primary.${step}`), value, step);
+});
