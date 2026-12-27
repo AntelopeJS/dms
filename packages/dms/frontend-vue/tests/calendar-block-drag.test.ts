@@ -380,3 +380,35 @@ describe("a calendar for a role without the edit grant", () => {
     expect(all(el, "[data-calendar-details-edit]")).toHaveLength(0);
   });
 });
+
+describe("a drag of a whole series on the day the clocks change", () => {
+  it("draws the other days with the wall-clock length of the day dropped; fails on a length carried in elapsed time", async () => {
+    const seen = route({
+      id: "night",
+      title: "Night shift",
+      start: "2026-10-19T01:00:00+02:00",
+      end: "2026-10-19T05:00:00+02:00",
+      recurrence: { frequency: "daily", timeZone: "Europe/Brussels" },
+    });
+    const { el } = await mountCalendar(
+      seen,
+      { views: ["week"], recurrence: { edit: "series" } },
+      { query: { "team.date": "2026-10-25" } },
+    );
+    stubGridGeometry(el);
+    await dragThrough(
+      one(el, "[data-calendar-occurrence='night@2026-10-25']"),
+      weekPoint(6, 60 + 10),
+      weekPoint(6, 10),
+    );
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      scope: "series",
+      patch: {
+        start: "2026-10-25T00:00:00+02:00",
+        end: "2026-10-25T04:00:00+01:00",
+      },
+    });
+    const monday = one(el, "[data-calendar-occurrence='night@2026-10-19']");
+    expect(monday.textContent).toContain("00:00 – 04:00");
+  });
+});

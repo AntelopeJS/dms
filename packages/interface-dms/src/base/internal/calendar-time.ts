@@ -1,5 +1,6 @@
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 1440;
 const MS_PER_DAY = 86_400_000;
 const HALF_DAY_MS = MS_PER_DAY / 2;
 const DAY_KEY_LENGTH = 10;
@@ -178,12 +179,43 @@ export function addMinutes(
 }
 
 /**
- * Minutes from one instant to another.
+ * Minutes the wall clock of a zone shows from one instant to another: 22:00 to
+ * 06:00 is 8 hours, on the night the clock changes too.
  *
  * @internal
  */
-export function minutesBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / MS_PER_MINUTE);
+export function wallMinutesBetween(
+  from: string,
+  to: string,
+  timeZone: string,
+): number {
+  return (
+    daysBetween(dayOf(from, timeZone), dayOf(to, timeZone)) * MINUTES_PER_DAY +
+    minutesOfDay(to, timeZone) -
+    minutesOfDay(from, timeZone)
+  );
+}
+
+/**
+ * The instant the wall clock of a zone shows `length` minutes after `time` on
+ * `day`, never before the instant of `time` itself.
+ *
+ * @internal
+ */
+export function zonedEnd(
+  day: string,
+  time: string,
+  length: number,
+  timeZone: string,
+): string {
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  const total = hour * MINUTES_PER_HOUR + minute + length;
+  const days = Math.floor(total / MINUTES_PER_DAY);
+  const rest = total - days * MINUTES_PER_DAY;
+  const endTime = `${pad(Math.floor(rest / MINUTES_PER_HOUR))}:${pad(rest % MINUTES_PER_HOUR)}`;
+  const start = zonedInstant(day, time, timeZone);
+  const end = zonedInstant(addDays(day, days), endTime, timeZone);
+  return Date.parse(end) < Date.parse(start) ? start : end;
 }
 
 /**

@@ -436,3 +436,61 @@ await test("an occurrence at an hour the clock skips lands after the gap, on bot
     "2026-03-29T03:30:00+02:00",
   );
 });
+
+await test("a night keeps its wall-clock end through a clock change, whatever the edit (fails when its length is carried in elapsed minutes)", () => {
+  const night = {
+    id: "n",
+    title: "Night",
+    start: "2026-03-02T22:00:00+01:00",
+    end: "2026-03-03T06:00:00+01:00",
+    recurrence: /** @type {const} */ ({ frequency: "daily", timeZone: ZONE }),
+  };
+  const eve = {
+    ...night,
+    start: "2026-03-28T22:00:00+01:00",
+    end: "2026-03-29T06:00:00+02:00",
+  };
+  const split = { id: "split", timeZone: ZONE };
+  const renamed = applyCalendarRecurringChange(
+    night,
+    {
+      kind: "update",
+      id: "n",
+      occurrence: "2026-03-30",
+      scope: "series",
+      patch: { title: "Shift" },
+    },
+    { ...split, changeableFrom: "2026-03-28" },
+  ).events[0];
+  assert.equal(renamed?.start, eve.start);
+  assert.equal(renamed?.end, eve.end);
+
+  const detached = applyCalendarRecurringChange(
+    eve,
+    {
+      kind: "update",
+      id: "n",
+      occurrence: "2026-04-10",
+      patch: { title: "Shift" },
+    },
+    split,
+  ).events[1];
+  assert.equal(detached?.end, "2026-04-11T06:00:00+02:00");
+
+  const dragged = applyCalendarRecurringChange(
+    night,
+    {
+      kind: "move",
+      id: "n",
+      occurrence: "2026-03-28",
+      scope: "series",
+      patch: {
+        start: "2026-03-28T23:00:00+01:00",
+        end: "2026-03-29T07:00:00+02:00",
+      },
+    },
+    split,
+  ).events[0];
+  assert.equal(dragged?.start, "2026-03-02T23:00:00+01:00");
+  assert.equal(dragged?.end, "2026-03-03T07:00:00+01:00");
+});

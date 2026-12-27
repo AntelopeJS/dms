@@ -25,8 +25,9 @@ import {
   daysBetween,
   isCalendarDay,
   isDayKey,
-  minutesBetween,
   timeOf,
+  wallMinutesBetween,
+  zonedEnd,
   zonedInstant,
 } from "./internal/calendar-time";
 import { isTimeZone } from "./internal/calendar-values";
@@ -325,10 +326,11 @@ function occurrenceOn(
       end: addDays(day, daysBetween(series.start, series.end)),
     };
   }
-  const start = zonedInstant(day, timeOf(series.start, zone), zone);
+  const time = timeOf(series.start, zone);
+  const start = zonedInstant(day, time, zone);
   if (!series.end) return { start };
-  const length = minutesBetween(series.start, series.end);
-  return { start, end: addMinutes(start, length, zone) };
+  const length = wallMinutesBetween(series.start, series.end, zone);
+  return { start, end: zonedEnd(day, time, length, zone) };
 }
 
 function withException(series: CalendarEvent, day: string): CalendarEvent {
@@ -428,17 +430,20 @@ function movedBounds(
     return { start, end: addMinutes(start, DEFAULT_MINUTES, zone) };
   }
   const start = patch.start ?? occurrence.start;
-  const seriesStart = zonedInstant(firstDay, timeOf(start, zone), zone);
+  const time = timeOf(start, zone);
+  const seriesStart = zonedInstant(firstDay, time, zone);
   if (patch.end === null) return { start: seriesStart };
-  const sentLength = patch.end ? minutesBetween(start, patch.end) : undefined;
+  const sentLength = patch.end
+    ? wallMinutesBetween(start, patch.end, zone)
+    : undefined;
   const ownLength = occurrence.end
-    ? minutesBetween(occurrence.start, occurrence.end)
+    ? wallMinutesBetween(occurrence.start, occurrence.end, zone)
     : undefined;
   const length = sentLength ?? ownLength;
   return {
     start: seriesStart,
     end:
-      length === undefined ? undefined : addMinutes(seriesStart, length, zone),
+      length === undefined ? undefined : zonedEnd(firstDay, time, length, zone),
   };
 }
 
