@@ -246,7 +246,7 @@ async function fetchCountryOptions(): Promise<CountryOptions> {
   if (!url) return { results: [], total: 0 };
   const data = await $authFetch<CountryApiResponse>(url, {
     params: {
-      q: countrySearchTermDebounced.value,
+      search: countrySearchTermDebounced.value || undefined,
     },
     onRequestError: ({ error }: { error: Error }) => {
       presentError(error, { fallbackKey: "dms.form.error_title" });
@@ -286,12 +286,30 @@ const dynamicCountryData = props.searchUrl
     })
   : { data: ref(null), status: ref("idle"), execute: () => {} };
 
-const countryOptions = computed(() => {
-  if (props.searchUrl && dynamicCountryData.data.value?.results) {
-    return dynamicCountryData.data.value.results;
-  }
-  return staticCountryOptions.value;
+/**
+ * With a `searchUrl`, the countries its route answers, led by the address's
+ * own while they leave it out: the menu shows a value through its item.
+ */
+const countryOptions = computed<SelectMenuItem[]>(() => {
+  if (!props.searchUrl) return staticCountryOptions.value;
+  const listed = dynamicCountryData.data.value?.results ?? [];
+  const code = safeModelValue.value.countryCode;
+  const isListed = listed.some(
+    (item) => isObject(item) && "value" in item && item.value === code,
+  );
+  if (isListed) return listed;
+  return [
+    ...staticCountryOptions.value.filter(({ value }) => value === code),
+    ...listed,
+  ];
 });
+
+function onCountryMenuToggle(isOpen: boolean) {
+  if (!props.searchUrl || !isOpen) return;
+  if (!dynamicCountryData.data.value?.results.length) {
+    void dynamicCountryData.execute();
+  }
+}
 
 interface PhotonProperties {
   name?: string;
@@ -663,6 +681,7 @@ const streetPlaceholder = computed(() => {
         label-key="label"
         searchable
         :aria-description="t('dms.a11y.show_options')"
+        @update:open="onCountryMenuToggle"
         @update:model-value="updateField('countryCode', $event)"
       />
     </div>

@@ -6,6 +6,7 @@ import SelectMenu from "@nuxt/ui/components/SelectMenu.vue";
 import InputAddress from "../layers/dms-ui/app/components/form/components/InputAddress.vue";
 import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
 import { host, i18n, t } from "./helpers/form-runtime";
+import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
@@ -19,9 +20,10 @@ async function mountAddress(
   props: AddressProps = { autocomplete: { enabled: true } },
 ) {
   address.value = undefined;
+  Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("useI18n", () => ({
     t,
-    tm: () => ({}),
+    tm: () => ({ BE: "Belgium", FR: "France" }),
     locale: i18n.global.locale,
   }));
   const fetch = vi.fn<() => Promise<typeof places>>();
@@ -40,6 +42,7 @@ async function mountAddress(
           }),
       }),
   });
+  browserRuntime(app);
   app.component("UInput", Input);
   app.component("USelectMenu", SelectMenu);
   app.component("DmsRowButton", RowButton);
@@ -107,6 +110,60 @@ it("closes the suggestions once the keyboard focus leaves them, or on Escape", a
   expect(suggestion()).toBeNull();
 });
 
+const countryTrigger = () =>
+  defined(
+    host.querySelector<HTMLButtonElement>(
+      '[id="street.countryCode"][aria-haspopup="listbox"]',
+    ),
+  );
+
+const countryNames = () =>
+  [...document.querySelectorAll('[role="option"]')].map((option) =>
+    option.textContent?.trim(),
+  );
+
+it("offers the module's own countries as soon as the menu opens, and searches them", async () => {
+  const listed = { results: [{ label: "Wallonia", value: "WA" }], total: 1 };
+  const authFetch =
+    vi.fn<
+      (
+        url: string,
+        options: { params: { search?: string } },
+      ) => Promise<typeof listed>
+    >();
+  authFetch.mockResolvedValue(listed);
+  stubApiData(authFetch);
+  await mountAddress({ searchUrl: "/api/countries/select" });
+  countryTrigger().click();
+  await vi.waitFor(() => expect(countryNames()).toEqual(["Wallonia"]));
+  const search = defined(
+    document.querySelector<HTMLInputElement>('[data-slot="content"] input'),
+  );
+  search.value = "Wal";
+  search.dispatchEvent(new Event("input", { bubbles: true }));
+  await vi.waitFor(() => expect(authFetch).toHaveBeenCalledTimes(2));
+  expect(authFetch.mock.lastCall?.[1].params).toEqual({ search: "Wal" });
+});
+
+it("keeps naming the address's country once the module's list, which lacks it, is loaded", async () => {
+  const authFetch = vi.fn(() =>
+    Promise.resolve({
+      results: [{ label: "Wallonia", value: "WA" }],
+      total: 1,
+    }),
+  );
+  stubApiData(authFetch);
+  await mountAddress({
+    searchUrl: "/api/countries/select",
+    defaultCountry: "BE",
+  });
+  const name = t("country.BE");
+  expect(countryTrigger().textContent).toContain(name);
+  countryTrigger().click();
+  await vi.waitFor(() => expect(countryNames()).toEqual([name, "Wallonia"]));
+  expect(countryTrigger().textContent).toContain(name);
+});
+
 it("rejects street suggestions reopened by an answer arriving after focus left", async () => {
   const fetch = await mountAddress();
   let answer: (value: typeof places) => void = () => {};
@@ -150,11 +207,7 @@ it("rejects Escape wired to a different key or allowed to close the enclosing fo
 
 it("keeps the country trigger free of an aria-label that would hide its content, 'Show options' being its description", async () => {
   await mountAddress();
-  const trigger = defined(
-    host.querySelector<HTMLButtonElement>(
-      '[id="street.countryCode"][aria-haspopup="listbox"]',
-    ),
-  );
+  const trigger = countryTrigger();
   expect(trigger.getAttribute("aria-label")).toBeNull();
   expect(trigger.getAttribute("aria-description")).toBe(
     t("dms.a11y.show_options"),
