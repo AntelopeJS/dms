@@ -227,4 +227,17 @@ describe("a rename beside other changes of the mockup", () => {
 
     expect(runtime.file.spec.title).toBe("Sales hub");
   });
+
+  it.each(["Enter", "Escape"])(
+    "leaves %s to an input method composing a word (fails when the key closes the field)",
+    async (name) => {
+      const input = await open();
+      await type(input, "ちゅうもん");
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, isComposing: true }),
+      );
+      await flush();
+      expect(field().value).toBe("ちゅうもん");
+    },
+  );
 });

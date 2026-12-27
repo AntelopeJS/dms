@@ -70,6 +70,12 @@ const menuContent = {
   onCloseAutoFocus: (event: Event) => event.preventDefault(),
 };
 
+function settleOnKey(event: KeyboardEvent, settle: () => void): void {
+  if (event.isComposing) return;
+  event.preventDefault();
+  settle();
+}
+
 function onBlur(): void {
   if (draft.value.trim() === "") cancel();
   else save();
@@ -91,8 +97,8 @@ function onBlur(): void {
         :aria-label="t('dms.mockup.rename_title')"
         :aria-invalid="isRefused"
         data-dms-mockup-title-input
-        @keydown.enter.prevent="save"
-        @keydown.esc.prevent="cancel"
+        @keydown.enter="settleOnKey($event, save)"
+        @keydown.esc="settleOnKey($event, cancel)"
         @blur="onBlur"
       />
     </span>
