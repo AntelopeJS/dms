@@ -17,7 +17,7 @@ import type {
 } from "@antelopejs/interface-dms/base/block-save";
 import { z } from "zod";
 import { type CalendarRefusal, conflict, notFound, refused } from "./save";
-import { currentWeek, DEMO_TIME_ZONE } from "./time";
+import { currentWeek, currentYear, DEMO_TIME_ZONE } from "./time";
 
 /** What a rule reads: the change, the event before it, the events around. */
 export interface RuleContext {
@@ -84,6 +84,11 @@ function unreadableMoment({
   );
 }
 
+/** What the seeds compute their dates from: the current week, or the current year. */
+function seedAnchor(): string {
+  return `${currentYear()} ${currentWeek()}`;
+}
+
 /**
  * A demo calendar kept in memory, reset to a seed. Each write stamps the
  * event's `revision`, one more than the stored one, so a change made on an
@@ -92,7 +97,7 @@ function unreadableMoment({
 export class CalendarStore {
   private stored: CalendarEvent[];
   private sequence = 0;
-  private anchoredOn = currentWeek();
+  private anchoredOn = seedAnchor();
 
   constructor(
     private readonly seed: () => CalendarEvent[],
@@ -102,17 +107,18 @@ export class CalendarStore {
   }
 
   /**
-   * The events, reseeded first when the week they were seeded for is over: a
-   * demo relative to "this week" never shows last week's data.
+   * The events, reseeded first when the week or the year they were seeded for
+   * is over: a demo relative to "this week" never shows last week's data, nor
+   * one over the current year last year's.
    */
   get events(): CalendarEvent[] {
-    if (currentWeek() !== this.anchoredOn) this.reset();
+    if (seedAnchor() !== this.anchoredOn) this.reset();
     return this.stored;
   }
 
   /** Back to the seed, its dates computed again from today. */
   reset(): void {
-    this.anchoredOn = currentWeek();
+    this.anchoredOn = seedAnchor();
     this.stored = this.seed();
     this.sequence = 0;
   }
