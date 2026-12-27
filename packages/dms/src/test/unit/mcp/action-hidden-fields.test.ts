@@ -52,7 +52,7 @@ function actionsOf(options: JsonObject, excluded = NOTHING_EXCLUDED) {
   return catalogueOf(PAGE, layoutOf(options), excluded);
 }
 
-describe("[unit] the custom actions an agent may propose", () => {
+describe("[unit] the actions an agent may propose", () => {
   const customOf = (url: string) =>
     actionsOf({
       rowActions: {
@@ -64,6 +64,24 @@ describe("[unit] the custom actions an agent may propose", () => {
     const [ship] = customOf("/api/orders/{{ row._id }}/ship");
     expect(ship?.custom?.perRow).to.equal(true);
     expect(customOf("/api/orders/{{ params.id }}/ship")).to.deep.equal([]);
+  });
+
+  it("finds a table inside a component that has no options, which the served layout leaves out (fails when the whole block is skipped)", () => {
+    const { content } = layoutOf({}).components;
+    const wrapper = {
+      componentName: "MyWrapper",
+      children: [{ id: "table", component: content }],
+    };
+    expect(
+      catalogueOf(
+        PAGE,
+        { components: { content: wrapper } },
+        NOTHING_EXCLUDED,
+      ).map((action) => action.id),
+    ).to.deep.equal([
+      `${PAGE}#content.table#add`,
+      `${PAGE}#content.table#edit`,
+    ]);
   });
 });
 
