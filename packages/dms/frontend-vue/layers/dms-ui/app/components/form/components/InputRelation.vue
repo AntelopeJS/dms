@@ -272,9 +272,9 @@ async function fetchRelationItems(): Promise<RelationItems> {
       search: searchTermDebounced.value || undefined,
       ...filterParams.value,
     },
-    onRequestError: ({ error }: { error: Error }) => {
-      presentError(error, { fallbackKey: "dms.form.error_title" });
-    },
+  }).catch((error: Error) => {
+    presentError(error, { fallbackKey: "dms.form.error_title" });
+    throw error;
   });
 
   const items: SelectMenuItem[] = data.results.map((item) => mapData(item));

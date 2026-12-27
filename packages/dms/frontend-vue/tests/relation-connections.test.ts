@@ -54,6 +54,13 @@ interface MountOptions {
   formContext?: FormEntryContext;
   /** Wraps the picker in a form field of this label, as a form draws it. */
   fieldLabel?: string;
+  /** What the `select` route answers; no row by default. */
+  answer?: (params: SearchParams) => Promise<RelationAnswer>;
+}
+
+interface RelationAnswer {
+  results: { value: string; label: string }[];
+  total: number;
 }
 
 function formContextOf(state: FormData): FormEntryContext {
@@ -89,12 +96,17 @@ async function mountRelation(options: MountOptions = {}) {
   }));
   vi.stubGlobal("useLeaveGuard", () => ({ clearGuards: vi.fn() }));
   const authFetch = vi.fn(
-    async (_url: string, _request?: { params?: SearchParams }) => ({
-      results: [],
-      total: 0,
-    }),
+    async (
+      _url: string,
+      request?: { params?: SearchParams },
+    ): Promise<RelationAnswer> =>
+      options.answer
+        ? options.answer(request?.params ?? {})
+        : { results: [], total: 0 },
   );
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  const presentError = vi.fn();
+  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
   const drawer = shallowRef<DrawerOptions>();
   const open = vi.fn((options: DrawerOptions) => {
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
@@ -188,7 +200,7 @@ async function mountRelation(options: MountOptions = {}) {
   await vi.waitFor(() =>
     expect(host.querySelector('[aria-haspopup="listbox"]')).not.toBeNull(),
   );
-  return { selected, updates, open, authFetch };
+  return { selected, updates, open, authFetch, presentError };
 }
 
 async function openMenu() {
@@ -265,6 +277,21 @@ it("searches a form's picker with its fixed filter", async () => {
 it("leaves the fixed filter out of a table filter's picker", async () => {
   const params = await searchParamsOnOpen({});
   expect(params).not.toHaveProperty("filter_isArchived");
+});
+
+it("says why its rows are missing when the server refuses the search", async () => {
+  const refusal = Object.assign(new Error("Forbidden"), { status: 403 });
+  const { presentError } = await mountRelation({
+    answer: async () => {
+      throw refusal;
+    },
+  });
+  await openMenu();
+  await vi.waitFor(() =>
+    expect(presentError).toHaveBeenCalledExactlyOnceWith(refusal, {
+      fallbackKey: "dms.form.error_title",
+    }),
+  );
 });
 
 it("offers a member no relation add whose table declares no add permission", async () => {

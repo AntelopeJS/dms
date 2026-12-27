@@ -73,9 +73,9 @@ const { data, status, execute } = await useDmsAsyncData(
     if (!url) return Promise.resolve({ results: [], total: 0 });
     return $authFetch<CascaderResponse>(url, {
       params: { limit: CASCADER_FETCH_LIMIT },
-      onRequestError: ({ error }: { error: Error }) => {
-        presentError(error, { fallbackKey: "dms.form.error_title" });
-      },
+    }).catch((error: Error) => {
+      presentError(error, { fallbackKey: "dms.form.error_title" });
+      throw error;
     });
   },
 

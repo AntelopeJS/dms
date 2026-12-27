@@ -30,6 +30,7 @@ const Icon = defineComponent({ render: () => h("i") });
 
 let app: App | undefined;
 const authFetch = vi.fn();
+const presentError = vi.fn();
 
 beforeEach(async () => {
   await engine.setupFrontendModules([]);
@@ -39,7 +40,7 @@ beforeEach(async () => {
   }));
   vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError: vi.fn() }));
+  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
     configurable: true,
     value: vi.fn(),
@@ -150,4 +151,17 @@ it("opens and closes a branch with Right and Left without a search", async () =>
   expect(row("Apple").dataset.cascaderHighlighted).toBe("true");
   await press(search(), "ArrowLeft");
   expect(row("Fruit").dataset.cascaderHighlighted).toBe("true");
+});
+
+it("says why its rows are missing when the server refuses them", async () => {
+  const refusal = Object.assign(new Error("Forbidden"), { status: 403 });
+  authFetch.mockRejectedValue(refusal);
+  await mountCascader();
+  trigger().click();
+  await vi.waitFor(() => expect(authFetch).toHaveBeenCalled());
+  await vi.waitFor(() =>
+    expect(presentError).toHaveBeenCalledExactlyOnceWith(refusal, {
+      fallbackKey: "dms.form.error_title",
+    }),
+  );
 });
