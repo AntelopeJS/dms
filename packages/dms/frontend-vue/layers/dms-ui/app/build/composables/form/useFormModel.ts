@@ -116,14 +116,14 @@ export function flattenFields(items: FormFieldOrGroup[]): FormField[] {
 export function createBaseValidationSchema(
   schema: FormProps["schema"],
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
-  if (!schema) return z.object({});
+  if (!schema) return z.object({}).loose();
   try {
     const built = zodObjectSchema.parse(z.fromJSONSchema(schema));
     return schema.additionalProperties === false
       ? built.loose()
       : z.object(built.shape);
   } catch {
-    return z.object({});
+    return z.object({}).loose();
   }
 }
 

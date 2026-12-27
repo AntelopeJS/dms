@@ -301,6 +301,22 @@ describe("validateFormState: other errors", () => {
     expect(defined(issues[0]).path).toEqual(["email"]);
     expect(defined(issues[0]).message).not.toBe(REQUIRED);
   });
+
+  it.each<[string, Parameters<typeof createBaseValidationSchema>[0]]>([
+    ["no schema", undefined],
+    ["a schema of something else than an object", { type: "string" }],
+  ])(
+    "keeps every value of a form given %s (fails when the values are dropped from the save)",
+    async (_label, schema) => {
+      expect(
+        await validateFormState(
+          createBaseValidationSchema(schema),
+          { name: "Grace" },
+          { fields: [], requiredMessage: REQUIRED },
+        ),
+      ).toEqual({ value: { name: "Grace" } });
+    },
+  );
 });
 
 describe("validateFormState: an optional field left empty", () => {
