@@ -343,7 +343,7 @@ function fileStrings({ file, source }, tools) {
   );
   const tags = descriptor.template?.ast
     ? templateUses(descriptor.template.ast).filter(
-        ({ name }) => !bound.has(vueName(name)),
+        ({ name }) => !bound.has(vueName(name.split(".")[0])),
       )
     : [];
   return [
