@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { exportFile } from "../layers/dms-ui/app/entries/utils/designSystem";
 import {
   textSteps,
   visionText,
@@ -30,3 +31,11 @@ it.each([
     expect(visionText(markdown)).toBe(text);
   },
 );
+
+it("names the DTCG file after a brand with accents (fails when each accent cuts the name with a dash)", () => {
+  const files = { dtcg: "{}", markdown: "" };
+
+  expect(exportFile(files, "dtcg", "Société Générale")?.name).toBe(
+    "societe-generale.tokens.json",
+  );
+});
