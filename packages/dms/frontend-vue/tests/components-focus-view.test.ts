@@ -115,6 +115,16 @@ describe("entering Focus", () => {
     expect(center()).toBe("buttons");
   });
 
+  it("opens Focus with Enter from the sample button a click on a cell gave the keyboard to (fails when Enter presses the sample, which only picks its cell again)", async () => {
+    const cell = "[data-dms-workshop-sample='button:neutral-outline:rest']";
+    await useButton(`${cell} button`);
+    find(`${cell} button`)?.focus();
+
+    await pressWhereFocused("Enter");
+
+    expect(center()).toBe("buttons");
+  });
+
   it("leaves Focus on a pick in the search and gives the keyboard to the canvas, where Enter opens Focus on the card picked (fails when Focus keeps the card it was on, or the keyboard falls to the page)", async () => {
     await select("block:TableView");
     await onCanvas("Enter");

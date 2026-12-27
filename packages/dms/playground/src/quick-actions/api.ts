@@ -44,7 +44,7 @@ const ROWS: QuickActionRow[] = [
   },
   {
     _id: "press-button",
-    name: "Press this page's header button",
+    name: "Press the quick actions table's button",
     target: "button",
     effect: 'Presses the table\'s "Log a press" button, wherever you are',
   },

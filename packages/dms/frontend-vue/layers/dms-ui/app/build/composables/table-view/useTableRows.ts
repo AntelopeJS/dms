@@ -15,6 +15,8 @@ import {
 import type { RowActionRule } from "#dms-core/app/types/row-action";
 import { compareValues, textOf } from "./utils/compareValues";
 import { pinRows, pinRowsBySpan } from "./utils/pinnedRows";
+import { rowKeyOf } from "../table/utils/rowId";
+import { DEFAULT_ROW_ID_KEY } from "./tableRowActionValues";
 import {
   appendPeriodToUrl,
   usePeriodScope,
@@ -35,6 +37,8 @@ export interface TableRowsOptions {
   /** A `TableView.fromSource` table's route, instead of a controller. */
   source?: TableViewSourceConfig;
   columns: TableViewColumn[];
+  /** The field that holds a row's id, `_id` by default. */
+  rowIdKey?: string;
   /**
    * The page route a source's `fetchUrl` names: its parameters and query,
    * read again on every request.
@@ -320,6 +324,55 @@ function createTableSource<T extends Record<string, unknown>>(
   return { api, location, source, sourceUrl, isPeriodPending, listFromSource };
 }
 
+function withoutRepeatedRows<T extends Record<string, unknown>>(
+  rows: T[],
+  rowIdKey: string,
+): T[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const id = rowKeyOf(row, rowIdKey);
+    if (id === undefined) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/**
+ * The rows a controller lists for `query`. Its route caps `limit` (at its
+ * `maxPage`, else 100) and answers the one it applied: the rows past the cap
+ * are read in further requests, unless the first page came back short. A row
+ * that moved from one read to the next while they ran is listed once.
+ */
+async function listController<T extends Record<string, unknown>>(
+  { api, location, rowIdKey = DEFAULT_ROW_ID_KEY }: TableRowsOptions,
+  query: Query,
+  signal?: AbortSignal,
+): Promise<TableViewListResponse<T>> {
+  const read = (window: Query) =>
+    api<TableViewListResponse<T>>(`${location}/list`, {
+      query: { ...query, ...window },
+      signal,
+    });
+  const first = await read({});
+  const { limit: cap, total } = first;
+  const offset = Number(query.offset) || 0;
+  const limit = Number(query.limit) || 0;
+  const wanted = Math.min(limit, total - offset);
+  if (!(cap > 0) || cap >= wanted || first.results.length < cap) return first;
+  const rest = await Promise.all(
+    Array.from({ length: Math.ceil(wanted / cap) - 1 }, (_, index) => {
+      const skipped = (index + 1) * cap;
+      return read({
+        offset: offset + skipped,
+        limit: Math.min(cap, limit - skipped),
+      });
+    }),
+  );
+  const rows = [first, ...rest].flatMap((page) => page.results);
+  return { ...first, results: withoutRepeatedRows(rows, rowIdKey), limit };
+}
+
 /**
  * Where a table view reads its rows: its data controller's routes, or the
  * route of a `TableView.fromSource` table — which answers `{ results, total }`
@@ -356,7 +409,7 @@ export function useTableRows<T extends Record<string, unknown>>(
   ): Promise<TableViewListResponse<T> | null> =>
     source
       ? listFromSource(source, query, signal)
-      : api<TableViewListResponse<T>>(`${location}/list`, { query, signal });
+      : listController<T>(options, query, signal);
 
   const list = async (
     query: Query,

@@ -105,7 +105,7 @@ try {
   );
   write(
     "layer-components.ts",
-    'import { buildComponents } from "./layers/dms-layout/app/entries/component-registry"; const components = { ...import.meta.glob("./layers/*/app/components/**/*.vue"), ...buildComponents };',
+    'import { buildComponents } from "./layers/dms-layout/app/entries/component-registry"; const COMPONENT_PREFIX = "Dms"; const components = { ...import.meta.glob("./layers/*/app/components/**/*.vue"), ...buildComponents };',
   );
   write(
     "layers/dms-layout/app/entries/component-registry.ts",
@@ -122,14 +122,14 @@ try {
   assert.equal(run().status, 0, "allowed template owner control");
   write(
     "layers/dms-ui/app/components/Entry.vue",
-    "<template><DashboardHeader /></template>",
+    "<template><DmsDashboardHeader /></template>",
   );
   await viteControl(
     "layers/dms-ui/app/components/Entry.vue",
     async (actual) => {
       assert.ok(isComponent(actual.default), "entry default is a component");
       const app = createSSRApp(actual.default);
-      app.component("DashboardHeader", {
+      app.component("DmsDashboardHeader", {
         template: "<header>CONTROL_OK</header>",
       });
       assert.match(await renderToString(app), /<header>CONTROL_OK<\/header>/);
@@ -138,18 +138,18 @@ try {
   );
   const templateResult = run();
   assert.equal(templateResult.status, 1, templateResult.stderr);
-  assert.match(templateResult.stderr, /DashboardHeader/);
-  console.log("PASS reject UI DashboardHeader template owner");
+  assert.match(templateResult.stderr, /DmsDashboardHeader/);
+  console.log("PASS reject UI DmsDashboardHeader template owner");
   write(
     "layers/dms-ui/app/components/Entry.vue",
-    "<script setup>const DashboardHeader = {};</script><template><DashboardHeader /></template>",
+    "<script setup>const DmsDashboardHeader = {};</script><template><DmsDashboardHeader /></template>",
   );
   assert.equal(run().status, 0, "locally bound template component");
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(
     "layer-components.ts",
-    'const components = import.meta.glob("./layers/*/app/components/**/*.vue");',
+    'const COMPONENT_PREFIX = "Dms"; const components = import.meta.glob("./layers/*/app/components/**/*.vue");',
   );
   write(
     "layers/dms-layout/app/composables/useHigher.ts",
@@ -170,6 +170,36 @@ try {
   assert.equal(autoResult.status, 1, autoResult.stderr);
   assert.match(autoResult.stderr, /useHigher/);
   console.log("PASS reject generated auto-import owner");
+  write(`${app}/entry.ts`, "export const value = { useHigher };");
+  const shorthandResult = run();
+  assert.equal(shorthandResult.status, 1, "auto-import read as a shorthand");
+  assert.match(shorthandResult.stderr, /useHigher/);
+  write(
+    `${app}/entry.ts`,
+    "const useHigher = 1; export const value = { useHigher };",
+  );
+  assert.equal(run().status, 0, "locally bound shorthand");
+  console.log("PASS reject shorthand auto-import owner");
+  rmSync(join(pkg, app, "entry.ts"));
+  for (const template of [
+    "<p>{{ useHigher() }}</p>",
+    '<p :title="useHigher()" />',
+    '<p @click="useHigher() as number" />',
+  ]) {
+    write(`${app}/Entry.vue`, `<template>${template}</template>`);
+    const expressionResult = run();
+    assert.equal(expressionResult.status, 1, `auto-import in ${template}`);
+    assert.match(expressionResult.stderr, /useHigher/);
+  }
+  for (const source of [
+    '<template><p v-for="useHigher in 3">{{ useHigher }}</p></template>',
+    '<template><Row v-slot="{ useHigher }">{{ useHigher }}</Row></template>',
+    "<script setup>const useHigher = 1;</script><template>{{ useHigher }}</template>",
+  ]) {
+    write(`${app}/Entry.vue`, source);
+    assert.equal(run().status, 0, `locally bound in ${source}`);
+  }
+  console.log("PASS reject template expression auto-import owner");
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(

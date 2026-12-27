@@ -230,7 +230,8 @@ function resolveAction(
   const { target } = action;
   if (!target) return null;
   if (target.type === "quickAction") {
-    return resolveQuickActionButton(action, base, target);
+    const quickAction = resolveQuickActionButton(action, base, target);
+    return quickAction && { ...quickAction, disabledReason };
   }
   return {
     id: action.id,

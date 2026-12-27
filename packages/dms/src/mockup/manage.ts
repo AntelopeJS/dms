@@ -27,6 +27,7 @@ import {
   readSpecFile,
   specFileText,
   specTooLarge,
+  startHistory,
   withSpecLock,
 } from "./source";
 
@@ -198,8 +199,9 @@ type DuplicateResult = ManageResult<MockupNamed> | { kind: "no_free_name" };
 /**
  * Copies mockup `name` as `target`, or as the first free `<name>-copy` when
  * `target` is not given. The copy has the files of the original but its
- * comments, its build and its exported PDF, and starts as a draft. It is a
- * folder and a spec of its own even when the original's are links.
+ * comments, its build and its exported PDF, and starts as a draft with no
+ * history. It is a folder and a spec of its own even when the original's are
+ * links.
  */
 export function duplicateMockup(
   mockupsDir: string,
@@ -247,5 +249,6 @@ async function copyMockup(
     }
     throw error;
   }
+  await startHistory(mockupsDir, copy);
   return { kind: "done", name: copy };
 }

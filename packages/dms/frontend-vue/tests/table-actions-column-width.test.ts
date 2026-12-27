@@ -187,3 +187,10 @@ it("keeps the ⋯ button's room for a built-in action an author moved to the men
 
   expect(menuEdit).toBe(55);
 });
+
+it("draws the actions column for copy link alone, and none for the toolbar's add button (fails when add counts as a row action, or copy link does not)", () => {
+  const none = { ...ICONS_ONLY, details: false, edit: false };
+
+  expect(iconsColumnSize({ ...none, copyLink: true })).toBe(55);
+  expect(iconsColumnSize({ ...none, add: true })).toBeUndefined();
+});

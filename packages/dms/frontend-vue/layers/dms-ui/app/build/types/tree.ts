@@ -48,7 +48,7 @@ function buildNavigationItem(
 ): DmsMenuItem {
   const to = buildMenuItemTarget(item);
   return {
-    id: item.id,
+    id: item.fullId,
     fullId: item.fullId,
     label: item.displayName,
     icon: item.icon,

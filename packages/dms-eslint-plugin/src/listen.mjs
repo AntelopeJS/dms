@@ -9,6 +9,7 @@ import {
 import { scaleOfProperty } from "./properties.mjs";
 import { navStyleListener } from "./nav-style-listener.mjs";
 import { createReader } from "./reader.mjs";
+import { styleBlocksOf } from "./style-blocks.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { undoListener } from "./undo-listener.mjs";
 
@@ -20,12 +21,9 @@ import { undoListener } from "./undo-listener.mjs";
  * @typedef {import("./template-types.mjs").TemplateDirective} TemplateDirective
  * @typedef {import("./template-types.mjs").TemplateElement} TemplateElement
  * @typedef {import("./template-types.mjs").TemplateServices} TemplateServices
- * @typedef {import("./template-types.mjs").TemplateBlock} TemplateBlock
  */
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
-const PLAIN_CSS = new Set(["css", "postcss"]);
-const SCSS = "scss";
 
 /**
  * @param {unknown} value
@@ -97,49 +95,6 @@ function isNativeElement(attribute) {
     element.rawName === element.name &&
     !element.name.includes("-")
   );
-}
-
-/**
- * @param {TemplateBlock} block
- * @returns {"css" | "scss" | undefined} The language of `block` when it is a `<style>` written in plain CSS or SCSS, which are the only ones read.
- */
-function styleLanguage(block) {
-  if (block.name !== "style") return undefined;
-  const lang = block.startTag.attributes.find(
-    (attribute) => !attribute.directive && attribute.key.name === "lang",
-  );
-  if (!lang) return "css";
-  if (lang.directive) return undefined;
-  const name = lang.value?.value ?? "css";
-  if (name === SCSS) return SCSS;
-  return PLAIN_CSS.has(name) ? "css" : undefined;
-}
-
-/**
- * Reads each `<style>` block from the file text between its tags, so a
- * `v-bind()`, which the parser splits out of the block's text, and a CRLF
- * line end, which it turns into LF, keep every offset of the file.
- *
- * @param {TemplateServices} services
- * @param {ReturnType<typeof createReader>} reader
- * @param {string} source The text of the file.
- * @returns {() => void} The visitor that reads each `<style>` block of the file.
- */
-function styleBlocks(services, reader, source) {
-  return () => {
-    for (const block of services.getDocumentFragment?.()?.children ?? []) {
-      const language = styleLanguage(block);
-      if (!language) continue;
-      const start = block.startTag.range[1];
-      const end = block.endTag?.range[0] ?? block.range[1];
-      reader.styleText(
-        block,
-        source.slice(start, end),
-        start,
-        language === SCSS,
-      );
-    }
-  };
 }
 
 /**
@@ -220,9 +175,9 @@ export function listen(context, rule) {
   if (rule === "no-raw-control") return controlListener(context, template);
   if (rule === "no-undo-class") return undoListener(context, template);
   if (rule === "no-raw-nav-style") return navStyleListener(context, template);
-  const reader = createReader(context, rule);
   const { sourceCode } = context;
   if (sourceCode instanceof CssSourceCode) {
+    const reader = createReader(context, rule);
     const { ast } = sourceCode;
     return {
       Declaration(/** @type {unknown} */ node) {
@@ -233,7 +188,8 @@ export function listen(context, rule) {
       },
     };
   }
-  const positions = classPositions(context.sourceCode);
+  const positions = classPositions(sourceCode);
+  const reader = createReader(context, rule, positions);
   /** @type {RuleListener} */
   const script = {
     Literal(node) {
@@ -285,7 +241,13 @@ export function listen(context, rule) {
     },
     {
       ...script,
-      Program: styleBlocks(template, reader, context.sourceCode.text),
+      Program() {
+        for (const { block, text, start, scss } of styleBlocksOf(
+          template,
+          sourceCode.text,
+        ))
+          reader.styleText(block, text, start, scss);
+      },
     },
   );
 }

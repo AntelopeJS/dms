@@ -1,9 +1,10 @@
 import { effectScope } from "vue";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { usePeriod } from "../layers/dms-core/app/composables/period/usePeriod";
 import { usePeriodDraft } from "../layers/dms-ui/app/entries/composables/period/usePeriodDraft";
 import { localeWeekStart } from "../layers/dms-core/app/utils/regional";
 import {
+  formatPeriodDays,
   formatPeriodRange,
   periodDuration,
 } from "../layers/dms-ui/app/entries/composables/period/periodDisplay";
@@ -88,6 +89,18 @@ describe("period draft", () => {
 });
 
 describe("period display", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads the 23-hour day of a clock change as a day (fails when it is told in hours)", () => {
+    vi.stubEnv("TZ", "Europe/Paris");
+    const range = {
+      from: new Date(2026, 2, 29),
+      to: new Date(2026, 2, 29, 23, 59, 59, 999),
+    };
+    expect(periodDuration(range)).toEqual({ unit: "days", count: 1 });
+    expect(formatPeriodDays(range, "en-GB")).toBe("29 Mar 2026");
+  });
+
   it("counts whole days, and hours below a day", () => {
     expect(
       periodDuration({

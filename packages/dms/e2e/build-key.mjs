@@ -12,28 +12,29 @@ import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { isRecord } from "./json.mjs";
 
 /**
- * @typedef {{ format: number, node: string, frontend: string, environment: string, env: string[], envFiles: string, sources: string, installed: string, outside: string }} BuildInputs Everything a frontend build reads, with the run's own values left out: the code of the dms-frontend that builds, the variables Vite bakes in, the project's `.env` files, the sources the workspace setup wrote, the versions its install resolved and the installs above the workspace a bare import can resolve from
- * @typedef {Pick<import("./run-state.mjs").RunState, "environment" | "extraEnv" | "webUrl" | "bakedEnv">} KeyedRun The fields of a run its build inputs depend on
+ * @typedef {{ format: number, node: string, frontend: string, environment: string, env: string[], project: string, sources: string, installed: string, outside: string }} BuildInputs Everything a frontend build reads, with the run's own values left out: the code of the dms-frontend that builds, the variables Vite bakes in, the files of the project, which the modules' Vite plugins get the root of, the sources the workspace setup wrote, the versions its install resolved and the installs above the workspace a bare import can resolve from
+ * @typedef {Pick<import("./run-state.mjs").RunState, "dir" | "environment" | "extraEnv" | "webUrl" | "bakedEnv">} KeyedRun The fields of a run its build inputs depend on
  * @typedef {{ project: string, workspace: string, names: string[], installed: string }} PreparedWorkspace A workspace set up for a build: the project it was set up from, its folder, the entries the setup wrote there (see {@link sourceNames}) and the workspace whose install the build uses
- * @typedef {ReadonlyMap<string, (content: Buffer) => Buffer>} Rewrites What a file is keyed as instead of its content, by path
- * @typedef {{ rewrites: Rewrites, skipped: ReadonlySet<string>, links?: string[], installs?: string[] }} Walk How a folder is keyed: what its files are keyed as (see {@link Rewrites}), the entry names left out at every depth, and, for a package above the workspace, where to collect the links it holds and the `node_modules` folders it leaves out
+ * @typedef {(path: string, content: Buffer) => Buffer} Rewrite What the file at a path is keyed as instead of its content
+ * @typedef {{ rewrite?: Rewrite, skipped: ReadonlySet<string>, links?: string[], installs?: string[] }} Walk How a folder is keyed: what its files are keyed as when not their content, the entry names left out at every depth, and, for a package above the workspace, where to collect the links it holds and the `node_modules` folders it leaves out
  * @typedef {{ linked: Map<string, string>, links: string[], installs: string[] }} Outside What keying the installs above a workspace read: the content hash of each linked folder by its real path, the links met inside a linked or copied package, and the `node_modules` folders of linked packages, which the key does not read file by file
  */
 
-const FORMAT = 5;
+const FORMAT = 6;
 const BAKED_VARIABLE = /^(?:VITE_|NODE_ENV$)/u;
 const MODULES_FOLDER = "node_modules";
 const VIRTUAL_STORE = ".pnpm";
 const LOCKFILE = "pnpm-lock.yaml";
 const INSTALL_MARK = ".deps-hash";
-const ENV_FILES = [".env.local", ".env"];
 const FRONTEND_CODE = ["package.json", "dist", "templates"];
-const RUN_VALUE_FILES = [
+const WEB_URL_FILES = [
   "dms-main.css",
   "frontend-modules.generated.ts",
   "generated-frontend-modules.json",
 ];
 const ESCAPE = "%";
+/** A character that continues a file name, so a folder it follows or precedes is another one. */
+const NAME_CHARACTER = String.raw`[\w.\x80-\xff-]`;
 const MODULES_RECORD = join(MODULES_FOLDER, ".modules.yaml");
 const INSTALL_RECORDS = [
   LOCKFILE,
@@ -60,12 +61,11 @@ const FIELD_LINE = /^[A-Za-z][\w-]*:(?: |$)/u;
 export const WORKSPACE_FOLDER = ".dms-frontend";
 
 /** @type {Walk} */
-const SOURCES = { rewrites: new Map(), skipped: new Set([MODULES_FOLDER]) };
+const SOURCES = { skipped: new Set([MODULES_FOLDER]) };
 /** @type {Walk} */
-const COPIED_PACKAGE = { rewrites: new Map(), skipped: new Set() };
+const COPIED_PACKAGE = { skipped: new Set() };
 /** @type {Walk} */
 const LINKED_PACKAGE = {
-  rewrites: new Map(),
   skipped: new Set([MODULES_FOLDER, ".git", ".antelope", WORKSPACE_FOLDER]),
 };
 
@@ -78,40 +78,47 @@ function escaped(text) {
 }
 
 /**
- * Replaces the run's web URL, where a file holds it as a whole
- * double-quoted value, and the workspace folder, where a file holds it or a
- * path under it as one, joined by `/` or by the system's separator, with
- * placeholders. `%` is escaped first, so no text of the file reads as a
- * placeholder.
+ * Leaves the run's own values out of the files a run holds: the run's
+ * folder, as given and resolved, in any file that names it or a path under
+ * it, and its web URL, where one of `urlFiles` holds it as a whole
+ * double-quoted value. Each becomes a placeholder. `%` is escaped first, so
+ * no text of a file reads as one.
  *
- * @param {string} webUrl The run's web URL
- * @param {string[]} folders The workspace folder, as given and resolved
- * @returns {(content: Buffer) => Buffer} The rewrite
+ * @param {KeyedRun} run The run
+ * @param {readonly string[]} urlFiles The files that hold the run's web URL
+ * @returns {Rewrite} What a file is keyed as
  */
-function leavingOutRunValues(webUrl, folders) {
-  /** @type {Array<[string, string]>} */
-  const values = [
-    [JSON.stringify(webUrl), `"${ESCAPE}W"`],
-    ...folders.flatMap((folder) => {
-      const quoted = JSON.stringify(folder);
-      /** @type {Array<[string, string]>} */
-      const forms = [[quoted, `"${ESCAPE}P"`]];
-      for (const separator of new Set(["/", sep])) {
-        const under = JSON.stringify(separator).slice(1, -1);
-        forms.push([`${quoted.slice(0, -1)}${under}`, `"${ESCAPE}P/`]);
-      }
-      return forms;
-    }),
-  ];
-  const pairs = values.map(([from, to]) => [
-    escaped(Buffer.from(from).toString("latin1")),
-    to,
+function leavingOutRunValues(run, urlFiles) {
+  const spellings = [realpathSync(run.dir), run.dir].flatMap((folder) => [
+    folder,
+    JSON.stringify(folder).slice(1, -1),
   ]);
-  return (content) => {
-    let text = escaped(content.toString("latin1"));
-    for (const [from, to] of pairs) text = text.replaceAll(from, to);
+  const folder = new RegExp(
+    `(?<!${NAME_CHARACTER})(?:${spellings.map(literal).join("|")})(?!${NAME_CHARACTER})`,
+    "gu",
+  );
+  const webUrl = escaped(JSON.stringify(run.webUrl));
+  return (path, content) => {
+    let text = escaped(content.toString("latin1")).replace(
+      folder,
+      `${ESCAPE}R`,
+    );
+    if (urlFiles.includes(path)) {
+      text = text.replaceAll(webUrl, `"${ESCAPE}W"`);
+    }
     return Buffer.from(text, "latin1");
   };
+}
+
+/**
+ * @param {string} text
+ * @returns {string} The regular expression source that matches `text`, escaped, in a file read as latin1
+ */
+function literal(text) {
+  return escaped(Buffer.from(text).toString("latin1")).replaceAll(
+    /[$()*+.?[\\\]^{|}/]/gu,
+    String.raw`\$&`,
+  );
 }
 
 /**
@@ -133,7 +140,7 @@ function hashEntry(hash, path, walk) {
     hash.update("end\0");
   } else {
     const read = readFileSync(path);
-    const content = walk.rewrites.get(path)?.(read) ?? read;
+    const content = walk.rewrite?.(path, read) ?? read;
     hash.update(`file ${content.length}\0`).update(content);
   }
 }
@@ -460,13 +467,15 @@ export function bakedVariables(env) {
  * sources the workspace setup wrote (the templates, each module's copied
  * frontend and what the setup generated from the project's configuration),
  * the versions the install resolved (`pnpm-lock.yaml`), the installs above
- * the workspace (see `hashOutsideInstalls`), the project's `.env.local` and
- * `.env`, the code of the dms-frontend that builds, the Node version, the
- * environment, the `--env` pairs and the `VITE_*` and `NODE_ENV` variables
- * the run recorded (`bakedEnv`). The files the setup writes the workspace's
- * folder and the run's web URL into (the module registries and the CSS
- * entry) are keyed with those values replaced, since `ajs dms start` serves
- * the run's own in their place; every other source is keyed as it is.
+ * the workspace (see `hashOutsideInstalls`), the project's own files, `.env`
+ * and `design/` included, the code of the dms-frontend that builds, the Node
+ * version, the environment, the `--env` pairs and the `VITE_*` and
+ * `NODE_ENV` variables the run recorded (`bakedEnv`). The run's folder is
+ * replaced in every file of them that names it, since each run draws its own
+ * and no source of a checkout can hold it. The run's web URL is replaced only
+ * in the files the setup writes it into (the module registries and the CSS
+ * entry), since `ajs dms start` serves the run's own in its place; a source
+ * that holds the same URL is keyed as it is.
  *
  * @param {KeyedRun} run The run
  * @param {string} frontendPackage The `@antelopejs/dms-frontend` folder that builds
@@ -477,10 +486,10 @@ export function bakedVariables(env) {
  */
 export function buildInputs(run, frontendPackage, prepared, top) {
   const { project, workspace, names, installed } = prepared;
-  const rewrite = leavingOutRunValues(run.webUrl, [
-    realpathSync(workspace),
-    workspace,
-  ]);
+  const rewrite = leavingOutRunValues(
+    run,
+    WEB_URL_FILES.map((name) => join(workspace, name)),
+  );
   return {
     format: FORMAT,
     node: process.version,
@@ -495,18 +504,16 @@ export function buildInputs(run, frontendPackage, prepared, top) {
     ]
       .map(([name, value]) => `${name}=${value}`)
       .sort(),
-    envFiles: hashFolder(project, ENV_FILES),
+    project: hashFolder(project, readdirSync(project), {
+      ...LINKED_PACKAGE,
+      rewrite,
+    }),
     sources: hashFolder(
       workspace,
       names.filter((name) => name !== LOCKFILE && name !== INSTALL_MARK),
-      {
-        ...SOURCES,
-        rewrites: new Map(
-          RUN_VALUE_FILES.map((name) => [join(workspace, name), rewrite]),
-        ),
-      },
+      { ...SOURCES, rewrite },
     ),
-    installed: hashFolder(installed, [LOCKFILE]),
+    installed: hashFolder(installed, [LOCKFILE], { ...SOURCES, rewrite }),
     outside: hashOutsideInstalls(workspace, top),
   };
 }

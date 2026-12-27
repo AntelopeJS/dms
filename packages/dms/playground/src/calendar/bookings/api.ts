@@ -51,8 +51,8 @@ const store = new CalendarStore(seedRoomBookings, {
 /**
  * The routes of the "Room bookings" demo: bookings of four rooms, the guests
  * a booking is made for, the proposal of the first free hour, and the
- * check-in. The save refuses a booking without a room, in a taken room or for
- * a guest on hold, each under the field it is about.
+ * check-in. The save refuses a booking without a room, in a closed or a taken
+ * room or for a guest on hold, each under the field it is about.
  */
 export class CalendarBookingsController extends Controller(
   CALENDAR_BOOKINGS_API,

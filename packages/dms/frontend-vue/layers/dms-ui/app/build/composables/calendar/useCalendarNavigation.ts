@@ -119,7 +119,7 @@ export function useCalendarNavigation(setup: CalendarNavigationSetup) {
     range,
     today,
     /** The day the calendar opens on without a URL: the URL leaves it out. */
-    defaultDay: () => today.value,
+    defaultDay: () => settle(today.value),
     defaultViewId: () => [raw.defaultView].find(isOffered) ?? firstViewId(),
     go: (step: 1 | -1) => moveTo(stepAnchor(view.value, anchor.value, step)),
     goToday: () => moveTo(today.value),

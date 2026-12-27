@@ -44,3 +44,43 @@ await test("the Matrix stock lists its rows with the state of their cells, and a
     4,
   );
 });
+
+await test("the production chart ends on the day before it is read (fails when its days are set once, at start-up)", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 10, 12) });
+  const { series } = answerDocsFixture({
+    method: "GET",
+    path: "production",
+    query: new URLSearchParams(),
+  }).body;
+  assert.equal(series[0].data.at(-1).x, "2030-01-09T08:00:00.000Z");
+});
+
+/**
+ * @param {string} filter
+ * @returns {unknown}
+ */
+const eventCount = (filter) =>
+  answerDocsFixture({
+    method: "GET",
+    path: "events",
+    query: new URLSearchParams(filter),
+  }).body.total;
+
+await test("a filter names a whole value, or the whole day of a timestamp (fails when `is` matches any prefix)", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 10, 12) });
+  assert.equal(eventCount("filter_site=is:CH-010"), 0);
+  assert.equal(eventCount("filter_site=is_not:CH-010"), 120);
+  assert.equal(eventCount("filter_site=is:CH-0101,CH-0108"), 8);
+  assert.equal(eventCount("filter_at=is:2030-01-10"), 29);
+});
+
+await test("a read no fixture serves answers 404 (fails when it answers a count of its own, as a write does)", () => {
+  assert.equal(
+    answerDocsFixture({
+      method: "GET",
+      path: "projects/count/batch",
+      query: new URLSearchParams({ query: "on-hold?filter_status=is:on_hold" }),
+    }).status,
+    404,
+  );
+});

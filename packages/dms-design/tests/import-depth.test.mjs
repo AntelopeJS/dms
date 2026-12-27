@@ -20,7 +20,7 @@ const nested = (levels) => {
 
 /** @param {number} levels */
 const nestedCss = (levels) =>
-  `${"@media (min-width: 1px) {".repeat(levels)}:root { --color-a: #fff; }${"}".repeat(levels)}`;
+  `${"@layer a {".repeat(levels)}:root { --color-a: #fff; }${"}".repeat(levels)}`;
 
 const IMPORTS = {
   "Tokens Studio": (/** @type {string} */ text) => importTokensStudio(text),
@@ -300,11 +300,15 @@ await test("a source longer than 16,000,000 characters is refused with a DesignE
 
 const IMPORT_MS = 3000;
 
-/** @param {string} css */
+/**
+ * @param {string} css
+ * @returns {number} The CPU milliseconds the import spends: a loaded host stretches wall time, not CPU time
+ */
 const importMs = (css) => {
-  const started = performance.now();
+  const started = process.cpuUsage();
   importTailwind(css);
-  return performance.now() - started;
+  const { user, system } = process.cpuUsage(started);
+  return (user + system) / 1000;
 };
 
 await test("arithmetic of 100,000 terms before 100,000 spaces imports in under 3 seconds; a reader that looks at the spaces again after each term takes about 20 and fails it", () => {

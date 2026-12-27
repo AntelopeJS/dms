@@ -146,6 +146,23 @@ describe("tab block on a bar that overflows", () => {
     expect(selectedOf(strip)).toBe("Two");
   });
 
+  it("does not follow a pointer that let go outside the bar (fails when a move with no button held drags)", async () => {
+    const strip = await mountTabBlock();
+    const pointer = (type: string, clientX: number, buttons: number) =>
+      new PointerEvent(type, {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: "mouse",
+        buttons,
+        clientX,
+      });
+    tabAt(strip, 1).dispatchEvent(pointer("pointerdown", 150, 1));
+    document.body.dispatchEvent(pointer("pointerup", 150, 0));
+    strip.dispatchEvent(pointer("pointermove", 50, 0));
+    expect(strip.scrollLeft).toBe(0);
+    expect(strip.style.cursor).toBe("");
+  });
+
   it("leaves a touch press to the browser's own scroll", async () => {
     const strip = await mountTabBlock();
     pressAndRelease(tabAt(strip, 2), strip, 250, [100], "touch");

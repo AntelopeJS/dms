@@ -13,7 +13,7 @@ export class PageChartCircular extends PageController("chart-circular", {
   category: pageCategory,
   order: 20,
   description:
-    "The circular charts: a donut with a central label, a pie and a radial bar showing its total. Hover a slice for its value.",
+    "The circular charts: a donut with a central label, a pie and a radial bar showing the average of its rings. Hover a slice for its value.",
 }) {
   static donut = ChartDonut({
     title: "Donut chart",

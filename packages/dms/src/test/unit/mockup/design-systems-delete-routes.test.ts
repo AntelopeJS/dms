@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -120,6 +121,23 @@ describe("[unit] the mockups a design system is used by", function () {
       mockups: ["cafe", "shop"],
       versions: 2,
     });
+  });
+
+  it("lists a mockup whose folder is a link, so its system is not deleted under it (fails when a linked folder is skipped)", async () => {
+    await makeSystem(owner(), "kiosk");
+    createMockup("shop", "kiosk");
+    fs.renameSync(rootPath("mockups", "shop"), rootPath("shared-shop"));
+    fs.symlinkSync(rootPath("shared-shop"), rootPath("mockups", "shop"), "dir");
+
+    const listed = await owner().get(`${SYSTEMS}/kiosk/uses`);
+    const answer = await owner().delete(`${SYSTEMS}/kiosk`);
+
+    expect(uses.parse(listed.data).mockups).to.deep.equal(["shop"]);
+    expect(refused.parse(answer.data).error).to.deep.equal({
+      code: "referential_integrity",
+      blockedBy: ["shop"],
+    });
+    expect(folderExists(systemFolder("kiosk"))).to.equal(true);
   });
 
   it("lists no mockup for a system none names, and skips a spec that is unreadable or invalid", async () => {

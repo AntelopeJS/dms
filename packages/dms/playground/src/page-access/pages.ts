@@ -85,7 +85,9 @@ export class CustomPermissionPage extends PageController(
       title: "Read the audit trail",
       description: "Granted on its own in Settings › Roles",
       icon: "i-ph-scroll",
-      dependencies: [`${pageAccessCategory.fullId}.access-auth-only`],
+      dependencies: [
+        `${pageAccessCategory.fullId}.access-no-component-permissions`,
+      ],
     },
     description:
       "Demonstrates: MenuOptions.permission (title, description, icon, dependencies), a static badge and a menu query. Find it in Settings › Roles.",

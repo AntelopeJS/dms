@@ -87,21 +87,23 @@ function useTimelineAxis(ctx: CalendarContext) {
   const scale = computed<CalendarTimelineScale>(
     () => ctx.view.value.scale ?? "hour",
   );
-  const columns = computed(() =>
-    buildTimelineAxis({
+  const columns = computed(() => {
+    const dayStartMinutes = parseTimeOfDay(ctx.view.value.dayStart, 0);
+    const end = parseTimeOfDay(ctx.view.value.dayEnd, MINUTES_PER_DAY);
+    return buildTimelineAxis({
       days: ctx.range.value.days,
       scale: scale.value,
       slots: slots.value,
-      dayStartMinutes: parseTimeOfDay(ctx.view.value.dayStart, 0),
-      dayEndMinutes: parseTimeOfDay(ctx.view.value.dayEnd, MINUTES_PER_DAY),
+      dayStartMinutes,
+      dayEndMinutes: end > dayStartMinutes ? end : MINUTES_PER_DAY,
       timeZone: options.value.timeZone,
       labels: {
         hour: (epoch) => ctx.format.time(epoch),
         slot: (slot) => ctx.text(slot.label),
         day: (day) => ctx.format.day(day.key, "short"),
       },
-    }),
-  );
+    });
+  });
   return { scale, columns };
 }
 

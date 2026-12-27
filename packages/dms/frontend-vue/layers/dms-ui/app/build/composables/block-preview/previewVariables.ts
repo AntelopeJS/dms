@@ -80,26 +80,30 @@ const FACES_ATTRIBUTE = "data-dms-system-faces";
 /**
  * Loads the `@font-face` rules of a design system into `document`, in place
  * of the last ones, or removes them with no URL: the fonts the system names
- * and the ★ system does not then draw.
+ * and the ★ system does not then draw. The last ones stay until the new ones
+ * are loaded.
  */
 export function applySystemFaces(
   href: string | undefined,
   target: Document = document,
 ): void {
-  const current = target.head.querySelector<HTMLLinkElement>(
-    `link[${FACES_ATTRIBUTE}]`,
-  );
+  const standing = [
+    ...target.head.querySelectorAll<HTMLLinkElement>(
+      `link[${FACES_ATTRIBUTE}]`,
+    ),
+  ];
+  const removeStanding = () => standing.forEach((link) => link.remove());
   if (href === undefined) {
-    current?.remove();
+    removeStanding();
     return;
   }
-  if (current?.getAttribute("href") === href) return;
+  if (standing.at(-1)?.getAttribute("href") === href) return;
   const link = target.createElement("link");
   link.rel = "stylesheet";
   link.href = href;
   link.setAttribute(FACES_ATTRIBUTE, "");
   target.head.append(link);
-  link.addEventListener("load", () => current?.remove(), { once: true });
+  link.addEventListener("load", removeStanding, { once: true });
 }
 
 const SIDEBAR_LOGO_SLOTS = ["default", "collapsed"] as const;

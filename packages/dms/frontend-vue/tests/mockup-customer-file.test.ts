@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ImportAnswer } from "../layers/dms-ui/app/entries/customer-file/customerImport";
 import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { crmPages, CRM_CATEGORIES } from "./helpers/crm-mockup";
 import {
@@ -406,5 +407,37 @@ describe("The import of a customer's comments, when it does not go straight", ()
       color: "error",
       fallbackKey: "dms.mockup.customer_import.failed",
     });
+  });
+});
+
+describe("A mail pasted while an import is still going on", () => {
+  it("keeps no report of the mail before it (fails when the late report of the first mail takes the place of the second)", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    const mailOf = (id: string) =>
+      forgedCode(["demo", [[id, "leads", 1, 1, "One"]]]);
+    await studio.paste(mailOf("comment-1"));
+    let answer = (_report: ImportAnswer) => {};
+    studio.runtime.authFetch.mockReturnValueOnce(
+      new Promise<ImportAnswer>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await studio.runImport();
+    const second = mailOf("comment-2");
+    await studio.paste(second);
+
+    answer({ added: ["comment-1"], updated: [], unchanged: [], missing: [] });
+    await vi.waitFor(() =>
+      expect(
+        studio
+          .find("[data-dms-mockup-customer-import-run]")
+          ?.getAttribute("loading"),
+      ).not.toBe("true"),
+    );
+
+    expect(studio.find("[data-dms-mockup-customer-import-report]")).toBeNull();
+    expect(
+      studio.find("[data-dms-mockup-customer-import-text]"),
+    ).toHaveProperty("value", second);
   });
 });

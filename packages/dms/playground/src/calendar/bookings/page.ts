@@ -59,7 +59,7 @@ export class PageCalendarBookings extends PageController(
     },
     {
       label: "Pick a guest",
-      text: 'editing.fields: a relation field searches the guests route as you type. Grace Hopper is on hold: the route refuses her under the field. Leaving the room empty is refused under "Room".',
+      text: 'editing.fields: a relation field searches the guests route as you type. Grace Hopper is on hold: the route refuses her under the field. Leaving the room empty, or picking Dune, which is closed, is refused under "Room".',
     },
     {
       label: "Check a guest in",

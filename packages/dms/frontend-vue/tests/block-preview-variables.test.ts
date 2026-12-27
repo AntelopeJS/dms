@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applySystemLogo } from "../layers/dms-ui/app/entries/composables/block-preview/previewVariables";
+import {
+  applySystemFaces,
+  applySystemLogo,
+} from "../layers/dms-ui/app/entries/composables/block-preview/previewVariables";
 import {
   MAX_PREVIEW_VARIABLE_LENGTH,
   MAX_PREVIEW_VARIABLES,
@@ -408,4 +411,34 @@ describe("a design system's logos in a preview", () => {
 
     expect(logo.default).toEqual(replaced);
   });
+});
+
+describe("the fonts of a design system picked while another's load", () => {
+  const facesOf = (system: string) =>
+    `/@dms-design/systems/${system}/faces.css?v=1`;
+  const links = () => [
+    ...document.head.querySelectorAll("link[data-dms-system-faces]"),
+  ];
+  const loadAll = () =>
+    links().forEach((link) => link.dispatchEvent(new Event("load")));
+
+  afterEach(() => links().forEach((link) => link.remove()));
+
+  it.each([
+    ["the first system picked back", ["a"], [facesOf("a")]],
+    ["the platform's system", [undefined], []],
+    ["a third system", ["c"], [facesOf("c")]],
+  ])(
+    "leaves the faces of %s alone (fails when a stylesheet still loading stays, or removes the one picked after it)",
+    (_name, [last], expected) => {
+      applySystemFaces(facesOf("a"));
+      loadAll();
+      applySystemFaces(facesOf("b"));
+      applySystemFaces(last === undefined ? undefined : facesOf(last));
+      loadAll();
+      expect(links().map((link) => link.getAttribute("href"))).toEqual(
+        expected,
+      );
+    },
+  );
 });

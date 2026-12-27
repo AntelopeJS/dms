@@ -113,12 +113,17 @@ export function useGroupedRows(options: GroupedRowsOptions) {
     }),
   );
 
+  let countReads = 0;
   const refreshCounts = async () => {
     const queries = countQueries.value;
     if (import.meta.env.SSR || queries.length === 0) return;
+    countReads += 1;
+    const read = countReads;
     try {
-      counts.value = await options.countBatch(queries);
+      const answer = await options.countBatch(queries);
+      if (read === countReads) counts.value = answer;
     } catch (error: unknown) {
+      if (read !== countReads) return;
       errorPresenter.presentError(error, {
         fallbackKey: "dms.table.load_error_title",
       });

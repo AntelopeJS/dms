@@ -27,6 +27,7 @@ import {
   isZeroLength,
   measure,
   namedColourIn,
+  splitTopLevel,
 } from "./values.mjs";
 import {
   borderWidthClassDebt,
@@ -255,12 +256,18 @@ export function haloStepOf(width) {
  * @returns {Debt | undefined} The shadow debt of `value`.
  */
 function shadowDebt(subject, root, value) {
-  if (isTokenReference(value) || NO_SHADOW.test(value)) return undefined;
+  const layers = splitTopLevel(value, ",");
+  if (
+    isTokenReference(value) ||
+    layers.every(({ text }) => NO_SHADOW.test(text.trim()))
+  )
+    return undefined;
   if (subject.email) {
     const message = emailShadowMessage(subject.quoted, root, value);
     return message ? debt("no-raw-shadow", message) : undefined;
   }
-  const halo = root === "shadow" ? HALO.exec(value) : null;
+  const halo =
+    root === "shadow" && layers.length === 1 ? HALO.exec(value) : null;
   if (!halo)
     return debt(
       "no-raw-shadow",

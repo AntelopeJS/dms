@@ -2,7 +2,7 @@ import { basename } from "node:path";
 
 /**
  * @typedef {import("./template-types.mjs").Spanned} Spanned
- * @typedef {{ name: string, rawName: string }} Element
+ * @typedef {{ name: string, rawName: string, startTag: Pick<import("./template-types.mjs").TemplateElement["startTag"], "attributes"> }} Element
  */
 
 const AVATAR = /avatar/i;
@@ -47,14 +47,20 @@ export function propertyName({ key }) {
  * @returns {value is Element} Whether `value` is a template element.
  */
 function isElement(value) {
-  return isRecord(value) && isString(value.name) && isString(value.rawName);
+  return (
+    isRecord(value) &&
+    isString(value.name) &&
+    isString(value.rawName) &&
+    isRecord(value.startTag) &&
+    Array.isArray(value.startTag.attributes)
+  );
 }
 
 /**
- * @param {Spanned} node
+ * @param {unknown} node
  * @returns {Element | undefined} The template element whose start tag holds `node`, when `node` sits in one of its attributes.
  */
-function elementOfAttribute(node) {
+export function elementOfAttribute(node) {
   for (const step of ancestry(node))
     if (step.type === "VStartTag")
       return isElement(step.parent) ? step.parent : undefined;

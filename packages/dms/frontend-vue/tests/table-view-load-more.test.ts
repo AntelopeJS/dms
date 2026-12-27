@@ -14,36 +14,48 @@ import {
 } from "./helpers/table-view-runtime";
 import { defined } from "./helpers/defined";
 import { EDIT_FIELDS, editForm } from "./helpers/inline-edit-table";
+import { scrollAllIntoView, stubObservers } from "./helpers/fake-observers";
 
 const PAGE_SIZE = 2;
 
-const orders = Array.from({ length: 20 }, (_, index) => ({
+const listedOrders = Array.from({ length: 20 }, (_, index) => ({
   _id: `r${index + 1}`,
   name: `Order ${index + 1}`,
   secret: "kept",
 }));
+let orders = listedOrders;
+let routeCap = Infinity;
+let onListed: (() => void) | undefined;
 let names = new Map<string, string>();
 let held: Array<() => void> | undefined;
 let updatedRows: string[] = [];
 let mounted: App | undefined;
 
 beforeEach(async () => {
+  orders = listedOrders;
+  routeCap = Infinity;
+  onListed = undefined;
   names = new Map();
   held = undefined;
   updatedRows = [];
   localStorage.clear();
   await tableViewRuntime(
-    (_url: string, options?: { query?: { limit?: number } }) => {
-      const limit = options?.query?.limit ?? PAGE_SIZE;
+    (
+      _url: string,
+      options?: { query?: { offset?: number; limit?: number } },
+    ) => {
+      const offset = options?.query?.offset ?? 0;
+      const limit = Math.min(options?.query?.limit ?? PAGE_SIZE, routeCap);
       const answer = {
-        results: orders.slice(0, limit).map((order) => ({
+        results: orders.slice(offset, offset + limit).map((order) => ({
           ...order,
           name: names.get(order._id) ?? order.name,
         })),
         total: orders.length,
-        offset: 0,
+        offset,
         limit,
       };
+      onListed?.();
       const waiting = held;
       if (!waiting) return Promise.resolve(answer);
       return new Promise((resolve) => waiting.push(() => resolve(answer)));
@@ -155,5 +167,44 @@ describe("Load more", () => {
     );
     expect(updatedRows).toContain("r2");
     expect(updatedRows).not.toContain("r1");
+  });
+});
+
+describe("a list route that caps its page", () => {
+  const CAP = 3;
+  const idsUpTo = (count: number) =>
+    Array.from({ length: count }, (_, index) => `r${index + 1}`);
+
+  it("loads the rows past the cap (fails when the list stops at the first answer)", async () => {
+    routeCap = CAP;
+    const host = await mountList();
+    for (const pages of [2, 3, 4]) {
+      loadMore(host);
+      await settleTable();
+      expect(rowsOf(host)).toEqual(idsUpTo(pages * PAGE_SIZE));
+    }
+  });
+
+  it("loads them as the footer scrolls into view", async () => {
+    stubObservers();
+    routeCap = CAP;
+    const host = await mountList({ pagination: "infinite" });
+    for (const pages of [2, 3, 4]) {
+      scrollAllIntoView();
+      await settleTable();
+      expect(rowsOf(host)).toEqual(idsUpTo(pages * PAGE_SIZE));
+    }
+  });
+
+  it("lists a row once when a new one pushes it into the next read (fails when it is drawn twice)", async () => {
+    routeCap = CAP;
+    const host = await mountList();
+    onListed = () => {
+      onListed = undefined;
+      orders = [{ _id: "new", name: "New order", secret: "kept" }, ...orders];
+    };
+    loadMore(host);
+    await settleTable();
+    expect(rowsOf(host)).toEqual(["r1", "r2", "r3"]);
   });
 });

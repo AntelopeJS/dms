@@ -18,8 +18,11 @@ export function useInfiniteScroll(
         const entry = entries[0];
         if (entry?.isIntersecting && hasMore.value && !isLoadingMore.value) {
           isLoadingMore.value = true;
-          await loadMore();
-          isLoadingMore.value = false;
+          try {
+            await loadMore();
+          } finally {
+            isLoadingMore.value = false;
+          }
         }
       },
       { threshold: INTERSECTION_THRESHOLD },

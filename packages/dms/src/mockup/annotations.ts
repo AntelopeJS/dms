@@ -103,7 +103,8 @@ export type AnnotationPatch = z.infer<typeof annotationPatchSchema>;
  * note written before versions is served as pinned on the newest one.
  * `resolvedVersion` is the version it was resolved on.
  */
-export type MockupAnnotation = StoredAnnotation & Partial<NoteSite>;
+export type MockupAnnotation = Omit<StoredAnnotation, "importedText"> &
+  Partial<NoteSite>;
 
 /** Why a note could not be pinned where it was asked: nothing is there, its block cannot be told apart from another, or the spec does not parse. */
 export type PlacementRefusal =
@@ -183,8 +184,9 @@ function located(
   tree: BlockTree | undefined,
   newest: number | undefined,
 ): MockupAnnotation {
+  const { importedText: _imported, ...served } = note;
   const version = pinnedOn(note, newest);
-  const pinned = version === undefined ? note : { ...note, version };
+  const pinned = version === undefined ? served : { ...served, version };
   const site = tree ? locateAnchor(tree, note.anchor) : undefined;
   return site ? { ...pinned, ...site } : pinned;
 }
@@ -436,11 +438,8 @@ async function update(
   const index = file.annotations.findIndex((note) => note.id === id);
   if (index < 0) return { kind: "no_annotation" };
   const { place, ...change } = patch;
-  let updated = withStatusAndText(
-    file.annotations[index],
-    change,
-    await newestVersion(held.mockupsDir, held.name),
-  );
+  const newest = await newestVersion(held.mockupsDir, held.name);
+  let updated = withStatusAndText(file.annotations[index], change, newest);
   if (place) {
     const anchored = await anchorPlace(held, place);
     if (anchored.kind !== "anchored") return anchored;
@@ -449,6 +448,7 @@ async function update(
       ...pinned,
       anchor: anchored.anchor,
       offset: place.offset,
+      ...(newest !== undefined && { version: newest }),
       ...(place.state !== undefined && { state: place.state }),
     };
   }
@@ -463,7 +463,7 @@ async function update(
 
 /**
  * Changes an annotation's text or status, or pins it at another place, which
- * anchors it as {@link createAnnotation} does. `resolvedAt` and
+ * anchors it, on the newest version, as {@link createAnnotation} does. `resolvedAt` and
  * `resolvedVersion` are set while it is resolved. Answers why when it cannot: the mockup or the annotation does
  * not exist, or the place is refused, which changes nothing.
  */

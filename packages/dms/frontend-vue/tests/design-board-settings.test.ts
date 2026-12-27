@@ -305,3 +305,27 @@ describe("a click on the design system's board", () => {
     expect(mounted.find(OUTLINE)).toBeNull();
   });
 });
+
+describe("the keyboard on the board over a selected card", () => {
+  it("leaves the Health mark its own Enter while a card is selected (fails when Enter opens Focus on that card in place of pressing the mark)", async () => {
+    const mounted = await mountDesign(WHITE_ON_PRIMARY);
+    required(
+      mounted,
+      '[data-dms-component-card="block:SearchToolbar"]',
+    ).click();
+    await settle();
+
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    required(mounted, `${BOARD} [data-dms-design-health-mark]`).dispatchEvent(
+      enter,
+    );
+    await settle();
+
+    expect(enter.defaultPrevented).toBe(false);
+    expect(mounted.find("[data-dms-focus-view]")).toBeNull();
+  });
+});

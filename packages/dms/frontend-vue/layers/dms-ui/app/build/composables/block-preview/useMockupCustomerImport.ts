@@ -73,6 +73,7 @@ export function useMockupCustomerImport(
 
   async function run(): Promise<void> {
     const sent = comments.value;
+    const pasted = text.value;
     if (!sent.length || isImporting.value) return;
     isImporting.value = true;
     try {
@@ -87,6 +88,7 @@ export function useMockupCustomerImport(
           },
         },
       );
+      if (text.value !== pasted) return;
       const missing = new Set(answer.missing);
       report.value = {
         added: answer.added.length,

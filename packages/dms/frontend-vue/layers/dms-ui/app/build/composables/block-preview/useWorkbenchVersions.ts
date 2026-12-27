@@ -75,7 +75,7 @@ export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
     design.reloadRestored().catch(() => undefined);
   });
   watch(options.mode, (now) => {
-    if (now !== "design") designVersions.close();
+    if (now !== "design" && designVersions.isOpen.value) designVersions.close();
   });
   const floating: FloatingPanel[] = [
     { isOpen: history.isOpen, close: history.close, mode: "pages" },

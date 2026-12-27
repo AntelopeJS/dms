@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, h } from "vue";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, CRITIQUE, SPRINT } from "./fixtures/calendarData";
+import { CATEGORIES, CRITIQUE, SPRINT, STANDUP } from "./fixtures/calendarData";
 import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
 import {
   all,
@@ -22,6 +22,7 @@ import {
   submitForm,
   type MountedCalendar,
 } from "./fixtures/calendarHarness";
+import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
 import { hasUnsavedChanges } from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
 
 useCalendarHarness();
@@ -286,6 +287,63 @@ describe("what a staged calendar relies on of the save core", () => {
     expect(
       one(mounted.el, "[data-calendar-occurrence=e1]").dataset.state,
     ).toBeUndefined();
+  });
+});
+
+describe("the details of an event a staged calendar keeps", () => {
+  async function expectOpenAfterRefresh(
+    { el, settle: settled }: MountedCalendar,
+    seen: CalendarRoute,
+    title: string,
+  ): Promise<void> {
+    const [chip] = chipsOf(el, title);
+    if (!chip) throw new Error(`No event is titled ${title}.`);
+    await clickAt(chip, { x: 0, y: 0 });
+    expect(all(el, "[data-calendar-details]")).toHaveLength(1);
+    const reads = seen.reads.length;
+    await refreshPageBlocks();
+    await settled();
+    expect(seen.reads.length).toBeGreaterThan(reads);
+    expect(chipsOf(el, title)).toHaveLength(1);
+    expect(all(el, "[data-calendar-details]")).toHaveLength(1);
+  }
+
+  it("stay open over a refresh for an event not saved yet (fails when only the events the route answered count as there)", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountCalendar(seen, STAGED);
+    stubGridGeometry(mounted.el);
+    await clickAt(
+      one(mounted.el, "[data-calendar-grid-body]"),
+      weekPoint(1, 15 * 60),
+    );
+    await typeInto(one(mounted.el, "[data-form-field=title] input"), "Kickoff");
+    await submitForm(mounted.el);
+    await expectOpenAfterRefresh(mounted, seen, "Kickoff");
+  });
+
+  it("stay open over a refresh for a moved day of a series (fails when only the events the route answered count as there)", async () => {
+    const seen = route(STANDUP);
+    const mounted = await mountCalendar(seen, {
+      ...STAGED,
+      recurrence: { edit: "occurrence" },
+    });
+    stubGridGeometry(mounted.el);
+    await dragThrough(
+      one(mounted.el, "[data-calendar-occurrence^=standup]"),
+      weekPoint(0, 9 * 60 + 5),
+      weekPoint(1, 11 * 60 + 5),
+    );
+    await expectOpenAfterRefresh(mounted, seen, "Standup");
+  });
+
+  it("close once a refresh no longer holds a stored event (fails when the details of a gone event stay open)", async () => {
+    const seen = route(SPRINT);
+    const { el, settle: settled } = await mountCalendar(seen, STAGED);
+    await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });
+    seen.data = { events: [], categories: CATEGORIES };
+    await refreshPageBlocks();
+    await settled();
+    expect(all(el, "[data-calendar-details]")).toHaveLength(0);
   });
 });
 

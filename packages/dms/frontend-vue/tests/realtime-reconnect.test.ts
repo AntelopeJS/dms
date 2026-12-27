@@ -72,6 +72,7 @@ afterEach(async () => {
 describe("useUserRealtime reconnection", () => {
   registerRealtimeSessionSwitchTests();
   registerRealtimeStreamRecoveryTests();
+  registerRealtimeRequestRecoveryTests();
   registerRealtimeAuthRefreshTests();
 });
 
@@ -315,6 +316,68 @@ function registerRealtimeStreamRecoveryTests() {
 
     expect(api.sessionId.value).toBe("session-1");
     expect(received).toEqual([snapshot]);
+  });
+}
+
+function registerRealtimeRequestRecoveryTests() {
+  it("gets a session on a new connection that refuses its first request while a retry of the old one waits", async () => {
+    server.sessionStatus = 500;
+    const api = await loadApi();
+    await settle();
+    await vi.advanceTimersByTimeAsync(INITIAL_DELAY_MS);
+    server.lastConnection().end();
+    await vi.advanceTimersByTimeAsync(INITIAL_DELAY_MS);
+    await settle();
+    expect(server.connections).toHaveLength(2);
+
+    server.sessionStatus = undefined;
+    await vi.advanceTimersByTimeAsync(LONG_WAIT_MS);
+    await settle();
+    expect(api.sessionId.value).toBe("session-1");
+  });
+
+  it("tells a new reader of a topic who took and left its rows since the snapshot", async () => {
+    const topic = "tableview:presence:/api/orders";
+    const editor = (id: string) => ({
+      rowId: `order-${id}`,
+      actor: { id },
+      sessionId: `tab-${id}`,
+      since: 1,
+    });
+    const api = await loadApi();
+    await settle();
+    server.send("session-1", "snapshot", {
+      topic,
+      entries: [{ ...editor("ada"), topic, instanceId: "instance" }],
+    });
+    for (const [type, payload] of [
+      ["released", editor("ada")],
+      ["acquired", editor("bob")],
+    ] as const) {
+      server.send("session-1", topic, { topic, type, payload, ts: 1 });
+    }
+    await settle();
+
+    const read = vi.fn();
+    api.subscribe(topic, read);
+    await settle();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith({
+      topic,
+      entries: [expect.objectContaining({ rowId: "order-bob" })],
+    });
+  });
+
+  it("subscribes the page again after the backend failed to", async () => {
+    const api = await loadApi();
+    await settle();
+    server.pageStatus = 500;
+    await api.setPage(PAGE_ID).catch(() => undefined);
+    expect(api.pageTopics.value).toEqual([]);
+
+    server.pageStatus = undefined;
+    await api.setPage(PAGE_ID);
+    expect(api.pageTopics.value).toEqual([`table:${PAGE_ID}`]);
   });
 }
 

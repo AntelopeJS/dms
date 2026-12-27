@@ -7,6 +7,7 @@ import {
   h,
   nextTick,
   ref,
+  shallowRef,
   type App,
   type Component,
   type VNode,
@@ -181,12 +182,14 @@ describe("To create", () => {
   });
 });
 
+type DrawnPages = Parameters<typeof useMockupGoTo>[0]["pages"]["value"];
+
 describe("Go to", () => {
   it("opens the page, then selects the block once that page is shown (fails when the selection is set before the page switch drops it)", async () => {
     const pageIndex = ref(0);
     const selection = ref<string>();
     const mode = ref<MockupMode>("design");
-    const spec = ref<MockupSpecDocument>({ version: 1, pages: [] });
+    const spec = shallowRef<MockupSpecDocument>({ version: 1, pages: [] });
     const openPage = vi.fn();
     let goTo: ((place: MockupPlace) => void) | undefined;
     await mount(() => {
@@ -195,6 +198,7 @@ describe("Go to", () => {
         openPage,
         pageIndex: computed(() => pageIndex.value),
         spec,
+        pages: shallowRef<DrawnPages>([]),
         selection,
       });
       return h("div");
@@ -208,6 +212,49 @@ describe("Go to", () => {
     pageIndex.value = 1;
     await nextTick();
     expect(selection.value).toBe("/pages/1/tree/0");
+  });
+
+  it("opens the page a merged page is drawn on, and selects the block there (fails when it asks for the page's own id, which no drawn page has)", async () => {
+    const pageId = ref("home");
+    const selection = ref<string>();
+    const spec = shallowRef<MockupSpecDocument>({
+      version: 1,
+      pages: [
+        { id: "home", title: "Home", tree: [] },
+        { id: "lead", title: "Lead", tree: [] },
+        { id: "second", title: "Second", tree: [] },
+      ],
+    });
+    let goTo: ((place: MockupPlace) => void) | undefined;
+    await mount(() => {
+      goTo ??= useMockupGoTo({
+        mode: ref<MockupMode>("design"),
+        openPage: (id) => (pageId.value = id),
+        pageIndex: computed(() =>
+          spec.value.pages.findIndex(({ id }) => id === pageId.value),
+        ),
+        spec,
+        pages: shallowRef<DrawnPages>([
+          { id: "home", paths: {} },
+          {
+            id: "lead",
+            paths: {
+              "block-0": "/pages/1/tree/0",
+              "block-2": "/pages/2/tree/0",
+            },
+          },
+        ]),
+        selection,
+      });
+      return h("div");
+    });
+
+    goTo?.({ page: "second", pointer: "/pages/2/tree/0" });
+    await nextTick();
+    expect({ page: pageId.value, selection: selection.value }).toEqual({
+      page: "lead",
+      selection: "/pages/2/tree/0",
+    });
   });
 });
 
@@ -239,6 +286,30 @@ describe("usages from code in the editor", () => {
     window.dispatchEvent(new Event("focus"));
     await vi.waitFor(() => expect(usages?.value).toHaveLength(1));
     expect(asked).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the last count when an older read answers after it (fails when the last answer wins whatever its age)", async () => {
+    const answers: ((value: JsonValue) => void)[] = [];
+    let usages: Readonly<{ value: readonly AtomUsage[] }> | undefined;
+    const Reader = defineComponent({
+      setup() {
+        usages = useCodeUsages(
+          () => new Promise((resolve) => answers.push(resolve)),
+          ref(true),
+        );
+        return () => h("div");
+      },
+    });
+    await mount(() => h(Reader));
+    window.dispatchEvent(new Event("focus"));
+    const countOf = (file: string) => ({
+      usages: [{ atom: "button", variant: "primary-default", file, line: 1 }],
+    });
+    answers[1]?.(countOf("new.vue"));
+    await vi.waitFor(() => expect(usages?.value).toHaveLength(1));
+    answers[0]?.(countOf("old.vue"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(usages?.value).toMatchObject([{ file: "new.vue" }]);
   });
 });
 

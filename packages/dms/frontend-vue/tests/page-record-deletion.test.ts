@@ -127,6 +127,16 @@ describe("a detail page whose record is deleted", () => {
     expect(toastAdd).not.toHaveBeenCalled();
   });
 
+  it("still opens its list when a read failed before the one that finds it missing", async () => {
+    start();
+    authFetch.mockResolvedValueOnce(layoutWith("error"));
+    await publish(rowEvent("updated"));
+    authFetch.mockResolvedValueOnce(layoutWith("missing"));
+    await publish();
+    expect(toastAdd).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith("/sites", { replace: true });
+  });
+
   it("stays on a record it never found", async () => {
     start(layoutWith("missing"));
     authFetch.mockResolvedValue(layoutWith("missing"));
