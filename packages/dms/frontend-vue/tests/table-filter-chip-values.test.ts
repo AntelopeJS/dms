@@ -89,3 +89,13 @@ it("writes a filter on 0 or false as its column does (fails when a falsy value c
     "dms.table.filter.boolean.unchecked",
   );
 });
+
+it("names the state a status filter picks (fails when the chip reads true or false, or the text false as on)", () => {
+  const status = {
+    id: "status",
+    options: { onlineLabel: "Active", offlineLabel: "Paused" },
+  };
+  expect(chip(status, "is", true)).toBe("Active");
+  expect(chip(status, "is", false)).toBe("Paused");
+  expect(chip(status, "is_not", "false")).toBe("Paused");
+});
