@@ -263,7 +263,9 @@ const maxSizeFormatted = computed(() => {
   return formatFileSize(props.constraints.maxSize);
 });
 
-const isUploading = computed(() => uploadingFiles.value.length > 0);
+const isUploading = computed(() =>
+  uploadingFiles.value.some((item) => !item.error),
+);
 
 const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
 </script>
