@@ -1,9 +1,10 @@
 import { signalModulesChanged } from "../../store";
 import { answerOncePerRequest } from "./request-access";
-import type {
-  TenantAccessDenial,
-  TenantAccessGateInfo,
-  TenantAccessResult,
+import {
+  internal as interfaceInternal,
+  type TenantAccessDenial,
+  type TenantAccessGateInfo,
+  type TenantAccessResult,
 } from "@antelopejs/interface-dms/tenant-access";
 
 const gates: TenantAccessGateInfo[] = [];
@@ -21,7 +22,9 @@ export namespace internal {
       signalModulesChanged();
     },
     unregister: (info: TenantAccessGateInfo): void => {
-      const index = gates.findIndex((g) => g.id === info.id);
+      const index = gates.findIndex((gate) =>
+        interfaceInternal.gateIdentity.isSame(gate, info),
+      );
       if (index >= 0) gates.splice(index, 1);
       signalModulesChanged();
     },
@@ -37,7 +40,7 @@ async function runGates(
   userId: string | undefined,
   tenantId: string,
 ): Promise<TenantAccessResult> {
-  for (const { gate } of gates) {
+  for (const { gate } of listTenantAccessGates()) {
     const result = await gate(userId, tenantId);
     if (!result.allowed) return result;
   }

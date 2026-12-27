@@ -4,6 +4,7 @@ import {
   RegisteringProxy,
 } from "@antelopejs/interface-core";
 import { registrationOwners } from "./internal/registration-owner";
+import { RegistrationIdentity } from "./page/internal/registry";
 
 const HTTP_FORBIDDEN_STATUS = 403;
 
@@ -43,6 +44,11 @@ export namespace internal {
   export const RegisterTenantAccessGate = new RegisteringProxy<
     (info: TenantAccessGateInfo) => void
   >();
+
+  /** Tells the gate a module unloads from the one that replaced it under its id. */
+  export const gateIdentity = new RegistrationIdentity<TenantAccessGateInfo>(
+    "tenant-access-gate",
+  );
 }
 
 /**
@@ -76,6 +82,7 @@ export namespace internal {
  */
 export function RegisterTenantAccessGate(info: TenantAccessGateInfo): void {
   registrationOwners.stamp(info);
+  internal.gateIdentity.stamp(info);
   internal.RegisterTenantAccessGate.register(info);
 }
 
