@@ -177,7 +177,9 @@ export async function deleteResource(
   if (opts?.keepData) {
     return result;
   }
-  const failure = await dropResourceData(record.schema, record.tableName);
+  const failure = record.tableNameGuessed
+    ? "the builder cannot read the name its file gives the table"
+    : await dropResourceData(record.schema, record.tableName);
   if (!failure) {
     return result;
   }
