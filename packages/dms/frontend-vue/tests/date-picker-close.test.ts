@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type App,
+  type Component,
   computed,
   createApp,
   defineComponent,
@@ -85,8 +86,9 @@ const fieldError = ref<string>();
 async function mount(
   props: Pick<CalendarProps<boolean, boolean>, "range" | "multiple"> = {},
 ) {
-  const { default: DatePicker } =
+  const picker =
     await import("../layers/dms-ui/app/components/form/components/DatePicker.vue");
+  const DatePicker: Component = picker.default;
   app = createApp({
     render: () =>
       h(DatePicker, {

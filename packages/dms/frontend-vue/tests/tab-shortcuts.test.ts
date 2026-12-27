@@ -15,7 +15,7 @@ import type { TabProps } from "../layers/dms-ui/app/composables/tab/types/props"
 import {
   registerUnsavedChanges,
   resetUnsavedChanges,
-} from "../layers/dms-ui/app/build/composables/unsaved-changes/registry";
+} from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
 import { browserRuntime } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
 
