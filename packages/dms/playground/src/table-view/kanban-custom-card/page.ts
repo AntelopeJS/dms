@@ -1,5 +1,6 @@
 import {
   Controller,
+  HTTPResult,
   Parameter,
   Post,
   type QueryValue,
@@ -22,6 +23,9 @@ import { demoFormPages } from "../form-texts";
 import { demoGuide } from "../guide";
 import { tableAction } from "../table-action";
 import { queryText } from "../../query-text";
+
+const HTTP_NOT_FOUND = 404;
+const JSON_TYPE = "application/json";
 
 @RegisterDataController()
 class kanbanCardTaskDataAPI extends DataController(
@@ -107,7 +111,15 @@ export class KanbanCardActionsController extends Controller(
     @Parameter("id", "query") id: QueryValue,
     @AuthUserWithPermission(editTasks) _user: User,
   ) {
-    await this.model.update(queryText(id) ?? "", { status: "in_progress" });
+    const task = await this.model.get(queryText(id) ?? "");
+    if (!task) {
+      throw new HTTPResult(
+        HTTP_NOT_FOUND,
+        JSON.stringify({ message: "Task not found" }),
+        JSON_TYPE,
+      );
+    }
+    await this.model.update(task._id, { status: "in_progress" });
     return { ok: true };
   }
 }

@@ -23,6 +23,12 @@ const HTTP_BAD_REQUEST = 400;
 const JSON_TYPE = "application/json";
 const SHARE_BASE_URL = "https://share.example.com/tasks";
 const PRIORITIES = ["low", "medium", "high"] as const;
+/** What a completed task holds, as the seeded ones do. */
+const COMPLETED = {
+  status: "completed",
+  done: true,
+  completion_percentage: 1,
+} as const;
 
 const readTasks = tableAction(PageTableViewCustomRowActions.table, "list");
 const editTasks = tableAction(PageTableViewCustomRowActions.table, "edit");
@@ -64,9 +70,7 @@ export class CustomRowActionsController extends Controller(
   ): Promise<{ count: number }> {
     const pending = await this.model.getBy("status", "pending");
     await Promise.all(
-      pending.map((task) =>
-        this.model.update(task._id, { status: "completed", done: true }),
-      ),
+      pending.map((task) => this.model.update(task._id, COMPLETED)),
     );
     return { count: pending.length };
   }
@@ -76,10 +80,8 @@ export class CustomRowActionsController extends Controller(
     @Parameter("id", "query") id: QueryValue,
     @AuthUserWithPermission(editTasks) _user: User,
   ) {
-    await this.model.update(queryText(id) ?? "", {
-      status: "completed",
-      done: true,
-    });
+    const task = await this.findTask(queryText(id) ?? "");
+    await this.model.update(task._id, COMPLETED);
     return { ok: true };
   }
 
@@ -88,7 +90,8 @@ export class CustomRowActionsController extends Controller(
     @Parameter("id", "query") id: QueryValue,
     @AuthUserWithPermission(editTasks) _user: User,
   ) {
-    await this.model.update(queryText(id) ?? "", { status: "cancelled" });
+    const task = await this.findTask(queryText(id) ?? "");
+    await this.model.update(task._id, { status: "cancelled", done: false });
     return { ok: true };
   }
 
@@ -125,8 +128,12 @@ export class CustomRowActionsController extends Controller(
       throw refuse(HTTP_BAD_REQUEST, "Unknown priority");
     }
     const ids = ctx.url.searchParams.getAll("ids");
-    await Promise.all(ids.map((id) => this.model.update(id, { priority })));
-    return { count: ids.length };
+    const found = await Promise.all(ids.map((id) => this.model.get(id)));
+    const tasks = found.flatMap((task) => task ?? []);
+    await Promise.all(
+      tasks.map((task) => this.model.update(task._id, { priority })),
+    );
+    return { count: tasks.length };
   }
 
   /**
