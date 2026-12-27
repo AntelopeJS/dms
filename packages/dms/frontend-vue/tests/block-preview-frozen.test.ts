@@ -301,7 +301,7 @@ describe("a built block picked while inspecting", () => {
     expect(reached).not.toHaveBeenCalled();
   });
 
-  it("outlines the spec's block under the pointer on a frozen layer, and nothing over the built block itself (fails when hovering the layer outlines the built block, or only the block it entered on)", async () => {
+  it("outlines the spec's block under the pointer on a frozen layer, and nothing over the built block itself (fails when hovering the layer outlines the built block, only the block it entered on, or draws the outline again once the pointer left)", async () => {
     await mountPreview([BUILT_HOLDING]);
     postFromViewer({ type: "inspect", enabled: true });
     layOutHolding();
@@ -321,6 +321,13 @@ describe("a built block picked while inspecting", () => {
     );
     await new Promise((resolve) => window.requestAnimationFrame(resolve));
     expect(outlined()).toEqual(["probe"]);
+
+    layer?.dispatchEvent(
+      new MouseEvent("pointermove", { bubbles: true, ...ON_PROBE }),
+    );
+    document.documentElement.dispatchEvent(new MouseEvent("pointerleave"));
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    expect(outlined()).toEqual([]);
   });
 
   it("only shows the notice on a Ctrl click, which follows no link and selects nothing (fails when the Ctrl click selects the block, follows, or is silent)", async () => {
