@@ -14,7 +14,12 @@ import type { TableViewScope } from "./tableViewScope";
 export function useTableViewCountsQuery<T extends Data>(
   scope: Pick<
     TableViewScope<T>,
-    "urlFilters" | "tabs" | "querySorting" | "views" | "pinnedFilters"
+    | "urlFilters"
+    | "tabs"
+    | "querySorting"
+    | "views"
+    | "pinnedFilters"
+    | "filterState"
   >,
 ) {
   const { queryParamHiddenFilters, routeParamHiddenFilters } = scope.urlFilters;
@@ -22,6 +27,7 @@ export function useTableViewCountsQuery<T extends Data>(
   const { effectiveColumnFilters, effectiveGlobalFilter } = scope.querySorting;
   const { tableViewItems, activeViewId, viewChange } = scope.views;
   const { pinnedDefaultFilters } = scope.pinnedFilters;
+  const { showArchived } = scope.filterState;
   const scopeFilters = computed<TableFilter[]>(() => [
     ...queryParamHiddenFilters.value,
     ...routeParamHiddenFilters.value,
@@ -31,6 +37,7 @@ export function useTableViewCountsQuery<T extends Data>(
     tabFilters: activeTabFilters.value,
     columnFilters: effectiveColumnFilters.value,
     search: effectiveGlobalFilter.value,
+    showArchived: showArchived.value,
   }));
   const isCountStateNarrowed = computed(() =>
     isCountNarrowed(countState.value),

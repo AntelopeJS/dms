@@ -5,8 +5,12 @@ import {
   settleTable,
   tableViewRuntime,
 } from "./helpers/table-view-runtime";
+import { defined } from "./helpers/defined";
+import { useNavBadges } from "../layers/dms-ui/app/entries/composables/navigation/useNavBadges";
+import type { TableCountQuery } from "../layers/dms-ui/app/entries/composables/table-view/useTableRows";
 
 const apps: Array<{ unmount: () => void }> = [];
+const COUNTS_SETTLE_MS = 300;
 const TABS = [
   {
     id: "open",
@@ -46,4 +50,37 @@ it("leaves no placeholder in a tab whose counters failed to load", async () => {
   });
   expect(host.textContent).toContain("Open");
   expect(placeholders(host)).toHaveLength(0);
+}, 20000);
+
+it("keeps the menu badge on the active rows while the archive is listed (fails when it shows the archive's count)", async () => {
+  await tableViewRuntime(
+    async (url: string, options?: { query?: TableCountQuery["query"] }) => {
+      if (!url.endsWith("/count/batch")) {
+        return { results: [], total: 3, offset: 0, limit: 10 };
+      }
+      const entries = [options?.query?.query ?? []].flat().map(String);
+      return Object.fromEntries(
+        entries.map((entry) => {
+          const [id = "", search] = entry.split("?");
+          const isArchive =
+            new URLSearchParams(search).get("showArchived") === "true";
+          return [decodeURIComponent(id), isArchive ? 99 : 7];
+        }),
+      );
+    },
+  );
+  const { app, container } = await mountTableView({
+    archiveMode: true,
+    rowActions: { showArchived: true },
+    tabs: TABS.map((tab) => ({ ...tab, navBadge: true })),
+  });
+  apps.push(app);
+  const { badges } = useNavBadges();
+  await vi.waitFor(() => expect(badges.value.sales?.label).toBe("7"));
+
+  defined(container.querySelector<HTMLElement>("#archive-toggle")).click();
+  await vi.waitFor(() => expect(container.textContent).toMatch(/Open\s*99/));
+  await new Promise((resolve) => setTimeout(resolve, COUNTS_SETTLE_MS));
+
+  expect(badges.value.sales?.label).toBe("7");
 }, 20000);
