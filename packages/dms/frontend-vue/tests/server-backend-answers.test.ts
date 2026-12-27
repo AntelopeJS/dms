@@ -254,7 +254,11 @@ describe("the backend answers the DMS's server routes read for a provider sign-i
       );
     const handoffOf = async (step: ReplyBody) => {
       const answer = await callback(ok(step));
-      expect(answer.location).toBe("/auth/oauth/complete");
+      expect(answer.location).toBe(
+        step === CHALLENGE
+          ? "/auth/oauth/complete?redirect=%2Fprojects"
+          : "/auth/oauth/complete",
+      );
       return answer.cookies.find((cookie) =>
         cookie.name.startsWith("dms_oauth_handoff"),
       )?.value;
