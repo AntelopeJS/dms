@@ -119,13 +119,21 @@ function applyProfile(answer: ProfileResponse): void {
   pickedAvatarUrl.value = null;
 }
 
-/** Shows what the server holds, except in the fields the user has edited. */
-function receiveProfile(answer: ProfileResponse): void {
-  const isNameEdited = name.value !== savedName.value;
-  const isAvatarEdited = isAvatarChanged.value;
+/**
+ * Shows what the server holds, except in the fields the user has edited since
+ * they showed `shown`.
+ */
+function receiveProfile(
+  answer: ProfileResponse,
+  shown: ProfileResponse = saved.value,
+): void {
+  const isNameEdited = name.value !== (shown.name ?? "");
+  const isAvatarEdited = avatar.value?.key !== shown.avatar?.key;
   saved.value = answer;
   if (!isNameEdited) name.value = answer.name ?? "";
-  if (!isAvatarEdited) avatar.value = answer.avatar ?? null;
+  if (isAvatarEdited) return;
+  avatar.value = answer.avatar ?? null;
+  pickedAvatarUrl.value = null;
 }
 
 watch(profile.data, (answer) => answer && receiveProfile(answer));
@@ -175,6 +183,7 @@ async function save(): Promise<void> {
   }
   if (!canSave.value) return;
   isSaving.value = true;
+  const submitted = { name: name.value, avatar: avatar.value };
   try {
     const answer = await $authFetch<ProfileResponse>(props.endpoint, {
       method: "POST",
@@ -183,7 +192,8 @@ async function save(): Promise<void> {
         avatar: isAvatarChanged.value ? avatar.value : undefined,
       },
     });
-    applyProfile(answer);
+    fieldErrors.clear();
+    receiveProfile(answer, submitted);
     profile.data.value = answer;
     if (profile.pending.value) detach(profile.refresh());
     toast.add({ title: t("page.settings.profile.saved"), color: "success" });

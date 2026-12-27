@@ -334,3 +334,22 @@ describe("a profile read that answers late", () => {
     expect(nameInput().value).toBe("Beatrice");
   });
 });
+
+it("keeps what is typed and picked while a save runs", async () => {
+  await openPage();
+  const running = hold();
+  holds.save = running.held;
+  await typeName("Beatrice");
+  await press("save");
+  await typeName("Beatrice Owner");
+  await pickPicture();
+  running.release();
+  await settle();
+  expect(nameInput().value).toBe("Beatrice Owner");
+
+  await press("save");
+  expect(stored).toMatchObject({
+    name: "Beatrice Owner",
+    avatar: { key: "staged/new.png" },
+  });
+});
