@@ -58,15 +58,25 @@ function localPath(entry: ObjectLiteralExpression): string | undefined {
   return literalString(propertyNamed(source, "path")?.getInitializer());
 }
 
-/** The variables `envOverrides` maps into the driver's configuration, by the path they supply. */
-function variablesOf(draft: ConfigDraft, driver: string): Map<string, string> {
+/**
+ * The variables `envOverrides` maps into the driver's configuration, with the path each supplies;
+ * none for one that supplies a list of paths.
+ */
+function variablesOf(
+  draft: ConfigDraft,
+  driver: string,
+): Map<string, string | undefined> {
   const prefix = `${MODULES}.${driver}.`;
-  const supplying = new Map<string, string>();
+  const supplying = new Map<string, string | undefined>();
   for (const property of (
     objectAt(draft, [ENV_OVERRIDES])?.getProperties() ?? []
   ).filter(Node.isPropertyAssignment)) {
-    const target = literalString(property.getInitializer());
-    if (target?.startsWith(prefix)) {
+    const written = property.getInitializer();
+    const target = literalString(written);
+    const paths = Node.isArrayLiteralExpression(written)
+      ? written.getElements().map(literalString)
+      : [target];
+    if (paths.some((supplied) => supplied?.startsWith(prefix))) {
       supplying.set(propertyKey(property.getNameNode()), target);
     }
   }

@@ -66,4 +66,31 @@ describe("removing a connection that shares something with the rest of the proje
       expect(projectFile(app.root, ".env")).to.include(PASSWORD);
     });
   }
+
+  for (const { how, from, to } of [
+    {
+      how: "reads itself",
+      from: "export default defineConfig({",
+      to: "const erpUrl = process.env.BUILDER_DB_ERP_URL;\nexport default defineConfig({",
+    },
+    {
+      how: "maps to another module too",
+      from: '"modules.builder-db-erp.config.url"',
+      to: '["modules.builder-db-erp.config.url", "modules.dms-builder.config.url"]',
+    },
+  ]) {
+    it(`leaves the variable the configuration ${how} in .env (fails on a removal that takes every variable of the driver)`, () => {
+      const config = projectFile(app.root, CONFIG_FILE);
+      expect(config).to.include(from);
+      fs.writeFileSync(
+        path.join(app.root, CONFIG_FILE),
+        config.replace(from, to),
+      );
+      expectOk(removeDatabaseConnection("erp"), "removeDatabaseConnection");
+      expect(projectFile(app.root, CONFIG_FILE)).to.include(
+        "BUILDER_DB_ERP_URL",
+      );
+      expect(projectFile(app.root, ".env")).to.include(PASSWORD);
+    });
+  }
 });

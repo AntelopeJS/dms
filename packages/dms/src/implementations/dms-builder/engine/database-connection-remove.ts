@@ -16,7 +16,7 @@ import { isInsideFolder } from "./file-paths";
 import { CATALOG_INTERFACE } from "./interface-ids";
 import { invalidConfig, unsupported } from "./ops";
 import { StepRefusal } from "./project-config";
-import { configureProject } from "./project-config-ops";
+import { configurationAfter, configureProject } from "./project-config-ops";
 import {
   type EnvRemoval,
   variableRemovals,
@@ -50,6 +50,17 @@ function folderChanges(wiring: ConnectionWiring): FileChange[] {
     kind: "delete" as const,
     diff: "",
   }));
+}
+
+/** The variables the configuration names no more once `steps` are applied. */
+function unreadVariables(
+  variables: string[],
+  steps: ProjectConfigStep[],
+): string[] {
+  const named = new Set(
+    configurationAfter(steps, DATABASE_SOURCE_INTERFACES).split(/\W+/),
+  );
+  return variables.filter((variable) => !named.has(variable));
 }
 
 /** Why the folders cannot be deleted: a module that stays has its files in one. */
@@ -170,7 +181,8 @@ function deleteSetAside(moved: SetAside[]): void {
 /**
  * Takes a connection out of the project: its catalog connections, its tables modules and their
  * folders and, when it was added for this connection alone, its driver and the variables supplying
- * its configuration in `envOverrides`, `.env` and `.env.example`. Refused while another module still
+ * its configuration in `envOverrides`, `.env` and `.env.example`, but one the configuration still
+ * names. Refused while another module still
  * reads through the driver it would remove, or has its files in a folder it would delete. Nothing is
  * written when a folder cannot be moved or the configuration refuses. The value of the variable is
  * never answered.
@@ -209,7 +221,9 @@ export function removeDatabaseConnection(
   if (!checked.ok) {
     return checked;
   }
-  const env = wiring.ownsDriver ? variableRemovals(wiring.variables) : [];
+  const env = wiring.ownsDriver
+    ? variableRemovals(unreadVariables(wiring.variables, steps))
+    : [];
   if (!opts.dryRun) {
     const done = removeWritten(steps, folders, env);
     if (!done.ok) {
