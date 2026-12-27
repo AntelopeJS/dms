@@ -81,11 +81,21 @@ await test("a node:test file starts the checkout's playground with its dashboard
   );
 });
 
-await test("a run's first fresh database is served by the standby that booted while the run started (catches a first journey that waits for a backend to boot from nothing)", async (t) => {
-  const { run } = await startRun({ prepare: false });
+await test("a run that asks for no dashboard builds and starts none, and its first fresh database is served by the standby that booted while the run started (catches a run that builds a dashboard no test opens, or a first journey that waits for a backend to boot from nothing)", async (t) => {
+  const { run } = await startRun({ prepare: false, frontend: "none" });
   t.after(async () => {
     await down(loadRun(run.dir));
   });
+  assert.deepEqual(
+    processesOf(run.dir).filter((entry) => entry.name === "frontend"),
+    [],
+  );
+  assert.deepEqual(
+    readTimings(run.evidence).filter((entry) =>
+      entry.phase.startsWith("frontend"),
+    ),
+    [],
+  );
   const database = `${run.databasePrefix}_${journeySuffix(1)}`;
   const standby = recordedBackends(run.dir).find(
     (backend) => backend.database === database,
