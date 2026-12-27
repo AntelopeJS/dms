@@ -14,7 +14,7 @@ import type { ControllerBlock } from "./controller-blocks";
 import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
-import { jsonObjectSchema, zodIssues } from "./model";
+import { jsonObjectSchema, jsonPointer, zodIssues } from "./model";
 import { rewriteLinkObject } from "./page-links";
 import {
   buildColumn,
@@ -99,7 +99,8 @@ function buildColumns(
 ): MatrixOptions["columns"] | undefined {
   const columns: MatrixOptions["columns"] = {};
   for (const [key, column] of Object.entries(source.columns)) {
-    const built = buildColumn(column, key, `${pointer}/columns/${key}`, scope);
+    const at = `${pointer}${jsonPointer(["columns", key])}`;
+    const built = buildColumn(column, key, at, scope);
     if (built.ok) {
       const matrixColumn: MatrixColumn = {
         ...built.column,

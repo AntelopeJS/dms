@@ -16,7 +16,7 @@ import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode, MockupWarning } from "./model";
-import { jsonObjectSchema, zodIssues } from "./model";
+import { jsonObjectSchema, jsonPointer, zodIssues } from "./model";
 import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import { paramFilterIssues, paramFilterOptions } from "./table-param-filters";
@@ -273,7 +273,8 @@ function buildTable(
 ): JsonObject | undefined {
   const columns: TableViewSourceOptions["columns"] = {};
   for (const [key, column] of Object.entries(source.columns)) {
-    const built = buildColumn(column, key, `${pointer}/columns/${key}`, scope);
+    const at = `${pointer}${jsonPointer(["columns", key])}`;
+    const built = buildColumn(column, key, at, scope);
     if (built.ok) columns[key] = built.column;
     else scope.issues.push(...built.issues);
   }

@@ -152,6 +152,7 @@ function withType(
   pointer: string,
 ): BuiltColumn {
   if (!created.ok) {
+    if (created.reported) return { ok: false, issues: [] };
     return refused(`${pointer}/type`, created.message, {
       title: created.title,
       hint: created.hint,
