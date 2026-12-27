@@ -502,6 +502,12 @@ export function onFill(
   return worst === undefined ? undefined : { fill, ink, ratio: worst };
 }
 
+/** A text size in px, whether it is written in px or in rem. */
+function sizeInPx(size: string): number {
+  const value = Number.parseFloat(size);
+  return size.trim().endsWith("rem") ? value * PX_PER_REM : value;
+}
+
 /** The text steps of the design's type scale, smallest first: their name, size and line height. */
 export function textSteps(
   values: DesignValues,
@@ -515,10 +521,7 @@ export function textSteps(
       size,
       lineHeight: values.light[`${name}--line-height`],
     }))
-    .sort(
-      (left, right) =>
-        Number.parseFloat(left.size) - Number.parseFloat(right.size),
-    );
+    .sort((left, right) => sizeInPx(left.size) - sizeInPx(right.size));
 }
 
 /** The Markdown a vision is written in, and the text each piece of markup leaves: a link's or image's label, a span's content, nothing of a block's marker. */
