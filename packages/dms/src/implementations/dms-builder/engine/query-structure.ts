@@ -27,7 +27,6 @@ import { unwrapReturnedCall } from "./query-route-response";
 import { findResourceBySymbol, findResourceRecord } from "./resource-index";
 import { isPlainObject } from "./plain-object";
 import { isString } from "./scalar-guards";
-import { getWritableProject } from "./writable";
 
 export const MODEL_DECORATORS = ["Model", "TenantScopedModel"];
 
@@ -435,12 +434,9 @@ function findModelMethod(
   modelMethod: string,
 ): MethodDeclaration | undefined {
   const record = findResourceRecord(resource);
-  if (!record) {
-    return undefined;
-  }
-  return getWritableProject()
-    .getSourceFile(record.databaseFile)
-    ?.getClass(record.modelName)
+  return record?.tableClass
+    .getSourceFile()
+    .getClass(record.modelName)
     ?.getMethod(modelMethod);
 }
 
