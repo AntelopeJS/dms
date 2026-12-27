@@ -22,6 +22,8 @@ import {
   isEmptyAppConfig,
   keptConfigKeys,
   migrateColors,
+  type RolePalettes,
+  rolePalettes,
 } from "./design-migration-config";
 import {
   type DesignLogo,
@@ -140,17 +142,21 @@ function variableOf(tokenPath: string): string {
 
 interface MigrationBase extends VariableBase {
   readonly palettes: ReadonlySet<string>;
+  /** The variables a design holds in both modes: dark reads a light token nothing else sets there. */
+  readonly held: ReadonlySet<string>;
   readonly fontFamilies: ReadonlySet<string>;
 }
 
 function sourceTokens(
   source: DesignSource,
-): Array<{ token: SourceToken; dark: boolean }> {
+): Array<{ token: SourceToken; dark: boolean; light: boolean }> {
   return source.layers.flatMap((layer) => {
-    const dark =
+    const appliesIn = (mode: "light" | "dark") =>
       layer.when === undefined ||
-      (layer.when.axis === "theme" && layer.when.context === "dark");
-    return layer.tokens.map((token) => ({ token, dark }));
+      (layer.when.axis === "theme" && layer.when.context === mode);
+    const dark = appliesIn("dark");
+    const light = appliesIn("light");
+    return layer.tokens.map((token) => ({ token, dark, light }));
   });
 }
 
@@ -168,7 +174,8 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
   >();
   const darkTokens = new Set<string>();
   const palettes = new Set<string>();
-  for (const { token, dark } of [
+  const held = new Set<string>();
+  for (const { token, dark, light } of [
     ...dms.sources,
     ...(project === undefined ? [] : [project]),
   ].flatMap(sourceTokens)) {
@@ -177,6 +184,7 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
     const palette = paletteOf(variable);
     if (palette !== undefined) palettes.add(palette);
     if (dark) darkTokens.add(variable);
+    if (light) held.add(variable);
   }
   const fontFamilies = new Set(
     (project === undefined ? [] : sourceTokens(project))
@@ -187,7 +195,15 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
     ...Object.entries(dms.inputRoles),
     ...Object.entries(project?.envelope.inputRoles ?? {}),
   ]);
-  return { dms, tokens, darkTokens, inputRoles, palettes, fontFamilies };
+  return {
+    dms,
+    tokens,
+    darkTokens,
+    inputRoles,
+    palettes,
+    held,
+    fontFamilies,
+  };
 }
 
 function relativeTo(layerPath: string, filePath: string): string {
@@ -384,7 +400,7 @@ const NO_CONFIG: ConfigMoves = {
 
 function migrateAppConfig(
   theme: LayerTheme,
-  palettes: ReadonlySet<string>,
+  palettes: RolePalettes,
   designDirectory: string,
   current: DesignLogo | undefined,
 ): ConfigMoves {
@@ -440,7 +456,10 @@ export function planLayerMigration(
   });
   const config = migrateAppConfig(
     theme,
-    new Set([...base.palettes, ...stylesheets.palettes]),
+    rolePalettes(
+      new Set([...base.palettes, ...stylesheets.palettes]),
+      new Set([...base.held, ...stylesheets.held]),
+    ),
     designDirectory,
     project?.envelope.brand?.logo,
   );

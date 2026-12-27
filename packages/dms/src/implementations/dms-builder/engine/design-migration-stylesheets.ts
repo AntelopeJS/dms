@@ -43,6 +43,8 @@ export interface StylesheetMigration {
   readonly inputRoles: ReadonlyMap<string, Role>;
   readonly texts: ReadonlyMap<string, string | null>;
   readonly palettes: ReadonlySet<string>;
+  /** The variables the design holds in both modes once the tokens moved. */
+  readonly held: ReadonlySet<string>;
   readonly fontFiles: readonly string[];
   readonly moved: readonly MovedThemeValue[];
   readonly kept: readonly KeptThemeValue[];
@@ -338,6 +340,7 @@ export function migrateStylesheets(
   const moved: MovedThemeValue[] = [];
   const kept: KeptThemeValue[] = [...reading.kept];
   const removed = new Set<RootDeclaration>();
+  const held = new Set<string>();
   for (const outcome of outcomes) {
     if (
       outcome.kind === "moved" &&
@@ -370,6 +373,9 @@ export function migrateStylesheets(
     }
     if (outcome.kind === "moved") {
       placeTokens(tokens, outcome.tokens);
+      if (outcome.tokens.some((token) => token.file !== "dark")) {
+        held.add(outcome.variable);
+      }
     }
   }
   const faces = movedFaces(reading, outcomes, fonts);
@@ -380,6 +386,7 @@ export function migrateStylesheets(
     ),
     texts: editedTexts(sheets, reading, removed, faces.statements),
     palettes: reading.palettes,
+    held,
     fontFiles: faces.files,
     moved: [...moved, ...faces.moved],
     kept: [...kept, ...faces.kept],
