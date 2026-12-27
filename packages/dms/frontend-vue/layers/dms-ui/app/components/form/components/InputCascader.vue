@@ -463,6 +463,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
                 highlighted.index === index ? 'true' : undefined
               "
               :class="nodeClasses(node, highlighted.index === index)"
+              @focus="highlighted = { column: 0, index }"
               @click="handleSearchNodeClick(node)"
             >
               <span class="truncate">{{ formatCascaderPath(node) }}</span>
@@ -501,6 +502,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
                         highlighted.index === index),
                   )
                 "
+                @focus="highlighted = { column: columnIndex, index }"
                 @click="handleColumnNodeClick(node, columnIndex)"
               >
                 <span class="truncate">{{ node.label }}</span>
