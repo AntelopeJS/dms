@@ -6,7 +6,7 @@ import {
   SyntaxKind,
 } from "ts-morph";
 import { literalScalar, literalString } from "./constant-value";
-import { isNumber, isString } from "./scalar-guards";
+import { isNumber, isScalar, isString, type Scalar } from "./scalar-guards";
 
 /** The comparison operators a filter may use, shared by validation and read-back. */
 export const FILTER_OPS = new Set<FilterOp>([
@@ -30,7 +30,7 @@ export function filterOpNamed(name: string): FilterOp | undefined {
  * it is the route's business, resolved separately on read-back.
  */
 type RawValue =
-  | { kind: "literal"; value: string | number | boolean | null }
+  | { kind: "literal"; value: Scalar }
   | { kind: "param"; name: string };
 
 export interface RawFilter {
@@ -90,7 +90,8 @@ export function returnedCall(
  * A filter arrow value: a literal baked in, or a bare identifier naming a model
  * parameter. Coercions (`Number`/`new Date`) live in the route, not here — the
  * one exception is a baked date, emitted `new Date("…")`, unwrapped to its
- * literal so it compares equal to the ISO string a caller passed.
+ * literal so it compares equal to the ISO string a caller passed. `null` is no
+ * value: a caller cannot pass it, so a chain comparing with it is not read.
  */
 function readValue(node: Node, params: Set<string>): RawValue | undefined {
   if (Node.isIdentifier(node)) {
@@ -99,7 +100,7 @@ function readValue(node: Node, params: Set<string>): RawValue | undefined {
       : undefined;
   }
   const literal = literalScalar(node);
-  if (literal !== undefined) {
+  if (isScalar(literal)) {
     return { kind: "literal", value: literal };
   }
   if (Node.isNewExpression(node)) {
@@ -219,7 +220,7 @@ export function readChain(method: MethodDeclaration): RawChain | undefined {
 export type ParsedFilter = {
   field: string;
   op: FilterOp;
-  value: string | number | boolean | null | { $bind: string };
+  value: Scalar | { $bind: string };
 };
 
 /** The `where` a template's parameters carry once read back. */
