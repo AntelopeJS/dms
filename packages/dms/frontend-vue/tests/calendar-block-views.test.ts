@@ -305,6 +305,16 @@ describe("the legend, the search and a quickFilter narrow the events", () => {
     expect(titlesIn(el)).toEqual(["Backend sync11:00"]);
   });
 
+  it("finds the text of an HTML description as it reads; fails on a search that compares the entities as written", async () => {
+    const budget = { ...BACKEND, description: "<p>Review R&amp;D budget</p>" };
+    const { el } = await mountCalendar(
+      route([SPRINT, budget]),
+      { views: ["week"], search: true },
+      { query: { "team.q": "R&D" } },
+    );
+    expect(titlesIn(el)).toEqual(["Backend sync11:00"]);
+  });
+
   it("keeps the events of the picked quickFilter choice and tells the route; fails on a quickFilter drawn but never applied", async () => {
     const {
       el,
