@@ -32,6 +32,7 @@ const emit = defineEmits<{
 }>();
 const { t, te, locale } = useI18n();
 const { $authFetch } = useAuthFetch();
+const { presentError } = useApiErrorPresenter();
 const K = "dms.mockup.design_system";
 
 const propRows = computed(() =>
@@ -88,6 +89,8 @@ async function restore(seq: number): Promise<void> {
     );
     emit("changed");
     await readHistory();
+  } catch (error) {
+    presentError(error, { fallbackKey: "dms.mockup.save_failed" });
   } finally {
     restoring.value = undefined;
   }

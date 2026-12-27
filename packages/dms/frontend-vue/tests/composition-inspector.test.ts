@@ -44,6 +44,7 @@ const BANNER: ProjectComposition = {
   usedIn: [{ mockup: "crm", places: 1 }],
 };
 
+const presentError = vi.fn();
 let app: App | undefined;
 let root: HTMLElement | undefined;
 
@@ -55,6 +56,8 @@ beforeEach(() => {
   vi.stubGlobal("useAuthFetch", () => ({
     $authFetch: () => Promise.resolve({ versions: [] }),
   }));
+  presentError.mockReset();
+  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
 });
 
 afterEach(() => {
@@ -196,5 +199,28 @@ describe("the history of the composition inspected", () => {
     await settle();
 
     expect(rows()).toEqual(["alpha v2", "alpha v1"]);
+  });
+});
+
+describe("a request of the history that fails", () => {
+  const failure = (status: number) =>
+    Object.assign(new Error(String(status)), { status });
+
+  it("tells the person a version was not restored, and offers it again (fails when the failure is dropped, so the click seems to have worked)", async () => {
+    const refused = failure(500);
+    await open((_, init) =>
+      init?.method === "POST"
+        ? Promise.reject(refused)
+        : Promise.resolve(versionsOf("alpha", [2, 1])),
+    );
+
+    await pickRestore();
+
+    expect(presentError).toHaveBeenCalledExactlyOnceWith(refused, {
+      fallbackKey: "dms.mockup.save_failed",
+    });
+    expect(
+      root?.querySelector("[data-dms-composition-inspector-restore][disabled]"),
+    ).toBeNull();
   });
 });
