@@ -6,6 +6,7 @@ import type {
 } from "./tableRowActionTypes";
 import { TableViewEvents } from "../../../composables/table-view/types";
 import {
+  bulkActionBatches,
   bulkActionQuery,
   bulkActionOutcome,
   bulkActionShortfall,
@@ -21,6 +22,12 @@ export type TableRowActionErrorHandler = (
   error: Parameters<ApiErrorPresenter["presentError"]>[0],
   title?: string,
 ) => void;
+
+/** A bulk action's outcome, and the error that stopped it part of the way. */
+interface BulkActionRun extends BulkActionOutcome {
+  stopped?: { error: Parameters<ApiErrorPresenter["presentError"]>[0] };
+}
+
 const createBulkRequest = (config: TableRowActionsConfig) => {
   const bulkAction = useEventedAction<unknown>({
     componentId: config.componentId,
@@ -31,10 +38,11 @@ const createBulkRequest = (config: TableRowActionsConfig) => {
     },
   });
 
-  const requestBulkAction = async (
+  const requestBatch = async (
+    url: string,
     ids: string[],
     bulkConfig: BulkActionConfig,
-    values: ConfirmValues = {},
+    values: ConfirmValues,
   ): Promise<BulkActionOutcome> => {
     const hasValues = Object.keys(values).length > 0;
     const response = await bulkAction.execute(
@@ -44,7 +52,7 @@ const createBulkRequest = (config: TableRowActionsConfig) => {
           query: bulkActionQuery(bulkConfig.queryKey, ids),
         };
         if (hasValues) request.body = values;
-        return config.api(`${config.location}/${bulkConfig.kind}`, request);
+        return config.api(url, request);
       },
       {
         startPayload: { ids },
@@ -53,6 +61,29 @@ const createBulkRequest = (config: TableRowActionsConfig) => {
       },
     );
     return bulkActionOutcome(response, ids.length);
+  };
+
+  const requestBulkAction = async (
+    ids: string[],
+    bulkConfig: BulkActionConfig,
+    values: ConfirmValues = {},
+  ): Promise<BulkActionRun> => {
+    const url = `${config.location}/${bulkConfig.kind}`;
+    let processed = 0;
+    for (const batch of bulkActionBatches(url, bulkConfig.queryKey, ids)) {
+      try {
+        const outcome = await requestBatch(url, batch, bulkConfig, values);
+        processed += outcome.processed;
+      } catch (error) {
+        if (processed === 0) throw error;
+        return {
+          processed,
+          skipped: ids.length - processed,
+          stopped: { error },
+        };
+      }
+    }
+    return { processed, skipped: ids.length - processed };
   };
 
   return requestBulkAction;
@@ -90,6 +121,15 @@ export const createTableRowBulkOutcomes = (
   const errorPresenter = useApiErrorPresenter();
   const requestBulkAction = createBulkRequest(config);
   const reportBulkSuccess = createBulkReporter(config, services);
+  const shortfallOf = (run: BulkActionRun, bulkConfig: BulkActionConfig) => {
+    const shortfall = bulkActionShortfall(bulkConfig.kind, run, t);
+    if (!shortfall || !run.stopped) return shortfall;
+    const reason = errorPresenter.resolveError(run.stopped.error, {
+      fallbackKey: bulkConfig.errorKey,
+    });
+    return { title: shortfall.title, description: reason?.message };
+  };
+
   const bulkActionRun =
     (
       ids: string[],
@@ -100,7 +140,7 @@ export const createTableRowBulkOutcomes = (
       values: ConfirmValues,
     ): Promise<ConfirmPartialOutcome | undefined> => {
       const outcome = await requestBulkAction(ids, bulkConfig, values);
-      const shortfall = bulkActionShortfall(bulkConfig.kind, outcome, t);
+      const shortfall = shortfallOf(outcome, bulkConfig);
       if (outcome.processed === 0 && shortfall) {
         throw new ConfirmActionError({
           fallbackKey: `dms.table.bulk_refused.${bulkConfig.kind}`,
@@ -121,7 +161,7 @@ export const createTableRowBulkOutcomes = (
     const run = JSON.stringify([bulkConfig.kind, ids]);
     if (running.has(run)) return false;
     running.add(run);
-    let outcome: BulkActionOutcome;
+    let outcome: BulkActionRun;
     try {
       outcome = await requestBulkAction(ids, bulkConfig);
     } catch (error) {
@@ -130,7 +170,7 @@ export const createTableRowBulkOutcomes = (
     } finally {
       running.delete(run);
     }
-    const shortfall = bulkActionShortfall(bulkConfig.kind, outcome, t);
+    const shortfall = shortfallOf(outcome, bulkConfig);
     if (outcome.processed === 0) {
       errorPresenter.presentError(null, {
         fallbackKey: `dms.table.bulk_refused.${bulkConfig.kind}`,

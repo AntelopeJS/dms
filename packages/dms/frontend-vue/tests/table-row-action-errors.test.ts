@@ -5,6 +5,7 @@ import {
   readOnlyFailure,
   installReadOnlyRefusal,
 } from "./helpers/read-only-refusal";
+import { withQuery } from "ufo";
 import { ref, shallowRef } from "vue";
 import { createI18n } from "vue-i18n";
 import { Color } from "../layers/dms-core/app/types/color";
@@ -146,6 +147,7 @@ afterEach(() => {
 describe("Table row actions: refusals", () => {
   registerRowActionRefusalTests();
   registerBulkActionRefusalTests();
+  registerLargeBulkActionTests();
   registerRowActionDialogTests();
   registerRowActionConfirmationTests();
 });
@@ -348,6 +350,64 @@ function registerBulkActionRefusalTests() {
     expect(api).toHaveBeenCalledWith("/api/users/u1/ban", {
       method: HttpMethod.post,
       body: { notify: false, scope: "all", reason: "spam" },
+    });
+  });
+}
+
+function registerLargeBulkActionTests() {
+  const ids = Array.from({ length: 650 }, (_, index) =>
+    index.toString(16).padStart(24, "0"),
+  );
+  const HEADER_LIMIT = 16_384;
+  let sent: string[][] = [];
+  const answerRequests = (count: number) => {
+    sent = [];
+    api.mockImplementation(
+      async (url: string, { query }: { query: Record<string, string[]> }) => {
+        const asked = Object.values(query).flat();
+        sent.push(asked);
+        if (withQuery(url, query).length > HEADER_LIMIT) throw fetchError(431);
+        if (sent.length > count) throw fetchError(undefined);
+        return { count: asked.length };
+      },
+    );
+  };
+
+  it("runs on more rows than one URL holds (fails when every id goes in one request)", async () => {
+    answerRequests(Infinity);
+    expect(await rowActions().deleteRows(ids, true)).toBe(true);
+    expect(sent.flat()).toEqual(ids);
+    expect(defined(dialogs[0]).outcome).toBeUndefined();
+    expect(toast.add).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: "650 items deleted" }),
+    );
+  });
+
+  it("says how many rows went when a later request fails (fails when it reads as a plain failure)", async () => {
+    answerRequests(1);
+    expect(await rowActions().archiveRows(ids, true)).toBe(true);
+    const done = defined(sent[0]).length;
+    expect(sent).toHaveLength(2);
+    expect(defined(dialogs[0]).outcome).toEqual({
+      partial: {
+        title: `${650 - done} of 650 items couldn’t be archived.`,
+        description: "Failed to archive items",
+      },
+    });
+    expect(toast.add).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: `${done} items archived` }),
+    );
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("says it for a restore too, which has no dialog (fails when it reads as a plain failure)", async () => {
+    answerRequests(1);
+    expect(await rowActions().restoreRows(ids, true)).toBe(true);
+    const done = defined(sent[0]).length;
+    expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+      color: Color.warning,
+      title: `${done} items restored`,
+      description: `${650 - done} of 650 items couldn’t be restored. Failed to restore items`,
     });
   });
 }

@@ -20,6 +20,33 @@ export function bulkActionQuery(queryKey: string, ids: string[]) {
   return { [queryKey]: [...ids] };
 }
 
+const MAX_BULK_TARGET_BYTES = 8_192;
+
+/**
+ * The ids cut into requests whose URL stays well under the 16 KB of headers
+ * a Node server reads, in their order.
+ */
+export function bulkActionBatches(
+  url: string,
+  queryKey: string,
+  ids: string[],
+): string[][] {
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  let bytes = url.length;
+  for (const id of ids) {
+    const added = `&${queryKey}=${encodeURIComponent(id)}`.length;
+    if (batch.length > 0 && bytes + added > MAX_BULK_TARGET_BYTES) {
+      batches.push(batch);
+      batch = [];
+      bytes = url.length;
+    }
+    batch.push(id);
+    bytes += added;
+  }
+  return [...batches, batch];
+}
+
 /** The bulk actions that ask before running. */
 export type ConfirmedBulkAction = "delete" | "deletePermanently" | "archive";
 
