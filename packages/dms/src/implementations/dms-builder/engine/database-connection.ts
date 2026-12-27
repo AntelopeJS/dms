@@ -78,6 +78,16 @@ function openConfig(): ConfigDraft | undefined {
   return configPath ? openDraft(configPath) : undefined;
 }
 
+/** Each local module the configuration names, by id, with its folder. */
+export function localModuleFolders(): [string, string][] {
+  const draft = openConfig();
+  const root = resolveProjectRoot();
+  return (draft ? moduleEntries(draft) : []).flatMap(([id, entry]) => {
+    const local = localPath(entry);
+    return local === undefined ? [] : [[id, path.resolve(root, local)]];
+  });
+}
+
 /** The local modules that read `interface-database` through the driver, with the connection each records. */
 function driverModules(
   entries: [string, ObjectLiteralExpression][],

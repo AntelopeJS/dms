@@ -7,7 +7,12 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
-import { connectionWiring, isConnectionRefusal } from "./database-connection";
+import {
+  connectionWiring,
+  isConnectionRefusal,
+  localModuleFolders,
+} from "./database-connection";
+import { isInsideFolder } from "./file-paths";
 import { CATALOG_INTERFACE } from "./interface-ids";
 import { invalidConfig, unsupported } from "./ops";
 import { StepRefusal } from "./project-config";
@@ -45,6 +50,23 @@ function folderChanges(wiring: ConnectionWiring): FileChange[] {
     kind: "delete" as const,
     diff: "",
   }));
+}
+
+/** Why the folders cannot be deleted: a module that stays has its files in one. */
+function sharedFolder(
+  wiring: ConnectionWiring,
+  folders: FileChange[],
+): string | undefined {
+  const removed = new Set(wiring.modules.map((module) => module.id));
+  const user = localModuleFolders().find(
+    ([id, root]) =>
+      !removed.has(id) &&
+      folders.some((folder) => isInsideFolder(folder.path, root)),
+  );
+  return (
+    user &&
+    `module "${user[0]}" has its files in a folder this removal deletes: move them, or remove that module first`
+  );
 }
 
 export interface RemoveConnectionOpts {
@@ -148,9 +170,10 @@ function deleteSetAside(moved: SetAside[]): void {
 /**
  * Takes a connection out of the project: its catalog connections, its tables modules and their
  * folders and, when it was added for this connection alone, its driver and the variables supplying
- * its configuration in `envOverrides`, `.env` and `.env.example`. Refused while another module still reads through the
- * driver it would remove. Nothing is written when a folder cannot be moved or the configuration
- * refuses. The value of the variable is never answered.
+ * its configuration in `envOverrides`, `.env` and `.env.example`. Refused while another module still
+ * reads through the driver it would remove, or has its files in a folder it would delete. Nothing is
+ * written when a folder cannot be moved or the configuration refuses. The value of the variable is
+ * never answered.
  */
 export function removeDatabaseConnection(
   connection: string,
@@ -158,9 +181,11 @@ export function removeDatabaseConnection(
 ): OpResult<ProjectConfigResult> {
   let wiring: ConnectionWiring | undefined;
   let folders: FileChange[];
+  let shared: string | undefined;
   try {
     wiring = connectionWiring(connection);
     folders = wiring ? folderChanges(wiring) : [];
+    shared = wiring && sharedFolder(wiring, folders);
   } catch (error) {
     if (isConnectionRefusal(error)) {
       return invalidConfig<ProjectConfigResult>(error.message);
@@ -171,6 +196,9 @@ export function removeDatabaseConnection(
     return unsupported<ProjectConfigResult>(
       `no module of the configuration declares the connection "${connection}"`,
     );
+  }
+  if (shared) {
+    return invalidConfig<ProjectConfigResult>(shared);
   }
   const steps = removalSteps(wiring);
   const checked = configureProject(
