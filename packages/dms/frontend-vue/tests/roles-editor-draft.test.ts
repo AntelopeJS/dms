@@ -17,6 +17,10 @@ interface RoleBody {
   permissions: string[];
 }
 type FetchOptions = { method?: string; body?: RoleBody };
+interface ApiRefusal {
+  statusCode: number;
+  data: string;
+}
 
 const TREE = [
   { id: "pages", label: "Pages" },
@@ -37,6 +41,7 @@ const role = (id: string, name: string, permissions: string[]) => ({
 
 let roles: ReturnType<typeof role>[];
 let grantable: string[] | null;
+let answer: Promise<undefined> | undefined;
 const writes: RoleBody[] = [];
 
 /** The roles API: it refuses a new role holding what the actor may not grant. */
@@ -53,6 +58,7 @@ const authFetch = vi.fn(async (url: string, options?: FetchOptions) => {
   if (!options?.body) throw new Error(`unexpected call to ${url}`);
   const { body } = options;
   writes.push(body);
+  await answer;
   const stored = roles.find(({ _id }) => url.endsWith(`/${_id}`));
   if (stored) return void Object.assign(stored, body);
   if (body.permissions.some((id) => grantable && !grantable.includes(id)))
@@ -90,7 +96,20 @@ async function pick(name: string): Promise<void> {
   await flush();
 }
 
+/** Holds the answer of the next write until the returned callback settles it. */
+function holdWrite(): (refusal?: ApiRefusal) => Promise<void> {
+  const { promise, resolve, reject } = Promise.withResolvers<undefined>();
+  answer = promise;
+  return async (refusal) => {
+    if (refusal) reject(refusal);
+    else resolve(undefined);
+    await flush();
+    await flush();
+  };
+}
+
 beforeEach(() => {
+  answer = undefined;
   roles = [role("a", "Alpha", ["pages"]), role("b", "Beta", ["pages"])];
   grantable = null;
   writes.length = 0;
@@ -187,4 +206,39 @@ it("keeps a new role being written over a background read", async () => {
   roles = [role("a", "Alpha team", ["pages"])];
   await readAgain();
   expect(nameInput(host).value).toBe("Support");
+});
+
+it("locks a role while it is being saved, so that nothing typed meanwhile is lost", async () => {
+  app = await mountRolesPage(host);
+  await typeName("Alpha 2");
+  const settle = holdWrite();
+  await click("dms.save_bar.save");
+  expect(nameInput(host).disabled).toBe(true);
+  await settle();
+  expect(nameInput(host).disabled).toBe(false);
+  expect(nameInput(host).value).toBe("Alpha 2");
+});
+
+it("leaves the user on the role they moved to while another was being saved", async () => {
+  app = await mountRolesPage(host);
+  await typeName("Alpha 2");
+  const settle = holdWrite();
+  await click("dms.save_bar.save");
+  await pick("Beta");
+  await settle();
+  expect(nameInput(host).value).toBe("Beta");
+});
+
+it("reports a refused save in a toast once the user moved to another role, not under that role's name", async () => {
+  app = await mountRolesPage(host);
+  await typeName("Beta");
+  const settle = holdWrite();
+  await click("dms.save_bar.save");
+  await pick("Beta");
+  await settle({
+    statusCode: 409,
+    data: "$page.settings.roles.error.name_taken",
+  });
+  expect(host.querySelector("[data-field] p")).toBeNull();
+  expect(addToast).toHaveBeenCalledOnce();
 });
