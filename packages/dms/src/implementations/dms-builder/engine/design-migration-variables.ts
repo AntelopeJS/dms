@@ -126,11 +126,15 @@ export function paletteOf(variable: string): string | undefined {
   return PALETTE_STEP.exec(variable)?.[1];
 }
 
-export function newTokenPath(variable: string): string {
+const TOKEN_NAME = /^[\w-]+$/u;
+
+/** The path a token takes for the variable, or undefined when no token can compile to it. */
+function newTokenPath(variable: string): string | undefined {
   const shade = PALETTE_STEP.exec(variable);
   if (shade !== null) return `color.${shade[1]}.${shade[2]}`;
   const name = variable.slice(2);
   const dash = name.indexOf("-");
+  if (!TOKEN_NAME.test(name) || dash === name.length - 1) return undefined;
   return dash <= 0 ? name : `${name.slice(0, dash)}.${name.slice(dash + 1)}`;
 }
 
@@ -237,6 +241,23 @@ function literalFiles(
   return files;
 }
 
+/** Where the token of the variable goes, or why the design cannot hold one. */
+function placeOf(
+  variable: string,
+  base: VariableBase,
+): { path: string } | { reason: string } {
+  const known = base.tokens.get(variable);
+  if (known !== undefined) return { path: known.path };
+  const path = newTokenPath(variable);
+  if (path === undefined) {
+    return {
+      reason:
+        "no token can have its name: it holds more than letters, digits, - and _, or nothing after its dash",
+    };
+  }
+  return { path };
+}
+
 function isLength(reading: ValueReading): boolean {
   return "type" in reading && reading.type === "dimension";
 }
@@ -292,8 +313,9 @@ export function variableOutcome(
           mode,
           declaration,
         ]);
-  const known = base.tokens.get(variable);
-  const type = known?.type ?? lengthType(variable, files);
+  const place = placeOf(variable, base);
+  if ("reason" in place) return stays(place.reason);
+  const type = base.tokens.get(variable)?.type ?? lengthType(variable, files);
   const tokens: PlacedToken[] = [];
   for (const [file, declaration] of files) {
     const reading = readTokenValue(variable, declaration.value, type);
@@ -301,7 +323,7 @@ export function variableOutcome(
     tokens.push({
       ...reading,
       file,
-      path: known?.path ?? newTokenPath(variable),
+      path: place.path,
       from: declaration,
     });
   }
