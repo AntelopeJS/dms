@@ -170,14 +170,23 @@ export function totpStepAt(now: number): number {
   return Math.floor(now / MS_PER_SECOND / TOTP_STEP_SECONDS);
 }
 
+/** The step `now` falls in, when `code` is the one `secret` gives for it. */
+export function matchingTotpStep(
+  secret: string,
+  code: string,
+  now = Date.now(),
+): number | undefined {
+  const step = totpStepAt(now);
+  return generateTotpCode(secret, step) === code ? step : undefined;
+}
+
 /**
  * Accepts an authenticator code at most once: its time step must be later
  * than the last one accepted. The step is claimed by one conditional update,
  * so two requests racing with the same code, on any instance, cannot both
  * pass.
  *
- * @param secret The key the code must come from: the enrolled one, or the
- *   pending one while the app is being set up
+ * @param secret The enrolled key the code must come from
  * @returns Whether the code was accepted
  */
 export async function acceptTotpCode(
@@ -187,8 +196,8 @@ export async function acceptTotpCode(
   code: string,
   now = Date.now(),
 ): Promise<boolean> {
-  const step = totpStepAt(now);
-  if (generateTotpCode(secret, step) !== code) return false;
+  const step = matchingTotpStep(secret, code, now);
+  if (step === undefined) return false;
   const claimed = await userModel.table
     .getAll(user._id)
     .filter((row) =>

@@ -531,4 +531,27 @@ describe("[integration] auth/two-factor methods", function () {
     expect(stored.twoFactorMethods).to.deep.equal([]);
     expect(stored.twoFactorBackupCodes).to.deep.equal([]);
   });
+
+  it("accepts the code of a new app in the step the old app's code was used (fails when the new secret is held to the old one's step)", async () => {
+    const { secret } = await enableTotp(client, user);
+    await forgetLastStep();
+    const setup = await client.post<{ manualKey: string }>(
+      `${TWO_FACTOR}/enable-totp`,
+      {
+        currentPassword: user.password,
+        code: await currentTotpCode(secret),
+      },
+    );
+    expect(setup.status, JSON.stringify(setup.data)).to.equal(HTTP_OK);
+
+    const code = await currentTotpCode(keyOfManualKey(setup.data.manualKey));
+    const confirmed = await client.post(`${TWO_FACTOR}/confirm-totp`, { code });
+
+    expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
+    const reused = await client.post(`${TWO_FACTOR}/disable`, {
+      method: "totp",
+      code,
+    });
+    expect(reused.status).to.equal(HTTP_UNAUTHORIZED);
+  });
 });

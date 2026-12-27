@@ -6,9 +6,9 @@ import {
   notifyTwoFactorDisabled,
   notifyTwoFactorEnabled,
   acceptEmailCode,
-  acceptTotpCode,
   assertEmailCodeNotRateLimited,
   isEmailCodeExpired,
+  matchingTotpStep,
   sendNewEmailCode,
   type TwoFactorMethod,
   type UserChanges,
@@ -224,13 +224,11 @@ export async function confirmTotpSetup(
   const { code } = body;
   const { twoFactorPendingSecret: secret } = user;
   assert(secret, HTTP_BAD_REQUEST, "error.totp_not_setup");
-  assert(
-    await acceptTotpCode(userModel, user, secret, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
-  );
+  const step = matchingTotpStep(secret, code);
+  assert(step !== undefined, HTTP_UNAUTHORIZED, "error.invalid_2fa_code");
   const backupCodes = await enableMethod(userModel, user, "totp", {
     twoFactorSecret: secret,
+    twoFactorTotpLastStep: step,
   });
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "totp"),
