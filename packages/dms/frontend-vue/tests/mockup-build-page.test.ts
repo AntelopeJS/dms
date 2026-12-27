@@ -7,6 +7,23 @@ const { mount, report, find, texts, click, pick } = page;
 
 const prompt = () => texts("[data-dms-mockup-build-prompt-text]")[0];
 
+const scrolled = vi.fn();
+
+describe("the entry picked in the build page's list", () => {
+  it("is scrolled to once, when it is picked (fails when a report or a box ticked brings the list back to it)", async () => {
+    await mount({ run: ["customers waiting", "quote waiting"] });
+    Element.prototype.scrollIntoView = scrolled;
+    await pick("page:customers");
+    scrolled.mockClear();
+    await report(["customers waiting", "quote checking"]);
+    expect(page.picked()).toBe("page:customers");
+    expect(scrolled).not.toHaveBeenCalled();
+
+    await pick("page:quote");
+    expect(scrolled).toHaveBeenCalled();
+  });
+});
+
 describe("the build page before a build", () => {
   it("opens from Build it on a URL of its own, and goes back to the diagram, not to the page left (fails when a reload loses the page, or the way back leads out of the mockup)", async () => {
     await mount({ query: { page: "quote" } });
