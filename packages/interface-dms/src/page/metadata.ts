@@ -227,6 +227,7 @@ export class PageMetadata {
       throw new Error("PageMetadata not properly initialized");
     }
 
+    this.Dispose();
     this.registration = new metadata.PageRegistration();
     this.layoutRef = { layout: this.layout, components: {} };
     this.ownComponents = {};
