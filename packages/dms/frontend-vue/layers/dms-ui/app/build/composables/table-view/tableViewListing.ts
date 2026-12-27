@@ -24,6 +24,7 @@ export function useTableViewRows<T extends Data>(
     location,
     source: props.source,
     columns: props.columns,
+    rowIdKey: props.rowIdKey,
     route: () => ({
       routeParams: props.routeParams,
       routeQuery: route.query,
