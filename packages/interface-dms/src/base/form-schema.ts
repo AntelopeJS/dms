@@ -31,7 +31,10 @@ export * from "./form-block-schema";
 
 /** Options of {@link adaptFieldValidationSchema}. */
 export interface FieldValidationOptions {
-  /** The value is a map of values by locale, each checked by the schema. */
+  /**
+   * The value is a map of values by locale, each checked by the schema. A
+   * language left empty (`""`) passes, as the form writes it.
+   */
   localized?: boolean;
   /** Without it the value may be `null` or absent. */
   required?: boolean;
@@ -55,7 +58,7 @@ export function adaptFieldValidationSchema(
   let schema = baseSchema;
 
   if (options.localized) {
-    schema = z.record(z.string(), schema);
+    schema = z.record(z.string(), z.union([z.literal(""), schema]));
     if (options.fallbackLocale) {
       schema = withFallbackLocale(schema, options.fallbackLocale);
     }
