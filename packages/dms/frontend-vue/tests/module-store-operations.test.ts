@@ -16,7 +16,7 @@ import {
   watch,
   type App,
 } from "vue";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 import {
   mountInBrowser,
@@ -160,4 +160,22 @@ it("says why the store refused an operation", async () => {
   expect(addToast.mock.calls.map(([toast]) => toast.title)).toEqual([
     "Another module is being changed. Try again once it is done.",
   ]);
+});
+
+describe("a refusal because the module changed in the meantime", () => {
+  it.each([
+    ["shows the module as it is now", listingOf({ state: "active" }), "active"],
+    ["keeps its reason when the listing cannot be read", null, "disabled"],
+  ])("%s", async (_case, served, state) => {
+    await openPage({ state: "disabled", installedVersion: "1.0.0" });
+    if (served) readListing.mockResolvedValue(served);
+    else readListing.mockRejectedValue(new Error("502 Bad Gateway"));
+    runOperation.mockRejectedValue(refusal("error.store_invalid_state"));
+    await actions.runStoreAction("enable", toModuleStoreEntry(media()));
+    await settle();
+    expect(media().state).toBe(state);
+    expect(addToast.mock.calls.map(([toast]) => toast.title)).toEqual([
+      "The module changed in the meantime. The list is up to date again.",
+    ]);
+  });
 });
