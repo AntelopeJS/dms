@@ -83,8 +83,8 @@ async function editAdmittedPendingInvite(
   body: Validation.RequestBody,
   writeRow: () => Promise<void>,
 ): Promise<void> {
-  const edits = CollectInviteExtensionEdits(body);
   const invite = await loadPendingInvite(tenantId, inviteId);
+  const edits = CollectInviteExtensionEdits(body, invite.extensions);
 
   await writeRow();
   if (Object.keys(edits).length === 0) return;

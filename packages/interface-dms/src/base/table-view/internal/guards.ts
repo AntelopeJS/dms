@@ -265,8 +265,7 @@ const getGuardForAction = (
   return meta.controllerGuards?.[actionName];
 };
 
-/** @internal */
-export const guardedGetRoute = DefaultRoutes.WithGetGuard(
+const primaryKeyGetRoute = DefaultRoutes.WithGetGuard(
   async function (ctx, current, params) {
     await getGuardForAction(this, "get")?.call(this, ctx, {
       id: params.id,
@@ -275,6 +274,23 @@ export const guardedGetRoute = DefaultRoutes.WithGetGuard(
   },
 );
 
+/**
+ * The `get` route, reading its row at the column the table view's row id key is
+ * stored in, as the write routes do.
+ *
+ * @internal
+ */
+export const guardedGetRoute: typeof primaryKeyGetRoute = {
+  ...primaryKeyGetRoute,
+  func(this: GuardedController, ctx, params) {
+    return primaryKeyGetRoute.func.call(
+      this,
+      ctx,
+      rowIdKeyParams(this, params),
+    );
+  },
+};
+
 function editedRowId(
   params: GuardedActionParams["new" | "edit"],
 ): string | undefined {
@@ -282,13 +298,12 @@ function editedRowId(
 }
 
 /**
- * The parameters a write route runs with: an edit reads its row at the column
+ * The parameters a route runs with: one that names a row reads it at the column
  * the table view's row id key is stored in, as its guard reads it.
  */
-function writtenParams<P extends GuardedActionParams["new" | "edit"]>(
-  controller: GuardedController,
-  params: P,
-): P {
+function rowIdKeyParams<
+  P extends GuardedActionParams["new" | "edit"] | Parameters.GetParameters,
+>(controller: GuardedController, params: P): P {
   if (!isObject(params) || !("id" in params)) return params;
   const idField = storedRowIdKey(controller);
   return {
@@ -402,7 +417,7 @@ export const createGuardedWriteRoute = <
         actionName === "new" ? "create" : "update",
         editedRowId(params),
       );
-      const written = writtenParams(this, params);
+      const written = rowIdKeyParams(this, params);
       const guard = getGuardForAction(this, actionName);
       if (!guard) {
         const result = await audit.run(() =>

@@ -148,3 +148,64 @@ for (const name of INHERITED) {
     assert.deepEqual(written, [{ stage: "open" }]);
   });
 }
+
+/**
+ * @param {ReturnType<typeof controllerWith>} controller
+ * @param {object} body
+ */
+const editWritten = async (controller, body) => {
+  const { written, route } = recordingRoute();
+  await withColumnConditions(route, "edit").func.call(
+    controller,
+    {},
+    { id: "deal-1" },
+    body,
+  );
+  return written;
+};
+
+await test("an edit leaves a condition on a computed or joined column to the form (fails when the column reads as empty, which erases the field it shows)", async () => {
+  const controller = controllerWith({
+    title: {},
+    tier: {},
+    country: {},
+    approver: { visibleWhen: { field: "tier", in: ["big"] } },
+    vat: { visibleWhen: { field: "country", in: ["BE"] } },
+  });
+  const data = GetMetadata(controller.constructor, DataAPIMeta);
+  data.setComputed("tier", (row) => row.key("amount"));
+  data.field("country").joined = {
+    table: "clients",
+    localKey: "client",
+    remoteField: "country",
+    remoteIndex: "_id",
+  };
+  data.field("approver").mandatory = new Set(["edit"]);
+  storedRow({ title: "Old", approver: "Ann", vat: "BE1" });
+
+  assert.deepEqual(await editWritten(controller, { title: "New" }), [
+    { title: "New" },
+  ]);
+  assert.deepEqual(await editWritten(controller, { approver: "Bob" }), [
+    { approver: "Bob" },
+  ]);
+});
+
+await test("an edit reads its conditions and clears a hidden field at the names the columns are stored under (fails when the stored row is read by column key)", async () => {
+  const controller = controllerWith({
+    title: {},
+    stage: {},
+    reason: { visibleWhen: WHEN_LOST },
+  });
+  const data = GetMetadata(controller.constructor, DataAPIMeta);
+  data.field("stage").dbName = "deal_stage";
+  data.field("reason").dbName = "loss_reason";
+  storedRow({ title: "Old", deal_stage: "lost", loss_reason: "price" });
+
+  assert.deepEqual(await editWritten(controller, { title: "New" }), [
+    { title: "New" },
+  ]);
+  assert.deepEqual(await editWritten(controller, { stage: "open" }), [
+    { stage: "open", reason: null },
+  ]);
+});
