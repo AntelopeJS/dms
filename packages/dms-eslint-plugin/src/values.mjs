@@ -14,7 +14,8 @@ const COLOUR_CALL = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)?/i;
 const SINGLE_COLOUR =
   /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(.*\))$/i;
 const WORD = /(?<![\w#.-])[a-z]+(?![\w(-])/gi;
-const OPAQUE = /url\([^)]*\)|"[^"]*"|'[^']*'|var\(\s*--[\w-]+/gi;
+const OPAQUE =
+  /url\([^)]*\)|v-bind\(\s*[\w.$-]+\s*\)|"[^"]*"|'[^']*'|var\(\s*--[\w-]+/gi;
 const VARIABLE_REFERENCE = /var\(\s*(--[\w-]+)/g;
 const SHORTHAND_REFERENCE = /(?<=[\da-z]-)\(\s*(?:[a-z-]+:)?(--[\w-]+)\s*\)/g;
 const NAMED = new Set(NAMED_COLOURS);
@@ -244,7 +245,7 @@ export function hasColourLiteral(value) {
 
 /**
  * @param {string} value
- * @returns {string | undefined} The first colour keyword `value` names, outside strings, `url()` and variable names.
+ * @returns {string | undefined} The first colour keyword `value` names, outside strings, `url()`, the name `v-bind()` takes and variable names.
  */
 export function namedColourIn(value) {
   const words = value.replace(OPAQUE, (match) => " ".repeat(match.length));

@@ -209,3 +209,21 @@ typescript.run(
     })),
   },
 );
+
+vue.run("a name in a v-bind is no colour", dms.rules["no-hard-colour"], {
+  valid: [
+    {
+      name: "a script variable named like a colour passes; a check that reads the words of v-bind() reports it",
+      filename: "Card.vue",
+      code: "<style>\n.a { color: v-bind(gold); background: v-bind( theme.gold ) }\n</style>",
+    },
+  ],
+  invalid: [
+    {
+      name: "a colour beside a v-bind fails; a check that skips the whole value misses it",
+      filename: "Card.vue",
+      code: "<style>\n.a { background: v-bind(tone) gold }\n</style>",
+      errors: [{ message: hardColour("gold") }],
+    },
+  ],
+});
