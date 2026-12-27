@@ -15,6 +15,7 @@ import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
+import { z } from "zod";
 import { type CalendarRefusal, conflict, notFound, refused } from "./save";
 import { currentWeek, DEMO_TIME_ZONE } from "./time";
 
@@ -64,9 +65,23 @@ const GONE = "This event no longer exists.";
 const NO_START = "A new event needs a start.";
 const SERIES_OVER = "This series has no day left to change.";
 const FIRST_REVISION = "1";
+const MomentSchema = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
 
 function revisionOf(event: CalendarEvent): string {
   return event.revision ?? FIRST_REVISION;
+}
+
+/** Why the start or the end a change writes is neither a day nor an ISO instant. */
+function unreadableMoment({
+  patch,
+}: CalendarChange): CalendarRefusal | undefined {
+  const field = (["start", "end"] as const).find(
+    (name) =>
+      patch?.[name] != null && !MomentSchema.safeParse(patch[name]).success,
+  );
+  return (
+    field && { message: `The ${field} is not a date.`, field, retryable: false }
+  );
 }
 
 /**
@@ -144,6 +159,11 @@ export class CalendarStore {
       conflicts: [],
     };
     request.changes.forEach((change, index) => {
+      const unreadable = unreadableMoment(change);
+      if (unreadable) {
+        outcome.errors.push(refused(index, unreadable));
+        return;
+      }
       APPLIERS[change.kind](this, { change, index, request, outcome });
     });
     return {
