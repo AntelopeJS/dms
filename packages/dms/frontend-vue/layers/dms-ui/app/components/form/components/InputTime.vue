@@ -158,6 +158,15 @@ const handleBlur = () => {
   updateDisplayValue();
 };
 
+const handleEnter = () => {
+  if (!isUserTyping.value) return;
+  if (displayValue.value && read(displayValue.value) === undefined) {
+    report(unreadable.value);
+    return;
+  }
+  handleBlur();
+};
+
 const forwardedProps = computed(() => {
   const { modelValue: _, min: __, max: ___, clock: ____, ...rest } = props;
   return rest;
@@ -170,5 +179,6 @@ const forwardedProps = computed(() => {
     :model-value="displayValue"
     @update:model-value="handleInput"
     @blur="handleBlur"
+    @keydown.enter="handleEnter"
   />
 </template>

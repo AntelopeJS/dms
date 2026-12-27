@@ -20,9 +20,10 @@ const TextInput = defineComponent({
   props: { modelValue: { type: String, default: undefined } },
   emits: ["update:modelValue", "blur"],
   setup:
-    (props, { emit }) =>
+    (props, { emit, attrs }) =>
     () =>
       h("input", {
+        onKeydown: attrs.onKeydown,
         value: props.modelValue ?? "",
         onInput: (event: Event) =>
           emit(
@@ -82,7 +83,16 @@ async function mountTime(props: { clock?: boolean; value: number | null }) {
     await nextTick();
     await nextTick();
   };
-  return { value, input, type };
+  const pressEnter = (text?: string) => {
+    if (text !== undefined) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  };
+  return { value, input, type, pressEnter };
 }
 
 describe("a time input without the clock", () => {
@@ -92,6 +102,25 @@ describe("a time input without the clock", () => {
     await type("26:00");
     expect(value.value).toBe(26 * HOUR);
     expect(input.value).toBe("26 h");
+  });
+});
+
+describe("Enter in a time input, which submits its form", () => {
+  it("stores the duration typed before the form reads it", async () => {
+    const { value, pressEnter } = await mountTime({ value: HOUR });
+    pressEnter("2h");
+    expect(value.value).toBe(2 * HOUR);
+  });
+
+  it("refuses a duration it cannot read, and keeps the text to correct", async () => {
+    const { input, pressEnter } = await mountTime({ value: HOUR });
+    pressEnter("abc");
+    expect(reported.get("length")).toBe("$dms.field_errors.invalid_duration");
+    await nextTick();
+    expect(input.value).toBe("abc");
+
+    pressEnter("3h");
+    expect(reported.get("length")).toBeUndefined();
   });
 });
 
