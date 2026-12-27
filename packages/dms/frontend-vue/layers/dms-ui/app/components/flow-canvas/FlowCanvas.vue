@@ -207,7 +207,9 @@ useCanvasInput({
 
 /** Vue Flow's pane is not focusable, so a press on the canvas focuses its root, where the keys are read. */
 function focusRoot(event: PointerEvent): void {
-  if (isFieldKey(event.target) || isControlKey(event.target)) return;
+  if (isFieldKey(event.target, root.value) || isControlKey(event.target)) {
+    return;
+  }
   root.value?.focus({ preventScroll: true });
 }
 
@@ -325,7 +327,7 @@ function deleteSelection() {
 
 function onKeydown(event: KeyboardEvent) {
   if (!deleteKeys.value.has(event.key)) return;
-  if (isFieldKey(event.target)) return;
+  if (isFieldKey(event.target, root.value)) return;
   if (!flow.getSelectedNodes.value.length) return;
   event.preventDefault();
   deleteSelection();
