@@ -280,6 +280,48 @@ function answersLaterAnalyses(): void {
   });
 }
 
+function pointsAcrossSchemas(): void {
+  it("points a column of the schema asked for at a table mapped in another, and counts only that schema's tables as mapped", async () => {
+    const lines = Relation({
+      relation: "sales.lines",
+      key: ["id"],
+      columns: [
+        Column("id", "string"),
+        Column("name", "string"),
+        Column("order_id", "string"),
+      ],
+    });
+    const relations = [...RELATIONS, lines];
+    const catalog = catalogOver(relations);
+    setCatalogConnectionsForTests({
+      erp: {
+        ...catalog,
+        ListRelations: async (schemas) =>
+          relations.filter(({ schema }) => schemas?.includes(schema) ?? true),
+        DescribeRelations: async (names) =>
+          relations.filter(({ schema, name }) =>
+            names.includes(`${schema}.${name}`),
+          ),
+      },
+    });
+    try {
+      const { mapped, resources } = defined(
+        (await analysed(["sales"])).proposal,
+      );
+      expect(resources.map(({ relation }) => relation)).to.deep.equal([
+        "sales.lines",
+      ]);
+      expect(
+        resources[0].fields.find(({ column }) => column === "order_id")
+          ?.relation?.value,
+      ).to.equal("erp.orders");
+      expect(mapped).to.deep.equal([]);
+    } finally {
+      setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
+    }
+  });
+}
+
 function tellsMappedFromUnreadable(): void {
   it("names every relation the module maps once nothing is left to propose", async () => {
     const mapped = await MapResources({
@@ -388,6 +430,7 @@ describe("an analysis job", function () {
   distrustsADamagedFile();
   keepsGoingWithoutADisk();
   answersLaterAnalyses();
+  pointsAcrossSchemas();
   tellsMappedFromUnreadable();
   keepsOneJobPerConnection();
 });

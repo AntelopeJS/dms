@@ -204,6 +204,21 @@ function schemasQuestion(
   };
 }
 
+/** The relations mapped in the schemas the analysis leaves out: its columns may still point at them. */
+async function mappedElsewhere(
+  { schemas }: AnalyseDatabaseInput,
+  catalog: CatalogConnection,
+  settled: Settled,
+): Promise<string[]> {
+  if (!schemas || settled.mapped.size === 0) {
+    return [];
+  }
+  return (await catalog.ListRelations())
+    .filter((summary) => !schemas.includes(summary.schema))
+    .map(relationName)
+    .filter((relation) => settled.mapped.has(relation));
+}
+
 async function analyse(
   input: AnalyseDatabaseInput,
   catalog: CatalogConnection,
@@ -231,11 +246,13 @@ async function analyse(
     });
     return { ...proposal, open: [schemasQuestion(input, mappable)] };
   }
+  const elsewhere = await mappedElsewhere(input, catalog, settled);
   const toDescribe = [
     ...mappable.map(relationName),
     ...summaries
       .map(relationName)
       .filter((relation) => settled.mapped.has(relation)),
+    ...elsewhere,
   ];
   const described = await describeAll(catalog, toDescribe, progress);
   const store = AnalysisStore.load(
@@ -252,7 +269,7 @@ async function analyse(
       progress,
       store,
     );
-    return proposeMapping({
+    const proposal = proposeMapping({
       ...base,
       summaries: pending,
       descriptions,
@@ -260,6 +277,12 @@ async function analyse(
       references: await checkReferences(catalog, described, settled, store),
       mapped: mappedTargets(described, settled),
     });
+    return {
+      ...proposal,
+      mapped: proposal.mapped.filter(
+        (relation) => !elsewhere.includes(relation),
+      ),
+    };
   } finally {
     store.save();
   }
