@@ -298,7 +298,8 @@ export const ConfigureQuery =
 
 /**
  * Removes a query's route, an opaque one too, and its model method once no route
- * calls it. A model method the builder cannot read is kept.
+ * and no code of the project calls it. A model method the builder cannot read is
+ * kept.
  */
 export const RemoveQuery =
   InterfaceFunction<
