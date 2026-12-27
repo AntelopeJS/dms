@@ -168,13 +168,13 @@ OAuthReadState ==
   /\ oauth = "idle"
   /\ oauth' = IF onboarded \/ members /= {}        \* identity-resolution.ts:93-96
               THEN "create"
-              ELSE "refused"                       \* identity-resolution.ts:105-109
+              ELSE "refused"                       \* identity-resolution.ts:104-108
   /\ UNCHANGED <<members, ownerRows, onboarded, rpc, answer, ppc, tokenRow>>
 
 (* It creates the account with owner: false. *)
 OAuthCreatesUser ==
   /\ oauth = "create"
-  /\ oauth' = "done"                  \* identity-resolution.ts:111-121
+  /\ oauth' = "done"                  \* identity-resolution.ts:110-120
   /\ UNCHANGED <<members, ownerRows, onboarded, rpc, answer, ppc, tokenRow>>
 
 (* Every request has answered. *)

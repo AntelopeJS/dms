@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { UserInviteModel } from "@antelopejs/interface-dms/db";
+import { TenantModel, UserInviteModel } from "@antelopejs/interface-dms/db";
 import { Hook } from "@antelopejs/interface-dms/hooks";
 import {
   completeInviteResolution,
@@ -209,6 +209,9 @@ describe("[integration] automation action dms.remove-member", () => {
   it("refuses to remove the last platform owner outside SaaS mode", async () => {
     const platformOwner = await insertUser("platform@test.local", true);
     const tenantId = DEFAULT_TENANT_ID;
+    await GetModel(TenantModel)
+      .table.insert({ _id: tenantId, name: "Default" })
+      .run();
     await addMember(tenantId, platformOwner, [], true);
     await addMember(tenantId, tenants.owner, [], true);
     expect(
