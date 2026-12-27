@@ -1,5 +1,7 @@
 import {
   Node,
+  type ObjectLiteralElementLike,
+  type ObjectLiteralExpression,
   type SourceFile,
   SyntaxKind,
   VariableDeclarationKind,
@@ -244,6 +246,20 @@ export function propertyKey(nameNode: Node): string {
     Node.isNoSubstitutionTemplateLiteral(nameNode)
     ? nameNode.getLiteralValue()
     : nameNode.getText();
+}
+
+/** The member of an object literal that writes the option `name`, whether or not its author quoted the name. */
+export function optionMember(
+  obj: ObjectLiteralExpression,
+  name: string,
+): ObjectLiteralElementLike | undefined {
+  return obj
+    .getProperties()
+    .find(
+      (member) =>
+        !Node.isSpreadAssignment(member) &&
+        propertyKey(member.getNameNode()) === name,
+    );
 }
 
 /** A string, a number, a boolean or `null` written as a literal, a signed number included. */

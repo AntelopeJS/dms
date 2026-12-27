@@ -4,7 +4,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import { literalString } from "./constant-value";
+import { literalString, optionMember } from "./constant-value";
 import type { ConfigDraft } from "./project-config";
 
 const LOAD_ENV_FILE = "loadEnvFile";
@@ -155,7 +155,7 @@ function dotenvLoadsProjectEnv(
   if (!Node.isObjectLiteralExpression(options)) {
     return false;
   }
-  const pathOption = options.getProperty("path");
+  const pathOption = optionMember(options, "path");
   if (pathOption === undefined) {
     return true;
   }

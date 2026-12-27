@@ -6,7 +6,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import { literalString } from "./constant-value";
+import { literalString, optionMember } from "./constant-value";
 import type { MappingPlan } from "./map-resources-plan";
 import type { ResourceRecord } from "./resource-index";
 import type { Transaction } from "./writable";
@@ -34,8 +34,8 @@ function pointingMappings(
   apiName: string,
 ): ObjectLiteralExpression[] {
   return relationConfigs(file).flatMap((config) => {
-    const controller = config.getProperty("dataApiController");
-    const keyMapping = config.getProperty("keyMapping");
+    const controller = optionMember(config, "dataApiController");
+    const keyMapping = optionMember(config, "keyMapping");
     if (
       !Node.isPropertyAssignment(controller) ||
       controller.getInitializer()?.getText() !== apiName ||
@@ -55,7 +55,7 @@ function staleLabels(
   label: string,
 ): PropertyAssignment[] {
   return pointingMappings(file, apiName).flatMap((mapping) => {
-    const current = mapping.getProperty("label");
+    const current = optionMember(mapping, "label");
     return Node.isPropertyAssignment(current) && labelText(current) !== label
       ? [current]
       : [];

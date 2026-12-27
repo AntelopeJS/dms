@@ -5,13 +5,13 @@ import {
   Node,
   type ObjectLiteralExpression,
 } from "ts-morph";
-import { booleanConstant } from "./constant-value";
+import { booleanConstant, optionMember } from "./constant-value";
 
 export function getObjectProperty(
   obj: ObjectLiteralExpression,
   name: string,
 ): Node | undefined {
-  const prop = obj.getProperty(name);
+  const prop = optionMember(obj, name);
   if (!prop || !Node.isPropertyAssignment(prop)) {
     return undefined;
   }

@@ -6,6 +6,7 @@ import {
   type ObjectLiteralExpression,
   type PropertyAssignment,
 } from "ts-morph";
+import { optionMember } from "./constant-value";
 import { ensureNamedImport, relativeModule } from "./emit";
 import { duplicate, notFound, unsupported } from "./ops";
 import { addSortedExport } from "./placement";
@@ -169,7 +170,7 @@ function findCategoryProperty(
     file.getFilePath() === original.getSourceFile().getFilePath()
       ? original
       : findPageOptions(file);
-  const property = options?.getProperty("category");
+  const property = options && optionMember(options, "category");
   return property && Node.isPropertyAssignment(property) ? property : undefined;
 }
 

@@ -3,6 +3,7 @@ import type {
   QueryStructure,
 } from "@antelopejs/interface-dms-builder";
 import { type CallExpression, type MethodDeclaration, Node } from "ts-morph";
+import { optionMember } from "./constant-value";
 import { outputForResponseKey, responseForHelper } from "./query-emit";
 
 /** What unwrapping a route's return produced: the call, and how it was dressed. */
@@ -93,7 +94,7 @@ function comparesPrevious(options: Node | undefined): boolean {
   return (
     !!options &&
     Node.isObjectLiteralExpression(options) &&
-    options.getProperty(PREVIOUS_OPTION) !== undefined
+    optionMember(options, PREVIOUS_OPTION) !== undefined
   );
 }
 

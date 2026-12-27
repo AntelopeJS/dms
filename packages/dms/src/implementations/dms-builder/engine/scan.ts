@@ -15,7 +15,7 @@ import {
   SyntaxKind,
 } from "ts-morph";
 import { objectLiteralToValue, optionValue } from "./config-literal";
-import { stringConstant } from "./constant-value";
+import { optionMember, stringConstant } from "./constant-value";
 import {
   getCalleeName,
   getExtendsCall,
@@ -222,11 +222,11 @@ function writtenIn(
       if (
         spread &&
         Node.isObjectLiteralExpression(spread) &&
-        spread.getProperty(name)
+        optionMember(spread, name)
       ) {
         return spread;
       }
-    } else if (opts.getProperty(name) === property) {
+    } else if (optionMember(opts, name) === property) {
       return opts;
     }
   }

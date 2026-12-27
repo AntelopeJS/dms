@@ -15,6 +15,7 @@ import type {
   ObjectLiteralExpression,
   SourceFile,
 } from "ts-morph";
+import { optionMember } from "./constant-value";
 import { ensureNamedImport } from "./emit";
 import { getCalleeName } from "./literals";
 import { duplicate, invalidConfig, unsupported } from "./ops";
@@ -121,7 +122,7 @@ export function switchedRef(
 }
 
 function removeOption(options: ObjectLiteralExpression, name: string): void {
-  options.getProperty(name)?.remove();
+  optionMember(options, name)?.remove();
 }
 
 /**
@@ -147,7 +148,7 @@ export function switchSection(
   ensureNamedImport(sourceFile, PAGES_SECTION_IMPORT, DMS_PAGE_MODULE);
   call.getExpression().replaceWithText(CATEGORY_FACTORY);
   const properties = options.getProperties();
-  const displayName = options.getProperty("displayName");
+  const displayName = optionMember(options, "displayName");
   options.insertPropertyAssignment(
     displayName ? properties.indexOf(displayName) + 1 : 0,
     { name: "category", initializer: PAGES_SECTION_IMPORT },
