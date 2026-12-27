@@ -258,7 +258,7 @@ function checkAsyncDataKeyOwners() {
   const owners = new Map();
   for (const { file, source } of sources) {
     for (const match of source.matchAll(
-      /useDms(?:Lazy)?AsyncData\(\s*(?:`([^`]*)`|"([^"]*)"|'([^']*)')/g,
+      /useDms(?:Lazy)?AsyncData(?:<[^(]*>)?\(\s*(?:\(\)\s*=>\s*)?(?:`([^`]*)`|"([^"]*)"|'([^']*)')/g,
     )) {
       const prefix = staticPrefix(
         match[1] ?? match[2] ?? match[3] ?? "",
