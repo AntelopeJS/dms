@@ -11,7 +11,7 @@ import {
   watch,
   type App,
 } from "vue";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Image from "../layers/dms-ui/app/components/form/components/InputImage.vue";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../layers/dms-ui/app/composables/form/types/content-language";
 import {
@@ -26,6 +26,8 @@ interface ImageValue {
   alt?: string;
   principal?: boolean;
 }
+
+type ImageProps = InstanceType<typeof Image>["$props"];
 
 const emit = vi.fn();
 const authFetch = vi.fn();
@@ -320,5 +322,75 @@ it("refreshes an expiring image preview and retries a transient failure", async 
   );
   expect(defined(authFetch.mock.calls[0])[1].headers).toEqual({
     "x-content-language": "*",
+  });
+});
+
+function pasteImage(container: HTMLElement, name: string) {
+  const file = new File(["bytes"], name, { type: "image/png" });
+  const paste = new Event("paste", { bubbles: true });
+  Object.defineProperty(paste, "clipboardData", {
+    value: { items: [{ type: file.type, getAsFile: () => file }] },
+  });
+  defined(container.firstElementChild).dispatchEvent(paste);
+}
+
+describe("a single image being replaced", () => {
+  const stored = { key: "files/stored.png", alt: "Stored" };
+  let model = ref<ImageProps["modelValue"]>(stored);
+  let uploads = new Map<string, () => void>();
+
+  async function openSingle() {
+    model = ref<ImageProps["modelValue"]>(stored);
+    uploads = new Map();
+    authFetch.mockImplementation(async (url, options) =>
+      url.endsWith("/presign")
+        ? { resourceKey: `staging/${options.body.filename}` }
+        : { url: "https://example.test/x.png", filename: "x", size: 10 },
+    );
+    upload.mockImplementation(
+      (_presign, file: File) =>
+        new Promise<void>((resolve) => uploads.set(file.name, resolve)),
+    );
+    const { app, container } = mountInBrowser(
+      {
+        render: () =>
+          h(Image, {
+            modelValue: model.value,
+            "onUpdate:modelValue": (value: ImageProps["modelValue"]) => {
+              emit(value);
+              model.value = value;
+            },
+          }),
+      },
+      registerUi,
+    );
+    mounted.push(app);
+    await settle();
+    return container;
+  }
+
+  it("keeps the field as it is when an upload replaced since lands", async () => {
+    const container = await openSingle();
+    pasteImage(container, "first.png");
+    await settle();
+    pasteImage(container, "second.png");
+    await settle();
+    defined(uploads.get("first.png"))();
+    await settle();
+    expect(emit).not.toHaveBeenCalled();
+    defined(uploads.get("second.png"))();
+    await settle();
+    expect(model.value).toMatchObject({ key: "staging/second.png" });
+  });
+
+  it("keeps the replacement uploading when the record is read again", async () => {
+    const container = await openSingle();
+    pasteImage(container, "first.png");
+    await settle();
+    model.value = { ...stored };
+    await settle();
+    defined(uploads.get("first.png"))();
+    await settle();
+    expect(model.value).toMatchObject({ key: "staging/first.png" });
   });
 });

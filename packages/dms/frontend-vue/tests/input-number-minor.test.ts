@@ -116,6 +116,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a number held as typed", () => {
+  it("keeps every decimal when the field is left untouched", async () => {
+    const { input, model } = await mount({
+      modelValue: 50.84673,
+      unit: "major",
+    });
+    expect(input.value).toBe("50.84673");
+    input.dispatchEvent(new Event("blur"));
+    await nextTick();
+    expect(model.value).toBe(50.84673);
+  });
+
+  it("keeps the four decimals typed, unless its format allows fewer", async () => {
+    const free = await mount({ modelValue: 1 });
+    await typeAndLeave(free.input, "1.2345");
+    expect(free.model.value).toBe(1.2345);
+    app?.unmount();
+    host.replaceChildren();
+    const capped = await mount({
+      modelValue: 1,
+      formatOptions: { maximumFractionDigits: 1 },
+    });
+    await typeAndLeave(capped.input, "1.26");
+    expect(capped.model.value).toBe(1.3);
+  });
+});
+
 describe("a minor price field", () => {
   it("shows the amount in the main unit of its currency", async () => {
     const { input } = await mount({

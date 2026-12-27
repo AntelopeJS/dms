@@ -40,14 +40,16 @@ const UTC = "UTC";
 
 const clockLocale = computed(() => regionalFormatLocale(locale.value));
 
+const withPlainSpaces = (text: string): string => text.replace(/\s/g, " ");
+
 const formatClock = (ms: number): string =>
-  regionalDateTimeFormat(clockLocale.value, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: UTC,
-  })
-    .format(Math.min(Math.max(ms, FIRST_CLOCK_MS), LAST_CLOCK_MS))
-    .replace(/\s/g, " ");
+  withPlainSpaces(
+    regionalDateTimeFormat(clockLocale.value, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: UTC,
+    }).format(Math.min(Math.max(ms, FIRST_CLOCK_MS), LAST_CLOCK_MS)),
+  );
 
 const dayPeriods = computed(() => {
   const format = regionalDateTimeFormat(clockLocale.value, {
@@ -65,14 +67,14 @@ const dayPeriods = computed(() => {
 function withoutPeriod(text: string, period: string | undefined) {
   if (!period) return undefined;
   const lower = text.toLowerCase();
-  const word = period.toLowerCase();
+  const word = withPlainSpaces(period).toLowerCase();
   if (lower.endsWith(word)) return text.slice(0, -word.length);
   return lower.startsWith(word) ? text.slice(word.length) : undefined;
 }
 
 function readClock(text: string): number | undefined {
   const { am, pm } = dayPeriods.value;
-  const typed = text.trim();
+  const typed = withPlainSpaces(text).trim();
   const morning = withoutPeriod(typed, am);
   const afternoon = withoutPeriod(typed, pm);
   const twelve = morning ?? afternoon;
