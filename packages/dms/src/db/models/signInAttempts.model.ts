@@ -1,11 +1,16 @@
 import { createHash } from "node:crypto";
+import { IsDuplicateKeyError } from "@antelopejs/interface-database";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { SignInAttempt, signInAttemptsTableName } from "../tables";
-import type { AccountTryKind } from "../../types";
+import type { AccountTryKind, AccountTurn } from "../../types";
 import type { SignInAttemptKind } from "../tables/signInAttempts.table";
 
 function derivedId(...parts: string[]): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
+
+function turnId({ kind, key }: AccountTurn): string {
+  return derivedId("turn", kind, key);
 }
 
 /** Codes tried against one challenge, and by its account within a window. */
@@ -214,6 +219,64 @@ export class SignInAttemptsModel extends BasicDataModel(
       challenge: derivedId(email),
       createdAt: now,
     });
+  }
+
+  /** Id of the write whose turn it is, if any. */
+  async turnHolder(turn: AccountTurn): Promise<string | undefined> {
+    return (await this.get(turnId(turn)))?.challenge;
+  }
+
+  /**
+   * Gives `writeId` the turn, when `previous` still has it, or when no one does
+   * and `previous` is undefined.
+   *
+   * @returns Whether `writeId` has the turn
+   */
+  async takeTurn(
+    turn: AccountTurn,
+    writeId: string,
+    previous: string | undefined,
+    now: Date,
+  ): Promise<boolean> {
+    const _id = turnId(turn);
+    if (previous === undefined) {
+      try {
+        await this.table
+          .insert({
+            _id,
+            userId: "",
+            kind: "turn",
+            challenge: writeId,
+            createdAt: now,
+          })
+          .run();
+        return true;
+      } catch (error) {
+        if (!IsDuplicateKeyError(error)) throw error;
+        return false;
+      }
+    }
+    const outcome = await this.table
+      .atomicMutation(_id, {
+        type: "update",
+        revisionField: "challenge",
+        expectedRevision: previous,
+        nextRevision: writeId,
+        patch: { createdAt: now },
+      })
+      .run();
+    return outcome === "applied";
+  }
+
+  /** Ends the turn of `writeId`, unless another write took it over. */
+  async endTurn(turn: AccountTurn, writeId: string): Promise<void> {
+    await this.table
+      .atomicMutation(turnId(turn), {
+        type: "delete",
+        revisionField: "challenge",
+        expectedRevision: writeId,
+      })
+      .run();
   }
 
   /**

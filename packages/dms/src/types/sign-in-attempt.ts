@@ -5,7 +5,7 @@
  * challenge opened its session, and opens no other. `current_password`: a
  * signed-in session gave the account password again (Security page, account
  * deletion). `email_validation`: a code was tried to validate the account's
- * address.
+ * address. `turn`: a write to an account is under way, see `AccountTurn`.
  */
 export type SignInAttemptKind =
   | "failed"
@@ -14,7 +14,14 @@ export type SignInAttemptKind =
   | "two_factor"
   | "two_factor_used"
   | "current_password"
-  | "email_validation";
+  | "email_validation"
+  | "turn";
+
+/** What one write at a time may change: who has the address `key`, or the two-factor methods of the user `key`. */
+export interface AccountTurn {
+  kind: "address" | "two-factor";
+  key: string;
+}
 
 /** The tries counted for the account as a whole, whoever makes them. */
 export type AccountTryKind = Extract<

@@ -7,6 +7,7 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { hasFirstAdmin, SystemStateModel } from "../../../db";
 import { generateAuthKey } from "../../../utils";
+import { inAddressTurn } from "../../../utils/account-turn";
 import { takeOverUnvalidatedAccount } from "../unvalidated-account";
 import type { OAuthPolicy } from "./config";
 import { decideOAuthResolution, type OAuthResolution } from "./linking-policy";
@@ -192,13 +193,23 @@ export async function resolveOAuthUser(
   userModel: UserModel,
   request: OAuthResolutionRequest,
 ): Promise<ResolvedOAuthUser> {
-  const { identity } = request;
   const linkedUser = await findUserByIdentity(
     userModel,
     request.provider,
-    identity.providerAccountId,
+    request.identity.providerAccountId,
   );
+  if (linkedUser) return resolveAccount(userModel, request, linkedUser);
+  return inAddressTurn(request.identity.email, () =>
+    resolveAccount(userModel, request),
+  );
+}
 
+async function resolveAccount(
+  userModel: UserModel,
+  request: OAuthResolutionRequest,
+  linkedUser?: User,
+): Promise<ResolvedOAuthUser> {
+  const { identity } = request;
   const email = identity.email.toLowerCase();
   const sameEmailUser = linkedUser
     ? undefined

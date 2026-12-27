@@ -25,6 +25,7 @@ import {
 import { securitySchema } from "../../../validation";
 import { hasPassword } from "./current-password";
 import { methodsOf, proveIdentity } from "./identity-proof";
+import { inAddressTurn } from "../../../utils/account-turn";
 import { assertEmailAvailable } from "./profile-helpers";
 
 const HTTP_BAD_REQUEST = 400;
@@ -161,17 +162,16 @@ export async function confirmEmailChange(
     "error.token_expired",
   );
   await assertCodeMatches(pending, code);
-  const available = await assertEmailAvailable(
-    userModel,
-    pending.email,
-    user._id,
-  );
-  await writeUser(userModel, user, {
-    email: available,
-    isValidated: true,
-    validationToken: null,
-    validationRequestedAt: null,
-    ...NO_PASSWORD_RESET,
+  const available = await inAddressTurn(pending.email, async () => {
+    const free = await assertEmailAvailable(userModel, pending.email, user._id);
+    await writeUser(userModel, user, {
+      email: free,
+      isValidated: true,
+      validationToken: null,
+      validationRequestedAt: null,
+      ...NO_PASSWORD_RESET,
+    });
+    return free;
   });
   await changes.close(user._id);
   fireAndForget(
