@@ -20,6 +20,7 @@ import type { ArrayOrNested } from "@nuxt/ui/runtime/types/utils.js";
 import { refDebounced } from "@vueuse/core";
 import { dmsOwnDrawer } from "../../../build/composables/containers/context";
 import { FIELD_TRIGGER_ICON } from "../../../build/utils/fieldTrigger";
+import { waitForDetached } from "../../../build/utils/waitForDetached";
 import { unlabeledRelationIds } from "../../../build/composables/data-types/relationValue";
 import {
   notFoundRelationIds,
@@ -74,8 +75,6 @@ export interface RelationProps<
 }
 
 const SEARCH_DEBOUNCE_MS = 200;
-/** How long the menu's content gets to leave the page before the add form opens anyway. */
-const MENU_CLOSE_MAX_MS = 1000;
 /** The beat the menu's focus return takes once its content has left. */
 const MENU_FOCUS_SETTLE_MS = 60;
 
@@ -477,23 +476,18 @@ async function loadValueItems(ids: string[]) {
   ];
 }
 
-watch(
-  [() => data.value?.results, notFoundIds],
-  ([results = []]) => {
-    const answered = new Map(
-      results.map((item) => [String(itemValue(item)), item]),
-    );
-    const stillMissing = [...notFoundIds.value].filter(
-      (id) => !answered.has(id),
-    );
-    if (stillMissing.length === notFoundIds.value.size) return;
-    valueItems.value = valueItems.value.map((item) => {
-      const id = String(itemValue(item));
-      return notFoundIds.value.has(id) ? (answered.get(id) ?? item) : item;
-    });
-    notFoundIds.value = new Set(stillMissing);
-  },
-);
+watch([() => data.value?.results, notFoundIds], ([results = []]) => {
+  const answered = new Map(
+    results.map((item) => [String(itemValue(item)), item]),
+  );
+  const stillMissing = [...notFoundIds.value].filter((id) => !answered.has(id));
+  if (stillMissing.length === notFoundIds.value.size) return;
+  valueItems.value = valueItems.value.map((item) => {
+    const id = String(itemValue(item));
+    return notFoundIds.value.has(id) ? (answered.get(id) ?? item) : item;
+  });
+  notFoundIds.value = new Set(stillMissing);
+});
 
 const notFoundTitle = computed(() => {
   const ids = [props.modelValue]
@@ -524,23 +518,6 @@ function onOpen(isOpen: boolean) {
 }
 
 const addEntryRef = useTemplateRef<HTMLElement>("addEntry");
-
-function waitForDetached(element: HTMLElement | null): Promise<void> {
-  const startedAt = performance.now();
-  return new Promise((resolve) => {
-    const check = () => {
-      if (
-        !element?.isConnected ||
-        performance.now() - startedAt > MENU_CLOSE_MAX_MS
-      ) {
-        resolve();
-        return;
-      }
-      requestAnimationFrame(check);
-    };
-    check();
-  });
-}
 
 /**
  * Opens the add form once the menu has left the page: its content animates

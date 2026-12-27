@@ -7,6 +7,8 @@ import { cssLength } from "../../build/utils/renderSafety";
 import { uiColorVar } from "../../build/utils/tone";
 import type { RowActionConfig } from "#dms-core/app/types/row-action";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
+import KanbanCard from "../../build/components/table-view/KanbanCard.vue";
+import KanbanCardSkeleton from "../../build/components/table-view/KanbanCardSkeleton.vue";
 import SortableList, {
   type SortableListChange,
 } from "../../build/components/sortable/SortableList.vue";
@@ -529,34 +531,11 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             aria-hidden="true"
             class="flex min-h-16 flex-col gap-2"
           >
-            <div
+            <KanbanCardSkeleton
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default grid gap-2 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-(--dms-card-shadow)"
-            >
-              <div class="-mb-0.5 flex min-h-5 items-center">
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-2.5 w-10"
-                />
-              </div>
-              <div class="flex h-4.25 items-center">
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-3 w-3/4"
-                />
-              </div>
-              <div
-                v-for="fieldColumn in cardColumns"
-                :key="fieldColumn.id"
-                class="-mt-0.5 flex h-4.5 items-center"
-              >
-                <USkeleton
-                  :aria-label="t('dms.a11y.loading')"
-                  class="h-2.5 w-1/2"
-                />
-              </div>
-            </div>
+              :field-count="cardColumns.length"
+            />
           </div>
 
           <SortableList
@@ -582,54 +561,15 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   @edit="emit('card-click', element)"
                   @delete="emit('card-delete', element)"
                 />
-                <!-- v2 card: subtitle line (with its delete or lock), title, fields.
-                     Each line shrinks below a long word: a UUID truncates
-                     rather than overflowing the card. -->
-                <div
+                <KanbanCard
                   v-else
-                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-(--dms-card-shadow) transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
-                  tabindex="0"
-                  @click="emit('card-click', element)"
-                  @keydown.enter.self="emit('card-click', element)"
+                  :title="getCardTitle(element)"
+                  :subtitle="getCardLine(element)"
+                  :is-locked="isItemLocked(element)"
+                  :is-deletable="canDeleteItem(element)"
+                  @open="emit('card-click', element)"
+                  @delete="emit('card-delete', element)"
                 >
-                  <div
-                    v-if="
-                      getCardLine(element) ||
-                      canDeleteItem(element) ||
-                      isItemLocked(element)
-                    "
-                    class="-mb-0.5 flex min-h-5 items-center gap-2"
-                  >
-                    <span
-                      v-if="getCardLine(element)"
-                      class="text-muted font-label min-w-0 truncate text-xs font-medium"
-                      :title="getCardLine(element)"
-                    >
-                      {{ getCardLine(element) }}
-                    </span>
-                    <UIcon
-                      v-if="isItemLocked(element)"
-                      name="i-ph-lock-simple"
-                      class="text-dimmed ms-auto size-3.25 shrink-0"
-                      :aria-label="t('dms.table.kanban.locked')"
-                    />
-                    <UButton
-                      v-else-if="canDeleteItem(element)"
-                      icon="i-ph-trash"
-                      color="error"
-                      variant="ghost"
-                      size="xs"
-                      square
-                      class="-my-1 ms-auto -me-1.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-                      :aria-label="t('dms.button.delete')"
-                      @click.stop="emit('card-delete', element)"
-                    />
-                  </div>
-                  <p
-                    class="text-highlighted text-md min-w-0 truncate leading-tight font-semibold"
-                  >
-                    {{ getCardTitle(element) }}
-                  </p>
                   <div
                     v-for="fieldColumn in cardColumns"
                     :key="fieldColumn.id"
@@ -637,7 +577,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   >
                     <FieldValue :column="fieldColumn" :item="element" />
                   </div>
-                </div>
+                </KanbanCard>
               </div>
             </template>
           </SortableList>
