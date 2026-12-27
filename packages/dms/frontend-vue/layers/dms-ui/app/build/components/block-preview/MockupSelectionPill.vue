@@ -8,8 +8,8 @@ import {
 
 /**
  * The pill at the top of a canvas tab while something is picked or isolated:
- * its icon and title, the tab's own action, and Focus, which isolates the
- * pick and, once it has, reads the tab's Show all. It mounts in a box whose
+ * its icon and title, the tab's own action, and Focus, which isolates a
+ * pick it can and, once it has, reads the tab's Show all. It mounts in a box whose
  * top edge is the bottom of the viewer's top bar, or of the Database view's
  * strip, so it sits at one distance below that edge on every tab. A fit keeps
  * the frames clear of it.
@@ -22,8 +22,10 @@ const props = withDefaults(
     isIsolated: boolean;
     /** Whether the tab's action has something to act on: the Overview always has, the others once the item the pill names is open to inspect. */
     hasAction?: boolean;
+    /** Whether Focus can isolate the pick: false for a card the tab's Focus does not draw. */
+    canIsolate?: boolean;
   }>(),
-  { icon: undefined, hasAction: true },
+  { icon: undefined, hasAction: true, canIsolate: true },
 );
 
 const emit = defineEmits<{ action: []; isolate: [] }>();
@@ -62,6 +64,7 @@ const text = computed(() => SELECTION_TABS[props.tab]);
         {{ t(text.action.label) }}
       </UButton>
       <UButton
+        v-if="props.canIsolate"
         size="xs"
         color="neutral"
         :variant="props.isIsolated ? 'soft' : 'ghost'"

@@ -219,7 +219,12 @@ const pill = computed(() => {
   const title = titleOfCard(id);
   if (title === undefined) return undefined;
   const node = graph.value.node(id);
-  return { id, title, icon: GRAPH_KIND_ICON[node?.kind ?? "composition"] };
+  return {
+    id,
+    title,
+    icon: GRAPH_KIND_ICON[node?.kind ?? "composition"],
+    canIsolate: node !== undefined,
+  };
 });
 /** What the inspector's rail names: the atom and variant selected, else the card or composition. */
 const selectionName = computed(() => {
@@ -372,6 +377,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
         :icon="pill.icon"
         :is-isolated="focusNode !== undefined"
         :has-action="pill.id === selectedCard"
+        :can-isolate="pill.canIsolate"
         @action="inspectorDrawer.collapsed.value = false"
         @isolate="isolatePill"
       />

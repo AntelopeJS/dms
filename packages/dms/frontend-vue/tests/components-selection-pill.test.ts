@@ -134,4 +134,12 @@ describe("the selection pill on the Design system tab", () => {
 
     expect(rightDrawer()).not.toBeNull();
   });
+
+  it("offers no Focus on the card of the components to create, which Focus does not draw (fails when the button shows and does nothing)", async () => {
+    await select("to_create");
+
+    expect(pill()).not.toBeNull();
+    expect(inspect()).not.toBeNull();
+    expect(isolate()).toBeNull();
+  });
 });
