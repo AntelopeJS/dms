@@ -79,3 +79,19 @@ it("links a page that holds other pages, at the top of the rail and nested, and 
     "/projects/archive",
   ]);
 });
+
+it("names each icon of the rail for a screen reader, a page and a group alike", async () => {
+  await mountRail([
+    { label: "Orders", to: "/orders" },
+    { label: "Sales", children: [{ label: "Weekly", to: "/sales/weekly" }] },
+  ]);
+
+  const icons = [
+    ...host.querySelectorAll("nav > ul > li > div > :is(a, button)"),
+  ];
+  expect(
+    icons.map(
+      (icon) => icon.getAttribute("aria-label") ?? icon.textContent?.trim(),
+    ),
+  ).toEqual(["Orders", "Sales"]);
+});

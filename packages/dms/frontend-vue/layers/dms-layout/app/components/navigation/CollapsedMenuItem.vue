@@ -113,6 +113,10 @@ const ownPage = computed((): DmsMenuItem | undefined =>
   props.item.to ? { ...props.item, children: undefined } : undefined,
 );
 
+const accessibleName = computed(
+  (): string | undefined => props.item["aria-label"] ?? props.item.label,
+);
+
 const statusClass = computed(() =>
   props.item.status ? MENU_STATUS_TEXT_CLASSES[props.item.status] : undefined,
 );
@@ -151,6 +155,7 @@ const chevronClass = (isOpen: boolean) => {
         :to="item.to"
         :class="ui.topLevelButton()"
       >
+        <span class="sr-only">{{ accessibleName }}</span>
         <UIcon v-if="item.icon" :name="item.icon" :class="ui.icon()" />
         <UIcon
           v-if="drawnLocked"
@@ -192,11 +197,7 @@ const chevronClass = (isOpen: boolean) => {
         :to="item.to"
         :class="ui.topLevelButton()"
         :title="item.title"
-        :aria-label="
-          item.previewState && item.title
-            ? `${item.label} · ${item.title}`
-            : undefined
-        "
+        :aria-label="accessibleName"
       >
         <UIcon v-if="item.icon" :name="item.icon" :class="ui.icon()" />
         <UIcon
