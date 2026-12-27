@@ -121,3 +121,45 @@ describe("saving a new comment", () => {
     expect(field()?.value).toBe("Second");
   });
 });
+
+describe("a pin's card while its request fails or waits", () => {
+  const STATUS = "[data-dms-mockup-pin-status]";
+  const card = (id: string) => `[data-dms-mockup-pin-card="${id}"]`;
+
+  async function open(id: string): Promise<void> {
+    find(`[data-dms-mockup-pin="${id}"]`)?.dispatchEvent(
+      pointer("pointerdown", 5, 5),
+    );
+    window.dispatchEvent(pointer("pointerup", 5, 5));
+    await flush();
+  }
+
+  it.each([
+    ["resolve", STATUS],
+    ["delete", "[data-dms-mockup-pin-delete]"],
+  ])(
+    "stays open when the %s fails (fails when the card closes on a note that did not change)",
+    async (_action, button) => {
+      runtime.intercept((_url, init) =>
+        init?.method ? Promise.reject(new Error("offline")) : undefined,
+      );
+      await open("a1");
+      await click(`${card("a1")} ${button}`);
+      await flush();
+
+      expect(writes()).toHaveLength(1);
+      expect(find(card("a1"))).not.toBeNull();
+    },
+  );
+
+  it("stays open when the resolve of another note answers (fails when a resolve closes whichever card is open)", async () => {
+    const answer = hold("PATCH");
+    await open("a1");
+    await click(`${card("a1")} ${STATUS}`);
+    await open("a2");
+    await answer(0, annotation({ id: "a1", status: "resolved" }));
+
+    expect(find('[data-dms-mockup-pin="a1"]')).toBeNull();
+    expect(find(card("a2"))).not.toBeNull();
+  });
+});

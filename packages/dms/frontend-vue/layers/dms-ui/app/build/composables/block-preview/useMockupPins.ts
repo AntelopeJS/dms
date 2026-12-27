@@ -440,6 +440,12 @@ export function useMockupPins(options: PinsOptions): MockupPins {
     if (isLocked && isArmed) placing.disarm();
   });
 
+  function closeOnSuccess(id: string): void {
+    if (!session.hasRequestFailed.value && openId.value === id) {
+      openId.value = undefined;
+    }
+  }
+
   function cancel(): boolean {
     const isArmed = placing.isPlacing.value;
     const hasDraft = placing.draft.value !== undefined;
@@ -470,11 +476,11 @@ export function useMockupPins(options: PinsOptions): MockupPins {
     setText: (id, text) => session.updateAnnotation(id, { text }),
     setStatus: async (id, status) => {
       await session.updateAnnotation(id, { status });
-      if (status === "resolved") openId.value = undefined;
+      if (status === "resolved") closeOnSuccess(id);
     },
     remove: async (id) => {
       await session.deleteAnnotation(id);
-      if (openId.value === id) openId.value = undefined;
+      closeOnSuccess(id);
     },
     cancel,
   };
