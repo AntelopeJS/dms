@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick } from "vue";
 import { ownValue } from "#dms-core/app/utils/own-value";
 import type { ComponentInfo } from "#dms-core/app/types/page";
 import type { ComponentOptionsData } from "#dms-core/app/types/component";
@@ -182,7 +183,11 @@ function onHandleKeydown(event: KeyboardEvent, index: number): void {
   const step = ownValue(MOVE_KEYS, event.key);
   if (step === undefined) return;
   event.preventDefault();
+  const handle = event.currentTarget;
   moveRow(index, index + step);
+  void nextTick(() => {
+    if (handle instanceof HTMLElement) handle.focus();
+  });
 }
 
 const draggedIndex = ref<number | null>(null);
