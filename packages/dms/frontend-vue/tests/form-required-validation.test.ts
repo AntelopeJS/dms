@@ -116,6 +116,7 @@ describe("isBlankValue: what counts as empty, per type", () => {
       "image",
     ],
     ["translations all blank", { en: "", fr: " " }, "string"],
+    ["a list of no pair", {}, "key_value"],
   ])("%s is empty", (_label, value, type) => {
     expect(isBlankValue(value, type)).toBe(true);
   });
@@ -131,6 +132,9 @@ describe("isBlankValue: what counts as empty, per type", () => {
     ],
     ["an address with a street", { streetName: "Rue", city: "" }, "address"],
     ["a picked date", "2026-10-02", "date"],
+    ["a pair that is on", { debug: true }, "key_value"],
+    ["a pair that is off", { debug: false }, "key_value"],
+    ["a pair with no text", { region: "" }, "key_value"],
   ])("%s is a value", (_label, value, type) => {
     expect(isBlankValue(value, type)).toBe(false);
   });

@@ -8,16 +8,17 @@ import {
   createFieldValueComparer,
   useForm,
 } from "../layers/dms-ui/app/composables/form/useForm";
+import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
+import { registerFieldTypes } from "../layers/dms-ui/app/entries/composables/data-types/registerFieldTypes";
 import { sameRelationValue } from "../layers/dms-ui/app/entries/composables/data-types/relationValue";
 import { defined } from "./helpers/defined";
 
 const authFetch = vi.fn();
-const RELATION_TYPE = {
-  id: "relation",
-  isSameValue: sameRelationValue,
-};
-const getDataType = (type: string) =>
-  type === RELATION_TYPE.id ? RELATION_TYPE : undefined;
+const dataTypes = new Map<string, DataType>([
+  ["relation", { id: "relation", isSameValue: sameRelationValue }],
+]);
+registerFieldTypes((dataType) => dataTypes.set(dataType.id, dataType));
+const getDataType = (type: string) => dataTypes.get(type);
 let scope: EffectScope;
 
 const field = (id: string, type = "string") => ({ id, type });
@@ -163,6 +164,41 @@ describe("collectSubmitData with onlyChanged", () => {
       }),
     ).toEqual({ assignees: "u-2" });
   });
+
+  it.each([
+    ["added off", { debug: true }, { debug: true, trace: false }],
+    ["added with no text", { region: "eu" }, { region: "eu", zone: "" }],
+    ["with no text removed", { region: "eu", zone: "" }, { region: "eu" }],
+    ["turned off", { debug: true }, { debug: false }],
+  ])(
+    "sends a list of pairs with one %s (fails when an empty or off pair counts as none)",
+    (_label, loaded, flags) => {
+      expect(
+        collectSubmitData({ flags }, [field("flags", "key_value")], {
+          initialValues: { flags: loaded },
+          onlyChanged: true,
+          isSameValue: createFieldValueComparer(getDataType),
+        }),
+      ).toEqual({ flags });
+    },
+  );
+
+  it.each([
+    ["the same pairs in another order", { a: "1", b: "" }, { b: "", a: "1" }],
+    ["no list and one of no pair", null, {}],
+    ["pairs of equal lists", { a: ["1"] }, { a: ["1"] }],
+  ])(
+    "leaves out a list of pairs that did not change: %s (fails when a form opens with a change nobody made)",
+    (_label, loaded, flags) => {
+      expect(
+        collectSubmitData({ flags }, [field("flags", "key_value")], {
+          initialValues: { flags: loaded },
+          onlyChanged: true,
+          isSameValue: createFieldValueComparer(getDataType),
+        }),
+      ).toEqual({});
+    },
+  );
 
   it("keeps the submit defaults", () => {
     expect(
