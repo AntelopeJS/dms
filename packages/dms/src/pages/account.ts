@@ -5,6 +5,7 @@ export * from "./settings/users/account-credentials";
 export * from "./settings/users/account-data-store";
 export * from "./settings/users/account-data";
 export * from "./settings/users/email-change";
+export * from "./settings/users/identity-proof";
 export * from "./settings/users/notifications";
 export * from "./settings/users/profile-helpers";
 export * from "./settings/users/quick-actions";

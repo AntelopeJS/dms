@@ -9,9 +9,10 @@ import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { MILLISECONDS_PER_HOUR } from "@antelopejs/interface-dms/utils/internal/time";
 import { getAuthConfig } from "../../../config";
 import {
+  inAddressTurn,
   type PendingEmailChange,
   UserEmailChangesModel,
-} from "../../../db/models";
+} from "../../../db";
 import {
   notifyEmailChanged,
   sendEmailChangeCode,
@@ -25,7 +26,6 @@ import {
 import { securitySchema } from "../../../validation";
 import { hasPassword } from "./current-password";
 import { methodsOf, proveIdentity } from "./identity-proof";
-import { inAddressTurn } from "../../../utils/account-turn";
 import { assertEmailAvailable } from "./profile-helpers";
 
 const HTTP_BAD_REQUEST = 400;

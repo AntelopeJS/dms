@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { normalizeEmail } from "@antelopejs/interface-dms/auth/db";
-import { SignInAttemptsModel } from "../db/models";
+import { SignInAttemptsModel } from "./models";
 import type { AccountTurn } from "../types";
 
 const POLL_MS = 25;

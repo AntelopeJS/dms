@@ -2,7 +2,7 @@ import {
   InterfaceFunction,
   RegisteringProxy,
 } from "@antelopejs/interface-core";
-import { RegistrationIdentity } from "./page/internal/registry";
+import { RegistrationIdentity } from "./internal/registration-identity";
 
 /**
  * A role preview a resolver call computes the set for (Settings › Roles ›

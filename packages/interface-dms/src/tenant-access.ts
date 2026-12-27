@@ -4,7 +4,7 @@ import {
   RegisteringProxy,
 } from "@antelopejs/interface-core";
 import { registrationOwners } from "./internal/registration-owner";
-import { RegistrationIdentity } from "./page/internal/registry";
+import { RegistrationIdentity } from "./internal/registration-identity";
 
 const HTTP_FORBIDDEN_STATUS = 403;
 

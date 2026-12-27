@@ -13,7 +13,7 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { getAuthConfig } from "../../config";
 import { generateAuthKey } from "../../utils";
-import { inAddressTurn } from "../../utils/account-turn";
+import { inAddressTurn } from "../../db";
 import type { ClientOrigin } from "../../utils";
 import { rememberSignInDevice } from "../../hooks";
 import { authSchema } from "../../validation";

@@ -5,9 +5,8 @@ import {
   UserExternalIdentityModel,
   type UserModel,
 } from "@antelopejs/interface-dms/auth/db";
-import { hasFirstAdmin, SystemStateModel } from "../../../db";
+import { hasFirstAdmin, inAddressTurn, SystemStateModel } from "../../../db";
 import { generateAuthKey } from "../../../utils";
-import { inAddressTurn } from "../../../utils/account-turn";
 import { takeOverUnvalidatedAccount } from "../unvalidated-account";
 import type { OAuthPolicy } from "./config";
 import { decideOAuthResolution, type OAuthResolution } from "./linking-policy";

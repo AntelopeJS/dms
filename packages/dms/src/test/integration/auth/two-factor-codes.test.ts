@@ -7,7 +7,7 @@ import {
   generateTwoFactorToken,
   validateTwoFactorToken,
 } from "../../../implementations/dms-auth";
-import { assertSecondFactor } from "../../../pages/settings/users/identity-proof";
+import { assertSecondFactor } from "../../../pages/account";
 import { acceptTotpCode, totpStepAt } from "../../../utils";
 import {
   authorizedClient,

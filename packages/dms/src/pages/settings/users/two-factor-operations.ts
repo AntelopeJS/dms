@@ -15,7 +15,7 @@ import {
   verifyTwoFactorCode,
   writeUser,
 } from "../../../utils";
-import { inTwoFactorTurn } from "../../../utils/account-turn";
+import { inTwoFactorTurn } from "../../../db";
 import { authSchema, securitySchema } from "../../../validation";
 import {
   assertSecondFactor,
