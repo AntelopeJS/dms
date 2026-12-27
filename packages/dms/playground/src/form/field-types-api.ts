@@ -18,7 +18,11 @@ const HTTP_BAD_REQUEST = 400;
 const JSON_TYPE = "application/json";
 const SECRET_BYTES = 16;
 
-/** The values the "Field types" form saves, as its form schema parses them. */
+/**
+ * The values the "Field types" form saves, as its form schema parses them. Its
+ * deploy token and admin password are write-only: they are left out, so the
+ * demo neither keeps nor answers them.
+ */
 const ValuesSchema = z.object({
   plan: z.enum(["starter", "pro", "enterprise"]),
   addons: z.array(z.enum(["starter", "pro", "enterprise"])).nullable(),
@@ -63,8 +67,6 @@ const ValuesSchema = z.object({
   recipients: z.array(z.string()).nullable(),
   webhookUrl: z.string().nullable(),
   webhookSecret: z.string().nullable(),
-  deployToken: z.string().nullable().optional(),
-  adminPassword: z.string().nullable().optional(),
   payload: z.string().nullable(),
   query: z.string().nullable(),
   banner: z.string().nullable(),
