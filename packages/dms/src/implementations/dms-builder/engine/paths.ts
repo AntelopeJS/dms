@@ -26,6 +26,11 @@ export function isIdentifier(name: unknown): name is string {
   return typeof name === "string" && IDENTIFIER.test(name);
 }
 
+/** `name` as an identifier: one that starts with a digit gets a leading underscore. */
+export function identifierFrom(name: string): string {
+  return /^\d/.test(name) ? `_${name}` : name;
+}
+
 /**
  * An object literal's property name for `key`. `__proto__` is computed: bare or
  * quoted, it sets the object's prototype instead of defining a property.

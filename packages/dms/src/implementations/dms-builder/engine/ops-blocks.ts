@@ -20,7 +20,7 @@ import {
 } from "./emit";
 import { getExtendsCall } from "./literals";
 import { literalString } from "./constant-value";
-import { parseBlockPath } from "./paths";
+import { identifierFrom, parseBlockPath } from "./paths";
 import { indentationText, resolveProjectRoot } from "./project";
 import {
   addSortedExport,
@@ -197,7 +197,7 @@ function buildPageSource(
   category: CategoryRecord,
   filepath: string,
 ): string {
-  const className = `${pascalCase(input.name)}Page`;
+  const className = `${identifierFrom(pascalCase(input.name))}Page`;
   const options = [`displayName: ${JSON.stringify(input.displayName)}`];
   let categoryImport = "";
   if (category.moduleId) {
