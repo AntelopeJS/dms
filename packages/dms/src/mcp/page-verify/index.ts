@@ -261,7 +261,7 @@ async function verifyPage(
   const url = new URL(target.route, origin).href;
   const page = await context.newPage();
   const errors: ErrorSink = { viewport: "", console: [], failedRequests: [] };
-  captureErrors(page, origin, errors);
+  captureErrors(page, errors);
   const viewports: ViewportRender[] = [];
   const data: DataBlock[] = [];
   try {
