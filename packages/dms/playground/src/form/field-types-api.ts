@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formSchema } from "@antelopejs/interface-dms/base/form";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import type { DemoRecord } from "./demo-record-api";
+import type { DemoBody } from "./demo-record-api";
 import { PageFormFieldTypes } from "./field-types/page";
 import { z } from "zod";
 
@@ -40,6 +40,16 @@ const ValuesSchema = z.object({
       }),
     )
     .nullable(),
+  lines: z
+    .array(
+      z.object({
+        description: z.string(),
+        quantity: z.number().nullable().optional(),
+        unit: z.enum(["hour", "day", "piece"]).nullable().optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
   headers: z
     .record(
       z.string(),
@@ -138,7 +148,7 @@ export class FormFieldTypesAPIController extends Controller(
   }
 
   @Put("save")
-  async save(@JSONBody() body: DemoRecord) {
+  async save(@JSONBody() body: DemoBody) {
     const parsed = await formSchema(PageFormFieldTypes.form)
       .partial()
       .safeParseAsync(body);
