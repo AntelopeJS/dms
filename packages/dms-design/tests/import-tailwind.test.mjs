@@ -379,3 +379,14 @@ await test("any subset of a Tailwind palette's steps, completed, keeps the given
     }
   }
 });
+
+await test("a font stack that reads a variable is a formula and no family; an import that takes var(--font-geist) for the name of a font fails it", () => {
+  const proposal = importTailwind(
+    "@theme { --font-sans: var(--font-geist), ui-sans-serif; }",
+  );
+  assert.deepEqual(proposal.rows, []);
+  assert.deepEqual(
+    proposal.leftovers.map(({ source, kind }) => [source, kind]),
+    [["--font-sans", "formula"]],
+  );
+});

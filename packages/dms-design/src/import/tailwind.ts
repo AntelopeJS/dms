@@ -103,7 +103,7 @@ function readByNamespace(
       };
     case "font": {
       const families = parseFamilies(text);
-      return families === undefined
+      return families === undefined || /\bvar\(/u.test(text)
         ? undefined
         : { value: { type: "fontFamily", value: families } };
     }
