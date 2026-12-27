@@ -123,6 +123,17 @@ function valueAt(row: ActionRow, path: string): JsonValue | undefined {
   return value;
 }
 
+/** A field as a token writes it, a relation as the id of its row, as the dashboard fills it. */
+function tokenText(value: JsonValue | undefined): string {
+  if (Array.isArray(value)) return value.map(tokenText).join(",");
+  const related = JsonObjectSchema.safeParse(value).data;
+  const scalar =
+    related === undefined
+      ? value
+      : (ownValue(related, "_id") ?? ownValue(related, "id"));
+  return TokenValueSchema.safeParse(scalar).data ?? "";
+}
+
 /** A path segment a URL drops, or climbs out of its parent with. */
 const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
 
@@ -147,9 +158,7 @@ export function fillRowTokens(
     new RegExp(ROW_TOKEN.source, "g"),
     (_token, path: string) => {
       if (path === "id") return encodeURIComponent(rowId);
-      return encodeURIComponent(
-        TokenValueSchema.safeParse(valueAt(row, path)).data ?? "",
-      );
+      return encodeURIComponent(tokenText(valueAt(row, path)));
     },
   );
   if (dotSegments(filled) > dotSegments(url)) {
