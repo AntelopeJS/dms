@@ -64,6 +64,15 @@ export function refuseBooking(
   if (rooms.length === 0) {
     return final("Pick a room for the booking.", "resourceIds");
   }
+  const closed = BOOKING_ROOMS.find(
+    ({ id, editable }) => editable === false && rooms.includes(id),
+  );
+  if (closed) {
+    return final(
+      `${closed.label} is closed: pick another room.`,
+      "resourceIds",
+    );
+  }
   const guest = BOOKING_GUESTS.find(({ id }) => id === booking.data?.guestId);
   if (guest?.onHold) {
     return final(
