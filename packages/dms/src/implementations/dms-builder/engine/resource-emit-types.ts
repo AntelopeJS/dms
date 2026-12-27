@@ -307,6 +307,31 @@ export function tableFieldText(field: FieldSpec): TableFieldText {
   };
 }
 
+/** A field's `@Column`: its aspects, or the code its author wrote for one, then the options kept as they are. */
+function columnText(field: FieldSpec, ctx: EmitContext): string {
+  const {
+    name = field.label ?? field.name,
+    filterable = field.filterable && !field.archiveField ? true : undefined,
+    order = field.order,
+    ...extras
+  } = field.columnExtras ?? {};
+  const columnParts = [
+    `name: ${serializeValue(name, ctx)}`,
+    `type: ${serializeValue(field.dataType, ctx)}`,
+  ];
+  if (filterable !== undefined) {
+    columnParts.push(`filterable: ${serializeValue(filterable, ctx)}`);
+  }
+  if (order !== undefined) {
+    columnParts.push(`order: ${serializeValue(order, ctx)}`);
+  }
+  columnParts.push(...presentationParts(field, ctx));
+  for (const [key, value] of Object.entries(extras)) {
+    columnParts.push(`${propertyKey(key)}: ${serializeValue(value, ctx)}`);
+  }
+  return `@Column({ ${columnParts.join(", ")} })`;
+}
+
 /**
  * The Data API class declaration for one field.
  *
@@ -340,24 +365,10 @@ export function dataApiFieldText(
     decorators.push("@Exported()");
     symbols.push("Exported");
   }
-  const columnParts = [
-    `name: ${JSON.stringify(field.label ?? field.name)}`,
-    `type: ${serializeValue(field.dataType, ctx)}`,
-  ];
-  if (field.filterable && !field.archiveField) {
-    columnParts.push("filterable: true");
-  }
-  if (field.order !== undefined) {
-    columnParts.push(`order: ${field.order}`);
-  }
-  columnParts.push(...presentationParts(field, ctx));
   if (field.display) {
     symbols.push("DefaultDisplays");
   }
-  for (const [key, value] of Object.entries(field.columnExtras ?? {})) {
-    columnParts.push(`${propertyKey(key)}: ${serializeValue(value, ctx)}`);
-  }
-  decorators.push(`@Column({ ${columnParts.join(", ")} })`);
+  decorators.push(columnText(field, ctx));
   symbols.push("Column");
   if (field.sortable) {
     decorators.push("@Sortable()");

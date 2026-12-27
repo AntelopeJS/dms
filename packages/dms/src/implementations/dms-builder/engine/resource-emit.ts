@@ -4,6 +4,7 @@ import type {
   ResourceRoute,
 } from "@antelopejs/interface-dms-builder";
 import { pascalCase, words } from "./emit";
+import { identifierFrom } from "./paths";
 
 export const CORE_SCHEMA_NAME_VALUE = "dms-core";
 const CORE_SCHEMA_IDENTIFIER = "CORE_SCHEMA_NAME";
@@ -233,7 +234,7 @@ function pluralize(value: string): string {
 }
 
 export function resourceClassName(name: string): string {
-  return pascalCase(name);
+  return identifierFrom(pascalCase(name));
 }
 
 function resourceModelName(name: string): string {
@@ -241,7 +242,7 @@ function resourceModelName(name: string): string {
 }
 
 function resourceApiName(name: string): string {
-  return `${camelCase(name)}DataAPI`;
+  return `${identifierFrom(camelCase(name))}DataAPI`;
 }
 
 function resourceTableName(name: string): string {

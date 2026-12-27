@@ -5,9 +5,12 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, Decorator } from "ts-morph";
-import { COLUMN_GROUP, columnGroupSchema } from "./column-groups";
+import {
+  COLUMN_GROUP,
+  columnGroupId,
+  columnGroupSchema,
+} from "./column-groups";
 import { ensureNamedImport } from "./emit";
-import { literalString } from "./constant-value";
 import { commit, invalidConfig, notFound } from "./ops";
 import { pruningOrphans } from "./options-patch";
 import { TABLE_VIEW_MODULE } from "./resource-emit";
@@ -21,16 +24,18 @@ import { Transaction } from "./writable";
 function decoratorsOf(apiClass: ClassDeclaration, id: string): Decorator[] {
   return apiClass
     .getDecorators()
-    .filter(
-      (decorator) =>
-        decorator.getName() === COLUMN_GROUP &&
-        literalString(decorator.getArguments()[0]) === id,
-    );
+    .filter((decorator) => columnGroupId(decorator) === id);
 }
 
-function decoratorArguments(id: string, config: ColumnGroupSpec): string[] {
-  const { ctx } = createImportCollector();
-  return [JSON.stringify(id), serializeValue({ ...config }, ctx)];
+function configText(config: ColumnGroupSpec): string {
+  return serializeValue({ ...config }, createImportCollector().ctx);
+}
+
+/** Writes a group's config into the decorator that declares it, keeping its name and id as written. */
+function replaceConfig(decorator: Decorator, config: ColumnGroupSpec): void {
+  const callee = decorator.getCallExpression()?.getExpression().getText();
+  const id = decorator.getArguments()[0]?.getText();
+  decorator.replaceWithText(`@${callee}(${id}, ${configText(config)})`);
 }
 
 /** Why a patch of groups cannot be written: an empty id, or a config `@ColumnGroup` does not take. */
@@ -92,14 +97,14 @@ export function configureColumnGroups(
         first?.remove();
         continue;
       }
-      const args = decoratorArguments(id, config);
       if (first) {
-        first.replaceWithText(`@${COLUMN_GROUP}(${args.join(", ")})`);
-      } else {
-        dataApiClass.addDecorator({ name: COLUMN_GROUP, arguments: args });
+        replaceConfig(first, config);
+        continue;
       }
-    }
-    if (Object.values(groups).some((config) => config !== null)) {
+      dataApiClass.addDecorator({
+        name: COLUMN_GROUP,
+        arguments: [JSON.stringify(id), configText(config)],
+      });
       ensureNamedImport(dataApiFile, COLUMN_GROUP, TABLE_VIEW_MODULE);
     }
   });

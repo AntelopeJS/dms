@@ -70,6 +70,7 @@ function isHumanLabelColumn(column: ColumnDescription): boolean {
 
 function labelCandidates(facts: RelationFacts): string[] {
   return facts.description.columns
+    .filter((column) => !isSecretColumn(column.name))
     .filter(
       (column) =>
         isHumanLabelColumn(column) ||

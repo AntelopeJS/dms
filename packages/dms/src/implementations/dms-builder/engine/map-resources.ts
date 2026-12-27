@@ -44,10 +44,7 @@ import {
   type ResourceRecord,
   resourceRefResolver,
 } from "./resource-index";
-import {
-  relabelPointingColumns,
-  unlabelledTargetRefusal,
-} from "./relabel-columns";
+import { relabelPointingColumns, pointedAtRefusal } from "./relabel-columns";
 import { pagesToRemove, writePages } from "./map-resources-pages";
 import { type EmitContext, UnknownReferenceError } from "./value";
 import {
@@ -196,10 +193,6 @@ function writeAll(
     };
   }
   const records = mappedRecordsOf(input.module);
-  const unlabelled = unlabelledTargetRefusal(project, records, plan);
-  if (unlabelled) {
-    return { result: unsupported<MappedResult[]>(unlabelled) };
-  }
   const transaction = new Transaction(project);
   transaction.track(barrel);
   const resolveRef = batchResolver(plan);
@@ -324,13 +317,24 @@ function planned(
   try {
     const chosen = withDeclaredRelations(rows.input, descriptions);
     const plan = planMapping(
-      chosen,
+      chosen.input,
       descriptions,
       src,
-      mappedTargets(chosen, descriptions),
+      mappedTargets(chosen.input, descriptions),
       defaults,
     );
-    return { ...plan, warnings: [...rows.warnings, ...plan.warnings] };
+    const pointedAt = pointedAtRefusal(
+      project,
+      mappedRecordsOf(input.module),
+      plan,
+    );
+    if (pointedAt) {
+      return unsupported<MapResourcesResult>(pointedAt);
+    }
+    return {
+      ...plan,
+      warnings: [...rows.warnings, ...chosen.warnings, ...plan.warnings],
+    };
   } catch (error) {
     if (error instanceof MappingRefusal) {
       return invalidConfig<MapResourcesResult>(error.message);

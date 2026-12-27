@@ -10,15 +10,18 @@ import {
   type ClassDeclaration,
   Node,
   type ObjectLiteralExpression,
+  type PropertyAssignment,
   type PropertyDeclaration,
   type SourceFile,
 } from "ts-morph";
 import { buildCatalog } from "./catalog";
 import { getBooleanProperty, getObjectProperty } from "./literals";
 import {
+  booleanConstant,
   literalScalar,
   literalString,
   numberConstant,
+  propertyKey,
   stringConstant,
 } from "./constant-value";
 import {
@@ -32,7 +35,7 @@ import {
   readPresentationOption,
 } from "./column-presentation";
 import { columnGroupsOf } from "./column-groups";
-import { findResourceBySymbol, findResourceRecord } from "./resource-index";
+import { findReferencedResource, findResourceRecord } from "./resource-index";
 
 const KNOWN_DECORATORS = new Set([
   "Searchable",
@@ -68,6 +71,15 @@ function dataTypeIdByCtor(ctorName: string): string | undefined {
   return ctorToId.get(ctorName);
 }
 
+/** The key a property writes. A computed one is code, which no value read as data can hold. */
+function writtenKey(property: PropertyAssignment): string {
+  const name = property.getNameNode();
+  if (Node.isComputedPropertyName(name)) {
+    throw new OpaqueFieldError("computed object key");
+  }
+  return propertyKey(name);
+}
+
 function literalToValue(node: Node): LiteralValue {
   const scalar = literalScalar(node);
   if (scalar !== undefined) {
@@ -86,13 +98,12 @@ function literalToValue(node: Node): LiteralValue {
       if (!initializer) {
         throw new OpaqueFieldError("missing initializer");
       }
-      result[prop.getName().replace(/^["']|["']$/g, "")] =
-        literalToValue(initializer);
+      result[writtenKey(prop)] = literalToValue(initializer);
     }
     return result;
   }
   if (Node.isIdentifier(node)) {
-    const found = findResourceBySymbol(node.getText());
+    const found = findReferencedResource(node);
     if (found) {
       return found.as === "dataApi"
         ? { $ref: { resource: found.ref } }
@@ -126,8 +137,7 @@ function tolerantValue(node: Node): LiteralValue {
       if (!initializer) {
         throw new OpaqueFieldError("missing initializer");
       }
-      result[property.getName().replace(/^["']|["']$/g, "")] =
-        tolerantValue(initializer);
+      result[writtenKey(property)] = tolerantValue(initializer);
     }
     return result;
   }
@@ -170,11 +180,16 @@ function accessMode(prop: PropertyDeclaration): "read" | "readwrite" {
   return arg?.getText().includes("ReadOnly") ? "read" : "readwrite";
 }
 
-const MODELLED_COLUMN_OPTIONS = new Set([
-  "name",
-  "type",
-  "filterable",
-  "order",
+type AspectReader = (node: Node) => string | number | boolean | undefined;
+
+/** The `@Column` options a field's aspects hold, each with its reader. One its reader cannot evaluate is kept among the extras. */
+export const ASPECT_COLUMN_OPTIONS: ReadonlyMap<string, AspectReader> = new Map<
+  string,
+  AspectReader
+>([
+  ["name", stringConstant],
+  ["filterable", booleanConstant],
+  ["order", numberConstant],
 ]);
 
 /** The `@Column` options a field is presented with, and the ones the builder has no aspect for. */
@@ -184,11 +199,11 @@ interface ColumnOptionsRead {
 }
 
 /**
- * Everything in `@Column({...})` past its name, type, filter and order: the
- * presentation options the builder writes, and the rest kept verbatim so a
- * later write puts it back. A presentation option whose value the builder does
- * not write (a display of another module, a computed width) is kept verbatim
- * too. A value it cannot read as data is carried as `$expr`.
+ * Everything in `@Column({...})` past its type and the name, filter and order
+ * the builder can evaluate: the presentation options the builder writes, and the rest kept
+ * verbatim so a later write puts it back. A presentation option whose value the
+ * builder does not write (a display of another module, a computed width) is
+ * kept verbatim too. A value it cannot read as data is carried as `$expr`.
  */
 function readColumnOptions(
   columnArg: ObjectLiteralExpression,
@@ -199,13 +214,16 @@ function readColumnOptions(
     if (!Node.isPropertyAssignment(property)) {
       throw new OpaqueFieldError("@Column holds a spread or a shorthand");
     }
-    const key = property.getName().replace(/^["']|["']$/g, "");
-    if (MODELLED_COLUMN_OPTIONS.has(key)) {
+    const key = writtenKey(property);
+    if (key === "type") {
       continue;
     }
     const initializer = property.getInitializer();
     if (!initializer) {
       throw new OpaqueFieldError(`@Column option "${key}" has no value`);
+    }
+    if (ASPECT_COLUMN_OPTIONS.get(key)?.(initializer) !== undefined) {
+      continue;
     }
     const read = isPresentationKey(key)
       ? readPresentationOption(key, initializer, literalToValue)
