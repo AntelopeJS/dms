@@ -9,6 +9,7 @@ import { h, ref } from "vue";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import * as formatterUtils from "../layers/dms-core/app/utils/formatter";
+import { parse } from "../layers/dms-core/app/utils/stringTypeParser";
 import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import * as typeChecks from "../layers/dms-core/app/utils/type-check";
 import type { TableFilter } from "../layers/dms-ui/app/entries/components/table/TableRoot";
@@ -39,6 +40,7 @@ beforeAll(async () => {
     ...formatterUtils,
     ...typeChecks,
     h,
+    parse,
   }))
     vi.stubGlobal(name, value);
   vi.stubGlobal("useDmsApp", () => ({
@@ -76,4 +78,14 @@ it("writes an amount declared as text as its column does (fails when the text re
   expect(
     chip({ id: "price", options: { currency: "EUR" } }, "is", "100000"),
   ).toBe("€1,000.00");
+});
+
+it("writes a filter on 0 or false as its column does (fails when a falsy value counts as absent)", () => {
+  expect(chip({ id: "price", options: { currency: "EUR" } }, "is", 0)).toBe(
+    "€0.00",
+  );
+  expect(chip({ id: "percentage" }, "greater_than", 0)).toBe("0%");
+  expect(chip({ id: "boolean" }, "is", false)).toBe(
+    "dms.table.filter.boolean.unchecked",
+  );
 });

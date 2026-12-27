@@ -47,7 +47,7 @@ export function formatFilterValue(
   getDataType: (id: string) => DataType | undefined,
   locale: string,
 ): string {
-  if (!filter.value) return String(filter.value ?? "");
+  if (filter.value == null || filter.value === "") return "";
 
   const column = columns.find((col) => col.value === filter.accessorKey);
   if (!column || !column.type) return String(filter.value);
