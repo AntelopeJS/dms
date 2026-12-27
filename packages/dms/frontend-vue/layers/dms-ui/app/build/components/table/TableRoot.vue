@@ -200,7 +200,7 @@ const leadingCellCount = computed(
 
 const reorderHandles = useReorderHandles({
   reorder: () => props.reorder,
-  count: () => table.getRowModel().rows.length,
+  ids: () => table.getRowModel().rows.map((row) => row.id),
 });
 
 const {
