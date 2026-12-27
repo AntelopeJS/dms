@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 /**
  * The controls the playground's Foundations pages draw by hand: the
- * `[role=button]` spans of the radio rows.
+ * `[role=button]` spans of the radio rows and the switch that saves at once.
  *
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, nextTick, type Component } from "vue";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
+import { defined } from "./helpers/defined";
 
 /** Draws every slot it is given, and its save `state`. */
 const Frame = defineComponent({
@@ -41,6 +42,7 @@ let unmount: (() => void) | undefined;
 
 afterEach(() => {
   unmount?.();
+  vi.useRealTimers();
 });
 
 function mountDemo(demo: Component): HTMLElement {
@@ -82,3 +84,26 @@ it.each(["Enter", " "])(
     );
   },
 );
+
+it("shows each save of the digest switch to its end (fails when the timer of an earlier save clears a later one)", async () => {
+  const { default: FoundationsSurfaces } =
+    await import("../../playground/frontend-vue/app/components/foundations/FoundationsSurfaces.vue");
+  vi.useFakeTimers();
+  const host = mountDemo(FoundationsSurfaces);
+  const digest = defined(
+    host.querySelector<HTMLButtonElement>('[aria-label="Weekly digest"]'),
+  );
+  const stateAfter = async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    return defined(host.querySelector("output")).textContent;
+  };
+
+  digest.click();
+  expect(await stateAfter(1000)).toBe("saved");
+  expect(await stateAfter(1000)).toBe("saved");
+
+  digest.click();
+  expect(await stateAfter(800)).toBe("saving");
+  expect(await stateAfter(200)).toBe("saved");
+  expect(await stateAfter(2000)).toBe("idle");
+});
