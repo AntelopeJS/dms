@@ -393,4 +393,18 @@ describe("The import of a customer's comments, when it does not go straight", ()
       studio.find("[data-dms-mockup-customer-import-report]"),
     ).not.toBeNull();
   });
+
+  it("says that a file which cannot be read was not imported (fails when a dropped folder changes nothing on screen)", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    vi.spyOn(File.prototype, "text").mockRejectedValue(
+      new DOMException("could not be read", "NotFoundError"),
+    );
+
+    await studio.attach("");
+
+    expect(studio.runtime.toasts).toContainEqual({
+      color: "error",
+      fallbackKey: "dms.mockup.customer_import.failed",
+    });
+  });
 });

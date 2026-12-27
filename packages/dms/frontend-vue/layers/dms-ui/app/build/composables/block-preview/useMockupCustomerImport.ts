@@ -62,6 +62,15 @@ export function useMockupCustomerImport(
       : t("dms.mockup.customer_import.other_mockup", { mockup: read.mockup });
   });
 
+  function presentFailure(
+    error: Parameters<typeof presenter.presentError>[0],
+  ): void {
+    presenter.presentError(
+      error instanceof Error ? error : new Error(String(error)),
+      { fallbackKey: "dms.mockup.customer_import.failed" },
+    );
+  }
+
   async function run(): Promise<void> {
     const sent = comments.value;
     if (!sent.length || isImporting.value) return;
@@ -87,10 +96,7 @@ export function useMockupCustomerImport(
       };
       isOpen.value = true;
     } catch (error) {
-      presenter.presentError(
-        error instanceof Error ? error : new Error(String(error)),
-        { fallbackKey: "dms.mockup.customer_import.failed" },
-      );
+      presentFailure(error);
     } finally {
       isImporting.value = false;
     }
@@ -106,7 +112,12 @@ export function useMockupCustomerImport(
     run,
     /** Reads the file a customer attached in place of the text. */
     async drop([file]: readonly File[]): Promise<void> {
-      if (file) text.value = await file.text();
+      if (!file) return;
+      try {
+        text.value = await file.text();
+      } catch (error) {
+        presentFailure(error);
+      }
     },
   };
 }
