@@ -13,6 +13,7 @@ import {
 import { fieldErrorPattern } from "../../../build/composables/form/formEntryContext";
 import { resolveDmsComponent } from "../../../composables/resolveDmsComponent";
 import { resolveDataComponent } from "../../../build/utils/dataComponent";
+import DmsRepeaterCell from "../../../build/components/form/RepeaterCell.vue";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import type { FormFieldValue } from "../../../composables/form/types/value";
 import { FORM_FIELD_SAVED_KEY } from "../../../composables/form/types/field-saved";
@@ -312,20 +313,22 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
           >
             {{ column.label }}
           </span>
-          <Component
-            :is="cellComponents[columnIndex]"
-            :id="cellName(index, column.id)"
-            :model-value="row[column.id]"
-            size="sm"
-            class="w-full min-w-0"
-            :disabled="props.disabled"
-            :aria-label="column.label"
-            :aria-invalid="isCellInvalid(index, column.id) || undefined"
-            :color="isCellInvalid(index, column.id) ? 'error' : undefined"
-            :highlight="isCellInvalid(index, column.id) || undefined"
-            v-bind="column.component.options || {}"
-            @update:model-value="setCell(index, column.id, $event)"
-          />
+          <DmsRepeaterCell :name="cellName(index, column.id)">
+            <Component
+              :is="cellComponents[columnIndex]"
+              :id="cellName(index, column.id)"
+              :model-value="row[column.id]"
+              size="sm"
+              class="w-full min-w-0"
+              :disabled="props.disabled"
+              :aria-label="column.label"
+              :aria-invalid="isCellInvalid(index, column.id) || undefined"
+              :color="isCellInvalid(index, column.id) ? 'error' : undefined"
+              :highlight="isCellInvalid(index, column.id) || undefined"
+              v-bind="column.component.options || {}"
+              @update:model-value="setCell(index, column.id, $event)"
+            />
+          </DmsRepeaterCell>
         </div>
       </div>
       <UButton

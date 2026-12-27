@@ -13,8 +13,9 @@ import { defineComponent, h, nextTick } from "vue";
 import Form from "@nuxt/ui/components/Form.vue";
 import FormField from "@nuxt/ui/components/FormField.vue";
 import Repeater from "../layers/dms-ui/app/components/form/components/InputRepeater.vue";
+import { useControlError } from "../layers/dms-ui/app/composables/form/useControlError";
 import { registerDmsComponent } from "#dms/frontend-module";
-import { host, mountForm } from "./helpers/form-runtime";
+import { host, mountForm, t } from "./helpers/form-runtime";
 import { defined } from "./helpers/defined";
 
 const Cell = defineComponent({
@@ -33,6 +34,29 @@ const Cell = defineComponent({
       }),
 });
 registerDmsComponent("dms-test-row-cell", Cell);
+registerDmsComponent(
+  "dms-test-number-cell",
+  defineComponent({
+    props: { modelValue: { type: Number, default: undefined } },
+    emits: ["update:modelValue"],
+    setup(_, { emit, attrs }) {
+      const { report } = useControlError();
+      return () =>
+        h("input", {
+          id: attrs.id,
+          onInput: (event: Event) => {
+            if (!(event.target instanceof HTMLInputElement)) return;
+            const value = Number(event.target.value);
+            const isReadable = !Number.isNaN(value);
+            report(
+              isReadable ? undefined : `Not a number: ${event.target.value}`,
+            );
+            emit("update:modelValue", isReadable ? value : undefined);
+          },
+        });
+    },
+  }),
+);
 
 const LINES = {
   id: "lines",
@@ -138,5 +162,78 @@ describe("a repeater's validation", () => {
     await type(1, "description", "Design");
     await submit();
     expect(flaggedRows()).toEqual([0, 2]);
+  });
+});
+
+describe("a value a repeater's cell cannot read", () => {
+  const HOURS = {
+    ...LINES,
+    defaultValue: [{ hours: 1 }, { hours: 2 }, { hours: 3 }],
+    component: {
+      componentName: "dms-input-repeater",
+      options: {
+        sortable: true,
+        columns: [
+          { id: "hours", component: { componentName: "dms-test-number-cell" } },
+        ],
+      },
+    },
+  };
+  const save = vi.fn(async () => ({ success: true }));
+
+  async function openHours() {
+    save.mockClear();
+    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: save }));
+    vi.stubGlobal("useEventedAction", () => ({
+      execute: <Result>(action: () => Promise<Result>) => action(),
+    }));
+    await mountForm(
+      {
+        fields: [HOURS],
+        schema: { type: "object", properties: { lines: {} } },
+      },
+      undefined,
+      (app) => {
+        app.component("UForm", Form);
+        app.component("UFormField", FormField);
+      },
+    );
+    await settle();
+  }
+
+  const rowButton = (name: "move" | "remove", row: number) =>
+    defined(
+      host.querySelectorAll<HTMLButtonElement>(
+        `button[aria-label="${t(`dms.form.repeater.${name}`)}"]`,
+      )[row],
+    );
+
+  it("is refused under the cell and stops the submit until it is corrected", async () => {
+    await openHours();
+    await type(1, "hours", "two");
+    expect(flaggedRows()).toEqual([1]);
+    expect(host.textContent).toContain("Not a number: two");
+    await submit();
+    expect(save).not.toHaveBeenCalled();
+    await type(1, "hours", "2.5");
+    expect(flaggedRows()).toEqual([]);
+    await submit();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("keeps its error on its row when rows move or go", async () => {
+    await openHours();
+    await type(1, "hours", "two");
+    await type(2, "hours", "three");
+    rowButton("move", 0).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+    await settle();
+    expect(flaggedRows()).toEqual([0, 2]);
+    rowButton("remove", 0).click();
+    await settle();
+    expect(flaggedRows()).toEqual([1]);
+    expect(host.textContent).toContain("Not a number: three");
+    expect(host.textContent).not.toContain("Not a number: two");
   });
 });
