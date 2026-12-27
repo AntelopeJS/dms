@@ -87,6 +87,17 @@ class PageNbFailing extends PageController("nb-failing", {
   });
 }
 
+class PageNbRefusing extends PageController("nb-refusing", {
+  displayName: "Refusing",
+  category: pagesCategory,
+}) {
+  static table = publishing("NbRefusingTable", {
+    count: () => {
+      throw new Error("403");
+    },
+  });
+}
+
 class PageNbToned extends PageController("nb-toned", {
   displayName: "Toned",
   category: pagesCategory,
@@ -193,6 +204,7 @@ describe("[unit] implementations/dms/page — navigation badges of a page visit"
       await registerPage(PageNbMembers, { table: PageNbMembers.table }),
       await registerPage(PageNbInvites, { section: PageNbInvites.section }),
       await registerPage(PageNbFailing, { table: PageNbFailing.table }),
+      await registerPage(PageNbRefusing, { table: PageNbRefusing.table }),
       await registerPage(PageNbStatic, { table: PageNbStatic.table }),
       await registerPage(PageNbToned, { table: PageNbToned.table }),
       await registerPage(PageNbCombined, { section: PageNbCombined.section }),
@@ -222,6 +234,13 @@ describe("[unit] implementations/dms/page — navigation badges of a page visit"
   it("adds up the counts several components publish for one page", async () => {
     const badges = await badgesFor(ALL_PAGES);
 
+    expect(badges["pages.nb-members"]).to.equal("16");
+  });
+
+  it("keeps the other pages' badges when a count throws before it returns a promise (fails when only a rejection is caught)", async () => {
+    const badges = await badgesFor([...ALL_PAGES, "pages.nb-refusing"]);
+
+    expect(badges["pages.nb-refusing"]).to.equal(undefined);
     expect(badges["pages.nb-members"]).to.equal("16");
   });
 

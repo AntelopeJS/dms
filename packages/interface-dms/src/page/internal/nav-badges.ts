@@ -128,7 +128,7 @@ async function countSources(
   user: User,
 ): Promise<NavBadgeCount> {
   const counted = await Promise.allSettled(
-    sources.map((source) => source.count(ctx, user)),
+    sources.map(async (source) => source.count(ctx, user)),
   );
   return combineNavBadgeCounts(
     counted.flatMap((result) =>
