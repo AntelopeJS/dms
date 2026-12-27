@@ -67,7 +67,9 @@ const items = computed<DropdownMenuItem[]>(() => [
 
 /** Keeps the focus where Rename put it, which the menu would otherwise hand back to its trigger as it closes. */
 const menuContent = {
-  onCloseAutoFocus: (event: Event) => event.preventDefault(),
+  onCloseAutoFocus: (event: Event) => {
+    if (isEditing.value) event.preventDefault();
+  },
 };
 
 function settleOnKey(event: KeyboardEvent, settle: () => void): void {
