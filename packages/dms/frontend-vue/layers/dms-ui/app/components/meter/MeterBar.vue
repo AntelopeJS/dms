@@ -83,6 +83,7 @@ const slots = defineSlots<MeterSlots>();
 const { locale } = useI18n();
 
 const PERCENT = 100;
+const ROUNDING_TOLERANCE = 1e-9;
 
 const FILL_CLASSES: Record<MeterTone, string> = {
   primary: "bg-(--dms-accent-fill)",
@@ -146,13 +147,13 @@ const percentOf = (amount: number): number =>
     : Math.min(Math.max((amount / safeMax.value) * PERCENT, 0), PERCENT);
 const totalPercent = computed(() => percentOf(total.value));
 
+const hasReached = (threshold: number | undefined): boolean =>
+  threshold !== undefined &&
+  totalPercent.value + ROUNDING_TOLERANCE >= threshold;
+
 const level = computed<"ok" | "warning" | "error">(() => {
-  if (props.errorAt !== undefined && totalPercent.value >= props.errorAt) {
-    return "error";
-  }
-  if (props.warnAt !== undefined && totalPercent.value >= props.warnAt) {
-    return "warning";
-  }
+  if (hasReached(props.errorAt)) return "error";
+  if (hasReached(props.warnAt)) return "warning";
   return "ok";
 });
 
