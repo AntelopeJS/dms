@@ -187,4 +187,25 @@ describe("Pending invite edit with extension payloads (MongoDB adapter)", () => 
     );
     assert.equal(await invites.get("missing"), undefined);
   });
+
+  it("keeps the other fields of a payload when the form sends the one that changed (fails when the slice sent replaces the payload)", async () => {
+    disposers.push(
+      RegisterInviteExtension({
+        key: "billing",
+        component: Form({ fields: [] }),
+        schema: z.object({ costCenter: z.string(), team: z.string() }),
+        placement: { side: "end", order: 0 },
+        onAccept: () => undefined,
+      }),
+    );
+    await invites.update(INVITE_ID, {
+      extensions: { billing: { costCenter: "CC-1", team: "sales" } },
+    });
+
+    await editPendingInvite(INVITE_ID, { billing__team: "ops" }, admin);
+
+    assert.deepEqual(await storedExtensions(), {
+      billing: { costCenter: "CC-1", team: "ops" },
+    });
+  });
 });
