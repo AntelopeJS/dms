@@ -12,7 +12,7 @@ import {
   type SourceFile,
 } from "ts-morph";
 import { getCalleeName, getExtendsCall } from "./literals";
-import { stringConstant } from "./constant-value";
+import { propertyKey, stringConstant } from "./constant-value";
 import {
   type IndexedProject,
   indexedProject,
@@ -116,7 +116,7 @@ function resolveRoutes(node: Node | undefined): ResourceRoute[] | undefined {
       Node.isPropertyAssignment(property) ||
       Node.isShorthandPropertyAssignment(property)
     ) {
-      keys.push(property.getName());
+      keys.push(propertyKey(property.getNameNode()));
     }
   }
   const routes = routesFromRouteMap(keys, hasExportRoutes);
