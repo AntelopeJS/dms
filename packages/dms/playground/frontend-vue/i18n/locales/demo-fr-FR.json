@@ -294,6 +294,7 @@
       },
       "hooks": {
         "bad_signature": "Signature invalide",
+        "blocked": "Le hook du playground refuse les invitations vers le domaine blocked.test",
         "seats_full": "Plus de place libre : libérez-en une ou changez d'offre pour inviter quelqu'un"
       },
       "realtime": {

@@ -51,6 +51,7 @@ RegisterInviteExtension<Onboarding>({
   placement: { side: "after", anchorField: "emails" },
   onAccept: (payload, _member, context) =>
     recordHookEvent({
+      tenantId: context.tenantId,
       icon: "i-ph-puzzle-piece",
       tone: "success",
       title: "Invite extension: onAccept",
@@ -58,12 +59,14 @@ RegisterInviteExtension<Onboarding>({
     }),
   onUpdate: (payload, previous, context) =>
     recordHookEvent({
+      tenantId: context.tenantId,
       icon: "i-ph-puzzle-piece",
       title: "Invite extension: onUpdate",
       detail: `${context.email}: ${previous?.team ?? "none"} → ${payload.team}`,
     }),
   onCleanup: (_payload, context) =>
     recordHookEvent({
+      tenantId: context.tenantId,
       icon: "i-ph-puzzle-piece",
       tone: "warning",
       title: "Invite extension: onCleanup",
