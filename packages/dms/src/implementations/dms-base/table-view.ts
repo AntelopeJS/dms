@@ -62,8 +62,8 @@ import { z } from "zod";
 
 const HTTP_BAD_REQUEST = 400;
 
-/** Rows read from the database per export page. */
-export const EXPORT_BATCH_SIZE = 1000;
+/** Rows an export writes before other requests get a turn. */
+export const EXPORT_BATCH_SIZE = 250;
 
 const TABLE_VIEW_EXPORT_SCOPE = "table-view";
 
@@ -76,24 +76,34 @@ interface ExportBatch {
   controller: DataControllerInstance;
   controllerMetadata: DataAPIMeta;
   model: ReturnType<typeof Query.GetModel>;
-  pendingRecordBatch: Stream<unknown>;
+  rows: unknown[];
   writer: ExportWriter;
   headers: string[];
   writePrices: (row: StoredRow) => StoredRow;
+}
+
+async function* batchesOf(rows: Stream<unknown>): AsyncGenerator<unknown[]> {
+  let batch: unknown[] = [];
+  for await (const row of rows) {
+    batch.push(row);
+    if (batch.length < EXPORT_BATCH_SIZE) continue;
+    yield batch;
+    batch = [];
+  }
+  if (batch.length > 0) yield batch;
 }
 
 async function processBatch({
   controller,
   controllerMetadata,
   model,
-  pendingRecordBatch,
+  rows,
   writer,
   headers,
   writePrices,
 }: ExportBatch): Promise<void> {
-  const dbResult = await pendingRecordBatch.run();
   const results = await Promise.all(
-    dbResult.map((entry) => {
+    rows.map((entry) => {
       const stored = model.constructor.fromDatabase(entry);
       assert(stored, 500, "The database answered an empty row.");
       Validation.Unlock(controller, controllerMetadata, stored);
@@ -169,8 +179,8 @@ export interface ExportRun {
 }
 
 /**
- * Streams every row matched by an export request into `writer`, one page of
- * {@link EXPORT_BATCH_SIZE} rows at a time.
+ * Streams every row matched by an export request into `writer`, read once from
+ * one cursor and written {@link EXPORT_BATCH_SIZE} rows at a time.
  */
 export async function generateTableViewExport({
   controller,
@@ -199,33 +209,32 @@ export async function generateTableViewExport({
 
   const totalRecordsCount = await queryTotal.run();
 
-  for (let i = 0; i < totalRecordsCount; i += EXPORT_BATCH_SIZE) {
-    const pendingRecordBatch = Query.ListPage(
+  if (totalRecordsCount > 0) {
+    const exportedRows = Query.ListPage(
       model.database,
       controllerMetadata,
       query,
       {
-        offset: i,
-        limit: EXPORT_BATCH_SIZE,
+        offset: 0,
+        limit: totalRecordsCount,
         filters: mergedBy.filters,
         sortKey: mergedBy.sortKey,
         pluck: listParams.noPluck ? undefined : readFields,
         noForeign: true,
       },
     );
-
-    await processBatch({
-      controller,
-      controllerMetadata,
-      model,
-      pendingRecordBatch,
-      writer,
-      headers,
-      writePrices,
-    });
-
-    if (totalRecordsCount > 0) {
-      const processed = Math.min(i + EXPORT_BATCH_SIZE, totalRecordsCount);
+    let processed = 0;
+    for await (const rows of batchesOf(exportedRows)) {
+      await processBatch({
+        controller,
+        controllerMetadata,
+        model,
+        rows,
+        writer,
+        headers,
+        writePrices,
+      });
+      processed += rows.length;
       await reportProgress(Math.floor((processed / totalRecordsCount) * 100));
     }
   }

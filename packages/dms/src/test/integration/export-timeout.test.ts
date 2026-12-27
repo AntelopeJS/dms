@@ -95,10 +95,10 @@ describe("[integration] an export that goes on after its timeout", () => {
     const pageRead = Promise.withResolvers<void>();
     mock.method(Query, "ListPage", (...args: Parameters<typeof ListPage>) => {
       const page = ListPage(...args);
-      const run = page.run.bind(page);
-      mock.method(page, "run", async () => {
+      const cursor = page.cursor.bind(page);
+      mock.method(page, "cursor", async function* () {
         await pageRead.promise;
-        return run();
+        yield* cursor();
       });
       return page;
     });

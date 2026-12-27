@@ -1,14 +1,19 @@
 const REFERENCE_LOCALE = "en";
 const FALLBACK_DECIMALS = 2;
 
+const decimalsByCurrency = new Map<string, number>();
+
 /** The decimals of a currency's minor unit, from its ISO 4217 code: EUR 2, JPY 0, KWD 3. */
 export function currencyDecimals(currency: string): number {
-  return (
+  const known = decimalsByCurrency.get(currency);
+  if (known !== undefined) return known;
+  const decimals =
     new Intl.NumberFormat(REFERENCE_LOCALE, {
       style: "currency",
       currency,
-    }).resolvedOptions().maximumFractionDigits ?? FALLBACK_DECIMALS
-  );
+    }).resolvedOptions().maximumFractionDigits ?? FALLBACK_DECIMALS;
+  decimalsByCurrency.set(currency, decimals);
+  return decimals;
 }
 
 /** Why a text is no amount of a currency in minor units. */
