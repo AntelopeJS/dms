@@ -28,15 +28,18 @@ export interface RolesPageData {
 
 const NAMED_MEMBERS_LIMIT = 2;
 
-/** What a new role starts with: "Read through an AI agent", which an owner may untick. */
+/** What a new role starts with, when its creator may grant it: "Read through an AI agent". */
 const NEW_ROLE_PERMISSIONS = ["mcp.read"];
 
-function draftOf(role: RoleSummary | null): RoleDraft {
+function draftOf(
+  role: RoleSummary | null,
+  newRolePermissions: string[] = [],
+): RoleDraft {
   return {
     id: role?._id ?? null,
     name: role?.name ?? "",
     description: role?.description ?? "",
-    permissions: [...(role?.permissions ?? NEW_ROLE_PERMISSIONS)],
+    permissions: [...(role?.permissions ?? newRolePermissions)],
   };
 }
 
@@ -131,7 +134,16 @@ export function useRoleEditor(data: Ref<RolesPageData | null>) {
     () => roles.value.find((role) => role._id === selectedId.value) ?? null,
   );
   const isNew = computed(() => selectedId.value === NEW_ROLE_ENTRY_ID);
-  const saved = computed(() => draftOf(selectedRole.value));
+  const grantable = computed(() => {
+    const ids = data.value?.overview.grantable;
+    return ids ? new Set(ids) : null;
+  });
+  const newRolePermissions = computed(() =>
+    NEW_ROLE_PERMISSIONS.filter(grantableBy(grantable.value, new Set())),
+  );
+  const saved = computed(() =>
+    draftOf(selectedRole.value, newRolePermissions.value),
+  );
   const savedIds = computed(() => new Set(saved.value.permissions));
   const { isDirty, changes } = useRoleChanges({
     draft,
@@ -141,16 +153,12 @@ export function useRoleEditor(data: Ref<RolesPageData | null>) {
     isNew,
   });
 
-  const grantable = computed(() => {
-    const ids = data.value?.overview.grantable;
-    return ids ? new Set(ids) : null;
-  });
   const canGrant = (id: string) =>
     grantableBy(grantable.value, savedIds.value)(id);
 
   function reset(): void {
-    draft.value = draftOf(isNew.value ? null : selectedRole.value);
-    selection.value = new Set(draft.value.permissions);
+    draft.value = { ...saved.value };
+    selection.value = new Set(saved.value.permissions);
     autoAdded.value = new Map();
   }
 
