@@ -41,6 +41,7 @@ import {
   migrateLogos,
   NO_LOGOS,
 } from "./design-migration-logos";
+import { cssImports } from "./design-migration-css";
 import {
   migrateStylesheets,
   type Stylesheet,
@@ -277,11 +278,37 @@ function readLayerTheme(layer: FrontendLayer): LayerTheme | undefined {
   };
 }
 
+/** The stylesheets that must stay once emptied: another stylesheet imports them, or the entry reads what they export. */
+function sheetsInUse(theme: LayerTheme): Set<string> {
+  const { sourcePath } = theme.layer;
+  const byEntry = theme.entry
+    .getImportDeclarations()
+    .filter((declaration) => declaration.getImportClause() !== undefined)
+    .map((declaration) =>
+      path.resolve(sourcePath, declaration.getModuleSpecifierValue()),
+    );
+  const bySheets = theme.sheets.flatMap((sheet) =>
+    cssImports(sheet.text).map((name) =>
+      path.resolve(sourcePath, path.dirname(sheet.path), name),
+    ),
+  );
+  return new Set(
+    [...byEntry, ...bySheets].map((file) => relativeTo(sourcePath, file)),
+  );
+}
+
 function stylesheetEdits(
   theme: LayerTheme,
-  texts: ReadonlyMap<string, string | null>,
+  migrated: ReadonlyMap<string, string | null>,
 ): LayerEdit[] {
   const { layer, entry } = theme;
+  const inUse = sheetsInUse(theme);
+  const texts = new Map(
+    [...migrated].map(([file, text]): [string, string | null] => [
+      file,
+      text === null && inUse.has(file) ? "" : text,
+    ]),
+  );
   const edits: LayerEdit[] = [];
   for (const sheet of theme.sheets) {
     const after = texts.get(sheet.path);
