@@ -191,6 +191,31 @@ function writtenActions(
   };
 }
 
+/** The row actions of the real `TableView` a mockup table never draws. */
+const UNDRAWN_ACTIONS = ["duplicate", "delete", "copyLink"] as const;
+
+/** A warning at each row action the spec turns on that a mockup table does not draw. */
+function undrawnActionWarnings(
+  written: JsonObject,
+  pointer: string,
+): MockupWarning[] {
+  const actions = jsonObjectSchema.catch({}).parse(written.rowActions);
+  return UNDRAWN_ACTIONS.flatMap((key) => {
+    const action = Object.hasOwn(actions, key) ? actions[key] : undefined;
+    const { isEnabled } = jsonObjectSchema.catch({}).parse(action);
+    if (!action || isEnabled === false) return [];
+    const path = `${pointer}/rowActions/${key}`;
+    return [
+      {
+        path,
+        message: `a mockup table draws no ${key} action: the built table does`,
+        fix: `remove it, { "op": "remove", "path": "${path}" }`,
+        ...userText(`The mockup draws no ${key} action`, "Remove it"),
+      },
+    ];
+  });
+}
+
 /**
  * The options a table's archive mode adds beside its row actions, as the real
  * `TableView` serves them: the mode and the archive count's label. None
@@ -287,7 +312,10 @@ function buildTable(
     return undefined;
   }
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
-  scope.warnings.push(...quickFilterWarnings(source, columns, pointer));
+  scope.warnings.push(
+    ...quickFilterWarnings(source, columns, pointer),
+    ...undrawnActionWarnings(written, pointer),
+  );
   const ruled = archiveMode ? ruleArchiveMode(actions) : actions;
   try {
     const built = TableView.fromSource({
