@@ -102,7 +102,6 @@ function isHubMessage(value: unknown): value is HubMessage {
 
 export interface StreamRecovery {
   refreshSession: () => Promise<boolean>;
-  redirectToAuth: () => Promise<void>;
 }
 
 export interface SharedRealtimeConnectionOptions extends StreamRecovery {
@@ -176,7 +175,11 @@ export const createReconnector = (): Reconnector => {
   };
 };
 
-/** Retries after a failure, refreshing the browser session first on a 401. */
+/**
+ * Retries after a failure, refreshing the browser session first on a 401. A
+ * refresh that fails says nothing of the session, so it retries too; one the
+ * backend refuses signs the browser out, which ends the connection.
+ */
 export const recoverFromError = (
   error: Parameters<typeof isUnauthorizedStreamError>[0],
   retry: (minDelayMs?: number) => void,
@@ -187,7 +190,7 @@ export const recoverFromError = (
     return;
   }
   void recovery.refreshSession().then(
-    (isRefreshed) => (isRefreshed ? retry() : recovery.redirectToAuth()),
+    () => retry(),
     () => retry(),
   );
 };
@@ -368,7 +371,6 @@ const lead = ({ options, environment, bus, tabId }: LeaderContext) => {
     },
     onDisconnected: () => publish(null),
     refreshSession: options.refreshSession,
-    redirectToAuth: options.redirectToAuth,
   });
 
   return () => {
