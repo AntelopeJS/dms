@@ -183,3 +183,29 @@ await test("Tokens Studio palettes land on tier 1 with the steps they have, nine
 await test("text that is not JSON is refused with a DesignError; an import that returns an empty proposal fails it", () => {
   assert.ok(issuesOf(() => importTokensStudio("{")).length > 0);
 });
+
+await test("a font weight outside 1 to 1000, which no token holds, is left out with its reason; an importer that offers 1200 as a row lets the person map it, and the whole import is then refused, fails it", () => {
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      global: {
+        weight: Object.fromEntries(
+          ["0", "1", "1000", "1200"].map((value) => [
+            `w${value}`,
+            { $type: "fontWeights", $value: value },
+          ]),
+        ),
+      },
+    }),
+  );
+  assert.deepEqual(
+    proposal.rows.map(({ id }) => id),
+    ["weight.w1", "weight.w1000"],
+  );
+  assert.deepEqual(
+    proposal.leftovers.map(({ source, kind }) => [source, kind]),
+    [
+      ["global: weight.w0", "invalid"],
+      ["global: weight.w1200", "invalid"],
+    ],
+  );
+});

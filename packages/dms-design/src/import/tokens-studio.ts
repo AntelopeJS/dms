@@ -276,10 +276,10 @@ function readText(type: TokenType, text: string): Reading {
       const weight =
         WEIGHTS.get(text.toLowerCase().replaceAll(/[\s_-]/gu, "")) ??
         parseNumber(text);
-      return weight === undefined
+      return weight === undefined || weight < 1 || weight > 1000
         ? {
             kind: "invalid",
-            reason: `the font weight ${text.slice(0, 30)} has no number`,
+            reason: `the font weight ${text.slice(0, 30)} is no number from 1 to 1000`,
           }
         : { value: { type: "fontWeight", value: weight } };
     }
