@@ -39,8 +39,9 @@ export interface FormProps extends FormComponentProps {
   submitLabel?: string;
   /**
    * How the form offers to save: `bar` (default), a sticky bar shown while
-   * there are unsaved changes; `footer`, the footer buttons; `none`; `instant`
-   * saves like `bar` for now. In a drawer or a modal, the container's footer.
+   * there are unsaved changes; `footer`, the footer buttons; `none`;
+   * `instant`, no buttons, each change saved on its own. In a drawer or a
+   * modal, `bar` and `footer` both use the container's footer.
    */
   saveMode?: FormSaveMode;
   /**
