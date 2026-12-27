@@ -52,12 +52,31 @@ function dateBoundsOf(value: CellValue): [unknown, unknown] {
   return [bounds.start, bounds.end];
 }
 
-function formatDateBetween(value: CellValue, locale: string): string {
+const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+const FILTER_DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+};
+
+/**
+ * The date a filter compares with: a day picked without a time is that day in
+ * every time zone, an instant is written in the reader's.
+ */
+function formatFilterDate(value: CellValue, locale: string): string {
   const { t } = getAppTranslation();
-  const [rawStart, rawEnd] = dateBoundsOf(value);
-  const start = formatDate(rawStart, locale) ?? t("dms.date.undefined");
-  const end = formatDate(rawEnd, locale) ?? t("dms.date.undefined");
-  return `${start} - ${end}`;
+  const isDay = isString(value) && CALENDAR_DAY.test(value);
+  return (
+    formatDate(value, locale, isDay ? FILTER_DAY_FORMAT : undefined) ??
+    t("dms.date.undefined")
+  );
+}
+
+function formatDateBetween(value: CellValue, locale: string): string {
+  const [start, end] = dateBoundsOf(value);
+  return `${formatFilterDate(start, locale)} - ${formatFilterDate(end, locale)}`;
 }
 
 function formatAddress(value: CellValue): string {
@@ -214,6 +233,10 @@ export const registerDateType = (
           formatDate(value, locale, CELL_DATE_FORMAT) ?? t("dms.date.undefined")
         );
       },
+      is: formatFilterDate,
+      is_not: formatFilterDate,
+      less_than: formatFilterDate,
+      greater_than: formatFilterDate,
       is_between: formatDateBetween,
     },
     filterEditorValue: dateFilterEditorValue,
