@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { App } from "vue";
+import type { App, Component } from "vue";
+import { defineShortcuts } from "@nuxt/ui/runtime/composables/defineShortcuts.js";
 import {
   mountTableView,
   settleTable,
@@ -148,4 +149,42 @@ it("opens the All tab for a link naming a tab the table does not have (fails whe
   expect(
     host.querySelector('button[aria-current="true"]')?.textContent?.trim(),
   ).toBe("dms.table.tabs.all");
+});
+
+it("asks the add action's confirmation on Shift+N, as the Add button does (fails when the shortcut opens the form at once)", async () => {
+  const opened: Array<string | undefined> = [];
+  vi.stubGlobal("defineShortcuts", defineShortcuts);
+  vi.stubGlobal("useOverlay", () => ({
+    create: (
+      _component: Component,
+      { props }: { props: { title?: string } },
+    ) => ({
+      open: async () => {
+        opened.push(props.title);
+        return false;
+      },
+      close: () => {},
+    }),
+  }));
+  await mount({
+    rowActions: { add: { confirm: { title: "Open a new order?" } } },
+    formComponents: {
+      new: {
+        componentName: "DmsFormBlock",
+        options: { pageId: "orders", componentId: "form" },
+      },
+    },
+  });
+  await settleTable();
+  document.body.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "N",
+      code: "KeyN",
+      shiftKey: true,
+      bubbles: true,
+    }),
+  );
+  await settleTable();
+  await settleTable();
+  expect(opened).toEqual(["Open a new order?"]);
 });
