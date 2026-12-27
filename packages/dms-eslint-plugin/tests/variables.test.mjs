@@ -162,3 +162,21 @@ try {
 } finally {
   rmSync(layer, { recursive: true, force: true });
 }
+
+css.run("a registered variable is declared", rule, {
+  valid: [
+    {
+      name: "@property declares its variable; a scan that wants a colon after the name reports each read of it",
+      filename: "main.css",
+      code: '@property --turn { syntax: "<angle>"; initial-value: 0deg; inherits: false }\n.a { rotate: var(--turn) }',
+    },
+  ],
+  invalid: [
+    {
+      name: "a variable that is only read is not declared; a scan that takes any name for a declaration passes it",
+      filename: "main.css",
+      code: ".a { transition-property: --turn; rotate: var(--turn) }",
+      errors: [{ message: unknown("--turn") }],
+    },
+  ],
+});
