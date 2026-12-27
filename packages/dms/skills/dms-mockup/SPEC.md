@@ -927,7 +927,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
 
 - The frame is transparent, with no margin or padding on the document: the sketch draws its own card and its own padding.
 - `html` is required; `height` is 80 to 3000 px (default 320); `caption` (up to 200 characters) says what the part does.
-- It runs in a sandbox with no script: the spec refuses `<script>`, embedding elements, `on*` handlers, `<meta http-equiv>`, `@import`, `javascript:` and `vbscript:` URLs, any `url()` or `src` that is not a `data:` URL, any `href` that is not a `data:` URL, an `#anchor` or a page link, and any `target` the sketch writes.
+- It runs in a sandbox with no script: the spec refuses `<script>`, embedding elements, `on*` handlers, `<meta http-equiv>`, `@import`, `javascript:` and `vbscript:` URLs, any `url()` that is not a `data:image/` URL or an `#anchor`, any `src` that is not a `data:image/` URL, any `href` that is not an `#anchor` or a page link, and any `target` the sketch writes.
 - **Page link.** `<a href="page:<id>">`, on an HTML `<a>`, links to that spec page; an id no page has is an issue at the sketch's `html`. The link is followed in the viewer's Preview only: while editing, a click on the sketch selects it.
 - **States.** `states` maps a name to another markup of the same part, drawn in place of `html` with the same `css`, `height` and `caption`: its empty, error or loading design. A name matches `^[a-z][a-z0-9-]{0,31}$` and is not `default`, which is `html` itself; a sketch holds at most 8 states. Each is checked as `html` is, page links included. The viewer's _State_ picker draws one, and a comment pinned while a state is drawn keeps its `state`.
 
