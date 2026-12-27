@@ -48,6 +48,7 @@ import {
   type QueryTemplate,
   templateParamIssues,
 } from "./query-template";
+import { interfaceNamesBuckets } from "./interface-capabilities";
 import { findResourceRecord, type ResourceRecord } from "./resource-index";
 import { resourceSchema } from "./resource-schema";
 import { buildResourceStructure } from "./resource-structure";
@@ -257,11 +258,15 @@ function paramRefusal(
  * Split from resolving the schema so the part that decides what a preview says —
  * validation, the shape of the answer, where it stops reading — can be driven
  * without a database behind it.
+ *
+ * @param namesBuckets Whether the route would tell its helper the period of a
+ * bucketed series, which names each point for a reader
  */
 export async function runPlanPreview(
   table: PlanStream,
   request: PreviewRequest,
   fields: ResourceFieldStructure[],
+  namesBuckets = false,
 ): Promise<OpResult<QueryPreview>> {
   const { query } = request;
   const template = getQueryTemplate(query.template);
@@ -292,7 +297,7 @@ export async function runPlanPreview(
       outputForTemplate(query.template) ??
         (Array.isArray(rows) ? "series" : "scalar"),
       query.response,
-      seriesNaming(params, fields, query.resource),
+      seriesNaming(params, fields, query.resource, namesBuckets),
       { nullable: answersNull(query.template), compares: applies, previous },
     );
   } catch (error) {
@@ -389,5 +394,10 @@ export async function runQueryPreview(
       `schema "${record.schema}" is not registered, so there is no table to read`,
     );
   }
-  return runPlanPreview(table, request, fields);
+  return runPlanPreview(
+    table,
+    request,
+    fields,
+    interfaceNamesBuckets(record.dataApiFile),
+  );
 }
