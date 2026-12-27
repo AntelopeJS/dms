@@ -11,6 +11,8 @@ import { gitEnvironment } from "./git-environment.mjs";
  */
 
 const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+/** The header line of a file whose new version is a symbolic link, whose content is a path. */
+const LINK = /^(?:new file mode|index \S+) 120000$/;
 const QUOTED_ESCAPES = /\\(["\\tn])/g;
 /** @type {Readonly<Record<string, string>>} */
 const ESCAPED = { '"': '"', "\\": "\\", t: "\t", n: "\n" };
@@ -45,7 +47,7 @@ function unquote(name) {
 }
 
 /**
- * The lines a `git diff -U0` adds, per file. A new file adds every line.
+ * The lines a `git diff -U0` adds, per file. A new file adds every line, and a symbolic link has none.
  *
  * @param {string} diff The output of `git diff -U0 --no-prefix`.
  * @returns {Map<string, LineRange[]>} Inclusive line ranges by path.
@@ -55,6 +57,7 @@ export function addedLines(diff) {
   const added = new Map();
   /** @type {LineRange[] | undefined} */
   let ranges;
+  let link = false;
   let removed = 0;
   let inserted = 0;
   for (const line of diff.split("\n")) {
@@ -63,9 +66,11 @@ export function addedLines(diff) {
       else if (line.startsWith("+")) inserted -= 1;
       continue;
     }
+    if (line.startsWith("diff --git ")) link = false;
+    else if (LINK.test(line)) link = true;
     if (line.startsWith("+++ ")) {
       const name = unquote(line.slice(4).replace(/\t$/, ""));
-      ranges = name === "/dev/null" ? undefined : [];
+      ranges = link || name === "/dev/null" ? undefined : [];
       if (ranges) added.set(name, ranges);
       continue;
     }
@@ -145,12 +150,15 @@ function plan(cwd, { files, staged, base }) {
     "diff",
     ...diffArgs,
     "-U0",
+    "--inter-hunk-context=0",
+    "--ignore-submodules",
     "--no-color",
     "--no-ext-diff",
     "--no-prefix",
     "--find-renames",
     "--relative",
     "--diff-filter=ACMR",
+    "--",
   ]);
   const added = addedLines(diff);
   const listed = files.length === 0 ? [...added.keys()] : files;
