@@ -67,7 +67,7 @@ export class PageChartMetrics extends PageController("chart-metrics", {
   });
 
   static latencyBandLine = ChartMixed({
-    title: "Latency — band with median line",
+    title: "Latency — band with p95 line",
     description: "A p50–p99 band carrying the p95 line on top",
     fetchUrl: "/api/dashboard/latency-band-line",
     periodScope: OPS_SCOPE,
