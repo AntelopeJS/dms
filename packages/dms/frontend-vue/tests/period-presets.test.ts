@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePresetRange } from "../layers/dms-core/app/composables/period/presetResolvers";
 import { resolveComparisonRange } from "../layers/dms-core/app/composables/period/compareResolvers";
 import {
@@ -66,6 +66,22 @@ describe("relative presets", () => {
       ),
     );
     expect(lengths).toEqual([7, 30, 90]);
+  });
+});
+
+describe("day presets around a clock change", () => {
+  beforeEach(() => vi.stubEnv("TZ", "Europe/Brussels"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["yesterday", new Date("2026-03-29T22:30:00Z"), "2026-03-28T23:00:00Z"],
+    ["yesterday", new Date("2026-10-25T22:30:00Z"), "2026-10-23T22:00:00Z"],
+    ["last-7-days", new Date("2026-03-29T22:30:00Z"), "2026-03-23T23:00:00Z"],
+    ["last-30-days", new Date("2026-10-29T22:30:00Z"), "2026-09-29T22:00:00Z"],
+  ] as const)("starts %s on its own midnight at %s", (preset, now, from) => {
+    expect(boundedPresetRange(preset, now, FALLBACK).from).toEqual(
+      new Date(from),
+    );
   });
 });
 
