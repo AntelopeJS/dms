@@ -17,6 +17,7 @@ import {
 } from "./created-watch";
 import { DefinitionsWatch } from "./definitions-watch";
 import { DesignSystemsWatch } from "./design-systems-watch";
+import { DirectoryWatch } from "./directory-watch";
 import { detach } from "./detach";
 import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
@@ -119,7 +120,7 @@ export class MockupStore {
   /** The highest revision each mockup's loads were given: a load takes the next one when it starts. */
   private readonly issued = new Map<MockupName, number>();
   private readonly watches = new Map<MockupName, Watch>();
-  private watcher: FSWatcher | undefined;
+  private directory: DirectoryWatch | undefined;
   private readonly created: CreatedWatcher;
   private readonly definitions: DefinitionsWatch;
   private readonly designSystems: DesignSystemsWatch;
@@ -254,7 +255,7 @@ export class MockupStore {
 
   /** Whether a watcher runs: true while anyone is subscribed. */
   isWatching(): boolean {
-    return this.watcher !== undefined;
+    return this.directory !== undefined;
   }
 
   /** Stops every watcher and pending read. Subscribing again restarts one. */
@@ -491,9 +492,10 @@ export class MockupStore {
   ]);
 
   private startWatch(name: MockupName): Watch {
-    this.watcher ??= watchDirectory(this.mockupsDir, (filename) =>
+    this.directory ??= new DirectoryWatch(this.mockupsDir, (filename) =>
       this.directoryChanged(filename),
     );
+    this.directory.arm();
     const watched: Watch = { subscribers: new Set(), timers: new Map() };
     this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
@@ -587,8 +589,8 @@ export class MockupStore {
     if (this.watches.size) return;
     this.stopModules?.();
     this.stopModules = undefined;
-    this.watcher?.close();
-    this.watcher = undefined;
+    this.directory?.close();
+    this.directory = undefined;
     this.definitions.close();
     this.designSystems.close();
   }
