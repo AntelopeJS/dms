@@ -179,7 +179,7 @@ export function TableView<T extends ControllerClass>(
       name: options.caption || UNTITLED_TABLE_VIEW_NAME,
       icon: "i-ph-table",
     })
-    .onCreated((parentPage) => {
+    .blockCreated((parentPage) => {
       tableViewCreated(
         {
           controller,

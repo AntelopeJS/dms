@@ -298,6 +298,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   private _watches: WatchAction[] = [];
   private _childWatches = new Map<string, WatchAction[]>();
   private _watchFilter?: WatchFilter;
+  private readonly _blockCreated: ((page: CreatedPage) => void)[] = [];
   private readonly _blockFilters: ComponentFilter<T>[] = [];
   private _userOnFilter?: ComponentFilter<T>;
   private _optionTransforms: Array<
@@ -408,7 +409,8 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
 
   /**
    * Runs `callback` once each time a page holding the component registers, when
-   * its permission ids exist. A second call replaces the first callback.
+   * its permission ids exist. A second call replaces the first callback. What a
+   * built-in block does on creation, such as binding its topics, runs before it.
    *
    * A throw fails the page for a component the page declares itself. For a
    * nested one it is logged, unless it is a `PageDeclarationConflictError`.
@@ -464,6 +466,21 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this.onFilter(
       previous ? chainFilters(this, [previous, callback]) : callback,
     );
+  }
+
+  /** @internal A built-in block's own creation step, which runs before `onCreated`'s. */
+  blockCreated(callback: (page: CreatedPage) => void): this {
+    this._blockCreated.push(callback);
+    return this;
+  }
+
+  override get onPageCreated() {
+    const own = this._onPageCreated;
+    const steps = own ? [...this._blockCreated, own] : this._blockCreated;
+    if (steps.length === 0) return undefined;
+    return (page: CreatedPage): void => {
+      for (const step of steps) step(page);
+    };
   }
 
   /** @internal A built-in block's own filter, which runs before `onFilter`'s. */

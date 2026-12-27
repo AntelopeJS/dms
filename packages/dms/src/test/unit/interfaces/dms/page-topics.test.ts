@@ -300,6 +300,25 @@ function registerPlacedTopicCases(): void {
     }
   });
 
+  it("registers a block's topics when its author sets onCreated too (fails when the author's callback replaces the block's own step)", () => {
+    const owner = moduleContext("page-topics-author");
+    const meta = GetMetadata(SharedPage, PageMetadata);
+    let created = 0;
+    const banner = Banner({
+      fetchUrl: "/api/status",
+      realtimeTopic: BANNER_TOPIC,
+    }).onCreated(() => {
+      created += 1;
+    });
+    RunWithModuleContext(owner, () => banner.onPageCreated?.(meta));
+    try {
+      expect(topicsOf(SharedPage)).to.deep.equal([BANNER_TOPIC]);
+      expect(created).to.equal(1);
+    } finally {
+      destroyModule(owner);
+    }
+  });
+
   it("registers a guard's topics on the page it is placed on", () => {
     const owner = moduleContext("page-topics-guard");
     const guard = Guard({
