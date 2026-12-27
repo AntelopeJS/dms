@@ -7,6 +7,7 @@ import {
   addDays,
   dayOf,
   minutesOfDay,
+  overlaps,
   timeOf,
   weekdayOf,
   zonedInstant,
@@ -46,14 +47,11 @@ export function isRoomTaken(
   events: CalendarEvent[],
 ): boolean {
   const rooms = new Set(booking.resourceIds);
-  const start = Date.parse(booking.start);
-  const end = Date.parse(booking.end ?? booking.start);
   return events.some(
     (other) =>
       other.id !== booking.id &&
       other.resourceIds?.some((room) => rooms.has(room)) &&
-      Date.parse(other.start) < end &&
-      start < Date.parse(other.end ?? other.start),
+      overlaps(booking, other),
   );
 }
 
