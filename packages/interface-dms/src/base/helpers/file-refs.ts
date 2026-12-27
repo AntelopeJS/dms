@@ -37,7 +37,7 @@ const collectImageKeys: KeyExtractor = (value) => {
     }
     const { key: candidate }: KeyedNode = node;
     if (isString(candidate)) {
-      keys.push(candidate);
+      if (candidate) keys.push(candidate);
       return;
     }
     Object.values(node).forEach(visit);
@@ -50,7 +50,7 @@ const collectFileKeys: KeyExtractor = (value) => {
   const keys: string[] = [];
   const visit = (node: ColumnValue): void => {
     if (isString(node)) {
-      keys.push(node);
+      if (node) keys.push(node);
       return;
     }
     if (!node || !isObject(node)) return;
@@ -85,8 +85,8 @@ export function hasFileColumns(columns: Record<string, FileColumn>): boolean {
 /**
  * Every file key `row` holds in its `file` and `image` columns, duplicates
  * included. Lists and nested objects are read too. A `file` value gives the
- * string itself, an `image` value its `key`. It reads the row alone: another
- * row may use the same file.
+ * string itself, an `image` value its `key`, and an empty one names no file. It
+ * reads the row alone: another row may use the same file.
  */
 export function collectFileRefs(
   columns: Record<string, FileColumn>,
@@ -158,13 +158,13 @@ const remapImageValue: ValueRemapper = async (value, mapKey) => {
   }
   const { key: candidate }: KeyedNode = value;
   if (isString(candidate)) {
-    return { ...value, key: await mapKey(candidate) };
+    return candidate ? { ...value, key: await mapKey(candidate) } : value;
   }
   return remapEntries(Object.entries(value), mapKey, remapImageValue);
 };
 
 const remapFileValue: ValueRemapper = async (value, mapKey) => {
-  if (isString(value)) return mapKey(value);
+  if (isString(value)) return value ? mapKey(value) : value;
   if (Array.isArray(value)) {
     return Promise.all(value.map((item) => remapFileValue(item, mapKey)));
   }
@@ -180,8 +180,8 @@ const VALUE_REMAPPERS = new Map<string, ValueRemapper>([
 /**
  * A copy of `record` whose file keys are the ones `mapKey` answers. `mapKey`
  * receives each key of a `file` or `image` column with the `storage` its type
- * sets. Lists, nested objects and the other fields of an image keep their
- * place.
+ * sets, but never an empty one. Lists, nested objects and the other fields of
+ * an image keep their place.
  */
 export async function remapRecordFileKeys(
   columns: Record<string, FileColumn>,

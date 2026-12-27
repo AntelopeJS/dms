@@ -186,6 +186,25 @@ describe("[unit] interfaces/dms/page — a page releases everything it registere
   });
 });
 
+describe("[unit] interfaces/dms/page — a page that registers again", () => {
+  it("releases what its first registration made (fails when the second drops the first one's undo list)", async () => {
+    const page = buildPage("teardown-again");
+    const meta = await registerPage(page);
+    const { pageInfo } = meta;
+    if (!pageInfo) throw new Error("pageInfo not initialized");
+    const panelId = `${pageInfo.fullId}.${COMPONENT_KEY}`;
+
+    await meta.Register();
+    expect(routeCount(pageInfo.layoutUrl)).to.equal(1);
+    expect(await GetPermission(panelId)).to.not.equal(undefined);
+    expect(GetPageLayoutBySlug(pageInfo.fullSlug)).to.not.equal(undefined);
+
+    pageInterfaceInternal.RegisterPage.unregister(pageInfo);
+    expect(routeCount(pageInfo.layoutUrl)).to.equal(0);
+    expect(await GetPermission(panelId)).to.equal(undefined);
+  });
+});
+
 describe("[unit] interfaces/dms/page — a failed registration leaves nothing behind", () => {
   before(async () => {
     ImplementInterface(permissionsInterface, permissionsImpl);

@@ -171,6 +171,9 @@ export function useTableViewFilterState<T extends Data>(
   };
 }
 
+/** Whether a URL filter keeps the rows equal to its value, which a new row can then start with. */
+const keepsEqualRows = ({ mode }: { mode?: string }) => !mode || mode === "is";
+
 export function useTableViewQueryFilters<T extends Data>(
   scope: Pick<
     TableViewScope<T>,
@@ -195,7 +198,7 @@ export function useTableViewQueryFilters<T extends Data>(
     if (queryParamFilters) {
       for (const [param, config] of Object.entries(queryParamFilters)) {
         const value = route.query[param];
-        if (value !== undefined) {
+        if (value !== undefined && keepsEqualRows(config)) {
           defaults[config.field] = value;
         }
       }
@@ -203,7 +206,7 @@ export function useTableViewQueryFilters<T extends Data>(
     if (routeParamFilters && routeParams) {
       for (const [param, config] of Object.entries(routeParamFilters)) {
         const value = routeParams[param];
-        if (value !== undefined) {
+        if (value !== undefined && keepsEqualRows(config)) {
           defaults[config.field] = value;
         }
       }

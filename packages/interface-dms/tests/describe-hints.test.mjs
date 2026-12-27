@@ -46,3 +46,14 @@ await test("a transformed option is described by the input it accepts, and a pre
     },
   );
 });
+
+await test("an option a schema makes required again is described as required (fails when the optional it wraps wins)", () => {
+  const { option } = z
+    .object({ option: z.string().optional() })
+    .required({ option: true }).shape;
+  assert.deepEqual(describeOption(option), { type: "string" });
+  assert.deepEqual(describeOption(option.optional()), {
+    type: "string",
+    optional: true,
+  });
+});

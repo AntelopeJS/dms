@@ -35,4 +35,15 @@ describe("[unit] interfaces/dms-base/query-response — the delta a card reads, 
   it("states no change from a preceding zero", () => {
     expect(kpiCardData(CURRENT, FROM_ZERO).delta).to.equal(undefined);
   });
+
+  it("signs the change by the direction the figure moved, from a negative one too (fails when the share is divided by the signed figure)", () => {
+    const deltaOf = (previous: number, current: number) =>
+      kpiCardData([{ x: "a", y: current }], {
+        measure: "sum",
+        previous: [{ x: "a", y: previous }],
+      }).delta;
+    expect(deltaOf(-100, -50)).to.equal(50);
+    expect(deltaOf(-100, 100)).to.equal(200);
+    expect(deltaOf(-100, -200)).to.equal(-100);
+  });
 });

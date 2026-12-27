@@ -1,4 +1,7 @@
 import { expect } from "chai";
+import { RegisterComponentSlot } from "@antelopejs/interface-dms/component-slots";
+import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import { Form } from "@antelopejs/interface-dms/base/form-schema";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import type { PageHeaderButtonSerialized } from "@antelopejs/interface-dms/base/internal/layouts";
 import type { ComponentInfoSerialized } from "@antelopejs/interface-dms/component";
@@ -8,6 +11,7 @@ import {
 } from "@antelopejs/interface-dms/page/internal/layout-filter";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import { resolveCustomButtons } from "@antelopejs/interface-dms/base/table-view/internal/request-filter";
+import { serializeCustomButtons } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import type { CustomButton } from "@antelopejs/interface-dms/base/types/custom-button";
 import { headerActionsOf } from "../../../helpers/serialized-options";
 import { defined } from "../../../helpers/defined";
@@ -111,6 +115,71 @@ describe("[unit] interfaces/dms-base/layouts — header buttons", () => {
       fullWidth: true,
       headerActions: [],
     });
+  });
+});
+
+describe("[unit] interfaces/dms-base/table-view — a header button without an id", () => {
+  it("names itself, so the header opens it and not the add form (fails when the button is served without an id)", () => {
+    const target = { type: "page", url: "/logs" } as const;
+    const [headless, inline] = defined(
+      serializeCustomButtons([
+        { label: "Purge logs", placement: "header", target },
+        { label: "Refresh", target },
+      ]),
+    );
+    const [served] = headerActionsOf(
+      withComponentHeaderButtons(DefaultLayout(), {
+        table: {
+          componentName: "dms-table-view",
+          options: { customButtons: [headless] },
+        },
+      }),
+    ).headerActions;
+
+    expect(served).to.include({ id: "table:header-0", buttonId: "header-0" });
+    expect(inline).to.not.have.property("id");
+  });
+});
+
+describe("[unit] interfaces/dms/page — a form a header button opens", () => {
+  it("adds a slot's contributions to a form its drawer opens (fails when only the forms of the page's components are resolved)", async () => {
+    const release = RegisterComponentSlot("header-drawer-slot", (options) => ({
+      ...options,
+      fields: [
+        ...options.fields,
+        {
+          id: "contributed",
+          type: "string",
+          component: { componentName: "dms-input", options: {} },
+        },
+      ],
+    }));
+    const form = Form({
+      slotId: "header-drawer-slot",
+      submitUrl: "/api/invoices",
+      fields: [{ id: "name", type: new DefaultDataTypes.StringType() }],
+    });
+    try {
+      const filtered = await filterLayoutHeaderActions(
+        DefaultLayout({
+          headerActions: [
+            {
+              id: "add",
+              label: "Add",
+              target: { type: "drawer", component: form },
+            },
+          ],
+        }),
+        async () => new Set(),
+        CONTEXT,
+        "pages.billing",
+      );
+      const text = JSON.stringify(actionsOf(filtered)[0]?.target);
+      expect(text).to.include('"id":"name"');
+      expect(text).to.include('"id":"contributed"');
+    } finally {
+      release();
+    }
   });
 });
 

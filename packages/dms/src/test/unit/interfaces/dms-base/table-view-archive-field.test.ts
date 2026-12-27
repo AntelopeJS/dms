@@ -75,6 +75,12 @@ describe("[unit] interfaces/dms-base/table-view — the archive field", () => {
     );
   });
 
+  it("leaves the options a module shares between tables as it wrote them (fails when archive mode writes its rules into them)", () => {
+    const shared = { archiveMode: true, realtime: false } as const;
+    TableView(ArchiveFieldController, shared);
+    expect(shared).to.deep.equal({ archiveMode: true, realtime: false });
+  });
+
   describe("its filter", () => {
     function stagesOf(value: string | boolean, mode: string): string {
       const result = filterArchiveField(
