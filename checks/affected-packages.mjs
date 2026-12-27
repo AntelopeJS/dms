@@ -345,26 +345,24 @@ export const requiredJobs = (plan) =>
   JOB_RULES.filter(({ when }) => when(plan)).map(({ job }) => job);
 
 /**
- * How many jobs share each sharded backend suite. The builder shards are
- * balanced by `scripts/test-weights.json`, the integration shards by file count.
+ * How many jobs share each backend suite, balanced by the seconds per file in
+ * `packages/dms/scripts/test-weights.json`.
  */
-const BACKEND_SHARDS = { integration: 2, builder: 5 };
+const BACKEND_SHARDS = { unit: 2, integration: 5, builder: 5 };
 
 /**
- * The suites of the `backend` job's matrix: `unit`, then one
- * `<suite>:<index>/<count>` per shard of each sharded suite.
+ * The suites of the `backend` job's matrix: one `<suite>:<index>/<count>` per
+ * shard of each suite.
  *
  * @type {string[]}
  */
-const BACKEND_SUITES = [
-  "unit",
-  ...Object.entries(BACKEND_SHARDS).flatMap(([suite, count]) =>
+const BACKEND_SUITES = Object.entries(BACKEND_SHARDS).flatMap(
+  ([suite, count]) =>
     Array.from(
       { length: count },
       (_, index) => `${suite}:${index + 1}/${count}`,
     ),
-  ),
-];
+);
 
 /**
  * What a run executes: the selected packages, the formal checks of each formal
