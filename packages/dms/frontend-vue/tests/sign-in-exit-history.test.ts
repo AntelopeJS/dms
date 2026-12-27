@@ -236,6 +236,57 @@ describe("the destination a sign-in address names", () => {
     expect(navigate.mock.calls).toEqual([[HOMEPAGE, { replace: true }]]);
   });
 
+  it("goes along from the sign-in page and the provider's completion page to the second factor", async () => {
+    const challenge = { token: "challenge", methods: "totp", redirect: OWN };
+    route = { path: "/auth", query: { redirect: OWN } };
+    fetchApi.mockResolvedValueOnce({
+      requires_2fa: true,
+      two_factor_token: "challenge",
+      methods: ["totp"],
+    });
+    mountPage(LoginPage);
+    await settle();
+    await submit("");
+    expect(navigate.mock.calls).toEqual([
+      [{ path: "/auth/2fa", query: challenge }],
+    ]);
+    app.unmount();
+    navigate.mockReset();
+    route = { path: "/auth/oauth/complete", query: { redirect: OWN } };
+    fetchApi.mockResolvedValueOnce({
+      kind: "2fa",
+      token: "challenge",
+      methods: ["totp"],
+    });
+    mountPage(OAuthCompletePage);
+    await settle();
+    expect(navigate.mock.calls).toEqual([
+      [{ path: "/auth/2fa", query: challenge }, { replace: true }],
+    ]);
+  });
+
+  it.each([
+    { page: TwoFactorPage, path: "/auth/2fa" },
+    { page: BackupCodePage, path: "/auth/backup" },
+  ])(
+    "opens after the code of $path, and only on this site",
+    async ({ page, path }) => {
+      for (const [redirect, opened] of [
+        [OWN, OWN],
+        ["//elsewhere.example/", HOMEPAGE],
+      ]) {
+        route = { path, query: { token: "t", methods: "totp", redirect } };
+        fetchApi.mockResolvedValueOnce(undefined);
+        mountPage(page);
+        await settle();
+        await submit("123456");
+        expect(navigate.mock.calls).toEqual([[opened, { replace: true }]]);
+        app.unmount();
+        navigate.mockReset();
+      }
+    },
+  );
+
   it("is a page of this site with its query and hash", async () => {
     await signIn(OWN);
     expect(navigate.mock.calls).toEqual([[OWN, {}]]);

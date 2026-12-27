@@ -10,6 +10,22 @@ export function stripQueryAndHash(link: string): string {
   return path ?? link;
 }
 
+/** `path` without its trailing slash; the root keeps its own. */
+export function normalizeRoutePath(path: string): string {
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+}
+
+/**
+ * Whether `currentPath` is the page at `to` or one below it: `/auth/login` is
+ * under `/auth`, `/authors` is not. Only the root itself matches `/`.
+ */
+export function matchesRoutePrefix(currentPath: string, to: string): boolean {
+  const target = normalizeRoutePath(to);
+  const current = normalizeRoutePath(currentPath);
+  if (target === "" || target === "/") return current === target;
+  return current === target || current.startsWith(`${target}/`);
+}
+
 /**
  * A link to `path` narrowed by `query`, as the single string every link
  * renderer accepts: the Inertia-backed `ULink` only takes a string `to`, and

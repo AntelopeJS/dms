@@ -41,7 +41,8 @@ type RoleShades = Partial<Record<PaletteStep, string>>;
 
 /**
  * What the editor made a role's own palette from: the colour as typed, or
- * the named palette it copies, with the steps edited by hand.
+ * the named palette it copies, `dms-default` for the DMS default's neutral,
+ * with the steps edited by hand.
  */
 export type RoleSeed =
   | { color: string; shades?: RoleShades }

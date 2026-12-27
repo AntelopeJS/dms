@@ -12,6 +12,7 @@ import {
 import { interpolateUrl } from "../../layers/dms-core/app/utils/url-interpolation";
 import { useTranslation } from "../../layers/dms-core/app/composables/translation/useTranslation";
 import { useConfirm } from "../../layers/dms-ui/app/composables/confirm/useConfirm";
+import { providePageHeaderActions } from "../../layers/dms-ui/app/composables/layout/usePageHeaderActions";
 import SaveBar from "../../layers/dms-ui/app/components/save-bar/SaveBar.vue";
 import {
   browserRuntime,
@@ -144,12 +145,15 @@ export function button(host: HTMLElement, label: string): HTMLButtonElement {
   );
 }
 
-/** Mounts the roles page in `host`, once its role editor shows. */
+/** Mounts the roles page under its header buttons, once its role editor shows. */
 export async function mountRolesPage(host: HTMLElement): Promise<App> {
   const { default: RolesPage } =
     await import("../../layers/dms-layout/app/custom-pages/settings/roles.vue");
   const app = createApp({
-    render: () => h(Suspense, null, () => h(RolesPage)),
+    setup: () => {
+      const { actions } = providePageHeaderActions();
+      return () => [actions.value?.(), h(Suspense, null, () => h(RolesPage))];
+    },
   });
   browserRuntime(app);
   const components = {

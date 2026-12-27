@@ -12,6 +12,7 @@ import {
 import {
   RECORD_PAGE_BLOCK,
   RECORD_PAGE_BLOCK_TITLE,
+  RECORD_PAGE_GATED_BUTTON,
   RECORD_PAGE_KINDS,
   type RecordPageKind,
   recordPageId,
@@ -109,7 +110,7 @@ describe("[integration] who is answered the layout of a page", () => {
           const client = callers[caller];
           const opened = await openPage(client, page, recordId);
           const layout = await readLayout(client, page, recordId);
-          const own = await client.get(
+          const own = await client.get<PageLayout>(
             pageRoutePath(`${page}/${recordId}`, "/pagelayout"),
           );
 
@@ -124,12 +125,14 @@ describe("[integration] who is answered the layout of a page", () => {
             expect(recordReads).to.deep.equal([]);
             return;
           }
-          expect(JSON.stringify(own.data)).to.include(RECORD_PAGE_BLOCK_TITLE);
-          for (const answer of [opened.data.layout, layout.data]) {
+          for (const answer of [opened.data.layout, layout.data, own.data]) {
             const text = JSON.stringify(answer);
             expect(text).to.include(RECORD_PAGE_BLOCK_TITLE);
             expect(text.includes(encodeURIComponent(RECORD_NAME))).to.equal(
               reads,
+            );
+            expect(text.includes(RECORD_PAGE_GATED_BUTTON)).to.equal(
+              reads && caller === "granted member",
             );
           }
           expect(recordReads).to.deep.equal(reads ? [page, page, page] : []);
@@ -176,6 +179,11 @@ describe("[integration] the layout of a page and the caller's workspace", () => 
     for (const answer of [
       (await openPage(second, page, home)).data.layout,
       (await readLayout(second, page, home)).data,
+      (
+        await second.get<PageLayout>(
+          pageRoutePath(`${page}/${home}`, "/pagelayout"),
+        )
+      ).data,
       (
         await second.get<PageAnswer>("/dms/page", {
           params: {

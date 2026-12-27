@@ -1,6 +1,6 @@
 /**
- * Whether what the user typed confirms a type-to-confirm dialog: the text,
- * trimmed, equal to `confirmText` — ignoring case when asked, in the
+ * Whether what the user typed confirms a type-to-confirm dialog: the text
+ * equal to `confirmText`, both trimmed — ignoring case when asked, in the
  * reader's locale rules (`acme` matches `ACME`).
  */
 export function isConfirmTextMatch(
@@ -9,8 +9,9 @@ export function isConfirmTextMatch(
   isCaseInsensitive = false,
 ): boolean {
   const text = typed.trim();
-  if (!isCaseInsensitive) return text === confirmText;
+  const expected = confirmText.trim();
+  if (!isCaseInsensitive) return text === expected;
   return (
-    text.localeCompare(confirmText, undefined, { sensitivity: "accent" }) === 0
+    text.localeCompare(expected, undefined, { sensitivity: "accent" }) === 0
   );
 }

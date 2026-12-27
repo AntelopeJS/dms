@@ -444,3 +444,29 @@ describe("a change from outside while the editor is open", () => {
     expect(find("[data-dms-mockup-field=title]")).not.toBeNull();
   });
 });
+
+describe("a text that two options of a block hold", () => {
+  const twice = (): MockupSpecDocument => {
+    const document = spec();
+    const second = document.pages[0]?.tree[1];
+    if (second) second.options = { title: "Orders", description: "Orders" };
+    return document;
+  };
+
+  it("is not edited in place (fails when the text typed over the description lands in the title)", async () => {
+    await theAIWrites(twice());
+
+    await viewer.say({
+      type: "open",
+      path: "block-1",
+      text: {
+        value: "Orders",
+        rect: { x: 8, y: 68, width: 120, height: 20 },
+        font: FONT,
+      },
+    });
+
+    expect(find("[data-dms-mockup-inline-text]")).toBeNull();
+    expect(titleField()?.value).toBe("Orders");
+  });
+});

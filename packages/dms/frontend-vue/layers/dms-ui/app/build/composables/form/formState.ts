@@ -178,7 +178,7 @@ export function createFormFields(props: FormProps) {
   );
   const createsRecord = props.kind === "create";
 
-  const loadRecord = async () => {
+  const readRecord = async () => {
     if (!props.fetchUrl) return undefined;
     const processedUrl = resolveUrlVariables(props.fetchUrl, buildUrlContext());
     if (processedUrl === undefined) return undefined;
@@ -186,26 +186,36 @@ export function createFormFields(props: FormProps) {
       method: props.fetchUrlMethod || "GET",
       headers: { [CONTENT_LANGUAGE_HEADER]: "*" },
     });
-    initialValues.value = {
-      ...initialValues.value,
-      ...cloneRecordValues(fetchedData),
+    return {
+      initial: cloneRecordValues(fetchedData),
+      values: processBeforeStateMappers(
+        fetchedData,
+        props.fields ?? [],
+        getDataType,
+      ),
     };
-    return processBeforeStateMappers(
-      fetchedData,
-      props.fields ?? [],
-      getDataType,
-    );
   };
 
-  const fetchData = async () => {
+  const loadRecord = async () => {
+    const record = await readRecord();
+    if (!record) return undefined;
+    initialValues.value = { ...initialValues.value, ...record.initial };
+    return record.values;
+  };
+
+  const withFetchErrorToast = async <T>(read: () => Promise<T>) => {
     try {
-      return await loadRecord();
+      return await read();
     } catch (error) {
       if (!import.meta.env.SSR && apiErrorStatus(error) !== HTTP_NOT_FOUND)
         showFetchErrorToast(error);
       throw error;
     }
   };
+
+  const fetchData = () => withFetchErrorToast(loadRecord);
+
+  const fetchRecord = () => withFetchErrorToast(readRecord);
 
   const showFetchErrorToast = (error: Parameters<typeof apiErrorStatus>[0]) => {
     presenter.presentError(error, {
@@ -233,6 +243,7 @@ export function createFormFields(props: FormProps) {
     createsRecord,
     loadRecord,
     fetchData,
+    fetchRecord,
     validationSchema,
   };
 }

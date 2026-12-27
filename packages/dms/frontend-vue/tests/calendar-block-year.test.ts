@@ -12,8 +12,10 @@ import {
   one,
   onePress,
   pointerAt,
+  pressToast,
   settle,
   submitForm,
+  toastOffering,
   typeInto,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
@@ -270,6 +272,32 @@ describe("a drag over the planner", () => {
       to: "2026-12-31",
       view: "year",
     });
+  });
+
+  it("undoes the move of a leave whose route names no allDay as an all-day move, after an Overwrite too; fails on an Undo that makes it a timed event", async () => {
+    const { allDay: _allDay, ...leave } = PAID;
+    const seen = route(leave);
+    seen.willAnswer({ conflicts: [{ index: 0, current: leave }] });
+    const { el } = await mountCalendar(seen, YEAR);
+    const at = pointDays(el, DRAG_DAYS);
+    await dragThrough(
+      cell(el, "2026-10-29"),
+      at("2026-10-29"),
+      at("2026-11-03"),
+    );
+    const before = { start: "2026-10-28", end: "2026-10-30", allDay: true };
+    expect.soft(onlyChange(seen.lastPost).previous).toEqual(before);
+    await pressToast(
+      toastOffering("dms.block_save.overwrite"),
+      "dms.block_save.overwrite",
+    );
+    expect.soft(onlyChange(seen.lastPost).previous).toEqual(before);
+    await pressToast(
+      toastOffering("dms.block_save.undo"),
+      "dms.block_save.undo",
+    );
+    expect(seen.posts).toHaveLength(3);
+    expect(onlyChange(seen.lastPost).patch).toEqual(before);
   });
 
   it("highlights the days the preview covers while the pointer is down; fails on a planner that draws nothing until the drop", async () => {

@@ -257,7 +257,7 @@ async function completeOAuth(
     );
     await storeOAuthResult(event, provider, outcome);
     return redirect(
-      flow.redirect && outcome.kind === "session"
+      flow.redirect && outcome.kind !== "tenant-assignment"
         ? `${COMPLETE}?redirect=${encodeURIComponent(flow.redirect)}`
         : COMPLETE,
     );

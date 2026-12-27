@@ -60,3 +60,11 @@ export function momentOfStored(
   }
   return isDayKey(value) ? { day: value, minutes: null } : undefined;
 }
+
+/** The instant of a stored date-time, read in the zone when it holds no offset; `null` when it is none. */
+export function storedEpoch(value: string, timeZone: string): number | null {
+  if (!HAS_OFFSET.test(value))
+    return momentEpoch(momentOfStored(value, timeZone), timeZone);
+  const epoch = Date.parse(value);
+  return Number.isNaN(epoch) ? null : epoch;
+}

@@ -223,20 +223,8 @@ describe("the captures the server held", () => {
       url: SRC,
     });
     expect(hasSeededCaptures("demo")).toBe(true);
-    expect(
-      isCapturePersisted("demo", {
-        page: "orders",
-        scheme: "light",
-        key: "k2",
-      }),
-    ).toBe(true);
-    expect(
-      isCapturePersisted("demo", {
-        page: "home",
-        scheme: "light",
-        key: "mine",
-      }),
-    ).toBe(false);
+    expect(isCapturePersisted("demo", "orders", "k2")).toBe(true);
+    expect(isCapturePersisted("demo", "home", "mine")).toBe(false);
   });
 
   it("forgets what it held of a mockup when its captures are cleared, so the next viewer reads the server's again (fails when clearing keeps the seeded flag or the record of what the server holds)", () => {
@@ -248,9 +236,7 @@ describe("the captures the server held", () => {
     clearMockupCaptures("demo");
 
     expect(hasSeededCaptures("demo")).toBe(false);
-    expect(
-      isCapturePersisted("demo", { page: "home", scheme: "light", key: "k" }),
-    ).toBe(false);
+    expect(isCapturePersisted("demo", "home", "k")).toBe(false);
   });
 });
 

@@ -75,26 +75,30 @@ describe("the captures a viewer sends the server", () => {
   });
 
   it.each([
-    ["once the edited page's was kept", true],
+    ["after the edited page's was kept", true],
     ["while the edited page's is being sent", false],
   ])(
-    "sends the first capture of a page again when its edit is undone %s (fails when the server is left with the image of the undone edit)",
-    async (_when, isKept) => {
+    "sends the capture of a page put back as it was, taken %s (fails when a key the server held once counts as held for good)",
+    async (_when, isEditKept) => {
       const { captures, unmount } = mountCaptures();
-      captures.send("p1", "light", "first", image("first"), {});
+      captures.send("p1", "light", "before", image("before"), {});
       await vi.waitFor(() => expect(puts).toHaveLength(1));
       puts[0]?.finish();
       await settle();
       captures.send("p1", "light", "edited", image("edited"), {});
       await vi.waitFor(() => expect(puts).toHaveLength(2));
-      if (isKept) puts[1]?.finish();
+      if (isEditKept) puts[1]?.finish();
       await settle();
 
-      captures.send("p1", "light", "first", image("first"), {});
+      captures.send("p1", "light", "before", image("before"), {});
       puts[1]?.finish();
       await settle();
 
-      expect(puts.map(({ key }) => key)).toEqual(["first", "edited", "first"]);
+      expect(puts.map(({ key }) => key)).toEqual([
+        "before",
+        "edited",
+        "before",
+      ]);
       unmount();
     },
   );

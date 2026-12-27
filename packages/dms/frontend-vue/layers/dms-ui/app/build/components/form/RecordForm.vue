@@ -113,6 +113,7 @@ const {
   reportSubmitError,
   reset,
   fetchData,
+  fetchRecord,
   fields,
   allFields,
   disabledFields,
@@ -141,6 +142,8 @@ const { localizedSchema, errorNames, clearServerErrors } =
   formComponentValidation({
     validationSchema,
     allFields,
+    disabledFields,
+    hiddenFields,
     state,
     isFieldRequired,
     processApiMessage,
@@ -207,12 +210,15 @@ onMounted(() => {
   }
 });
 
-/** The current values become the saved ones: nothing left unsaved. */
-function markFormClean(): void {
-  isTouched = false;
+/**
+ * The current values become the saved ones: nothing left unsaved. With
+ * `saved`, those are the saved ones, and what differs from them is unsaved.
+ */
+function markFormClean(saved?: typeof state.value): void {
+  isTouched = !!saved;
   showsErrorSummary.value = false;
   clearServerErrors();
-  formDirty.markClean();
+  formDirty.markClean(saved);
   instantSave?.start();
 }
 
@@ -356,10 +362,7 @@ let recordLoad: FormRecordLoad | undefined;
 if (props.fetchUrl) {
   const formLoad = await useDmsAsyncData(
     `form-${props.componentId}-${props.pageId}-${resolvedFetchUrl.value ?? ""}`,
-    async () => ({
-      values: await fetchData(),
-      initial: initialValues.value,
-    }),
+    async () => ({ ...(await fetchRecord()) }),
   );
 
   recordLoad = trackFormRecordLoad(
@@ -368,7 +371,7 @@ if (props.fetchUrl) {
       if (payload.values && Object.keys(payload.values).length > 0) {
         Object.assign(state.value, payload.values);
       }
-      if (payload.initial && payload.initial !== initialValues.value) {
+      if (payload.initial) {
         initialValues.value = { ...initialValues.value, ...payload.initial };
       }
     },

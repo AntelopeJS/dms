@@ -36,6 +36,8 @@ export interface ResourceRecord {
   modelName: string;
   apiName: string;
   tableName: string;
+  /** The file names its table in a way the builder cannot read, so `tableName` comes from the class. */
+  tableNameGuessed: boolean;
   route: string;
   schema: string;
   routes?: ResourceRoute[];
@@ -198,8 +200,7 @@ class ResourceScanner {
     const routes = resolveRoutes(extendsCall.getArguments()[1]);
     const registerTable = tableClass.getDecorator("RegisterTable");
     const registerArgs = registerTable?.getCallExpression()?.getArguments();
-    const dbTableName =
-      resolveStringExpr(registerArgs?.[0]) ?? tableName.toLowerCase();
+    const writtenName = resolveStringExpr(registerArgs?.[0]);
     const schema = resolveSchema(registerArgs?.[1]);
     const databaseFile = tableClass.getSourceFile();
     const modelClass = findModelClass(databaseFile, tableName);
@@ -212,7 +213,8 @@ class ResourceScanner {
       className: tableName,
       modelName: modelClass?.getName() ?? `${tableName}Model`,
       apiName,
-      tableName: dbTableName,
+      tableName: writtenName ?? tableName.toLowerCase(),
+      tableNameGuessed: writtenName === undefined,
       route,
       schema,
       routes,

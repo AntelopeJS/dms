@@ -18,6 +18,7 @@ import {
 import { referenceStarts } from "./local-bindings";
 import { getCalleeName, getExtendsCall } from "./literals";
 import { literalString } from "./constant-value";
+import { replaceFile } from "./atomic-write";
 import {
   addModuleSources,
   createModulesProject,
@@ -106,7 +107,17 @@ export function refreshFromDisk(project: Project): void {
   }
 }
 
-/** A source's text on disk without its byte order mark, as ts-morph holds it: a save writes the mark back. */
+const BYTE_ORDER_MARK = "\uFEFF";
+
+/** The byte order mark a source starts with on disk, or nothing. */
+function byteOrderMark(filepath: string): string {
+  return fs.existsSync(filepath) &&
+    fs.readFileSync(filepath, "utf8").startsWith(BYTE_ORDER_MARK)
+    ? BYTE_ORDER_MARK
+    : "";
+}
+
+/** A source's text on disk without its byte order mark, as ts-morph holds it: {@link Transaction.flush} writes the mark back. */
 function readSource(filepath: string): string {
   return fs.readFileSync(filepath, "utf8").replace(/^\uFEFF/, "");
 }
@@ -352,6 +363,31 @@ function removeEmptyDirectory(dir: string): void {
   } catch {}
 }
 
+/** A file a flush is about to change, with what it held; nothing when it did not exist. */
+interface ReplacedFile {
+  path: string;
+  bytes: Buffer | undefined;
+}
+
+function bytesOf(filepath: string): Buffer | undefined {
+  return fs.existsSync(filepath) ? fs.readFileSync(filepath) : undefined;
+}
+
+/** Puts each file back, whether another could be or not: the flush's own failure is the one worth reporting. */
+function putBack(files: ReplacedFile[]): void {
+  for (const { path: filepath, bytes } of files) {
+    try {
+      if (bytes) {
+        fs.mkdirSync(path.dirname(filepath), { recursive: true });
+        replaceFile(filepath, bytes);
+      } else {
+        fs.rmSync(filepath, { force: true });
+        removeEmptyDirectory(path.dirname(filepath));
+      }
+    } catch {}
+  }
+}
+
 let typechecks = 0;
 
 /** How many project typechecks have run in this process; a test reads the difference across an operation. */
@@ -441,27 +477,45 @@ export class Transaction {
     }
   }
 
+  /**
+   * Writes every file, then deletes the ones to delete. When any of it fails, puts back the files
+   * and the project as they were, then throws the failure.
+   */
   public flush(): FileChange[] {
-    const changes: FileChange[] = [];
-    for (const entry of this.touched.values()) {
-      if (entry.kind === "delete") {
-        fs.rmSync(entry.path, { force: true });
-        removeEmptyDirectory(path.dirname(entry.path));
-        changes.push({ path: entry.path, kind: "delete", diff: "" });
-        continue;
-      }
-      const sourceFile = this.project.getSourceFile(entry.path);
-      if (!sourceFile) {
-        continue;
-      }
-      const after = sourceFile.getFullText();
-      sourceFile.saveSync();
-      changes.push({
-        path: entry.path,
-        kind: entry.kind,
-        diff: diffText(entry.before ?? "", after),
+    const entries = [...this.touched.values()];
+    const replaced: ReplacedFile[] = [];
+    try {
+      return [
+        ...entries.filter((entry) => entry.kind !== "delete"),
+        ...entries.filter((entry) => entry.kind === "delete"),
+      ].flatMap((entry) => {
+        replaced.push({ path: entry.path, bytes: bytesOf(entry.path) });
+        return this.write(entry) ?? [];
       });
+    } catch (error) {
+      putBack(replaced.reverse());
+      this.rollback();
+      throw error;
     }
-    return changes;
+  }
+
+  private write(entry: TouchedFile): FileChange | undefined {
+    if (entry.kind === "delete") {
+      fs.rmSync(entry.path, { force: true });
+      removeEmptyDirectory(path.dirname(entry.path));
+      return { path: entry.path, kind: "delete", diff: "" };
+    }
+    const sourceFile = this.project.getSourceFile(entry.path);
+    if (!sourceFile) {
+      return undefined;
+    }
+    const after = sourceFile.getFullText();
+    fs.mkdirSync(path.dirname(entry.path), { recursive: true });
+    replaceFile(entry.path, `${byteOrderMark(entry.path)}${after}`);
+    return {
+      path: entry.path,
+      kind: entry.kind,
+      diff: diffText(entry.before ?? "", after),
+    };
   }
 }

@@ -202,7 +202,7 @@ function useWorkbenchEditing(
     page: mockup.viewedPage,
     pageIndex: mockup.pageIndex,
     openPage: (id) => {
-      if (id !== requestedPage.value) requestedPage.value = id;
+      if (requestedPage.value !== id) requestedPage.value = id;
     },
     revision: computed(() => state.value?.revision),
     selection,
@@ -325,6 +325,7 @@ function useWorkbenchCanvas(
     mockup;
   const pins = useMockupPins({
     session: mockup.session,
+    spec,
     canvases: computed(() => {
       if (isOverview.value) return overview.canvases.value;
       const page = viewedPage.value;
@@ -399,6 +400,7 @@ function useWorkbenchCanvas(
     pages: mockup.pages,
     currentPage: mockup.framePage,
     spec,
+    isEditPending: mockup.editor.isPending,
     requested: mockup.requestedPage,
     record: mockup.record,
     query: mockup.query,

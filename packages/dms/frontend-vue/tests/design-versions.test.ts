@@ -313,3 +313,51 @@ describe("the history of a design system: Restaurer", () => {
     expect(versions.isRestoring.value).toBe(false);
   });
 });
+
+describe("the history of a design system: a move to another system", () => {
+  const LIST_OF_SUMMER = "/api/mockup-design/systems/summer/history";
+
+  function moveToSummer({ design, history }: ReturnType<typeof editor>) {
+    const summer = fakeDesignHistory(design, "summer", false);
+    vi.spyOn(history, "answer").mockImplementation(summer.answer);
+  }
+
+  it("leaves the version previewed and the restore waiting for a confirmation (fails when either stays and restores its number into the system moved to)", async () => {
+    const open = await opened(true);
+    const { system, versions, requests } = open;
+    await versions.preview(1);
+    await versions.restore(1);
+    expect(versions.confirming.value).toBe(1);
+
+    moveToSummer(open);
+    await system.load();
+    await settle();
+    await versions.confirm();
+
+    expect(versions.system.value?.name).toBe("summer");
+    expect(versions.previewing.value).toBeUndefined();
+    expect(system.isPreviewing.value).toBe(false);
+    expect(requests.filter((one) => one.startsWith("POST"))).toEqual([]);
+  });
+
+  it("lists no version until the list of the system moved to is read (fails when the versions of the system left can still be restored meanwhile)", async () => {
+    const open = await opened();
+    const { system, versions, held } = open;
+    let release = (): void => undefined;
+    held.set(
+      LIST_OF_SUMMER,
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+
+    moveToSummer(open);
+    await system.load();
+    await settle();
+    expect(versions.versions.value).toEqual([]);
+
+    release();
+    await settle();
+    expect(versions.versions.value.map(({ seq }) => seq)).toEqual([3, 2, 1]);
+  });
+});

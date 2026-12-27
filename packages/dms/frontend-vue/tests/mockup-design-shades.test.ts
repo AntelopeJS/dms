@@ -104,6 +104,20 @@ describe("a shade edited by hand in the Design system mode", () => {
     expect(find("[data-dms-design-preset-confirm]")).not.toBeNull();
   });
 
+  it("gives the surfaces back to the DMS default on the Reset of a neutral that stood on it (fails when Reset puts the surfaces on Tailwind's grey, which shares the palette's name)", async () => {
+    await openDesign();
+    await editShade("neutral", "300", "#aabbcc");
+    find(
+      '[data-dms-design-shades="neutral"] [data-dms-design-shades-reset]',
+    )?.click();
+    await settle();
+
+    expect(runtime.design.writes.at(-1)).toMatchObject({
+      theme: { roles: { neutral: null } },
+      tokens: { light: { ui: { "bg-muted": null } } },
+    });
+  });
+
   it("asks before a preset replaces shades edited by hand, and writes nothing when the shades are kept (fails when a preset drops hand edits unasked)", async () => {
     await openDesign();
     find('[data-dms-design-role-row="primary"] button[aria-expanded]')?.click();

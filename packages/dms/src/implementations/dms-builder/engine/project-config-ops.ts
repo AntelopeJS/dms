@@ -7,8 +7,8 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
-import { envValue } from "./env-lines";
-import { replaceFile } from "./file-batch";
+import { assignsVariable } from "./env-lines";
+import { replaceFile } from "./atomic-write";
 import { isInsideFolder } from "./file-paths";
 import { findConfigFile } from "./modules";
 import { invalidConfig, stale, unsupported } from "./ops";
@@ -80,7 +80,7 @@ function envExampleWrite(draft: ConfigDraft): PlannedWrite | undefined {
   }
   const before = fs.readFileSync(file, "utf8");
   const missing = draft.variables.filter(
-    (variable) => envValue(before, variable) === undefined,
+    (variable) => !assignsVariable(before, variable),
   );
   if (missing.length === 0) {
     return undefined;
@@ -226,6 +226,31 @@ function scaffoldSourceChanges(draft: ConfigDraft): FileChange[] {
   );
 }
 
+function steppedDraft(
+  configPath: string,
+  steps: ProjectConfigStep[],
+  sourceInterfaces: ReadonlySet<string> | undefined,
+): ConfigDraft {
+  const draft = openDraft(configPath);
+  draft.sourceInterfaces = sourceInterfaces;
+  for (const step of steps) {
+    applyStep(draft, step);
+  }
+  ensureEnvFileLoaded(draft);
+  return draft;
+}
+
+/** The text of the configuration once steps a dry run accepted are applied. */
+export function configurationAfter(
+  steps: ProjectConfigStep[],
+  sourceInterfaces?: ReadonlySet<string>,
+): string {
+  const configPath = findConfigFile();
+  return configPath
+    ? steppedDraft(configPath, steps, sourceInterfaces).file.getFullText()
+    : "";
+}
+
 /**
  * Applies project-config steps as one edit of `antelope.config.ts`: every step is validated on a
  * draft first, and nothing is written when one is refused. A dry run answers the changes only.
@@ -243,12 +268,7 @@ export function configureProject(
   }
   let draft: ConfigDraft;
   try {
-    draft = openDraft(configPath);
-    draft.sourceInterfaces = sourceInterfaces;
-    for (const step of steps) {
-      applyStep(draft, step);
-    }
-    ensureEnvFileLoaded(draft);
+    draft = steppedDraft(configPath, steps, sourceInterfaces);
   } catch (error) {
     if (error instanceof StepRefusal || isScaffoldRefusal(error)) {
       return invalidConfig<ProjectConfigResult>(error.message);

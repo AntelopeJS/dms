@@ -59,7 +59,8 @@ const paletteSeed = z.strictObject({
  * The seed of one color role, editor metadata the compile ignores: either
  * `{ color, shades? }`, the hex as typed, from which the role's palette was
  * generated, or `{ palette, shades }`, a copy of the named palette with
- * hand-edited `shades`.
+ * hand-edited `shades`. A `neutral` copied from the DMS default names
+ * `dms-default`.
  */
 const roleSeedSchema = z.union([colorSeed, paletteSeed]);
 

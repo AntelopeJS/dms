@@ -8,6 +8,7 @@ import RolesList from "../../build/components/pages/settings/roles/RolesList.vue
 import {
   NEW_ROLE_ENTRY_ID,
   OWNER_ENTRY_ID,
+  ROLE_NAME_MAX_LENGTH,
   ROLES_API_PATH,
   type RoleEditorField,
   type RoleSummary,
@@ -157,9 +158,10 @@ async function selectEntry(id: string): Promise<void> {
   editor.select(id);
 }
 
-async function reloadAndSelect(id: string): Promise<void> {
+/** Shows the role a change left, unless the user moved on from `entryId`. */
+async function reloadAndSelect(id: string, entryId: string): Promise<void> {
   await refresh();
-  editor.select(id);
+  if (editor.selectedId.value === entryId) editor.select(id);
 }
 
 async function runMutation(
@@ -182,13 +184,14 @@ async function save(): Promise<void> {
   isSaving.value = true;
   fieldErrors.clear();
   const roleId = editor.draft.value.id;
+  const entryId = editor.selectedId.value;
   try {
     if (roleId) {
       await api.updateRole(roleId, editor.payload.value);
-      await reloadAndSelect(roleId);
+      await reloadAndSelect(roleId, entryId);
     } else {
       const created = await api.createRole(editor.payload.value);
-      await reloadAndSelect(created.id);
+      await reloadAndSelect(created.id, entryId);
     }
     toast.add({
       title: t(
@@ -199,7 +202,9 @@ async function save(): Promise<void> {
       color: "success",
     });
   } catch (error) {
-    if (!(await fieldErrors.applyApiError(error)))
+    isSaving.value = false;
+    const isShown = editor.selectedId.value === entryId;
+    if (!isShown || !(await fieldErrors.applyApiError(error)))
       presentError(error, { fallbackKey: "error.500.description" });
   } finally {
     isSaving.value = false;
@@ -207,20 +212,26 @@ async function save(): Promise<void> {
 }
 
 function discard(): void {
-  if (editor.isNew.value) {
+  if (!editor.selectedRole.value) {
     editor.selectDefault();
     return;
   }
   editor.reset();
 }
 
+/** The name of a copy of the role `name`, within the length the API takes. */
+function copyNameOf(name: string): string {
+  const key = "page.settings.roles.editor.copy_name";
+  const room = ROLE_NAME_MAX_LENGTH - t(key, { name: "" }).length;
+  return t(key, { name: name.slice(0, room).trimEnd() });
+}
+
 async function duplicate(): Promise<void> {
   const role = editor.selectedRole.value;
   if (!role || !(await confirmDiscard())) return;
   await runMutation(async () => {
-    const name = t("page.settings.roles.editor.copy_name", { name: role.name });
-    const created = await api.duplicateRole(role._id, name);
-    await reloadAndSelect(created.id);
+    const created = await api.duplicateRole(role._id, copyNameOf(role.name));
+    await reloadAndSelect(created.id, role._id);
   }, "page.settings.roles.editor.duplicated");
 }
 
@@ -288,7 +299,7 @@ async function requestDelete(): Promise<void> {
         :auto-added="editor.autoAdded.value"
         :total-permissions="data.overview.totalPermissions"
         :can-grant="editor.canGrant"
-        :readonly="isReadonly"
+        :readonly="isReadonly || isSaving"
         :can-duplicate="capabilities?.canAdd ?? false"
         :can-delete="capabilities?.canDelete ?? false"
         :dirty="editor.isDirty.value && !isReadonly"

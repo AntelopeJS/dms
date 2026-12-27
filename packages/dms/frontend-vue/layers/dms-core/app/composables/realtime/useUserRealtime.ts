@@ -365,7 +365,6 @@ const connectTab = (
     },
     onLeaderFrame: (data) => dispatch(LEADER_EVENT, data),
     refreshSession: callbacks.refreshSession,
-    redirectToAuth: callbacks.redirectToAuth,
   });
 
   return {
@@ -498,7 +497,7 @@ const buildApi = (): UserRealtimeApi => {
     ConnectionUser,
     SessionScopeFields
   >();
-  const { refreshSession, redirectToAuth } = useSessionRecovery();
+  const { refreshSession } = useSessionRecovery();
 
   if (!import.meta.env.SSR && !isPreviewFrame()) {
     watch(
@@ -520,7 +519,6 @@ const buildApi = (): UserRealtimeApi => {
           },
           onDisconnected: () => resetSession(state),
           refreshSession,
-          redirectToAuth,
         });
       },
       { immediate: true },

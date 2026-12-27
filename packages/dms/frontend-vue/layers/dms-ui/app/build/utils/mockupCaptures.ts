@@ -335,27 +335,33 @@ export function parseSeededCaptures(
 }
 
 /**
- * The key of the capture the server holds of each page and scheme, by mockup,
- * as far as this browser session knows: the server keeps the last one sent.
+ * What the server holds of each mockup's pages as far as this browser session
+ * knows, by mockup: the key of the one capture it keeps of each page and
+ * scheme.
  */
 const persisted = new Map<string, Map<string, string>>();
 
-/** Whether the server holds the capture of `page` in `scheme` of the mockup `name` for `key`. */
+/** Whether the server holds the capture of `page` of the mockup `name` for `key`, in either scheme. */
 export function isCapturePersisted(
   name: string,
-  capture: Pick<PageCapture, "page" | "scheme" | "key">,
+  page: string,
+  key: string,
 ): boolean {
-  const slot = slotOf(capture.page, capture.scheme);
-  return persisted.get(name)?.get(slot) === capture.key;
+  const held = persisted.get(name);
+  return (["light", "dark"] as const).some(
+    (scheme) => held?.get(slotOf(page, scheme)) === key,
+  );
 }
 
-/** Records that the server holds `capture` of the mockup `name`, in the place of the one it held of that page and scheme. */
+/** Records that the server holds the capture of `page` of the mockup `name` in `scheme` for `key`, in place of the one it held. */
 export function markCapturePersisted(
   name: string,
-  capture: Pick<PageCapture, "page" | "scheme" | "key">,
+  page: string,
+  scheme: SketchScheme,
+  key: string,
 ): void {
   const held = persisted.get(name) ?? new Map<string, string>();
-  held.set(slotOf(capture.page, capture.scheme), capture.key);
+  held.set(slotOf(page, scheme), key);
   persisted.set(name, held);
 }
 
@@ -376,7 +382,9 @@ export function seedPageCaptures(name: string, captures: PageCaptures): void {
   const store = storeOf(name);
   const next = new Map(store.value);
   for (const [slot, capture] of captures) {
-    markCapturePersisted(name, capture);
+    if (!persisted.get(name)?.has(slot)) {
+      markCapturePersisted(name, capture.page, capture.scheme, capture.key);
+    }
     if (!next.has(slot)) next.set(slot, capture);
   }
   store.value = next;

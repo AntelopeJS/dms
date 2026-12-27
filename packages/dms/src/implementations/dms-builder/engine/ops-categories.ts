@@ -281,14 +281,10 @@ export function deleteCategory(ref: string): OpResult {
   if (!opened) {
     return unsupported("category is built-in or not editable from source");
   }
-  const statement = opened.decl.getVariableStatement();
-  if (!statement) {
-    return notFound(ref);
-  }
   const project = opened.sourceFile.getProject();
   const transaction = new Transaction(project);
   transaction.track(opened.sourceFile);
-  statement.remove();
+  pruningOrphans(opened.sourceFile, () => opened.decl.remove());
   if (holdsOnlyImports(opened.sourceFile)) {
     for (const importer of findImporters(
       project,

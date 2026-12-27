@@ -227,7 +227,7 @@ function occurrenceOf(
   };
 }
 
-/** Whether two changes move one series through different occurrences. */
+/** Whether two changes edit one series, each through an occurrence. */
 export function isSeriesPair(
   existing: CalendarChange,
   next: CalendarChange,
@@ -235,16 +235,31 @@ export function isSeriesPair(
   return (
     existing.scope === "series" &&
     next.scope === "series" &&
-    Boolean(existing.occurrence && next.occurrence) &&
-    existing.occurrence !== next.occurrence
+    Boolean(existing.occurrence && next.occurrence)
   );
 }
 
+function rebasedStart(
+  base: string | undefined,
+  next: string | undefined,
+  shift: CalendarZonedShift | null,
+  timeZone: string,
+): string | undefined {
+  const day = base && dayOf(base, timeZone);
+  if (!day || !next || !shift || isDayKey(base) === isDayKey(next))
+    return shiftBound(base, shift, timeZone);
+  const movedDay = addDays(day, shift.days);
+  if (isDayKey(next)) return movedDay;
+  const minutes = wallOf(next, timeZone) ?? 0;
+  return zonedIso(zonedEpoch(movedDay, minutes, timeZone), timeZone);
+}
+
 /**
- * Two series changes made through different occurrences as one, written
- * through the first: the second's move (zoned days and wall time) and new
- * length are laid onto the first's patch, so the series moves by both and
- * no week is lost.
+ * Two series changes made through occurrences as one, written through the
+ * first: the second is made on the series as the first draws it, so its move
+ * (zoned days and wall time) and new length are laid onto the first's patch,
+ * and the series moves by both. One that turns the series all-day or timed
+ * gives it its own kind of times.
  */
 export function rebaseSeriesChange(
   existing: CalendarChange,
@@ -253,9 +268,11 @@ export function rebaseSeriesChange(
 ): CalendarChange {
   const first = existing.patch ?? {};
   const second = next.patch ?? {};
+  if (second.start === undefined && second.end === undefined)
+    return { ...existing, patch: mergePatch(first, second) };
   const shift = zonedShift(next.previous?.start, second.start, timeZone);
   const base = first.start ?? existing.previous?.start ?? undefined;
-  const start = shiftBound(base, shift, timeZone);
+  const start = rebasedStart(base, second.start, shift, timeZone);
   const { start: _start, end: secondEnd, ...secondRest } = second;
   const patch: CalendarEventPatch = { ...mergePatch(first, secondRest), start };
   if (secondEnd === null) patch.end = null;

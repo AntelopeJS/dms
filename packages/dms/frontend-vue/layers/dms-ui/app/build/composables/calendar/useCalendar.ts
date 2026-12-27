@@ -159,7 +159,9 @@ function useInteractionsPart(
     occurrences: shown.occurrences,
     newEventCategory: () =>
       source.categories.value.find(
-        (category) => !state.hiddenCategories.value.has(category.id),
+        (category) =>
+          category.editable !== false &&
+          !state.hiddenCategories.value.has(category.id),
       )?.id,
     isResourceEditable,
     isSettled: () => source.hasData.value && !source.isLoading.value,

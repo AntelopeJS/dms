@@ -399,12 +399,13 @@ class MockupSpecSync {
     }
   }
 
-  async write(): Promise<void> {
+  /** Writes the spec shown; `isLast` is the one write a closed editor still sends, for the edit the write in flight did not land. */
+  async write(isLast = false): Promise<void> {
     this.timer = undefined;
     if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
     this.retryTimer = undefined;
     const spec = this.history.value?.present;
-    if (!spec || this.isWriting || this.isClosed) return;
+    if (!spec || this.isWriting || (this.isClosed && !isLast)) return;
     if (spec === this.written.value && !this.unconfirmed.length) {
       this.landed();
       return;
@@ -439,10 +440,19 @@ class MockupSpecSync {
     } finally {
       this.isWriting = false;
     }
+    await this.afterWrite(isLast);
+  }
+
+  /** Sends what the write that ended did not land, or checks the file when a check waited for it. */
+  private async afterWrite(wasLast: boolean): Promise<void> {
     const present = this.history.value?.present;
+    if (this.isClosed) {
+      if (!wasLast && present !== this.written.value) await this.write(true);
+      return;
+    }
     if (present !== this.written.value && this.retryTimer === undefined) {
       this.schedule();
-    } else if (this.isCheckDue && !this.isClosed) {
+    } else if (this.isCheckDue) {
       this.isCheckDue = false;
       ignoreRejection(this.check());
     }
@@ -485,12 +495,14 @@ class MockupSpecSync {
  * takes the editor back to the last spec it wrote, with the history steps and
  * the later edits that refusal undoes dropped. A write that fails otherwise
  * is retried, after a growing delay, at the next stream state or with the next
- * edit, whichever comes first, until it lands. A file holding the spec shown,
- * or any spec sent whose answer was lost, is the editor's own write, never an
- * outside change. Nor is a file that only adds ids a note stamped on nodes
- * that had none of one of those specs, or of the spec last written or read:
- * the editor keeps its history and any edit not written yet, and each id
- * joins every step of the history that holds its block.
+ * edit, whichever comes first, until it lands. Leaving the viewer writes the
+ * edit that has not landed: at once, or when the write in flight ends, then no
+ * more than once again. A file holding the spec shown, or any spec sent whose
+ * answer was lost, is the editor's own write, never an outside change. Nor is
+ * a file that only adds ids a note stamped on nodes that had none of one of
+ * those specs, or of the spec last written or read: the editor keeps its
+ * history and any edit not written yet, and each id joins every step of the
+ * history that holds its block.
  */
 export function useMockupSpec(options: MockupSpecOptions): MockupSpecEditor {
   const sync = new MockupSpecSync(options);

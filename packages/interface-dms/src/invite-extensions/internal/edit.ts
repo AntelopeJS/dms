@@ -58,7 +58,8 @@ export function ReadInviteExtensionFields(
  * Only editable extensions whose fields the submission carries are taken: a
  * body without them — an API client, a form opened before the extension
  * registered — leaves the stored payload alone rather than resetting it. The
- * slice is kept as submitted, as {@link CollectInviteExtensionPayloads} does.
+ * form sends the fields that changed, so a slice is validated and kept over the
+ * one `stored` holds.
  *
  * @returns The new payloads, keyed by extension key, to store over the old ones
  * @throws HTTPResult 400 when a slice does not satisfy its schema
@@ -67,14 +68,17 @@ export function ReadInviteExtensionFields(
  */
 export function CollectInviteExtensionEdits(
   body: unknown,
+  stored?: InviteExtensionPayloads | null,
 ): InviteExtensionPayloads {
   const source = isInviteFieldValues(body) ? body : {};
   const edits: InviteExtensionPayloads = {};
 
   for (const info of listInviteExtensions()) {
     if (info.editable === false) continue;
-    const slice = sliceOf(info.key, source);
-    if (Object.keys(slice).length === 0) continue;
+    const submitted = sliceOf(info.key, source);
+    if (Object.keys(submitted).length === 0) continue;
+    const held = payloadOf(stored, info.key);
+    const slice = isStoredSlice(held) ? { ...held, ...submitted } : submitted;
     assertSliceValid(info, slice);
     edits[info.key] = slice;
   }

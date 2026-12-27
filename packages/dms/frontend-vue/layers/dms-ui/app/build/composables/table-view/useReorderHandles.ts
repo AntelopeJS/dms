@@ -1,5 +1,5 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { nextTick, onScopeDispose, ref } from "vue";
+import { computed, nextTick, onScopeDispose, ref } from "vue";
 import {
   REORDER_ITEM_ATTRIBUTE,
   startDragPreview,
@@ -26,8 +26,11 @@ export const REORDER_HANDLE_CLASS =
 
 export interface ReorderHandlesOptions {
   reorder: () => TableViewDisplayReorder | undefined;
-  /** How many rows the display draws: a step past either end does nothing. */
-  count: () => number;
+  /**
+   * The ids of the rows the display draws, in order: a drag follows its row
+   * through a refresh, and a step past either end does nothing.
+   */
+  ids: () => string[];
 }
 
 /** Where the dragged row lands next to the row under the pointer. */
@@ -44,7 +47,12 @@ export type DropSide = "before" | "after";
  */
 export function useReorderHandles(options: ReorderHandlesOptions) {
   const { t } = useI18n();
-  const draggedIndex = ref<number | undefined>();
+  const draggedId = ref<string | undefined>();
+  const draggedIndex = computed(() => {
+    if (draggedId.value === undefined) return undefined;
+    const index = options.ids().indexOf(draggedId.value);
+    return index === -1 ? undefined : index;
+  });
   const overIndex = ref<number | undefined>();
   let preview: DragPreview | undefined;
 
@@ -56,7 +64,7 @@ export function useReorderHandles(options: ReorderHandlesOptions) {
   };
 
   const endDrag = () => {
-    draggedIndex.value = undefined;
+    draggedId.value = undefined;
     overIndex.value = undefined;
     preview?.remove();
     preview = undefined;
@@ -64,7 +72,7 @@ export function useReorderHandles(options: ReorderHandlesOptions) {
   };
 
   onScopeDispose(() => {
-    if (draggedIndex.value !== undefined) endDrag();
+    if (draggedId.value !== undefined) endDrag();
   });
 
   const drop = (index: number, event?: DragEvent) => {
@@ -91,7 +99,7 @@ export function useReorderHandles(options: ReorderHandlesOptions) {
   const step = (index: number, delta: number) => {
     const target = index + delta;
     const reorder = options.reorder();
-    if (!reorder?.enabled || target < 0 || target >= options.count()) {
+    if (!reorder?.enabled || target < 0 || target >= options.ids().length) {
       return false;
     }
     reorder.move(index, target);
@@ -100,7 +108,7 @@ export function useReorderHandles(options: ReorderHandlesOptions) {
 
   const startDrag = (index: number, event: DragEvent) => {
     endDrag();
-    draggedIndex.value = index;
+    draggedId.value = options.ids()[index];
     const handle = event.currentTarget;
     const item =
       handle instanceof Element

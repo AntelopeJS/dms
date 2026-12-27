@@ -142,6 +142,17 @@ describe("auth middleware", () => {
   });
 });
 
+it("sends a signed-out visitor of a page whose path only starts like the sign-in page's to it (fails when /auth matches /authors)", async () => {
+  const middleware = await loadMiddleware();
+  const to = { ...privateRoute, path: "/authors", fullPath: "/authors" };
+
+  await middleware(to, privateRoute);
+
+  expect(navigateDms.mock.calls).toEqual([
+    [{ path: "/auth", query: { redirect: "/authors" } }],
+  ]);
+});
+
 describe("auth middleware, for a signed-in user whose email is not validated", () => {
   function signInUnvalidated(mustValidateEmail: boolean) {
     vi.stubGlobal("useDmsRuntimeConfig", () => ({

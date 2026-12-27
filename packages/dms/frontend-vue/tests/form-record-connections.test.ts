@@ -4,6 +4,15 @@ import { nextTick, reactive } from "vue";
 import UForm from "@nuxt/ui/components/Form.vue";
 import { host, mountForm, unmountForm } from "./helpers/form-runtime";
 import { engine } from "./helpers/api-data-runtime";
+import { deferred } from "./helpers/block-save-harness";
+import {
+  inputOf,
+  openForm,
+  settle,
+  submitForm,
+  textField,
+  typeIn,
+} from "./helpers/live-form";
 import { defined } from "./helpers/defined";
 
 it("rejects a form cache shared across record URLs or a successful record reset to idle", async () => {
@@ -79,6 +88,34 @@ it("takes a later read of the record after an instant save", async () => {
   stored.city = "Namur";
   await engine.refreshDmsData();
   await vi.waitFor(() => expect(defined(city).value).toBe("Namur"));
+});
+
+it("sends the edited field alone when the record read again while the user types holds another value elsewhere (fails when the late read counts as what the form shows)", async () => {
+  const runtime = engine.createDmsFrontendRuntime();
+  const props: Parameters<typeof openForm>[0] = {
+    fields: [textField("name"), textField("city")],
+    schema: {
+      type: "object",
+      properties: { name: { type: "string" }, city: { type: "string" } },
+    },
+    fetchUrl: "/api/people/get?id=p1",
+  };
+  await openForm(props, () => ({ name: "Ada", city: "Paris" }), runtime);
+  unmountForm();
+  await settle();
+
+  const read = deferred<{ name: string; city: string }>();
+  const { saves } = await openForm(
+    props,
+    ({ method }) => (method === "GET" ? read.promise : { success: true }),
+    runtime,
+  );
+  await typeIn("name", "Grace");
+  read.resolve({ name: "Ada", city: "Lyon" });
+  await settle();
+  expect(inputOf("city").value).toBe("Paris");
+  await submitForm();
+  expect(saves()).toEqual([{ name: "Grace" }]);
 });
 
 it("opens the record the query moves to, never saving the one before into it", async () => {

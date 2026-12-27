@@ -59,15 +59,16 @@ const processFormOptions = (
   itemId?: string,
 ) => {
   if (!itemId || !formComponent.options) return formComponent.options;
+  const urlId = encodeURIComponent(itemId);
   return {
     ...formComponent.options,
     ...(formComponent.options.fetchUrl && {
-      fetchUrl: formComponent.options.fetchUrl.replace("{{params.id}}", itemId),
+      fetchUrl: formComponent.options.fetchUrl.replace("{{params.id}}", urlId),
     }),
     ...(formComponent.options.submitUrl && {
       submitUrl: formComponent.options.submitUrl.replace(
         "{{params.id}}",
-        itemId,
+        urlId,
       ),
     }),
   };

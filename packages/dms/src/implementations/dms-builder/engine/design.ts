@@ -389,7 +389,7 @@ function priorSource(document: DesignDocument): DesignSource | undefined {
 }
 
 function writeUpdate(
-  files: DesignFiles,
+  { files, document }: OpenDesign,
   plan: PlannedUpdate,
   fonts: HostedFont[],
   fontFiles: readonly DownloadedFontFile[],
@@ -407,7 +407,11 @@ function writeUpdate(
   for (const orphan of [
     ...(plan.logos?.removals ?? []),
     ...orphanedFontFiles(fonts, files.directory),
-    ...orphanedGoogleFontFiles(plan.source, files.directory),
+    ...orphanedGoogleFontFiles(
+      priorSource(document),
+      plan.source,
+      files.directory,
+    ),
   ]) {
     batch.stageRemoval(orphan);
   }
@@ -510,7 +514,7 @@ export async function updateDesign(
   const layerStale = layerStaleError(migration, settled.version);
   if (layerStale !== undefined) return layerStale;
   const changes = writeUpdate(
-    open.files,
+    open,
     plan,
     fonts,
     [...fontFiles, ...google.flatMap(({ files }) => files)],

@@ -163,6 +163,9 @@ export type DesignDeleteStep =
   | { kind: "confirm"; name: string; versions: number }
   | { kind: "refused"; name: string; mockups: readonly string[] };
 
+/** What the seed of a neutral copied from the DMS default's names: `neutral` alone is Tailwind's true grey. */
+const DMS_NEUTRAL = "dms-default";
+
 /** The preset the neutral role stands on: the DMS default's, a palette, or a colour typed in. */
 export type NeutralPreset =
   { kind: "dms" } | { kind: "palette"; name: string } | { kind: "color" };
@@ -176,8 +179,12 @@ export function neutralPreset(
   document: DesignDocument | undefined,
 ): NeutralPreset {
   const seed = roleSeed(document, "neutral");
-  if (seed && "palette" in seed) return { kind: "palette", name: seed.palette };
   if (seed && "color" in seed) return { kind: "color" };
+  if (seed) {
+    return seed.palette === DMS_NEUTRAL
+      ? { kind: "dms" }
+      : { kind: "palette", name: seed.palette };
+  }
   const own = ownRolePalette(document, "neutral");
   return own === null ? { kind: "dms" } : { kind: "palette", name: own };
 }
@@ -195,8 +202,10 @@ export function editedShades(
  * The change that sets `step` of the palette of `role` to `hex`. A role on
  * its own palette keeps it and its seed, the step added to its edited
  * shades; a role on another palette, `palette`, first takes a copy of it, so
- * the roles that share it keep it. `fallback` is the colour a role on its own
- * palette with no seed kept records. Undefined for text that is not a hex.
+ * the roles that share it keep it, and its seed names it, or `dms-default`
+ * for a neutral the project left to the DMS default. `fallback` is the colour
+ * a role on its own palette with no seed kept records. Undefined for text
+ * that is not a hex.
  */
 export function shadeChange(
   document: DesignDocument | undefined,
@@ -213,7 +222,12 @@ export function shadeChange(
   const value = full && tokenValue("color", full);
   if (!full || !value || !palette) return undefined;
   if (palette !== ownPalette(role)) {
-    const seed = { palette, shades: { [step]: full } };
+    const isDmsNeutral =
+      role === "neutral" && ownRolePalette(document, role) === null;
+    const seed = {
+      palette: isDmsNeutral ? DMS_NEUTRAL : palette,
+      shades: { [step]: full },
+    };
     return { kind: "shade", role, step, value, seed, from: palette };
   }
   const kept = roleSeed(document, role) ?? { color: fallback ?? full };

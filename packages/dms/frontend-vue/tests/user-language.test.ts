@@ -29,23 +29,20 @@ afterEach(() => {
 });
 
 describe("useUserLanguage", () => {
-  it("applies the language and stores it on the user's profile", async () => {
+  it("applies the language and saves it alone, leaving the name and email another tab may have changed", async () => {
     const harness = stubComposables();
 
     await useUserLanguage().changeLanguage("fr");
 
     expect(harness.setLocale).toHaveBeenCalledWith("fr");
     expect(harness.authFetch).toHaveBeenCalledWith(
-      "/dms/pages/settings/user/profile",
-      {
-        method: "POST",
-        body: { name: "Ada", email: "ada@example.com", language: "fr" },
-      },
+      "/dms/pages/settings/user/region/preferences",
+      { method: "POST", body: { language: "fr" } },
     );
     expect(harness.refreshUser).toHaveBeenCalled();
   });
 
-  it("keeps the applied language when the profile update fails", async () => {
+  it("keeps the applied language when saving it fails", async () => {
     const harness = stubComposables(
       vi.fn(async () => {
         throw new Error("offline");

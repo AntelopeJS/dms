@@ -34,6 +34,7 @@ const HANDOFF_ACTIONS: HandoffActions = {
           token: handoff.token,
           methods: handoff.methods.join(","),
           provider: handoff.linkProvider,
+          redirect: route.query.redirect,
         },
       },
       REPLACE,

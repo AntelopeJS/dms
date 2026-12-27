@@ -49,7 +49,7 @@ export interface CalendarInteractionSetup {
   now: Ref<number>;
   format: CalendarFormat;
   occurrences: ComputedRef<CalendarOccurrence[]>;
-  /** The category a new event starts in: the first shown. */
+  /** The category a new event starts in: the first shown that is not read-only. */
   newEventCategory: () => string | undefined;
   /** Whether an event can be created on the resource (`editable: false` refuses). */
   isResourceEditable: (resourceId: string) => boolean;

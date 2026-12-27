@@ -322,6 +322,8 @@ export interface TableFilter {
   mode: string;
   pinned?: boolean;
   initialValue?: unknown;
+  /** A default filter's own compare mode, which a clear gives it back. */
+  initialMode?: string;
 }
 
 /** A filter the page URL applies and shows (see `TableProps.urlFilters`). */

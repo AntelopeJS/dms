@@ -15,9 +15,11 @@ import {
   words,
   type FakeRoute,
   type Outputs,
+  type SaveAnswer,
   type ToastCall,
 } from "./helpers/matrix-runtime";
 import { buttonLabelled, saveBarOf } from "./helpers/matrix-assertions";
+import { deferred } from "./helpers/block-save-harness";
 import { defined } from "./helpers/defined";
 
 let route: FakeRoute;
@@ -159,6 +161,23 @@ describe("an immediate edit", () => {
   });
 });
 
+describe("an edit made while the last one of its cell saves", () => {
+  it("writes the first value back over the one being saved (fails when the cell keeps a value the user undid)", async () => {
+    const first = deferred<SaveAnswer>();
+    route.onSave = () => (route.saves().length === 1 ? first.promise : {});
+    const host = await mount();
+    await typeInto(host, "r1", "price", "700");
+    await typeInto(host, "r1", "price", "649");
+    first.resolve({});
+    await settle();
+    expect(route.saves().map((save) => save.changes)).toEqual([
+      [change("price", 700, 649)],
+      [change("price", 649, 700)],
+    ]);
+    expect(cellAt(host, "r1", "price").textContent).toBe("€649.00");
+  });
+});
+
 describe("a refused edit", () => {
   it("keeps the value where the user put it with the route's message on the cell, and Retry posts it again (fails when the edit vanishes, the message is not on the cell, or Retry sends nothing)", async () => {
     route.onSave = () => ({
@@ -289,6 +308,24 @@ describe("staged mode", () => {
     ).click();
     await settle();
     expect(route.saves()[0]?.changes).toEqual([change("price", 720, 649)]);
+  });
+
+  it("keeps an empty first value too, so a value someone else stored meanwhile is a conflict (fails when an empty previous counts as none)", async () => {
+    route.rows = [{ ...ROWS[0], price: null }, ...route.rows.slice(1)];
+    const host = await mount({ saveMode: "staged", conflicts: "detect" });
+    await typeInto(host, "r1", "price", "700");
+    route.rows = [{ ...ROWS[0], price: 655 }, ...route.rows.slice(1)];
+    await refreshPageBlocks();
+    await settle();
+    await typeInto(host, "r1", "price", "720");
+    buttonLabelled(
+      host,
+      words("dms.block_save.save_label", { count: 1 }),
+    ).click();
+    await settle();
+    expect(route.saves()[0]?.changes).toEqual([
+      { rowId: "r1", columnId: "price", value: 720, previous: null },
+    ]);
   });
 
   it("drops the edit of a cell put back as it was (fails when an unchanged cell still counts as an edit)", async () => {

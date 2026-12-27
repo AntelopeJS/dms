@@ -7,6 +7,7 @@ import {
 import type { ColorChange } from "../../utils/designColorEdits";
 import {
   editedShades,
+  neutralPreset,
   roleSeed,
   seedColor,
   shadeChange,
@@ -60,9 +61,14 @@ export function useDesignRoleColors(design: DesignSystem) {
       const seed = roleSeed(document.value, role);
       if (!seed) return undefined;
       if ("color" in seed) return design.roleColor(role, seed.color);
-      return role === "neutral"
-        ? { kind: "neutral", palette: seed.palette }
-        : { kind: "role", role, palette: seed.palette };
+      if (role !== "neutral") {
+        return { kind: "role", role, palette: seed.palette };
+      }
+      const preset = neutralPreset(document.value);
+      return {
+        kind: "neutral",
+        palette: preset.kind === "palette" ? preset.name : null,
+      };
     });
   }
 

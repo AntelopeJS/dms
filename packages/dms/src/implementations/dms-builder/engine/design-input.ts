@@ -70,7 +70,7 @@ const SEEDS = z
   .nullable()
   .optional()
   .describe(
-    "What the editor made each role's palette from, editor metadata the compile ignores: `{ color }`, the hex as the person typed it, from which the palette was generated, or `{ palette, shades }`, a copy of the named palette; `shades` holds the steps edited by hand. `null` removes a role's seed.",
+    "What the editor made each role's palette from, editor metadata the compile ignores: `{ color }`, the hex as the person typed it, from which the palette was generated, or `{ palette, shades }`, a copy of the named palette, `dms-default` for a neutral copied from the DMS default; `shades` holds the steps edited by hand. `null` removes a role's seed.",
   );
 
 const THEME_PATCH = z
