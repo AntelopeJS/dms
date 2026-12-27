@@ -51,7 +51,9 @@ export interface TableRecordLink {
  * row removes the key and tells the user. Without a `deepLink` action, the
  * row opens as a click on it does and the key goes at once; a later visit may
  * name it again once the task that opened it ended, since one visit announces
- * itself twice within its task (the route, then Inertia's `navigate`).
+ * itself twice within its task (the route, then Inertia's `navigate`). A row
+ * found after a newer link was followed, or once the table left the page,
+ * opens nothing and leaves the URL alone.
  */
 export function useTableRecordLink<T>(
   options: TableRecordLinkOptions<T>,
@@ -60,6 +62,8 @@ export function useTableRecordLink<T>(
   const errorPresenter = useApiErrorPresenter();
 
   let linkedId: string | undefined;
+  let follows = 0;
+  let isGone = false;
 
   const forget = (id: string) => {
     writeRecordId(urlScope);
@@ -74,7 +78,10 @@ export function useTableRecordLink<T>(
   };
 
   const settle = async (id: string) => {
+    follows += 1;
+    const order = follows;
     const found = await options.resolve(id);
+    if (isGone || order !== follows) return;
     const outcome = deepLinkOutcome(found, action);
     if (outcome === "open") {
       if (found.row) options.open(found.row);
@@ -104,7 +111,10 @@ export function useTableRecordLink<T>(
       follow(queryOfUrl(event.detail.page.url)),
     );
   });
-  onBeforeUnmount(() => stopFollowingVisits?.());
+  onBeforeUnmount(() => {
+    isGone = true;
+    stopFollowingVisits?.();
+  });
 
   watch(
     () => readRecordId(options.route.query, urlScope),
