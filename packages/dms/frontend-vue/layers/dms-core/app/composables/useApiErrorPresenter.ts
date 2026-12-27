@@ -157,7 +157,12 @@ export function useApiErrorPresenter(): ApiErrorPresenter {
     };
     if (identity) presented.value.set(identity, replacement ?? null);
     try {
-      if (replacement !== undefined) toast.update(replacement, payload);
+      const isReplacing =
+        replacement !== undefined &&
+        toast.toasts.value.some(
+          ({ id, open }) => id === replacement && open !== false,
+        );
+      if (isReplacing) toast.update(replacement, payload);
       else {
         const added = toast.add(payload);
         if (identity) presented.value.set(identity, added.id);
