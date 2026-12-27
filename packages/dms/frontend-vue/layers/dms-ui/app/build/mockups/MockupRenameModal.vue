@@ -14,6 +14,9 @@ const mockup = defineModel<MockupSummary | undefined>("mockup", {
 const props = defineProps<{ saving: boolean }>();
 const emit = defineEmits<{ submit: [change: MockupRenameRequest] }>();
 
+/** The most characters the mockup API takes for a title. */
+const MAX_TITLE_LENGTH = 120;
+
 const { t } = useI18n();
 const formId = useId();
 const title = ref("");
@@ -80,6 +83,7 @@ function submit(): void {
             v-model="title"
             class="w-full"
             autofocus
+            :maxlength="MAX_TITLE_LENGTH"
             data-dms-mockup-rename-title
           />
         </UFormField>

@@ -36,6 +36,12 @@ it("prefills the title and the description from the query, with or without an as
   expect(field(root, DESCRIPTION).value).toBe("A back office for orders");
 });
 
+it("cuts a title of the query to the length the API takes (fails when a long one is refused on Create without saying why)", async () => {
+  const root = await mountNewPage({ query: { title: "x".repeat(121) } });
+
+  expect(field(root, TITLE).value).toBe("x".repeat(120));
+});
+
 it("proposes the title from the prefilled description when the query has no title (fails on a title left blank under a description)", async () => {
   const root = await mountNewPage({
     query: { description: "a back office for orders. With charts" },

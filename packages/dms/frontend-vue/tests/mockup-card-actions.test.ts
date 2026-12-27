@@ -95,6 +95,11 @@ it("renames through a form that sends only what changed and refuses a name the A
   };
 
   expect(save()?.hasAttribute("disabled")).toBe(true);
+  expect(
+    root
+      .querySelector("[data-dms-mockup-rename-title]")
+      ?.getAttribute("maxlength"),
+  ).toBe("120");
 
   await type("[data-dms-mockup-rename-name]", "Not A Slug");
   expect(save()?.hasAttribute("disabled")).toBe(true);
