@@ -333,6 +333,7 @@ export const journeys = [
     entryPoint: `design_update, mockup_write_spec, /studio/${MOCKUP}, mockup_convert_to_component, mockup_patch_spec, builder_compose_page, page_verify`,
     frontend: "dev",
     backend: "dev",
+    last: true,
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const file = join(root, "design", "components", `${COMPONENT}.json`);
