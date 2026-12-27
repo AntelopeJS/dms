@@ -84,8 +84,29 @@ async function settle(value: number, end: Promise<void>): Promise<void> {
   if (move === moves) made.value = undefined;
 }
 
-const commit = (value: number): Promise<void> =>
-  settle(value, props.write(value));
+let waiting: number | undefined;
+let writing: Promise<void> | undefined;
+
+async function writeLatest(): Promise<void> {
+  while (waiting !== undefined) {
+    const value = waiting;
+    waiting = undefined;
+    await props.write(value);
+  }
+  writing = undefined;
+}
+
+/** Commits `value`; of the values committed while a write is under way, only the last is written. */
+function commit(value: number): Promise<void> {
+  waiting = value;
+  writing ??= writeLatest();
+  return settle(value, writing);
+}
+
+async function dropPreview(): Promise<void> {
+  await writing;
+  await props.cancel();
+}
 
 function slid(value: number | number[] | undefined): void {
   const next = Array.isArray(value) ? value[0] : value;
@@ -118,7 +139,7 @@ async function letGo(): Promise<void> {
   if (made.value === undefined) return;
   const value = snapped(shown.value, marks.value, props.scale.step);
   await (isSameValue(value, dragStart)
-    ? settle(value, props.cancel())
+    ? settle(value, dropPreview())
     : commit(value));
 }
 </script>

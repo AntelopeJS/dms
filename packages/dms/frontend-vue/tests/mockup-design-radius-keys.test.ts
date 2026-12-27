@@ -6,7 +6,11 @@ import {
   designApplied,
   designSystemChanged,
 } from "../layers/dms-ui/app/entries/utils/designRevision";
-import { fakeDesign, merged } from "./helpers/mockup-design-backend";
+import {
+  fakeDesign,
+  holdWrites,
+  merged,
+} from "./helpers/mockup-design-backend";
 import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   mockupState,
@@ -149,6 +153,23 @@ afterEach(() => {
 
 describe("a key on the corner radius slider", () => {
   beforeEach(() => mount());
+
+  it("keeps the focus while its write is under way, and the keys pressed meanwhile make one write (fails when the panel locks during a write, or when each key held down queues its own)", async () => {
+    const release = holdWrites(runtime.design);
+    for (let count = 0; count < 4; count += 1) await press("ArrowRight");
+
+    const thumb = find('[data-dms-design-slider="radius"] [role="slider"]');
+    expect(thumb?.getAttribute("tabindex")).toBe("0");
+    expect(readout()).toContain("9 px");
+    release();
+    await settle();
+    await settle();
+
+    expect(
+      runtime.design.writes.map((write) => write.phrases?.[0]?.values?.to),
+    ).toEqual([6, 9]);
+    expect(readout()).toContain("9 px");
+  });
 
   it("writes the value End moves the slider to, once, and names it in the history entry (fails when the commit reads the value from before the key moved it)", async () => {
     await press("End");

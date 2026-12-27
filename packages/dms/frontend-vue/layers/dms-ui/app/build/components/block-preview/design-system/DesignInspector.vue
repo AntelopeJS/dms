@@ -71,15 +71,13 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
-const { snapshot, shown, status, isEditable } = props.design;
+const { snapshot, shown, isEditable } = props.design;
 const level = ref<"simple" | "advanced">("simple");
 const openRole = ref<DesignRole>();
 const LABEL = "text-muted mb-1.5 text-xs font-medium";
 
 const document = computed(() => snapshot.value?.document);
-const isLocked = computed(
-  () => !isEditable.value || status.value === "writing",
-);
+const isLocked = computed(() => !isEditable.value);
 const palettes = computed(() =>
   snapshot.value ? designPalettes(snapshot.value) : [],
 );

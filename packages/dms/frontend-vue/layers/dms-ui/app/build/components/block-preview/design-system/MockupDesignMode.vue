@@ -61,9 +61,7 @@ const {
 } = design;
 const { values: canvasValues } = useDesignSurface(props.workbench);
 const logos = useProjectLogos(designDocument, design.logoUrl);
-const isLogoLocked = computed(
-  () => !design.isEditable.value || status.value === "writing",
-);
+const isLogoLocked = computed(() => !design.isEditable.value);
 const settingsDrawer = useDrawerLayout(DRAWERS.designInspector);
 const inspector =
   useTemplateRef<InstanceType<typeof DesignInspector>>("inspector");
