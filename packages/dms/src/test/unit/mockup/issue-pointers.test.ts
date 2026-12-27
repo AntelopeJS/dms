@@ -218,7 +218,7 @@ describe("[unit] mockup issues: a missing key the factory needs", () => {
       {
         path: `${AT}/rowActions/custom/0/target`,
         message:
-          "a custom row action needs a target, an object whose type is one of drawer, modal, sidePanel, page, external, quickAction, api, exportJob, download",
+          "a custom row action needs a target, an object whose type is one of page, external, quickAction, api, exportJob, download",
       },
     ]);
   });
@@ -234,7 +234,7 @@ describe("[unit] mockup issues: a missing key the factory needs", () => {
       {
         path: `${AT}/rowActions/custom/0/target/type`,
         message:
-          '"rest" is not an action target type; the types are drawer, modal, sidePanel, page, external, quickAction, api, exportJob, download',
+          '"rest" is not an action target type; the types are page, external, quickAction, api, exportJob, download',
       },
     ]);
   });

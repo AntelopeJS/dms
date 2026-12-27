@@ -62,3 +62,23 @@ await test("one setting draws the card radius: the card atom's radius sets --dms
   );
   assert.ok(both.every((value) => value === "var(--radius-lg)"));
 });
+
+await test("the resolved values, in each theme and at each contrast, hold the card radius the CSS declares: the card atom's radius over the token; a compiler that applies the atom to the CSS alone gives an e-mail the token's corners and fails it", () => {
+  /** @param {string} radius */
+  const cardRadii = (radius) => {
+    const { resolved, increasedContrast } = compiledWith({
+      card: { "*": { radius } },
+    });
+    return [resolved, increasedContrast]
+      .flatMap(({ light, dark }) => [light, dark])
+      .map((values) => ({
+        card: values["--dms-radius-card"],
+        lg: values["--radius-lg"],
+      }));
+  };
+  for (const { card } of cardRadii("none")) assert.equal(card, "0");
+  for (const { card, lg } of cardRadii("lg")) {
+    assert.ok(lg !== undefined);
+    assert.equal(card, lg);
+  }
+});

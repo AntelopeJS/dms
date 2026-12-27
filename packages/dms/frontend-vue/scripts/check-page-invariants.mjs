@@ -52,7 +52,7 @@ function files(dir) {
 function checkInstantSavePages() {
   const settings = "dms-layout/app/custom-pages/settings";
   const parts = "dms-layout/app/build/components/pages/settings";
-  const form = "dms-ui/app/components/form/FormBlock.vue";
+  const form = "dms-ui/app/build/components/form/RecordForm.vue";
   const instantSave = [
     `${parts}/theme/useAppearanceSave.ts`,
     `${parts}/notification/NotificationPreferencesForm.vue`,
@@ -93,7 +93,9 @@ function checkInstantSavePages() {
 function checkServerRouteOwnership() {
   const entry = readFileSync(join(root, "dms.server.ts"), "utf8");
   const routes = [
-    ...entry.matchAll(/registerRoute\(\s*"[A-Z]+",\s*"([^"]+)"/g),
+    ...entry.matchAll(
+      /registerRoute\(\s*(?:"[A-Z]+"|\[[^\]]*\]),\s*"([^"]+)"/g,
+    ),
   ].map((match) => match[1]);
   const pages = files(resolve(root, "../src/pages/public")).flatMap((path) => {
     const slug = /urlSlug:\s*"([^"]+)"/.exec(readFileSync(path, "utf8"));

@@ -9,6 +9,7 @@ import {
 } from "#dms-ui/app/build/composables/actions/rowNavigation";
 import {
   closeRowSidePanel,
+  leaveRowSidePanel,
   useRowSidePanelContent,
 } from "../../composables/layout/rowSidePanel";
 
@@ -50,13 +51,13 @@ const componentProps = computed(() => ({
 
 const heading = computed(() => content.value?.rowTitle || content.value?.title);
 
-const close = () => closeRowSidePanel();
+const close = () => leaveRowSidePanel(() => closeRowSidePanel());
 
 let stopKeys: Array<() => void> = [];
 
 onMounted(() => {
   stopKeys = [
-    listenRowSteps(() => navigation.value),
+    listenRowSteps(() => navigation.value, 0),
     listenRowPanelClose(close),
   ];
 });
@@ -64,7 +65,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stopKeys.forEach((stop) => stop());
   stopNavigation?.();
-  close();
+  closeRowSidePanel();
 });
 </script>
 

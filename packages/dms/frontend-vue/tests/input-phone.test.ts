@@ -195,6 +195,21 @@ it("keeps a number it cannot read as typed and refuses it on blur", async () => 
   expect(reported.get("phone")).toBeUndefined();
 });
 
+it("drops the refusal of a typed number once the form sets another value", async () => {
+  model.value = "+32494669443";
+  await mount({ defaultCountry: "BE" });
+  typeNumber("12");
+  await flush();
+  blurNumber();
+  await flush();
+  expect(reported.get("phone")).toBeDefined();
+
+  model.value = "+32494669443";
+  await flush();
+  expect(shown()).toBe("+32 494 66 94 43");
+  expect(reported.get("phone")).toBeUndefined();
+});
+
 it("refuses nothing it cannot read without defaultCountry or requiredPrefix", async () => {
   await mount({});
   typeNumber("0494669443");

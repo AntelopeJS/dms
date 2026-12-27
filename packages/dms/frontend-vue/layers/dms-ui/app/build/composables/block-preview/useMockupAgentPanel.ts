@@ -22,6 +22,7 @@ interface AgentPanelOptions {
 export function useMockupAgentPanel(options: AgentPanelOptions) {
   const { t } = useI18n();
   const toast = useToast();
+  const presenter = useApiErrorPresenter();
   const { copyText } = useCopyFeedback();
   const prompts = computed(() => {
     const page = options.isOverview.value
@@ -39,7 +40,14 @@ export function useMockupAgentPanel(options: AgentPanelOptions) {
   async function copyPrompt(
     source: "build" | "resolve-comments",
   ): Promise<void> {
-    await copyText(options.commandOf(source), true);
+    try {
+      await copyText(options.commandOf(source), true);
+    } catch (error) {
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.agent_copy_failed",
+      });
+      return;
+    }
     toast.add({ color: "success", title: t("dms.mockup.agent_copied") });
   }
 

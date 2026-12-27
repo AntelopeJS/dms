@@ -115,11 +115,13 @@ async function mountHeaderBar(
   app.component("UButton", ButtonStub);
   app.component(
     "UTooltip",
-    defineComponent(
-      (_, { slots }) =>
+    defineComponent({
+      props: { text: String },
+      setup:
+        (props, { slots }) =>
         () =>
-          slots.default?.(),
-    ),
+          h("div", { "data-tooltip": props.text }, slots.default?.()),
+    }),
   );
   app.mount(host);
   await nextTick();
@@ -232,6 +234,40 @@ describe("header buttons", () => {
         },
       ]),
     ).rejects.toThrow(/did not render/);
+  });
+});
+
+describe("a header button its availability refuses", () => {
+  it.each<LayoutHeaderAction["target"]>([
+    { type: "page", url: "/invite" },
+    { type: "quickAction", id: "members:invite" },
+  ])("says why it is disabled, for a $type target", async (target) => {
+    vi.stubGlobal("useSiteLayout", () => ({
+      quickActions: ref({
+        actions: {
+          "members:invite": {
+            id: "invite",
+            displayName: "Invite",
+            target: { type: "navigate", to: "/invite" },
+          },
+        },
+      }),
+      findMatchingRoute: () => undefined,
+    }));
+    const button = await mountHeaderBar([
+      {
+        id: "header-0",
+        label: "Invite",
+        target,
+        disabled: true,
+        disabledReason: "Every seat is taken",
+      },
+    ]);
+
+    expect(button.disabled).toBe(true);
+    expect(button.closest<HTMLElement>("[data-tooltip]")?.dataset.tooltip).toBe(
+      "Every seat is taken",
+    );
   });
 });
 

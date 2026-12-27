@@ -292,7 +292,7 @@ export function createBindings(program) {
         collectReturns(body, returns);
         if (returns.length === 0) complete = false;
         for (const { argument } of returns)
-          visit(argument, certain, bound, true);
+          visit(argument, certain && returns.length === 1, bound, true);
       };
 
       visit(container?.expression, true, false, false);

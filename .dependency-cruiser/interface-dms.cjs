@@ -50,6 +50,7 @@ const tiers = [
     "invitee-display-name.ts",
     "tones.ts",
     "component-anatomy.ts",
+    "component-events.ts",
     "component-placement.ts",
     "watch-actions.ts",
     "export-status.ts",

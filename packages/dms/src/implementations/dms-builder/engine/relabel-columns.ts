@@ -6,12 +6,13 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import { literalString } from "./constant-value";
+import { literalString, optionMember } from "./constant-value";
 import type { MappingPlan } from "./map-resources-plan";
 import type { ResourceRecord } from "./resource-index";
 import type { Transaction } from "./writable";
 
 const RELATION_TYPE = "RelationType";
+const ID_FIELD = "_id";
 
 function relationConfigs(file: SourceFile): ObjectLiteralExpression[] {
   return file.getDescendantsOfKind(SyntaxKind.NewExpression).flatMap((call) => {
@@ -28,24 +29,38 @@ function labelText(property: PropertyAssignment): string | undefined {
   return literalString(value) ?? value?.getText();
 }
 
+/** The options of the relation columns in `file` pointing at `apiName`. */
+function pointingConfigs(
+  file: SourceFile,
+  apiName: string,
+): ObjectLiteralExpression[] {
+  return relationConfigs(file).filter((config) => {
+    const controller = optionMember(config, "dataApiController");
+    return (
+      Node.isPropertyAssignment(controller) &&
+      controller.getInitializer()?.getText() === apiName
+    );
+  });
+}
+
 /** The `keyMapping` objects of the relation columns in `file` pointing at `apiName`. */
 function pointingMappings(
   file: SourceFile,
   apiName: string,
 ): ObjectLiteralExpression[] {
-  return relationConfigs(file).flatMap((config) => {
-    const controller = config.getProperty("dataApiController");
-    const keyMapping = config.getProperty("keyMapping");
-    if (
-      !Node.isPropertyAssignment(controller) ||
-      controller.getInitializer()?.getText() !== apiName ||
-      !Node.isPropertyAssignment(keyMapping)
-    ) {
-      return [];
-    }
-    const mapping = keyMapping.getInitializer();
+  return pointingConfigs(file, apiName).flatMap((config) => {
+    const keyMapping = optionMember(config, "keyMapping");
+    const mapping = Node.isPropertyAssignment(keyMapping)
+      ? keyMapping.getInitializer()
+      : undefined;
     return Node.isObjectLiteralExpression(mapping) ? [mapping] : [];
   });
+}
+
+/** Whether a relation column shows its target's rows by a label, not by their key. */
+function showsLabel(mapping: ObjectLiteralExpression): boolean {
+  const label = optionMember(mapping, "label");
+  return !Node.isPropertyAssignment(label) || labelText(label) !== ID_FIELD;
 }
 
 /** The labels of the relation columns in `file` pointing at `apiName` that do not read `label` yet. */
@@ -55,7 +70,7 @@ function staleLabels(
   label: string,
 ): PropertyAssignment[] {
   return pointingMappings(file, apiName).flatMap((mapping) => {
-    const current = mapping.getProperty("label");
+    const current = optionMember(mapping, "label");
     return Node.isPropertyAssignment(current) && labelText(current) !== label
       ? [current]
       : [];
@@ -78,18 +93,25 @@ function otherFiles(
 }
 
 /**
- * Why the batch cannot be written, when it leaves a relation with no label while a column of the
- * module's other relations shows it by its label: that column would point at nothing to show.
+ * Why the batch cannot be written, when it takes from a relation what a column of the module's
+ * other relations needs: the TableView its rows are picked from, or the label they show.
  */
-export function unlabelledTargetRefusal(
+export function pointedAtRefusal(
   project: Project,
   records: Map<string, ResourceRecord>,
   plan: MappingPlan,
 ): string | undefined {
+  const unserved = plan.resources.filter((resource) => !resource.tableView);
   const unlabelled = plan.resources.filter((resource) => !resource.label);
   for (const [relation, file] of otherFiles(project, records, plan)) {
-    const target = unlabelled.find(
-      (resource) => pointingMappings(file, resource.names.apiName).length > 0,
+    const hidden = unserved.find(
+      (resource) => pointingConfigs(file, resource.names.apiName).length > 0,
+    );
+    if (hidden) {
+      return `${relation} refers to ${hidden.relation}, which would have no TableView to pick its rows from: map ${relation} again first, with \`relation: null\` on that column`;
+    }
+    const target = unlabelled.find((resource) =>
+      pointingMappings(file, resource.names.apiName).some(showsLabel),
     );
     if (target) {
       return `${relation} refers to ${target.relation}, which would have no label to show`;

@@ -12,6 +12,7 @@ import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
 import { whenValueSet } from "../internal/compare-types";
 import { ownEntry } from "../../../internal/own-entry";
+import { isExistingDate } from "../../internal/calendar-time";
 import { DefaultDataCompareTypes } from "../compare-types";
 import {
   NumberTypeOptions,
@@ -344,7 +345,8 @@ export class DateType extends DataType {
       .union([
         z
           .string()
-          .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/),
+          .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/)
+          .refine(isExistingDate),
         z.date(),
       ])
       .transform((val) => {

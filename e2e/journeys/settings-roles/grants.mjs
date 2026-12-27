@@ -51,9 +51,9 @@ export const roleGrantJourneys = [
       ]);
       await admin.click({ role: "checkbox", name: "Export reports", exact: true });
       await admin.click({ role: "button", name: "Save changes" });
+      await ctx.verify("the owner's save is confirmed", [admin.shows(/Role saved/)]);
       const granted = (await storedRoles(ctx, "read the role after the owner's save")).find((role) => role._id === roleId);
       await ctx.verify("the platform owner grants the same permission", [
-        admin.shows(/Role saved/),
         ctx.holds("the role stores Export reports", granted?.permissions?.includes(EXPORT_PERMISSION), JSON.stringify(granted?.permissions)),
       ]);
     },

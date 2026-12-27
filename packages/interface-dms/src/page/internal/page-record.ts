@@ -34,6 +34,10 @@ const targetUrl = (
 const targetRedirect = (target: DeclaredTarget | undefined) =>
   target?.type === "api" ? target.redirect : undefined;
 
+/** The addresses an export job target asks besides its `url`. */
+const exportJobUrls = (target: DeclaredTarget | undefined) =>
+  target?.type === "exportJob" ? [target.statusUrl, target.downloadUrl] : [];
+
 const targetComponent = (target: DeclaredTarget | undefined) =>
   target && "component" in target ? target.component : undefined;
 
@@ -97,9 +101,11 @@ export async function readPageRecord(
 function isRecordBound(button: PageHeaderButtonDeclared): boolean {
   if (button.requiresRecord) return true;
   if (namesRecord(targetComponent(button.target))) return true;
-  return [targetUrl(button.target), targetRedirect(button.target)].some(
-    (url) => !!url && NAMES_RECORD.test(url),
-  );
+  return [
+    targetUrl(button.target),
+    targetRedirect(button.target),
+    ...exportJobUrls(button.target),
+  ].some((url) => !!url && NAMES_RECORD.test(url));
 }
 
 const keepRaw = (value: string): string => value;
@@ -170,7 +176,8 @@ function fillRecordComponent(
  * A header button as the page's record leaves it: unchanged when the layout
  * reads no record or the button does not act on it, left out (`undefined`)
  * when the record was not found, the `{{record.X}}` of its target's `url`
- * (and of an `api` target's `redirect`), or of the options of the component a
+ * (of an `api` target's `redirect`, and of an `exportJob` target's
+ * `statusUrl` and `downloadUrl`), or of the options of the component a
  * drawer, modal or side panel opens, filled in otherwise.
  *
  * @internal
@@ -191,6 +198,14 @@ export function withPageRecord(
   const filled = { ...target, url: fillRecordTokens(target.url, record) };
   if (filled.type === "api" && filled.redirect !== undefined) {
     filled.redirect = fillRecordTokens(filled.redirect, record);
+  }
+  if (filled.type === "exportJob") {
+    if (filled.statusUrl !== undefined) {
+      filled.statusUrl = fillRecordTokens(filled.statusUrl, record);
+    }
+    if (filled.downloadUrl !== undefined) {
+      filled.downloadUrl = fillRecordTokens(filled.downloadUrl, record);
+    }
   }
   return { ...button, target: filled };
 }

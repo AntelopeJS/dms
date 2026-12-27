@@ -5,7 +5,7 @@ interface UseTableViewExportOptions {
 }
 
 export const useTableViewExport = (options: UseTableViewExportOptions = {}) => {
-  const { runJob } = useExportJob();
+  const { runJobOrThrow } = useExportJob();
 
   const exportAction = useEventedAction<unknown>({
     componentId: options.componentId,
@@ -23,29 +23,31 @@ export const useTableViewExport = (options: UseTableViewExportOptions = {}) => {
   ) {
     const query =
       ids && ids.length > 0 ? { ...queryRequest, ids } : queryRequest;
-    await exportAction.execute(
-      () =>
-        runJob({
-          startUrl: `${location}/export/start`,
-          startMethod: "GET",
-          startQuery: query,
-          statusUrl: (ticket) => `${location}/export/status/${ticket.jobId}`,
-          downloadUrl: (ticket) =>
-            `${location}/export/download/${ticket.jobId}`,
-        }),
-      {
-        startPayload: { query: queryRequest, ids },
-        successPayload: () => ({ query: queryRequest, ids }),
-        errorPayload: (error) => ({
-          query: queryRequest,
-          ids,
-          error:
-            isObject(error) && error !== null
-              ? error.data || error.message
-              : undefined,
-        }),
-      },
-    );
+    await exportAction
+      .execute(
+        () =>
+          runJobOrThrow({
+            startUrl: `${location}/export/start`,
+            startMethod: "GET",
+            startQuery: query,
+            statusUrl: (ticket) => `${location}/export/status/${ticket.jobId}`,
+            downloadUrl: (ticket) =>
+              `${location}/export/download/${ticket.jobId}`,
+          }),
+        {
+          startPayload: { query: queryRequest, ids },
+          successPayload: () => ({ query: queryRequest, ids }),
+          errorPayload: (error) => ({
+            query: queryRequest,
+            ids,
+            error:
+              isObject(error) && error !== null
+                ? error.data || error.message
+                : undefined,
+          }),
+        },
+      )
+      .catch(() => undefined);
   }
 
   return { exportTable };

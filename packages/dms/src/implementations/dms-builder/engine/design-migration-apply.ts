@@ -60,6 +60,12 @@ export function providedFonts(
   return new Set(plan?.copies.map((copy) => copy.to));
 }
 
+export function migratedLogoFiles(
+  plan: ThemeMigrationPlan | undefined,
+): ReadonlySet<string> {
+  return new Set(plan?.writes.map((write) => write.filePath));
+}
+
 export function layerStaleError(
   plan: ThemeMigrationPlan | undefined,
   currentVersion: string,
@@ -75,14 +81,17 @@ export function layerStaleError(
       };
 }
 
+/** Stages what the migration writes and deletes in the design, but no deletion of a file of `kept`, which the update names again. */
 export function stageMigratedDesign(
   plan: ThemeMigrationPlan,
+  kept: ReadonlySet<string>,
   batch: FileBatch,
 ): void {
   for (const copy of plan.copies) batch.stageWrite(copy.to, copy.bytes);
   for (const write of plan.writes)
     batch.stageWrite(write.filePath, write.bytes);
-  for (const removal of plan.removals) batch.stageRemoval(removal);
+  for (const removal of plan.removals)
+    if (!kept.has(removal)) batch.stageRemoval(removal);
 }
 
 export function stageLayerEdits(

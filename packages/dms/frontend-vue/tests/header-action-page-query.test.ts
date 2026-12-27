@@ -379,6 +379,20 @@ describe("a header button's availability", () => {
     );
   });
 
+  it("shows no failure once the page is left", async () => {
+    const toast = { add: vi.fn(() => ({ id: "failure" })), remove: vi.fn() };
+    vi.stubGlobal("useToast", () => toast);
+    authFetch.mockImplementation(async () => {
+      app?.unmount();
+      app = undefined;
+      throw new Error("layout unavailable");
+    });
+    await mountOutlet({ workspace: "web" });
+    route.query = { workspace: "gone" };
+    await new Promise((resolve) => setTimeout(resolve));
+    expect([app, toast.add.mock.calls]).toEqual([undefined, []]);
+  });
+
   it("is asked again for the page's query when it changes", async () => {
     authFetch.mockResolvedValue({
       components: {},

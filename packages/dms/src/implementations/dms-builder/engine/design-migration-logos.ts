@@ -1,4 +1,5 @@
 import type {
+  DesignJsonObject,
   KeptThemeValue,
   MovedThemeValue,
   OpWarning,
@@ -39,6 +40,19 @@ export const NO_LOGOS: LogoMoves = {
 };
 
 const STAYS = "branding.logo stays in the app config";
+
+/** The merge patch that sets each slot of `logo` whole: a slot with no dark file drops the design's. */
+export function logoPatch(logo: DesignLogo): DesignJsonObject {
+  const patch: DesignJsonObject =
+    logo.alt === undefined ? {} : { alt: logo.alt };
+  for (const slot of LOGO_SLOTS) {
+    const files = logo[slot];
+    if (files !== undefined) {
+      patch[slot] = { light: files.light, dark: files.dark ?? null };
+    }
+  }
+  return patch;
+}
 
 export function migrateLogos(
   source: LogoSource,

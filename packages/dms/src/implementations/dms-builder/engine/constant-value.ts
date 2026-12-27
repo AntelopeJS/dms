@@ -1,5 +1,8 @@
 import {
   Node,
+  type NumericLiteral,
+  type ObjectLiteralElementLike,
+  type ObjectLiteralExpression,
   type SourceFile,
   SyntaxKind,
   VariableDeclarationKind,
@@ -246,6 +249,26 @@ export function propertyKey(nameNode: Node): string {
     : nameNode.getText();
 }
 
+/** The member of an object literal that writes the option `name`, whether or not its author quoted the name. */
+export function optionMember(
+  obj: ObjectLiteralExpression,
+  name: string,
+): ObjectLiteralElementLike | undefined {
+  return obj
+    .getProperties()
+    .find(
+      (member) =>
+        !Node.isSpreadAssignment(member) &&
+        propertyKey(member.getNameNode()) === name,
+    );
+}
+
+/** The number a literal spells as the compiler reads it, or nothing for one too large to be finite. */
+function numericValue(literal: NumericLiteral): number | undefined {
+  const value = Number(literal.compilerNode.text);
+  return Number.isFinite(value) ? value : undefined;
+}
+
 /** A string, a number, a boolean or `null` written as a literal, a signed number included. */
 export function scalarLiteral(node: Node): LiteralResult | undefined {
   if (
@@ -255,7 +278,8 @@ export function scalarLiteral(node: Node): LiteralResult | undefined {
     return { value: node.getLiteralValue(), fullyLiteral: true };
   }
   if (Node.isNumericLiteral(node)) {
-    return { value: node.getLiteralValue(), fullyLiteral: true };
+    const value = numericValue(node);
+    return value === undefined ? undefined : { value, fullyLiteral: true };
   }
   if (Node.isPrefixUnaryExpression(node)) {
     const operand = node.getOperand();
@@ -264,7 +288,8 @@ export function scalarLiteral(node: Node): LiteralResult | undefined {
       Node.isNumericLiteral(operand) &&
       (token === SyntaxKind.MinusToken || token === SyntaxKind.PlusToken)
     ) {
-      const magnitude = operand.getLiteralValue();
+      const magnitude = numericValue(operand);
+      if (magnitude === undefined) return undefined;
       return {
         value: token === SyntaxKind.MinusToken ? -magnitude : magnitude,
         fullyLiteral: true,

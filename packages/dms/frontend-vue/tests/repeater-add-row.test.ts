@@ -127,6 +127,29 @@ describe("an array field's rows", () => {
     expect(events).toEqual(["change"]);
   });
 
+  it("keeps the focus on the handle of a row moved up with the arrow keys", async () => {
+    const { host, model } = await mount(
+      [{ name: "a" }, { name: "b" }, { name: "c" }],
+      { sortable: true },
+    );
+    const handle = defined(
+      host.querySelectorAll<HTMLButtonElement>("button[draggable]")[2],
+    );
+    handle.focus();
+    for (const expected of [
+      ["a", "c", "b"],
+      ["c", "a", "b"],
+    ]) {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+      );
+      await nextTick();
+      await nextTick();
+      expect(model.value?.map((row) => row.name)).toEqual(expected);
+      expect(document.activeElement).toBe(handle);
+    }
+  });
+
   it("shows only the rows' values when disabled", async () => {
     const { host } = await mount([{ name: "a" }, { name: "b" }], {
       sortable: true,

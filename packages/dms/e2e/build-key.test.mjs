@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { setEnv } from "./helpers/env.mjs";
 import { buildInputs } from "./build-key.mjs";
@@ -30,6 +30,14 @@ await test("a .env or .env.local of the project changes the key", (t) => {
   );
   write(join(side.project, ".env.local"), "VITE_FLAG=on\n");
   assert.notEqual(keyOf(frontend, side), env, "the build loads .env.local too");
+});
+
+await test("a file of the project changes the key, since a module's Vite plugin gets the project's folder and reads its design/", (t) => {
+  const { frontend, prepare } = fixture(t);
+  const side = prepare("run", 1001);
+  const plain = keyOf(frontend, side);
+  write(join(side.project, "design", "tokens.json"), '{"radius":4}');
+  assert.notEqual(keyOf(frontend, side), plain);
 });
 
 await test("the versions the install resolved change the key", (t) => {
@@ -108,7 +116,7 @@ await test("the key reads the VITE_ and NODE_ENV variables the run recorded, not
   );
 });
 
-await test("a source holding a URL or a placeholder is keyed as written; only the setup's registries leave the run's values out", (t) => {
+await test("a source holding a URL or a placeholder is keyed as written; only the setup's registries leave the run's URL out", (t) => {
   const { frontend, prepare } = fixture(t);
   let runs = 0;
   /**
@@ -159,11 +167,12 @@ await test("a source holding a URL or a placeholder is keyed as written; only th
     "a URL that extends the run's reads as the run's with a suffix",
   );
   /** @param {string} workspace */
-  const sibling = (workspace) => JSON.stringify({ root: `${workspace}-old` });
+  const sibling = (workspace) =>
+    JSON.stringify({ root: `${dirname(dirname(workspace))}-old` });
   assert.notEqual(
     keyed(1001, (workspace) => ({ [registry]: sibling(workspace) })),
     keyed(1001, (workspace) => ({ [registry]: sibling(workspace) })),
-    "a folder whose name extends the workspace's reads as a path under it",
+    "a folder whose name extends the run's reads as a path under it",
   );
 });
 

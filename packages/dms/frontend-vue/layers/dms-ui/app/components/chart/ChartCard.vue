@@ -9,7 +9,7 @@ import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import type { MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
   ABSENT_VALUE_TEXT,
@@ -74,7 +74,9 @@ const props = withDefaults(defineProps<Props>(), {
   valueFormat: "compact",
 });
 
-const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
+const currency = computed(() =>
+  currencyCodeOf(props.currencyCode, useDefaultCurrency()),
+);
 const writing = computed(() => ({
   precision: props.valuePrecision,
   unit: props.unit,
@@ -111,11 +113,16 @@ function localized(entry: ChartSeries): ChartSeries {
   return localizeSeries(entry, processI18n);
 }
 
-const cardSeries = computed<ChartSeries[]>(() =>
-  responseSeries(data.value?.series ?? [], processI18n(props.title)).map(
-    localized,
-  ),
-);
+const cardSeriesOn: NonNullable<NestedChartContext["cardSeriesOn"]> = (
+  xaxisType,
+) =>
+  responseSeries(
+    data.value?.series ?? [],
+    processI18n(props.title),
+    xaxisType,
+  ).map(localized);
+
+const cardSeries = computed<ChartSeries[]>(() => cardSeriesOn("category"));
 
 const cardComparisonSeries = computed<ChartSeries[]>(() =>
   comparison.isOff.value
@@ -156,6 +163,7 @@ const hasComparison = computed(() => cardComparisonSeries.value.length > 0);
 
 const nestedContext: NestedChartContext = reactive({
   cardSeries,
+  cardSeriesOn,
   cardComparisonSeries,
   isLoading,
   hideLegend: computed(() => !props.showSeriesLegend),

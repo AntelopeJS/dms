@@ -14,6 +14,7 @@ import type {
 import { childComponentClientId } from "./component-target";
 import { type PageRecordStatus, withPageRecord } from "./page-record";
 import { serveConfirmBlock, serveTargetBlock } from "./embedded-blocks";
+import { ResolveComponentSlots } from "../../internal/component-slots";
 import {
   holdsPermissionGate,
   isPermissionGated,
@@ -27,7 +28,16 @@ async function serveHeaderButton(
   context: ComponentFilterContext,
   declaresRecord: boolean,
 ): Promise<PageHeaderButtonSerialized | undefined> {
-  const button = withPageRecord(declared, declaresRecord, context.record);
+  const resolved = {
+    ...declared,
+    ...(declared.target && {
+      target: await ResolveComponentSlots(declared.target),
+    }),
+    ...(declared.confirm && {
+      confirm: await ResolveComponentSlots(declared.confirm),
+    }),
+  };
+  const button = withPageRecord(resolved, declaresRecord, context.record);
   if (!button) return undefined;
   const {
     permission: _permission,

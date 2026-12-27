@@ -12,6 +12,7 @@ import type {
   MockupAnnotationStatus,
 } from "../../utils/mockupAnnotations";
 import {
+  holdsNote,
   isOnCanvas,
   pinDropAt,
   pinSpot,
@@ -132,6 +133,8 @@ interface PinsCore {
   options: PinsOptions;
   openId: Ref<string | undefined>;
   canvasOf: (page: string | undefined) => PinCanvas | undefined;
+  /** The page on screen that holds a note: its own, else the one its page is merged into. */
+  canvasOfNote: (note: MockupAnnotation) => PinCanvas | undefined;
   /** The page and point under a client point, when it is on a page on screen. */
   pointOnPage: (client: ClientPoint) => PagePoint | undefined;
 }
@@ -144,6 +147,9 @@ function pinsCore(options: PinsOptions): PinsCore {
     options,
     openId: ref<string>(),
     canvasOf,
+    canvasOfNote: (note) =>
+      canvasOf(note.page) ??
+      options.canvases.value.find((canvas) => holdsNote(note, canvas)),
     pointOnPage: (client) => {
       const at = options.toFrame(client);
       const canvas = canvasOf(at?.page);
@@ -158,6 +164,7 @@ function usePinPlacing(core: PinsCore) {
   const isPlacing = ref(false);
   const hovered = ref<PagePoint>();
   const draft = ref<PagePoint>();
+  let saving: PagePoint | undefined;
 
   function disarm(): void {
     isPlacing.value = false;
@@ -168,12 +175,16 @@ function usePinPlacing(core: PinsCore) {
     const at = draft.value;
     const canvas = core.canvasOf(at?.page);
     const note = text.trim();
-    if (!at || !canvas || !note) return;
+    if (!at || !canvas || !note || saving === at) return;
+    saving = at;
     await session.addAnnotation({
       ...pinDropAt(at.point, canvas).place,
       text: note,
     });
-    if (!session.hasRequestFailed.value) draft.value = undefined;
+    if (saving === at) saving = undefined;
+    if (!session.hasRequestFailed.value && draft.value === at) {
+      draft.value = undefined;
+    }
   }
 
   return {
@@ -209,6 +220,7 @@ function usePinPress(core: PinsCore) {
   const dragged = ref<PinInFlight>();
   const landing = ref<PinInFlight>();
   let pressed: Press | undefined;
+  let moves = 0;
 
   function toggleCard(id: string): void {
     core.openId.value = core.openId.value === id ? undefined : id;
@@ -217,11 +229,12 @@ function usePinPress(core: PinsCore) {
   async function move(id: string, at: PagePoint): Promise<void> {
     const canvas = core.canvasOf(at.page);
     if (!canvas) return;
+    const turn = ++moves;
     landing.value = { id, at };
     await core.options.session.updateAnnotation(id, {
       place: pinDropAt(at.point, canvas).place,
     });
-    if (landing.value?.id === id) landing.value = undefined;
+    if (turn === moves) landing.value = undefined;
   }
 
   function abandon(): void {
@@ -318,14 +331,16 @@ function usePinNotes(options: PinsOptions) {
   });
 }
 
-/** How many of `notes` are open on each page. */
+/** How many of `notes` are open on each page, a page merged into one on screen counted there. */
 function countOpenByPage(
   notes: readonly NumberedNote[],
+  canvasOfNote: PinsCore["canvasOfNote"],
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const { note } of notes) {
     if (note.status !== "open" || note.page === undefined) continue;
-    counts.set(note.page, (counts.get(note.page) ?? 0) + 1);
+    const page = canvasOfNote(note)?.page.id ?? note.page;
+    counts.set(page, (counts.get(page) ?? 0) + 1);
   }
   return counts;
 }
@@ -346,7 +361,7 @@ function usePinViews(
       (pin) => pin?.id === entry.note.id && pin.at,
     )?.at;
     if (away) return [away];
-    const canvas = core.canvasOf(entry.note.page);
+    const canvas = core.canvasOfNote(entry.note);
     if (!canvas) return [];
     const spot = pinSpot(entry.note, canvas);
     return spot.kind === "canvas"
@@ -366,7 +381,9 @@ function usePinViews(
     openCount: computed(
       () => annotations.value.filter((note) => note.status === "open").length,
     ),
-    openByPage: computed(() => countOpenByPage(numbered.value)),
+    openByPage: computed(() =>
+      countOpenByPage(numbered.value, core.canvasOfNote),
+    ),
   };
 }
 
@@ -411,7 +428,7 @@ export function useMockupPins(options: PinsOptions): MockupPins {
       placing.draft.value = undefined;
     }
     const open = notes.value.find(({ note }) => note.id === openId.value);
-    if (open?.note.page !== undefined && !core.canvasOf(open.note.page)) {
+    if (open?.note.page !== undefined && !core.canvasOfNote(open.note)) {
       openId.value = undefined;
     }
   }
@@ -424,6 +441,12 @@ export function useMockupPins(options: PinsOptions): MockupPins {
   watch([isReadOnly, placing.isPlacing], ([isLocked, isArmed]) => {
     if (isLocked && isArmed) placing.disarm();
   });
+
+  function closeOnSuccess(id: string): void {
+    if (!session.hasRequestFailed.value && openId.value === id) {
+      openId.value = undefined;
+    }
+  }
 
   function cancel(): boolean {
     const isArmed = placing.isPlacing.value;
@@ -455,11 +478,11 @@ export function useMockupPins(options: PinsOptions): MockupPins {
     setText: (id, text) => session.updateAnnotation(id, { text }),
     setStatus: async (id, status) => {
       await session.updateAnnotation(id, { status });
-      if (status === "resolved") openId.value = undefined;
+      if (status === "resolved") closeOnSuccess(id);
     },
     remove: async (id) => {
       await session.deleteAnnotation(id);
-      if (openId.value === id) openId.value = undefined;
+      closeOnSuccess(id);
     },
     cancel,
   };

@@ -34,18 +34,21 @@ import {
   COMPARISON_PARAMETERS,
   isPerTenantSchema,
   outputForTemplate,
+  periodParameters,
   RESPONSE_KEYS,
   type ScalarAnswer,
   seriesNaming,
   type SeriesNaming,
 } from "./query-emit";
 import { executePlan, type PlanStream } from "./query-plan-execute";
-import { allPlanFilters, type QueryPlan } from "./query-plan";
+import { emitPlan } from "./query-plan";
 import {
   getQueryTemplate,
-  isParamBinding,
+  type MethodParam,
+  type QueryTemplate,
   templateParamIssues,
 } from "./query-template";
+import { interfaceNamesBuckets } from "./interface-capabilities";
 import { findResourceRecord, type ResourceRecord } from "./resource-index";
 import { resourceSchema } from "./resource-schema";
 import { buildResourceStructure } from "./resource-structure";
@@ -212,46 +215,22 @@ function arrange(
 }
 
 /**
- * The names the plan binds a date field to, once each: the period a comparison
- * shifts. A ratio binding the same pair on both sides has one pair.
- */
-function periodBounds(
-  plan: QueryPlan,
-  fields: ResourceFieldStructure[],
-): string[] {
-  const dates = new Set(
-    fields
-      .filter((field) => field.dataType?.$dataType === "date")
-      .map((field) => field.name),
-  );
-  return [
-    ...new Set(
-      allPlanFilters(plan).flatMap((filter) =>
-        dates.has(filter.field) && isParamBinding(filter.value)
-          ? [filter.value.$param.name]
-          : [],
-      ),
-    ),
-  ];
-}
-
-/**
  * The arguments the route hands the calculation for the preceding period: the
  * comparison's bounds, in the place of the two date bounds the query binds — the
  * same substitution the emitted route makes. None when the caller sent no
  * comparison bounds.
  */
 function precedingArguments(
-  bounds: string[],
+  bounds: MethodParam[],
   args: ConfigObject,
 ): ConfigObject | undefined {
   const preceding: ConfigObject = { ...args };
-  for (const [at, name] of bounds.entries()) {
+  for (const [at, { routeName }] of bounds.entries()) {
     const value = args[COMPARISON_PARAMETERS[at]];
     if (value === undefined) {
       return undefined;
     }
-    preceding[name] = value;
+    preceding[routeName] = value;
   }
   return preceding;
 }
@@ -261,17 +240,33 @@ function preview(data: QueryPreview): OpResult<QueryPreview> {
   return { ok: true, data, changes: [] };
 }
 
+/** The refusal of parameters the template cannot plan, the ones `AddQuery` refuses. */
+function paramRefusal(
+  template: QueryTemplate,
+  query: PreviewRequest["query"],
+  fields: ResourceFieldStructure[],
+): OpResult<never> | undefined {
+  const issues = templateParamIssues(template, query.params ?? {}, fields);
+  return issues.length > 0
+    ? { ok: false, error: { code: "invalid_config", issues } }
+    : undefined;
+}
+
 /**
  * Run a query against a table already opened.
  *
  * Split from resolving the schema so the part that decides what a preview says —
  * validation, the shape of the answer, where it stops reading — can be driven
  * without a database behind it.
+ *
+ * @param namesBuckets Whether the route would tell its helper the period of a
+ * bucketed series, which names each point for a reader
  */
 export async function runPlanPreview(
   table: PlanStream,
   request: PreviewRequest,
   fields: ResourceFieldStructure[],
+  namesBuckets = false,
 ): Promise<OpResult<QueryPreview>> {
   const { query } = request;
   const template = getQueryTemplate(query.template);
@@ -280,19 +275,20 @@ export async function runPlanPreview(
       `unknown query template "${query.template}"; call ListQueryTemplates for valid ids`,
     );
   }
-  const params = query.params ?? {};
-  const issues = templateParamIssues(template, params, fields);
-  if (issues.length > 0) {
-    return { ok: false, error: { code: "invalid_config", issues } };
+  const refused = paramRefusal(template, query, fields);
+  if (refused) {
+    return refused;
   }
+  const params = query.params ?? {};
   try {
     const plan = template.plan(params, fields);
     const args = request.args ?? {};
     const rows = await executePlan(table, plan, fields, args).run();
-    const bounds = periodBounds(plan, fields);
-    const applies =
-      query.compare === true && bounds.length === COMPARISON_PARAMETERS.length;
-    const preceding = applies ? precedingArguments(bounds, args) : undefined;
+    const bounds = query.compare
+      ? periodParameters(emitPlan(plan, fields).parameters)
+      : undefined;
+    const applies = bounds !== undefined;
+    const preceding = bounds ? precedingArguments(bounds, args) : undefined;
     const previous = preceding
       ? readRows(await executePlan(table, plan, fields, preceding).run())
       : undefined;
@@ -301,7 +297,7 @@ export async function runPlanPreview(
       outputForTemplate(query.template) ??
         (Array.isArray(rows) ? "series" : "scalar"),
       query.response,
-      seriesNaming(params, fields, query.resource),
+      seriesNaming(params, fields, query.resource, namesBuckets),
       { nullable: answersNull(query.template), compares: applies, previous },
     );
   } catch (error) {
@@ -380,6 +376,15 @@ export async function runQueryPreview(
   if (!structure.ok) {
     return structure;
   }
+  const { fields } = structure.data;
+  if (isPerTenantSchema(record.schema) && !request.tenant) {
+    return (
+      paramRefusal(template, query, fields) ??
+      invalidConfig<QueryPreview>(
+        `each tenant has its own rows of "${record.ref}" and this preview names no tenant, so it has no rows to read; the query can still be written, and its route reads the tenant of each request`,
+      )
+    );
+  }
   const table = openTable(
     record,
     previewInstance(record.schema, request.tenant),
@@ -389,5 +394,10 @@ export async function runQueryPreview(
       `schema "${record.schema}" is not registered, so there is no table to read`,
     );
   }
-  return runPlanPreview(table, request, structure.data.fields);
+  return runPlanPreview(
+    table,
+    request,
+    fields,
+    interfaceNamesBuckets(record.dataApiFile),
+  );
 }

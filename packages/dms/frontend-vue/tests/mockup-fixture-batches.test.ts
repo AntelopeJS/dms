@@ -174,6 +174,35 @@ describe("the fixtures a render of a page carries", () => {
   });
 });
 
+describe("the fixtures of a page left while they are read", () => {
+  it.each([
+    ["between two tries", [20, 20]],
+    ["during the last try", []],
+  ])(
+    "tells no failure when it is left %s (fails when an error shows over the page opened since)",
+    async (_when, retryDelaysMs) => {
+      const scope = effectScope();
+      const { authFetch } = fetcher(() => Promise.reject(new Error("offline")));
+      const batches = scope.run(() =>
+        useFixtureBatches(authFetch, { retryDelaysMs }),
+      );
+      if (!batches) throw new Error("the batches did not start");
+      const onFailure = vi.fn();
+
+      const read = fixturesForRender(
+        batches,
+        page(ROUTE),
+        undefined,
+        onFailure,
+      );
+      scope.stop();
+
+      expect(await read).toBeUndefined();
+      expect(onFailure).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("the render a mockup page posts to its frame", () => {
   const state: MockupPageState = {
     id: "home",

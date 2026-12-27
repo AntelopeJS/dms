@@ -90,6 +90,9 @@ const roleOptions = useApiData<RoleOptionsResponse>(() => props.rolesUrl);
 const options = computed<RoleOptionsResponse>(
   () => roleOptions.data.value ?? { roles: [], totalPermissions: 0 },
 );
+const hasLoadError = computed(
+  () => !roleOptions.data.value && !!roleOptions.error.value,
+);
 const isLoading = computed(
   () =>
     props.loading ||
@@ -173,6 +176,20 @@ function toggle(roleId: string) {
       :aria-label="t('dms.a11y.loading')"
       class="rounded-pill h-7 w-48"
     />
+    <span
+      v-else-if="hasLoadError"
+      class="text-error flex items-center gap-2 text-xs"
+    >
+      {{ t("dms.table.load_error_title") }}
+      <UButton
+        color="neutral"
+        variant="outline"
+        size="xs"
+        icon="i-ph-arrows-clockwise"
+        :label="t('dms.table.load_error_retry')"
+        @click="roleOptions.refresh()"
+      />
+    </span>
     <span v-else-if="options.roles.length === 0" class="text-dimmed text-xs">
       {{ t("page.settings.members.invite.no_roles") }}
     </span>

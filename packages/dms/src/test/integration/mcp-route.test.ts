@@ -50,6 +50,14 @@ describe("[integration] mcp route", () => {
     }
   });
 
+  it("answers 405 to GET and DELETE, as Streamable HTTP asks (fails when a client that opens a stream or ends its session is told the session is gone)", async () => {
+    for (const method of ["GET", "DELETE"]) {
+      const response = await client.request({ method, url: ROUTE });
+      expect(response.status, method).to.equal(405);
+      expect(response.headers.allow, method).to.equal("POST");
+    }
+  });
+
   it("refuses a missing or wrong credential", async () => {
     const missing = await client.post(ROUTE, ping);
     const wrong = await client.post(ROUTE, ping, {

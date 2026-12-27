@@ -23,7 +23,10 @@ const status = {
   name: "Status",
   type: new SelectType({ items: ORDER_STATUSES }),
 };
-const amount = { name: "Amount", type: new PriceType({ currency: "EUR" }) };
+const amount = {
+  name: "Amount",
+  type: new PriceType({ currency: "EUR", unit: "major" }),
+};
 const quantity = {
   name: "Quantity",
   type: new NumberType({ step: 1 }),

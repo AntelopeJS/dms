@@ -26,7 +26,10 @@ interface FieldRowProps extends Partial<DefaultComponentProps> {
    * `stack`: label above the control.
    */
   layout?: FieldRowLayout;
-  /** Id of the control the label names: the label becomes a `<label>`. */
+  /**
+   * Id of the control the label names: the label becomes a `<label>`, whose
+   * own id, `<labelFor>-label`, an editor that is no native control points to.
+   */
   labelFor?: string;
   /** The card's 18px side inset; off when the surface around pads it. */
   inset?: boolean;
@@ -157,6 +160,7 @@ const { processI18n } = useTranslation();
         <component
           :is="labelTag"
           v-if="props.label || slots.label"
+          :id="props.labelFor && `${props.labelFor}-label`"
           :for="props.labelFor"
           :class="ui.label()"
           data-dms-atom="fieldRow"

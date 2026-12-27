@@ -18,7 +18,7 @@ import { z } from "zod";
 import { hiddenOptionsOf } from "../hidden-values";
 import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import { repeatConfirmation } from "../confirmation-gate";
-import { defineTool, textResult } from "../tool";
+import { defineTool, type McpToolResult, textResult } from "../tool";
 import {
   BLOCK_PATH,
   BLOCK_PATH_FORMAT,
@@ -127,6 +127,22 @@ const deletePage = defineTool({
     ),
 });
 
+/** The page a block path names: the part before its `#`. */
+function pageOf(path: string): string {
+  return path.split("#", 1)[0] ?? path;
+}
+
+function isOnPage(parent: string | undefined, page: string): boolean {
+  return parent === undefined || pageOf(parent) === page;
+}
+
+function otherPageRefusal(page: string): McpToolResult {
+  return refusalResult(
+    "unsupported",
+    `\`parent\` is on another page: a block nests only in a container of its own page, ${page}.`,
+  );
+}
+
 const addBlock = defineTool({
   name: "builder_add_block",
   title: "Add block",
@@ -143,6 +159,9 @@ const addBlock = defineTool({
     name: z.string(),
     type: z.string(),
     config: JsonObjectSchema,
+    meta: JsonObjectSchema.optional().describe(
+      "What the parent reads of a nested block, such as `{ colSpan: 2 }` in a Grid.",
+    ),
     controller: z
       .string()
       .optional()
@@ -151,8 +170,12 @@ const addBlock = defineTool({
       ),
   }),
   async run(input) {
-    if (containsExprSentinel.parse(input.config)) return exprRefusal();
-    return opResult(await AddBlock(input, { agent: true }));
+    if (containsExprSentinel.parse([input.config, input.meta ?? {}])) {
+      return exprRefusal();
+    }
+    return isOnPage(input.parent, input.page)
+      ? opResult(await AddBlock(input, { agent: true }))
+      : otherPageRefusal(input.page);
   },
 });
 
@@ -208,17 +231,20 @@ const moveBlock = defineTool({
   name: "builder_move_block",
   title: "Move block",
   description: withEscalationNote(
-    "Moves a child block to a new position within a container.",
+    "Moves a child block to a new position within a container of its page. The block keeps its slot and its child metadata.",
   ),
   effect: "builder",
   input: z.object({
     path: BLOCK_PATH,
     parent: PARENT_PATH,
-    slot: z.string().optional(),
     index: z.number(),
   }),
-  run: async ({ path, parent, slot, index }) =>
-    opResult(await MoveBlock(path, { parent, slot, index })),
+  async run({ path, parent, index }) {
+    const page = pageOf(path);
+    return isOnPage(parent, page)
+      ? opResult(await MoveBlock(path, { parent, index }))
+      : otherPageRefusal(page);
+  },
 });
 
 const removeBlock = defineTool({

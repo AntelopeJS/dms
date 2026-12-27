@@ -111,17 +111,24 @@ export const createTableRowBulkOutcomes = (
       if (shortfall) return { partial: shortfall };
     };
 
+  const running = new Set<string>();
+
   const performDirectBulkAction = async (
     ids: string[],
     actionConfig: boolean | RowActionConfig | undefined,
     bulkConfig: BulkActionConfig,
   ): Promise<boolean> => {
+    const run = JSON.stringify([bulkConfig.kind, ids]);
+    if (running.has(run)) return false;
+    running.add(run);
     let outcome: BulkActionOutcome;
     try {
       outcome = await requestBulkAction(ids, bulkConfig);
     } catch (error) {
       handleApiError(error, bulkConfig.errorKey);
       return false;
+    } finally {
+      running.delete(run);
     }
     const shortfall = bulkActionShortfall(bulkConfig.kind, outcome, t);
     if (outcome.processed === 0) {

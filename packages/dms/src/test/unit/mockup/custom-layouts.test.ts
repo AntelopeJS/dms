@@ -87,7 +87,7 @@ function compiled(layouts: JsonObject[]) {
   const layout = result.pages[0]?.layout;
   if (layout?.type !== "custom")
     throw new Error("the page has no custom layout");
-  return { layout, issues: result.issues };
+  return { layout, issues: result.issues, warnings: result.warnings };
 }
 
 describe("[unit] mockup custom layouts, as the viewer draws them", () => {
@@ -116,6 +116,25 @@ describe("[unit] mockup custom layouts, as the viewer draws them", () => {
         height: 48,
       },
     });
+  });
+
+  it("links a region to a page of the spec and warns of a literal colour in its css, as any sketch does (fails when a region is checked by rules of its own)", () => {
+    const { layout, issues, warnings } = compiled([
+      {
+        id: "kiosk",
+        title: "Kiosk",
+        aside: {
+          html: '<a href="page:counter">Counter</a>',
+          css: "a{color:#c10007}",
+        },
+      },
+    ]);
+
+    expect(issues).to.deep.equal([]);
+    expect(layout.aside?.html).to.equal(
+      '<a href="/studio/kiosk?page=counter" target="_top">Counter</a>',
+    );
+    expect(warnings.map(({ path }) => path)).to.include("/layouts/0/aside/css");
   });
 
   it("keeps the dashboard, and gives each region its height and the aside its width and side, when the layout names none (fails when a default is missing, or the header and the footer share one height)", () => {

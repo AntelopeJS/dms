@@ -49,11 +49,16 @@ import {
   readDocument,
   TOKEN_DIRECTORY,
 } from "./design-layout";
-import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
+import {
+  BRAND_DIRECTORY,
+  designLogoFiles,
+  type StagedDesignLogos,
+} from "./design-logos";
 import { stageBrand, updatesLogos } from "./design-brand";
 import type { ThemeMigrationPlan } from "./design-migration";
 import {
   layerStaleError,
+  migratedLogoFiles,
   pendingThemeLayer,
   providedFonts,
   stageLayerEdits,
@@ -336,10 +341,17 @@ interface PlannedUpdate {
 function planUpdate(
   { files, document }: OpenDesign,
   update: DesignUpdate,
+  migration: ThemeMigrationPlan | undefined,
 ): PlannedUpdate | OpResult<never> {
   const updated = patchedDocument(document, update);
   const brand = updatesLogos(update)
-    ? stageBrand(files.directory, document.theme, updated.theme, update)
+    ? stageBrand(
+        files.directory,
+        document.theme,
+        updated.theme,
+        update,
+        migratedLogoFiles(migration),
+      )
     : undefined;
   if (brand?.kind === "refused") return invalidConfig(brand.issues);
   if (brand !== undefined) updated.theme = brand.theme;
@@ -384,7 +396,10 @@ function writeUpdate(
   migration: ThemeMigrationPlan | undefined,
 ): FileChange[] {
   const batch = new FileBatch();
-  if (migration !== undefined) stageMigratedDesign(migration, batch);
+  if (migration !== undefined) {
+    const named = designLogoFiles(files.directory, plan.logos?.logo);
+    stageMigratedDesign(migration, named, batch);
+  }
   stageDocument(files, plan.texts, batch);
   for (const write of [...(plan.logos?.writes ?? []), ...fontFiles]) {
     batch.stageWrite(write.filePath, write.bytes);
@@ -469,7 +484,7 @@ export async function updateDesign(
       }),
     }),
   };
-  const planned = planUpdate(opened, update);
+  const planned = planUpdate(opened, update, migration);
   if ("ok" in planned) return planned;
   const google = await downloadGoogleFonts(
     planned.googleFamilies,
@@ -480,7 +495,8 @@ export async function updateDesign(
     update,
     new Map(google.map(({ family, category }) => [family, category])),
   );
-  const plan = completed === update ? planned : planUpdate(opened, completed);
+  const plan =
+    completed === update ? planned : planUpdate(opened, completed, migration);
   if ("ok" in plan) return plan;
   const fonts = hostedFontsOf(plan.source);
   const fontFiles = await downloadMissingFontFiles(

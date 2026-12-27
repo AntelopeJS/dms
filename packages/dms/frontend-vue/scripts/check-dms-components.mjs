@@ -343,7 +343,7 @@ function fileStrings({ file, source }, tools) {
   );
   const tags = descriptor.template?.ast
     ? templateUses(descriptor.template.ast).filter(
-        ({ name }) => !bound.has(vueName(name)),
+        ({ name }) => !bound.has(vueName(name.split(".")[0])),
       )
     : [];
   return [
@@ -490,6 +490,9 @@ async function inspect({ layer, sources = [] }) {
         `${relative(process.cwd(), file)}:${line}: \`${name}\` is no component the installed @antelopejs/dms, @antelopejs/dms-frontend or this layer registers`,
     );
   const internal = dmsInternalComponents(tools.ts);
+  for (const { kind, name, unprefixed } of layerStrings)
+    if (kind === "registerComponent" && unprefixed)
+      internal.delete(componentKey(name));
   const internalUses = sourceTexts
     .flatMap((file) => literals(file, tools.ts))
     .filter(({ name }) => internal.has(componentKey(name)))

@@ -275,6 +275,16 @@ function readFunction(
   return end;
 }
 
+/** Whether what follows `from` is the rest of a nested rule's selector, as after `a:hover`, not of a declaration. */
+function opensRule(tokens: readonly CSSToken[], from: number): boolean {
+  for (let at = from; at < tokens.length; at += 1) {
+    const token = tokens[at];
+    if (isTokenOpenCurly(token)) return true;
+    if (isTokenCloseCurly(token) || isTokenSemicolon(token)) return false;
+  }
+  return false;
+}
+
 function readCss({ kind, css }: CssText, use: CssUse): void {
   const tokens = tokenize({ css });
   let { depth, inValue, startsDeclaration } = READ_START[kind];
@@ -293,8 +303,11 @@ function readCss({ kind, css }: CssText, use: CssUse): void {
       startsDeclaration = depth > 0;
     } else if (opensDeclaration && depth > 0 && isTokenIdent(token)) {
       const next = significant(tokens, at + 1);
-      if (isTokenColon(tokens[next])) {
-        const name = token[4].value;
+      const name = token[4].value;
+      if (
+        isTokenColon(tokens[next]) &&
+        (name.startsWith("--") || !opensRule(tokens, next))
+      ) {
         if (name.startsWith("--")) use.declared.add(name);
         inValue = true;
         at = next;
@@ -345,20 +358,27 @@ interface SketchField {
   readonly css: readonly CssText[];
 }
 
+function cssUse(texts: readonly CssText[]): CssUse {
+  const use: CssUse = {
+    read: new Set(),
+    declared: new Set(),
+    literals: new Set(),
+  };
+  for (const text of texts) readCss(text, use);
+  return use;
+}
+
+/** What the CSS of `fields` writes outside `vocabulary` and the variables it, or `sheet` drawn with it, declares. */
 function vocabularyWarnings(
   fields: readonly SketchField[],
   vocabulary: SketchVocabulary,
+  sheet: string,
 ): MockupIssue[] {
-  const uses = fields.map((field) => {
-    const use: CssUse = {
-      read: new Set(),
-      declared: new Set(),
-      literals: new Set(),
-    };
-    for (const text of field.css) readCss(text, use);
-    return { at: field.at, use };
-  });
-  const declared = new Set(uses.flatMap(({ use }) => [...use.declared]));
+  const uses = fields.map(({ at, css }) => ({ at, use: cssUse(css) }));
+  const declared = new Set([
+    ...uses.flatMap(({ use }) => [...use.declared]),
+    ...cssUse([{ kind: "sheet", css: sheet }]).declared,
+  ]);
   return uses.flatMap(({ at, use }) => [
     ...[...use.read]
       .filter((name) => !declared.has(name))
@@ -414,9 +434,13 @@ export function vocabularyReader({
   readonly warnings: MockupIssue[];
   readonly vocabulary: SketchVocabulary;
 }): SketchDrawn {
-  return (sketch, htmlAt, cssAt) => {
+  return (sketch, htmlAt, cssAt, sheet = "") => {
     warnings.push(
-      ...vocabularyWarnings(sketchFields(sketch, htmlAt, cssAt), vocabulary),
+      ...vocabularyWarnings(
+        sketchFields(sketch, htmlAt, cssAt),
+        vocabulary,
+        sheet,
+      ),
     );
   };
 }

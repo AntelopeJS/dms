@@ -211,7 +211,13 @@ export function useBlockInspector(options: InspectorOptions): void {
     });
   }
 
+  function forgetMove(): void {
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    frame = undefined;
+  }
+
   function onPointerLeave(): void {
+    forgetMove();
     outline([]);
   }
 
@@ -265,8 +271,7 @@ export function useBlockInspector(options: InspectorOptions): void {
     }
     window.removeEventListener("pointerover", onPointerOver, true);
     window.removeEventListener("pointermove", onPointerMove, true);
-    if (frame !== undefined) window.cancelAnimationFrame(frame);
-    frame = undefined;
+    forgetMove();
     document.documentElement.removeEventListener(
       "pointerleave",
       onPointerLeave,

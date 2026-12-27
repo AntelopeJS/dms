@@ -334,6 +334,13 @@ function writesWholeBatchesInTheProjectsStyle(): void {
       "MONGODB_URL=\nERP_DATABASE_URL=\n",
     );
   });
+
+  it("keeps one line per variable in an .env.example that exports it (fails on a search for the name at the start of a line)", async () => {
+    const exported = "export ERP_DATABASE_URL=\n";
+    fs.writeFileSync(path.join(app.root, ".env.example"), exported);
+    expectOk(await ConfigureProject([CONNECT_STEPS[0]]), "AddModule");
+    expect(projectFile(app.root, ".env.example")).to.equal(exported);
+  });
 }
 
 function loadsEnvBesideTheConfigurationsOwnCode(): void {

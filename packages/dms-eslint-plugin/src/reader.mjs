@@ -17,6 +17,7 @@ import {
 import { parseStyleText } from "./declarations.mjs";
 import { isApplyNode, isDeclarationNode } from "./css-language.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
+import { writtenText } from "./written-text.mjs";
 import { variableReferences } from "./values.mjs";
 import {
   declaredVariables,
@@ -87,18 +88,6 @@ const findingsSharedByRules = {
 
 /** The strings a declaration reader consumed, which the any-string colour reader leaves alone. */
 const readAsDeclarations = new WeakSet();
-
-/**
- * @param {import("eslint").SourceCode} sourceCode
- * @param {Spanned} node
- * @param {string} text
- * @returns {number | undefined} The offset in the file of `text`, when `node` writes it as is.
- */
-function offsetOf(sourceCode, node, text) {
-  const [from, to] = node.range ?? [0, 0];
-  const offset = sourceCode.text.slice(from, to).indexOf(text);
-  return offset < 0 ? undefined : from + offset;
-}
 
 /**
  * @param {string} text
@@ -204,9 +193,10 @@ function classFindings(text, base, variables, open = false, leading = false) {
  * @returns {Finding[]} One finding for each colour literal of `text`, at the literal when `node` writes `text` as is, otherwise on `node`, once per distinct literal.
  */
 function colourFindings(sourceCode, variables, node, text) {
-  const base = offsetOf(sourceCode, node, text);
+  const written = writtenText(sourceCode, node, text);
+  const base = written.start;
   const seen = new Set();
-  return colourValueDebts(text, variables.email).flatMap(
+  return colourValueDebts(written.text, variables.email).flatMap(
     ({ found, index, length }) => {
       if (base === undefined && seen.has(found.message)) return [];
       seen.add(found.message);
@@ -316,6 +306,7 @@ function declarationFindings(declarations, variables) {
 /**
  * @param {RuleContext} context
  * @param {DesignRule} rule
+ * @param {ReadonlySet<object>} [positions] The strings of the script that hold classes, which a `style` key above them does not make CSS.
  * @returns {{
  *   classes: (node: Spanned, text: string, open?: boolean) => void,
  *   variables: (node: Spanned, text: string, open?: boolean) => void,
@@ -330,7 +321,7 @@ function declarationFindings(declarations, variables) {
  *   cssApply: (node: ApplyNode, stylesheet: StylesheetNode) => void,
  * }} The readers that report `rule` for the strings of a file.
  */
-export function createReader(context, rule) {
+export function createReader(context, rule, positions = new Set()) {
   const { sourceCode } = context;
   const fromSettings = knownVariable(variableSettings(context.settings));
 
@@ -379,12 +370,14 @@ export function createReader(context, rule) {
    */
   const declarations = (node, text) =>
     check("declarations", node, () => {
-      const base = offsetOf(sourceCode, node, text);
+      const written = writtenText(sourceCode, node, text);
       return declarationFindings(
-        parseStyleText(text, base ?? 0).declarations.map((declaration) => ({
-          ...declaration,
-          start: base === undefined ? undefined : declaration.start,
-        })),
+        parseStyleText(written.text, written.start ?? 0).declarations.map(
+          (declaration) => ({
+            ...declaration,
+            start: written.start === undefined ? undefined : declaration.start,
+          }),
+        ),
         variables,
       );
     });
@@ -395,12 +388,10 @@ export function createReader(context, rule) {
    * @param {string} property
    */
   const declared = (node, text, property) =>
-    check("declarations", node, () =>
-      declarationFindings(
-        [{ property, value: text, start: offsetOf(sourceCode, node, text) }],
-        variables,
-      ),
-    );
+    check("declarations", node, () => {
+      const { text: value, start } = writtenText(sourceCode, node, text);
+      return declarationFindings([{ property, value, start }], variables);
+    });
 
   /**
    * @param {StyleNode | null | undefined} node
@@ -408,6 +399,7 @@ export function createReader(context, rule) {
    */
   const styleExpression = (node, property) =>
     styleStrings(node, property, (name, value, string) => {
+      if (positions.has(string)) return;
       readAsDeclarations.add(string);
       if (name === undefined) declarations(string, value);
       else declared(string, value, name);
@@ -416,27 +408,24 @@ export function createReader(context, rule) {
   return {
     classes: (node, text, open = false) => {
       if (readAsDeclarations.has(node)) return;
-      check("classes", node, () =>
-        classFindings(
-          text,
-          offsetOf(sourceCode, node, text),
+      check("classes", node, () => {
+        const written = writtenText(sourceCode, node, text);
+        return classFindings(
+          written.text,
+          written.start,
           variables,
           open,
           followsExpression(node),
-        ),
-      );
+        );
+      });
     },
     variables: (node, text, open = false) => {
       if (rule !== "no-unknown-variable" || readAsDeclarations.has(node))
         return;
-      check("variables", node, () =>
-        variableFindings(
-          text,
-          offsetOf(sourceCode, node, text),
-          variables,
-          open,
-        ),
-      );
+      check("variables", node, () => {
+        const written = writtenText(sourceCode, node, text);
+        return variableFindings(written.text, written.start, variables, open);
+      });
     },
     colour: (node, text) => {
       if (rule !== "no-hard-colour" || readAsDeclarations.has(node)) return;

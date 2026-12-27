@@ -37,7 +37,10 @@ export function resolvePage(name: string): PageTarget | undefined {
   const pages = Object.values(pagesBySlug);
   const byId = pages.find((page) => page.fullId === name);
   const route = normalizeRoute(byId?.fullSlug ?? name);
-  const info = byId ?? pages.find((page) => servesRoute(page.fullSlug, route));
+  const info =
+    byId ??
+    pages.find((page) => normalizeRoute(page.fullSlug) === route) ??
+    pages.find((page) => servesRoute(page.fullSlug, route));
   if (info === undefined) return undefined;
   return {
     route,

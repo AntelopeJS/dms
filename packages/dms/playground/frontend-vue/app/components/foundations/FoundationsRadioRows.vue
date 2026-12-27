@@ -91,7 +91,9 @@ const customActions = ref<string[]>([]);
                 tabindex="0"
                 class="text-muted text-xs"
                 @click="customActions.push(`Media ${item.label}`)"
-                @keydown.enter="customActions.push(`Media ${item.label}`)"
+                @keydown.enter.space.prevent="
+                  customActions.push(`Media ${item.label}`)
+                "
                 >Media action {{ item.label }}</span
               >
             </template>
@@ -101,7 +103,9 @@ const customActions = ref<string[]>([]);
                 tabindex="0"
                 class="text-xs"
                 @click="customActions.push(`Leading ${item.label}`)"
-                @keydown.enter="customActions.push(`Leading ${item.label}`)"
+                @keydown.enter.space.prevent="
+                  customActions.push(`Leading ${item.label}`)
+                "
                 >Leading action {{ item.label }}</span
               >
             </template>

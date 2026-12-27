@@ -220,7 +220,8 @@ const PRODUCTS: InlineProductSeed[] = [
   },
 ];
 
-function seedProducts() {
+/** The rows of the catalogue, as a new database gets them. */
+export function seedProducts() {
   return PRODUCTS.map((product, index) => ({
     ...product,
     _id: `inline-product-${index + 1}`,

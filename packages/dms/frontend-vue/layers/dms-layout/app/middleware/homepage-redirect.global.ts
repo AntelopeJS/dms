@@ -1,4 +1,4 @@
-export default defineDmsMiddleware((to) => {
+export default defineDmsMiddleware((to, from) => {
   if (to.path !== "/") {
     return;
   }
@@ -6,6 +6,9 @@ export default defineDmsMiddleware((to) => {
   const homepage = useHomepage();
 
   if (homepage !== "/") {
-    return navigateDms(homepage, { replace: true });
+    if (from.path === to.path) {
+      return navigateDms(homepage, { replace: true });
+    }
+    return homepage;
   }
 });

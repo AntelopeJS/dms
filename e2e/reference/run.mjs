@@ -15,7 +15,9 @@ const container = `dms-reference-${process.pid}`;
  * @returns {import("node:child_process").SpawnSyncReturns<string>} The result, its output decoded
  */
 function docker(args) {
-  return spawnSync("docker", args, { encoding: "utf8" });
+  const result = spawnSync("docker", args, { encoding: "utf8" });
+  if (result.error) fail(`docker did not start: ${result.error.message}`);
+  return result;
 }
 
 /**

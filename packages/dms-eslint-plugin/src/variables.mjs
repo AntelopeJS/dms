@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DESIGN_VARIABLES } from "./design-variables.mjs";
 
-const DECLARED = /(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]/g;
+const DECLARED =
+  /(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]|@property\s+(--[\w-]+)/g;
 const SOURCE_FILE = /\.(?:css|vue|ts|mts|js|mjs)$/;
 const SKIPPED_FOLDERS = new Set(["node_modules", ".nuxt", ".output", "dist"]);
 
@@ -76,16 +77,25 @@ export function knownVariable(listed) {
 }
 
 /**
+ * @param {string} text
+ * @returns {string[]} The name of each custom property `text` declares, in order.
+ */
+function declaredNames(text) {
+  return Array.from(
+    text.matchAll(DECLARED),
+    ([, key, quoted, registered]) => key ?? quoted ?? registered,
+  );
+}
+
+/**
  * @param {object} file The source of a file, as a key.
  * @param {string} text
- * @returns {ReadonlySet<string>} The custom properties `text` declares, in a style, a `<style>` block, a stylesheet, a `[--x:…]` class or a `:style` key, or names in a string of its own, as `setProperty("--x", value)` does.
+ * @returns {ReadonlySet<string>} The custom properties `text` declares, in a style, a `<style>` block, a stylesheet, an `@property` rule, a `[--x:…]` class or a `:style` key, or names in a string of its own, as `setProperty("--x", value)` does.
  */
 export function declaredVariables(file, text) {
   let declared = declaredByFile.get(file);
   if (!declared) {
-    declared = new Set(
-      [...text.matchAll(DECLARED)].map((match) => match[1] ?? match[2]),
-    );
+    declared = new Set(declaredNames(text));
     declaredByFile.set(file, declared);
   }
   return declared;
@@ -110,10 +120,11 @@ export function variablesDeclaredIn(folder) {
       entry.split(/[\\/]/).some((part) => SKIPPED_FOLDERS.has(part))
     )
       continue;
+    const path = join(folder, entry);
+    if (!statSync(path, { throwIfNoEntry: false })?.isFile()) continue;
     /** @type {string} */
-    const text = readFileSync(join(folder, entry), "utf8");
-    for (const match of text.matchAll(DECLARED))
-      names.add(match[1] ?? match[2]);
+    const text = readFileSync(path, "utf8");
+    for (const name of declaredNames(text)) names.add(name);
   }
   return [...names].sort();
 }

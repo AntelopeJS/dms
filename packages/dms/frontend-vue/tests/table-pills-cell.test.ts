@@ -113,4 +113,28 @@ describe("pills cell", () => {
     expect(defined(pill).label).toBe("FR");
     expect(defined(pill).className).toContain("border-accented");
   });
+
+  it("skips a related row whose label is null, as one without a label (fails when the pill reads null)", () => {
+    const rows = pillsOf(
+      renderPills([
+        { _id: "r1", name: "Editor" },
+        { _id: "r2", name: null },
+      ]),
+    );
+    expect(rows.map((pill) => pill.label)).toEqual(["Editor"]);
+  });
+
+  it("names a select's values by their items (fails when a pill reads the stored value)", () => {
+    const pills = pillsOf(
+      renderPills(["eu_west", "unlisted"], {
+        typeOptions: {
+          items: [{ value: "eu_west", label: "$regions.eu_west" }],
+        },
+      }),
+    );
+    expect(pills.map((pill) => pill.label)).toEqual([
+      "i18n:regions.eu_west",
+      "unlisted",
+    ]);
+  });
 });

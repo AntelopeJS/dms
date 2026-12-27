@@ -11,6 +11,7 @@ export function useConfirm() {
 
   async function confirm(options: ConfirmOptions): Promise<boolean> {
     const modal = overlay.create(publicComponent("DmsConfirmModal"), {
+      destroyOnClose: true,
       props: options,
     });
 

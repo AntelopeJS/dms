@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serverRender } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
 import Chart from "../layers/dms-ui/app/components/chart/ChartBlock.vue";
+import ChartCard from "../layers/dms-ui/app/components/chart/ChartCard.vue";
 import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
 
 const TITLE = "Invoices by month";
@@ -44,6 +45,28 @@ function registerUi(app: App): void {
   for (const name of ["DmsCardPanel", "DmsClientOnly", "UIcon", "USkeleton"])
     app.component(name, Slot);
   app.component("DmsApexChartHost", PlotProbe);
+}
+
+function cardPage(xaxisType?: ChartProps["xaxisType"]) {
+  return defineComponent({
+    setup: () => () =>
+      h(
+        ChartCard,
+        {
+          title: TITLE,
+          fetchUrl: "/stats/invoices-by-month",
+          componentId: "card",
+          pageId: "stats",
+        },
+        () =>
+          h(Chart, {
+            type: "line",
+            xaxisType,
+            componentId: "plot",
+            pageId: "stats",
+          }),
+      ),
+  });
 }
 
 function chartPage(
@@ -113,4 +136,14 @@ describe("a bare chart fed one point per group", () => {
     const [series] = await plottedSeries("line", "numeric");
     expect(series.data[0]).toEqual({ x: 202112, y: 7 });
   });
+
+  it.each([undefined, "category", "numeric", "datetime"] as const)(
+    "draws the same points inside a ChartCard on a %s axis",
+    async (xaxisType) => {
+      const bare = await plottedSeries("line", xaxisType);
+      plotted = [];
+      await serverRender(cardPage(xaxisType), registerUi);
+      expect(plotted).toEqual(bare);
+    },
+  );
 });

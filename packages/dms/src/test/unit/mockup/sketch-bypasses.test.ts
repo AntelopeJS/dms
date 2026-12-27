@@ -131,4 +131,50 @@ describe("Sketch refusals of the mockup compiler", () => {
   it("accepts a static sketch with data images, anchors and plain character references", () => {
     expect(sketchRefusals(STATIC_SKETCH)).to.deep.equal([]);
   });
+
+  it("accepts a quoted attribute value in a selector function, a description on an SVG, a quoted data image in image-set() and CRLF line ends (fails when text no browser reads as a URL or a call is refused)", () => {
+    const sketches: Sketch[] = [
+      { html: "<p>x</p>", css: 'input:not([type="checkbox"]){margin:0}' },
+      {
+        html: "<p>x</p>",
+        css: "p:is([lang='en'],:has([data-a=\"b\"])){margin:0}",
+      },
+      {
+        html: '<svg aria-label="Revenue(EUR) of sales@acme.example" data-note="a(b)"><rect width="1" height="1"/></svg>',
+      },
+      {
+        html: "<p>x</p>",
+        css: 'p{background:image-set(url("data:image/png;base64,AAAA") 1x)}',
+      },
+      { html: "<p>x</p>", css: "p{\r\n  margin:0;\r\n}\r\n" },
+    ];
+
+    expect(sketches.map((sketch) => sketchRefusals(sketch))).to.deep.equal(
+      sketches.map(() => []),
+    );
+  });
+
+  it("still refuses what loads or calls out beside those (fails when an accepted form lets its neighbour through)", () => {
+    const sketches: Sketch[] = [
+      {
+        html: "<p>x</p>",
+        css: 'p{background:image-set(url("https://example.com/x") 1x)}',
+      },
+      {
+        html: "<p>x</p>",
+        css: 'p{background:image-set(url("data:image/png;base64,AAAA" --u()) 1x)}',
+      },
+      { html: "<p>x</p>", css: 'p:not("x"){margin:0}' },
+      {
+        html: "<p>x</p>",
+        css: 'p:not([a="b"]){background:image-set("https://example.com/x" 1x)}',
+      },
+      { html: '<svg fill="Revenue(EUR)"><rect width="1" height="1"/></svg>' },
+      { html: "<p>x</p>", css: "p{margin:0}\r\n</style>" },
+    ];
+
+    expect(
+      sketches.filter((sketch) => sketchRefusals(sketch).length === 0),
+    ).to.deep.equal([]);
+  });
 });

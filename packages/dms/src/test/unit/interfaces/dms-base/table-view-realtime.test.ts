@@ -78,6 +78,19 @@ const editRoute = withRealtimeMutation(
     ) => ({ ok: true }),
   },
 );
+const editFlagRoute = withRealtimeMutation(
+  { eventType: "updated", extractIds: extractSingleParamId },
+  {
+    method: "put",
+    args: [],
+    func: async (
+      _ctx: RequestContext,
+      _params: { id: string },
+      _body: Buffer,
+      _user: User,
+    ) => ({ _id: "row-7", deleted: 0 }),
+  },
+);
 const getRoute = withPresenceAcquire({
   method: "get",
   args: [],
@@ -203,6 +216,29 @@ describe("[unit] interfaces/dms-base — table-view realtime across DMS generati
       "second updated row-3",
       "second presence row-3",
     ]);
+  });
+
+  it("answers the write and the open when the realtime broker is down (fails when its failure answers a 500 for a row already stored)", async () => {
+    const down = () => Promise.reject(new Error("Connection is closed."));
+    attach({ internal: { PublishMutation: down, AcquirePresence: down } });
+
+    expect(await edit("row-6")).to.deep.equal({ ok: true });
+    expect(await open("row-6")).to.deep.equal({ ok: true });
+  });
+
+  it("broadcasts an edit whose row has a field named like a bulk count (fails when a row's own `deleted: 0` reads as no row changed)", async () => {
+    attach(generation("first"));
+    await editFlagRoute.func.call(
+      controller,
+      REQUEST_CONTEXT,
+      { id: "row-7" },
+      Buffer.from("{}"),
+      USER,
+      REQUEST_CONTEXT,
+      SESSION,
+      USER,
+    );
+    expect(deliveries).to.deep.equal(["first updated row-7"]);
   });
 
   it("names the tenant the write and the open were made in", async () => {

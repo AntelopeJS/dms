@@ -8,6 +8,7 @@ export function usePresenceEditWarning() {
     editors: PresenceEditActor[],
   ): Promise<boolean> {
     const modal = overlay.create(publicComponent("DmsPresenceEditModal"), {
+      destroyOnClose: true,
       props: { editors },
     });
 

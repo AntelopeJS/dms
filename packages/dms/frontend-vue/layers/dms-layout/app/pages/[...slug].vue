@@ -268,9 +268,15 @@ usePageRecordDeletion({
   subscribe: realtime.subscribe,
 });
 
+/** One run of a page setup function, over once its page is left. */
+interface PageSetupRun {
+  isOver: boolean;
+  cleanups: PageSetupCleanup[];
+}
+
 function buildPageSetupContext(
   pageInfo: PageInfo,
-  cleanups: Array<() => void>,
+  run: PageSetupRun,
 ): PageSetupContext {
   return {
     pageInfo,
@@ -278,6 +284,7 @@ function buildPageSetupContext(
       return userPermissions.value;
     },
     on(component, event, handler) {
+      if (run.isOver) return () => {};
       const listener = (e: Event) => {
         const detail: unknown = e instanceof CustomEvent ? e.detail : null;
         if (!isComponentEventData(detail) || detail.component !== component) {
@@ -287,7 +294,7 @@ function buildPageSetupContext(
       };
       window.addEventListener(event, listener);
       const unsubscribe = () => window.removeEventListener(event, listener);
-      cleanups.push(unsubscribe);
+      run.cleanups.push(unsubscribe);
       return unsubscribe;
     },
     emit(component, event, data) {
@@ -302,8 +309,15 @@ function buildPageSetupContext(
   };
 }
 
-const pageSetupCleanups: Array<() => void> = [];
-let pageSetupReturned: PageSetupCleanup | undefined;
+let pageSetupRun: PageSetupRun | undefined;
+
+function runPageSetupCleanup(cleanup: PageSetupCleanup): void {
+  try {
+    cleanup();
+  } catch (err) {
+    console.error("[dms] page setup cleanup threw", err);
+  }
+}
 
 async function runPageSetup() {
   const metadata = pagelayoutMetadata.value;
@@ -318,12 +332,14 @@ async function runPageSetup() {
     );
     return;
   }
-  const context = buildPageSetupContext(metadata, pageSetupCleanups);
+  const run: PageSetupRun = { isOver: false, cleanups: [] };
+  pageSetupRun = run;
+  const context = buildPageSetupContext(metadata, run);
   try {
     const result = await setupFn(context);
-    if (isFunction(result)) {
-      pageSetupReturned = result;
-    }
+    if (!isFunction(result)) return;
+    if (run.isOver) runPageSetupCleanup(result);
+    else run.cleanups.unshift(result);
   } catch (err) {
     console.error(`[dms] page setup function "${metadata.setupId}" threw`, err);
   }
@@ -331,23 +347,15 @@ async function runPageSetup() {
 
 /**
  * Runs the cleanup the page setup returned, then every cleanup it registered.
- * One failed cleanup does not prevent the remaining cleanups.
+ * One failed cleanup does not prevent the remaining cleanups. A setup still
+ * running is cleaned up when it settles.
  */
 function tearDownPageSetup() {
-  if (isFunction(pageSetupReturned)) {
-    try {
-      pageSetupReturned();
-    } catch (err) {
-      console.error("[dms] page setup cleanup threw", err);
-    }
-    pageSetupReturned = undefined;
-  }
-  for (const unsubscribe of pageSetupCleanups.splice(0)) {
-    // prettier-ignore
-    try {
-      unsubscribe();
-    } catch {}
-  }
+  const run = pageSetupRun;
+  pageSetupRun = undefined;
+  if (!run) return;
+  run.isOver = true;
+  run.cleanups.splice(0).forEach(runPageSetupCleanup);
 }
 
 watch(

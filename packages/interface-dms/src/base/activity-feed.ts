@@ -260,6 +260,7 @@ export const ActivityFeedSchema = z.object({
     z
       .number()
       .int()
+      .min(1)
       .optional()
       .describe("Shows at most this many entries; all of them when left out."),
     {

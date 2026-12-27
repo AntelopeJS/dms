@@ -1,5 +1,6 @@
 import type { OpResult } from "@antelopejs/interface-dms-builder";
 import { Node } from "ts-morph";
+import { propertyKey } from "./constant-value";
 import { ensureNamedImport } from "./emit";
 import { getExtendsCall } from "./literals";
 import { commit, invalidConfig, notFound } from "./ops";
@@ -34,7 +35,7 @@ export function mountSummaryRoute(ref: string): OpResult {
     }
     return Node.isPropertyAssignment(property) ||
       Node.isShorthandPropertyAssignment(property)
-      ? property.getName()
+      ? propertyKey(property.getNameNode())
       : undefined;
   });
   const spreadsAll = keys.some(

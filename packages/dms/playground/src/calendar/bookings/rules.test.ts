@@ -77,6 +77,13 @@ export const settled = Promise.all([
     assert.equal(refusal?.field, "resourceIds");
     assert.equal(refusal?.retryable, false);
   }),
+  test("a booking in the closed room is refused under the room, with no Retry; fails on a route that takes the closed room the form lists", () => {
+    const refusal = refuseBooking(booking({ resourceIds: ["dune"] }), {
+      events: [],
+    });
+    assert.equal(refusal?.field, "resourceIds");
+    assert.equal(refusal?.retryable, false);
+  }),
   test("a booking for a guest on hold is refused under the guest, with no Retry; fails on a hold that is not checked", () => {
     const refusal = refuseBooking(booking({ data: { guestId: "grace" } }), {
       events: [],

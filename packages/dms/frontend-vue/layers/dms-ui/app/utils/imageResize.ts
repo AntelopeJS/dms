@@ -39,11 +39,18 @@ function canvasToBlob(
   return new Promise((resolve) => canvas.toBlob(resolve, type));
 }
 
+/** A canvas answers PNG for a type it cannot encode, such as GIF. */
+function encodedName(file: File, encodedType: string): string {
+  if (encodedType === file.type) return file.name;
+  return `${file.name.replace(/\.[^.]*$/, "")}.png`;
+}
+
 /**
  * Downscales an image file to fit within `bounds` before upload. With
  * `fit: "cover"` the image is first center-cropped to the target aspect
- * ratio (e.g. a square for avatar bounds). Images already within bounds are
- * returned untouched; the source is never upscaled.
+ * ratio (e.g. a square for avatar bounds), even within bounds. An image
+ * within bounds that needs no crop is returned untouched; the source is never
+ * upscaled.
  */
 export async function resizeImageToBounds(
   file: File,
@@ -93,7 +100,9 @@ export async function resizeImageToBounds(
       return file;
     }
 
-    return new File([blob], file.name, { type: blob.type });
+    return new File([blob], encodedName(file, blob.type), {
+      type: blob.type,
+    });
   } finally {
     bitmap.close();
   }

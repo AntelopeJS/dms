@@ -1,3 +1,4 @@
+import type { DimensionValue } from "../token-values";
 import { MAX_DEPTH } from "./proposal";
 
 const TOKEN =
@@ -112,4 +113,28 @@ export function evaluate(text: string): Evaluation | undefined {
   const tokens = tokenize(text);
   if (tokens === undefined || tokens.length === 0) return undefined;
   return new Parser(tokens).parse();
+}
+
+const MEASURE = /((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem)\b/giu;
+const SPACED_NEGATIVE = /[\w.)]\s+-(?=[\d.(])/u;
+
+/** The length that math on lengths of one unit gives, undefined when its result is no length. */
+export function evaluateLength(
+  text: string,
+):
+  | { readonly value: DimensionValue }
+  | { readonly reason: string }
+  | undefined {
+  const units = new Set(
+    [...text.matchAll(MEASURE)].map(([, , unit]) => unit?.toLowerCase()),
+  );
+  if (units.size !== 1 || SPACED_NEGATIVE.test(text)) return undefined;
+  const once = evaluate(text.replaceAll(MEASURE, "($1*1)"));
+  const twice = evaluate(text.replaceAll(MEASURE, "($1*2)"));
+  if (once === undefined || "reason" in once) return once;
+  return twice !== undefined &&
+    "value" in twice &&
+    twice.value === once.value * 2
+    ? { value: { value: once.value, unit: units.has("rem") ? "rem" : "px" } }
+    : undefined;
 }
