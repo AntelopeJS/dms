@@ -2,7 +2,7 @@ import type { FSWatcher } from "node:fs";
 import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
-import { listAnnotations, type MockupAnnotation } from "./annotations";
+import { listAnnotations } from "./annotations";
 import {
   BuilderReads,
   builtRelations,
@@ -23,7 +23,7 @@ import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
 import { keepingHistory } from "./history";
-import { type MockupBuildRun, readBuildRun } from "./build-run";
+import { readBuildRun } from "./build-run";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
@@ -38,7 +38,6 @@ import {
   type ModuleLoader,
   loadModuleContext,
 } from "./module-context";
-import type { PresenceSnapshot } from "./presence";
 import {
   digestOf,
   projectCompile,
@@ -47,12 +46,7 @@ import {
   recordDiskText,
   withSpecLock,
 } from "./source";
-import {
-  diffState,
-  stateDigestOf,
-  type MockupStateDigest,
-  type MockupStatePatch,
-} from "./state-patch";
+import { stateDigestOf } from "./state-patch";
 import {
   type DesignFingerprint,
   listMockups,
@@ -67,33 +61,25 @@ import {
   unreadableEntry,
   withFixtureRoutes,
 } from "./store-entry";
+import {
+  deliverEvent,
+  type MockupEvent,
+  type MockupListener,
+  type Subscriber,
+} from "./store-events";
 import { userText } from "./warning-text";
 import { watchDirectory } from "./watch-directory";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
 
-/** What a subscriber to one mockup receives. */
-export type MockupEvent =
-  | { event: "state"; data: MockupState }
-  | { event: "patch"; data: MockupStatePatch }
-  | { event: "annotations"; data: { annotations: MockupAnnotation[] } }
-  | { event: "build"; data: { run: MockupBuildRun | null } }
-  | { event: "presence"; data: PresenceSnapshot };
-
-export type MockupListener = (event: MockupEvent) => void;
+export type { MockupEvent, MockupListener };
 
 export type { MockupCreated, MockupCreatedListener };
 
 type EventReader = (name: MockupName) => Promise<MockupEvent>;
 
 export type { MockupSummary };
-
-/** Who listens to a mockup, and the state it was last sent: a change reaches it as the patch from there. */
-interface Subscriber {
-  listener: MockupListener;
-  sent: MockupStateDigest;
-}
 
 /** A watched mockup: its subscribers, its directory's watcher, and its reads waiting out a burst. */
 interface Watch {
@@ -457,24 +443,6 @@ export class MockupStore {
     };
   }
 
-  /**
-   * Sends each subscriber of `name` what `event` says. A new state reaches a
-   * subscriber as the patch from the state it was sent last.
-   */
-  private deliver(name: MockupName, event: MockupEvent): void {
-    const subscribers = this.watches.get(name)?.subscribers ?? [];
-    if (event.event !== "state") {
-      for (const { listener } of subscribers) listener(event);
-      return;
-    }
-    const next = stateDigestOf(event.data);
-    for (const subscriber of subscribers) {
-      const data = diffState(subscriber.sent, next);
-      subscriber.sent = next;
-      subscriber.listener({ event: "patch", data });
-    }
-  }
-
   private async annotationsEvent(name: MockupName): Promise<MockupEvent> {
     const annotations = await listAnnotations(name, this.mockupsDir);
     return { event: "annotations", data: { annotations: annotations ?? [] } };
@@ -594,7 +562,8 @@ export class MockupStore {
     this.watches.get(name)?.timers.delete(file);
     for (const read of reads) {
       try {
-        this.deliver(name, await read(name));
+        const event = await read(name);
+        deliverEvent(this.watches.get(name)?.subscribers ?? new Set(), event);
       } catch (error) {
         Logging.Warn(
           `[DMS] mockup "${name}": ${file} could not be read`,
