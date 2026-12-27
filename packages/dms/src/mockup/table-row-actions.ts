@@ -1,48 +1,72 @@
 import type { ActionTarget } from "@antelopejs/interface-dms/component-options/action-target";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
-import type { Json, MockupIssue } from "./model";
+import type { Json, JsonObject, MockupIssue } from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
 import { userText } from "./warning-text";
 
-/** Every action target's `type`, each key required by the target union. */
-const TARGET_TYPES: Record<ActionTarget["type"], true> = {
+/** Every action target's `type`, each key required by the target union, and whether it opens a component, which a mockup cannot hold. */
+const OPENS_COMPONENT: Record<ActionTarget["type"], boolean> = {
   drawer: true,
   modal: true,
   sidePanel: true,
-  page: true,
-  external: true,
-  quickAction: true,
-  api: true,
-  exportJob: true,
-  download: true,
+  page: false,
+  external: false,
+  quickAction: false,
+  api: false,
+  exportJob: false,
+  download: false,
 };
 
-const TARGET_LIST = Object.keys(TARGET_TYPES).join(", ");
+function targetTypes(opensComponent: boolean): ReadonlySet<string> {
+  return new Set(
+    Object.entries(OPENS_COMPONENT).flatMap(([type, opens]) =>
+      opens === opensComponent ? [type] : [],
+    ),
+  );
+}
+
+const TARGET_TYPES = targetTypes(false);
+const COMPONENT_TARGET_TYPES = targetTypes(true);
+
+const TARGET_LIST = [...TARGET_TYPES].join(", ");
 
 const entriesSchema = z.array(jsonSchema);
 
-function targetIssue(target: Json | undefined, at: string): MockupIssue[] {
+function targetIssue(
+  target: Json | undefined,
+  at: string,
+  noun: string,
+): MockupIssue[] {
   const written = jsonObjectSchema.safeParse(target);
   if (!written.success) {
     return [
       {
         path: `${at}/target`,
-        message: `a custom row action needs a target, an object whose type is one of ${TARGET_LIST}`,
-        ...userText("A row action has no target", "Add a target with a type"),
+        message: `a ${noun} needs a target, an object whose type is one of ${TARGET_LIST}`,
+        ...userText(`A ${noun} has no target`, "Add a target with a type"),
       },
     ];
   }
   const { type } = written.data;
-  if (isString(type) && Object.hasOwn(TARGET_TYPES, type)) return [];
+  if (isString(type) && TARGET_TYPES.has(type)) return [];
+  if (isString(type) && COMPONENT_TARGET_TYPES.has(type)) {
+    return [
+      {
+        path: `${at}/target/type`,
+        message: `a "${type}" target opens a component, which a mockup cannot hold: open a page of the mockup with { "type": "page", "url": "page:<id>" }`,
+        ...userText(
+          `A mockup opens no "${type}" target`,
+          "Open a page of the mockup instead",
+        ),
+      },
+    ];
+  }
   return [
     {
       path: `${at}/target/type`,
       message: `${JSON.stringify(type ?? null)} is not an action target type; the types are ${TARGET_LIST}`,
-      ...userText(
-        "Unknown row action target type",
-        "Use one of the target types",
-      ),
+      ...userText(`Unknown ${noun} target type`, "Use one of the target types"),
     },
   ];
 }
@@ -74,13 +98,79 @@ function confirmFieldIssues(
   });
 }
 
+/** The targets of a table's toolbar buttons, `customButtons`, the real factory cannot serialize. */
+function buttonIssues(
+  buttons: Json | undefined,
+  pointer: string,
+): MockupIssue[] {
+  const written = entriesSchema.safeParse(buttons);
+  if (!written.success) return [];
+  return written.data.flatMap((entry, index) =>
+    targetIssue(
+      jsonObjectSchema.catch({}).parse(entry).target,
+      `${pointer}/customButtons/${index}`,
+      "toolbar button",
+    ),
+  );
+}
+
+/** The objects of a table's options that may name a `component` of a module, each with its pointer. */
+function componentHolders(options: JsonObject): [string, Json | undefined][] {
+  const states = jsonObjectSchema.catch({}).parse(options.emptyStates);
+  const displays = entriesSchema.catch([]).parse(options.displays);
+  return [
+    ["/card", options.card],
+    ["/expandable", options.expandable],
+    ...Object.entries(states).map(([state, value]): [string, Json] => [
+      `/emptyStates/${state}`,
+      value,
+    ]),
+    ...displays.map((value, index): [string, Json] => [
+      `/displays/${index}`,
+      value,
+    ]),
+  ];
+}
+
+/**
+ * What a table's options, as a spec writes them, hold that only code can
+ * give: a component drawing a card, a display, an open row or an empty state,
+ * and a button or a row action with no target a mockup can open. `pointer` is
+ * the table's options.
+ */
+export function codeOnlyIssues(
+  options: JsonObject,
+  pointer: string,
+): MockupIssue[] {
+  const components = componentHolders(options).flatMap(([at, holder]) => {
+    const { component } = jsonObjectSchema.catch({}).parse(holder);
+    if (component === undefined) return [];
+    return [
+      {
+        path: `${pointer}${at}/component`,
+        message:
+          "a component is code of a module, which a mockup cannot hold: leave it out, or draw the table with a sketch",
+        ...userText(
+          "A mockup cannot hold a component here",
+          "Remove it, or draw it with a sketch",
+        ),
+      },
+    ];
+  });
+  return [
+    ...components,
+    ...buttonIssues(options.customButtons, pointer),
+    ...customRowActionIssues(options.rowActions, pointer),
+  ];
+}
+
 /**
  * What the custom row actions of a table, `rowActions.custom` as a spec
  * writes it, lack for the real factory to serialize them: each action's
  * target and the input of each field its confirmation asks for. `pointer` is
  * the table's options.
  */
-export function customRowActionIssues(
+function customRowActionIssues(
   rowActions: Json | undefined,
   pointer: string,
 ): MockupIssue[] {
@@ -104,7 +194,7 @@ export function customRowActionIssues(
       ];
     }
     return [
-      ...targetIssue(action.data.target, at),
+      ...targetIssue(action.data.target, at, "custom row action"),
       ...confirmFieldIssues(action.data.confirm, at),
     ];
   });

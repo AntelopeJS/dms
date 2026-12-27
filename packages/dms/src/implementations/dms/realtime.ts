@@ -19,6 +19,12 @@ const messageSubscriptions = new Map<string, Unsubscribe>();
 
 const pageTopicBindings = new Map<string, PageTopicBinding>();
 
+function isStillBound({ pageId, topic }: PageTopicBinding): boolean {
+  return [...pageTopicBindings.values()].some(
+    (binding) => binding.pageId === pageId && binding.topic === topic,
+  );
+}
+
 export namespace internal {
   export const RegisterPageTopic = {
     register: (id: string, pageId: string, topic: string): void => {
@@ -29,6 +35,7 @@ export namespace internal {
       const binding = pageTopicBindings.get(id);
       if (!binding) return;
       pageTopicBindings.delete(id);
+      if (isStillBound(binding)) return;
       unregisterPageTopic(binding.pageId, binding.topic);
     },
   };

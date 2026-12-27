@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type LivePages, BUILDER_PAGES } from "./live-page";
 import { type ReferenceFile, writeReferences } from "./references";
 import { seedOwnedPages } from "./seed-pages";
+import { projectCompile, startHistory } from "./source";
 import { mockupDirectory, parseFsError, SPEC_FILE } from "./files";
 import type { MockupNamed } from "./manage";
 import {
@@ -73,7 +74,7 @@ function* candidateNames(title: string): Generator<MockupName> {
  * onto the empty folder, where a rename would replace it. It starts from the
  * blank spec over the pages the project owns, drawn as built (see
  * {@link seedOwnedPages}), before anything is written, with `data` when
- * `request.connection` is given. The references are saved once the folder is
+ * `request.connection` is given, and with no history. The references are saved once the folder is
  * claimed; when one cannot be written, the folder is removed and the error
  * thrown.
  */
@@ -85,7 +86,12 @@ export async function createMockup(
   const [firstName] = candidateNames(request.title);
   const blank = blankSpec(request.title);
   const seeded = firstName
-    ? await seedOwnedPages(blank, firstName, pages)
+    ? await seedOwnedPages(
+        blank,
+        firstName,
+        pages,
+        await projectCompile(mockupsDir),
+      )
     : blank;
   const spec = request.connection
     ? { ...seeded, data: { ...request.connection } }
@@ -118,6 +124,7 @@ export async function createMockup(
         await rmdir(directory).catch(() => undefined);
         throw error;
       }
+      await startHistory(mockupsDir, name);
       const references = request.references ?? [];
       try {
         await writeReferences(directory, references);

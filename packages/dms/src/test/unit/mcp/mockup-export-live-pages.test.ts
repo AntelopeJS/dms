@@ -36,6 +36,9 @@ async function plan(writesFile: boolean) {
   return {
     screens: planned.screens,
     drawn: planned.capture.pages.map(({ id }) => id),
+    withBlocks: planned.capture.pages.flatMap(({ id, hasBlocks }) =>
+      hasBlocks ? [id] : [],
+    ),
   };
 }
 
@@ -75,5 +78,21 @@ describe("[unit] the pages a mockup export draws", () => {
     expect(strict.drawn).to.deep.equal(["home"]);
     expect(viewer.drawn).to.have.members(["home", "live"]);
     expect(open.drawn).to.have.members(["home", "live"]);
+  });
+
+  it("waits for the real blocks of a page that adds none of its own, as Sync from build leaves it, and for none on an empty page (fails when the picture is taken before the viewer drew the page)", async () => {
+    const written = await run(mockupTool("mockup_write_spec"), {
+      mockup: NAME,
+      spec: {
+        version: 1,
+        pages: [
+          { id: "empty", title: "Empty", description: "Empty.", tree: [] },
+          { id: "live", title: "Live", extends: TARGET, tree: [] },
+        ],
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+
+    expect((await plan(false)).withBlocks).to.deep.equal(["live"]);
   });
 });

@@ -1,7 +1,7 @@
 import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
 import type { RuleContext } from "../store";
 import type { CalendarRefusal } from "../save";
-import { currentWeek, dayOf, timeOf } from "../time";
+import { currentWeek, dayOf, isAllDay, overlaps, timeOf } from "../time";
 import { personName, PLANNING_SLOTS } from "./data";
 import { slotSpan, workingDayFrom } from "./slots";
 
@@ -107,19 +107,14 @@ export function completeTask(event: CalendarEvent): CalendarEvent {
   };
 }
 
-function overlaps(event: CalendarEvent, other: CalendarEvent): boolean {
-  const end = Date.parse(event.end ?? event.start);
-  const otherEnd = Date.parse(other.end ?? other.start);
-  return Date.parse(event.start) < otherEnd && Date.parse(other.start) < end;
-}
-
-/** "Tuesday S2": the day and slot an instant falls in. */
-function slotLabel(instant: string): string {
+/** "Tuesday S2": the day and slot a task starts in, the day alone when it takes whole days. */
+function slotLabel(task: CalendarEvent): string {
   const weekday = new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
     timeZone: "UTC",
-  }).format(new Date(`${dayOf(instant)}T12:00:00Z`));
-  const time = timeOf(instant);
+  }).format(new Date(`${dayOf(task.start)}T12:00:00Z`));
+  if (isAllDay(task)) return weekday;
+  const time = timeOf(task.start);
   const slot = PLANNING_SLOTS.find(
     (candidate) => candidate.start <= time && time < candidate.end,
   );
@@ -132,12 +127,15 @@ function slotLabel(instant: string): string {
  */
 export function refuseTask(
   event: CalendarEvent,
-  { events }: RuleContext,
+  { events }: Pick<RuleContext, "events">,
 ): CalendarRefusal | undefined {
   if (!event.title.trim()) {
     return { message: "Give the task a client.", field: "title" };
   }
   const people = event.resourceIds ?? [];
+  if (people.length === 0) {
+    return { message: "Assign the task to someone.", field: "resourceIds" };
+  }
   const unknown = people.find((id) => personName(id) === undefined);
   if (unknown) {
     return {
@@ -154,7 +152,7 @@ export function refuseTask(
     );
     if (clash) {
       return {
-        message: `${personName(person)} already has ${clash.title} on ${slotLabel(clash.start)}.`,
+        message: `${personName(person)} already has ${clash.title} on ${slotLabel(clash)}.`,
         field: "resourceIds",
         retryable: false,
       };

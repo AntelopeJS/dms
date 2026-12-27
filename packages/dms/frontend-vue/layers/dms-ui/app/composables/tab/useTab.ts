@@ -29,6 +29,7 @@ export function useTab(
   );
 
   const route = useDmsRoute();
+  const ownPath = route.path;
   const router = useDmsRouter();
 
   const totalTabs = computed(() =>
@@ -111,10 +112,9 @@ export function useTab(
     (newValue) => {
       if (!props.persistState) return;
 
-      const tabIndex = urlTabIndex(newValue);
-      if (tabIndex !== null && String(tabIndex) !== activeTab.value) {
-        activeTab.value = String(tabIndex);
-      }
+      const isOnOwnPage = route.path === ownPath;
+      const tabIndex = urlTabIndex(newValue) ?? (isOnOwnPage ? 0 : null);
+      if (tabIndex !== null) activeTab.value = String(tabIndex);
     },
   );
 

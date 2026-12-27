@@ -63,7 +63,12 @@ export function currencyDecimals(currency: string | undefined): number {
   return decimals;
 }
 
-function shiftDecimalPoint(value: number, places: number): number {
+/**
+ * `value` times ten to the power `places`, without the noise a float product
+ * adds: `1.1` moved by `-2` is `0.011`, where `1.1 / 100` is
+ * `0.011000000000000001`.
+ */
+export function shiftDecimalPoint(value: number, places: number): number {
   if (!isNumber(value) || !Number.isFinite(value) || places === 0) return value;
   const [mantissa = "", exponent = "0"] = String(value).split(/e/i);
   return Number(`${mantissa}e${Number(exponent) + places}`);

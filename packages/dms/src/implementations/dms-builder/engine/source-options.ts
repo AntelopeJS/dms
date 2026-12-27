@@ -4,6 +4,7 @@ import { isControllerLeadingBlock } from "./catalog";
 import { resolveAndUnwrap } from "./chain";
 import { propertyName } from "./config-literal";
 import { unwrapExpression } from "./expression";
+import { propertyKey } from "./paths";
 import { type EmitContext, serializeValue } from "./value";
 
 /** Replace understood spans, leaving all other bytes owned by the source. */
@@ -45,7 +46,7 @@ export function patchSourceOptions(
       edits.push({
         start: prop.getStart(),
         end: prop.getEnd(),
-        text: `${JSON.stringify(key)}: ${serializeValue(config[key], ctx)}`,
+        text: `${propertyKey(key)}: ${serializeValue(config[key], ctx)}`,
       });
     }
   }
@@ -53,7 +54,7 @@ export function patchSourceOptions(
     edits.push({
       start: object.getStart() + 1,
       end: object.getStart() + 1,
-      text: `${[...remaining].map((key) => `${JSON.stringify(key)}: ${serializeValue(config[key], ctx)}`).join(",")},`,
+      text: `${[...remaining].map((key) => `${propertyKey(key)}: ${serializeValue(config[key], ctx)}`).join(",")},`,
     });
   }
   for (const child of children) {

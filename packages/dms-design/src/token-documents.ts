@@ -60,7 +60,7 @@ export interface SourceToken {
   readonly declaredBy: StylesheetPackage | undefined;
 }
 
-const NAME = /^[\w-]+$/u;
+export const TOKEN_NAME = /^[\w-]+$/u;
 const GROUP_PROPERTIES = new Set([
   "$type",
   "$description",
@@ -274,7 +274,10 @@ function visitToken(
   };
   if (isAlias(raw)) {
     const target = raw.slice(1, -1);
-    walk.tokens.push({ ...facts, value: { kind: "alias", type, target } });
+    walk.tokens.push({
+      ...facts,
+      value: { kind: "alias", type: declared, target },
+    });
     return;
   }
   if (type === undefined) {
@@ -317,7 +320,7 @@ function visitGroup(
     if (key.startsWith("$")) continue;
     if (!walk.budget.take()) return;
     const childPath = [...path, key];
-    if (!NAME.test(key)) {
+    if (!TOKEN_NAME.test(key)) {
       report(
         walk,
         childPath,

@@ -134,6 +134,11 @@ export class PageChartOptions extends PageController("chart-options", {
         ChartLine({
           title: "Click a point (POINT_CLICK)",
           fetchUrl: `${SERIES_URL}?seed=29&size=8`,
+          rawOptions: [
+            { key: "markers.size", value: "5" },
+            { key: "tooltip.shared", value: "false" },
+            { key: "tooltip.intersect", value: "true" },
+          ],
         }),
       )
       .child(

@@ -2,7 +2,6 @@ import { isCustomLayoutRef } from "./layouts";
 import type {
   MockupCustomLayout,
   MockupCustomLayoutState,
-  MockupIssue,
   MockupLayoutAsideState,
   MockupLayoutRegionState,
   MockupPageLayout,
@@ -13,49 +12,19 @@ import {
   LAYOUT_ASIDE_DEFAULT_WIDTH,
   LAYOUT_REGION_DEFAULT_HEIGHTS,
 } from "./model";
-import { checkSketch, type SketchSource } from "./sketch";
-import { userText } from "./warning-text";
+import type { SketchScope } from "./sketch";
+import { drawSketch } from "./sketch-draw";
 
 /** The custom layouts of a spec as the viewer draws them, by id. */
 export type CustomLayouts = ReadonlyMap<string, MockupCustomLayoutState>;
-
-/**
- * The sketch the viewer draws for the region at `pointer`, under the sketch
- * rules: markup or CSS the sketch check refuses is listed at `pointer` and
- * emitted empty, so none of it reaches the frame.
- */
-function compileRegion(
-  source: SketchSource,
-  pointer: string,
-  issues: MockupIssue[],
-): SketchSource {
-  const checked = checkSketch(source);
-  if (checked.ok) return checked.sketch;
-  for (const { field, what } of checked.refusals) {
-    issues.push({
-      path: `${pointer}/${field}`,
-      message: `a layout region is static HTML and CSS, so it may not hold ${what}`,
-      ...userText(
-        "Layout region holds forbidden markup",
-        "Keep it to static HTML and CSS",
-      ),
-    });
-  }
-  return { html: "" };
-}
 
 function regionState(
   region: { html: string; css?: string; height?: number },
   at: keyof typeof LAYOUT_REGION_DEFAULT_HEIGHTS,
   pointer: string,
-  issues: MockupIssue[],
+  scope: SketchScope,
 ): MockupLayoutRegionState {
-  const { html, css } = region;
-  const drawn = compileRegion(
-    css === undefined ? { html } : { html, css },
-    pointer,
-    issues,
-  );
+  const drawn = drawSketch(region, pointer, "layout region", scope);
   const state: MockupLayoutRegionState = {
     html: drawn.html,
     height: region.height ?? LAYOUT_REGION_DEFAULT_HEIGHTS[at],
@@ -67,7 +36,7 @@ function regionState(
 function compileLayout(
   layout: MockupCustomLayout,
   pointer: string,
-  issues: MockupIssue[],
+  scope: SketchScope,
 ): MockupCustomLayoutState {
   const state: MockupCustomLayoutState = {
     type: "custom",
@@ -80,12 +49,12 @@ function compileLayout(
       layout.header,
       "header",
       `${pointer}/header`,
-      issues,
+      scope,
     );
   }
   if (layout.aside) {
     const aside: MockupLayoutAsideState = {
-      ...regionState(layout.aside, "aside", `${pointer}/aside`, issues),
+      ...regionState(layout.aside, "aside", `${pointer}/aside`, scope),
       width: layout.aside.width ?? LAYOUT_ASIDE_DEFAULT_WIDTH,
       side: layout.aside.side ?? LAYOUT_ASIDE_DEFAULT_SIDE,
     };
@@ -96,7 +65,7 @@ function compileLayout(
       layout.footer,
       "footer",
       `${pointer}/footer`,
-      issues,
+      scope,
     );
   }
   return state;
@@ -104,15 +73,15 @@ function compileLayout(
 
 /**
  * The spec's custom layouts as the viewer draws them, by id, with their
- * issues. The first layout of an id stands for it.
+ * issues in `scope`. The first layout of an id stands for it.
  */
 export function compileLayouts(
   layouts: readonly MockupCustomLayout[],
-  issues: MockupIssue[],
+  scope: SketchScope,
 ): CustomLayouts {
   const compiled = new Map<string, MockupCustomLayoutState>();
   layouts.forEach((layout, index) => {
-    const state = compileLayout(layout, `/layouts/${index}`, issues);
+    const state = compileLayout(layout, `/layouts/${index}`, scope);
     if (!compiled.has(layout.id)) compiled.set(layout.id, state);
   });
   return compiled;

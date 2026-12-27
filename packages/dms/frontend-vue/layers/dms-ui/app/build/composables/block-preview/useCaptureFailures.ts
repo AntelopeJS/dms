@@ -21,12 +21,15 @@ export function useCaptureFailures(isOpen: Readonly<Ref<boolean>>) {
     next.delete(failure);
     failed.value = next;
   }
+  function clearRetries(): void {
+    for (const retry of retries) clearTimeout(retry);
+    retries.clear();
+  }
   watch(isOpen, () => {
+    clearRetries();
     if (failed.value.size) failed.value = new Set();
   });
-  onBeforeUnmount(() => {
-    for (const retry of retries) clearTimeout(retry);
-  });
+  onBeforeUnmount(clearRetries);
   return {
     /** The failed tries, which a reader of them re-runs on. */
     failed,

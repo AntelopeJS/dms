@@ -133,6 +133,33 @@ describe("resolveComposedText — parameters", () => {
     );
   });
 
+  it("counts the reader's calendar days in a relative date", () => {
+    setRegionalPreferencesSource(() => ({ timeZone: "Asia/Tokyo" }));
+    const due = (value: string): ComposedText => ({
+      key: "saas.banner.retry",
+      params: { date: { type: "relative", value } },
+    });
+    expect(write(due("2026-10-09T15:30:00Z"))).toBe(
+      "Payment failed, retry in 2 days",
+    );
+    expect(write(due("2026-10-07T11:00:00Z"))).toBe(
+      "Payment failed, retry yesterday",
+    );
+    expect(write(due("2026-10-06T14:30:00Z"))).toBe(
+      "Payment failed, retry 2 days ago",
+    );
+  });
+
+  it("writes a date without a time as that day, whatever the reader's zone", () => {
+    setRegionalPreferencesSource(() => ({ timeZone: "America/New_York" }));
+    expect(
+      write({
+        key: "saas.banner.retry",
+        params: { date: { type: "date", value: "2026-10-10", format: "day" } },
+      }),
+    ).toBe("Payment failed, retry Oct 10");
+  });
+
   it("writes numbers for the locale, as a percentage or compact on request", () => {
     const value = (amount: ComposedText["params"]): ComposedText => ({
       key: "saas.stats.mrr",

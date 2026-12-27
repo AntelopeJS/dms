@@ -114,19 +114,21 @@ export const journeys = [
       const entries = listIn(before.body, "modules", isStoreModule);
       const titles = catalogTitles();
       await tab.goto(STORE);
+      const offers = entries.flatMap((entry) => {
+        const title = titles.get(entry.id);
+        return title === undefined || entry.state !== "available"
+          ? []
+          : [
+              tab.enabled(
+                { role: "button", name: "Install", within: { role: "article", name: title } },
+                { disabled: !isInstallable(entry) },
+              ),
+            ];
+      });
       await ctx.verify("the store is open and offers Install exactly on the modules it can install", [
         tab.shows(/The store is read-only here/, { not: true }),
-        ...entries.flatMap((entry) => {
-          const title = titles.get(entry.id);
-          return title === undefined || entry.state !== "available"
-            ? []
-            : [
-                tab.enabled(
-                  { role: "button", name: "Install", within: { role: "article", name: title } },
-                  { disabled: !isInstallable(entry) },
-                ),
-              ];
-        }),
+        ctx.holds("the listing names available modules", offers.length > 0, offers.length),
+        ...offers,
       ]);
       const install = await ctx.api("install a module the catalog does not hold", {
         method: "POST",

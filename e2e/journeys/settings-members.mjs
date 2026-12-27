@@ -80,7 +80,7 @@ export const journeys = [
       await ctx.verify("a malformed address is flagged", [tab.shows(/not-an-email isn’t a valid email address/)]);
       await tab.click({ role: "button", name: "Send invitations" });
       await ctx.verify("the dialog stays open and names the fields to fix", [
-        tab.shows(/2 fields need your attention/),
+        tab.shows(/3 fields need your attention/),
         tab.visible({ role: "dialog", name: "Invite members" }),
       ]);
       await tab.click({ role: "button", name: "not-an-email" });
@@ -90,7 +90,7 @@ export const journeys = [
       await tab.click({ role: "button", name: "Send invitations" });
       await ctx.verify("a missing Team is refused", [
         tab.shows(/1 field needs your attention/),
-        tab.shows(/This value isn’t valid/),
+        tab.shows(/This field is required/),
         tab.at(ON_MEMBERS),
       ]);
       await tab.click({ role: "button", name: carol });
@@ -104,12 +104,13 @@ export const journeys = [
       const noRole = await ctx.api("invite without a role through the API", {
         method: "POST",
         path: `${PAGES_API}/members/invite`,
-        body: { emails: [ctx.email("dora")], roles_ids: [], asTenantOwner: false },
+        body: { emails: [ctx.email("dora")], roles: [], language: "en", asTenantOwner: false },
       });
       const invites = await listInvites(ctx, "nothing was invited");
       const mail = await ctx.mail(() => false, 1_000);
       await ctx.verify("the API refuses a role-less invitation, nobody was invited and no mail left", [
-        ctx.holds("answers 4xx", noRole.status >= 400 && noRole.status < 500, noRole.status),
+        ctx.status(noRole, 400),
+        ctx.equal("the refused field", stringIn(noRole.body, "field"), "roles"),
         ctx.equal("pending invitations", invites.length, 0),
         ctx.equal("mail sent", mail.messages.length, 0),
       ]);
@@ -182,7 +183,7 @@ export const journeys = [
   },
   {
     id: "invite-edit-changes-roles",
-    title: "editing a pending invitation changes the roles and the name its invitee gets on accepting",
+    title: "editing a pending invitation changes its roles, and the name its invitee finds on the sign-up form",
     entryPoint: "Member invitations > Edit invitation",
     async run(/** @type {Ctx} */ ctx) {
       const first = ctx.unique("Reader");
@@ -223,8 +224,8 @@ export const journeys = [
   },
   {
     id: "members-search-empty-state",
-    title: "searching members and invitations for nothing shows the empty state, and clearing restores the rows",
-    entryPoint: "Members and Member invitations search fields",
+    title: "a workspace with no invitation shows an empty list, a member search without a match says so, and a matching search or a cleared one lists the member",
+    entryPoint: "Member invitations list, Members search field",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await ctx.tab("admin");
       await tab.signIn("admin");
@@ -242,13 +243,18 @@ export const journeys = [
         tab.shows(/No data matches these criteria/),
         tab.visible({ role: "cell", name: /Verify Admin/ }, { hidden: true }),
       ]);
+      await tab.fill({ role: "textbox", name: "Search members" }, "verify admin");
+      await ctx.verify("a matching search lists the member", [tab.visible({ role: "cell", name: /Verify Admin/ })]);
+      await tab.fill({ role: "textbox", name: "Search members" }, ctx.unique("nobody"));
+      await ctx.verify("a second search without a match hides the member again", [
+        tab.visible({ role: "cell", name: /Verify Admin/ }, { hidden: true }),
+        tab.shows(/No results/),
+      ]);
       await tab.click({ role: "button", name: "Clear search" });
       await ctx.verify("clearing the search brings the member back", [
         tab.visible({ role: "cell", name: /Verify Admin/ }),
         tab.shows(/No results/, { not: true }),
       ]);
-      await tab.fill({ role: "textbox", name: "Search members" }, "verify admin");
-      await ctx.verify("a matching search keeps the member", [tab.visible({ role: "cell", name: /Verify Admin/ })]);
     },
   },
   ...memberChangeJourneys,

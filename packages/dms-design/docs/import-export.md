@@ -22,9 +22,9 @@ An import throws a `DesignError` for a source over 16,000,000 characters or nest
 
 An import reads no gradient: a gradient a Figma or Tokens Studio file holds becomes a leftover, since a stop list needs positions a person chooses. Write the `gradient` token by hand. `exportDtcg` and `importDtcg` carry a `gradient` token as they carry any other.
 
-Names map onto the DMS variables through a table when the source follows shadcn/ui, Material 3, or iOS, at confidence 1. Other names get a guess from their words, at confidence 0.7 at most. Light, dark, and the high-contrast modes become contexts. A Figma mode that has no DMS context, such as medium contrast or another color theme, is a leftover.
+Names map onto the DMS variables through a table when the source follows shadcn/ui, Material 3, or iOS, at confidence 1. Other names get a guess from their words, at confidence 0.7 at most. Light, dark, and the high-contrast modes become contexts. A Figma mode that has no DMS context, such as medium contrast or another color theme, is a leftover. So is a value of a Tailwind theme under a media query other than `prefers-color-scheme`, or under a `@variant` other than `dark`.
 
-`applyImport(proposal, current)` returns the files of the design system that the proposal describes: `theme.json`, `tokens/design.resolver.json`, and the token files that the resolver lists. It keeps the brand, the vision, and the input roles of `current`. It throws a `DesignError` when the result does not compile over the DMS default, as the dashboard compiles it.
+`applyImport(proposal, current)` returns the files of the design system that the proposal describes: `theme.json`, `tokens/design.resolver.json`, and the token files that the resolver lists. It replaces the roles and the tokens of `current`, and keeps every other field of its `theme.json`: the brand, the vision, the color modes, the input roles, the component settings, and the extensions. It throws a `DesignError` when the result does not compile over the DMS default, as the dashboard compiles it.
 
 Each role gets its palette by one of these rules:
 

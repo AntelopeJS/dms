@@ -384,6 +384,17 @@ export function installedTileStatus(
   return MODULE_STATUS_PILLS[module.status];
 }
 
+/** The running modules the store has a newer release of. */
+export function updatableModuleIds(
+  entries: readonly StoreListingEntry[],
+): Set<string> {
+  return new Set(
+    entries
+      .filter((entry) => entry.state === "active" && entry.updateAvailable)
+      .map((entry) => entry.id),
+  );
+}
+
 export function installedUnregistered<T extends StoreInstallation>(
   store: readonly T[],
   registered: readonly Pick<ModuleCatalogEntry, "id">[],

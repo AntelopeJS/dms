@@ -58,6 +58,7 @@ function fixture(t) {
     const webUrl = `http://127.0.0.1:${port}`;
     /** @type {Parameters<typeof layOutFrontendBuild>[0]} */
     const state = {
+      dir: runDir,
       environment: "docs",
       extraEnv: {},
       webUrl,
@@ -142,6 +143,26 @@ await test("a run restores the build of the sources it set up into its own works
     "edited",
     "a key that missed the edit serves the old page",
   );
+});
+
+await test("runs that start together build one dashboard, each serving it with its own registry; a build that fails fails them all, and the next run builds again (catches a run that builds beside the one it could wait for, or a failure that outlives its runs)", async (t) => {
+  const { checkout, up } = fixture(t);
+  const together = await Promise.all([up(), up(), up()]);
+  assert.equal(together.flatMap((run) => run.builds).length, 1);
+  for (const run of together) {
+    assert.equal(run.served, "clean");
+    assert.ok(run.registry?.includes(run.state.webUrl));
+  }
+  write(join(checkout, PAGE), "edited");
+  const broken = () => {
+    throw new Error("vite failed");
+  };
+  const failed = await Promise.allSettled([up({ build: broken }), up()]);
+  assert.deepEqual(
+    failed.map((run) => run.status),
+    ["rejected", "rejected"],
+  );
+  assert.equal((await up()).served, "edited");
 });
 
 await test("a second run under an install pnpm 12 recorded reuses the first run's build", async (t) => {

@@ -7,6 +7,8 @@ import {
   mountCalendar,
   one,
   renderOpenedBody,
+  submitForm,
+  typeInto,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
 
@@ -81,6 +83,25 @@ describe("the details of an event", () => {
       );
     },
   );
+
+  it("leave the calendar on its week once an all-day event of its first day is saved west of UTC (fails when the day is read as midnight UTC, the day before there)", async () => {
+    const seen = new CalendarRoute({
+      events: [
+        { id: "off", title: "Offsite", start: "2026-10-26", end: "2026-10-26" },
+      ],
+    });
+    const { el } = await mountCalendar(seen, {
+      views: ["week"],
+      time: { zone: "America/New_York" },
+      editing: { details: { container: "popover" } },
+    });
+    await clickAt(one(el, "[data-calendar-occurrence=off]"), { x: 0, y: 0 });
+    await clickAt(one(el, "[data-calendar-details-edit]"), { x: 0, y: 0 });
+    await typeInto(one(el, "[data-form-field=title] input"), "Team offsite");
+    await submitForm(el);
+    expect(seen.posts).toHaveLength(1);
+    expect(seen.lastRead.query).toMatchObject({ from: "2026-10-26" });
+  });
 
   it("open a new event's form in a drawer of the same kind as the read view; fails on a create that opens a modal while events open in a drawer", async () => {
     const { el, overlay } = await mountCalendar(route(), { views: ["week"] });

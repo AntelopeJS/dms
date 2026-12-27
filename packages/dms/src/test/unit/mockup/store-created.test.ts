@@ -148,4 +148,14 @@ describe("[unit] mockup store: created mockups", function () {
       await until(() => created.length === 1 && second.length === 1),
     ).to.equal(true);
   });
+
+  it("sends a new mockup while a plain file sits in the mockups directory (fails when that file ends every read of the directory)", async () => {
+    await writeFile(join(root, "notes"), "todo");
+    await listen();
+
+    await writeMockup(root, "orders", "Orders desk");
+
+    expect(await until(() => created.length > 0)).to.equal(true);
+    expect(created).to.deep.equal([{ name: "orders", title: "Orders desk" }]);
+  });
 });

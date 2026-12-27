@@ -23,6 +23,7 @@ import {
   numberStepperState,
 } from "../../../build/composables/form/numberRange";
 import {
+  FRACTION_DIGITS_KEPT_AS_TYPED,
   numberAdjustment,
   parseTypedNumber,
 } from "../../../build/utils/numberAdjustment";
@@ -88,7 +89,6 @@ defineSlots<InputNumberSlots>();
 const forwarded = useForwardPropsEmits(props, emits);
 const bounds = computed(() => ({ min: props.min, max: props.max }));
 
-const FRACTION_DIGITS_KEPT_AS_TYPED = 20;
 const DEFAULT_MINOR_STEP = 1;
 
 const isMinor = computed(() => props.unit === "minor");
@@ -142,7 +142,13 @@ const inputProps = computed(() => {
   } = forwarded.value;
   const rest = isMinor.value
     ? { ...forwardedProps, ...minorUnitProps.value }
-    : forwardedProps;
+    : {
+        ...forwardedProps,
+        formatOptions: {
+          maximumFractionDigits: FRACTION_DIGITS_KEPT_AS_TYPED,
+          ...props.formatOptions,
+        },
+      };
   if (props.clamp) return rest;
   const { min: _min, max: _max, ...unbounded } = rest;
   return {
@@ -217,6 +223,7 @@ function redraw(input: HTMLInputElement): void {
 
 /** Once the field applied the typed text: on leaving it, or on Enter. */
 async function settle(event: Event): Promise<void> {
+  report(valueError.value);
   if (typedText === null) return;
   const text = typedText;
   typedText = null;

@@ -207,7 +207,7 @@ async function listMembers(
   const total = await matchingMembers(tenantId, input).count().run();
   const rows = await matchingMembers(tenantId, input)
     .orderBy("joinedAt", "asc")
-    .slice(offset, offset + limit)
+    .slice(offset, limit)
     .run();
   const page = rows.flatMap((row) => TenantMemberModel.fromDatabase(row) ?? []);
   const users = page.length

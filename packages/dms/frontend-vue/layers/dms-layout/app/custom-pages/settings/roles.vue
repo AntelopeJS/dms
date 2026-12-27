@@ -54,7 +54,7 @@ usePageHeaderActions(() =>
   }),
 );
 
-const { data, refresh } = await useDmsAsyncData<RolesPageData | null>(
+const { data, error, refresh } = await useDmsAsyncData<RolesPageData | null>(
   "settings-roles-editor",
   async () => {
     const [overview, tree] = await Promise.all([
@@ -99,6 +99,21 @@ const isReadonly = computed(() =>
 );
 
 editor.selectDefault();
+
+async function retry(): Promise<void> {
+  await refresh();
+  editor.selectDefault();
+}
+
+const retryActions = computed(() => [
+  {
+    label: t("dms.table.load_error_retry"),
+    icon: "i-ph-arrows-clockwise",
+    color: "neutral" as const,
+    variant: "outline" as const,
+    onClick: () => void retry(),
+  },
+]);
 
 const preview = usePermissionPreview();
 const homepage = useHomepage();
@@ -290,5 +305,11 @@ async function requestDelete(): Promise<void> {
         @preview="openPreview"
       />
     </div>
+    <DmsEmptyState
+      v-else-if="error"
+      variant="error"
+      :title="t('dms.table.load_error_title')"
+      :actions="retryActions"
+    />
   </div>
 </template>

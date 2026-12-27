@@ -13,10 +13,11 @@ const PENDING_MOUNT_TIME = "…";
 
 const { close } = useSidePanelDemo();
 const route = useDmsRoute();
+const { formatTime } = useRegionalFormat();
 const draft = ref("");
 const mountedAt = ref(PENDING_MOUNT_TIME);
 onMounted(() => {
-  mountedAt.value = new Date().toLocaleTimeString();
+  mountedAt.value = formatTime(new Date()) ?? PENDING_MOUNT_TIME;
 });
 </script>
 

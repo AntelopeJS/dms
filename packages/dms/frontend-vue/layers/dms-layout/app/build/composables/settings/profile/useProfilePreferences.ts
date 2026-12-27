@@ -106,7 +106,7 @@ export function useProfilePreferences() {
   const notificationPreferences = useNotificationPreferences(
     () => rows.value.notifications.visible,
   );
-  const { subjects } = useNotificationCatalog(
+  const { subjects, hasEmailChannel, isLoaded } = useNotificationCatalog(
     () => rows.value.notifications.visible,
   );
   const { unreadCount, unreadTone, areCountsLoaded } = useNotifications();
@@ -118,7 +118,8 @@ export function useProfilePreferences() {
     const tally = notificationPreferences.loadFailed.value
       ? undefined
       : tallySubjects(subjects.value, notificationPreferences.isEnabled);
-    return buildNotificationsSummary(t, unreadCount.value, tally);
+    const isEmailSoon = isLoaded.value && !hasEmailChannel.value;
+    return buildNotificationsSummary(t, unreadCount.value, tally, isEmailSoon);
   });
   const hasUnread = computed(
     () => !isNotificationsLoading.value && unreadCount.value > 0,

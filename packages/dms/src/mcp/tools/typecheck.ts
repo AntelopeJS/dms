@@ -8,7 +8,15 @@ import { runPackageManager } from "../../utils/package-manager/index";
 import { defineTool, textResult } from "../tool";
 
 const TSC_COMMAND = "pnpm";
-const TSC_ARGS = ["exec", "tsc", "--noEmit", "-p", "tsconfig.json"];
+const TSC_ARGS = [
+  "exec",
+  "tsc",
+  "--noEmit",
+  "--pretty",
+  "false",
+  "-p",
+  "tsconfig.json",
+];
 const TSCONFIG_FILE_NAME = "tsconfig.json";
 const TIMEOUT_MS = 60_000;
 const MAX_BUFFER_BYTES = 8 * 1024 * 1024;

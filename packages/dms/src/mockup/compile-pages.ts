@@ -86,9 +86,10 @@ export interface SpecScope extends Pick<
   generated: MockupPageState[];
 }
 
-/** The scope of `page`'s nodes: its fixtures, its ancestors' and its links. */
+/** The scope of `page`'s nodes, drawn on page `hostId`: its fixtures, its ancestors' and its links. */
 function scopeOf(
   page: MockupSpecPage,
+  hostId: string,
   spec: SpecScope,
   { issues, warnings }: Pick<PageScope, "issues" | "warnings">,
 ): PageScope {
@@ -105,6 +106,7 @@ function scopeOf(
     warnings,
     name: spec.name,
     pageId: page.id,
+    hostId,
     fixtures: spec.fixtures.get(page.id) ?? {},
     pages: spec.graph,
     links: new Set(),
@@ -170,7 +172,7 @@ function compileBody(
   spec: SpecScope,
   pathOf: RootPaths,
 ): PageBody {
-  const scope = scopeOf(page, spec, spec);
+  const scope = scopeOf(page, host.id, spec, spec);
   const isCustom = page.custom === true;
   const tree = isCustom
     ? compileCustomPage(page, page.pointer, scope)
@@ -334,10 +336,11 @@ function unregisteredTargetWarning(
   };
 }
 
-/** What drawing an extended page counts: the frame's next root, and the body of each spec page drawn. */
+/** What drawing an extended page counts: the frame's next root, the body of each spec page drawn, and the lead's. */
 interface Drawing {
   roots: number;
   bodies: PageBody[];
+  lead?: PageBody;
 }
 
 /** The nodes of a part of an extended page. */
@@ -350,7 +353,7 @@ interface Drawn {
  * real blocks, read from the registry, with the blocks of each extending page
  * inserted where {@link planExtensions} puts them, each compiled on its own
  * fixtures and spec pointers. The first of the extending pages in the spec
- * leads: its id and header buttons are the page's, its category lists it in
+ * leads: its id, route and header buttons are the page's, its category lists it in
  * the app's menu, and its title, icon and description are the target's.
  */
 function compileExtension(
@@ -395,6 +398,7 @@ function compileExtension(
         : (index) => `${parent}.${nestedRootId(page, index)}`,
     );
     drawing.bodies.push(body);
+    if (page === lead) drawing.lead = body;
     const placed = (nodes: MockupNode[]): MockupNode[] =>
       parent === undefined
         ? nodes
@@ -435,6 +439,7 @@ function compileExtension(
   };
   const { tree } = drawSlots(plan.slots, undefined);
   const merged: PageBody = {
+    ...drawing.lead,
     tree,
     links: new Set(drawing.bodies.flatMap((body) => [...body.links])),
     paths: Object.fromEntries(

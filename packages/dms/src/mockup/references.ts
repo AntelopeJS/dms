@@ -42,6 +42,9 @@ export const MAX_CREATE_BODY_BYTES =
 /** The longest file name a reference is saved under, extension included. */
 const MAX_FILE_NAME_LENGTH = 100;
 
+/** The most UTF-8 bytes a file name takes on the common file systems. */
+const MAX_FILE_NAME_BYTES = 255;
+
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 const BASE64_GROUP = 4;
 const SEPARATORS = /[\\/]/u;
@@ -80,6 +83,22 @@ function isControl(character: string): boolean {
   return code <= LAST_CONTROL_CODE || code === DELETE_CODE;
 }
 
+/** `stem` cut on a whole character so that `stem` and the ASCII `end` make a file name within both caps. */
+function cappedName(stem: string, end: string): string {
+  let kept = "";
+  for (const character of stem) {
+    const name = `${kept}${character}${end}`;
+    if (
+      name.length > MAX_FILE_NAME_LENGTH ||
+      Buffer.byteLength(name) > MAX_FILE_NAME_BYTES
+    ) {
+      break;
+    }
+    kept += character;
+  }
+  return `${kept}${end}`;
+}
+
 /**
  * The safe file name of `raw`: its last path segment, with control
  * characters, leading dots and characters Windows refuses taken out, trimmed,
@@ -100,11 +119,7 @@ export function safeReferenceName(raw: string): string | undefined {
     .slice(0, cleaned.length - extension.length)
     .trim()
     .replace(/\.+$/u, "");
-  const kept = (stem || EMPTY_NAME_STEM).slice(
-    0,
-    MAX_FILE_NAME_LENGTH - extension.length,
-  );
-  return `${kept}${extension}`;
+  return cappedName(stem || EMPTY_NAME_STEM, extension);
 }
 
 /** `name`, or `<stem>-2<ext>`, `<stem>-3<ext>`… the first one `taken` does not hold, compared without case. */
@@ -113,8 +128,7 @@ function uniqueName(name: string, taken: Set<string>): string {
   const stem = basename(name, extension);
   let candidate = name;
   for (let attempt = 2; taken.has(candidate.toLowerCase()); attempt++) {
-    const suffix = `-${attempt}`;
-    candidate = `${stem.slice(0, MAX_FILE_NAME_LENGTH - extension.length - suffix.length)}${suffix}${extension}`;
+    candidate = cappedName(stem, `-${attempt}${extension}`);
   }
   taken.add(candidate.toLowerCase());
   return candidate;

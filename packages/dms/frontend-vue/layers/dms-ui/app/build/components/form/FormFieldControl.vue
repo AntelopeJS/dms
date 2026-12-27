@@ -2,7 +2,8 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { pageLink } from "../../composables/page/pageUrlValues";
 import { resolveDataComponent } from "../../utils/dataComponent";
-import { isObject, isString } from "#dms-core/app/utils/type-check";
+import { isObject } from "#dms-core/app/utils/type-check";
+import { isPlainObject } from "../../composables/unsaved-changes/formValue";
 import type {
   FormField,
   FormFieldReadonly,
@@ -11,7 +12,10 @@ import {
   fieldErrorPattern,
   injectFormEntryContext,
 } from "../../composables/form/formEntryContext";
-import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
+import {
+  formErrorsInjectionKey,
+  formLoadingInjectionKey,
+} from "@nuxt/ui/composables/useFormField";
 import DmsFormErrorText from "./FormErrorText.vue";
 import DmsFormFieldNotes from "./FormFieldNotes.vue";
 import { readonlyFieldValue } from "../../composables/form/readonlyValue";
@@ -28,6 +32,8 @@ const { processI18n } = useTranslation();
 
 const isDisabled = computed(() => context.isFieldDisabled(props.field));
 
+const isSubmitting = inject(formLoadingInjectionKey, null);
+
 const READS_AS_CONTROL = new Set(["array", "key_value"]);
 const TITLED_CONTROLS = new Set(["dms-boolean-card"]);
 const hasRows = (value: (typeof state)["value"][string]): boolean =>
@@ -42,18 +48,16 @@ const showsDisplay = computed(
       hasRows(ownValue(state.value, props.field.id))
     ),
 );
-function isLocaleTexts(value: unknown): value is Record<string, string> {
-  return (
-    isObject(value) &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.values(value).every(isString)
-  );
-}
-const localeTexts = computed(() => {
+const localeValues = computed(() => {
   const value = ownValue(state.value, props.field.id);
-  return isLocaleTexts(value) ? value : undefined;
+  return isPlainObject(value) ? value : undefined;
 });
+/** A list keeps its rows in place during a save, where disabled it reads as a table. */
+const isLocked = computed(
+  () =>
+    isDisabled.value ||
+    (!!isSubmitting?.value && !READS_AS_CONTROL.has(props.field.type ?? "")),
+);
 const component = computed(() =>
   resolveDataComponent(props.field.component, resolveDmsComponent),
 );
@@ -107,8 +111,9 @@ const offered = computed(() =>
   <div class="grid min-w-0 grid-cols-1 gap-1.5">
     <DmsLocalizedField
       v-if="field.localized"
-      :model-value="localeTexts"
+      :model-value="localeValues"
       :field
+      :disabled="isDisabled"
       :initial-values="initialValues"
       :loading
       :component-id="context.componentId"
@@ -154,7 +159,7 @@ const offered = computed(() =>
         v-else-if="isReady"
         :id="field.id"
         v-model="state[field.id]"
-        :disabled="isDisabled"
+        :disabled="isLocked"
         class="w-full"
         v-bind="{ ...offered, ...field.component.options }"
       />

@@ -1,5 +1,6 @@
 import { createBindings } from "./bindings.mjs";
 import { undoCaseOf, whyUndoes } from "./undo-classes.mjs";
+import { writtenText } from "./written-text.mjs";
 
 /**
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
@@ -51,14 +52,17 @@ function settingsOf(attributes, name) {
  * @param {readonly (TemplateAttribute | TemplateDirective)[]} attributes
  * @param {UndoCase} undoCase
  * @param {Bindings} bindings
- * @returns {string[] | undefined} Every value the prop of `undoCase` can take, or undefined when one cannot be read.
+ * @returns {string[] | undefined} Every value the prop of `undoCase` can take, with those of its `active-` form, which replaces it on an active component, or undefined when one cannot be read.
  */
 function propValues(attributes, undoCase, bindings) {
-  const settings = settingsOf(attributes, undoCase.prop);
-  if (settings.length === 0) return [undoCase.default];
+  const own = settingsOf(attributes, undoCase.prop);
   /** @type {string[]} */
-  const values = [];
-  for (const setting of settings) {
+  const values = own.length === 0 ? [undoCase.default] : [];
+  for (const setting of [
+    ...own,
+    ...settingsOf(attributes, `active-${undoCase.prop}`),
+    ...settingsOf(attributes, `active${undoCase.prop}`),
+  ]) {
     if (setting.directive) {
       const { leaves, complete } = bindings.resolve(setting.value);
       if (!complete) return undefined;
@@ -71,59 +75,46 @@ function propValues(attributes, undoCase, bindings) {
 
 /**
  * @param {import("eslint").SourceCode} sourceCode
- * @param {Spanned} node
- * @param {string} text
- * @returns {number | undefined} The offset in the file of `text`, when `node` writes it as is.
- */
-function offsetOf(sourceCode, node, text) {
-  const [from, to] = node.range ?? [0, 0];
-  const offset = sourceCode.text.slice(from, to).indexOf(text);
-  return offset < 0 ? undefined : from + offset;
-}
-
-/**
- * @param {import("eslint").SourceCode} sourceCode
  * @param {readonly (TemplateAttribute | TemplateDirective)[]} attributes
  * @param {Bindings} bindings
- * @returns {Token[]} The class tokens of the static `class` and every `:class`.
+ * @returns {{ tokens: Token[], complete: boolean }} The class tokens of the static `class` and every `:class`, and whether every one was read.
  */
 export function classTokens(sourceCode, attributes, bindings) {
   /** @type {Token[]} */
   const tokens = [];
+  let complete = true;
   /**
-   * @param {string} text
-   * @param {number | undefined} base The offset of `text` in the file.
+   * @param {{ text: string, start: number | undefined }} written A class list, with its offset in the file.
    * @param {boolean} certain
    * @param {Spanned} anchor Where a token with no offset is reported.
    */
-  const add = (text, base, certain, anchor) => {
+  const add = ({ text, start }, certain, anchor) => {
     for (const match of text.matchAll(TOKEN))
       tokens.push({
         text: match[0],
         certain,
-        start: base === undefined ? undefined : base + match.index,
+        start: start === undefined ? undefined : start + match.index,
         anchor,
       });
   };
   for (const attribute of settingsOf(attributes, "class")) {
     if (!attribute.directive) {
       const { value } = attribute;
-      if (value)
-        add(value.value, offsetOf(sourceCode, value, value.value), true, value);
+      if (value) add(writtenText(sourceCode, value, value.value), true, value);
       continue;
     }
-    for (const { value, node, certain, bound } of bindings.resolve(
-      attribute.value,
-      true,
-    ).leaves)
+    const resolved = bindings.resolve(attribute.value, true);
+    complete &&= resolved.complete;
+    for (const { value, node, certain, bound } of resolved.leaves)
       add(
-        value,
-        bound ? undefined : offsetOf(sourceCode, node, value),
+        bound
+          ? { text: value, start: undefined }
+          : writtenText(sourceCode, node, value),
         certain,
         attribute.value ?? attribute,
       );
   }
-  return tokens;
+  return { tokens, complete };
 }
 
 /**
@@ -151,12 +142,12 @@ export function undoListener(context, services) {
         const props = new Set(
           attributes.map(attributeName).filter((name) => name !== undefined),
         );
-        const tokens = classTokens(sourceCode, attributes, bindings);
+        const list = classTokens(sourceCode, attributes, bindings);
         /** @type {Set<string>} */
         const reported = new Set();
-        for (const token of tokens)
+        for (const token of list.tokens)
           for (const undoClass of undoCase.undoes) {
-            const why = whyUndoes(undoClass, token.text, tokens, props);
+            const why = whyUndoes(undoClass, token.text, list, props);
             if (why === undefined) continue;
             const loc =
               token.start === undefined

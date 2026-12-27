@@ -258,6 +258,13 @@ typescript.run("a class position of a script", border, {
       'export const FRAME_CLASS = "§";',
       "frame.ts",
     ),
+    ...["", " as const", " satisfies Record<string, unknown>"].map((cast) =>
+      reads(
+        `a map in a constant named *_CLASSES, written {…}${cast}; a reader that takes a cast object for a class list misses the nested classes`,
+        `export const CARD_CLASSES = { base: "§", sizes: { sm: "§" } }${cast};`,
+        "card.ts",
+      ),
+    ),
     reads(
       "a constant that a joiner reads; a reader that read the joiner's literals alone misses it",
       'const FRAME = "§";\nexport const merged = cn(FRAME);',
@@ -290,6 +297,82 @@ typescript.run("a class position of a script", border, {
       "a classList call",
       'export function paint(el: HTMLElement) { el.classList.add("§"); el.classList.toggle("§", true); }',
       "paint.ts",
+    ),
+  ],
+});
+
+typescript.run("a cycle of constants and functions ends", border, {
+  valid: [
+    ignores(
+      "a function that reads its own cache; a reader that follows a member of the function into the function overflows the stack",
+      "export function iconClass(k) { return iconClass.cache[k]; }\niconClass.cache = {};",
+    ),
+  ],
+  invalid: [
+    reads(
+      "the class beside the cycle is read; a reader that gives up on a function with a cycle misses it",
+      'export function iconClass(k) { return iconClass.cache[k] ?? "§"; }\niconClass.cache = {};',
+      "view.ts",
+    ),
+  ],
+});
+
+typescript.run("a member of a wrapped value is read", border, {
+  valid: [
+    ignores(
+      "another member of the same value; a reader that drops the path reads every string of the object",
+      'const look = computed(() => ({ root: "p-2", label: "border" }));\nexport const a = cn(look.value.root);',
+    ),
+  ],
+  invalid: [
+    [
+      "the value of a computed",
+      'const frame = computed(() => (on ? "§" : ""));\nexport const a = cn(frame.value);',
+    ],
+    [
+      "a member of an unref",
+      'const LOOK = { root: "§", label: "border" };\nexport const a = cn(unref(LOOK).root);',
+    ],
+    [
+      "a member of what a function returns",
+      'function look() { return { root: "§", label: "border" }; }\nexport const a = cn(look().root);',
+    ],
+  ].map(([name, code]) =>
+    reads(
+      `${name}; a reader that stops at a call with a member to pick misses it`,
+      code.replace('"border"', '"p-2"'),
+      "view.ts",
+    ),
+  ),
+});
+
+vue.run("a member of a wrapped value is read in a template", border, {
+  valid: [],
+  invalid: [
+    [
+      '<p :class="look.root" />',
+      'const look = computed(() => ({ root: "§", label: "p-2" }));',
+    ],
+    [
+      '<p v-for="row in rows" :class="row.tone" />',
+      'const rows = ref([{ tone: "§", name: "p-2" }]);',
+    ],
+  ].map(([html, script]) =>
+    reads(
+      `${html}; a reader that stops at a call with a member to pick misses it`,
+      `<script setup>\n${script}\n</script>\n<template>${html}</template>`,
+      "Card.vue",
+    ),
+  ),
+});
+
+typescript.run("a variant named style holds classes", border, {
+  valid: [],
+  invalid: [
+    reads(
+      "a variant named style; a rule that reads every style key as CSS misses its classes",
+      'export const card = tv({ variants: { style: { solid: "§ p-2", ghost: "§" } } });',
+      "card.ts",
     ),
   ],
 });

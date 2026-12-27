@@ -8,6 +8,8 @@ import DmsRowHeader from "../../components/containers/row/RowHeader.vue";
 import DmsRowNotFound from "../../components/containers/row/RowNotFound.vue";
 import { drawerRowHeaderProps } from "../../components/containers/row/drawerRowHeader";
 import { dmsOwnDrawer } from "../containers/context";
+import { detach } from "../detach";
+import { confirmLeave, hasUnsavedChanges } from "../unsaved-changes/registry";
 import { listenRowSteps, trackRowNavigation } from "./rowNavigation";
 import {
   targetComponentOf,
@@ -83,8 +85,17 @@ export function handleComponentTarget(
   let navigation: RowNavigation | undefined;
   let stopNavigation: (() => void) | undefined;
   let closed = false;
+  let shownId = rowIdOf(run.rowData);
   const showRowOpen = (row: Data) => {
-    if (!closed) showRow(row);
+    if (closed) return;
+    const leaving = { containerId: run.containerId };
+    if (rowIdOf(row) === shownId || !hasUnsavedChanges(leaving))
+      return showRow(row);
+    detach(
+      confirmLeave(leaving).then((shouldLeave) => {
+        if (shouldLeave && !closed) showRow(row);
+      }),
+    );
   };
   const showRowById = rowShower(showRowOpen);
   const trackNavigation = (row?: Data) => {
@@ -132,11 +143,12 @@ export function handleComponentTarget(
       : undefined;
   const recordRow = rowRecorder(run.deepLink);
   function showRow(row: Data) {
+    shownId = rowIdOf(row);
     const componentOptions = optionsFor(row);
     instance?.patch({
       title: titleFor(row),
       componentOptions,
-      componentKey: rowIdOf(row),
+      componentKey: shownId,
       ...(withRowHeader && { headerComponentOptions: headerFor(row) }),
     });
     recordRow(row);

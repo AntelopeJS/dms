@@ -1105,14 +1105,7 @@
       },
       "action_failed": "{module} could not be changed",
       "errors": {
-        "store_busy": "Another module is being changed. Try again once it is done.",
-        "store_module_unknown": "This module is not in the catalog.",
-        "store_disabled": "The store is read-only on this platform.",
-        "store_invalid_state": "The module changed in the meantime. The list is up to date again.",
-        "store_working_copy": "This module runs from a local copy that antelope.config.ts declares: change it there.",
-        "unauthorized": "Only platform owners manage modules.",
-        "store_module_required": "Other running modules need this one. Remove them first.",
-        "store_module_used_by_project": "The project’s code uses this module: remove that use before uninstalling it."
+        "unauthorized": "Only platform owners manage modules."
       },
       "frontend": {
         "dev": {
@@ -1344,7 +1337,14 @@
   "error": {
     "page": {
       "eyebrow": "Error {code}"
-    }
+    },
+    "store_busy": "Another module is being changed. Try again once it is done.",
+    "store_module_unknown": "This module is not in the catalog.",
+    "store_disabled": "The store is read-only on this platform.",
+    "store_invalid_state": "The module changed in the meantime. The list is up to date again.",
+    "store_working_copy": "This module runs from a local copy that antelope.config.ts declares: change it there.",
+    "store_module_required": "Other running modules need this one. Remove them first.",
+    "store_module_used_by_project": "The project’s code uses this module: remove that use before uninstalling it."
   },
   "widgets_dock": {
     "show": "Show the widgets",

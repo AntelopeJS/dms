@@ -1,12 +1,9 @@
-import postcss, {
-  AtRule,
-  type Container,
-  Declaration,
-  type Root,
-  Rule,
-} from "postcss";
+import postcss, { type Root } from "postcss";
 import { parseCssColor } from "../css-color";
+import { variableName } from "../css-values";
 import { DesignError } from "../design-error";
+import { dmsDefaultDesign } from "../dms-default";
+import { TOKEN_NAME } from "../token-documents";
 import type { TokenType, TypedValue } from "../token-values";
 import { evaluate } from "./arithmetic";
 import { Collector, type Placement } from "./collect";
@@ -20,12 +17,13 @@ import {
 } from "./css-text";
 import type { Reading } from "./json-values";
 import {
-  type ImportContext,
   type ImportProposal,
-  MAX_DEPTH,
+  type ImportRow,
   refuseLongSource,
+  targetPath,
   type Vocabulary,
 } from "./proposal";
+import { type Declared, declarations } from "./tailwind-rules";
 import { paletteStep, Placer, recognize } from "./targets";
 
 const NAMESPACES = [
@@ -103,7 +101,7 @@ function readByNamespace(
       };
     case "font": {
       const families = parseFamilies(text);
-      return families === undefined
+      return families === undefined || /\bvar\(/u.test(text)
         ? undefined
         : { value: { type: "fontFamily", value: families } };
     }
@@ -172,92 +170,6 @@ function readValue(name: string, raw: string): Reading {
   };
 }
 
-function contextOf(rule: Rule): "light" | "dark" | undefined {
-  const selectors = rule.selectors.map((selector) => selector.trim());
-  const parent = rule.parent;
-  const inDarkMedia =
-    parent instanceof AtRule &&
-    parent.name === "media" &&
-    /prefers-color-scheme:\s*dark/u.test(parent.params);
-  if (
-    selectors.every((selector) => [":root", ":host", "html"].includes(selector))
-  )
-    return inDarkMedia ? "dark" : "light";
-  if (
-    selectors.every((selector) =>
-      /^(?::root|html)?\.dark$|^\[data-theme=["']?dark["']?\]$/u.test(selector),
-    )
-  )
-    return "dark";
-  return undefined;
-}
-
-interface Declared {
-  readonly declaration: Declaration;
-  readonly context: ImportContext;
-  readonly theme: "inline" | "theme" | undefined;
-}
-
-function keyframes(collector: Collector, rule: AtRule): void {
-  collector.skip(
-    `@keyframes ${rule.params}`,
-    undefined,
-    "not-a-token",
-    "animation keyframes: not a design token",
-  );
-}
-
-function visit(
-  container: Container,
-  collector: Collector,
-  found: Declared[],
-  depth = 0,
-): void {
-  if (depth > MAX_DEPTH)
-    throw new DesignError([
-      {
-        message: `nests more than ${MAX_DEPTH} rules deep, the most an import reads`,
-      },
-    ]);
-  container.each((node) => {
-    if (node instanceof AtRule) {
-      if (node.name === "keyframes") keyframes(collector, node);
-      else if (node.name === "theme") {
-        const theme = /\binline\b/u.test(node.params) ? "inline" : "theme";
-        node.each((child) => {
-          if (child instanceof Declaration && child.prop.startsWith("--"))
-            found.push({ declaration: child, context: "base", theme });
-          if (child instanceof AtRule && child.name === "keyframes")
-            keyframes(collector, child);
-        });
-      } else visit(node, collector, found, depth + 1);
-      return;
-    }
-    if (!(node instanceof Rule)) return;
-    const context = contextOf(node);
-    if (context === undefined) return;
-    node.each((child) => {
-      if (child instanceof Declaration && child.prop.startsWith("--"))
-        found.push({ declaration: child, context, theme: undefined });
-    });
-  });
-}
-
-function declarations(root: Root, collector: Collector): Declared[] {
-  const found: Declared[] = [];
-  visit(root, collector, found);
-  const darkNames = new Set(
-    found
-      .filter((each) => each.context === "dark")
-      .map((each) => each.declaration.prop),
-  );
-  return found.map((each) =>
-    each.context === "light" && !darkNames.has(each.declaration.prop)
-      ? { ...each, context: "base" }
-      : each,
-  );
-}
-
 function halved(value: TypedValue): TypedValue {
   return value.type === "dimension"
     ? {
@@ -314,7 +226,7 @@ function bareNamespace(
 }
 
 class TailwindReader {
-  readonly #aliases: Declared[] = [];
+  readonly #aliases = new Map<string, Declared>();
 
   constructor(
     readonly collector: Collector,
@@ -325,6 +237,7 @@ class TailwindReader {
   read(each: Declared): void {
     const { prop, value } = each.declaration;
     const source = sourceName(each);
+    const key = `${each.context} ${prop}`;
     const bare = bareNamespace(each, this.withMembers);
     if (bare !== undefined) {
       this.collector.skip(
@@ -352,7 +265,7 @@ class TailwindReader {
           "binding",
           `binds a Tailwind utility to ${value.trim()}: the DMS binds its own utilities`,
         );
-      else this.#aliases.push(each);
+      else this.#aliases.set(key, each);
       return;
     }
     const read = readValue(prop, value);
@@ -360,6 +273,7 @@ class TailwindReader {
       this.collector.skip(source, undefined, read.kind, read.reason);
       return;
     }
+    this.#aliases.delete(key);
     const radius = this.vocabulary === "shadcn" && prop === SHADCN_RADIUS;
     this.collector.literal(
       prop,
@@ -373,7 +287,7 @@ class TailwindReader {
   }
 
   linkAliases(): void {
-    for (const each of this.#aliases) {
+    for (const each of this.#aliases.values()) {
       const { prop, value } = each.declaration;
       const target = ALIAS.exec(value.trim())?.[1] ?? "";
       if (this.collector.has(target))
@@ -389,20 +303,73 @@ class TailwindReader {
   }
 }
 
-function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
-  const known = placer.known(id, id);
-  if (known !== undefined) return known;
+function defaultPaths(): string[] {
+  return dmsDefaultDesign().sources.flatMap((source) =>
+    source.layers.flatMap((layer) => layer.tokens.map(({ path }) => path)),
+  );
+}
+
+function groupsOf(paths: readonly string[]): Set<string> {
+  return new Set(
+    paths.flatMap((path) => {
+      const names = path.split(".");
+      return names.slice(1).map((_, end) => names.slice(0, end + 1).join("."));
+    }),
+  );
+}
+
+function withoutGroups(
+  rows: readonly ImportRow[],
+  defaults: readonly string[],
+): ImportRow[] {
+  const placed = rows.flatMap(({ target }) =>
+    target === undefined ? [] : [targetPath(target)],
+  );
+  const groups = groupsOf([...defaults, ...placed]);
+  return rows.map((row) => {
+    const path = row.target === undefined ? "" : targetPath(row.target);
+    return groups.has(path)
+      ? {
+          ...row,
+          target: undefined,
+          confidence: 0,
+          notes: [
+            ...row.notes,
+            `${path} is a group of other tokens, so it cannot be a token`,
+          ],
+        }
+      : row;
+  });
+}
+
+function placeTailwind(
+  placer: Placer,
+  known: ReadonlyMap<string, string>,
+  id: string,
+  type: TokenType,
+): Placement {
+  const meant = placer.known(id, id);
+  if (meant !== undefined) return meant;
   const tone =
     id.startsWith("--color-") && type === "color"
       ? STEP.exec(id.slice("--color-".length))
       : null;
   const step =
-    tone === null
+    tone === null || known.has(`--color-${tone[1] ?? ""}`)
       ? undefined
       : paletteStep(["color", tone[1] ?? "", tone[2] ?? ""]);
   if (step !== undefined) return placer.palette(step);
+  if (!TOKEN_NAME.test(id))
+    return {
+      target: undefined,
+      confidence: 0,
+      note: "no token takes this name: it holds more than letters, digits, - and _",
+    };
   if (namespaceOf(id) !== undefined)
-    return { target: { kind: "token", path: themePath(id) }, confidence: 1 };
+    return {
+      target: { kind: "token", path: known.get(id) ?? themePath(id) },
+      confidence: 1,
+    };
   return placer.guess(id, id, type);
 }
 
@@ -432,13 +399,15 @@ export function importTailwind(css: string): ImportProposal {
   for (const each of found) reader.read(each);
   reader.linkAliases();
   const placer = new Placer(vocabulary);
+  const defaults = defaultPaths();
+  const known = new Map(defaults.map((path) => [variableName(path), path]));
   const { rows, leftovers } = collector.rows((id, type) =>
-    placeTailwind(placer, id, type),
+    placeTailwind(placer, known, id, type),
   );
   return {
     format: "tailwind",
     vocabulary,
-    rows,
+    rows: withoutGroups(rows, defaults),
     roles: placer.roles(),
     leftovers,
   };

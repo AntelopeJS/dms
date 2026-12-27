@@ -6,6 +6,7 @@ import {
   COMMAND_PALETTE_SEARCH_TEXT_KEY,
   hideSearchTextMatches,
 } from "../../../utils/commandPaletteSearchText";
+import type { MockupPageState } from "../../utils/mockup";
 import type { MockupAnnotation } from "../../utils/mockupAnnotations";
 import { withConvertedSketches } from "../../utils/mockupAtomUsage";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
@@ -40,7 +41,9 @@ export interface MockupSearchWorkbench {
   name: string;
   $authFetch: (url: string) => Promise<JsonValue>;
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
-  pages: Readonly<Ref<readonly { id: string; title: string }[]>>;
+  pages: Readonly<
+    Ref<readonly Pick<MockupPageState, "id" | "title" | "paths">[]>
+  >;
   catalog: {
     byType: Readonly<Ref<ReadonlyMap<string, MockupBlockType>>>;
   };
@@ -91,6 +94,7 @@ function navigationOf(
     openPage: database.openPage,
     pageIndex: workbench.pageIndex,
     spec: workbench.spec,
+    pages: workbench.pages,
     selection: workbench.editing.selection,
   });
   return {

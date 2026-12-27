@@ -171,12 +171,16 @@ export const journeys = [
         ctx.equal("email before the code", stringIn(pending.body, "email"), admin.email),
       ]);
       await typeCode(tab, code);
-      await ctx.verify("the sixth character confirms and the page shows the new address as the sign-in email", [tab.shows(new RegExp(address.replace(/[+.]/g, "\\$&")))]);
+      await ctx.verify("the sixth character confirms the change and closes the dialog", [
+        tab.shows(/Sign-in email changed/),
+        tab.visible({ role: "heading", name: "Confirm your new email" }, { hidden: true }),
+      ]);
       await tab.reload();
+      await ctx.verify("a reload shows the new address", [tab.shows(new RegExp(address.replace(/[+.]/g, "\\$&")))]);
       const withNew = await login(ctx, "sign in with the new address", address, admin.password);
       const withOld = await login(ctx, "sign in with the old address", admin.email, admin.password);
-      await ctx.verify("a reload, the API and the sign-in all use the new address only", [
-        tab.shows(new RegExp(address.replace(/[+.]/g, "\\$&"))),
+      await ctx.verify("the page waits for no code, and the sign-in uses the new address only", [
+        tab.shows(/Waiting for/, { not: true }),
         ctx.holds("new address signs in", withNew.status === 200 && stringIn(withNew.body, "access_token"), withNew.status),
         ctx.status(withOld, 401),
       ]);

@@ -12,7 +12,7 @@ export const BOOKING_HOSTS: CalendarCategory[] = [
   { id: "chloe", label: "Chloe Dubois", color: "oklch(0.64 0.16 330)" },
 ];
 
-/** The hours a room may be booked, as the routes check them. */
+/** The hours the calendar draws, and a proposed slot stays within. The save takes any hour. */
 export const BOOKINGS_DAY_START = "08:00";
 export const BOOKINGS_DAY_END = "18:00";
 

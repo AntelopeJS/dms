@@ -160,10 +160,24 @@ describe("DisplayRichText", () => {
     expect(host.innerHTML).toBe(html);
   });
 
-  it("shows the empty placeholder for markup with no text", () => {
-    const host = mountRichText("<p> </p>");
+  it.each([
+    "<p> </p>",
+    "<p>&nbsp;</p>",
+    '<iframe src="https://x.test"></iframe>',
+  ])("shows the empty placeholder for %s, which draws nothing", (markup) => {
+    const host = mountRichText(markup);
 
     expect(host.textContent?.trim()).toBe("dms.form.empty_value");
     expect(host.querySelector(".prose")).toBeNull();
   });
+
+  it.each(['<p><img src="https://img.example/p.png" alt="Plan"></p>', "<hr>"])(
+    "draws %s, which holds no text",
+    (markup) => {
+      const host = mountRichText(markup);
+
+      expect(host.firstElementChild?.innerHTML).toBe(markup);
+      expect(host.textContent).not.toContain("dms.form.empty_value");
+    },
+  );
 });

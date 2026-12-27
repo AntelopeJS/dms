@@ -1,6 +1,7 @@
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { effectScope, shallowRef, watch } from "vue";
 import type { RowNavigation } from "../../../types/row-navigation";
+import { openDialogs } from "../containers/closingLayers";
 import { detach } from "../detach";
 
 /**
@@ -227,12 +228,22 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
 
 /**
  * J and K step to the next and previous row while a row's container is
- * open, unless the user types in a field. Returns the listener's removal.
+ * open, unless the user types in a field or another dialog covers the
+ * container. Listen as the container opens, before it is drawn: `ownDialogs`
+ * is how many dialogs it draws itself, one for a drawer or a modal and none
+ * for a side panel. Returns the listener's removal.
  */
-export function listenRowSteps(current: () => RowNavigation | undefined) {
+export function listenRowSteps(
+  current: () => RowNavigation | undefined,
+  ownDialogs = 1,
+) {
+  const below = new Set(openDialogs(document));
+  const isCovered = () =>
+    openDialogs(document).filter((dialog) => !below.has(dialog)).length >
+    ownDialogs;
   const onKey = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (isTypingTarget(event.target)) return;
+    if (isTypingTarget(event.target) || isCovered()) return;
     const step = ROW_STEP_KEYS[event.key.toLowerCase()];
     const navigation = current();
     if (!step || !navigation) return;

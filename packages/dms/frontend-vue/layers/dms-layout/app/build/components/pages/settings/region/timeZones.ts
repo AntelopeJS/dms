@@ -34,9 +34,10 @@ const GMT_PREFIX = /^GMT/;
 const OFFSET_PATTERN = /^UTC([+-])(\d{2}):(\d{2})$/;
 const MINUTES_PER_HOUR = 60;
 
-/** Every IANA zone the runtime knows. */
+/** UTC, which some runtimes do not list, and every IANA zone this one lists. */
 export function listTimeZones(): string[] {
-  return Intl.supportedValuesOf?.("timeZone") ?? FALLBACK_TIME_ZONES;
+  const listed = Intl.supportedValuesOf?.("timeZone") ?? FALLBACK_TIME_ZONES;
+  return [...new Set([UTC_LABEL, ...listed])];
 }
 
 /** `UTC+02:00`: the offset of `timeZone` at `at`. */

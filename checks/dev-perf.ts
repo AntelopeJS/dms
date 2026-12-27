@@ -45,12 +45,20 @@ const LIMIT_MS = 180_000;
 const SETTLE_MS = 3000;
 const MS_PER_SECOND = 1000;
 
+/** Aborted by the first Ctrl+C or SIGTERM, which ends the wait in progress so the edited source and the processes are put back. A second one ends the bench at once. */
+const interrupted = new AbortController();
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.once(signal, () => interrupted.abort());
+
 const AnswerSchema = z.object({ resource_name: z.string() });
 
 interface Times {
   start: number[];
   reload: number[];
 }
+
+const pause = (ms: number) =>
+  sleep(ms, undefined, { signal: interrupted.signal });
 
 async function secondsUntil(
   what: string,
@@ -60,7 +68,7 @@ async function secondsUntil(
   while (!(await holds())) {
     if (performance.now() - start > LIMIT_MS)
       throw new Error(`${what} took more than ${LIMIT_MS} ms`);
-    await sleep(POLL_MS);
+    await pause(POLL_MS);
   }
   return (performance.now() - start) / MS_PER_SECOND;
 }
@@ -91,16 +99,16 @@ async function timeReloads(
     return (await answeredName(port)) === name;
   };
   try {
-    await sleep(SETTLE_MS);
+    await pause(SETTLE_MS);
     writeFileSync(
       file,
       source.replace(EDITED_VALUE, 'resource_name: "DMS edited"'),
     );
     const edit = await secondsUntil("the reload", answers("DMS edited"));
-    await sleep(SETTLE_MS);
+    await pause(SETTLE_MS);
     writeFileSync(file, source);
     const revert = await secondsUntil("the reload", answers("DMS"));
-    await sleep(SETTLE_MS);
+    await pause(SETTLE_MS);
     return [edit, revert];
   } finally {
     writeFileSync(file, source);

@@ -230,11 +230,16 @@ const BYTE_SYMBOLS: readonly [string, ...string[]] = [
 ];
 const BYTE_STEP = 1000;
 
+const byteFractionDigits = (unitIndex: number): number =>
+  unitIndex === 0 ? 0 : 1;
+
 /** A size in bytes in its most readable unit: "12 kB", "1.4 MB". */
 export function formatBytes(bytes: number, locale: string): string {
   let size = bytes;
   let unitIndex = 0;
-  while (Math.abs(size) >= BYTE_STEP && unitIndex < BYTE_SYMBOLS.length - 1) {
+  const shownSize = () =>
+    Math.abs(Number(size.toFixed(byteFractionDigits(unitIndex))));
+  while (shownSize() >= BYTE_STEP && unitIndex < BYTE_SYMBOLS.length - 1) {
     size /= BYTE_STEP;
     unitIndex += 1;
   }
@@ -242,7 +247,7 @@ export function formatBytes(bytes: number, locale: string): string {
     locale,
     size,
     BYTE_SYMBOLS[unitIndex] ?? BYTE_SYMBOLS[0],
-    unitIndex === 0 ? 0 : 1,
+    byteFractionDigits(unitIndex),
   );
 }
 

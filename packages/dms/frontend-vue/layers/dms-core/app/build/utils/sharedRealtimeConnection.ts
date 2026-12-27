@@ -142,7 +142,10 @@ export interface SharedRealtimeConnection {
 
 export interface Reconnector {
   isCancelled(): boolean;
-  /** Waits the backoff delay, or `minDelayMs` when that is longer. */
+  /**
+   * Waits the backoff delay, or `minDelayMs` when that is longer, in place of
+   * an attempt already waiting.
+   */
   schedule(open: () => void, minDelayMs?: number): void;
   resetDelay(): void;
   cancel(): void;
@@ -155,7 +158,8 @@ export const createReconnector = (): Reconnector => {
   return {
     isCancelled: () => isCancelled,
     schedule: (open, minDelayMs = 0) => {
-      if (isCancelled || timer) return;
+      if (isCancelled) return;
+      if (timer) clearTimeout(timer);
       timer = setTimeout(
         () => {
           timer = undefined;

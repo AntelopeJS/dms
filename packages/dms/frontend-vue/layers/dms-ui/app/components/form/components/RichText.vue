@@ -10,13 +10,17 @@ import { FIELD_SURFACE_INVALID_CLASS } from "../../../build/utils/fieldTrigger";
 interface RichTextProps {
   /** Id of the editable area, the control a field label points to. */
   id?: string;
+  /** Shows the text without letting it change. */
+  disabled?: boolean;
 }
 
 const props = defineProps<RichTextProps>();
 
 const { t } = useI18n();
 
-const { color, ariaAttrs, emitFormBlur, emitFormInput } = useFormField(props);
+const { color, labelId, ariaAttrs, emitFormBlur, emitFormInput } =
+  useFormField(props);
+const editorLabelId = labelId.value ?? (props.id && `${props.id}-label`);
 const invalid = computed(() => color.value === "error");
 
 const modelValue = defineModel<string>({ default: "<p></p>" });
@@ -38,11 +42,13 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       ...(props.id ? { id: props.id } : undefined),
+      ...(editorLabelId ? { "aria-labelledby": editorLabelId } : undefined),
       class:
         "min-h-35 px-3 py-2.5 text-md focus:outline-none prose prose-neutral dark:prose-invert max-w-none [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:mb-4 [&_h1]:mt-6 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:mb-3 [&_h2]:mt-5 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mb-2 [&_h3]:mt-4 [&_p]:leading-relaxed [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer [&_ul]:list-disc [&_ul]:ml-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ml-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-[calc(var(--border-width-thin)*4)][&_blockquote]:border-default [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted [&_blockquote]:my-4 [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:rounded-md [&_pre]:overflow-x-auto [&_pre]:my-4 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_hr]:my-4 [&_hr]:border-default",
     },
   },
   content: modelValue.value,
+  editable: !props.disabled,
   onUpdate: ({ editor }) => {
     modelValue.value = editor.getHTML();
     emitFormInput();
@@ -61,6 +67,11 @@ watch(
     }
   },
   { immediate: true },
+);
+
+watch(
+  () => props.disabled,
+  (disabled) => unref(editor)?.setEditable(!disabled, false),
 );
 
 onBeforeUnmount(() => {
@@ -259,6 +270,7 @@ const toolbarButtons = computed(() => [
             :key="`toolbar-button-${groupIndex}-${buttonIndex}`"
             :title="button.label"
             :icon="button.icon"
+            :disabled="props.disabled"
             variant="ghost"
             :class="{
               'bg-accented text-highlighted ring-accented ring ring-inset':
@@ -284,7 +296,7 @@ const toolbarButtons = computed(() => [
           :placeholder="t('dms.form.richtext.link.placeholder')"
           class="flex-1"
           autofocus
-          @keydown.enter="insertLink"
+          @keydown.enter.prevent="insertLink"
           @keydown.escape="showLinkInput = false"
         />
         <UButton

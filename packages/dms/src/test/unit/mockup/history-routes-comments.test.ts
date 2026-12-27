@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
@@ -97,5 +99,22 @@ describe("[unit] mockup history routes: comments", () => {
     const { versions } = listSchema.parse((await owner.get(HISTORY)).data);
 
     expect(versions[0]).to.deep.equal({ seq: 3, comments: 0 });
+  });
+
+  it("lists and answers the versions with no comments while annotations.json is not JSON, and leaves the file (fails when a merge conflict in it hides the whole history)", async () => {
+    const path = join(served().dir, "mockups", "desk", "annotations.json");
+    const conflicted = `<<<<<<< HEAD\n${await readFile(path, "utf8")}`;
+    await writeFile(path, conflicted);
+
+    const { versions } = listSchema.parse((await owner.get(HISTORY)).data);
+    const one = versionSchema.parse((await owner.get(`${HISTORY}/1`)).data);
+
+    expect(versions.map(({ seq, comments }) => [seq, comments])).to.deep.equal([
+      [3, 0],
+      [2, 0],
+      [1, 0],
+    ]);
+    expect(one.annotations).to.deep.equal([]);
+    expect(await readFile(path, "utf8")).to.equal(conflicted);
   });
 });

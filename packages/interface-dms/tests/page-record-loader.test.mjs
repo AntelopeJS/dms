@@ -120,6 +120,23 @@ await test("a model row the loader resolves is found, and fills the record token
   );
 });
 
+await test("an export job header button's status and download addresses take the record tokens, keep the job's, and act on the record (fails when only `url` is filled in)", () => {
+  const button = {
+    id: "export",
+    label: "Export",
+    target: {
+      type: "exportJob",
+      url: "/api/exports/start",
+      statusUrl: "/api/sites/{{record._id}}/status/{{job.id}}",
+      downloadUrl: "/api/sites/{{record._id}}/download/{{job.id}}",
+    },
+  };
+  const target = withPageRecord(button, true, { _id: "a b" })?.target;
+  assert.equal(target.statusUrl, "/api/sites/a%20b/status/{{job.id}}");
+  assert.equal(target.downloadUrl, "/api/sites/a%20b/download/{{job.id}}");
+  assert.equal(withPageRecord(button, true, undefined), undefined);
+});
+
 await test("an api header button's redirect takes the record tokens, and acts on the record", async () => {
   const button = {
     id: "invoice",

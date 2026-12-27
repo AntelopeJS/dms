@@ -148,7 +148,7 @@ export function useTableCountsData<T extends Record<string, unknown>>(
       return await rows.countBatch(
         queries.value.map(({ id, query }) => ({
           id,
-          query: { ...query, ...archiveQuery.value, ...heldQuery() },
+          query: { ...archiveQuery.value, ...query, ...heldQuery() },
         })),
         signal,
       );

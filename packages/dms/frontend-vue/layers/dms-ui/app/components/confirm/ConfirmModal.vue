@@ -246,7 +246,10 @@ const isTypedMatch = computed(
     ),
 );
 
+let isClosed = false;
+
 function close(value: boolean) {
+  isClosed = true;
   isOpen.value = false;
   emit("close", value);
 }
@@ -335,12 +338,23 @@ function checkTypedText(): boolean {
   return !typedError.value;
 }
 
+let isValidating = false;
+
 async function handleConfirm() {
-  if (props.blocked || isSettled.value || isPending.value) return;
+  if (props.blocked || isSettled.value || isPending.value || isValidating)
+    return;
 
   const areFieldsValid = checkRequiredFields();
-  const isBodyValid =
-    (props.validate ? await props.validate() : true) && areFieldsValid;
+  let isBodyValid = areFieldsValid;
+  if (props.validate) {
+    isValidating = true;
+    try {
+      isBodyValid = (await props.validate()) && areFieldsValid;
+    } finally {
+      isValidating = false;
+    }
+    if (isClosed) return;
+  }
   const isTypedValid = checkTypedText();
   if (!isTypedValid && isBodyValid) typedInput.value?.inputRef?.focus();
   if (!isBodyValid || !isTypedValid) return;
@@ -412,8 +426,8 @@ function handleCancel() {
           class="border-default divide-default divide-y-thin border-thin overflow-hidden rounded-md bg-(--dms-bg-muted)"
         >
           <li
-            v-for="entry in impact"
-            :key="entry.label"
+            v-for="(entry, index) in impact"
+            :key="index"
             class="text-md flex items-center gap-2.5 px-3 py-2"
           >
             <UIcon

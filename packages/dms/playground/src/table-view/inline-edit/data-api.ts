@@ -79,7 +79,7 @@ export class inlineProductDataAPI extends DataController(
   @Sortable()
   @Column({
     name: "Price",
-    type: new DefaultDataTypes.PriceType({ min: 0 }),
+    type: new DefaultDataTypes.PriceType({ unit: "major", min: 0 }),
     size: 130,
   })
   @Mandatory("new", "edit")

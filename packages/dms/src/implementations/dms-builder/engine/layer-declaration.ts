@@ -3,6 +3,7 @@ import path from "node:path";
 import type { FrontendLayer } from "@antelopejs/interface-dms-builder";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
+import { withLineEndsOf } from "./project-config-text";
 
 /** The `package.json` field `@antelopejs/dms-frontend` reads a module's frontend registration from. */
 const DECLARATION_FIELD = "dmsFrontend";
@@ -82,5 +83,9 @@ export function manifestWithDeclaration(
     return undefined;
   }
   const indentation = INDENTED_KEY.exec(text)?.[1] ?? DEFAULT_INDENTATION;
-  return `${JSON.stringify({ ...parsed, [DECLARATION_FIELD]: compiledPath }, null, indentation)}\n`;
+  const manifest = { ...parsed, [DECLARATION_FIELD]: compiledPath };
+  return withLineEndsOf(
+    text,
+    `${JSON.stringify(manifest, null, indentation)}\n`,
+  );
 }

@@ -15,9 +15,11 @@ import type {
   ObjectLiteralExpression,
   SourceFile,
 } from "ts-morph";
+import { optionMember } from "./constant-value";
 import { ensureNamedImport } from "./emit";
 import { getCalleeName } from "./literals";
 import { duplicate, invalidConfig, unsupported } from "./ops";
+import { identifierFrom } from "./paths";
 import { type CategoryRecord, DMS_PAGE_MODULE, SECTION_FACTORY } from "./scan";
 import { findCategoryRecord } from "./source-index";
 
@@ -78,7 +80,7 @@ export function categoryDeclaration(
   if (input.placement) {
     options.push(`placement: ${JSON.stringify(input.placement)}`);
   }
-  const constName = `${input.name.replace(/[^A-Za-z0-9]/g, "")}Category`;
+  const constName = `${identifierFrom(input.name.replace(/[^A-Za-z0-9]/g, ""))}Category`;
   const importText = [...imports]
     .map(([specifier, names]) => importStatement([...names], specifier))
     .join("\n");
@@ -121,7 +123,7 @@ export function switchedRef(
 }
 
 function removeOption(options: ObjectLiteralExpression, name: string): void {
-  options.getProperty(name)?.remove();
+  optionMember(options, name)?.remove();
 }
 
 /**
@@ -147,7 +149,7 @@ export function switchSection(
   ensureNamedImport(sourceFile, PAGES_SECTION_IMPORT, DMS_PAGE_MODULE);
   call.getExpression().replaceWithText(CATEGORY_FACTORY);
   const properties = options.getProperties();
-  const displayName = options.getProperty("displayName");
+  const displayName = optionMember(options, "displayName");
   options.insertPropertyAssignment(
     displayName ? properties.indexOf(displayName) + 1 : 0,
     { name: "category", initializer: PAGES_SECTION_IMPORT },

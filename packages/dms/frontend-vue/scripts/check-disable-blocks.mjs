@@ -60,19 +60,32 @@ function commentsOf(source, file) {
 }
 
 /**
- * The block directives a script leaves open at its end.
+ * Every HTML comment of a template, in source order.
  *
  * @param {string} source
+ * @returns {{ line: number; text: string }[]} Each comment with its line and text.
+ */
+function templateCommentsOf(source) {
+  return [...source.matchAll(/<!--([\s\S]*?)-->/gu)].map((match) => ({
+    line: source.slice(0, match.index).split("\n").length,
+    text: match[1].trim(),
+  }));
+}
+
+/**
+ * The block directives a script or a template leaves open at its end.
+ *
+ * @param {{ line: number; text: string }[]} comments
  * @param {string} file
  * @param {number} lineOffset
  * @returns {string[]} One diagnostic per block directive left open.
  */
-function unclosedBlocks(source, file, lineOffset) {
+function unclosedBlocks(comments, file, lineOffset) {
   /** @type {Map<string, string>} */
   const open = new Map();
   /** @type {string[]} */
   const failures = [];
-  for (const { line, text } of commentsOf(source, file)) {
+  for (const { line, text } of comments) {
     const match = DIRECTIVE.exec(text);
     if (!match) continue;
     const [, tool, action, list = ""] = match;
@@ -111,11 +124,21 @@ function unclosedBlocks(source, file, lineOffset) {
 function checkFile(file) {
   const source = readFileSync(join(ROOT, file), "utf8");
   if (!/(?:oxlint|eslint)-(?:disable|enable)/u.test(source)) return [];
-  if (!file.endsWith(".vue")) return unclosedBlocks(source, file, 0);
+  if (!file.endsWith(".vue"))
+    return unclosedBlocks(commentsOf(source, file), file, 0);
   const { descriptor } = parse(source, { filename: file });
-  return [descriptor.script, descriptor.scriptSetup].flatMap((block) =>
-    block ? unclosedBlocks(block.content, file, block.loc.start.line - 1) : [],
-  );
+  return [
+    descriptor.script,
+    descriptor.scriptSetup,
+    descriptor.template,
+  ].flatMap((block) => {
+    if (!block) return [];
+    const comments =
+      block === descriptor.template
+        ? templateCommentsOf(block.content)
+        : commentsOf(block.content, file);
+    return unclosedBlocks(comments, file, block.loc.start.line - 1);
+  });
 }
 
 const files = execFileSync(

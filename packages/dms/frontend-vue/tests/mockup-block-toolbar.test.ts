@@ -222,4 +222,24 @@ describe("the Tune button of the toolbar", () => {
       name,
     );
   });
+
+  it("is not offered for a part of another block clicked while an edit is being written, which selects nothing (fails when the part clicked is kept for the block still selected)", async () => {
+    expect(await toolbarOver(0)).not.toBeNull();
+    const title = viewer.host.querySelector<HTMLInputElement>(
+      "[data-dms-mockup-field=title] input",
+    );
+    if (!title) throw new Error("no title field");
+    title.value = "Turnover";
+    title.dispatchEvent(new Event("input"));
+    await flush();
+
+    await viewer.say({
+      type: "select",
+      path: "block-1",
+      atom: { atom: "button", variant: "neutral-outline" },
+    });
+    await flush();
+
+    expect(viewer.host.querySelector("[data-dms-mockup-tune]")).toBeNull();
+  });
 });

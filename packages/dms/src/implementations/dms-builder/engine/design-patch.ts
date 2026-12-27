@@ -6,6 +6,9 @@ import { isJsonObject } from "./design-layout";
 
 const TOKEN_VALUE = "$value";
 
+/** What makes a node more than an empty group; the compile refuses all but `$value` by name. */
+const CONTENT_PROPERTIES = [TOKEN_VALUE, "$root", "$ref", "$extends"];
+
 function isTreeName(key: string): boolean {
   return !key.startsWith("$");
 }
@@ -13,8 +16,9 @@ function isTreeName(key: string): boolean {
 function isEmptyGroup(node: DesignJson): boolean {
   return (
     isJsonObject(node) &&
-    !Object.hasOwn(node, TOKEN_VALUE) &&
-    !Object.keys(node).some(isTreeName)
+    !Object.keys(node).some(
+      (key) => isTreeName(key) || CONTENT_PROPERTIES.includes(key),
+    )
   );
 }
 

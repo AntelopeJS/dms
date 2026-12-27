@@ -94,8 +94,16 @@ export function moduleCategory(
   return category ? category : MODULE_CATEGORY_OTHER;
 }
 
+/**
+ * The Modules page's counts. A module with an update still counts as needing
+ * attention or in beta when it says so.
+ *
+ * @param entries The installed modules
+ * @param updatableIds The modules the store has a newer release of
+ */
 export function summarizeModules(
   entries: readonly ModuleCatalogEntry[],
+  updatableIds: ReadonlySet<string>,
 ): ModulesSummary {
   const summary: ModulesSummary = {
     installed: entries.length,
@@ -103,10 +111,9 @@ export function summarizeModules(
     attention: 0,
     beta: 0,
   };
-  for (const entry of entries) {
-    const { status } = entry;
-    if (status === "update") summary.updates += 1;
-    else if (status === "attention") summary.attention += 1;
+  for (const { id, status } of entries) {
+    if (status === "update" || updatableIds.has(id)) summary.updates += 1;
+    if (status === "attention") summary.attention += 1;
     else if (status === "beta") summary.beta += 1;
   }
   return summary;

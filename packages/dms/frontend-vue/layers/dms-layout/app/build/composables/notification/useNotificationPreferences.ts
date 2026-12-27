@@ -22,7 +22,9 @@ const PREFERENCES_URL = pageRoutePath(
  * State of the notification preferences matrix, read with the page (the
  * stored preferences and the catalog). Each switch saves on its own through
  * the shared instant save (a PATCH of the keys it changes); a failed save
- * puts the switches back and keeps the change for a retry.
+ * puts the switches back and keeps the change for a retry. A read that runs
+ * while a switch changes answers what was stored before it, so the switch keeps
+ * the user's choice over that answer.
  *
  * `isEmailEnabled` answers as the server sends: a locked subject is mailed
  * whatever is stored, and a subject off in the app is not mailed at all.
@@ -74,12 +76,28 @@ export const useNotificationPreferences = (
     emailDefaults.value.get(key) ??
     true;
 
+  const show = (key: string, enabled: boolean | undefined) => {
+    const { [key]: _stored, ...others } = preferences.value;
+    preferences.value =
+      enabled === undefined ? others : { ...others, [key]: enabled };
+  };
+
+  const changedDuringRead = new Map<string, boolean | undefined>();
+  watch(
+    stored.pending,
+    (isReading) => {
+      if (isReading) return;
+      for (const [key, enabled] of changedDuringRead) show(key, enabled);
+      changedDuringRead.clear();
+    },
+    { flush: "sync" },
+  );
+
   const instant = useInstantSave<PreferenceMap>({
     read,
     write: (key, enabled) => {
-      const { [key]: _stored, ...others } = preferences.value;
-      preferences.value =
-        enabled === undefined ? others : { ...others, [key]: enabled };
+      if (stored.pending.value) changedDuringRead.set(key, enabled);
+      show(key, enabled);
     },
     save: (changes) =>
       $authFetch(PREFERENCES_URL, { method: "PATCH", body: changes }),

@@ -1,10 +1,10 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import type { User } from "../../auth/db";
-import type { Component, NavBadgeCount, NavBadgeSource } from "../../component";
+import type { NavBadgeCount, NavBadgeSource } from "../../component";
 import type { Tone } from "../../tones";
-import { getDeclaredComponentChildren } from "./component-target";
 import { PageMetadata } from "../metadata";
+import { metadataOwner } from "./metadata-owner";
 import { pageMetadataByFullId } from "./registry";
 import { isNumber } from "../../utils/internal/type-check";
 
@@ -81,18 +81,14 @@ interface PublishedNavBadge {
   sources: NavBadgeSource[];
 }
 
-/** A component and everything it nests, each once. */
-function componentsUnder(root: Component): Component[] {
-  const seen = new Set<Component>();
-  const walk = (component: Component): void => {
-    if (seen.has(component)) return;
-    seen.add(component);
-    for (const child of getDeclaredComponentChildren(component)) {
-      walk(child.component);
-    }
-  };
-  walk(root);
-  return [...seen];
+/** The badges of what the page mounts, extensions included, each component once. */
+function navBadgeSourcesOf(page: PageMetadata): NavBadgeSource[] {
+  const mounted = [...metadataOwner(page).componentMap.values()]
+    .filter((node) => node.access === "own")
+    .map((node) => node.component);
+  return [...new Set(mounted)].flatMap(
+    (component) => component.navBadgeSources ?? [],
+  );
 }
 
 function targetPageFullId(
@@ -107,10 +103,7 @@ function targetPageFullId(
 function publishedNavBadges(pageFullIds: Set<string>): PublishedNavBadge[] {
   const published = new Map<string, PublishedNavBadge>();
   for (const [ownPageFullId, meta] of pageMetadataByFullId) {
-    const sources = Object.values(meta.components)
-      .flatMap(componentsUnder)
-      .flatMap((component) => component.navBadgeSources ?? []);
-    for (const source of sources) {
+    for (const source of navBadgeSourcesOf(meta)) {
       const pageFullId = targetPageFullId(source, ownPageFullId);
       if (!pageFullId || !pageFullIds.has(pageFullId)) continue;
       const entry = published.get(pageFullId) ?? { pageFullId, sources: [] };
@@ -128,7 +121,7 @@ async function countSources(
   user: User,
 ): Promise<NavBadgeCount> {
   const counted = await Promise.allSettled(
-    sources.map((source) => source.count(ctx, user)),
+    sources.map(async (source) => source.count(ctx, user)),
   );
   return combineNavBadgeCounts(
     counted.flatMap((result) =>
