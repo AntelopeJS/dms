@@ -243,13 +243,18 @@ export const journeys = [
         tab.shows(/No data matches these criteria/),
         tab.visible({ role: "cell", name: /Verify Admin/ }, { hidden: true }),
       ]);
+      await tab.fill({ role: "textbox", name: "Search members" }, "verify admin");
+      await ctx.verify("a matching search lists the member", [tab.visible({ role: "cell", name: /Verify Admin/ })]);
+      await tab.fill({ role: "textbox", name: "Search members" }, ctx.unique("nobody"));
+      await ctx.verify("a second search without a match hides the member again", [
+        tab.visible({ role: "cell", name: /Verify Admin/ }, { hidden: true }),
+        tab.shows(/No results/),
+      ]);
       await tab.click({ role: "button", name: "Clear search" });
       await ctx.verify("clearing the search brings the member back", [
         tab.visible({ role: "cell", name: /Verify Admin/ }),
         tab.shows(/No results/, { not: true }),
       ]);
-      await tab.fill({ role: "textbox", name: "Search members" }, "verify admin");
-      await ctx.verify("a matching search keeps the member", [tab.visible({ role: "cell", name: /Verify Admin/ })]);
     },
   },
   ...memberChangeJourneys,
