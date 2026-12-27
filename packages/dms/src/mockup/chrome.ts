@@ -4,8 +4,6 @@ import {
   type MockupDockState,
   type MockupDockWidget,
   type MockupDockWidgetState,
-  type MockupIssue,
-  type MockupName,
   type MockupPopover,
   type MockupPopoverState,
   type MockupTopBar,
@@ -14,16 +12,13 @@ import {
   type MockupTopBarState,
   POPOVER_DEFAULT_HEIGHT,
 } from "./model";
-import { linkTo, type PageGraph, pageLinkTarget } from "./page-links";
-import type { SketchDrawn } from "./sketch";
+import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
+import type { SketchScope } from "./sketch";
 import { drawSketch } from "./sketch-draw";
 
-/** What the chrome compiles against: the mockup, the pages a link may name, the issues and the reader of each sketch drawn. */
-export interface ChromeScope {
-  name: MockupName;
-  graph: PageGraph;
-  issues: MockupIssue[];
-  read: SketchDrawn;
+/** What the chrome compiles against: that of its sketches, and the pages a button's target may name. */
+export interface ChromeScope extends SketchScope {
+  targets: LinkScope;
 }
 
 /** The popover the viewer draws for `popover`, its markup checked and its height set. */
@@ -33,7 +28,7 @@ function compilePopover(
   noun: string,
   scope: ChromeScope,
 ): MockupPopoverState {
-  const drawn = drawSketch(popover, pointer, noun, scope.issues, scope.read);
+  const drawn = drawSketch(popover, pointer, noun, scope);
   return {
     html: drawn.html,
     ...(drawn.css !== undefined && { css: drawn.css }),
@@ -52,17 +47,7 @@ function targetPage(
 ): string | undefined {
   const page = pageLinkTarget(action.target?.url);
   if (page === undefined) return undefined;
-  linkTo(
-    {
-      name: scope.name,
-      pageId: "",
-      issues: scope.issues,
-      pages: scope.graph,
-      links: new Set(),
-    },
-    page,
-    `${pointer}/target/url`,
-  );
+  linkTo(scope.targets, page, `${pointer}/target/url`);
   return page;
 }
 
@@ -107,13 +92,7 @@ function compileDockWidget(
   pointer: string,
   scope: ChromeScope,
 ): MockupDockWidgetState {
-  const drawn = drawSketch(
-    widget,
-    pointer,
-    "dock widget",
-    scope.issues,
-    scope.read,
-  );
+  const drawn = drawSketch(widget, pointer, "dock widget", scope);
   const state: MockupDockWidgetState = {
     id: widget.id,
     icon: widget.icon,

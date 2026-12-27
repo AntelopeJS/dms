@@ -8,6 +8,7 @@ import type { WiringReason } from "./apply-notes";
 import { TABLE_SOURCE_PICKED } from "./controller-blocks";
 import { fixtureKeyOf } from "./fixtures";
 import type { Json, JsonObject, MockupNode } from "./model";
+import { pageLinkTarget } from "./page-links";
 
 const ROUTE_KEY_SUFFIX = "Url";
 const STATIC_OPTION = /^static[A-Z]/;
@@ -17,7 +18,10 @@ const colSpanSchema = z.number();
 /** A node's options as its live block's config, or why they cannot be written. */
 export type LiveOptions =
   | { ok: true; config: ConfigObject }
-  | { ok: false; reason: Extract<WiringReason, "data" | "locked" | "table"> };
+  | {
+      ok: false;
+      reason: Extract<WiringReason, "data" | "link" | "locked" | "table">;
+    };
 
 type Routes = Readonly<Record<string, string>>;
 
@@ -64,11 +68,20 @@ function liveObject(
   return result;
 }
 
+/** Whether `value` holds a `page:<id>` link, at any depth. */
+function holdsPageLink(value: Json): boolean {
+  if (Array.isArray(value)) return value.some(holdsPageLink);
+  return isJsonObject(value)
+    ? Object.values(value).some(holdsPageLink)
+    : pageLinkTarget(value) !== undefined;
+}
+
 /**
  * The config a live block takes for `options`, its node's options. Refused
  * when an option is one the block's source locks, when it reads a fixture
- * standing for no live route, or when it is a `static*` option the live
- * block lacks: sample data standing in for data the page must be wired to.
+ * standing for no live route, when it links to a page of the mockup, or when
+ * it is a `static*` option the live block lacks: sample data standing in for
+ * data the page must be wired to.
  */
 export function liveOptionsOf(
   options: JsonObject,
@@ -84,6 +97,7 @@ export function liveOptionsOf(
       return { ok: false, reason: "data" };
     }
   }
+  if (holdsPageLink(options)) return { ok: false, reason: "link" };
   const config = liveObject(options, routes);
   return config ? { ok: true, config } : { ok: false, reason: "data" };
 }

@@ -33,7 +33,7 @@ export function sketchFingerprint({
   const drawn = [
     html,
     css ?? null,
-    Object.entries(states ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    Object.entries(states ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
   ];
   return createHash("sha256").update(JSON.stringify(drawn)).digest("hex");
 }

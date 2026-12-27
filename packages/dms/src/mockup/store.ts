@@ -2,7 +2,7 @@ import type { FSWatcher } from "node:fs";
 import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
-import { listAnnotations, type MockupAnnotation } from "./annotations";
+import { listAnnotations } from "./annotations";
 import {
   BuilderReads,
   builtRelations,
@@ -17,12 +17,13 @@ import {
 } from "./created-watch";
 import { DefinitionsWatch } from "./definitions-watch";
 import { DesignSystemsWatch } from "./design-systems-watch";
+import { DirectoryWatch } from "./directory-watch";
 import { detach } from "./detach";
 import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
 import { keepingHistory } from "./history";
-import { type MockupBuildRun, readBuildRun } from "./build-run";
+import { readBuildRun } from "./build-run";
 import {
   ANNOTATIONS_FILE,
   BUILD_FILE,
@@ -37,20 +38,15 @@ import {
   type ModuleLoader,
   loadModuleContext,
 } from "./module-context";
-import type { PresenceSnapshot } from "./presence";
 import {
   digestOf,
   projectCompile,
+  projectDigestOf,
   readSpecFile,
   recordDiskText,
   withSpecLock,
 } from "./source";
-import {
-  diffState,
-  stateDigestOf,
-  type MockupStateDigest,
-  type MockupStatePatch,
-} from "./state-patch";
+import { stateDigestOf } from "./state-patch";
 import {
   type DesignFingerprint,
   listMockups,
@@ -65,33 +61,25 @@ import {
   unreadableEntry,
   withFixtureRoutes,
 } from "./store-entry";
+import {
+  deliverEvent,
+  type MockupEvent,
+  type MockupListener,
+  type Subscriber,
+} from "./store-events";
 import { userText } from "./warning-text";
 import { watchDirectory } from "./watch-directory";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
 
-/** What a subscriber to one mockup receives. */
-export type MockupEvent =
-  | { event: "state"; data: MockupState }
-  | { event: "patch"; data: MockupStatePatch }
-  | { event: "annotations"; data: { annotations: MockupAnnotation[] } }
-  | { event: "build"; data: { run: MockupBuildRun | null } }
-  | { event: "presence"; data: PresenceSnapshot };
-
-export type MockupListener = (event: MockupEvent) => void;
+export type { MockupEvent, MockupListener };
 
 export type { MockupCreated, MockupCreatedListener };
 
 type EventReader = (name: MockupName) => Promise<MockupEvent>;
 
 export type { MockupSummary };
-
-/** Who listens to a mockup, and the state it was last sent: a change reaches it as the patch from there. */
-interface Subscriber {
-  listener: MockupListener;
-  sent: MockupStateDigest;
-}
 
 /** A watched mockup: its subscribers, its directory's watcher, and its reads waiting out a burst. */
 interface Watch {
@@ -119,12 +107,10 @@ export class MockupStore {
   /** The highest revision each mockup's loads were given: a load takes the next one when it starts. */
   private readonly issued = new Map<MockupName, number>();
   private readonly watches = new Map<MockupName, Watch>();
-  private watcher: FSWatcher | undefined;
+  private directory: DirectoryWatch | undefined;
   private readonly created: CreatedWatcher;
   private readonly definitions: DefinitionsWatch;
   private readonly designSystems: DesignSystemsWatch;
-  /** Moves when `design-systems/` changes. */
-  private designVersion = 0;
   private stopModules: (() => void) | undefined;
 
   /**
@@ -233,7 +219,7 @@ export class MockupStore {
   ): Promise<(() => void) | undefined> {
     const entry = await this.current(name);
     if (!entry) return undefined;
-    const watched = this.watches.get(name) ?? this.startWatch(name);
+    const watched = this.watches.get(name) ?? this.startWatch(name, entry);
     const state = stateOfEntry(name, entry);
     const subscriber: Subscriber = { listener, sent: stateDigestOf(state) };
     watched.subscribers.add(subscriber);
@@ -254,7 +240,7 @@ export class MockupStore {
 
   /** Whether a watcher runs: true while anyone is subscribed. */
   isWatching(): boolean {
-    return this.watcher !== undefined;
+    return this.directory !== undefined;
   }
 
   /** Stops every watcher and pending read. Subscribing again restarts one. */
@@ -265,10 +251,10 @@ export class MockupStore {
 
   /**
    * The entry of the spec as it is now: the one read last while the spec's
-   * text is the same and the clock reads the day it was compiled on, so a
-   * request compiles a spec once and not once more each time, watched or
-   * not, and a server that runs for days dates its `$generate` rows back
-   * from today.
+   * text and the project files it was compiled against are the same and the
+   * clock reads the day it was compiled on, so a request compiles a spec once
+   * and not once more each time, watched or not, and a server that runs for
+   * days dates its `$generate` rows back from today.
    */
   private async current(name: MockupName): Promise<Entry | undefined> {
     const today = startOfDay(this.clock());
@@ -279,9 +265,19 @@ export class MockupStore {
     const read = await this.readSpec(name);
     if (read.kind === "missing") return undefined;
     if (read.kind === "refused") return this.unreadable(name, read.reason);
-    return kept?.textHash === digestOf(read.text)
+    return kept && (await this.isUnchanged(kept, read.text))
       ? kept
       : this.load(name, read.text);
+  }
+
+  /** Whether `entry` was read from `text` and from the project files as they are now. */
+  private async isUnchanged(entry: Entry, text: string): Promise<boolean> {
+    if (entry.textHash !== digestOf(text)) return false;
+    return (
+      entry.projectDigest === undefined ||
+      entry.projectDigest ===
+        projectDigestOf(await projectCompile(this.mockupsDir))
+    );
   }
 
   private readSpec(name: MockupName): Promise<RegularFileRead> {
@@ -348,12 +344,14 @@ export class MockupStore {
         lastGood(previous, revision, read.issues, textHash, day),
       );
     }
+    const project = await projectCompile(this.mockupsDir);
+    const projectDigest = projectDigestOf(project);
     const compiled = await compileSpecWithModules(
       name,
       read.spec,
       now,
       this.loadModules,
-      await projectCompile(this.mockupsDir),
+      project,
     );
     const relations = await builtRelations(
       name,
@@ -367,7 +365,7 @@ export class MockupStore {
         textHash,
         day,
         registryVersion: version,
-        designVersion: this.designVersion,
+        projectDigest,
         firstPageDrawing: firstPageDrawing(text)?.drawing,
         ...compiled,
         pages: compiled.pages.map((page) => {
@@ -403,19 +401,16 @@ export class MockupStore {
     return entry;
   }
 
-  /** Whether `entry` read modules or design systems as they were before a change. */
+  /** Whether `entry` read modules as they were before a change. */
   private isStale(entry: Entry): boolean {
     return (
-      (entry.registryVersion !== undefined &&
-        entry.registryVersion !== modulesVersion()) ||
-      (entry.designVersion !== undefined &&
-        entry.designVersion !== this.designVersion)
+      entry.registryVersion !== undefined &&
+      entry.registryVersion !== modulesVersion()
     );
   }
 
-  /** `design-systems/` changed: cached compiles go stale and watched mockups read again. */
+  /** `design-systems/` changed: watched mockups read again. */
   private designSystemsChanged(): void {
-    this.designVersion += 1;
     for (const name of this.watches.keys()) this.changed(name, SPEC_FILE);
   }
 
@@ -448,24 +443,6 @@ export class MockupStore {
     };
   }
 
-  /**
-   * Sends each subscriber of `name` what `event` says. A new state reaches a
-   * subscriber as the patch from the state it was sent last.
-   */
-  private deliver(name: MockupName, event: MockupEvent): void {
-    const subscribers = this.watches.get(name)?.subscribers ?? [];
-    if (event.event !== "state") {
-      for (const { listener } of subscribers) listener(event);
-      return;
-    }
-    const next = stateDigestOf(event.data);
-    for (const subscriber of subscribers) {
-      const data = diffState(subscriber.sent, next);
-      subscriber.sent = next;
-      subscriber.listener({ event: "patch", data });
-    }
-  }
-
   private async annotationsEvent(name: MockupName): Promise<MockupEvent> {
     const annotations = await listAnnotations(name, this.mockupsDir);
     return { event: "annotations", data: { annotations: annotations ?? [] } };
@@ -490,17 +467,34 @@ export class MockupStore {
     [BUILD_FILE, [(name) => this.buildEvent(name)]],
   ]);
 
-  private startWatch(name: MockupName): Watch {
-    this.watcher ??= watchDirectory(this.mockupsDir, (filename) =>
+  /** Watches `name`, which was last read as `entry`, and reads it again when it changed since. */
+  private startWatch(name: MockupName, entry: Entry): Watch {
+    this.directory ??= new DirectoryWatch(this.mockupsDir, (filename) =>
       this.directoryChanged(filename),
     );
+    this.directory.arm();
     const watched: Watch = { subscribers: new Set(), timers: new Map() };
     this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
     this.armMockup(name, watched);
     this.definitions.arm();
     this.designSystems.arm();
+    detach(this.catchUp(name, entry));
     return watched;
+  }
+
+  /** Reads `name` again when a save landed after the read of `entry` and before its watch: no event tells of it. */
+  private async catchUp(name: MockupName, entry: Entry): Promise<void> {
+    const isUnchanged = async () => {
+      const read = await this.readSpec(name);
+      if (read.kind === "missing") return false;
+      return read.kind === "refused"
+        ? entry.textHash === digestOf(read.reason)
+        : this.isUnchanged(entry, read.text);
+    };
+    if (!(await isUnchanged().catch(() => false))) {
+      this.changed(name, SPEC_FILE);
+    }
   }
 
   /** Watches a mockup's own directory again: after it was deleted and made anew. */
@@ -568,7 +562,8 @@ export class MockupStore {
     this.watches.get(name)?.timers.delete(file);
     for (const read of reads) {
       try {
-        this.deliver(name, await read(name));
+        const event = await read(name);
+        deliverEvent(this.watches.get(name)?.subscribers ?? new Set(), event);
       } catch (error) {
         Logging.Warn(
           `[DMS] mockup "${name}": ${file} could not be read`,
@@ -587,8 +582,8 @@ export class MockupStore {
     if (this.watches.size) return;
     this.stopModules?.();
     this.stopModules = undefined;
-    this.watcher?.close();
-    this.watcher = undefined;
+    this.directory?.close();
+    this.directory = undefined;
     this.definitions.close();
     this.designSystems.close();
   }

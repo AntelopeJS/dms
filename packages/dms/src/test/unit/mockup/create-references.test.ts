@@ -63,6 +63,26 @@ async function specOf(
 }
 
 describe("[unit] safeReferenceName", () => {
+  it("caps a name in bytes too, on a whole character, so the file system takes it and its -2 twin (fails when the cap counts characters, and the create answers 500)", () => {
+    const name = `${"設計".repeat(60)}.pdf`;
+    const safe = safeReferenceName(name) ?? "";
+    const both = parseReferences([
+      { name, data: encode("a") },
+      { name, data: encode("b") },
+    ]);
+
+    expect(Buffer.byteLength(safe)).to.be.within(250, 255);
+    expect(safe).to.match(/^(設計)+設?\.pdf$/u);
+    expect(safeReferenceName(`${"😀".repeat(90)}.pdf`)).to.match(
+      /^(😀)+\.pdf$/u,
+    );
+    const names = both.ok ? both.files.map((file) => file.name) : [];
+    expect(new Set(names).size).to.equal(2);
+    for (const saved of names) {
+      expect(Buffer.byteLength(saved)).to.be.at.most(255);
+    }
+  });
+
   it("keeps only the last path segment, so no name climbs out of the folder (fails an implementation that joins the raw name)", () => {
     expect(safeReferenceName("../x.png")).to.equal("x.png");
     expect(safeReferenceName("a/b.png")).to.equal("b.png");

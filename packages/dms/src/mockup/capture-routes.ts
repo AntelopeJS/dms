@@ -23,11 +23,12 @@ import { MOCKUP_API } from "./fixtures";
 import { pageIdSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { notFound } from "./refusals";
-import { readSpecText, withSpecLock } from "./source";
+import { readSpecFile, withSpecLock } from "./source";
 import type { MockupStore } from "./store";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
+const HTTP_UNPROCESSABLE = 422;
 const CAPTURE_CACHE_CONTROL = "private, max-age=31536000, immutable";
 
 function schemeOf(context: RequestContext) {
@@ -91,9 +92,12 @@ export function registerCaptureRoutes(
       const drawnWith = context.url.searchParams.get("design");
       if (!drawnWith) throw refused(HTTP_BAD_REQUEST, "capture_design_missing");
       const written = await withSpecLock(mockupsDir, name, async () => {
-        const spec = await readSpecText(mockupsDir, name);
-        if (spec === undefined) return notFound("mockup");
-        const current = firstPageDrawing(spec);
+        const spec = await readSpecFile(mockupsDir, name);
+        if (spec.kind === "missing") return notFound("mockup");
+        if (spec.kind === "refused") {
+          return new HTTPResult(HTTP_UNPROCESSABLE, { message: spec.reason });
+        }
+        const current = firstPageDrawing(spec.text);
         if (current?.page !== page.data) {
           return refused(HTTP_CONFLICT, "capture_not_first_page");
         }
