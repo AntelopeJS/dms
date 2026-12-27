@@ -52,6 +52,7 @@ function main() {
   const entries = readdirSync(runs).flatMap((run) =>
     readTimings(join(runs, run, "evidence")),
   );
+  if (entries.length === 0) return;
   const message = phaseLines(entries).join("%0A");
   process.stdout.write(`::notice title=dms e2e timings (ms)::${message}\n`);
 }
