@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+/**
+ * The module store's operations as the Modules page runs them, over the
+ * runtime's real async data: the follow-up of a running operation.
+ *
+ * @packageDocumentation
+ */
+import {
+  computed,
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  type App,
+} from "vue";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  mountInBrowser,
+  stubApiData,
+  type ApiAnswer,
+} from "./helpers/api-data-runtime";
+import { defined } from "./helpers/defined";
+import { listingEntry } from "./helpers/module-store-catalog-fixtures";
+import { useModuleStore } from "../layers/dms-layout/app/composables/page/useModuleStore";
+
+type MediaState = Parameters<typeof listingEntry>[1];
+
+const listingOf = (media: MediaState) => ({
+  enabled: true,
+  busy: media?.state === "busy",
+  dev: true,
+  interfaceVersion: "1.0.0",
+  modules: [
+    {
+      ...listingEntry("media", media),
+      missingInterfaces: [],
+      operation: undefined,
+      frontendRequirement: undefined,
+    },
+  ],
+});
+
+const FOLLOW_INTERVAL_MS = 1000;
+const reload = vi.fn();
+const readListing = vi.fn<() => Promise<ApiAnswer>>();
+const runOperation = vi.fn<() => Promise<ApiAnswer>>();
+const authFetch = (_url: string, options?: { method?: string }) =>
+  options?.method === "POST" ? runOperation() : readListing();
+
+let store: ReturnType<typeof useModuleStore>;
+let app: App | undefined;
+
+const ModulesPage = defineComponent({
+  setup() {
+    store = useModuleStore();
+    onMounted(() => store.start());
+    onBeforeUnmount(() => store.stop());
+    return () => h("p");
+  },
+});
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+const media = () => defined(store.listing.value?.modules[0]);
+
+async function openPage(state: MediaState): Promise<void> {
+  readListing.mockResolvedValue(listingOf(state));
+  ({ app } = mountInBrowser(ModulesPage));
+  await settle();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  for (const [name, value] of Object.entries({ computed, ref, watch }))
+    vi.stubGlobal(name, value);
+  vi.stubGlobal("location", { reload });
+  vi.stubGlobal("useIsOwner", () => computed(() => true));
+  vi.stubGlobal("useApiErrorPresenter", () => ({ resolveError: vi.fn() }));
+  stubApiData(authFetch);
+});
+
+afterEach(() => {
+  app?.unmount();
+  app = undefined;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+
+it.each([
+  ["stays on the page", false, 1],
+  ["has left the page", true, 0],
+])(
+  "reloads for a finished install only where it started: the owner %s",
+  async (_case, hasLeft, reloads) => {
+    await openPage({ state: "available" });
+    runOperation.mockResolvedValue(listingOf({ state: "busy" }));
+    await store.run("install", media());
+
+    let answer: (listing: ApiAnswer) => void = () => {};
+    readListing.mockReturnValueOnce(new Promise((done) => (answer = done)));
+    await vi.advanceTimersByTimeAsync(FOLLOW_INTERVAL_MS);
+    if (hasLeft) app?.unmount();
+    answer(listingOf({ state: "active", frontend: "synced" }));
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(reloads);
+  },
+);
+
+it("stops following an operation whose start answers after the owner left", async () => {
+  await openPage({ state: "available" });
+  let answer: (listing: ApiAnswer) => void = () => {};
+  runOperation.mockReturnValueOnce(new Promise((done) => (answer = done)));
+  const running = store.run("install", media());
+  app?.unmount();
+  answer(listingOf({ state: "busy" }));
+  await running;
+
+  readListing.mockClear();
+  await vi.advanceTimersByTimeAsync(3 * FOLLOW_INTERVAL_MS);
+  expect(readListing).not.toHaveBeenCalled();
+});

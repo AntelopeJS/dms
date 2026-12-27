@@ -55,6 +55,7 @@ export const useModuleStore = () => {
   );
   const awaitingReload = ref(new Set<string>());
   let followTimer: ReturnType<typeof setTimeout> | undefined;
+  let isStopped = false;
 
   const isFollowing = computed(() => {
     const modules = listing.value?.modules ?? [];
@@ -71,11 +72,10 @@ export const useModuleStore = () => {
     } catch (error) {
       followError.value = error;
     }
-    reloadWhenServed();
+    if (!isStopped) reloadWhenServed();
     scheduleFollow();
   }
 
-  let isStopped = false;
   let stopWaiting: (() => void) | undefined;
 
   function start(): void {
@@ -115,7 +115,7 @@ export const useModuleStore = () => {
   }
 
   function scheduleFollow(): void {
-    if (import.meta.env.SSR) return;
+    if (import.meta.env.SSR || isStopped) return;
     if (followTimer) clearTimeout(followTimer);
     followTimer = undefined;
     if (!isFollowing.value) return;
