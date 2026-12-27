@@ -25,6 +25,7 @@ import {
   daysBetween,
   isCalendarDay,
   isDayKey,
+  isExistingDate,
   timeOf,
   wallMinutesBetween,
   zonedEnd,
@@ -138,11 +139,12 @@ export function readCalendarQuery(query: URLSearchParams): CalendarQuery {
 }
 
 const calendarDay = z.string().refine(isCalendarDay);
+const calendarMoment = z.string().refine(isExistingDate);
 
 const CalendarEventPatchSchema = z.object({
   title: z.string().optional(),
-  start: z.string().optional(),
-  end: z.string().nullable().optional(),
+  start: calendarMoment.optional(),
+  end: calendarMoment.nullable().optional(),
   allDay: z.boolean().optional(),
   categoryId: z.string().nullable().optional(),
   resourceIds: z.array(z.string()).optional(),
@@ -177,7 +179,8 @@ const CalendarSaveRequestSchema = z.object({
 /**
  * Reads the body a `Calendar` posts to its `source.saveUrl`. A body that is no
  * save request is refused with a 400: a change of an unknown kind, a change
- * other than `create` with no `id`, an `occurrence` that is no calendar day,
+ * other than `create` with no `id`, an `occurrence` that is no calendar day, a
+ * `start` or an `end` that is neither a day nor an ISO instant,
  * an unknown `scope` or `conflicts` mode, or a `data` value JSON cannot
  * carry.
  *

@@ -96,6 +96,19 @@ export function isCalendarDay(text: string): boolean {
 }
 
 /**
+ * Whether a day or an ISO instant exists: `new Date` turns 30 February into
+ * 2 March.
+ *
+ * @internal
+ */
+export function isExistingDate(text: string): boolean {
+  return (
+    isCalendarDay(text.slice(0, DAY_KEY_LENGTH)) &&
+    !Number.isNaN(Date.parse(text))
+  );
+}
+
+/**
  * The instant of a wall time (`09:30`) on a day, in a zone. A wall time the
  * clock goes through twice is its earlier instant. A wall time the clock
  * skips takes the offset before the change, which lands after the gap.

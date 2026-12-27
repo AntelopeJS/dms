@@ -494,3 +494,21 @@ await test("a night keeps its wall-clock end through a clock change, whatever th
   assert.equal(dragged?.start, "2026-03-02T23:00:00+01:00");
   assert.equal(dragged?.end, "2026-03-03T07:00:00+01:00");
 });
+
+await test("a save request whose start or end is no date is refused, and days and instants are read (fails when any text passes)", () => {
+  const save = (/** @type {Record<string, unknown>} */ patch) =>
+    readCalendarSaveRequest({
+      ...request,
+      changes: [{ kind: "update", id: "m", patch }],
+    });
+  for (const text of ["soon", "", "2026-02-30", "2026-02-30T09:00:00Z"]) {
+    assertRefused(() => save({ start: text }), "not_a_save_request", undefined);
+    assertRefused(() => save({ end: text }), "not_a_save_request", undefined);
+  }
+  const patch = { start: "2026-12-08T09:00:00+01:00", end: null };
+  assert.deepEqual(save(patch).changes[0]?.patch, patch);
+  assert.equal(
+    save({ start: "2026-12-08" }).changes[0]?.patch?.start,
+    "2026-12-08",
+  );
+});
