@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { fakeDesign, rolesOf } from "./helpers/mockup-design-backend";
+import { fakeDesign, merged, rolesOf } from "./helpers/mockup-design-backend";
 import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   mockupState,
@@ -456,5 +456,21 @@ describe("a role's colour in the Design system mode", () => {
     expect(colorField('[data-dms-design-role-color="primary"]').value).toBe(
       "#E11D48",
     );
+  });
+
+  it("shows the colour primary draws once its palette was changed outside the editor (fails when the field keeps the colour typed before)", async () => {
+    await openDesign();
+    await typeColor('[data-dms-design-role-color="primary"]', "#123456");
+
+    runtime.design.document = merged(runtime.design.document, {
+      action: "",
+      theme: { roles: { primary: "rose" } },
+    });
+    await remount();
+
+    expect(colorField('[data-dms-design-role-color="primary"]').value).toBe(
+      "#ff2056",
+    );
+    expect(colorField("[data-dms-design-seed]").value).toBe("#ff2056");
   });
 });

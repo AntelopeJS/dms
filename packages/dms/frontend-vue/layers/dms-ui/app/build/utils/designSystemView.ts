@@ -137,22 +137,21 @@ export function ownRolePalette(
   return palette.success ? palette.data : null;
 }
 
-/** The colour typed for `role`, as `theme.json` keeps it, or undefined when its palette was not made from one. */
+/** The colour typed for `role`, as `theme.json` keeps it, or undefined when the palette it draws was not made from one. */
 export function seedColor(
   document: DesignDocument | undefined,
   role: DesignRole,
 ): string | undefined {
-  const seed = SEED.safeParse(
-    tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
-  );
-  return seed.success && "color" in seed.data ? seed.data.color : undefined;
+  const seed = roleSeed(document, role);
+  return seed && "color" in seed ? seed.color : undefined;
 }
 
-/** What `theme.json` keeps of how the editor made the own palette of `role`, if anything. */
+/** What `theme.json` keeps of how the editor made the own palette of `role`, undefined while the role draws another one. */
 export function roleSeed(
   document: DesignDocument | undefined,
   role: DesignRole,
 ): RoleSeed | undefined {
+  if (ownRolePalette(document, role) !== ownPalette(role)) return undefined;
   const seed = SEED.safeParse(
     tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
   );
