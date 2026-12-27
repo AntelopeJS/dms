@@ -26,7 +26,8 @@ import {
 import { plannedPage } from "./planned-page";
 import type { ResourceNames } from "./resource-emit";
 import { mappedRecordsOf } from "./resource-index";
-import { humanized, words } from "./name-words";
+import { humanized } from "./name-words";
+import { pathPart } from "./mapped-names";
 import { moduleMismatch } from "./modules";
 import { findCategoryRecord } from "./source-index";
 
@@ -177,9 +178,8 @@ function planResource(
     ref: target.ref,
     folder: path.join(
       srcRoot,
-      ...[description.schema, description.name].map((part) =>
-        words(part).join("-"),
-      ),
+      pathPart(description.schema),
+      pathPart(description.name),
     ),
     tableFields,
     apiFields,

@@ -33,8 +33,9 @@ import {
 } from "./price-currency";
 import type { DisplayDefaults } from "./display-defaults";
 import { refuse } from "./mapping-refusal";
+import { pathPart } from "./mapped-names";
 import type { PlannedPage } from "./planned-page";
-import { singular, words } from "./name-words";
+import { singular } from "./name-words";
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const ID_COLUMN = "_id";
@@ -110,7 +111,7 @@ export function namesFor(
   }
   const apiName = `${className.charAt(0).toLowerCase()}${className.slice(1)}DataAPI`;
   const route = `/api/${[input.connection, description.schema, description.name]
-    .map((part) => words(part).join("-"))
+    .map(pathPart)
     .join("/")}`;
   return {
     className,
