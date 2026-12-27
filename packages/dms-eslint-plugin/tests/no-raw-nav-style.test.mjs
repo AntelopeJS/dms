@@ -1,69 +1,17 @@
 import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { typescript, vue } from "./helpers.mjs";
-
-/**
- * @typedef {import("eslint").RuleTester.ValidTestCase} ValidCase
- * @typedef {import("eslint").RuleTester.InvalidTestCase} InvalidCase
- */
+import {
+  active,
+  background,
+  compound,
+  declared,
+  fails,
+  passes,
+} from "./helpers/nav-style.mjs";
 
 const rule = dms.rules["no-raw-nav-style"];
 const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
-
-/**
- * @param {string} token
- * @returns {string} The message for a colour of the active item outside the nav variables.
- */
-const active = (token) =>
-  `'${token}' colours the active menu item outside its variables: read the nav's --dms-nav-active-bg, -bg-hover, -text and -border (--dms-nav-bar-active-* in the horizontal bar), which a design system's nav.active and the sidebar's scheme set.`;
-
-/**
- * @param {string} token
- * @returns {string} The message for a background of the sidebar's own.
- */
-const background = (token) =>
-  `'${token}' sets the sidebar's own background: put the dms-sidebar class on it, which paints --dms-sidebar-bg, so a design system's dms.sidebar.bg sets it.`;
-
-/**
- * @param {string} name
- * @returns {string} The message for a component that declares a variable of the design.
- */
-const declared = (name) =>
-  `'${name}' is a variable of the design system: a component never declares it. Set it with a token of the design (dms.sidebar.*, or components.sidebar and components.nav), so every design system draws it.`;
-
-/**
- * @param {string} name
- * @param {string} code
- * @param {string} [filename]
- * @returns {ValidCase} A script that passes.
- */
-const passes = (name, code, filename = "theme.ts") => ({
-  name,
-  filename,
-  code,
-});
-
-/**
- * @param {string} name
- * @param {string} code
- * @param {string[]} messages
- * @param {string} [filename]
- * @returns {InvalidCase} A script that reports `messages`, in order.
- */
-const fails = (name, code, messages, filename = "theme.ts") => ({
-  name,
-  filename,
-  code,
-  errors: messages.map((message) => ({ message })),
-});
-
-/**
- * @param {string} key The theme the compound variant belongs to.
- * @param {string} classes
- * @returns {string} A theme whose active compound variant draws `classes`.
- */
-const compound = (key, classes) =>
-  `export default { ${key}: { compoundVariants: [{ active: true, class: { link: "${classes}" } }] } };`;
 
 const ACTIVE_STATE_VARIANTS = [
   "aria-[current=page]:bg-elevated",
@@ -371,102 +319,6 @@ css.run("no-raw-nav-style in a stylesheet", rule, {
           line: 2,
           column: 43,
           endColumn: 47,
-        },
-      ],
-    },
-  ],
-});
-
-/** @param {string} classes */
-const inMenu = (classes) =>
-  `export default { navigationMenu: { slots: { link: "${classes}" } } };`;
-
-typescript.run(
-  "a color of the inactive items is no color of the active one",
-  rule,
-  {
-    valid: [
-      "not-data-active:hover:bg-elevated",
-      "not-aria-[current=page]:text-muted",
-      "[&:not(.router-link-active)]:text-muted",
-      "data-[active=false]:text-muted",
-      "hover:not-[.router-link-active]:text-muted",
-    ].map((token) =>
-      passes(
-        `${token} passes; a check that looks for the name of the state anywhere in the variants reports it`,
-        inMenu(token),
-      ),
-    ),
-    invalid: [
-      "not-disabled:data-active:text-muted",
-      "[&:not(:hover)]:aria-[current=page]:text-muted",
-      "data-[disabled=false]:data-[active=true]:text-muted",
-    ].map((token) =>
-      fails(
-        `${token} fails; a check that skips a class with any negated variant misses it`,
-        inMenu(token),
-        [active(token)],
-      ),
-    ),
-  },
-);
-
-typescript.run("a calculated length is no color", rule, {
-  valid: [
-    passes(
-      "a calculated width and size pass in an active branch; a check that takes every bracket for a color reports them",
-      compound(
-        "navigationMenu",
-        "border-[calc(var(--border-width-thin)*1.5)] text-[clamp(1rem,2vw,2rem)]",
-      ),
-    ),
-  ],
-  invalid: [
-    fails(
-      "a color function in a bracket still fails",
-      compound("navigationMenu", "border-[color-mix(in_srgb,red,blue)]"),
-      [active("border-[color-mix(in_srgb,red,blue)]")],
-    ),
-  ],
-});
-
-vue.run("the root slot of an element in a sidebar file", rule, {
-  valid: [
-    {
-      name: "the root of a card in the sidebar passes; a check that takes every root of the file for the sidebar's reports it",
-      filename: "AppSidebar.vue",
-      code: `<template><UDashboardSidebar class="dms-sidebar"><UCard :ui="{ root: 'bg-elevated' }" /></UDashboardSidebar></template>`,
-    },
-  ],
-  invalid: [
-    {
-      name: "the root of the sidebar itself fails; a check that reads no root in a template misses it",
-      filename: "AppSidebar.vue",
-      code: `<template><UDashboardSidebar :ui="{ root: 'bg-elevated' }" /></template>`,
-      errors: [{ message: background("bg-elevated") }],
-    },
-  ],
-});
-
-vue.run("a comment of a style block declares nothing", rule, {
-  valid: [
-    {
-      name: "a comment that names a variable passes in CSS and SCSS; a check that reads the text of the block reports it",
-      filename: "Card.vue",
-      code: '<style>\n/* --dms-sidebar-bg: set by the design */\n</style>\n<style lang="scss">\n// --dms-nav-active-bg: set by the design\n</style>',
-    },
-  ],
-  invalid: [
-    {
-      name: "a declaration after a comment fails at its place; a check that drops the comment from the text shifts it",
-      filename: "Card.vue",
-      code: "<style>\n/* the design */ .a { --dms-sidebar-bg: red }\n</style>",
-      errors: [
-        {
-          message: declared("--dms-sidebar-bg"),
-          line: 2,
-          column: 23,
-          endColumn: 39,
         },
       ],
     },
