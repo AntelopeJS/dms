@@ -407,3 +407,23 @@ await test("the last declaration of a variable wins, a reference or a value; an 
     assert.equal(cssAt(files, "light", "color.b.500"), expected);
   }
 });
+
+await test("a rule applies in each theme its selectors name, whatever else they name; an import that reads a rule only when all its selectors name one theme drops :root, .dark without a word and fails it", () => {
+  for (const [css, light, dark] of [
+    [":root, .dark { --radius-md: 9px; }", "9px", "9px"],
+    [
+      ":root, .light { --radius-md: 9px; } .dark { --radius-md: 3px; }",
+      "9px",
+      "3px",
+    ],
+    [
+      ":root { --radius-md: 9px; } .dark, .night { --radius-md: 3px; }",
+      "9px",
+      "3px",
+    ],
+  ]) {
+    const { files } = placedFrom(css);
+    assert.equal(cssAt(files, "light", "radius.md"), light, css);
+    assert.equal(cssAt(files, "dark", "radius.md"), dark, css);
+  }
+});

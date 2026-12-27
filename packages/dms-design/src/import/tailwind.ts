@@ -172,24 +172,21 @@ function readValue(name: string, raw: string): Reading {
   };
 }
 
-function contextOf(rule: Rule): "light" | "dark" | undefined {
-  const selectors = rule.selectors.map((selector) => selector.trim());
+const ROOT = /^(?::root|:host|html)$/u;
+const DARK = /^(?::root|html)?\.dark$|^\[data-theme=["']?dark["']?\]$/u;
+
+function contextsOf(rule: Rule): ImportContext[] {
   const parent = rule.parent;
   const inDarkMedia =
     parent instanceof AtRule &&
     parent.name === "media" &&
     /prefers-color-scheme:\s*dark/u.test(parent.params);
-  if (
-    selectors.every((selector) => [":root", ":host", "html"].includes(selector))
-  )
-    return inDarkMedia ? "dark" : "light";
-  if (
-    selectors.every((selector) =>
-      /^(?::root|html)?\.dark$|^\[data-theme=["']?dark["']?\]$/u.test(selector),
-    )
-  )
-    return "dark";
-  return undefined;
+  const contexts = rule.selectors.flatMap((each): ImportContext[] => {
+    const selector = each.trim();
+    if (DARK.test(selector)) return ["dark"];
+    return ROOT.test(selector) ? [inDarkMedia ? "dark" : "light"] : [];
+  });
+  return [...new Set(contexts)];
 }
 
 interface Declared {
@@ -234,11 +231,11 @@ function visit(
       return;
     }
     if (!(node instanceof Rule)) return;
-    const context = contextOf(node);
-    if (context === undefined) return;
+    const contexts = contextsOf(node);
     node.each((child) => {
       if (child instanceof Declaration && child.prop.startsWith("--"))
-        found.push({ declaration: child, context, theme: undefined });
+        for (const context of contexts)
+          found.push({ declaration: child, context, theme: undefined });
     });
   });
 }
