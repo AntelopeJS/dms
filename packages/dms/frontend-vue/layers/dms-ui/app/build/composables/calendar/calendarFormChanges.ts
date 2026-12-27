@@ -58,12 +58,16 @@ function occurrencePatch(
   };
 }
 
-function sameInstant(a: CalendarPatchValue, b: CalendarPatchValue): boolean {
-  if (isString(a) && isString(b)) {
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+const isDateTime = (value: CalendarPatchValue): value is string =>
+  isString(value) && ISO_DATE_TIME.test(value);
+
+function sameValue(a: CalendarPatchValue, b: CalendarPatchValue): boolean {
+  if (isDateTime(a) && isDateTime(b)) {
     const left = Date.parse(a);
     const right = Date.parse(b);
-    if (!Number.isNaN(left) && !Number.isNaN(right) && a.includes("T"))
-      return left === right;
+    if (!Number.isNaN(left) && !Number.isNaN(right)) return left === right;
   }
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
@@ -81,7 +85,7 @@ function diffData(
   const changed = Object.keys(next).filter((key) => {
     const value = dataValue(next, key);
     const was = dataValue(before, key);
-    return !(isBlank(value) && isBlank(was)) && !sameInstant(value, was);
+    return !(isBlank(value) && isBlank(was)) && !sameValue(value, was);
   });
   if (changed.length === 0) return null;
   const previous: CalendarEventData = { ...before };
@@ -117,7 +121,7 @@ function diffPatch(
     const isResources = key === "resourceIds";
     const isUnset = isResources ? isNoResources : isBlank;
     if (isUnset(value) && isUnset(was)) continue;
-    if (sameInstant(value, was)) continue;
+    if (sameValue(value, was)) continue;
     copyField(patch, next, key);
     copyField(previous, before, key);
     if (isResources) previous.resourceIds ??= [];

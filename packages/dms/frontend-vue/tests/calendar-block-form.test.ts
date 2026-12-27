@@ -313,6 +313,30 @@ describe("an edit that the route refuses with a field", () => {
   });
 });
 
+describe("an edit from a text to another that a browser reads as the same date", () => {
+  it.each([
+    ["title", { title: "Table 4" }, { title: "Terrace 4" }],
+    ["spot", { data: { spot: "Table 4" } }, { data: { spot: "Terrace 4" } }],
+  ])(
+    "posts the new text of the %s field; fails on a form that compares any text as a date and closes without saving",
+    async (field, held, patch) => {
+      const seen = new CalendarRoute({
+        events: [{ ...SPRINT, ...held }],
+        categories: CATEGORIES,
+      });
+      const { el } = await mountCalendar(
+        seen,
+        withFields([{ id: "title" }, { id: "spot" }]),
+      );
+      await editSprint(el);
+      await typeInto(inputOf(el, field), "Terrace 4");
+      await submitForm(el);
+      expect(seen.posts).toHaveLength(1);
+      expect(onlyChange(seen.lastPost).patch).toEqual(patch);
+    },
+  );
+});
+
 async function fillDueDay(el: HTMLElement): Promise<void> {
   stubGridGeometry(el);
   await clickAt(
