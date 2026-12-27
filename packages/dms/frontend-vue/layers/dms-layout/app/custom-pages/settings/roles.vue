@@ -8,6 +8,7 @@ import RolesList from "../../build/components/pages/settings/roles/RolesList.vue
 import {
   NEW_ROLE_ENTRY_ID,
   OWNER_ENTRY_ID,
+  ROLE_NAME_MAX_LENGTH,
   ROLES_API_PATH,
   type RoleEditorField,
   type RoleSummary,
@@ -203,12 +204,18 @@ function discard(): void {
   editor.reset();
 }
 
+/** The name of a copy of the role `name`, within the length the API takes. */
+function copyNameOf(name: string): string {
+  const key = "page.settings.roles.editor.copy_name";
+  const room = ROLE_NAME_MAX_LENGTH - t(key, { name: "" }).length;
+  return t(key, { name: name.slice(0, room).trimEnd() });
+}
+
 async function duplicate(): Promise<void> {
   const role = editor.selectedRole.value;
   if (!role || !(await confirmDiscard())) return;
   await runMutation(async () => {
-    const name = t("page.settings.roles.editor.copy_name", { name: role.name });
-    const created = await api.duplicateRole(role._id, name);
+    const created = await api.duplicateRole(role._id, copyNameOf(role.name));
     await reloadAndSelect(created.id, role._id);
   }, "page.settings.roles.editor.duplicated");
 }
