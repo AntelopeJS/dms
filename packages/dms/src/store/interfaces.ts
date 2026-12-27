@@ -186,7 +186,7 @@ async function interfaceKind(
         projectPath,
         NewestManifestSchema,
       );
-      return antelopeJs ? kindOf(dependency, antelopeJs) : "library";
+      return antelopeJs ? kindOf(dependency, antelopeJs) : undefined;
     },
     { freshness },
   );
