@@ -1,33 +1,31 @@
 import { pageRoutePath } from "#dms-core/app/utils/pageRoutes";
-const PROFILE_ENDPOINT = pageRoutePath("/settings/user/profile");
+const PREFERENCES_ENDPOINT = pageRoutePath(
+  "/settings/user/region",
+  "/preferences",
+);
 
 /**
- * Switches the interface language and stores it on the user's profile, then
+ * Switches the interface language and stores it in the user's preferences, then
  * reads the session again: the interface follows the session's language, so
  * it would otherwise revert to the previously stored one. Every language
  * switcher goes through it.
  *
- * A failed profile write or session read stays silent: the interface has
+ * A failed write or session read stays silent: the interface has
  * already switched.
  */
 export function useUserLanguage() {
   const dmsApp = useDmsApp();
   const { $authFetch } = useAuthFetch();
   const userSession = useDmsUserSession();
-  const { user } = userSession;
 
   async function changeLanguage(language: string): Promise<void> {
     await dmsApp.$i18n.setLocale(language);
 
     // prettier-ignore
     try {
-      await $authFetch(PROFILE_ENDPOINT, {
+      await $authFetch(PREFERENCES_ENDPOINT, {
         method: "POST",
-        body: {
-          name: user.value?.name,
-          email: user.value?.email,
-          language,
-        },
+        body: { language },
       });
 
       await userSession.fetch();
