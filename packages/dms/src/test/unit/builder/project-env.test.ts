@@ -14,6 +14,7 @@ import {
   expectOk,
   type Fixture,
 } from "./harness";
+import { onFullDisk } from "./helpers/full-disk";
 import { gitInit } from "./helpers/processes";
 import { projectFile } from "./helpers/project-files";
 
@@ -109,6 +110,16 @@ describe("a project variable written by the builder: the URL its form takes goes
     setProjectVariable(VARIABLE, value);
     expect(parseEnv(projectFile(app.root, ".env"))[VARIABLE]).to.equal(value);
     setProjectVariable(VARIABLE, URL);
+  });
+
+  it("keeps .env whole when the disk fills up during the write", async () => {
+    const before = projectFile(app.root, ".env");
+    let failure = "";
+    await onFullDisk(".env", () => {
+      failure = refusal(() => setProjectVariable(VARIABLE, `${URL}?new=1`));
+    });
+    expect(failure).to.include("ENOSPC");
+    expect(projectFile(app.root, ".env")).to.equal(before);
   });
 
   it("refuses a value that would break out of its quotes", () => {

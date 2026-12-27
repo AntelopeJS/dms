@@ -10,36 +10,13 @@ import {
   type Fixture,
 } from "./harness";
 import { directoryNames } from "./helpers/file-text";
+import { onFullDisk } from "./helpers/full-disk";
 import { projectFile } from "./helpers/project-files";
 
 const CONFIG_FILE = "antelope.config.ts";
 const OP_TIMEOUT = 60_000;
 
 let app: Fixture;
-
-/** Runs `body` on a disk that fills up half way through each write of the configuration. */
-async function onFullDisk(body: () => Promise<void>): Promise<void> {
-  const { writeFileSync } = fs;
-  Object.assign(fs, {
-    writeFileSync: (
-      file: fs.PathOrFileDescriptor,
-      data: string | NodeJS.ArrayBufferView,
-      options?: fs.WriteFileOptions,
-    ) => {
-      writeFileSync(file, data, options);
-      const written = String(file);
-      if (path.basename(written).includes(CONFIG_FILE)) {
-        fs.truncateSync(written, Math.floor(fs.statSync(written).size / 2));
-        throw new Error("ENOSPC: no space left on device, write");
-      }
-    },
-  });
-  try {
-    await body();
-  } finally {
-    Object.assign(fs, { writeFileSync });
-  }
-}
 
 describe("a configuration write that fails half way leaves the old configuration whole (fails on a writer that empties the file before it writes)", function () {
   this.timeout(OP_TIMEOUT);
@@ -54,7 +31,7 @@ describe("a configuration write that fails half way leaves the old configuration
     const before = projectFile(app.root, CONFIG_FILE);
     const files = directoryNames(app.root);
     let failure = "";
-    await onFullDisk(async () => {
+    await onFullDisk(CONFIG_FILE, async () => {
       try {
         await ConfigureModule("erp", { config: { mode: "external" } });
       } catch (error) {

@@ -18,6 +18,7 @@ import {
   withEnvLine,
   withoutEnvLine,
 } from "./env-lines";
+import { replaceFile, writeFileAtomically } from "./file-batch";
 import { shadowing } from "./inherited-variables";
 import { configObject, findConfigFile, propertyNamed } from "./modules";
 import { invalidConfig } from "./ops";
@@ -26,6 +27,7 @@ import { configureProject } from "./project-config-ops";
 const ENV_FILE = ".env";
 const ENV_OVERRIDES = "envOverrides";
 const ENV_EXAMPLE = ".env.example";
+const OWNER_ONLY = 0o600;
 const UNQUOTABLE = /["\n\r]/;
 
 /** A variable the builder may not write, and why. */
@@ -159,15 +161,25 @@ export function variableRemovals(names: string[]): EnvRemoval[] {
     });
 }
 
-/** Writes each file as `pick` gives it, `.env` readable by its owner only. */
+/**
+ * Writes a file of the project's `.env` family whole or not at all. One that exists keeps its
+ * permissions; a new one is readable by its owner only.
+ */
+function writeEnvFile(file: string, text: string): void {
+  if (fs.existsSync(file)) {
+    replaceFile(file, text);
+  } else {
+    writeFileAtomically(file, Buffer.from(text), OWNER_ONLY);
+  }
+}
+
+/** Writes each file as `pick` gives it. */
 export function writeEnvFiles(
   removals: EnvRemoval[],
   pick: (removal: EnvRemoval) => string,
 ): void {
   for (const removal of removals) {
-    const mode =
-      path.basename(removal.change.path) === ENV_FILE ? 0o600 : undefined;
-    fs.writeFileSync(removal.change.path, pick(removal), { mode });
+    writeEnvFile(removal.change.path, pick(removal));
   }
 }
 
@@ -210,7 +222,7 @@ export function setProjectVariable(
     );
   const file = path.join(directory, ENV_FILE);
   const before = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  fs.writeFileSync(file, withEnvLine(before, name, line), { mode: 0o600 });
+  writeEnvFile(file, withEnvLine(before, name, line));
   return file;
 }
 
@@ -240,7 +252,7 @@ export function restoreProjectEnv(before: string | undefined): void {
     fs.rmSync(file, { force: true });
     return;
   }
-  fs.writeFileSync(file, before, { mode: 0o600 });
+  writeEnvFile(file, before);
 }
 
 /**
