@@ -19,10 +19,12 @@ import {
   emailOutage,
   renderedEmails,
 } from "../../helpers/emails";
+import { updateUserByEmail } from "../../helpers/fixtures";
 import { createClient } from "../../helpers/http";
 import { parseBody } from "../../helpers/parse-body";
 import {
   allowNextEmailCode,
+  keyOfManualKey,
   lastEmailedCode,
   lockoutNotifications,
   MethodEnabledBody,
@@ -48,25 +50,9 @@ const TOTP_SAFE_MARGIN_MS = 3 * 1000;
 const TOTP_BOUNDARY_OVERSHOOT_MS = 50;
 const ATTEMPTS_PER_ACCOUNT = 10;
 const TEST_TIMEOUT_MS = 20 * 1000;
+/** Leaves room for {@link currentTotpCode} to wait for the next step. */
+const STEP_WAIT_TIMEOUT_MS = 30 * 1000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-
-const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const BASE32_BITS = 5;
-const BYTE_BITS = 8;
-
-/** The key an authenticator app reads from the base32 `manualKey` it is typed. */
-function keyOfManualKey(manualKey: string): string {
-  const bits = Array.from({ length: manualKey.length }, (_, at) =>
-    BASE32_ALPHABET.indexOf(manualKey.charAt(at))
-      .toString(2)
-      .padStart(BASE32_BITS, "0"),
-  ).join("");
-  const bytes: number[] = [];
-  for (let at = 0; at + BYTE_BITS <= bits.length; at += BYTE_BITS) {
-    bytes.push(Number.parseInt(bits.slice(at, at + BYTE_BITS), 2));
-  }
-  return Buffer.from(bytes).toString("utf8");
-}
 
 async function currentTotpCode(secret: string): Promise<string> {
   const leftInStep = TOTP_STEP_MS - (Date.now() % TOTP_STEP_MS);
@@ -503,5 +489,46 @@ describe("[integration] auth/two-factor codes", function () {
       code: await lastEmailedCode(),
     });
     expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
+  });
+});
+
+describe("[integration] auth/two-factor methods", function () {
+  this.timeout(STEP_WAIT_TIMEOUT_MS);
+
+  captureEmailsInSuite();
+
+  beforeEach(resetTwoFactorUser);
+
+  const forgetLastStep = () =>
+    updateUserByEmail(user.email, { twoFactorTotpLastStep: null });
+
+  it("leaves no method after both are turned off at once (fails when each writes the list it read)", async () => {
+    const { secret } = await enableTotp(client, user);
+    const code = await currentTotpCode(secret);
+    await forgetLastStep();
+    const started = await client.post(`${TWO_FACTOR}/enable-email`, {
+      currentPassword: user.password,
+      code,
+    });
+    expect(started.status, JSON.stringify(started.data)).to.equal(HTTP_OK);
+    await client.post(`${TWO_FACTOR}/confirm-email`, {
+      code: await lastEmailedCode(),
+    });
+    await allowNextEmailCode(user.userId);
+    await client.post(`${TWO_FACTOR}/request-email-code`);
+    const emailed = await lastEmailedCode();
+    await forgetLastStep();
+    const generated = await currentTotpCode(secret);
+
+    const answers = await Promise.all([
+      client.post(`${TWO_FACTOR}/disable`, { method: "totp", code: generated }),
+      client.post(`${TWO_FACTOR}/disable`, { method: "email", code: emailed }),
+    ]);
+
+    for (const { status, data } of answers)
+      expect(status, JSON.stringify(data)).to.equal(HTTP_OK);
+    const stored = await storedUser(user.userId);
+    expect(stored.twoFactorMethods).to.deep.equal([]);
+    expect(stored.twoFactorBackupCodes).to.deep.equal([]);
   });
 });

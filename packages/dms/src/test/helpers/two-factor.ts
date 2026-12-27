@@ -28,9 +28,26 @@ export const MethodEnabledBody = z.object({
 const HTTP_UNAUTHORIZED = 401;
 const WRONG_BACKUP_CODE = "WRONG000";
 const RATE_LIMIT_MS = 60 * 1000;
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const BASE32_BITS = 5;
+const BYTE_BITS = 8;
 const LOCKOUT_TITLE = "$dms.notifications.messages.two_factor_lockout.title";
 const NOTIFICATION_WAIT_MS = 5 * 1000;
 const POLL_INTERVAL_MS = 50;
+
+/** The key an authenticator app reads from the base32 `manualKey` it is typed. */
+export function keyOfManualKey(manualKey: string): string {
+  const bits = Array.from({ length: manualKey.length }, (_, at) =>
+    BASE32_ALPHABET.indexOf(manualKey.charAt(at))
+      .toString(2)
+      .padStart(BASE32_BITS, "0"),
+  ).join("");
+  const bytes: number[] = [];
+  for (let at = 0; at + BYTE_BITS <= bits.length; at += BYTE_BITS) {
+    bytes.push(Number.parseInt(bits.slice(at, at + BYTE_BITS), 2));
+  }
+  return Buffer.from(bytes).toString("utf8");
+}
 
 export const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));

@@ -64,3 +64,14 @@ export function inAddressTurn<T>(
 ): Promise<T> {
   return inTurn({ kind: "address", key: normalizeEmail(address) }, write);
 }
+
+/**
+ * Runs one change of an account's two-factor methods at a time: `write` stores
+ * the whole list it read.
+ */
+export function inTwoFactorTurn<T>(
+  userId: string,
+  write: () => Promise<T>,
+): Promise<T> {
+  return inTurn({ kind: "two-factor", key: userId }, write);
+}
