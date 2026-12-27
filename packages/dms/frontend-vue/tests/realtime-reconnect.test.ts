@@ -72,6 +72,7 @@ afterEach(async () => {
 describe("useUserRealtime reconnection", () => {
   registerRealtimeSessionSwitchTests();
   registerRealtimeStreamRecoveryTests();
+  registerRealtimeRequestRecoveryTests();
   registerRealtimeAuthRefreshTests();
 });
 
@@ -315,6 +316,24 @@ function registerRealtimeStreamRecoveryTests() {
 
     expect(api.sessionId.value).toBe("session-1");
     expect(received).toEqual([snapshot]);
+  });
+}
+
+function registerRealtimeRequestRecoveryTests() {
+  it("gets a session on a new connection that refuses its first request while a retry of the old one waits", async () => {
+    server.sessionStatus = 500;
+    const api = await loadApi();
+    await settle();
+    await vi.advanceTimersByTimeAsync(INITIAL_DELAY_MS);
+    server.lastConnection().end();
+    await vi.advanceTimersByTimeAsync(INITIAL_DELAY_MS);
+    await settle();
+    expect(server.connections).toHaveLength(2);
+
+    server.sessionStatus = undefined;
+    await vi.advanceTimersByTimeAsync(LONG_WAIT_MS);
+    await settle();
+    expect(api.sessionId.value).toBe("session-1");
   });
 }
 

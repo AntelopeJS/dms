@@ -294,10 +294,12 @@ const connectTab = (
       !retries.isCancelled() &&
       connectionId === forConnection &&
       attempt === ownAttempt;
-    const retry = () =>
+    const retry = () => {
+      if (!isCurrent()) return;
       retries.schedule(async () => {
         if (isCurrent()) await openSession(forConnection);
       });
+    };
     buffered = [];
     let response: Response;
     try {
