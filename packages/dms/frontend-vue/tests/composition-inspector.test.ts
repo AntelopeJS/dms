@@ -14,6 +14,7 @@ const messagesSchema = z.object({
   }),
 });
 const ENGLISH = messagesSchema.parse(en).dms.mockup.design_system;
+const HISTORY_FAILED = en.dms.mockup.history_failed;
 
 /** The English text of `key`, its plural form picked as vue-i18n does for two or three forms. */
 function english(
@@ -21,6 +22,7 @@ function english(
   values: Record<string, string | number> = {},
   count?: number,
 ): string {
+  if (key === "dms.mockup.history_failed") return HISTORY_FAILED;
   const message = z.string().parse(ENGLISH[key.replace(`${K}.`, "")]);
   const forms = message.split(" | ");
   const at =
@@ -222,5 +224,19 @@ describe("a request of the history that fails", () => {
     expect(
       root?.querySelector("[data-dms-composition-inspector-restore][disabled]"),
     ).toBeNull();
+  });
+
+  it("says the history could not be loaded, and keeps the text for no version for a composition that has none (fails when a failed read says no version was kept yet)", async () => {
+    let status = 502;
+    const shown = await open(() => Promise.reject(failure(status)));
+    expect(root?.textContent).toContain("The history could not be loaded.");
+    expect(root?.textContent).not.toContain("No version kept yet");
+
+    status = 404;
+    shown.value = composition("beta");
+    await settle();
+
+    expect(root?.textContent).not.toContain("The history could not be loaded.");
+    expect(root?.textContent).toContain("No version kept yet");
   });
 });

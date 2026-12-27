@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import type { JsonValue } from "../../../../../../../dms-core/app/types/json";
 import type { CompositionPlace } from "../../../../utils/mockupAtomUsage";
 import type { MockupVersionSummary } from "../../../../utils/mockupVersions";
+import { fetchStatus } from "../../../../utils/fetchStatus";
 import { versionSummaryText } from "../../../../utils/versionSummary";
 import {
   compositionHistoryEndpoint,
@@ -51,6 +52,7 @@ const builders = computed(() => [
   ...new Set(props.places.flatMap((place) => place.builtBy ?? [])),
 ]);
 const versions = shallowRef<MockupVersionSummary[]>([]);
+const hasFailed = ref(false);
 const restoring = ref<number>();
 const formatter = computed(
   () =>
@@ -65,16 +67,25 @@ let lastRead = 0;
 async function readHistory(): Promise<void> {
   lastRead += 1;
   const read = lastRead;
+  let failure: unknown;
   const answer = await $authFetch<JsonValue>(
     compositionHistoryEndpoint(props.composition.name),
-  ).catch(() => undefined);
-  if (read === lastRead) versions.value = parseCompositionHistory(answer);
+  ).catch((error: unknown) => {
+    failure = error;
+    return undefined;
+  });
+  if (read !== lastRead) return;
+  hasFailed.value = failure !== undefined && fetchStatus(failure) !== 404;
+  if (!hasFailed.value) versions.value = parseCompositionHistory(answer);
 }
 
 watch(
   () => props.composition,
   (composition, previous) => {
-    if (composition.name !== previous?.name) versions.value = [];
+    if (composition.name !== previous?.name) {
+      versions.value = [];
+      hasFailed.value = false;
+    }
     readHistory().catch(() => undefined);
   },
   { immediate: true },
@@ -242,7 +253,10 @@ async function restore(seq: number): Promise<void> {
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t(`${K}.composition_history`) }}
       </h3>
-      <p v-if="!versions.length" class="text-muted text-xs">
+      <p v-if="hasFailed" class="text-error text-xs" role="alert">
+        {{ t("dms.mockup.history_failed") }}
+      </p>
+      <p v-else-if="!versions.length" class="text-muted text-xs">
         {{ t(`${K}.composition_history_empty`) }}
       </p>
       <div
