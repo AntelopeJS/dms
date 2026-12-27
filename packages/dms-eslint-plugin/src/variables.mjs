@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DESIGN_VARIABLES } from "./design-variables.mjs";
 
@@ -120,8 +120,10 @@ export function variablesDeclaredIn(folder) {
       entry.split(/[\\/]/).some((part) => SKIPPED_FOLDERS.has(part))
     )
       continue;
+    const path = join(folder, entry);
+    if (!statSync(path, { throwIfNoEntry: false })?.isFile()) continue;
     /** @type {string} */
-    const text = readFileSync(join(folder, entry), "utf8");
+    const text = readFileSync(path, "utf8");
     for (const name of declaredNames(text)) names.add(name);
   }
   return [...names].sort();

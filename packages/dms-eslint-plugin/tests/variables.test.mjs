@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RuleTester } from "eslint";
@@ -154,10 +160,12 @@ try {
     ":root { --vendor: 0; }\n",
   );
   writeFileSync(join(layer, "README.md"), "`--doc: 0`\n");
+  mkdirSync(join(layer, "public", "pdf.js"), { recursive: true });
+  symlinkSync(join(layer, "missing"), join(layer, "app", "gone.css"));
   assert.deepEqual(
     variablesDeclaredIn(layer),
     ["--col", "--gap", "--row"],
-    "a layer's declared variables come from its stylesheets, components and scripts; a scan that reads node_modules or prose adds names no source declares",
+    "a layer's declared variables come from its stylesheets, components and scripts; a scan that reads node_modules or prose adds names no source declares, and one that reads a folder or a dangling link named like a source throws",
   );
 } finally {
   rmSync(layer, { recursive: true, force: true });
