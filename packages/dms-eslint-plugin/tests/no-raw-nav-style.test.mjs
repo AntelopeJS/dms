@@ -376,3 +376,37 @@ css.run("no-raw-nav-style in a stylesheet", rule, {
     },
   ],
 });
+
+/** @param {string} classes */
+const inMenu = (classes) =>
+  `export default { navigationMenu: { slots: { link: "${classes}" } } };`;
+
+typescript.run(
+  "a color of the inactive items is no color of the active one",
+  rule,
+  {
+    valid: [
+      "not-data-active:hover:bg-elevated",
+      "not-aria-[current=page]:text-muted",
+      "[&:not(.router-link-active)]:text-muted",
+      "data-[active=false]:text-muted",
+      "hover:not-[.router-link-active]:text-muted",
+    ].map((token) =>
+      passes(
+        `${token} passes; a check that looks for the name of the state anywhere in the variants reports it`,
+        inMenu(token),
+      ),
+    ),
+    invalid: [
+      "not-disabled:data-active:text-muted",
+      "[&:not(:hover)]:aria-[current=page]:text-muted",
+      "data-[disabled=false]:data-[active=true]:text-muted",
+    ].map((token) =>
+      fails(
+        `${token} fails; a check that skips a class with any negated variant misses it`,
+        inMenu(token),
+        [active(token)],
+      ),
+    ),
+  },
+);
