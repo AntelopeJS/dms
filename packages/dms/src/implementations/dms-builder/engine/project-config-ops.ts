@@ -20,7 +20,7 @@ import { invalidateResourceIndex } from "./resource-index";
 import { invalidateSourceIndex } from "./source-index";
 import {
   diffText,
-  getWritableProject,
+  openWritableProject,
   resetWritableProject,
   Transaction,
 } from "./writable";
@@ -112,7 +112,7 @@ function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
   if (draft.scaffolds.length === 0) {
     return { ok: true };
   }
-  const project = getWritableProject();
+  const project = openWritableProject();
   project.compilerOptions.set({ rootDir: undefined });
   const transaction = new Transaction(project);
   for (const scaffold of draft.scaffolds) {

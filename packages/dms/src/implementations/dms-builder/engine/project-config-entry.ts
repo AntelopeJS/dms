@@ -298,6 +298,9 @@ export function createLocalModule(
   ) {
     refuse(`the batch registers the module root "${scaffold.rootId}" twice`);
   }
+  if (draft.scaffolds.some((earlier) => earlier.root === scaffold.root)) {
+    refuse(`the batch creates two modules at "${step.path}"`);
+  }
   draft.scaffolds.push(scaffold);
   addModule(draft, step.id, { ...step.entry, source: scaffold.source });
 }
