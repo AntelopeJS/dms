@@ -477,6 +477,24 @@ async function loadValueItems(ids: string[]) {
   ];
 }
 
+watch(
+  [() => data.value?.results, notFoundIds],
+  ([results = []]) => {
+    const answered = new Map(
+      results.map((item) => [String(itemValue(item)), item]),
+    );
+    const stillMissing = [...notFoundIds.value].filter(
+      (id) => !answered.has(id),
+    );
+    if (stillMissing.length === notFoundIds.value.size) return;
+    valueItems.value = valueItems.value.map((item) => {
+      const id = String(itemValue(item));
+      return notFoundIds.value.has(id) ? (answered.get(id) ?? item) : item;
+    });
+    notFoundIds.value = new Set(stillMissing);
+  },
+);
+
 const notFoundTitle = computed(() => {
   const ids = [props.modelValue]
     .flat()

@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 interface MountOptions {
-  relationProps?: { filter: TableFilter };
+  relationProps?: { filter?: TableFilter; initialValue?: undefined };
   hasPermission?: (id: string) => boolean;
   /** The form the picker fills; none for a table filter's picker. */
   formContext?: FormEntryContext;
@@ -292,6 +292,42 @@ it("says why its rows are missing when the server refuses the search", async () 
       fallbackKey: "dms.form.error_title",
     }),
   );
+});
+
+it("names a pick shown as not found by the row a later search answers", async () => {
+  const people = [
+    { label: "Ann", value: "ann" },
+    { label: "Bob", value: "bob" },
+  ];
+  await mountRelation({
+    relationProps: { initialValue: undefined },
+    answer: async ({ ids, search }) => {
+      if (ids) throw new Error("Service unavailable");
+      const results = people.filter(({ value }) => !search || value === search);
+      return { results, total: results.length };
+    },
+  });
+  const trigger = defined(
+    host.querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]'),
+  );
+  const notFound = t("dms.form.relation.not_found");
+  await vi.waitFor(() => expect(trigger.textContent).toContain(notFound));
+  expect(trigger.title).toBe("ann");
+
+  await openMenu();
+  await vi.waitFor(() => expect(trigger.textContent).toContain("Ann"));
+  expect(trigger.title).toBe("");
+  const options = () =>
+    [...document.body.querySelectorAll('[role="option"]')].map((option) =>
+      option.textContent?.trim(),
+    );
+  expect(options()).toEqual(["Ann", "Bob"]);
+
+  const search = defined(document.body.querySelector("input"));
+  search.value = "bob";
+  search.dispatchEvent(new Event("input", { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(trigger.textContent).toContain("Ann");
 });
 
 it("offers a member no relation add whose table declares no add permission", async () => {
