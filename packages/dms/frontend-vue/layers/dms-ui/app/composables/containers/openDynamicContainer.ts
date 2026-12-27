@@ -56,6 +56,7 @@ export function openDynamicContainer<Result>(
 ): ContainerInstance<Result> {
   const { component, headerComponent, containerId, ...rest } = options;
   const instance = overlay.create(container, {
+    destroyOnClose: true,
     props: {
       ...rest,
       containerId: containerId ?? `${idPrefix}-${crypto.randomUUID()}`,
@@ -65,6 +66,7 @@ export function openDynamicContainer<Result>(
   });
 
   let opened = false;
+  let closed = false;
   let resolveResult!: (value: Result | undefined) => void;
   let rejectResult!: Parameters<
     ConstructorParameters<typeof Promise<Result | undefined>>[0]
@@ -73,6 +75,10 @@ export function openDynamicContainer<Result>(
     resolveResult = resolve;
     rejectResult = reject;
   });
+  const markClosed = () => {
+    closed = true;
+  };
+  result.then(markClosed, markClosed);
   const cancelPendingOpen = openWhenMenusClosed(() => {
     opened = true;
 
@@ -81,13 +87,17 @@ export function openDynamicContainer<Result>(
 
   return {
     result,
-    patch: (patch) => instance.patch(patch),
+    patch: (patch) => {
+      if (!closed) instance.patch(patch);
+    },
     close: (value?: Result) => {
+      if (closed) return;
       if (opened) {
         instance.close(value);
       } else {
+        closed = true;
         cancelPendingOpen();
-        instance.close(value);
+        overlay.unmount(instance.id);
         resolveResult(value);
       }
     },

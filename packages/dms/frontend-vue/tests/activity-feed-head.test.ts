@@ -132,3 +132,19 @@ describe("ActivityFeed entry detail", () => {
     expect(html).not.toMatch(/<p class="[^"]*font-label/);
   });
 });
+
+describe("ActivityFeed entry time", () => {
+  it.each([true, false])(
+    "draws an entry whose date is unreadable without a time (groupByDay %s)",
+    async (groupByDay) => {
+      items.value = [
+        { id: "a", title: "GET /health", date: "not a date" },
+        { id: "b", title: "GET /ready" },
+      ] satisfies FeedProps["items"];
+      const html = await render({ groupByDay });
+      expect(html).toContain("GET /health");
+      expect(html).toContain("GET /ready");
+      expect(html).not.toContain("Invalid Date");
+    },
+  );
+});

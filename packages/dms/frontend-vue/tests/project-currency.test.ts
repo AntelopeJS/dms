@@ -143,6 +143,14 @@ describe.each([
     expect(html).toContain("£1,234");
     expect(html).not.toContain("$");
   });
+
+  it.each(["", "dollars"])(
+    "takes the project's currency for the unusable currencyCode %j",
+    async (currencyCode) => {
+      configureProject("USD");
+      expect(await renderCard(card, { currencyCode })).toContain("$1,234");
+    },
+  );
 });
 
 describe("a KeyValueList with no currency", () => {

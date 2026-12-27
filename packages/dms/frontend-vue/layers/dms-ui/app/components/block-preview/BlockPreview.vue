@@ -155,6 +155,8 @@ const storeModules = computed(() =>
 );
 
 const fetchedBlockTypes = ref<PreviewBlockTypes>();
+/** Why the block types could not be read, outside an embed. */
+const blockTypesFailure = ref<string>();
 const blockTypes = computed(() => props.blockTypes ?? fetchedBlockTypes.value);
 const tree = computed(() => (embed ? embed.tree.value : props.tree));
 const scope = computed(() => embed?.scope.value ?? "");
@@ -263,7 +265,7 @@ onMounted(async () => {
     const notice = resolveError(error, {
       fallbackKey: "dms.blocks.load_error_hint",
     });
-    if (notice) embed?.reportError(notice.message);
+    blockTypesFailure.value = notice?.message;
   }
 });
 </script>
@@ -287,6 +289,14 @@ onMounted(async () => {
       variant="subtle"
       icon="i-ph-warning-circle"
       :title="t('dms.block_preview.invalid_state')"
+    />
+    <UAlert
+      v-else-if="blockTypesFailure && !blockTypes"
+      color="error"
+      variant="subtle"
+      icon="i-ph-warning-circle"
+      :title="t('dms.blocks.load_error')"
+      :description="blockTypesFailure"
     />
     <MockupModuleStore v-else-if="storeModules" :modules="storeModules" />
     <p

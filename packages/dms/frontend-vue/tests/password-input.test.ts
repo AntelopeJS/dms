@@ -2,9 +2,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   type App,
+  computed,
   createApp,
   type FunctionalComponent,
   h,
+  inject,
   nextTick,
   ref,
 } from "vue";
@@ -129,6 +131,37 @@ it("keeps a new password's toggle to its eye icon, shown or hidden (fails when a
   await nextTick();
   expect(input().type).toBe("text");
   expect(toggle().textContent).toBe("");
+});
+
+it("names the confirmation of a password, which its field's label does not reach", async () => {
+  vi.stubGlobal("ref", ref);
+  vi.stubGlobal("computed", computed);
+  vi.stubGlobal("inject", inject);
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
+  const { default: InputPassword } =
+    await import("../layers/dms-ui/app/components/form/components/InputPassword.vue");
+  const mountConfirmed = (confirmPlaceholder?: string) => {
+    app = createApp(InputPassword, {
+      id: "secret",
+      confirmPassword: true,
+      confirmPlaceholder,
+    });
+    app.config.globalProperties.$t = (key: string) => key;
+    app.component("UInput", Input);
+    app.component("UButton", Button);
+    app.mount(host);
+    return defined(host.querySelector("#secret-confirm"));
+  };
+  expect(mountConfirmed().getAttribute("aria-label")).toBe(
+    "dms.form.input.confirm_password",
+  );
+  app?.unmount();
+
+  const named = mountConfirmed("Repeat the password");
+  expect(named.getAttribute("placeholder")).toBe("Repeat the password");
+  expect(named.getAttribute("aria-label")).toBeNull();
 });
 
 it("keeps the caller's colour unless the value is invalid", async () => {

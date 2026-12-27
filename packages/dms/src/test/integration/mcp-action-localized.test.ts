@@ -206,6 +206,17 @@ async function addsARowWithALocalizedField(): Promise<void> {
   expect(created?.changedFields).to.include("title");
 }
 
+async function namesARowByItsLocalizedLabel(): Promise<void> {
+  const id = await noteWithTitle({ en: "Quarterly plan", fr: "Plan" });
+
+  const preview = await proposed(agentToken, {
+    actionId: await actionId(agentToken, NOTES_PAGE, "archive"),
+    input: { rowIds: [id] },
+  });
+
+  expect(preview.rows.named).to.deep.equal([{ id, label: "Quarterly plan" }]);
+}
+
 async function refusesAPlainTextForALocalizedField(): Promise<void> {
   const id = await noteWithTitle({ en: "Plain" });
 
@@ -251,6 +262,11 @@ describe("[integration] /dms/mcp dashboard actions on a @Localized field", funct
   it(
     "adds a row with a localized field and audits it (fails if the add is sent without a content language)",
     addsARowWithALocalizedField,
+  );
+
+  it(
+    "names a row whose label field is localized by its text (fails if the member is asked to approve a row id)",
+    namesARowByItsLocalizedLabel,
   );
 
   it(

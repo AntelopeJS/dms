@@ -100,4 +100,22 @@ describe("[unit] mockup store reads that overlap", () => {
     expect(newerState?.revision).to.be.above(olderState?.revision ?? 0);
     expect(kept?.title).to.equal("Newer");
   });
+
+  it("sends the first viewer a save made while the spec it opened on still compiled (fails when the watch starts after that read and never looks back)", async () => {
+    await writeTitle("Older");
+    let sent: (title: string | undefined) => void = () => undefined;
+    const patched = new Promise<string | undefined>((resolve) => {
+      sent = resolve;
+    });
+    const subscribing = store.subscribe(DEMO, (event) => {
+      if (event.event === "patch") sent(event.data.set?.title);
+    });
+    await entered[0]?.opened;
+    await writeTitle("Newer");
+    gates[0]?.open();
+    gates[1]?.open();
+    await subscribing;
+
+    expect(await patched).to.equal("Newer");
+  });
 });

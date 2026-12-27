@@ -60,6 +60,17 @@ export function parseFsError(cause: unknown): FsError {
 /** The code of an error saying the file does not exist. */
 export const MISSING_FILE = "ENOENT";
 
+/** The error codes of a path nothing is at: one that is absent, or that goes through a plain file. */
+const NOTHING_THERE_CODES: ReadonlySet<string | undefined> = new Set([
+  MISSING_FILE,
+  "ENOTDIR",
+]);
+
+/** Whether an error says that nothing is at the path it was thrown for. */
+export function isNothingThere({ code }: FsError): boolean {
+  return NOTHING_THERE_CODES.has(code);
+}
+
 /** The codes Windows answers a rename with while another handle, a reader or a scanner, holds the target for a moment. */
 const BUSY_CODES: ReadonlySet<string | undefined> = new Set([
   "EPERM",

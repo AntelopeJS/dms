@@ -16,7 +16,8 @@ import type {
   MockupSpecPage,
 } from "./model";
 import { leadOf, placePages } from "./places";
-import { projectDefinitions } from "./source";
+import { movedAmong } from "./sibling-moves";
+import { projectCompile, projectDigestOf } from "./source";
 import type {
   BuiltPageUnreadable,
   MockupBuiltLink,
@@ -37,8 +38,16 @@ const BUILDER_OFF: BuiltPageUnreadable = {
   reason: "builder_off",
   message: "the builder is off, so the built page cannot be read",
 };
+const UNLISTED: BuiltPageUnreadable = {
+  reason: "unreadable",
+  message: "the builder cannot list the project's pages",
+};
 /** How many built pages, as converted at one version, are kept to compare mockup pages with. */
 const CONVERTED_CACHE_SIZE = 256;
+
+type RefRead =
+  | { ok: true; ref: string | undefined }
+  | { ok: false; unreadable: BuiltPageUnreadable };
 
 type StructureRead =
   | { ok: true; structure: PageStructure }
@@ -56,13 +65,18 @@ export function fullIdOf(page: PageSummary): string {
   return page.category ? `${page.category}.${page.id}` : page.id;
 }
 
-/** Each built page as converted for a mockup page, by mockup, page, ref and version: the same source converts the same. */
-const converted = new Map<string, Promise<MockupSpecPage>>();
+/** Each built page as converted for a mockup page, by mockup, page, ref and the versions of all it is converted from: the same sources convert the same. */
+const converted = new Map<string, MockupSpecPage>();
 
 /** Reads of the builder, each made once however many pages ask for it. */
 export class BuilderReads {
-  private pageList: Promise<readonly PageSummary[]> | undefined;
+  private pageList: Promise<readonly PageSummary[] | undefined> | undefined;
   private readonly structures = new Map<string, Promise<StructureRead>>();
+  private readonly resources = new Map<
+    string,
+    ReturnType<PageReader["resourceStructure"]>
+  >();
+  private project: ReturnType<typeof projectCompile> | undefined;
 
   /** `mockupsDir` names the project whose named compositions a conversion reads. */
   constructor(
@@ -70,18 +84,16 @@ export class BuilderReads {
     private readonly mockupsDir?: string,
   ) {}
 
-  /** The project's pages, or none when the builder cannot list them. */
-  pages(): Promise<readonly PageSummary[]> {
+  /** The ref of the built page whose full id is `fullId`, undefined when the project has none, or why the pages cannot be listed. */
+  async refOf(fullId: string): Promise<RefRead> {
     this.pageList ??= this.reader.listPages().catch((error: unknown) => {
       Logging.Warn("[DMS] mockup: the project's pages cannot be read", error);
-      return [];
+      return undefined;
     });
-    return this.pageList;
-  }
-
-  /** The ref of the built page whose full id is `fullId`, or undefined when the project has none. */
-  async refOf(fullId: string): Promise<string | undefined> {
-    return (await this.pages()).find((page) => fullIdOf(page) === fullId)?.ref;
+    const pages = await this.pageList;
+    return pages
+      ? { ok: true, ref: pages.find((page) => fullIdOf(page) === fullId)?.ref }
+      : { ok: false, unreadable: UNLISTED };
   }
 
   /** The structure of page `ref`, or why it cannot be read. */
@@ -119,19 +131,32 @@ export class BuilderReads {
   }
 
   /** The built page `structure` converted as page `pageId` of mockup `name`, as a sync would write it. */
-  convert(
+  async convert(
     name: MockupName,
     pageId: string,
     structure: PageStructure,
   ): Promise<MockupSpecPage> {
-    const key = [name, pageId, structure.page.ref, structure.version].join(
-      "\n",
+    const resources = await readResources(
+      collectControllers(structure.blocks),
+      { resourceStructure: (ref) => this.resource(ref) },
     );
+    if (this.mockupsDir !== undefined) {
+      this.project ??= projectCompile(this.mockupsDir);
+    }
+    const project = await this.project;
+    const key = JSON.stringify([
+      name,
+      pageId,
+      structure.page.ref,
+      structure.version,
+      [...resources].map(([ref, { version }]) => [ref, version]),
+      project && projectDigestOf(project),
+    ]);
     let page = converted.get(key);
     if (!page) {
-      page = this.converting(name, pageId, structure);
+      const oracle = openOracle(name, pageId, project?.definitions);
+      ({ page } = convertPage(structure, pageId, { oracle, resources }));
       converted.set(key, page);
-      page.catch(() => converted.delete(key));
       if (converted.size > CONVERTED_CACHE_SIZE) {
         const [oldest] = converted.keys();
         if (oldest !== undefined) converted.delete(oldest);
@@ -140,22 +165,13 @@ export class BuilderReads {
     return page;
   }
 
-  private async converting(
-    name: MockupName,
-    pageId: string,
-    structure: PageStructure,
-  ): Promise<MockupSpecPage> {
-    const definitions =
-      this.mockupsDir === undefined
-        ? undefined
-        : await projectDefinitions(this.mockupsDir);
-    return convertPage(structure, pageId, {
-      oracle: openOracle(name, pageId, definitions),
-      resources: await readResources(
-        collectControllers(structure.blocks),
-        this.reader,
-      ),
-    }).page;
+  private resource(ref: string): ReturnType<PageReader["resourceStructure"]> {
+    let read = this.resources.get(ref);
+    if (!read) {
+      read = this.reader.resourceStructure(ref);
+      this.resources.set(ref, read);
+    }
+    return read;
   }
 }
 
@@ -246,7 +262,7 @@ function byKey(nodes: readonly MockupNode[]): Map<string, MockupNode> {
 interface TreeDiff {
   /** The nodes the built page has none of, by their ids: added in the mockup. */
   added: PlacedNode[];
-  /** The nodes the built page holds with other content. */
+  /** The nodes the built page holds with other content, or in another order among their siblings. */
   changed: PlacedNode[];
   /** The nodes of the built page gone from the mockup page, without those under one that is gone too. */
   removed: MockupRemovedBlock[];
@@ -264,7 +280,7 @@ function removedFrom(
   });
 }
 
-/** How `tree`, at `pointer`, differs from `built`. A node added or changed is listed alone, its children with it. */
+/** How `tree`, at `pointer`, differs from `built`. A node added or changed is listed alone, its children with it; one moved among its siblings is changed. */
 function diffTree(
   tree: readonly MockupNode[],
   pointer: string,
@@ -272,8 +288,17 @@ function diffTree(
 ): TreeDiff {
   const builtNodes = byKey(built);
   const diff: TreeDiff = { added: [], changed: [], removed: [] };
+  const rank = new Map(
+    [...builtNodes.keys()].map((key, index) => [key, index]),
+  );
   const seen = new Set<string>();
   const visit = (entries: readonly PlacedNode[]) => {
+    const moved = movedAmong(
+      entries.flatMap(({ key }) =>
+        key !== undefined && rank.has(key) ? [key] : [],
+      ),
+      rank,
+    );
     for (const entry of entries) {
       const match =
         entry.key === undefined ? undefined : builtNodes.get(entry.key);
@@ -282,7 +307,10 @@ function diffTree(
         diff.added.push(entry);
         continue;
       }
-      if (!isDeepStrictEqual(ownContent(entry.node), ownContent(match))) {
+      if (
+        moved.has(entry.key ?? "") ||
+        !isDeepStrictEqual(ownContent(entry.node), ownContent(match))
+      ) {
         diff.changed.push(entry);
       }
       visit(entry.children);
@@ -394,7 +422,11 @@ async function extensionRelation(
   if (!reads) {
     return { ...base, builtChanged: false, unreadable: BUILDER_OFF };
   }
-  const ref = await reads.refOf(target);
+  const found = await reads.refOf(target);
+  if (!found.ok) {
+    return { ...base, builtChanged: false, unreadable: found.unreadable };
+  }
+  const { ref } = found;
   if (ref === undefined) {
     return {
       ...base,

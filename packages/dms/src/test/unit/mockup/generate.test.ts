@@ -164,6 +164,28 @@ describe("[unit] mockup $generate fixtures: rows", () => {
     );
   });
 
+  it("keeps a number of small bounds in its range, as finely as they are written (fails when 0.1% to 0.4% rounds to 0 in every row)", () => {
+    const ranges: [number, number][] = [
+      [0.001, 0.004],
+      [0.005, 0.009],
+      [1e-7, 9e-7],
+    ];
+
+    for (const [min, max] of ranges) {
+      const rows = z.array(z.object({ rate: z.number() })).parse(
+        rowsOf(
+          specOf({
+            people: {
+              $generate: { rows: 50, fields: { rate: { number: [min, max] } } },
+            },
+          }),
+        ),
+      );
+      for (const { rate } of rows) expect(rate).to.be.within(min, max);
+      expect(new Set(rows.map(({ rate }) => rate)).size).to.be.above(1);
+    }
+  });
+
   it("leaves a fixture that is not a $generate value as written", () => {
     const fixtures = compileSpec(
       DEMO,
@@ -440,5 +462,14 @@ describe("[unit] mockup $generate fixtures: JSON Schema", () => {
     expect(
       check({ p: { $generate: { fields: { a: { money: [1] } } } } }),
     ).to.equal(false);
+    expect(
+      check({ p: { $generate: { fields: { a: { money: [1.5, 2] } } } } }),
+    ).to.equal(false);
+    expect(
+      check({ p: { $generate: { fields: { a: { number: [1.5, 2] } } } } }),
+    ).to.equal(true);
+    expect(check({ p: { $generate: { fields: { "": "id" } } } })).to.equal(
+      false,
+    );
   });
 });

@@ -389,6 +389,21 @@ describe("the keys", () => {
     expect(tool.tool.value).toBe("pointer");
   });
 
+  it("are read on a canvas a dialog holds, and still not in a dialog over that canvas (fails when a canvas in a modal ignores its keys)", async () => {
+    const { host, surface, tool } = await mountCanvas(
+      {},
+      '<div role="dialog"><span id="dialog"></span></div>',
+    );
+    host.setAttribute("role", "dialog");
+
+    key(defined(surface.querySelector("#dialog")), { key: "h" });
+    expect(tool.tool.value).toBe("pointer");
+    key(surface, { key: "h" });
+    expect(tool.tool.value).toBe("hand");
+    key(surface, { key: " ", code: "Space" });
+    expect(tool.isSpaceHeld.value).toBe(true);
+  });
+
   it("leave undo and redo to the browser when the owner gave none (fails when ⌘Z is swallowed with nothing to undo)", async () => {
     const { surface } = await mountCanvas();
     const withoutOwner = await mountCanvasWithoutHistory();

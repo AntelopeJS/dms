@@ -60,7 +60,12 @@ interface TreeNode {
 /** What anchoring reads of a spec: a {@link MockupSpec} is one. */
 export interface BlockTree {
   pages: ReadonlyArray<
-    { id?: string; tree: ReadonlyArray<TreeNode | undefined> } | undefined
+    | {
+        id?: string;
+        extends?: string;
+        tree: ReadonlyArray<TreeNode | undefined>;
+      }
+    | undefined
   >;
 }
 
@@ -82,6 +87,7 @@ const treeViewSchema = z.object({
       z
         .object({
           id: z.string().optional().catch(undefined),
+          extends: z.string().optional().catch(undefined),
           tree: z.array(nodeViewSchema.optional().catch(undefined)).catch([]),
         })
         .optional()
@@ -266,6 +272,28 @@ export function stampedIdIssues(tree: BlockTree): MockupIssue[] {
   return issues;
 }
 
+/**
+ * The id of the page the viewer draws for the page `id` of `tree`: the first
+ * of the pages that extend one page is drawn for them all, and any other page
+ * is drawn as itself.
+ */
+function drawnPageId(tree: BlockTree, id: string): string {
+  const target = tree.pages.find((page) => page?.id === id)?.extends;
+  if (target === undefined) return id;
+  return tree.pages.find((page) => page?.extends === target)?.id ?? id;
+}
+
+/** `note` with the page the viewer draws it on, in place of the spec page that holds it. */
+export function onDrawnPage<Note extends Partial<NoteSite>>(
+  tree: BlockTree | undefined,
+  note: Note,
+): Note {
+  return tree && note.page !== undefined
+    ? { ...note, page: drawnPageId(tree, note.page) }
+    : note;
+}
+
+/** Where the node `site` names is in `tree`: its page is the one that holds the node, or the one the viewer draws it on. */
 function addressOfSite(
   tree: BlockTree,
   site: NodeSite,
@@ -280,7 +308,11 @@ function addressOfSite(
       ...children.split(CHILDREN_SEGMENT).slice(1).map(Number),
     ],
   };
-  return tree.pages[address.page]?.id === site.page ? address : undefined;
+  const holder = tree.pages[address.page]?.id;
+  return holder !== undefined &&
+    (holder === site.page || drawnPageId(tree, holder) === site.page)
+    ? address
+    : undefined;
 }
 
 /** The chain of nodes from a root of a page's tree down to the node at `address`. */
@@ -344,7 +376,7 @@ const PAGE_OF_POINTER = new RegExp(`^/pages/${INDEX}/`);
  * a fresh one, stamped on `spec` in place. The ids authors wrote on the nodes
  * below it are the steps: siblings never share one. No id is ever renamed, so
  * when every node down to the target has an id an author wrote, the anchor is
- * those ids on the page of `site`. Undefined when `site` names no node of
+ * those ids on the page that holds them. Undefined when `site` names no node of
  * `spec`.
  */
 export function anchorSite(
@@ -359,7 +391,8 @@ export function anchorSite(
   const steps = chain.slice(depth + 1).flatMap(({ id }) => id ?? []);
   if (depth < 0) {
     const [block, ...below] = steps;
-    return { anchor: { block, steps: below, page: site.page } };
+    const page = spec.pages[address.page].id;
+    return { anchor: { block, steps: below, page } };
   }
   const id = chain[depth].id;
   if (id !== undefined) return { anchor: { block: id, steps } };
