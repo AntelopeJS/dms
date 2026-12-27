@@ -77,3 +77,27 @@ it.each<[string, Outcome, string]>([
     expect(builder.to("POST", "/database/analyse")).toHaveLength(2);
   },
 );
+
+it("answers the schemas question again when the project restarts during the analysis (fails when it waits fifteen minutes for an answer already given)", async () => {
+  const question: Outcome = {
+    status: "done",
+    proposal: {
+      ...NOTHING,
+      open: [
+        {
+          id: "schemas",
+          kind: "schemas",
+          options: [{ value: "public", title: "public (300)" }],
+        },
+      ],
+    },
+  };
+  const LOST = 2;
+  const { builder, connect } = start((run, hasSchemas) => {
+    if (run === LOST) return undefined;
+    return hasSchemas ? DONE : question;
+  });
+
+  expect(await connect()).toBe("analysed");
+  expect(builder.to("POST", "/database/analyse")).toHaveLength(4);
+});

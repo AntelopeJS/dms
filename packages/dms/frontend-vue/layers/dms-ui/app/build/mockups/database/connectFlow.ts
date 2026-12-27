@@ -200,7 +200,7 @@ async function follow(
       if (step.kind === "analyse") {
         asked = {
           analysis: true,
-          schemas: asked.schemas || step.schemas !== undefined,
+          schemas: step.schemas !== undefined,
         };
         settle(c, run, { kind: "following", progress: { kind: "starting" } });
         const result = await c.api.analyse(connection, module, step.schemas);
