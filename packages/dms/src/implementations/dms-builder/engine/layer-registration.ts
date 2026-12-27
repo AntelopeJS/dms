@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   type CallExpression,
   type FunctionDeclaration,
+  type ImportSpecifier,
   Node,
   type Project,
   type SourceFile,
@@ -117,19 +118,32 @@ function pathImportUsedBy(
 /** `path` for the file the builder writes, whatever the barrel binds. */
 const CANONICAL_PATH_IMPORT = 'import path from "node:path";';
 
+/** The imports of `AddFrontendModule` by name, under an alias or not. */
+function registerFunctionImports(file: SourceFile): ImportSpecifier[] {
+  return file
+    .getImportDeclarations()
+    .filter(
+      (declaration) => declaration.getModuleSpecifierValue() === PAGE_INTERFACE,
+    )
+    .flatMap((declaration) => declaration.getNamedImports())
+    .filter((specifier) => specifier.getName() === REGISTER_FUNCTION_NAME);
+}
+
 function ensureRegisterFunctionImport(barrel: SourceFile): void {
-  const declaration = barrel.getImportDeclaration(
-    (candidate) => candidate.getModuleSpecifierValue() === PAGE_INTERFACE,
-  );
-  const namedImports = declaration?.getNamedImports() ?? [];
   if (
-    namedImports.some(
-      (specifier) => specifier.getName() === REGISTER_FUNCTION_NAME,
+    registerFunctionImports(barrel).some(
+      (specifier) => !specifier.getAliasNode(),
     )
   ) {
     return;
   }
-  if (declaration && !declaration.isTypeOnly()) {
+  const declaration = barrel.getImportDeclaration(
+    (candidate) =>
+      candidate.getModuleSpecifierValue() === PAGE_INTERFACE &&
+      !candidate.isTypeOnly() &&
+      !candidate.getNamespaceImport(),
+  );
+  if (declaration) {
     declaration.addNamedImport(REGISTER_FUNCTION_NAME);
     return;
   }
@@ -192,12 +206,22 @@ function returnsBeforeItsEnd(start: FunctionDeclaration): boolean {
     );
 }
 
+/** The calls of `AddFrontendModule`, by its name, an alias of it or a member of an imported namespace. */
 function registrationCalls(scope: Node): CallExpression[] {
+  const names = new Set([
+    REGISTER_FUNCTION_NAME,
+    ...registerFunctionImports(scope.getSourceFile()).map(
+      (specifier) => specifier.getAliasNode()?.getText() ?? specifier.getName(),
+    ),
+  ]);
   return scope
     .getDescendantsOfKind(SyntaxKind.CallExpression)
-    .filter(
-      (call) => call.getExpression().getText() === REGISTER_FUNCTION_NAME,
-    );
+    .filter((call) => {
+      const callee = call.getExpression();
+      return Node.isPropertyAccessExpression(callee)
+        ? callee.getName() === REGISTER_FUNCTION_NAME
+        : names.has(callee.getText());
+    });
 }
 
 function isFrontendModuleCall(argument: Node | undefined): boolean {
