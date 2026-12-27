@@ -150,6 +150,16 @@ describe("resolveComposedText — parameters", () => {
     );
   });
 
+  it("writes a date without a time as that day, whatever the reader's zone", () => {
+    setRegionalPreferencesSource(() => ({ timeZone: "America/New_York" }));
+    expect(
+      write({
+        key: "saas.banner.retry",
+        params: { date: { type: "date", value: "2026-10-10", format: "day" } },
+      }),
+    ).toBe("Payment failed, retry Oct 10");
+  });
+
   it("writes numbers for the locale, as a percentage or compact on request", () => {
     const value = (amount: ComposedText["params"]): ComposedText => ({
       key: "saas.stats.mrr",

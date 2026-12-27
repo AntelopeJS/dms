@@ -10,7 +10,7 @@ import {
   moneyUnitOf,
   type MoneyUnit,
 } from "./money";
-import { isDate, isNull, isNumber, isUndefined } from "./type-check";
+import { isDate, isNull, isNumber, isString, isUndefined } from "./type-check";
 import type { I18nTranslate } from "../composables/translation/useTranslation";
 
 const DEFAULT_LOCALE = "en-US";
@@ -195,6 +195,9 @@ const defaultTimeFormatterOptions: Intl.DateTimeFormatOptions = {
   second: "2-digit",
 };
 
+/** A calendar day, which `Date` reads as midnight UTC. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 export function formatDate(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Published auto-import that DMS modules call with untyped cell values; it returns null for any value that does not read as a date, so narrowing it would break their typecheck.
   date: unknown,
@@ -206,7 +209,11 @@ export function formatDate(
   }
 
   let validDate: Date;
-  const formatOptions = options || defaultDateFormatterOptions;
+  const asked = options || defaultDateFormatterOptions;
+  const formatOptions =
+    isString(date) && DATE_ONLY.test(date) && !asked.timeZone
+      ? { ...asked, timeZone: "UTC" }
+      : asked;
 
   try {
     if (isDate(date)) {
