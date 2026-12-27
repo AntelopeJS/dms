@@ -12,6 +12,7 @@ import type {
   MockupAnnotationStatus,
 } from "../../utils/mockupAnnotations";
 import {
+  holdsNote,
   isOnCanvas,
   pinDropAt,
   pinSpot,
@@ -132,6 +133,8 @@ interface PinsCore {
   options: PinsOptions;
   openId: Ref<string | undefined>;
   canvasOf: (page: string | undefined) => PinCanvas | undefined;
+  /** The page on screen that holds a note: its own, else the one its page is merged into. */
+  canvasOfNote: (note: MockupAnnotation) => PinCanvas | undefined;
   /** The page and point under a client point, when it is on a page on screen. */
   pointOnPage: (client: ClientPoint) => PagePoint | undefined;
 }
@@ -144,6 +147,9 @@ function pinsCore(options: PinsOptions): PinsCore {
     options,
     openId: ref<string>(),
     canvasOf,
+    canvasOfNote: (note) =>
+      canvasOf(note.page) ??
+      options.canvases.value.find((canvas) => holdsNote(note, canvas)),
     pointOnPage: (client) => {
       const at = options.toFrame(client);
       const canvas = canvasOf(at?.page);
@@ -318,14 +324,16 @@ function usePinNotes(options: PinsOptions) {
   });
 }
 
-/** How many of `notes` are open on each page. */
+/** How many of `notes` are open on each page, a page merged into one on screen counted there. */
 function countOpenByPage(
   notes: readonly NumberedNote[],
+  canvasOfNote: PinsCore["canvasOfNote"],
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const { note } of notes) {
     if (note.status !== "open" || note.page === undefined) continue;
-    counts.set(note.page, (counts.get(note.page) ?? 0) + 1);
+    const page = canvasOfNote(note)?.page.id ?? note.page;
+    counts.set(page, (counts.get(page) ?? 0) + 1);
   }
   return counts;
 }
@@ -346,7 +354,7 @@ function usePinViews(
       (pin) => pin?.id === entry.note.id && pin.at,
     )?.at;
     if (away) return [away];
-    const canvas = core.canvasOf(entry.note.page);
+    const canvas = core.canvasOfNote(entry.note);
     if (!canvas) return [];
     const spot = pinSpot(entry.note, canvas);
     return spot.kind === "canvas"
@@ -366,7 +374,9 @@ function usePinViews(
     openCount: computed(
       () => annotations.value.filter((note) => note.status === "open").length,
     ),
-    openByPage: computed(() => countOpenByPage(numbered.value)),
+    openByPage: computed(() =>
+      countOpenByPage(numbered.value, core.canvasOfNote),
+    ),
   };
 }
 
@@ -411,7 +421,7 @@ export function useMockupPins(options: PinsOptions): MockupPins {
       placing.draft.value = undefined;
     }
     const open = notes.value.find(({ note }) => note.id === openId.value);
-    if (open?.note.page !== undefined && !core.canvasOf(open.note.page)) {
+    if (open?.note.page !== undefined && !core.canvasOfNote(open.note)) {
       openId.value = undefined;
     }
   }
