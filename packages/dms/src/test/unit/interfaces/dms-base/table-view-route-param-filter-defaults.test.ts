@@ -38,6 +38,7 @@ import {
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
 import type { TableViewOptionsSerialized } from "@antelopejs/interface-dms/base/table-view/options";
+import { buildFilterSubmitDefaults } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import { derivedController } from "../../../helpers/derived-controller";
 import { formOptionsOf } from "../../../helpers/serialized-options";
 
@@ -214,6 +215,18 @@ describe("[unit] interfaces/dms-base — route param filter form defaults", () =
       status: "{{query.status}}",
       _instance: "{{params.id}}",
     });
+  });
+
+  it("fills the add form from the filters that compare with is alone (fails when a new row takes the value its table excludes)", () => {
+    expect(
+      buildFilterSubmitDefaults({
+        queryParamFilters: {
+          hide: { field: "status", mode: "is_not" },
+          owner: { field: "owner", mode: "is" },
+        },
+        routeParamFilters: { id: { field: "_instance", mode: "is_not" } },
+      }),
+    ).to.deep.equal({ owner: "{{query.owner}}" });
   });
 
   it("gives the view form no defaults", async () => {

@@ -112,6 +112,6 @@ export interface RouteParamFilter {
 /**
  * Filters by name of a slug parameter (`id` for `/customers/:id`). The add form
  * fills the filtered field with that value, and sends it even when it does not
- * show the field.
+ * show the field. A filter whose `mode` is not `"is"` fills nothing.
  */
 export type RouteParamFilters = Record<string, RouteParamFilter>;
