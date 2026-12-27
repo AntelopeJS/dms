@@ -93,7 +93,9 @@ function checkInstantSavePages() {
 function checkServerRouteOwnership() {
   const entry = readFileSync(join(root, "dms.server.ts"), "utf8");
   const routes = [
-    ...entry.matchAll(/registerRoute\(\s*"[A-Z]+",\s*"([^"]+)"/g),
+    ...entry.matchAll(
+      /registerRoute\(\s*(?:"[A-Z]+"|\[[^\]]*\]),\s*"([^"]+)"/g,
+    ),
   ].map((match) => match[1]);
   const pages = files(resolve(root, "../src/pages/public")).flatMap((path) => {
     const slug = /urlSlug:\s*"([^"]+)"/.exec(readFileSync(path, "utf8"));

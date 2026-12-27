@@ -19,7 +19,7 @@ interface ColumnMeta {
 interface DisplayContext {
   items: TableViewDisplayContext["items"];
   columns: ColumnMeta[];
-  loading: boolean;
+  firstPageLoading: boolean;
   pagination: { pageSize: number };
   labelKey?: string;
   rowIdKey: string;
@@ -139,7 +139,7 @@ const openItem = (item: DisplayRow) => {
     <!-- First page on its way: the shared card grid placeholder, its field
          labels sized like this card's. -->
     <DmsCardGridSkeleton
-      v-if="context.loading && context.items.length === 0"
+      v-if="context.firstPageLoading"
       :count="context.pagination.pageSize"
       :fields="fieldColumns.length"
       label-class="text-2xs"
@@ -157,14 +157,16 @@ const openItem = (item: DisplayRow) => {
       <article
         v-for="item in context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 @container relative rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs transition-colors"
+        class="group border-default hover:border-primary/35 @container relative rounded-(--dms-radius-card) border-(length:--dms-card-border-width) bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
         :class="{
           'border-primary ring-primary ring': context.selection.isSelected(
             rowId(item),
           ),
           'cursor-pointer': context.actions.canEdit,
         }"
+        :tabindex="context.actions.canEdit ? 0 : undefined"
         @click="openItem(item)"
+        @keydown.enter.self="openItem(item)"
       >
         <header class="flex items-center gap-2.5">
           <span
@@ -195,6 +197,7 @@ const openItem = (item: DisplayRow) => {
             variant="ghost"
             size="xs"
             square
+            :aria-label="$t('dms.button.delete')"
             class="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             @click.stop="context.actions.delete([rowId(item)])"
           />

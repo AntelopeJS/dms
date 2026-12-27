@@ -17,7 +17,7 @@ export const BRIDGE_CREDENTIAL = posix.join("node_modules", ".cache", "dms", "mc
 
 const ANSWER_TIMEOUT_MS = 180_000;
 const OWNER_ONLY_MODE = 0o600;
-const CREDENTIAL_ATTEMPTS = 3;
+const CREDENTIAL_RESTARTS = 3;
 
 /**
  * @param {unknown} value
@@ -124,7 +124,7 @@ function publishedCredential(projectRoot, apiUrl) {
  * @returns {Promise<{ url: string, token: string }>} The route and the token
  */
 async function servingCredential(ctx, projectRoot) {
-  for (let attempt = 1; attempt <= CREDENTIAL_ATTEMPTS; attempt += 1) {
+  for (let restarts = 0; ; restarts += 1) {
     const credential = publishedCredential(projectRoot, ctx.state.apiUrl);
     const answer = await fetch(credential.url, {
       method: "POST",
@@ -132,9 +132,9 @@ async function servingCredential(ctx, projectRoot) {
       body: JSON.stringify({ jsonrpc: "2.0", id: 0, method: "ping" }),
     });
     if (answer.ok) return credential;
+    if (restarts === CREDENTIAL_RESTARTS) throw new Error(`no credential in the bridge file is the serving backend's after ${CREDENTIAL_RESTARTS} restarts`);
     await ctx.restartBackend();
   }
-  throw new Error(`no credential in the bridge file is the serving backend's after ${CREDENTIAL_ATTEMPTS} restarts`);
 }
 
 /**
@@ -164,6 +164,12 @@ export async function withBridge(ctx, action) {
   const child = spawn(process.execPath, [join(folder, "mcp-bridge.cjs")], { stdio: ["pipe", "pipe", "inherit"] });
   /** @type {Map<number, (answer: Answer) => void>} */
   const waiting = new Map();
+  /** @type {Promise<never>} */
+  const ended = new Promise((_, reject) => {
+    child.once("exit", (code, signal) => reject(new Error(`the bridge ended (${signal ?? code})`)));
+  });
+  ended.catch(() => undefined);
+  child.stdin.on("error", () => undefined);
   let pending = "";
   child.stdout.setEncoding("utf8");
   child.stdout.on("data", (/** @type {string} */ chunk) => {
@@ -179,14 +185,15 @@ export async function withBridge(ctx, action) {
   const request = (method, params) => {
     next += 1;
     const id = next;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`no answer to ${method} in ${ANSWER_TIMEOUT_MS} ms`)), ANSWER_TIMEOUT_MS);
-      waiting.set(id, (answer) => {
-        clearTimeout(timer);
-        resolve(answer);
-      });
+    /** @type {NodeJS.Timeout | undefined} */
+    let timer;
+    /** @type {Promise<Answer>} */
+    const answered = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(`no answer to ${method} in ${ANSWER_TIMEOUT_MS} ms`)), ANSWER_TIMEOUT_MS);
+      waiting.set(id, resolve);
       child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
     });
+    return Promise.race([answered, ended]).finally(() => clearTimeout(timer));
   };
   try {
     await request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "dms-e2e", version: "1" } });

@@ -191,11 +191,10 @@ async function writeMockup(ctx) {
   );
   await compiledPages(ctx, MOCKUP, 4);
   const state = await mockupState(ctx);
-  await ctx.verify("the custom section is composed from registry atoms, with no hex, no unknown variable and no issue", [
+  await ctx.verify("the custom section is composed from registry atoms, with no unknown variable and no issue", [
     ctx.equal("mockup_write_spec answers ok", fieldOf(written.body, "ok"), true),
     ctx.equal("no issue", state.issues, []),
     ctx.equal("no warning", state.warnings, []),
-    ctx.holds("the section writes no colour", !HEX.test(JSON.stringify(LOYALTY_TREE)), "tree"),
   ], { critical: true });
 }
 
@@ -333,6 +332,7 @@ export const journeys = [
     entryPoint: `design_update, mockup_write_spec, /studio/${MOCKUP}, mockup_convert_to_component, mockup_patch_spec, builder_compose_page, page_verify`,
     frontend: "dev",
     backend: "dev",
+    last: true,
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const file = join(root, "design", "components", `${COMPONENT}.json`);

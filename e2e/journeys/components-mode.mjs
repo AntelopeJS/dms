@@ -65,19 +65,22 @@ const FULL_CORNER_PX = 1e6;
 const DISK_POLL_MS = 25;
 
 /**
- * Waits until the card sample on the Design system canvas draws the full corner, the last step of a drag across the
- * radius slider: an earlier step drawn on the way does not count.
+ * Waits until the card sample on the Design system canvas draws the corner of a radius step: 0 at `none`, and at `full`
+ * the last step of a drag across the radius slider, where an earlier step drawn on the way does not count.
  *
  * @param {import("@playwright/test").Page} page
+ * @param {"none" | "full"} step
  */
-const drawsFullCorner = (page) =>
+const drawsCorner = (page, step) =>
   page
     .waitForFunction(
-      (least) => {
+      ({ isFull, least }) => {
         const sample = document.querySelector("[data-dms-design-variant='card:default'] [data-dms-workshop-sample] > *");
-        return sample !== null && Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) >= least;
+        if (!sample) return false;
+        const corner = Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius);
+        return isFull ? corner >= least : corner === 0;
       },
-      FULL_CORNER_PX,
+      { isFull: step === "full", least: FULL_CORNER_PX },
       { timeout: MODE_TIMEOUT_MS },
     )
     .then(
@@ -306,7 +309,7 @@ export const journeys = [
         await tab.page.mouse.move(box.x + 4, y);
         await tab.page.mouse.down();
         for (let step = 1; step <= 20; step += 1) await tab.page.mouse.move(box.x + 4 + ((box.width - 6) * step) / 20, y);
-        const drawn = await drawsFullCorner(tab.page);
+        const drawn = await drawsCorner(tab.page, "full");
         const during = await tab.page.evaluate(cardSampleCorner);
         await ctx.verify("the canvas draws the card's corner while the drag lasts, before anything is written (a canvas that waits for design/ fails it)", [
           ctx.holds("the card sample takes the dragged corner", drawn, `${before}px → ${during}px`),
@@ -323,7 +326,7 @@ export const journeys = [
             () => true,
             () => false,
           );
-        const kept = await drawsFullCorner(tab.page);
+        const kept = await drawsCorner(tab.page, "full");
         const after = await tab.page.evaluate(cardSampleCorner);
         await ctx.verify("the release writes the corner it ends on, once, and the canvas keeps it", [
           ctx.holds("the write is answered", answered, "PATCH /api/mockup-design"),
@@ -362,12 +365,14 @@ export const journeys = [
           await openDesignSystem(tab.page);
           await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
           await tab.page.waitForSelector("[data-dms-design-variant='card:default'][aria-current]", { timeout: MODE_TIMEOUT_MS });
+          const isAtCorner = await drawsCorner(tab.page, cardRadius);
           const drawn = await tab.page.evaluate(selectionOutlines);
           const outlined = (/** @type {ReturnType<typeof selectionOutlines>["card"]} */ part) => part !== null && part.outline === "solid" && part.width > 0 && part.offset > 0;
           await ctx.verify(`at a project radius of ${rem}rem and a card corner of ${cardRadius}, the selection is the outline of the selected element, which follows its corner outside it (a ring of a fixed corner fails it)`, [
             ctx.holds("the selected card's surface", outlined(drawn.card), JSON.stringify(drawn.card)),
             ctx.equal("the card's outline follows its surface's corner", drawn.card?.corner, drawn.surfaceCorner),
             ctx.holds("the selected variant's sample", outlined(drawn.sample), JSON.stringify(drawn.sample)),
+            ctx.holds(`the selected variant's sample draws the ${cardRadius} corner`, isAtCorner, JSON.stringify(drawn.sample)),
           ]);
         }
       } finally {
