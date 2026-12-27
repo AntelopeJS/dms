@@ -1,8 +1,18 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
+import { type Json, jsonObjectSchema } from "../../../mockup";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
+import { itOnPosix } from "../../helpers/posix";
 
 const BASE = MOCKUP_API;
 
@@ -39,22 +49,29 @@ const summariesSchema = z.object({
   ),
 });
 
-describe("[unit] mockup routes: rename, duplicate and delete", () => {
-  const served = serveMockupRoutes(JSON.stringify(SPEC));
+/** The spec the file at `path` holds. */
+async function specAt(path: string): Promise<Json> {
+  return jsonObjectSchema.parse(JSON.parse(await readFile(path, "utf8")));
+}
 
-  async function reset(): Promise<void> {
+/** Serves a fresh `mockups/` that holds `desk` alone to each test, and lists the names it holds. */
+function useDesk() {
+  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  beforeEach(async () => {
     const root = join(served().dir, "mockups");
     await rm(root, { recursive: true, force: true });
     await mkdir(join(root, "desk"), { recursive: true });
     await writeFile(join(root, "desk", "spec.json"), JSON.stringify(SPEC));
-  }
-
-  async function namesOf(): Promise<string[]> {
+  });
+  const namesOf = async (): Promise<string[]> => {
     const listed = await served().owner.get(BASE);
     return summariesSchema.parse(listed.data).results.map(({ name }) => name);
-  }
+  };
+  return { served, namesOf };
+}
 
-  beforeEach(reset);
+describe("[unit] mockup routes: rename, duplicate and delete", () => {
+  const { served, namesOf } = useDesk();
 
   it("renames the folder: the spec follows, the old name is gone", async () => {
     const { owner, dir } = served();
@@ -172,5 +189,92 @@ describe("[unit] mockup routes: rename, duplicate and delete", () => {
     expect(await namesOf()).to.deep.equal(["keep"]);
     expect(await readdir(join(dir, "mockups"))).to.deep.equal(["keep"]);
     expect((await owner.delete(`${BASE}/desk`)).status).to.equal(404);
+  });
+});
+
+describe("[unit] mockup routes: rename, duplicate and delete of links, broken specs and plain files", () => {
+  const { served, namesOf } = useDesk();
+
+  itOnPosix(
+    "duplicates a mockup whose spec or folder is a link into files of its own (fails when the copy keeps the link and the draft is written into the original)",
+    async () => {
+      const { owner, dir } = served();
+      const root = join(dir, "mockups");
+      const elsewhere = join(dir, "elsewhere");
+      await mkdir(join(root, "linked"));
+      await symlink("../desk/spec.json", join(root, "linked", "spec.json"));
+      await mkdir(elsewhere, { recursive: true });
+      await writeFile(join(elsewhere, "spec.json"), JSON.stringify(SPEC));
+      await writeFile(join(elsewhere, "build.json"), "{}");
+      await symlink(elsewhere, join(root, "folder"));
+
+      const answers = [
+        await owner.post(`${BASE}/linked/duplicate`, {}),
+        await owner.post(`${BASE}/folder/duplicate`, {}),
+      ];
+
+      expect(answers.map(({ status }) => status)).to.deep.equal([200, 200]);
+      const originals = await Promise.all(
+        [join(root, "desk"), elsewhere].map((folder) =>
+          specAt(join(folder, "spec.json")),
+        ),
+      );
+      expect(originals).to.deep.equal([SPEC, SPEC]);
+      const copies = await Promise.all(
+        [
+          join(root, "linked-copy", "spec.json"),
+          join(root, "folder-copy"),
+          join(root, "folder-copy", "spec.json"),
+        ].map(async (path) => (await lstat(path)).isSymbolicLink()),
+      );
+      expect(copies).to.deep.equal([false, false, false]);
+      expect(await readdir(join(root, "folder-copy"))).to.deep.equal([
+        "spec.json",
+      ]);
+    },
+  );
+
+  it("refuses a new title for a spec that holds no JSON object, and still renames its folder (fails when it answers that the title was written)", async () => {
+    const { owner, dir } = served();
+    const broken = '{ "version": 1, "title": "Old", ';
+    await writeFile(join(dir, "mockups", "desk", "spec.json"), broken);
+
+    const titled = await owner.patch(`${BASE}/desk`, { title: "New" });
+    const renamed = await owner.patch(`${BASE}/desk`, { name: "front" });
+
+    expect([titled.status, renamed.status]).to.deep.equal([422, 200]);
+    expect(
+      await readFile(join(dir, "mockups", "front", "spec.json"), "utf8"),
+    ).to.equal(broken);
+  });
+
+  it("gives a name two renames ask for at once to one, and leaves the other mockup as it was (fails when the second answers 500, or keeps its new title)", async () => {
+    const { owner, dir } = served();
+    await owner.post(`${BASE}/desk/duplicate`, { name: "other" });
+
+    const answers = await Promise.all(
+      ["desk", "other"].map((name) =>
+        owner.patch(`${BASE}/${name}`, { name: "wanted", title: "Taken" }),
+      ),
+    );
+
+    expect(answers.map(({ status }) => status)).to.have.members([200, 409]);
+    const names = await namesOf();
+    expect(names).to.have.length(2).and.to.include("wanted");
+    const loser = names.find((name) => name !== "wanted") ?? "";
+    expect(
+      await specAt(join(dir, "mockups", loser, "spec.json")),
+    ).to.have.property("title", "Desk");
+  });
+
+  it("answers 404 when it deletes a plain file of the mockups folder, and leaves it (fails when ENOTDIR answers 500)", async () => {
+    const { owner, dir } = served();
+    const path = join(dir, "mockups", "notes");
+    await writeFile(path, "todo");
+
+    const deleted = await owner.delete(`${BASE}/notes`);
+
+    expect(deleted.status).to.equal(404);
+    expect(await readFile(path, "utf8")).to.equal("todo");
   });
 });
