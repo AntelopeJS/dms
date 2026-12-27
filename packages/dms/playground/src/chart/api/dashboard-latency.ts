@@ -12,6 +12,8 @@ const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 1_440;
 const FINE_STEP_MINUTES = 5;
 const TIME_PART_LENGTH = 2;
+/** What `MM-DD` leaves out of an ISO day. */
+const YEAR_PREFIX_LENGTH = "2026-".length;
 const LATENCY_SEED = 31;
 const LATENCY_P50_MIN = 16;
 const LATENCY_P50_RANGE = 12;
@@ -26,13 +28,16 @@ function timeLabel(minutes: number): string {
 
 /**
  * The points of the ops charts over the period, in the reader's time zone: one
- * per day, per hour within a day, or per five minutes within an hour, up to
- * now. Without a period, the last 24 hours.
+ * per day (`MM-DD`, as wide as an hour on the axis), per hour within a day, or
+ * per five minutes within an hour, up to now. Without a period, the last 24
+ * hours.
  */
 export function opsLabels(period: PeriodRequest): string[] {
   const { range, timeZone = FALLBACK_TIME_ZONE } = period;
   const days = periodDays(period);
-  if (range && days.length > 1) return days;
+  if (range && days.length > 1) {
+    return days.map((day) => day.slice(YEAR_PREFIX_LENGTH));
+  }
   const now = Date.now();
   const end = Math.min(range?.to.getTime() ?? now, now);
   const minutes = range
