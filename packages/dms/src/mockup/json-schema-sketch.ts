@@ -81,7 +81,7 @@ export const CUSTOM_PAGE_PROPERTIES: JsonObject = {
 
 /**
  * A custom page writes `custom: true` and its `html`, and no block in
- * `tree`; any other page writes its `tree` and no sketch field.
+ * `tree`; any other page writes no sketch field, and no `tree` while it is empty.
  */
 export const CUSTOM_PAGE_RULE: JsonObject = {
   anyOf: [
@@ -90,7 +90,6 @@ export const CUSTOM_PAGE_RULE: JsonObject = {
       properties: { custom: { const: true }, tree: { maxItems: 0 } },
     },
     {
-      required: ["tree"],
       properties: {
         custom: { const: false },
         html: false,

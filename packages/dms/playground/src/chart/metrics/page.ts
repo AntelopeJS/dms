@@ -18,6 +18,8 @@ const REPLICA_MAX_BOUND = 4;
 const REPLICA_Y_MAX = 6;
 const SPEND_CAP = 700;
 const PANEL_HEIGHT = "260px";
+/** Few enough labels to stay apart whatever the period. */
+const PERIOD_X_AXIS = { tickAmount: 6 };
 
 @RegisterPage()
 export class PageChartMetrics extends PageController("chart-metrics", {
@@ -61,16 +63,18 @@ export class PageChartMetrics extends PageController("chart-metrics", {
     description: "Two stacked bands read as one distribution",
     fetchUrl: "/api/dashboard/latency",
     periodScope: OPS_SCOPE,
+    xAxis: PERIOD_X_AXIS,
     color: [Color.primary, Color.secondary],
     syncGroup: OPS_SYNC_GROUP,
     height: PANEL_HEIGHT,
   });
 
   static latencyBandLine = ChartMixed({
-    title: "Latency — band with median line",
+    title: "Latency — band with p95 line",
     description: "A p50–p99 band carrying the p95 line on top",
     fetchUrl: "/api/dashboard/latency-band-line",
     periodScope: OPS_SCOPE,
+    xAxis: PERIOD_X_AXIS,
     seriesDefs: [
       { name: "p50 – p99", type: ChartType.RANGE_AREA },
       { name: "p95", type: ChartType.LINE },
@@ -84,6 +88,7 @@ export class PageChartMetrics extends PageController("chart-metrics", {
     description: "Stepline curve with a max-bound reference line",
     fetchUrl: "/api/dashboard/replicas",
     periodScope: OPS_SCOPE,
+    xAxis: PERIOD_X_AXIS,
     curve: "stepline",
     color: Color.success,
     syncGroup: OPS_SYNC_GROUP,

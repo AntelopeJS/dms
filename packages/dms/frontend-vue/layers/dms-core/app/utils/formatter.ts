@@ -10,7 +10,7 @@ import {
   moneyUnitOf,
   type MoneyUnit,
 } from "./money";
-import { isDate, isNull, isNumber, isUndefined } from "./type-check";
+import { isDate, isNull, isNumber, isString, isUndefined } from "./type-check";
 import type { I18nTranslate } from "../composables/translation/useTranslation";
 
 const DEFAULT_LOCALE = "en-US";
@@ -159,8 +159,9 @@ export interface RelativeDistanceOptions {
 
 /**
  * "in 3 days", "tomorrow", "2 hours ago": the distance between `date` and
- * now, past or future, in the largest unit that keeps it a whole number. Not
- * capitalised, so it reads inside a sentence.
+ * now, past or future, in the largest unit that keeps it a whole number. Days
+ * are the reader's calendar days. Not capitalised, so it reads inside a
+ * sentence.
  */
 export function formatRelativeDistance(
   date: string | number | Date,
@@ -171,7 +172,11 @@ export function formatRelativeDistance(
   const distance = Math.abs(deltaMs);
   const unit =
     RELATIVE_UNITS.find((candidate) => distance < candidate.below) ?? YEAR_UNIT;
-  const value = Math.round(deltaMs / unit.ms);
+  const value =
+    unit.unit === "day"
+      ? regionalDayNumber(new Date(date)) - regionalDayNumber(new Date(now)) ||
+        Math.sign(deltaMs)
+      : Math.round(deltaMs / unit.ms);
   return new Intl.RelativeTimeFormat(locale, { numeric: "auto", style }).format(
     value,
     unit.unit,
@@ -190,6 +195,9 @@ const defaultTimeFormatterOptions: Intl.DateTimeFormatOptions = {
   second: "2-digit",
 };
 
+/** A calendar day, which `Date` reads as midnight UTC. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 export function formatDate(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Published auto-import that DMS modules call with untyped cell values; it returns null for any value that does not read as a date, so narrowing it would break their typecheck.
   date: unknown,
@@ -201,7 +209,11 @@ export function formatDate(
   }
 
   let validDate: Date;
-  const formatOptions = options || defaultDateFormatterOptions;
+  const asked = options || defaultDateFormatterOptions;
+  const formatOptions =
+    isString(date) && DATE_ONLY.test(date) && !asked.timeZone
+      ? { ...asked, timeZone: "UTC" }
+      : asked;
 
   try {
     if (isDate(date)) {
@@ -233,6 +245,9 @@ export function formatDateTime(
   locale: string = DEFAULT_LOCALE,
   options?: Intl.DateTimeFormatOptions,
 ): string | null {
+  if (options?.dateStyle || options?.timeStyle) {
+    return formatDate(date, locale, options);
+  }
   return formatDate(date, locale, {
     ...defaultDateFormatterOptions,
     ...defaultTimeFormatterOptions,
@@ -329,8 +344,14 @@ export function formatPrice(
     locale,
     {
       style: "currency",
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+      minimumFractionDigits: Math.min(
+        decimals,
+        intlOptions.maximumFractionDigits ?? decimals,
+      ),
+      maximumFractionDigits: Math.max(
+        decimals,
+        intlOptions.minimumFractionDigits ?? decimals,
+      ),
       ...intlOptions,
       currency,
     },

@@ -40,7 +40,7 @@ export async function typeCode(/** @type {Tab} */ tab, /** @type {string} */ cod
   }
 }
 
-/** The code of the first mail to `address` after `since` whose subject matches. */
+/** The code of the latest mail to `address` after `since` whose subject matches. */
 export async function mailedCode(/** @type {Ctx} */ ctx, /** @type {string} */ address, /** @type {string} */ since, /** @type {RegExp} */ subject) {
   const mail = await ctx.mail(
     (message) =>

@@ -205,6 +205,37 @@ it("keeps the case-sensitive match by default", async () => {
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
+it.each([
+  { name: "a second press runs the action once", press: "Delete", runs: 1 },
+  { name: "a cancel keeps the action from running", press: "Keep", runs: 0 },
+])("waits for an async body check: $name", async ({ press, runs }) => {
+  let accept: (isValid: boolean) => void = () => undefined;
+  const onConfirm = vi.fn(async () => undefined);
+  mount({
+    title: "Delete?",
+    confirmLabel: "Delete",
+    cancelLabel: "Keep",
+    validate: () => new Promise<boolean>((resolve) => (accept = resolve)),
+    onConfirm,
+  });
+  await flush();
+
+  confirmButton().click();
+  await flush();
+  const acceptFirst = accept;
+  defined(
+    [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === press,
+    ),
+  ).click();
+  await flush();
+  acceptFirst(true);
+  accept(true);
+  await flush();
+
+  expect(onConfirm).toHaveBeenCalledTimes(runs);
+});
+
 it("runs the body check with the typed one and stays open when it fails", async () => {
   const validate = vi.fn(() => false);
   const onConfirm = vi.fn(async () => undefined);

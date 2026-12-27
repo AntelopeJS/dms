@@ -26,6 +26,6 @@ export const ELICITATION_ID_PREFIX = "dms-elicit:";
 /** The `_meta` key of an elicitation that carries the action's preview as JSON. */
 export const PREVIEW_META_KEY = "antelopejs.dms/actionPreview";
 
-export const ROW_TOKEN = /\{\{row\.([\w.]+)\}\}/g;
-export const PAGE_TOKEN = /\{\{(?:params|query)\./;
+export const ROW_TOKEN = /\{\{\s*row\.([^{}\s]+)\s*\}\}/g;
+export const PAGE_TOKEN = /\{\{\s*(?:params|query)\./;
 export const DESTRUCTIVE_TONE = "error";

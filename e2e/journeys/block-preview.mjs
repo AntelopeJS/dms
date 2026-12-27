@@ -8,7 +8,7 @@ import { journeys as embeddingJourneys } from "./block-preview/embedding.mjs";
 import { KPI, previewTab, stateParam } from "./block-preview/preview.mjs";
 
 const STARTERS = new URL("../../packages/dms/frontend-vue/tests/fixtures/mockup-starters/nodes.json", import.meta.url);
-const NOT_DRAWN_TEXT = /Server error|is not iterable|Cannot read properties|is not a registered block type|reads a backend resource, which a preview does not have|was not drawn/;
+const NOT_DRAWN_TEXT = /Server error|is not iterable|Cannot read properties|is not a registered (?:block type|component)|reads a backend resource, which a preview does not have|was not drawn/;
 const SITE_PATH_OR_URL = /^(\/|[a-z][a-z0-9+.-]*:)/i;
 
 /**

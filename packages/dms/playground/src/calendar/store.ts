@@ -15,8 +15,9 @@ import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
+import { z } from "zod";
 import { type CalendarRefusal, conflict, notFound, refused } from "./save";
-import { currentWeek, DEMO_TIME_ZONE } from "./time";
+import { currentWeek, currentYear, DEMO_TIME_ZONE } from "./time";
 
 /** What a rule reads: the change, the event before it, the events around. */
 export interface RuleContext {
@@ -64,9 +65,28 @@ const GONE = "This event no longer exists.";
 const NO_START = "A new event needs a start.";
 const SERIES_OVER = "This series has no day left to change.";
 const FIRST_REVISION = "1";
+const MomentSchema = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
 
 function revisionOf(event: CalendarEvent): string {
   return event.revision ?? FIRST_REVISION;
+}
+
+/** Why the start or the end a change writes is neither a day nor an ISO instant. */
+function unreadableMoment({
+  patch,
+}: CalendarChange): CalendarRefusal | undefined {
+  const field = (["start", "end"] as const).find(
+    (name) =>
+      patch?.[name] != null && !MomentSchema.safeParse(patch[name]).success,
+  );
+  return (
+    field && { message: `The ${field} is not a date.`, field, retryable: false }
+  );
+}
+
+/** What the seeds compute their dates from: the current week, or the current year. */
+function seedAnchor(): string {
+  return `${currentYear()} ${currentWeek()}`;
 }
 
 /**
@@ -77,7 +97,7 @@ function revisionOf(event: CalendarEvent): string {
 export class CalendarStore {
   private stored: CalendarEvent[];
   private sequence = 0;
-  private anchoredOn = currentWeek();
+  private anchoredOn = seedAnchor();
 
   constructor(
     private readonly seed: () => CalendarEvent[],
@@ -87,17 +107,18 @@ export class CalendarStore {
   }
 
   /**
-   * The events, reseeded first when the week they were seeded for is over: a
-   * demo relative to "this week" never shows last week's data.
+   * The events, reseeded first when the week or the year they were seeded for
+   * is over: a demo relative to "this week" never shows last week's data, nor
+   * one over the current year last year's.
    */
   get events(): CalendarEvent[] {
-    if (currentWeek() !== this.anchoredOn) this.reset();
+    if (seedAnchor() !== this.anchoredOn) this.reset();
     return this.stored;
   }
 
   /** Back to the seed, its dates computed again from today. */
   reset(): void {
-    this.anchoredOn = currentWeek();
+    this.anchoredOn = seedAnchor();
     this.stored = this.seed();
     this.sequence = 0;
   }
@@ -144,6 +165,11 @@ export class CalendarStore {
       conflicts: [],
     };
     request.changes.forEach((change, index) => {
+      const unreadable = unreadableMoment(change);
+      if (unreadable) {
+        outcome.errors.push(refused(index, unreadable));
+        return;
+      }
       APPLIERS[change.kind](this, { change, index, request, outcome });
     });
     return {

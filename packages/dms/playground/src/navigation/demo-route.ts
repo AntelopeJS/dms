@@ -34,11 +34,9 @@ export class NavigationDemoController extends Controller(NAVIGATION_DEMO_API) {
     @Context() requestContext: RequestContext,
     @AuthUser() _user: User,
   ): Promise<RotateResult> {
-    const statuses = rotateDemoProjectStatuses();
-    fireAndForget(
-      NotifyMenuChanged(getRequestTenantId(requestContext)),
-      "menu change notification",
-    );
+    const tenantId = getRequestTenantId(requestContext);
+    const statuses = rotateDemoProjectStatuses(tenantId);
+    fireAndForget(NotifyMenuChanged(tenantId), "menu change notification");
     return { statuses };
   }
 

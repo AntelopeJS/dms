@@ -119,6 +119,7 @@
       "row_selection_count": "{count} sur {total} sélectionnés",
       "row_selection_count_only": "{count} sélectionné | {count} sélectionnés",
       "select_page": "Sélectionner toute la page",
+      "select_row": "Sélectionner la ligne",
       "clear_selection": "Effacer la sélection",
       "expand_row": "Déplier la ligne",
       "collapse_row": "Replier la ligne",
@@ -332,7 +333,8 @@
       },
       "input": {
         "show_password": "Afficher le mot de passe",
-        "hide_password": "Masquer le mot de passe"
+        "hide_password": "Masquer le mot de passe",
+        "confirm_password": "Confirmer le mot de passe"
       },
       "validation": {
         "password_mismatch": "Les mots de passe ne correspondent pas",
@@ -465,6 +467,9 @@
         "country": "Pays",
         "country_search": "Rechercher un pays ou un indicatif",
         "country_none": "Aucun pays ne correspond à « {search} »."
+      },
+      "color": {
+        "picker": "Choisir une couleur"
       },
       "code": {
         "completion_footer": "↵ insérer · Échap fermer",
@@ -1545,6 +1550,7 @@
       "agent_run_in": "Lancez votre agent dans le dossier de ce projet, avec le serveur de développement lancé.",
       "agent_copy_prompt": "Copier le prompt pour mon agent",
       "agent_copied": "Prompt copié",
+      "agent_copy_failed": "Le prompt n’a pas pu être copié",
       "agent_change": "ce que tu veux",
       "agent_name_placeholder": "nom",
       "agent_page_hint": "Vous pouvez aussi travailler les maquettes avec votre propre agent (Claude Code, Codex).",

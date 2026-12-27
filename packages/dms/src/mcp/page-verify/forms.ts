@@ -145,13 +145,20 @@ async function submitDetail(
     await fillInvalid(form);
     await clickAndWait(page, control);
     const left = await invalidCount(form);
+    if (wrote()) {
+      return {
+        ok: true,
+        detail: writeDetail(
+          guard,
+          "validation shown; submitted with sample values",
+        ),
+      };
+    }
     return left === 0
       ? {
-          ok: true,
-          detail: writeDetail(
-            guard,
-            "validation shown; submitted with sample values",
-          ),
+          ok: false,
+          detail:
+            "validation shown; submitted with sample values, but no write followed",
         }
       : {
           ok: true,
@@ -238,8 +245,11 @@ export async function openers<C extends OpenerControl>(
   return found;
 }
 
+/** Where a click opens an editor, first the dialog, which covers the page's own forms. */
+const EDITORS = ["[role=dialog] form", "[role=dialog]", "form"];
+
 /**
- * The editor a click opened: a form, else a dialog, else the page content
+ * The editor a click opened: a dialog's form, else the dialog, else a form, else the page content
  * once it holds more fields than before, for an editor drawn without a
  * `<form>`.
  */
@@ -247,10 +257,10 @@ async function openedEditor(
   page: Page,
   fieldsBefore: number,
 ): Promise<Locator | undefined> {
-  const shown = await firstVisible(
-    page.locator("[role=dialog] form, form, [role=dialog]"),
-  );
-  if (shown !== undefined) return shown;
+  for (const editor of EDITORS) {
+    const shown = await firstVisible(page.locator(editor));
+    if (shown !== undefined) return shown;
+  }
   const content = page.locator(CONTENT).first();
   return (await content.locator(EDITABLE).count()) > fieldsBefore
     ? content
@@ -366,23 +376,26 @@ async function checkOpenedForm(
 }
 
 /**
- * How many of the page's forms to check, first ones first: those holding
+ * Which of the page's visible forms to check, first ones first: those holding
  * their own submit control, else the first form alone, which a page-level
  * save bar submits.
  */
 async function inlineForms(page: Page): Promise<number[]> {
   const forms = page.locator(`${CONTENT} form`);
   const count = await forms.count();
+  const visible: number[] = [];
   const own: number[] = [];
   for (
     let index = 0;
     index < count && own.length < MAX_INLINE_FORMS;
     index += 1
   ) {
-    if ((await forms.nth(index).locator("[type=submit]").count()) > 0)
-      own.push(index);
+    const form = forms.nth(index);
+    if (!(await form.isVisible())) continue;
+    visible.push(index);
+    if ((await form.locator("[type=submit]").count()) > 0) own.push(index);
   }
-  return own.length > 0 || count === 0 ? own : [0];
+  return own.length > 0 ? own : visible.slice(0, 1);
 }
 
 /**

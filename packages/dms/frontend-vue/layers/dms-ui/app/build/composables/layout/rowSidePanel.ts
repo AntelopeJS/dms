@@ -1,4 +1,5 @@
 import { type Component, type ShallowRef, shallowRef } from "vue";
+import { isString } from "#dms-core/app/utils/type-check";
 import type { ContainerOptions } from "../../../composables/containers/types";
 import type { RowNavigationSource } from "#dms-ui/app/build/composables/actions/rowNavigation";
 import {
@@ -10,6 +11,12 @@ import {
   setOpenSidePanel,
   useSidePanelPreferences,
 } from "./sidePanelState";
+import { detach } from "../detach";
+import {
+  confirmLeave,
+  hasUnsavedChanges,
+  type LeaveScope,
+} from "../unsaved-changes/registry";
 
 /**
  * Id of the side panel a `sidePanel` action target opens. It is registered
@@ -117,6 +124,38 @@ function closeContent(current: RowSidePanelContent): void {
     setOpenSidePanel(preferences, null);
   }
   current.onClose?.();
+}
+
+/** The forms the panel holds: a nested one names no container, only its element. */
+function leaveScopesOf(current: RowSidePanelContent): LeaveScope[] {
+  const within = document.querySelector("[data-dms-row-side-panel]");
+  const { containerId } = current.componentOptions;
+  return isString(containerId) ? [{ containerId }, { within }] : [{ within }];
+}
+
+async function confirmEach(scopes: LeaveScope[]): Promise<boolean> {
+  for (const scope of scopes) {
+    if (!(await confirmLeave(scope))) return false;
+  }
+  return true;
+}
+
+/**
+ * Runs `leave`, which closes the panel or shows something else in it, once
+ * the user agrees to lose the unsaved changes the panel holds: straight away
+ * when it holds none.
+ *
+ * @internal
+ */
+export function leaveRowSidePanel(leave: () => void): void {
+  const current = content.value;
+  const scopes = current ? leaveScopesOf(current) : [];
+  if (!scopes.some(hasUnsavedChanges)) return leave();
+  detach(
+    confirmEach(scopes).then((shouldLeave) => {
+      if (shouldLeave && content.value === current) leave();
+    }),
+  );
 }
 
 /**

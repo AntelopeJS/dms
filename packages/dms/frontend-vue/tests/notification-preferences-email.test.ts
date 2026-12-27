@@ -4,6 +4,7 @@ import {
   createApp,
   defineComponent,
   h,
+  nextTick,
   onMounted,
   ref,
   type App,
@@ -16,6 +17,7 @@ import {
   stubApiData,
   type ApiAnswer,
 } from "./helpers/api-data-runtime";
+import { defined } from "./helpers/defined";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 
 const PREFERENCES_URL = "/dms/pages/settings/user/notifications/preferences";
@@ -49,12 +51,16 @@ function catalog(emailChannel: boolean, stored: Record<string, boolean> = {}) {
 }
 
 let app: App | undefined;
+const isPageShown = ref(true);
 
 async function mount(authFetch: ReturnType<typeof catalog>) {
   stubApiData(authFetch);
   localStorage.setItem(`${NOTIFICATION_GROUP_STORAGE_PREFIX}work`, "open");
   app = createApp(
-    defineComponent({ setup: () => () => h(NotificationPreferencesForm) }),
+    defineComponent({
+      setup: () => () =>
+        isPageShown.value ? h(NotificationPreferencesForm) : h("aside"),
+    }),
   );
   browserRuntime(app);
   const passThrough = defineComponent({
@@ -114,6 +120,11 @@ const rowOf = (container: HTMLElement, label: string) =>
     row.querySelector('[role="rowheader"]')?.textContent?.includes(label),
   );
 
+const appSwitchOf = (container: HTMLElement, label: string) =>
+  rowOf(container, label)?.querySelector<HTMLButtonElement>(
+    '[role="switch"]:not([data-channel])',
+  ) ?? null;
+
 const emailSwitchOf = (container: HTMLElement, label: string) =>
   rowOf(container, label)?.querySelector<HTMLButtonElement>(
     '[data-channel="email"]',
@@ -122,6 +133,7 @@ const emailSwitchOf = (container: HTMLElement, label: string) =>
 beforeEach(() => {
   installAuthSettingsRuntime();
   localStorage.clear();
+  isPageShown.value = true;
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("onMounted", onMounted);
@@ -204,4 +216,30 @@ describe("notification preferences e-mail column", () => {
     ).toBe("false");
     expect(emailSwitchOf(container, "Assigned")?.disabled).toBe(false);
   });
+});
+
+it("keeps a switch changed while a return to the page reads the preferences again (fails when the older answer replaces it)", async () => {
+  const authFetch = catalog(true);
+  const container = await mount(authFetch);
+  isPageShown.value = false;
+  await nextTick();
+
+  let answer: (stored: ApiAnswer) => void = () => {};
+  const answerNow = defined(authFetch.getMockImplementation());
+  authFetch.mockImplementation((url) =>
+    url === PREFERENCES_URL
+      ? new Promise((done) => (answer = done))
+      : answerNow(url),
+  );
+  isPageShown.value = true;
+  await nextTick();
+  authFetch.mockImplementation(answerNow);
+  appSwitchOf(container, "Assigned")?.click();
+  await nextTick();
+
+  answer({ "work:mentions": false });
+  const isOn = (label: string) =>
+    appSwitchOf(container, label)?.getAttribute("aria-checked");
+  await vi.waitFor(() => expect(isOn("Mentions")).toBe("false"));
+  expect(isOn("Assigned")).toBe("false");
 });

@@ -3,6 +3,7 @@ import type { MappedResource } from "@antelopejs/interface-dms-builder";
 import {
   ConfigurePage,
   CreateCategory,
+  GetMapping,
   ListPages,
   MapResources,
 } from "../../../implementations/dms-builder";
@@ -127,6 +128,24 @@ describe("the category of a mapped table's page", function () {
     const pages = await ordersPages();
     expect(pages.map((page) => page.category)).to.deep.equal([second]);
     expect(remap.ok && remap.data.resources[1].page).to.equal(pages[0].ref);
+  });
+
+  it("reads the title and the tabs of a page in another category back", async () => {
+    const category = await createSection("sales");
+    expectOk(
+      await MapResources(
+        ordersInput({ category, title: "Sales", tabs: { column: "status" } }),
+      ),
+      "first",
+    );
+    const read = expectOk(await GetMapping("shop", MODULE), "GetMapping");
+    const orders = read.find(
+      ({ resource }) => resource.title.value === "Sales",
+    );
+    expect(orders?.resource.relation, "the table titled Sales").to.equal(
+      "shop.orders",
+    );
+    expect(orders?.resource.tabs?.value).to.deep.equal({ column: "status" });
   });
 
   it("removes a moved page whose relation lost its TableView", async () => {

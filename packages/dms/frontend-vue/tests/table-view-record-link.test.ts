@@ -21,6 +21,7 @@ import {
   currentQuery,
   withoutQueryParam,
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/urlFilters";
+import { defined } from "./helpers/defined";
 
 const { useTableRecordLink } =
   await import("../layers/dms-ui/app/entries/composables/table-view/useTableRecordLink");
@@ -54,7 +55,15 @@ async function visit(route: { query: Record<string, string> }, url: string) {
   await flush();
 }
 
-function mountTable(url: string, { withDeepLink = true } = {}) {
+const findRow = async (id: string): Promise<DeepLinkedRow<Row>> => {
+  const row = ROWS.find((candidate) => candidate.id === id);
+  return row ? { row, isMissing: false } : { isMissing: true };
+};
+
+function mountTable(
+  url: string,
+  { withDeepLink = true, resolve = findRow } = {},
+) {
   const action = withDeepLink ? DRAWER : undefined;
   window.history.replaceState({}, "", url);
   const route = reactive({
@@ -70,11 +79,7 @@ function mountTable(url: string, { withDeepLink = true } = {}) {
           route,
           urlScope: SCOPE,
           action,
-          resolve: async (id): Promise<DeepLinkedRow<Row>> => {
-            const row = ROWS.find((candidate) => candidate.id === id);
-            return row ? { row, isMissing: false } : { isMissing: true };
-          },
-
+          resolve,
           open: (row) => {
             opened.push(row.id);
             if (!action) return;
@@ -188,6 +193,44 @@ describe("a record link on a table without a deepLink action", () => {
     expect(opened).toEqual([]);
     expect(notify).toHaveBeenCalledWith("notify");
     expect(window.location.search).toBe("");
+  });
+});
+
+describe("a linked row found late", () => {
+  const heldReads = () => {
+    const found = new Map<string, () => void>();
+    const resolve = (id: string) =>
+      new Promise<DeepLinkedRow<Row>>((done) => {
+        found.set(id, () => done(findRow(id)));
+      });
+    const answer = async (id: string) => {
+      defined(found.get(id))();
+      await flush();
+    };
+    return { resolve, answer };
+  };
+
+  it("leaves the next page alone once the table is gone (fails when a late answer opens the row or removes that page's key)", async () => {
+    const { resolve, answer } = heldReads();
+    const late = mountTable("/sends?record=r1", { resolve });
+    const missing = mountTable("/sends?record=gone", { resolve });
+    mounted.splice(0).forEach((app) => app.unmount());
+    window.history.pushState({}, "", "/invoices?record=i1");
+    await answer("r1");
+    await answer("gone");
+    expect(late.opened).toEqual([]);
+    expect(missing.notify).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("?record=i1");
+  });
+
+  it("opens only the last link followed (fails when an older answer lands last)", async () => {
+    const { resolve, answer } = heldReads();
+    const { route, opened } = mountTable("/sends?record=r1", { resolve });
+    await visit(route, "/sends?record=r2");
+    await answer("r2");
+    await answer("r1");
+    expect(opened).toEqual(["r2"]);
+    expect(window.location.search).toBe("?record=r2");
   });
 });
 

@@ -2,6 +2,7 @@ import { ownModuleId } from "./own-connections";
 import { randomUUID } from "node:crypto";
 import type {
   CatalogInfo,
+  Measure,
   RelationDescription,
   RelationProfile,
   RelationSummary,
@@ -59,8 +60,21 @@ async function describeAll(
   return described;
 }
 
-function timeoutsOf(profile: RelationProfile): number {
-  const measures = [
+/** The code a catalog answers for a measure over no value, which measuring again does not change. */
+const EMPTY_MEASURE = "empty";
+
+type TakenMeasure = Measure<number | object>;
+
+/** Whether a measure stands while the catalog is unchanged: one that timed out or failed is taken again. */
+function isSettled(measure: TakenMeasure): boolean {
+  return (
+    measure.status === "ok" ||
+    (measure.status === "error" && measure.code === EMPTY_MEASURE)
+  );
+}
+
+function measuresOf(profile: RelationProfile): TakenMeasure[] {
+  return [
     profile.rows,
     ...profile.columns.flatMap((column) => [
       column.nulls,
@@ -71,8 +85,7 @@ function timeoutsOf(profile: RelationProfile): number {
       column.length,
     ]),
     ...profile.references.map((reference) => reference.fanOut),
-  ];
-  return measures.filter((measure) => measure?.status === "timeout").length;
+  ].filter((measure) => measure !== undefined);
 }
 
 async function profileAll(
@@ -93,9 +106,11 @@ async function profileAll(
       } else {
         const profile = await catalog.Profile({ relation });
         profiles[index] = profile;
-        const timeouts = timeoutsOf(profile);
-        progress.timeouts += timeouts;
-        if (timeouts === 0) {
+        const measures = measuresOf(profile);
+        progress.timeouts += measures.filter(
+          ({ status }) => status === "timeout",
+        ).length;
+        if (measures.every(isSettled)) {
           store.keepProfile(relation, profile);
         }
       }
@@ -121,7 +136,7 @@ async function checkReferences(
     async ({ check, index }) => {
       const kept = store.reference(check);
       const match = kept ?? (await catalog.CheckReference(check));
-      if (!kept && match.status !== "timeout") {
+      if (!kept && isSettled(match)) {
         store.keepReference(check, match);
       }
       checked[index] = { ...check, match };
@@ -204,6 +219,21 @@ function schemasQuestion(
   };
 }
 
+/** The relations mapped in the schemas the analysis leaves out: its columns may still point at them. */
+async function mappedElsewhere(
+  { schemas }: AnalyseDatabaseInput,
+  catalog: CatalogConnection,
+  settled: Settled,
+): Promise<string[]> {
+  if (!schemas || settled.mapped.size === 0) {
+    return [];
+  }
+  return (await catalog.ListRelations())
+    .filter((summary) => !schemas.includes(summary.schema))
+    .map(relationName)
+    .filter((relation) => settled.mapped.has(relation));
+}
+
 async function analyse(
   input: AnalyseDatabaseInput,
   catalog: CatalogConnection,
@@ -231,11 +261,13 @@ async function analyse(
     });
     return { ...proposal, open: [schemasQuestion(input, mappable)] };
   }
+  const elsewhere = await mappedElsewhere(input, catalog, settled);
   const toDescribe = [
     ...mappable.map(relationName),
     ...summaries
       .map(relationName)
       .filter((relation) => settled.mapped.has(relation)),
+    ...elsewhere,
   ];
   const described = await describeAll(catalog, toDescribe, progress);
   const store = AnalysisStore.load(
@@ -252,7 +284,7 @@ async function analyse(
       progress,
       store,
     );
-    return proposeMapping({
+    const proposal = proposeMapping({
       ...base,
       summaries: pending,
       descriptions,
@@ -260,6 +292,12 @@ async function analyse(
       references: await checkReferences(catalog, described, settled, store),
       mapped: mappedTargets(described, settled),
     });
+    return {
+      ...proposal,
+      mapped: proposal.mapped.filter(
+        (relation) => !elsewhere.includes(relation),
+      ),
+    };
   } finally {
     store.save();
   }
@@ -295,7 +333,7 @@ function snapshot(job: AnalysisState): OpResult<AnalysisState> {
  * finished job is replaced by the next one on its connection, which reads the catalog again and
  * reuses the measures kept in the project's `.antelope` folder, across restarts, while the
  * module's mapping, the schemas and the catalog's relations and descriptions are unchanged. A
- * measure that timed out is not kept: the next analysis measures it again.
+ * measure that timed out or failed is not kept: the next analysis measures it again.
  */
 export function startAnalysis(
   input: AnalyseDatabaseInput,

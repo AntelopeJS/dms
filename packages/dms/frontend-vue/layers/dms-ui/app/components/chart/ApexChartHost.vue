@@ -84,6 +84,13 @@ const ApexChart = defineAsyncComponent<Component>(async () => {
   return mod.default ?? mod;
 });
 
+/** The language Apex holds the month names of, which a chart reads once: when it is drawn. */
+const loadedLocale = ref(locale.value);
+watch(locale, async (next) => {
+  await ensureApexLocale(next);
+  if (locale.value === next) loadedLocale.value = next;
+});
+
 const hostRef = ref<HTMLElement | null>(null);
 const chartRef = ref<ApexChartInstance | null>(null);
 let hostResizes: ResizeObserver | undefined;
@@ -222,14 +229,19 @@ function axisTypeOf(options: Props["options"]) {
 
 /**
  * What a chart is drawn anew for, rather than updated: its type, its height,
- * and the type of its X axis. Apex merges an update into the options it
- * holds, and an option the update no longer sets stays. A category axis
- * drawing calendar buckets carries its own label and tooltip formatters,
- * which a datetime axis would keep writing raw timestamps with, and the
- * reverse leaves Apex's datetime state behind.
+ * the type of its X axis and the language of its dates. Apex merges an update
+ * into the options it holds, and an option the update no longer sets stays. A
+ * category axis drawing calendar buckets carries its own label and tooltip
+ * formatters, which a datetime axis would keep writing raw timestamps with,
+ * and the reverse leaves Apex's datetime state behind.
  */
 const drawingKey = computed(() =>
-  [props.apexType, props.height, axisTypeOf(props.options)].join(),
+  [
+    props.apexType,
+    props.height,
+    axisTypeOf(props.options),
+    loadedLocale.value,
+  ].join(),
 );
 
 watch(

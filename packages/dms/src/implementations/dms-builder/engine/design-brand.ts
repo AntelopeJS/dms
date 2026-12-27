@@ -60,6 +60,7 @@ export function stageBrand(
   before: DesignJsonObject,
   theme: DesignJsonObject,
   update: DesignUpdate,
+  pending: ReadonlySet<string>,
 ): StagedBrand {
   const wanted = wantedLogo.safeParse(brandOf(theme).logo ?? {});
   if (!wanted.success) {
@@ -78,6 +79,7 @@ export function stageBrand(
     logos,
     uploads: update.uploads ?? [],
     alt,
+    pending,
   });
   if (logosStaged.issues.length > 0) {
     return {

@@ -62,9 +62,9 @@ export interface FormField {
   /** "Module default · Use default" while it holds something else. */
   offersDefault?: boolean;
   localized?: boolean;
-  /** Shown only while the condition holds: hidden, neither required nor sent. */
+  /** Shown only while the condition holds. Hidden, it is not required, but a value it holds is still sent. */
   visibleWhen?: FieldCondition;
-  /** Read-only while the condition holds: its value is not sent. */
+  /** Read-only while the condition holds. A value it holds is still sent. */
   disabledWhen?: FieldCondition;
   /** A localized field's fallback language: filled whenever any language is. */
   fallbackLocale?: string;

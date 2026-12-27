@@ -84,14 +84,16 @@ export function undoCaseOf(rawName) {
 
 /**
  * @typedef {{ text: string, certain: boolean }} ClassToken
+ * @typedef {{ tokens: readonly ClassToken[], complete: boolean }} ClassList The class tokens of an element, and whether they are all it can have.
  */
 
 /**
  * @param {NonNullable<UndoClass["base"]>} base
- * @param {readonly ClassToken[]} tokens
+ * @param {ClassList} list
  * @returns {string | undefined} The text step the class list sets, or undefined when the list sets a size the rule cannot settle.
  */
-function baseOf(base, tokens) {
+function baseOf(base, { tokens, complete }) {
+  if (!complete) return undefined;
   /** @type {Set<string>} */
   const steps = new Set();
   for (const { text, certain } of tokens) {
@@ -108,17 +110,16 @@ function baseOf(base, tokens) {
 /**
  * @param {UndoClass} undoClass
  * @param {string} token
- * @param {readonly ClassToken[]} tokens The class list the token is in.
+ * @param {ClassList} list The class list the token is in.
  * @param {ReadonlySet<string>} props The props the element sets.
  * @returns {string | undefined} Why `token` does nothing, when it undoes `undoClass`.
  */
-export function whyUndoes(undoClass, token, tokens, props) {
+export function whyUndoes(undoClass, token, list, props) {
   const match = undoClass.token.exec(token);
   if (!match) return undefined;
   const step = match.groups?.step ?? "";
   if (undoClass.unlessProp !== undefined && props.has(undoClass.unlessProp))
     return undefined;
-  if (undoClass.base && baseOf(undoClass.base, tokens) !== step)
-    return undefined;
+  if (undoClass.base && baseOf(undoClass.base, list) !== step) return undefined;
   return undoClass.why(step);
 }

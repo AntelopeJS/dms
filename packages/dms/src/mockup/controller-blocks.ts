@@ -16,7 +16,7 @@ import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
 import type { JsonObject, MockupNode, MockupWarning } from "./model";
-import { jsonObjectSchema, zodIssues } from "./model";
+import { jsonObjectSchema, jsonPointer, zodIssues } from "./model";
 import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import { paramFilterIssues, paramFilterOptions } from "./table-param-filters";
@@ -32,7 +32,7 @@ import {
   ruleArchiveMode,
 } from "./table-archive";
 import { type FormGroups, tableFormOptions } from "./table-forms";
-import { customRowActionIssues } from "./table-row-actions";
+import { codeOnlyIssues } from "./table-row-actions";
 import {
   describeFooterOption,
   footerIssues,
@@ -63,6 +63,8 @@ import { RESOURCE_FORM_TYPE, resourceForm } from "./resource-form-block";
 export interface ControllerBlock {
   /** The options a spec writes, described for the JSON Schema. */
   options(descriptor: BlockTypeDescriptor): Record<string, BlockOptionSchema>;
+  /** Every key its options take, described or not, when it refuses any other. */
+  optionKeys?: readonly string[];
   compile(node: MockupNode, pointer: string, scope: FixtureScope): MockupNode;
 }
 
@@ -191,6 +193,31 @@ function writtenActions(
   };
 }
 
+/** The row actions of the real `TableView` a mockup table never draws. */
+const UNDRAWN_ACTIONS = ["duplicate", "delete", "copyLink"] as const;
+
+/** A warning at each row action the spec turns on that a mockup table does not draw. */
+function undrawnActionWarnings(
+  written: JsonObject,
+  pointer: string,
+): MockupWarning[] {
+  const actions = jsonObjectSchema.catch({}).parse(written.rowActions);
+  return UNDRAWN_ACTIONS.flatMap((key) => {
+    const action = Object.hasOwn(actions, key) ? actions[key] : undefined;
+    const { isEnabled } = jsonObjectSchema.catch({}).parse(action);
+    if (!action || isEnabled === false) return [];
+    const path = `${pointer}/rowActions/${key}`;
+    return [
+      {
+        path,
+        message: `a mockup table draws no ${key} action: the built table does`,
+        fix: `remove it, { "op": "remove", "path": "${path}" }`,
+        ...userText(`The mockup draws no ${key} action`, "Remove it"),
+      },
+    ];
+  });
+}
+
 /**
  * The options a table's archive mode adds beside its row actions, as the real
  * `TableView` serves them: the mode and the archive count's label. None
@@ -248,7 +275,8 @@ function buildTable(
 ): JsonObject | undefined {
   const columns: TableViewSourceOptions["columns"] = {};
   for (const [key, column] of Object.entries(source.columns)) {
-    const built = buildColumn(column, key, `${pointer}/columns/${key}`, scope);
+    const at = `${pointer}${jsonPointer(["columns", key])}`;
+    const built = buildColumn(column, key, at, scope);
     if (built.ok) columns[key] = built.column;
     else scope.issues.push(...built.issues);
   }
@@ -287,7 +315,10 @@ function buildTable(
     return undefined;
   }
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
-  scope.warnings.push(...quickFilterWarnings(source, columns, pointer));
+  scope.warnings.push(
+    ...quickFilterWarnings(source, columns, pointer),
+    ...undrawnActionWarnings(written, pointer),
+  );
   const ruled = archiveMode ? ruleArchiveMode(actions) : actions;
   try {
     const built = TableView.fromSource({
@@ -359,6 +390,7 @@ function buildTable(
  * the preview shows as a block that needs a backend.
  */
 const tableView: ControllerBlock = {
+  optionKeys: Object.keys(tableSourceSchema.shape),
   options: (descriptor) => ({
     ...Object.fromEntries(
       Object.entries(descriptor.config).filter(([key]) =>
@@ -380,6 +412,7 @@ const tableView: ControllerBlock = {
       description: "The columns, keyed by row field.",
       values: {
         type: "object",
+        keys: { type: "string", enum: Object.keys(columnSchema.shape) },
         properties: {
           name: { type: "string", optional: true },
           type: {
@@ -447,10 +480,10 @@ const tableView: ControllerBlock = {
         ),
       );
     } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
-    const actions = customRowActionIssues(written.rowActions, optionsAt);
-    scope.issues.push(...actions);
+    const codeOnly = codeOnlyIssues(written, optionsAt);
+    scope.issues.push(...codeOnly);
     const options =
-      rows && parsed.success && actions.length === 0
+      rows && parsed.success && codeOnly.length === 0
         ? buildTable(parsed.data, written, rows, optionsAt, scope)
         : undefined;
     return { ...node, options: options ?? written };

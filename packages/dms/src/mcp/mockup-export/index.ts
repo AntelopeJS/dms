@@ -14,7 +14,7 @@ import {
   readSpecText,
   writeAtomically,
 } from "../../mockup";
-import { analyzePages } from "../mockup-verify/analysis";
+import { analyzePages, type PageFacts } from "../mockup-verify/analysis";
 import {
   type CaptureControl,
   type CaptureRequest,
@@ -63,16 +63,11 @@ interface DrawnExport {
   capture: CaptureRequest;
 }
 
-/**
- * The pages a PDF in the project shows no picture of: with `ai.analyst:
- * "structure"`, those that draw a registered page's real blocks, since the
- * agent that sees no row value can read the project's files.
- */
-async function withheldPages(
+/** What the viewer draws of each page of `spec`, by its id. */
+async function drawnPages(
   { name, mockupsDir }: ExportRequest,
   spec: MockupSpec,
-): Promise<ReadonlySet<string>> {
-  if (!structureOnly()) return new Set();
+): Promise<ReadonlyMap<string, PageFacts>> {
   const compiled = await compileSpecWithModules(
     name,
     spec,
@@ -80,15 +75,14 @@ async function withheldPages(
     undefined,
     await projectCompile(mockupsDir),
   );
-  return new Set(
-    analyzePages(spec, compiled).flatMap((page) =>
-      page.drawsLiveBlocks ? [page.id] : [],
-    ),
-  );
+  return new Map(analyzePages(spec, compiled).map((page) => [page.id, page]));
 }
 
 /**
- * What an export prints and which pages it draws, or why it cannot start.
+ * What an export prints and which pages it draws, or why it cannot start. A
+ * PDF in the project shows no picture of a page that draws a registered page's
+ * real blocks with `ai.analyst: "structure"`, since the agent that sees no row
+ * value can read the project's files.
  *
  * @param writesFile Whether the pictures end in a file of the project.
  */
@@ -126,9 +120,8 @@ export async function planRequest(
   }
   const { plan } = planned;
   const screens = planScreens(plan);
-  const withheld = writesFile
-    ? await withheldPages(request, read.spec)
-    : new Set<string>();
+  const drawn = await drawnPages(request, read.spec);
+  const withholdsLive = writesFile && structureOnly();
   return {
     ok: true,
     plan,
@@ -136,10 +129,13 @@ export async function planRequest(
     capture: {
       name,
       pages: screens
-        .filter((screen) => !withheld.has(screen.pageId))
-        .map((screen) => ({
-          id: screen.pageId,
-          hasBlocks: screen.blocks.length > 0,
+        .filter(
+          ({ pageId }) =>
+            !(withholdsLive && drawn.get(pageId)?.drawsLiveBlocks === true),
+        )
+        .map(({ pageId }) => ({
+          id: pageId,
+          hasBlocks: drawn.get(pageId)?.hasBlocks === true,
         })),
       ...(plan.tenant && { saasTenant: plan.tenant.id }),
       origin,

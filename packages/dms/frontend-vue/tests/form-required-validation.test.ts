@@ -136,6 +136,23 @@ describe("isBlankValue: what counts as empty, per type", () => {
   });
 });
 
+describe("validateFormState: a pattern whose flags JSON Schema loses", () => {
+  it("leaves it to the route and keeps the patterns without a flag (fails when the browser rebuilds the pattern without its flags)", async () => {
+    const schemas = {
+      name: z.string().regex(/^[\p{L} '-]+$/u),
+      sku: z.string().regex(/^sku-\d+$/i),
+      code: z.string().regex(/^[a-z]+$/),
+    };
+    const fields = Object.keys(schemas).map((id) => ({ id, required: false }));
+    const issues = await issuesOf(schemas, fields, {
+      name: "Élodie",
+      sku: "SKU-42",
+      code: "ABC",
+    });
+    expect(issues.map((issue) => issue.path[0])).toEqual(["code"]);
+  });
+});
+
 describe("validateFormState: a required field left empty", () => {
   it("flags an unpicked date as required, not as an invalid value", async () => {
     const issues = await issuesOf(

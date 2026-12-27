@@ -5,13 +5,32 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { GetPageLayoutBySlug } from "@antelopejs/interface-dms/page";
+import { ownEntry } from "../own-entry";
 import { PLAYGROUND_FEATURES } from "./catalog";
 import { FEATURE_AREAS, type PlaygroundFeature } from "./types";
 
 export const FEATURE_INDEX_URL = "/api/playground-features";
 
 const AREA_FILTER_KEY = "filter_area";
-const IS_FILTER_PREFIX = /^is:/;
+
+/** The compare modes the Area column's filter offers, by the name the table sends. */
+const AREA_MODES = {
+  is: (area, expected) => area === expected,
+  is_not: (area, expected) => area !== expected,
+  contains: (area, expected) =>
+    area.toLowerCase().includes(expected.toLowerCase()),
+  not_contains: (area, expected) =>
+    !area.toLowerCase().includes(expected.toLowerCase()),
+  is_empty: (area) => area === "",
+  is_not_empty: (area) => area !== "",
+} satisfies Record<string, (area: string, expected: string) => boolean>;
+
+/** Whether an area passes a filter written `<mode>:<value>`. */
+function passesFilter(area: string, filter: string): boolean {
+  const separator = filter.indexOf(":");
+  const compare = ownEntry(AREA_MODES, filter.slice(0, separator));
+  return !compare || compare(area, filter.slice(separator + 1));
+}
 
 type DemoStatus = "shown" | "missing";
 
@@ -75,12 +94,11 @@ export class PlaygroundFeatureIndexApiController extends Controller(
   FEATURE_INDEX_URL,
 ) {
   @Get("")
-  async list(@Context() ctx: RequestContext) {
-    const area = ctx.url.searchParams
-      .get(AREA_FILTER_KEY)
-      ?.replace(IS_FILTER_PREFIX, "");
-    const rows = PLAYGROUND_FEATURES.map(featureRow);
-    const results = area ? rows.filter((row) => row.area === area) : rows;
+  async list(@Context() { url }: Pick<RequestContext, "url">) {
+    const filters = url.searchParams.getAll(AREA_FILTER_KEY);
+    const results = PLAYGROUND_FEATURES.map(featureRow).filter(({ area }) =>
+      filters.every((filter) => passesFilter(area, filter)),
+    );
     return { results, total: results.length };
   }
 

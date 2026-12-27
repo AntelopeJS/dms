@@ -4,7 +4,10 @@ import {
   collectOpenItemIds,
   isMenuItemActive,
 } from "../layers/dms-core/app/utils/menu";
-import { buildMenuItemTarget } from "../layers/dms-ui/app/entries/types/tree";
+import {
+  buildMenuItemTarget,
+  convertSiteLayoutTreeToTreeItems,
+} from "../layers/dms-ui/app/entries/types/tree";
 
 type TreeNode = Parameters<typeof buildMenuItemTarget>[0];
 
@@ -227,5 +230,49 @@ describe("applyMenuRouteState", () => {
     );
     expect(collectOpenItemIds(result)).toEqual(["orders"]);
     expect(result[0]?.[0]?.children?.[0]?.active).toBeUndefined();
+  });
+});
+
+describe("two categories that share an id under different parents", () => {
+  const PAGE = "pages.sales.reports.weekly";
+
+  function category(fullId: string, children: TreeNode[]): TreeNode {
+    return node({
+      id: fullId.split(".").at(-1),
+      fullId,
+      layoutUrl: undefined,
+      children: Object.fromEntries(children.map((child) => [child.id, child])),
+      childrenOrders: children.map((child) => child.id),
+    });
+  }
+
+  it("opens only the one that holds the current page", () => {
+    const root = category("", [
+      category("pages.sales", [
+        category("pages.sales.reports", [
+          node({ id: "weekly", fullId: PAGE, fullSlug: "/weekly" }),
+        ]),
+      ]),
+      category("pages.support", [
+        category("pages.support.reports", [
+          node({ id: "tickets", fullId: "pages.support.reports.tickets" }),
+        ]),
+      ]),
+    ]);
+    const groups = applyMenuRouteState(
+      convertSiteLayoutTreeToTreeItems(root),
+      PAGE,
+      route("/weekly"),
+    );
+
+    const open = new Set(collectOpenItemIds(groups));
+    const categories = groups
+      .flat()
+      .flatMap((item) => [item, ...(item.children ?? [])]);
+    expect(
+      categories
+        .filter((item) => open.has(String(item.id)))
+        .map((item) => String(item.fullId)),
+    ).toEqual(["pages.sales", "pages.sales.reports"]);
   });
 });

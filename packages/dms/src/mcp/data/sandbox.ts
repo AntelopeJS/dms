@@ -174,12 +174,16 @@ function runOn(
 
 async function runInLane(
   lane: Lane,
-  job: SandboxJob,
+  job: Omit<SandboxJob, "deadline">,
   wait: boolean,
+  deadline?: number,
 ): Promise<SandboxOutcome> {
   await lane.slots.take(wait);
   try {
-    return await runOn(lane, takeWorker(lane), job);
+    return await runOn(lane, takeWorker(lane), {
+      ...job,
+      deadline: deadline ?? Date.now() + COMPUTE_TIMEOUT_MS,
+    });
   } catch (err) {
     return sandboxFailure(err instanceof Error ? err.message : String(err));
   } finally {
@@ -213,9 +217,9 @@ export async function runDataScript(
   datasets: ReadonlyMap<string, string>,
   code: string,
   wait = true,
-  deadline = Date.now() + COMPUTE_TIMEOUT_MS,
+  deadline?: number,
 ): Promise<SandboxOutcome> {
-  return runInLane(runLane, { datasets: [...datasets], code, deadline }, wait);
+  return runInLane(runLane, { datasets: [...datasets], code }, wait, deadline);
 }
 
 /**
@@ -230,11 +234,12 @@ export async function runDataScript(
  */
 export async function compileDataScript(
   code: string,
-  deadline = Date.now() + COMPUTE_TIMEOUT_MS,
+  deadline?: number,
 ): Promise<SandboxOutcome> {
   return runInLane(
     compileLane,
-    { datasets: [], code, deadline, compileOnly: true },
+    { datasets: [], code, compileOnly: true },
     false,
+    deadline,
   );
 }

@@ -15,6 +15,7 @@ import {
   isFormula,
   readTokenValue,
   type TokenValue,
+  type ValueReading,
 } from "./design-migration-values";
 
 export type Mode = "light" | "dark";
@@ -84,6 +85,9 @@ interface FormulaCopy {
   readonly roles: ReadonlySet<Role>;
 }
 
+export const TAKEN_PATH =
+  "its token path is taken by a group or a token of another variable";
+
 export type VariableOutcome =
   | {
       readonly kind: "moved";
@@ -125,11 +129,15 @@ export function paletteOf(variable: string): string | undefined {
   return PALETTE_STEP.exec(variable)?.[1];
 }
 
-export function newTokenPath(variable: string): string {
+const TOKEN_NAME = /^[\w-]+$/u;
+
+/** The path a token takes for the variable, or undefined when no token can compile to it. */
+function newTokenPath(variable: string): string | undefined {
   const shade = PALETTE_STEP.exec(variable);
   if (shade !== null) return `color.${shade[1]}.${shade[2]}`;
   const name = variable.slice(2);
   const dash = name.indexOf("-");
+  if (!TOKEN_NAME.test(name) || dash === name.length - 1) return undefined;
   return dash <= 0 ? name : `${name.slice(0, dash)}.${name.slice(dash + 1)}`;
 }
 
@@ -236,6 +244,47 @@ function literalFiles(
   return files;
 }
 
+/** Whether a token at `path` would hold, or stand under, a token the design has. */
+function collides(path: string, base: VariableBase): boolean {
+  return [...base.tokens.values()].some(
+    (token) =>
+      token.path.startsWith(`${path}.`) || path.startsWith(`${token.path}.`),
+  );
+}
+
+/** Where the token of the variable goes, or why the design cannot hold one. */
+function placeOf(
+  variable: string,
+  base: VariableBase,
+): { path: string } | { reason: string } {
+  const known = base.tokens.get(variable);
+  if (known !== undefined) return { path: known.path };
+  const path = newTokenPath(variable);
+  if (path === undefined) {
+    return {
+      reason:
+        "no token can have its name: it holds more than letters, digits, - and _, or nothing after its dash",
+    };
+  }
+  return collides(path, base) ? { reason: TAKEN_PATH } : { path };
+}
+
+function isLength(reading: ValueReading): boolean {
+  return "type" in reading && reading.type === "dimension";
+}
+
+/** `dimension` when a declaration of the variable has a unit and each other one can be a length too, as a bare 0 can. */
+function lengthType(
+  variable: string,
+  files: readonly FileDeclaration[],
+): TokenType | undefined {
+  const readAs = (type: TokenType | undefined) =>
+    files.map(([, { value }]) => readTokenValue(variable, value, type));
+  return readAs(undefined).some(isLength) && readAs("dimension").every(isLength)
+    ? "dimension"
+    : undefined;
+}
+
 export function variableOutcome(
   variable: string,
   declarations: readonly RootDeclaration[],
@@ -275,15 +324,17 @@ export function variableOutcome(
           mode,
           declaration,
         ]);
-  const known = base.tokens.get(variable);
+  const place = placeOf(variable, base);
+  if ("reason" in place) return stays(place.reason);
+  const type = base.tokens.get(variable)?.type ?? lengthType(variable, files);
   const tokens: PlacedToken[] = [];
   for (const [file, declaration] of files) {
-    const reading = readTokenValue(variable, declaration.value, known?.type);
+    const reading = readTokenValue(variable, declaration.value, type);
     if ("reason" in reading) return stays(reading.reason);
     tokens.push({
       ...reading,
       file,
-      path: known?.path ?? newTokenPath(variable),
+      path: place.path,
       from: declaration,
     });
   }

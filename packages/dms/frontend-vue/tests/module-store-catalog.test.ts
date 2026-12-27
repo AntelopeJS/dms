@@ -3,6 +3,7 @@ import {
   MODULE_CATEGORY_ALL,
   filterModules,
   moduleCategoryOptions,
+  summarizeModules,
 } from "../layers/dms-layout/app/entries/utils/modules-catalog";
 import {
   STORE_SCOPES,
@@ -17,6 +18,7 @@ import {
   storeOnlyModules,
   storeOpenTarget,
   toModuleStoreEntry,
+  updatableModuleIds,
   withStoreDetails,
 } from "../layers/dms-layout/app/entries/utils/module-store-catalog";
 import type { StoreListingEntry } from "../layers/dms-core/app/types/module-store";
@@ -194,9 +196,25 @@ describe("module store blocked actions", () => {
       for (const key of [
         "modules.store.used_by_project",
         "modules.store.dependents",
-        "modules.store.errors.store_module_used_by_project",
       ]) {
         expect(lookup(messages, key)).toEqual(expect.any(String));
+      }
+    }
+  });
+
+  it("words every refusal the store answers in both locales", () => {
+    for (const messages of [en, fr]) {
+      for (const reason of [
+        "busy",
+        "disabled",
+        "invalid_state",
+        "module_required",
+        "module_unknown",
+        "module_used_by_project",
+        "working_copy",
+      ]) {
+        const key = `error.store_${reason}`;
+        expect(lookup(messages, key), key).toEqual(expect.any(String));
       }
     }
   });
@@ -290,6 +308,25 @@ function registerCatalogActionTests() {
       installedTileStatus({ ...module, status: "attention" }, undefined)
         .labelKey,
     ).toBe("modules.status.attention");
+  });
+
+  it("counts as updates the modules whose tile announces one", () => {
+    const store = [
+      storeEntry("media", { state: "active", updateAvailable: true }),
+      storeEntry("lang", { state: "disabled", updateAvailable: true }),
+      storeEntry("cms", { state: "active" }),
+    ];
+    const installed = storeOnlyModules(store, []);
+    const announced = installed.filter((module) => {
+      const entry = store.find(({ id }) => id === module.id);
+      return (
+        installedTileStatus(module, entry).labelKey === "modules.status.update"
+      );
+    });
+    expect(announced).toHaveLength(1);
+    expect(summarizeModules(installed, updatableModuleIds(store)).updates).toBe(
+      1,
+    );
   });
 
   it("lists the installed modules that register nothing among the installed", () => {

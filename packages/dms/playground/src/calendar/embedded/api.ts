@@ -20,7 +20,7 @@ import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { eventsFor } from "../query";
 import { type CalendarRefusal } from "../save";
 import { CalendarStore, type RuleContext } from "../store";
-import { timeOf } from "../time";
+import { eventInstants, isAllDay, overlaps, timeOf } from "../time";
 import { onCallData, seedBookings } from "./data";
 import {
   CALENDAR_EMBEDDED_API,
@@ -29,17 +29,17 @@ import {
   roomScheduleModal,
 } from "./page";
 
-function overlaps(event: CalendarEvent, other: CalendarEvent): boolean {
-  if (!event.end || !other.end || other.id === event.id) return false;
-  return (
-    Date.parse(event.start) < Date.parse(other.end) &&
-    Date.parse(other.start) < Date.parse(event.end)
-  );
+/** "from 10:00 to 11:30", or "all day". */
+function hoursOf(event: CalendarEvent): string {
+  if (isAllDay(event)) return "all day";
+  const { start, end } = eventInstants(event);
+  return `from ${timeOf(start)} to ${timeOf(end)}`;
 }
 
-function refuseBooking(
+/** Why a booking may not be written: it has a title and a room, and no other one holds that room then. */
+export function refuseBooking(
   event: CalendarEvent,
-  { events }: RuleContext,
+  { events }: Pick<RuleContext, "events">,
 ): CalendarRefusal | undefined {
   if (!event.title.trim()) {
     return { message: "Give the booking a title.", field: "title" };
@@ -48,11 +48,14 @@ function refuseBooking(
     return { message: "Pick a room.", field: "location" };
   }
   const taken = events.find(
-    (other) => other.location === event.location && overlaps(event, other),
+    (other) =>
+      other.id !== event.id &&
+      other.location === event.location &&
+      overlaps(event, other),
   );
-  if (!taken?.end) return undefined;
+  if (!taken) return undefined;
   return {
-    message: `${event.location} is already booked from ${timeOf(taken.start)} to ${timeOf(taken.end)} (${taken.title}).`,
+    message: `${event.location} is already booked ${hoursOf(taken)} (${taken.title}).`,
     field: "location",
   };
 }

@@ -3,6 +3,7 @@ import type {
   RelationProfile,
 } from "@antelopejs/interface-database-catalog";
 import type {
+  BlockNode,
   ColumnDisplay,
   ColumnPresentation,
   MapResourcesInput,
@@ -15,7 +16,13 @@ import { displayFactsOf } from "./analysis-fields";
 import type { CatalogConnection } from "./catalog-connection";
 import { proposeDisplay } from "./column-display";
 import { currencyOfComment } from "./price-currency";
-import { currentColumns, pageOf, tabsColumnOf } from "./mapped-displays";
+import {
+  categoryPageOf,
+  currentColumns,
+  pageOf,
+  tableConfigOf,
+  tabsColumnOf,
+} from "./mapped-displays";
 import { mappedRecordsOf } from "./resource-index";
 
 /** Where the displays proposed for a relation not mapped before come from. */
@@ -37,6 +44,8 @@ export type DisplayDefaults =
       presentations: ReadonlyMap<string, ColumnPresentation>;
       /** The column of the page's tabs, when they are the ones the mapping wrote from a badge. */
       tabs?: TabsChoice;
+      /** The options of the page's TableView, which a remap keeps when it leaves them out. */
+      tableConfig?: BlockNode["config"];
     }
   | {
       kind: "new";
@@ -153,13 +162,17 @@ export async function displayDefaultsOf(
     const record = mapped.get(resource.relation);
     if (record) {
       const { displays, labels, presentations } = currentColumns(record);
-      const column = tabsColumnOf(pageOf(input.connection, record), displays);
+      const column = tabsColumnOf(
+        categoryPageOf(input.connection, record),
+        displays,
+      );
       defaults.set(resource.relation, {
         kind: "mapped",
         displays,
         labels,
         presentations,
         tabs: column === undefined ? undefined : { column },
+        tableConfig: tableConfigOf(pageOf(input.connection, record)),
       });
       continue;
     }

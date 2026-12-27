@@ -317,8 +317,9 @@ const TAILWIND_SHADOW_SCALE: ReadonlySet<string> = new Set(
 function formulasHeldBy(
   block: Block,
   formulas: ReadonlyMap<CssBlock, ReadonlyMap<string, string>>,
+  chosen: ReadonlyMap<string, string>,
 ): Map<string, string> {
-  const held = new Map<string, string>();
+  const held = new Map(chosen);
   for (const name of [block.name, ...(block.fallbacks?.classesOnRoot ?? [])]) {
     for (const [variable, formula] of formulas.get(name) ?? []) {
       if (!held.has(variable)) held.set(variable, formula);
@@ -347,6 +348,21 @@ class Cascade {
       }
     }
     this.#declared.set(block.name, declarations);
+  }
+
+  written(
+    block: Block,
+    tokens: readonly ResolvedToken[],
+  ): ReadonlyMap<string, string> {
+    return new Map(
+      tokens
+        .filter(
+          ({ declaredBy, variable, css }) =>
+            declaredBy === undefined ||
+            this.inheritsAnother(block, variable, css),
+        )
+        .map(({ variable, css }) => [variable, css]),
+    );
   }
 
   tailwindTheme(): string {
@@ -388,6 +404,17 @@ class Cascade {
     return layers.join("\n");
   }
 
+  private inheritsAnother(
+    block: Block,
+    variable: string,
+    value: string,
+  ): boolean {
+    return fallbackOrders(block).some((order) => {
+      const inherited = this.fallback(order, variable);
+      return inherited !== undefined && inherited !== value;
+    });
+  }
+
   private fallback(
     order: BlocksByPrecedence,
     variable: string,
@@ -405,11 +432,13 @@ class Cascade {
  * `dms.radius-card` token: one setting draws the card frame of `.dms-card`,
  * the card-like surfaces and Nuxt UI's `UCard`. Empty without the setting.
  */
-function cardRadiusVariable(components: ComponentSettings): [string, string][] {
+function cardRadiusVariable(
+  components: ComponentSettings,
+): ReadonlyMap<string, string> {
   const radius = components.card?.[EVERY_INSTANCE]?.radius;
-  return radius === undefined
-    ? []
-    : [["--dms-radius-card", radiusValue(radius)]];
+  return new Map(
+    radius === undefined ? [] : [["--dms-radius-card", radiusValue(radius)]],
+  );
 }
 
 /**
@@ -449,11 +478,12 @@ export function compileDesign(
   const tokensOf = (input: DesignInput): ResolvedToken[] =>
     tokens.get(input) ?? [];
   const roles = uiColors(sources);
+  const cardRadius = cardRadiusVariable(components);
   const contextValues = (
     block: Block,
     blockFormulas: ReadonlyMap<CssBlock, ReadonlyMap<string, string>>,
   ): ValueReader => {
-    const held = formulasHeldBy(block, blockFormulas);
+    const held = formulasHeldBy(block, blockFormulas, cardRadius);
     const fallbackInputs = new Set(
       [...(block.fallbacks?.classesOnRoot ?? [])]
         .reverse()
@@ -463,7 +493,10 @@ export function compileDesign(
     const carried = [...fallbackInputs]
       .flatMap(tokensOf)
       .filter((token) => !held.has(token.variable));
-    return valueReader([...carried, ...tokensOf(block.input)], held, roles);
+    const own = tokensOf(block.input).filter(
+      (token) => !cardRadius.has(token.variable),
+    );
+    return valueReader([...carried, ...own], held, roles);
   };
   const inkContexts = INK_BLOCKS.map((block) => ({
     block: block.name,
@@ -486,20 +519,13 @@ export function compileDesign(
     issues,
   );
   throwIssues(issues);
-  const valuesOf = (input: DesignInput): Map<string, string> =>
-    new Map(
-      tokensOf(input)
-        .filter((token) => token.declaredBy === undefined)
-        .map((token) => [token.variable, token.css]),
-    );
-  const cardRadius = cardRadiusVariable(components);
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
       block,
       new Map([
-        ...formulasHeldBy(block, formulas),
-        ...valuesOf(block.input),
+        ...formulasHeldBy(block, formulas, cardRadius),
+        ...cascade.written(block, tokensOf(block.input)),
         ...cardRadius,
       ]),
       new Set([

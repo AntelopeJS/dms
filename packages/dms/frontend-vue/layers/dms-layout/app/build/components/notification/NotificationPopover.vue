@@ -47,7 +47,7 @@ const isListLoading = ref(false);
 
 const { isLoadingMore, setupObserver, disconnectObserver } = useInfiniteScroll(
   sentinel,
-  () => fetchNotifications(),
+  () => settleWidgetRequest(() => fetchNotifications()),
   hasMore,
 );
 
@@ -102,10 +102,14 @@ onUnmounted(() => {
   );
 });
 
+let openings = 0;
+
 watch(isOpen, async (isNowOpen) => {
   if (isNowOpen) {
+    const opening = ++openings;
     isListLoading.value = true;
     await settleWidgetRequest(() => fetchNotifications(true));
+    if (opening !== openings) return;
     isListLoading.value = false;
     await nextTick();
     setupObserver();

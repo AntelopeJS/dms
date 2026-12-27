@@ -1,4 +1,6 @@
 import { Controller, Get, Post } from "@antelopejs/interface-api";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 
 export const REALTIME_DEMO_TOPIC = "stats:realtime-demo";
@@ -56,6 +58,9 @@ function appendNewPoint(): void {
 export class RealtimeDemoApiController extends Controller(
   "/api/dashboard/realtime",
 ) {
+  @AuthUser()
+  declare user: User;
+
   @Get("data")
   getData(): RealtimeDemoPayload {
     return { series: [{ name: SERIES_NAME, data: realtimeSeries }] };

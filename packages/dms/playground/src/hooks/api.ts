@@ -10,6 +10,7 @@ import type {
   KeyValueListItem,
 } from "@antelopejs/interface-dms/base";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
+import { AuthTenantOwner } from "@antelopejs/interface-dms/guards";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { areSeatsFull, toggleSeatsFull } from "./invite-extension";
@@ -27,8 +28,11 @@ interface SeatsToggleResult {
 
 export class PlaygroundHooksController extends Controller(HOOKS_API) {
   @Get("log")
-  log(@AuthUser() _user: User): ActivityFeedResponse {
-    const items = hookEvents();
+  log(
+    @Context() ctx: RequestContext,
+    @AuthUser() _user: User,
+  ): ActivityFeedResponse {
+    const items = hookEvents(getRequestTenantId(ctx));
     return { items, count: items.length };
   }
 
@@ -53,10 +57,12 @@ export class PlaygroundHooksController extends Controller(HOOKS_API) {
   @Post("seats/toggle")
   toggleSeats(
     @Context() ctx: RequestContext,
-    @AuthUser() _user: User,
+    @AuthTenantOwner() _user: User,
   ): SeatsToggleResult {
-    const full = toggleSeatsFull(getRequestTenantId(ctx));
+    const tenantId = getRequestTenantId(ctx);
+    const full = toggleSeatsFull(tenantId);
     recordHookEvent({
+      tenantId,
       icon: "i-ph-users-three",
       title: "Seats toggled",
       detail: full ? "No seat left: invite disabled" : "Seats available again",

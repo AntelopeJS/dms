@@ -27,6 +27,7 @@ export const journeys = [
         ctx.holds("the gate says denied", JSON.stringify(status.body).includes("Denied"), JSON.stringify(status.body)),
       ]);
       await tab.goto(GATED_PAGE);
+      await ctx.verify("a gated page is refused", [tab.visible({ role: "heading", name: "Forbidden" })]);
       await ctx.verify("a gated page does not show its content", [
         tab.visible({ role: "table", name: "Members list" }, { hidden: true, timeoutMs: 5_000 }),
       ]);

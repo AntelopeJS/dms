@@ -9,7 +9,7 @@ import { DMS_TONE_CARD, DMS_TONE_TEXT } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import type { MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
@@ -75,7 +75,9 @@ const props = withDefaults(defineProps<Props>(), {
   sparklineAccent: "auto",
 });
 
-const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
+const currency = computed(() =>
+  currencyCodeOf(props.currencyCode, useDefaultCurrency()),
+);
 const writing = computed(() => ({
   precision: props.valuePrecision,
   unit: props.unit,

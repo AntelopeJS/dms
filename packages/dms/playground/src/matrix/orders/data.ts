@@ -37,12 +37,7 @@ export const ORDER_FIELDS = {
     .number("A quantity is a whole number.")
     .int("A quantity is a whole number.")
     .min(1, "A quantity under 1 is refused. Cancel the order instead."),
-  dueDate: z
-    .string()
-    .refine(
-      (value) => !Number.isNaN(Date.parse(value)),
-      "A due date is a date.",
-    ),
+  dueDate: z.union([z.iso.date(), z.iso.datetime()], "A due date is a date."),
 };
 
 /** An order as the grid lists it. */

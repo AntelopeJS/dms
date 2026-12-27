@@ -85,6 +85,8 @@ const textOf = (value: FixtureValue | undefined): string =>
     ? ""
     : JSON.stringify(value).replace(/^"|"$/g, "");
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 const isNumeric = (text: string): boolean =>
   text !== "" && Number.isFinite(Number(text));
 
@@ -105,6 +107,10 @@ function order(actual: string, wanted: string): number {
     : compareText(actual.slice(0, wanted.length), wanted);
 }
 
+/** Whether a field value equals a filter value; a date-only one names the whole day of a timestamp. */
+const isSame = (actual: string, wanted: string): boolean =>
+  actual === wanted || (ISO_DAY.test(wanted) && actual.startsWith(wanted));
+
 /** Whether a row passes one `filter_<field>=<mode>:<value>` of the list query. */
 function passes(row: FixtureRow, field: string, filter: string): boolean {
   const separator = filter.indexOf(":");
@@ -113,24 +119,8 @@ function passes(row: FixtureRow, field: string, filter: string): boolean {
   const actual = textOf(cellOf(row, field));
   const [from = "", to = ""] = wanted.split(",");
   const tests = new Map<string, () => boolean>([
-    [
-      "is",
-      () =>
-        wanted
-          .split(",")
-          .some(
-            (value) => order(actual, value) === 0 && actual.startsWith(value),
-          ),
-    ],
-    [
-      "is_not",
-      () =>
-        !wanted
-          .split(",")
-          .some(
-            (value) => actual.startsWith(value) && order(actual, value) === 0,
-          ),
-    ],
+    ["is", () => wanted.split(",").some((value) => isSame(actual, value))],
+    ["is_not", () => !wanted.split(",").some((value) => isSame(actual, value))],
     ["contains", () => actual.toLowerCase().includes(wanted.toLowerCase())],
     [
       "not_contains",
@@ -235,23 +225,6 @@ const writtenCount = (rows: FixtureRow[], query: URLSearchParams): number =>
   query.get(ALL_MATCHING_KEY) === "true"
     ? matching(rows, query).length
     : idsOf(query).length;
-
-function countBatch(
-  rows: FixtureRow[],
-  body: FixtureValue | undefined,
-): FixtureAnswer {
-  const queries = fieldsOf(body).queries;
-  const totals: Record<string, number> = {};
-  for (const entry of Array.isArray(queries) ? queries : []) {
-    const { id, query } = fieldsOf(entry);
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(fieldsOf(query)))
-      params.append(key, textOf(value));
-    const key = textOf(id);
-    if (key) totals[key] = matching(rows, params).length;
-  }
-  return { status: 200, body: totals };
-}
 
 function summary(
   rows: FixtureRow[],
@@ -377,8 +350,8 @@ function write(
 /**
  * Answers a request under {@link DOCS_FIXTURES_PREFIX} as a data controller or
  * a source route would: `<set>` or `<set>/list`, `<set>/get`, `<set>/rows/<id>`,
- * `<set>/count/batch`, `<set>/summary`, and writes (`new`, `edit`, `delete`,
- * any custom action), which keep nothing. `unavailable` always fails.
+ * `<set>/summary`, and writes (`new`, `edit`, `delete`, any custom action),
+ * which keep nothing. `unavailable` always fails.
  */
 export function answerDocsFixture(request: FixtureRequest): FixtureAnswer {
   const [name = "", action = "list", rowId] = request.path.split("/");
@@ -390,7 +363,7 @@ export function answerDocsFixture(request: FixtureRequest): FixtureAnswer {
   }
   if (request.path === "lower-retention") return lowerRetention(request.query);
   const fixed = HELIO_DOCUMENTS.get(request.path);
-  if (fixed !== undefined) return { status: 200, body: fixed };
+  if (fixed) return { status: 200, body: fixed() };
   const dataset = DATASETS.get(name);
   if (!dataset)
     return { status: 404, body: { message: `No docs fixture "${name}".` } };
@@ -407,6 +380,6 @@ export function answerDocsFixture(request: FixtureRequest): FixtureAnswer {
   if (isRead && action === "confirm") return deleteConfirm(rows, rowId);
   if (isRead && action === "summary")
     return summary(rows, dataset, request.query);
-  if (action === "count") return countBatch(rows, request.body);
+  if (isRead) return { status: 404, body: { message: "Not found" } };
   return write(name, rows, action, request);
 }

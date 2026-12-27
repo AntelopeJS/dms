@@ -185,6 +185,19 @@ function registerTopicLifecycleCases(): void {
     destroyModule(own);
     expect(topicsOf(SharedPage)).to.deep.equal([]);
   });
+
+  it("keeps a topic two modules bind to a page until the last one goes away (fails when the second binding replaces the first)", () => {
+    const own = moduleContext("page-topics-first");
+    const other = moduleContext("page-topics-second");
+    placeChart(own, OWN_TOPIC);
+    placeChart(other, OWN_TOPIC);
+
+    destroyModule(other);
+    expect(topicsOf(SharedPage)).to.deep.equal([OWN_TOPIC]);
+
+    destroyModule(own);
+    expect(topicsOf(SharedPage)).to.deep.equal([]);
+  });
 }
 
 function registerTopicRegistrationCases(): void {
@@ -282,6 +295,25 @@ function registerPlacedTopicCases(): void {
     RunWithModuleContext(owner, () => banner.onPageCreated?.(meta));
     try {
       expect(topicsOf(SharedPage)).to.deep.equal([BANNER_TOPIC]);
+    } finally {
+      destroyModule(owner);
+    }
+  });
+
+  it("registers a block's topics when its author sets onCreated too (fails when the author's callback replaces the block's own step)", () => {
+    const owner = moduleContext("page-topics-author");
+    const meta = GetMetadata(SharedPage, PageMetadata);
+    let created = 0;
+    const banner = Banner({
+      fetchUrl: "/api/status",
+      realtimeTopic: BANNER_TOPIC,
+    }).onCreated(() => {
+      created += 1;
+    });
+    RunWithModuleContext(owner, () => banner.onPageCreated?.(meta));
+    try {
+      expect(topicsOf(SharedPage)).to.deep.equal([BANNER_TOPIC]);
+      expect(created).to.equal(1);
     } finally {
       destroyModule(owner);
     }

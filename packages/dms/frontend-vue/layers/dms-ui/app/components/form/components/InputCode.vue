@@ -48,7 +48,8 @@ const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
 const { report } = useControlError();
 
-const { color, ariaAttrs, emitFormInput, emitFormBlur } = useFormField();
+const { color, labelId, ariaAttrs, emitFormInput, emitFormBlur } =
+  useFormField();
 const isInvalid = computed(() => color.value === "error");
 
 const LINE_HEIGHT_PX = 19;
@@ -70,6 +71,8 @@ const sizeStyle = computed(() => ({
 const contentAttributes = computed<Record<string, string>>(() => {
   const attributes: Record<string, string> = {};
   if (props.id) attributes.id = props.id;
+  const label = labelId.value ?? (props.id && `${props.id}-label`);
+  if (label) attributes["aria-labelledby"] = label;
   const aria = ariaAttrs.value ?? {};
   if (aria["aria-invalid"]) attributes["aria-invalid"] = "true";
   if (aria["aria-describedby"]) {
@@ -112,10 +115,20 @@ function renderIcon(icon: string): HTMLElement {
   return element;
 }
 
+let isSettingValue = false;
+
 function onChange(text: string): void {
-  model.value = text;
   checkSyntax(text);
+  if (isSettingValue) return;
+  model.value = text;
   emitFormInput();
+}
+
+/** Shows a value the form sets, which nobody typed: it is not sent back. */
+function showValue(value: string | null | undefined): void {
+  isSettingValue = true;
+  editor?.setValue(value ?? "");
+  isSettingValue = false;
 }
 
 onMounted(async () => {
@@ -141,7 +154,7 @@ onMounted(async () => {
   isReady.value = true;
 });
 
-watch(model, (value) => editor?.setValue(value ?? ""));
+watch(model, showValue);
 watch(
   () => props.disabled,
   (disabled) => editor?.setReadOnly(!!disabled),

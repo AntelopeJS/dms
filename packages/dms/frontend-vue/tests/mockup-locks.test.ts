@@ -207,6 +207,20 @@ describe("the lock of the selected block", () => {
   });
 });
 
+describe("the lock of the block left for one whose lock is refused", () => {
+  it("is freed (fails when the backend keeps the block left locked for a viewer who no longer edits it)", async () => {
+    await pick("block-0");
+    expect([...runtime.holding.values()]).toEqual(["revenue"]);
+
+    runtime.rivals.add("orders");
+    await pick("block-1");
+    await flush();
+
+    expect(taken()).toHaveLength(2);
+    expect([...runtime.holding.values()]).toEqual([]);
+  });
+});
+
 describe("the lock take names the spec the editor shows", () => {
   it("carries the digest of the file the editor last read or wrote, never the first one it read (fails when the take sends no digest, or one that is never updated)", async () => {
     await pick("block-0");

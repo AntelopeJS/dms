@@ -40,14 +40,16 @@ const UTC = "UTC";
 
 const clockLocale = computed(() => regionalFormatLocale(locale.value));
 
+const withPlainSpaces = (text: string): string => text.replace(/\s/g, " ");
+
 const formatClock = (ms: number): string =>
-  regionalDateTimeFormat(clockLocale.value, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: UTC,
-  })
-    .format(Math.min(Math.max(ms, FIRST_CLOCK_MS), LAST_CLOCK_MS))
-    .replace(/\s/g, " ");
+  withPlainSpaces(
+    regionalDateTimeFormat(clockLocale.value, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: UTC,
+    }).format(Math.min(Math.max(ms, FIRST_CLOCK_MS), LAST_CLOCK_MS)),
+  );
 
 const dayPeriods = computed(() => {
   const format = regionalDateTimeFormat(clockLocale.value, {
@@ -65,14 +67,14 @@ const dayPeriods = computed(() => {
 function withoutPeriod(text: string, period: string | undefined) {
   if (!period) return undefined;
   const lower = text.toLowerCase();
-  const word = period.toLowerCase();
+  const word = withPlainSpaces(period).toLowerCase();
   if (lower.endsWith(word)) return text.slice(0, -word.length);
   return lower.startsWith(word) ? text.slice(word.length) : undefined;
 }
 
 function readClock(text: string): number | undefined {
   const { am, pm } = dayPeriods.value;
-  const typed = text.trim();
+  const typed = withPlainSpaces(text).trim();
   const morning = withoutPeriod(typed, am);
   const afternoon = withoutPeriod(typed, pm);
   const twelve = morning ?? afternoon;
@@ -113,7 +115,21 @@ const updateDisplayValue = () => {
   }
 };
 
-watch(() => props.modelValue, updateDisplayValue, { immediate: true });
+let emitted = props.modelValue;
+
+function store(value: number | null): void {
+  emitted = value;
+  emits("update:modelValue", value);
+}
+
+updateDisplayValue();
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (value !== emitted) report(undefined);
+    updateDisplayValue();
+  },
+);
 
 const handleInput = (value: string | number | bigint | boolean | null) => {
   isUserTyping.value = true;
@@ -127,21 +143,30 @@ const handleBlur = () => {
 
     report(parsed === undefined ? unreadable.value : undefined);
     if (parsed === undefined) {
-      emits("update:modelValue", null);
+      store(null);
       return;
     }
     if (lowest.value !== undefined && parsed < lowest.value) {
-      emits("update:modelValue", lowest.value);
+      store(lowest.value);
     } else if (highest.value !== undefined && parsed > highest.value) {
-      emits("update:modelValue", highest.value);
+      store(highest.value);
     } else {
-      emits("update:modelValue", parsed);
+      store(parsed);
     }
   } else {
     report(undefined);
-    emits("update:modelValue", null);
+    store(null);
   }
   updateDisplayValue();
+};
+
+const handleEnter = () => {
+  if (!isUserTyping.value) return;
+  if (displayValue.value && read(displayValue.value) === undefined) {
+    report(unreadable.value);
+    return;
+  }
+  handleBlur();
 };
 
 const forwardedProps = computed(() => {
@@ -156,5 +181,6 @@ const forwardedProps = computed(() => {
     :model-value="displayValue"
     @update:model-value="handleInput"
     @blur="handleBlur"
+    @keydown.enter="handleEnter"
   />
 </template>

@@ -26,8 +26,9 @@ import {
 } from "./presence";
 import {
   digestOf,
-  readSpecText,
+  readSpecFile,
   type SpecDigest,
+  unreadableIssue,
   withSpecLock,
 } from "./source";
 
@@ -162,8 +163,15 @@ export function registerPresenceRoutes(
         mockupsDir,
         name,
         async (_write, stamp): Promise<Refusal | LockAnswer> => {
-          const text = await readSpecText(mockupsDir, name);
-          if (text === undefined) return { kind: "no_mockup" };
+          const file = await readSpecFile(mockupsDir, name);
+          if (file.kind === "missing") return { kind: "no_mockup" };
+          if (file.kind === "refused") {
+            return {
+              kind: "spec_invalid",
+              errors: [unreadableIssue(file.reason)],
+            };
+          }
+          const { text } = file;
           const current = digestOf(text);
           if (current !== digest) return { kind: "stale", digest: current };
           const read = parseSpec(text);

@@ -274,6 +274,37 @@ function makesThePageFollowTheTableView(): void {
   });
 }
 
+function keepsTheClassMapped(): void {
+  it("keeps the class a relation is mapped to when it is mapped again without a className", async () => {
+    const mapped = async (className?: string) =>
+      expectOk(
+        await MapResources({
+          module: MODULE,
+          connection: "erp",
+          resources: [
+            {
+              relation: "sales.countries",
+              className,
+              tableView: false,
+              writable: false,
+              fields: [{ column: "name" }],
+            },
+          ],
+        }),
+        `MapResources as ${className ?? "it was"}`,
+      );
+    await mapped("Land");
+    await mapped();
+    expect(moduleFile("sales/countries/database.ts")).to.include(
+      "export class Land extends Table",
+    );
+    await mapped("Country");
+    expect(moduleFile("sales/countries/database.ts")).to.include(
+      "export class Country extends Table",
+    );
+  });
+}
+
 function keepsRelationLabelsAndHandWrittenTitles(): void {
   it("points a relation column at a relation the module mapped before", async () => {
     const remapped = await MapResources({
@@ -463,6 +494,7 @@ describe("mapping again a database already mapped: a relation mapped again from 
 
   readsTheMappingBack();
   makesThePageFollowTheTableView();
+  keepsTheClassMapped();
   keepsRelationLabelsAndHandWrittenTitles();
   recordsTheRelationsDecidedAgainst();
 });

@@ -36,6 +36,8 @@ const storedSchema = z.object({
   anchor: noteAnchorSchema,
   offset: pinOffsetSchema,
   text: z.string(),
+  /** The text the customer last sent; absent on a note of the team, and on one imported before it was kept. */
+  importedText: z.string().optional(),
   status: statusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().optional(),

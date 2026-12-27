@@ -17,6 +17,10 @@ describe("the analysis of a table that holds credentials", () => {
       "private_key",
       "password_salt",
       "tokens.refresh_token",
+      "JWTSecret",
+      "FCMToken",
+      "SSHPrivateKey",
+      "stripeAPIKey",
     ];
     const shown = [
       "token_count",
@@ -27,6 +31,7 @@ describe("the analysis of a table that holds credentials", () => {
       "secretary",
       "country_key",
       "asphalt",
+      "TOKENIZED",
     ];
     const accounts = Relation({
       relation: "erp.accounts",

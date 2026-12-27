@@ -172,6 +172,31 @@ function registerListMembersCases(ids: () => Seeded): void {
       expect(objectsOf(clamped.members)).to.have.length(1);
     });
 
+    it("returns one page on a middle page, not offset-plus-limit rows", async () => {
+      const tenantId = "automation-users-paged";
+      await GetModel(TenantModel)
+        .table.insert({ _id: tenantId, name: "Paged" })
+        .run();
+      const paged: string[] = [];
+      for (let index = 0; index < 6; index += 1) {
+        const userId = await insertUser(
+          `paged${index}@test.local`,
+          `Paged ${index}`,
+        );
+        await addMember(tenantId, userId, { joinedAt: 1_000 + index });
+        paged.push(userId);
+      }
+      const middle = await runAction(LIST_MEMBERS_ACTION_ID, {
+        tenantId,
+        limit: 2,
+        offset: 2,
+      });
+      expect(middle).to.deep.include({ total: 6, hasMore: true });
+      expect(
+        objectsOf(middle.members).map((member) => member.userId),
+      ).to.deep.equal([paged[2], paged[3]]);
+    });
+
     it("fails the step for an unknown tenant", async () => {
       try {
         await runAction(LIST_MEMBERS_ACTION_ID, { tenantId: "nowhere" });

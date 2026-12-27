@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formSchema } from "@antelopejs/interface-dms/base/form";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import type { DemoRecord } from "./demo-record-api";
+import type { DemoBody } from "./demo-record-api";
 import { PageFormFieldTypes } from "./field-types/page";
 import { z } from "zod";
 
@@ -18,7 +18,11 @@ const HTTP_BAD_REQUEST = 400;
 const JSON_TYPE = "application/json";
 const SECRET_BYTES = 16;
 
-/** The values the "Field types" form saves, as its form schema parses them. */
+/**
+ * The values the "Field types" form saves, as its form schema parses them. Its
+ * deploy token and admin password are write-only: they are left out, so the
+ * demo neither keeps nor answers them.
+ */
 const ValuesSchema = z.object({
   plan: z.enum(["starter", "pro", "enterprise"]),
   addons: z.array(z.enum(["starter", "pro", "enterprise"])).nullable(),
@@ -40,6 +44,16 @@ const ValuesSchema = z.object({
       }),
     )
     .nullable(),
+  lines: z
+    .array(
+      z.object({
+        description: z.string(),
+        quantity: z.number().nullable().optional(),
+        unit: z.enum(["hour", "day", "piece"]).nullable().optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
   headers: z
     .record(
       z.string(),
@@ -53,8 +67,6 @@ const ValuesSchema = z.object({
   recipients: z.array(z.string()).nullable(),
   webhookUrl: z.string().nullable(),
   webhookSecret: z.string().nullable(),
-  deployToken: z.string().nullable().optional(),
-  adminPassword: z.string().nullable().optional(),
   payload: z.string().nullable(),
   query: z.string().nullable(),
   banner: z.string().nullable(),
@@ -138,7 +150,7 @@ export class FormFieldTypesAPIController extends Controller(
   }
 
   @Put("save")
-  async save(@JSONBody() body: DemoRecord) {
+  async save(@JSONBody() body: DemoBody) {
     const parsed = await formSchema(PageFormFieldTypes.form)
       .partial()
       .safeParseAsync(body);

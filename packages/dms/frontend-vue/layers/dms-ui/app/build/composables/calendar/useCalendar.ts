@@ -180,7 +180,7 @@ function useInteractionsPart(
   watch(shown.occurrences, (list) => {
     const loaded = source.isLoading.value
       ? undefined
-      : new Set(source.data.value.events.map((event) => event.id));
+      : new Set(save.overlay.value.events.map((event) => event.id));
     interactions.details.value = followRefresh(
       interactions.details.value,
       list,

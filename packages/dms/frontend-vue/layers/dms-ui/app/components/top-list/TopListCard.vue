@@ -13,7 +13,7 @@ import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import type { MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
 import { formatValue } from "../../composables/chart/formatValue";
 import { resolveSparklineAccent } from "../../composables/chart/resolveSparklineAccent";
 import { usePeriodScopePreset } from "#dms-core/app/composables/period/usePeriodScope";
@@ -109,7 +109,9 @@ const props = withDefaults(defineProps<Props>(), {
   actions: () => [],
 });
 
-const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
+const currency = computed(() =>
+  currencyCodeOf(props.currencyCode, useDefaultCurrency()),
+);
 
 const { locale, t } = useI18n();
 const { processI18n } = useTranslation();

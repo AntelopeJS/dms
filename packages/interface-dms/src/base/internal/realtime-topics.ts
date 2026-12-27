@@ -16,18 +16,18 @@ export function normalizeRealtimeTopics(
 /**
  * Bind the topics a block refetches on to the page it is placed on: they are
  * the allowlist a session's subscriptions are checked against. Registered from
- * the builder's `onCreated`, so the module whose page it is owns them.
+ * the builder's own creation step, so the module whose page it is owns them.
  *
  * @internal
  */
 export function attachRealtimeTopicsHook<
   TBuilder extends {
-    onCreated(callback: (page: CreatedPage) => void): TBuilder;
+    blockCreated(callback: (page: CreatedPage) => void): TBuilder;
   },
 >(builder: TBuilder, topic: string | string[] | undefined): TBuilder {
   const topics = normalizeRealtimeTopics(topic);
   if (topics.length === 0) return builder;
-  return builder.onCreated((parentPage) => {
+  return builder.blockCreated((parentPage) => {
     const parentInfo = parentPage.pageInfo;
     if (!parentInfo) return;
     for (const entry of topics) {

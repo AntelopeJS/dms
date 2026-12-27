@@ -9,6 +9,7 @@ import type { WatchAction, WatchOptions } from "./watch-actions";
 import {
   appendChild,
   builderInfo,
+  creationCallback,
   initialInfo,
   mergeBuilderOptions,
   setButton,
@@ -54,6 +55,7 @@ import type {
 } from "./component-parts";
 
 export type * from "./component-parts";
+export * from "./component-events";
 
 /**
  * A capability of a component with its own permission, such as "add a row" or
@@ -114,19 +116,6 @@ export function resolveButtonPermissionId(
   componentPermissionId: string | undefined,
 ): string | undefined {
   return resolvePermissionId(permission, componentPermissionId);
-}
-
-/**
- * Events a frontend component sends once it calls
- * `useComponentEvent(componentId)`, as the DMS forms, tables, charts and cards
- * do. Name one as the `event` of a watch, or in the `on` of a page setup
- * function.
- */
-export namespace ComponentEvents {
-  /** Sent once the component is mounted. */
-  export const LOAD = "DmsComponent.Load";
-  /** Sent just before the component unmounts. */
-  export const UNLOAD = "DmsComponent.Unload";
 }
 
 /** A component position below one of a page's static root components. */
@@ -298,6 +287,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   private _watches: WatchAction[] = [];
   private _childWatches = new Map<string, WatchAction[]>();
   private _watchFilter?: WatchFilter;
+  private readonly _blockCreated: ((page: CreatedPage) => void)[] = [];
   private readonly _blockFilters: ComponentFilter<T>[] = [];
   private _userOnFilter?: ComponentFilter<T>;
   private _optionTransforms: Array<
@@ -408,7 +398,8 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
 
   /**
    * Runs `callback` once each time a page holding the component registers, when
-   * its permission ids exist. A second call replaces the first callback.
+   * its permission ids exist. A second call replaces the first callback. A
+   * built-in block's own creation step runs before it.
    *
    * A throw fails the page for a component the page declares itself. For a
    * nested one it is logged, unless it is a `PageDeclarationConflictError`.
@@ -453,9 +444,8 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
 
   /**
    * Adds a module filter after the component's own filters: a built-in block's
-   * (such as the `edit` grant of a `Matrix` or `Calendar`) and the one an
-   * earlier `onFilter` or `chainFilter` set. It receives the options they
-   * returned, so it cannot drop a grant. Each filter runs once, in the order
+   * and the one an earlier `onFilter` or `chainFilter` set. It receives the
+   * options they returned, so it cannot drop a grant. Each filter runs once, in the order
    * added. A later `onFilter` replaces every filter added this way; the block's
    * own filters stay.
    */
@@ -464,6 +454,16 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this.onFilter(
       previous ? chainFilters(this, [previous, callback]) : callback,
     );
+  }
+
+  /** @internal A built-in block's own step, before `onCreated`'s. */
+  blockCreated(callback: (page: CreatedPage) => void): this {
+    this._blockCreated.push(callback);
+    return this;
+  }
+
+  override get onPageCreated() {
+    return creationCallback(this._blockCreated, this._onPageCreated);
   }
 
   /** @internal A built-in block's own filter, which runs before `onFilter`'s. */

@@ -72,6 +72,10 @@ export function useTableViewTabs<T extends Data>(
   const isOpenableTab = (tabId: string) =>
     resolvedTabs.value.some((tab) => !tab.to && tab.id === tabId);
 
+  if (resolvedTabs.value.length > 0 && !isOpenableTab(activeTabId.value)) {
+    activeTabId.value = ALL_TAB_ID;
+  }
+
   useTableUrlTab({
     route,
     urlScope,

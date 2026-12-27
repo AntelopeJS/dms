@@ -116,7 +116,7 @@ export const addRowSelectionColumn = <T extends Data>(
   context: TableColumnContext<T>,
   columns: TableColumn<T>[],
 ) => {
-  const { config } = context;
+  const { config, t } = context;
 
   const hasBulkAction =
     normalizeActionConfig(config.rowActions?.delete).isEnabled ||
@@ -140,10 +140,11 @@ export const addRowSelectionColumn = <T extends Data>(
           : table.getIsAllPageRowsSelected(),
         "onUpdate:modelValue": (value) =>
           table.toggleAllPageRowsSelected(Boolean(value)),
-        ariaLabel: "Select all",
+        "aria-label": t("dms.table.select_page"),
       }),
     cell: ({ row }) =>
       h(Checkbox, {
+        "aria-label": t("dms.table.select_row"),
         "data-checked": row.getIsSelected(),
         modelValue: row.getIsSelected(),
         "onUpdate:modelValue": (value) => row.toggleSelected(Boolean(value)),

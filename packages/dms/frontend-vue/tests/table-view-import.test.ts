@@ -238,6 +238,22 @@ describe("the import of a CSV file into a table view", () => {
   });
 });
 
+describe("a picked file the browser cannot read", () => {
+  it("is told to the user and posts nothing (fails when the read sits outside the handled failures)", async () => {
+    const unreadable = new DOMException("gone", "NotReadableError");
+    const file = csvFile("reference\nA");
+    file.text = () => Promise.reject(unreadable);
+    importer();
+
+    await dialog.choose(file);
+
+    expect(presentError).toHaveBeenCalledExactlyOnceWith(unreadable, {
+      fallbackKey: "dms.table.import.error_title",
+    });
+    expect(api).not.toHaveBeenCalled();
+  });
+});
+
 describe("the table view's export and import menu", () => {
   const exportTable = vi.fn();
 

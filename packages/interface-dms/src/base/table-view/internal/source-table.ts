@@ -305,7 +305,7 @@ export function configureSourceTable<
   return builder
     .options(spec.served(sourceServed))
     .meta(spec.meta)
-    .onCreated((parentPage) => {
+    .blockCreated((parentPage) => {
       const parentInfo = parentPage.pageInfo;
       if (!parentInfo) return;
       registerTableViewCustomTopics(parentInfo.fullId, options.realtimeTopic);

@@ -212,3 +212,27 @@ await test("importing refuses a document whose file paths leave the design direc
     );
   assert.ok(Object.hasOwn(importing("tokens/base.json")(), "tokens/base.json"));
 });
+
+await test("a vision theme.json names with a leading ./ survives the export and its import; an import that writes the file under the path as written, which no reader asks for, refuses its own export and fails it", () => {
+  const files = {
+    "theme.json": JSON.stringify({ vision: "./notes/../vision.md" }),
+    "vision.md": "Calm and warm.",
+  };
+  const back = importDtcg(defined(exportDtcg(readerOf(files))));
+  assert.equal(parseDesign(readerOf(back))?.vision, "Calm and warm.");
+});
+
+await test("a design that reads exports, and its export imports, whatever a vendor's $ref names and with a % in a file name; an export that follows every $ref, or writes % as it is in a pointer, refuses one of them and fails it", () => {
+  const files = {
+    "theme.json": JSON.stringify({ resolver: "r.json" }),
+    "r.json": JSON.stringify({
+      version: "2025.10",
+      sets: { base: { sources: [{ $ref: "50% off.json" }] } },
+      resolutionOrder: [{ $ref: "#/sets/base" }],
+      $extensions: { "com.acme": { $ref: "notes.json" } },
+    }),
+    "50% off.json": JSON.stringify({ a: { $type: "number", $value: 1 } }),
+  };
+  const back = importDtcg(defined(exportDtcg(readerOf(files))));
+  assert.deepEqual(parseDesign(readerOf(back)), parseDesign(readerOf(files)));
+});

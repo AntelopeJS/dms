@@ -67,12 +67,25 @@ export function reflowImportOf(
   sourceFile: SourceFile,
   specifier: string,
 ): void {
-  const declaration = sourceFile
-    .getImportDeclarations()
-    .find((decl) => decl.getModuleSpecifierValue() === specifier);
+  const declaration = namedImportsFrom(sourceFile, specifier);
   if (declaration) {
     reflowNamedImports(declaration);
   }
+}
+
+/** The declaration that takes a value imported by name from `specifier`: neither a namespace nor a type-only import. */
+function namedImportsFrom(
+  sourceFile: SourceFile,
+  specifier: string,
+): ImportDeclaration | undefined {
+  return sourceFile
+    .getImportDeclarations()
+    .find(
+      (declaration) =>
+        declaration.getModuleSpecifierValue() === specifier &&
+        !declaration.isTypeOnly() &&
+        !declaration.getNamespaceImport(),
+    );
 }
 
 function importedNames(sourceFile: SourceFile): Set<string> {
@@ -107,9 +120,7 @@ export function ensureNamedImport(
   if (importedNames(sourceFile).has(rootName)) {
     return;
   }
-  const decl = sourceFile
-    .getImportDeclarations()
-    .find((d) => d.getModuleSpecifierValue() === moduleSpecifier);
+  const decl = namedImportsFrom(sourceFile, moduleSpecifier);
   if (!decl) {
     insertSortedImport(sourceFile, moduleSpecifier, rootName);
     return;
