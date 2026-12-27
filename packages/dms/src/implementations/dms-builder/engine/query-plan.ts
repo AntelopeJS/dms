@@ -29,6 +29,7 @@ import {
   type PeriodBound,
   unvalidatedParam,
 } from "./query-template";
+import { RESERVED_WORDS } from "./reserved-names";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -267,7 +268,11 @@ interface FilterScope {
 const ROW_PARAM = "row";
 
 function newFilterScope(): FilterScope {
-  return { parameters: new Map(), taken: new Set([ROW_PARAM]), warnings: [] };
+  return {
+    parameters: new Map(),
+    taken: new Set([ROW_PARAM, ...RESERVED_WORDS]),
+    warnings: [],
+  };
 }
 
 /** One `.filter(...)` hop each, kept apart so the chain can be broken on them. */

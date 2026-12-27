@@ -14,6 +14,7 @@ import type { PlanMeasure, QueryPlan } from "./query-plan";
 import { isIdentifier } from "./paths";
 import { FILTER_OPS, filterOpNamed, type ParsedWhere } from "./query-chain";
 import { describeValue } from "./describe-value";
+import { RESERVED_WORDS } from "./reserved-names";
 import { dbTypeFor } from "./resource-emit-types";
 import {
   isBoolean,
@@ -291,6 +292,16 @@ function literalMatchesType(value: Scalar, ts: string): boolean {
 
 const PARAM_SOURCES = new Set(["query", "param"]);
 
+/** The names a generated route already reads something else under. */
+const ROUTE_OWN_NAMES = new Set([
+  "_user",
+  "model",
+  "Date",
+  "Number",
+  "String",
+  "undefined",
+]);
+
 /**
  * A route parameter's name reaches the emitted source as a bare identifier, so
  * anything that is not one would be spliced into `database.ts` and `page.ts` as
@@ -306,6 +317,17 @@ function checkParamBinding(
       issue(
         `${pointer}/name`,
         `${describeValue(value.$param.name)} is not a valid parameter name; expected a camelCase identifier`,
+      ),
+    );
+  }
+  if (
+    RESERVED_WORDS.has(value.$param.name) ||
+    ROUTE_OWN_NAMES.has(value.$param.name)
+  ) {
+    issues.push(
+      issue(
+        `${pointer}/name`,
+        `${describeValue(value.$param.name)} cannot name a parameter: it is reserved in the route's code; choose another`,
       ),
     );
   }
