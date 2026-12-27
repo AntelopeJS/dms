@@ -159,8 +159,9 @@ export interface RelativeDistanceOptions {
 
 /**
  * "in 3 days", "tomorrow", "2 hours ago": the distance between `date` and
- * now, past or future, in the largest unit that keeps it a whole number. Not
- * capitalised, so it reads inside a sentence.
+ * now, past or future, in the largest unit that keeps it a whole number. Days
+ * are the reader's calendar days. Not capitalised, so it reads inside a
+ * sentence.
  */
 export function formatRelativeDistance(
   date: string | number | Date,
@@ -171,7 +172,11 @@ export function formatRelativeDistance(
   const distance = Math.abs(deltaMs);
   const unit =
     RELATIVE_UNITS.find((candidate) => distance < candidate.below) ?? YEAR_UNIT;
-  const value = Math.round(deltaMs / unit.ms);
+  const value =
+    unit.unit === "day"
+      ? regionalDayNumber(new Date(date)) - regionalDayNumber(new Date(now)) ||
+        Math.sign(deltaMs)
+      : Math.round(deltaMs / unit.ms);
   return new Intl.RelativeTimeFormat(locale, { numeric: "auto", style }).format(
     value,
     unit.unit,
