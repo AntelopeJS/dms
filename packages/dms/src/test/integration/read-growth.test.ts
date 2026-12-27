@@ -194,3 +194,38 @@ describe("[integration] reads that do not grow with the rows", () => {
     ).to.deep.equal(new Map([[userNotificationsTableName, 1]]));
   });
 });
+
+describe("[integration] the Roles badge of a page visit", () => {
+  it("is counted in the database (fails when it loads the roles to count them, counts another workspace's or leaves out the owner's row)", async () => {
+    await resetDatabase();
+    const { accessToken } = await registerUser({ owner: true });
+    const client = authorizedClient(accessToken);
+    const insertRoles = (tenantId: string, count: number) =>
+      GetModel(RoleModel, tenantId).insert(
+        numbered(count, (index) => ({
+          name: `Role ${index}`,
+          permissions: [],
+        })),
+      );
+    const rolesBadge = async () => {
+      const { status, data } = await client.get<{
+        navBadges: Record<string, { badge: string }>;
+      }>("/dms/page", { params: { path: "/settings", shared: "false" } });
+      expect(status, JSON.stringify(data)).to.equal(HTTP_OK);
+      return data.navBadges["settings.workspace.roles"]?.badge;
+    };
+
+    await insertRoles("read-growth-second", MANY);
+    expect(await rolesBadge()).to.equal("1");
+    await insertRoles(DEFAULT_TENANT_ID, FEW);
+    const reads = await databaseReads(async () => {
+      expect(await rolesBadge()).to.equal(String(FEW + 1));
+    });
+
+    expect(
+      reads
+        .filter(({ table }) => table === ROLES_TABLE_NAME)
+        .map(({ returned }) => returned),
+    ).to.deep.equal([1]);
+  });
+});

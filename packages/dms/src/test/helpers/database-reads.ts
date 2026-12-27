@@ -10,6 +10,7 @@ export interface DatabaseRead {
   table: string;
   commandJson: string;
   examined: number;
+  returned: number;
 }
 
 export async function withDatabases<T>(
@@ -53,10 +54,19 @@ export async function databaseReads(
     );
     return operations
       .flat()
-      .map(({ ns, command, docsExamined = 0, keysExamined = 0 }) => ({
-        table: String(ns).split("__").at(-1) ?? "",
-        commandJson: JSON.stringify(command),
-        examined: Number(docsExamined) + Number(keysExamined),
-      }));
+      .map(
+        ({
+          ns,
+          command,
+          docsExamined = 0,
+          keysExamined = 0,
+          nreturned = 0,
+        }) => ({
+          table: String(ns).split("__").at(-1) ?? "",
+          commandJson: JSON.stringify(command),
+          examined: Number(docsExamined) + Number(keysExamined),
+          returned: Number(nreturned),
+        }),
+      );
   });
 }

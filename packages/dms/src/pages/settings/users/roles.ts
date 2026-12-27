@@ -244,8 +244,8 @@ rolesEditor.navBadge({
       HTTP_FORBIDDEN,
       "error.forbidden",
     );
-    const roles = await GetModel(RoleModel, actor.tenantId).getAll();
-    return roles.length + OWNER_ROW;
+    const roles = GetModel(RoleModel, actor.tenantId).table;
+    return (await roles.count().run()) + OWNER_ROW;
   },
 });
 
