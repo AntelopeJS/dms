@@ -17,6 +17,7 @@ import {
 } from "./annotations";
 import { compileSpecWithModules, loadForViewer } from "./compile-modules";
 import { definitionsOfVersion } from "./composition-history";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   designUseReader,
   type MockupDesignState,
@@ -389,12 +390,41 @@ async function removeVersion(
   return outcome === "deleted" ? { ok: true } : { ok: false, reason: outcome };
 }
 
+/** What `read` reads of the notes of `name`, or `none` when its annotations file does not read: the versions are shown all the same. */
+async function notesOr<Notes>(
+  name: MockupName,
+  read: Promise<Notes>,
+  none: Notes,
+): Promise<Notes> {
+  try {
+    return await read;
+  } catch (error) {
+    Logging.Warn(`[DMS] mockup "${name}": annotations cannot be read`, error);
+    return none;
+  }
+}
+
+/** The notes pinned on version `seq`, each placed in `spec`, the spec of that version. */
+async function notesOf(
+  mockupsDir: string,
+  name: MockupName,
+  seq: number,
+  spec: JsonObject,
+): Promise<MockupAnnotation[]> {
+  const read = listVersionAnnotations(name, seq, spec, mockupsDir);
+  return (await notesOr(name, read, [])) ?? [];
+}
+
 /** The versions of `name` as the list answers them: each with its notes and its design version. */
 async function listedVersions(
   mockupsDir: string,
   name: MockupName,
 ): Promise<MockupVersionListEntry[]> {
-  const counts = await countAnnotationsByVersion(name, mockupsDir);
+  const counts = await notesOr(
+    name,
+    countAnnotationsByVersion(name, mockupsDir),
+    new Map(),
+  );
   const designOf = designUseReader(projectRootOf(mockupsDir));
   return Promise.all(
     (await listVersions(mockupsDir, name)).map(
@@ -478,9 +508,7 @@ export function registerHistoryRoutes(
         }),
         spec,
         state,
-        annotations:
-          (await listVersionAnnotations(state.name, seq, spec, mockupsDir)) ??
-          [],
+        annotations: await notesOf(mockupsDir, state.name, seq, spec),
       };
     }
 
