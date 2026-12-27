@@ -210,3 +210,29 @@ it("clears a default filter back to its own compare mode (fails when the mode a 
   await settleTable();
   expect(queries.at(-1)?.filter_name).toBe("is:open");
 });
+
+it("lists by the compare mode a view gave a default filter on its own value after a reload (fails when only a changed value is stored)", async () => {
+  const config: MountConfig = {
+    defaultFilters: [{ accessorKey: "name", mode: "is", value: "open" }],
+    views: {
+      layout: "strip",
+      items: [
+        {
+          id: "others",
+          label: "Others",
+          filters: [{ accessorKey: "name", mode: "is_not", value: "open" }],
+        },
+      ],
+    },
+  };
+  const host = await mount(config);
+  await settleTable();
+  clickText(host, "Others");
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toBe("is_not:open");
+  unmount();
+  queries.length = 0;
+  await mount(config);
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toBe("is_not:open");
+});
