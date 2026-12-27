@@ -9,7 +9,7 @@ import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
-import type { MoneyUnit } from "#dms-core/app/utils/money";
+import { currencyCodeOf, type MoneyUnit } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
   ABSENT_VALUE_TEXT,
@@ -74,7 +74,9 @@ const props = withDefaults(defineProps<Props>(), {
   valueFormat: "compact",
 });
 
-const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
+const currency = computed(() =>
+  currencyCodeOf(props.currencyCode, useDefaultCurrency()),
+);
 const writing = computed(() => ({
   precision: props.valuePrecision,
   unit: props.unit,
