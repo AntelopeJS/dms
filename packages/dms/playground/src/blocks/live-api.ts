@@ -146,7 +146,7 @@ export class BlocksLiveApiController extends Controller("/api/blocks/live") {
 
   @Get("requests")
   getRequests() {
-    return later({ items: feed, count: feed.length });
+    return later({ items: [...feed], count: feed.length });
   }
 
   @Get("health")

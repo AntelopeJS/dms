@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import type { PeriodRequest } from "@antelopejs/interface-dms/period-request";
 import { BlocksGuardApiController } from "./guard-api";
 import { BlocksLiveApiController } from "./live-api";
@@ -36,6 +36,17 @@ const PERIODS: PeriodRequest[] = [
   { preset: "all", comparison: "none" },
 ];
 
+/** A burst publishes a batch at once, then one each 1.5 s; an answer takes 0.4 s. */
+const BEFORE_SECOND_BATCH_MS = 1_300;
+const ACROSS_SECOND_BATCH_MS = 400;
+
+/** The request log, read while the timers are mocked. */
+function readRequests() {
+  const answer = live.getRequests();
+  mock.timers.tick(ACROSS_SECOND_BATCH_MS);
+  return answer;
+}
+
 /** Resolves when every case has run. */
 export const settled = Promise.all([
   test("a longer period counts more requests; fails when all time or a custom range counts as one hour", async () => {
@@ -60,4 +71,16 @@ export const settled = Promise.all([
       assert.equal(sum(chart.series[0].data.map(({ y }) => y)), kpi.value);
     }),
   ),
+  test("the request log counts the rows it lists while a burst runs; fails when a batch lands between the count and the answer", async () => {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      live.burst();
+      mock.timers.tick(BEFORE_SECOND_BATCH_MS);
+      const { items, count } = await readRequests();
+      assert.equal(items.length, count);
+      assert.equal((await readRequests()).count, count + 1);
+    } finally {
+      mock.timers.reset();
+    }
+  }),
 ]);
