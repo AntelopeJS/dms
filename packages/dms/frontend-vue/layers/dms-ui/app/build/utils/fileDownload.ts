@@ -19,7 +19,12 @@ export type DownloadFetch = (
   options: { responseType: "blob" },
 ) => Promise<DownloadResponse>;
 
-const DISPOSITION_NAME = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i;
+/** The forms a `Content-Disposition` names its file in, the preferred one first: encoded, quoted, bare. */
+const DISPOSITION_NAMES = [
+  /filename\*=(?:[\w-]+'[^']*')?"?([^";]+)"?/i,
+  /filename="((?:\\.|[^"\\])+)"/i,
+  /filename=([^";]+)/i,
+];
 const FALLBACK_FILENAME = "download";
 
 function decodeName(name: string): string {
@@ -28,6 +33,14 @@ function decodeName(name: string): string {
   } catch {
     return name;
   }
+}
+
+function dispositionName(disposition: string): string | undefined {
+  for (const form of DISPOSITION_NAMES) {
+    const name = form.exec(disposition)?.[1]?.trim();
+    if (name) return decodeName(name.replace(/\\(.)/g, "$1"));
+  }
+  return undefined;
 }
 
 /**
@@ -39,8 +52,8 @@ export function downloadFilename(
   disposition: string | null,
 ): string {
   if (download.filename) return download.filename;
-  const served = disposition ? DISPOSITION_NAME.exec(disposition)?.[1] : "";
-  if (served) return decodeName(served.trim());
+  const served = disposition ? dispositionName(disposition) : undefined;
+  if (served) return served;
   const path = download.url.split(/[?#]/)[0] ?? "";
   return decodeName(path.split("/").pop() || FALLBACK_FILENAME);
 }
