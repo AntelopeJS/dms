@@ -132,6 +132,7 @@ function input(overrides: Partial<HealthInput> = {}): HealthInput {
     computedInks: undefined,
     issues: [],
     warnings: [],
+    colorModes: ["light", "dark"],
     designProblem: undefined,
     ...overrides,
   };
@@ -190,6 +191,14 @@ describe("the design system's health", () => {
       "error on-fill primary light increased 1.98",
       "error on-fill primary dark increased 1.98",
     ]);
+  });
+
+  it("lists nothing about a colour mode the design never draws (fails when a dark-only design is told of its light text)", () => {
+    const values = onPage(dms({ "--ui-text-muted": "#647d67" }));
+
+    const findings = designHealth(input({ values, colorModes: ["dark"] }));
+
+    expect(summary(findings).join()).not.toContain(" light ");
   });
 
   it("reports a text just under AA, which reads 4.49 and not 4.5 (fails when the ratio is rounded to the nearest before the AA check)", () => {

@@ -1,3 +1,4 @@
+import type { CalendarQuickFilter } from "../../../types/calendar.generated";
 import type { CalendarDayKey } from "./calendarModel";
 import {
   pickedValues,
@@ -54,17 +55,64 @@ function firstValue(query: UrlQuery, key: string): string | undefined {
 
 const splitList = (text: string) => text.split(LIST_SEPARATOR).filter(Boolean);
 
+const escapeItem = (item: string) =>
+  item.replaceAll("%", "%25").replaceAll(LIST_SEPARATOR, "%2C");
+const unescapeItem = (item: string) =>
+  item.replaceAll("%2C", LIST_SEPARATOR).replaceAll("%25", "%");
+
 /**
- * The state the URL gives the calendar, over `defaults`. Only views of
- * `viewIds` and quickFilters of `quickFilterFields` are read; a `hidden` key that is empty
- * shows every category.
+ * A list as one URL value: its items separated by commas. When an item holds a
+ * comma, every item is escaped and the value starts with a comma, which tells
+ * {@link readList} to unescape.
+ */
+function writeList(items: readonly string[]): string {
+  if (!items.some((item) => item.includes(LIST_SEPARATOR)))
+    return items.join(LIST_SEPARATOR);
+  return items.map((item) => `${LIST_SEPARATOR}${escapeItem(item)}`).join("");
+}
+
+/**
+ * The items of a list written with no escape. An `offered` item that holds a
+ * comma is read whole, unless each of its parts is an offered item too.
+ */
+function readPlainList(text: string, offered: readonly string[]): string[] {
+  const known = new Set(offered);
+  const whole: string[] = [];
+  let rest = `${LIST_SEPARATOR}${text}${LIST_SEPARATOR}`;
+  for (const item of known) {
+    const written = `${LIST_SEPARATOR}${item}${LIST_SEPARATOR}`;
+    if (!rest.includes(written)) continue;
+    if (item.split(LIST_SEPARATOR).every((part) => known.has(part))) continue;
+    whole.push(item);
+    rest = rest.replace(written, LIST_SEPARATOR);
+  }
+  return [...whole, ...splitList(rest)];
+}
+
+/** The items of a list {@link writeList} wrote, or of a link saved before it escaped commas. */
+const readList = (text: string, offered: readonly string[]): string[] =>
+  text.startsWith(LIST_SEPARATOR)
+    ? splitList(text).map(unescapeItem)
+    : readPlainList(text, offered);
+
+/** What the block offers, which the URL's values are read against. */
+export interface CalendarUrlOffer {
+  viewIds: readonly string[];
+  quickFilters: readonly CalendarQuickFilter[];
+  /** The categories the block declares; the route may answer more. */
+  categoryIds: readonly string[];
+}
+
+/**
+ * The state the URL gives the calendar, over `defaults`. Only the views and
+ * the quickFilters of `offer` are read; a `hidden` key that is empty shows
+ * every category.
  */
 export function readCalendarUrlState(
   query: UrlQuery,
   componentId: string,
   defaults: CalendarUrlState,
-  viewIds: string[],
-  quickFilterFields: string[],
+  offer: CalendarUrlOffer,
 ): CalendarUrlState {
   const read = (key: string) =>
     firstValue(query, calendarUrlKey(componentId, key));
@@ -72,16 +120,23 @@ export function readCalendarUrlState(
   const date = read(URL_KEYS.date);
   const hidden = read(URL_KEYS.hidden);
   const quickFilters: CalendarQuickFilterValues = { ...defaults.quickFilters };
-  for (const id of quickFilterFields) {
-    const value = read(`${QUICK_FILTER_PREFIX}${id}`);
-    if (value) quickFilters[id] = splitList(value);
+  for (const { field, options } of offer.quickFilters) {
+    const value = read(`${QUICK_FILTER_PREFIX}${field}`);
+    if (value)
+      quickFilters[field] = readList(
+        value,
+        options.map((option) => option.value),
+      );
   }
   return {
-    view: view && viewIds.includes(view) ? view : defaults.view,
+    view: view && offer.viewIds.includes(view) ? view : defaults.view,
     date: isDayKey(date) ? date : defaults.date,
     search: read(URL_KEYS.search) ?? defaults.search,
     quickFilters,
-    hidden: hidden === undefined ? defaults.hidden : splitList(hidden),
+    hidden:
+      hidden === undefined
+        ? defaults.hidden
+        : readList(hidden, offer.categoryIds),
   };
 }
 
@@ -113,12 +168,12 @@ export function calendarUrlEntries(
     [key(URL_KEYS.search)]: state.search.trim() || undefined,
     [key(URL_KEYS.hidden)]: sameList(state.hidden, defaults.hidden)
       ? undefined
-      : state.hidden.join(LIST_SEPARATOR),
+      : writeList(state.hidden),
   };
   for (const id of quickFilterFields) {
     const values = pickedValues(state.quickFilters, id);
     entries[key(`${QUICK_FILTER_PREFIX}${id}`)] = values.length
-      ? values.join(LIST_SEPARATOR)
+      ? writeList(values)
       : undefined;
   }
   return entries;

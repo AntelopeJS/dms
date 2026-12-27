@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useKeyboardPlatform } from "../../../composables/global/keyboardPlatform";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import { COMPONENTS_CANVAS_KEYS } from "../../utils/componentsCanvasWalk";
 import { FOCUS_KEYS } from "../../utils/componentsFocus";
@@ -16,6 +17,7 @@ const isOpen = defineModel<boolean>("open", { required: true });
 
 const { t } = useI18n();
 const { combosOf } = useMockupShortcutKeys();
+const { keyLabel } = useKeyboardPlatform();
 
 const groups = MOCKUP_SHORTCUT_GROUPS.map((group) => ({
   group,
@@ -93,7 +95,11 @@ const canvasGroups = [
                 {{ t(`dms.mockup.design_system.keys_${item.id}`) }}
               </dt>
               <dd class="flex shrink-0 gap-1">
-                <UKbd v-for="key in item.keys" :key="key" :value="key" />
+                <UKbd
+                  v-for="key in item.keys"
+                  :key="key"
+                  :value="keyLabel(key)"
+                />
               </dd>
             </div>
           </dl>

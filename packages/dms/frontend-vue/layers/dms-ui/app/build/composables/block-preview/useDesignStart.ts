@@ -210,11 +210,13 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
       mapping.value = new Map();
       if (given.length > 0) read().catch(() => undefined);
     },
-    /** Places `row` on `choice`, or back where the import proposed it. */
+    /** Places `row` on `choice`, or back where the import proposed it. The row placed last takes a role another row was given. */
     place: (row: string, choice: string, proposed: string) => {
       const next = new Map(mapping.value);
-      if (choice === proposed) next.delete(row);
-      else next.set(row, choice);
+      next.delete(row);
+      const isRoleTaken =
+        choice.startsWith("role:") && [...next.values()].includes(choice);
+      if (choice !== proposed || isRoleTaken) next.set(row, choice);
       mapping.value = next;
       read().catch(() => undefined);
     },

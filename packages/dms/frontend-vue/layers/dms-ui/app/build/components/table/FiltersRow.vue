@@ -198,7 +198,7 @@ const editorValue = (
 
 const itemLabels = (filter: TableFilter): string | undefined => {
   const items = resolveFilterComponent(filter)?.options?.items;
-  if (!Array.isArray(items) || filter.value === undefined) return undefined;
+  if (!Array.isArray(items) || hasNoValue(filter)) return undefined;
   const values = Array.isArray(filter.value) ? filter.value : [filter.value];
   const labels = values.map((value) => {
     const item = items.find(

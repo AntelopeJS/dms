@@ -2,7 +2,15 @@
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "reka-ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
-import { fakeDesign } from "./helpers/mockup-design-backend";
+import {
+  designApplied,
+  designSystemChanged,
+} from "../layers/dms-ui/app/entries/utils/designRevision";
+import {
+  fakeDesign,
+  holdWrites,
+  merged,
+} from "./helpers/mockup-design-backend";
 import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
   mockupState,
@@ -63,8 +71,8 @@ const rem = (value: number) => ({
 /** The track's width in px: the radius slider's 32 steps, 10 px each. */
 const TRACK_PX = 320;
 
-/** Presses the radius slider's track at `x` px and lets go, as a pointer does; jsdom lays nothing out, so the track is given its width. */
-async function drag(x: number): Promise<void> {
+/** Presses the radius slider's track at `x` px, moves through `path` and lets go at its end, as a pointer does; jsdom lays nothing out, so the track is given its width and the thumb its place, 1 px before the press. */
+async function drag(x: number, ...path: number[]): Promise<void> {
   const track = find('[data-dms-design-slider="radius"] [data-orientation]');
   if (!track) throw new Error("no radius track");
   const captured = new Set<number>();
@@ -74,12 +82,36 @@ async function drag(x: number): Promise<void> {
     hasPointerCapture: (id: number) => captured.has(id),
     releasePointerCapture: (id: number) => captured.delete(id),
   });
-  const at = { clientX: x, pointerId: 1, bubbles: true };
-  track.dispatchEvent(new PointerEvent("pointerdown", at));
-  await settle();
-  track.dispatchEvent(new PointerEvent("pointerup", at));
+  const thumb = track.querySelector('[role="slider"]');
+  if (!thumb) throw new Error("no radius thumb");
+  Object.assign(thumb, {
+    getBoundingClientRect: () => new DOMRect(x - 1, 0, 0, 8),
+  });
+  const send = async (type: string, clientX: number): Promise<void> => {
+    const at = { clientX, pointerId: 1, bubbles: true };
+    track.dispatchEvent(new PointerEvent(type, at));
+    await settle();
+  };
+  await send("pointerdown", x);
+  for (const step of path) await send("pointermove", step);
+  await send("pointerup", path.at(-1) ?? x);
+}
+
+/** Points primary at rose, as an agent does. */
+async function repaintByAgent(): Promise<void> {
+  const { design } = runtime;
+  design.document = merged(design.document, {
+    action: "",
+    theme: { roles: { primary: "rose" } },
+  });
+  design.version += 1;
+  designApplied();
+  designSystemChanged("default");
   await settle();
 }
+
+const systemColour = () =>
+  find("[data-dms-design-system-swatch]")?.style.background;
 
 async function press(key: string): Promise<void> {
   const thumb = find('[data-dms-design-slider="radius"] [role="slider"]');
@@ -121,6 +153,23 @@ afterEach(() => {
 
 describe("a key on the corner radius slider", () => {
   beforeEach(() => mount());
+
+  it("keeps the focus while its write is under way, and the keys pressed meanwhile make one write (fails when the panel locks during a write, or when each key held down queues its own)", async () => {
+    const release = holdWrites(runtime.design);
+    for (let count = 0; count < 4; count += 1) await press("ArrowRight");
+
+    const thumb = find('[data-dms-design-slider="radius"] [role="slider"]');
+    expect(thumb?.getAttribute("tabindex")).toBe("0");
+    expect(readout()).toContain("9 px");
+    release();
+    await settle();
+    await settle();
+
+    expect(
+      runtime.design.writes.map((write) => write.phrases?.[0]?.values?.to),
+    ).toEqual([6, 9]);
+    expect(readout()).toContain("9 px");
+  });
 
   it("writes the value End moves the slider to, once, and names it in the history entry (fails when the commit reads the value from before the key moved it)", async () => {
     await press("End");
@@ -177,5 +226,32 @@ describe("a drag of the corner radius slider", () => {
       { kind: "radius", values: { from: 8, to: 5 } },
     ]);
     expect(runtime.design.document.tokens.base).not.toHaveProperty("ui.radius");
+  });
+
+  it("stops previewing once let go where it started, and the design's later changes show (fails when only a drag that changed the value ends the preview, or when this one writes a card radius)", async () => {
+    const before = systemColour();
+
+    await drag(81, 81, 150, 81);
+    expect(runtime.design.previews.length).toBeGreaterThan(0);
+    expect(runtime.design.writes).toHaveLength(0);
+    await repaintByAgent();
+
+    expect(systemColour()).not.toBe(before);
+  });
+});
+
+describe("a radius or density preset the design refuses", () => {
+  beforeEach(() => mount());
+
+  it("lights up the preset the design still holds once the write is refused (fails when the preset picked stays lit until the design changes)", async () => {
+    runtime.design.refusal = { code: "invalid", detail: "no" };
+
+    find('[data-dms-design-density="compact"]')?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(
+      find('[data-dms-design-density="regular"]')?.getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 });

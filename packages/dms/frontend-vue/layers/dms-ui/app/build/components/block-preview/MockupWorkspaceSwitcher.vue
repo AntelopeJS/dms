@@ -4,6 +4,7 @@ import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   requestPreviewTenant,
 } from "../../composables/block-preview/previewNavigation";
+import { graphemes } from "../../utils/initials";
 import type { PreviewWorkspace } from "../../utils/blockPreviewMessages";
 import type { MockupTenant } from "../../utils/mockupTenants";
 
@@ -38,7 +39,7 @@ const popoverPlacement = computed(() =>
 );
 
 function initialOf(name: string): string {
-  return (name.trim()[0] ?? "?").toUpperCase();
+  return (graphemes(name.trim())[0] ?? "?").toUpperCase();
 }
 
 function select(tenant: MockupTenant): void {

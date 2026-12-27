@@ -291,6 +291,6 @@ export function focusLinkPath(
 export const FOCUS_KEYS = [
   { id: "focus_follow", keys: ["←", "→"] },
   { id: "focus_siblings", keys: ["↑", "↓"] },
-  { id: "focus_history", keys: ["⌥", "←", "→"] },
+  { id: "focus_history", keys: ["alt", "←", "→"] },
   { id: "focus_exit", keys: ["Esc"] },
 ] as const;

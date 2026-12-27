@@ -5,6 +5,7 @@ import {
   badgeOf,
   isMockupName,
   stageOf,
+  pageRowsOf,
 } from "../layers/dms-ui/app/entries/utils/mockupCard";
 
 const UPDATED = "2026-11-13T10:00:00.000Z";
@@ -78,6 +79,28 @@ it("reads a mockup out of sync once the built page an extension of it extends ch
       builtInto(2, [{ changed: false }, { changed: true, kind: "extension" }]),
     ),
   ).toEqual({ kind: "out-of-sync" });
+});
+
+it("joins a built page whose route has a parameter to the page related to it, and links it nowhere (fails when it is listed twice, or its link leads to /orders/:id)", () => {
+  const mockup = builtInto(1, [{ changed: false }]);
+  const [related] = mockup.relatedPages;
+  if (!related) throw new Error("no related page");
+  const order = {
+    ...related,
+    built: { ...related.built, ref: "/orders/:id" },
+  };
+
+  expect(
+    pageRowsOf({
+      ...mockup,
+      status: "built",
+      builtAt: UPDATED,
+      builtPages: [{ path: "/orders/:id", title: "Order" }],
+      relatedPages: [order],
+    }),
+  ).toEqual([
+    { key: "/orders/:id", title: "Order", path: undefined, related: order },
+  ]);
 });
 
 it("gives each stage its own colour and the progress its counts (fails on a progress badge with no counts for its text, or two stages coloured alike)", () => {

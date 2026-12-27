@@ -138,6 +138,20 @@ describe("the mockup's workspace switcher", () => {
     expect(trigger?.textContent?.trim()).toBe("A");
   });
 
+  it("shows the whole emoji a name starts with (fails when half of it is cut off)", async () => {
+    await mount(MockupWorkspaceSwitcher, {
+      workspace: {
+        tenants: [{ id: "a", name: "🚀 Rocket" }],
+        active: "a",
+        hidden: [],
+      },
+      collapsed: true,
+    });
+
+    const trigger = host.querySelector("[data-dms-mockup-workspace-trigger]");
+    expect(trigger?.textContent?.trim()).toBe("🚀");
+  });
+
   it("draws the workspace a spec names as a fixed switcher: its name and plan, no caret, and a click opens nothing (fails when the fixed one opens its list or draws the caret, or a switcher with tenants loses its caret)", async () => {
     const fixed: PreviewWorkspace = {
       tenants: [{ id: "declared", name: "Atelier Lumen", plan: "PRO" }],

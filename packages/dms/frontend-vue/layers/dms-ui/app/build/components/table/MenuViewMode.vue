@@ -2,6 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
+import ULink from "@nuxt/ui/components/Link.vue";
 import { tv } from "../../utils/tv";
 import type { ModelRef, ShallowRef } from "vue";
 import type {
@@ -18,7 +19,7 @@ const theme = tv({
   slots: {
     root: "divide-default divide-y-thin",
     list: "max-h-72 overflow-y-auto p-1.5",
-    item: "text-default hover:bg-accented/30 relative flex w-full cursor-default select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm",
+    item: "text-default hover:bg-accented/30 relative flex w-full cursor-default select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-start text-sm outline-none focus-visible:bg-accented/30",
     leadingIcon:
       "size-4 text-dimmed group-hover:text-default transition-colors",
     itemLabel: "grow truncate",
@@ -99,21 +100,26 @@ const uiTableMenuViewMode = computed(() => uiTableMenuViewModeVariant());
     v-bind="atomMarker({ tableMenuViewMode: 'default' })"
   >
     <ul :class="uiTableMenuViewMode.list()">
-      <li
-        v-for="display in displayItems"
-        :key="display.id"
-        :class="uiTableMenuViewMode.item()"
-        @click="setActiveDisplay(display.id)"
-      >
-        <Icon :name="display.icon" :class="uiTableMenuViewMode.leadingIcon()" />
-        <span :class="uiTableMenuViewMode.itemLabel()">
-          {{ t(display.label) }}
-        </span>
-        <Icon
-          v-if="activeDisplay === display.id"
-          :name="appConfig.ui.icons.check"
-          :class="uiTableMenuViewMode.checkIcon()"
-        />
+      <li v-for="display in displayItems" :key="display.id">
+        <ULink
+          raw
+          :class="uiTableMenuViewMode.item()"
+          :aria-pressed="activeDisplay === display.id"
+          @click="setActiveDisplay(display.id)"
+        >
+          <Icon
+            :name="display.icon"
+            :class="uiTableMenuViewMode.leadingIcon()"
+          />
+          <span :class="uiTableMenuViewMode.itemLabel()">
+            {{ t(display.label) }}
+          </span>
+          <Icon
+            v-if="activeDisplay === display.id"
+            :name="appConfig.ui.icons.check"
+            :class="uiTableMenuViewMode.checkIcon()"
+          />
+        </ULink>
       </li>
     </ul>
 
@@ -122,20 +128,22 @@ const uiTableMenuViewMode = computed(() => uiTableMenuViewModeVariant());
         {{ t("dms.table.kanban.group_by") }}
       </p>
       <ul :class="uiTableMenuViewMode.list()">
-        <li
-          v-for="option in groupByOptions"
-          :key="option.value"
-          :class="uiTableMenuViewMode.item()"
-          @click="selectGroupBy(option.value)"
-        >
-          <span :class="uiTableMenuViewMode.itemLabel()">
-            {{ option.label }}
-          </span>
-          <Icon
-            v-if="groupByField === option.value"
-            :name="appConfig.ui.icons.check"
-            :class="uiTableMenuViewMode.checkIcon()"
-          />
+        <li v-for="option in groupByOptions" :key="option.value">
+          <ULink
+            raw
+            :class="uiTableMenuViewMode.item()"
+            :aria-pressed="groupByField === option.value"
+            @click="selectGroupBy(option.value)"
+          >
+            <span :class="uiTableMenuViewMode.itemLabel()">
+              {{ option.label }}
+            </span>
+            <Icon
+              v-if="groupByField === option.value"
+              :name="appConfig.ui.icons.check"
+              :class="uiTableMenuViewMode.checkIcon()"
+            />
+          </ULink>
         </li>
       </ul>
     </div>

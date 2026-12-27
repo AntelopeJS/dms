@@ -35,6 +35,8 @@ const props = withDefaults(defineProps<DropZoneProps>(), {
 const emit = defineEmits<{
   /** The files chosen in the picker, or dropped and matching `accept`. */
   select: [files: File[]];
+  /** The dropped files `accept` leaves out, and those of the same drop `select` gave before. */
+  refuse: [files: File[], selected: File[]];
 }>();
 defineSlots<DropZoneSlots>();
 
@@ -84,11 +86,14 @@ function onDragLeave() {
 function onDrop(event: DragEvent) {
   stopDragging();
   if (props.disabled) return;
-  const dropped = [...(event.dataTransfer?.files ?? [])].filter((file) =>
-    fileMatchesAccept(file, props.accept),
-  );
-  const kept = props.multiple ? dropped : dropped.slice(0, 1);
+  const accepted: File[] = [];
+  const refused: File[] = [];
+  for (const file of event.dataTransfer?.files ?? []) {
+    (fileMatchesAccept(file, props.accept) ? accepted : refused).push(file);
+  }
+  const kept = props.multiple ? accepted : accepted.slice(0, 1);
   if (kept.length > 0) emit("select", kept);
+  if (refused.length > 0) emit("refuse", refused, kept);
 }
 
 function onPick() {

@@ -10,9 +10,10 @@ import ReachTint from "./ReachTint.vue";
 /**
  * A project composition drawn in Focus, as the centre and each neighbour
  * show it: its name above it in the user's own scheme and its tree on a
- * surface of the design in the canvas's scheme, ringed in the accent while
- * it is the node in focus, tinted where a hovered "Apply to" choice reaches
- * it. It takes no pointer: the node around it does.
+ * surface of the design in the canvas's scheme, or that it waits to be
+ * composed, ringed in the accent while it is the node in focus, tinted where
+ * a hovered "Apply to" choice reaches it. It takes no pointer: the node
+ * around it does.
  */
 const props = defineProps<{
   entry: ProjectComposition;
@@ -22,6 +23,8 @@ const props = defineProps<{
   isCenter: boolean;
 }>();
 
+const { t } = useI18n();
+const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
 const tree = computed(() => props.entry.tree);
 
@@ -45,7 +48,13 @@ Drawn.props = ["tree"];
       :style="surface.binding.value.style"
       data-dms-design-surface
     >
-      <div class="pointer-events-none">
+      <div v-if="entry.pending" class="flex flex-col items-start gap-3">
+        <UBadge color="warning" variant="subtle" size="sm">
+          {{ t(`${K}.to_compose`) }}
+        </UBadge>
+        <p class="text-muted text-sm">{{ t(`${K}.to_compose_hint`) }}</p>
+      </div>
+      <div v-else class="pointer-events-none">
         <DesignSurfaceAtoms>
           <Drawn v-if="tree !== undefined" :tree="tree" />
           <p v-else class="text-warning text-sm">{{ entry.invalid }}</p>

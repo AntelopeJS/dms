@@ -4,7 +4,8 @@ const LETTER_OR_DIGIT = /^[\p{L}\p{N}]/u;
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-function graphemes(text: string): string[] {
+/** The characters of a text as a reader counts them: an accent or an emoji is one. */
+export function graphemes(text: string): string[] {
   return Array.from(segmenter.segment(text), ({ segment }) => segment);
 }
 

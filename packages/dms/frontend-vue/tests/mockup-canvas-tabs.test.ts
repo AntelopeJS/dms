@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { dotGridStyle } from "../layers/dms-ui/app/entries/utils/dotGrid";
 import { fitCamera } from "../layers/dms-ui/app/entries/utils/mockupOverview";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { LOYALTY_BANNER } from "./helpers/components-focus";
 import { CUSTOMERS } from "./helpers/mockup-entities";
 import { flush, mockupPage, mockupState } from "./helpers/mockup-runtime";
 import {
@@ -285,5 +286,55 @@ describe("the dot grid of the Design system canvas", () => {
     });
     expect(mounted.camera().zoom).toBeLessThan(1);
     expect(drawn()).toEqual(dotGridStyle(mounted.camera()));
+  });
+});
+
+describe("the Design system canvas once a composition's file is gone or new", () => {
+  const comeBack = async () => {
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+  };
+
+  it("zooms the canvas on screen after the composition in Focus is gone (fails when Focus stays open for the node it no longer draws, so the buttons move its hidden camera)", async () => {
+    const compositions: object[] = [
+      LOYALTY_BANNER,
+      { ...LOYALTY_BANNER, name: "tier-pill" },
+    ];
+    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+      compositions,
+    });
+    await tab.openFocus("composition:loyalty-banner");
+    expect(tab.find("[data-dms-focus-view]")).not.toBeNull();
+
+    compositions.shift();
+    await comeBack();
+    expect(tab.find("[data-dms-focus-view]")).toBeNull();
+    const before = tab.camera().zoom;
+    tab.find("[data-dms-canvas-zoom-in]")?.click();
+    await settle();
+
+    expect(tab.camera().zoom).toBeGreaterThan(before);
+  });
+
+  it("walks with the arrows to a composition listed after the cards were measured (fails when only a new size measures them, so the card is on the canvas and out of reach)", async () => {
+    const compositions: object[] = [LOYALTY_BANNER];
+    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+      compositions,
+      cardLayout: true,
+    });
+    await tab.measure();
+    compositions.push({ ...LOYALTY_BANNER, name: "vip-card" });
+    await comeBack();
+
+    await click(tab, '[data-dms-component-card="composition:loyalty-banner"]');
+    tab.canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await settle();
+
+    expect(
+      tab.find("[data-dms-component-card][data-selected]")?.dataset
+        .dmsComponentCard,
+    ).toBe("composition:vip-card");
   });
 });

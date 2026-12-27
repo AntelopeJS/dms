@@ -139,6 +139,30 @@ describe("the groups a table lists in the order its groupOrder names", () => {
   });
 });
 
+describe("the date filters a table sends a fixture's rows", () => {
+  const dated = (filter: string) => {
+    const rows = [
+      { _id: "jan10-late", placedAt: "2026-01-10T18:00:00.000Z" },
+      ...ORDERS,
+    ];
+    return listed(`filter_placedAt=${filter}`, rows).ids;
+  };
+
+  it.each([
+    ["is:2026-01-10", ["jan10-late", "o2"]],
+    ["is_not:2026-01-10", ["o1", "o3", "o4", "o5"]],
+    ["is_between:2026-01-09,2026-01-10", ["jan10-late", "o2", "o3"]],
+    ["greater_than:2026-01-10", ["o1"]],
+    ["less_than:2026-01-10", ["o3", "o4", "o5"]],
+    ["greater_than:2026-01-10T10:00:00.000Z", ["jan10-late", "o1"]],
+  ])(
+    "reads %s over whole UTC days, as the date type does (fails when a day stands for its midnight)",
+    (filter, ids) => {
+      expect(dated(filter)).toEqual(ids);
+    },
+  );
+});
+
 describe("the rows a table in archive mode lists", () => {
   it("lists one side of the archive toggle, the last quarter of a fixture with no isArchived made archived (fails when showArchived is ignored)", () => {
     expect(listed("showArchived=false")).toMatchObject({

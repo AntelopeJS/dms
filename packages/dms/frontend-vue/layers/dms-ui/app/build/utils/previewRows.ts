@@ -6,6 +6,9 @@ import { isJsonObject, type JsonObject } from "./json";
 const FILTER_PREFIX = "filter_";
 const LIST_SEPARATOR = ",";
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+/** A day with no time, as the date picker sends it. */
+const WHOLE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The keys a row's id is read from, in order. */
 const ROW_ID_KEYS = ["_id", "id"] as const;
@@ -91,8 +94,24 @@ function positionOf(text: string): number | undefined {
   return Number.isNaN(epoch) ? undefined : epoch;
 }
 
+/** The stretch of the line a filter's value names: a whole UTC day for a day with no time, as `DateType` reads it, else one position. */
+function spanOf(value: string): { start: number; end: number } | undefined {
+  const start = positionOf(value);
+  if (start === undefined) return undefined;
+  const isDay = WHOLE_DAY.test(value.trim());
+  return { start, end: isDay ? start + DAY_MS - 1 : start };
+}
+
+function isOnDay(text: string, day: string): boolean {
+  if (!WHOLE_DAY.test(day.trim()) || !ISO_DAY.test(text.trim())) return false;
+  const span = spanOf(day);
+  const here = positionOf(text);
+  if (!span || here === undefined) return false;
+  return here >= span.start && here <= span.end;
+}
+
 function sameValue(text: string, wanted: string): boolean {
-  if (text === wanted) return true;
+  if (text === wanted || isOnDay(text, wanted)) return true;
   return (
     isNumeric(text) && isNumeric(wanted) && Number(text) === Number(wanted)
   );
@@ -119,9 +138,11 @@ function positionsOf(cell: JsonValue | undefined): number[] {
   });
 }
 
-function ordered(accept: (here: number, bound: number) => boolean): Test {
+function ordered(
+  accept: (here: number, bound: { start: number; end: number }) => boolean,
+): Test {
   return (cell, value) => {
-    const bound = positionOf(value);
+    const bound = spanOf(value);
     return (
       bound !== undefined &&
       positionsOf(cell).some((here) => accept(here, bound))
@@ -130,12 +151,14 @@ function ordered(accept: (here: number, bound: number) => boolean): Test {
 }
 
 function isBetween(cell: JsonValue | undefined, value: string): boolean {
-  const bounds = value.split(LIST_SEPARATOR).map(positionOf);
+  const bounds = value.split(LIST_SEPARATOR).map(spanOf);
   const [low, high] = bounds;
   if (bounds.length !== 2 || low === undefined || high === undefined) {
     return false;
   }
-  return positionsOf(cell).some((here) => here >= low && here <= high);
+  return positionsOf(cell).some(
+    (here) => here >= low.start && here <= high.end,
+  );
 }
 
 function isEmpty(cell: JsonValue | undefined): boolean {
@@ -161,10 +184,10 @@ const MODES: ReadonlyMap<string, Test> = new Map<string, Test>([
   ["contains", containsText],
   ["not_contains", (cell, value) => !containsText(cell, value)],
   ["array_contains_string", containsText],
-  ["greater_than", ordered((here, bound) => here > bound)],
-  ["less_than", ordered((here, bound) => here < bound)],
-  ["greater_than_or_equal_to", ordered((here, bound) => here >= bound)],
-  ["less_than_or_equal_to", ordered((here, bound) => here <= bound)],
+  ["greater_than", ordered((here, bound) => here > bound.end)],
+  ["less_than", ordered((here, bound) => here < bound.start)],
+  ["greater_than_or_equal_to", ordered((here, bound) => here >= bound.start)],
+  ["less_than_or_equal_to", ordered((here, bound) => here <= bound.end)],
   ["is_between", isBetween],
   ["is_empty", isEmpty],
   ["is_not_empty", (cell) => !isEmpty(cell)],

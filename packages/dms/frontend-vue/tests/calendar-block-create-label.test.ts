@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CATEGORIES } from "./fixtures/calendarData";
 import { CalendarRoute } from "./fixtures/calendarRoute";
 import {
+  all,
   clickAt,
   mountCalendar,
   one,
@@ -44,5 +45,26 @@ describe("the title of the drawer of a new event", () => {
     );
     await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });
     expect(overlay.titles).toEqual(["dms.calendar.toolbar.new"]);
+  });
+});
+
+function startInput(el: HTMLElement, nth: number): HTMLInputElement {
+  const input = all(one(el, "[data-form-field=start]"), "input")[nth];
+  if (!(input instanceof HTMLInputElement))
+    throw new Error(`The start field has no input ${nth}.`);
+  return input;
+}
+
+describe("New event on a day the view hides", () => {
+  it("starts at 09:00 on the next day shown; fails on a start on the hidden day, or back on the first day of the month's grid", async () => {
+    vi.setSystemTime(new Date("2026-10-31T08:00:00Z"));
+    const { el } = await mountCalendar(route(), {
+      views: ["month"],
+      time: { hiddenDays: [0, 6] },
+      editing: { details: { container: "popover" } },
+    });
+    await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });
+    expect(startInput(el, 0).value).toBe("2026-11-02");
+    expect(startInput(el, 1).value).toBe("09:00");
   });
 });

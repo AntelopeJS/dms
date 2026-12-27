@@ -109,7 +109,15 @@ function showPicked(): void {
     ?.scrollIntoView({ block: "nearest" });
 }
 onMounted(showPicked);
-watch([list.picked, mode, list.isPickOpen], () => nextTick(showPicked));
+watch(
+  [
+    () => list.picked.value?.kind,
+    () => list.picked.value?.id,
+    mode,
+    list.isPickOpen,
+  ],
+  () => nextTick(showPicked),
+);
 </script>
 
 <template>

@@ -3,7 +3,8 @@ import type {
   PreviewAtoms,
   PreviewSystemAssets,
 } from "./blockPreviewVariables";
-import { logoTiles, previewLogos } from "./designLogos";
+import { logoTiles } from "./designLogos";
+import { previewLogos } from "./previewLogos";
 import {
   type CompiledValues,
   DESIGN_API,

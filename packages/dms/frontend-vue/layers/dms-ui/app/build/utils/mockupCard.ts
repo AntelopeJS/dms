@@ -81,26 +81,23 @@ export function appPathOf(route: string | undefined): string | undefined {
  * page, in spec order.
  */
 export function pageRowsOf(mockup: MockupSummary): MockupPageRow[] {
-  const related = mockup.relatedPages.map((page) => ({
-    page,
-    path: appPathOf(page.built.ref),
-  }));
+  const { relatedPages: related } = mockup;
   const built = mockup.status === "built" ? mockup.builtPages : [];
   const builtRows = built.map(({ path, title }) => ({
     key: path,
     title,
-    path,
-    related: related.find((entry) => entry.path === path)?.page,
+    path: appPathOf(path),
+    related: related.find((page) => page.built.ref === path),
   }));
   const joined = new Set(builtRows.flatMap((row) => row.related ?? []));
   return [
     ...builtRows,
     ...related
-      .filter(({ page }) => !joined.has(page))
-      .map(({ page, path }) => ({
+      .filter((page) => !joined.has(page))
+      .map((page) => ({
         key: `page:${page.id}`,
         title: page.title,
-        ...(path !== undefined && { path }),
+        path: appPathOf(page.built.ref),
         related: page,
       })),
   ];

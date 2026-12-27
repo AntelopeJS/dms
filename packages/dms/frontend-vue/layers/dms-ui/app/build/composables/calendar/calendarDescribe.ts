@@ -6,7 +6,7 @@ const A11Y_PREFIX = "dms.calendar.a11y";
 
 /** What a description is written with. */
 export interface CalendarDescribeTools {
-  format: Pick<CalendarFormat, "day" | "time">;
+  format: Pick<CalendarFormat, "day" | "dayOf" | "time">;
   t: (key: string, params?: NamedValue) => string;
   /** A category's label as text. */
   categoryLabel: (occurrence: CalendarOccurrence) => string;
@@ -29,7 +29,7 @@ export function describeWhen(
     return t(`${A11Y_PREFIX}.timed_days`, {
       from: day,
       start: format.time(occurrence.start),
-      to: format.day(occurrence.endDay, "long"),
+      to: format.day(format.dayOf(occurrence.end), "long"),
       end: format.time(occurrence.end),
     });
   if (!occurrence.allDay)

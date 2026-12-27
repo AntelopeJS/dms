@@ -13,6 +13,12 @@ import {
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
+import {
+  choose,
+  confidenceOf,
+  openUnplaced,
+  readPasted,
+} from "./helpers/design-import";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -57,41 +63,6 @@ async function pickFromInspector(start: string): Promise<void> {
   await settle();
 }
 
-async function readPasted(text: string): Promise<void> {
-  const paste = find("textarea[data-dms-design-import-paste]");
-  if (!(paste instanceof HTMLTextAreaElement)) throw new Error("no paste box");
-  paste.value = text;
-  paste.dispatchEvent(new Event("input"));
-  await settle();
-  find("[data-dms-design-import-read]")?.click();
-  await settle();
-}
-
-async function openUnplaced(): Promise<void> {
-  const summary = find(
-    "[data-dms-design-import-unplaced] [data-dms-design-import-summary]",
-  );
-  if (!summary) throw new Error("no group");
-  summary.click();
-  await settle();
-}
-
-async function choose(row: string, choice: string): Promise<void> {
-  const select = find(
-    `[data-dms-design-import-row="${row}"] select[data-dms-design-import-choice]`,
-  );
-  if (!(select instanceof HTMLSelectElement)) throw new Error(`no ${row}`);
-  select.value = choice;
-  select.dispatchEvent(new Event("change"));
-  await settle();
-}
-
-function confidenceOf(row: string): string | null | undefined {
-  return find(
-    `[data-dms-design-import-row="${row}"] [data-dms-design-import-confidence]`,
-  )?.getAttribute("label");
-}
-
 function boardSide(): string | null | undefined {
   return find("[data-dms-design-start-board]")?.getAttribute(
     "data-dms-design-start-board",
@@ -111,6 +82,29 @@ async function mount(theme = {}, options: ViewerOptions = {}): Promise<void> {
 afterEach(() => {
   viewer.unmount();
   vi.unstubAllGlobals();
+});
+
+describe("a role given to two rows of an import", () => {
+  beforeEach(() => mount());
+
+  it("sends a role to the row it was picked for last, the row the import proposed it for included (fails when the role stays with the row picked before)", async () => {
+    await pickFromInspector("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+    await openUnplaced();
+
+    await choose("--chart-1", "role:primary");
+    await choose("--primary", "role:primary");
+    expect(runtime.design.imports.at(-1)?.mapping).toEqual([
+      { row: "--chart-1", choice: "role:primary" },
+      { row: "--primary", choice: "role:primary" },
+    ]);
+
+    await choose("--chart-1", "role:primary");
+    expect(runtime.design.imports.at(-1)?.mapping.at(-1)).toEqual({
+      row: "--chart-1",
+      choice: "role:primary",
+    });
+  });
 });
 
 describe("an import from the design system inspector", () => {

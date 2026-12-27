@@ -1,10 +1,11 @@
 import { computed, type Ref, ref, shallowRef, watch } from "vue";
-import type {
-  CompiledValues,
-  DesignRole,
-  DesignScheme,
-  DesignValues,
-  TokenFile,
+import {
+  type CompiledValues,
+  DESIGN_SCHEMES,
+  type DesignRole,
+  type DesignScheme,
+  type DesignValues,
+  type TokenFile,
 } from "../../utils/designSystem";
 import type { DesignPatch } from "../../utils/designSystemEdits";
 import {
@@ -109,6 +110,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
 
   const findings = computed<HealthFinding[]>(() =>
     designHealth({
+      colorModes: design.snapshot.value?.colorModes ?? DESIGN_SCHEMES,
       values: design.shown.value,
       canvasValues: options.canvasValues.value,
       ownInks: new Set(inks.value.map(({ name }) => name)),

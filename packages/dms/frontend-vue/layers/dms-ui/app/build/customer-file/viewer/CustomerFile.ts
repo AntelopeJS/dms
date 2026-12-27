@@ -228,7 +228,10 @@ export const CustomerFile = defineComponent(
         isKept: kept.isKept.value,
         canAdd: page.value !== undefined,
         texts,
-        onAdd: () => view.value?.pinInView(),
+        onAdd: () => {
+          if (current.value !== undefined) on.settle(current.value);
+          view.value?.pinInView();
+        },
         onClose: () => {
           isListOpen.value = false;
         },

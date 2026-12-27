@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import type { CalendarEvent } from "../layers/dms-ui/app/types/calendar.generated";
 import { CATEGORIES, WEEK_EVENTS } from "./fixtures/calendarData";
 import { CalendarRoute } from "./fixtures/calendarRoute";
 import {
@@ -108,5 +109,32 @@ describe("the details of an event", () => {
     await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });
     expect(overlay.opened.map((opened) => opened.kind)).toEqual(["drawer"]);
     expect(overlay.modals).toBe(0);
+  });
+});
+
+describe("an event of several days that ends at midnight", () => {
+  const MIGRATION: CalendarEvent = {
+    id: "n1",
+    title: "Migration",
+    start: "2026-10-26T22:00:00+01:00",
+    end: "2026-10-28T00:00:00+01:00",
+  };
+
+  it("reads as ending on Wednesday at 00:00, in its details and in its chip's name; fails on a text that writes the last day it covers beside its end time", async () => {
+    const { el } = await mountCalendar(
+      new CalendarRoute({ events: [MIGRATION] }),
+      {
+        views: ["week"],
+        editing: { details: { container: "popover" } },
+      },
+    );
+    const chip = one(el, "[data-calendar-occurrence=n1]");
+    await clickAt(chip, { x: 0, y: 0 });
+    expect
+      .soft(one(el, "[data-calendar-details-when]").textContent)
+      .toBe("Mon 26 Oct 22:00 – Wed 28 Oct 00:00");
+    expect
+      .soft(chip.getAttribute("aria-label"))
+      .toContain("Wednesday, 28 October 2026");
   });
 });

@@ -230,6 +230,27 @@ describe("a drawer's resize edge", () => {
 
     expect(line(root).classList.contains("bg-primary")).toBe(false);
   });
+
+  it.each([
+    [
+      "folds",
+      (root: HTMLElement) => find(root, "[data-dms-drawer-toggle]").click(),
+    ],
+    ["goes away", () => app?.unmount()],
+  ])(
+    "ends the drag and keeps its width when the drawer %s during it (fails when only the edge, which is gone by then, ends a drag)",
+    async (_how, leave) => {
+      const root = await mount("left");
+      const edge = find(root, "[data-dms-drawer-resize]");
+      pointer(edge, "pointerdown", 300);
+      pointer(edge, "pointermove", 340);
+
+      leave(root);
+      await nextTick();
+
+      expect(localStorage.getItem("dms-mockup-left-panel-width")).toBe("296");
+    },
+  );
 });
 
 const rail = (root: HTMLElement) => find(root, "[data-dms-drawer-toggle]");

@@ -81,7 +81,7 @@ describe("table density menu", () => {
       defined(items[0]).querySelector('[data-icon="i-check"]'),
     ).not.toBeNull();
 
-    defined(items[1]).click();
+    defined(defined(items[1]).querySelector("button")).click();
     await nextTick();
 
     expect(densityState.value).toBe("compact");

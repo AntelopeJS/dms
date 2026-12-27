@@ -43,7 +43,9 @@
   [data-calendar-printable]
     button:not([data-calendar-occurrence]):not(
       [data-calendar-period-picker]
-    ):not([data-calendar-legend] *),
+    ):not([data-calendar-legend] *):not([data-calendar-roving]):not(
+      [data-calendar-day]
+    ):not([data-calendar-day-header] *),
   [data-calendar-printable] input,
   [data-calendar-printable] [data-calendar-sidebar],
   [data-calendar-printable] [data-calendar-strip],

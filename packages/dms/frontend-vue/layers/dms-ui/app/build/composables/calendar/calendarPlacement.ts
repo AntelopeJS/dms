@@ -48,18 +48,19 @@ export function placementOfTarget(
 
 /**
  * The toolbar's "+ New": the next whole hour of today when the range shows
- * today, else 09:00 on the range's first day, never before `dayStart`. A view
- * that draws whole days (`wholeDay`, the year) gives that day, all day.
+ * today, else 09:00 on the next day it shows (today is a hidden day) or on its
+ * first day, never before `dayStart`. A view that draws whole days
+ * (`wholeDay`, the year) gives that day, all day.
  */
 export function newEventPlacement(
-  range: Pick<CalendarViewRange, "from" | "to">,
+  range: Pick<CalendarViewRange, "from" | "days">,
   today: CalendarDayKey,
   now: number,
   options: ResolvedCalendarOptions,
   wholeDay = false,
 ): CalendarPlacement {
-  const isTodayShown = today >= range.from && today <= range.to;
-  const day = isTodayShown ? today : range.from;
+  const day = range.days.find(({ key }) => key >= today)?.key ?? range.from;
+  const isTodayShown = day === today;
   if (wholeDay) return placementOfTarget({ day, allDay: true }, options);
   const nextHour =
     (Math.floor(zonedMinutes(now, options.timeZone) / MINUTES_PER_HOUR) + 1) *

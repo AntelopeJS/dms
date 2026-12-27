@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   followNote,
   logoTiles,
-  previewLogos,
   type LogoTile,
   type LogoTileKey,
 } from "../layers/dms-ui/app/entries/utils/designLogos";
+import { previewLogos } from "../layers/dms-ui/app/entries/utils/previewLogos";
 
-const file = (slot: string, mode: string) => `/brand/${slot}-${mode}.svg`;
+const file = (slot: string, mode: string) =>
+  `/@dms-design/systems/summer/brand/${slot}-${mode}.svg`;
 
 /** The tiles of a design that names a file for each of `named`, written `<slot>.<scheme>`. */
 function tilesOf(...named: string[]): LogoTile[] {
@@ -154,5 +155,16 @@ describe("the logos a page frame draws for a design system", () => {
   it("sends nothing for a design system with no sidebar logo, and not the e-mail one (fails when the e-mail logo reaches the sidebar)", () => {
     expect(previewLogos(tilesOf())).toBeUndefined();
     expect(previewLogos(tilesOf("email.light"))).toBeUndefined();
+  });
+
+  it("leaves out a logo whose file name a preview frame refuses, and draws the slot's other one in both schemes (fails when it is sent, and the frame then refuses every colour of the design with it)", () => {
+    const refused = "/@dms-design/systems/summer/brand/Logo Dark.svg";
+    const tiles = logoTiles(
+      (slot) => slot === "default",
+      (slot, mode) => (mode === "dark" ? refused : file(slot, mode)),
+    );
+    const light = file("default", "light");
+
+    expect(previewLogos(tiles)?.default).toEqual({ light, dark: light });
   });
 });
