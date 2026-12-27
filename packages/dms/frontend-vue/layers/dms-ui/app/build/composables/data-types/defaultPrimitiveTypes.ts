@@ -52,6 +52,29 @@ function dateBoundsOf(value: CellValue): [unknown, unknown] {
   return [bounds.start, bounds.end];
 }
 
+const isDateRange = (value: CellValue, options: CellOptions): boolean =>
+  Array.isArray(value)
+    ? isObject(options) && options !== null && options.range === true
+    : isObject(value) && value !== null && "start" in value;
+
+/** Every date a value holds: one, both ends of a range, or each of a list. */
+function formatDates(
+  value: CellValue,
+  locale: string,
+  options: CellOptions,
+  format?: Intl.DateTimeFormatOptions,
+): string {
+  const { t } = getAppTranslation();
+  const write = (date: CellValue) =>
+    formatDate(date, locale, format) ?? t("dms.date.undefined");
+  if (isDateRange(value, options)) {
+    return dateBoundsOf(value).map(write).join(" - ");
+  }
+  return Array.isArray(value) && value.length > 0
+    ? value.map(write).join(", ")
+    : write(value);
+}
+
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const FILTER_DAY_FORMAT: Intl.DateTimeFormatOptions = {
@@ -223,16 +246,9 @@ export const registerDateType = (
   registerDataType({
     id: "date",
     formatter: {
-      default: (value, locale) => {
-        const { t } = getAppTranslation();
-        return formatDate(value, locale) ?? t("dms.date.undefined");
-      },
-      cell: (value, locale) => {
-        const { t } = getAppTranslation();
-        return (
-          formatDate(value, locale, CELL_DATE_FORMAT) ?? t("dms.date.undefined")
-        );
-      },
+      default: (value, locale, options) => formatDates(value, locale, options),
+      cell: (value, locale, options) =>
+        formatDates(value, locale, options, CELL_DATE_FORMAT),
       is: formatFilterDate,
       is_not: formatFilterDate,
       less_than: formatFilterDate,
