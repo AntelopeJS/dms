@@ -54,8 +54,8 @@ export const usePreferences = () => {
       : {},
   );
 
-  const commit = (next: UserPreferences): boolean => {
-    if (!fitPreferencesBudget(next, MAX_PREFERENCES_COOKIE_BYTES)) {
+  const commit = (next: UserPreferences, written?: string): boolean => {
+    if (!fitPreferencesBudget(next, MAX_PREFERENCES_COOKIE_BYTES, written)) {
       if (import.meta.env.DEV) {
         console.warn(
           `[DMS] A preference was not saved: the "${PREFERENCES_COOKIE_NAME}" cookie would exceed ${MAX_PREFERENCES_COOKIE_BYTES} bytes.`,
@@ -81,7 +81,7 @@ export const usePreferences = () => {
     const next = toPlainTree(tree.value);
     writeAt(next, keys, toPlain(value));
     markWritten(next, keys);
-    commit(next);
+    commit(next, keyPath);
   };
 
   const removePreference = (keyPath: string): void => {

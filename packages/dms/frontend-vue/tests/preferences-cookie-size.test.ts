@@ -308,6 +308,38 @@ describe("the preferences cookie", () => {
     });
   });
 
+  it("makes room for a table's state among the remembered periods", () => {
+    const { setPreference, getPreference } = usePreferences();
+    const periods: Record<string, { period: string }> = {};
+    for (let index = 0; index < VISITED_TABLES; index += 1) {
+      periods[`${PAGE_ID}.${index}#period`] = { period: "7d" };
+      setPreference("periods", periods);
+    }
+    expect(Object.keys(getPreference("periods"))).not.toHaveLength(
+      VISITED_TABLES,
+    );
+
+    sortByName(COMPONENT_ID, PAGE_ID);
+    expect(storedTableIds()).toHaveLength(1);
+  });
+
+  it("keeps the other tables' states when one is too large to be kept", () => {
+    sortByName(COMPONENT_ID, PAGE_ID);
+    const kept = storedTableIds();
+    useTablePreferences("another-table", PAGE_ID).set(
+      "columnFilters",
+      [
+        {
+          accessorKey: "name",
+          mode: "is",
+          value: "x".repeat(MAX_PREFERENCES_COOKIE_BYTES),
+        },
+      ],
+      [],
+    );
+    expect(storedTableIds()).toEqual(kept);
+  });
+
   it("never evicts a module's own key, and refuses a write that cannot fit", () => {
     const { setPreference, getPreference } = usePreferences();
     setPreference("dms-lang.workspaceSort", { field: "name", desc: false });

@@ -96,11 +96,16 @@ export const markWritten = (tree: PreferencesTree, keys: string[]): void => {
   }
 };
 
-const dropOldestEvictable = (tree: PreferencesTree): boolean =>
+const dropOldestEvictable = (
+  tree: PreferencesTree,
+  written: string | undefined,
+): boolean =>
   EVICTABLE_COLLECTIONS.some((collection) => {
     const branch = tree[collection];
     if (!isBranch(branch)) return false;
-    const oldestKey = Object.keys(branch)[0];
+    const oldestKey = Object.keys(branch).find(
+      (key) => `${collection}.${key}` !== written,
+    );
     if (oldestKey === undefined) return false;
     Reflect.deleteProperty(branch, oldestKey);
     if (Object.keys(branch).length === 0) {
@@ -110,17 +115,18 @@ const dropOldestEvictable = (tree: PreferencesTree): boolean =>
   });
 
 /**
- * Evicts entries of the growing collections until the encoded tree weighs at
- * most `maxBytes`. Whether it fits in the end: the rest of the tree alone may
- * not.
+ * Evicts entries of the growing collections, never the one at the path
+ * `written`, until the encoded tree weighs at most `maxBytes`. Whether it fits
+ * in the end: the rest of the tree alone may not.
  * @internal
  */
 export const fitPreferencesBudget = (
   tree: PreferencesTree,
   maxBytes: number,
+  written?: string,
 ): boolean => {
   while (preferencesCookieBytes(encodePreferencesTree(tree)) > maxBytes) {
-    if (!dropOldestEvictable(tree)) return false;
+    if (!dropOldestEvictable(tree, written)) return false;
   }
   return true;
 };
