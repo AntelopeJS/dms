@@ -99,6 +99,19 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
           `<UInput size="xs" class="md:text-xs" :class="${bound}" />`,
         ),
     ),
+    {
+      ...passes(
+        "an xs input that is text-sm on one return of a computed keeps md:text-sm, which the other needs; a rule that takes each return for a class it always has reports it",
+        '<UInput size="xs" class="md:text-sm" :class="size" />',
+      ),
+      code: `<script setup lang="ts">
+const size = computed(() => {
+  if (props.large) return "text-sm";
+  return "";
+});
+</script>
+<template><UInput size="xs" class="md:text-sm" :class="size" /></template>`,
+    },
     passes(
       "an xs input with a bound size of xs or md keeps md:text-xs",
       "<UInput :size=\"dense ? 'xs' : 'md'\" class=\"md:text-xs\" />",
