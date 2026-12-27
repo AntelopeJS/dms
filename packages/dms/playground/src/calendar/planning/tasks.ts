@@ -133,6 +133,9 @@ export function refuseTask(
     return { message: "Give the task a client.", field: "title" };
   }
   const people = event.resourceIds ?? [];
+  if (people.length === 0) {
+    return { message: "Assign the task to someone.", field: "resourceIds" };
+  }
   const unknown = people.find((id) => personName(id) === undefined);
   if (unknown) {
     return {
