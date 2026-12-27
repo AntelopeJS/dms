@@ -12,12 +12,22 @@ import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
 import { whenValueSet } from "../internal/compare-types";
 import { ownEntry } from "../../../internal/own-entry";
+import { isCalendarDay } from "../../internal/calendar-time";
 import { DefaultDataCompareTypes } from "../compare-types";
 import {
   NumberTypeOptions,
   StringTypeOptions,
   DateTypeOptions,
 } from "./options";
+
+const DAY_LENGTH = 10;
+
+/** Whether a day or an instant exists: `new Date` turns 30 February into 2 March. */
+function isExistingDate(text: string): boolean {
+  return (
+    isCalendarDay(text.slice(0, DAY_LENGTH)) && !Number.isNaN(Date.parse(text))
+  );
+}
 
 /**
  * The `number` data type. It filters with `is` (the default), `is_not`,
@@ -344,7 +354,8 @@ export class DateType extends DataType {
       .union([
         z
           .string()
-          .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/),
+          .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/)
+          .refine(isExistingDate),
         z.date(),
       ])
       .transform((val) => {
