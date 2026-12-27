@@ -11,6 +11,8 @@ export const RESERVED_FIELD_NAMES = new Set([
   "list",
   "select",
   "count",
+  "countBatch",
+  "summary",
   "new",
   "import",
   "edit",
