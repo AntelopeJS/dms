@@ -42,4 +42,15 @@ describe("a block in a slot of its parent", () => {
     });
     expect(nodeAt(spec, select ?? "")).toEqual(foot);
   });
+
+  it("keeps the slot to itself when it is duplicated (fails when the copy takes the slot too, which draws only one of them)", () => {
+    const { spec, select } = applyMockupEdit(slotted, {
+      kind: "duplicateNode",
+      pointer: FOOT,
+    });
+    expect(nodeAt(spec, FOOT)).toEqual(foot);
+    expect(select).toBe(`${CARD}/children/2`);
+    expect(nodeAt(spec, `${CARD}/children/2`)?.type).toBe("HStack");
+    expect(nodeAt(spec, `${CARD}/children/2`)?.slot).toBeUndefined();
+  });
 });

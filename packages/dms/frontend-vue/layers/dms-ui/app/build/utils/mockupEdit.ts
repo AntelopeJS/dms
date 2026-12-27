@@ -339,7 +339,7 @@ function duplicateNode(
     from.address.page,
     from.parentSteps,
     from.index + 1,
-    withoutStamps(structuredClone(from.node)),
+    withoutSlot(withoutStamps(structuredClone(from.node))),
   );
 }
 
