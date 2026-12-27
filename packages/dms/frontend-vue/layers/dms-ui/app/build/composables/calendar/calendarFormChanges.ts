@@ -11,6 +11,7 @@ import type {
 import type { CalendarDetailsState, CalendarOccurrence } from "./calendarModel";
 import { meetsFieldCondition } from "../form/fieldCondition.generated";
 import { calendarNewId } from "./calendarApply";
+import { storedEpoch } from "./calendarFormMoments";
 import {
   zonedDayKey,
   zonedEpoch,
@@ -62,11 +63,15 @@ const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const isDateTime = (value: CalendarPatchValue): value is string =>
   isString(value) && ISO_DATE_TIME.test(value);
 
-function sameValue(a: CalendarPatchValue, b: CalendarPatchValue): boolean {
+function sameValue(
+  a: CalendarPatchValue,
+  b: CalendarPatchValue,
+  timeZone: string,
+): boolean {
   if (isDateTime(a) && isDateTime(b)) {
-    const left = Date.parse(a);
-    const right = Date.parse(b);
-    if (!Number.isNaN(left) && !Number.isNaN(right)) return left === right;
+    const left = storedEpoch(a, timeZone);
+    const right = storedEpoch(b, timeZone);
+    if (left !== null && right !== null) return left === right;
   }
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
@@ -79,12 +84,14 @@ const isNoResources = (value: CalendarPatchValue) =>
 
 function diffData(
   next: CalendarEventData,
-  before: CalendarEventData = {},
+  before: CalendarEventData | undefined = {},
+  timeZone: string,
 ): { data: CalendarEventData; previous: CalendarEventData } | null {
   const changed = Object.keys(next).filter((key) => {
     const value = dataValue(next, key);
     const was = dataValue(before, key);
-    return !(isBlank(value) && isBlank(was)) && !sameValue(value, was);
+    if (isBlank(value) && isBlank(was)) return false;
+    return !sameValue(value, was, timeZone);
   });
   if (changed.length === 0) return null;
   const previous: CalendarEventData = { ...before };
@@ -110,6 +117,7 @@ export interface CalendarPatchDiff {
 function diffPatch(
   next: CalendarEventPatch,
   before: CalendarEventPatch,
+  timeZone: string,
 ): CalendarPatchDiff {
   const patch: CalendarEventPatch = {};
   const previous: CalendarEventPatch = {};
@@ -120,7 +128,7 @@ function diffPatch(
     const isResources = key === "resourceIds";
     const isUnset = isResources ? isNoResources : isBlank;
     if (isUnset(value) && isUnset(was)) continue;
-    if (sameValue(value, was)) continue;
+    if (sameValue(value, was, timeZone)) continue;
     copyField(patch, next, key);
     copyField(previous, before, key);
     if (isResources) previous.resourceIds ??= [];
@@ -131,7 +139,7 @@ function diffPatch(
         copyField(patch, next, key);
         copyField(previous, before, key);
       }
-  const data = next.data ? diffData(next.data, before.data) : null;
+  const data = next.data ? diffData(next.data, before.data, timeZone) : null;
   if (data) {
     patch.data = data.data;
     previous.data = data.previous;
@@ -196,7 +204,7 @@ export function updateChange(
   scope?: CalendarRecurringScope,
 ): CalendarChange | null {
   const { patch, previous } = withOwnInstants(
-    diffPatch(next, occurrencePatch(occurrence, timeZone)),
+    diffPatch(next, occurrencePatch(occurrence, timeZone), timeZone),
     occurrence,
     timeZone,
   );

@@ -442,6 +442,23 @@ describe("a datetime field of the form", () => {
     expect(all(el, "[data-field-error]")).toHaveLength(0);
     expect(onlyChange(seen.lastPost).patch?.data?.due ?? null).toBeNull();
   });
+
+  it("leaves a stored time without an offset as it is when only the title changes; fails on a form that reads it in the browser's zone and rewrites it", async () => {
+    const seen = new CalendarRoute({
+      events: [{ ...SPRINT, data: { due: "2026-10-27T09:00" } }],
+      categories: CATEGORIES,
+    });
+    const { el } = await mountCalendar(
+      seen,
+      withFields([{ id: "title" }, dueField(false)]),
+    );
+    await editSprint(el);
+    await typeInto(inputOf(el, "title"), "Sprint kickoff");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toEqual({
+      title: "Sprint kickoff",
+    });
+  });
 });
 
 async function openOnTuesday(seen: CalendarRoute): Promise<HTMLElement> {
