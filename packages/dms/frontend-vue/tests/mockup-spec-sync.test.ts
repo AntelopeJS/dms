@@ -6,6 +6,7 @@ import {
 } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import { initialSpec } from "./helpers/mockup-spec-file";
 import {
+  leaveEditor,
   mountEditor,
   retitle,
   session,
@@ -70,6 +71,45 @@ describe("writing the spec", () => {
       ["d2", "Second"],
     ]);
     expect(session.notices).toEqual([]);
+  });
+});
+
+describe("leaving the viewer while a write is in flight", () => {
+  it.each([
+    ["still waiting to be written", 50],
+    ["whose turn to be written came during that write", 1000],
+  ])(
+    "writes the later edit, %s, once that write ends (fails when closing the editor drops it)",
+    async (_edit, wait) => {
+      let answer: () => void = () => undefined;
+      session.file.answerGate = new Promise((resolve) => (answer = resolve));
+      await mountEditor();
+      retitle("First");
+      await settle(MOCKUP_WRITE_DELAY_MS);
+      retitle("Second");
+      await settle(wait);
+
+      leaveEditor();
+      answer();
+      await settle();
+
+      expect(titleOf(session.file.spec)).toBe("Second");
+      expect(session.file.writes).toHaveLength(2);
+    },
+  );
+
+  it("sends nothing more when that write held the last edit (fails when leaving always writes once again)", async () => {
+    let answer: () => void = () => undefined;
+    session.file.answerGate = new Promise((resolve) => (answer = resolve));
+    await mountEditor();
+    retitle("Only");
+    await settle(MOCKUP_WRITE_DELAY_MS);
+
+    leaveEditor();
+    answer();
+    await settle(MOCKUP_RETRY_DELAY_MS);
+
+    expect(session.file.writes).toHaveLength(1);
   });
 });
 
