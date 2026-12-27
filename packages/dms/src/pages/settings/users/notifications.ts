@@ -108,14 +108,17 @@ const INBOX_READ_STATES = {
   "is:true": "read",
 } satisfies Record<string, NotificationReadState>;
 
-/** The rows a read state lists, out of the feed's totals. */
+/** How many rows a read state lists in a user's feed. */
 const INBOX_TOTALS: Record<
   NotificationReadState | "all",
-  (counts: UserNotificationCounts) => number
+  (model: UserNotificationsModel, userId: string) => Promise<number>
 > = {
-  all: (counts) => counts.all,
-  unread: (counts) => counts.unread,
-  read: (counts) => Math.max(counts.all - counts.unread, 0),
+  all: (model, userId) => model.countVisible(userId),
+  unread: (model, userId) => model.countUnread(userId),
+  read: async (model, userId) => {
+    const { all, unread } = await model.countFeed(userId);
+    return Math.max(all - unread, 0);
+  },
 };
 
 const INBOX_PAGE_SIZE = 20;
@@ -395,16 +398,16 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
       INBOX_READ_STATES,
       context.url.searchParams.get(INBOX_READ_FILTER_KEY) ?? "",
     );
-    const [results, counts] = await Promise.all([
+    const [results, total] = await Promise.all([
       notificationsModel.getFeedPage(
         this.user._id,
         readState ? { readState } : {},
         parsePageSize(limitParam),
         parseOffset(offsetParam),
       ),
-      notificationsModel.countFeed(this.user._id),
+      INBOX_TOTALS[readState ?? "all"](notificationsModel, this.user._id),
     ]);
-    return { results, total: INBOX_TOTALS[readState ?? "all"](counts) };
+    return { results, total };
   }
 
   /** The dialog "Delete all" asks in, counting what it deletes. */
