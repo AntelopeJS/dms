@@ -5,6 +5,10 @@ import {
   internal as pageImplInternal,
 } from "../../../../implementations/dms/page";
 import { pageStructureVersion } from "../../../../implementations/dms/services";
+import {
+  getQuickActionsForUser,
+  internal as quickActionsImpl,
+} from "../../../../implementations/dms/quick-actions";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
 import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
@@ -105,5 +109,61 @@ describe("[unit] implementations/dms — what several modules register at one pl
 
     expect(registered).to.not.equal(before);
     expect(pageStructureVersion()).to.not.equal(registered);
+  });
+
+  it("keeps a quick-action category two modules share until both unload (fails when the first to unload removes it)", async () => {
+    const { RegisterQuickAction, RegisterQuickActionCategory } =
+      quickActionsImpl;
+    const [first, second] = ["First", "Second"].map((displayName) => ({
+      id: "replaced-create",
+      displayName,
+    }));
+    const action = {
+      id: "replaced-action",
+      displayName: "Create",
+      icon: "i-ph-plus",
+      category: second,
+      target: {
+        type: "event" as const,
+        name: "replaced",
+        page: PageController("replaced-target", {
+          displayName: "Target",
+          category: pagesCategory,
+        }),
+      },
+    };
+    const served = async () => {
+      const { actions, categories } = await getQuickActionsForUser(
+        async () => ({
+          type: "event",
+          name: "replaced",
+        }),
+      );
+      return {
+        category: categories["replaced-create"]?.displayName,
+        hasAction: "replaced-create:replaced-action" in actions,
+      };
+    };
+    RegisterQuickActionCategory.register(first);
+    RegisterQuickActionCategory.register(second);
+    RegisterQuickAction.register(action);
+    try {
+      expect(await served()).to.deep.equal({
+        category: "First",
+        hasAction: true,
+      });
+      RegisterQuickActionCategory.unregister(first);
+      expect(await served()).to.deep.equal({
+        category: "Second",
+        hasAction: true,
+      });
+    } finally {
+      RegisterQuickAction.unregister(action);
+      RegisterQuickActionCategory.unregister(second);
+    }
+    expect(await served()).to.deep.equal({
+      category: undefined,
+      hasAction: false,
+    });
   });
 });
