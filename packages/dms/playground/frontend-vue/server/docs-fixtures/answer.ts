@@ -85,6 +85,8 @@ const textOf = (value: FixtureValue | undefined): string =>
     ? ""
     : JSON.stringify(value).replace(/^"|"$/g, "");
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 const isNumeric = (text: string): boolean =>
   text !== "" && Number.isFinite(Number(text));
 
@@ -105,6 +107,10 @@ function order(actual: string, wanted: string): number {
     : compareText(actual.slice(0, wanted.length), wanted);
 }
 
+/** Whether a field value equals a filter value; a date-only one names the whole day of a timestamp. */
+const isSame = (actual: string, wanted: string): boolean =>
+  actual === wanted || (ISO_DAY.test(wanted) && actual.startsWith(wanted));
+
 /** Whether a row passes one `filter_<field>=<mode>:<value>` of the list query. */
 function passes(row: FixtureRow, field: string, filter: string): boolean {
   const separator = filter.indexOf(":");
@@ -113,24 +119,8 @@ function passes(row: FixtureRow, field: string, filter: string): boolean {
   const actual = textOf(cellOf(row, field));
   const [from = "", to = ""] = wanted.split(",");
   const tests = new Map<string, () => boolean>([
-    [
-      "is",
-      () =>
-        wanted
-          .split(",")
-          .some(
-            (value) => order(actual, value) === 0 && actual.startsWith(value),
-          ),
-    ],
-    [
-      "is_not",
-      () =>
-        !wanted
-          .split(",")
-          .some(
-            (value) => actual.startsWith(value) && order(actual, value) === 0,
-          ),
-    ],
+    ["is", () => wanted.split(",").some((value) => isSame(actual, value))],
+    ["is_not", () => !wanted.split(",").some((value) => isSame(actual, value))],
     ["contains", () => actual.toLowerCase().includes(wanted.toLowerCase())],
     [
       "not_contains",

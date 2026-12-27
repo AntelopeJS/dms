@@ -54,3 +54,22 @@ await test("the production chart ends on the day before it is read (fails when i
   }).body;
   assert.equal(series[0].data.at(-1).x, "2030-01-09T08:00:00.000Z");
 });
+
+/**
+ * @param {string} filter
+ * @returns {unknown}
+ */
+const eventCount = (filter) =>
+  answerDocsFixture({
+    method: "GET",
+    path: "events",
+    query: new URLSearchParams(filter),
+  }).body.total;
+
+await test("a filter names a whole value, or the whole day of a timestamp (fails when `is` matches any prefix)", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 10, 12) });
+  assert.equal(eventCount("filter_site=is:CH-010"), 0);
+  assert.equal(eventCount("filter_site=is_not:CH-010"), 120);
+  assert.equal(eventCount("filter_site=is:CH-0101,CH-0108"), 8);
+  assert.equal(eventCount("filter_at=is:2030-01-10"), 29);
+});
