@@ -106,6 +106,33 @@ describe("[unit] mockup annotation versions", () => {
     ).to.deep.equal([1, 2]);
   });
 
+  it("pins a moved note on the version it was moved on, the one its new place is in (fails when it stays listed on the version it was created on)", async () => {
+    await put(block("<p>a</p>", "a"));
+    const note = await annotate("home", FIRST_BLOCK);
+    await writeAsYou(block("<p>a</p>", "a"), block("<p>b</p>", "b"));
+
+    const moved = await updateAnnotation(
+      MOCKUP,
+      note.id,
+      {
+        place: {
+          page: "home",
+          path: "/pages/0/tree/1",
+          offset: { x: 0, y: 0 },
+        },
+      },
+      defaultMockupsDir(),
+    );
+
+    expect(moved.kind === "updated" && moved.annotation).to.include({
+      version: 2,
+      path: "/pages/0/tree/1",
+    });
+    expect([
+      ...(await countAnnotationsByVersion(MOCKUP, defaultMockupsDir())),
+    ]).to.deep.equal([[2, 1]]);
+  });
+
   it("stamps resolvedVersion with the version that is newest when the note is resolved, and keeps it on a second resolve (fails when it follows the creation version or moves)", async () => {
     await put(block("<p>a</p>", "a"));
     const note = await annotate("home", FIRST_BLOCK);

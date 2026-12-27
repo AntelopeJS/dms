@@ -433,11 +433,8 @@ async function update(
   const index = file.annotations.findIndex((note) => note.id === id);
   if (index < 0) return { kind: "no_annotation" };
   const { place, ...change } = patch;
-  let updated = withStatusAndText(
-    file.annotations[index],
-    change,
-    await newestVersion(held.mockupsDir, held.name),
-  );
+  const newest = await newestVersion(held.mockupsDir, held.name);
+  let updated = withStatusAndText(file.annotations[index], change, newest);
   if (place) {
     const anchored = await anchorPlace(held, place);
     if (anchored.kind !== "anchored") return anchored;
@@ -446,6 +443,7 @@ async function update(
       ...pinned,
       anchor: anchored.anchor,
       offset: place.offset,
+      ...(newest !== undefined && { version: newest }),
       ...(place.state !== undefined && { state: place.state }),
     };
   }
@@ -460,7 +458,7 @@ async function update(
 
 /**
  * Changes an annotation's text or status, or pins it at another place, which
- * anchors it as {@link createAnnotation} does. `resolvedAt` and
+ * anchors it, on the newest version, as {@link createAnnotation} does. `resolvedAt` and
  * `resolvedVersion` are set while it is resolved. Answers why when it cannot: the mockup or the annotation does
  * not exist, or the place is refused, which changes nothing.
  */
