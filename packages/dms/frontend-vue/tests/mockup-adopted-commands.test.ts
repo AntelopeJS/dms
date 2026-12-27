@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type {
   MockupSpecDocument,
@@ -17,6 +18,13 @@ import {
 } from "./helpers/mockup-runtime";
 
 const ROW_HEIGHT = 100;
+const TABLE: MockupBlockType = {
+  type: "Table",
+  componentName: "dms-table",
+  meta: { name: "Table", group: "data" },
+  config: {},
+  defaults: {},
+};
 const NEW: MockupSpecNode = { id: "new", type: "KpiCard" };
 const REVENUE: MockupSpecNode = { id: "revenue", type: "KpiCard" };
 const CLUB: MockupSpecNode = {
@@ -96,6 +104,7 @@ async function written(): Promise<MockupSpecNode[]> {
 beforeEach(async () => {
   runtime = stubMockupRuntime({
     spec: spec(REVENUE, CLUB, PROMO),
+    blocks: [TABLE],
   });
   viewer = await mountViewer();
   await drawn();
@@ -155,5 +164,21 @@ describe("a drag while the AI adds a block above", () => {
     layer(2).dispatchEvent(pointer("drop", 0));
 
     expect(ids(await written())).toEqual(["new", "revenue", "club", "promo"]);
+  });
+});
+
+describe("Replace while the AI adds a block above", () => {
+  it("replaces the block its dialog was opened on (fails when the pick replaces the block that took its place)", async () => {
+    await viewer.say({ type: "select", path: "block-1" });
+    await click("[data-dms-mockup-replace]");
+    await theAIWrites(NEW, REVENUE, CLUB, PROMO);
+    await click('[role="dialog"] [data-dms-mockup-block-type=Table]');
+
+    expect((await written()).map((node) => node.type)).toEqual([
+      "KpiCard",
+      "KpiCard",
+      "Table",
+      "sketch",
+    ]);
   });
 });

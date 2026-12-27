@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, type Ref, watch, watchEffect } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import { buildCanvasCards } from "../../utils/designComposition";
 import type { MockupWidth } from "../../utils/mockup";
+import { followNode } from "./mockupAdoptedPointer";
 import { useDesignHealth } from "./useDesignHealth";
 import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
 import { useMockupBuild } from "./useMockupBuild";
@@ -81,6 +82,7 @@ function useWorkbenchMockup(
   const width = ref<MockupWidth>(options.initialWidth ?? "desktop");
   const replacing = ref<string>();
   const converting = ref<string>();
+  followNode(editor.adoption, replacing);
   const showsShortcuts = ref(false);
   const ownAgentDraft = useMockupOwnAgentDraft().take(options.name);
   const showsAgent = ref(ownAgentDraft !== undefined);
