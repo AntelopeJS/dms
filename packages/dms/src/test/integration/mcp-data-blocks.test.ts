@@ -6,6 +6,7 @@ import {
   addCustomers,
   addSales,
   addVault,
+  AI_EXCLUSIONS_ROUTE,
   callTool,
   callToolBlocks,
   clientOf,
@@ -56,6 +57,9 @@ const RowsAnswer = z.object({ rows: z.array(z.looseObject({})) });
 const ComputeAnswer = z.object({ result: z.unknown() });
 const Refusal = z.object({ error: z.object({ error: z.string() }) });
 const Revoked = z.object({ revoked: z.array(z.string()) });
+const HiddenRoutes = z.object({
+  results: z.array(z.object({ tables: z.array(z.string()) })),
+});
 
 async function pageOf(token: string): Promise<string> {
   const { pages } = PagesAnswer.parse(
@@ -220,11 +224,10 @@ describe("[integration] data tools on /dms/mcp read the blocks of a page as it d
 
 describe("[integration] data tools on /dms/mcp keep from an agent the blocks it may not read", function () {
   this.timeout(TEST_TIMEOUT_MS);
-  let owner: Person;
   let token: string;
 
   before(async () => {
-    ({ owner, token } = await seeded());
+    ({ token } = await seeded());
   });
 
   after(restoreAiConfig);
@@ -278,21 +281,23 @@ describe("[integration] data tools on /dms/mcp keep from an agent the blocks it 
     ]);
   });
 
-  it("shows a member only the blocks their role grants (fails a reader that lists or reads a block the page hides)", async () => {
-    const member = await newMember(owner.tenantId, [
-      FIGURES_PAGE,
-      `${FIGURES_PAGE}.revenue`,
+  it("names the block in the list of the fields hidden from AI, and leaves the field out of its rows (fails a list that finds tables only)", async () => {
+    const other = await newMember(freshTenantId("blocks-listed"), "owner");
+    const otherToken = await memberTokenOf(other);
+    await addSales(other, SALES);
+    const hide = (route: string, field: string) =>
+      hideFromAi(other, `${FIGURES_ROUTE}/${route}`, [field]);
+
+    expect(await hide("cost", "value")).to.equal(HTTP_OK);
+    const listed = await clientOf(other).get(`${AI_EXCLUSIONS_ROUTE}/entries`);
+    expect(HiddenRoutes.parse(listed.data).results).to.deep.equal([
+      { tables: ["Cost"] },
     ]);
-    const memberToken = await memberTokenOf(member);
-    expect([...(await blocksOf(memberToken)).keys()]).to.deep.equal([
-      "revenue",
-    ]);
-    expect(await rowsOf(memberToken, "revenue")).to.deep.equal([
-      { value: REVENUE },
-    ]);
-    for (const block of ["bySale", "bySale.series", "shares"]) {
-      expect(await refusalOf(memberToken, block), block).to.equal("no_table");
-    }
+
+    expect(await hide("shares", "percent")).to.equal(HTTP_OK);
+    expect(await rowsOf(otherToken, "shares")).to.deep.equal(
+      SALES.map(({ label }) => ({ name: label })),
+    );
   });
 
   it("sends a strict workspace's model no figure of a block, and the user the whole one (fails a block read outside the strict answers)", async () => {
@@ -327,5 +332,44 @@ describe("[integration] data tools on /dms/mcp keep from an agent the blocks it 
     expect(
       ComputeAnswer.parse(JSON.parse(forUser?.text ?? "")).result,
     ).to.equal(REVENUE);
+  });
+});
+
+describe("[integration] data tools on /dms/mcp follow a member's role inside a page", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+  let owner: Person;
+
+  before(async () => {
+    ({ owner } = await seeded());
+  });
+
+  it("shows a member only the blocks their role grants (fails a reader that lists or reads a block the page hides)", async () => {
+    const member = await newMember(owner.tenantId, [
+      FIGURES_PAGE,
+      `${FIGURES_PAGE}.revenue`,
+    ]);
+    const memberToken = await memberTokenOf(member);
+    expect([...(await blocksOf(memberToken)).keys()]).to.deep.equal([
+      "revenue",
+    ]);
+    expect(await rowsOf(memberToken, "revenue")).to.deep.equal([
+      { value: REVENUE },
+    ]);
+    for (const block of ["bySale", "bySale.series", "shares"]) {
+      expect(await refusalOf(memberToken, block), block).to.equal("no_table");
+    }
+  });
+
+  it("reads the figure of a card without its points for a role the page shows no chart (fails a reader that answers every part of a card's route)", async () => {
+    const member = await newMember(owner.tenantId, [
+      FIGURES_PAGE,
+      `${FIGURES_PAGE}.bySale`,
+    ]);
+    const memberToken = await memberTokenOf(member);
+    expect([...(await blocksOf(memberToken)).keys()]).to.deep.equal(["bySale"]);
+    expect(await rowsOf(memberToken, "bySale")).to.deep.equal([
+      { value: REVENUE },
+    ]);
+    expect(await refusalOf(memberToken, "bySale.series")).to.equal("no_table");
   });
 });

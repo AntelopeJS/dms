@@ -370,12 +370,15 @@ export interface BlockReadField {
 export interface BlockReadRows {
   /** The answer's property holding the rows; the answer is the one row when absent. */
   list?: string;
+  /** The columns of the rows. A field of the answer left out here is never read. */
   fields: BlockReadField[];
 }
 
 /**
  * How a block's answer reads as rows: one of the arrangements the built-in
- * blocks fetch (see {@link BlockResponseShape}), or the block's own.
+ * blocks fetch (see {@link BlockResponseShape}), or the block's own. A `card`
+ * holds the chart that draws its points as a child: for a member whose role
+ * leaves that child out, only its figure is read.
  *
  * @experimental
  */

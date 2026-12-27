@@ -135,18 +135,26 @@ function readOf(type: BlockTypeDescriptor): BlockRead | undefined {
   return undefined;
 }
 
-/** The arrangements a block's answer holds, each a table of its own: a card holds its figure and its points. */
+/**
+ * The arrangements of a block's answer that the page shows the member, each a
+ * table of its own. A card holds its figure, and the points of its chart
+ * unless the member's role leaves that chart out of the card.
+ */
 function arrangementsOf(
-  answer: BlockRead["answer"],
+  { answer }: BlockRead,
+  children: unknown,
 ): Array<[suffix: string, arrangement: BlockArrangement]> {
   if (answer === "value") return [["", FIGURE_ROWS]];
   if (answer === "items") return [["", ITEM_ROWS]];
   if (answer === "series") return [["", "series"]];
   if (answer === "card") {
-    return [
-      ["", FIGURE_ROWS],
-      [SERIES_TABLE_SUFFIX, "series"],
-    ];
+    const hasChart = ChildrenSchema.safeParse(children).success;
+    return hasChart
+      ? [
+          ["", FIGURE_ROWS],
+          [SERIES_TABLE_SUFFIX, "series"],
+        ]
+      : [["", FIGURE_ROWS]];
   }
   return [["", answer]];
 }
@@ -217,7 +225,10 @@ function sourceRefusal(
 interface ServedBlock {
   componentName?: unknown;
   options?: unknown;
+  children?: unknown;
 }
+
+const ChildrenSchema = z.array(z.unknown()).min(1);
 
 function registered(component: ServedBlock) {
   const name = z.string().safeParse(component.componentName).data;
@@ -251,29 +262,31 @@ export function blockTables(
   const { fetchUrl, method } = source;
   const shown = FormatOptionsSchema.parse(options);
   const period = periods.get(shown.periodScope ?? "");
-  return arrangementsOf(read.answer).map(([suffix, arrangement]) => ({
-    id: `${id}${suffix}`,
-    location: fetchUrl,
-    caption: shown.title ?? shown.label,
-    searchable: false,
-    columns: columnsOf(arrangement),
-    source: {
-      fetchUrl,
-      search: false,
-      sort: false,
-      paginate: false,
-      filter: false,
-      periodScope: period && shown.periodScope,
-    },
-    block: {
-      type: type.type,
-      description: read.description ?? type.meta.description,
-      arrangement,
-      figures: figureFormatOf(shown),
-      period,
-      refusal: sourceRefusal(fetchUrl, method),
-    },
-  }));
+  return arrangementsOf(read, component.children).map(
+    ([suffix, arrangement]) => ({
+      id: `${id}${suffix}`,
+      location: fetchUrl,
+      caption: shown.title ?? shown.label,
+      searchable: false,
+      columns: columnsOf(arrangement),
+      source: {
+        fetchUrl,
+        search: false,
+        sort: false,
+        paginate: false,
+        filter: false,
+        periodScope: period && shown.periodScope,
+      },
+      block: {
+        type: type.type,
+        description: read.description ?? type.meta.description,
+        arrangement,
+        figures: figureFormatOf(shown),
+        period,
+        refusal: sourceRefusal(fetchUrl, method),
+      },
+    }),
+  );
 }
 
 const PointSchema = z.looseObject({ x: z.unknown(), y: z.unknown() });
