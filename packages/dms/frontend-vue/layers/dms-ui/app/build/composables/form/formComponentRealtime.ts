@@ -44,7 +44,8 @@ interface FormRealtimeSource extends Pick<
   ReturnType<typeof useForm>,
   "resolvedFetchUrl" | "state" | "fetchData" | "submitSucceeded"
 > {
-  markFormClean: () => void;
+  /** Puts back the values last read, which are then the saved ones. */
+  discardChanges: () => void;
 }
 
 const parseRealtimeContext = (
@@ -154,7 +155,7 @@ export function formComponentRealtime(source: FormRealtimeSource) {
     if (fresh && Object.keys(fresh).length > 0) {
       Object.assign(source.state.value, fresh);
     }
-    source.markFormClean();
+    source.discardChanges();
     showConcurrentEditBanner.value = false;
   };
 

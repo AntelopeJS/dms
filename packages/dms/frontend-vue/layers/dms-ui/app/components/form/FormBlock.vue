@@ -522,7 +522,7 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
     state,
     fetchData,
     submitSucceeded,
-    markFormClean,
+    discardChanges,
   });
 </script>
 

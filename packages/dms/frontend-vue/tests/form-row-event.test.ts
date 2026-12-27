@@ -1,10 +1,23 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { host, mountForm, t, unmountForm } from "./helpers/form-runtime";
+import {
+  button,
+  host,
+  mountForm,
+  t,
+  unmountForm,
+} from "./helpers/form-runtime";
 import { engine } from "./helpers/api-data-runtime";
 import { deferred } from "./helpers/block-save-harness";
-import { openForm, settle, textField } from "./helpers/live-form";
+import {
+  inputOf,
+  openForm,
+  settle,
+  showsUnsaved,
+  textField,
+  typeIn,
+} from "./helpers/live-form";
 
 interface WireRowEvent {
   type: string;
@@ -84,6 +97,31 @@ const ROW_FORM = {
   schema: { type: "object", properties: {} },
   fetchUrl: "/api/invoices/get?id=r1&_presence=1",
 } as const;
+
+describe("Discard and refresh on the concurrent edit banner", () => {
+  it("shows the record as stored, a field it holds no value for emptied and one filled meanwhile filled (fails when the edit stays on screen, or the new value is left out)", async () => {
+    let isUpdated = false;
+    await openForm({ ...ROW_FORM, fields: [...ROW_FORM.fields] }, () =>
+      isUpdated ? { name: "Grace", city: "Lyon" } : { name: "Ada" },
+    );
+    await typeIn("note", "my draft");
+    isUpdated = true;
+    await receive({
+      type: "updated",
+      payload: { ids: ["r1"] },
+      actorId: "u1",
+    });
+    button(t("dms.realtime.concurrent_edit_banner_discard")).click();
+    await settle();
+    expect(["name", "note", "city"].map((id) => inputOf(id).value)).toEqual([
+      "Grace",
+      "",
+      "Lyon",
+    ]);
+    expect(showsUnsaved()).toBe(false);
+    expect(bannerShown()).toBe(false);
+  });
+});
 
 describe("the row a form holds open", () => {
   it("is released when the form closes before the row was acquired, once it is (fails when the row stays held, or the release goes first)", async () => {
