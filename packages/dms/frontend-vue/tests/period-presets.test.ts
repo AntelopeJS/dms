@@ -187,6 +187,14 @@ describe("calendar comparisons", () => {
     ).toEqual({ from: new Date(2026, 7, 1), to: endOf(2026, 7, 31) });
   });
 
+  it("compares a leap February to the February of the year before", () => {
+    const february = { from: new Date(2028, 1, 1), to: endOf(2028, 1, 29) };
+    expect(resolveComparisonRange("previous-year", february, null)).toEqual({
+      from: new Date(2027, 1, 1),
+      to: endOf(2027, 1, 28),
+    });
+  });
+
   it.each([
     ["previous-period", new Date(2026, 11, 1), endOf(2026, 11, 31)],
     ["previous-year", new Date(2026, 0, 1), endOf(2026, 0, 31)],

@@ -10,15 +10,11 @@ function isLocalMidnight(date: Date): boolean {
   return hours === 0 && minutes === 0 && seconds === 0 && milliseconds === 0;
 }
 
-/** `date` moved by whole calendar days and years, its time of day kept. */
-function shiftCalendar(date: Date, days: number, years: number): Date {
+/** `date` moved by whole calendar days, its time of day kept. */
+function shiftDays(date: Date, days: number): Date {
   const clock = readerClock();
   const wall = clock.wall(date);
-  return clock.instant({
-    ...wall,
-    year: wall.year + years,
-    day: wall.day + days,
-  });
+  return clock.instant({ ...wall, day: wall.day + days });
 }
 
 /** A range of whole local days: midnight to the last millisecond of a day. */
@@ -161,7 +157,7 @@ function shiftEqualLength(range: PeriodRange): PeriodRange {
     const end = range.to.getTime() + NON_OVERLAP_GAP_MS;
     const days = Math.round((end - range.from.getTime()) / MS_PER_DAY);
     return {
-      from: shiftCalendar(range.from, -days, 0),
+      from: shiftDays(range.from, -days),
       to: new Date(range.from.getTime() - NON_OVERLAP_GAP_MS),
     };
   }
@@ -183,8 +179,8 @@ function shiftPreviousYear(
     return shiftCalendarPeriod(range, MONTHS_PER_YEAR, end);
   }
   return {
-    from: shiftCalendar(range.from, 0, -1),
-    to: shiftCalendar(range.to, 0, -1),
+    from: shiftMonths(range.from, -MONTHS_PER_YEAR),
+    to: shiftMonths(range.to, -MONTHS_PER_YEAR),
   };
 }
 
