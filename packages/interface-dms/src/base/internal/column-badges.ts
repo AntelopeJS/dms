@@ -60,6 +60,9 @@ const TONE_CYCLE: readonly Tone[] = ["primary", "secondary", "info", "neutral"];
 /** A code such as a country or currency code (`NL`, `EUR`), which reads as written, not humanized. */
 const CODE_VALUE = /^[A-Z][A-Z0-9_-]*$/;
 
+/** A name written as an identifier (`in_progress`, `orderPaid`), which reads better humanized. */
+const NAME_VALUE = /^[A-Za-z][A-Za-z0-9]*(?:[ _-]+[A-Za-z0-9]+)*$/;
+
 const ALL_TAB_ID = "all";
 const IS_MODE = "is";
 
@@ -77,7 +80,9 @@ function humanized(value: string): string {
 }
 
 function badgeLabel(value: string): string {
-  return CODE_VALUE.test(value) ? value : humanized(value) || value;
+  return CODE_VALUE.test(value) || !NAME_VALUE.test(value)
+    ? value
+    : humanized(value);
 }
 
 /**

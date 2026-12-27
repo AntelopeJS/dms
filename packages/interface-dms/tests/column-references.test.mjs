@@ -6,6 +6,7 @@ import {
   PriceType,
   SelectType,
 } from "../dist/base/data-types/default/choices.js";
+import { badgeItems } from "../dist/base/internal/column-badges.js";
 import { TableView } from "../dist/base/table-view/factory.js";
 import { TableViewMeta } from "../dist/base/table-view/meta.js";
 
@@ -111,4 +112,18 @@ await test("a table view refuses tabs read from a column it cannot filter on", (
     () => TableView(ordersWith({ filterable: false }), { tabsFrom: STATUS }),
     /tabsFrom .* not a filterable column/,
   );
+});
+
+await test("a badge keeps the accents and symbols of its value, and only humanizes an identifier (fails when a label keeps ASCII letters and digits alone)", () => {
+  const labels = (/** @type {string[]} */ ...values) =>
+    badgeItems(values).map((badge) => badge.label);
+  assert.deepEqual(
+    labels("Expédié", "à payer", "A+", "C#", "1.5", "18-25", "NL"),
+    ["Expédié", "à payer", "A+", "C#", "1.5", "18-25", "NL"],
+  );
+  assert.deepEqual(labels("in_progress", "orderPaid", "paid"), [
+    "In progress",
+    "Order paid",
+    "Paid",
+  ]);
 });
