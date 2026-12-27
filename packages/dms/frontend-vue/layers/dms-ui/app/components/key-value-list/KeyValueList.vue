@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { amountInMajorUnit, type MoneyUnit } from "#dms-core/app/utils/money";
-import { isNumber } from "#dms-core/app/utils/type-check";
+import { isNumber, isString } from "#dms-core/app/utils/type-check";
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { type Slot, computed } from "vue";
@@ -165,12 +165,16 @@ function formatMoney(item: KeyValueItem, value: string | number): string {
   }
 }
 
+const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 function formatDate(_item: KeyValueItem, value: string | number): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return regionalDateTimeFormat(locale.value, { dateStyle: "medium" }).format(
-    date,
-  );
+  const isCalendarDay = isString(value) && CALENDAR_DAY.test(value);
+  return regionalDateTimeFormat(locale.value, {
+    dateStyle: "medium",
+    ...(isCalendarDay && { timeZone: "UTC" }),
+  }).format(date);
 }
 
 const FORMATTERS: Partial<Record<KeyValueType, ValueFormatter>> = {
