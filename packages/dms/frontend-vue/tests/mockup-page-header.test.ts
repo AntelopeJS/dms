@@ -222,6 +222,52 @@ describe("editing the header through the history", () => {
   });
 });
 
+describe("editing a page open on a row", () => {
+  it("keeps the row on screen and adds no entry to the browser's history (fails when an edit of the header opens the page again, on its sample row)", async () => {
+    viewer.unmount();
+    runtime = stubMockupRuntime({
+      query: { page: "order", record: "b" },
+      spec: {
+        version: 1,
+        pages: [
+          { id: "orders", title: "Orders", tree: [] },
+          {
+            id: "order",
+            title: "Order",
+            parent: "orders",
+            route: ":id",
+            tree: [],
+          },
+        ],
+      },
+    });
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: [
+          mockupPage({ tree: [], paths: {} }),
+          mockupPage({
+            id: "order",
+            title: "Order",
+            parent: "orders",
+            route: { param: "id", sample: "a" },
+            tree: [],
+            paths: {},
+          }),
+        ],
+      }),
+    );
+    await viewer.say({ type: "ready" });
+
+    await type("[data-dms-mockup-page-title]", "Order sheet");
+
+    expect((await written()).pages[1]?.title).toBe("Order sheet");
+    expect(rendered(viewer.posted).at(-1)?.params).toEqual({ id: "b" });
+    expect(runtime.pushes).toEqual([]);
+  });
+});
+
 describe("the preview protocol", () => {
   it("accepts a render with a header and refuses one whose button has a color or a variant no button takes", () => {
     const render = (actions: JsonValue) =>

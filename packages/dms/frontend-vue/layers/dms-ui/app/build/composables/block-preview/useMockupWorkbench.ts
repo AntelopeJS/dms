@@ -201,7 +201,9 @@ function useWorkbenchEditing(
     catalog: mockup.catalog,
     page: mockup.viewedPage,
     pageIndex: mockup.pageIndex,
-    openPage: (id) => (requestedPage.value = id),
+    openPage: (id) => {
+      if (id !== requestedPage.value) requestedPage.value = id;
+    },
     revision: computed(() => state.value?.revision),
     selection,
     onSelect: () => mockup.panels.reveal("right"),
