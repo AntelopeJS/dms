@@ -15,7 +15,6 @@ import type {
 } from "@tanstack/vue-table";
 import { useTable } from "../../composables/table/useTable";
 import {
-  MAX_PAGE_SIZE,
   DEFAULT_PAGE_INDEX,
   DEFAULT_PAGE_SIZE,
 } from "../../composables/table/constants";
@@ -56,6 +55,7 @@ import { DMS_CARD } from "../../atoms/card";
 import { useTableComponentGroups } from "./tableComponentGroups";
 import { useTableComponentRows } from "./tableComponentRows";
 import { useTableComponentScroll } from "./tableComponentScroll";
+import { useTableComponentSkeleton } from "./tableComponentSkeleton";
 import { useTableComponentPinning } from "./tableComponentPinning";
 import { useTableComponentPreferences } from "./tableComponentPreferences";
 import { useTableComponentHeader } from "./tableComponentHeader";
@@ -137,19 +137,6 @@ const isShowingArchived = computed(
   () => !!props.archiveToggle && showArchivedState.value,
 );
 
-const SKELETON_MAX_ROW_COUNT = MAX_PAGE_SIZE;
-const SKELETON_TOTAL_FADE = 0.7;
-const SKELETON_WIDTHS: readonly [string, ...string[]] = [
-  "62%",
-  "48%",
-  "70%",
-  "54%",
-  "40%",
-];
-const skeletonWidth = (rowIndex: number, columnIndex: number): string =>
-  SKELETON_WIDTHS[(rowIndex + columnIndex) % SKELETON_WIDTHS.length] ??
-  SKELETON_WIDTHS[0];
-
 const {
   hasScrollArea,
   isScrolled,
@@ -171,14 +158,8 @@ const paginationState = defineModel<PaginationState>("pagination", {
 const isFirstPageLoading = computed(
   () => props.firstPageLoading ?? (!!props.loading && !props.data?.length),
 );
-const skeletonRowCount = computed(() =>
-  Math.min(
-    paginationState.value.pageSize || DEFAULT_PAGE_SIZE,
-    SKELETON_MAX_ROW_COUNT,
-  ),
-);
-const skeletonRowOpacity = (rowIndex: number): number =>
-  1 - ((rowIndex - 1) * SKELETON_TOTAL_FADE) / skeletonRowCount.value;
+const { skeletonRowCount, skeletonRowOpacity, skeletonWidth } =
+  useTableComponentSkeleton(paginationState);
 
 const onResize = (
   event: MouseEvent | TouchEvent,
