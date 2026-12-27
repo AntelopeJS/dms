@@ -164,6 +164,7 @@ function usePinPlacing(core: PinsCore) {
   const isPlacing = ref(false);
   const hovered = ref<PagePoint>();
   const draft = ref<PagePoint>();
+  let saving: PagePoint | undefined;
 
   function disarm(): void {
     isPlacing.value = false;
@@ -174,12 +175,16 @@ function usePinPlacing(core: PinsCore) {
     const at = draft.value;
     const canvas = core.canvasOf(at?.page);
     const note = text.trim();
-    if (!at || !canvas || !note) return;
+    if (!at || !canvas || !note || saving === at) return;
+    saving = at;
     await session.addAnnotation({
       ...pinDropAt(at.point, canvas).place,
       text: note,
     });
-    if (!session.hasRequestFailed.value) draft.value = undefined;
+    if (saving === at) saving = undefined;
+    if (!session.hasRequestFailed.value && draft.value === at) {
+      draft.value = undefined;
+    }
   }
 
   return {
