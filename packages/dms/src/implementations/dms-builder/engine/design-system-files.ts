@@ -53,15 +53,20 @@ export interface CompiledSystemFiles {
   document?: DesignDocument;
 }
 
-/** The relative paths of the logo and font files of a design directory, with `/` between their parts on every system. */
-export function assetFiles(directory: string): string[] {
+/** The relative paths of the logo and font files of a design directory, with `/` between their parts on every system; with `recursive`, those in the folders of `brand/` and `fonts/` too. */
+export function assetFiles(directory: string, recursive = false): string[] {
   return ASSET_DIRECTORIES.flatMap((folder) => {
     const assets = path.join(directory, folder);
     if (!fs.existsSync(assets)) return [];
     return fs
-      .readdirSync(assets, { withFileTypes: true })
+      .readdirSync(assets, { recursive, withFileTypes: true })
       .filter((entry) => entry.isFile())
-      .map((entry) => `${folder}/${entry.name}`);
+      .map((entry) =>
+        path
+          .relative(directory, path.join(entry.parentPath, entry.name))
+          .split(path.sep)
+          .join("/"),
+      );
   }).sort();
 }
 
@@ -71,8 +76,23 @@ export function assetFiles(directory: string): string[] {
  * its design version stays as light as before.
  */
 export function builderFiles(directory: string): Map<string, Buffer> {
+  return readFiles(directory, [...LAYOUT_FILES, ...assetFiles(directory)]);
+}
+
+/** Every file a copy of the design system in `directory` needs, by relative path: the builder's own, and the logos and fonts its author put in folders. */
+export function copiedFiles(directory: string): Map<string, Buffer> {
+  return readFiles(directory, [
+    ...LAYOUT_FILES,
+    ...assetFiles(directory, true),
+  ]);
+}
+
+function readFiles(
+  directory: string,
+  names: readonly string[],
+): Map<string, Buffer> {
   const files = new Map<string, Buffer>();
-  for (const file of [...LAYOUT_FILES, ...assetFiles(directory)]) {
+  for (const file of names) {
     const filePath = path.join(directory, file);
     if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
       files.set(file, fs.readFileSync(filePath));
