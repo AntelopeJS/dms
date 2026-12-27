@@ -174,17 +174,32 @@ function readValue(name: string, raw: string): Reading {
 
 const ROOT = /^(?::root|:host|html)$/u;
 const DARK = /^(?::root|html)?\.dark$|^\[data-theme=["']?dark["']?\]$/u;
+const ANY_SCREEN = /^(?:only\s+)?(?:all|screen)$/iu;
+const COLOR_SCHEME =
+  /^(?:(?:only\s+)?(?:all|screen)\s+and\s+)?\(\s*prefers-color-scheme\s*:\s*(?:(dark)|light)\s*\)$/iu;
 
-function contextsOf(rule: Rule): ImportContext[] {
-  const parent = rule.parent;
-  const inDarkMedia =
-    parent instanceof AtRule &&
-    parent.name === "media" &&
-    /prefers-color-scheme:\s*dark/u.test(parent.params);
+interface Scope {
+  readonly depth: number;
+  readonly scheme?: "light" | "dark";
+  readonly condition?: string;
+}
+
+function scopeIn(rule: AtRule, outer: Scope): Scope {
+  const scope = { ...outer, depth: outer.depth + 1 };
+  const query = rule.params.trim();
+  if (rule.name !== "media" || ANY_SCREEN.test(query)) return scope;
+  const match = COLOR_SCHEME.exec(query);
+  const scheme = match?.[1] === undefined ? "light" : "dark";
+  return match === null || (outer.scheme ?? scheme) !== scheme
+    ? { ...scope, condition: `@media ${query}` }
+    : { ...scope, scheme };
+}
+
+function contextsOf(rule: Rule, scope: Scope): ImportContext[] {
   const contexts = rule.selectors.flatMap((each): ImportContext[] => {
     const selector = each.trim();
     if (DARK.test(selector)) return ["dark"];
-    return ROOT.test(selector) ? [inDarkMedia ? "dark" : "light"] : [];
+    return ROOT.test(selector) ? [scope.scheme ?? "base"] : [];
   });
   return [...new Set(contexts)];
 }
@@ -208,9 +223,9 @@ function visit(
   container: Container,
   collector: Collector,
   found: Declared[],
-  depth = 0,
+  scope: Scope,
 ): void {
-  if (depth > MAX_DEPTH)
+  if (scope.depth > MAX_DEPTH)
     throw new DesignError([
       {
         message: `nests more than ${MAX_DEPTH} rules deep, the most an import reads`,
@@ -227,13 +242,23 @@ function visit(
           if (child instanceof AtRule && child.name === "keyframes")
             keyframes(collector, child);
         });
-      } else visit(node, collector, found, depth + 1);
+      } else visit(node, collector, found, scopeIn(node, scope));
       return;
     }
     if (!(node instanceof Rule)) return;
-    const contexts = contextsOf(node);
+    const contexts = contextsOf(node, scope);
+    if (contexts.length === 0) return;
     node.each((child) => {
-      if (child instanceof Declaration && child.prop.startsWith("--"))
+      if (!(child instanceof Declaration) || !child.prop.startsWith("--"))
+        return;
+      if (scope.condition !== undefined)
+        collector.skip(
+          `${scope.condition} ${child.prop}`,
+          undefined,
+          "no-context",
+          "applies under a media query, which no DMS context stands for",
+        );
+      else
         for (const context of contexts)
           found.push({ declaration: child, context, theme: undefined });
     });
@@ -242,15 +267,17 @@ function visit(
 
 function declarations(root: Root, collector: Collector): Declared[] {
   const found: Declared[] = [];
-  visit(root, collector, found);
+  visit(root, collector, found, { depth: 0 });
   const darkNames = new Set(
     found
       .filter((each) => each.context === "dark")
       .map((each) => each.declaration.prop),
   );
   return found.map((each) =>
-    each.context === "light" && !darkNames.has(each.declaration.prop)
-      ? { ...each, context: "base" }
+    each.context === "base" &&
+    each.theme === undefined &&
+    darkNames.has(each.declaration.prop)
+      ? { ...each, context: "light" }
       : each,
   );
 }

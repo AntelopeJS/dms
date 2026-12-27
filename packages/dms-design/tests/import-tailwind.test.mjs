@@ -427,3 +427,37 @@ await test("a rule applies in each theme its selectors name, whatever else they 
     assert.equal(cssAt(files, "dark", "radius.md"), dark, css);
   }
 });
+
+await test("a value under a color scheme query applies in that theme, also through a layer inside it, and one under another media query is left out with its reason; an import that reads @media print as the page's value fails it", () => {
+  for (const [css, light, dark] of [
+    [
+      ":root { --radius-md: 9px; } @media (prefers-color-scheme: dark) { @layer base { :root { --radius-md: 3px; } } }",
+      "9px",
+      "3px",
+    ],
+    [
+      ":root { --radius-md: 3px; } @media (prefers-color-scheme: light) { :root { --radius-md: 9px; } }",
+      "9px",
+      "3px",
+    ],
+  ]) {
+    const { files } = placedFrom(css);
+    assert.equal(cssAt(files, "light", "radius.md"), light, css);
+    assert.equal(cssAt(files, "dark", "radius.md"), dark, css);
+  }
+  for (const query of [
+    "print",
+    "(min-width: 640px)",
+    "not all and (prefers-color-scheme: dark)",
+  ]) {
+    const { proposal, files } = placedFrom(
+      `:root { --radius-md: 9px; } @media ${query} { :root { --radius-md: 0px; } }`,
+    );
+    assert.equal(cssAt(files, "light", "radius.md"), "9px", query);
+    assert.equal(cssAt(files, "dark", "radius.md"), "9px", query);
+    assert.deepEqual(
+      proposal.leftovers.map(({ source, kind }) => [source, kind]),
+      [[`@media ${query} --radius-md`, "no-context"]],
+    );
+  }
+});

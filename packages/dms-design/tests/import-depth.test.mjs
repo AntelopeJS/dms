@@ -20,7 +20,7 @@ const nested = (levels) => {
 
 /** @param {number} levels */
 const nestedCss = (levels) =>
-  `${"@media (min-width: 1px) {".repeat(levels)}:root { --color-a: #fff; }${"}".repeat(levels)}`;
+  `${"@layer a {".repeat(levels)}:root { --color-a: #fff; }${"}".repeat(levels)}`;
 
 const IMPORTS = {
   "Tokens Studio": (/** @type {string} */ text) => importTokensStudio(text),
