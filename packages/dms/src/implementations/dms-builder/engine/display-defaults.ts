@@ -15,7 +15,11 @@ import { displayFactsOf } from "./analysis-fields";
 import type { CatalogConnection } from "./catalog-connection";
 import { proposeDisplay } from "./column-display";
 import { currencyOfComment } from "./price-currency";
-import { currentColumns, pageOf, tabsColumnOf } from "./mapped-displays";
+import {
+  categoryPageOf,
+  currentColumns,
+  tabsColumnOf,
+} from "./mapped-displays";
 import { mappedRecordsOf } from "./resource-index";
 
 /** Where the displays proposed for a relation not mapped before come from. */
@@ -153,7 +157,10 @@ export async function displayDefaultsOf(
     const record = mapped.get(resource.relation);
     if (record) {
       const { displays, labels, presentations } = currentColumns(record);
-      const column = tabsColumnOf(pageOf(input.connection, record), displays);
+      const column = tabsColumnOf(
+        categoryPageOf(input.connection, record),
+        displays,
+      );
       defaults.set(resource.relation, {
         kind: "mapped",
         displays,
