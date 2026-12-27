@@ -5,6 +5,7 @@ import * as permissionsImpl from "../../../../implementations/dms/permissions";
 
 import {
   GetRegisteredPageIds,
+  PageDeclarationConflictError,
   type PageExtensionInfo,
   PageMetadata,
   internal as pageInternal,
@@ -148,6 +149,49 @@ function registerFailureIsolationCases(): void {
       "goodBlock",
       "otherBlock",
     ]);
+  });
+
+  it("applies the extensions after one whose declaration conflicts, and still reports the conflict (fails when the conflict stops the others)", async () => {
+    class Target extends definePage("pe-conflict") {
+      static table = CustomComponent("Table").meta({ name: "Table" });
+    }
+    const conflicting = CustomComponent("Conflicting")
+      .meta({ name: "Conflicting" })
+      .onCreated(() => {
+        throw new PageDeclarationConflictError("two writers");
+      });
+    const blocks = { AlphaExtension: conflicting, ZuluExtension: undefined };
+    for (const [extensionName, component] of Object.entries(blocks)) {
+      pageInternal.RegisterPageExtension.register({
+        extensionName,
+        targetFullId: "pages.pe-conflict",
+        components: [
+          {
+            key: extensionName,
+            component:
+              component ?? CustomComponent("Fine").meta({ name: "Fine" }),
+            side: "end",
+            order: 0,
+          },
+        ],
+      });
+    }
+    await settle();
+
+    const page = GetMetadata(Target, PageMetadata);
+    page.SetComponent("table", Target.table);
+    const failure: unknown = await page
+      .Register()
+      .catch((error: unknown) => error);
+
+    expect(failure).to.be.instanceOf(PageDeclarationConflictError);
+    expect(await layoutKeys("/pe-conflict")).to.deep.equal([
+      "table",
+      "ZuluExtension",
+    ]);
+    expect(
+      permissionsImpl.GetPermission("pages.pe-conflict.ZuluExtension"),
+    ).to.not.equal(undefined);
   });
 
   it("survives a failing component registered before its target page", async () => {

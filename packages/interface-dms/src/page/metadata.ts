@@ -357,17 +357,22 @@ export class PageMetadata {
     });
   }
 
+  /** A declaration conflict is thrown once the other extensions are in place. */
   private async applyRegisteredExtensions() {
     const infos = this.detached
       ? []
       : (metadata.pageExtensions.get(this.pageInfo?.fullId ?? "") ?? []);
     metadata.removeStaleExtensions(this, infos);
+    const conflicts: unknown[] = [];
     for (const info of infos) {
       if (!this.extensionEntries.has(info)) {
-        await this.addExtension(info);
+        await this.addExtension(info).catch((error: unknown) => {
+          conflicts.push(error);
+        });
       }
     }
     this.rebuildLayoutComponents();
+    if (conflicts.length > 0) throw conflicts[0];
   }
 
   private registerPagePermission(pageInfo: PageInfo) {
