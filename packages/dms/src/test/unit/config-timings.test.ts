@@ -7,12 +7,17 @@ import {
 } from "../../config";
 
 describe("[unit] timings of the configuration", () => {
-  const config = getConfig();
-  const { provisioningLease, userErasure } = config;
+  let config: ReturnType<typeof getConfig>;
+  let initial: ReturnType<typeof getConfig>;
+
+  beforeEach(() => {
+    config = getConfig();
+    initial = { ...config };
+  });
 
   afterEach(() => {
-    config.provisioningLease = provisioningLease;
-    config.userErasure = userErasure;
+    config.provisioningLease = initial.provisioningLease;
+    config.userErasure = initial.userErasure;
   });
 
   it("keep their default where the project gives undefined, as an unset variable does (fails when undefined wins: a poll with no delay)", () => {
