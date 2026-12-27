@@ -315,6 +315,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     ...shownVersion(options, target, snapshot, previewed, { history, load }),
     load,
     preview: unwritten.preview,
+    /** Drops what `preview` draws once the writes under way settle, and writes nothing. */
+    cancelPreview: () => queued(() => Promise.resolve()),
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
     showUnwritten: unwritten.show,
     /** What the system with `patch` over it compiles to, nothing written and nothing drawn. */

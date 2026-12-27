@@ -11,7 +11,8 @@ const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
  * written or refused. A preset gives the slider its value at once and
  * commits it. Dragging the slider previews each value without committing it,
  * and letting go commits the value let go on, snapped to the preset less than
- * one step from it, which lights that preset up. A key that moves the slider
+ * one step from it, which lights that preset up; let go on the value it
+ * started from, it drops the preview and commits nothing. A key that moves the slider
  * commits the value it moves to, unsnapped: a preset off the slider's steps
  * would hold the key back.
  */
@@ -34,6 +35,8 @@ const props = defineProps<{
   disabled: boolean;
   /** Commits a value, and settles once it is written or refused. */
   write: (value: number) => Promise<void>;
+  /** Drops the value previewed, and settles once the writes under way did. */
+  cancel: () => Promise<void>;
 }>();
 const emit = defineEmits<{ preview: [value: number] }>();
 
@@ -74,12 +77,15 @@ function show(value: number): void {
   made.value = value;
 }
 
-async function commit(value: number): Promise<void> {
+async function settle(value: number, end: Promise<void>): Promise<void> {
   show(value);
   const move = moves;
-  await props.write(value);
+  await end;
   if (move === moves) made.value = undefined;
 }
+
+const commit = (value: number): Promise<void> =>
+  settle(value, props.write(value));
 
 function slid(value: number | number[] | undefined): void {
   const next = Array.isArray(value) ? value[0] : value;
@@ -90,15 +96,30 @@ function slid(value: number | number[] | undefined): void {
 
 /** Whether a pointer moves the slider, whose commit snaps to a preset beside it. */
 let isDragged = false;
+/** The value a drag starts from: letting go on it writes nothing. */
+let dragStart = Number.NaN;
 
-/** The slider signals a key's commit before the value the key moves to, and a drag's after the value let go on: the commit waits for both. */
-async function released(): Promise<void> {
+function pressed(): void {
+  isDragged = true;
+  dragStart = shown.value;
+}
+
+/** The slider signals a key's commit before the value the key moves to, which the commit waits for. */
+async function keyed(): Promise<void> {
+  if (isDragged) return;
   await nextTick();
-  const value = isDragged
-    ? snapped(shown.value, marks.value, props.scale.step)
-    : shown.value;
+  await commit(shown.value);
+}
+
+/** The end of a drag, which the slider does not signal when it lets go on the value it started from. */
+async function letGo(): Promise<void> {
+  if (!isDragged) return;
   isDragged = false;
-  await commit(value);
+  if (made.value === undefined) return;
+  const value = snapped(shown.value, marks.value, props.scale.step);
+  await (isSameValue(value, dragStart)
+    ? settle(value, props.cancel())
+    : commit(value));
 }
 </script>
 
@@ -137,7 +158,9 @@ async function released(): Promise<void> {
     <div
       class="relative isolate mt-3"
       :data-dms-design-slider="name"
-      @pointerdown="isDragged = true"
+      @pointerdown.capture="pressed"
+      @pointerup="letGo"
+      @lostpointercapture="letGo"
     >
       <USlider
         :model-value="onScale"
@@ -149,7 +172,7 @@ async function released(): Promise<void> {
         :aria-label="label"
         :aria-valuetext="readout"
         @update:model-value="slid"
-        @change="released"
+        @change="keyed"
       />
       <span
         v-for="mark in marks"

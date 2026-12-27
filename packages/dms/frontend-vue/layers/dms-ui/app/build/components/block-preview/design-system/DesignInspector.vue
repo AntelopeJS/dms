@@ -276,6 +276,7 @@ function commitVision(): void {
           :density-percent="densityPercent(document)"
           :disabled="isLocked"
           :write="design.apply"
+          :cancel="design.cancelPreview"
           @preview="design.preview([$event])"
         />
         <DesignStyle
