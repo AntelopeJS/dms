@@ -471,7 +471,7 @@ function typesByName(variable: string): readonly TokenType[] {
   const words = variable.slice(2).split("-");
   if (words.includes("shadow") && !variable.includes("drop-shadow"))
     return ["shadow"];
-  return ["color", "dimension", "duration", "number", "cubicBezier"];
+  return ["color", "number", "dimension", "duration", "cubicBezier"];
 }
 
 export function readTokenValue(

@@ -15,6 +15,7 @@ import {
   isFormula,
   readTokenValue,
   type TokenValue,
+  type ValueReading,
 } from "./design-migration-values";
 
 export type Mode = "light" | "dark";
@@ -236,6 +237,22 @@ function literalFiles(
   return files;
 }
 
+function isLength(reading: ValueReading): boolean {
+  return "type" in reading && reading.type === "dimension";
+}
+
+/** `dimension` when a declaration of the variable has a unit and each other one can be a length too, as a bare 0 can. */
+function lengthType(
+  variable: string,
+  files: readonly FileDeclaration[],
+): TokenType | undefined {
+  const readAs = (type: TokenType | undefined) =>
+    files.map(([, { value }]) => readTokenValue(variable, value, type));
+  return readAs(undefined).some(isLength) && readAs("dimension").every(isLength)
+    ? "dimension"
+    : undefined;
+}
+
 export function variableOutcome(
   variable: string,
   declarations: readonly RootDeclaration[],
@@ -276,9 +293,10 @@ export function variableOutcome(
           declaration,
         ]);
   const known = base.tokens.get(variable);
+  const type = known?.type ?? lengthType(variable, files);
   const tokens: PlacedToken[] = [];
   for (const [file, declaration] of files) {
-    const reading = readTokenValue(variable, declaration.value, known?.type);
+    const reading = readTokenValue(variable, declaration.value, type);
     if ("reason" in reading) return stays(reading.reason);
     tokens.push({
       ...reading,
