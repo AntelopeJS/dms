@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, type Ref, watch } from "vue";
 import {
   layerDrop,
   moveEdit,
@@ -6,10 +6,13 @@ import {
 } from "../../utils/mockupDrop";
 import { editTargets, type MockupEdit } from "../../utils/mockupEdit";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
+import { followNode } from "./mockupAdoptedPointer";
 import type { MockupCatalog } from "./useMockupCatalog";
+import type { MockupSpecEditor } from "./useMockupSpec";
 
 interface LayerDraggingCore {
   options: {
+    editor: Pick<MockupSpecEditor, "adoption">;
     /** Whether another viewer holds the block at a pointer. */
     isHeld?: (pointer: string) => boolean;
   };
@@ -41,6 +44,10 @@ export function useLayerDragging(core: LayerDraggingCore): LayerDragging {
   const { options, catalog, spec, edit } = core;
   const layerDrag = ref<string>();
   const landing = ref<MockupLayerDrop>();
+  followNode(options.editor.adoption, layerDrag);
+  watch(options.editor.adoption, () => (landing.value = undefined), {
+    flush: "sync",
+  });
 
   function startLayerDrag(pointer: string): void {
     layerDrag.value = pointer;
