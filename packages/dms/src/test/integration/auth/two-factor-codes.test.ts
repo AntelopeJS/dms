@@ -7,6 +7,7 @@ import {
   generateTwoFactorToken,
   validateTwoFactorToken,
 } from "../../../implementations/dms-auth";
+import { assertSecondFactor } from "../../../pages/settings/users/identity-proof";
 import { acceptTotpCode, totpStepAt } from "../../../utils";
 import {
   authorizedClient,
@@ -52,6 +53,11 @@ const ATTEMPTS_PER_ACCOUNT = 10;
 const TEST_TIMEOUT_MS = 20 * 1000;
 /** Leaves room for {@link currentTotpCode} to wait for the next step. */
 const STEP_WAIT_TIMEOUT_MS = 30 * 1000;
+const MINUTE_MS = 60 * 1000;
+const TRY_EVERY_MINUTES = 5;
+/** Ten tries fill the hour at minute 45, and the first leaves it at 60. */
+const LAST_TRY_MINUTE = 85;
+const NOTIFICATION_SETTLE_MS = 500;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 async function currentTotpCode(secret: string): Promise<string> {
@@ -553,5 +559,20 @@ describe("[integration] auth/two-factor methods", function () {
       code,
     });
     expect(reused.status).to.equal(HTTP_UNAUTHORIZED);
+  });
+
+  it("warns once in an hour that codes are refused (fails when the warning follows the oldest try of a moving window)", async () => {
+    const stored = await storedUser(user.userId);
+    const start = Date.now();
+    for (let minute = 0; minute <= LAST_TRY_MINUTE; minute += TRY_EVERY_MINUTES)
+      await assertSecondFactor(
+        stored,
+        async () => false,
+        new Date(start + minute * MINUTE_MS),
+      ).catch(() => undefined);
+
+    expect(await lockoutNotifications(user.userId)).to.equal(1);
+    await sleep(NOTIFICATION_SETTLE_MS);
+    expect(await lockoutNotifications(user.userId)).to.equal(1);
   });
 });
