@@ -1,10 +1,11 @@
 import { Controller, Get, JSONBody, Post } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
-import { Model } from "@antelopejs/interface-database-decorators";
+import { GetModel, Model } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { normalizeEmail, UserModel } from "@antelopejs/interface-dms/auth/db";
-import { SetupTokenModel, SystemStateModel } from "../db";
+import { hasFirstAdmin, SetupTokenModel, SystemStateModel } from "../db";
 import { generateAuthKey } from "../utils";
 import {
   type OnboardingRegisterAdmin,
@@ -28,7 +29,7 @@ export class PublicOnboardingController extends Controller("/api/onboarding") {
   declare setupTokens: SetupTokenModel;
 
   @Get("/informations")
-  async getInformations(@Model(UserModel) userModel: UserModel) {
+  async getInformations() {
     const settings = await this.model.getConfig();
 
     assert(settings, 428, "error.settings_not_found");
@@ -37,9 +38,7 @@ export class PublicOnboardingController extends Controller("/api/onboarding") {
       return { has_onboarded: true };
     }
 
-    const users = await userModel.table.slice(0, 1).run();
-
-    return { has_onboarded: users.length > 0 };
+    return { has_onboarded: await hasFirstAdmin() };
   }
 
   @Post("/register")
@@ -91,11 +90,22 @@ export class PublicOnboardingController extends Controller("/api/onboarding") {
     const newUserId = insertedIds[0];
     assert(newUserId, 500, "error.user_creation_failed");
 
-    await applyTenantOwnership(userModel, newUserId, DEFAULT_TENANT_ID, {
-      roleIds: [],
-      isTenantOwner: true,
-    });
+    try {
+      await applyTenantOwnership(userModel, newUserId, DEFAULT_TENANT_ID, {
+        roleIds: [],
+        isTenantOwner: true,
+      });
+    } catch (error) {
+      await this.deleteUnlessMember(userModel, newUserId);
+      throw error;
+    }
     return insertedIds;
+  }
+
+  /** An admin who is in no workspace cannot sign in, and their row would refuse the next registration. */
+  private async deleteUnlessMember(userModel: UserModel, userId: string) {
+    const members = GetModel(TenantMemberModel, DEFAULT_TENANT_ID);
+    if (!(await members.getByUser(userId))) await userModel.delete(userId);
   }
 
   private async completeOnboarding(details: OnboardingPlatformDetails) {

@@ -1,6 +1,13 @@
 import { IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import {
+  Hook,
+  RegisterHook,
+  UnregisterHook,
+} from "@antelopejs/interface-dms/hooks";
+import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { expect } from "chai";
 import { SetupTokenModel, SystemStateModel } from "../../db";
 import { type OAuthPolicy, resolveOAuthUser } from "../../routes/oauth";
@@ -76,6 +83,30 @@ describe("[integration] OAuth sign-up before onboarding", () => {
     expect(await ownerEmails()).to.deep.equal([admin.email]);
   });
 
+  it("refuses a sign-up while a module refuses the first admin, who can then register again (fails when an account about to be deleted counts as the owner)", async () => {
+    let refusal: unknown;
+    const refuses = async () => {
+      refusal = await signUpWithOAuth();
+      throw new Error("this module refuses the member");
+    };
+    RegisterHook(Hook.MEMBER_BEING_ADDED, refuses);
+    const client = createClient();
+    try {
+      await client.post("/api/onboarding/register", admin);
+    } finally {
+      UnregisterHook(Hook.MEMBER_BEING_ADDED, refuses);
+    }
+    const registered = await client.post("/api/onboarding/register", admin);
+
+    expect(registered.status, JSON.stringify(registered.data)).to.equal(
+      HTTP_OK,
+    );
+    expect(IsHTTPResult(refusal) && refusal.getStatus()).to.equal(
+      HTTP_FORBIDDEN,
+    );
+    expect(await ownerEmails()).to.deep.equal([admin.email]);
+  });
+
   it("creates the account once the first admin registered", async () => {
     const registered = await createClient().post(
       "/api/onboarding/register",
@@ -93,7 +124,8 @@ describe("[integration] OAuth sign-up before onboarding", () => {
   });
 
   it("creates the account when an owner exists before the platform is marked onboarded", async () => {
-    await GetModel(UserModel).insert({
+    const users = GetModel(UserModel);
+    const [ownerId = ""] = await users.insert({
       email: admin.email,
       name: "Alice Admin",
       authKey: "seeded-owner-key",
@@ -101,6 +133,10 @@ describe("[integration] OAuth sign-up before onboarding", () => {
       language: "en",
       password: null,
       owner: true,
+    });
+    await applyTenantOwnership(users, ownerId, DEFAULT_TENANT_ID, {
+      roleIds: [],
+      isTenantOwner: true,
     });
     const refusal = await signUpWithOAuth();
 

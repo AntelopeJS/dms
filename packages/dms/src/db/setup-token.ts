@@ -1,6 +1,8 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { getConfig } from "../config";
 import { resolveConfiguredSetupToken } from "../config/startup-config";
 import { SetupTokenModel } from "./models";
@@ -11,6 +13,16 @@ const ONBOARDING_PATH = "/onboarding";
 export async function instanceHasUsers(): Promise<boolean> {
   const users = await GetModel(UserModel).table.slice(0, 1).run();
   return users.length > 0;
+}
+
+/**
+ * Whether the first admin registered: the default workspace has an owner. A
+ * register deletes the account it just made when the membership is refused, so
+ * the users row alone does not tell.
+ */
+export async function hasFirstAdmin(): Promise<boolean> {
+  const members = GetModel(TenantMemberModel, DEFAULT_TENANT_ID);
+  return (await members.listOwners()).length > 0;
 }
 
 /**
