@@ -9,7 +9,10 @@ import { parseSpec } from "./parse-spec";
 import { type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
 import { keepDesign } from "./design-history";
-import { mockupDesignSystem } from "../implementations/dms-builder/engine/design-systems";
+import {
+  listDesignSystems,
+  mockupDesignSystem,
+} from "../implementations/dms-builder/engine/design-systems";
 import {
   type CompositionDefinitions,
   type DefinitionRead,
@@ -304,14 +307,30 @@ export function projectDefinitions(
   return readDefinitions(projectRootOf(mockupsDir));
 }
 
+/** The files of a project a compile reads beside the spec. */
+interface ProjectCompile {
+  root: string;
+  definitions: Map<string, DefinitionRead>;
+}
+
 /** What a compile of a mockup of `mockupsDir` reads of its project: the project's root, and its named compositions as they are now. */
 export async function projectCompile(
   mockupsDir: string,
-): Promise<{ root: string; definitions: Map<string, DefinitionRead> }> {
+): Promise<ProjectCompile> {
   return {
     root: projectRootOf(mockupsDir),
     definitions: await projectDefinitions(mockupsDir),
   };
+}
+
+/** Names what a compile against `project` reads of its files: equal digests, equal compiles of one spec. */
+export function projectDigestOf({ root, definitions }: ProjectCompile): string {
+  return digestOf(
+    JSON.stringify([
+      [...definitions].sort(([left], [right]) => left.localeCompare(right)),
+      listDesignSystems(root).map(({ name }) => name),
+    ]),
+  );
 }
 
 /** The named compositions a spec was compiled against, and those it uses. */

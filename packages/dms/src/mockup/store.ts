@@ -42,6 +42,7 @@ import type { PresenceSnapshot } from "./presence";
 import {
   digestOf,
   projectCompile,
+  projectDigestOf,
   readSpecFile,
   recordDiskText,
   withSpecLock,
@@ -124,8 +125,6 @@ export class MockupStore {
   private readonly created: CreatedWatcher;
   private readonly definitions: DefinitionsWatch;
   private readonly designSystems: DesignSystemsWatch;
-  /** Moves when `design-systems/` changes. */
-  private designVersion = 0;
   private stopModules: (() => void) | undefined;
 
   /**
@@ -266,10 +265,10 @@ export class MockupStore {
 
   /**
    * The entry of the spec as it is now: the one read last while the spec's
-   * text is the same and the clock reads the day it was compiled on, so a
-   * request compiles a spec once and not once more each time, watched or
-   * not, and a server that runs for days dates its `$generate` rows back
-   * from today.
+   * text and the project files it was compiled against are the same and the
+   * clock reads the day it was compiled on, so a request compiles a spec once
+   * and not once more each time, watched or not, and a server that runs for
+   * days dates its `$generate` rows back from today.
    */
   private async current(name: MockupName): Promise<Entry | undefined> {
     const today = startOfDay(this.clock());
@@ -280,9 +279,19 @@ export class MockupStore {
     const read = await this.readSpec(name);
     if (read.kind === "missing") return undefined;
     if (read.kind === "refused") return this.unreadable(name, read.reason);
-    return kept?.textHash === digestOf(read.text)
+    return kept && (await this.isUnchanged(kept, read.text))
       ? kept
       : this.load(name, read.text);
+  }
+
+  /** Whether `entry` was read from `text` and from the project files as they are now. */
+  private async isUnchanged(entry: Entry, text: string): Promise<boolean> {
+    if (entry.textHash !== digestOf(text)) return false;
+    return (
+      entry.projectDigest === undefined ||
+      entry.projectDigest ===
+        projectDigestOf(await projectCompile(this.mockupsDir))
+    );
   }
 
   private readSpec(name: MockupName): Promise<RegularFileRead> {
@@ -349,12 +358,14 @@ export class MockupStore {
         lastGood(previous, revision, read.issues, textHash, day),
       );
     }
+    const project = await projectCompile(this.mockupsDir);
+    const projectDigest = projectDigestOf(project);
     const compiled = await compileSpecWithModules(
       name,
       read.spec,
       now,
       this.loadModules,
-      await projectCompile(this.mockupsDir),
+      project,
     );
     const relations = await builtRelations(
       name,
@@ -368,7 +379,7 @@ export class MockupStore {
         textHash,
         day,
         registryVersion: version,
-        designVersion: this.designVersion,
+        projectDigest,
         firstPageDrawing: firstPageDrawing(text)?.drawing,
         ...compiled,
         pages: compiled.pages.map((page) => {
@@ -404,19 +415,16 @@ export class MockupStore {
     return entry;
   }
 
-  /** Whether `entry` read modules or design systems as they were before a change. */
+  /** Whether `entry` read modules as they were before a change. */
   private isStale(entry: Entry): boolean {
     return (
-      (entry.registryVersion !== undefined &&
-        entry.registryVersion !== modulesVersion()) ||
-      (entry.designVersion !== undefined &&
-        entry.designVersion !== this.designVersion)
+      entry.registryVersion !== undefined &&
+      entry.registryVersion !== modulesVersion()
     );
   }
 
-  /** `design-systems/` changed: cached compiles go stale and watched mockups read again. */
+  /** `design-systems/` changed: watched mockups read again. */
   private designSystemsChanged(): void {
-    this.designVersion += 1;
     for (const name of this.watches.keys()) this.changed(name, SPEC_FILE);
   }
 

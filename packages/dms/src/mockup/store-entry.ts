@@ -31,8 +31,8 @@ export interface Entry extends MockupStateParts {
    * the version moves.
    */
   registryVersion?: number;
-  /** The store's design-systems version at compile: a `/design` issue is stale once `design-systems/` changes. */
-  designVersion?: number;
+  /** The digest of the project files the compile read: the named compositions and the list of design systems. Absent on an entry that compiled nothing. */
+  projectDigest?: string;
   firstPageDrawing?: string;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;

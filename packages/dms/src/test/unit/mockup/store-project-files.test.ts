@@ -85,6 +85,10 @@ describe("[unit] mockup store: the project files a spec is compiled against", ()
       });
   }
 
+  async function issuePaths(): Promise<string[]> {
+    return ((await store.state(NAME))?.issues ?? []).map(({ path }) => path);
+  }
+
   beforeEach(async () => {
     project = await mkdtemp(join(tmpdir(), "dms-mockups-project-"));
     store = new MockupStore(join(project, "mockups"));
@@ -93,6 +97,25 @@ describe("[unit] mockup store: the project files a spec is compiled against", ()
   afterEach(async () => {
     store.close();
     await rm(project, { recursive: true, force: true, maxRetries: 10 });
+  });
+
+  it("reads a named composition again once it changed, with no viewer open (fails when the entry is kept on the spec's text alone)", async () => {
+    await writeBanner("Before");
+    await writeSpec(BANNER_SPEC);
+    expect(JSON.stringify(await store.state(NAME))).to.include("Before");
+
+    await writeBanner("After");
+
+    expect(JSON.stringify(await store.state(NAME))).to.include("After");
+  });
+
+  it("clears the /design issue once the named system is made, with no viewer open (fails when the entry is kept on the spec's text alone)", async () => {
+    await writeSpec(BRAND_SPEC);
+    expect(await issuePaths()).to.include(ISSUE_PATH);
+
+    await mkdir(join(systems(), "brand"), { recursive: true });
+
+    expect(await issuePaths()).to.not.include(ISSUE_PATH);
   });
 
   it("follows design/components/ deleted and made again, as a git checkout does (fails when the watch stays on the deleted directory)", async () => {
