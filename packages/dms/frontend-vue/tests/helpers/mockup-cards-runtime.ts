@@ -286,6 +286,7 @@ export const dmsState = new Map<string, Ref<unknown>>();
 
 /** What the confirm modal does once the user confirms: awaits `onConfirm`. */
 async function acceptingConfirm(options: {
+  title?: string;
   onConfirm?: () => Promise<void>;
 }): Promise<boolean> {
   await options.onConfirm?.();

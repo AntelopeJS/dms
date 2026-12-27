@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { computed, ref, shallowRef } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildFavoritePage,
   isFavoritePathValid,
 } from "../layers/dms-layout/app/utils/favorites";
+import type { JsonValue } from "../layers/dms-core/app/types/json";
+import { useFavoritePages } from "../layers/dms-layout/app/composables/favorites/useFavoritePages";
 
 const translate = (text: string) =>
   text.startsWith("$") ? `t(${text.slice(1)})` : text;
@@ -102,5 +105,40 @@ describe("isFavoritePathValid", () => {
   it("drops favorites that match no page or lack a required query value", () => {
     expect(isFavoritePathValid("/unknown", resolveRoute)).toBe(false);
     expect(isFavoritePathValid("/projects/project", resolveRoute)).toBe(false);
+  });
+});
+
+describe("the favorites a cookie holds", () => {
+  const favoritesOf = (stored: JsonValue) => {
+    vi.stubGlobal("computed", computed);
+    vi.stubGlobal("useDmsCookie", () => shallowRef(stored));
+    vi.stubGlobal("useDmsState", <T>(_key: string, initial: () => T) =>
+      ref(initial()),
+    );
+    return useFavoritePages().sortedFavorites.value;
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("are the pages of this site only, whatever their pathname (fails when a stored path is linked as it is)", () => {
+    const kept = { id: "a", path: "/projects/project?project=p+1", title: "A" };
+    const paths = [
+      "javascript:/settings",
+      "https://other-site.invalid/settings",
+      "//other-site.invalid/settings",
+      "/\t/other-site.invalid/settings",
+      "/\\other-site.invalid/settings",
+      "settings",
+    ];
+    const others = paths.map((path) => ({ id: path, path, title: "B" }));
+    expect(favoritesOf([...others, kept])).toEqual([kept]);
+  });
+
+  it("leave out what is no favorite, which would break the menu", () => {
+    const kept = { id: "a", path: "/a", title: "A", icon: "i-ph-gear" };
+    const malformed = [null, "/a", { path: "/b" }, { ...kept, title: 3 }];
+    expect(favoritesOf([...malformed, kept])).toEqual([kept]);
+    expect(favoritesOf({ 0: kept })).toEqual([]);
+    expect(favoritesOf(null)).toEqual([]);
   });
 });

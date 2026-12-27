@@ -52,10 +52,7 @@ export const createTableRowNavigation = <T extends Data>(
     });
   };
 
-  const editRowImpl = (
-    item: T,
-    submitDefaults?: FormProps["submitDefaults"],
-  ) => {
+  const editRowImpl = (item: T) => {
     const itemId = getItemId(item, config.rowIdKey ?? DEFAULT_ROW_ID_KEY);
 
     const editPageUrl = config.formPages?.edit;
@@ -77,7 +74,6 @@ export const createTableRowNavigation = <T extends Data>(
       action: TableRowAction.edit,
       item,
       itemId,
-      submitDefaults,
     });
   };
 

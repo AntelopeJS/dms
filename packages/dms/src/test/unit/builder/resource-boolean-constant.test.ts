@@ -21,7 +21,6 @@ describe("a column option written as a boolean constant", () => {
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "status",

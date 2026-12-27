@@ -66,6 +66,13 @@ async function run(): Promise<EvaluationOrderResult> {
   const published: string[] = [];
   realtime.subscribeRealtime(rowTopic, (event) => published.push(event.type));
   const actor = { id: "evaluation-order-user" };
+  const { userFixture } = await import("../../../helpers/user-fixture");
+  realtime.registerSession(SESSION, {
+    user: userFixture({ _id: actor.id }),
+    connectionId: "evaluation-order-connection",
+    send: () => {},
+    close: async () => {},
+  });
   await tableView.internal.PublishMutation({
     controllerLocation: LOCATION,
     rowIdKey: "_id",

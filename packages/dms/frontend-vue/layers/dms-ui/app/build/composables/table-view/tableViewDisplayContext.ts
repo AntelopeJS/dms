@@ -1,12 +1,14 @@
 import { isString as isStringType } from "../../../../../dms-core/app/utils/type-check";
 import type { Table } from "@tanstack/vue-table";
 import type { TableViewDisplayContext } from "../../../composables/table-view/types";
+import type { CustomRowAction } from "../../../types/row-action";
 import {
   resolveRowClickAction,
   rowCustomActions,
 } from "../../../utils/rowClickAction";
 import type { TableViewScope } from "./tableViewScope";
 import { detach } from "../detach";
+import type { ActionStart } from "../actions/actionTargetActions";
 
 export function useTableViewDisplayActions<T extends Data>(
   scope: Pick<
@@ -44,14 +46,14 @@ export function useTableViewDisplayActions<T extends Data>(
     edit: handleRowEdit,
     details: handleRowClick,
   };
-  const openDisplayItem = (item: T) => {
+  const openItem = (item: T, start?: ActionStart) => {
     const action = resolveRowClickAction(tableProps.value.rowActions, item);
     if (!action) return;
     if (isStringType(action)) {
       detach(builtInRowClicks[action](item));
       return;
     }
-    handleCustomRowAction(action, item);
+    handleCustomRowAction(action, item, start);
   };
 
   const displayRowActions = {
@@ -60,8 +62,9 @@ export function useTableViewDisplayActions<T extends Data>(
     delete: deleteRows,
     duplicate: handleRowDuplicate,
     details: handleRowClick,
-    open: openDisplayItem,
-    custom: handleCustomRowAction,
+    open: (item: T) => openItem(item),
+    custom: (action: CustomRowAction, item?: T) =>
+      handleCustomRowAction(action, item),
     canEditRow: (item: T) =>
       isRowActionEnabled(tableProps.value.rowActions?.edit, item),
     canDeleteRow: (item: T) =>
@@ -69,7 +72,8 @@ export function useTableViewDisplayActions<T extends Data>(
     customFor: (item: T) =>
       rowCustomActions(tableProps.value.rowActions?.custom, item),
   };
-  return { displayPagination, displayRowActions };
+  const openLinkedItem = (item: T) => openItem(item, { isFromLink: true });
+  return { displayPagination, displayRowActions, openLinkedItem };
 }
 
 export function useTableViewDisplayContext<T extends Data>(

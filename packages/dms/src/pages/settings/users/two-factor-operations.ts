@@ -5,18 +5,25 @@ import {
   notifyBackupCodesRegenerated,
   notifyTwoFactorDisabled,
   notifyTwoFactorEnabled,
+  acceptEmailCode,
   acceptTotpCode,
   assertEmailCodeNotRateLimited,
-  assertTwoFactorMethod,
-  consumeEmailCode,
-  emailCodeMatches,
   isEmailCodeExpired,
   sendNewEmailCode,
   type TwoFactorMethod,
+  type UserChanges,
   verifyTwoFactorCode,
+  writeUser,
 } from "../../../utils";
 import { authSchema, securitySchema } from "../../../validation";
-import { assertCurrentPasswordIfSet } from "./current-password";
+import {
+  assertSecondFactor,
+  canEmailProof,
+  isCodeOfAny,
+  methodsOf,
+  proveIdentity,
+  provesByEmailedCode,
+} from "./identity-proof";
 import {
   BACKUP_CODE_COUNT,
   DMS_ISSUER,
@@ -65,8 +72,6 @@ export interface SuccessResult {
   success: true;
 }
 
-const methodsOf = (user: User): string[] => user.twoFactorMethods || [];
-
 /**
  * @param user The signed-in user
  * @returns Enabled methods and backup-code bookkeeping
@@ -97,19 +102,31 @@ function renderQrCode(user: User, secret: string): Promise<string> {
 
 type AddMethodBody = ReturnType<typeof securitySchema.addTwoFactorMethod.parse>;
 
+/**
+ * Whoever adds a method to an account that has one gives a code of a method it
+ * has, and whoever replaces one gives a code of that method, as its removal
+ * asks: a new method signs in as well as the old one.
+ */
 async function assertMayAddMethod(
   user: User,
-  { currentPassword }: AddMethodBody,
+  method: TwoFactorMethod,
+  proof: AddMethodBody,
   userModel: UserModel,
 ): Promise<void> {
-  await assertCurrentPasswordIfSet(userModel, user, currentPassword);
+  const enabled = methodsOf(user);
+  await proveIdentity(
+    userModel,
+    user,
+    proof,
+    enabled.includes(method) ? [method] : enabled,
+  );
 }
 
 /**
  * Stores a pending TOTP secret until the user proves their app holds it.
  *
  * @param user The signed-in user
- * @param body `{ currentPassword }`, unless the account has no password
+ * @param body What {@link proveIdentity} asks for
  * @param userModel Model the user is written to
  * @returns The key, its otpauth URL and a locally rendered QR code
  */
@@ -118,11 +135,10 @@ export async function startTotpSetup(
   body: AddMethodBody,
   userModel: UserModel,
 ): Promise<TotpSetup> {
-  await assertMayAddMethod(user, body, userModel);
+  await assertMayAddMethod(user, "totp", body, userModel);
   const secret = await generateTotpSecret();
   const otpAuthUrl = generateUrl(DMS_ISSUER, user.email, secret);
-  user.twoFactorPendingSecret = secret;
-  await userModel.update(user);
+  await writeUser(userModel, user, { twoFactorPendingSecret: secret });
   return {
     manualKey:
       new URL(otpAuthUrl).searchParams.get(OTP_AUTH_SECRET_PARAM) ?? secret,
@@ -131,25 +147,39 @@ export async function startTotpSetup(
   };
 }
 
-function issueBackupCodes(user: User): string[] {
-  const codes = generateBackupCodes();
-  user.twoFactorBackupCodes = codes.hashed;
-  user.twoFactorBackupCodesGeneratedAt = new Date();
-  user.twoFactorBackupCodesSavedAt = null;
-  return codes.plaintext;
+/** Backup codes to show the user once, and what the account stores of them. */
+interface IssuedBackupCodes {
+  backupCodes?: string[];
+  changes: UserChanges;
+}
+
+function issueBackupCodes(): Required<IssuedBackupCodes> {
+  const { plaintext, hashed } = generateBackupCodes();
+  return {
+    backupCodes: plaintext,
+    changes: {
+      twoFactorBackupCodes: hashed,
+      twoFactorBackupCodesGeneratedAt: new Date(),
+      twoFactorBackupCodesSavedAt: null,
+    },
+  };
 }
 
 /** The first method, or a user left without codes, gets a fresh set. */
-function enableMethod(
-  user: User,
-  method: TwoFactorMethod,
-): string[] | undefined {
-  const methods = methodsOf(user);
-  if (!methods.includes(method)) methods.push(method);
-  user.twoFactorMethods = methods;
-  const isFirstMethod = methods.length === 1;
+function enableMethod(user: User, method: TwoFactorMethod): IssuedBackupCodes {
+  const twoFactorMethods = [...new Set([...methodsOf(user), method])];
+  const isFirstMethod = twoFactorMethods.length === 1;
   const hasNoCodes = (user.twoFactorBackupCodes || []).length === 0;
-  return isFirstMethod || hasNoCodes ? issueBackupCodes(user) : undefined;
+  const issued: IssuedBackupCodes =
+    isFirstMethod || hasNoCodes ? issueBackupCodes() : { changes: {} };
+  return {
+    ...issued,
+    changes: {
+      ...issued.changes,
+      twoFactorMethods,
+      twoFactorPendingSecret: null,
+    },
+  };
 }
 
 /**
@@ -170,10 +200,11 @@ export async function confirmTotpSetup(
     HTTP_UNAUTHORIZED,
     "error.invalid_2fa_code",
   );
-  user.twoFactorSecret = user.twoFactorPendingSecret;
-  user.twoFactorPendingSecret = null;
-  const backupCodes = enableMethod(user, "totp");
-  await userModel.update(user);
+  const { backupCodes, changes } = enableMethod(user, "totp");
+  await writeUser(userModel, user, {
+    ...changes,
+    twoFactorSecret: user.twoFactorPendingSecret,
+  });
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "totp"),
     "two-factor enabled notification",
@@ -188,10 +219,11 @@ const isEmailSetupPending = (user: User): boolean =>
  * Emails a code to the account address; the method turns on only once that
  * code comes back, so a mistyped address cannot lock the user out. A setup
  * reopened while its code is still valid sends none: that code still works,
- * and asking for another one waits out the resend limit.
+ * and asking for another one waits out the resend limit. An account with
+ * neither a password nor a method proves itself with that same code.
  *
  * @param user The signed-in user
- * @param body `{ currentPassword }`, unless the account has no password
+ * @param body What {@link proveIdentity} asks for
  * @param userModel Model the user is written to
  */
 export async function startEmailSetup(
@@ -202,7 +234,8 @@ export async function startEmailSetup(
   const needsCode = !isEmailSetupPending(user) || isEmailCodeExpired(user);
 
   if (needsCode) assertEmailCodeNotRateLimited(user);
-  await assertMayAddMethod(user, body, userModel);
+  if (!(await provesByEmailedCode(user)))
+    await assertMayAddMethod(user, "email", body, userModel);
   if (needsCode) await sendNewEmailCode(userModel, user);
   return { success: true };
 }
@@ -224,14 +257,9 @@ export async function confirmEmailSetup(
     HTTP_BAD_REQUEST,
     "error.2fa_code_expired",
   );
-  assert(
-    emailCodeMatches(user, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
-  );
-  consumeEmailCode(user);
-  const backupCodes = enableMethod(user, "email");
-  await userModel.update(user);
+  await assertSecondFactor(user, () => acceptEmailCode(userModel, user, code));
+  const { backupCodes, changes } = enableMethod(user, "email");
+  await writeUser(userModel, user, changes);
   fireAndForget(
     notifyTwoFactorEnabled(user._id, "email"),
     "two-factor enabled notification",
@@ -239,13 +267,14 @@ export async function confirmEmailSetup(
   return { success: true, backupCodes };
 }
 
-function clearTwoFactorLeftovers(user: User): void {
-  user.twoFactorBackupCodes = [];
-  user.twoFactorBackupCodesGeneratedAt = null;
-  user.twoFactorBackupCodesSavedAt = null;
-  user.twoFactorEmailCode = null;
-  user.twoFactorEmailCodeRequestedAt = null;
-}
+/** What an account without a method left keeps of its two-factor data: nothing. */
+const NO_TWO_FACTOR = {
+  twoFactorBackupCodes: [],
+  twoFactorBackupCodesGeneratedAt: null,
+  twoFactorBackupCodesSavedAt: null,
+  twoFactorEmailCode: null,
+  twoFactorEmailCodeRequestedAt: null,
+} satisfies UserChanges;
 
 /**
  * Removes one method after a code from that same method proves possession.
@@ -260,33 +289,20 @@ export async function disableTwoFactorMethod(
   userModel: UserModel,
 ): Promise<SuccessResult> {
   const { method, code } = body;
-  assert(
-    await verifyTwoFactorCode(userModel, user, method, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
+  await assertSecondFactor(user, () =>
+    verifyTwoFactorCode(userModel, user, method, code),
   );
   const methods = methodsOf(user).filter((entry) => entry !== method);
-  user.twoFactorMethods = methods;
-  if (method === "totp") user.twoFactorSecret = null;
-  if (methods.length === 0) clearTwoFactorLeftovers(user);
-  await userModel.update(user);
+  await writeUser(userModel, user, {
+    ...(methods.length === 0 && NO_TWO_FACTOR),
+    ...(method === "totp" && { twoFactorSecret: null }),
+    twoFactorMethods: methods,
+  });
   fireAndForget(
     notifyTwoFactorDisabled(user._id, method),
     "two-factor disabled notification",
   );
   return { success: true };
-}
-
-async function isValidCodeForAnyMethod(
-  userModel: UserModel,
-  user: User,
-  code: string,
-): Promise<boolean> {
-  for (const method of methodsOf(user)) {
-    assertTwoFactorMethod(method);
-    if (await verifyTwoFactorCode(userModel, user, method, code)) return true;
-  }
-  return false;
 }
 
 /**
@@ -304,14 +320,12 @@ export async function regenerateBackupCodes(
 ): Promise<BackupCodesResult> {
   const { code } = body;
   assert(methodsOf(user).length > 0, HTTP_BAD_REQUEST, "error.2fa_not_enabled");
-  assert(
-    await isValidCodeForAnyMethod(userModel, user, code),
-    HTTP_UNAUTHORIZED,
-    "error.invalid_2fa_code",
+  await assertSecondFactor(user, () =>
+    isCodeOfAny(methodsOf(user), userModel, user, code),
   );
   const previousCount = user.twoFactorBackupCodes?.length ?? 0;
-  const backupCodes = issueBackupCodes(user);
-  await userModel.update(user);
+  const { backupCodes, changes } = issueBackupCodes();
+  await writeUser(userModel, user, changes);
   fireAndForget(
     notifyBackupCodesRegenerated(user._id, previousCount),
     "backup codes regenerated notification",
@@ -336,14 +350,14 @@ export async function markBackupCodesSaved(
     HTTP_BAD_REQUEST,
     "error.no_backup_codes",
   );
-  user.twoFactorBackupCodesSavedAt = new Date();
-  await userModel.update(user);
+  await writeUser(userModel, user, { twoFactorBackupCodesSavedAt: new Date() });
   return getTwoFactorStatus(user);
 }
 
 /**
  * Emails a one-time code, at most once per rate-limit window: for the email
- * method, or again for its pending setup.
+ * method, again for its pending setup, or for an account whose only proof is
+ * its address.
  *
  * @param user The signed-in user
  * @param userModel Model the user is written to
@@ -353,7 +367,7 @@ export async function requestTwoFactorEmailCode(
   userModel: UserModel,
 ): Promise<SuccessResult> {
   assert(
-    methodsOf(user).includes("email") || isEmailSetupPending(user),
+    isEmailSetupPending(user) || (await canEmailProof(user)),
     HTTP_BAD_REQUEST,
     "error.2fa_email_not_enabled",
   );

@@ -13,7 +13,8 @@ import {
   VIEW_ARCHIVED_ACTION,
 } from "./auth";
 import { TableViewMeta } from "../meta";
-import { assertKnownColumns, offeredDisplays } from "./validation";
+import { assertKnownColumns } from "./known-columns";
+import { offeredDisplays } from "./validation";
 import {
   CARDS_DISPLAY_ID,
   type FormContainerPageConfig,
@@ -336,7 +337,7 @@ export interface FormPageDefinition {
   action: string;
   /** Whether submitting the form sends the user back to the table. */
   redirectsOnSubmit: boolean;
-  /** Whether the form submits the fields the table view filters on. */
+  /** Whether the form submits the fields the table view filters on: only one that creates a row. */
   submitsFilterDefaults: boolean;
 }
 
@@ -356,7 +357,7 @@ export const FORM_PAGE_DEFINITIONS: Record<FormPageKind, FormPageDefinition> = {
     description: "$dms.table.edit_item_description",
     action: "edit",
     redirectsOnSubmit: true,
-    submitsFilterDefaults: true,
+    submitsFilterDefaults: false,
   },
   view: {
     defaultSlug: ":id/view",

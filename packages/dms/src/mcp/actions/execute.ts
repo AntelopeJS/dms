@@ -17,8 +17,9 @@ import {
   EXECUTE_ACTION_TOOL_NAME,
   EXECUTE_WINDOW_MS,
   EXECUTES_PER_WINDOW,
+  MAX_WAITING_EXECUTES,
 } from "./constants";
-import { askMember, waitForAnswer } from "./elicitation";
+import { askMember, waitForAnswer, withinWaitingLimit } from "./elicitation";
 import { refuseHiddenFields } from "./hidden";
 import { PreviewSchema } from "./preview";
 import { findAction, rateKeyOf } from "./propose";
@@ -260,21 +261,23 @@ async function approved(
   }
   if (requested.answer === undefined) {
     if (channel?.canStream !== true) throw approvalPending(requested);
-    channel.open();
-    const answered = await waitForAnswer(
-      channel,
-      requested,
-      member.tenantId,
-      () => now().getTime(),
-    );
-    if (answered === "closed") throw approvalPending(requested);
-    if (answered === undefined) {
-      const stored = (await model.find(proposal._id)) ?? requested;
-      await spendUnrun(member, stored, "expired", "expired", now());
-      throw new ActionRefusal(
-        "expired",
-        "The member did not approve before the proposal expired.",
+    const answered = await withinWaitingLimit(proposal.rateKey, () => {
+      channel.open();
+      return waitForAnswer(channel, requested, member.tenantId, () =>
+        now().getTime(),
       );
+    });
+    if (answered === "closed" || answered === "full")
+      throw approvalPending(requested);
+    if (answered === undefined) {
+      const expired = await model.find(proposal._id);
+      if (expired !== undefined) {
+        await spendUnrun(member, expired, "expired", "expired", now());
+        throw new ActionRefusal(
+          "expired",
+          "The member did not approve before the proposal expired.",
+        );
+      }
     }
   }
   const stored = await model.find(proposal._id);
@@ -300,9 +303,15 @@ async function accepted(
 ): Promise<Confirmation> {
   if (channel?.canElicit !== true) throw elicitationRequired();
   const model = proposalModel(member);
-  const answered = await askMember(channel, proposal, member.tenantId, () =>
-    now().getTime(),
+  const answered = await withinWaitingLimit(proposal.rateKey, () =>
+    askMember(channel, proposal, member.tenantId, () => now().getTime()),
   );
+  if (answered === "full") {
+    throw new ActionRefusal(
+      "pending",
+      `${MAX_WAITING_EXECUTES} other actions already wait for the member's answer: call ${EXECUTE_ACTION_TOOL_NAME} again with this proposalId once they answered one.`,
+    );
+  }
   if (answered === "busy") {
     throw new ActionRefusal(
       "pending",

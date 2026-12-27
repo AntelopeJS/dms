@@ -150,6 +150,11 @@ const showPlaceholders = computed(
   () => props.loading && props.items.length === 0,
 );
 const hasLinks = computed(() => props.items.some((item) => !!item.to));
+/** A linking group is a navigation; a bare `div` would drop its name. */
+const rootTag = computed(() => (hasLinks.value ? "nav" : "div"));
+const rootRole = computed(() =>
+  !hasLinks.value && props.label ? "group" : undefined,
+);
 
 function keyOf(item: StatGroupItem, index: number): string {
   return item.id ?? String(index);
@@ -164,8 +169,9 @@ const cardUi = atomTheme("card", DMS_CARD)();
 
 <template>
   <component
-    :is="hasLinks ? 'nav' : 'div'"
+    :is="rootTag"
     v-if="isJoined"
+    :role="rootRole"
     :class="cardUi.root({ class: '@container overflow-hidden' })"
     v-bind="atomMarker({ card: 'default' })"
     :aria-label="props.label"
@@ -201,7 +207,14 @@ const cardUi = atomTheme("card", DMS_CARD)();
     </div>
   </component>
 
-  <div v-else class="@container" :aria-busy="props.loading || undefined">
+  <component
+    :is="rootTag"
+    v-else
+    class="@container"
+    :role="rootRole"
+    :aria-label="props.label"
+    :aria-busy="props.loading || undefined"
+  >
     <div class="grid gap-3" :class="columnClass">
       <template v-if="showPlaceholders">
         <DmsStatCell
@@ -228,5 +241,5 @@ const cardUi = atomTheme("card", DMS_CARD)();
         />
       </template>
     </div>
-  </div>
+  </component>
 </template>

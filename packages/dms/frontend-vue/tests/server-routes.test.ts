@@ -13,6 +13,8 @@ import { createServerRoutesFixture } from "./helpers/server-routes-fixture";
 import {
   RELAY_SECRET,
   ESTABLISH_ENDPOINT,
+  HANDOFF_ENDPOINT,
+  NO_WORKSPACE_EMAIL,
   USER,
   calls,
   cookiesOf,
@@ -207,6 +209,31 @@ function registerSessionLifetimeTests(
     ).toBe(true);
   });
 
+  it("opens a session as long as the login it completes, or the session it reopens, was to last", async () => {
+    const completions = [
+      [NO_WORKSPACE_EMAIL, ESTABLISH_ENDPOINT],
+      ["ada@example.test", HANDOFF_ENDPOINT],
+    ];
+    for (const [email, endpoint] of completions)
+      for (const isKept of [false, true]) {
+        const opened = await fixture.askDms(
+          "/auth/establish",
+          async (base) => ({
+            cookie: await cookiesOf(base, "/auth/login", {
+              body: { email, password: "secret", keep_login: isKept },
+            }),
+            body: { endpoint, payload: { token: "x" } },
+          }),
+        );
+        const session = opened.cookies.find((cookie) =>
+          cookie.name.startsWith("dms_session_"),
+        );
+        expect(session?.attributes, `${endpoint} ${isKept}`).toBe(
+          `Path=/; HttpOnly; SameSite=Lax${isKept ? "; Max-Age=2592000" : ""}`,
+        );
+      }
+  });
+
   it("serves, renews and ends the session on /api/_auth/session", async () => {
     const signedIn = (base: string) =>
       cookiesOf(base, "/auth/login", {
@@ -309,6 +336,12 @@ function registerAccountRouteTests(
       body: { endpoint: ESTABLISH_ENDPOINT, payload: { token: "x" } },
     });
     expect(established.status).toBe(200);
+    expect(established.calls[0].relay).toBeUndefined();
+    const reopened = await fixture.askDms("/auth/establish", {
+      body: { endpoint: HANDOFF_ENDPOINT, payload: { token: "x" } },
+    });
+    expect(reopened.status).toBe(200);
+    expect(reopened.calls[0].relay).toBe(RELAY_SECRET);
     const refused = await fixture.askDms("/auth/establish", {
       body: { endpoint: "/api/auth/login", payload: {} },
     });

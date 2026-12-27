@@ -2,6 +2,7 @@ import {
   type EventCondition,
   type EventMatch,
   type EventPath,
+  GetEventRollup,
   GetEventStream,
   type NewEvent,
 } from "@antelopejs/interface-event-store";
@@ -14,9 +15,10 @@ import {
   type AuditTextFilter,
   type StoredAuditEvent,
 } from "@antelopejs/interface-dms/audit-trail";
+import { tenantMembersTableName } from "@antelopejs/interface-dms/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { runInBatches } from "../../utils/run-in-batches/index";
-import { AuditEventRow } from "../tables";
+import { AuditActorDays, AuditEventRow } from "../tables";
 import {
   AUDIT_VALUE_FIELDS,
   type AuditRedaction,
@@ -26,9 +28,10 @@ import {
 
 type AuditCondition = EventCondition<EventPath<AuditEventRow>>;
 
-const REDACTED_PAGE_SIZE = 1000;
+const VALUES_PAGE_SIZE = 1000;
 const REWRITES_AT_ONCE = 10;
 const IDS_PER_REWRITE = 1000;
+const LARGEST_SHARE_READ_BY_ACTOR = 0.25;
 
 /**
  * The events to rewrite, those that take the same values together: a rewrite
@@ -65,10 +68,10 @@ const TEXT_OPERATORS = {
   not_contains: "notContains",
 } as const;
 
-function textCondition(
-  field: EventPath<AuditEventRow>,
+function textCondition<Field extends string>(
+  field: Field,
   filter: AuditTextFilter | undefined,
-): AuditCondition[] {
+): EventCondition<Field>[] {
   if (filter === undefined) return [];
   if (isString(filter)) return [{ field, op: "eq", value: filter }];
   return [{ field, op: TEXT_OPERATORS[filter.mode], value: filter.value }];
@@ -82,11 +85,17 @@ function choiceCondition(
   return [{ field, op: TEXT_OPERATORS[filter.mode], value: filter.value }];
 }
 
-function matchOf(query: AuditEventQuery): EventMatch<AuditEventRow> {
+function matchOf(
+  query: AuditEventQuery,
+  actorIds: string[] | undefined,
+): EventMatch<AuditEventRow> {
   return {
     from: query.from,
     to: query.to,
     filter: [
+      ...(actorIds
+        ? [{ field: "actorId", op: "in", value: actorIds } as const]
+        : []),
       ...textCondition("table", query.table),
       ...textCondition("recordId", query.recordId),
       ...textCondition("actorId", query.actorId),
@@ -165,7 +174,11 @@ export class AuditEventModel {
    * counted up to {@link AUDIT_EVENT_COUNT_LIMIT}.
    */
   async page(query: AuditEventQuery): Promise<AuditEventPage> {
-    const match = matchOf(query);
+    const actorIds = await this.actorsToReadBy(query.actorName);
+    if (actorIds?.length === 0) {
+      return { events: [], total: 0, totalCapped: false };
+    }
+    const match = matchOf(query, actorIds);
     const [{ events }, counted] = await Promise.all([
       this.events.read({ ...match, offset: query.offset, limit: query.limit }),
       this.events.count({ ...match, limit: AUDIT_EVENT_COUNT_LIMIT + 1 }),
@@ -190,6 +203,25 @@ export class AuditEventModel {
     }
   }
 
+  private async actorsToReadBy(
+    filter: AuditTextFilter | undefined,
+  ): Promise<string[] | undefined> {
+    if (filter === undefined) return undefined;
+    const days = GetEventRollup(AuditActorDays, this.tenantId);
+    const [actors, [trail]] = await Promise.all([
+      days.read({
+        filter: textCondition("name", filter),
+        groupBy: ["actorId"],
+      }),
+      days.read({ groupBy: [] }),
+    ]);
+    const matching = actors.reduce((sum, { events }) => sum + events, 0);
+    if (matching > trail.events * LARGEST_SHARE_READ_BY_ACTOR) return undefined;
+    return actors.flatMap(({ actorId }) =>
+      isString(actorId) ? [actorId] : [],
+    );
+  }
+
   /** Every name the member `userId` wrote under, as their events hold it. */
   async actorNames(userId: string): Promise<string[]> {
     const rows = await this.events.aggregate({
@@ -198,6 +230,33 @@ export class AuditEventModel {
       measures: { events: "count" },
     });
     return rows.flatMap(({ name }) => (isString(name) ? [name] : []));
+  }
+
+  /** The ids of the users whose membership of the workspace has an event, but for those erased from it. */
+  async memberIds(): Promise<string[]> {
+    const rows = await this.events.aggregate({
+      filter: [{ field: "table", op: "eq", value: tenantMembersTableName }],
+      groupBy: { recordId: "recordId" },
+      measures: { events: "count" },
+    });
+    const prefix = `${this.tenantId}:`;
+    return rows
+      .flatMap(({ recordId }) =>
+        recordId?.startsWith(prefix) ? [recordId.slice(prefix.length)] : [],
+      )
+      .filter((userId) => userId && userId !== ERASED_AUDIT_ACTOR_ID);
+  }
+
+  /**
+   * Reads who made each event and what it says was written, page by page: of
+   * the whole trail, or of the records `recordIds`.
+   */
+  values(recordIds?: string[]) {
+    return this.events.export({
+      filter: recordIds && [{ field: "recordId", op: "in", value: recordIds }],
+      fields: ["actorId", ...AUDIT_VALUE_FIELDS],
+      pageSize: VALUES_PAGE_SIZE,
+    });
   }
 
   /**
@@ -218,11 +277,7 @@ export class AuditEventModel {
     let tookPart = known;
     let others = new Rewrites();
     let theirs = new Rewrites();
-    const pages = this.events.export({
-      fields: ["actorId", ...AUDIT_VALUE_FIELDS],
-      pageSize: REDACTED_PAGE_SIZE,
-    });
-    for await (const page of pages) {
+    for await (const page of this.values()) {
       for (const event of page) {
         const { byMember, set } = redact(event);
         tookPart ||= byMember;

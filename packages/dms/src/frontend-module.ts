@@ -47,7 +47,7 @@ export const frontendModule: FrontendModuleFunction<Config> = (
   options: {
     baseURL: config.apiBaseUrl ?? DEFAULT_API_BASE_URL,
     clientBaseUrl: config.clientBaseUrl ?? DEFAULT_CLIENT_BASE_URL,
-    mustValidateEmail: false,
+    mustValidateEmail: config.auth?.mustValidateEmail ?? false,
     token: {
       maxAgeInSeconds:
         (config.auth?.accessTokenLifetime ?? DEFAULT_ACCESS_TOKEN_LIFETIME) /

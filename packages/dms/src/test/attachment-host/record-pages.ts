@@ -1,0 +1,81 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import { Card } from "@antelopejs/interface-dms/base";
+import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
+import { RoleModel } from "@antelopejs/interface-dms/db";
+import {
+  type MenuOptions,
+  RegisterPage,
+  RootPageController,
+} from "@antelopejs/interface-dms/page";
+
+type AccessOptions = Pick<
+  MenuOptions,
+  "authOnly" | "noComponentPermissions" | "publicAccess"
+>;
+
+export const RECORD_PAGE_KINDS = [
+  "permission",
+  "authOnly",
+  "noComponentPermissions",
+  "publicAccess",
+] as const;
+
+export type RecordPageKind = (typeof RECORD_PAGE_KINDS)[number];
+
+const ACCESS: Record<RecordPageKind, AccessOptions> = {
+  permission: {},
+  authOnly: { authOnly: true },
+  noComponentPermissions: { noComponentPermissions: true },
+  publicAccess: { publicAccess: true },
+};
+
+export const RECORD_PAGE_BLOCK = "notes";
+export const RECORD_PAGE_BLOCK_TITLE = "Notes of the depot";
+
+/** The id of the page that opens as `kind` says, and that reads a record or not. */
+export const recordPageId = (kind: RecordPageKind, reads: boolean): string =>
+  `${reads ? "record" : "plain"}-page-${kind.toLowerCase()}`;
+
+/** The pages whose record was read, in order: a test empties it first. */
+export const recordReads: string[] = [];
+
+/** The role `:id` names, as the record: a table each workspace has its own of. */
+const recordLayout = (page: string) =>
+  DefaultLayout({
+    record: async ({ params, query, tenantId }) => {
+      recordReads.push(page);
+      return GetModel(RoleModel, tenantId).get(params?.id ?? query?.id ?? "");
+    },
+    headerActions: [
+      {
+        id: "map",
+        label: "Map",
+        target: {
+          type: "external",
+          url: "https://maps.example.com/?q={{record.name}}",
+        },
+      },
+    ],
+  });
+
+function registerRecordPage(
+  id: string,
+  access: AccessOptions,
+  layout = DefaultLayout(),
+): void {
+  RegisterPage()(
+    class extends RootPageController(
+      id,
+      { displayName: id, hidden: true, urlSlug: `${id}/:id`, ...access },
+      layout,
+    ) {
+      static [RECORD_PAGE_BLOCK] = Card({ title: RECORD_PAGE_BLOCK_TITLE });
+    },
+  );
+}
+
+for (const kind of RECORD_PAGE_KINDS) {
+  const reading = recordPageId(kind, true);
+  registerRecordPage(reading, ACCESS[kind], recordLayout(reading));
+  registerRecordPage(recordPageId(kind, false), ACCESS[kind]);
+}

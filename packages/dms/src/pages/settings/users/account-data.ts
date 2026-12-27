@@ -34,6 +34,7 @@ export interface AccountInviteSource {
 /** Every row the export is built from. */
 export interface AccountExportSources {
   user: User;
+  hasPassword: boolean;
   notificationPreferences: Record<string, boolean>;
   memberships: AccountMembershipSource[];
   notifications: UserNotification[];
@@ -78,7 +79,10 @@ export interface AccountExport {
 }
 
 /** Profile fields picked one by one: a field added later is not exported by accident. */
-function exportProfile(user: User): AccountExportProfile {
+function exportProfile({
+  user,
+  hasPassword,
+}: AccountExportSources): AccountExportProfile {
   return {
     id: user._id,
     name: user.name,
@@ -86,7 +90,7 @@ function exportProfile(user: User): AccountExportProfile {
     emailValidated: user.isValidated === true,
     avatar: user.avatar?.key ?? null,
     isPlatformOwner: user.owner === true,
-    hasPassword: !!user.password,
+    hasPassword,
     passwordChangedAt: user.passwordChangedAt ?? null,
     twoFactorMethods: user.twoFactorMethods ?? [],
     createdAt: user.createdAt,
@@ -162,7 +166,7 @@ export function buildAccountExport(
     format: ACCOUNT_EXPORT_FORMAT,
     version: ACCOUNT_EXPORT_VERSION,
     exportedAt,
-    profile: exportProfile(user),
+    profile: exportProfile(sources),
     preferences: {
       ...readRegionalPreferences(user),
       notifications: { ...sources.notificationPreferences },

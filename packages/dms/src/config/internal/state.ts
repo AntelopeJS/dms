@@ -10,121 +10,14 @@ import {
   MILLISECONDS_PER_SECOND,
 } from "@antelopejs/interface-dms/utils/internal/time";
 import type { DmsAiConfig } from "./ai-config";
+import type { AuthConfig } from "./auth-config";
+import type { UploadsConfig } from "./uploads-config";
 import type { UserErasureConfig } from "./user-erasure-config";
 
-export interface OAuthProviderCredentials {
-  clientId: string;
-  clientSecret: string;
-  /**
-   * Overrides the provider's default scopes. Only widen them when the instance
-   * genuinely needs more than an identity.
-   */
-  scopes?: string[];
-}
-
-export interface OAuthConfig {
-  /**
-   * Credentials per provider id. A provider without credentials stays
-   * disabled and is never offered on the auth screens.
-   */
-  providers?: Partial<Record<string, OAuthProviderCredentials>>;
-  /**
-   * Allows an unknown provider identity to create a user. Off by default:
-   * instances where registration is invite-only must opt in before OAuth
-   * becomes a signup entry point.
-   */
-  allowAccountCreation?: boolean;
-  /**
-   * Binds a provider identity to the existing account carrying the same
-   * e-mail, provided the provider marks it verified and the local account is
-   * validated. Turn off to require linking from an already authenticated
-   * session.
-   */
-  linkByVerifiedEmail?: boolean;
-  /**
-   * Public origin the provider redirects back to. Defaults to `clientBaseUrl`;
-   * set it when the browser-facing origin differs from the configured one.
-   */
-  callbackBaseUrl?: string;
-}
-
-/** Where the "New sign-in" alert reads the country a sign-in came from. */
-export interface SignInCountryConfig {
-  /**
-   * Request header the reverse proxy fills with the client's ISO 3166-1
-   * alpha-2 country code. Defaults to `CF-IPCountry`, the header Cloudflare
-   * sets, when no `database` is configured; `false` stops reading one. Any caller can write a header, so the
-   * proxy must overwrite it on every request. Wins over the database lookup.
-   */
-  header?: string | false;
-  /**
-   * Path of a MaxMind-format country database (`.mmdb`), supplied by the
-   * operator, the client address is looked up in when the header gives
-   * nothing. Unset by default: the package ships no database.
-   */
-  database?: string;
-}
-
-export interface AuthConfig {
-  jwtSecret: string;
-  emailValidationTokenLifetime: number;
-  passwordRecoverTokenLifetime: number;
-  accessTokenLifetime: number;
-  refreshTokenLifetime: number;
-  userSensitiveKeys: string[];
-  mustValidateEmail: boolean;
-  oauth?: OAuthConfig;
-  /**
-   * Number of reverse proxies in front of the DMS API that append to
-   * `x-forwarded-for`; the address recorded on a session (Profile › Sessions,
-   * sign-in notices) is the one the outermost of them saw. `0`, the default,
-   * records the socket peer and ignores the header, which any caller can
-   * write.
-   *
-   * Count every hop between the browser and the API: the frontend server
-   * relays the auth routes to the API and sets `x-forwarded-for` to the
-   * client it resolved, so it is one hop, plus each proxy on its way to the
-   * API (a CDN and an ingress when it reaches the API by its public URL).
-   * Too low records a proxy address; too high trusts a client-supplied entry.
-   */
-  trustedProxies?: number;
-  /**
-   * Header the hosting platform overwrites on every request with the client's
-   * address, such as `X-Client-IP` on AntelopeJS Cloud. When set, it gives the
-   * client address and `trustedProxies` is not used: a request without a
-   * valid address in it falls back to the socket peer. Set it only when the
-   * platform guarantees that nothing but its gateway and the frontend server
-   * reaches the API, since any other caller could write the header.
-   */
-  clientIpHeader?: string;
-  /**
-   * The country of a sign-in joins its device in the "New sign-in" check: the
-   * same browser and system signing in from another country is a new sign-in.
-   * Without a country (no header, no database entry for the address), the
-   * device alone decides.
-   */
-  signInCountry?: SignInCountryConfig;
-}
-
 export interface DmsMetaConfig {
+  /** Title of the browser tab until the onboarding wizard sets a platform name. */
   title?: string;
   description?: string;
-}
-
-export interface UploadsConfig {
-  /**
-   * Maximum size in bytes accepted by the presign endpoint. `0` (or less)
-   * disables the cap entirely — the opt-out for deployments that legitimately
-   * upload files larger than the default.
-   */
-  maxSize: number;
-  /**
-   * Optional global mimetype allowlist enforced at presign time (exact match).
-   * Empty means no global mimetype restriction; when set, mimetypes not in the
-   * list (including the empty mimetype of unknown-extension files) are rejected.
-   * Per-field allowed mimetypes remain enforced at record-save time regardless.
-   */
-  allowedMimetypes: string[];
 }
 
 /**
@@ -186,9 +79,10 @@ export interface LoginPrefillConfig {
 
 /**
  * How replicas share the default tenant's first provisioning, and show each
- * other they still run before a workspace deletion. Replicas compare
- * no clocks: a holder is judged stopped when its token stays unchanged for
- * `staleAfterMs` of the observer's own time.
+ * other they still run before a workspace deletion or the deletion of the
+ * export files a killed server left. Replicas compare no clocks: a holder is
+ * judged stopped when its token stays unchanged for `staleAfterMs` of the
+ * observer's own time.
  */
 export interface ProvisioningLeaseConfig {
   /** How often the holder replaces its token. Well below `staleAfterMs`. */
@@ -283,7 +177,7 @@ export type DmsHtmlRenderConfig = Omit<HtmlRenderConfig, "renderEndpoint"> &
 
 /** The record-level audit trail. */
 export interface AuditConfig {
-  /** How many days an audit event is kept before the nightly purge of the event store deletes it. Defaults to 365. */
+  /** How many days an audit event is kept before the event store deletes it. Defaults to 365. */
   retentionDays?: number;
 }
 
@@ -302,7 +196,15 @@ export interface Config {
   currency?: string;
   /** Prefills the login form once without submitting or enabling keep-login. */
   loginPrefill?: LoginPrefillConfig;
+  /**
+   * The public URL of the API, without a final slash. It is not checked.
+   * Defaults to `http://127.0.0.1:5010`, in production too.
+   */
   apiBaseUrl?: string;
+  /**
+   * The public origin of the dashboard, without a path. Required in
+   * production. Defaults to `http://localhost:3001` in development.
+   */
   clientBaseUrl?: string;
   realtime?: RealtimeConfig;
   meta?: DmsMetaConfig;
@@ -357,6 +259,7 @@ export const DEFAULT_MAX_UPLOAD_SIZE =
 let globalUploadsConfig: UploadsConfig = {
   maxSize: DEFAULT_MAX_UPLOAD_SIZE,
   allowedMimetypes: [],
+  scriptableTypes: "allowed",
 };
 
 let globalFrontendConfig: FrontendConfig = {

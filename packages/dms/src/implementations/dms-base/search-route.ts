@@ -18,17 +18,15 @@ import type {
   DataAPIMeta,
   StoredRow,
 } from "@antelopejs/interface-data-api/metadata";
-import type {
-  Stream,
+import {
+  type Stream,
   ValueProxy,
-  ValueProxyOrValue,
+  type ValueProxyOrValue,
 } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
-import {
-  GetEffectiveUserPermissions,
-  HasAnyPermission,
-} from "@antelopejs/interface-dms/permissions";
+import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
+import { HasAnyPermission } from "@antelopejs/interface-dms/permissions";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { SearchableMeta } from "@antelopejs/interface-dms/base";
@@ -167,11 +165,10 @@ async function computeEffectivePermissions(
     return undefined;
   }
   const tenantId = getRequestTenantId(reqCtx);
-  const roleModel = GetModel(RoleModel, tenantId);
-  const memberModel = GetModel(TenantMemberModel, tenantId);
-  const member = await memberModel.getByUser(user._id);
-  const roleIds = member?.roleIds ?? [];
-  return GetEffectiveUserPermissions(user, tenantId, roleIds, roleModel);
+  return loadMemberPermissions(user, tenantId, {
+    memberModel: GetModel(TenantMemberModel, tenantId),
+    roleModel: GetModel(RoleModel, tenantId),
+  });
 }
 
 async function canViewArchived(
@@ -267,13 +264,14 @@ function resolveIdsField(
  * paging through every row. The filters, search, archive view and row rules
  * still apply: it only narrows what the caller may already read.
  */
-function applyIdsRestriction(
+export function applyIdsRestriction(
   query: Stream<StoredRow>,
   ids: string[],
   field: string,
 ): Stream<StoredRow> {
+  const named = ValueProxy.constant<unknown[]>(ids);
   return query.filter((row: ValueProxy<StoredRow>) =>
-    ids.map((id): Condition => row.key(field).eq(id)).reduce(either, false),
+    named.includes(row.key(field)),
   );
 }
 

@@ -11,6 +11,7 @@ import {
   type MockupHeaderAction,
   type MockupSpecDocument,
 } from "../../utils/mockupSpec";
+import { displayTitle } from "../../utils/mockupTitles";
 import MockupHeaderActions from "./MockupHeaderActions.vue";
 import MockupIconInput from "./MockupIconInput.vue";
 
@@ -29,6 +30,7 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [edit: MockupEdit, coalesceKey?: string] }>();
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 
 const entry = computed(() => props.spec.pages[props.page]);
 const isExtension = computed(() => props.drawn?.place.kind === "extension");
@@ -114,7 +116,7 @@ const FIELD_UI = {
     <p class="text-dimmed text-xs">{{ t("dms.mockup.select_hint") }}</p>
     <UFormField :label="t('dms.mockup.page_title')" :ui="FIELD_UI">
       <UInput
-        :model-value="entry.title"
+        :model-value="displayTitle(entry.title, processI18n)"
         class="w-full"
         data-dms-mockup-page-title
         @update:model-value="setTitle"
@@ -143,7 +145,7 @@ const FIELD_UI = {
     </UFormField>
     <UFormField :label="t('dms.mockup.page_description')" :ui="FIELD_UI">
       <UTextarea
-        :model-value="description"
+        :model-value="displayTitle(description, processI18n)"
         :rows="2"
         autoresize
         class="w-full"

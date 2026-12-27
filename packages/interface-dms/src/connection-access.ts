@@ -84,7 +84,8 @@ export const ExternalConnection = MakeClassDecorator(
 
 /**
  * Throws a 403 when the data controller writes to an external connection whose access is
- * `"read"`; a controller not marked with {@link ExternalConnection} passes.
+ * `"read"`; a controller not marked with {@link ExternalConnection} passes. The write routes of
+ * `TableViewRoutes` call it. Call it first in a write route of your own on a marked controller.
  *
  * @param controller The data controller's class
  */

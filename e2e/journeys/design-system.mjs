@@ -20,7 +20,7 @@ function cardSurface() {
     .trim();
 }
 
-const GROUPS = ["brand", "logos", "colours", "shape", "typography"];
+const GROUPS = ["brand", "logos", "colours", "shape", "style", "typography"];
 const SEED = "#0a7fc0";
 const INSPECTOR = ["logo", "seed", "roles", "neutral", "fonts", "vision-field"];
 
@@ -47,30 +47,39 @@ function seedOnDisk(root) {
   };
 }
 
-/** The corners of the editor's own controls, in px: the mode switch and the Build button. */
-function chromeCorners() {
-  /** @param {Element | null | undefined} element */
-  const corner = (element) => (element ? Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) : Number.NaN);
-  const modes = document.querySelector("[data-dms-mockup-mode-switch]");
+/** @param {string} sampleSelector */
+function studioCorners(sampleSelector) {
+  /** @param {string} selector */
+  const corner = (selector) => {
+    const element = document.querySelector(selector);
+    return element ? Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) : Number.NaN;
+  };
   return {
-    modesTrack: corner(modes),
-    modesSegment: corner(modes?.querySelector('[aria-checked="true"]')),
-    build: corner(document.querySelector("[data-dms-mockup-build]")),
+    modesTrack: corner("[data-dms-mockup-mode-switch]"),
+    build: corner("[data-dms-mockup-build]"),
+    sample: corner(sampleSelector),
   };
 }
 
+const CANVAS_BUTTON = "[data-dms-workshop-sample='button:primary-default:rest'] > *";
 const ROOT_FONT_PX = 16;
 const PROJECT_RADII_REM = [0, 0.5];
+const DMS_RADIUS_UNIT_PX = ROOT_FONT_PX / 3;
+const CORNER_TOLERANCE_PX = 0.05;
 
-
+/**
+ * @param {number} drawn
+ * @param {number} expected
+ */
+const isCorner = (drawn, expected) => Math.abs(drawn - expected) < CORNER_TOLERANCE_PX;
 
 /** The project's design system in `design/`, which the dashboard compiles over the DMS default. */
 export const journeys = [
   {
-    id: "the-editor-chrome-follows-the-project-radius",
+    id: "the-editor-chrome-keeps-the-dms-radius",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's own controls take the project's corner radius, square at 0 and round at 0.5rem, like the rest of the dashboard",
+    title: "the mockup editor's own controls keep the DMS default corner radius over a project radius of 0 and of 0.5rem, while the samples on its canvas take the project's",
     entryPoint: "/studio/<mockup>, Design system tab, over a design/ that sets ui.radius",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -85,17 +94,21 @@ export const journeys = [
           await tab.goto(`/studio/${name}?page=home`);
           await openDesignMode(tab.page);
           const unit = rem * ROOT_FONT_PX;
-          const followed = await tab.page
-            .waitForFunction((expected) => Math.abs(Number.parseFloat(getComputedStyle(document.querySelector("[data-dms-mockup-mode-switch]") ?? document.body).borderTopLeftRadius) - expected) < 0.05, 2 * unit, { timeout: MODE_TIMEOUT_MS })
-            .then(
-              () => true,
-              () => false,
-            );
-          const corners = await tab.page.evaluate(chromeCorners);
-          await ctx.verify(`at a project radius of ${rem}rem, the editor's controls take it (a corner pinned to the DMS default fails it)`, [
-            ctx.holds("the mode switch's track follows the radius once the editor opens", followed, JSON.stringify(corners)),
-            ctx.equal("the mode switch's track", corners.modesTrack, 2 * unit),
-            ctx.equal("the Build button", corners.build, 1.5 * unit),
+          await tab.page
+            .waitForFunction(
+              ({ selector, expected, tolerance }) => {
+                const sample = document.querySelector(selector);
+                return sample !== null && Math.abs(Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) - expected) < tolerance;
+              },
+              { selector: CANVAS_BUTTON, expected: 1.5 * unit, tolerance: CORNER_TOLERANCE_PX },
+              { timeout: MODE_TIMEOUT_MS },
+            )
+            .catch(() => undefined);
+          const corners = await tab.page.evaluate(studioCorners, CANVAS_BUTTON);
+          await ctx.verify(`at a project radius of ${rem}rem, the canvas draws it and the editor's controls keep the DMS default's (a Studio restyled by the project's design fails it)`, [
+            ctx.holds("the button on the canvas takes the project's radius", isCorner(corners.sample, 1.5 * unit), JSON.stringify(corners)),
+            ctx.holds("the mode switch's track keeps the DMS radius", isCorner(corners.modesTrack, 2 * DMS_RADIUS_UNIT_PX), JSON.stringify(corners)),
+            ctx.holds("the Build button keeps the DMS radius", isCorner(corners.build, 1.5 * DMS_RADIUS_UNIT_PX), JSON.stringify(corners)),
           ]);
         }
       } finally {

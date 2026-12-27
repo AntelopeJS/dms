@@ -17,6 +17,8 @@ import {
   OUTPUT_OF,
   type Output,
   outputsCompiler,
+  SETTINGS_CODE,
+  SETTINGS_MODULE,
 } from "./dms-design-outputs.ts";
 import {
   serveDesignFiles,
@@ -164,11 +166,12 @@ function platformFile(
  *   design system whatever the ★ system sets (see `studioStylesheet`), and the
  *   compiled CSS. Tailwind, which runs first, compiles them, and compiles
  *   again when that file changes on disk.
- * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, atoms,
- *   settingSteps, settingChoices, brand, preview }` by default, the atoms a
- *   design system tunes with their steps and named choices for the editor, which runs no package code of its
- *   own, the brand's logos as URLs (inlined as `data:` URLs in a watching
- *   build, whose files no server serves), `virtual:dms-design/resolved` exports the
+ * - `virtual:dms-design` exports `{ uiColors, colorModes, inputRoles, ui,
+ *   brand, preview }` by default, the brand's logos as URLs (inlined as
+ *   `data:` URLs in a watching build, whose files no server serves),
+ *   `virtual:dms-design/settings` exports `{ atoms, settingSteps,
+ *   settingChoices, presets }`, what any design system can tune, for the
+ *   editor, `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`, and `virtual:dms-design/public` the
  *   vocabulary of sketches `{ variables, aliases }`: the names of the public
  *   variables and the `--sketch-*` alias of each it keeps for older sketches.
@@ -261,9 +264,12 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },
     resolveId(id) {
-      return OUTPUT_OF.has(`\0${id}`) ? `\0${id}` : undefined;
+      return id === SETTINGS_MODULE || OUTPUT_OF.has(`\0${id}`)
+        ? `\0${id}`
+        : undefined;
     },
     load(id) {
+      if (id === `\0${SETTINGS_MODULE}`) return SETTINGS_CODE;
       const [path, query = ""] = id.split("?", 2);
       const output = OUTPUT_OF.get(id);
       const reads =

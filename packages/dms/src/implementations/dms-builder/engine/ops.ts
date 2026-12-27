@@ -8,6 +8,7 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
+  ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import {
   SyntaxKind,
@@ -23,6 +24,7 @@ import {
   type TargetResult,
 } from "./block-target";
 import { buildCatalog } from "./catalog";
+import { ContainerChildren } from "./chain-parts";
 import { assertBlockAccess, formGuard } from "./connection-access";
 import { editableOptions } from "./config-literal";
 import { literalString } from "./constant-value";
@@ -30,7 +32,7 @@ import { applyImportRef, blockCallText, childArgText } from "./emit";
 import { markSourcesWritten } from "./indexed-project";
 
 import { contentVersion, pageVersion } from "./page-structure";
-import { parseBlockPath } from "./paths";
+import { isIdentifier, parseBlockPath } from "./paths";
 import { moduleMismatch } from "./modules";
 import { blockPatch, pruningOrphans, writePatch } from "./options-patch";
 import { blockWriteIssues, blockWriteRefusal } from "./block-write-checks";
@@ -240,21 +242,6 @@ function ensureChildMetaObject(
     .asKindOrThrow(SyntaxKind.ObjectLiteralExpression);
 }
 
-export function childArgsOf(target: BlockTarget): string[] {
-  return target.childCalls.map((call) =>
-    call
-      .getArguments()
-      .map((arg) => arg.getText())
-      .join(", "),
-  );
-}
-
-export function setChildren(target: BlockTarget, argTexts: string[]): void {
-  const base = target.factoryCall.getText();
-  const chain = base + argTexts.map((arg) => `.child(${arg})`).join("");
-  target.chainExpr.replaceWithText(chain);
-}
-
 export function staticPropertyNames(cls: ClassDeclaration): string[] {
   return cls
     .getStaticProperties()
@@ -389,29 +376,32 @@ function resolveAddParent(
   cls: ClassDeclaration,
   input: AddBlockInput,
 ): { target: BlockTarget | undefined } | OpResult<never> {
-  if (!input.parent) {
-    return staticPropertyNames(cls).includes(input.name)
-      ? duplicate<never>(input.name, "page")
-      : { target: undefined };
+  if (input.parent) {
+    return resolveContainer(cls, input.parent, input.name);
   }
-  const parsedParent = parseBlockPath(input.parent);
-  if (!parsedParent) {
-    return notFound<never>(input.parent);
+  return staticPropertyNames(cls).includes(input.name)
+    ? duplicate<never>(input.name, "page")
+    : { target: undefined };
+}
+
+export function resolveContainer(
+  cls: ClassDeclaration,
+  parent: BlockPath,
+  name: string,
+): { target: BlockTarget } | OpResult<never> {
+  const segments = parseBlockPath(parent)?.segments;
+  const resolved = segments && resolveBlockTarget(cls, segments);
+  if (!resolved || (!resolved.ok && resolved.reason === "not_found")) {
+    return notFound<never>(parent);
   }
-  const resolved = resolveBlockTarget(cls, parsedParent.segments);
-  if (!resolved.ok) {
-    return resolved.reason === "not_found"
-      ? notFound<never>(input.parent)
-      : opaque<never>(input.parent);
-  }
-  if (!resolved.target.editable) {
-    return opaque<never>(input.parent);
+  if (!resolved.ok || !resolved.target.editable) {
+    return opaque<never>(parent);
   }
   const ids = resolved.target.childCalls.map((call) =>
     literalString(call.getArguments()[0]),
   );
-  return ids.includes(input.name)
-    ? duplicate<never>(input.name, "siblings")
+  return ids.includes(name)
+    ? duplicate<never>(name, "siblings")
     : { target: resolved.target };
 }
 
@@ -494,10 +484,10 @@ export function stageBlock(
     applyImportRef(sourceFile, importRef);
   }
   if (parentTarget && childText !== undefined) {
-    const args = childArgsOf(parentTarget);
-    const clamped = clampIndex(input.index ?? args.length, args.length);
-    args.splice(clamped.index, 0, childText);
-    setChildren(parentTarget, args);
+    const children = new ContainerChildren(parentTarget);
+    const clamped = clampIndex(input.index ?? children.count, children.count);
+    children.add(clamped.index, childText);
+    children.write();
     return {
       path: `${input.parent}/${input.name}`,
       warnings: clamped.warnings,
@@ -509,10 +499,26 @@ export function stageBlock(
   return { path: `${input.page}#${input.name}`, warnings };
 }
 
+export function blockNameIssue(
+  name: string,
+  pointer: string,
+): ValidationIssue | undefined {
+  return isIdentifier(name)
+    ? undefined
+    : {
+        pointer,
+        message: `"${String(name)}" is not a valid block name; expected an identifier`,
+      };
+}
+
 export function addBlock(
   input: AddBlockInput,
   opts?: BlockWriteOpts,
 ): OpResult<{ path: BlockPath }> {
+  const misnamed = blockNameIssue(input.name, "/name");
+  if (misnamed) {
+    return { ok: false, error: { code: "invalid_config", issues: [misnamed] } };
+  }
   const context = openPage(input.page);
   if (isError(context)) {
     return context;

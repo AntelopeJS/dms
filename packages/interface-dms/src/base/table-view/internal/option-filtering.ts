@@ -31,7 +31,7 @@ export type TableViewQuickFilterMode =
  * values of a column: a select's items, a boolean's two labels, a tags
  * column's `suggestions`, or the rows a relation points to. The picked value
  * is the column's filter, the very one the filters row edits: kept with the
- * table's state, counted as an active filter and cleared by "Reset filters".
+ * table's state, counted as an active filter and cleared by "Clear filters".
  * In the `compact` layout, which has no filters row, the button names the
  * column and its value ("Role: Admin") next to a clear button.
  */
@@ -68,13 +68,17 @@ export type TableViewPaginationMode = "pages" | "loadMore" | "infinite";
 export interface TableViewReorderOptions {
   /**
    * The number column holding a row's position, `@Sortable()` and
-   * writable: the rows are listed sorted on it.
+   * writable: the rows are listed sorted on it. Registration refuses any other
+   * column.
    */
   field: string;
 }
 
+/** The column a parameter of the page's query string filters on. */
 export interface QueryParamFilter {
+  /** Filterable column compared with the value of the parameter. */
   field: string;
+  /** Compare mode, `"is"` by default. */
   mode?: string;
   /**
    * Shows the filter, while the URL applies it, as a chip of the filters row
@@ -89,11 +93,25 @@ export interface QueryParamFilter {
   label?: string;
 }
 
+/**
+ * Filters by name of a query parameter (`?customer=42`). One applies while the
+ * URL holds its parameter. The add form fills the filtered field with that
+ * value, and sends it even when it does not show the field. While one applies,
+ * a table without rows shows its `filtered` empty state.
+ */
 export type QueryParamFilters = Record<string, QueryParamFilter>;
 
+/** The column a parameter of the page's slug filters on. */
 export interface RouteParamFilter {
+  /** Filterable column compared with the value of the parameter. */
   field: string;
+  /** Compare mode, `"is"` by default. */
   mode?: string;
 }
 
+/**
+ * Filters by name of a slug parameter (`id` for `/customers/:id`). The add form
+ * fills the filtered field with that value, and sends it even when it does not
+ * show the field.
+ */
 export type RouteParamFilters = Record<string, RouteParamFilter>;

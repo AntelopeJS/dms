@@ -1,4 +1,5 @@
 import { computed } from "vue";
+import { remembered } from "#dms-core/app/utils/regional";
 import type {
   CalendarDayKey,
   CalendarFormat,
@@ -39,12 +40,11 @@ function formatter(
   options: Intl.DateTimeFormatOptions,
 ): Intl.DateTimeFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
-  let cached = formatters.get(key);
-  if (!cached) {
-    cached = new Intl.DateTimeFormat(locale, options);
-    formatters.set(key, cached);
-  }
-  return cached;
+  return remembered(
+    formatters,
+    key,
+    () => new Intl.DateTimeFormat(locale, options),
+  );
 }
 
 const dayDate = (key: CalendarDayKey) => {

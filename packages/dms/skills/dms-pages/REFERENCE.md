@@ -7,7 +7,7 @@ catalog. Live pages are in [LIVE.md](LIVE.md). A `docs/<path>` link is
 ## Block catalog
 
 Every block is a registered type (`ListBlockTypes()` from `@antelopejs/interface-dms/base/block-types`
-lists them with their option schemas); `docs/components` has one page per block.
+lists them with their option schemas); `https://dms.antelopejs.com/docs/components/overview` names the page of each one.
 
 | Group            | Blocks                                                                                                                                                                                                                                                                                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,16 +25,16 @@ Nest with `.child("key", builder)`. Builders also carry a behavioral DSL — per
 (`fallback`) in their place when the route says there is nothing: `when: "empty"` (default)
 checks the value at `field` (absent / `null` / `false` / `0` / `""` / `[]`), `when: "notFound"`
 a 404. The children show while loading and on any other failure; an `emptyState` in the
-answer is laid over `fallback` — `docs/components/layout-and-containers/guard`.
+answer is laid over `fallback` — `https://dms.antelopejs.com/docs/components/layout-and-containers#guard`.
 A block whose `fetchUrl` answers 404 shows its own "Not found" (no retry), the 404 body's
-`message` / `emptyState` over it — `docs/components/block-fundamentals#not-found`.
+`message` / `emptyState` over it — `https://dms.antelopejs.com/docs/components/overview#not-found`.
 
 A `TableView` scoped by the page URL takes `queryParamFilters: { status: { field: "status" } }`
 (hidden filters read from `?status=`; `routeParamFilters` for slug params like `:id`). No
 glue is needed around it: an active query filter shows the `filtered` empty state, and a
 link changing its value sends the table back to page 1. A drawer or modal row action already
 gets `navigation` (J / K, `index` / `total` in the order shown) —
-`docs/components/tables/row-drawers`.
+`https://dms.antelopejs.com/docs/components/tables/row-drawers`.
 
 A page's `headerActions` follow its URL: a target URL takes `{{params.X}}` / `{{query.X}}`
 (`?workspace={{query.workspace}}`, a pair the page has no value for is dropped), a label's
@@ -42,12 +42,12 @@ translation takes the page's route and query parameters (`"Download {locale}.jso
 `availability` reads `context.query` and the route parameters in `context.params` (`:id`),
 asked again when either changes (a detail page hides "Edit" for a missing record) — no need to build
 the header in Vue with `usePageHeaderActions` to carry the scope —
-`node_modules/@antelopejs/interface-dms/docs/3.base/11.page-layouts.md#buttons-that-follow-the-page-url`. An `availability`
+`https://dms.antelopejs.com/docs/building/page-layouts#buttons-that-follow-the-page-url`. An `availability`
 answering `{ hidden: true }` leaves the button out for that query (`{ reason }` only
 disables it): no Vue header to hide "Add key" on a read-only workspace. `order` on a
 header button and `usePageHeaderActions(render, { order })` interleave served buttons with a
 component's client-side ones (default `0`, served first on a tie: `order: -1` puts a Vue
-"Export" before a served "Add key") — `node_modules/@antelopejs/interface-dms/docs/3.base/11.page-layouts.md#ordering-the-header`.
+"Export" before a served "Add key") — `https://dms.antelopejs.com/docs/building/page-layouts#header-actions`.
 
 A button or row action (`customButtons`, `rowActions.custom`, a page's `headerActions`)
 points at an `ActionTarget`. A detail or record panel (an inspector, a request, a run) is a
@@ -66,36 +66,36 @@ true` on the target keeps
 `?record=`; `notFound: { title, description }` draws the 404 state (a `TableView.fromSource`
 table reads a deep-linked row beyond its first page through `fetchRowUrl: "/api/x/{{row.id}}"`)
 — never bridge the table's DOM to build one —
-`docs/components/tables/row-drawers#detail-drawers`.
+`https://dms.antelopejs.com/docs/components/tables/row-drawers#detail-drawer`.
 A drawer a module opens itself through `useDrawer()` keeps the size the user gives it under
 its `sizeKey`, by default its `containerId`, else its component's name — pass `sizeKey` only
 when one component opens drawers that must not share a size, or when the component is
-anonymous — `docs/frontend-composables/ui-toolkit`. On a row of a list the module draws
+anonymous — `docs/extending-the-dashboard/ui-toolkit`. On a row of a list the module draws
 itself, `rowHeader: { title, positionLabel, navigation }` draws the DMS's row header (position,
 previous / next, J and K; `titleClass`, `titleBreakAfter`, `subtitle`, `subtitleClass` and
 `component` / `componentOptions` under the position line shape it — never a header component of
 the module's own); `patch({ componentOptions, componentKey, rowHeader })` steps it — never
 import the layer's `RowHeader` component —
-`docs/frontend-composables/ui-toolkit#a-drawer-on-a-row-of-your-own`.
+`docs/extending-the-dashboard/ui-toolkit#a-drawer-on-a-row-of-your-own`.
 A drawer's body is a flex column: a body component with a growing root (`flex flex-1 flex-col`)
 fills it and ends with `<DmsContainerFooter>` for its buttons — never measure the drawer nor use
 `--dms-form-foot-*`; a code editor taking the height left (`DmsInputCode fill`, in a stacked
 `DmsFieldRow fill`) — never count its lines from the drawer's size —
-`docs/frontend-composables/ui-toolkit#a-body-that-fills-the-drawer-and-its-footer`.
+`docs/extending-the-dashboard/ui-toolkit#a-body-that-fills-the-drawer-and-its-footer`.
 A `useDrawer()` body injects what the component calling `useDrawer()` (in its setup) provides —
 never pass a context as a prop to provide it again in the body.
 A `sidePanel` target (non-modal, docked on the right) still works, but is meant for global,
 page-independent panels such as an assistant dock —
-`docs/components/tables/row-drawers#side-panel`.
+`https://dms.antelopejs.com/docs/components/tables/row-drawers#side-panel`.
 A button downloading a file the user's session may read (`/api/...`) takes a `download`
 target, `{ url, filename? }`, with the same `{{row.field}}` / `{{query.X}}` tokens — never a Vue
-header button or an `api` target for it — `node_modules/@antelopejs/interface-dms/docs/3.base/2.types.md`.
+header button or an `api` target for it — `https://dms.antelopejs.com/docs/building/actions-and-reactivity#action-targets`.
 
 A row that must stay on top of a table under any sort (a base language, a default
 workspace) takes `pinnedRows: { field: "isBase", equals: true }` — never sort on the
 server for it. A row action names its row with `{field}` braces in its `label`
 (`"Translate {name}"`), and `rowActions.menuLabel` (`"Actions for {name}"`) names the
-row's ⋯ button — `docs/components/tables/columns-and-displays#pinned-rows`.
+row's ⋯ button — `https://dms.antelopejs.com/docs/components/tables/columns-and-displays#pinned-rows`.
 
 ## Patterns by topic
 
@@ -105,7 +105,9 @@ row's ⋯ button — `docs/components/tables/columns-and-displays#pinned-rows`.
   nothing is fetched while one is unresolved), `row` (an action's row), `response` (a form's
   redirect). The same page tokens work in every URL and link option.
 - `.watch(FormEvents.SUBMIT_SUCCESS, BlockFunctions.REFRESH_PAGE)` makes the page's data blocks
-  (table views included) re-fetch after a form saves.
+  (table views included) re-fetch after a form saves. To re-fetch only some, name them with
+  `.refreshName("facts")` and pass `{ params: { blocks: "facts" } }`; a header button takes
+  `refreshBlocks`.
 - `periodScope` binds a card, chart, list block, `Meter` or `TableView.fromSource` to a
   `PeriodSelector`, which keeps its period in the page URL (`?<id>.period=`). Its selected
   comparison drives the cards: `KpiCard` names it ("vs previous year") and prints the route's
@@ -148,7 +150,8 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   workspace, maintenance) is a layout banner (`RegisterLayoutBanner`) with
   `scope: LayoutBannerScope.EVERYWHERE`.
 - A route that must word a text reads the request's `x-content-language` header (the language on
-  screen), never `users.language` (the profile's, for mails).
+  screen), never `users.language` (the profile's, for mails). A route that a form or a Kanban board
+  calls gets `*` there: read `users.language` in that one.
 - A status the backend computes (health, outage) is a `Banner({ fetchUrl })`: the route answers a
   `BannerContent` (its buttons may run `api` / modal / quick-action targets with `confirm`) or
   `null` for no banner.
@@ -182,8 +185,10 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   `{ label, tone?, variant: "soft" | "outline" }`.
 - A `TableView` over a shared controller hides a column on one page with
   `columns: { hidden: ["workspace"] }` — no view just to hide it.
-- A field shown, required or locked by another column's value goes on its `@Column`:
+- A field shown, required or locked by other columns' values goes on its `@Column`:
   `visibleWhen: { field: "stage", in: ["lost"] }`, `disabledWhen: { field: "stage", in: ["won"] }`.
+  Beside `field`, one test: `in`, `greater`, `atLeast`, `less`, `atMost` (a number or an ISO date),
+  `empty: true` or `filled: true`; combine with `{ all: [...] }`, `{ any: [...] }`, `{ not: ... }`, nested freely.
   The generated forms and the data routes both apply them (hidden: not mandatory, value ignored,
   stored value cleared on edit; disabled: sent value ignored, stored one kept) — no watch, no custom page.
 - `forms: { new?, edit?, view? }` hands each generated form's builder to a callback
@@ -212,12 +217,12 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
   `RelationType({ dataApiController: SiteController, filterBy: { field: "customer", from: "customer" } })`
   lists only the picked customer's sites, searches again when it changes and clears a pick made for
   the previous one — no custom picker. `field` must be filterable on the related controller (it
-  throws at registration otherwise) — `docs/components/data-types`.
+  throws at registration otherwise) — `https://dms.antelopejs.com/docs/data/data-types`.
 - A field whose value follows another one (stage → probability) takes a watch running
   `FormFunctions.SET_FIELD_VALUE` with `{ targetField, valueMap: { won: 100, lost: 0 } }` (or a fixed
   `value`) on `FIELD_CHANGE` keyed on the source `fieldId` — never a custom component. It writes on a
   change only, never over the values a record opens with; a rule that must hold stays in the write
-  route — `docs/components/forms/validation-and-watches#setting-a-value-from-another-field`.
+  route — `https://dms.antelopejs.com/docs/components/forms/validation-and-watches#write-a-field-when-another-one-changes`.
 - A short number or text field (an estimate, a count, a code) takes `width: "compact"` on its
   `NumberType` / `StringType` rather than filling the row; one bounded to 6 digits or a
   `maxLength` of 16 or less is compact already, and `width: "full"` opts out. Phones keep the
@@ -256,12 +261,13 @@ A monitoring page, `pageToolbar()`, `LiveToggle`, `liveHold` and pause: see [LIV
 ## DataTypes
 
 A field's `type` is a **DataType instance**: `new DefaultDataTypes.StringType({ … })`. The
-catalog (19 built in, `@antelopejs/interface-dms/base/data-types`): `String`, `Number`, `Date`,
+catalog (29 built in, `@antelopejs/interface-dms/base/data-types`): `String`, `Number`, `Date`,
 `Boolean`, `Select`, `Price`, `Percentage`, `Email`, `Color`, `Password`, `Url`, `Phone`,
-`Relation`, `CascaderRelation`, `Address`, `RichText`, `StringTime`,
-`File`, `Image` (each as `<Name>Type`), plus `StatusType` via the `data-types` barrel. The
+`Iban`, `Bic`, `VatNumber`, `CompanyNumber`, `Relation`, `CascaderRelation`, `Address`,
+`RichText`, `StringTime`, `File`, `Image`, `Array`, `KeyValue`, `Secret`, `Code`, `Tags`
+(each as `<Name>Type`), plus `StatusType` via the `data-types` barrel. The
 same types drive TableView columns and filters — options per type are in
-`docs/components/data-types`. `PriceType` stores whole minor units; write its unit every time:
+`https://dms.antelopejs.com/docs/data/data-types`. `PriceType` stores whole minor units; write its unit every time:
 `new DefaultDataTypes.PriceType({ currency: "EUR", unit: "minor" })`; its form field reads the
 amount in the main unit (12.34) and sends 1234, and `step` defaults to 1, one cent. Custom types: subclass `DataType`, decorate with
-`@RegisterDataType("id")` (frontend side: `docs/extending-the-dashboard/custom-data-types`).
+`@RegisterDataType("id")` (frontend side: `https://dms.antelopejs.com/docs/data/custom-data-types#draw-the-type`).

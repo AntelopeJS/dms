@@ -10,8 +10,8 @@ type Evaluation = { readonly value: number } | { readonly reason: string };
 function tokenize(text: string): Token[] | undefined {
   const tokens: Token[] = [];
   TOKEN.lastIndex = 0;
-  while (TOKEN.lastIndex < text.length) {
-    if (text.slice(TOKEN.lastIndex).trim() === "") break;
+  const end = text.trimEnd().length;
+  while (TOKEN.lastIndex < end) {
     const match = TOKEN.exec(text);
     if (match === null) return undefined;
     const [, number, operator] = match;

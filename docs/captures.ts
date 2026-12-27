@@ -3,7 +3,10 @@ import { defineScenes } from "@antelopejs/tooling-configs/capture";
 /**
  * The screenshots of the DMS docs, taken on the Helio demo. The onboarding
  * runs first and creates the administrator every other scene signs in as,
- * except the signed-out sign-in page.
+ * except the signed-out sign-in page. The label of the last onboarding button
+ * depends on the frontend's build mode, so the onboarding only waits for the
+ * title of that step. The mockup overview waits for the last of its seventeen
+ * page previews, so the shot holds them all.
  */
 export default defineScenes([
   {
@@ -33,14 +36,7 @@ export default defineScenes([
         action: "click",
         selector: 'button:has-text("Create administrator account")',
       },
-      { action: "wait", selector: 'button:has-text("Open the dashboard")' },
-      { action: "click", selector: 'button:has-text("Open the dashboard")' },
-      { action: "wait", selector: 'label:has-text("Don\'t show on startup")' },
-      { action: "click", selector: 'label:has-text("Don\'t show on startup")' },
-      {
-        action: "click",
-        selector: '[role="dialog"] button[aria-label="Close"]',
-      },
+      { action: "wait", selector: 'text="Helio is ready"' },
     ],
   },
   {
@@ -102,17 +98,6 @@ export default defineScenes([
       { action: "wait", selector: 'text="View all notifications"' },
     ],
     output: "packages/dms/docs/images/captures/notification-bell.webp",
-  },
-  {
-    id: "notification-preferences",
-    route: "/settings/user/notifications",
-    steps: [
-      {
-        action: "click",
-        selector: 'button[aria-label="Show System notifications"]',
-      },
-    ],
-    output: "packages/dms/docs/images/captures/notification-preferences.webp",
   },
   {
     id: "role-editor",
@@ -186,11 +171,6 @@ export default defineScenes([
     output: "packages/dms/docs/images/captures/sign-in.webp",
   },
   {
-    id: "pricing",
-    route: "/pricing",
-    output: "packages/dms/docs/images/captures/pricing.webp",
-  },
-  {
     id: "mockups-page",
     route: "/studio",
     steps: [{ action: "wait", selector: 'text="Helio operations"' }],
@@ -199,7 +179,13 @@ export default defineScenes([
   {
     id: "mockup-overview",
     route: "/studio/helio-ops",
-    steps: [{ action: "wait", selector: "[data-dms-mockup-overview-frame]" }],
+    steps: [
+      { action: "wait", selector: "[data-dms-mockup-overview-frame]" },
+      {
+        action: "wait",
+        selector: "[data-dms-mockup-overview-capture] >> nth=16",
+      },
+    ],
     output: "packages/dms/docs/images/captures/mockup-overview.webp",
   },
   {

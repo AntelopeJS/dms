@@ -9,6 +9,7 @@ import {
   PageController,
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
+import { type UserChanges, writeUser } from "../../../utils";
 import { validateFields } from "../../../validation";
 import {
   applyRegionalPreferences,
@@ -62,8 +63,9 @@ export class RegionSettingsController extends PageController("region", {
 
     const stored = await userModel.get(this.user._id);
     assert(stored, HTTP_NOT_FOUND, "error.user_not_found");
-    applyRegionalPreferences(stored, input);
-    await userModel.update(stored);
+    const changes: UserChanges = {};
+    applyRegionalPreferences(changes, input);
+    await writeUser(userModel, stored, changes);
     return toRegionFormValues(readRegionalPreferences(stored));
   }
 }

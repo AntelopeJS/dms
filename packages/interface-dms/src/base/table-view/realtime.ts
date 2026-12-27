@@ -3,14 +3,28 @@ import { realtimeMutationListeners } from "./internal/realtime-listeners";
 const ROW_TOPIC_PREFIX = "tableview:row:";
 const PRESENCE_TOPIC_PREFIX = "tableview:presence:";
 
+/** What a write did to the rows; archiving and restoring count as `updated`. */
 export type RealtimeMutationEventType = "created" | "updated" | "deleted";
 
+/** A write made through the routes of a table view, as its listeners get it. */
 export interface RealtimeMutationContext {
+  /** Location of the data controller the rows were written through. */
   controllerLocation: string;
+  /** The field `ids` holds the values of, `_id` by default. */
   rowIdKey: string;
   eventType: RealtimeMutationEventType;
+  /**
+   * The rows the request named, those a row rule refused included. A write
+   * that changed no row is not published. Can be empty for `created`.
+   */
   ids: string[];
+  /**
+   * The realtime session of the browser that made the write, from the
+   * `x-realtime-session` header. Absent when the request sends none. An update
+   * or a deletion ends the presence this session held on the rows.
+   */
   sessionId?: string;
+  /** The user who made the write. */
   actor?: RealtimePresenceActor;
   /**
    * The tenant the write was made in: the change is published to that
@@ -20,15 +34,22 @@ export interface RealtimeMutationContext {
   tenantId?: string;
 }
 
+/** The user behind a write, or behind a row held open. */
 export interface RealtimePresenceActor {
   id: string;
+  /** The user's name, or their email when they have none. */
   displayName?: string;
+  /** Never set by the routes of a table view. */
   avatarUrl?: string;
 }
 
+/** A row a user opened in a table view, as the DMS tracks it. */
 export interface RealtimePresenceContext {
+  /** Location of the data controller the row was read through. */
   controllerLocation: string;
+  /** The field `rowId` holds the value of, `_id` by default. */
   rowIdKey: string;
+  /** The realtime session holding the row open. */
   sessionId: string;
   rowId: string;
   actor: RealtimePresenceActor;

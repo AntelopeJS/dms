@@ -16,8 +16,13 @@ const PENDING_INVITE_INDEX = "email_creationResolutionId";
 /** How an invitation created without a replacement settled. */
 export type FreshInviteOutcome = "kept" | "withdrawn";
 
+/**
+ * A pending invitation to one tenant. The table has one instance per tenant, so
+ * a row does not name its tenant. Write it through `changeTenantMembers` only.
+ */
 @RegisterTable(USER_INVITES_TABLE_NAME, TENANT_SCHEMA_NAME)
 export class UserInvite extends Table {
+  /** The `inviteId` that `createUserInviteToken` and the hooks report. */
   @Field("string")
   declare _id: string;
 
@@ -26,21 +31,32 @@ export class UserInvite extends Table {
   @Field("date")
   declare createdAt: Date;
 
+  /**
+   * Stored trimmed and lowercased. Indexed across tenants, to find every
+   * invitation of an address.
+   */
   @Index({ group: PENDING_INVITE_INDEX, unique: true })
   @Index({ crossInstance: true })
   @Field("string")
   declare email: string;
 
+  /** `null` when the invitation was created without one. */
   @Field("string")
   declare firstname: string | null;
 
+  /** `null` when the invitation was created without one. */
   @Field("string")
   declare lastname: string | null;
 
+  /** Roles granted on joining. */
   @Field(["string"])
   @Relation({ to: () => Role, many: true })
   declare roles_ids: string[];
 
+  /**
+   * Language of the emails sent for the invitation, and of the account the
+   * invitee creates unless they pick another one.
+   */
   @Field("string")
   declare language: string;
 
@@ -53,9 +69,15 @@ export class UserInvite extends Table {
   @Field("string")
   declare token: string;
 
+  /** Whether the invitee joins as an owner of the tenant. */
   @Field("boolean")
   declare asTenantOwner: boolean;
 
+  /**
+   * `INVITE_EXPIRY_DAYS` after the creation. The invitation cannot be accepted
+   * past it. The row stays until the DMS ends it, at its next start or in the
+   * night.
+   */
   @Index({ crossInstance: true })
   @Field("date")
   declare expiresAt: Date;
@@ -86,6 +108,21 @@ export class UserInvite extends Table {
    */
   @Field("string")
   declare invitedBy?: string | null;
+
+  /**
+   * Permission the sender must still hold in the tenant for the invitation to
+   * be accepted. Absent when the sender's rights were never asked for.
+   */
+  @Field("string")
+  declare senderPermission?: string | null;
+
+  /**
+   * Whether the link went to the address by email, and to nobody else: opening
+   * it then proves that its reader reads that address. Absent counts as not
+   * emailed, so the link proves nothing.
+   */
+  @Field("boolean")
+  declare isLinkEmailed?: boolean;
 
   /**
    * Payloads modules attached to the invitation through

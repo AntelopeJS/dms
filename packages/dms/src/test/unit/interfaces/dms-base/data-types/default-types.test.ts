@@ -155,6 +155,27 @@ describe("[unit] interfaces/dms-base/data-types/default-types", () => {
         false,
       );
     });
+
+    it("rejects a url that runs a script however its scheme is written, and keeps the other schemes a project may store (fails when any url that parses is stored, or when only http and https are)", () => {
+      const validation = new DefaultDataTypes.UrlType().getValidation();
+      const accepted = (url: string) => validation.safeParse(url).success;
+      for (const url of [
+        "javascript:alert(1)",
+        "JavaScript:alert(1)",
+        "java\tscript:alert(1)",
+        "vbscript:msgbox(1)",
+      ]) {
+        expect(accepted(url), url).to.equal(false);
+      }
+      for (const url of [
+        "http://example.com/javascript:",
+        "ftp://files.example/a",
+        "mailto:ada@example.com",
+        "data:image/png;base64,AA==",
+      ]) {
+        expect(accepted(url), url).to.equal(true);
+      }
+    });
   });
 
   describe("SelectType", () => {

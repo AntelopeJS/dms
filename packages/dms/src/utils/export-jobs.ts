@@ -1,7 +1,6 @@
 import { ownValue } from "./own-value";
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
@@ -22,12 +21,15 @@ import {
 } from "@antelopejs/interface-dms/html-render";
 import { stringify } from "csv-stringify/sync";
 import { z } from "zod";
-import { getClientBaseUrl } from "../config";
+import { getClientBaseUrl, getProvisioningLeaseConfig } from "../config";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
+import { LIFECYCLE_HOLDER_ID } from "@antelopejs/interface-dms/db/internal/lifecycleHolder.model";
+import { holderJudge } from "@antelopejs/interface-dms/internal/stopped-holders";
 import type { ExportJob } from "@antelopejs/interface-dms/db/tables/exportJobs.table";
 import { builtInEmailSubject } from "./email-subjects";
 import { sendHtmlEmail } from "./html-email";
 import { runInBatches } from "./run-in-batches";
+import { spreadsheetText } from "./spreadsheet-text";
 import {
   type Deliverer,
   type ExportJobDeliveryOptions,
@@ -54,7 +56,6 @@ export {
   EXPORT_TTL_MS,
 } from "@antelopejs/interface-dms/base/export-jobs";
 export { DEFAULT_EXPORT_HISTORY_LIMIT } from "@antelopejs/interface-dms/base/internal/export-jobs";
-const EXPORT_TMP_PREFIX = "dms-export-";
 const EXPORT_STORAGE_PREFIX = "table-view-exports";
 const READ_URL_EXPIRES_IN_SEC = 60 * 60;
 
@@ -65,7 +66,9 @@ class CsvWriter implements ExportWriter {
   constructor(private readonly filePath: string) {}
 
   writeHeaders(headers: string[]): void {
-    const headerLine = stringify([headers], { header: false });
+    const headerLine = stringify([headers.map(spreadsheetText)], {
+      header: false,
+    });
     fs.writeFileSync(this.filePath, `﻿${headerLine}`);
   }
 
@@ -75,6 +78,7 @@ class CsvWriter implements ExportWriter {
       columns: headers,
       cast: {
         date: (value: Date) => value.toISOString(),
+        string: spreadsheetText,
       },
     });
     fs.appendFileSync(this.filePath, csvRowContent);
@@ -227,13 +231,6 @@ export function getDeliverer(delivery: string): Deliverer {
     });
   }
   return deliverer;
-}
-
-export function getExportLocalScratchPath(
-  exportId: string,
-  extension: string,
-): string {
-  return path.join(os.tmpdir(), `${EXPORT_TMP_PREFIX}${exportId}.${extension}`);
 }
 
 export async function uploadExportToStorage(
@@ -403,6 +400,64 @@ export async function sweepStaleExportsAllTenants(
       record,
     );
   });
+}
+
+type HolderJudge = ReturnType<typeof holderJudge>;
+
+/** Fails `job` unless it left `pending`, as when another server just failed it. */
+async function failIfPending(job: ExportJob): Promise<boolean> {
+  const model = GetModel(ExportJobModel, getRowInstance(job));
+  const outcome = await model.table
+    .atomicMutation(job._id, {
+      type: "update",
+      revisionField: "status",
+      expectedRevision: ExportStatus.pending,
+      nextRevision: ExportStatus.failed,
+      patch: {
+        error: "The server stopped during the export",
+        updatedAt: new Date(),
+      },
+    })
+    .run();
+  return outcome === "applied";
+}
+
+async function failExportsOfStoppedServers(judge: HolderJudge): Promise<void> {
+  const pending = await GetModel(ExportJobModel, CROSS_INSTANCE)
+    .table.filter((job) => job.key("status").eq(ExportStatus.pending))
+    .run();
+  const jobsByHolder = Map.groupBy(pending, (job) => job.holderId);
+  for (const [holderId, jobs] of jobsByHolder) {
+    if (!holderId || holderId === LIFECYCLE_HOLDER_ID) continue;
+    if ((await judge(holderId)) !== "stopped") continue;
+    let failed = 0;
+    for (const job of jobs) failed += Number(await failIfPending(job));
+    if (failed > 0) {
+      Logging.Warn(
+        `[DMS] the server '${holderId}' stopped, which fails its ${failed} pending export(s)`,
+      );
+    }
+  }
+}
+
+/**
+ * Fails the pending jobs, in every tenant, of the servers that stopped, looking
+ * for them every `pollEveryMs` until `signal` aborts.
+ */
+export async function failLeftExports(signal: AbortSignal): Promise<void> {
+  const judge = holderJudge();
+  const { pollEveryMs } = getProvisioningLeaseConfig();
+  while (!signal.aborted) {
+    await failExportsOfStoppedServers(judge).catch((error: unknown) => {
+      Logging.Error(
+        "[DMS] could not fail the exports of stopped servers:",
+        error,
+      );
+    });
+    await delay(pollEveryMs, undefined, { signal, ref: false }).catch(
+      () => undefined,
+    );
+  }
 }
 
 /**

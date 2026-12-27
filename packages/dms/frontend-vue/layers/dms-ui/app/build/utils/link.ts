@@ -1,29 +1,12 @@
 import { pageLink } from "../composables/page/pageUrlValues";
 
+import { isSafeLink } from "#dms-core/app/utils/safe-link";
+
+export { isSafeLink };
+
 export type LinkKind = "internal" | "anchor" | "external";
 
 const READING_ORIGIN = "http://site.invalid";
-
-const LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
-const URL_SCHEME = /^([a-z][\d+.a-z-]*):/i;
-const LAST_TRIMMED_CODE = 0x20;
-
-/**
- * Whether a link opens no script, read as the browser reads its scheme (tabs
- * and newlines dropped, leading controls trimmed): an allowed scheme, or none
- * and no `{{token}}` before its first `/`, `?` or `#` that could write one.
- */
-export function isSafeLink(url: string): boolean {
-  const kept = url.replace(/[\t\n\r]/g, "");
-  let start = 0;
-  while (start < kept.length && kept.charCodeAt(start) <= LAST_TRIMMED_CODE) {
-    start += 1;
-  }
-  const read = kept.slice(start);
-  const scheme = URL_SCHEME.exec(read)?.[1];
-  if (scheme) return LINK_SCHEMES.has(scheme.toLowerCase());
-  return !(read.split(/[/?#]/, 1)[0] ?? "").includes("{{");
-}
 
 /**
  * `to` when a link may lead there ({@link isSafeLink}): a path, query or
@@ -45,6 +28,19 @@ export function linkKind(to: string): LinkKind {
     new URL(to, READING_ORIGIN).origin === READING_ORIGIN
     ? "internal"
     : "external";
+}
+
+/**
+ * Whether `filled`, a page of this site as `template` writes it, leads to
+ * another site once its tokens are filled: `/{{response.slug}}` with a value
+ * that starts with a slash reads as `//host`.
+ */
+export function leavesSite(template: string, filled: string): boolean {
+  return (
+    template.startsWith("/") &&
+    linkKind(template) === "internal" &&
+    linkKind(filled) !== "internal"
+  );
 }
 
 /** Attributes that open an external link safely in a new tab. */

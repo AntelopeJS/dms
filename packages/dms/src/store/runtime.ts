@@ -6,8 +6,11 @@ import {
   GetModuleInfo,
   ListModules,
   LoadModule,
+  type ModuleDefinition,
   StopModule,
 } from "@antelopejs/interface-core/modules";
+import { removeFrontendModulesUnder } from "./internal/frontend/frontend-modules";
+import type { StartDefinition } from "./declarations";
 import type { ModuleSourceKind, RuntimeModule } from "./types";
 
 const PACKAGE_SOURCE_TYPE = "package";
@@ -44,10 +47,9 @@ const PackageManifestSchema = z.object({
 type PackageManifest = z.infer<typeof PackageManifestSchema>;
 
 /** What the store loads: a catalog package, at a version range. */
-export interface StoreModuleLoad {
+export interface StoreModuleLoad extends StartDefinition {
   package: string;
   range: string;
-  config?: unknown;
 }
 
 /**
@@ -174,6 +176,8 @@ export async function loadStoreModule(
           version: load.range,
         },
         config: load.config ?? {},
+        importOverrides: load.importOverrides,
+        disabledExports: load.disabledExports,
       },
       true,
     );
@@ -183,12 +187,38 @@ export async function loadStoreModule(
   }
 }
 
-/** Stops and destroys module `moduleId`, when the runtime holds it. */
-export async function unloadStoreModule(moduleId: string): Promise<void> {
+/**
+ * Stops and destroys module `moduleId`, when the runtime holds it, and drops
+ * its frontend layers.
+ *
+ * @returns The names of the dropped layers
+ */
+export async function unloadStoreModule(moduleId: string): Promise<string[]> {
   const module = await describeModule(moduleId);
-  if (!module) return;
+  if (!module) return [];
   await StopModule(moduleId);
   await DestroyModule(moduleId);
+  return removeFrontendModulesUnder(module.localPath);
+}
+
+/**
+ * What `LoadModule` takes to run module `moduleId` again as it runs now, at
+ * the version it runs rather than the newest one of its range. Undefined when
+ * it does not run.
+ */
+export async function pinnedDefinition(
+  moduleId: string,
+): Promise<ModuleDefinition | undefined> {
+  const module = await describeModule(moduleId);
+  if (!module || !isLive(module)) return undefined;
+  const { source, config, importOverrides, disabledExports } =
+    await GetModuleInfo(moduleId);
+  return {
+    source: { ...source, version: module.version ?? source.version },
+    config,
+    importOverrides,
+    disabledExports,
+  };
 }
 
 export async function describeRuntimeModule(

@@ -29,6 +29,7 @@ export type CodeBlockLanguage = (typeof CODE_BLOCK_LANGUAGES)[number];
 
 /** What the `fetchUrl` of a `CodeBlock` answers. */
 export interface CodeBlockResponse {
+  /** Replaces the block's `code`, verbatim. */
   code: string;
   /** Overrides the block's `language`. */
   language?: CodeBlockLanguage;
@@ -59,6 +60,7 @@ export interface CodeBlockProps extends BaseComponentProps {
    * blocks to refresh.
    */
   fetchUrl?: string;
+  /** Defaults to `GET`. */
   fetchUrlMethod?: EnumOption<HttpMethod>;
 }
 

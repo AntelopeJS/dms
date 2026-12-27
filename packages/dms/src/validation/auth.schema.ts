@@ -1,11 +1,13 @@
 import * as z from "zod";
-import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
+import { MAX_EMAIL_LENGTH, signInPasswordSchema } from "./current-password";
 import { passwordSchema } from "./password";
 
 const MAX_OAUTH_EXCHANGE_VALUE_LENGTH = 2048;
 const MAX_LANGUAGE_TAG_LENGTH = 35;
 const MAX_INVITE_TOKEN_LENGTH = 256;
+const MAX_DEVICE_TOKENS = 10;
+const MAX_DEVICE_TOKEN_LENGTH = 1024;
 const INVALID_2FA_TOKEN = "error.invalid_2fa_token";
 
 const twoFactorToken = z
@@ -21,9 +23,14 @@ export const authSchema = {
     token: z.string(),
   }),
   login: z.object({
-    email: z.string().email(),
-    password: z.string().transform(normalizePassword),
+    email: z.string().max(MAX_EMAIL_LENGTH).email(),
+    password: signInPasswordSchema,
     keep_login: z.boolean().optional(),
+    invite: z.string().max(MAX_INVITE_TOKEN_LENGTH).optional(),
+    device_tokens: z
+      .array(z.string().max(MAX_DEVICE_TOKEN_LENGTH))
+      .max(MAX_DEVICE_TOKENS)
+      .optional(),
   }),
   oauthCallback: z.object({
     code: z.string().min(1).max(MAX_OAUTH_EXCHANGE_VALUE_LENGTH),
@@ -44,6 +51,9 @@ export const authSchema = {
   verifyEmail: z.object({
     token: z.string(),
   }),
+  requestEmailVerification: z
+    .object({ keep_live_code: z.boolean().optional() })
+    .optional(),
   forgot: z.object({
     email: z.string().email(),
   }),
@@ -67,6 +77,7 @@ export const authSchema = {
       method: z.enum(["totp", "email", "backup"], {
         message: "error.invalid_2fa_method",
       }),
+      invite: z.string().max(MAX_INVITE_TOKEN_LENGTH).optional(),
     },
     { message: INVALID_2FA_TOKEN },
   ),

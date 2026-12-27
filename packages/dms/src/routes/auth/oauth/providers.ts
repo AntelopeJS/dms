@@ -1,6 +1,7 @@
 import { assert } from "@antelopejs/interface-api-util";
 import { z } from "zod";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
+import { LOGIN_PROVIDER_LABELS } from "../../../utils";
 
 const HTTP_BAD_GATEWAY = 502;
 const PROVIDER_UNREACHABLE_MESSAGE = "error.oauth.provider_unreachable";
@@ -182,16 +183,14 @@ async function fetchGoogleIdentity(
  */
 export const OAUTH_PROVIDERS = {
   github: {
-    displayName: "GitHub",
-    icon: "i-ph-github-logo",
+    ...LOGIN_PROVIDER_LABELS.github,
     authorizeUrl: "https://github.com/login/oauth/authorize",
     tokenUrl: "https://github.com/login/oauth/access_token",
     defaultScopes: ["read:user", "user:email"],
     fetchIdentity: fetchGithubIdentity,
   },
   google: {
-    displayName: "Google",
-    icon: "i-ph-google-logo",
+    ...LOGIN_PROVIDER_LABELS.google,
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     tokenUrl: "https://oauth2.googleapis.com/token",
     defaultScopes: ["openid", "email", "profile"],

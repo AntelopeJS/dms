@@ -17,6 +17,7 @@ import {
   topMoveIndex,
 } from "../../utils/mockupPageTree";
 import type { MockupSpecPage } from "../../utils/mockupSpec";
+import { displayTitle } from "../../utils/mockupTitles";
 import MockupBuiltIcon from "./MockupBuiltIcon.vue";
 import MockupIconInput from "./MockupIconInput.vue";
 import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
@@ -43,8 +44,15 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 const renaming = ref<string>();
 const draft = ref("");
+/** The title the rename field opened with: keeping it saves nothing. */
+let opened = "";
+
+/** A page's title as the reader sees it: one that is an i18n key, translated. */
+const titleOf = (page: MockupSpecPage): string =>
+  displayTitle(page.title, (text) => processI18n(text));
 
 const forest = computed(() => pageForest(props.pages, SPEC_PAGE_KEYS));
 const sections = computed(() =>
@@ -76,18 +84,21 @@ const editing = useMockupSectionEditing({
   sections: () => sections.value,
   edit: writeSection,
   t,
+  localize: processI18n,
 });
 
 function startRename(page: MockupSpecPage): void {
   renaming.value = page.id;
-  draft.value = page.title;
+  opened = titleOf(page);
+  draft.value = opened;
 }
 
 function commitRename(): void {
   const page = renaming.value;
   const title = draft.value.trim();
   renaming.value = undefined;
-  if (page && title) emit("edit", { kind: "updatePage", page, title });
+  if (!page || !title || title === opened.trim()) return;
+  emit("edit", { kind: "updatePage", page, title });
 }
 
 /** Moves the page by one place within its section. */
@@ -170,7 +181,11 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
               section.category && editing.startRename(section.category)
             "
           >
-            {{ section.category?.title ?? t("dms.mockup.section_default") }}
+            {{
+              section.category
+                ? processI18n(section.category.title)
+                : t("dms.mockup.section_default")
+            }}
           </span>
           <UDropdownMenu
             v-if="section.category"
@@ -254,7 +269,7 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
               @dblclick="startRename(page)"
             >
               <span class="flex min-w-0 items-center">
-                <span class="truncate">{{ page.title }}</span>
+                <span class="truncate">{{ titleOf(page) }}</span>
                 <MockupBuiltIcon :build="buildOf(page)" class="ms-1.5" />
                 <span
                   v-if="page.id === home"
@@ -365,7 +380,7 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
                 @dblclick="startRename(child.page)"
               >
                 <span class="flex min-w-0 items-center">
-                  <span class="truncate">{{ child.page.title }}</span>
+                  <span class="truncate">{{ titleOf(child.page) }}</span>
                   <MockupBuiltIcon
                     :build="buildOf(child.page)"
                     class="ms-1.5"

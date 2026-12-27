@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-eslint-plugin",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "The AntelopeJS DMS design-system ESLint plugin: reports raw controls, hard colours and sizes off the design system's scales in a frontend layer, and names the atom, token or class to use.",
   "keywords": [
     "antelopejs",
@@ -10,7 +10,7 @@
     "eslint-plugin",
     "eslintplugin"
   ],
-  "homepage": "https://dms.antelopejs.com/docs/building/design-system-lint",
+  "homepage": "https://dms.antelopejs.com/docs/shipping/lint-and-checks",
   "bugs": {
     "url": "https://github.com/AntelopeJS/dms/issues"
   },
@@ -68,7 +68,7 @@
     }
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "~0.12.0",
+    "@antelopejs/tooling-configs": "~0.13.0",
     "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^10.9.1",

@@ -320,6 +320,20 @@ function registerLongLivedRequestCases(): void {
     );
   });
 
+  it("rechecks the JWT a route's decorator already checked (fails when a long-lived request keeps the user its decorators share)", async () => {
+    const ctx = context(jwt);
+    expect((await provided(AuthUser(), ctx))?._id).to.equal(USER_ID);
+    await GetModel(UserModel).update(USER_ID, { authKey: "rotated" });
+    try {
+      await expectStatus(
+        () => authenticateTenantRequest(ctx),
+        HTTP_UNAUTHORIZED,
+      );
+    } finally {
+      await GetModel(UserModel).update(USER_ID, { authKey: AUTH_KEY });
+    }
+  });
+
   it("rechecks removed membership on long-lived requests", async () => {
     const ctx = context("opaque.secret");
     await authenticateTenantRequest(ctx, options);

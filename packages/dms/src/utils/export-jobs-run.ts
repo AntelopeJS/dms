@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import { Readable } from "node:stream";
 import type { RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
@@ -26,12 +27,12 @@ import {
   eraseOrphanedExport,
   EXPORT_TTL_MS,
   getDeliverer,
-  getExportLocalScratchPath,
   readJobResult,
   removeExport,
   streamExportFromStorage,
   uploadExportToStorage,
 } from "./export-jobs";
+import { getExportLocalScratchPath } from "./export-scratch";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 export type {
@@ -42,6 +43,7 @@ export type {
   RunExportJobOptions,
 } from "@antelopejs/interface-dms/base/export-jobs";
 const DEFAULT_MAX_EXECUTION_TIME_MS = 10 * 60 * 1000;
+const OWNER_ONLY = 0o700;
 const MIN_PROGRESS = 0;
 const MAX_IN_PROGRESS = 99;
 const EXPORT_NOT_ACCESSIBLE = "$dms.refusals.export.not_accessible";
@@ -115,6 +117,10 @@ async function processExportJob<TContext>(
     }
   };
   try {
+    await fs.promises.mkdir(path.dirname(localPath), {
+      recursive: true,
+      mode: OWNER_ONLY,
+    });
     let lastProgressUpdate = 0;
     const reportProgress = async (progress: number): Promise<void> => {
       throwIfAborted();
@@ -251,7 +257,7 @@ function toExportJobStatus(record: ExportJob): ExportJobStatus {
   return {
     status: record.status,
     progress: record.progress,
-    error: record.error,
+    error: record.status === ExportStatus.failed ? record.error : undefined,
     filename: record.filename,
     extension: record.extension,
     result: readJobResult(record),

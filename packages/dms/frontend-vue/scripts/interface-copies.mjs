@@ -38,10 +38,24 @@ const COPIES = [
     ],
   },
   {
+    source: "calendar-views.ts",
+    copy: "types/calendar-views.generated.ts",
+    replace: [
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+    ],
+  },
+  {
     source: "calendar-types.ts",
     copy: "types/calendar-types.generated.ts",
     replace: [
       ['from "./block-save"', 'from "./block-save.generated"'],
+      [
+        'export * from "./calendar-views";',
+        'export * from "./calendar-views.generated";',
+      ],
       [
         'from "./types/composed-text"',
         'from "#dms-core/app/types/composed-text"',
@@ -73,6 +87,20 @@ const COPIES = [
         'export * from "./calendar-types.generated";',
       ],
       ['} from "./calendar-types";', '} from "./calendar-types.generated";'],
+    ],
+  },
+  {
+    source: "internal/field-condition.ts",
+    copy: "build/composables/form/fieldCondition.generated.ts",
+    replace: [
+      [
+        'from "../../component-options/form-field"',
+        'from "../../../composables/form/types/field"',
+      ],
+      [
+        'from "../../utils/internal/type-check"',
+        'from "#dms-core/app/utils/type-check"',
+      ],
     ],
   },
   {

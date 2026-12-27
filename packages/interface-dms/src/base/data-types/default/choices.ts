@@ -20,7 +20,9 @@ import type { MoneyUnit } from "../../types/money";
 const TOO_MANY_DECIMALS = "$dms.field_errors.too_many_decimals";
 
 /**
- * The `boolean` data type.
+ * The `boolean` data type. It filters with `is` (the default), `is_not`,
+ * `is_empty` and `is_not_empty`; the value to compare with is picked in a list,
+ * checked or unchecked.
  *
  * @docsApi
  */
@@ -65,7 +67,9 @@ export class BooleanType extends DataType {
 }
 
 /**
- * The `select` data type.
+ * The `select` data type. It filters with `is` (the default), `is_not`,
+ * `is_empty` and `is_not_empty`; with `multiple`, with `include` (the default),
+ * `exclude`, `array_contains_string`, `is_empty` and `is_not_empty`.
  *
  * @docsApi
  */
@@ -124,7 +128,8 @@ export class SelectType extends DataType {
 }
 
 /**
- * The `price` data type.
+ * The `price` data type: an amount of money, a whole number of minor units
+ * unless `unit` is `"major"`. It filters as {@link NumberType} does.
  *
  * @docsApi
  */
@@ -174,7 +179,8 @@ export class PriceType extends NumberType {
 }
 
 /**
- * The `percentage` data type.
+ * The `percentage` data type. The value is a fraction: 25 typed in the form is
+ * stored as `0.25`. It filters as {@link NumberType} does.
  *
  * @docsApi
  */

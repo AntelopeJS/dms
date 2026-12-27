@@ -12,7 +12,10 @@ import type { CustomButton } from "#dms-ui/app/composables/table-view/types/cust
 import type { ActionTarget } from "#dms-ui/app/composables/table-view/types/action-target";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import { PREVIEW_LOCK_ICON } from "#dms-ui/app/entries/utils/permissionPreview";
-import { runMountedQuickAction } from "#dms-ui/app/entries/utils/quickActionTargets";
+import {
+  notePressedButton,
+  runMountedQuickAction,
+} from "#dms-ui/app/entries/utils/quickActionTargets";
 import { safeLinkTarget } from "#dms-ui/app/entries/utils/link";
 import { useActionTargets } from "#dms-ui/app/entries/composables/actions/useActionTargets";
 import { refreshPageBlocks } from "#dms-ui/app/utils/blockRefresh";
@@ -100,7 +103,10 @@ function pressComponentButton(componentId: string, buttonId?: string) {
     [QUICK_ACTION_QUERY_KEY]: buttonId ? QUICK_ACTION_BUTTON : QUICK_ACTION_ADD,
     [QUICK_ACTION_COMPONENT_KEY]: componentId,
   };
-  if (buttonId) query[QUICK_ACTION_BUTTON_KEY] = buttonId;
+  if (buttonId) {
+    query[QUICK_ACTION_BUTTON_KEY] = buttonId;
+    notePressedButton(componentId, buttonId);
+  }
   void router.replace({ query });
 }
 
@@ -171,6 +177,7 @@ function customButtonOf(
     confirm: action.confirm,
     disabled: action.disabled,
     disabledReason: action.disabledReason,
+    refreshBlocks: action.refreshBlocks,
   };
 }
 

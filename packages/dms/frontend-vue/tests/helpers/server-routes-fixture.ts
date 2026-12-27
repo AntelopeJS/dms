@@ -7,6 +7,7 @@ import {
   RELAY_SECRET,
   RENDER_SECRET,
   ESTABLISH_ENDPOINT,
+  HANDOFF_ENDPOINT,
   backendAnswer,
   calls,
   readBody,
@@ -54,7 +55,7 @@ export function createServerRoutesFixture() {
           htmlRender: { serviceSecret: RENDER_SECRET },
         },
       },
-      authEstablishEndpoints: [ESTABLISH_ENDPOINT],
+      authEstablishEndpoints: [ESTABLISH_ENDPOINT, HANDOFF_ENDPOINT],
     });
   });
 

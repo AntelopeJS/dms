@@ -23,8 +23,6 @@ import accessibilityPlugin from "./layers/dms-layout/app/plugins/accessibility";
 import colorModePlugin from "./layers/dms-layout/app/plugins/color-mode";
 import faviconPlugin from "./layers/dms-layout/app/plugins/favicon";
 import interfaceScalePlugin from "./layers/dms-layout/app/plugins/interface-scale";
-import fontPreloadPlugin from "./layers/dms-layout/app/plugins/font-preload";
-import permissionPreviewPrepaintPlugin from "./layers/dms-layout/app/plugins/permission-preview-prepaint";
 import regionalPreferencesPlugin from "./layers/dms-layout/app/plugins/regional-preferences";
 import seoPlugin from "./layers/dms-layout/app/plugins/seo";
 import registeredSidebarWidgetsPlugin from "./layers/dms-layout/app/plugins/registered-sidebar-widgets";
@@ -145,13 +143,23 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
     );
   }
 
+  if (import.meta.env.SSR) {
+    sdk.registerPlugin(
+      lazyPlugin(
+        () =>
+          import("./layers/dms-layout/app/plugins/permission-preview-prepaint"),
+      ),
+    );
+    sdk.registerPlugin(
+      lazyPlugin(() => import("./layers/dms-layout/app/plugins/font-preload")),
+    );
+  }
+
   sdk.registerPlugin(asyncDataScopePlugin, { enforce: "pre" });
 
   sdk.registerPlugin(onboardingPreloadPlugin);
   sdk.registerPlugin(permissionsPreloadPlugin);
   sdk.registerPlugin(colorModePlugin);
-  sdk.registerPlugin(permissionPreviewPrepaintPlugin);
-  sdk.registerPlugin(fontPreloadPlugin);
   sdk.registerPlugin(interfaceScalePlugin);
   sdk.registerPlugin(accessibilityPlugin);
   sdk.registerPlugin(regionalPreferencesPlugin);

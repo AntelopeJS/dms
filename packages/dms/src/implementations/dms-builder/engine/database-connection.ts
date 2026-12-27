@@ -296,7 +296,21 @@ function decodedPath(text: string): string {
   }
 }
 
-/** A connection's details from the URL in `.env`, the password left out. */
+/** The parameters a driver reads a password, a passphrase or a token from, `password` among them. */
+const SECRET_PARAMETER = /passw(?:or)?d|passphrase|pwd|secret|token/i;
+
+/** A credential among the properties of MongoDB's `authMechanismProperties`. */
+const SECRET_PROPERTY = /token/i;
+
+function isSecretParameter([name, value]: readonly [string, string]): boolean {
+  return (
+    SECRET_PARAMETER.test(name) ||
+    (name.toLowerCase() === "authmechanismproperties" &&
+      SECRET_PROPERTY.test(value))
+  );
+}
+
+/** A connection's details from the URL in `.env`, the password and every other secret left out. */
 export function connectionDetails(
   wiring: ConnectionWiring,
 ): OpResult<ConnectionDetails> {
@@ -306,7 +320,7 @@ export function connectionDetails(
   }
   const { url } = read;
   const options = Object.fromEntries(
-    [...url.searchParams].filter(([name]) => name !== PASSWORD_PARAMETER),
+    [...url.searchParams].filter((entry) => !isSecretParameter(entry)),
   );
   return {
     ok: true,
@@ -353,9 +367,24 @@ function keepPassword(saved: URL, next: URL): void {
 }
 
 /**
+ * The secret parameters of `saved` that `next` leaves out, but the password, which
+ * {@link keepPassword} keeps: {@link connectionDetails} answers none, so `next` cannot repeat them.
+ */
+function droppedSecrets(saved: URL, next: URL): [string, string][] {
+  return [...saved.searchParams].filter(
+    (entry) =>
+      entry[0] !== PASSWORD_PARAMETER &&
+      entry[1] !== "" &&
+      isSecretParameter(entry) &&
+      !next.searchParams.has(entry[0]),
+  );
+}
+
+/**
  * Writes a connection's new URL into `.env`. A URL with no password keeps the current one while it
  * reaches the same host, port and user, so the password never has to travel back to change something
- * else, and never follows the connection to another server. Takes effect on the next restart.
+ * else, and never follows the connection to another server. The URL's other secret parameters are
+ * kept the same way. Takes effect on the next restart.
  */
 export function setConnectionUrl(
   connection: string,
@@ -393,6 +422,13 @@ export function setConnectionUrl(
     }
     keepPassword(read.url, next);
   }
+  const dropped = droppedSecrets(read.url, next);
+  if (dropped.length > 0 && !sameServer(read.url, next)) {
+    return invalidConfig<{ variable: string }>(
+      `${dropped.map(([name]) => name).join(", ")} is kept only for the same host, port and user: give it in the URL for the new ones, empty to drop it`,
+    );
+  }
+  for (const [name, secret] of dropped) next.searchParams.set(name, secret);
   return writeConnectionUrl(read.wiring, next.href);
 }
 

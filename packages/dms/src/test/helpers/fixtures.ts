@@ -16,6 +16,8 @@ export interface UserInviteSeed {
   language?: string;
   owner?: boolean;
   lifetimeMs?: number;
+  /** Emailed unless set; `undefined` stores no mark, as before it existed. */
+  isLinkEmailed?: boolean;
 }
 
 export interface SeededUserInvite {
@@ -31,6 +33,7 @@ export interface SeededUserInvite {
 export async function seedUserInvite(
   invite: UserInviteSeed,
 ): Promise<SeededUserInvite> {
+  const { isLinkEmailed } = { isLinkEmailed: true, ...invite };
   const token = randomUUID();
   const model = GetModel(UserInviteModel, DEFAULT_TENANT_ID);
   await model.insert({
@@ -39,6 +42,7 @@ export async function seedUserInvite(
     language: invite.language ?? "en",
     token: hashInviteToken(token),
     asTenantOwner: invite.owner ?? false,
+    isLinkEmailed,
     expiresAt: new Date(
       Date.now() + (invite.lifetimeMs ?? MILLISECONDS_IN_HOUR),
     ),
@@ -98,4 +102,23 @@ export async function listUserInvitesByEmail(
 ): Promise<UserInvite[]> {
   const invites = await GetModel(UserInviteModel, DEFAULT_TENANT_ID).getAll();
   return invites.filter((invite) => invite.email === email);
+}
+
+/** Rewrites an account as a provider sign-up writes it: `password: null`. */
+export async function dropPassword(userId: string): Promise<void> {
+  const model = GetModel(UserModel);
+  const user = await model.get(userId);
+  if (!user) throw new Error(`User not found: ${userId}`);
+  const { _id, email, name, authKey, language, owner, isValidated } = user;
+  await model.delete(userId);
+  await model.insert({
+    _id,
+    email,
+    name,
+    authKey,
+    language,
+    owner,
+    isValidated,
+    password: null,
+  });
 }

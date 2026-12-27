@@ -3,7 +3,7 @@ import type { UseClipboardReturn } from "@vueuse/core";
 import type { ActionTarget } from "../../../composables/table-view/types/action-target";
 import type { ConfirmValues } from "../../../composables/confirm/types";
 import type { ActionTargetsConfig } from "./useActionTargets";
-import type { BulkSelection } from "./bulkSelection";
+import type { TargetRunExtras } from "./actionTargetTypes";
 import { resolveResponseToast } from "../../utils/responseWarning";
 import { resolveConfirmText } from "../confirm/confirmDialogTexts";
 import { readBulkCount } from "../table-view/utils/bulkActions";
@@ -96,7 +96,7 @@ export function createActionRequests(
     url: string,
     rowData?: Data,
     values: ConfirmValues = {},
-    selection?: BulkSelection,
+    { selection, refreshBlocks }: TargetRunExtras = {},
   ) => {
     const body = { ...target.body, ...values };
     const response = await config.api<Data | undefined>(url, {
@@ -120,7 +120,7 @@ export function createActionRequests(
         { processI18n, processApiMessage },
       ),
     );
-    if (target.method !== "GET") config.refreshCallback?.();
+    if (target.method !== "GET") config.refreshCallback?.(refreshBlocks);
     const redirect =
       target.redirect &&
       apiRedirectPath(
@@ -135,10 +135,10 @@ export function createActionRequests(
     url: string,
     _label: string,
     rowData?: Data,
-    selection?: BulkSelection,
+    extras?: TargetRunExtras,
   ) => {
     try {
-      await requestApiTarget(target, url, rowData, {}, selection);
+      await requestApiTarget(target, url, rowData, {}, extras);
     } catch (error: unknown) {
       handleApiError(error);
     }

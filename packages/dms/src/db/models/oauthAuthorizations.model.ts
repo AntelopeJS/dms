@@ -48,6 +48,22 @@ export class OAuthAuthorizationModel extends BasicDataModel(
     return modified > 0;
   }
 
+  /**
+   * Links the connection the authorization's code opened.
+   *
+   * @returns Whether the authorization still stands, false once it was revoked
+   */
+  async linkConnection(
+    authorizationId: string,
+    connectionId: string,
+  ): Promise<boolean> {
+    const modified = await this.table
+      .getAll(authorizationId)
+      .update({ connectionId })
+      .run();
+    return modified > 0;
+  }
+
   /** Deletes every authorization a user approved. */
   async purgeUser(userId: string): Promise<void> {
     await this.table

@@ -13,6 +13,7 @@ import BlockPreviewIssue from "../build/components/block-preview/BlockPreviewIss
 import { registerBlockAnchor } from "../build/composables/page/blockAnchors";
 import { provideBlockFillsHeight } from "../composables/layout/useBlockFillsHeight";
 import { BLOCK_PATH_KEY } from "../build/composables/blocks/blockDataState";
+import { BLOCK_REFRESH_NAME_KEY } from "../build/composables/blocks/useRefreshTriggers";
 import type { PreviewIssue } from "../build/utils/blockPreview";
 import { isPlainObject } from "../build/composables/unsaved-changes/formValue";
 import {
@@ -134,6 +135,7 @@ provide(
   BLOCK_PATH_KEY,
   computed(() => props.layoutPath),
 );
+provide(BLOCK_REFRESH_NAME_KEY, () => props.component.refreshName);
 
 const { t } = useI18n();
 const preview = usePermissionPreview();

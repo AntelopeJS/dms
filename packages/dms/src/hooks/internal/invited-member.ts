@@ -46,7 +46,24 @@ async function writeWhere(
   }
 }
 
-/** Clears the deleted user as the sender of the members and invitations of every workspace. */
+/** Ends the invitations of a workspace that the user sent. An admin can still resend them. */
+export async function expireInvitesSentBy(
+  tenantId: string,
+  userId: string,
+): Promise<void> {
+  const now = new Date();
+  await GetModel(UserInviteModel, tenantId)
+    .table.filter((row) =>
+      row.key("invitedBy").eq(userId).and(row.key("expiresAt").gt(now)),
+    )
+    .update({ expiresAt: now })
+    .run();
+}
+
+/**
+ * Clears the deleted user as the sender of the members and invitations of
+ * every workspace, and ends those invitations.
+ */
 export async function eraseInviter(userId: string): Promise<void> {
   const membersOf = (instance: InstanceId) =>
     GetModel(TenantMemberModel, instance).table.filter((row) =>
@@ -59,9 +76,10 @@ export async function eraseInviter(userId: string): Promise<void> {
   await writeWhere(await membersOf(CROSS_INSTANCE).run(), (tenantId) =>
     membersOf(tenantId).update({ invitedBy: null }).run(),
   );
-  await writeWhere(await invitesOf(CROSS_INSTANCE).run(), (tenantId) =>
-    invitesOf(tenantId).update({ invitedBy: null }).run(),
-  );
+  await writeWhere(await invitesOf(CROSS_INSTANCE).run(), async (tenantId) => {
+    await expireInvitesSentBy(tenantId, userId);
+    return invitesOf(tenantId).update({ invitedBy: null }).run();
+  });
 }
 
 /** The decisions that name the member, as who joined, was invited or sent the invitation. */
@@ -89,13 +107,15 @@ async function decisionsNaming({
 }
 
 /**
- * The member's addresses: the one the account had, and those they joined
- * under before they changed it. One of those is left out when an account or a
- * pending invitation has it now, because it may name that person.
+ * The member's addresses: the one the account had, those they joined under
+ * before they changed it, and the `others` they are known to have had. One of
+ * the last two is left out when an account or a pending invitation has it now,
+ * because it may name that person.
  */
 export async function addressesOf(
   userId: string,
   email: string,
+  others: string[] = [],
 ): Promise<string[]> {
   const joined = await decisionsNaming({
     userId,
@@ -106,7 +126,7 @@ export async function addressesOf(
     .filter((decision) => decision.userId === userId)
     .map(({ invite }) => invite.email);
   const addresses = new Set([email]);
-  for (const address of new Set(former)) {
+  for (const address of new Set([...former, ...others])) {
     const isTaken =
       (await GetModel(UserModel).getByEmail(address)) ??
       (await GetModel(UserInviteModel, CROSS_INSTANCE).getByEmail(address));
@@ -166,7 +186,7 @@ async function settle(
   ) {
     await writeInWorkspace(tenantId, async () => {
       await GetModel(UserInviteModel, tenantId).delete(invite._id);
-      await decisions.update(decision._id, { completed: true });
+      await decisions.complete(decision._id);
     });
     return;
   }

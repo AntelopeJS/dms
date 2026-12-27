@@ -26,7 +26,7 @@ const { t, te } = useI18n();
 const { getRegistry } = useShortcutRegistry();
 const shortcuts: Ref<ComponentShortcuts[]> = getRegistry();
 
-const { platform: detectedPlatform, isMac } = useKeyboardPlatform();
+const { platform: detectedPlatform } = useKeyboardPlatform();
 const platform = ref<KeyboardPlatform>(detectedPlatform.value);
 watch(detectedPlatform, (next) => {
   platform.value = next;
@@ -117,10 +117,15 @@ const shortcutCount = computed(() =>
   shortcuts.value.reduce((total, group) => total + group.shortcuts.length, 0),
 );
 
-const detectedLabel = computed(() =>
-  isMac.value
-    ? t("page.settings.shortcuts.os_mac")
-    : t("page.settings.shortcuts.os_other"),
+const detectedTexts = computed(() =>
+  platformItems.value.map(({ value, label }) => ({
+    platform: value,
+    text: t("page.settings.shortcuts.detected", {
+      os: label,
+      count: shortcutCount.value,
+      groups: shortcuts.value.length,
+    }),
+  })),
 );
 
 const countBadge = monoBadge(
@@ -130,8 +135,9 @@ const countBadge = monoBadge(
 </script>
 
 <!-- Rendered on the server too: the list is static, and the platform comes
-     from the cookie both sides read, so only the key labels can change once
-     the browser has detected its own layout. -->
+     from the cookie both sides read, so only the key labels and the detected
+     layout's line can change once the browser has detected its own. The line
+     keeps the room of the longer text, so the groups stay in place. -->
 <template>
   <div>
     <div class="mb-7 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -148,13 +154,16 @@ const countBadge = monoBadge(
       />
       <span class="text-muted inline-flex items-center gap-1.5 text-xs">
         <UIcon name="i-ph-info" class="size-3.5 shrink-0" />
-        {{
-          t("page.settings.shortcuts.detected", {
-            os: detectedLabel,
-            count: shortcutCount,
-            groups: shortcuts.length,
-          })
-        }}
+        <span class="inline-grid items-center">
+          <span
+            v-for="item in detectedTexts"
+            :key="item.platform"
+            class="col-start-1 row-start-1"
+            :class="{ invisible: item.platform !== detectedPlatform }"
+          >
+            {{ item.text }}
+          </span>
+        </span>
       </span>
     </div>
 

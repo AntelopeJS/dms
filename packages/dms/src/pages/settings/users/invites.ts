@@ -45,6 +45,7 @@ import {
 } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { StatusType } from "@antelopejs/interface-dms/base/data-types/status-type";
+import type { Action } from "@antelopejs/interface-dms/component";
 import {
   ButtonVariant,
   ReadonlyBehaviorType,
@@ -273,6 +274,14 @@ export class inviteSettingDataAPI extends DataController(
 const inviteApiTarget = (action: string) =>
   pageRoutePath(INVITES_PAGE_PATH, `/{{row._id}}/${action}`);
 
+function invitesTableEditAction(): Action {
+  const action = InvitesSettingsController.table.getAction("edit");
+  if (!action) {
+    throw new Error("Invites table is expected to register an 'edit' action");
+  }
+  return action;
+}
+
 const PENDING = { field: "status", equals: true } as const;
 const EXPIRED = { field: "status", equals: false } as const;
 
@@ -355,6 +364,7 @@ export class InvitesSettingsController extends PageController("invites", {
           label: "$page.settings.invites.action.resend",
           icon: "i-ph-paper-plane-tilt",
           isVisible: true,
+          permission: "edit",
           showLabel: true,
           variant: ButtonVariant.outline,
           target: {
@@ -377,6 +387,7 @@ export class InvitesSettingsController extends PageController("invites", {
           label: "$page.settings.invites.action.copy_link",
           icon: "i-ph-link",
           isVisible: true,
+          permission: "edit",
           rule: PENDING,
           target: {
             type: "api",
@@ -444,11 +455,12 @@ export class InvitesSettingsController extends PageController("invites", {
   resendInvite(
     @Parameter("id", "param") id: string,
     @Context() ctx: RequestContext,
-    @AuthUserWithPermission(InvitesSettingsController) user: User,
+    @AuthUserWithPermission(invitesTableEditAction()) user: User,
   ): Promise<InviteEmailOutcome> {
     return resendPendingInvite(getRequestTenantId(ctx), id, {
       name: user.name,
       userId: user._id,
+      permissionId: invitesTableEditAction().permissionId,
     });
   }
 
@@ -456,9 +468,12 @@ export class InvitesSettingsController extends PageController("invites", {
   inviteLink(
     @Parameter("id", "param") id: string,
     @Context() ctx: RequestContext,
-    @AuthUserWithPermission(InvitesSettingsController) user: User,
+    @AuthUserWithPermission(invitesTableEditAction()) user: User,
   ): Promise<InviteLinkResponse> {
-    return copyInviteLink(getRequestTenantId(ctx), id, user._id);
+    return copyInviteLink(getRequestTenantId(ctx), id, {
+      userId: user._id,
+      permissionId: invitesTableEditAction().permissionId,
+    });
   }
 
   @Delete("/:id/cancel")
@@ -475,13 +490,7 @@ export class InvitesSettingsController extends PageController("invites", {
   }
 }
 
-const invitesTableEditAction =
-  InvitesSettingsController.table.getAction("edit");
-if (!invitesTableEditAction) {
-  throw new Error("Invites table is expected to register an 'edit' action");
-}
-
 declarePermissionWarning(
-  invitesTableEditAction,
+  invitesTableEditAction(),
   "$page.settings.roles.warning.invites",
 );

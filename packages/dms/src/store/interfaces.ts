@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { createLookupCache, type Freshness } from "./cache";
 import { ownValue } from "../utils/own-value";
+import { npmPackageSchema } from "../validation";
 import { npmView } from "./registry";
 import type {
   InterfaceImplementation,
@@ -162,7 +163,7 @@ function kindOf(
 /**
  * Tells an interface package from a plain library as the core does: by its
  * `antelopeJs` manifest key, read from the registry. Only packages that look
- * like interfaces are looked up.
+ * like interfaces, under a name the registry can hold, are looked up.
  */
 async function interfaceKind(
   dependency: string,
@@ -173,7 +174,9 @@ async function interfaceKind(
   const looksLikeInterface =
     INTERFACE_NAME_PATTERN.test(dependency) ||
     Object.hasOwn(await registryFolders(freshness), dependency);
-  if (!looksLikeInterface) return "library";
+  if (!looksLikeInterface || !npmPackageSchema.safeParse(dependency).success) {
+    return "library";
+  }
   const kind = await interfaceKinds.get(
     `${dependency}@${range}`,
     async () => {

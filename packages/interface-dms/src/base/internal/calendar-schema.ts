@@ -28,21 +28,20 @@ import { calendarViewsSchema } from "./calendar-view-schema";
  */
 export function buildCalendarSchema(constants: CalendarSchemaConstants) {
   return z.strictObject({
-    title: ui(blockTextSchema().optional(), {
-      label: "Title",
-      group: "content",
-      widget: "text",
-    }),
-    description: ui(blockTextSchema().optional(), {
-      label: "Description",
-      group: "content",
-      widget: "text",
-    }),
-    source: ui(CalendarSourceSchema.optional(), {
-      label: "Data source",
-      group: "data",
-      widget: "json",
-    }),
+    title: ui(
+      blockTextSchema().optional().describe("Heading drawn in the toolbar."),
+      { label: "Title", group: "content", widget: "text" },
+    ),
+    description: ui(
+      blockTextSchema().optional().describe("Small text under the title."),
+      { label: "Description", group: "content", widget: "text" },
+    ),
+    source: ui(
+      CalendarSourceSchema.optional().describe(
+        "Where the events are read from and where changes are saved. Without a save route, nothing can be edited.",
+      ),
+      { label: "Data source", group: "data", widget: "json" },
+    ),
     views: ui(calendarViewsSchema(constants), {
       label: "Views",
       group: "appearance",
@@ -57,46 +56,50 @@ export function buildCalendarSchema(constants: CalendarSchemaConstants) {
         ),
       { label: "First view", group: "appearance", widget: "text" },
     ),
-    time: ui(CalendarTimeSchema.optional(), {
-      label: "Time",
-      group: "appearance",
-      widget: "json",
-    }),
-    categories: ui(z.array(CalendarCategorySchema).optional(), {
-      label: "Categories",
-      group: "data",
-      widget: "json",
-    }),
-    editing: ui(calendarEditingSchema(constants).optional(), {
-      label: "Editing",
-      group: "behavior",
-      widget: "json",
-    }),
-    eventActions: ui(z.array(CalendarEventActionSchema).optional(), {
-      label: "Event actions",
-      group: "features",
-      widget: "json",
-    }),
-    customButtons: ui(z.array(CalendarCustomButtonSchema).optional(), {
-      label: "Custom buttons",
-      group: "features",
-      widget: "json",
-    }),
-    quickFilters: ui(CalendarQuickFiltersSchema, {
-      label: "Quick filters",
-      group: "features",
-      widget: "json",
-    }),
-    search: ui(z.boolean().optional(), {
-      label: "Search",
-      group: "features",
-      widget: "switch",
-    }),
+    time: ui(
+      CalendarTimeSchema.optional().describe("The zone, week and hours drawn."),
+      { label: "Time", group: "appearance", widget: "json" },
+    ),
+    categories: ui(
+      z
+        .array(CalendarCategorySchema)
+        .optional()
+        .describe("The categories of events. The events route can add more."),
+      { label: "Categories", group: "data", widget: "json" },
+    ),
+    editing: ui(
+      calendarEditingSchema(constants)
+        .optional()
+        .describe("How events are created and edited. Needs a save route."),
+      { label: "Editing", group: "behavior", widget: "json" },
+    ),
+    eventActions: ui(
+      z
+        .array(CalendarEventActionSchema)
+        .optional()
+        .describe("Buttons in the details of an event, beside Edit."),
+      { label: "Event actions", group: "features", widget: "json" },
+    ),
+    customButtons: ui(
+      z
+        .array(CalendarCustomButtonSchema)
+        .optional()
+        .describe("Buttons added to the toolbar, before the create button."),
+      { label: "Custom buttons", group: "features", widget: "json" },
+    ),
+    quickFilters: ui(
+      CalendarQuickFiltersSchema.describe("Selects that filter the events."),
+      { label: "Quick filters", group: "features", widget: "json" },
+    ),
+    search: ui(
+      z.boolean().optional().describe("Adds a search box. Off by default."),
+      { label: "Search", group: "features", widget: "switch" },
+    ),
     toolbar: ui(
       z
         .union([z.literal(false), CalendarToolbarSchema])
         .optional()
-        .describe("`false` hides the toolbar. Defaults to every part."),
+        .describe("`false` hides the toolbar. Each part has its own default."),
       { label: "Toolbar", group: "features", widget: "json" },
     ),
     sidebar: ui(
@@ -119,25 +122,27 @@ export function buildCalendarSchema(constants: CalendarSchemaConstants) {
         .describe("`fill`, or a CSS length such as 44rem."),
       { label: "Height", group: "appearance", widget: "text" },
     ),
-    resources: ui(CalendarResourcesOptionsSchema.optional(), {
-      label: "Resources",
-      group: "data",
-      widget: "json",
-    }),
-    recurrence: ui(CalendarRecurrenceOptionsSchema.optional(), {
-      label: "Recurring events",
-      group: "behavior",
-      widget: "json",
-    }),
-    saving: ui(CalendarSavingSchema.optional(), {
-      label: "Saving",
-      group: "behavior",
-      widget: "json",
-    }),
-    propose: ui(CalendarProposeSchema.optional(), {
-      label: "Booking mode",
-      group: "features",
-      widget: "json",
-    }),
+    resources: ui(
+      CalendarResourcesOptionsSchema.optional().describe(
+        "The people, rooms or vehicles events are planned on, for the resources and timeline views. The events route can add more.",
+      ),
+      { label: "Resources", group: "data", widget: "json" },
+    ),
+    recurrence: ui(
+      CalendarRecurrenceOptionsSchema.optional().describe(
+        "What an edit of one occurrence of a recurring event changes. Asks the user by default.",
+      ),
+      { label: "Recurring events", group: "behavior", widget: "json" },
+    ),
+    saving: ui(
+      CalendarSavingSchema.optional().describe("Defaults to saving at once."),
+      { label: "Saving", group: "behavior", widget: "json" },
+    ),
+    propose: ui(
+      CalendarProposeSchema.optional().describe(
+        "Opens the form of a new event on a slot that a route proposes, when the page's address holds a given query key.",
+      ),
+      { label: "Booking mode", group: "features", widget: "json" },
+    ),
   }) satisfies BlockOptionsFor<CalendarPropsSerialized>;
 }

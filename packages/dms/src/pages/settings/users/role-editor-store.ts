@@ -9,6 +9,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
   type Role,
   RoleModel,
+  type TenantMember,
   TenantMemberModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
@@ -46,8 +47,10 @@ import {
 import {
   countRoleHolders,
   invitesGrantingRole,
+  membersHoldingAnyRole,
   membersHoldingRole,
-  pendingInvitesGrantingRole,
+  membersPerRoleList,
+  pendingInvitesPerRoleList,
 } from "../../../db";
 import {
   collectPermissionIds,
@@ -64,6 +67,7 @@ import {
   summarizeRoles,
 } from "./role-editor";
 
+const PREVIEWED_AT_FIRST = 500;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
@@ -149,27 +153,62 @@ async function loadUserNames(userIds: string[]): Promise<Map<string, string>> {
   return new Map(users.map((user) => [user._id, user.name]));
 }
 
+async function loadPreviews(
+  tenantId: string,
+  memberCounts: Map<string, number>,
+): Promise<(roleId: string) => string[]> {
+  const holdersOf = (roleIds: string[]) =>
+    membersHoldingAnyRole(GetModel(TenantMemberModel, tenantId), roleIds).pluck(
+      "userId",
+      "roleIds",
+    );
+  const previewIn = (
+    holders: Pick<TenantMember, "userId" | "roleIds">[],
+    roleId: string,
+  ) =>
+    holders
+      .filter(({ roleIds }) => roleIds.includes(roleId))
+      .slice(0, ROLE_MEMBER_PREVIEW_LIMIT)
+      .map(({ userId }) => userId);
+  if (memberCounts.size === 0) return () => [];
+  const first = await holdersOf([...memberCounts.keys()])
+    .slice(0, PREVIEWED_AT_FIRST)
+    .run();
+  const isShort = ([roleId, count]: [string, number]) =>
+    previewIn(first, roleId).length <
+    Math.min(count, ROLE_MEMBER_PREVIEW_LIMIT);
+  const short = [...memberCounts].filter(isShort).map(([roleId]) => roleId);
+  const others = short.length > 0 ? await holdersOf(short).run() : [];
+  return (roleId) => previewIn(short.includes(roleId) ? others : first, roleId);
+}
+
+function countPerRole(
+  lists: { roleIds?: string[] | null; count: number }[],
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { roleIds, count } of lists) {
+    for (const roleId of new Set(roleIds))
+      counts.set(roleId, (counts.get(roleId) ?? 0) + count);
+  }
+  return counts;
+}
+
 async function loadRoleHolders(
   tenantId: string,
-  roleId: string,
   now: Date,
-): Promise<RoleHolders> {
-  const members = GetModel(TenantMemberModel, tenantId);
-  const [memberCount, preview, inviteCount] = await Promise.all([
-    membersHoldingRole(members, roleId).count().run(),
-    membersHoldingRole(members, roleId)
-      .slice(0, ROLE_MEMBER_PREVIEW_LIMIT)
-      .pluck("userId")
-      .run(),
-    pendingInvitesGrantingRole(GetModel(UserInviteModel, tenantId), roleId, now)
-      .count()
-      .run(),
+): Promise<(roleId: string) => RoleHolders> {
+  const [memberLists, inviteLists] = await Promise.all([
+    membersPerRoleList(GetModel(TenantMemberModel, tenantId)).run(),
+    pendingInvitesPerRoleList(GetModel(UserInviteModel, tenantId), now).run(),
   ]);
-  return {
-    memberCount,
-    previewUserIds: preview.map((member) => member.userId),
-    inviteCount,
-  };
+  const memberCounts = countPerRole(memberLists);
+  const inviteCounts = countPerRole(inviteLists);
+  const previewOf = await loadPreviews(tenantId, memberCounts);
+  return (roleId) => ({
+    memberCount: memberCounts.get(roleId) ?? 0,
+    previewUserIds: previewOf(roleId),
+    inviteCount: inviteCounts.get(roleId) ?? 0,
+  });
 }
 
 /** The roles, the owners and what `actor` may change, for the roles page. */
@@ -178,20 +217,14 @@ export async function loadRolesOverview(
   capabilities: RoleEditorCapabilities,
 ): Promise<RolesOverview> {
   const now = new Date();
-  const [roles, owners, tree] = await Promise.all([
+  const [roles, owners, tree, holdersOf] = await Promise.all([
     GetModel(RoleModel, actor.tenantId).getAll(),
     GetModel(TenantMemberModel, actor.tenantId).listOwners(),
     loadRoleEditorTree(),
+    loadRoleHolders(actor.tenantId, now),
   ]);
   const ownerIds = owners.map((owner) => owner.userId);
-  const holders = new Map(
-    await Promise.all(
-      roles.map(async (role): Promise<[string, RoleHolders]> => [
-        role._id,
-        await loadRoleHolders(actor.tenantId, role._id, now),
-      ]),
-    ),
-  );
+  const holders = new Map(roles.map(({ _id }) => [_id, holdersOf(_id)]));
   const previewed = [
     ...ownerIds.slice(0, ROLE_MEMBER_PREVIEW_LIMIT),
     ...[...holders.values()].flatMap((role) => role.previewUserIds),

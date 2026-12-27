@@ -144,6 +144,42 @@ describe("an api target's redirect", () => {
     );
   });
 
+  it("warns when the response lacks the field a row action's whole redirect is (fails when the empty address is read as filled)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    answer = { id: "d1" };
+    mountTargets().handleCustomRowAction(
+      {
+        label: "Open",
+        target: {
+          type: "api",
+          url: "/api/quotes/{{row._id}}/open",
+          redirect: "{{response.url}}",
+          successMessage: "Opened",
+        },
+      },
+      { _id: "q1" },
+    );
+    await vi.waitFor(() => expect(toastAdd).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("{{response.url}}"),
+      ),
+    );
+    expect(navigateDms).not.toHaveBeenCalled();
+  });
+
+  it.each(["/evil.example", "\\evil.example", "\t/evil.example"])(
+    "stays on the page when the value %j the response gives would lead to another site (fails when the redirect is checked before its tokens are filled)",
+    async (slug) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      answer = { slug };
+      mountTargets().handleCustomButton(createButton("/{{response.slug}}"));
+      await vi.waitFor(() => expect(toastAdd).toHaveBeenCalled());
+      await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+      expect(navigateDms).not.toHaveBeenCalled();
+    },
+  );
+
   it("fills a confirmed row action's redirect with the row and the response", async () => {
     const action: CustomRowAction = {
       label: "Duplicate",

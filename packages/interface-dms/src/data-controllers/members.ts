@@ -97,6 +97,15 @@ const {
   ...memberTableRoutes
 } = TableViewRoutes.All;
 
+/**
+ * The members of the request's tenant, on `/api/tables/members`. The DMS
+ * registers it, so a module only refers to it, as the `dataApiController` of a
+ * `RelationType` for instance.
+ *
+ * It has every default table view route but `new`, `archive` and `restore`. Its
+ * edit and delete go through `changeTenantMembers`. `name`, `email`, `avatar`,
+ * `isValidated`, `lastActiveAt` and `twoFactorMethods` are read from `User`.
+ */
 export class memberSettingDataAPI extends DataController(
   TenantMember,
   {

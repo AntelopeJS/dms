@@ -8,11 +8,13 @@ const props = withDefaults(
   defineProps<{
     /** Shown as the email's heading; no heading when omitted. */
     title?: string;
+    /** Language of the document. */
     lang?: string;
     /** Inbox preview text, hidden in the message body. */
     preheader?: string;
     /** Draws the separator between the content and the `footer` slot. */
     divider?: boolean;
+    /** Alternative text of the logo; an empty string for a decorative one. */
     logoAlt?: string;
     /**
      * Leaves the logo out unless a mail client can load it: an absolute

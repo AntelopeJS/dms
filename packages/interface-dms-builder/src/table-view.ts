@@ -24,8 +24,15 @@ export type GroupOrderSetting = "items" | (string | number | boolean)[];
 
 /** The grid with a header row per group of rows. */
 export interface GroupedSetting {
-  /** A sortable column of the table. `day` and `week` need a date column. */
+  /**
+   * A column of the table, marked sortable when it is not. `day` and `week`
+   * need a date column.
+   */
   groupBy: string;
+  /**
+   * What the rows of a group share: the same value, day or week. Left out, the
+   * page keeps its own while the grouped column stays, else `value`.
+   */
   by?: "value" | "day" | "week";
   /**
    * The order of the groups, with `by: "value"` only. `"items"` follows the items of a single
@@ -36,7 +43,10 @@ export interface GroupedSetting {
   order?: GroupOrderSetting | null;
   /** A click on a group header folds its rows. */
   collapsible?: boolean;
-  /** Group headers show how many rows they hold; needs a filterable `groupBy`. */
+  /**
+   * Group headers show how many rows they hold. `groupBy` is marked filterable
+   * when it is not.
+   */
   count?: boolean;
 }
 
@@ -63,7 +73,7 @@ export type ViewFilterMode =
 
 /** One filter of a view. A value may hold the tokens `{{user.id}}`, `{{now}}` and `{{now-7d}}`. */
 export interface ViewFilterSetting {
-  /** A filterable column of the table. */
+  /** A column of the table, marked filterable when it is not. */
   column: string;
   /** Default `is`. */
   mode?: ViewFilterMode;
@@ -75,22 +85,30 @@ export interface ViewFilterSetting {
 export interface ViewSetting {
   /** Stable, lower-case, used in the URL: `late-orders`. */
   id: string;
+  /** The view's name in the switcher; refused when blank. */
   label: string;
   icon?: string;
   /** Shows how many rows the view lists. */
   count?: boolean;
   filters?: ViewFilterSetting[];
+  /** The text the view puts in the table's search field. */
   search?: string;
-  /** The rows are sorted on the first entry. Sortable columns only. */
+  /**
+   * The rows are sorted on the first entry. A column that is not sortable is
+   * marked so.
+   */
   sort?: { column: string; desc?: boolean }[];
+  /** Columns that `order` leaves out follow the ones it lists. */
   columns?: { visible?: string[]; hidden?: string[]; order?: string[] };
   /** One of the displays the table offers. */
   display?: TableDisplayId;
+  /** `compact` draws rows 36 px high. */
   density?: "default" | "compact";
 }
 
 /** The named views of a table. */
 export interface ViewsSetting {
+  /** Replaces the views the page has. Two views cannot share an `id`. */
   items: ViewSetting[];
   /** Where the views are drawn. Default `tabs`. */
   layout?: "tabs" | "strip" | "menu";
@@ -127,13 +145,17 @@ export interface FooterSetting {
  * Column names are the controller's, as `GetResourceStructure` lists them.
  */
 export interface TableViewSettings {
+  /** Offers the board. An option the page has and this leaves out stays. */
   kanban?: KanbanSetting | null;
+  /** Offers the grouped rows. An option the page has and this leaves out stays. */
   grouped?: GroupedSetting | null;
   /** Offers the cards display. `null` stops offering it. */
   cards?: CardsSetting | null;
   /** The display shown first, one the table offers. `null` goes back to the first offered. */
   defaultDisplay?: TableDisplayId | null;
+  /** Replaces every view the page has. */
   views?: ViewsSetting | null;
+  /** Changes nothing without a `summary`. */
   footer?: FooterSetting | null;
 }
 
@@ -146,12 +168,14 @@ export interface ConfigureTableViewOpts extends MutationOpts {
 /**
  * Sets displays, named views and footer figures on the TableView of a page, checking each
  * against the columns of the table it reads: a kanban needs a single-choice column, a sum a
- * number or price column, a view's filters filterable columns and its sort sortable ones. A
- * footer figure also mounts the controller's summary route when it does not serve it. A
- * `kanban`, `grouped`, `card`, `displays` or `footer` option the page writes as code is refused
- * by name rather than overwritten; `kanban: null`, `grouped: null` and `footer: null` still
- * remove theirs. Nothing is written when a choice is refused, or when the page would not
- * typecheck.
+ * number or price column. A column that a view filters on, a figure's `where` reads or a grouping
+ * counts is marked filterable when it is not, and one that a view sorts on or a grouping uses is
+ * marked sortable, each with a `field_flag_set` warning. A footer figure also mounts the
+ * controller's summary route when it does not serve it. A `kanban`, `grouped`, `card`, `displays`
+ * or `footer` option the page writes as code is refused by name rather than overwritten;
+ * `kanban: null`, `grouped: null` and `footer: null` still remove theirs. Nothing is written when
+ * a choice is refused. When the page would not typecheck, or `expectedVersion` is stale, the page
+ * is left as it is, but the marks and the summary route written to the controller stay.
  */
 export const ConfigureTableView =
   InterfaceFunction<

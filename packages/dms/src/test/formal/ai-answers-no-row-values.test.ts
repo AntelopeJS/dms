@@ -45,7 +45,7 @@ const SESSION = "formal-row-values";
 const COLUMNS = ["id", "status", "currency", "total", "placed_at"];
 
 /** The tools whose answer is made outside the registry's `call`, and the answer function the test drives for each. */
-const DRIVEN_APART: readonly string[] = ["page_verify"];
+const DRIVEN_APART: readonly string[] = ["page_verify", "page_verify_submit"];
 
 /** The tools that write and take no free-form value, where an agent has no place to send a `{ $hidden }` back. */
 const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
@@ -61,6 +61,7 @@ const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
   "builder_configure_column_groups",
   "builder_remove_query",
   "builder_configure_project",
+  "page_verify_submit",
   "builder_map_resources",
   "builder_set_connection_access",
   "builder_create_frontend_layer",

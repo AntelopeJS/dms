@@ -24,6 +24,7 @@ import { userIdsHoldingAnyRole } from "../../db";
 import type { UserNotification } from "../../db/tables";
 import { getRealtimeBroker, buildUserNotificationTopic } from "../../realtime";
 import { runInBatches } from "../../utils/run-in-batches/index";
+import { sharedRead } from "../../utils/shared-reads/index";
 import {
   categoryRegistry,
   emailChannelSlot,
@@ -221,7 +222,14 @@ export namespace internal {
       categoryRegistry.set(info.id, info);
     },
     unregister: (info: NotificationCategoryInfo) => {
-      categoryRegistry.delete(info.id);
+      if (
+        interfaceInternal.categoryIdentity.isSame(
+          categoryRegistry.get(info.id),
+          info,
+        )
+      ) {
+        categoryRegistry.delete(info.id);
+      }
     },
   };
 
@@ -259,9 +267,24 @@ export namespace internal {
       subjectRegistry.set(fullId, info);
     },
     unregister: (info: NotificationSubjectInfo) => {
-      subjectRegistry.delete(`${info.category.id}:${info.id}`);
+      const fullId = `${info.category.id}:${info.id}`;
+      if (
+        interfaceInternal.subjectIdentity.isSame(
+          subjectRegistry.get(fullId),
+          info,
+        )
+      ) {
+        subjectRegistry.delete(fullId);
+      }
     },
   };
+
+  const readPreferences = sharedRead(async (userId) => {
+    const stored = await GetModel(
+      UserNotificationPreferencesModel,
+    ).getOrCreatePreferences(userId);
+    return stored.preferences ?? {};
+  });
 
   /** A user's stored preferences, read once per delivery and only when needed. */
   function preferencesReader(
@@ -269,9 +292,7 @@ export namespace internal {
   ): () => Promise<Record<string, boolean>> {
     let read: Promise<Record<string, boolean>> | undefined;
     return () => {
-      read ??= GetModel(UserNotificationPreferencesModel)
-        .getOrCreatePreferences(userId)
-        .then((stored) => stored.preferences ?? {});
+      read ??= readPreferences(userId);
       return read;
     };
   }

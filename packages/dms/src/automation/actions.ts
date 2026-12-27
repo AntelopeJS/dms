@@ -13,6 +13,8 @@ import {
 } from "@antelopejs/interface-dms/invites";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
+import { getAuthConfig } from "../config";
+import { emailSubjectLine } from "../utils";
 import { requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { sendNotificationAction } from "./send-notification";
@@ -121,7 +123,7 @@ const sendEmailAction: ActionType<SendEmailInput, SendEmailOutput> = {
   async execute(input, ctx) {
     const result = await Send({
       to: input.to,
-      subject: input.subject,
+      subject: emailSubjectLine(input.subject),
       html: await emailBody(input),
     });
     if (!result.success) {
@@ -177,19 +179,24 @@ function invitationDetails(input: InviteUserInput): InvitationDetails {
 interface ExistingMembership {
   userId?: string;
   member: boolean;
+  isValidated: boolean;
 }
 
-/** The user an address belongs to, and whether they already are a member. */
+/** The user an address belongs to, whether they validated it, and whether they already are a member. */
 async function existingMembership(
   email: string,
   tenantId: string,
 ): Promise<ExistingMembership> {
   const user = await GetModel(UserModel).getByEmail(email);
-  if (!user) return { member: false };
+  if (!user) return { member: false, isValidated: false };
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(
     user._id,
   );
-  return { userId: user._id, member: Boolean(member) };
+  return {
+    userId: user._id,
+    member: Boolean(member),
+    isValidated: user.isValidated === true,
+  };
 }
 
 const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
@@ -241,7 +248,8 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
       "info",
       `test run: "${input.email}" not invited to tenant "${tenantId}"`,
     );
-    if (existing.userId) return { kind: "added", userId: existing.userId };
+    if (existing.isValidated && !getAuthConfig().requireInviteAcceptance)
+      return { kind: "added", userId: existing.userId };
     return { kind: "invited" };
   },
   async execute(input, ctx) {
@@ -261,6 +269,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
         email: input.email,
         roleIds: input.roleIds ?? [],
         asTenantOwner: input.asTenantOwner ?? false,
+        requireAcceptance: getAuthConfig().requireInviteAcceptance,
         sendEmail: input.sendEmail ?? true,
         ...invitationDetails(input),
       }),

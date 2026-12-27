@@ -51,7 +51,6 @@ export const CHART_OPTION_FEATURES: PlaygroundFeature[] = [
     'color: "primary-300" | "--ui-primary" | "rgb(...)"',
     CHART_OPTIONS,
   ),
-  feature("Fixed chart width", "width", CHART_OPTIONS),
   feature(
     "Tooltip, legend and grid toggles",
     "showTooltip, showLegend, showGrid",
@@ -142,11 +141,7 @@ export const CHART_OPTION_FEATURES: PlaygroundFeature[] = [
     "ChartHeatmap({ shadeIntensity, distributed })",
     CHART_OPTIONS,
   ),
-  feature(
-    "Raw ApexCharts options and CSS",
-    "rawOptions, rawCss",
-    CHART_OPTIONS,
-  ),
+  feature("Raw ApexCharts options", "rawOptions", CHART_OPTIONS),
   feature(
     "Slice and point click events",
     "ChartEvents.SEGMENT_CLICK, ChartEvents.POINT_CLICK",

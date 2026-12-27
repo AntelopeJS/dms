@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The design system format of the AntelopeJS DMS and its compiler: DTCG 2025.10 tokens in a theme.json envelope, compiled to CSS variables, Nuxt UI colors, resolved values and agent context.",
   "keywords": [
     "antelopejs",
@@ -61,7 +61,7 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "~0.12.0",
+    "@antelopejs/tooling-configs": "~0.13.0",
     "@types/node": "^24.19.5",
     "knip": "^6.34.0",
     "release-it": "^21.0.0",

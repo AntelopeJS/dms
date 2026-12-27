@@ -11,10 +11,15 @@ export const inlineEditSchema = ui(
     .union([
       z.boolean(),
       z.object({
-        inputs: ui(z.enum(["hover", "always"]).optional(), {
-          label: "Inputs",
-          widget: "segmented",
-        }),
+        inputs: ui(
+          z
+            .enum(["hover", "always"])
+            .optional()
+            .describe(
+              "Shows a cell's input under the pointer (`hover`, the default) or at all times.",
+            ),
+          { label: "Inputs", widget: "segmented" },
+        ),
       }),
     ])
     .optional()

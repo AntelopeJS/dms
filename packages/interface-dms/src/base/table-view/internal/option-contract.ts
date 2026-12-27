@@ -1,15 +1,7 @@
 /** @internal @packageDocumentation */
 import type { TableViewAuditOptions } from "../../../audit-trail";
-import type {
-  CustomButtonSerialized,
-  CustomButton,
-} from "../../types/custom-button";
-import type {
-  TableViewRowActionOptionsSerialized,
-  TableViewRowActionOptions,
-} from "./option-row-actions";
-import type { ComponentInfoSerialized } from "../../../component";
-import type { FormPropsSerialized } from "../../form-types";
+import type { CustomButton } from "../../types/custom-button";
+import type { TableViewRowActionOptions } from "./option-row-actions";
 import type {
   QueryParamFilters,
   RouteParamFilters,
@@ -19,8 +11,6 @@ import type {
   TableViewReorderOptions,
 } from "./option-filtering";
 import type {
-  TableViewTabSerialized,
-  TableViewViewsSerialized,
   TableViewRowClick,
   TableViewInlineEditOption,
   TableViewColumnsOptions,
@@ -28,93 +18,24 @@ import type {
   TableViewViewsOptions,
 } from "./option-views";
 import type {
-  TableViewDisplayOptionSerialized,
   KanbanOptions,
   GroupedOptions,
   TableViewCardOptions,
   TableViewDisplayOption,
 } from "./option-displays";
-import type {
-  TableViewFormPageUrls,
-  FormContainer,
-  TableViewFormSetup,
-} from "./option-forms";
-import type {
-  TableViewExpandableSerialized,
-  TableViewExpandableOptions,
-} from "./option-expandable";
-import type {
-  TableViewFooterSerialized,
-  TableViewFooterOptions,
-} from "./option-footer";
+import type { FormContainer, TableViewFormSetup } from "./option-forms";
+import type { TableViewExpandableOptions } from "./option-expandable";
+import type { TableViewFooterOptions } from "./option-footer";
 import type { TableViewLiveHoldOptions } from "./option-live-hold";
-import type {
-  TableViewEmptyStatesSerialized,
-  TableViewEmptyStates,
-} from "./option-empty-states";
-import type { TableViewSourceSerialized } from "../source";
+import type { TableViewEmptyStates } from "./option-empty-states";
 import type { RowActionRule } from "../../types/row-action";
 import type { TableViewGuards } from "../../types/guards";
 
-export interface TableViewOptionsSerialized extends Omit<
-  TableViewOptions,
-  | "columns"
-  | "customButtons"
-  | "rowActions"
-  | "kanban"
-  | "displays"
-  | "formSlots"
-  | "forms"
-  | "expandable"
-  | "tabs"
-  | "tabsFrom"
-  | "views"
-  | "footer"
-  | "emptyStates"
-> {
-  enableTableExport: boolean;
-  /** Whether the controller mounts both the `import` and the `new` routes, and the caller may add rows. */
-  enableTableImport: boolean;
-  /** Whether the controller declares `@Searchable` fields to search in. */
-  searchable: boolean;
-  customButtons?: CustomButtonSerialized[];
-  defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
-  rowActions?: TableViewRowActionOptionsSerialized;
-  formComponents: Record<
-    string,
-    ComponentInfoSerialized<FormPropsSerialized> | undefined
-  >;
-  defaultSort?: { field: string; desc?: boolean };
-  queryParamFilters?: QueryParamFilters;
-  routeParamFilters?: RouteParamFilters;
-  tabs?: TableViewTabSerialized[];
-  displays?: TableViewDisplayOptionSerialized[];
-  /**
-   * Resolved page-mode form URLs. Server-computed, so the frontend navigates to
-   * the very URLs the form sub-pages were registered under instead of rebuilding
-   * them from the browser path. Absent when the container is not a page.
-   */
-  formPages?: TableViewFormPageUrls;
-  expandable?: TableViewExpandableSerialized;
-  views?: TableViewViewsSerialized;
-  footer?: TableViewFooterSerialized;
-  emptyStates?: TableViewEmptyStatesSerialized;
-  /** Where a `TableView.fromSource` table reads its rows. */
-  source?: TableViewSourceSerialized;
-  /**
-   * Key of the table view in its page, which prefixes its URL keys
-   * (`?<tableId>.view=`). Set per request.
-   */
-  tableId?: string;
-  /**
-   * The table view is the only one its page carries: the short URL keys
-   * (`?view=`, `?tab=`) are its own. Set per request.
-   */
-  isSoleTableView?: boolean;
-}
-
+/**
+ * The options of `TableView()`. `T` is the data controller, whose fields the
+ * rules and the guards name.
+ */
 export interface TableViewOptions<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > extends TableViewInlineEditOption {
   /**
@@ -198,6 +119,11 @@ export interface TableViewOptions<
    * ends the breadcrumb of its edit and details pages.
    */
   labelKey?: string;
+  /**
+   * The built-in actions on the rows, and the module's own. Left out, every
+   * built-in action is on for a user who holds its permission. See
+   * {@link TableViewRowActionOptions}.
+   */
   rowActions?: TableViewRowActionOptions<T>;
   /**
    * The controller's columns as this table view shows them, when one page
@@ -206,6 +132,10 @@ export interface TableViewOptions<
    * @example { hidden: ["workspace"] }
    */
   columns?: TableViewColumnsOptions;
+  /**
+   * Buttons the module adds to the table's toolbar, or to its page's header
+   * with `placement: "header"`.
+   */
   customButtons?: CustomButton[];
   /**
    * Where the add, edit and details forms open (a modal by default; `{ type:
@@ -214,7 +144,9 @@ export interface TableViewOptions<
    */
   formContainer?: FormContainer;
   /**
-   * Enable archive mode: replaces delete action with archive/restore
+   * Enable archive mode: a listed row is archived instead of deleted. An
+   * archived row leaves the list and can be restored or deleted from the
+   * archive. Registration throws without an `@ArchiveField` on the controller.
    */
   archiveMode?: boolean;
   /**
@@ -227,12 +159,17 @@ export interface TableViewOptions<
    */
   archivedCountLabel?: string;
   /**
-   * Default filters to apply when the table view is opened
+   * Default filters to apply when the table view is opened. Each shows as a
+   * chip of the filters row: the user can change its value, which the DMS keeps
+   * for them, but not remove it. One without a `value` opens the filters row,
+   * for the user to fill it in. Name a `filterable` column: registration does
+   * not check it, and the list route ignores a filter on any other column.
    */
   defaultFilters?: Array<{ accessorKey: string; value?: string; mode: string }>;
   /**
    * Default sort configuration applied when no user preference exists, and
-   * the sort the table goes back to when the user clears theirs.
+   * the sort the table goes back to when the user clears theirs. Ascending
+   * without `desc`.
    */
   defaultSort?: { field: string; desc?: boolean };
   /**
@@ -251,6 +188,7 @@ export interface TableViewOptions<
    * Maps URL query parameters to hidden filters applied to the table data.
    * These filters are not persisted in preferences, and not visible in the UI
    * unless one sets `visible: true`: it then shows as a removable chip.
+   * A row that the user adds takes the filter's value. An edited row does not.
    * @example { email: { field: "email", visible: true, label: "$app.email" } }
    */
   queryParamFilters?: QueryParamFilters;
@@ -258,7 +196,8 @@ export interface TableViewOptions<
    * Maps DMS route parameters (extracted from the page slug, e.g. `:id`) to
    * hidden filters applied to the table data. Filters are not visible in the
    * UI nor persisted in preferences. Useful for detail pages where the table
-   * must be scoped by a path param such as the parent entity id.
+   * must be scoped by a path param such as the parent entity id. A row that the
+   * user adds takes the filter's value. An edited row does not.
    */
   routeParamFilters?: RouteParamFilters;
   /**
@@ -287,7 +226,8 @@ export interface TableViewOptions<
    */
   tabsFrom?: { column: string };
   /**
-   * When false, disables realtime broadcast/presence for this resource.
+   * When false, disables realtime broadcast/presence for this resource, and
+   * keeps the `dms.record-*` automation triggers from firing for it.
    * Defaults to true (realtime is opt-out).
    */
   realtime?: boolean;
@@ -365,8 +305,8 @@ export interface TableViewOptions<
    */
   card?: TableViewCardOptions;
   /**
-   * The displays this table view offers, in the switcher's order. Left out,
-   * the table view offers the built-in `table` alone; listed, it offers
+   * The displays this table view offers. It opens in the first one, unless
+   * `defaultDisplay` names another. Left out, the table view offers the built-in `table` alone; listed, it offers
    * exactly these, so the grid is kept by listing `{ id: "table" }`. Offering
    * `{ id: "cards" }` also opens phones on the cards unless `mobileDisplay`
    * names another display. The `kanban` and `grouped` options add their
@@ -375,7 +315,8 @@ export interface TableViewOptions<
    * `global: true`); it receives the normalized `context` prop.
    * `selfManagedData`/`capabilities` are the SSR source of truth for data
    * fetching + chrome; the matching client plugin (`registerTableViewDisplay`)
-   * supplies the id, label, icon and component.
+   * supplies the id, label, icon and component. Registration refuses an empty
+   * list without `kanban` or `grouped`.
    * @example [{ id: "table" }, { id: "cards" }]
    */
   displays?: TableViewDisplayOption[];
@@ -383,6 +324,7 @@ export interface TableViewOptions<
    * Display shown by default when the user has no saved preference. Defaults to
    * the first display offered: `table` when `displays` is left out. A phone
    * opens on `mobileDisplay` instead, `cards` when the table offers it.
+   * Registration refuses a display the table does not offer.
    */
   defaultDisplay?: string;
   /**
@@ -397,13 +339,15 @@ export interface TableViewOptions<
    * Defaults to `cards` when `displays` offers it, so a phone opens on a card
    * per row without the option; left out, a table that does not offer `cards`
    * opens phones on `defaultDisplay`. Name the table's own display
-   * (`mobileDisplay: "table"`) to keep phones on the grid.
+   * (`mobileDisplay: "table"`) to keep phones on the grid. Registration refuses
+   * a display the table does not offer.
    * @example { displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "table" }
    */
   mobileDisplay?: string;
   /**
    * Server-side guards that run before mutating actions (edit/delete/archive/
-   * restore/new). Throw with `assert(...)` from `@antelopejs/interface-api-util`
+   * restore/new), and before the `get` route answers a row. Throw with
+   * `assert(...)` from `@antelopejs/interface-api-util`
    * to abort the operation with an HTTP error and an i18n message key.
    * `this` inside a guard is the data controller instance, so models declared
    * with @Model are accessible.
@@ -439,14 +383,16 @@ export interface TableViewOptions<
    */
   forms?: Partial<Record<"new" | "edit" | "view", TableViewFormSetup>>;
   /**
-   * Skip the tenant access gate on every data route of this table view, the
-   * table-view mirror of the guards' `bypassTenantAccessGate` option. Reserved
+   * Skip the tenant access gate on the data routes that read this table view's
+   * rows (`get`, `list`, `select`, the counts and the footer summaries), the
+   * table-view mirror of the guards' `bypassTenantAccessGate` option. The gate
+   * still applies to the writes, the import and the export. Reserved
    * for tables that must stay readable when a gate denies the tenant (e.g.
    * invoices on the billing page of a suspended tenant) so it can regularize
    * its situation. Data routes are registered independently of pages, so the
    * opt-out is controller-level and latched: once any `TableView()` call on a
-   * controller declares it, the controller's routes bypass the gate wherever
-   * they are rendered. Permission checks still apply.
+   * controller declares it, the controller's read routes bypass the gate
+   * wherever they are rendered. Permission checks still apply.
    */
   bypassTenantAccessGate?: boolean;
   /**

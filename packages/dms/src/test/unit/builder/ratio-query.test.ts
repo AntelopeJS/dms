@@ -343,7 +343,6 @@ describe('a ratio query written through the builder: the template behind a card 
     expectOk(
       await CreateResource({
         name: "bike",
-        displayName: "Bike",
         fields: [
           {
             name: "status",

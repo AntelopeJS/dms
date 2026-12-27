@@ -1,5 +1,5 @@
 import type { DesignPreset } from "@antelopejs/dms-design";
-import design from "virtual:dms-design";
+import dmsSettings from "virtual:dms-design/settings";
 import { z } from "zod";
 import type { PreviewAtoms } from "./blockPreviewVariables";
 import {
@@ -29,7 +29,7 @@ export type DesignStart =
 
 export const DESIGN_STARTS: readonly DesignStart[] = [
   { kind: "dms-default" },
-  ...design.presets.map((preset) => ({ kind: "preset" as const, preset })),
+  ...dmsSettings.presets.map((preset) => ({ kind: "preset" as const, preset })),
   ...IMPORT_FORMATS.map((format) => ({ kind: "import" as const, format })),
 ];
 

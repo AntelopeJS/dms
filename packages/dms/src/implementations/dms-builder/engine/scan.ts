@@ -72,10 +72,24 @@ export interface ScanResult {
   categories: Map<string, CategoryRecord>;
 }
 
-const RESERVED_ROOTS = new Map([
-  ["pagesCategory", { id: "pages", fullSlug: "/" }],
-  ["modulesCategory", { id: "modules", fullSlug: "/modules" }],
-  ["settingsCategory", { id: "settings", fullSlug: "/settings" }],
+interface ExportedCategory {
+  id: string;
+  urlSlug: string;
+  parentName?: string;
+}
+
+const EXPORTED_CATEGORIES = new Map<string, ExportedCategory>([
+  ["pagesCategory", { id: "pages", urlSlug: "/" }],
+  ["modulesCategory", { id: "modules", urlSlug: "modules" }],
+  ["settingsCategory", { id: "settings", urlSlug: "settings" }],
+  [
+    "workspaceSettingsCategory",
+    { id: "workspace", urlSlug: "workspace", parentName: "settingsCategory" },
+  ],
+  [
+    "accountSettingsCategory",
+    { id: "user", urlSlug: "user", parentName: "settingsCategory" },
+  ],
 ]);
 
 export const CATEGORY_FACTORIES = new Set(["Category", "RootCategory"]);
@@ -332,6 +346,10 @@ class SourceScanner {
     };
     this.categories.set(root.ref, root);
     this.moduleRoots.set(id, { root, def: this.buildModuleDefault(arg, root) });
+    const declaration = call.getParent();
+    if (Node.isVariableDeclaration(declaration)) {
+      this.byDecl.set(declaration, root);
+    }
   }
 
   private buildModuleDefault(
@@ -368,7 +386,10 @@ class SourceScanner {
       warnSkipped(cls);
       return;
     }
-    const category = this.resolvePageCategory(optsArg);
+    const category = this.resolveParent(
+      getIdentifierProperty(optsArg, "category"),
+      optsArg,
+    );
     const urlSlug = readOption(optsArg, "urlSlug", isString) ?? id;
     const ref = joinSlug(category?.fullSlug ?? "", urlSlug);
     this.pages.set(ref, {
@@ -389,14 +410,14 @@ class SourceScanner {
     });
   }
 
-  private resolvePageCategory(
-    opts: ObjectLiteralExpression,
+  private resolveParent(
+    category: Identifier | undefined,
+    moduleOptions: ObjectLiteralExpression,
   ): CategoryRecord | undefined {
-    const categoryId = getIdentifierProperty(opts, "category");
-    if (categoryId) {
-      return this.resolveCategoryRef(categoryId);
+    if (category) {
+      return this.resolveCategoryRef(category);
     }
-    const moduleId = stringConstant(getObjectProperty(opts, "module"));
+    const moduleId = stringConstant(getObjectProperty(moduleOptions, "module"));
     return moduleId ? this.resolveModuleRoot(moduleId) : undefined;
   }
 
@@ -429,7 +450,7 @@ class SourceScanner {
     }
     const declaredIn = decl.getSourceFile();
     if (declaredIn.isInNodeModules() || declaredIn.isDeclarationFile()) {
-      return this.resolveReserved(idNode.getText());
+      return this.resolveExported(idNode.getText());
     }
     if (Node.isVariableDeclaration(decl)) {
       return this.resolveVarCategory(decl);
@@ -437,19 +458,22 @@ class SourceScanner {
     return undefined;
   }
 
-  private resolveReserved(name: string): CategoryRecord | undefined {
-    const reserved = RESERVED_ROOTS.get(name);
-    if (!reserved) {
+  private resolveExported(name: string): CategoryRecord | undefined {
+    const exported = EXPORTED_CATEGORIES.get(name);
+    if (!exported) {
       return undefined;
     }
+    const { id, urlSlug, parentName } = exported;
+    const parent = parentName ? this.resolveExported(parentName) : undefined;
     const record: CategoryRecord = {
-      ref: reserved.id,
-      id: reserved.id,
-      fullSlug: reserved.fullSlug,
-      displayName: reserved.id,
+      ref: parent ? `${parent.ref}.${id}` : id,
+      id,
+      fullSlug: joinSlug(parent?.fullSlug ?? "", urlSlug),
+      displayName: id,
+      parentRef: parent?.ref,
       importName: name,
       importModule: DMS_PAGE_MODULE,
-      section: reserved.id === "pages",
+      section: id === "pages",
     };
     this.categories.set(record.ref, record);
     return record;
@@ -471,7 +495,7 @@ class SourceScanner {
     decl: Node,
     { id, factory, optionsFor, parent: parentName }: CategoryCall,
   ): CategoryRecord {
-    const parent = parentName ? this.resolveCategoryRef(parentName) : undefined;
+    const parent = this.resolveParent(parentName, optionsFor("module"));
     const urlSlug =
       readOption(optionsFor("urlSlug"), "urlSlug", isString) ?? id;
     const record: CategoryRecord = {

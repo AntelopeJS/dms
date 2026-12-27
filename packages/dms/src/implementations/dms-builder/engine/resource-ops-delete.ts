@@ -1,5 +1,4 @@
 import { mappedConnectionOfFile } from "./mapped-modules";
-import { writeRoutesRefusal } from "./connection-access";
 import fs from "node:fs";
 import path from "node:path";
 import type {
@@ -9,10 +8,14 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
-  ResourceRoute,
 } from "@antelopejs/interface-dms-builder";
-import { Node, type Project, type SourceFile } from "ts-morph";
-import { applyImportRef, ensureNamedImport } from "./emit";
+import {
+  Node,
+  type Project,
+  type PropertyDeclaration,
+  type SourceFile,
+} from "ts-morph";
+import { applyImportRef } from "./emit";
 import {
   patchedPresentation,
   badgeToneRefusal,
@@ -36,6 +39,7 @@ import {
   UnknownDataTypeError,
   UnknownReferenceError,
 } from "./value";
+import { keepFieldComments } from "./kept-comments";
 import { pruningOrphans } from "./options-patch";
 import { findImporters, Transaction } from "./writable";
 import {
@@ -56,13 +60,7 @@ import {
   decoratorImport,
   tableFieldText,
 } from "./resource-emit-types";
-import {
-  type DecoratorSymbol,
-  routeMapExpr,
-  TABLE_VIEW_MODULE,
-  withDefaultIndex,
-} from "./resource-emit";
-import { getExtendsCall } from "./literals";
+import { type DecoratorSymbol, withDefaultIndex } from "./resource-emit";
 import { checkVersion, mappedRefusal } from "./resource-guards";
 
 /**
@@ -380,6 +378,20 @@ function mergeFieldAspects(
   };
 }
 
+function rewriteField(field: PropertyDeclaration, text: string): void {
+  const kept = keepFieldComments(field.getText(true), text);
+  if (kept === text) {
+    field.replaceWithText(text);
+    return;
+  }
+  field
+    .replaceWithText((writer) => {
+      writer.queueIndentationLevel(0);
+      writer.write(kept);
+    })
+    .formatText();
+}
+
 /**
  * Change aspects of one field on both its classes. The table is rewritten only
  * when the patch touches the column's type or index: the table declares nothing
@@ -430,80 +442,19 @@ export function configureField(
   if (touchesTable) {
     transaction.track(opened.databaseFile);
     pruningOrphans(opened.databaseFile, () => {
-      tableProp.replaceWithText(built.table);
+      rewriteField(tableProp, built.table);
       applyFieldImports(opened.databaseFile, built.tableSymbols);
     });
   }
   transaction.track(opened.dataApiFile);
   pruningOrphans(opened.dataApiFile, () => {
-    dataApiProp.replaceWithText(built.api);
+    rewriteField(dataApiProp, built.api);
     applyFieldImports(opened.dataApiFile, built.apiSymbols);
   });
   for (const importRef of imports) {
     applyImportRef(opened.dataApiFile, importRef);
   }
   return commit(transaction, undefined, built.warnings);
-}
-
-const TABLE_VIEW_ROUTES_IMPORT = "TableViewRoutes";
-
-/**
- * Rewrite the route map of a resource's DataController. The map is the second
- * argument of its `extends` call, and the emitter already knows how to write
- * one, so patching is a matter of replacing that argument.
- */
-export function configureResource(
-  ref: string,
-  patch: { routes?: ResourceRoute[] },
-  opts?: MutationOpts,
-): OpResult {
-  const record = findResourceRecord(ref);
-  if (!record) {
-    return notFound(ref);
-  }
-  const opened = openResource(record);
-  if (!opened) {
-    return notFound(ref);
-  }
-  const stale = checkVersion(
-    ref,
-    opened.databaseFile,
-    opened.dataApiFile,
-    opts,
-  );
-  if (stale) {
-    return stale;
-  }
-  if (!patch.routes) {
-    return { ok: true, data: undefined, changes: [] };
-  }
-  if (patch.routes.length === 0) {
-    return invalidConfig("a resource must expose at least one route");
-  }
-  const readOnly = writeRoutesRefusal(record, patch.routes);
-  if (readOnly) {
-    return invalidConfig(readOnly);
-  }
-  const extendsCall = getExtendsCall(opened.dataApiClass);
-  const routeMap = extendsCall?.getArguments()[1];
-  if (!extendsCall || !routeMap) {
-    return {
-      ok: false,
-      error: {
-        code: "unsupported",
-        detail: "the DataController call has no route map to patch",
-      },
-    };
-  }
-  const transaction = new Transaction(opened.project);
-  transaction.track(opened.dataApiFile);
-  routeMap.replaceWithText(routeMapExpr(patch.routes));
-  ensureNamedImport(
-    opened.dataApiFile,
-    TABLE_VIEW_ROUTES_IMPORT,
-    TABLE_VIEW_MODULE,
-  );
-  return commit(transaction, undefined);
 }
 
 export function removeField(fieldPath: string, opts?: MutationOpts): OpResult {

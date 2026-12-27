@@ -33,8 +33,8 @@ export class SystemState extends Table {
   /** When every role of every workspace was given "Read through an AI agent", once, as it was introduced. */
   @Field("date") declare ai_read_granted_at?: Date;
 
-  /** When the members deleted before the DMS erased them from other people's rows were looked for, once. */
-  @Field("date") declare former_members_erased_at?: Date;
+  /** When the members deleted before the DMS erased them from other people's rows and from the audit trail's values were looked for, once. */
+  @Field("date") declare former_members_erased_from_trail_at?: Date;
 
   @Index() @Field("date") declare createdAt: Date;
   @Index() @Field("date") declare updatedAt: Date;

@@ -24,8 +24,11 @@ export interface ActionTargetsConfig {
   /** Ids the drawers and modals the targets open are keyed by. */
   pageId: string;
   componentId: string;
-  /** Called once a target changed something (an API call, a closed form). */
-  refreshCallback?: () => void;
+  /**
+   * Called once a target changed something (an API call, a closed form), with
+   * the blocks its button names, if any.
+   */
+  refreshCallback?: (blocks?: string | string[]) => void;
   /** Toasts a failure no dialog shows. */
   handleApiError: (
     error: Parameters<ApiErrorPresenter["presentError"]>[0],

@@ -1,9 +1,9 @@
-import { backendReady } from "./backend-ready.mjs";
 import { buildChangedSince, missingBuildRoot } from "./build-inputs.mjs";
 import { awaitDashboard } from "./dashboard.mjs";
 import { apiTargetFile, readTarget, writeTarget } from "./forwarder.mjs";
 import { dropDatabase } from "./mongo.mjs";
 import { resolutionFolders } from "./launch.mjs";
+import { isPostgres } from "./postgres.mjs";
 import { killRecorded, stopRecorded } from "./processes.mjs";
 import {
   ensureApi,
@@ -14,6 +14,7 @@ import {
   startBackend,
 } from "./stack.mjs";
 import { recordTiming, stopwatch, timed } from "./timing.mjs";
+import { waitForBackend } from "./waits.mjs";
 
 /** @typedef {import("./run-state.mjs").RunState} RunState */
 /** @typedef {import("./run-state.mjs").BackendRecord} BackendRecord */
@@ -63,12 +64,14 @@ export async function restartBackend(state, build) {
 
 /**
  * Drops the databases the run no longer uses: neither the one it serves
- * nor the one `up` started on, which `down` drops.
+ * nor the one `up` started on, which `down` drops, as it does every schema
+ * of a run on PostgreSQL.
  *
  * @param {RunState} state
  * @param {string[]} databases
  */
 async function dropUnused(state, databases) {
+  if (isPostgres(state.mongoUrl)) return;
   for (const database of new Set(databases)) {
     if (database === state.databasePrefix || database === state.database) {
       continue;
@@ -132,7 +135,7 @@ async function fits(state, standby, { database, mode }) {
   if (standby.database !== database) return false;
   if ((standby.mode ?? "production") !== mode) return false;
   const stop = stopwatch();
-  const answers = await backendReady(state, standby).then(
+  const answers = await waitForBackend(standby).then(
     () => true,
     () => false,
   );
@@ -169,7 +172,7 @@ async function backendOn(state, wanted) {
   await retire(state, spares);
   return timed(state, "backend-start", async () => {
     const backend = await launchBackend(state, database, undefined, mode);
-    await backendReady(state, backend);
+    await waitForBackend(backend);
     return backend;
   });
 }

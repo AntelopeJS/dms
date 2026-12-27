@@ -13,9 +13,9 @@ export { SignInAttemptKind } from "../../types";
 export const signInAttemptsTableName = "sign_in_attempts";
 
 /**
- * Failed password attempts, password re-checks, password-reset and two-factor
- * code tries, kept in the database rather than in memory so every instance
- * behind a load balancer counts the same burst.
+ * Failed password attempts, password re-checks, password-reset emails, two-factor
+ * and email-validation code tries, kept in the database rather than in memory so
+ * every instance behind a load balancer counts the same burst.
  */
 @RegisterTable(signInAttemptsTableName, CORE_SCHEMA_NAME)
 export class SignInAttempt extends Table {
@@ -30,7 +30,10 @@ export class SignInAttempt extends Table {
   @Field("string")
   declare kind: SignInAttemptKind;
 
-  /** Hash of the two-factor challenge a `two_factor` try or a use refers to. */
+  /**
+   * Hash of the two-factor challenge a `two_factor` try or a use refers to, or
+   * of the address a `reset_email` went to.
+   */
   @Field("string")
   declare challenge?: string;
 

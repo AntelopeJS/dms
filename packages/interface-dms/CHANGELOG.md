@@ -1,5 +1,73 @@
 # Changelog
 
+## v0.23.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.22.0...interface-v0.23.0)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Share AutomationRegistrationLifecycle with the modules ([ea49de4](https://github.com/AntelopeJS/dms/commit/ea49de40acca882121a98083fb1a92c9117e2f1b))
+- **interface-dms:** Add dataTypeFilter to filter a field without a column ([#2014](https://github.com/AntelopeJS/dms/pull/2014))
+- **interface-dms:** Retire the admissions a killed server left on an open workspace ([#2009](https://github.com/AntelopeJS/dms/pull/2009))
+- **interface-dms:** Combine and compare in a FieldCondition ([#2021](https://github.com/AntelopeJS/dms/pull/2021))
+- **dms:** Let a refresh name the blocks it reloads ([#2018](https://github.com/AntelopeJS/dms/pull/2018))
+- **dms:** Warn when two children of a block share a slot ([#2047](https://github.com/AntelopeJS/dms/pull/2047))
+- **dms:** Warn when a board groups on an unfilterable column ([#2048](https://github.com/AntelopeJS/dms/pull/2048))
+- **interface-dms:** Offer autoYRange and the series stroke on the charts that draw them ([#2049](https://github.com/AntelopeJS/dms/pull/2049))
+- **dms:** Login provider management, invitation acceptance and account limits ([#2075](https://github.com/AntelopeJS/dms/pull/2075))
+
+### 🔥 Performance
+
+- **dms:** Check the credential once per request ([#2001](https://github.com/AntelopeJS/dms/pull/2001))
+- **dms:** Read invites, role holders and notification facets in a fixed number of queries ([#2013](https://github.com/AntelopeJS/dms/pull/2013))
+
+### 🩹 Fixes
+
+- **dms:** Delete the export files of a stopped server ([#2008](https://github.com/AntelopeJS/dms/pull/2008))
+- **dms:** Fail the export job of a stopped server after the next start ([#2027](https://github.com/AntelopeJS/dms/pull/2027))
+- **dms:** Fail a stopped server's export job while another server runs ([#2037](https://github.com/AntelopeJS/dms/pull/2037))
+- **dms:** Keep a notification registration when an ignored one unloads ([#2039](https://github.com/AntelopeJS/dms/pull/2039))
+- **interface-dms:** The builder can set the series types of ChartMixed ([#2054](https://github.com/AntelopeJS/dms/pull/2054))
+- **dms:** Clearer rules for sign-up, second factor, page access and builder inputs ([#2071](https://github.com/AntelopeJS/dms/pull/2071))
+- **dms:** Keep sessions, sign-in limits and account writes consistent ([#2072](https://github.com/AntelopeJS/dms/pull/2072))
+- **dms:** Tie realtime sessions to their user and make agent sign-in clearer ([#2073](https://github.com/AntelopeJS/dms/pull/2073))
+- **dms:** Align the builder, files, exports and saved data with the rules of their page ([#2074](https://github.com/AntelopeJS/dms/pull/2074))
+- **dms:** Bound inputs and tighten checks on roles, invitations and sessions ([#2077](https://github.com/AntelopeJS/dms/pull/2077))
+- **dms:** Check stored values, addresses and sessions in the dashboard ([#2078](https://github.com/AntelopeJS/dms/pull/2078))
+
+### 💅 Refactors
+
+- **interface-dms:** Remove the chart options width and rawCss, and CreateResourceInput.displayName ([#2043](https://github.com/AntelopeJS/dms/pull/2043))
+
+### 📖 Documentation
+
+- **interface-dms:** Describe every public option in the source ([#2022](https://github.com/AntelopeJS/dms/pull/2022))
+- **dms:** Rewrite Getting started and Building on 18 pages ([#2028](https://github.com/AntelopeJS/dms/pull/2028))
+- **dms:** Give the design system its own section ([#2025](https://github.com/AntelopeJS/dms/pull/2025))
+- **dms:** Rewrite Components on 22 pages ([#2031](https://github.com/AntelopeJS/dms/pull/2031))
+- **dms:** Merge the pages on AI and agents into 18 ([#2032](https://github.com/AntelopeJS/dms/pull/2032))
+- **dms:** Rewrite Data and Backend services on 12 pages ([#2035](https://github.com/AntelopeJS/dms/pull/2035))
+- **dms:** Rewrite Auth and tenancy on 11 pages ([#2038](https://github.com/AntelopeJS/dms/pull/2038))
+- **dms:** Write Configure and ship on 8 pages and remove the Interfaces section ([#2051](https://github.com/AntelopeJS/dms/pull/2051))
+
+### 📦 Build
+
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#2044](https://github.com/AntelopeJS/dms/pull/2044))
+
+#### ⚠️ Breaking Changes
+
+- **interface-dms:** Combine and compare in a FieldCondition ([#2021](https://github.com/AntelopeJS/dms/pull/2021))
+- **interface-dms:** Remove the chart options width and rawCss, and CreateResourceInput.displayName ([#2043](https://github.com/AntelopeJS/dms/pull/2043))
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.22.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.7...interface-v0.22.0)

@@ -14,6 +14,8 @@ import {
   resolveInviteeNameParts,
   uniqueInviteEmails,
 } from "../../../validation";
+import { getAuthConfig } from "../../../config";
+import { takeInviteEmail, TOO_MANY_INVITE_EMAILS } from "./invite-email-limit";
 import * as z from "zod";
 
 /** What happened to one address of an invite request. */
@@ -43,6 +45,8 @@ export interface InviteBatchSender {
   tenantId: string;
   userId: string;
   name: string;
+  /** Id of the permission that lets them invite. */
+  permissionId?: string;
 }
 
 const HTTP_CONFLICT = 409;
@@ -95,20 +99,26 @@ function buildInviteOptions(
     language: payload.language,
     roleIds: payload.roles ?? [],
     asTenantOwner: payload.asTenantOwner,
+    requireAcceptance: getAuthConfig().requireInviteAcceptance,
     sendEmail: true,
     awaitEmailDelivery: true,
     inviterName: sender.name,
     invitedBy: sender.userId,
+    senderPermission: sender.permissionId,
     extensions,
   };
 }
 
 async function inviteOne(
   email: string,
+  senderId: string,
   options: Omit<InviteUserToTenantOptions, "email">,
 ): Promise<InviteEmailResult> {
   if (await isAlreadyMember(options.tenantId, email)) {
     return { email, outcome: "already_member" };
+  }
+  if (!takeInviteEmail(senderId, email)) {
+    return { email, outcome: "failed", message: TOO_MANY_INVITE_EMAILS };
   }
   try {
     const result = await inviteUserToTenant({ ...options, email });
@@ -141,7 +151,7 @@ export async function inviteMembers(
   const options = buildInviteOptions(payload, sender, extensions);
   const results: InviteEmailResult[] = [];
   for (const email of uniqueInviteEmails(payload.emails)) {
-    results.push(await inviteOne(email, options));
+    results.push(await inviteOne(email, sender.userId, options));
   }
   return results;
 }

@@ -303,8 +303,11 @@ export function visibleDay(
   if (hiddenDays.length >= DAYS_PER_WEEK) return key;
   const hidden = new Set(hiddenDays);
   let day = key;
-  while (hidden.has(weekdayOf(day))) day = addDays(day, step);
-  return day;
+  for (let walked = 0; walked < DAYS_PER_WEEK; walked++) {
+    if (!hidden.has(weekdayOf(day))) return day;
+    day = addDays(day, step);
+  }
+  return key;
 }
 
 /** The anchor ‹ (`-1`) or › (`1`) moves to. */

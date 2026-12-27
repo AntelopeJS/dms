@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.9.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.8.3...interface-dms-builder-v0.9.0)
+
+### 🩹 Fixes
+
+- **builder:** Keep an author's code when AddBlock and MoveBlock write a container ([#2062](https://github.com/AntelopeJS/dms/pull/2062))
+- **builder:** Keep an author's code in four more operations ([#2065](https://github.com/AntelopeJS/dms/pull/2065))
+- **builder:** Keep the author's comments in the options ConfigureBlock patches ([#2067](https://github.com/AntelopeJS/dms/pull/2067))
+- **dms:** Align the builder, files, exports and saved data with the rules of their page ([#2074](https://github.com/AntelopeJS/dms/pull/2074))
+
+### 💅 Refactors
+
+- **interface-dms:** Remove the chart options width and rawCss, and CreateResourceInput.displayName ([#2043](https://github.com/AntelopeJS/dms/pull/2043))
+
+### 📖 Documentation
+
+- **interface-dms:** Describe every public option in the source ([#2022](https://github.com/AntelopeJS/dms/pull/2022))
+- **dms:** Merge the pages on AI and agents into 18 ([#2032](https://github.com/AntelopeJS/dms/pull/2032))
+- **dms:** Rewrite Data and Backend services on 12 pages ([#2035](https://github.com/AntelopeJS/dms/pull/2035))
+- **dms:** Write Configure and ship on 8 pages and remove the Interfaces section ([#2051](https://github.com/AntelopeJS/dms/pull/2051))
+
+### 📦 Build
+
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#1951](https://github.com/AntelopeJS/dms/pull/1951))
+
+#### ⚠️ Breaking Changes
+
+- **interface-dms:** Remove the chart options width and rawCss, and CreateResourceInput.displayName ([#2043](https://github.com/AntelopeJS/dms/pull/2043))
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.3
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.8.2...interface-dms-builder-v0.8.3)

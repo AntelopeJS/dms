@@ -212,7 +212,8 @@ function seriesParamsSchema(): ConfigSchema {
     },
     groupBy: {
       type: "string",
-      description: "The field the rows are grouped by.",
+      description:
+        "The field the rows are grouped by. Without a bucket, a text or numeric field.",
     },
     bucket: {
       type: "string",

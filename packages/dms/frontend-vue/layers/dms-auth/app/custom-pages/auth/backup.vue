@@ -12,6 +12,10 @@ import {
 import { useFirstCheckMessages } from "../../build/composables/useAuthFieldRules";
 import { AUTH_LINK_CLASS } from "../../build/utils/authStyles";
 import {
+  isTenantAssignmentRequired,
+  noWorkspaceRoute,
+} from "../../build/utils/noWorkspaceRoute";
+import {
   focusFirstFormError,
   REQUIRED_MESSAGE,
   useLiveFormErrors,
@@ -31,6 +35,8 @@ const twoFactorTarget = computed(() => ({
   query: withAccountsFlag(route.query, {
     token: token.value,
     methods: route.query.methods,
+    invite: route.query.invite,
+    provider: route.query.provider,
   }),
 }));
 
@@ -58,14 +64,23 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   isLoading.value = true;
   clearFormError();
   try {
-    await $fetch("/auth/verify-2fa", {
+    const response: unknown = await $fetch("/auth/verify-2fa", {
       method: "POST",
       body: {
         token: token.value,
         code: payload.data.code,
         method: "backup",
+        invite: route.query.invite,
       },
     });
+
+    if (isTenantAssignmentRequired(response)) {
+      await navigateDms(
+        noWorkspaceRoute({ token: response.tenant_assignment_token }),
+        { replace: true },
+      );
+      return;
+    }
 
     await usePostLoginRedirect(undefined, { replace: true });
   } catch (error: unknown) {

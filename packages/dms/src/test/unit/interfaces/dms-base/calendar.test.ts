@@ -470,13 +470,16 @@ describe("[unit] interfaces/dms-base — Calendar objects", () => {
     expect(valid({ eventActions: [{ id: "a", label: "A" }] })).to.equal(false);
     expect(valid({ customButtons: [{ id: "a", label: "A" }] })).to.equal(false);
     const target = { type: "page", url: "/x" };
-    expect(
-      valid({
-        eventActions: [
-          { id: "a", label: "A", target, visibleWhen: { field: "done" } },
-        ],
-      }),
-    ).to.equal(false);
+    const offeredWhen = (visibleWhen: JsonValue) =>
+      valid({ eventActions: [{ id: "a", label: "A", target, visibleWhen }] });
+    const isBooked = { field: "status", in: ["booked"] };
+    const isLate = { field: "start", greater: "2026-06-01" };
+    expect(offeredWhen({ field: "done" })).to.equal(false);
+    expect(offeredWhen({ all: [isBooked, { not: isLate }] })).to.equal(true);
+    expect(offeredWhen({ all: [isBooked, { not: {} }] })).to.equal(false);
+    expect(offeredWhen({ any: [] })).to.equal(false);
+    expect(offeredWhen({ ...isBooked, ...isLate })).to.equal(false);
+    expect(offeredWhen({ ...isLate, greater: "soon" })).to.equal(false);
     expect(
       valid({ eventActions: [{ id: "a", label: "A", tone: "pink", target }] }),
     ).to.equal(false);

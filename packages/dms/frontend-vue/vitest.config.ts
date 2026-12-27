@@ -47,6 +47,10 @@ export default defineConfig({
         __dirname,
         "tests/fixtures/dms-design-public.ts",
       ),
+      "virtual:dms-design/settings": resolve(
+        __dirname,
+        "tests/fixtures/dms-design-settings.ts",
+      ),
       "virtual:dms-design/resolved": resolve(
         __dirname,
         "tests/fixtures/dms-design-resolved.ts",

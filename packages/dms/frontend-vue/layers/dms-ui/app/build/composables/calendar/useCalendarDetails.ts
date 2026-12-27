@@ -20,8 +20,7 @@ import {
   buildPatch,
   createChange,
   deleteChange,
-  isOccurrenceEditable,
-  meetsRowCondition,
+  isActionOffered,
   resolveFormFields,
   updateChange,
   validateForm,
@@ -338,10 +337,7 @@ export function useCalendarDetails(ctx: CalendarContext) {
   );
   const canEdit = computed(() => {
     if (isNew.value) return ctx.options.value.canCreate;
-    const open = occurrence.value;
-    return open
-      ? isOccurrenceEditable(open, ctx.options.value.editable)
-      : false;
+    return occurrence.value?.canEdit ?? false;
   });
   const canDelete = computed(
     () => canEdit.value && Boolean(occurrence.value?.canDelete),
@@ -396,7 +392,7 @@ export function useCalendarDetails(ctx: CalendarContext) {
   ): CalendarEventActionSerialized[] {
     const row = calendarActionRow(target, timeZone.value);
     return ctx.options.value.eventActions.filter((action) =>
-      meetsRowCondition(action.visibleWhen, row),
+      isActionOffered(action, row),
     );
   }
 

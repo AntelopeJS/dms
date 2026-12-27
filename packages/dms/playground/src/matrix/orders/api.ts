@@ -67,7 +67,7 @@ export class MatrixOrdersController extends Controller(ORDERS_API) {
     @AuthUserWithPermission(PageMatrixOrders.grid.editAction) _user: User,
   ): Promise<MatrixSaveResponse> {
     const { response, written } = saveMatrixChanges(
-      readSaveRequest(body),
+      readSaveRequest(body, PageMatrixOrders.grid),
       ordersStore,
     );
     if (written.length > 0) {

@@ -246,7 +246,6 @@ describe("the query engine: emission and read-back are inverse, and a query a hu
     expectOk(
       await CreateResource({
         name: "order",
-        displayName: "Order",
         fields: [
           {
             name: "amount",

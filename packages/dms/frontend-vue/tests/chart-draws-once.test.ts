@@ -194,3 +194,36 @@ it("draws a chart of plain numbers and no axis once for new numbers (fails when 
 
   expect(drawn).toHaveBeenCalledTimes(1);
 });
+
+/** How far from its centre the radar draws its furthest point, in pixels. */
+function radarReach(root: ParentNode): number {
+  const outlines = [...root.querySelectorAll("path.apexcharts-radar")];
+  const numbers = outlines.flatMap(
+    (path) => path.getAttribute("pathTo")?.match(/-?[\d.]+/g) ?? [],
+  );
+  return Math.max(0, ...numbers.map((value) => Math.abs(Number(value))));
+}
+
+it("draws the polygons of a radar whose series set their own stroke, on its first drawing and on an update (fails when Apex sizes the radar from the list of widths)", async () => {
+  const widths = shallowRef(5);
+  const input = () => ({
+    type: "radar" as const,
+    series: [
+      { name: "Actual", data: [80, 40, 60], strokeWidth: widths.value },
+      { name: "Plan", data: [50, 70, 30], strokeDashArray: 6 },
+    ],
+  });
+  const apex = useApexChart(input);
+  await mountHost(() => ({
+    apexType: apex.apexType.value,
+    height: 300,
+    options: apex.options.value,
+    series: apex.series.value,
+  }));
+  expect(radarReach(document.body)).toBeGreaterThan(0);
+
+  widths.value = 3;
+  await vi.waitFor(() => expect(drawn).toHaveBeenCalled());
+  await settled();
+  expect(radarReach(document.body)).toBeGreaterThan(0);
+});

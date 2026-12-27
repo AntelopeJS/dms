@@ -27,7 +27,6 @@ describe("deleting a resource on Windows paths", () => {
     expectOk(
       await CreateResource({
         name: "customer",
-        displayName: "Customer",
         fields: [
           { name: "name", label: "Name", dataType: { $dataType: "string" } },
         ],

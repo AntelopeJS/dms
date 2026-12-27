@@ -34,6 +34,8 @@ import {
 const TABLE = "import-orders";
 
 export const LOCKED_REFERENCE = "LOCKED";
+/** The table view whose row id key, `reference`, is written by its users and not unique. */
+export const BY_REFERENCE_LOCATION = "/api/import/orders-by-reference";
 
 const STATUSES = [
   { value: "open", label: "Open" },
@@ -173,6 +175,45 @@ export class ImportOrderController extends DataController(
   declare fee: number;
 }
 
+@RegisterDataController()
+export class ImportOrderByReferenceController extends DataController(
+  ImportOrder,
+  TableViewRoutes.All,
+  Controller(BY_REFERENCE_LOCATION),
+) {
+  @ModelReference()
+  @Model(ImportOrderModel)
+  declare model: ImportOrderModel;
+
+  @Listable()
+  @Exported()
+  @Mandatory("new")
+  @Column({ name: "Reference", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare reference: string;
+}
+
+function refuseLocked(body: { reference?: unknown }): void {
+  assert(
+    body.reference !== LOCKED_REFERENCE,
+    400,
+    "$dms.refusals.table.edit_not_allowed",
+  );
+}
+
+@RegisterPage()
+export class ImportOrdersByReferencePage extends RootPageController(
+  "import-orders-by-reference",
+  { displayName: "Import orders by reference" },
+) {
+  static content = TableView(ImportOrderByReferenceController, {
+    rowIdKey: "reference",
+    realtime: false,
+    rowActions: { add: true },
+    guards: { new: (_ctx, { body }) => refuseLocked(body) },
+  });
+}
+
 @RegisterPage()
 export class ImportOrdersPage extends RootPageController("import-orders", {
   displayName: "Import orders",
@@ -181,13 +222,7 @@ export class ImportOrdersPage extends RootPageController("import-orders", {
     realtime: false,
     rowActions: { add: true },
     guards: {
-      new: (_ctx, { body }) => {
-        assert(
-          body.reference !== LOCKED_REFERENCE,
-          400,
-          "$dms.refusals.table.edit_not_allowed",
-        );
-      },
+      new: (_ctx, { body }) => refuseLocked(body),
     },
   });
 }

@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.1.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.1.0...dms-design-v0.1.1)
+
+### 🩹 Fixes
+
+- **dms:** Hold a page's layout while Geist Mono loads ([#2011](https://github.com/AntelopeJS/dms/pull/2011))
+- **dms:** Bound inputs and tighten checks on roles, invitations and sessions ([#2077](https://github.com/AntelopeJS/dms/pull/2077))
+
+### 📖 Documentation
+
+- **interface-dms:** Describe every public option in the source ([#2022](https://github.com/AntelopeJS/dms/pull/2022))
+
+### 📦 Build
+
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+#### ⚠️ Breaking Changes
+
+- **deps:** Require core 1.27 and dms-frontend 0.15 ([#2024](https://github.com/AntelopeJS/dms/pull/2024))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.1.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.5...dms-design-v0.1.0)

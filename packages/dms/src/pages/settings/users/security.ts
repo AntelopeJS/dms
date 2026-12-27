@@ -28,6 +28,7 @@ import {
   revokeOtherSessions,
   revokeSession,
 } from "./account-credentials";
+import { listLoginProviders, unlinkLoginProvider } from "./login-providers";
 import { extractSessionClaims } from "./profile-helpers";
 import {
   cancelEmailChange,
@@ -53,8 +54,9 @@ import {
 import { securityAttentionBadge } from "./security-attention";
 
 /**
- * The account's sign-in security: password, sign-in email, two-factor and
- * sessions. Every credential change asks for the current password.
+ * The account's sign-in security: password, sign-in email, login providers,
+ * two-factor and sessions. Every credential change asks for the current
+ * password, or for a code when the account has none.
  */
 @RegisterPage()
 export class SecuritySettingsController extends PageController("security", {
@@ -82,6 +84,11 @@ export class SecuritySettingsController extends PageController("security", {
   static emailComponent = CustomComponent("DmsSecurityEmail").meta({
     name: "$page.settings.security.email_title",
     icon: "i-ph-envelope-simple",
+  });
+
+  static providersComponent = CustomComponent("DmsSecurityProviders").meta({
+    name: "$page.settings.security.providers_title",
+    icon: "i-ph-plugs-connected",
   });
 
   static twoFactorComponent = CustomComponent("DmsSecurityTwoFactor").meta({
@@ -148,6 +155,25 @@ export class SecuritySettingsController extends PageController("security", {
   @Delete("/email/pending")
   cancelEmailChange() {
     return cancelEmailChange(this.user);
+  }
+
+  @Get("/providers")
+  getLoginProviders() {
+    return listLoginProviders(this.user);
+  }
+
+  @Post("/providers/unlink")
+  unlinkLoginProvider(
+    @JSONBody() body: unknown,
+    @Model(UserModel) userModel: UserModel,
+    @Model(SessionModel) sessionModel: SessionModel,
+    @Context() context: RequestContext,
+  ) {
+    return unlinkLoginProvider(
+      this.user,
+      validateFields(body, securitySchema.unlinkProvider),
+      { userModel, sessionModel, session: extractSessionClaims(context) },
+    );
   }
 
   @Get("/two-factor")

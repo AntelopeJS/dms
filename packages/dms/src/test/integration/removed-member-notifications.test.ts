@@ -95,8 +95,9 @@ describe("[integration] a member removed from their workspace", () => {
     }
   });
 
-  it("opens the notifications page and its preferences", async () => {
-    await expectOk(removed.get(`${NOTIFICATIONS}/pagelayout`));
+  it("reads their preferences, and no page of the workspace", async () => {
+    const page = await removed.get(`${NOTIFICATIONS}/pagelayout`);
+    expect(page.status).to.equal(HTTP_FORBIDDEN);
     await expectOk(removed.get(`${NOTIFICATIONS}/preferences`));
     await expectOk(removed.get(`${NOTIFICATIONS}/categories`));
   });

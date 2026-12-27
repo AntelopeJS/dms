@@ -106,6 +106,18 @@ async function buttonsCounted(ctx, expected) {
 const codeLines = (page) => page.locator("[data-dms-component-code-line]").count();
 
 /**
+ * @param {Page} page
+ * @param {number} count
+ */
+const listsCodeLines = (page, count) =>
+  page
+    .waitForFunction((expected) => document.querySelectorAll("[data-dms-component-code-line]").length === expected, count, { timeout: MODE_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+
+/**
  * The contrast of the first `selector` text against the first opaque background behind it, each colour read back
  * through a canvas pixel so any CSS colour space reads as sRGB.
  *
@@ -252,11 +264,11 @@ export const journeys = [
         await tab.page.locator("[data-dms-component-places-summary]").click({ timeout: MODE_TIMEOUT_MS });
         const answer = await ctx.api("GET the code usages", { method: "GET", path: "/api/mockup-design/usages" });
         const buttons = itemsOf(fieldOf(answer.body, "usages")).filter((usage) => textOf(fieldOf(usage, "atom")) === "button").length;
-        const listed = await codeLines(tab.page);
+        const isListed = await listsCodeLines(tab.page, buttons);
         await ctx.verify("All buttons lists every button the dev server counts in the project's code, beside the mockup's", [
           ctx.status(answer, 200),
           ctx.holds("the playground's code has buttons", buttons > 0, String(buttons)),
-          ctx.equal("lines of code listed", listed, buttons),
+          ctx.holds("as many lines of code listed", isListed, String(await codeLines(tab.page))),
           ctx.holds("places of the mockup listed", (await tab.page.locator("[data-dms-component-go-to]").count()) > 0, "go to"),
         ]);
 
@@ -325,12 +337,7 @@ export const journeys = [
         await tab.page.locator("[data-dms-tuner-rung=atom]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.locator("[data-dms-component-places-summary]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        const followed = await tab.page
-          .waitForFunction((count) => document.querySelectorAll("[data-dms-component-code-line]").length === count, buttons + 2, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
+        const followed = await listsCodeLines(tab.page, buttons + 2);
         await ctx.verify("a component added to the code counts on the dev server and in the editor", [
           ctx.equal("buttons the dev server counts", counted, buttons + 2),
           ctx.holds("two more lines of code listed", followed, String(await codeLines(tab.page))),

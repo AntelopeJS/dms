@@ -6,13 +6,19 @@ import { InviteResolutionsModel } from "./db/internal/inviteResolutions.model";
 import type { InviteResolution } from "./db/tables/inviteResolutions.table";
 import { UserInviteModel } from "./db/models/user_invites.model";
 import type { UserInvite } from "./db/tables/user_invites.table";
-import { listInviteExtensions } from "./invite-extensions/internal/registry";
 import { changeTenantMembers } from "./tenant-members";
-import { completeAdmittedInviteResolution } from "./internal/invite-resolution";
+import {
+  completeAdmittedInviteResolution,
+  inviteExtensionKeys,
+} from "./internal/invite-resolution";
 import { describeInviteMembership } from "./internal/invite-membership";
 import { isSameInviteContent } from "./internal/invite-content";
 
 const HTTP_CONFLICT = 409;
+/**
+ * The outcome {@link decideInvite} records. The DMS works out the extension
+ * keys, so a caller does not pass them.
+ */
 export type ResolveInviteInput = Omit<InviteDecision, "extensionKeys">;
 
 /** Loads the exact incarnation or its durable snapshot so failed actions can resume. */
@@ -29,7 +35,11 @@ export async function loadInviteForAction(
   return resolution?.invite;
 }
 
-/** Rejects actions on a replacement until its creating hooks complete. */
+/**
+ * Rejects actions on a replacement until its creating hooks complete.
+ *
+ * @throws HTTPResult 409 `$dms.refusals.invite.creation_pending` until then
+ */
 export async function assertInviteReady(
   tenantId: string,
   invite: UserInvite,
@@ -92,6 +102,14 @@ async function assertOnlyInviteOfEmail(
  * so a fresh invite that lost a concurrent creation is withdrawn, never replaced. While the
  * invite is stored, the refusal names another invite of the email, whose cancellation lets
  * the replacement through.
+ *
+ * Deciding the same outcome again returns the stored decision, so a failed
+ * action can resume. It does not authorize the caller, and it has no effect of
+ * its own: pass what it returns to {@link completeInviteResolution}.
+ *
+ * @throws HTTPResult 409 when the invite already has a decision with another
+ * reason, user or replacement content, when its own creation is not complete,
+ * or when a new acceptance comes after it expired
  */
 export async function decideInvite(
   input: ResolveInviteInput,
@@ -108,18 +126,22 @@ export async function decideInvite(
   );
   if (input.replacement && !existing)
     await assertOnlyInviteOfEmail(input.tenantId, input.invite);
-  const extensionKeys = [
-    ...new Set([
-      ...Object.keys(input.invite.extensions ?? {}),
-      ...listInviteExtensions().map((extension) => extension.key),
-    ]),
-  ];
-  const resolution = await model.decide({ ...input, extensionKeys });
+  const resolution = await model.decide({
+    ...input,
+    extensionKeys: inviteExtensionKeys(input.invite),
+  });
   assertSameDecision(resolution, input);
   return resolution;
 }
 
-/** Replays durable effects. Contributor callbacks must deduplicate by deliveryId; failures retain the snapshot. */
+/**
+ * Replays durable effects. Contributor callbacks must deduplicate by deliveryId; failures retain the snapshot.
+ *
+ * It goes through `changeTenantMembers`: it grants the membership of an
+ * acceptance, fires the hooks, creates the replacement and deletes the invite's
+ * row. The DMS completes a decision left incomplete at its next start and every
+ * night.
+ */
 export async function completeInviteResolution(
   resolution: InviteResolution,
 ): Promise<void> {

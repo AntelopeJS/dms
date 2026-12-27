@@ -1,3 +1,4 @@
+import { router as inertiaRouter } from "@inertiajs/vue3";
 import { useMultiAccount } from "#dms-core/app/composables/auth/useMultiAccount";
 
 const ESTABLISH_ENDPOINT = "/auth/establish";
@@ -26,6 +27,9 @@ interface BrowserSession {
  * Keeps this device signed in across a rotation of the account's auth key:
  * the frontend server opens the session again from the handoff, under a new
  * account entry, and the old entry — holding a dead refresh token — is dropped.
+ * The user and session Inertia holds with the page are replaced too: a partial
+ * reload merges its answer into them, and another account's session, however
+ * old, is taken as current.
  */
 export function useSessionHandoff() {
   const userSession = useDmsUserSession<unknown, BrowserSession>();
@@ -47,6 +51,15 @@ export function useSessionHandoff() {
       });
     }
     await userSession.fetch();
+    inertiaRouter.replace({
+      props: (current) => ({
+        ...current,
+        user: userSession.user.value,
+        session: userSession.session.value,
+      }),
+      preserveScroll: true,
+      preserveState: true,
+    });
     addCurrentAccount();
   };
 }

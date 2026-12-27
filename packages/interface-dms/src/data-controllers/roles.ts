@@ -16,12 +16,21 @@ import { TagsType } from "../base/data-types/field-types";
 import { Searchable } from "../base/searchable";
 import { Column, Exported, Select, TableViewRoutes } from "../base/table-view";
 import { ReadonlyBehaviorType } from "../base/types";
-import { withRequiredPermissions } from "../internal/permission-requirements";
+import {
+  rolePermissionsSchema,
+  withRequiredPermissions,
+} from "../internal/permission-requirements";
 
-const permissionsSchema = new TagsType()
-  .getValidation()
-  .transform(withRequiredPermissions);
+const permissionsSchema = rolePermissionsSchema.transform(
+  withRequiredPermissions,
+);
 
+/**
+ * The roles of the request's tenant, on `/api/tables/roles`, with every default
+ * table view route. The DMS registers it, so a module only refers to it, as the
+ * `dataApiController` of a `RelationType` for instance. Import it from
+ * `data-controllers/roles`: `data-controllers` does not export it.
+ */
 export class roleSettingDataAPI extends DataController(
   Role,
   TableViewRoutes.All,
@@ -53,6 +62,10 @@ export class roleSettingDataAPI extends DataController(
   @Access(AccessMode.ReadWrite)
   declare name: string;
 
+  /**
+   * Saved with the registered ids each permission sits under and its
+   * `dependencies`, added when the request leaves them out.
+   */
   @Listable()
   @Column({
     name: "$page.settings.roles.column.permissions",

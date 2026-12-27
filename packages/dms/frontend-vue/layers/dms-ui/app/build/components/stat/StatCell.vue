@@ -45,6 +45,8 @@ interface StatCellSlots {
   value?: () => ReturnType<Slot>;
   /** `md` only: the right-hand column (trend, sparkline). */
   aside?: () => ReturnType<Slot>;
+  /** `md` only: replaces the value and the detail (a failed load). */
+  status?: () => ReturnType<Slot>;
 }
 
 const props = withDefaults(defineProps<StatCellProps>(), {
@@ -87,7 +89,7 @@ const { t } = useI18n();
   <component
     :is="props.to ? 'DmsAutoLink' : 'div'"
     :to="props.to"
-    :class="cellClass"
+    :class="[cellClass, $slots.status && 'flex-wrap']"
     v-bind="isMd ? atomMarker({ card: 'default' }) : {}"
   >
     <template v-if="isMd">
@@ -118,13 +120,20 @@ const { t } = useI18n();
           class="my-0.5 h-3 w-24"
         />
       </div>
-      <div v-else class="grid min-w-0 flex-1 gap-0.75">
+      <!-- With a status, a cell too narrow for its line and button puts the
+           lines under the well. -->
+      <div
+        v-else
+        class="grid min-w-0 flex-1 gap-0.75"
+        :class="$slots.status && 'basis-36'"
+      >
         <DmsEyebrowLabel tone="muted" :label="props.eyebrow" />
         <USkeleton
           v-if="props.loading"
           :aria-label="t('dms.a11y.loading')"
           class="h-5.5 w-16"
         />
+        <slot v-else-if="$slots.status" name="status" />
         <p
           v-else
           class="text-highlighted font-data text-xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
@@ -133,7 +142,7 @@ const { t } = useI18n();
           <slot name="value">{{ props.value }}</slot>
         </p>
         <p
-          v-if="props.detail && !props.loading"
+          v-if="props.detail && !props.loading && !$slots.status"
           class="line-clamp-2 text-xs [overflow-wrap:anywhere]"
           :class="detailClass"
         >

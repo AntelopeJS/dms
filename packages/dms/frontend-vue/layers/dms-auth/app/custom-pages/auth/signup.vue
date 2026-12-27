@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
 import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
+import InvitationLoginForm from "../../build/components/InvitationLoginForm.vue";
 import AuthNewPasswordField from "../../build/components/AuthNewPasswordField.vue";
 import {
   type AuthFormHandle,
@@ -80,7 +81,6 @@ function closedInvitationOf(
 }
 
 const { locale, locales, setLocale } = useI18n();
-const config = useDmsRuntimeConfig();
 const homepage = useHomepage();
 const dmsApp = useDmsApp();
 const { formError, clearFormError, showError } = useAuthFormError();
@@ -104,7 +104,13 @@ const hasInvitationToken = computed(
  */
 const isRegistered = ref(false);
 
-const invitationCheck = useApiData(
+/** What the server says of a link it accepts, see `InviteLinkAnswer`. */
+interface InviteLinkAnswer {
+  joinBy: "login" | "signup";
+  hasAccount?: boolean;
+}
+
+const invitationCheck = useApiData<InviteLinkAnswer>(
   () =>
     hasInvitationToken.value && !isRegistered.value
       ? "/api/auth/validate-invite-token"
@@ -135,6 +141,18 @@ const closedInvitation = computed(() => {
     ? CLOSED_INVITATION_NOTICES[state]
     : undefined;
 });
+
+const answer = computed(() => invitationCheck.data.value);
+/** The way to join the reader chose, when the link leaves them the choice. */
+const chosenJoin = ref<InviteLinkAnswer["joinBy"]>();
+const isJoiningWithAccount = computed(
+  () => (chosenJoin.value ?? answer.value?.joinBy) === "login",
+);
+const canCreateAccount = computed(() => answer.value?.joinBy !== "login");
+
+function onLoginRefused(error: Parameters<typeof closedInvitationOf>[0]) {
+  closedOnSignup.value = closedInvitationOf(error);
+}
 
 const invitationLanguage = locales.value.find(
   (available) => available.code === route.query.lang,
@@ -173,11 +191,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     });
     isRegistered.value = true;
 
-    await dmsApp.runWithContext(() =>
-      usePostLoginRedirect(
-        config.public.dms.mustValidateEmail ? "/auth/validate" : homepage,
-      ),
-    );
+    await dmsApp.runWithContext(() => usePostLoginRedirect(homepage));
   } catch (error: unknown) {
     const closed = closedInvitationOf(error);
     if (closed) {
@@ -223,6 +237,38 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     :description="$t('page.signup.checking_invitation')"
     data-testid="signup-checking-invitation"
   />
+
+  <StageCard
+    v-else-if="isJoiningWithAccount"
+    :title="$t('page.signup.join_title')"
+    :description="$t('page.signup.join_description')"
+  >
+    <DmsOAuthButtons />
+
+    <InvitationLoginForm
+      :email="queryEmail ?? ''"
+      :invite="queryToken ?? ''"
+      @joined="isRegistered = true"
+      @refused="onLoginRefused"
+    />
+
+    <p v-if="canCreateAccount" class="text-muted text-md mt-5 text-center">
+      {{ $t("page.auth.new_here") }}
+      <UButton
+        type="button"
+        variant="link"
+        :class="AUTH_LINK_CLASS"
+        :label="$t('page.signup.create_account_title')"
+        @click="chosenJoin = 'signup'"
+      />
+    </p>
+    <p
+      v-else-if="!answer?.hasAccount"
+      class="text-muted text-md mt-5 text-center"
+    >
+      {{ $t("page.signup.join_new_here") }}
+    </p>
+  </StageCard>
 
   <StageCard
     v-else
@@ -280,9 +326,13 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
     <p class="text-muted text-md mt-5 text-center">
       {{ $t("page.auth.already_have") }}
-      <DmsLink to="/auth" :class="AUTH_LINK_CLASS">
-        {{ $t("button.login") }}
-      </DmsLink>
+      <UButton
+        type="button"
+        variant="link"
+        :class="AUTH_LINK_CLASS"
+        :label="$t('button.login')"
+        @click="chosenJoin = 'login'"
+      />
     </p>
   </StageCard>
 </template>

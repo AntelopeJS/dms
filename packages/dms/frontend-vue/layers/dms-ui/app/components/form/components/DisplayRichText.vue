@@ -2,13 +2,51 @@
 import DOMPurify from "isomorphic-dompurify";
 import { h } from "vue";
 import { sanitizedNodes } from "../../../build/utils/sanitizedNodes";
-import {
-  ATOM_ATTRIBUTE,
-  ATOM_VARIANT_ATTRIBUTE,
-} from "../../../build/atoms/marker";
 
 interface DisplayRichTextProps {
   modelValue?: string;
+}
+
+/**
+ * The elements a record's rich text may hold: those the editor writes
+ * (TipTap's StarterKit, as `RichText.vue` configures it) and the content
+ * markup an import or the API may bring (inline emphasis, an image, a table,
+ * a figure). Form controls, embedded content, `svg`, `math` and `style` are
+ * not here, so none reaches the page.
+ */
+const ALLOWED_TAGS =
+  "p h1 h2 h3 h4 h5 h6 strong em s u code pre blockquote ul ol li br hr a b i del ins mark small sub sup span div figure figcaption img table caption colgroup col thead tbody tfoot tr th td".split(
+    " ",
+  );
+
+/**
+ * The attributes those elements keep: a link's address, title and target, an
+ * ordered list's first number and marker, an image's source and size, a
+ * cell's spans and scope, and the `style` the hook below pares to
+ * `text-align`. No `class`, `id`, `name`, `data-*` or `aria-*` survives.
+ */
+const ALLOWED_ATTR =
+  "href target rel title start type style src alt width height colspan rowspan scope".split(
+    " ",
+  );
+
+const TEXT_ALIGN = /^text-align:\s*(?:left|right|center|justify);?$/;
+const LINK_REL = "noopener noreferrer nofollow";
+
+/** Keeps the alignment as the only style, and gives a link with a target its `rel`. */
+function keepEditorAttributes(
+  fragment: DocumentFragment | null,
+): DocumentFragment | null {
+  if (!fragment) return fragment;
+  for (const element of fragment.querySelectorAll("[style]")) {
+    if (!TEXT_ALIGN.test(element.getAttribute("style")?.trim() ?? "")) {
+      element.removeAttribute("style");
+    }
+  }
+  for (const link of fragment.querySelectorAll("a[target]")) {
+    link.setAttribute("rel", LINK_REL);
+  }
+  return fragment;
 }
 
 const props = defineProps<DisplayRichTextProps>();
@@ -20,14 +58,19 @@ const RICH_TEXT_PROSE_CLASSES =
 const isEmpty = computed(() => {
   const value = props.modelValue;
   if (!value) return true;
-  return value.replace(/<[^>]*>/g, "").trim() === "";
+  return value.replace(/<[^<>]*>/g, "").trim() === "";
 });
 
 const sanitizedFragment = computed(() =>
-  DOMPurify.sanitize(props.modelValue ?? "", {
-    RETURN_DOM_FRAGMENT: true,
-    FORBID_ATTR: [ATOM_ATTRIBUTE, ATOM_VARIANT_ATTRIBUTE],
-  }),
+  keepEditorAttributes(
+    DOMPurify.sanitize(props.modelValue ?? "", {
+      RETURN_DOM_FRAGMENT: true,
+      ALLOWED_TAGS,
+      ALLOWED_ATTR,
+      ALLOW_DATA_ATTR: false,
+      ALLOW_ARIA_ATTR: false,
+    }),
+  ),
 );
 
 const renderRichText = () =>

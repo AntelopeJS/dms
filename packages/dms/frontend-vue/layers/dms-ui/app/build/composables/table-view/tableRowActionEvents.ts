@@ -66,8 +66,8 @@ export const createTableRowEvents = <T extends Data>(
     });
   };
 
-  const editRow = (item: T, submitDefaults?: FormProps["submitDefaults"]) =>
-    rowEditAction.execute(async () => editRowImpl(item, submitDefaults), {
+  const editRow = (item: T) =>
+    rowEditAction.execute(async () => editRowImpl(item), {
       startPayload: { row: item },
       successPayload: () => ({ row: item }),
       errorPayload: (error) => ({ row: item, error: getErrorPayload(error) }),

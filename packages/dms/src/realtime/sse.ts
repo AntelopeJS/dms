@@ -23,6 +23,7 @@ export type StreamFrame =
 
 export interface SseStream {
   send: (eventName: string, data: StreamFrame) => void;
+  /** Runs `handler` once the stream closes, right away when it already has. */
   onClose: (handler: () => void | Promise<void>) => void;
   /** Runs the close handlers, then ends the response. Never rejects. */
   close: () => Promise<void>;
@@ -59,13 +60,17 @@ export function openSseStream(ctx: RequestContext): SseStream {
   };
 
   ctx.rawRequest.on("close", cleanup);
+  if (ctx.rawRequest.socket.destroyed) process.nextTick(cleanup);
 
   return {
     send: (eventName, data) => {
       if (isClosed) return;
       writer.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
     },
-    onClose: (handler) => closeHandlers.push(handler),
+    onClose: (handler) => {
+      if (isClosed) process.nextTick(runHandlers, [handler]);
+      else closeHandlers.push(handler);
+    },
     close: async () => {
       try {
         await cleanup();

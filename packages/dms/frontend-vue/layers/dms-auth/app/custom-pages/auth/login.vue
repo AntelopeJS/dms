@@ -18,9 +18,13 @@ import {
   useLiveFormErrors,
 } from "#dms-core/app/composables/useFormValidation";
 import { ACCOUNTS_LIST_ROUTE } from "../../utils/accountsFlow";
-import { noWorkspaceRoute } from "../../build/utils/noWorkspaceRoute";
-import { isObject } from "#dms-core/app/utils/type-check";
+import {
+  isTenantAssignmentRequired,
+  noWorkspaceRoute,
+} from "../../build/utils/noWorkspaceRoute";
+import { isTwoFactorRequired } from "../../build/utils/twoFactorChallenge";
 import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
+import { sanitizeRedirectPath } from "../../../shared/oauth";
 
 const route = useDmsRoute();
 const homepage = useHomepage();
@@ -51,28 +55,6 @@ const validate = useAuthFieldRules(() => ({
 }));
 useLiveFormErrors(form, state);
 
-function isTwoFactorRequired(
-  response: unknown,
-): response is TwoFactorRequiredResponse {
-  return (
-    !!response &&
-    isObject(response) &&
-    "requires_2fa" in response &&
-    response.requires_2fa === true
-  );
-}
-
-function isTenantAssignmentRequired(
-  response: unknown,
-): response is TenantAssignmentRequiredResponse {
-  return (
-    !!response &&
-    isObject(response) &&
-    "requires_tenant_assignment" in response &&
-    response.requires_tenant_assignment === true
-  );
-}
-
 async function handleTwoFactorRedirect(response: TwoFactorRequiredResponse) {
   await navigateDms({
     path: "/auth/2fa",
@@ -92,7 +74,7 @@ async function handleTenantAssignmentRedirect(
 }
 
 async function onSubmit() {
-  const redirectUrl = route.query.redirect;
+  const redirectUrl = sanitizeRedirectPath(route.query.redirect);
 
   try {
     isLoading.value = true;

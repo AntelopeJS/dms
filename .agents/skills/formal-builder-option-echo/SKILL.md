@@ -89,7 +89,7 @@ A counterexample is a modeling error when the generated source is not what the b
 | --- | --- |
 | reading page, block and category options | `optionValue` (`packages/dms/src/implementations/dms-builder/engine/config-literal.ts`), `GetPageStructure` (`engine/page-structure.ts`), `ListCategories` (`engine/ops-categories.ts`) |
 | the echo of a page or category option | `optionsPatch`, `writePatch` (`engine/options-patch.ts`), `ConfigurePage` (`engine/ops.ts`), `ConfigureCategory` (`engine/ops-categories.ts`) |
-| the echo of a block | `SetPageBlocks` (`engine/page-draft.ts`), `heldAt` (`engine/held-value.ts`), `hides` (`engine/literal-overrides.ts`) |
+| the echo of a block | `SetPageBlocks` (`engine/page-draft.ts`, `engine/block-statics.ts`, `engine/kept-comments.ts`), `heldAt` (`engine/held-value.ts`), `hides` (`engine/literal-overrides.ts`) |
 | bindings an echo may drop | `pruningOrphans` (`engine/options-patch.ts`), `engine/local-bindings.ts` |
 
 The sync commit is `0de3a0372` on AntelopeJS/dms `next`.

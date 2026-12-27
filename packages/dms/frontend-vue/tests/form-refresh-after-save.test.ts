@@ -208,4 +208,26 @@ describe("DMS form after a save", () => {
       );
     }
   });
+
+  it("opens the page its redirect names, and stays when the answer would turn that page into another site (fails when the filled redirect is not checked, or when a redirect the answer gives whole is refused)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const cases = [
+      { redirect: "/{{response.vatNumber}}", value: "sites", opens: "/sites" },
+      { redirect: "/{{response.vatNumber}}", value: "/evil.example" },
+      {
+        redirect: "{{response.vatNumber}}",
+        value: "https://pay.example/1",
+        opens: "https://pay.example/1",
+      },
+    ];
+    for (const { redirect, value, opens } of cases) {
+      const navigate = vi.fn();
+      vi.stubGlobal("navigateDms", navigate);
+      answer = () => ({ vatNumber: value });
+      await saveTyped(setupForm({ redirectOnSuccess: redirect }));
+      expect(navigate.mock.calls, `${redirect} ${value}`).toEqual(
+        opens ? [[opens]] : [],
+      );
+    }
+  });
 });

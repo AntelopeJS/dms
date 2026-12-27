@@ -3,33 +3,27 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { SignInAttemptsModel } from "../../../db/models";
 import { FAILURES_PER_ACCOUNT, LOGIN_WINDOW_MS } from "../../../utils";
-import { ATTEMPT_RETENTION_MS } from "../../../hooks";
+import { claimAccountTry, type TryBudget } from "../../../hooks";
 
 const HTTP_BAD_REQUEST = 400;
-const HTTP_TOO_MANY_REQUESTS = 429;
 
 const INVALID_CURRENT_PASSWORD = "error.invalid_current_password";
-const TOO_MANY_ATTEMPTS = "error.too_many_current_password_attempts";
 
-function assertTriesLeft(tries: number, pending: number): void {
-  assert(
-    tries + pending <= FAILURES_PER_ACCOUNT,
-    HTTP_TOO_MANY_REQUESTS,
-    TOO_MANY_ATTEMPTS,
-  );
-}
+const CURRENT_PASSWORD_TRIES: TryBudget = {
+  kind: "current_password",
+  limit: FAILURES_PER_ACCOUNT,
+  windowMs: LOGIN_WINDOW_MS,
+  message: "error.too_many_current_password_attempts",
+};
 
-async function claimAttempt(userId: string, now: Date): Promise<void> {
-  const attempts = GetModel(SignInAttemptsModel);
-  const since = new Date(now.getTime() - LOGIN_WINDOW_MS);
-  const triesSoFar = await attempts.countCurrentPasswordAttempts(userId, since);
-  assertTriesLeft(triesSoFar, 1);
-  const tries = await attempts.recordCurrentPasswordAttempt(userId, since, now);
-  await attempts.pruneBefore(
-    userId,
-    new Date(now.getTime() - ATTEMPT_RETENTION_MS),
-  );
-  assertTriesLeft(tries, 0);
+/**
+ * Whether the account has a password someone can know. A row written with
+ * `password: null`, as a provider sign-up writes it, stores the hash of `null`.
+ */
+export async function hasPassword(user: User): Promise<boolean> {
+  if (!user.password) return false;
+  const isHashOfNull = await user.testHashAsync("password", null);
+  return !isHashOfNull;
 }
 
 /**
@@ -50,27 +44,20 @@ export async function assertCurrentPassword(
   now = new Date(),
 ): Promise<void> {
   const stored = await userModel.get(user._id);
-  assert(stored?.password, HTTP_BAD_REQUEST, "error.password_not_set");
+  assert(
+    stored && (await hasPassword(stored)),
+    HTTP_BAD_REQUEST,
+    "error.password_not_set",
+  );
   assert(password, HTTP_BAD_REQUEST, INVALID_CURRENT_PASSWORD);
-  await claimAttempt(stored._id, now);
+  await claimAccountTry(stored._id, CURRENT_PASSWORD_TRIES, now);
   assert(
     await stored.testHashAsync("password", password),
     HTTP_BAD_REQUEST,
     INVALID_CURRENT_PASSWORD,
   );
-  await GetModel(SignInAttemptsModel).clearCurrentPasswordAttempts(stored._id);
-}
-
-/**
- * {@link assertCurrentPassword}, skipped for an account without a password
- * (single sign-on only): there is nothing to verify against.
- */
-export async function assertCurrentPasswordIfSet(
-  userModel: UserModel,
-  user: User,
-  password: string | undefined,
-): Promise<void> {
-  const stored = await userModel.get(user._id);
-  if (!stored?.password) return;
-  await assertCurrentPassword(userModel, user, password);
+  await GetModel(SignInAttemptsModel).forgetAccountTries(
+    stored._id,
+    CURRENT_PASSWORD_TRIES.kind,
+  );
 }

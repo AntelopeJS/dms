@@ -23,7 +23,11 @@ export * from "./composition-definition";
 export interface CompositionOptions {
   /** The atom the composition draws, with its children. */
   tree?: CompositionNode;
-  /** The named composition it draws, `design/components/<uses>.json`. */
+  /**
+   * The named composition it draws, `design/components/<uses>.json`. A page
+   * with `publicAccess`, `authOnly` or `noComponentPermissions` does not draw
+   * it: give a `tree` there.
+   */
   uses?: string;
   /** The values this instance gives the props of the composition it uses. */
   props?: Record<string, z.core.util.JSONType>;

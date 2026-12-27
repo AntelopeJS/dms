@@ -183,10 +183,9 @@ function touchesShownDay(
   shownDays: ReadonlySet<CalendarDayKey> | undefined,
 ): boolean {
   if (!shownDays) return true;
-  for (let day = bounds.startDay; day <= bounds.endDay; day = addDays(day, 1)) {
-    if (shownDays.has(day)) return true;
-  }
-  return false;
+  return [...shownDays].some(
+    (day) => day >= bounds.startDay && day <= bounds.endDay,
+  );
 }
 
 function permissionsOf(
@@ -202,6 +201,7 @@ function permissionsOf(
     ) &&
     event.editable !== false;
   return {
+    canEdit: editable,
     canMove: editable && event.startEditable !== false,
     canResize: editable && event.durationEditable !== false,
     canDelete: editable && event.deletable !== false,

@@ -6,6 +6,7 @@ import {
   issuesOf,
   number,
   resolverIssues,
+  srgb,
   tokensDesign,
 } from "./helpers/designs.mjs";
 
@@ -14,8 +15,12 @@ const REFERENCE_DEPTH =
   "is more than 64 references deep: a chain of references holds at most 64";
 const SOURCE_COUNT =
   "takes the resolver document past 10000 sources, the most it may expand to";
+const TOKEN_COUNT =
+  "expands to more than 200000 tokens and groups, the most a resolver document may";
 const ALIAS_DEPTH =
   "is more than 64 aliases deep: a chain of aliases holds at most 64";
+const SHADOW_LAYERS =
+  "has more than 64 layers, those of the shadows it references included: a shadow holds at most 64";
 
 /**
  * @param {number} depth
@@ -192,4 +197,66 @@ await test("a design file nests 64 levels and not 65, counted on its text, where
   assert.deepEqual(issuesOf(tokensAt(nested(65))), [
     { file: "base.tokens.json", message: JSON_DEPTH },
   ]);
+});
+
+await test("a shadow holds 64 layers, those of the shadows it references counted, and is refused past that; a resolver that lets each shadow double the one before it fills the memory and fails it", () => {
+  const px = (/** @type {number} */ value) => ({ value, unit: "px" });
+  const layer = {
+    color: srgb("#000000"),
+    offsetX: px(0),
+    offsetY: px(1),
+    blur: px(2),
+    spread: px(0),
+  };
+  const doubled = (/** @type {number} */ times) => () =>
+    compileDesign([
+      tokensDesign({
+        base: {
+          $type: "shadow",
+          s0: { $value: [layer] },
+          ...Object.fromEntries(
+            Array.from({ length: times }, (_, index) => [
+              `s${index + 1}`,
+              { $value: [`{s${index}}`, `{s${index}}`] },
+            ]),
+          ),
+        },
+      }),
+    ]);
+  assert.doesNotThrow(doubled(6));
+  assert.deepEqual(issuesOf(doubled(7)), [
+    { file: "base.tokens.json", path: "s7", message: SHADOW_LAYERS },
+  ]);
+});
+
+await test("sources that reference one file again and again expand to 200,000 tokens and groups, and are refused once past that; a reader that counts the references alone, and keeps ten million tokens, fails it", () => {
+  const thousand = Object.fromEntries(
+    Array.from({ length: 1000 }, (_, index) => [`t${index}`, { $value: 1 }]),
+  );
+  const repeated = (/** @type {number} */ times) => () =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: {},
+        resolutionOrder: [
+          {
+            type: "set",
+            name: "base",
+            sources: Array.from({ length: times }, () => ({
+              $ref: "base.tokens.json",
+            })),
+          },
+        ],
+      },
+      "base.tokens.json": { $type: "number", ...thousand },
+    });
+  assert.doesNotThrow(repeated(200));
+  for (const times of [201, 1000])
+    assert.deepEqual(issuesOf(repeated(times)), [
+      {
+        file: "design.resolver.json",
+        message: TOKEN_COUNT,
+      },
+    ]);
 });

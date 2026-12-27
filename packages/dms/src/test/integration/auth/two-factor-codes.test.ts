@@ -1,15 +1,12 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { generateCode } from "2fa";
-import { z } from "zod";
-import { UserNotificationsModel } from "../../../db/models";
 import {
   generateTwoFactorToken,
   validateTwoFactorToken,
 } from "../../../implementations/dms-auth";
-import type { MethodEnabledResult } from "../../../pages/account";
 import { acceptTotpCode, totpStepAt } from "../../../utils";
 import {
   authorizedClient,
@@ -19,46 +16,39 @@ import {
 import { resetDatabase } from "../../helpers/db";
 import {
   captureEmailsInSuite,
-  lastRenderedEmail,
   emailOutage,
   renderedEmails,
 } from "../../helpers/emails";
 import { createClient } from "../../helpers/http";
 import { parseBody } from "../../helpers/parse-body";
-import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import {
-  isObject,
-  isString,
-} from "@antelopejs/interface-dms/utils/internal/type-check";
+  allowNextEmailCode,
+  lastEmailedCode,
+  lockoutNotifications,
+  MethodEnabledBody,
+  signIn,
+  sleep,
+  storedUser,
+  tryWrongCodes,
+  TWO_FACTOR,
+  TWO_FACTOR_EMAIL_TEMPLATE,
+  verify,
+} from "../../helpers/two-factor";
 
-const TWO_FACTOR = pageRoutePath("/settings/user/security", "/two-factor");
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_INTERNAL_ERROR = 500;
-const TWO_FACTOR_EMAIL_TEMPLATE = "EmailTwoFactor";
 const ATTEMPTS_PER_CHALLENGE = 5;
-const WRONG_BACKUP_CODE = "WRONG000";
 const TOTP_STEP_MS = 30 * 1000;
 
-const MethodEnabledBody = z.object({
-  success: z.literal(true),
-  backupCodes: z.array(z.string()).optional(),
-}) satisfies z.ZodType<MethodEnabledResult>;
 const TOTP_SAFE_MARGIN_MS = 3 * 1000;
 
 const TOTP_BOUNDARY_OVERSHOOT_MS = 50;
-const RATE_LIMIT_MS = 60 * 1000;
 const ATTEMPTS_PER_ACCOUNT = 10;
-const LOCKOUT_TITLE = "$dms.notifications.messages.two_factor_lockout.title";
-const NOTIFICATION_WAIT_MS = 5 * 1000;
-const POLL_INTERVAL_MS = 50;
 const TEST_TIMEOUT_MS = 20 * 1000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const BASE32_BITS = 5;
@@ -112,64 +102,6 @@ async function enableTotp(
   return { secret, code, backupCodes };
 }
 
-async function lastEmailedCode(): Promise<string> {
-  const email = await lastRenderedEmail(TWO_FACTOR_EMAIL_TEMPLATE);
-  const props = email?.props;
-  if (!props || !isObject(props) || !("verificationCode" in props))
-    throw new Error("No two-factor code was sent");
-  const { verificationCode } = props;
-  if (!isString(verificationCode))
-    throw new Error("No two-factor code was sent");
-  return verificationCode;
-}
-
-async function signIn(user: RegisteredUser): Promise<string> {
-  const response = await createClient().post<{
-    requires_2fa: boolean;
-    two_factor_token: string;
-  }>("/api/auth/login", {
-    email: user.email,
-    password: user.password,
-  });
-  expect(response.data.requires_2fa, JSON.stringify(response.data)).to.equal(
-    true,
-  );
-  return response.data.two_factor_token;
-}
-
-function verify(token: string, method: string, code: string) {
-  return createClient().post("/api/auth/verify-2fa", { token, code, method });
-}
-
-async function tryWrongCodes(token: string, count: number): Promise<void> {
-  for (let attempt = 0; attempt < count; attempt++) {
-    const refused = await verify(token, "backup", WRONG_BACKUP_CODE);
-    expect(refused.status, JSON.stringify(refused.data)).to.equal(
-      HTTP_UNAUTHORIZED,
-    );
-  }
-}
-
-async function lockoutNotifications(userId: string): Promise<number> {
-  const deadline = Date.now() + NOTIFICATION_WAIT_MS;
-  for (;;) {
-    const notifications = await GetModel(UserNotificationsModel).getByUserId(
-      userId,
-    );
-    const count = notifications.filter(
-      (notification) => notification.title === LOCKOUT_TITLE,
-    ).length;
-    if (count > 0 || Date.now() > deadline) return count;
-    await sleep(POLL_INTERVAL_MS);
-  }
-}
-
-async function storedUser(userId: string): Promise<User> {
-  const user = await GetModel(UserModel).get(userId);
-  if (!user) throw new Error(`No user ${userId}`);
-  return user;
-}
-
 const emailedCodeCount = (): number =>
   renderedEmails.filter((email) => email.template === TWO_FACTOR_EMAIL_TEMPLATE)
     .length;
@@ -181,12 +113,6 @@ async function duringEmailOutage<T>(request: () => Promise<T>): Promise<T> {
   } finally {
     emailOutage.isOn = false;
   }
-}
-
-async function allowNextEmailCode(userId: string): Promise<void> {
-  const user = await storedUser(userId);
-  user.twoFactorEmailCodeRequestedAt = new Date(Date.now() - RATE_LIMIT_MS);
-  await GetModel(UserModel).update(user);
 }
 
 let user: RegisteredUser;
@@ -545,5 +471,37 @@ describe("[integration] auth/two-factor codes", function () {
       const resent = await client.post(`${TWO_FACTOR}/request-email-code`);
       expect(resent.status, JSON.stringify(resent.data)).to.equal(HTTP_OK);
     });
+  });
+});
+
+describe("[integration] auth/two-factor codes", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+
+  captureEmailsInSuite();
+
+  beforeEach(resetTwoFactorUser);
+
+  it("sends one code to requests made at once, and that code works (fails when the wait is stored after the send)", async () => {
+    await startEmailSetup();
+    await allowNextEmailCode(user.userId);
+    renderedEmails.length = 0;
+
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        client.post(`${TWO_FACTOR}/request-email-code`),
+      ),
+    );
+
+    expect(
+      answers.map(({ status }) => status).sort((a, b) => a - b),
+    ).to.deep.equal([
+      HTTP_OK,
+      ...Array.from({ length: 4 }, () => HTTP_TOO_MANY_REQUESTS),
+    ]);
+    expect(emailedCodeCount()).to.equal(1);
+    const confirmed = await client.post(`${TWO_FACTOR}/confirm-email`, {
+      code: await lastEmailedCode(),
+    });
+    expect(confirmed.status, JSON.stringify(confirmed.data)).to.equal(HTTP_OK);
   });
 });

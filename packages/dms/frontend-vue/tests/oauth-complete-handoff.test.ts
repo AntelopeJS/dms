@@ -107,6 +107,7 @@ function installRuntime() {
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
   vi.stubGlobal("useSiteLayout", useSiteLayout);
   vi.stubGlobal("useHomepage", () => HOMEPAGE);
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({ public: { dms: {} } }));
   vi.stubGlobal("useDmsUserSession", () => ({
     fetch: async () => undefined,
     user: ref({ _id: "user" }),

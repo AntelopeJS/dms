@@ -36,9 +36,9 @@ function holds(options: ConfigObject, key: string): boolean {
 
 /**
  * The URL options a block's options can hold: a form's submit, a secret
- * field's rotation, a data block's load sent with a method other than GET and
- * an action target calling an API are requests; a link and an action target
- * opening a page are links.
+ * field's rotation, the changes a grid or a calendar saves, a data block's
+ * load sent with a method other than GET and an action target calling an API
+ * are requests; a link and an action target opening a page are links.
  */
 const URL_RULES: readonly UrlRule[] = [
   {
@@ -51,6 +51,12 @@ const URL_RULES: readonly UrlRule[] = [
     key: "rotateUrl",
     kind: "request",
     reads: ["rotateUrl"],
+    applies: () => true,
+  },
+  {
+    key: "saveUrl",
+    kind: "request",
+    reads: ["saveUrl"],
     applies: () => true,
   },
   {

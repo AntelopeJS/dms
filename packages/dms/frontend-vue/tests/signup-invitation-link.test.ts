@@ -57,7 +57,7 @@ function installRuntime() {
     setLocale,
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
-    public: { dms: { mustValidateEmail: false } },
+    public: { dms: { mustValidateEmail: true } },
   }));
   vi.stubGlobal("useHomepage", () => "/");
   vi.stubGlobal("useDmsApp", () => ({
@@ -195,6 +195,26 @@ it("keeps the form when the invitation check fails for another reason", async ()
   expect(host.textContent).toContain("page.signup.submit");
 });
 
+it.each([
+  ["login", { joinBy: "login" }, true],
+  ["login", { joinBy: "login", hasAccount: true }, false],
+])(
+  "asks for the account when the link says to join by %s (%o)",
+  async (_joinBy, answer, tellsHowToCreateOne) => {
+    authFetch.mockResolvedValue(answer);
+    mountSignup({ token: "invite-token", email: "known@local.test" });
+
+    await settle();
+
+    expect(host.textContent).toContain("page.signup.join_title");
+    expect(host.textContent).toContain("page.signup.join_submit");
+    expect(host.textContent).not.toContain("page.signup.submit");
+    expect(
+      host.textContent?.includes("page.signup.join_new_here") ?? false,
+    ).toBe(tellsHowToCreateOne);
+  },
+);
+
 it("opens in the language the invitation was written in", () => {
   mountSignup({ token: "invite-token", email: "new@local.test", lang: "fr" });
   expect(setLocale).toHaveBeenCalledWith("fr");
@@ -210,7 +230,7 @@ it.each<Query>([{}, { lang: "en" }, { lang: "de" }, { lang: ["fr", "en"] }])(
   },
 );
 
-it("checks the invitation no more once the registration consumed it (fails when the sign-in's move to the new account's data reads the check again, which answers that the invitation is used)", async () => {
+it("opens the homepage with no validation round, and checks the invitation no more once the registration consumed it (fails when the sign-in's move to the new account's data reads the check again, which answers that the invitation is used)", async () => {
   const register = vi.fn().mockResolvedValue({});
   vi.stubGlobal("$fetch", register);
   const Form = defineComponent({
@@ -234,7 +254,8 @@ it("checks the invitation no more once the registration consumed it (fails when 
   const runtime = browserRuntime(app);
   const scopeTo = (scope: string) =>
     app.runWithContext(() => engine.setDmsAsyncDataScope(scope));
-  vi.stubGlobal("usePostLoginRedirect", async () => scopeTo("account-2"));
+  const openDashboard = vi.fn(async () => scopeTo("account-2"));
+  vi.stubGlobal("usePostLoginRedirect", openDashboard);
   route.query = { token: "invite-token", email: "new@local.test" };
   app.config.globalProperties.$t = (key: string) => key;
   for (const name of [
@@ -263,6 +284,7 @@ it("checks the invitation no more once the registration consumed it (fails when 
     expect.objectContaining({ method: "POST" }),
   );
   expect(runtime.asyncDataScope).toBe("account-2");
+  expect(openDashboard).toHaveBeenCalledWith("/");
   expect(authFetch).toHaveBeenCalledTimes(1);
   expect(host.textContent).toContain(FORM_TITLE);
   expect(host.querySelector('[data-testid="signup-checking-invitation"]')).toBe(

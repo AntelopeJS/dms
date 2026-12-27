@@ -5,6 +5,7 @@ import {
   QUICK_ACTION_COMPONENT_KEY,
   QUICK_ACTION_QUERY_KEY,
 } from "../../types/quick-actions";
+import { notePressedButton } from "./quickActionTargets";
 
 type QuickActionTargetHandler = (target: QuickActionTarget) => Promise<void>;
 
@@ -29,6 +30,7 @@ const targetHandlers: Record<
   },
   button: async (target) => {
     if (target.type !== "button") return;
+    notePressedButton(target.component, target.button);
     return navigateDms({
       path: target.to,
       query: {

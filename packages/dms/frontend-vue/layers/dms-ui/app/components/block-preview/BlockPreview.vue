@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isString } from "../../../../dms-core/app/utils/type-check";
-import { markRaw, type Component } from "vue";
+import { markRaw, provide, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
 import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
@@ -30,6 +30,7 @@ import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  IN_BLOCK_PREVIEW_KEY,
   MOCKUP_OVERVIEW_FRAME_VALUE,
   MOCKUP_PAGE_FRAME_QUERY,
   MOCKUP_PAGE_FRAME_VALUE,
@@ -78,6 +79,8 @@ const props = withDefaults(
 );
 
 const BLOCK_TYPES_ENDPOINT = "/api/block-preview/types";
+
+provide(IN_BLOCK_PREVIEW_KEY, true);
 
 const { t, locale, locales, setLocale } = useI18n();
 const route = useDmsRoute();

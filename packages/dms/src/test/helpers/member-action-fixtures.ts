@@ -46,7 +46,12 @@ export async function insertUser(
   email: string,
   owner = false,
 ): Promise<string> {
-  const [id] = await GetModel(UserModel).insert({ email, name: email, owner });
+  const [id] = await GetModel(UserModel).insert({
+    email,
+    name: email,
+    owner,
+    isValidated: true,
+  });
   return id;
 }
 

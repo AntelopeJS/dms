@@ -54,6 +54,17 @@ export function GetPagePermissionIdsReaching(
   return [...ids];
 }
 
+/**
+ * The handler that builds the layout of the page registered at `slug`.
+ *
+ * The handler leaves out the blocks and the buttons the caller has no
+ * permission for, and does not check that the caller can open the page: on an
+ * `authOnly`, `noComponentPermissions` or `publicAccess` page it answers every
+ * block. A module that calls it checks the page's access first.
+ *
+ * @param slug The page's full slug, its `:name` segments as declared
+ * @returns The handler, or undefined when no page registered that slug
+ */
 export function GetPageLayoutBySlug(
   slug: string,
 ): PageLayoutHandler | undefined {
@@ -82,7 +93,11 @@ export function GetRegisteredPageIds(): string[] {
   return [...pageMetadataByFullId.keys()].sort();
 }
 
-/** Resolve the permission id of a page, component, or exact child position. */
+/**
+ * Resolve the permission id of a page, component, or exact child position.
+ * Undefined while the target is not registered. A component placed at several
+ * positions answers the first one registered.
+ */
 export function GetPermissionId(
   target: ComponentTargetInput | ControllerClass,
 ): string | undefined {

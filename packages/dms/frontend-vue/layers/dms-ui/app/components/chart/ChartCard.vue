@@ -5,6 +5,8 @@ import {
   resolveBlockState,
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
+import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
+import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import type { MoneyUnit } from "#dms-core/app/utils/money";
@@ -87,7 +89,7 @@ const { state: watchState } = useWatch(
 );
 const watchKey = computed(() => JSON.stringify(watchState.value));
 
-const { data, isLoading, error } = useChartFetch<ChartCardResponse>({
+const { data, isLoading, error, refresh } = useChartFetch<ChartCardResponse>({
   fetchUrl: props.fetchUrl,
   fetchUrlMethod: props.fetchUrlMethod,
   routeParams: () => props.routeParams,
@@ -193,6 +195,14 @@ const isFirstLoad = computed(() => isLoading.value && data.value === null);
 
 const isRefreshing = computed(() => isLoading.value && data.value !== null);
 
+const hasError = computed(
+  () => !isLoading.value && data.value === null && Boolean(error.value),
+);
+
+const notFound = computed(() =>
+  hasError.value ? readFetchNotFound(error.value) : null,
+);
+
 const showTrend = computed(() => props.showDelta && delta.value !== null);
 const hasMeta = computed(
   () => showTrend.value || !!previousFormatted.value || !!props.description,
@@ -222,6 +232,7 @@ const hasMeta = computed(
           />
         </div>
         <div
+          v-if="!hasError"
           class="text-highlighted font-data mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums"
         >
           <USkeleton
@@ -250,7 +261,7 @@ const hasMeta = computed(
           <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-20" />
         </div>
         <div
-          v-else-if="hasMeta"
+          v-else-if="hasMeta && !hasError"
           class="mt-1.5 flex flex-wrap items-center gap-2 transition-opacity"
           :class="isRefreshing && 'opacity-55'"
         >
@@ -288,7 +299,18 @@ const hasMeta = computed(
       </div>
     </div>
     <div class="px-3.5 pt-2.5 pb-3.5 sm:pr-4.5">
-      <slot :series="cardSeries" :comparison-series="cardComparisonSeries" />
+      <DmsBlockStatus
+        v-if="hasError"
+        :state="notFound ? 'not-found' : 'error'"
+        :not-found="notFound"
+        :card="false"
+        @retry="refresh()"
+      />
+      <slot
+        v-else
+        :series="cardSeries"
+        :comparison-series="cardComparisonSeries"
+      />
     </div>
   </DmsCardPanel>
 </template>

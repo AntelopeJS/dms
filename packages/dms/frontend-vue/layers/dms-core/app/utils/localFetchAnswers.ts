@@ -35,8 +35,8 @@ interface LocalFetchOptions {
 /** The base the path of a relative request is read against. */
 const REQUEST_BASE = "http://local.invalid";
 
-/** The failure of a GET answered locally with a refusal: what ofetch's `FetchError` carries, so blocks read it as they read the server's. */
-class LocalFetchError extends Error {
+/** The failure of a request answered locally with a refusal: what ofetch's `FetchError` carries, so blocks read it as they read the server's. */
+export class LocalFetchError extends Error {
   readonly status: number;
   readonly statusCode: number;
   readonly data: { message: string };
@@ -53,6 +53,13 @@ class LocalFetchError extends Error {
 }
 
 let answerer: LocalFetchAnswerer | undefined;
+
+/** What a page may refuse of the requests `$authFetch` is about to send: one whose method `refuse` throws for fails with it. */
+export interface FetchGate {
+  refuse?: (method: string) => void;
+}
+
+export const fetchGate: FetchGate = {};
 
 /** Installs the answerer every `$authFetch` GET asks first; undefined removes it. */
 export function setLocalFetchAnswerer(

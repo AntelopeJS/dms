@@ -10,6 +10,7 @@ import {
   watch,
   type App,
 } from "vue";
+import { router } from "@inertiajs/vue3";
 import { usePasswordStrength } from "../layers/dms-ui/app/composables/usePasswordStrength";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
@@ -20,7 +21,11 @@ installAuthSettingsRuntime();
 const { default: SecurityPassword } =
   await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecurityPassword");
 
-const overview = ref({ hasPassword: true, activeSessions: 1 });
+const overview = ref({
+  hasPassword: true,
+  activeSessions: 1,
+  twoFactor: { methods: [] },
+});
 type AuthFetchOptions = Parameters<
   ReturnType<typeof useAuthFetch>["$authFetch"]
 >[1];
@@ -136,6 +141,12 @@ async function mountAndOpen(): Promise<void> {
 }
 
 beforeEach(() => {
+  overview.value = {
+    hasPassword: true,
+    activeSessions: 1,
+    twoFactor: { methods: [] },
+  };
+  vi.spyOn(router, "replace").mockImplementation(() => {});
   installAuthSettingsRuntime();
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("ref", ref);
@@ -173,8 +184,27 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   host.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+it.each([
+  [true, "$page.settings.security.password_description"],
+  [false, "$page.settings.security.password_description_without_current"],
+])(
+  "asks for the current password in its description only when one is set: %s",
+  async (hasPassword, key) => {
+    overview.value = {
+      hasPassword,
+      activeSessions: 1,
+      twoFactor: { methods: [] },
+    };
+    await mountAndOpen();
+    expect(
+      host.querySelector("[description]")?.getAttribute("description"),
+    ).toBe(key);
+  },
+);
 
 it("flags every empty field on submit, the first one focused, and sends nothing", async () => {
   await mountAndOpen();

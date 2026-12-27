@@ -35,6 +35,7 @@ import {
   type ResourceRecord,
   resourceRefResolver,
 } from "./resource-index";
+import { isIdentifier } from "./paths";
 import { findCategoryRecord, findPageRecord } from "./source-index";
 import {
   commit,
@@ -165,17 +166,22 @@ function resolveResourcePlacement(
   if (!isString(baseDir)) {
     return baseDir;
   }
-  const mapped = mappedConnectionOfFile(baseDir);
+  const folder = resolveWithinSrc(baseDir, input.name);
+  if (folder === undefined) {
+    return invalidConfig<CreateData>(
+      `resource name "${input.name}" leaves the folder it is created in; choose the folder with location`,
+    );
+  }
+  const mapped = mappedConnectionOfFile(folder);
   if (mapped) {
     return invalidConfig<CreateData>(
-      `module "${moduleOfFile(baseDir)?.id}" mirrors the "${mapped}" database, where no table is created; map its relations with MapResources`,
+      `module "${moduleOfFile(folder)?.id}" mirrors the "${mapped}" database, where no table is created; map its relations with MapResources`,
     );
   }
   const barrel = findNearestBarrel(project, baseDir);
   if (!barrel) {
     return unsupported<CreateData>("no root barrel (src/index.ts) found");
   }
-  const folder = path.join(baseDir, input.name);
   return {
     folder,
     files: {
@@ -317,6 +323,11 @@ export function refError(error: UnknownReferenceError): OpResult<never> {
 }
 
 export function reservedFieldError(name: string): OpResult<never> | undefined {
+  if (!isIdentifier(name)) {
+    return invalidConfig<never>(
+      `field name ${JSON.stringify(name)} is not a plain identifier; a field name must be a bare JavaScript identifier (a letter, "_" or "$", then letters, digits, "_" or "$"), because it is emitted as a property name in the generated resource classes`,
+    );
+  }
   if (RESERVED_FIELD_NAMES.has(name)) {
     return invalidConfig<never>(
       `field name "${name}" is reserved by the DataController (route or model property); choose another`,

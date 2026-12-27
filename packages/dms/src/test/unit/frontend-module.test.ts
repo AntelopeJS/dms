@@ -39,6 +39,14 @@ describe("[unit] dms frontend module", () => {
     ]);
   });
 
+  it("tells the dashboard whether a sign-in waits for the email's validation", () => {
+    const validating = productionOptions({
+      auth: { ...getAuthConfig(), mustValidateEmail: true },
+    });
+    expect(validating?.mustValidateEmail).to.equal(true);
+    expect(productionOptions({})?.mustValidateEmail).to.equal(false);
+  });
+
   it("defaults the dashboard origin to the development server's", () => {
     expect(frontendModule({}, PRODUCTION)?.options?.clientBaseUrl).to.equal(
       "http://localhost:3001",

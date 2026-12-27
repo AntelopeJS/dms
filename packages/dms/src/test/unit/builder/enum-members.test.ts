@@ -1,3 +1,5 @@
+import { ImplementInterface } from "@antelopejs/interface-core";
+import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import type { BlockDraft, BlockNode } from "@antelopejs/interface-dms-builder";
 import {
@@ -6,6 +8,8 @@ import {
   GetPageStructure,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
+import * as implementation from "../../../implementations/dms-builder";
+import { mockupTool, run } from "../../helpers/mockup-mcp";
 import {
   createFixture,
   destroyFixture,
@@ -222,5 +226,47 @@ describe("a block option set from an enum member, `HttpMethod.get`, is as fixed 
     const written = await save({ title: "Revenue", fetchUrl: "/api/other" });
     expect(written).to.contain('fetchUrl: "/api/other"');
     expect(written).to.not.contain("fetchUrl: ShopApi.");
+  });
+});
+
+describe("a ChartMixed series type, an enum in the interface, is one the builder writes as its value", () => {
+  before(createBoard);
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+  after(() => destroyFixture());
+
+  function addChart(name: string, types: string[]) {
+    return run(mockupTool("builder_add_block"), {
+      page: PAGE,
+      name,
+      type: "ChartMixed",
+      config: {
+        seriesDefs: types.map((type) => ({ name: type, type })),
+      },
+    });
+  }
+
+  it("adds a block with every series type", async function () {
+    this.timeout(OP_TIMEOUT);
+    const answer = await addChart("trend", [
+      "line",
+      "area",
+      "column",
+      "rangeArea",
+    ]);
+
+    expect(answer.isError, answer.text).to.equal(false);
+    expect(app.read(PAGE_FILE)).to.contain('type: "rangeArea"');
+  });
+
+  it("refuses a chart type a series cannot be drawn as, and leaves the page as it was", async function () {
+    this.timeout(OP_TIMEOUT);
+    const before = app.read(PAGE_FILE);
+    const answer = await addChart("slices", ["line", "pie"]);
+
+    expect(answer.isError, answer.text).to.equal(true);
+    expect(answer.text).to.contain('\\"pie\\"');
+    expect(app.read(PAGE_FILE)).to.equal(before);
   });
 });

@@ -72,7 +72,7 @@ describe("Notification idempotency (MongoDB adapter)", () => {
   });
 
   it("deduplicates concurrent module checks across order, dismissal and new recipients", async () => {
-    await GetModel(UserModel).table.insert({ _id: USER }).run();
+    await GetModel(UserModel).table.insert({ _id: USER, owner: true }).run();
     const modules = [
       { package: "z-module", current: "1.0.0", latest: "2.0.0" },
       { package: "a-module", current: "3.0.0", latest: "4.0.0" },
@@ -90,7 +90,9 @@ describe("Notification idempotency (MongoDB adapter)", () => {
       "a-module 3.0.0 → 4.0.0, z-module 1.0.0 → 2.0.0",
     );
     await model.delete(first._id);
-    await GetModel(UserModel).table.insert({ _id: OTHER_USER }).run();
+    await GetModel(UserModel)
+      .table.insert({ _id: OTHER_USER, owner: true })
+      .run();
     await notifyOutdatedModules(modules);
     assert.equal((await model.getByUserId(USER)).length, 0);
     assert.equal((await model.getByUserId(OTHER_USER)).length, 1);
@@ -100,6 +102,20 @@ describe("Notification idempotency (MongoDB adapter)", () => {
     ]);
     assert.equal((await model.getByUserId(USER)).length, 1);
     assert.equal((await model.getByUserId(OTHER_USER)).length, 2);
+  });
+
+  it("tells only the platform owners of outdated modules (fails when every account is told)", async () => {
+    await GetModel(UserModel)
+      .table.insert([
+        { _id: USER, owner: true },
+        { _id: OTHER_USER, owner: false },
+      ])
+      .run();
+    await notifyOutdatedModules([
+      { package: "a-module", current: "1.0.0", latest: "2.0.0" },
+    ]);
+    assert.equal((await model.getByUserId(USER)).length, 1);
+    assert.equal((await model.getByUserId(OTHER_USER)).length, 0);
   });
 
   it("preserves read and creation state on partial-recipient retry", async () => {

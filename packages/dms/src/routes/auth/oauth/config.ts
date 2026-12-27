@@ -16,6 +16,7 @@ const CALLBACK_BASE_URL_MISSING_MESSAGE =
 
 const DEFAULT_ALLOW_ACCOUNT_CREATION = false;
 const DEFAULT_LINK_BY_VERIFIED_EMAIL = true;
+const DEFAULT_CONFIRM_LINK_BY_CODE = true;
 
 /**
  * Path the provider redirects back to, served by the DMS frontend.
@@ -54,6 +55,16 @@ export interface OAuthProviderDescriptor {
   id: string;
   label: string;
   icon: string;
+}
+
+/**
+ * Whether the first sign-in of a provider account to an existing account of
+ * the same address needs a code from that account.
+ */
+export function mustConfirmLink(): boolean {
+  return (
+    getAuthConfig().oauth?.confirmLinkByCode ?? DEFAULT_CONFIRM_LINK_BY_CODE
+  );
 }
 
 /**

@@ -62,7 +62,9 @@ export type AddressAutocomplete = {
 };
 
 /**
- * The `address` data type.
+ * The `address` data type. An {@link Address} needs a street, a postal code, a
+ * city and a country code of two letters. It filters with `is_empty` (the
+ * default) and `is_not_empty`.
  *
  * @docsApi
  */
@@ -72,7 +74,12 @@ export class AddressType<
 > extends DataType {
   constructor(
     public readonly options: {
+      /**
+       * One text per part of the address, each an i18n key with `$` or a
+       * literal; the DMS writes the ones left out.
+       */
       placeholder?: AddressPlaceholders;
+      /** Suggests addresses as the street is typed. Off without `enabled`. */
       autocomplete?: AddressAutocomplete;
       /**
        * ISO 3166-1 alpha-2 code ("BE") the country shows while the address
@@ -81,11 +88,22 @@ export class AddressType<
        * empty.
        */
       defaultCountry?: string;
+      /**
+       * Data controller whose `select` route lists the countries to pick from,
+       * in place of the DMS's own list.
+       */
       dataApiController?: T;
+      /** Which field of a listed country fills each part of the picker. */
       keyMapping?: {
+        /** Field shown as the country's name; `label` without it. */
         label?: keyof InstanceType<T> & string;
+        /**
+         * Field holding the country's ISO 3166-1 alpha-2 code; `value` without
+         * it.
+         */
         value?: keyof InstanceType<T> & string;
       };
+      /** Has no effect: the type does not pass it to the frontend. */
       fallback?: string;
     } = {},
   ) {

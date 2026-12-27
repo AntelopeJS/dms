@@ -41,6 +41,7 @@ export const formal: FormalCheck[] = [
     name: "formal-tenant-lifecycle",
     covers: [
       "packages/interface-dms/src/tenant-lifecycle.ts",
+      "packages/interface-dms/src/internal/stopped-holders.ts",
       "packages/interface-dms/src/tenant-members.ts",
       "packages/interface-dms/src/db/internal/tenantLifecycle.model.ts",
       "packages/interface-dms/src/db/internal/tenantLifecycle.table.ts",
@@ -183,7 +184,7 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/mcp/tools/mockup-apply-to-page.ts",
       "packages/dms/src/mcp/tools/index.ts",
       "packages/dms/src/mockup/apply-to-page.ts",
-      "packages/dms/src/implementations/dms-builder/engine/configure-target.ts",
+      "packages/dms/src/implementations/dms-builder/engine/ops.ts",
     ],
     files: [
       ".agents/skills/formal-block-writes-judge-request-targets/**",
@@ -200,9 +201,11 @@ export const formal: FormalCheck[] = [
   {
     name: "formal-builder-option-echo",
     covers: [
+      "packages/dms/src/implementations/dms-builder/engine/block-statics.ts",
       "packages/dms/src/implementations/dms-builder/engine/config-literal.ts",
       "packages/dms/src/implementations/dms-builder/engine/constant-value.ts",
       "packages/dms/src/implementations/dms-builder/engine/held-value.ts",
+      "packages/dms/src/implementations/dms-builder/engine/kept-comments.ts",
       "packages/dms/src/implementations/dms-builder/engine/literal-overrides.ts",
       "packages/dms/src/implementations/dms-builder/engine/local-bindings.ts",
       "packages/dms/src/implementations/dms-builder/engine/ops-categories.ts",

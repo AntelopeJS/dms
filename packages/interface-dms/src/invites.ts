@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { IsDuplicateKeyError } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel, type UserInvite, UserInviteModel } from "./db";
@@ -10,9 +9,7 @@ import { normalizeEmail, UserModel } from "./auth/db";
 import randomstring from "randomstring";
 import { fireAndForget } from "./utils/fire-and-forget";
 import { MILLISECONDS_PER_DAY } from "./utils/internal/time";
-import { ExecuteHooks, Hook, type InviteReplacementReason } from "./hooks";
-import type { InviteExtensionPayloads } from "./invite-extensions";
-import { DeliverInviteExtensions } from "./invite-extensions/internal/delivery";
+import { ExecuteHooks, Hook } from "./hooks";
 import { completeAdmittedInviteResolution } from "./internal/invite-resolution";
 import {
   type MintedInvite,
@@ -26,67 +23,40 @@ import { applyAdmittedTenantOwnership } from "./internal/tenant-ownership";
 import { describeMembershipPatch } from "./internal/member-changes";
 import {
   deliverTenantInviteEmail,
+  deliverToExistingMember,
   sendTenantInviteEmail,
 } from "./internal/invites";
+import type {
+  CreateUserInviteTokenOptions,
+  CreateUserInviteTokenResult,
+  InvitedUserResult,
+  InviteUserToTenantOptions,
+  InviteUserToTenantResult,
+} from "./invite-options";
+
+export type * from "./invite-options";
 
 export { inviteeDisplayName } from "./invitee-display-name";
 
+/** Characters in the token an invitation's link carries. */
 export const INVITE_TOKEN_LENGTH = 64;
+/** Days an invitation stays valid. Reissuing it starts them again. */
 export const INVITE_EXPIRY_DAYS = 7;
 const HTTP_CONFLICT = 409;
 
-export interface InviteUserToTenantOptions {
-  tenantId: string;
-  email: string;
-  firstname?: string | null;
-  lastname?: string | null;
-  language?: string;
-  roleIds?: string[];
-  asTenantOwner?: boolean;
-  /** Opt-in: dispatch `sendAdminInviteEmail` after the invite row is created. */
-  sendEmail?: boolean;
-  /**
-   * With `sendEmail`, wait for the email instead of sending it in the
-   * background, and report its outcome as the result's `emailDelivery`. The
-   * invitation is kept either way, so the caller can tell the inviter to
-   * resend it when the email did not leave.
-   */
-  awaitEmailDelivery?: boolean;
-  /** Who sends the invitation, named in its email. */
-  inviterName?: string;
-  /** Id of the user who sends the invitation, shown next to it in the list. */
-  invitedBy?: string | null;
-  /** Module payloads collected in the invite modal, keyed by extension key. */
-  extensions?: InviteExtensionPayloads;
-}
-
-/** Whether a tenant invitation's email left. */
-export type InviteEmailDelivery = "sent" | "failed";
-
-export interface InvitedUserResult {
-  kind: "invited";
-  inviteId: string;
-  /** See {@link CreateUserInviteTokenResult.token}. */
-  token?: string;
-  /**
-   * Outcome of the invitation email. Set only when the call passed both
-   * `sendEmail` and `awaitEmailDelivery`.
-   */
-  emailDelivery?: InviteEmailDelivery;
-}
-
-export type InviteUserToTenantResult =
-  | { kind: "added"; userId: string }
-  | InvitedUserResult;
-
 /**
- * Invite a user (existing or not) to a tenant.
+ * Invite a user (existing or not) to a tenant. It does not authorize the
+ * caller.
  *
- * - If the email belongs to an existing user, they are added directly via
- *   `applyTenantOwnership` and no token is generated. Invite extensions are
- *   delivered on the spot: there is no invitation for them to wait on, and the
- *   admin filled their fields in the same modal either way.
- * - Otherwise a `user_invites` row is created and (when `sendEmail` is true)
+ * - If the email belongs to an existing user who validated it, or who is a
+ *   member already, they are added directly via `applyTenantOwnership` and no
+ *   token is generated. Invite extensions are delivered on the spot: there is
+ *   no invitation for them to wait on, and the admin filled their fields in the
+ *   same modal either way. An extension that fails there is logged, since the
+ *   user is already a member. With `requireAcceptance`, only a person who is a
+ *   member already is added this way.
+ * - Otherwise, also for an account that has not validated the address, a
+ *   `user_invites` row is created and (when `sendEmail` is true)
  *   `sendAdminInviteEmail` is dispatched: in the background by default, or
  *   awaited with `awaitEmailDelivery`, its outcome then reported as
  *   `emailDelivery`. A failed email never undoes the invitation.
@@ -94,6 +64,13 @@ export type InviteUserToTenantResult =
  * The caller is responsible for any pre-checks specific to its context
  * (e.g. "already a member" → 409 for the DMS users route). This helper is
  * intentionally side-effect-light: it does not throw on duplicates.
+ *
+ * A pending invitation of the same address is replaced. The call goes through
+ * `changeTenantMembers`, so it is refused while the tenant's admission is
+ * paused or closed.
+ *
+ * @throws HTTPResult(409) when a concurrent call invited the address with other
+ * content
  */
 export async function inviteUserToTenant(
   options: InviteUserToTenantOptions,
@@ -102,9 +79,11 @@ export async function inviteUserToTenant(
     planInvite(options),
   );
   if (!options.sendEmail || result.kind !== "invited") return result;
-  const invited = await withToken(options, result);
-  if (!invited) return result;
-  const invite = { ...options, token: invited.token };
+  const emailed = await withToken(options, result);
+  if (!emailed) return result;
+  const { inviteId, token } = emailed;
+  const invited: InvitedUserResult = { kind: "invited", inviteId };
+  const invite = { ...options, token };
   if (!options.awaitEmailDelivery) {
     fireAndForget(
       sendTenantInviteEmail(invite),
@@ -129,16 +108,15 @@ export async function inviteUserToTenant(
 async function withToken(
   options: InviteUserToTenantOptions,
   result: InvitedUserResult,
-): Promise<(InvitedUserResult & { token: string }) | undefined> {
-  if (result.token !== undefined) return { ...result, token: result.token };
-  const yielded = await loadInviteForAction(options.tenantId, result.inviteId);
+): Promise<Required<CreateUserInviteTokenResult> | undefined> {
+  const { inviteId, token } = result;
+  if (token !== undefined) return { inviteId, token };
+  const yielded = await loadInviteForAction(options.tenantId, inviteId);
   if (!yielded) return undefined;
-  const reissued = await reissueUserInvite(
-    options.tenantId,
-    yielded,
-    options.invitedBy,
-  );
-  return { kind: "invited", ...reissued };
+  return reissueUserInvite(options.tenantId, yielded, options.invitedBy, {
+    callerEmailsLink: true,
+    senderPermission: options.senderPermission,
+  });
 }
 
 async function planInvite(
@@ -158,12 +136,13 @@ async function planInvite(
 
   const userModel = GetModel(UserModel);
   const existingUser = await userModel.getByEmail(email);
-  if (existingUser) {
+  const member =
+    existingUser &&
+    (await GetModel(TenantMemberModel, tenantId).getByUser(existingUser._id));
+  const isAddedAtOnce = existingUser?.isValidated && !options.requireAcceptance;
+  if (existingUser && (isAddedAtOnce || member)) {
     const userId = existingUser._id;
     const patch = { roleIds, isTenantOwner: asTenantOwner };
-    const member = await GetModel(TenantMemberModel, tenantId).getByUser(
-      userId,
-    );
     return {
       changes: describeMembershipPatch(member, userId, patch),
       write: async () => {
@@ -186,7 +165,9 @@ async function planInvite(
         roleIds,
         asTenantOwner,
         invitedBy,
+        senderPermission: options.senderPermission,
         extensions,
+        callerEmailsLink: options.sendEmail || options.callerEmailsLink,
       });
       return { kind: "invited", inviteId, token };
     },
@@ -194,68 +175,10 @@ async function planInvite(
 }
 
 /**
- * The membership is already granted when this runs, so a failure here is
- * reported and swallowed: surfacing it would tell the admin the invitation
- * failed for a user who is in fact a member of the tenant.
- */
-async function deliverToExistingMember(
-  tenantId: string,
-  email: string,
-  userId: string,
-  extensions: InviteExtensionPayloads | undefined,
-): Promise<void> {
-  if (!extensions) return;
-  try {
-    const member = await GetModel(TenantMemberModel, tenantId).getByUser(
-      userId,
-    );
-    if (!member) {
-      throw new Error(`no tenant member row for the account added as ${email}`);
-    }
-    await DeliverInviteExtensions(extensions, member, { tenantId, email });
-  } catch (error) {
-    Logging.Error(
-      `[dms] invite extensions for "${email}" could not be delivered on direct add:`,
-      error,
-    );
-  }
-}
-
-export interface CreateUserInviteTokenOptions {
-  tenantId: string;
-  email: string;
-  firstname?: string | null;
-  lastname?: string | null;
-  language: string;
-  roleIds: string[];
-  asTenantOwner: boolean;
-  /** Id of the user who sends the invitation; `null` when nobody signed in did. */
-  invitedBy?: string | null;
-  extensions?: InviteExtensionPayloads;
-  /**
-   * How to report the deletion of an invitation this one displaces. Defaults
-   * to `replaced`; a resend passes `resent`, which reissues the same
-   * invitation and must not have contributors undo what it carries.
-   */
-  replacementReason?: InviteReplacementReason;
-  /** Exact incarnation to replace, including a retained snapshot during a retry. */
-  replacesInvite?: UserInvite;
-}
-
-export interface CreateUserInviteTokenResult {
-  inviteId: string;
-  /**
-   * The token the invitation's link carries. Only its digest is stored, so
-   * only the call that minted it receives it: a call that yields to an
-   * invitation a concurrent call created gets its `inviteId` alone.
-   */
-  token?: string;
-}
-
-/**
  * Low-level: create a `user_invites` row + token for a tenant. Replaces any
  * existing invite for the same email (within the tenant). Fires
- * INVITE_DELETED / INVITE_BEING_CREATED / INVITE_CREATED hooks.
+ * INVITE_DELETED / INVITE_BEING_CREATED / INVITE_CREATED hooks. It sends no
+ * email and never looks for an account with the address.
  *
  * Concurrent calls that all find no invite for the email keep one, also when
  * another call replaces the invite in between: a call that loses returns the
@@ -278,12 +201,20 @@ export async function createUserInviteToken(
  * the winner in turn, so it always returns a token that works.
  *
  * @param invitedBy Id of the user who reissues it, recorded as its inviter
+ * @param options What the caller does with the new link, whatever it did with
+ * the earlier one, see {@link CreateUserInviteTokenOptions.callerEmailsLink},
+ * and the permission that lets `invitedBy` reissue it, see
+ * {@link CreateUserInviteTokenOptions.senderPermission}
  * @throws HTTPResult(409) when the invitation it lost to was retired meanwhile
  */
 export async function reissueUserInvite(
   tenantId: string,
   invite: UserInvite,
   invitedBy?: string | null,
+  options: Pick<
+    CreateUserInviteTokenOptions,
+    "callerEmailsLink" | "senderPermission"
+  > = {},
 ): Promise<Required<CreateUserInviteTokenResult>> {
   const { inviteId, token } = await createUserInviteToken({
     tenantId,
@@ -297,11 +228,13 @@ export async function reissueUserInvite(
     extensions: invite.extensions ?? undefined,
     replacementReason: "resent",
     invitedBy,
+    senderPermission: options.senderPermission,
+    callerEmailsLink: options.callerEmailsLink,
   });
   if (token !== undefined) return { inviteId, token };
   const winner = await loadInviteForAction(tenantId, inviteId);
   assert(winner, HTTP_CONFLICT, "$dms.refusals.invite.retired_while_reissued");
-  return reissueUserInvite(tenantId, winner, invitedBy);
+  return reissueUserInvite(tenantId, winner, invitedBy, options);
 }
 
 async function createAdmittedInviteToken(
@@ -542,6 +475,8 @@ function mintInvite(options: CreateUserInviteTokenOptions): MintedInvite {
     asTenantOwner: options.asTenantOwner,
     expiresAt: new Date(Date.now() + INVITE_EXPIRY_DAYS * MILLISECONDS_PER_DAY),
     invitedBy: options.invitedBy ?? null,
+    senderPermission: options.senderPermission ?? null,
+    isLinkEmailed: options.callerEmailsLink ?? false,
     extensions: options.extensions ?? null,
     creationResolutionId: "",
   });

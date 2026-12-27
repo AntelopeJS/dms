@@ -1,7 +1,9 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { sendAdminInviteEmail } from "../auth";
-import { TenantModel } from "../db";
+import { TenantMemberModel, TenantModel } from "../db";
+import type { InviteExtensionPayloads } from "../invite-extensions";
+import { DeliverInviteExtensions } from "../invite-extensions/internal/delivery";
 import type { InviteEmailDelivery } from "../invites";
 import { inviteeDisplayName } from "../invitee-display-name";
 
@@ -66,5 +68,37 @@ export async function deliverTenantInviteEmail(
       error,
     );
     return "failed";
+  }
+}
+
+/**
+ * Delivers the invite extensions of an account added at once.
+ *
+ * The membership is already granted when this runs, so a failure here is
+ * reported and swallowed: surfacing it would tell the admin the invitation
+ * failed for a user who is in fact a member of the tenant.
+ *
+ * @internal
+ */
+export async function deliverToExistingMember(
+  tenantId: string,
+  email: string,
+  userId: string,
+  extensions: InviteExtensionPayloads | undefined,
+): Promise<void> {
+  if (!extensions) return;
+  try {
+    const member = await GetModel(TenantMemberModel, tenantId).getByUser(
+      userId,
+    );
+    if (!member) {
+      throw new Error(`no tenant member row for the account added as ${email}`);
+    }
+    await DeliverInviteExtensions(extensions, member, { tenantId, email });
+  } catch (error) {
+    Logging.Error(
+      `[dms] invite extensions for "${email}" could not be delivered on direct add:`,
+      error,
+    );
   }
 }

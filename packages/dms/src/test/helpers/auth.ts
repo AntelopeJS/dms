@@ -3,7 +3,9 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { UserNotificationsModel } from "../../db";
+import type { SessionHandoff } from "../../pages/account";
 import type { AuthController } from "../../routes";
+import { deriveOAuthRelaySecret } from "../../routes/oauth";
 import { seedUserInvite } from "./fixtures";
 import { createClient } from "./http";
 import { type BodyResponse, parseBody } from "./parse-body";
@@ -28,6 +30,7 @@ const AuthBody = z.object({
   expires_in: z.number(),
   refresh_token: z.string(),
   user: UserBody.optional(),
+  device_token: z.string().optional(),
 }) satisfies z.ZodType<AuthResponse>;
 
 const TwoFactorRequiredBody = z.object({
@@ -51,6 +54,13 @@ const LoginBody = z.union([
 /** Parses the body of a route that answers with a session (signup, session handoff). */
 export function parseAuthBody(response: BodyResponse): AuthResponse {
   return parseBody(AuthBody, response);
+}
+
+/** Trades `handoff` for a session as the frontend server does, with the secret only it holds. */
+export function redeemSessionHandoff({ endpoint, payload }: SessionHandoff) {
+  return createClient().post(endpoint, payload, {
+    headers: { "x-dms-oauth-relay": deriveOAuthRelaySecret() },
+  });
 }
 
 export interface RegisteredUser {

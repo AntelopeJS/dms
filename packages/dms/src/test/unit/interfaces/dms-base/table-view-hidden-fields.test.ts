@@ -13,8 +13,9 @@ import {
   Table,
 } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
+import { Searchable } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { Column } from "@antelopejs/interface-dms/base/table-view";
+import { Column, TableView } from "@antelopejs/interface-dms/base/table-view";
 import { keysReadingHiddenFields } from "@antelopejs/interface-dms/base/table-view/internal/hidden-fields";
 import { TableViewMeta } from "@antelopejs/interface-dms/base/table-view/meta";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
@@ -70,6 +71,37 @@ class VisibleAPI extends DataController(
   declare label: string;
 }
 
+/** Two searches over the vault: one matches the hidden code, which no column serves. */
+class SearchedVaultAPI extends DataController(
+  VaultEntry,
+  {},
+  Controller("/api/hidden-fields-searched"),
+) {
+  @Searchable()
+  @Column({ name: "Label", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare label: string;
+}
+
+class GuessableVaultAPI extends DataController(
+  VaultEntry,
+  {},
+  Controller("/api/hidden-fields-guessable"),
+) {
+  @Column({ name: "Label", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare label: string;
+
+  @Searchable()
+  @Access(AccessMode.ReadOnly)
+  declare code: string;
+}
+
+function searchOf(api: typeof SearchedVaultAPI | typeof GuessableVaultAPI) {
+  const { options } = TableView(api, { realtime: false }).serializeSync();
+  return { searchable: options?.searchable, byAi: options?.searchableByAi };
+}
+
 function columnsOf(api: typeof VaultAPI | typeof VisibleAPI) {
   const { columns } = GetMetadata(api, TableViewMeta).config;
   return Object.fromEntries(columns.map((column) => [column.id, column]));
@@ -86,6 +118,17 @@ describe("[unit] interfaces/dms-base — columns over a field its model hides fr
     const columns = columnsOf(VisibleAPI);
     expect(columns.label).to.have.property("ai", false);
     expect(columns.note).to.not.have.property("ai");
+  });
+
+  it("tells an agent not to search a table whose search matches a hidden field no column serves, and leaves the members' search on (fails when the served search names no hidden field)", () => {
+    expect(searchOf(GuessableVaultAPI)).to.deep.equal({
+      searchable: true,
+      byAi: false,
+    });
+    expect(searchOf(SearchedVaultAPI)).to.deep.equal({
+      searchable: true,
+      byAi: undefined,
+    });
   });
 
   it("names a key whose own table field, or whose dbName, is hidden (fails if the dbName is ignored)", () => {

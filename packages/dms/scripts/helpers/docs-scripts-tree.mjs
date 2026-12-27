@@ -186,8 +186,7 @@ export function generateCatalog(edit) {
   }
 }
 
-const SKILLS_PAGE =
-  "docs/08.ai-and-claude-code/4.coding-agent/2.skill-catalog.md";
+const SKILLS_PAGE = "docs/08.ai-and-claude-code/3.skill-catalog.md";
 const DMS_SKILL_NAMES = [
   "dms",
   "dms-auth",

@@ -34,9 +34,15 @@ export type PermissionsResolverFn = (
   context: PermissionsResolverContext,
 ) => Promise<Set<string>> | Set<string>;
 
+/** What {@link RegisterPermissionsResolver} takes. */
 export interface PermissionsResolverInfo {
+  /** Registering an id again replaces the earlier resolver. */
   id: string;
   resolver: PermissionsResolverFn;
+  /**
+   * Resolvers run from the lowest to the highest, ties in registration order.
+   * Each one receives the set the previous one returned.
+   */
   order: number;
 }
 
@@ -57,7 +63,11 @@ export namespace internal {
  * - A resolver that throws aborts the permission computation and fails the
  *   request (fail-closed); it is never silently skipped.
  * - The registration is automatically removed when the registering module is
- *   unloaded.
+ *   unloaded. No call removes it earlier.
+ * - A resolver cannot take away a `defaultGranted` permission, which
+ *   `HasPermission` grants whatever the set holds. Nor can it take away the
+ *   permissions to use the AI and to hide fields from it, which the DMS gives
+ *   the owners of a tenant after every other resolver.
  * - Call during your module's `construct()` so the resolver is active before
  *   the API starts serving requests.
  *

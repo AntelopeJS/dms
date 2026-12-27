@@ -8,6 +8,7 @@ defineProps<{
 const emit = defineEmits<{ cancel: []; confirm: [] }>();
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 </script>
 
 <template>
@@ -15,7 +16,9 @@ const { t } = useI18n();
     :content="{ 'data-dms-chrome': '' }"
     :open="removing !== undefined"
     :title="
-      t('dms.mockup.section_delete_title', { title: removing?.title ?? '' })
+      t('dms.mockup.section_delete_title', {
+        title: processI18n(removing?.title ?? ''),
+      })
     "
     @update:open="(open: boolean) => !open && emit('cancel')"
   >

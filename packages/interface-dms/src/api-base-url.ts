@@ -7,6 +7,7 @@ import { InterfaceFunction } from "@antelopejs/interface-core";
  *
  * It comes from the DMS configuration, and from the dev server override, so
  * the module owns it, as with `GetClientBaseUrl`: behind a reverse proxy that
- * forwards no `X-Forwarded-Host`, the request alone cannot tell it.
+ * forwards no `X-Forwarded-Host`, the request alone cannot tell it. A
+ * configuration that sets none answers `http://127.0.0.1:5010`.
  */
 export const GetApiBaseUrl = InterfaceFunction<() => string | undefined>();

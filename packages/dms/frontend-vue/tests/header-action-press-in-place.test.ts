@@ -14,6 +14,10 @@ import {
   registerQuickActionTarget,
   runMountedQuickAction,
 } from "../layers/dms-ui/app/entries/utils/quickActionTargets";
+import {
+  BLOCK_REFRESH_EVENT,
+  type PageBlocksRefreshDetail,
+} from "../layers/dms-ui/app/utils/blockRefresh";
 import { stubMiscActions } from "./helpers/misc-runtime";
 
 const authFetch = vi.fn(async () => ({}));
@@ -85,8 +89,17 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function onRefreshEvent(handler: (detail: PageBlocksRefreshDetail) => void) {
+  const listener = (event: CustomEventInit<PageBlocksRefreshDetail>) => {
+    if (event.detail) handler(event.detail);
+  };
+  window.addEventListener(BLOCK_REFRESH_EVENT, listener);
+  return () => window.removeEventListener(BLOCK_REFRESH_EVENT, listener);
+}
 
 type LayoutHeaderAction =
   import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionBar").LayoutHeaderAction;
@@ -181,6 +194,25 @@ describe("header buttons", () => {
     await vi.waitFor(() =>
       expect(authFetch).toHaveBeenCalledWith("/api/purge", { method: "POST" }),
     );
+  });
+
+  it("reloads the blocks a button names once it changed something, else the page", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const refreshed: PageBlocksRefreshDetail["blocks"][] = [];
+    const stop = onRefreshEvent((detail) => refreshed.push(detail.blocks));
+    const pay: LayoutHeaderAction = {
+      id: "pay",
+      label: "Pay",
+      target: { type: "api", url: "/api/pay", successMessage: "Paid" },
+    };
+    const named = await mountHeaderBar([{ ...pay, refreshBlocks: ["totals"] }]);
+    named.click();
+    await vi.waitFor(() => expect(refreshed).toEqual([["totals"]]));
+    app?.unmount();
+    const unnamed = await mountHeaderBar([pay]);
+    unnamed.click();
+    await vi.waitFor(() => expect(refreshed).toEqual([["totals"], undefined]));
+    stop();
   });
 
   it("draws a page target as a link", async () => {

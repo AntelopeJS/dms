@@ -1,6 +1,7 @@
 const USER_NOTIFICATION_TOPIC_PREFIX = "notifications:user:";
 const MENU_TOPIC_PREFIX = "menu:tenant:";
 const MEMBER_MENU_TOPIC_PREFIX = "menu:member:";
+const SIGN_IN_TOPIC_PREFIX = "sign-ins:user:";
 
 export const MENU_CHANGED_EVENT_TYPE = "menu-changed";
 
@@ -26,6 +27,11 @@ export const MENU_BROADCAST_TOPIC = "menu:all";
 
 export function buildUserNotificationTopic(userId: string): string {
   return `${USER_NOTIFICATION_TOPIC_PREFIX}${userId}`;
+}
+
+/** Where every instance hears that sign-in sessions of the user ended. */
+export function buildSignInTopic(userId: string): string {
+  return `${SIGN_IN_TOPIC_PREFIX}${userId}`;
 }
 
 const pageTopics = new Map<string, Set<string>>();

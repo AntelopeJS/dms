@@ -505,6 +505,37 @@ export function planScreens(plan: ExportPlan): ExportScreen[] {
   return plan.groups.flatMap((group) => group.screens);
 }
 
+/** Every page and category title `plan` prints. */
+function printedTitles(plan: ExportPlan): string[] {
+  return planScreens(plan).flatMap((screen) => [screen.title, ...screen.path]);
+}
+
+/** The titles of `plan` that are i18n keys, each once: the server holds no translation of one. */
+export function planTitleKeys(plan: ExportPlan): string[] {
+  return [...new Set(printedTitles(plan))].filter((title) =>
+    title.startsWith(I18N_KEY_PREFIX),
+  );
+}
+
+/** `plan` with each page and category title `words` translates printed as that translation, any other as written. */
+export function translatedPlan(
+  plan: ExportPlan,
+  words: ReadonlyMap<string, string>,
+): ExportPlan {
+  const read = (title: string): string => words.get(title) ?? title;
+  return {
+    ...plan,
+    groups: plan.groups.map((group) => ({
+      ...group,
+      screens: group.screens.map((screen) => ({
+        ...screen,
+        title: read(screen.title),
+        path: screen.path.map(read),
+      })),
+    })),
+  };
+}
+
 /** One line saying why `refusal` stops an export. */
 export function describeRefusal(refusal: PlanRefusal): string {
   switch (refusal.kind) {

@@ -7,12 +7,15 @@ import {
   withColumnReference,
 } from "../../internal/column-references";
 
+/** How a `SelectType` shows its options: see `SELECT_DISPLAYS`. */
 export type SelectDisplay =
   (typeof import("../default-types").SELECT_DISPLAYS)[number];
 
+/** How a `BooleanType` shows its value: see `BOOLEAN_DISPLAYS`. */
 export type BooleanDisplay =
   (typeof import("../default-types").BOOLEAN_DISPLAYS)[number];
 
+/** The displays that pick one option: a `multiple` select shows cards instead. */
 export const SINGLE_PICK_DISPLAYS = new Set<SelectDisplay>([
   "segmented",
   "radio",
@@ -34,6 +37,7 @@ function choiceCardsOptions({
   return withColumnReference(options, ITEMS_FROM_KEY, itemsFrom);
 }
 
+/** The input of each select display, given the options that input reads. */
 export const SELECT_INPUTS: Record<
   SelectDisplay,
   (options: SelectInputOptions) => ComponentInfoSerialized
@@ -54,6 +58,7 @@ export const SELECT_INPUTS: Record<
 
 type BooleanInputOptions = FormComponents.BooleanCardOptions;
 
+/** The input of each boolean display. Only `card` keeps the `icon`. */
 export const BOOLEAN_INPUTS: Record<
   BooleanDisplay,
   (options: BooleanInputOptions) => ComponentInfoSerialized

@@ -6,6 +6,7 @@ import { ExecuteHooks, Hook } from "../hooks";
 import type { TenantMembershipPatch } from "../tenant-ownership";
 import { DEFAULT_TENANT_ID } from "../constants";
 import { isSaasMode } from "../utils/saas-mode";
+import { inMemberAddTurn } from "./member-add-turn";
 
 function buildTenantMemberId(tenantId: string, userId: string): string {
   return `${tenantId}:${userId}`;
@@ -59,15 +60,25 @@ export async function applyAdmittedTenantOwnership(
   const memberModel = GetModel(TenantMemberModel, tenantId);
   const existing = await memberModel.getByUser(userId);
   const isNewMember = !existing;
+  const write = () => upsertTenantMembership(userId, tenantId, patch);
   if (isNewMember && !patch.deliveryId) {
     const payload = {
       tenantId,
       userId,
       isTenantOwner: patch.isTenantOwner,
     };
-    await ExecuteHooks(Hook.MEMBER_BEING_ADDED, payload);
+    await inMemberAddTurn(
+      tenantId,
+      async () => {
+        const isMemberMeanwhile = await memberModel.getByUser(userId);
+        if (isMemberMeanwhile) return;
+        await ExecuteHooks(Hook.MEMBER_BEING_ADDED, payload);
+      },
+      write,
+    );
+  } else {
+    await write();
   }
-  await upsertTenantMembership(userId, tenantId, patch);
   if (!patch.deliveryId) {
     await mirrorPlatformOwner(userModel, userId, tenantId, patch.isTenantOwner);
   }
@@ -101,6 +112,5 @@ export async function mirrorPlatformOwner(
   const user = await userModel.get(userId);
   if (!user) return;
   if (user.owner === isTenantOwner) return;
-  user.owner = isTenantOwner;
-  await userModel.update(user);
+  await userModel.update(userId, { owner: isTenantOwner });
 }

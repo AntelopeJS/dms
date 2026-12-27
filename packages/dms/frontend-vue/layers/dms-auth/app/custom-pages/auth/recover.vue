@@ -22,7 +22,6 @@ import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
 const dmsApp = useDmsApp();
-const { $authFetch } = useAuthFetch();
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
 const hydrated = useHydrated();
@@ -53,7 +52,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   try {
     isLoading.value = true;
     clearFormError();
-    await $authFetch("/api/auth/reset-password", {
+    await $fetch("/auth/reset-password", {
       method: "POST",
       body: {
         password: event.data.password,

@@ -136,14 +136,16 @@ function forwardSearch(
       "This table has a column hidden from AI, which a search could match, so it cannot be searched: filter on a column that is not redacted instead.",
     );
   }
-  if (table.source !== undefined) {
-    if (!table.source.search) throw notSupported("search");
-  } else if (!table.searchable) {
+  if (table.source !== undefined && !table.source.search) {
+    throw notSupported("search");
+  }
+  if (!table.searchable) {
     throw badRequest(
       "not_searchable",
       "This table cannot be searched: filter on a column data_describe_page lists, or load the rows with data_load and search them in data_compute.",
     );
-  } else if (search.length < MIN_SEARCH_LENGTH) {
+  }
+  if (table.source === undefined && search.length < MIN_SEARCH_LENGTH) {
     throw badRequest(
       "search_too_short",
       `A search needs at least ${MIN_SEARCH_LENGTH} characters, or the table answers every row: search a longer term, or leave \`search\` out.`,

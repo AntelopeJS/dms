@@ -1,5 +1,6 @@
 import { isString } from "../../../../../../dms-core/app/utils/type-check";
 import { pageRoutePath } from "#dms-core/app/utils/pageRoutes";
+import UButton from "@nuxt/ui/components/Button.vue";
 import UFormField from "@nuxt/ui/components/FormField.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import UInput from "@nuxt/ui/components/Input.vue";
@@ -10,6 +11,8 @@ import {
   type ConfirmImpact,
   ConfirmTextError,
 } from "#dms-ui/app/composables/confirm/types";
+import { INVALID_CODE_KEY, isCodeError } from "../security/codeRefusal";
+import { useEmailedCode } from "../security/useEmailedCode";
 import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { REQUIRED_MESSAGE } from "#dms-core/app/composables/useFormValidation";
 
@@ -25,11 +28,8 @@ const INVALID_CURRENT_PASSWORD = "error.invalid_current_password";
 const CONFIRMATION_REFUSED = `$${I18N}.delete_error_confirmation`;
 const SECURITY_ERRORS = "page.settings.security.errors";
 
-/** Fields of the deletion dialog an API error can belong to. */
-type DeletionField = "password" | "confirmation";
-
-/** The password control of the deletion dialog, as `UInput` exposes it. */
-interface PasswordInputHandle {
+/** The proof control of the deletion dialog, as `UInput` exposes it. */
+interface ProofInputHandle {
   inputRef?: HTMLInputElement;
 }
 
@@ -44,6 +44,8 @@ export interface DeletionBlocker {
 export interface AccountDeletionImpact {
   email: string;
   hasPassword: boolean;
+  /** Whether the code asked of an account without a password can be emailed. */
+  canEmailCode: boolean;
   memberships: number;
   sessions: number;
   notifications: number;
@@ -66,6 +68,7 @@ function useAccountDataContext() {
   const errorPresenter = useApiErrorPresenter();
   const toast = useToast();
   const { t } = useI18n();
+  const sendEmailCode = useEmailedCode();
 
   const isExporting = ref(false);
   const isCheckingDeletion = ref(false);
@@ -118,7 +121,75 @@ function useAccountDataContext() {
     errorPresenter,
     exportData,
     signOutDeleted,
+    sendEmailCode,
   };
+}
+
+/** The current password, or a code when the account has none. */
+function proofField(
+  { t, sendEmailCode }: ReturnType<typeof useAccountDataContext>,
+  impact: AccountDeletionImpact,
+  proof: Ref<string>,
+  error: Ref<string | undefined>,
+  input: Ref<ProofInputHandle | null>,
+) {
+  const look = impact.hasPassword
+    ? {
+        label: t(`${I18N}.delete_password`),
+        type: "password",
+        autocomplete: "current-password",
+      }
+    : {
+        label: t(`${I18N}.delete_code`),
+        description: t(`${I18N}.delete_code_help`),
+        type: "text",
+        autocomplete: "one-time-code",
+      };
+  const field = () =>
+    h(
+      UFormField,
+      {
+        label: look.label,
+        description: look.description,
+        error: error.value,
+      },
+      {
+        default: () =>
+          h(UInput<typeof proof.value, {}>, {
+            ref: input,
+            modelValue: proof.value,
+            type: look.type,
+            autocomplete: look.autocomplete,
+            class: "w-full",
+            "onUpdate:modelValue": (value) => {
+              proof.value = isString(value) ? value : "";
+              error.value = undefined;
+            },
+          }),
+        error: ({ error: message }: { error?: string | boolean }) =>
+          message
+            ? [
+                h(UIcon, {
+                  name: "i-ph-warning-circle",
+                  class: "size-3.5 shrink-0",
+                }),
+                String(message),
+              ]
+            : [],
+      },
+    );
+  const sendButton = () =>
+    h(UButton, {
+      variant: "link",
+      size: "sm",
+      class: "w-fit px-0",
+      label: t("page.settings.two_factor.send_code"),
+      onClick: () => sendEmailCode(),
+    });
+  return () =>
+    impact.canEmailCode && !impact.hasPassword
+      ? h("div", { class: "grid gap-2" }, [field(), sendButton()])
+      : field();
 }
 
 function createDeletionPresentation(
@@ -156,42 +227,6 @@ function createDeletionPresentation(
     ];
   }
 
-  function passwordField(
-    password: Ref<string>,
-    error: Ref<string | undefined>,
-    input: Ref<PasswordInputHandle | null>,
-  ) {
-    return () =>
-      h(
-        UFormField,
-        { label: t(`${I18N}.delete_password`), error: error.value },
-        {
-          default: () =>
-            h(UInput<typeof password.value, {}>, {
-              ref: input,
-              modelValue: password.value,
-              type: "password",
-              autocomplete: "current-password",
-              class: "w-full",
-              "onUpdate:modelValue": (value) => {
-                password.value = isString(value) ? value : "";
-                error.value = undefined;
-              },
-            }),
-          error: ({ error: message }: { error?: string | boolean }) =>
-            message
-              ? [
-                  h(UIcon, {
-                    name: "i-ph-warning-circle",
-                    class: "size-3.5 shrink-0",
-                  }),
-                  String(message),
-                ]
-              : [],
-        },
-      );
-  }
-
   function blockerNames(blockers: DeletionBlocker[]): string {
     return blockers
       .map((blocker) =>
@@ -215,13 +250,13 @@ function createDeletionPresentation(
     });
   }
 
-  function passwordCheck(
-    password: Ref<string>,
+  function proofCheck(
+    proof: Ref<string>,
     error: Ref<string | undefined>,
-    input: Ref<PasswordInputHandle | null>,
+    input: Ref<ProofInputHandle | null>,
   ) {
     return async (): Promise<boolean> => {
-      if (password.value) return true;
+      if (proof.value.trim()) return true;
       error.value = processApiMessage(REQUIRED_MESSAGE);
       await nextTick();
       input.value?.inputRef?.focus();
@@ -229,13 +264,13 @@ function createDeletionPresentation(
     };
   }
 
-  return { impactList, passwordField, explainBlockers, passwordCheck };
+  return { impactList, explainBlockers, proofCheck };
 }
 
 /**
  * "Your data" on the profile page: download everything the DMS keeps about
- * the signed-in user, or delete the account after a password and a typed
- * e-mail, then sign out.
+ * the signed-in user, or delete the account after a proof of who asks and a
+ * typed e-mail, then sign out.
  */
 export function useAccountData() {
   const context = useAccountDataContext();
@@ -247,50 +282,64 @@ export function useAccountData() {
     isCheckingDeletion,
     signOutDeleted,
   } = context;
-  const { impactList, passwordField, explainBlockers, passwordCheck } =
+  const { impactList, explainBlockers, proofCheck } =
     createDeletionPresentation(context);
+
+  async function flagProof(
+    error: Parameters<typeof resolveFieldErrors>[0],
+    impact: AccountDeletionImpact,
+    proofError: Ref<string | undefined>,
+    proofInput: Ref<ProofInputHandle | null>,
+  ): Promise<boolean> {
+    const [refused] = resolveFieldErrors<"password">(error, {
+      fields: impact.hasPassword ? ["password"] : [],
+      codes: {
+        [INVALID_CURRENT_PASSWORD]: {
+          field: "password",
+          message: `${SECURITY_ERRORS}.invalid_current_password`,
+        },
+      },
+    }).fields;
+    if (refused) {
+      proofError.value = errorPresenter.resolveError(refused.message, {
+        fallbackKey: refused.fallbackKey ?? "dms.field_errors.invalid",
+        params: refused.params,
+      })?.message;
+    } else if (!impact.hasPassword && isCodeError(error)) {
+      proofError.value = t(INVALID_CODE_KEY);
+    } else {
+      return false;
+    }
+    await nextTick();
+    proofInput.value?.inputRef?.focus();
+    return true;
+  }
 
   async function submitDeletion(
     impact: AccountDeletionImpact,
-    password: string,
-    passwordError: Ref<string | undefined>,
-    passwordInput: Ref<PasswordInputHandle | null>,
+    proof: string,
+    proofError: Ref<string | undefined>,
+    proofInput: Ref<ProofInputHandle | null>,
   ): Promise<boolean> {
-    passwordError.value = undefined;
+    proofError.value = undefined;
     try {
       await $authFetch(DELETION_ENDPOINT, {
         method: "POST",
         body: {
-          password: impact.hasPassword ? password : undefined,
+          password: impact.hasPassword ? proof : undefined,
+          code: impact.hasPassword ? undefined : proof.trim().toUpperCase(),
           confirmation: impact.email,
         },
       });
       return true;
     } catch (error) {
-      const [fieldError] = resolveFieldErrors<DeletionField>(error, {
-        fields: impact.hasPassword
-          ? ["password", "confirmation"]
-          : ["confirmation"],
-        codes: {
-          [INVALID_CURRENT_PASSWORD]: {
-            field: "password",
-            message: `${SECURITY_ERRORS}.invalid_current_password`,
-          },
-          [CONFIRMATION_REFUSED]: "confirmation",
-        },
+      if (await flagProof(error, impact, proofError, proofInput)) return false;
+      const [refused] = resolveFieldErrors<"confirmation">(error, {
+        fields: ["confirmation"],
+        codes: { [CONFIRMATION_REFUSED]: "confirmation" },
       }).fields;
-      if (fieldError?.field === "confirmation") {
-        throw new ConfirmTextError(fieldError.message, { cause: error });
-      }
-      if (fieldError?.field === "password") {
-        passwordError.value = errorPresenter.resolveError(fieldError.message, {
-          fallbackKey: fieldError.fallbackKey ?? "dms.field_errors.invalid",
-          params: fieldError.params,
-        })?.message;
-        await nextTick();
-        passwordInput.value?.inputRef?.focus();
-        return false;
-      }
+      if (refused)
+        throw new ConfirmTextError(refused.message, { cause: error });
       errorPresenter.presentError(error, {
         fallbackKey: `${I18N}.delete_error`,
       });
@@ -299,9 +348,9 @@ export function useAccountData() {
   }
 
   async function confirmDeletion(impact: AccountDeletionImpact): Promise<void> {
-    const password = ref("");
-    const passwordError = ref<string>();
-    const passwordInput = ref<PasswordInputHandle | null>(null);
+    const proof = ref("");
+    const proofError = ref<string>();
+    const proofInput = ref<ProofInputHandle | null>(null);
     const confirmed = await confirm({
       title: t(`${I18N}.delete_confirm_title`),
       description: t(`${I18N}.delete_confirm_description`),
@@ -310,15 +359,11 @@ export function useAccountData() {
       confirmIcon: "i-ph-trash",
       confirmLabel: t(`${I18N}.delete_confirm_button`),
       impact: impactList(impact),
-      body: impact.hasPassword
-        ? passwordField(password, passwordError, passwordInput)
-        : undefined,
+      body: proofField(context, impact, proof, proofError, proofInput),
       confirmText: impact.email,
-      validate: impact.hasPassword
-        ? passwordCheck(password, passwordError, passwordInput)
-        : undefined,
+      validate: proofCheck(proof, proofError, proofInput),
       onConfirm: () =>
-        submitDeletion(impact, password.value, passwordError, passwordInput),
+        submitDeletion(impact, proof.value, proofError, proofInput),
     });
     if (confirmed) await signOutDeleted();
   }

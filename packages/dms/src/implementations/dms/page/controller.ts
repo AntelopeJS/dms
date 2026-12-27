@@ -13,9 +13,7 @@ import {
   type FrontendManifest,
   type ManifestModuleEntry,
   buildFrontendManifest,
-  assertFrontendReadyAllowed,
-  parseFrontendReady,
-  recordFrontendReady,
+  receiveFrontendReady,
 } from "../../../store/frontend";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -25,10 +23,9 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { assert } from "@antelopejs/interface-api-util";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { withLayoutRequest } from "@antelopejs/interface-dms/page/internal/layout-request";
-import {
-  type ModuleCatalogContext,
-  GetPageLayoutBySlug,
+import type {
+  ModuleCatalogContext,
+  PageLayout,
 } from "@antelopejs/interface-dms/page";
 import { withSharedAccessChecks } from "../request-access";
 import { assertPageSessionAccepted } from "../stale-session";
@@ -47,6 +44,8 @@ import {
   pageQueryOf,
   buildPagePayload,
   buildHomepageStandIn,
+  findLayoutPage,
+  servePageLayout,
 } from "./payloads";
 import { HTTP_FORBIDDEN, ERROR_UNAUTHORIZED, moduleRegistry } from "./state";
 import {
@@ -90,9 +89,7 @@ export class DMSController extends Controller("/dms") {
 
   @Post("/frontend/ready")
   frontendReady(@JSONBody() body: JsonValue | undefined): void {
-    assertFrontendReadyAllowed(this.bootstrapHeader);
-    const { modules, version } = parseFrontendReady(body);
-    recordFrontendReady(modules, version);
+    receiveFrontendReady(this.bootstrapHeader, body);
   }
 
   @Get("/permissions")
@@ -167,22 +164,22 @@ export class DMSController extends Controller("/dms") {
     @TenantScopedModel(TenantMemberModel) memberModel: TenantMemberModel,
     @IfAuthUser() user: User | undefined,
     @Parameter(PAGE_LAYOUT_SLUG_PARAMETER, "query") slugParameter: QueryValue,
-  ) {
+  ): Promise<PageLayout> {
     const slug = queryText(slugParameter);
     assert(slug, 400, "error.slug_required");
 
-    const normalizedSlug = slug.startsWith("/") ? slug : `/${slug}`;
-    const handler = GetPageLayoutBySlug(normalizedSlug);
-    assert(handler, 404, "error.page_not_found");
-
-    return withLayoutRequest(requestContext, () =>
-      handler({
-        user,
-        memberModel,
-        roleModel,
-        tenantId: getRequestTenantId(requestContext),
-        query: pageQueryOf(requestContext),
-      }),
+    const page = findLayoutPage(slug.startsWith("/") ? slug : `/${slug}`);
+    const tenantId = getRequestTenantId(requestContext);
+    const query = pageQueryOf(requestContext);
+    const serve = async () =>
+      servePageLayout(
+        page,
+        { user, memberModel, roleModel, tenantId, query },
+        await buildAccessContext(user, memberModel, roleModel, tenantId),
+        requestContext,
+      );
+    return withSharedMember({ userId: user?._id, tenantId }, () =>
+      withSharedAccessChecks(serve),
     );
   }
 

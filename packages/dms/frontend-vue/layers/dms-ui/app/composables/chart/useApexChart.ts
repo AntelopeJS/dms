@@ -50,6 +50,7 @@ import {
   readThemeMuted,
 } from "./useChartTheme";
 import type { ChartSeries, ChartType, DonutRecord } from "./types";
+import { escapeChartText } from "./escapeChartText";
 import type {
   MixedSeriesDef,
   UseApexChartInput,
@@ -312,7 +313,7 @@ function applyDatetimeBuckets(
     ...tooltip,
     x: {
       formatter: (value: string | number | null | undefined) =>
-        bucketTooltip(String(value ?? "")),
+        escapeChartText(bucketTooltip(String(value ?? ""))),
     },
   };
 }

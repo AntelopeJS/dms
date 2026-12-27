@@ -53,8 +53,21 @@ const TablesSchema = z.object({
 });
 const ComputedSchema = z.object({ result: z.array(z.string()) });
 
-function errorOf(location: unknown): string | null {
-  return new URL(z.string().parse(location)).searchParams.get("error");
+/** The refusal page of an authorization request: it moves the browser nowhere, and links to the client with the error. */
+async function refusalLinkOf(query: Record<string, string>): Promise<URL> {
+  const refused = await authorize(query);
+  expect(refused.status).to.equal(HTTP_BAD_REQUEST);
+  expect(refused.headers.location).to.equal(undefined);
+  expect(refused.headers["content-type"]).to.include("text/html");
+  const page = z.string().parse(refused.data);
+  expect(page).to.not.match(/http-equiv|<script/i);
+  const links = [...page.matchAll(/href="([^"]*)"/g)].map(([, href]) => href);
+  expect(links).to.have.length(1);
+  return new URL(
+    String(links[0]).replace(/&#(\d+);/g, (_, code) =>
+      String.fromCharCode(Number(code)),
+    ),
+  );
 }
 
 async function codeFor(person: Person, clientId: string, challenge: string) {
@@ -99,17 +112,22 @@ let reader: Person;
 async function refusesWithoutPkce(): Promise<void> {
   const clientId = await registerAgent();
   const { verifier, challenge } = pkcePair();
-  const missing = await authorize(
-    authorizationQuery(clientId, challenge, { code_challenge: undefined }),
+  const missing = await refusalLinkOf(
+    authorizationQuery(clientId, challenge, {
+      code_challenge: undefined,
+      state: 'a&b"><i>',
+    }),
   );
-  expect(missing.status).to.equal(HTTP_FOUND);
-  expect(errorOf(missing.headers.location)).to.equal("invalid_request");
-  const plain = await authorize(
+  expect(missing.href).to.match(/^http:\/\/127\.0\.0\.1:43123\/callback\?/);
+  expect(missing.searchParams.get("error")).to.equal("invalid_request");
+  expect(missing.searchParams.get("state")).to.equal('a&b"><i>');
+  expect(missing.searchParams.get("iss")).to.be.a("string");
+  const plain = await refusalLinkOf(
     authorizationQuery(clientId, verifier, {
       code_challenge_method: "plain",
     }),
   );
-  expect(errorOf(plain.headers.location)).to.equal("invalid_request");
+  expect(plain.searchParams.get("error")).to.equal("invalid_request");
 
   const code = await codeFor(reader, clientId, challenge);
   const wrong = await tokenRequest({
@@ -121,6 +139,26 @@ async function refusesWithoutPkce(): Promise<void> {
   });
   expect(wrong.status).to.equal(HTTP_BAD_REQUEST);
   expect(wrong.data).to.deep.include({ error: "invalid_grant" });
+}
+
+async function neverRedirectsUnasked(): Promise<void> {
+  const elsewhere = "https://elsewhere.example/landing";
+  const clientId = await registerAgent("Any name", [elsewhere]);
+  for (const wrong of [
+    { response_type: "token" },
+    { code_challenge: undefined },
+    { code_challenge: "short" },
+    { resource: "https://elsewhere.example/mcp" },
+  ]) {
+    const link = await refusalLinkOf(
+      authorizationQuery(clientId, pkcePair().challenge, {
+        redirect_uri: elsewhere,
+        ...wrong,
+      }),
+    );
+    expect(link.origin).to.equal("https://elsewhere.example");
+    expect(link.searchParams.get("error")).to.be.a("string");
+  }
 }
 
 async function refusesForeignRedirects(): Promise<void> {
@@ -279,6 +317,11 @@ describe("[integration] /dms/mcp's OAuth refuses what it must", function () {
   it(
     "refuses an authorization without an S256 challenge, and a code with the wrong verifier (fails if PKCE is optional or plain is accepted)",
     refusesWithoutPkce,
+  );
+
+  it(
+    "shows a refused request on a page that sends the browser to the client only by its link (fails if a client anyone registers makes the DMS redirect to its URI)",
+    neverRedirectsUnasked,
   );
 
   it(

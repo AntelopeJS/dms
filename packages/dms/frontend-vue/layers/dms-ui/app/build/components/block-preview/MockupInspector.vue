@@ -29,6 +29,7 @@ import {
   nodeAt,
   type MockupSpecDocument,
 } from "../../utils/mockupSpec";
+import { withDisplayTitles } from "../../utils/mockupTitles";
 import type { MockupIssue, MockupPageState } from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupBuiltBy from "./MockupBuiltBy.vue";
@@ -80,8 +81,14 @@ const TABS: readonly MockupInspectorTab[] = ["content", "style"];
 const DATA_GROUPS = new Set(["data", "visualization"]);
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 const tab = ref<MockupInspectorTab>("content");
 
+/** The spec with each page's title as the reader sees it, for what names a page. */
+const titled = computed(() => ({
+  ...props.spec,
+  pages: withDisplayTitles(props.spec.pages, (text) => processI18n(text)),
+}));
 const node = computed(() =>
   props.selection ? nodeAt(props.spec, props.selection) : undefined,
 );
@@ -116,13 +123,13 @@ const fields = computed(() => {
 });
 const trail = computed(() => {
   if (!props.selection) return [];
-  const path = breadcrumb(props.spec, props.selection, props.catalog);
+  const path = breadcrumb(titled.value, props.selection, props.catalog);
   return props.item && itemValue.value
     ? [...path, itemLabel(block.value, props.item)]
     : path;
 });
 const title = computed(() => {
-  if (!node.value) return props.spec.pages[props.page]?.title;
+  if (!node.value) return titled.value.pages[props.page]?.title;
   return isSketch.value
     ? t("dms.mockup.sketch_title")
     : blockName(node.value, props.catalog);

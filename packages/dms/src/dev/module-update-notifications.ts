@@ -148,7 +148,10 @@ function canonicalModules(outdated: OutdatedModule[]): OutdatedModule[] {
     .map(([, module]) => module);
 }
 
-/** Delivers one durable notification per user and canonical module-version set. */
+/**
+ * Delivers one durable notification per platform owner, who alone manages the
+ * modules, and canonical module-version set.
+ */
 export async function notifyOutdatedModules(
   outdated: OutdatedModule[],
 ): Promise<void> {
@@ -157,11 +160,8 @@ export async function notifyOutdatedModules(
   const eventId = `dms:module-updates:${JSON.stringify(
     modules.map((module) => [module.package, module.current, module.latest]),
   )}`;
-  const userIds = await GetModel(UserModel)
-    .table.pluck("_id")
-    .run()
-    .then((rows) => rows.map((row) => row._id));
-  if (userIds.length === 0) {
+  const owners = await GetModel(UserModel).getOwners();
+  if (owners.length === 0) {
     return;
   }
   await Notification()
@@ -172,7 +172,10 @@ export async function notifyOutdatedModules(
     .tone(UPDATES_TONE)
     .params({ count: modules.length, modules: moduleList })
     .build()
-    .toUsersIdempotently(userIds, eventId);
+    .toUsersIdempotently(
+      owners.map((owner) => owner._id),
+      eventId,
+    );
 }
 
 async function runUpdateCheck(

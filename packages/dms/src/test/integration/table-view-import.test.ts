@@ -8,7 +8,10 @@ import { z } from "zod";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { countRawDocuments, resetDatabase } from "../helpers/db";
 import { parseBody } from "../helpers/parse-body";
-import { LOCKED_REFERENCE } from "../attachment-host/import";
+import {
+  BY_REFERENCE_LOCATION,
+  LOCKED_REFERENCE,
+} from "../attachment-host/import";
 
 const LOCATION = "/api/import/orders";
 const COLLECTION = "import-orders";
@@ -135,8 +138,8 @@ function exportedRows(csv: string): Record<string, string>[] {
     .sort((a, b) => (a.reference ?? "").localeCompare(b.reference ?? ""));
 }
 
-const importCsv = (client: AxiosInstance, csv: string) =>
-  client.post(`${LOCATION}/import`, csv, {
+const importCsv = (client: AxiosInstance, csv: string, location = LOCATION) =>
+  client.post(`${location}/import`, csv, {
     headers: { "Content-Type": "text/csv" },
     validateStatus: () => true,
   });
@@ -175,6 +178,29 @@ function roundTripCases(): void {
     expect(exportedRows(await exportCsv())).to.deep.equal(
       exportedRows(exported),
     );
+  });
+
+  it("gives back a note that starts like a formula, written so that a spreadsheet reads it as text: an export that leaves it bare, or an import that keeps the apostrophe, does not", async () => {
+    const notes = ["=1+1", "'=1+1", "-12.34", "'tis", "@here", "+a"];
+    await seed(
+      notes.map((note, index) => ({ reference: `ORD-${index}`, note })),
+    );
+    const exported = await exportCsv();
+    expect(exportedRows(exported).map(({ note }) => note)).to.deep.equal([
+      "'=1+1",
+      "''=1+1",
+      "-12.34",
+      "'tis",
+      "'@here",
+      "'+a",
+    ]);
+    await emptyTable();
+
+    const imported = await importCsv(owner, exported);
+    expect(imported.status, JSON.stringify(imported.data)).to.equal(HTTP_OK);
+    for (const note of notes) {
+      expect(await storedWith({ note }), note).to.equal(1);
+    }
   });
 }
 
@@ -348,6 +374,22 @@ function refusalCases(): void {
     ]);
     expect((await listAll()).total).to.equal(0);
     expect(await storedWith({ reference: "KEEP-1" })).to.equal(0);
+  });
+
+  it("deletes only the rows it created when a later row is refused: an import that deletes by a row id value two rows share takes the older row too", async () => {
+    await seed([{ reference: "SHARED", note: "older" }]);
+    const refused = await importCsv(
+      owner,
+      ["reference", "SHARED", LOCKED_REFERENCE].join("\n"),
+      BY_REFERENCE_LOCATION,
+    );
+    expect(refused.status, JSON.stringify(refused.data)).to.equal(
+      HTTP_BAD_REQUEST,
+    );
+    expect(await storedWith({ reference: "SHARED" })).to.equal(1);
+    expect(await storedWith({ reference: "SHARED", note: "older" })).to.equal(
+      1,
+    );
   });
 }
 

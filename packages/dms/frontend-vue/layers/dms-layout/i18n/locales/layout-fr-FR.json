@@ -301,6 +301,7 @@
           "success": "Invitations envoyées",
           "email_failed": "Certains e-mails d'invitation n'ont pas pu être envoyés. Les invitations ont bien été créées : renvoyez-les depuis la liste des invitations en attente une fois l'envoi des e-mails rétabli.",
           "already_member": "Déjà membre de cet espace",
+          "too_many_emails": "Trop d’e-mails d’invitation au cours de la dernière heure. Réessayez plus tard.",
           "field": {
             "email": "Adresse e-mail",
             "firstname": "Prénom",
@@ -341,6 +342,7 @@
         "action": {
           "validate_email": "Marquer comme vérifié",
           "validate_email_success": "E-mail validé avec succès",
+          "validate_email_owners_only": "Seul un propriétaire de la plateforme peut marquer une adresse comme vérifiée.",
           "validate_email_confirm_title": "Marquer l’e-mail de {name} comme vérifié ?",
           "validate_email_confirm_description": "Cette personne n’aura pas à confirmer son adresse. Ne le faites que si vous savez qu’elle lui appartient.",
           "change_roles": "Modifier les rôles",
@@ -589,7 +591,7 @@
         },
         "warning": {
           "members": "Toute personne ayant cet accès peut modifier les rôles de n’importe quel membre et nommer n’importe qui propriétaire, elle-même comprise. Cela revient à un accès de propriétaire.",
-          "invites": "Toute personne ayant cet accès peut inviter quelqu’un, ou modifier une invitation en attente, avec n’importe quel rôle ou comme propriétaire. Cela revient à un accès de propriétaire.",
+          "invites": "Toute personne ayant cet accès peut inviter quelqu’un, ou modifier une invitation en attente et copier son lien d’inscription, avec n’importe quel rôle ou comme propriétaire. Cela revient à un accès de propriétaire.",
           "roles": "Toute personne ayant cet accès peut modifier ce que chaque rôle accorde, y compris le sien, mais ne peut accorder que les permissions qu’elle a.",
           "roles_add": "Toute personne ayant cet accès peut créer des rôles, en n’accordant que les permissions qu’elle a.",
           "roles_delete": "Toute personne ayant cet accès peut supprimer un rôle et déplacer ses membres vers n’importe quel autre rôle, y compris un rôle plus fort."
@@ -714,6 +716,8 @@
             "backup_codes_generated": "Nouveaux codes de secours générés",
             "login_method_added": "Connexion {provider} associée",
             "login_method_added_unnamed": "Méthode de connexion associée",
+            "login_method_removed": "Connexion {provider} déliée",
+            "login_method_removed_unnamed": "Méthode de connexion déliée",
             "account_created": "Compte créé",
             "workspace_joined": "Arrivée dans {workspace}",
             "workspace_joined_unnamed": "Arrivée dans un espace de travail",

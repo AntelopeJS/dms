@@ -132,7 +132,7 @@ The configurations run 2 or 3 processes and 2 provisioning steps, with the fault
 
 The model leaves out:
 
-- time. A waiter may take over exactly when no live holder renews the row's token: the holder is dead, stalled, or gone. That holds only while `renewEveryMs` stays well below `staleAfterMs` (`DEFAULT_PROVISIONING_LEASE`, `packages/dms/src/config/internal/state.ts:282-286`) and the project's `provisioningLease` keeps that order. A configuration that breaks it lets waiters take over a healthy holder, which the model does not see.
+- time. A waiter may take over exactly when no live holder renews the row's token: the holder is dead, stalled, or gone. That holds only while `renewEveryMs` stays well below `staleAfterMs` (`DEFAULT_PROVISIONING_LEASE`, `packages/dms/src/config/internal/state.ts:313-317`) and the project's `provisioningLease` keeps that order. A configuration that breaks it lets waiters take over a healthy holder, which the model does not see.
 - renewals past the bound. Only renewals change the revision while a holder runs, and a renewal matters only when it lands between a waiter's read and its claim, so a few cover that order.
 - the abort on `stop()` (ensure.ts:205-208, index.ts:294-297). A stopping process ends like a killed one for these rules, and a run it leaves going is a stalled holder.
 - `atomicMutation` answering `unknown` (ensure.ts:82-83) and a thrown read in the poll loop (ensure.ts:264-270). The first reads the row back and ends as `applied` or `not-applied`, and the second waits and reads again.

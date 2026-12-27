@@ -36,12 +36,6 @@ export interface OAuthAccountMatch {
    * e-mail the provider reports.
    */
   hasValidInvitation: boolean;
-  /**
-   * Whether that account already holds a seat in a workspace — any instance.
-   * A seat marks a real, inhabited account, so the row is never reclaimed even
-   * when it never validated its e-mail.
-   */
-  belongsToWorkspace: boolean;
 }
 
 /**
@@ -53,16 +47,16 @@ export interface OAuthAccountMatch {
  * 1. an already linked provider account always wins, because provider e-mails
  *    change while provider account ids do not;
  * 2. an account holding the same e-mail is only adopted when the provider
- *    vouches for that e-mail and the local account is validated, making control
- *    of the mailbox the single prerequisite for linking — the same bar the
+ *    vouches for that e-mail and the local account is validated. The provider
+ *    may have checked the address long ago, so the caller binds the identity
+ *    once a code from the account itself came back — the same bar the
  *    password-reset flow already sets;
  * 3. an unvalidated account holding that e-mail is never adopted as it stands,
- *    because nobody proved they own it. An invitation reclaims it instead — but
- *    never once it holds a workspace seat, which marks a real account a module
- *    provisioned without ever running e-mail validation, exactly as the
- *    password signup refuses to overwrite it. The caller must wipe the
- *    credentials of a reclaimed draft, mirroring how a password signup
- *    overwrites an unvalidated account rather than joining it;
+ *    because nobody proved they own it. An invitation reclaims it instead, with
+ *    the workspaces it has: the provider vouching for the e-mail is the proof
+ *    the account lacked. The caller must wipe the credentials of a reclaimed
+ *    account, mirroring how a password signup overwrites an unvalidated one
+ *    rather than joining it;
  * 4. an unknown identity may only create an account when the instance opted
  *    into provider registration **or** when it carries a valid invitation —
  *    an invitation is already the permission to join, exactly as it is for a
@@ -92,12 +86,6 @@ export function decideOAuthResolution(
     if (!match.isSameEmailAccountValidated) {
       assert(
         match.hasValidInvitation,
-        HTTP_FORBIDDEN,
-        ACCOUNT_NOT_VALIDATED_MESSAGE,
-      );
-
-      assert(
-        !match.belongsToWorkspace,
         HTTP_FORBIDDEN,
         ACCOUNT_NOT_VALIDATED_MESSAGE,
       );

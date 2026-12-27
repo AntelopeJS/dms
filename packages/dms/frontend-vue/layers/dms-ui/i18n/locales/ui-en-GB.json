@@ -332,9 +332,7 @@
       },
       "input": {
         "show_password": "Show password",
-        "hide_password": "Hide password",
-        "show": "Show",
-        "hide": "Hide"
+        "hide_password": "Hide password"
       },
       "validation": {
         "password_mismatch": "Passwords do not match",
@@ -654,6 +652,10 @@
           "title": "{provider} sign-in linked",
           "description": "You can now sign in with {provider}. Not you? Change your password and review your sign-in methods in Security."
         },
+        "login_method_removed": {
+          "title": "{provider} sign-in unlinked",
+          "description": "{provider} no longer signs in to your account. Not you? Change your password and review your sign-in methods in Security."
+        },
         "password_reset": {
           "title": "Password reset with an email code",
           "description": "The code was sent to {email}. Not you? Someone can read that mailbox: secure it first, then reset your password again."
@@ -699,8 +701,8 @@
           "title_one": "Update available for {count} module"
         },
         "backup_code_used": {
-          "title": "A backup code was used to sign in — {left} left",
-          "title_none": "Your last backup code was used to sign in",
+          "title": "A backup code was used — {left} left",
+          "title_none": "Your last backup code was used",
           "description": "If it was you, there is nothing to do. Not you? Change your password and generate new backup codes in Security.",
           "description_low": "You are running out: generate new backup codes in Security now. Not you? Change your password too.",
           "description_none": "You have no backup codes left: generate new ones in Security now, or you could lock yourself out. Not you? Change your password too."
@@ -712,7 +714,7 @@
         },
         "two_factor_lockout": {
           "title": "{count} wrong two-factor codes on your account",
-          "description": "Someone gave your password, then {count} wrong two-factor codes within {minutes} minutes; codes are refused for a while. Don't recognise this? Your password is known: change it in Security."
+          "description": "{count} wrong two-factor codes came within {minutes} minutes, at sign-in or on the Security page; codes are refused for a while. Don't recognise this? Someone knows your password or uses one of your sessions: change your password in Security, which signs your other sessions out."
         },
         "roles_changed": {
           "title": "Your roles are now {roles}",
@@ -890,6 +892,10 @@
       "held_sorted": "sorted otherwise than by default",
       "held_scrolled": "scrolled down"
     },
+    "link_action": {
+      "title": "Run this action?",
+      "description": "A link opened this page and asks to run it. Continue only if you expected it."
+    },
     "record_link": {
       "not_found_title": "This entry is no longer available",
       "not_found_description": "The link points to an entry that was deleted, or that this list cannot show.",
@@ -916,6 +922,10 @@
       "frozen_toast": "Preview: real content, interactions disabled",
       "sketch_label": "New component",
       "sketch_caption_help": "About this new component"
+    },
+    "unknown_component": {
+      "message": "This part of the page can’t be shown.",
+      "check": "Check the componentName the backend sends, and that an installed frontend module registers a component under this name."
     },
     "mockup": {
       "pages_count": "{count} pages",
@@ -1033,6 +1043,8 @@
       "new_database_empty": "The database has no table to draw.",
       "new_create": "Create the mockup",
       "new_failed": "The mockup could not be created.",
+      "new_link_title": "Send this request to the assistant?",
+      "new_link_description": "A link filled in the title or the description. The assistant follows them in your project: read them first.",
       "new_own_agent_note": "No DMS assistant is connected: the viewer opens with a prompt to copy into your own agent.",
       "new_summary": {
         "title": "What you will get",

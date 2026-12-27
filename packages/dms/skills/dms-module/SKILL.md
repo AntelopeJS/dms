@@ -15,11 +15,11 @@ tags: [module, packaging, distribution, interfaces, frontend, inertia]
 
 For the mental model see the **dms** skill; for the framework underneath
 (`ImplementInterface`, the `ajs` CLI) see the **antelopejs** skill. A DMS module is an
-ordinary AntelopeJS module that (1) depends on **`@antelopejs/dms`**, (2) registers a
+ordinary AntelopeJS module that (1) depends on **`@antelopejs/interface-dms`**, (2) registers a
 module + pages on load, and (3) attaches a Vue 3 module via `AddFrontendModule` for any custom
 frontend. A consumer installs it and adds it to their `antelope.config.ts` as a
 `package`/`git` module — not as the project's `local` module. The official modules are the
-reference implementations; full walkthrough: `docs/02.building/10.distributable-module.md`.
+reference implementations; full walkthrough: `https://dms.antelopejs.com/docs/shipping/distributable-module`.
 See [REFERENCE.md](REFERENCE.md) for the directory layout, the full `package.json` manifest,
 defining the module's own interface, and the scaffolding checklist.
 
@@ -28,9 +28,10 @@ defining the module's own interface, and the scaffolding checklist.
 The `antelopeJs` block is what makes it a DMS module ([REFERENCE.md](REFERENCE.md) has the full
 manifest, including the `exports` entries for an interface subpath).
 `implements` lists only the interfaces the module *provides* — the official modules keep it `[]`
-when they provide none (`dms-lang`, `dms-saas`); consumed interfaces are plain `dependencies`
-(no manifest field). Typical dependencies: `@antelopejs/dms` plus
-`@antelopejs/interface-{core,api,api-util,auth,database,database-decorators}`. The frontend is
+when they provide none (`dms-lang`); consumed interfaces are plain `dependencies`
+(no manifest field). Typical dependencies:
+`@antelopejs/interface-{core,dms,api,api-util,auth,database,database-decorators}`. `@antelopejs/dms`
+is in `devDependencies`, for the playground and the checks: the project brings the DMS. The frontend is
 attached by the `AddFrontendModule` call in `construct` and declared as `"dmsFrontend": "dist/frontend-module.js"`
 in `package.json`: `ajs dms dev`, `build` and `start` read that declaration, not the backend, and leave
 out a module without it.
@@ -38,7 +39,7 @@ out a module without it.
 **Ship a skill.** Add `skills/<module-name>/SKILL.md` (frontmatter `name`, a trigger-rich
 `description`, `icon`, `category`, `tags`) saying when and how to use the module, list `"skills"` in
 `files`, and declare `"antelopeJs": { "skills": ["./skills"] }`. The **antelopejs** plugin links it into
-Claude Code and Codex projects and dms-assistant loads it — `docs/08.ai-and-claude-code/4.coding-agent/5.module-skills.md`.
+Claude Code and Codex projects and dms-assistant loads it — `https://dms.antelopejs.com/docs/ai-and-claude-code/skill-catalog`.
 
 ## The lifecycle entry (`src/index.ts`)
 
@@ -122,9 +123,8 @@ recorded.
 
 Call `recordBusinessEvent({ table, recordId, name })` for an event that is not a write (an
 invoice sent). Call `RecordAuditEvent` with the actor and origin of `currentAuditSource()` only to
-add the values of a write its table did not opt in to, leaving out any secret field. Fields:
-`docs/03.auth-and-tenancy/07.audit-trail.md`; values, `outsideWrites` and the `RecordAuditEvent`
-example: `docs/03.auth-and-tenancy/08.audit-trail-values.md`.
+add the values of a write its table did not opt in to, leaving out any secret field. Fields, values,
+`outsideWrites` and the `RecordAuditEvent` example: `https://dms.antelopejs.com/docs/auth-and-tenancy/audit-trail`.
 
 ## Navigation & access — module pages are owner-only
 
