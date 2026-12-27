@@ -19,7 +19,7 @@ interface ColumnMeta {
 interface DisplayContext {
   items: TableViewDisplayContext["items"];
   columns: ColumnMeta[];
-  loading: boolean;
+  firstPageLoading: boolean;
   pagination: { pageSize: number };
   labelKey?: string;
   rowIdKey: string;
@@ -139,7 +139,7 @@ const openItem = (item: DisplayRow) => {
     <!-- First page on its way: the shared card grid placeholder, its field
          labels sized like this card's. -->
     <DmsCardGridSkeleton
-      v-if="context.loading && context.items.length === 0"
+      v-if="context.firstPageLoading"
       :count="context.pagination.pageSize"
       :fields="fieldColumns.length"
       label-class="text-2xs"
