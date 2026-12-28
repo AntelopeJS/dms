@@ -158,7 +158,8 @@ function backendAnswer(
         refresh_token: "refresh-2",
       },
     };
-  if (path === "/api/auth/me") return { status: 200, body: USER };
+  if (path === "/api/auth/me" || path === "/api/auth/member")
+    return { status: 200, body: USER };
   if (path === "/api/auth/oauth/github/authorize-url")
     return {
       status: 200,

@@ -15,12 +15,14 @@ import {
   type User,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
+import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { getAuthConfig } from "../config";
 import { type ClientOrigin, resolveClientOrigin } from "../utils";
 import { authSchema, firstIssueMessage } from "../validation";
 import * as authRoutes from "./auth/index";
 import type { OAuthAuthorizeUrl } from "./auth/oauth";
 import type { LoginOutcome } from "./auth/session-response";
+import { assertBelongsToTenant } from "./auth/tenant-membership";
 import type {
   AuthResponse,
   PasswordResetResponse,
@@ -184,6 +186,16 @@ export class AuthController extends Controller("/api/auth") {
 
   @Get("/me")
   me(@AuthRawUser() user: User): Promise<Partial<User>> {
+    return authRoutes.me(user);
+  }
+
+  /**
+   * The signed-in user, while they may act in their token's tenant: what a
+   * renewal checks, without new tokens.
+   */
+  @Get("/member")
+  async member(@AuthRawUser() user: User): Promise<Partial<User>> {
+    await assertBelongsToTenant(user, getRequestTenantId(this.requestContext));
     return authRoutes.me(user);
   }
 

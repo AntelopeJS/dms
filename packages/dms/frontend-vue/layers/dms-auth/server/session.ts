@@ -272,6 +272,31 @@ export async function renewSession(
   }
 }
 
+/**
+ * `POST /api/_auth/user`: confirms the session and reads its user again, then
+ * shows it. The session keeps its tokens, so a browser that leaves before the
+ * answer still holds the current refresh token. Writing the session restarts
+ * the delay before the server confirms it again, so the backend checks here
+ * what a renewal checks: that the sign-in is alive and its user still a member
+ * of the workspace. A session it refuses is renewed, which signs a removed
+ * member out; when the backend cannot answer, the session stays as it is.
+ */
+export async function rereadUserRoute(event: DmsServerEvent) {
+  const session = event.session.read();
+  if (!session) return event.session.view();
+  try {
+    const user = sessionUser.parse(
+      await event.backend("/api/auth/member", { token: session.accessToken }),
+    );
+    const reread = { ...session, user };
+    persistAccountSession(event, reread, session.accountId);
+    event.session.useForRequest(reread);
+  } catch (error) {
+    if (isRefusal(error)) await renewSession(event, session);
+  }
+  return event.session.view();
+}
+
 /** `GET /api/_auth/session`: the session as the browser sees it. */
 export function readSessionRoute(event: DmsServerEvent) {
   return event.session.view();

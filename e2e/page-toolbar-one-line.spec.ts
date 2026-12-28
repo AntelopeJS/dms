@@ -4,7 +4,7 @@ import { expect, test } from "@antelopejs/dms/e2e";
 const TOOLBAR_PAGE =
   "/blocks/blocks-page-toolbar?toolbar-live.period=last-24h&toolbar-live.compare=none";
 /** The last request of a language change: the server renders the old language until it answers. */
-const SESSION_PATH = "/_auth/session";
+const USER_READ_PATH = "/api/_auth/user";
 const WIDE = { width: 1600, height: 900 };
 const MINUTES_READ_AGO = 59;
 const MS_PER_MINUTE = 60_000;
@@ -68,14 +68,14 @@ async function pickLanguage(page: Page, language: string): Promise<void> {
   await page.goto("/settings/user/region");
   const picker = page.getByRole("combobox", { name: "Application language" });
   await expect(picker).toBeVisible();
-  const renewed = page.waitForResponse(
+  const reread = page.waitForResponse(
     (response) =>
-      response.url().includes(SESSION_PATH) &&
+      response.url().includes(USER_READ_PATH) &&
       response.request().method() === "POST",
   );
   await picker.click();
   await page.getByRole("option", { name: language }).click();
-  await renewed;
+  await reread;
 }
 
 for (const { language, seconds, minutes } of LANGUAGES) {
