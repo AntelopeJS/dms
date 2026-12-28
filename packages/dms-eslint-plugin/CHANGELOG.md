@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.0.8
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.7...dms-eslint-plugin-v0.0.8)
+
+### 🩹 Fixes
+
+- **design:** Fix the defects a review of the design system and its lint found ([#2085](https://github.com/AntelopeJS/dms/pull/2085))
+- **dms-eslint-plugin:** Report a halo ring on a card once, and name the right step, color and place ([#2207](https://github.com/AntelopeJS/dms/pull/2207))
+- **dms-eslint-plugin:** Read the classes, variables and staged files the lint missed ([#2208](https://github.com/AntelopeJS/dms/pull/2208))
+
+### ✅ Tests
+
+- Delete tests that cannot fail and stop slow checkouts ([#2219](https://github.com/AntelopeJS/dms/pull/2219))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.7
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.6...dms-eslint-plugin-v0.0.7)
