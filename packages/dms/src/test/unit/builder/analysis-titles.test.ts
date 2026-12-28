@@ -28,6 +28,35 @@ describe("the titles an analysis gives: a name split at its accents or cut at it
     ]);
   });
 
+  it("ends a comment's first sentence where a person ends one (fails on a title cut at the dot of an abbreviation, a number or a name, or one that runs into a second sentence in lower case) (L2)", () => {
+    const titles: [string, string][] = [
+      ["Kind, e.g. retail or trade", "Kind, e.g. retail or trade"],
+      ["Rate above 1.2 percent", "Rate above 1.2 percent"],
+      ["Node.js version. Set by the build", "Node.js version"],
+      ["net price. never negative", "net price"],
+      ["State of the order... and more", "State of the order"],
+      ["Short name\nof the shop", "Short name"],
+      ["Region.", "Region"],
+    ];
+    const shops = Relation({
+      relation: "erp.shops",
+      key: ["id"],
+      columns: [
+        Column("id", "string"),
+        Column("name", "string"),
+        ...titles.map(([comment], index) =>
+          Column(`c${index}`, "string", { comment }),
+        ),
+      ],
+    });
+    const { fields } = proposeMapping(Input([shops], [])).resources[0];
+    expect(fields.map(({ label }) => label.value)).to.deep.equal([
+      "Id",
+      "Name",
+      ...titles.map(([, title]) => title),
+    ]);
+  });
+
   it("labels a relation column with the singular a person writes, whatever the plural's ending (D3)", () => {
     const singulars: [string, string][] = [
       ["addresses", "Address"],

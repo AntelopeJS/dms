@@ -118,6 +118,18 @@ describe("[unit] the access is the one core loads for the launch environment", f
       'the access of connection "erp" could not be checked, since the project configuration could not be loaded: a broken configuration. Fix antelope.config.ts so core can load it',
     );
   });
+
+  it("says why the configuration cannot be loaded when the error's code is a number (fails on a reader that drops the message with the code)", async () => {
+    erp
+      .app()
+      .write(
+        "../antelope.config.ts",
+        'throw Object.assign(new Error("a broken configuration"), { code: 1 });\n',
+      );
+    expect(refusalOf(await writable())).to.include(
+      "the project configuration could not be loaded: a broken configuration.",
+    );
+  });
 });
 
 describe("[unit] the dms-database module is the one core loads", function () {
@@ -130,6 +142,31 @@ describe("[unit] the dms-database module is the one core loads", function () {
       '"@antelopejs/dms-database": { version: "0.5.0", config: { externalConnections: { erp: { access: "read-write" } } } },',
     ]);
     expectOk(await writable(), "writable mapping");
+  });
+
+  it("reads a local folder whose package.json names dms-database, under any id (fails on a reader that knows it by id or package alone)", async () => {
+    const folder = path.join(erp.app().root, "vendor/database");
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(
+      path.join(folder, "package.json"),
+      JSON.stringify({ name: "@antelopejs/dms-database" }),
+    );
+    const local = (access: string) =>
+      `"our-database": { source: { type: "local", path: "vendor/database" }, config: { externalConnections: { erp: { access: "${access}" } } } },`;
+    erp.writeModules([local("read-write")]);
+    expectOk(await writable(), "writable mapping");
+    erp.writeModules([local("read")]);
+    expect(refusalOf(await writable())).to.include(
+      readBecause("default", "our-database"),
+    );
+  });
+
+  it("reads the entry with the dms-database id before a local folder of that name (fails on a reader that takes the first of both)", async () => {
+    erp.writeModules([
+      '"our-database": { source: { type: "local", path: "vendor/database" }, config: { externalConnections: { erp: { access: "read-write" } } } },',
+      `"dms-database": { ${DMS_DATABASE_SOURCE}, config: { externalConnections: { erp: { access: "read" } } } },`,
+    ]);
+    expect(refusalOf(await writable())).to.include(readBecause());
   });
 
   it("skips a disabled dms-database entry", async () => {
