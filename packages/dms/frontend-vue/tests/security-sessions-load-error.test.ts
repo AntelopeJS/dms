@@ -24,6 +24,13 @@ const Passthrough = defineComponent({
       h("div", [slots.badge?.(), slots.default?.()]),
 });
 
+const ListRow = defineComponent({
+  setup:
+    (_, { slots }) =>
+    () =>
+      h("div", slots.meta?.()),
+});
+
 const EmptyState = defineComponent({
   props: {
     title: String,
@@ -57,7 +64,8 @@ async function mount(): Promise<void> {
   browserRuntime(app);
   app.component("DmsSectionPanel", Passthrough);
   app.component("DmsEmptyState", EmptyState);
-  for (const name of ["USkeleton", "UButton", "DmsListRow", "UModal"]) {
+  app.component("DmsListRow", ListRow);
+  for (const name of ["USkeleton", "UButton", "UModal"]) {
     app.component(name, defineComponent({ render: () => h("span") }));
   }
   app.mount(host);
@@ -71,7 +79,7 @@ beforeEach(() => {
   vi.stubGlobal("watch", watch);
   vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("useI18n", () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: { time?: string }) => params?.time ?? key,
     locale: ref("en"),
     te: () => false,
   }));
@@ -84,6 +92,7 @@ beforeEach(() => {
 
 afterEach(() => {
   app?.unmount();
+  vi.useRealTimers();
   host.remove();
   vi.unstubAllGlobals();
 });
@@ -107,3 +116,23 @@ it("shows a failed load as an error with a retry, not as no sessions", async () 
   expect(host.textContent).not.toContain("dms.table.load_error_title");
   expect(host.textContent).toContain("page.settings.sessions.empty");
 });
+
+it.each([
+  [59.4, "59 minutes ago"],
+  [59.6, "1 hour ago"],
+  [60, "1 hour ago"],
+])(
+  "says a session active %s minutes ago was active %s (fails when it writes 60 minutes)",
+  async (minutes, text) => {
+    const now = Date.UTC(2026, 9, 17, 12);
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    const lastActiveAt = new Date(now - minutes * 60_000).toISOString();
+    authFetch.mockImplementation(async (url: string) =>
+      url.endsWith("/sessions")
+        ? [{ _id: "session-1", lastActiveAt, isCurrent: false }]
+        : { activeSessions: 1 },
+    );
+    await mount();
+    expect(host.textContent).toContain(text);
+  },
+);

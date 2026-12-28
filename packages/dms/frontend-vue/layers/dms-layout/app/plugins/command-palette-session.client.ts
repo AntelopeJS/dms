@@ -1,4 +1,3 @@
-import { useClipboard } from "@vueuse/core";
 import type { CommandPaletteGroup, CommandPaletteItem } from "@nuxt/ui";
 
 const SESSION_SOURCE_ID = "dms-session";
@@ -37,7 +36,6 @@ export default defineDmsPlugin(() => {
   const errorPresenter = useApiErrorPresenter();
   const { logout } = useLogout();
   const { changeLanguage } = useUserLanguage();
-  const { copy } = useClipboard({ legacy: true });
 
   const localeItems = (): CommandPaletteItem[] =>
     uniqueByCode(i18n.locales.value).map((locale) => ({
@@ -50,7 +48,7 @@ export default defineDmsPlugin(() => {
 
   async function copyCurrentUrl(): Promise<void> {
     try {
-      await copy(window.location.href);
+      await navigator.clipboard.writeText(window.location.href);
       toast.add({ title: t("commandPalette.session.urlCopied") });
     } catch (error) {
       errorPresenter.presentError(error, {

@@ -11,14 +11,16 @@ const MS_PER_YEAR = 365 * MS_PER_DAY;
 interface RelativeUnit {
   unit: Intl.RelativeTimeFormatUnit;
   ms: number;
+  /** The distance the unit applies from, when it is not a whole one of it. */
+  from?: number;
 }
 
-/** Largest unit first: the first one that fits at least once is used. */
+/** Largest unit first: the first one the distance reaches is used. */
 const RELATIVE_UNITS: RelativeUnit[] = [
   { unit: "year", ms: MS_PER_YEAR },
   { unit: "month", ms: MS_PER_MONTH },
   { unit: "day", ms: MS_PER_DAY },
-  { unit: "hour", ms: MS_PER_HOUR },
+  { unit: "hour", ms: MS_PER_HOUR, from: 59.5 * MS_PER_MINUTE },
   { unit: "minute", ms: MS_PER_MINUTE },
 ];
 
@@ -66,7 +68,9 @@ export function useSecurityFormat() {
     const formatter = new Intl.RelativeTimeFormat(locale.value, {
       numeric: "auto",
     });
-    const fit = RELATIVE_UNITS.find(({ ms }) => Math.abs(elapsed) >= ms);
+    const fit = RELATIVE_UNITS.find(
+      ({ ms, from = ms }) => Math.abs(elapsed) >= from,
+    );
     if (!fit) return formatter.format(0, "second");
     return formatter.format(Math.round(elapsed / fit.ms), fit.unit);
   };
