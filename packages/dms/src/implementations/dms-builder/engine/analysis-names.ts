@@ -60,7 +60,9 @@ function snakeCase(name: string): string {
 
 /** A comment's first sentence titles a page or a column when it is at most this long (L2). */
 const TITLE_LENGTH = 40;
-const SENTENCE_END = /[.\n]/;
+
+/** A line's end, or dots before a space or the text's end, but for the last dot of an abbreviation such as `e.g.`. */
+const SENTENCE_END = /\n|(?<!\.\p{L})\.+(?=\s|$)/u;
 
 export function isTechnicalTable(name: string): boolean {
   return TECHNICAL_TABLES.some((pattern) => pattern.test(name.toLowerCase()));

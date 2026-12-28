@@ -272,8 +272,8 @@ type UrlRead =
   | { kind: "unset"; wiring: ConnectionWiring; message: string }
   | { kind: "refused"; message: string };
 
-/** The start of a MongoDB URL that names several hosts, which `URL` does not parse. */
-const SEVERAL_HOSTS = /^mongodb:\/\/[^/?]*,/;
+/** The start of a MongoDB URL that names several hosts, which `URL` does not parse: a comma after the user part. */
+const SEVERAL_HOSTS = /^mongodb:\/\/[^/?]*,(?![^/?]*@)/;
 
 function wiredUrl(
   connection: string,
