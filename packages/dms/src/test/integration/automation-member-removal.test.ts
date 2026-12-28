@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { TenantModel, UserInviteModel } from "@antelopejs/interface-dms/db";
+import {
+  TenantMemberModel,
+  TenantModel,
+  UserInviteModel,
+} from "@antelopejs/interface-dms/db";
 import { Hook } from "@antelopejs/interface-dms/hooks";
 import {
   completeInviteResolution,
@@ -133,6 +137,12 @@ function removeMember(
   return runAction(REMOVE_MEMBER_ACTION_ID, { tenantId, userId }, options);
 }
 
+async function setOwner(userId: string, isTenantOwner: boolean): Promise<void> {
+  const row = await storedMember(userId);
+  if (!row) throw new Error(`${userId} is no member`);
+  await GetModel(TenantMemberModel, TENANT).update(row._id, { isTenantOwner });
+}
+
 describe("[integration] automation action dms.remove-member", () => {
   let tenants: MemberTenants;
 
@@ -249,6 +259,45 @@ describe("[integration] automation action dms.remove-member", () => {
       await including.disarm();
     }
     expect(including.events).to.deep.equal([]);
+    expect(await storedMember(member)).to.not.equal(undefined);
+  });
+});
+
+describe("[integration] removing members around the ownership of a workspace", () => {
+  let tenants: MemberTenants;
+
+  beforeEach(async () => {
+    tenants = await seedMemberTenants();
+  });
+
+  it("removes a member of a workspace that has no owner, in a test run and a real run, and makes nobody an owner", async () => {
+    const { member, owner } = tenants;
+    await setOwner(owner, false);
+    for (const dryRun of [true, false])
+      expect(await removeMember(member, { dryRun })).to.deep.equal({
+        removed: true,
+        userId: member,
+        wasTenantOwner: false,
+      });
+    expect(await storedMember(member)).to.equal(undefined);
+    expect((await storedMember(owner))?.isTenantOwner).to.equal(false);
+  });
+
+  it("refuses to remove a member who became the only owner after the removal read them", async () => {
+    const { member, owner } = tenants;
+    await withHook(
+      Hook.MEMBER_BEING_CHANGED,
+      async () => {
+        await setOwner(member, true);
+        await setOwner(owner, false);
+        return undefined;
+      },
+      async () => {
+        expect(await stepFailure(removeMember(member))).to.contain(
+          "without an owner",
+        );
+      },
+    );
     expect(await storedMember(member)).to.not.equal(undefined);
   });
 });
