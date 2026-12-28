@@ -7,8 +7,8 @@ import {
 } from "@antelopejs/interface-api";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { startMockupExport, stopMockupExport } from "../../../mcp";
 import { type ExportOutcome, exportJobs } from "../../../mcp/mockup-export";
-import { registerMockupExportRoute } from "../../../mcp/mockup-export/route";
 import { mockupNameSchema } from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { MOCKUP_API } from "../../helpers/mockup-routes";
@@ -34,12 +34,12 @@ describe("[unit] GET /api/mockup/:name/export/:id/pdf", () => {
     mockupsDir = await mkdtemp(join(tmpdir(), "dms-export-route-"));
     await mkdir(join(mockupsDir, DESK));
     await writeFile(join(mockupsDir, DESK, "export.pdf"), STORED_PDF);
-    registerMockupExportRoute(mockupsDir);
+    await startMockupExport(mockupsDir);
   });
 
   after(async () => {
     exportRouteIds().forEach(UnregisterRoute);
-    await exportJobs.stop();
+    await stopMockupExport();
     await rm(mockupsDir, { recursive: true, force: true });
   });
 
