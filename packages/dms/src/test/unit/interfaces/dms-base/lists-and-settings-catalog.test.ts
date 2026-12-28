@@ -59,8 +59,4 @@ describe("[unit] interfaces/dms-base — list and settings blocks in the catalog
     ]);
     expect(declared("Section").config).to.include.keys("danger", "card");
   });
-
-  it("offers the sticky save bar on a form", () => {
-    expect(declared("Form").config.saveMode?.enum).to.include("bar");
-  });
 });

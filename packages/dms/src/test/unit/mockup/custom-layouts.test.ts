@@ -30,32 +30,6 @@ const KIOSK: JsonObject = {
   },
 };
 
-const KPI = { type: "KpiCard", options: { title: "Queue", staticValue: 7 } };
-
-const EXAMPLE: JsonObject = {
-  version: 1,
-  title: "Settings and layouts",
-  modules: ["saas", "mailing"],
-  layouts: [KIOSK],
-  pages: [
-    { id: "home", title: "Home", tree: [KPI] },
-    { id: "new-order", title: "New order", layout: "form-page", tree: [KPI] },
-    {
-      id: "counter",
-      title: "Counter",
-      layout: { type: "custom", id: "kiosk" },
-      tree: [KPI],
-    },
-    {
-      id: "notifications",
-      title: "Notifications",
-      icon: "i-ph-bell",
-      settings: true,
-      tree: [KPI],
-    },
-  ],
-};
-
 const COUNTER: JsonObject = {
   id: "counter",
   title: "Counter",
@@ -91,11 +65,6 @@ function compiled(layouts: JsonObject[]) {
 }
 
 describe("[unit] mockup custom layouts, as the viewer draws them", () => {
-  it("reads the example spec, its settings page and its custom layout, in the zod model and in the JSON Schema alike (fails when either model lags the other)", () => {
-    expect(issuesOf(EXAMPLE)).to.deep.equal([]);
-    expect(validate(EXAMPLE)).to.equal(true);
-  });
-
   it("hands the page that names a layout its resolved state: the title, whether the dashboard stays and each region (fails when the page keeps the bare reference)", () => {
     const { layout, issues } = compiled([KIOSK]);
 

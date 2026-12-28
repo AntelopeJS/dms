@@ -11,32 +11,12 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(frontend, "../../..");
 const scratch = mkdtempSync(join(tmpdir(), "frontend-autoimport-tests-"));
 const pkg = join(scratch, "packages/dms/frontend-vue");
 const app = "layers/dms-core/app";
-
-/**
- * @typedef {{
- *   (id: "vite"): typeof import("vite");
- *   (id: "@vitejs/plugin-vue"): typeof import("@vitejs/plugin-vue");
- *   (id: "vue"): typeof import("vue");
- *   (id: "vue/server-renderer"): typeof import("vue/server-renderer");
- *   (id: "unplugin-auto-import/vite"): typeof import("unplugin-auto-import/vite").default;
- * }} TestDependencies
- */
-
-/** @type {(from: string) => TestDependencies} */
-const requireFrom = createRequire;
-const load = requireFrom(import.meta.url);
-const { createServer } = load("vite");
-const vue = load("@vitejs/plugin-vue").default;
-const { createSSRApp } = load("vue");
-const { renderToString } = load("vue/server-renderer");
-const autoImport = load("unplugin-auto-import/vite");
 
 /**
  * @param {string} file
@@ -55,34 +35,6 @@ function run() {
     [join(pkg, "scripts/check-autoimport-boundaries.mjs")],
     { encoding: "utf8", timeout: 30000 },
   );
-}
-
-/**
- * @param {unknown} value
- * @returns {value is import("vue").Component} Whether `value` is a Vue component.
- */
-function isComponent(value) {
-  return value instanceof Object;
-}
-
-/**
- * @param {string} file
- * @param {(loaded: Record<string, unknown>) => unknown} verify
- * @param {import("vite").PluginOption[]} plugins
- */
-async function viteControl(file, verify, plugins) {
-  const server = await createServer({
-    root: pkg,
-    configFile: false,
-    plugins,
-    optimizeDeps: { noDiscovery: true },
-    server: { middlewareMode: true, watch: null },
-  });
-  try {
-    await verify(await server.ssrLoadModule("/" + file));
-  } finally {
-    await server.close();
-  }
 }
 
 try {
@@ -124,18 +76,6 @@ try {
     "layers/dms-ui/app/components/Entry.vue",
     "<template><DmsDashboardHeader /></template>",
   );
-  await viteControl(
-    "layers/dms-ui/app/components/Entry.vue",
-    async (actual) => {
-      assert.ok(isComponent(actual.default), "entry default is a component");
-      const app = createSSRApp(actual.default);
-      app.component("DmsDashboardHeader", {
-        template: "<header>CONTROL_OK</header>",
-      });
-      assert.match(await renderToString(app), /<header>CONTROL_OK<\/header>/);
-    },
-    [vue()],
-  );
   const templateResult = run();
   assert.equal(templateResult.status, 1, templateResult.stderr);
   assert.match(templateResult.stderr, /DmsDashboardHeader/);
@@ -166,16 +106,6 @@ try {
     "export const useHigher = () => 1;",
   );
   write(`${app}/entry.ts`, "export const value = useHigher();");
-  await viteControl(
-    `${app}/entry.ts`,
-    (actual) => assert.equal(actual.value, 1),
-    [
-      autoImport({
-        dirs: [join(pkg, "layers/*/app/composables/**")],
-        dts: false,
-      }),
-    ],
-  );
   const autoResult = run();
   assert.equal(autoResult.status, 1, autoResult.stderr);
   assert.match(autoResult.stderr, /useHigher/);

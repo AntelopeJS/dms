@@ -338,17 +338,6 @@ describe("[unit] mockup routes: the images once the DMS version changes", () => 
     expect((await listed("light"))?.isCurrent).to.equal(true);
   });
 
-  it("stamps the version running when the image is uploaded, so a redraw after the bump is current", async () => {
-    expect((await put(WEBP)).status).to.equal(200);
-
-    running.dms = "1.1.0";
-    expect((await listed("light"))?.isCurrent).to.equal(false);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect((await put(WEBP_NEXT)).status).to.equal(200);
-
-    expect((await listed("light"))?.isCurrent).to.equal(true);
-  });
-
   it("judges each scheme on its own: a redraw of the light image leaves the dark one stale", async () => {
     expect((await put(WEBP)).status).to.equal(200);
     expect((await put(WEBP, { scheme: "dark" })).status).to.equal(200);

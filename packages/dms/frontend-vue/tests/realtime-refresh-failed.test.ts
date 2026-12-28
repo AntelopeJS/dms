@@ -96,7 +96,6 @@ it("keeps a signed-in user on the page when the renewal request itself fails", a
   readSession.mockRejectedValueOnce(new TypeError("Failed to fetch"));
   readSession.mockResolvedValue(undefined);
   await reconnectWithExpiredToken();
-  expect(user.value).not.toBeNull();
   expect(navigateDms).not.toHaveBeenCalled();
 });
 

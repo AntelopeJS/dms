@@ -75,11 +75,13 @@ it("takes Inertia's page out of the entry it opens on, and out of each page it o
 
 it("takes the page back out after the visit Inertia makes to an entry back or forward returned to (fails when the second return to an entry remounts the viewer)", () => {
   mountViewer();
-  window.history.replaceState(inertiaEntry(VIEWER), "", VIEWER);
+  for (const _return of ["first", "second"]) {
+    window.history.replaceState(inertiaEntry(VIEWER), "", VIEWER);
 
-  finishVisit();
+    finishVisit();
 
-  expect(window.history.state).not.toHaveProperty("page");
+    expect(window.history.state).not.toHaveProperty("page");
+  }
 });
 
 it("leaves the entries of other pages to Inertia, and stops once the viewer is gone (fails when the viewer strips the page of the page it left for)", () => {

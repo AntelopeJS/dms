@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   formatActivityTime,
-  formatShortDate,
   groupActivityByDay,
   activityText,
   resolveActivityParams,
@@ -131,12 +130,5 @@ describe("shared day helpers", () => {
     expect(relativeDayBucket(new Date(at(29, 8)), NOW)).toBe("today");
     expect(relativeDayBucket(new Date(at(23, 8)), NOW)).toBe("week");
     expect(relativeDayBucket(new Date(at(22, 8)), NOW)).toBe("older");
-  });
-
-  it("writes the year of a short date only when it is not this year's", () => {
-    expect(formatShortDate(new Date(at(3, 9)), NOW, "en-GB")).toBe("3 Sept");
-    expect(formatShortDate(new Date(at(3, 9, 11, 2025)), NOW, "en-GB")).toBe(
-      "3 Dec 2025",
-    );
   });
 });

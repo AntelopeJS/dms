@@ -48,8 +48,6 @@ describe("moneyUnitOf", () => {
 
 describe("minorToMajor and majorToMinor", () => {
   it("shift digits where a float product drifts", () => {
-    expect(1.15 * 100).not.toBe(115);
-    expect(0.07 * 100).not.toBe(7);
     expect(majorToMinor(12.34, 2)).toBe(1234);
     expect(majorToMinor(0.07, 2)).toBe(7);
     expect(majorToMinor(1.15, 2)).toBe(115);

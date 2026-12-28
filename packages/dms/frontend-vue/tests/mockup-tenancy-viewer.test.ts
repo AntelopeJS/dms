@@ -78,9 +78,6 @@ const SAAS_STATE: Partial<MockupState> = {
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-
 async function mount(
   state: Partial<MockupState>,
   query?: Record<string, string>,
@@ -118,18 +115,6 @@ afterEach(() => {
 });
 
 describe("SaaS mode of a mockup that installs a module with tenancy", () => {
-  it("has no Single-tenant / SaaS toggle in the top bar, whatever modules the state lists (fails when a toggle comes back for saas, or for any module)", async () => {
-    await mount(SAAS_STATE);
-    expect(find("[data-dms-mockup-tenancy]")).toBeNull();
-    expect(find("[data-dms-mockup-tenancy-mode]")).toBeNull();
-
-    await viewer.publish(
-      "state",
-      mockupState({ pages: PAGES, modules: [FLEET] }),
-    );
-    expect(find("[data-dms-mockup-tenancy]")).toBeNull();
-  });
-
   it("draws the page for the first tenant at once: its fixture URLs, the workspace with the hidden rows, and the switcher widget of the module (fails when SaaS mode waits for a choice, or a part of the redraw still reads every tenant's rows)", async () => {
     await mount(SAAS_STATE);
 

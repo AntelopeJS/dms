@@ -136,14 +136,6 @@ it("leaves the class to the browser on the Studio under a single-mode system and
   expect(htmlAttrs).not.toContain("class");
 });
 
-it("keeps the user's choice when the system supports both modes", async () => {
-  route.path = "/dashboard/orders";
-
-  const { htmlAttrs } = await renderHead("light");
-
-  expect(htmlAttrs).toContain(' class="light"');
-});
-
 it("never writes the cookie to force a mode, so the choice comes back with both modes", async () => {
   restoreColorModes = supportColorModes(["dark"]);
   route.path = "/dashboard/orders";

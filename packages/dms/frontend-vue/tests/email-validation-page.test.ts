@@ -178,8 +178,9 @@ describe("email validation page", () => {
     "opens %s once the renewed session says the email is validated",
     async (_, redirect, destination) => {
       installRuntime({ redirect });
+      let validatedAtOpen: boolean | undefined;
       navigate.mockImplementation(() => {
-        expect(user.value?.isValidated).toBe(true);
+        validatedAtOpen = user.value?.isValidated;
       });
       mountPage();
       await typeCode();
@@ -189,6 +190,7 @@ describe("email validation page", () => {
         body: { token: CODE },
       });
       expect(navigate.mock.calls).toEqual([[destination, REPLACE]]);
+      expect(validatedAtOpen).toBe(true);
     },
   );
 

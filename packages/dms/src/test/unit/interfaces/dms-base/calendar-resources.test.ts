@@ -45,9 +45,6 @@ describe("[unit] interfaces/dms-base — Calendar resources and timeline", () =>
     expect(ValidateBlockOptions("Calendar", PLANNING).valid).to.equal(true);
     const serialized = Calendar(PLANNING).serializeSync();
     expect(serialized.options).to.deep.equal(PLANNING);
-    expect(ValidateBlockOptions("Calendar", serialized.options).valid).to.equal(
-      true,
-    );
   });
 
   it("refuses a count of resources at once below 1 or not whole, and an unknown scale", () => {

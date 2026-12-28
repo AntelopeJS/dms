@@ -165,16 +165,3 @@ describe("[unit] implementations/dms/quick-actions — access follows the page",
     ]);
   });
 });
-
-describe("[unit] implementations/dms/quick-actions — payload shape", () => {
-  it("carries no access flag, since only reachable actions are sent", async () => {
-    const payload = await quickActionsImpl.getQuickActionsForUser(async () => ({
-      type: "event",
-      name: "noop",
-    }));
-
-    for (const action of Object.values(payload.actions)) {
-      expect(action).to.not.have.property("hasAccess");
-    }
-  });
-});

@@ -91,13 +91,13 @@ describe("form watch functions", () => {
         { targetField: "p", valueMap: { lost: 0 } },
         { value: "won" },
       ),
-    ).toEqual({});
+    ).toStrictEqual({});
     expect(
       run(
         "value",
         { targetField: "p", value: 1 },
         { value: "won", initial: true },
       ),
-    ).toEqual({});
+    ).toStrictEqual({});
   });
 });

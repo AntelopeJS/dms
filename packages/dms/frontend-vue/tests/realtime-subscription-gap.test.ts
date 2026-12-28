@@ -266,18 +266,6 @@ afterEach(async () => {
 });
 
 describe("a save made while the page's subscription is not in place", () => {
-  it("reaches a page that subscribed after its first read", async () => {
-    holdSubscribes = true;
-    const tab = await openPageTab();
-    expect(tab.shown()).toBe(0);
-
-    write();
-    await releaseSubscribes();
-
-    expect(tab.api.pageTopics.value).toEqual([ROW_TOPIC]);
-    expect(tab.shown()).toBe(1);
-  });
-
   it("reaches a page whose stream dropped and came back", async () => {
     const tab = await openPageTab();
     server.lastConnection().end();

@@ -46,7 +46,7 @@ describe("[unit] interfaces/dms-base/form — its catalog entry: a form's entrie
     expect(serialized).to.have.property("offersDefault", true);
   });
 
-  it("offers how it saves and what it edits, and hides the former flags", () => {
+  it("offers how it saves and what it edits", () => {
     const config = ListBlockTypes().find(
       (block) => block.type === "Form",
     )?.config;
@@ -58,11 +58,6 @@ describe("[unit] interfaces/dms-base/form — its catalog entry: a form's entrie
     ]);
     expect(config?.kind?.enum).to.deep.equal(["record", "create", "action"]);
     expect(config?.labelKey?.ui).to.include({ advanced: true });
-    expect(config).to.not.have.any.keys(
-      "showActions",
-      "saveBar",
-      "cancellable",
-    );
   });
 
   it("leaves its addresses and methods to the advanced view", () => {

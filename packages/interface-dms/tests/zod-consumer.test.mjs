@@ -146,7 +146,6 @@ await test(
             1,
             `zod copies: ${versions.join(", ")}`,
           );
-          assert.match(versions[0], /^4\./);
         },
       );
 

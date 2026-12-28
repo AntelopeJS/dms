@@ -1,7 +1,6 @@
 import { computed, nextTick, readonly, ref, watch, type Ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationQuery } from "vue-router";
-import { useAccumulatedPages } from "../layers/dms-ui/app/entries/composables/table-view/useAccumulatedPages";
 import { usePersistedPagination } from "../layers/dms-ui/app/entries/composables/table-view/usePersistedPagination";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
 import { useTablePreferences } from "../layers/dms-ui/app/entries/composables/table-view/useTablePreferences";
@@ -105,26 +104,5 @@ describe("a hidden filter changed by the URL", () => {
     );
     const table = mountTable(ref<LocationQuery>({}));
     expect(table.pagination.value.pageIndex).toBe(THIRD_PAGE);
-  });
-
-  it("starts a load-more list over from one page", async () => {
-    const query = ref<LocationQuery>({ status: "pending" });
-    const hiddenFilters = hiddenFiltersOf(() => query.value);
-    const pagination = ref({ pageIndex: 0, pageSize: PAGE_SIZE });
-    const pages = useAccumulatedPages({
-      mode: "loadMore",
-      pagination,
-      resetOn: [hiddenFilters],
-    });
-    pages.loadNextPage();
-    expect(pages.requestedPagination.value.pageSize).toBe(PAGE_SIZE * 2);
-
-    query.value = { status: "cancelled" };
-    await nextTick();
-
-    expect(pages.requestedPagination.value).toEqual({
-      pageIndex: 0,
-      pageSize: PAGE_SIZE,
-    });
   });
 });

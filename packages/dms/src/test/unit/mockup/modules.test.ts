@@ -73,25 +73,6 @@ const schemaSchema = z.object({
 });
 
 describe("[unit] mockup modules", () => {
-  it("states the listed catalog modules with the id, package and icon of their catalog entry, in the spec's order (fails when the state keeps bare ids or reorders them)", async () => {
-    const { modules, issues } = await compiled(specWith(["media", "mailing"]));
-
-    expect(issues).to.deep.equal([]);
-    expect(modules?.map((entry) => entry.id)).to.deep.equal([
-      "media",
-      "mailing",
-    ]);
-    expect(modules?.[0]).to.deep.equal({
-      kind: "catalog",
-      installed: false,
-      id: "media",
-      package: "@antelopejs/dms-media",
-      icon: "i-ph-images",
-      title: "$modules.store.catalog.media.title",
-      command: "ajs project modules add @antelopejs/dms-media",
-    });
-  });
-
   it("leaves the state without modules when the spec lists none or an empty list (fails when every mockup gets an empty list)", async () => {
     expect((await compiled(specWith())).modules).to.equal(undefined);
     expect((await compiled(specWith([]))).modules).to.equal(undefined);

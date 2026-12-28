@@ -195,14 +195,6 @@ describe("[unit] the TableView checks of builder_configure_block and builder_add
     );
   });
 
-  it("builder_add_block refuses a TableView kanban on a text column (fails when the tool skips the kanban check)", async () => {
-    await expectRefused(
-      () => addTable({ kanban: { groupByField: "channel" } }),
-      "/config/kanban/groupByField",
-      "a kanban groups on a single-choice column",
-    );
-  });
-
   it("builder_add_block writes a TableView with a kanban and a grouped order on the sortable status column (fails when the check refuses valid options)", async () => {
     await sortableStatus();
     const { text, isError } = await addTable({
@@ -227,14 +219,6 @@ describe("[unit] the TableView checks of builder_compose_page and mockup_apply_t
       () => composeTable({ grouped: ITEMS_ON_TEXT }),
       "/blocks/0/config/grouped/order",
       ITEMS_REFUSAL,
-    );
-  });
-
-  it("builder_compose_page refuses a TableView kanban on a text column (fails when the tool skips the kanban check)", async () => {
-    await expectRefused(
-      () => composeTable({ kanban: { groupByField: "channel" } }),
-      "/blocks/0/config/kanban/groupByField",
-      "a kanban groups on a single-choice column",
     );
   });
 

@@ -289,7 +289,7 @@ function setsTheViews(): void {
     expectOk(result, "ConfigureTableView");
     expect(await ordersFlag("reference", "filterable")).to.equal(true);
     expect(await ordersFlag("total", "sortable")).to.equal(true);
-    expect(await ordersFlag("reference", "filterable")).to.equal(true);
+    expect(await ordersFlag("total", "filterable")).to.equal(true);
     expect(JSON.stringify(result.ok ? result.warnings : "")).to.include(
       "field_flag_set",
     );

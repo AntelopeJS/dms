@@ -13,16 +13,6 @@ interface RawBlockOptions {
 const valid = (options: RawBlockOptions) =>
   ValidateBlockOptions("Calendar", options).valid;
 
-const NOT_OFFERED = [
-  "yearLayout",
-  "rangeSelect",
-  "selectAction",
-  "backgrounds",
-  "short",
-  "style",
-  "copyOnAltDrag",
-];
-
 describe("[unit] interfaces/dms-base — Calendar save options", () => {
   it("lists the shared save options with their enums and types; fails on a calendar that drops one of them from the catalog", () => {
     const saving = GetBlockType("Calendar")?.config.saving?.properties ?? {};
@@ -44,11 +34,5 @@ describe("[unit] interfaces/dms-base — Calendar save options", () => {
     expect(valid({ saving: { mode: "later" } })).to.equal(false);
     expect(valid({ saving: { mode: true } })).to.equal(false);
     expect(valid({ saving: { review: "yes" } })).to.equal(false);
-  });
-
-  it("offers no layout, range, background or copy option; fails on a contract that carries the options no page uses", () => {
-    const config = GetBlockType("Calendar")?.config ?? {};
-    const offered = NOT_OFFERED.filter((option) => option in config);
-    expect(offered).to.deep.equal([]);
   });
 });

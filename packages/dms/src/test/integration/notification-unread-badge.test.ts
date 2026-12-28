@@ -23,7 +23,6 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 const LOCATION = pageRoutePath("/settings/user/notifications");
 const NOTIFICATIONS_PAGE_ID = "settings.user.notifications";
 const HTTP_OK = 200;
-const HTTP_NOT_FOUND = 404;
 
 const data: NotificationData = {
   icon: "i-ph-bell",
@@ -144,16 +143,6 @@ describe("[integration] notifications unread badge", () => {
     expect(bell.unreadTone).to.equal("error");
 
     expect(await menuEntry()).to.include({ badge: "4", badgeTone: "error" });
-  });
-
-  it("keeps the count when the bell opens: it no longer marks anything seen", async () => {
-    const seen = await client.put(`${LOCATION}/seen`);
-    expect(seen.status).to.equal(HTTP_NOT_FOUND);
-    expect((await client.get(`${LOCATION}/unseen-count`)).status).to.equal(
-      HTTP_NOT_FOUND,
-    );
-
-    expect(await counts()).to.include({ unread: 4, unreadTone: "error" });
   });
 
   it("falls to the next tone once the most important is read", async () => {

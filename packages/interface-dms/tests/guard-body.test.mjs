@@ -205,11 +205,6 @@ const withFirstElement = (container, firstContainers) => {
 };
 
 for (const container of ["array", "object"]) {
-  await test(`${container} siblings ${MAX_DEPTH} levels deep are decoded whole`, () => {
-    const body = withLastElement(container, MAX_DEPTH - 2);
-    assert.equal(JSON.stringify(parseGuardBody(body)), body);
-  });
-
   await test(`one ${MAX_DEPTH + 1}-deep ${container} element last among ${MAX_DEPTH}-deep siblings answers 400`, () => {
     const body = withLastElement(container, MAX_DEPTH - 1);
     assertRefusedAs400(

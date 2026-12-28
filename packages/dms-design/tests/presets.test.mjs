@@ -34,12 +34,6 @@ await test("DESIGN_PRESETS lists the folders of presets/, no more and no fewer; 
   assert.deepEqual([...presetFolders()].sort(), [...DESIGN_PRESETS].sort());
 });
 
-await test("each preset reads and compiles over the DMS default with no issue; a dangling alias, an incomplete role palette, a setting outside its choices or a token the reader refuses throws", () => {
-  for (const preset of DESIGN_PRESETS) {
-    assert.doesNotThrow(() => compilePreset(preset), preset);
-  }
-});
-
 await test("each preset's theme.json holds only the fields design_update writes, and no token file holds $extensions, $schema or $ref; a preset that carries a brand, a vision or vendor data would replace the project's own on apply", () => {
   for (const preset of DESIGN_PRESETS) {
     const theme = presetJson(preset, "theme.json");

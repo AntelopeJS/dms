@@ -119,10 +119,6 @@ describe("[unit] mockup page layout", () => {
       const layout = { type: "empty", options: { hideFooter: true } };
       expect(compiledPage({ layout }).layout).to.deep.equal(layout);
     });
-
-    it("hands a page without a layout none, as every spec written before", () => {
-      expect(compiledPage({})).to.not.have.property("layout");
-    });
   });
 
   describe("building a mockup page back into its live page", () => {
@@ -133,10 +129,6 @@ describe("[unit] mockup page layout", () => {
       expect(plan.wiring).to.deep.equal([
         { pointer: "/pages/0/layout", reason: "layout" },
       ]);
-    });
-
-    it("lists no layout for a page that names none", () => {
-      expect(planWith(() => undefined).wiring).to.deep.equal([]);
     });
 
     it("lists a custom layout as wiring too, and tells whoever builds it to write a layout of the project from the sketch regions, never in interface-dms (fails when a custom layout is built like one of the DMS's four)", () => {

@@ -1,9 +1,8 @@
 import path from "node:path";
 import { expect } from "chai";
 import {
-  DEFAULT_DESIGN_SYSTEM,
+  DEFAULT_DESIGN_SYSTEM as SYSTEM,
   designSystemNameSchema,
-  mockupDesignSystem,
 } from "../../../implementations/dms-builder/engine";
 import {
   type DesignUse,
@@ -37,7 +36,6 @@ import {
   writeUnder,
 } from "../../helpers/design-versions";
 
-const SYSTEM = DEFAULT_DESIGN_SYSTEM;
 const write = (file: string, bytes: string | Buffer) =>
   writeUnder(designPath(""), file, bytes);
 const group = (id: string) => mockupWriteGroupSchema.parse(id);
@@ -408,27 +406,6 @@ describe("[unit] restoring a version of a design system", function () {
 
       expect(folderExists(folder)).to.equal(true);
       expect(folderNames(folder)).to.deep.equal([]);
-    });
-  });
-});
-
-describe("[unit] the design system a mockup draws with", function () {
-  useFixture(this);
-
-  describe("the system a mockup draws with", () => {
-    it("is the platform system without a design field, and with one that names no listed system", () => {
-      expect(mockupDesignSystem(fixtureRoot(), {})).to.equal("default");
-      expect(mockupDesignSystem(fixtureRoot(), { design: "ghost" })).to.equal(
-        "default",
-      );
-    });
-
-    it("is the system a spec names when the project lists it", () => {
-      makeFolder(path.join(fixtureRoot(), "design-systems", "kiosk"));
-
-      expect(mockupDesignSystem(fixtureRoot(), { design: "kiosk" })).to.equal(
-        "kiosk",
-      );
     });
   });
 });

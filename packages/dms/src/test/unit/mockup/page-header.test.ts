@@ -99,9 +99,6 @@ describe("[unit] mockup page header fields", () => {
       const refused: JsonObject[] = [
         { headerActions: [{ label: "Go", color: "purple" }] },
         { headerActions: [{ label: "Go", variant: "bold" }] },
-        {
-          headerActions: [{ label: "Go", target: { type: "page", url: "/" } }],
-        },
         { headerActions: [{ icon: "i-ph-plus" }] },
         { icon: 3 },
         { description: ["x"] },

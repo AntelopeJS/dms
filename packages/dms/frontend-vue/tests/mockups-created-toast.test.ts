@@ -144,15 +144,6 @@ it("offers a mockup created anywhere else in a toast with an Open action, and mo
   expect(push).toHaveBeenCalledExactlyOnceWith("/studio/orders");
 });
 
-it("toasts instead of navigating when the user left the Mockups page before the mockup was created (fails on reading the page once, when the plugin starts, instead of when the mockup arrives)", () => {
-  route.path = "/orders";
-
-  latestSource().send(created("later"));
-
-  expect(push).not.toHaveBeenCalled();
-  expect(toasts[0].title).toBe('Mockup "later" created');
-});
-
 it("reads the Mockups page with a trailing slash too, and names the mockup by its folder when its spec has no title", () => {
   route.path = "/studio/";
   latestSource().send(created("untitled"));

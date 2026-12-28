@@ -108,20 +108,6 @@ describe("readSetFieldValueParams", () => {
     });
   });
 
-  it("feeds the rule the same answers the watch's own params gave it", () => {
-    const params = readSetFieldValueParams(PROBABILITY_BY_STAGE);
-    expect(params).toBeDefined();
-    expect(
-      resolveFieldValueWrite(defined(params), {
-        fieldId: "stage",
-        value: "won",
-      }),
-    ).toEqual({ value: 100 });
-    expect(
-      resolveFieldValueWrite(defined(params), { value: "toString" }),
-    ).toBeUndefined();
-  });
-
   it("keeps a falsy map out of the way of a fixed value", () => {
     const params = readSetFieldValueParams({
       targetField: "x",

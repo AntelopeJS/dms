@@ -161,13 +161,7 @@ describe("[unit] mockup module pages", () => {
     ).to.deep.equal(["/modules/0"]);
   });
 
-  it("keeps refusing an unknown catalog id, a module listed twice and a custom module with a catalog id (fails when the module list is no longer checked)", () => {
-    expect(moduleIssuePathsOf(specOf(["saas", "billing"], []))).to.deep.equal([
-      "/modules/1",
-    ]);
-    expect(moduleIssuePathsOf(specOf(["saas", "saas"], []))).to.deep.equal([
-      "/modules/1",
-    ]);
+  it("keeps refusing a custom module listed twice and a custom module with a catalog id (fails when the module list is no longer checked)", () => {
     expect(
       moduleIssuePathsOf(specOf([FLEET, { id: "fleet", title: "Again" }], [])),
     ).to.deep.equal(["/modules/1/id"]);

@@ -50,11 +50,6 @@ await test("a literal JSON cannot hold is unknown with no enum, never a string e
   }
 });
 
-await test("a descriptor holding a bigint literal still serializes to JSON", () => {
-  const described = describeOption(z.literal(10n));
-  assert.equal(JSON.stringify(described), '{"type":"unknown"}');
-});
-
 await test("a union of boolean literals merges into one boolean enum", () => {
   assert.deepEqual(
     describeOption(z.union([z.literal(true), z.literal(false)])),

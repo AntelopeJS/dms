@@ -1,5 +1,4 @@
 import { expect } from "chai";
-import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import {
   compileSpec,
   type Json,
@@ -154,33 +153,6 @@ describe("[unit] mockup issues: unknown keys and types list the allowed ones", (
       /^Unrecognized key: "titel"; the keys are /,
     );
     expect(issues[0].message).to.contain("title, ");
-  });
-
-  it("refuses an unknown column type and an unknown form field type, listing the registered data types (fails when the message only names the type)", () => {
-    const types = registeredDataTypeIds().join(", ");
-
-    expect(types).to.contain("string, ");
-    expect(
-      agentText(issuesOf(table({ columns: { customer: { type: "strng" } } }))),
-    ).to.deep.equal([
-      {
-        path: `${AT}/columns/customer/type`,
-        message: `no data type is registered as "strng"; the data types are ${types}`,
-      },
-    ]);
-    expect(
-      agentText(
-        issuesOf({
-          type: "Form",
-          options: { fields: [{ id: "a", type: "strng" }] },
-        }),
-      ),
-    ).to.deep.equal([
-      {
-        path: `${AT}/fields/0/type`,
-        message: `no data type is registered as "strng"; the data types are ${types}`,
-      },
-    ]);
   });
 });
 

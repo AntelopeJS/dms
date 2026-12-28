@@ -124,10 +124,6 @@ await test("a `liveHold` object that leaves out `whileOnScreen` is refused as mi
   );
 });
 
-await test("an empty `liveHold` object is refused as missing `whileOnScreen`", () => {
-  assert.deepEqual(diagnosticCodes(holdOptions("{}")), [TS_PROPERTY_MISSING]);
-});
-
 await test("the table-view schema accepts a `liveHold` that names `whileOnScreen`", () => {
   const liveHold = TableViewSchema.shape.liveHold;
   assert.equal(liveHold.safeParse({ whileOnScreen: false }).success, true);

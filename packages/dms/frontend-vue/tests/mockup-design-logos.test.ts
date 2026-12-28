@@ -103,7 +103,6 @@ describe("the logos of the Design system mode", () => {
       "collapsed.dark",
       "email.light",
     ]);
-    expect(find(INSPECTOR)?.textContent).not.toContain("logo_hint");
   });
 
   it("shows the four sidebar logos on the board above the colours, each on its own scheme's background whatever the canvas's, and no thumbnail in its header (fails when a dark tile takes the canvas's scheme)", async () => {

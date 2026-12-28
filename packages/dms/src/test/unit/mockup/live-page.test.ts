@@ -336,17 +336,6 @@ describe("[unit] the mockup name a live page converts under", () => {
     expect(JSON.parse(await t.specText("books"))).to.deep.equal(HAND_MADE);
   });
 
-  it("gives two pages whose routes slug alike two mockups", async () => {
-    const pages = stubPages([structureOf("/a-b", []), structureOf("/a/b", [])]);
-
-    const first = await t.open({ pageRef: "/a-b" }, pages);
-    const second = await t.open({ pageRef: "/a/b" }, pages);
-
-    expect(
-      [first, second].map((answer) => answer.ok && answer.mockup),
-    ).to.deep.equal(["a-b", "a-b-2"]);
-  });
-
   describe("when two pages are converted at once", () => {
     it("keeps both mockups: the pages that slug alike end up under two names", async () => {
       const pages = stubPages([

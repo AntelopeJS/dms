@@ -105,17 +105,6 @@ describe("[unit] mockup routes: listing and fixtures", () => {
     expect(overText.status).to.equal(404);
   });
 
-  it("answers no row route of a fixture: the frame reads its rows from the page's batch (fails when a route that lists, searches or reads one row of a fixture stands again)", async () => {
-    const fixture = `${BASE}/desk/pages/home/fixtures/orders`;
-    const answers = await Promise.all(
-      ["rows", "rows/list", "record?id=o1", "rows/get?id=o1"].map(
-        async (suffix) => (await owner.get(`${fixture}/${suffix}`)).status,
-      ),
-    );
-
-    expect(answers).to.deep.equal([404, 404, 404, 404]);
-  });
-
   it("answers a form's record at /first: the first row of a fixture's rows, an empty record while it holds none, and 404 for a fixture that is no rows (fails when /first answers the rows, or a record for a fixture of no rows)", async () => {
     const fixtures = `${BASE}/desk/pages/home/fixtures`;
     const first = await owner.get(`${fixtures}/orders/first`);

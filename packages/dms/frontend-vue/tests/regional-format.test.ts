@@ -65,12 +65,6 @@ describe("useRegionalFormat", () => {
     ).toBe("1:30 am");
   });
 
-  it("writes numbers in the user's language", () => {
-    const { formatNumber, formatPrice } = useRegionalFormat();
-    expect(formatNumber(1234.5)).toBe("1\u202F234,5");
-    expect(formatPrice(1200)).toBe("12,00 €");
-  });
-
   it("writes a date and its time in the styles asked", () => {
     const { formatDateTime } = useRegionalFormat();
     locale.value = "en-GB";

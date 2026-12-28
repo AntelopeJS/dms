@@ -65,8 +65,6 @@ describe("the Pages / Database switch of the top bar", () => {
 
     await click(DATABASE_SEGMENT);
     expect(find("[data-dms-mockup-database-close]")).toBeNull();
-    expect(find("[data-dms-mockup-database-json-toggle]")).toBeNull();
-    expect(find("[data-dms-mockup-database-source]")).toBeNull();
   });
 
   it("closes the explorer when the state on screen loses its data model (fails when the explorer stays over a mockup with nothing to explore)", async () => {

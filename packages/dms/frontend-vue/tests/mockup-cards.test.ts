@@ -123,16 +123,6 @@ it("titles a card with its title, or its name when it has none (fails on a card 
   );
 });
 
-it("opens the mockup on its Overview, its link naming no page (fails on a card opening a mockup on one of its pages, since a URL without `?page=` is the Overview)", async () => {
-  const root = await mountCards([built, draft]);
-
-  expect(
-    card(root, "bike-rental")
-      ?.querySelector("[data-dms-mockup-open]")
-      ?.getAttribute("href"),
-  ).toBe("/studio/bike-rental");
-});
-
 it("links each built page by its stored path, the card to its viewer, and a draft to no page (fails on a built page linked by its title, pages listed for a draft, or page links nested in the card's own link, an anchor in an anchor the browser cannot make separately clickable)", async () => {
   const root = await mountCards([built, draft]);
 

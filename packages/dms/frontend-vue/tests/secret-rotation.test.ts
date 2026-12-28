@@ -215,6 +215,6 @@ describe("DmsInputSecret", () => {
     value.value = "stored-key";
     await nextTick();
     expect(input.readOnly).toBe(true);
-    expect(input.value).not.toContain("stored");
+    expect(input.value).toMatch(/^•+-key$/);
   });
 });

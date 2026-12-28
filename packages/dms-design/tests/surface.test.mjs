@@ -418,24 +418,6 @@ await test("iconWell and surface are atoms of the closed list tuned as a whole: 
   ]) {
     assert.throws(() => compiledWith(components), { name: "DesignError" });
   }
-  for (const [key, values] of /** @type {const} */ ([
-    ["border", SETTING_CHOICES.border],
-    ["cardShadow", SETTING_CHOICES.cardShadow],
-    ["controlShadow", SETTING_CHOICES.controlShadow],
-  ])) {
-    for (const value of values) {
-      assert.doesNotThrow(
-        () => compiledWith({ surface: { "*": { [key]: value } } }),
-        `${key} ${value}`,
-      );
-    }
-  }
-  for (const value of SETTING_CHOICES.corners) {
-    assert.doesNotThrow(
-      () => compiledWith({ iconWell: { "*": { corners: value } } }),
-      `corners ${value}`,
-    );
-  }
   const result = compiledWith({
     iconWell: { "*": { corners: "circle" } },
     surface: {

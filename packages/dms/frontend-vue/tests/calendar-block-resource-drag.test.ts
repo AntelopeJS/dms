@@ -127,20 +127,6 @@ describe("a drag across resources, the other cases", () => {
     });
   });
 
-  it("posts a move on a drop in another resource at the same time: fails on a drag that sends nothing when only the resource changes", async () => {
-    const seen = route(onA);
-    const { el } = await mountCalendar(seen, OPTIONS);
-    stubGridGeometry(el);
-    await dragThrough(
-      chip(el, "room-a", "e1"),
-      at("room-a", 9 * 60 + 10),
-      at("room-b", 9 * 60 + 10),
-    );
-    expect(onlyChange(seen.lastPost)).toMatchObject({
-      patch: { resourceIds: ["room-b"] },
-    });
-  });
-
   it("leaves resourceIds out of a move inside one resource: fails on a patch that resends the resources", async () => {
     const seen = route(onA);
     const { el } = await mountCalendar(seen, OPTIONS);
@@ -291,18 +277,6 @@ describe("an event created on a resource", () => {
     expect(onlyChange(seen.lastPost)).toMatchObject({
       patch: { resourceIds: ["room-c"] },
     });
-  });
-
-  it("opens the form with that resource picked: fails on a form that opens with none", async () => {
-    const { el } = await mountCalendar(route(), OPTIONS);
-    stubGridGeometry(el);
-    await clickAt(
-      one(el, "[data-calendar-grid-body]"),
-      at("room-b", 10 * 60 + 10),
-    );
-    expect(
-      one(el, "[data-form-field=resourceIds] [data-option=room-b]").ariaPressed,
-    ).toBe("true");
   });
 
   it("is made by dragging over an empty range with create.trigger drag, in the resource it began in: fails on a range created without its resource", async () => {

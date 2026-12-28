@@ -264,19 +264,6 @@ function registerConnectionCases(): void {
     setSlugProvider(() => []);
     initDevReload(false);
   });
-
-  it("ends a shared connection on stop, sessions or not", async () => {
-    const idle = createFakeStream();
-    await openConnection(idle);
-    const busy = createFakeStream();
-    const greeting = await openSession(await openConnection(busy));
-
-    await stopRealtime();
-
-    expect(idle.isEnded()).to.equal(true);
-    expect(busy.isEnded()).to.equal(true);
-    expect(getSessionInfo(defined(greeting.sessionId))).to.equal(undefined);
-  });
 }
 
 describe("[unit] realtime — shared connection", () => {

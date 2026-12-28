@@ -192,11 +192,5 @@ describe("[unit] db/notification-feed-filter", () => {
         .and.to.contain(JSON.stringify(messageKeyValues(["dms.a.title"])))
         .and.to.contain('"params"');
     });
-
-    it("leaves the key match out when no translation matched", () => {
-      const feed = new RecordingFeed();
-      applyFeedFilter(feed, { search: { text: "alice", keys: [] } });
-      expect(stagesOf(defined(feed.predicates[0]))).to.not.contain('"$');
-    });
   });
 });

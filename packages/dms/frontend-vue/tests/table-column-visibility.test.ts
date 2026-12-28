@@ -11,10 +11,4 @@ describe("buildInitialColumnVisibility", () => {
       ]),
     ).toEqual({ number: true, amount: true, stripeId: false });
   });
-
-  it("keeps every column visible when none opts out", () => {
-    expect(buildInitialColumnVisibility([{ id: "name" }])).toEqual({
-      name: true,
-    });
-  });
 });

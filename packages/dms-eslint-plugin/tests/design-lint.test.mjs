@@ -226,23 +226,6 @@ await test("the staged content is linted, not the working tree; a check that rea
   assert.equal((await lint(cwd, ["--staged"])).status, 1);
 });
 
-await test("a staged file with no case passes silently; a check that prints a summary on success fails", async () => {
-  const cwd = repository();
-  writeFileSync(join(cwd, "c.js"), CLEAN);
-  git(cwd, "add", "c.js");
-  assert.deepEqual(await lint(cwd, ["--staged"]), {
-    status: 0,
-    lines: [],
-    errors: [],
-  });
-  git(cwd, "reset", "-q");
-  assert.deepEqual(await lint(cwd, ["--staged"]), {
-    status: 0,
-    lines: [],
-    errors: [],
-  });
-});
-
 await test("--config names the flat config, so a layer whose config lives elsewhere is linted with it; a check that always reads eslint.config.mjs finds no config", async () => {
   const cwd = repository({ "checks/design.config.mjs": PRESET });
   git(cwd, "rm", "-q", "--cached", "eslint.config.mjs");

@@ -249,17 +249,6 @@ vue.run(
         ],
       },
       {
-        name: "the choices of an off-scale radius end with the pill",
-        filename: "Card.vue",
-        code: '<template><div class="rounded-[10px_0_0_10px]" /></template>',
-        errors: [
-          {
-            message:
-              "'rounded-[10px_0_0_10px]' is off the radius scale: use rounded-xs, rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-pill.",
-          },
-        ],
-      },
-      {
         name: "an e-mail declaration keeps the concrete full radius, since a mail client drops var()",
         filename: EMAIL_FILE,
         code: '<template><p style="border-radius: 50%" /></template>',

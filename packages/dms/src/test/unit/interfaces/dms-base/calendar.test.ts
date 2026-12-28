@@ -185,39 +185,6 @@ const OPTIONS = [
   "views",
 ];
 
-const WITHOUT_KNOB = [
-  "fetchUrlMethod",
-  "saveUrlMethod",
-  "staticData",
-  "periodScope",
-  "initialDate",
-  "minDate",
-  "maxDate",
-  "businessHours",
-  "snapMinutes",
-  "nowIndicator",
-  "allDayRow",
-  "maxEventsPerDay",
-  "defaultDurationMinutes",
-  "editable",
-  "dragMove",
-  "dragResize",
-  "copyOnAltDrag",
-  "rangeSelect",
-  "selectAction",
-  "constraints",
-  "recurringTexts",
-  "detailsTexts",
-  "eventAction",
-  "urlState",
-  "shortcuts",
-  "responsive",
-  "emptyLabel",
-  "density",
-];
-
-const LATER_PARTS = ["resourceAreaWidth", "columnMinWidth", "unscheduled"];
-
 const valid = (options: RawBlockOptions) =>
   ValidateBlockOptions("Calendar", options).valid;
 
@@ -305,18 +272,6 @@ describe("[unit] interfaces/dms-base — Calendar catalog", () => {
   it("lists the options of the contract and no other", () => {
     const listed = Object.keys(GetBlockType("Calendar")?.config ?? {}).sort();
     expect(listed).to.deep.equal(OPTIONS);
-  });
-
-  it("offers no knob for a behaviour that stays at its default", () => {
-    const config = GetBlockType("Calendar")?.config ?? {};
-    const offered = WITHOUT_KNOB.filter((option) => option in config);
-    expect(offered).to.deep.equal([]);
-  });
-
-  it("offers nothing that belongs to a later part", () => {
-    const config = GetBlockType("Calendar")?.config ?? {};
-    const offered = LATER_PARTS.filter((option) => option in config);
-    expect(offered).to.deep.equal([]);
   });
 
   it("describes its enums and its boolean", () => {

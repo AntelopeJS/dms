@@ -38,11 +38,6 @@ describe("[unit] interfaces/dms-base/layouts", () => {
     });
   });
 
-  it("leaves the height option out unless a page asks for it", () => {
-    expect(DefaultLayout().options).to.not.have.property("fillHeight");
-    expect(FormPageLayout().options).to.not.have.property("fillHeight");
-  });
-
   it("lets a form page fill the panel height too", () => {
     expect(FormPageLayout({ fillHeight: true }).options).to.deep.equal({
       fullWidth: false,

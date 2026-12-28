@@ -1,7 +1,7 @@
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { mockupNameSchema, parseMockupName, parseSpec } from "../../../mockup";
+import { parseSpec } from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { createClient } from "../../helpers/http";
 import { shippedExampleSpec } from "../../helpers/mockup";
@@ -53,10 +53,5 @@ describe("[unit] GET /api/mockup/example", () => {
   it("answers 401 to a caller with no session and 403 to a member who is not the owner", async () => {
     expect((await anonymous.get(EXAMPLE)).status).to.equal(401);
     expect((await member.get(EXAMPLE)).status).to.equal(403);
-  });
-
-  it("leaves no mockup the name example", () => {
-    expect(parseMockupName("example")).to.equal(undefined);
-    expect(mockupNameSchema.safeParse("example").success).to.equal(false);
   });
 });

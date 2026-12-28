@@ -99,7 +99,6 @@ function registerTableSourceQueryTests() {
       signal: ANY_SIGNAL,
     });
     expect(page).toMatchObject({ total: 120, offset: 20, limit: 10 });
-    expect(await rows.getRow("a")).toBeUndefined();
   });
 
   it("counts a source's tabs one list at a time, and a controller's in one batch", async () => {

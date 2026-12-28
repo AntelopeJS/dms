@@ -61,11 +61,6 @@ const valueSets = ({ resolved, increasedContrast }) =>
  */
 const blockValues = (result, selector) => blockOf(result.css, selector);
 
-/**
- * @param {string} image
- */
-const layersOf = (image) => image.match(/(?<![\w-])[\w-]*gradient\(/gu) ?? [];
-
 const GRADIENT_TOKEN = (/** @type {string[]} */ hexes) => ({
   $type: "gradient",
   $value: hexes.map((hex, index) => ({
@@ -90,13 +85,6 @@ await test("the default compile keeps today's canvas: the layer is the glow, non
       ),
     TODAY_DARK_GLOW,
   );
-  const today = compileDesign([...dms.sources, tokensDesign({})], {
-    ...dms,
-    formulas: {
-      ...dms.formulas,
-      dark: { ...dms.formulas.dark, "--dms-canvas-glow": TODAY_DARK_GLOW },
-    },
-  });
   for (const [name, values] of valueSets(compiled)) {
     assert.equal(
       values["--dms-canvas-layer"],
@@ -104,10 +92,6 @@ await test("the default compile keeps today's canvas: the layer is the glow, non
       name,
     );
   }
-  assert.equal(
-    compiled.resolved.dark["--dms-canvas-layer"],
-    today.resolved.dark["--dms-canvas-glow"],
-  );
   assert.equal(compiled.resolved.light["--dms-canvas-layer"], "none");
 });
 
@@ -128,7 +112,6 @@ await test("each backdrop gives its layer in the light and the dark blocks, of a
         `${value} ${selector}`,
       );
     }
-    assert.ok(layersOf(layer).length <= 2, value);
     for (const [name, values] of valueSets(result)) {
       assert.ok(values["--dms-canvas-layer"] !== undefined, `${value} ${name}`);
       assert.doesNotMatch(

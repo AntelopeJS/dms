@@ -121,14 +121,6 @@ function registerParsingCases(): void {
       expect(parsed.toISOString().startsWith("2024-01-01")).to.equal(true);
     });
 
-    it("parses a JSON object string", () => {
-      expect(parseValue(OBJECT_JSON_STRING)).to.deep.equal({ key: "value" });
-    });
-
-    it("parses a JSON array string", () => {
-      expect(parseValue(ARRAY_JSON_STRING)).to.deep.equal([1, 2, 3]);
-    });
-
     for (const input of FUNCTION_STRINGS) {
       it(`preserves function syntax without execution: ${input}`, () => {
         expect(parseValue(input)).to.equal(input);

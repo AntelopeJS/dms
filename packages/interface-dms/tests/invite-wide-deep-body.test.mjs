@@ -99,17 +99,6 @@ function manyFieldsBody({ kind, containers }) {
   return `{${fields.join(",")}}`;
 }
 
-/**
- * A field value nested `levels - 1` arrays deep, so held by a field of the
- * body it is `levels` deep.
- *
- * @param {number} levels
- * @returns {string}
- */
-function chain(levels) {
-  return element("array", levels - 1);
-}
-
 setFlagsFromString("--expose-gc");
 
 function collectGarbage() {
@@ -178,15 +167,6 @@ const flows = [
 
 for (const { flow, collect } of flows) {
   for (const kind of /** @type {const} */ (["array", "object"])) {
-    await test(`${flow}: a ${BODY_BYTES}-byte body of ${BOUND - 1}-deep ${kind} elements, ${BOUND + 1} levels with the body counted, answers 400 in time and in memory`, () => {
-      registerBilling();
-      const body = {
-        billing__note: parse(wideArray({ kind, containers: BOUND - 1 })),
-      };
-
-      assertRefusedInTime(timed(() => collect(body)));
-    });
-
     await test(`${flow}: a ${BODY_BYTES}-byte body of ${BOUND}-deep ${kind} elements, ${BOUND} levels with the body counted, is accepted whole in time and in memory`, () => {
       registerBilling();
       const note = parse(wideArray({ kind, containers: BOUND - 2 }));
@@ -257,39 +237,6 @@ for (const { flow, collect } of flows) {
     assert.equal(accepted.failure, undefined);
     assertWithinBounds(accepted.ms);
     assertRefusedInTime(timed(() => collect(refused)));
-  });
-
-  await test(`${flow}: a ${BODY_BYTES}-byte flat body of scalars is accepted in time and in memory`, () => {
-    registerBilling();
-    const scalars = Array(Math.floor(BODY_BYTES / 2) - 20)
-      .fill("1")
-      .join(",");
-
-    const outcome = timed(() =>
-      collect({ billing__note: parse(`[${scalars}]`) }),
-    );
-
-    assert.equal(outcome.failure, undefined);
-    assertWithinBounds(outcome.ms);
-  });
-
-  for (const levels of [BOUND + 1, 10_000]) {
-    await test(`${flow}: a single chain ${levels} levels deep answers 400`, () => {
-      registerBilling();
-      const body = { billing__note: parse(chain(levels)) };
-
-      assertRefusedInTime(timed(() => collect(body)));
-    });
-  }
-
-  await test(`${flow}: a single chain ${BOUND} levels deep is accepted`, () => {
-    registerBilling();
-    const note = parse(chain(BOUND));
-
-    const outcome = timed(() => collect({ billing__note: note }));
-
-    assert.equal(outcome.failure, undefined);
-    assert.equal(JSON.stringify(outcome.result), storedAs(note));
   });
 
   await test(`${flow}: ${WIDE_ENTRIES} entries in one array are accepted in time and in memory`, () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { ULink } from "./helpers/mockup-ui-stand-ins";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { useMockupOwnAgentDraft } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOwnAgentDraft";
 import {
   flush,
@@ -26,13 +26,6 @@ async function open(offered?: { name: string; prompt: string }) {
   await viewer.say({ type: "ready" });
   await flush();
 }
-
-beforeEach(() => {
-  Object.defineProperty(navigator, "clipboard", {
-    value: { writeText: vi.fn().mockResolvedValue(undefined) },
-    configurable: true,
-  });
-});
 
 afterEach(() => {
   viewer.unmount();

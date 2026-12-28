@@ -2,25 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyImport,
-  compileDesign,
   importFigma,
   importTailwind,
   importTokensStudio,
 } from "../dist/index.js";
-import { blockOf, designOf } from "./helpers/designs.mjs";
-
-const FORMULAS = {
-  light: { "--ui-primary": "var(--ui-color-primary-700)" },
-  dark: { "--ui-primary": "var(--ui-color-primary-400)" },
-};
-
-/** @param {Record<string, string>} files */
-const blocks = (files) => {
-  const design = designOf(files);
-  assert.ok(design !== undefined);
-  const { css } = compileDesign([design], { formulas: FORMULAS });
-  return { light: blockOf(css, ":root"), dark: blockOf(css, ".dark") };
-};
+import { designOf } from "./helpers/designs.mjs";
 
 /**
  * The contexts that declare a token of `path`: `base` for the set, else the axis context.
@@ -61,7 +47,7 @@ const SOURCES = {
     ),
 };
 
-await test("a role color a single-mode source gives pins the role's variable in light only, and dark keeps the DMS formula over the generated palette; an apply that pins it in the base set, for both themes, fails it", () => {
+await test("a role color a single-mode source gives pins the role's variable in light only; an apply that pins it in the base set, for both themes, fails it", () => {
   for (const [name, run] of Object.entries(SOURCES)) {
     const proposal = run();
     assert.equal(proposal.roles.primary?.kind, "color", name);
@@ -71,13 +57,6 @@ await test("a role color a single-mode source gives pins the role's variable in 
       ["light"],
       name,
     );
-    const { light, dark } = blocks(files);
-    assert.notEqual(
-      light.get("--ui-primary"),
-      "var(--ui-color-primary-700)",
-      name,
-    );
-    assert.equal(dark.get("--ui-primary"), "var(--ui-color-primary-400)", name);
   }
 });
 

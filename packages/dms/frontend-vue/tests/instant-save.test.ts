@@ -224,6 +224,7 @@ function registerPendingSaveTests() {
     expect(combineSaveStates(["saved", "error", "saving"])).toBe("saving");
     expect(combineSaveStates(["saved", "error", "idle"])).toBe("error");
     expect(combineSaveStates(["idle", "saved", undefined])).toBe("saved");
+    expect(combineSaveStates(["idle", undefined])).toBe("idle");
     expect(combineSaveStates([])).toBe("idle");
   });
 }

@@ -119,13 +119,4 @@ describe("useInstantSaveHeader", () => {
     expect(badge()?.textContent?.trim()).toBe("Saved instantly");
     expect(badge()?.dataset.state).toBe("saved");
   });
-
-  it("folds per-control states: saving wins, then saved, else idle", async () => {
-    const { combineSaveStates } =
-      await import("../layers/dms-ui/app/composables/layout/useInstantSaveHeader");
-    expect(combineSaveStates([])).toBe("idle");
-    expect(combineSaveStates(["idle", undefined])).toBe("idle");
-    expect(combineSaveStates(["idle", "saved"])).toBe("saved");
-    expect(combineSaveStates(["saved", "saving", "idle"])).toBe("saving");
-  });
 });

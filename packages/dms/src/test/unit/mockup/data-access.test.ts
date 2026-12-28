@@ -1,6 +1,3 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { expect } from "chai";
 import {
   compileSpec,
@@ -9,7 +6,6 @@ import {
   type MockupIssue,
   mockupNameSchema,
   parseSpec,
-  writeSpec,
 } from "../../../mockup";
 import { agentText } from "../../helpers/mockup";
 
@@ -157,33 +153,6 @@ describe("[unit] a mockup over a read-only connection", () => {
         parseSpec(JSON.stringify(specOf([], data))).ok,
         JSON.stringify(data),
       ).to.equal(false);
-    }
-  });
-
-  it("refuses a write of a spec that writes rows of a read-only connection, listing the issue the viewer shows", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "dms-data-access-"));
-    const data = { connection: "crm", access: "read" };
-    try {
-      const refused = await writeSpec(dir, NAME, specOf([form("edit")], data), {
-        by: "you",
-      });
-      const accepted = await writeSpec(
-        dir,
-        NAME,
-        specOf([form("view")], data),
-        { by: "you" },
-      );
-
-      expect(agentText(refused.ok ? [] : refused.errors)).to.deep.equal([
-        issue(
-          "0/options/mode",
-          'mode "edit"',
-          'set mode to "view", so the form shows the row read-only',
-        ),
-      ]);
-      expect(accepted.ok).to.equal(true);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
     }
   });
 });

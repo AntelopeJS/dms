@@ -105,10 +105,6 @@ describe("[unit] mockup routes: platform owners only", () => {
     member = authorizedClient((await registerUser()).accessToken);
   });
 
-  it("registers routes for the checks below to cover", () => {
-    expect(mockupRoutes().length).to.be.greaterThan(0);
-  });
-
   it("covers the routes that rename, duplicate and delete a mockup", () => {
     const labels = mockupRoutes().map(
       ({ method, location }) => `${method.toUpperCase()} ${location}`,

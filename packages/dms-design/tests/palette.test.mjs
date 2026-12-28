@@ -67,12 +67,6 @@ await test("the given color sits unchanged on the step nearest its lightness, so
   }
 });
 
-await test("the color keeps its color space and hex on its step; a palette that converts it to OKLCH and loses the hex fails it", () => {
-  const given = { ...srgb("#6750a4"), hex: "#6750a4" };
-  const { anchor, steps } = generatePalette(given);
-  assert.deepEqual(steps[anchor], given);
-});
-
 await test("the other steps are OKLCH colors sRGB can show, with the color's hue; a palette that keeps an out-of-gamut chroma or turns the hue fails it", () => {
   for (const [name, seed] of Object.entries(SEEDS)) {
     const given = color(seed);

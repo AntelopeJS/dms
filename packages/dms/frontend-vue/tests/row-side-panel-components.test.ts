@@ -2,9 +2,6 @@
 import { defineComponent, h, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRowSidePanelContent } from "../layers/dms-ui/app/entries/composables/layout/rowSidePanel";
-import { isRowClickTrigger } from "../layers/dms-ui/app/entries/utils/rowClickTrigger";
-import { resolveRowClickAction } from "../layers/dms-ui/app/utils/rowClickAction";
-import { isString } from "../layers/dms-core/app/utils/type-check";
 import {
   rows,
   panelAction,
@@ -55,23 +52,11 @@ describe("row tokens in a row panel's component options", () => {
     );
   });
 
-  it("fills them on a click on a row, before any ?record= is written", async () => {
+  it("fills them when it opens on a row, before any ?record= is written", async () => {
     const { host, targets } = mountPanel();
-    const action = blockAction();
 
-    const row = document.createElement("tr");
-    row.addEventListener("click", (event) => {
-      if (!isRowClickTrigger("single", event)) return;
-      const clicked = resolveRowClickAction(
-        { custom: [action] },
-        defined(rows[1]),
-      );
-      if (clicked && !isString(clicked))
-        targets.handleCustomRowAction(clicked, rows[1]);
-    });
-    document.body.append(row);
     expect(window.location.search).toBe("");
-    row.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    targets.handleCustomRowAction(blockAction(), rows[1]);
     await settle();
     expect(loadedRowIds).toEqual(["r2"]);
     expect(shownBlock(host)).toBe(

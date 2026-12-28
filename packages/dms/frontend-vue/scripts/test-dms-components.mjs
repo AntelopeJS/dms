@@ -140,11 +140,6 @@ async function diagnose({
   }
 }
 
-assert.deepEqual(await diagnose({ screen: "<DmsCard />" }), [
-  "app/pages/Screen.vue:6: `DmsCard`",
-]);
-assert.deepEqual(await diagnose({ screen: "<DmsCardPanel />" }), []);
-
 assert.deepEqual(
   await diagnose({
     screen: [

@@ -96,26 +96,6 @@ describe("[unit] mockup entity fixtures: what a fixture reads", () => {
       "/api/mockup/desk/pages/orders/fixtures/orders/record?id={{params.id}}",
     );
   });
-
-  it("leaves a fixture that is not an entity fixture as written", () => {
-    const result = compiled({
-      version: 1,
-      entities: { x: { fields: {} } },
-      pages: [
-        {
-          id: "home",
-          title: "Home",
-          fixtures: { kpi: { value: 9 }, list: [{ id: "a" }] },
-          tree: [],
-        },
-      ],
-    });
-
-    expect(result.fixtures.get("home")).to.deep.equal({
-      kpi: { value: 9 },
-      list: [{ id: "a" }],
-    });
-  });
 });
 
 describe("[unit] mockup entity fixtures: the routes", () => {

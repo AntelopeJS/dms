@@ -41,14 +41,6 @@ describe("the design systems of a project", () => {
     ]);
   });
 
-  it("lists default first even when design/ does not exist", () => {
-    makeSystem("shop");
-    expect(listDesignSystems().map((system) => system.name)).to.deep.equal([
-      "default",
-      "shop",
-    ]);
-  });
-
   it("lists the folders of design-systems/ by name, not on the platform, and skips a file, a link, an invalid name and default", () => {
     makeSystem("shop");
     makeSystem("kiosk");

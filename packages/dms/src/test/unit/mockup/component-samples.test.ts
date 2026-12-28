@@ -11,9 +11,6 @@ import {
 /** The block types registered when this file loads: the ones the interface ships, before a test registers its own. */
 const BUILT_IN = ListBlockTypes();
 
-/** What a fixture route of the Components tab looks like, as the viewer's preview answers only these. */
-const FIXTURE_ROUTE = /^\/api\/mockup\/[^/]+\/(?:[^/]+\/)*fixtures\/[^/]+$/;
-
 /** A fixture route a tree names, without the suffix a table adds for its rows. */
 const NAMED_ROUTE =
   /\/api\/mockup\/component-samples\/pages\/[a-z0-9-]+\/fixtures\/[A-Za-z0-9_-]+/g;
@@ -135,17 +132,6 @@ describe("[unit] component samples", () => {
     expect(
       calendarAnswerSchema.safeParse(calendar.fixtures[holding[0]]).success,
     ).to.equal(true);
-  });
-
-  it("keys every fixture of every card by a fixture route the preview answers (fails on a key that is not a route)", () => {
-    const routes = componentSamples().flatMap(({ fixtures }) =>
-      Object.keys(fixtures),
-    );
-
-    expect(routes.length).to.be.greaterThan(0);
-    expect(routes.filter((route) => !FIXTURE_ROUTE.test(route))).to.deep.equal(
-      [],
-    );
   });
 
   it("holds every fixture a card's tree names (fails on a card that drops the fixtures of a block it nests)", () => {

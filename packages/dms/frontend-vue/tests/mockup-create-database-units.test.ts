@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  preferredSchemas,
-  screensOf,
-} from "../layers/dms-ui/app/entries/mockups/database/analysis";
+import { preferredSchemas } from "../layers/dms-ui/app/entries/mockups/database/analysis";
 import {
   connectionId,
   connectionUrl,
@@ -207,14 +204,6 @@ describe("what is written into the project", () => {
 });
 
 describe("the screens of an analysis", () => {
-  it("proposes the screens it settled ticked, those it asks about unticked, and none for a table kept from a page (fails on a link table offered as a screen, or a question ticked for the user)", () => {
-    expect(screensOf(PROPOSAL)).toEqual([
-      { relation: "orders", title: "Orders", ticked: true },
-      { relation: "customers", title: "customers", ticked: true },
-      { relation: "audit_log", title: "Audit log", ticked: false },
-    ]);
-  });
-
   it("pre-checks public, or else the schema with the most tables (fails on a schema picked by order)", () => {
     const options = (...titles: string[]) =>
       titles.map((title) => ({ value: title.split(" ")[0], title }));

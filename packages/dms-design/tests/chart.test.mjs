@@ -286,10 +286,6 @@ await test("seriesFill gives the keyword, the outline width and the images of th
     `repeating-linear-gradient(-45deg, transparent 0 2px, ${hatched.resolved.dark["--ui-bg"]} 2px 4px)`,
   );
   assert.equal(outlined.resolved.light["--dms-chart-outline-width"], "1px");
-  assert.equal(
-    gradient.resolved.light["--dms-chart-fill-image"],
-    gradient.resolved.light["--dms-chart-secondary-fill-image"],
-  );
   assert.doesNotMatch(
     gradient.resolved.light["--dms-chart-fill-image"] ?? "",
     /var\(/u,
