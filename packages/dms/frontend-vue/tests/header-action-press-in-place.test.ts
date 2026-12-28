@@ -9,6 +9,7 @@ import {
   reactive,
   ref,
   type App,
+  type Component,
 } from "vue";
 import {
   registerQuickActionTarget,
@@ -18,6 +19,7 @@ import {
   BLOCK_REFRESH_EVENT,
   type PageBlocksRefreshDetail,
 } from "../layers/dms-ui/app/utils/blockRefresh";
+import { useRowSidePanelContent } from "../layers/dms-ui/app/entries/composables/layout/rowSidePanel";
 import { stubMiscActions } from "./helpers/misc-runtime";
 
 const authFetch = vi.fn(async () => ({}));
@@ -52,6 +54,7 @@ const ButtonStub = defineComponent({
 
 let app: App | undefined;
 let host: HTMLDivElement;
+let route: { path: string; query: Record<string, string> };
 const routerReplace = vi.fn(() => Promise.resolve());
 
 beforeEach(() => {
@@ -65,9 +68,8 @@ beforeEach(() => {
     processApiMessage: (value: string) => value,
   }));
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
-  vi.stubGlobal("useDmsRoute", () =>
-    reactive({ path: MEMBERS_PATH, query: {} }),
-  );
+  route = reactive({ path: MEMBERS_PATH, query: {} });
+  vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useDmsRouter", () => ({ replace: routerReplace }));
   vi.stubGlobal("useSiteLayout", () => ({
     quickActions: ref(null),
@@ -81,6 +83,7 @@ beforeEach(() => {
     }),
   }));
   vi.stubGlobal("servedQuickActions", () => undefined);
+  vi.stubGlobal("findPageRoute", () => ({ params: {} }));
   host = document.createElement("div");
   document.body.append(host);
 });
@@ -109,9 +112,11 @@ async function mountHeaderBar(
 ) {
   const { default: PageHeaderActionBar } =
     await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionBar");
-  app = createApp({
-    render: () => h(PageHeaderActionBar, { actions }),
-  });
+  return mountHeader(PageHeaderActionBar, actions);
+}
+
+async function mountHeader(header: Component, actions: LayoutHeaderAction[]) {
+  app = createApp({ render: () => h(header, { actions }) });
   app.component("UButton", ButtonStub);
   app.component(
     "UTooltip",
@@ -294,4 +299,31 @@ describe("runMountedQuickAction", () => {
     expect(runMountedQuickAction(MEMBERS_PATH, TABLE_ID, intent)).toBe(false);
     expect(run).toHaveBeenCalledOnce();
   });
+});
+
+it("closes the side panel a header button opened when the page is left (fails when the buttons outlive their page)", async () => {
+  const { default: PageHeaderActionsOutlet } =
+    await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet");
+  const panel = useRowSidePanelContent();
+  const button = await mountHeader(PageHeaderActionsOutlet, [
+    {
+      id: "details",
+      label: "Details",
+      target: {
+        type: "sidePanel",
+        component: { componentName: "MemberDetails" },
+      },
+    },
+  ]);
+  button.click();
+  await vi.waitFor(() => expect(panel.value).not.toBeNull());
+
+  route.query = { tab: "pending" };
+  await nextTick();
+  expect(panel.value).not.toBeNull();
+
+  route.path = "/settings/workspace/roles";
+  await nextTick();
+  expect(panel.value).toBeNull();
+  expect(host.querySelectorAll("button")).toHaveLength(1);
 });

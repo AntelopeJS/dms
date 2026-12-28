@@ -15,6 +15,7 @@ import {
   createSSRApp,
   defineAsyncComponent,
   defineComponent,
+  effectScope,
   h,
   nextTick,
   ref,
@@ -47,7 +48,7 @@ vi.stubGlobal("useWatch", () => ({ state: ref({}) }));
 
 const { usePeriod } =
   await import("../layers/dms-core/app/composables/period/usePeriod");
-const { registerPeriodScope } =
+const { registerPeriodScope, usePeriodScope } =
   await import("../layers/dms-core/app/composables/period/usePeriodScope");
 const { useChartFetch, PENDING_SCOPE_TIMEOUT_MS } =
   await import("../layers/dms-ui/app/composables/chart/useChartFetch");
@@ -367,4 +368,27 @@ describe("chart fetch loading state", () => {
       },
     }));
   });
+});
+
+it("follows the selector still mounted once the last one leaves (fails when the scope keeps the period of an unmounted selector)", () => {
+  const periodOf = (key: string) =>
+    computed<PeriodState>(() => ({
+      key,
+      preset: "custom",
+      comparison: "none",
+      range: { from: new Date("2026-01-01"), to: new Date("2026-02-01") },
+      compareRange: null,
+    }));
+  const page = effectScope();
+  page.run(() => {
+    const leavePage = registerPeriodScope("shared", periodOf("page"));
+    const leaveDrawer = registerPeriodScope("shared", periodOf("drawer"));
+    const period = usePeriodScope("shared");
+    expect(period.value?.key).toBe("drawer");
+    leaveDrawer();
+    expect(period.value?.key).toBe("page");
+    leavePage();
+    expect(period.value).toBeNull();
+  });
+  page.stop();
 });
