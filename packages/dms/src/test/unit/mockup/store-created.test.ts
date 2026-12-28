@@ -1,8 +1,9 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { type MockupCreated, MockupStore } from "../../../mockup";
+import { itOnPosix } from "../../helpers/posix";
 
 const POLL_BUDGET_MS = 3000;
 const QUIET_MS = 1300;
@@ -158,4 +159,29 @@ describe("[unit] mockup store: created mockups", function () {
     expect(await until(() => created.length > 0)).to.equal(true);
     expect(created).to.deep.equal([{ name: "orders", title: "Orders desk" }]);
   });
+
+  itOnPosix(
+    "sends a new mockup while folders it may not enter sit in the mockups directory, and none of those once they open (fails when one locked folder ends every read of the directory, or makes its mockup new)",
+    async () => {
+      await writeMockup(root, "locked", "Locked");
+      await chmod(join(root, "locked"), 0);
+      try {
+        await listen();
+        await chmod(join(root, "desk"), 0);
+        await writeMockup(root, "orders", "Orders desk");
+        const isSent = await until(() => created.length > 0);
+        await chmod(join(root, "desk"), 0o700);
+        await chmod(join(root, "locked"), 0o700);
+        await quiet();
+
+        expect(isSent).to.equal(true);
+        expect(created).to.deep.equal([
+          { name: "orders", title: "Orders desk" },
+        ]);
+      } finally {
+        await chmod(join(root, "desk"), 0o700);
+        await chmod(join(root, "locked"), 0o700);
+      }
+    },
+  );
 });

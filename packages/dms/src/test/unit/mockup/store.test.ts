@@ -237,15 +237,15 @@ describe("[unit] mockup store", () => {
 
   it("marks the state of a mockup whose spec.json is gone as specMissing, and no other, until the spec comes back (fails when the client has to read the issue's text, or the mark outlives the file)", async () => {
     const gone = nextEvent(store, NAME, marksSpecMissing);
+    const back = nextEvent(store, NAME, bringsBack);
     const unsubscribe = await gone.ready;
+    const resubscribe = await back.ready;
     const before = await store.state(NAME);
     const { received: missing } = await changed(gone.event, async (attempt) => {
       if (attempt > 1)
         await writeFile(join(root, NAME, "spec.json"), spec("First"));
       await rm(join(root, NAME, "spec.json"));
     });
-    const back = nextEvent(store, NAME, bringsBack);
-    const resubscribe = await back.ready;
     await changed(back.event, () =>
       writeFile(join(root, NAME, "spec.json"), spec("Back")),
     );
@@ -300,6 +300,33 @@ const GENERATED_SPEC = JSON.stringify({
       tree: [],
     },
   ],
+});
+
+describe("[unit] mockup store: a spec that is gone while a viewer has it open", () => {
+  withMockupsDirectory();
+
+  it("answers a mockup whose spec is gone as missing while a viewer still has it open, and keeps that viewer's page data (fails when the state kept for the first viewer answers every other read)", async () => {
+    const gone = nextEvent(store, NAME, marksSpecMissing);
+    const unsubscribe = await gone.ready;
+    await changed(gone.event, async (attempt) => {
+      if (attempt > 1)
+        await writeFile(join(root, NAME, "spec.json"), spec("First"));
+      await rm(join(root, NAME, "spec.json"));
+    });
+
+    const state = await store.state(NAME);
+    const second = await store.subscribe(NAME, () => {});
+    const batch = await store.fixtureBatch(NAME, "home");
+    await writeFile(join(root, NAME, "spec.json"), spec("First"));
+    const back = await store.state(NAME);
+    unsubscribe();
+
+    expect(state).to.equal(undefined);
+    expect(second).to.equal(undefined);
+    expect(batch).to.not.equal(undefined);
+    expect(back?.pages[0].title).to.equal("First");
+    expect(back?.issues).to.deep.equal([]);
+  });
 });
 
 describe("[unit] mockup store: a spec with made-up dates", () => {
