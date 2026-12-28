@@ -210,7 +210,8 @@ function deferRealtime(): void {
 /**
  * Where to open a page: its own path, or for a page the DMS only links to, the
  * first link to it. A `:id` nothing links to takes the first row of the closest
- * list page: `/plans` for `/plans/table/:id`, `/projects` for `/project/:id`.
+ * list page: `/plans` for `/plans/table/:id`, `/projects` for `/project/:id`. A
+ * page of several parameters that nothing links to has no address.
  */
 function addressOf({ slug, hidden }: DeclaredPage, seen: Seen) {
   const pattern = new RegExp(
@@ -222,7 +223,8 @@ function addressOf({ slug, hidden }: DeclaredPage, seen: Seen) {
   const link = seen.links.find(({ pathname }) => pattern.test(pathname));
   if (hidden && link) return `${link.pathname}${link.search}`;
   if (!slug.includes(":")) return slug;
-  const [parent = slug] = slug.split("/:");
+  const [parent = slug, , ...others] = slug.split("/:");
+  if (others.length > 0) return undefined;
   const [list] = [...seen.firstListedId.keys()]
     .filter((path) => path.startsWith(parent) || parent.startsWith(`${path}/`))
     .sort((left, right) => right.length - left.length);
@@ -410,6 +412,7 @@ if (!url || !session || !out || !Number.isInteger(runs) || runs < 1) {
   console.error(USAGE);
   process.exit(2);
 }
+const cookies = sessionCookies(session);
 
 const profile = mkdtempSync(join(tmpdir(), "page-perf-"));
 const context = await chromium.launchPersistentContext(profile, {
@@ -441,7 +444,7 @@ async function measure(page: DeclaredPage, seen: Seen): Promise<Result> {
 const results: Result[] = [];
 try {
   await context.addInitScript(deferRealtime);
-  await context.addCookies(sessionCookies(session));
+  await context.addCookies(cookies);
   const pages = (await declaredPages(context.request, url)).filter(
     ({ module, slug }) =>
       (!values.module || module === values.module) &&

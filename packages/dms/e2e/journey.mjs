@@ -6,7 +6,7 @@ import { newContext, screenshot } from "./browser.mjs";
 import { startDatabase, stopDatabase } from "./database.mjs";
 import { capturedMail } from "./mail.mjs";
 import { abortMessage } from "./journey-judge.mjs";
-import { writeJson } from "./json.mjs";
+import { isNumber, writeJson } from "./json.mjs";
 import { saveRun } from "./run-state.mjs";
 import {
   adminCredentials,
@@ -53,6 +53,19 @@ function slug(text) {
 }
 
 /**
+ * A value as JSON, a number JSON has no form for, such as `NaN`, by its name:
+ * JSON writes it as `null`.
+ *
+ * @param {unknown} value The value
+ * @returns {string | undefined} Its text
+ */
+function jsonOf(value) {
+  return JSON.stringify(value, (_key, /** @type {unknown} */ entry) =>
+    isNumber(entry) && !Number.isFinite(entry) ? String(entry) : entry,
+  );
+}
+
+/**
  * An equality check over JSON-serialisable values.
  *
  * @param {string} name What is compared
@@ -61,7 +74,7 @@ function slug(text) {
  * @returns {Check} The check
  */
 function equal(name, actual, expected) {
-  const [left, right] = [JSON.stringify(actual), JSON.stringify(expected)];
+  const [left, right] = [jsonOf(actual), jsonOf(expected)];
   return {
     name,
     pass: left === right,
