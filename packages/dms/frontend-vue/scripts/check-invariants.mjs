@@ -120,7 +120,7 @@ function checkCompareModeLabels() {
     "utf8",
   );
   const modes = [
-    ...source.matchAll(/@RegisterDataCompareMode\(\s*"([a-z_]+)"/g),
+    ...source.matchAll(/@RegisterDataCompareMode\(\s*"([^"]+)"/g),
   ].map(([, id]) => id);
   assert.ok(
     modes.length > 0,
