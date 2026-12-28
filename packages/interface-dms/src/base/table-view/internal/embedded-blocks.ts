@@ -23,6 +23,7 @@ import {
   type TableViewRowActionOptions,
   type TableViewRowActionOptionsSerialized,
 } from "../options";
+import { offeredDisplays } from "./validation";
 
 const BUILT_IN_ROW_ACTIONS = [
   "add",
@@ -85,7 +86,8 @@ export type TableViewEmbeds<T extends object> = Pick<
  * @internal
  */
 export function tableViewEmbeddedBlocks<T extends object>(
-  declared: TableViewEmbeds<T> & Pick<TableViewOptions<T>, "customButtons">,
+  declared: TableViewEmbeds<T> &
+    Pick<TableViewOptions<T>, "customButtons" | "kanban">,
 ): (Component | undefined)[] {
   const { customButtons, rowActions, expandable, emptyStates, displays, card } =
     declared;
@@ -102,7 +104,7 @@ export function tableViewEmbeddedBlocks<T extends object>(
     expandable?.component,
     ...EMPTY_STATE_KINDS.map((kind) => emptyStates?.[kind]?.component),
     ...(displays ?? []).map((display) => display.component),
-    displays?.some((display) => CARD_DISPLAYS.has(display.id))
+    offeredDisplays(declared).some((display) => CARD_DISPLAYS.has(display.id))
       ? card?.component
       : undefined,
   ];

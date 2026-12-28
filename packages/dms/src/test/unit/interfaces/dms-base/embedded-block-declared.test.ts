@@ -4,7 +4,12 @@ import {
   DataController,
   RegisterDataController,
 } from "@antelopejs/interface-data-api";
-import { ModelReference } from "@antelopejs/interface-data-api/metadata";
+import {
+  Access,
+  AccessMode,
+  Listable,
+  ModelReference,
+} from "@antelopejs/interface-data-api/metadata";
 import {
   BasicDataModel,
   Field,
@@ -24,10 +29,12 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import {
+  Column,
   TableView,
   type TableViewOptions,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
+import { ReadonlyBehaviorType } from "@antelopejs/interface-dms/base/types/readonly-behavior";
 import type { Action, Component } from "@antelopejs/interface-dms/component";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import * as pageInterface from "@antelopejs/interface-dms/page";
@@ -49,6 +56,7 @@ const SOURCE_OPTIONS = {
   fetchUrl: LOCATION,
   columns: {
     name: { name: "Name", type: new DefaultDataTypes.StringType() },
+    done: { name: "Done", type: new DefaultDataTypes.BooleanType() },
   },
 };
 
@@ -63,6 +71,7 @@ const calendar = () =>
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
 class Row extends Table {
   @Field("string") declare name: string;
+  @Field("boolean") declare done: boolean;
 }
 
 class RowModel extends BasicDataModel(Row, TABLE) {}
@@ -76,6 +85,16 @@ class RowAPI extends DataController(
   @ModelReference()
   @Model(RowModel)
   declare model: RowModel;
+
+  @Listable()
+  @Column({
+    name: "Done",
+    type: new DefaultDataTypes.BooleanType(),
+    filterable: true,
+    readonlyBehavior: ReadonlyBehaviorType.hidden,
+  })
+  @Access(AccessMode.ReadOnly)
+  declare done: boolean;
 }
 
 const undrawnCardCalendar = calendar();
@@ -119,6 +138,7 @@ type Drawn<T extends object> = Pick<
   | "expandable"
   | "emptyStates"
   | "displays"
+  | "kanban"
   | "card"
 >;
 
@@ -149,6 +169,13 @@ const DRAWS: Draw[] = [
     name: "cards display's card",
     draw: (block) => ({
       displays: [{ id: "cards" }],
+      card: { component: block },
+    }),
+  },
+  {
+    name: "kanban option's card",
+    draw: (block) => ({
+      kanban: { groupByField: "done" },
       card: { component: block },
     }),
   },
