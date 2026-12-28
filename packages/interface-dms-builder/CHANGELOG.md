@@ -1,5 +1,59 @@
 # Changelog
 
+## v0.10.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.9.0...interface-dms-builder-v0.10.0)
+
+### 🚀 Enhancements
+
+- Serve interface-database 0.5, with the corrections of the review ([#2220](https://github.com/AntelopeJS/dms/pull/2220))
+
+### 🩹 Fixes
+
+- **builder:** Fix the defects a review of the builder backend found ([#2083](https://github.com/AntelopeJS/dms/pull/2083))
+- **builder:** Delete only what an operation is asked to delete ([#2107](https://github.com/AntelopeJS/dms/pull/2107))
+- **builder:** Answer refs that exist and refuse what cannot be written ([#2184](https://github.com/AntelopeJS/dms/pull/2184))
+- **builder:** Map and analyse a database as the contract says ([#2178](https://github.com/AntelopeJS/dms/pull/2178))
+
+#### ⚠️ Breaking Changes
+
+- Serve interface-database 0.5, with the corrections of the review ([#2220](https://github.com/AntelopeJS/dms/pull/2220))
+
+  - **`formSchema` leaves out read-only fields.** The schema no longer
+  holds a field declared `readonly` or `disabled`, or a `StringType({
+  copyable: true })`, so `parsed.data` never holds its value. A route that
+  stored such a value must compute it, or add it back with its own rule:
+  `formSchema(form).extend({ total: z.number().min(0) })`. Remove
+  `.strict()` from such a schema, or drop those keys first. A field that
+  `disabledWhen` or a watch locks keeps its value: the route must still
+  check it.
+  - **MySQL and MariaDB go through `@antelopejs/sql`.**
+  `@antelopejs/mysql` has no release for `@antelopejs/interface-database`
+  0.5. Replace the package and keep the configuration, as its [migration
+  page](https://github.com/AntelopeJS/mysql/blob/main/docs/migration.md)
+  shows. No data moves.
+  - **Connect installs the drivers built for
+  `@antelopejs/interface-database` 0.5**: `@antelopejs/postgres` `>=0.5.0
+  <0.6.0`, `@antelopejs/sql` `>=0.3.0 <0.4.0`, `@antelopejs/mongodb`
+  `>=1.11.0 <1.12.0` and `@antelopejs/rethinkdb` `>=1.11.0 <1.12.0`. A
+  project on another line is offered no driver.
+  - **`builder_configure_project` writes no server and no account into an
+  `@antelopejs/sql` module.** It refuses a literal `dialect`, and the
+  members of the PostgreSQL, MySQL, MariaDB and SQL Server pools that name
+  a server, an account or a key. Set them through the connection's
+  variable.
+  - **Set a sender for the mail server.** `@antelopejs/nodemailer` 0.2
+  refuses a message with no sender, and the DMS sends its invitations and
+  password resets without one. Set `defaults: { from:
+  "no-reply@your-domain" }` in its configuration. With `ethereal: true`
+  the test account is the sender.
+  - **Update `@antelopejs/dms` and every DMS module together**, with
+  `@antelopejs/core` 1.27.2 first.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.8.3...interface-dms-builder-v0.9.0)
