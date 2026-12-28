@@ -81,7 +81,7 @@ export function shardOf(files, index, count, weights = {}) {
  * @param {string} path A JSON file of seconds per test file
  * @returns {Record<string, number>}
  */
-function readWeights(path) {
+export function readWeights(path) {
   /** @type {unknown} */
   const parsed = JSON.parse(readFileSync(path, "utf8"));
   return decode(recordOf(isNumber), parsed, path, "seconds per test file");

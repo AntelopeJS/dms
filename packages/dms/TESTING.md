@@ -28,7 +28,9 @@ pnpm test:integration   # build + run only src/test/integration/**
 pnpm test:builder       # build + run only src/test/unit/builder/**
 ```
 
-`test:integration` and `test:builder` narrow the recursive discovery of the runner to a subdirectory. They set `DMS_TEST_DIR`, which `test.folder` in `antelope.test.ts` reads. `test:unit` hands the runner its files through `scripts/test-files.mjs`, which leaves out `unit/builder/`.
+`test:unit`, `test:integration` and `test:builder` run through `scripts/test-shards.mjs`. It splits the suite's files into up to four shards of equal seconds, from `scripts/test-weights.json`, and runs them at the same time. Each shard is one `ajs module test` with its own API, MongoDB and storage folder. A machine runs one shard per 2 CPUs and 3 GB of memory. The integration specs named `mcp-*` or `builder.*` share a shard, because they may read the MCP bridge file that a DMS writes at one path of the package. The output of a shard is printed in one piece when it ends, under a line with its number, its exit code and its time.
+
+To run files in one process, such as to rerun a failed test, name them: `DMS_TEST_DIR=dist/test/integration pnpm exec ajs module test . --timeout 30000 -f dist/test/integration/setup.test.js -f <file>`. `DMS_TEST_DIR` is the folder the runner scans when no file is named (`test.folder` in `antelope.test.ts`).
 
 CI splits each backend suite over the jobs `BACKEND_SHARDS` counts (`checks/affected-packages.mjs`): the unit specs, the integration specs and the builder specs. Each job takes the files that `scripts/test-files.mjs` assigns it by the seconds per file in `scripts/test-weights.json`, and still boots the full harness. Every integration job also runs `integration/setup.test.js`, and the first unit job runs `test:scripts`, the checks and script tests that `test:unit` starts with. With `DMS_TEST_DURATIONS` set to a path, `src/test/helpers/file-durations.ts` writes the seconds each file took to that path, and CI uploads the file as the artifact `backend-durations-<n>`. After a few runs, `node scripts/refresh-test-weights.mjs backend <run-id>...` rewrites the weights from their artifacts.
 
@@ -36,7 +38,7 @@ The Playwright suite of the root `e2e/` folder shards the same way. The reporter
 
 The readiness gate lives in `integration/setup.test.ts`, because only the HTTP tests race startup. The unit tests are pure logic and do not touch the runtime. The `[unit]` and `[integration]` tags in the `describe` titles are for readability.
 
-Each of these scripts builds the module, and the harness compiles it again, incrementally, when it loads it (`pnpm compile`). So `pnpm exec ajs module test . -f <file>` needs no build before it, except for `unit/package-contents.test.js`, which reads the `dist/e2e` types that only `pnpm build` writes. With `DMS_PREBUILT=1` set, both skip that work and use the `dist` that is already there, as `pnpm typecheck` does for the interface build. CI builds once per job and sets it. Leave it unset locally, or the tests run stale code.
+Each of these scripts builds the module. The shards then use that build, while `pnpm test` and an `ajs module test` you run yourself compile it again, incrementally, when the harness loads it (`pnpm compile`). So `pnpm exec ajs module test . -f <file>` needs no build before it, except for `unit/package-contents.test.js`, which reads the `dist/e2e` types that only `pnpm build` writes. With `DMS_PREBUILT=1` set, both skip that work and use the `dist` that is already there, as `pnpm typecheck` does for the interface build. CI builds once per job and sets it. Leave it unset locally, or the tests run stale code.
 
 The first run downloads the MongoDB binary (`MONGO_BINARY_VERSION` in `antelope.test.ts`). Later runs reuse it.
 
