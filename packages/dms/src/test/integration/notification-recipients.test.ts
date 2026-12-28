@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert";
+import { mock } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { MongoClient } from "mongodb";
+import { type Collection, MongoClient } from "mongodb";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
   type TenantMember,
@@ -9,7 +11,6 @@ import {
 } from "@antelopejs/interface-dms/db";
 import type { NotificationData } from "@antelopejs/interface-dms/notifications/types";
 import {
-  buildNewUserNotification,
   UserNotificationPreferencesModel,
   UserNotificationsModel,
 } from "../../db";
@@ -18,10 +19,7 @@ import {
   userNotificationsTableName,
 } from "../../db/tables";
 import { internal } from "../../implementations/dms-notifications";
-import {
-  DUPLICATE_WINDOW_MS,
-  duplicateIds,
-} from "../../implementations/dms-notifications/services";
+import { duplicateIds } from "../../implementations/dms-notifications/services";
 import { buildUserNotificationTopic, getRealtimeBroker } from "../../realtime";
 import { databaseReads } from "../helpers/database-reads";
 import { resetDatabase } from "../helpers/db";
@@ -29,6 +27,9 @@ import { eventually } from "../helpers/mockup-events";
 
 const RECIPIENT_PAGE_SIZE = 500;
 const NOW = new Date("2026-06-01T00:00:00Z");
+/** An instant a duplicate window ends at: each one starts at a multiple of 10 seconds. */
+const WINDOW_EDGE = NOW.getTime();
+const POLL_MS = 10;
 const data: NotificationData = {
   icon: "i-ph-bell",
   title: "Recipients",
@@ -214,30 +215,46 @@ async function toldDuring(
   return told.sort();
 }
 
-/** Runs `work` while the database refuses to store a notification of `userId`. */
-async function whileRefusing(
-  userId: string,
-  work: () => Promise<void>,
+/** Runs `work` with the collection that holds the notifications, and its client. */
+async function withNotificationsTable(
+  work: (
+    table: Collection<{ _id: string }>,
+    client: MongoClient,
+  ) => Promise<void>,
 ): Promise<void> {
   const url = process.env.TEST_MONGO_URL;
   assert.ok(url);
   const client = await MongoClient.connect(url);
-  const db = client.db("dms-core");
-  const collections = await db.listCollections().toArray();
-  const table = collections.find(({ name }) =>
-    name.endsWith(userNotificationsTableName),
-  );
-  assert.ok(table);
   try {
-    await db.command({
-      collMod: table.name,
-      validator: { userId: { $ne: userId } },
-    });
-    await work();
+    const db = client.db("dms-core");
+    const collections = await db.listCollections().toArray();
+    const table = collections.find(({ name }) =>
+      name.endsWith(userNotificationsTableName),
+    );
+    assert.ok(table);
+    await work(db.collection(table.name), client);
   } finally {
-    await db.command({ collMod: table.name, validator: {} });
     await client.close();
   }
+}
+
+/** Runs `work` while the database refuses to store a notification of `userId`. */
+function whileRefusing(
+  userId: string,
+  work: () => Promise<void>,
+): Promise<void> {
+  return withNotificationsTable(async ({ collectionName }, client) => {
+    const db = client.db("dms-core");
+    try {
+      await db.command({
+        collMod: collectionName,
+        validator: { userId: { $ne: userId } },
+      });
+      await work();
+    } finally {
+      await db.command({ collMod: collectionName, validator: {} });
+    }
+  });
 }
 
 describe("[integration] a notification sent to many users", () => {
@@ -313,21 +330,83 @@ describe("[integration] a notification sent to many users", () => {
 
   it("skips a user who received it at the end of the window before (fails when only the current window is read)", async () => {
     const [holder, ...others] = userIds;
-    const leftInWindow =
-      DUPLICATE_WINDOW_MS - (Date.now() % DUPLICATE_WINDOW_MS);
-    if (leftInWindow < 2_000) {
-      await new Promise((resolve) => setTimeout(resolve, leftInWindow));
+    mock.timers.enable({ apis: ["Date"], now: WINDOW_EDGE - 1 });
+    try {
+      await internal.SendToUser(holder, data);
+      mock.timers.setTime(WINDOW_EDGE);
+
+      const told = await toldDuring(userIds, () =>
+        internal.SendToUsers(userIds, data),
+      );
+
+      assert.deepEqual(await recipients(), userIds);
+      assert.deepEqual(told, others);
+    } finally {
+      mock.timers.reset();
     }
-    await GetModel(UserNotificationsModel).create({
-      ...buildNewUserNotification(holder, data),
-      duplicateId: duplicateIds(holder, data, new Date()).previous,
+  });
+});
+
+/** Sends `userId` a copy with `send`, and holds its write until the window has ended and `meanwhile` ran. */
+async function storedAcrossTheEdge(
+  userId: string,
+  send: () => Promise<void>,
+  meanwhile: () => Promise<void>,
+): Promise<void> {
+  await withNotificationsTable(async (table, client) => {
+    const session = client.startSession();
+    session.startTransaction();
+    const { current } = duplicateIds(userId, data, new Date());
+    await table.insertOne({ _id: current }, { session });
+    const sending = send();
+    const waitingWrites = () =>
+      client
+        .db("admin")
+        .aggregate([
+          { $currentOp: { allUsers: true } },
+          { $match: { op: "insert", ns: table.namespace } },
+        ])
+        .toArray();
+    while ((await waitingWrites()).length === 0) await sleep(POLL_MS);
+    mock.timers.setTime(WINDOW_EDGE);
+    await meanwhile();
+    await session.abortTransaction();
+    await session.endSession();
+    await sending;
+  });
+}
+
+describe("[integration] a notification still being stored when its window ends", () => {
+  const USER = "edge";
+
+  beforeEach(async () => {
+    await resetDatabase();
+    internal.RegisterNotificationCategory.register(data.subject.category);
+    internal.RegisterNotificationSubject.register(data.subject);
+    mock.timers.enable({ apis: ["Date"], now: WINDOW_EDGE - 1 });
+  });
+  afterEach(() => mock.timers.reset());
+
+  for (const { to, send } of [
+    { to: "a user", send: () => internal.SendToUser(USER, data) },
+    { to: "a list", send: () => internal.SendToUsers([USER], data) },
+  ]) {
+    it(`reaches the user once when another instance sends it after the edge, sent to ${to} (fails when each window keeps its own copy)`, async () => {
+      const told = await toldDuring([USER], () =>
+        storedAcrossTheEdge(USER, send, () => internal.SendToUser(USER, data)),
+      );
+
+      assert.deepEqual(await recipients(), [USER]);
+      assert.deepEqual(told, [USER]);
     });
 
-    const told = await toldDuring(userIds, () =>
-      internal.SendToUsers(userIds, data),
-    );
+    it(`reaches the user when nothing else sends it, sent to ${to} (fails when a copy stored past the edge is dropped)`, async () => {
+      const told = await toldDuring([USER], () =>
+        storedAcrossTheEdge(USER, send, async () => undefined),
+      );
 
-    assert.deepEqual(await recipients(), userIds);
-    assert.deepEqual(told, others);
-  });
+      assert.deepEqual(await recipients(), [USER]);
+      assert.deepEqual(told, [USER]);
+    });
+  }
 });

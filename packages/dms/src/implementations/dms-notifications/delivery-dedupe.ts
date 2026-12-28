@@ -56,6 +56,10 @@ function duplicateId(
   return `${DUPLICATE_ID_PREFIX}${createHash("sha256").update(identity).digest("hex")}`;
 }
 
+function windowOf(instant: Date): number {
+  return Math.floor(instant.getTime() / DUPLICATE_WINDOW_MS);
+}
+
 /**
  * Deterministic ids for a delivery: the same recipient and content in the
  * same 10-second window give the same id, on every instance, so the database
@@ -66,7 +70,7 @@ export function duplicateIds(
   data: DuplicateIdentity,
   now: Date,
 ): DuplicateIds {
-  const window = Math.floor(now.getTime() / DUPLICATE_WINDOW_MS);
+  const window = windowOf(now);
   return {
     current: duplicateId(userId, data, window),
     previous: duplicateId(userId, data, window - 1),
@@ -80,4 +84,16 @@ export function duplicateIds(
 export function isWithinDuplicateWindow(createdAt: Date, now: Date): boolean {
   const elapsed = now.getTime() - new Date(createdAt).getTime();
   return Math.abs(elapsed) < DUPLICATE_WINDOW_MS;
+}
+
+/**
+ * Whether a copy sent at `sentAt` and stored by `storedAt` was stored past the
+ * end of its window, where a copy sent in the next one may have missed it. A
+ * write longer than a window counts as in time, so a slow database ends the send.
+ */
+export function isStoredPastWindow(sentAt: Date, storedAt: Date): boolean {
+  return (
+    windowOf(sentAt) !== windowOf(storedAt) &&
+    isWithinDuplicateWindow(sentAt, storedAt)
+  );
 }

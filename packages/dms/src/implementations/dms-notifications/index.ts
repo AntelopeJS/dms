@@ -37,6 +37,7 @@ import {
 import {
   DUPLICATE_WINDOW_MS,
   duplicateIds,
+  isStoredPastWindow,
   isWithinDuplicateWindow,
 } from "./delivery-dedupe";
 import { hasNotificationTitle } from "./delivery-guard";
@@ -143,7 +144,9 @@ function isDeliverable(data: NotificationData, recipient: string): boolean {
  * Stores a delivery unless the same notification (recipient, title,
  * description, params, link, category, subject, tone and icon) reached this
  * user within the duplicate window: in the window before, or in this one,
- * where the database refuses the second row.
+ * where the database refuses the second row. A copy stored past the end of its
+ * window is sent again in the next one, where the database refuses it in turn
+ * if another copy was sent there.
  */
 async function storeUnlessDuplicate(
   userId: string,
@@ -165,6 +168,9 @@ async function storeUnlessDuplicate(
     Logging.Debug(
       `[DMS] Notification "${data.title}" to "${userId}" skipped: the same one was sent less than ${DUPLICATE_WINDOW_MS / 1000}s ago`,
     );
+  } else if (isStoredPastWindow(now, new Date())) {
+    await notificationsModel.delete(created._id);
+    return storeUnlessDuplicate(userId, data, groupId);
   }
   return created;
 }
@@ -205,6 +211,7 @@ async function missingDeliveries(
   userIds: string[],
   data: NotificationData,
   { groupId, idempotencyKey, dedupe }: StoreOptions,
+  now: Date,
 ): Promise<NewUserNotification[]> {
   const notificationsModel = GetModel(UserNotificationsModel);
   const deliveries = userIds.map((userId) =>
@@ -222,7 +229,6 @@ async function missingDeliveries(
   }
   if (!dedupe) return deliveries;
 
-  const now = new Date();
   const guarded = deliveries.map((delivery) => ({
     delivery,
     ids: duplicateIds(delivery.userId, data, now),
@@ -470,7 +476,8 @@ export namespace internal {
 
   /**
    * Stores a page of recipients in one write. When the database refuses one of
-   * its rows, the recipients left without theirs are sent to one at a time.
+   * its rows, the recipients left without theirs are sent to one at a time. A
+   * page stored past the end of its duplicate window is sent again in the next.
    */
   async function sendToPage(
     userIds: string[],
@@ -483,14 +490,23 @@ export namespace internal {
         canSendNotification(data, () => preferences(userId)),
       ),
     );
+    const now = new Date();
     const deliveries = await missingDeliveries(
       userIds.filter((_, index) => wanted[index]),
       data,
       options,
+      now,
     );
-    const stored = await GetModel(UserNotificationsModel).createMany(
-      deliveries,
-    );
+    const notificationsModel = GetModel(UserNotificationsModel);
+    const stored = await notificationsModel.createMany(deliveries);
+    const isGuarded = options.dedupe && options.idempotencyKey === undefined;
+    if (isGuarded && stored.length > 0 && isStoredPastWindow(now, new Date())) {
+      await notificationsModel.table
+        .getAll(stored.map(({ _id }) => _id))
+        .delete()
+        .run();
+      return sendToPage(userIds, data, options);
+    }
     await runInBatches(stored, NOTIFICATION_SEND_BATCH_SIZE, (notification) =>
       announce(notification, data, () => preferences(notification.userId)),
     );
