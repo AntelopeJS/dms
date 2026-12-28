@@ -252,6 +252,7 @@ export const journeys = [
         ?.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? "")
         .catch(() => "");
       const frameUrl = frame?.url() ?? "";
+      const sampleRows = await frame?.getByRole("cell", { name: "Sample row", exact: true }).count();
       await viewer.close();
       const apiOf = (/** @type {boolean} */ inPreview) =>
         [...new Set(requests.filter((request) => request.inPreview === inPreview).map((request) => request.entry))].filter((entry) => entry.includes(" /api/"));
@@ -262,7 +263,7 @@ export const journeys = [
       await ctx.verify("the viewer reads only the mockup's own routes in sample mode", [
         ctx.holds("the preview frame draws on fixtures under a policy", (policy ?? "").includes("connect-src"), `${frameUrl} ${policy ?? ""}`),
         ctx.holds("the preview drew the data blocks", states.length >= Object.keys(LIVE).length, JSON.stringify(states)),
-        ctx.holds("the table on a fixture draws its rows", states.includes("ok"), JSON.stringify(states)),
+        ctx.holds("the table on a fixture draws its rows", sampleRows === SAMPLE_ROWS.length, `${sampleRows} rows, ${JSON.stringify(states)}`),
         ctx.equal("no request of the page or its frames reads a live route a block or a fixture cell names", live, []),
         ctx.equal("every API request of the preview frame is a mockup route or the dashboard's own", previewOutsideMockup, []),
         ctx.holds("what each block shows", true, JSON.stringify({ states, issues: compiled.issues })),

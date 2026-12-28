@@ -22,7 +22,11 @@ test("a fresh load of a server-rendered page logs no hydration warning (fails wh
   adminPage,
 }) => {
   const warnings = hydrationWarnings(adminPage);
-  await adminPage.goto("/examples/overview");
+  const answer = await adminPage.goto("/examples/overview");
+  expect(answer?.ok()).toBe(true);
+  await expect(
+    adminPage.getByRole("heading", { name: /^Welcome to the AntelopeJS DMS/ }),
+  ).toBeVisible();
   await adminPage.waitForTimeout(SETTLE_MS);
   expect(warnings).toEqual([]);
 });
@@ -59,7 +63,13 @@ test("a fresh load of a Studio mockup page logs no hydration warning (fails when
     }),
   );
   const warnings = hydrationWarnings(adminPage);
-  await adminPage.goto(`/studio/${MOCKUP}?page=home`);
+  const answer = await adminPage.goto(`/studio/${MOCKUP}?page=home`);
+  expect(answer?.ok()).toBe(true);
+  await expect(
+    adminPage
+      .frameLocator("[data-dms-mockup-canvas] iframe")
+      .getByText("Revenue"),
+  ).toBeVisible();
   await adminPage.waitForTimeout(SETTLE_MS);
   expect(warnings).toEqual([]);
 });

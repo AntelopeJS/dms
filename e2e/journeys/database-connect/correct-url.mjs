@@ -9,8 +9,6 @@ import { POLL_MS, RESTART_TIMEOUT_MS, connectSteps, operation, seedOrders, until
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
  */
 
-const READ_HEAD_START_MS = 100;
-
 /**
  * @param {string} url The run's MongoDB URL
  * @param {string} appName What the driver tells the server it is
@@ -78,7 +76,7 @@ function answers(entry) {
 export const journeys = [
   {
     id: "database-connect-corrects-a-url",
-    title: "under ajs project dev -w, a connection whose URL is corrected in .env connects on the corrected URL after the restart, though a builder call that loads the configuration ran in between",
+    title: "under ajs project dev -w, a connection whose URL is corrected in .env connects on the corrected URL after the restart, though a builder call loaded the configuration with the first URL before",
     entryPoint: "MCP tools database_project, builder_configure_project, builder_map_resources, database_connections",
     backend: "watch",
     standby: false,
@@ -109,13 +107,11 @@ export const journeys = [
         ], { critical: true });
 
         const tablesModule = `builder-db-${id}-tables`;
-        const reading = operation(session, "builder_map_resources", { module: tablesModule, connection: id, resources: [] });
-        await sleep(READ_HEAD_START_MS);
+        const read = await operation(session, "builder_map_resources", { module: tablesModule, connection: id, resources: [] });
         writeFileSync(envFile, readFileSync(envFile, "utf8").replace(new RegExp(`^${variable}_URL=.*$`, "m"), `${variable}_URL=${tagged(ctx.state.mongoUrl, corrected)}`));
-        const read = await reading;
         await ctx.verify("the corrected URL is in .env and a builder call that loads the configuration ran before the restart", [
           ctx.holds(".env holds the corrected URL", readFileSync(envFile, "utf8").includes(`appName=${corrected}`), envFile),
-          ctx.holds("builder_map_resources answered", read.raw !== "", read.raw.slice(0, 400)),
+          ctx.holds("builder_map_resources answered ok on the first URL", read.ok, read.raw.slice(0, 400)),
         ], { critical: true });
 
         const after = await connectionEntry(session, id, answers);

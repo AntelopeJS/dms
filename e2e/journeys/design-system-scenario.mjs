@@ -133,6 +133,7 @@ async function json(session, name, args) {
 async function mockupState(ctx) {
   const state = await ctx.api(`GET the ${MOCKUP} mockup`, { method: "GET", path: `/api/mockup/${MOCKUP}` });
   return {
+    answer: state,
     issues: itemsOf(fieldOf(state.body, "issues")).map((issue) => textOf(fieldOf(issue, "message"))),
     warnings: itemsOf(fieldOf(state.body, "warnings")).map((warning) => textOf(fieldOf(warning, "message"))),
   };
@@ -189,10 +190,12 @@ async function writeMockup(ctx) {
       },
     }),
   );
-  await compiledPages(ctx, MOCKUP, 4);
+  const compiled = await compiledPages(ctx, MOCKUP, 4);
   const state = await mockupState(ctx);
   await ctx.verify("the custom section is composed from registry atoms, with no unknown variable and no issue", [
     ctx.equal("mockup_write_spec answers ok", fieldOf(written.body, "ok"), true),
+    ctx.equal("pages", compiled, 4),
+    ctx.status(state.answer, 200),
     ctx.equal("no issue", state.issues, []),
     ctx.equal("no warning", state.warnings, []),
   ], { critical: true });

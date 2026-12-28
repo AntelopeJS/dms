@@ -71,12 +71,15 @@ async function hideColumn(tab, column) {
  * @returns {Promise<{ name: string, pass: boolean, detail: string }>} The check
  */
 async function columnShown(tab, column, hidden) {
-  const header = tab.page.getByRole("table").first().getByRole("columnheader", { name: column, exact: true });
-  const isShown = await header.waitFor({ state: hidden ? "hidden" : "visible", timeout: 15_000 }).then(
-    () => !hidden,
-    () => hidden,
-  );
-  return { name: `the Job runs table ${hidden ? "hides" : "shows"} ${column}`, pass: isShown === !hidden, detail: tab.page.url() };
+  const table = tab.page.getByRole("table").first();
+  const reached = await table
+    .waitFor({ state: "visible", timeout: 15_000 })
+    .then(() => table.getByRole("columnheader", { name: column, exact: true }).waitFor({ state: hidden ? "hidden" : "visible", timeout: 15_000 }))
+    .then(
+      () => true,
+      () => false,
+    );
+  return { name: `the Job runs table ${hidden ? "hides" : "shows"} ${column}`, pass: reached, detail: tab.page.url() };
 }
 
 /** A table view's saved views: the strip names a view only while the table lists what the view lists. */

@@ -1,4 +1,4 @@
-import { PROFILE, SECURITY, NOTIFICATIONS, SHORTCUTS, SETTINGS, USER_API, ADMIN_NAME, me, login, secondDevice, typeCode, mailedCode, openPasswordForm, fillPasswordForm, openEmailForm, submitEmailForm } from "./settings-account/steps.mjs";
+import { PROFILE, SECURITY, NOTIFICATIONS, SHORTCUTS, SETTINGS, USER_API, ADMIN_NAME, me, login, contentShows, secondDevice, typeCode, mailedCode, openPasswordForm, fillPasswordForm, openEmailForm, submitEmailForm } from "./settings-account/steps.mjs";
 import { preferenceJourneys } from "./settings-account/preferences.mjs";
 import { accessJourneys } from "./settings-account/access.mjs";
 import { isMemberRow, listOf, stringIn } from "../rows.mjs";
@@ -40,7 +40,7 @@ export const journeys = [
         ctx.equal("member names", listOf(members.body, isMemberRow).map((member) => member.name), ["Verify Renamed"]),
       ]);
       await tab.goto(SETTINGS);
-      await ctx.verify("the settings overview reads the new name", [tab.shows(/Verify Renamed/)]);
+      await ctx.verify("the settings overview reads the new name", [contentShows(tab, "Verify Renamed")]);
     },
   },
   {
@@ -235,7 +235,7 @@ export const journeys = [
       await tab.signIn("admin");
       await tab.goto(SETTINGS);
       await ctx.verify("the overview summarises the account", [
-        tab.shows(new RegExp(ADMIN_NAME)),
+        contentShows(tab, ADMIN_NAME),
         tab.shows(new RegExp(admin.email.replace(/[+.]/g, "\\$&"))),
         tab.shows(/Owner/),
         tab.shows(/recent account activity/i),

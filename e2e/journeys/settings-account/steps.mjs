@@ -26,6 +26,20 @@ export async function login(/** @type {Ctx} */ ctx, /** @type {string} */ label,
   return ctx.api(label, { method: "POST", path: "/api/auth/login", as: "anon", body: { email, password } });
 }
 
+/** A check that the content of the page shows a text: the account button of the sidebar shows the name on every page. */
+export async function contentShows(/** @type {Tab} */ tab, /** @type {string} */ text) {
+  const shown = await tab.page
+    .locator("[data-dms-page-content]")
+    .getByText(text)
+    .first()
+    .waitFor({ state: "visible", timeout: 15_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  return { name: `the page content shows ${text}`, pass: shown, detail: tab.page.url() };
+}
+
 /** Another browser signed in as the run's administrator, as a second device. */
 export async function secondDevice(/** @type {Ctx} */ ctx, /** @type {string} */ name = "admin2") {
   ctx.addAccount(name, { ...ctx.state.accounts.admin });
