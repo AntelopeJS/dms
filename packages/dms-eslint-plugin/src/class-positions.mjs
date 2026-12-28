@@ -176,7 +176,7 @@ function propertyName(node) {
 
 /**
  * @param {Flow} flow
- * @param {Node} node A property, a class field or a bound attribute.
+ * @param {Node} node A property, or a field, a getter or a method of a class.
  * @param {string | undefined} name
  */
 function readNamed(flow, node, name) {
@@ -221,14 +221,15 @@ function readFunctionDeclaration(flow, node) {
 
 /**
  * @param {Flow} flow
- * @param {Node} node An assignment, such as `el.className = value`.
+ * @param {Node} node An assignment, such as `el.className = value` or `el["className"] = value`.
  */
 function readAssignment(flow, node) {
   const left = nodeField(node, "left");
   if (!left) return;
+  const property = nodeField(left, "property");
   const target =
-    left.type === "MemberExpression" && left.computed !== true
-      ? keyText(nodeField(left, "property"))
+    property && (left.computed !== true || property.type === "Literal")
+      ? keyText(property)
       : stringField(left, "name");
   if (target !== undefined && CLASS_NAME.test(target))
     walk(flow, nodeField(node, "right"), "list");
@@ -289,6 +290,7 @@ function readRoot(flow, node) {
   switch (node.type) {
     case "Property":
     case "PropertyDefinition":
+    case "MethodDefinition":
       return readNamed(flow, node, propertyName(node));
     case "VariableDeclarator":
       return readDeclarator(flow, node);

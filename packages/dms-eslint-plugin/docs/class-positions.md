@@ -12,11 +12,11 @@ Two reads still cover every string of a script. `no-hard-colour` reads a colour 
 
 A string sits in a class position when it is, or flows into, the value of one of these:
 
-- A property, a class field, a variable, a function or a bound attribute of the template whose name ends in `class`, `classes` or `className`, in any case or with a prefix: `class`, `className`, `headerClass`, `rowClasses`, `EYEBROW_CLASS`, `active-class`. A function of that name counts its `return`.
+- A property, a field, a getter or a method of a class, a variable, a function or a bound attribute of the template whose name ends in `class`, `classes` or `className`, in any case or with a prefix: `class`, `className`, `headerClass`, `rowClasses`, `EYEBROW_CLASS`, `active-class`. A function of that name counts its `return`, and a destructured property of that name its default.
 - A property or a variable named `ui`, or ending in `Ui`, `_UI`, `Theme` or `_THEME`, and a bound `:ui`. Its value is a theme.
 - A property or a variable ending in `Compounds` or `_COMPOUNDS`, and a `compoundVariants` or `compoundSlots` key.
 - An argument of `cn`, `clsx`, `cx`, `classnames`, `classNames`, `twMerge`, `twJoin` or `normalizeClass`, and the first argument of `tv()`, which is a theme.
-- The value assigned to `className` or to any name that ends in `class`, as in `el.className = "border"`, and an argument of `el.classList.add`, `remove`, `toggle` or `replace`.
+- The value assigned to `className` or to any name that ends in `class`, as in `el.className = "border"` or `el["className"] = "border"`, and an argument of `el.classList.add`, `remove`, `toggle` or `replace`.
 
 ## What a position reads
 

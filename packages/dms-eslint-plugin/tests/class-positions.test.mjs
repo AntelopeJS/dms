@@ -80,6 +80,10 @@ typescript.run("a string outside a class position is no class", border, {
       'export const card = tv({ slots: { border: "border-thin" }, variants: { border: { border: "border-thin" } } });',
     ),
     ignores(
+      "a member picked by a variable names no class, and neither does a getter of another name",
+      'el[className] = "border";\nexport class Row { get label() { return "border"; } }',
+    ),
+    ignores(
       "a class list reaches only the property its path picks; a reader that read the whole object reports the label",
       'const LOOKS = { on: { class: "border-thin", label: "border" } };\nexport const a = cn(LOOKS[state].class);',
     ),
@@ -292,6 +296,21 @@ typescript.run("a class position of a script", border, {
       "an assignment to className",
       'export function paint(el: HTMLElement) { el.className = "§"; }',
       "paint.ts",
+    ),
+    reads(
+      "an assignment through a quoted key; a reader that skips every computed member misses it",
+      'export function paint(el: HTMLElement) { el["className"] = "§"; }',
+      "paint.ts",
+    ),
+    reads(
+      "a getter and a method of a class; a reader that knows the fields of a class alone misses both",
+      'export class Row { get className() { return "§"; } static cellClass() { return "§"; } }',
+      "row.ts",
+    ),
+    reads(
+      "a destructuring default, of a constant and of a parameter; a reader that stops at the pattern misses it",
+      'const { classes = "§" } = props;\nexport function row({ headerClass: header = "§" }) { return [classes, header]; }',
+      "row.ts",
     ),
     reads(
       "a classList call",

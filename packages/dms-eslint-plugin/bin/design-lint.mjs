@@ -13,9 +13,19 @@ import { gitEnvironment } from "./git-environment.mjs";
 const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 /** The header line of a file whose new version is a symbolic link, whose content is a path. */
 const LINK = /^(?:new file mode|index \S+) 120000$/;
-const QUOTED_ESCAPES = /\\(["\\tn])/g;
+const QUOTED_ESCAPES = /\\(["\\abfnrtv]|[0-3][0-7]{2})/g;
 /** @type {Readonly<Record<string, string>>} */
-const ESCAPED = { '"': '"', "\\": "\\", t: "\t", n: "\n" };
+const ESCAPED = {
+  '"': '"',
+  "\\": "\\",
+  a: "\u0007",
+  b: "\b",
+  f: "\f",
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  v: "\v",
+};
 
 /**
  * @param {string} cwd
@@ -43,7 +53,11 @@ function unquote(name) {
   if (!name.startsWith('"')) return name;
   return name
     .slice(1, -1)
-    .replace(QUOTED_ESCAPES, (match, escaped) => ESCAPED[escaped] ?? match);
+    .replace(
+      QUOTED_ESCAPES,
+      (/** @type {string} */ _match, /** @type {string} */ escaped) =>
+        ESCAPED[escaped] ?? String.fromCharCode(Number.parseInt(escaped, 8)),
+    );
 }
 
 /**
@@ -157,7 +171,7 @@ function plan(cwd, { files, staged, base }) {
     "--no-prefix",
     "--find-renames",
     "--relative",
-    "--diff-filter=ACMR",
+    "--diff-filter=ACMRT",
     "--",
   ]);
   const added = addedLines(diff);

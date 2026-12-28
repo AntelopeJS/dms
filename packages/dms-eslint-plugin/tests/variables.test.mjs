@@ -167,6 +167,13 @@ try {
     ["--col", "--gap", "--row"],
     "a layer's declared variables come from its stylesheets, components and scripts; a scan that reads node_modules or prose adds names no source declares, and one that reads a folder or a dangling link named like a source throws",
   );
+  writeFileSync(join(layer, "app", "rule.css"), "-".repeat(150_000));
+  const started = performance.now();
+  variablesDeclaredIn(layer);
+  assert.ok(
+    performance.now() - started < 5000,
+    "a line of 150,000 hyphens is read in time linear in its length; a scan that starts a name again at each hyphen takes minutes",
+  );
 } finally {
   rmSync(layer, { recursive: true, force: true });
 }
@@ -184,6 +191,12 @@ css.run("a registered variable is declared", rule, {
       name: "a variable that is only read is not declared; a scan that takes any name for a declaration passes it",
       filename: "main.css",
       code: ".a { transition-property: --turn; rotate: var(--turn) }",
+      errors: [{ message: unknown("--turn") }],
+    },
+    {
+      name: "a modifier class before a pseudo-class declares nothing; a scan that finds a name inside a word passes the variable",
+      filename: "main.css",
+      code: ".btn--turn:hover { rotate: var(--turn) }",
       errors: [{ message: unknown("--turn") }],
     },
   ],
