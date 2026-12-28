@@ -142,12 +142,12 @@ export const createValidatedRoute = <
     ) {
       const validationCtx = getValidationContext(this, actionName);
       const { rule } = validationCtx;
+      const ids = config.extractIds(params);
 
-      if (!rule) {
+      if (!rule || ids.length === 0) {
         return baseRoute.func.call(this, ctx, params, ...args);
       }
 
-      const ids = config.extractIds(params);
       const { eligibleIds } = await validateRowsAgainstRule(
         this,
         ids,

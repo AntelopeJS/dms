@@ -9,6 +9,7 @@ import {
   OPEN_STATUS,
   ROW_KEY_TICKETS_TABLE,
   RowKeyTicketModel,
+  SCANNED_LOCATION,
 } from "../attachment-host/row-id-key";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
@@ -59,6 +60,7 @@ const ListedRefs = z.object({
   results: z.array(z.object({ ref: z.string() })),
 });
 const BulkIds = z.object({ ids: z.array(z.string()) });
+const SavedId = z.object({ _id: z.string() });
 
 const sorted = (values: string[]) =>
   [...values].sort((a, b) => a.localeCompare(b));
@@ -194,6 +196,18 @@ describe("[integration] a table view whose row id key is not the primary key", (
     const { ids } = BulkIds.parse(matching.data);
     expect(ids).to.include("B-1");
     expect(sorted(ids)).to.deep.equal(sorted(refs));
+  });
+
+  it("answers the row it adds to a table with a file column, and edits it by its key (fails when the added row is read back by its primary key at the row id key)", async () => {
+    const added = await owner.post(`${SCANNED_LOCATION}/new`, { code: "S-1" });
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+    expect(added.data).to.include({ code: "S-1" });
+
+    await expectOk(
+      owner.put(`${SCANNED_LOCATION}/edit?id=S-1`, { code: "S-2" }),
+    );
+    const { _id } = SavedId.parse(added.data);
+    expect((await storedTicket(_id))?.code).to.equal("S-2");
   });
 });
 

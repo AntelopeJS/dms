@@ -44,6 +44,8 @@ export const ROW_KEY_TICKETS_TABLE = "row-key-tickets";
 export const BY_CODE_LOCATION = "/api/row-key/by-code";
 /** The table view whose row id key, `ref`, is stored in the `code` column. */
 export const BY_REF_LOCATION = "/api/row-key/by-ref";
+/** The table view whose row id key is the `code` column and which has a file column. */
+export const SCANNED_LOCATION = "/api/row-key/scanned";
 /** The status of a ticket the row rules refuse to delete or archive, and the by-code table view refuses to edit. */
 export const LOCKED_STATUS = "locked";
 /** The status under which a ticket shows its note. */
@@ -54,6 +56,7 @@ export class RowKeyTicket extends Table {
   @Field("string") declare code: string;
   @Field("string") declare status: string;
   @Field("string") declare note?: string;
+  @Field("string") declare scan?: string;
   @Field("boolean") declare isArchived?: boolean;
 }
 
@@ -128,6 +131,27 @@ export class ByRefTicketController extends DataController(
 
 GetMetadata(ByRefTicketController, DataAPIMeta).fields.ref.dbName = "code";
 
+@RegisterDataController()
+export class ScannedTicketController extends DataController(
+  RowKeyTicket,
+  { new: TableViewRoutes.New, edit: TableViewRoutes.Edit },
+  Controller(SCANNED_LOCATION),
+) {
+  @ModelReference()
+  @Model(RowKeyTicketModel)
+  declare model: RowKeyTicketModel;
+
+  @Access(AccessMode.ReadOnly) declare _id: string;
+
+  @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare code: string;
+
+  @Column({ name: "Scan", type: new DefaultDataTypes.FileType() })
+  @Access(AccessMode.ReadWrite)
+  declare scan: string;
+}
+
 @RegisterPage()
 export class ByCodeTicketsPage extends RootPageController("row-key-by-code", {
   displayName: "Tickets by code",
@@ -159,5 +183,16 @@ export class ByRefTicketsPage extends RootPageController("row-key-by-ref", {
       archive: { rule: { field: "status", notEquals: LOCKED_STATUS } },
     },
     audit: { fields: ["status"] },
+  });
+}
+
+@RegisterPage()
+export class ScannedTicketsPage extends RootPageController("row-key-scanned", {
+  displayName: "Scanned tickets",
+}) {
+  static content = TableView(ScannedTicketController, {
+    rowIdKey: "code",
+    realtime: false,
+    rowActions: { add: true, edit: true },
   });
 }

@@ -500,6 +500,8 @@ export function validateViews(
 /** The kinds addressing one row, whose slug therefore has to carry an `:id`. */
 const ROW_SCOPED_FORM_PAGE_KINDS = ["edit", "details"] as const;
 
+const ROW_ID_PARAMETER = /:id(?!\w)/;
+
 /**
  * A declared slug for a row-scoped form page must carry the row's `:id`.
  *
@@ -510,7 +512,7 @@ export function assertRowScopedFormSlugs(
 ): void {
   for (const kind of ROW_SCOPED_FORM_PAGE_KINDS) {
     const declared = pages?.[kind]?.urlSlug;
-    if (declared && !declared.includes(":id")) {
+    if (declared && !ROW_ID_PARAMETER.test(declared)) {
       throw new Error(
         `TableView formContainer.pages.${kind}.urlSlug must contain :id placeholder. Got: ${declared}`,
       );
