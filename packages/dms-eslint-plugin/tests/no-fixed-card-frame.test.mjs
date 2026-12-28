@@ -365,33 +365,6 @@ typescript.run("no-fixed-card-frame in a script", rule, {
   ],
 });
 
-const borderWidth = dms.rules["no-raw-border-width"];
-
-vue.run("no-raw-border-width beside the card variable", borderWidth, {
-  valid: [
-    passes(
-      "a border width that reads the card variable is no raw width; a rule that took the length hint for a literal reports it",
-      `<div class="${WIDTH} border-[length:var(--dms-card-border-width)]" /><p style="border: var(--dms-card-border-width) solid red" />`,
-    ),
-  ],
-  invalid: [],
-});
-
-css.run(
-  "no-raw-border-width in a stylesheet beside the card variable",
-  borderWidth,
-  {
-    valid: [
-      {
-        name: "the card variable is no raw width in a stylesheet",
-        filename: "main.css",
-        code: ".a { border-width: var(--dms-card-border-width); }\n",
-      },
-    ],
-    invalid: [],
-  },
-);
-
 vue.run("a full or a zero radius written as a value is no card radius", rule, {
   valid: [
     passes(

@@ -365,3 +365,24 @@ css.run("no-raw-border-width in a stylesheet", rule, {
     ),
   ],
 });
+
+vue.run("no-raw-border-width beside the card variable", rule, {
+  valid: [
+    passes(
+      "a border width that reads the card variable is no raw width; a rule that took the length hint for a literal reports it",
+      `<div class="border-(length:--dms-card-border-width) border-[length:var(--dms-card-border-width)]" /><p style="border: var(--dms-card-border-width) solid red" />`,
+    ),
+  ],
+  invalid: [],
+});
+
+css.run("no-raw-border-width in a stylesheet beside the card variable", rule, {
+  valid: [
+    {
+      name: "the card variable is no raw width in a stylesheet",
+      filename: "main.css",
+      code: ".a { border-width: var(--dms-card-border-width); }\n",
+    },
+  ],
+  invalid: [],
+});
