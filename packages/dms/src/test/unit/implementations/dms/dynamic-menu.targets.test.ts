@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { type DynamicMenuItem } from "@antelopejs/interface-dms/page";
+import { fillRouteParams } from "../../../../implementations/dms/route-params";
 import {
   cleanups,
   OWNER,
@@ -107,6 +108,15 @@ describe("[unit] implementations/dms/page — dynamic menu providers, targets an
 
     const node = await resolveCategoryNode(OWNER, TENANT_A);
     expect(node?.childrenOrders).to.deep.equal(["filled"]);
+  });
+
+  it("fills a route parameter from the entry alone, whatever its name (fails when `constructor` reads what every object inherits)", () => {
+    expect(
+      fillRouteParams("/projects/:constructor", { project: "acme" }),
+    ).to.equal(undefined);
+    expect(
+      fillRouteParams("/projects/:constructor", { constructor: "acme" }),
+    ).to.equal("/projects/acme");
   });
 
   it("resolves the rest of the menu when a resolver throws", async () => {

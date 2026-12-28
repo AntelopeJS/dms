@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { NotifyMenuChanged } from "../../../../implementations/dms/page";
+import { lastMenuPublishAt } from "../../../../implementations/dms/page/notifications";
 import {
   buildMenuTopic,
   getRealtimeBroker,
@@ -65,6 +66,16 @@ describe("[unit] implementations/dms/page — NotifyMenuChanged", () => {
 
     expect(broadcast.events.map((event) => event.type)).to.deep.equal([
       MENU_CHANGED_EVENT_TYPE,
+    ]);
+  });
+
+  it("forgets when it told a topic once the window is over (fails when every member ever told keeps an entry)", async () => {
+    for (let at = 0; at < 20; at++) NotifyMenuChanged(`notify-forgotten-${at}`);
+    await new Promise((resolve) => setTimeout(resolve, MENU_WINDOW_OVERRUN_MS));
+    NotifyMenuChanged(TENANT_ID);
+
+    expect([...lastMenuPublishAt.keys()]).to.deep.equal([
+      buildMenuTopic(TENANT_ID),
     ]);
   });
 

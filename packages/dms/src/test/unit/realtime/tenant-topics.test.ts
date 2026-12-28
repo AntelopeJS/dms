@@ -40,9 +40,7 @@ const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";
 const EVENT_TYPE = "changed";
 
-type FakeStream = RecordedSseStream;
-
-const createFakeStream = (tenantId: string): FakeStream => {
+const createFakeStream = (tenantId: string): RecordedSseStream => {
   const stream = recordedSseStream(`Bearer tenant-topics-${tenantId}`);
   bindVerifiedRequestPrincipal(stream.ctx, { userId: USER._id, tenantId });
   return stream;
@@ -61,13 +59,15 @@ const SharedFrameSchema = z.object({
 type SharedFrame = z.infer<typeof SharedFrameSchema>;
 
 /** The session frames a shared connection's stream carried. */
-const sharedFrames = (stream: FakeStream): SharedFrame[] =>
+const sharedFrames = (stream: RecordedSseStream): SharedFrame[] =>
   stream.frames
     .filter((frame) => frame.startsWith("event: session\n"))
     .map((frame) => parseFrameData(SharedFrameSchema, frame));
 
 /** Opens a browser's shared connection and returns its id. */
-const openSharedConnection = async (stream: FakeStream): Promise<string> => {
+const openSharedConnection = async (
+  stream: RecordedSseStream,
+): Promise<string> => {
   await RealtimeController.prototype.connectionStream.call(
     undefined,
     stream.ctx,
@@ -99,7 +99,7 @@ const openTabOnPage = async (
 
 /** A browser in `tenantId`: its connection, and a tab's session on the page. */
 interface BrowserTab {
-  stream: FakeStream;
+  stream: RecordedSseStream;
   sessionId: string;
 }
 
@@ -169,6 +169,18 @@ describe("[unit] realtime — tenant-scoped page topics", () => {
     expect(getSessionInfo(browser.sessionId)).to.equal(undefined);
     expect(sessionEndedFrames(browser)).to.have.length(1);
     expect(browser.stream.isEnded()).to.equal(false);
+  });
+
+  it("answers that a session is on no page when it ends while its topics are read (fails when the caller then opens a row for a tab that is gone)", async () => {
+    const browser = await openOnPage(TENANT_A);
+
+    const moving = ensureSessionOnPage(browser.sessionId, "another-page", {
+      userId: USER._id,
+      tenantId: TENANT_A,
+    });
+    await getSessionInfo(browser.sessionId)?.close();
+
+    expect(await moving).to.equal(false);
   });
 
   it("leaves a session as it is when another account's page request names it", async () => {
