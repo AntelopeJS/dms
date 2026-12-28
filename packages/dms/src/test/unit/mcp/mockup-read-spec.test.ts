@@ -25,9 +25,9 @@ async function readNote(
 
 const TREE = [sketch("<p>a</p>"), sketch("<p>b</p>")];
 
-useWorkspace();
-
 describe("[unit] mockup_read_spec", () => {
+  useWorkspace();
+
   beforeEach(async () => {
     await write.call({ mockup: NAME, spec: spec(...TREE) });
   });

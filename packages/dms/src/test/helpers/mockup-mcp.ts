@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { readdir, readFile, rm, rmdir } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
-import { resolveProjectPath } from "../../config";
+import { recordProjectPath, resolveProjectPath } from "../../config";
 import type { McpTool } from "../../mcp/tool";
 import { MCP_TOOLS } from "../../mcp/tools";
 import {
@@ -92,9 +93,9 @@ export async function listing(directory: string): Promise<string[]> {
 
 /** Where the tools read and write, and the mockup the tests own there. */
 export interface Workspace {
-  /** The working directory, where `mockups/` lives. */
+  /** The project folder, where `mockups/` lives. */
   root(): string;
-  /** `mockups/` under the working directory. */
+  /** `mockups/` in the project folder. */
   mockups(): string;
   /** The text of `mockups/<NAME>/spec.json`. */
   specBytes(): Promise<string>;
@@ -111,19 +112,25 @@ async function clear(): Promise<void> {
     await rm(join(defaultMockupsDir(), NAME), { recursive: true, force: true });
     await removeHistory(defaultMockupsDir(), name);
   });
-  if ((await listing(defaultMockupsDir())).length === 0) {
-    await rmdir(defaultMockupsDir()).catch((error: unknown) => {
-      if (parseFsError(error).code !== MISSING_FILE) throw error;
-    });
-  }
 }
 
 /**
- * The tools resolve `mockups/` under the working directory, so a test works
- * on the mockup named `NAME` there. Each test starts and ends without it, and
- * without `mockups/` itself when it was left empty.
+ * The tools resolve `mockups/` in the project folder. The suite gets a folder of
+ * its own for that, so shards that run at the same time share none, and works on
+ * the mockup named `NAME` there. Each test starts and ends without it.
  */
 export function useWorkspace(): Workspace {
+  let previous: string;
+  let folder: string;
+  before(async () => {
+    previous = resolveProjectPath();
+    folder = await mkdtemp(join(tmpdir(), "dms-workspace-"));
+    recordProjectPath(folder);
+  });
+  after(async () => {
+    recordProjectPath(previous);
+    await rm(folder, { recursive: true, force: true });
+  });
   beforeEach(clear);
   afterEach(clear);
   return {
