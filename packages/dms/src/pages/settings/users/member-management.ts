@@ -268,16 +268,22 @@ export async function assertNotLastPlatformOwnerOnDelete(
   );
 }
 
+/**
+ * Refuses a removal that takes the tenant's last owner. A tenant without any
+ * owner has none to lose. The owners are counted as stored now, since the
+ * rows of `targets` may be older than a change of ownership.
+ */
 async function assertTenantKeepsOwner(
   tenantId: string,
   targets: readonly TenantMember[],
 ): Promise<void> {
-  const remaining = await GetModel(
-    TenantMemberModel,
-    tenantId,
-  ).countOwnersExcluding(targets.map((target) => target.userId));
+  const memberModel = GetModel(TenantMemberModel, tenantId);
+  const remaining = await memberModel.countOwnersExcluding(
+    targets.map((target) => target.userId),
+  );
+  if (remaining > 0) return;
   assert(
-    remaining > 0,
+    (await memberModel.countOwnersExcluding([])) === 0,
     HTTP_CONFLICT,
     "$page.settings.members.error.last_owner_delete",
   );
