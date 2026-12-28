@@ -1,8 +1,8 @@
 import { expect } from "chai";
 import { type DynamicMenuItem } from "@antelopejs/interface-dms/page";
-import { fillRouteParams } from "../../../../implementations/dms/route-params";
 import {
   cleanups,
+  INHERITED_PARAM_PAGE_SLUG,
   OWNER,
   PAGE_SLUG,
   PARAM_PAGE_SLUG,
@@ -110,15 +110,6 @@ describe("[unit] implementations/dms/page — dynamic menu providers, targets an
     expect(node?.childrenOrders).to.deep.equal(["filled"]);
   });
 
-  it("fills a route parameter from the entry alone, whatever its name (fails when `constructor` reads what every object inherits)", () => {
-    expect(
-      fillRouteParams("/projects/:constructor", { project: "acme" }),
-    ).to.equal(undefined);
-    expect(
-      fillRouteParams("/projects/:constructor", { constructor: "acme" }),
-    ).to.equal("/projects/acme");
-  });
-
   it("resolves the rest of the menu when a resolver throws", async () => {
     cleanups.push(
       registerProvider(() => {
@@ -137,5 +128,36 @@ describe("[unit] implementations/dms/page — dynamic menu providers, targets an
 
     const node = await resolveCategoryNode(OWNER, TENANT_A);
     expect(node?.childrenOrders).to.deep.equal(["survivor"]);
+  });
+});
+
+describe("[unit] implementations/dms/page — a route parameter named like an inherited key", () => {
+  before(registerMenuFixtures);
+
+  afterEach(runCleanups);
+
+  after(runSuiteCleanups);
+
+  it("fills a route parameter from the entry alone, whatever its name (fails when `constructor` reads what every object inherits)", async () => {
+    cleanups.push(
+      registerProvider((): DynamicMenuItem[] => [
+        {
+          id: "misnamed",
+          displayName: "Misnamed",
+          fullSlug: INHERITED_PARAM_PAGE_SLUG,
+          params: { project: "acme" },
+        },
+        {
+          id: "filled",
+          displayName: "Filled",
+          fullSlug: INHERITED_PARAM_PAGE_SLUG,
+          params: { constructor: "acme" },
+        },
+      ]),
+    );
+
+    const node = await resolveCategoryNode(OWNER, TENANT_A);
+    expect(node?.childrenOrders).to.deep.equal(["filled"]);
+    expect(node?.children.filled?.fullSlug).to.equal("/dyn-builders/acme");
   });
 });

@@ -1,6 +1,8 @@
 import { expect } from "chai";
-import { NotifyMenuChanged } from "../../../../implementations/dms/page";
-import { lastMenuPublishAt } from "../../../../implementations/dms/page/notifications";
+import {
+  lastMenuPublishAt,
+  NotifyMenuChanged,
+} from "../../../../implementations/dms/page";
 import {
   buildMenuTopic,
   getRealtimeBroker,
