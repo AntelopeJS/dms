@@ -28,7 +28,8 @@ export async function GenerateHtml<TData = unknown>(
       "Failed to render HTML template: set htmlRender.renderEndpoint or clientBaseUrl",
     );
   }
-  const serviceToken = generateServiceToken();
+  const body = JSON.stringify({ templateName: template.name, props });
+  const serviceToken = generateServiceToken(body);
   const headers = new Headers({
     "Content-Type": "application/json",
     [SERVICE_JWT_HEADER]: serviceToken,
@@ -39,10 +40,7 @@ export async function GenerateHtml<TData = unknown>(
     method: "POST",
     headers,
     signal: AbortSignal.timeout(getHtmlRenderTimeout()),
-    body: JSON.stringify({
-      templateName: template.name,
-      props,
-    }),
+    body,
   });
 
   if (!response.ok) {

@@ -17,6 +17,10 @@ const QUERY_TOKEN = tokenPattern(QUERY_KEY);
 const RESPONSE_TOKEN = tokenPattern(RESPONSE_KEY);
 const TOKEN_OPENING = "{{";
 
+const PATH_END = /[?#]/;
+const PATH_SEGMENT = /[^/\\]+/g;
+const DOT_SEGMENT = /^\.{1,2}$/;
+
 export interface ReplaceUrlVariablesContext {
   routeParams?: Record<string, string>;
   routeQuery: MenuRouteState["query"];
@@ -67,6 +71,20 @@ function fillRouteTokens(
     });
 }
 
+function fillUrlTokens(
+  url: string,
+  context: ReplaceUrlVariablesContext,
+): string {
+  const fill = (text: string) => fillRouteTokens(text, context, URL_ENCODING);
+  const end = url.search(PATH_END);
+  const path = end === -1 ? url : url.slice(0, end);
+  const filledPath = path.replace(PATH_SEGMENT, (segment) => {
+    const filled = fill(segment);
+    return DOT_SEGMENT.test(filled) ? segment : filled;
+  });
+  return filledPath + fill(url.slice(path.length));
+}
+
 function fillResponseTokens(
   text: string,
   response: ReplaceUrlVariablesContext["response"],
@@ -83,16 +101,19 @@ function fillResponseTokens(
  * `{{response.X}}` tokens of a URL. Route values are percent-encoded, so a
  * value such as `GET /api/a?b=c` stays one query value or one path segment;
  * response values are written as answered. A token with no value is left as
- * written.
+ * written, and so is one whose value would turn its path segment into `.` or
+ * `..`, which a browser reads as another path.
  */
 export function replaceUrlVariables(
   url: string,
   context: ReplaceUrlVariablesContext,
 ): string {
-  return fillResponseTokens(
-    fillRouteTokens(url, context, URL_ENCODING),
-    context.response,
-  );
+  return fillResponseTokens(fillUrlTokens(url, context), context.response);
+}
+
+/** A URL as it reads when each token that may be empty is: a route parameter never is. */
+export function withEmptyTokens(url: string): string {
+  return url.replace(QUERY_TOKEN, "").replace(RESPONSE_TOKEN, "");
 }
 
 /** Whether a URL still names a token: written so, or left unresolved. */

@@ -348,7 +348,7 @@ describe("what a database check answers for a driver that misbehaves", () => {
       }
       expect(reasons).to.deep.equal([
         "Install @antelopejs/postgres to connect a PostgreSQL database.",
-        "Install @antelopejs/mysql to connect a MySQL or MariaDB database.",
+        "Install @antelopejs/sql to connect a MySQL or MariaDB database. It replaces @antelopejs/mysql, which gets no more releases.",
         "Install @antelopejs/mongodb to connect a MongoDB database.",
         "Install @antelopejs/rethinkdb to connect a RethinkDB database.",
       ]);

@@ -107,7 +107,11 @@ export interface FieldAspects extends ColumnPresentation {
    * `@ArchiveField` registers serves it, and `TableView` refuses another.
    */
   filterable?: boolean;
-  /** Field access mode. Default `"readwrite"`. */
+  /**
+   * Field access mode. Default `"readwrite"`. A resource's structure leaves it
+   * out for a field whose `@Access` is another one: write-only, a mode per
+   * route, or none, which gives no access.
+   */
   access?: "read" | "readwrite";
   /** Whether the field is required. Default false → `@Optional()`. */
   required?: boolean;
@@ -219,7 +223,8 @@ export interface CreateResourceInput {
    *
    * Every generated name comes from it: `product` gives the table class
    * `Product`, the model `ProductModel`, the controller `productDataAPI` on
-   * `/api/product`, and the table `products`.
+   * `/api/product`, and the table `products`. A name whose table the DMS or
+   * another resource already uses, such as `user`, is `invalid_config`.
    */
   name: string;
   /** DB schema; defaults to `CORE_SCHEMA_NAME` (`dms-core`). */

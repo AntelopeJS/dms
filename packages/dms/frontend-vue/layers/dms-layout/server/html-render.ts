@@ -1,7 +1,7 @@
 import type { DmsServerEvent } from "#dms/server";
 import { privateSecret } from "../../../server/private-options";
 import { readJsonObject } from "../../../server/request-body";
-import { validRenderToken } from "./render-token";
+import { readRenderToken, spendRenderToken } from "./render-token";
 import { isObject, isString } from "../../dms-core/app/utils/type-check";
 
 const SERVICE_TOKEN_HEADER = "x-dms-service-token";
@@ -21,18 +21,19 @@ function renderSecret(event: DmsServerEvent): string | undefined {
 
 /**
  * `POST /api/html/render`: renders one of the application's email templates
- * for the DMS backend (`GenerateHtml`), which authenticates with a
- * single-use service token rather than a browser session.
+ * for the DMS backend (`GenerateHtml`), which authenticates with a service
+ * token signed for the body it sends, rather than a browser session.
  */
 export async function renderHtml(event: DmsServerEvent): Promise<Response> {
-  if (
-    !validRenderToken(
-      event.request.headers.get(SERVICE_TOKEN_HEADER),
-      renderSecret(event),
-    )
-  )
-    return failure(401, "Invalid service token");
+  const token = readRenderToken(
+    event.request.headers.get(SERVICE_TOKEN_HEADER),
+    renderSecret(event),
+  );
+  if (!token) return failure(401, "Invalid service token");
+  const sent = event.request.clone();
   const input = await readJsonObject(event);
+  if (!spendRenderToken(token, Buffer.from(await sent.arrayBuffer())))
+    return failure(401, "Invalid service token");
   if (
     !input ||
     !isString(input.templateName) ||

@@ -9,6 +9,7 @@ import {
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   type DataControllerInstance,
   GetDataControllerMeta,
@@ -18,12 +19,19 @@ import {
   Query,
   Validation,
 } from "@antelopejs/interface-data-api/components";
-import type {
+import {
   DataAPIMeta,
-  StoredRow,
+  type StoredRow,
 } from "@antelopejs/interface-data-api/metadata";
 import type { Stream } from "@antelopejs/interface-database";
+import {
+  getModifiedFields,
+  LocalizationModifier,
+  toPlainData,
+  unlock,
+} from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { ruleFields } from "@antelopejs/interface-dms/base/table-view/internal/footer";
 import { readExportJobContext } from "@antelopejs/interface-dms/base/internal/export-jobs";
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
 import {
@@ -56,7 +64,10 @@ import {
   minorPriceCurrencyColumns,
   minorPriceWriter,
 } from "./table-view-export-money";
-import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
+import {
+  isNumber,
+  isObject,
+} from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 
 const HTTP_BAD_REQUEST = 400;
@@ -346,29 +357,75 @@ export async function fetchRowForGuard(
   return fetchRowForGuardHelper(controller, id, idField);
 }
 
+/** The languages `row` holds a text in, for the localized fields `rule` reads. */
+function ruleLanguages(
+  rule: RowActionRule,
+  { fields, tableClass }: DataAPIMeta,
+  model: ReturnType<typeof Query.GetModel>,
+  row: StoredRow,
+): string[] {
+  const stored = model.constructor.fromDatabase(row);
+  if (!stored || !tableClass) return [];
+  unlock(stored, LocalizationModifier, undefined, "*");
+  const localized = new Set<PropertyKey>(
+    getModifiedFields(tableClass.prototype, LocalizationModifier),
+  );
+  const languages = ruleFields(rule).flatMap((path) => {
+    const [name] = path.split(".");
+    const storedName = fields[name]?.dbName ?? name;
+    const texts: unknown = localized.has(storedName)
+      ? Object.getOwnPropertyDescriptor(toPlainData(stored), storedName)?.value
+      : undefined;
+    return isObject(texts) && texts !== null ? Object.keys(texts) : [];
+  });
+  return [...new Set(languages)];
+}
+
+/** `meta` with the computed fields `rule` reads alone, so that no other one can fail its reading. */
+function ruleMeta(meta: DataAPIMeta, rule: RowActionRule): DataAPIMeta {
+  const names = new Set(ruleFields(rule).map((path) => path.split(".")[0]));
+  const { props, getters } = meta.readable._default;
+  const readable: DataAPIMeta["readable"] = {
+    _default: { props, getters: getters.filter(([name]) => names.has(name)) },
+  };
+  return Object.assign(new DataAPIMeta(meta.target), meta, { readable });
+}
+
+/** The row as the rule compares it, or `undefined` when a field cannot be read. */
 async function readRuleRow(
   controller: DataControllerInstance,
   controllerMetadata: DataAPIMeta,
   model: ReturnType<typeof Query.GetModel>,
   row: StoredRow,
-): Promise<StoredRow> {
+  language: string | undefined,
+): Promise<StoredRow | undefined> {
   try {
     const stored = model.constructor.fromDatabase(row);
     assert(stored, 500, "The database answered an empty row.");
+    Validation.Unlock(controller, controllerMetadata, stored);
+    if (language !== undefined)
+      unlock(stored, LocalizationModifier, undefined, language);
     const read = await Query.ReadProperties(
       controller,
       controllerMetadata,
       stored,
     );
     return { ...row, ...read };
-  } catch {
-    return row;
+  } catch (error) {
+    Logging.Error(
+      "[DMS] a row rule refuses a row, because a field of it cannot be read:",
+      error,
+    );
+    return undefined;
   }
 }
 
 /**
  * Splits `ids` by `rule`: an id is eligible when every row stored under it at
- * `idField` passes the rule, and rejected when any of them fails it.
+ * `idField` passes the rule, and rejected when any of them fails it. A rule on
+ * a localized field must pass in every language the row holds a text in,
+ * because the caller chooses the language of the request. A row whose fields
+ * cannot be read is rejected.
  */
 export async function validateRowsAgainstRule(
   controller: DataControllerInstance,
@@ -383,6 +440,7 @@ export async function validateRowsAgainstRule(
 
   const controllerMetadata = GetDataControllerMeta(controller);
   const model = Query.GetModel(controller, controllerMetadata);
+  const readMetadata = ruleMeta(controllerMetadata, rule);
 
   const rows = await model.table.getAll(ids, idField).run();
 
@@ -390,14 +448,17 @@ export async function validateRowsAgainstRule(
   const refused = new Set<string>();
 
   for (const row of rows) {
-    const rowData = await readRuleRow(
-      controller,
-      controllerMetadata,
-      model,
-      row,
+    const languages = ruleLanguages(rule, controllerMetadata, model, row);
+    const readings = await Promise.all(
+      (languages.length > 0 ? languages : [undefined]).map((language) =>
+        readRuleRow(controller, readMetadata, model, row, language),
+      ),
     );
-    const rowId = rowIdText(ownValue(rowData, idField));
-    (evaluateRowActionRule(rule, rowData) ? allowed : refused).add(rowId);
+    const rowId = rowIdText(ownValue(readings[0] ?? row, idField));
+    const passes = readings.every(
+      (read) => read !== undefined && evaluateRowActionRule(rule, read),
+    );
+    (passes ? allowed : refused).add(rowId);
   }
 
   const eligibleIds = [...allowed].filter((id) => !refused.has(id));

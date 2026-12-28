@@ -4,9 +4,12 @@ import {
   DataRefusal,
   type DataTable,
   describePage,
+  type ExcludedFields,
   EXCLUSIONS_UNAVAILABLE,
+  findTable,
   type MemberReader,
   readExcludedFields,
+  readRows,
   rowsRequest,
   withExclusions,
 } from "../../../mcp/data";
@@ -207,5 +210,85 @@ describe("[unit] a workspace's exclusions reach every table reading their route"
     expect(() => rowsRequest(table, query))
       .to.throw(DataRefusal)
       .with.property("reason", "redacted");
+  });
+});
+
+describe("[unit] a row id hidden from AI stays out of the rows", () => {
+  const ROW = { _id: "jane@corp.example", label: "Jane" };
+  const LABEL = { id: "label", accessorKey: "label" };
+  const EXCLUDED_ID: ExcludedFields = new Map([
+    ["/api/sales", new Set(["_id"])],
+  ]);
+
+  function readerOf(
+    columns: object[],
+    excluded: ExcludedFields = new Map(),
+  ): MemberReader {
+    const options = { location: "/api/sales", columns };
+    const content = { ...PAGE_LAYOUT.components.content, options };
+    return {
+      excludedFields: async () => excluded,
+      async get(pathAndQuery, schema) {
+        if (pathAndQuery === LAYOUT_URL) {
+          return schema.parse({ components: { content } });
+        }
+        if (pathAndQuery.startsWith("/dms/sitelayout")) {
+          return schema.parse(SITE_LAYOUT);
+        }
+        return schema.parse({ results: [ROW], total: 1 });
+      },
+    };
+  }
+
+  async function rowsOf(reader: MemberReader) {
+    const table = await findTable(reader, PAGE, "content");
+    const query = () => new URLSearchParams();
+    return (await readRows(reader, table, query, { start: 0, wanted: 20 }))
+      .rows;
+  }
+
+  const HIDDEN: Array<[string, MemberReader]> = [
+    [
+      "the workspace excludes a listed `_id`",
+      readerOf([{ id: "_id" }, LABEL], EXCLUDED_ID),
+    ],
+    [
+      "the workspace excludes an `_id` the table does not list",
+      readerOf([LABEL], EXCLUDED_ID),
+    ],
+    [
+      "the code marks a listed `_id` `ai: false`",
+      readerOf([{ id: "_id", ai: false }, LABEL]),
+    ],
+    [
+      "the code marks an unlisted `_id` `ai: false`",
+      readerOf([{ id: "_id", ai: false, listable: false }, LABEL]),
+    ],
+  ];
+  for (const [when, reader] of HIDDEN) {
+    it(`leaves it out when ${when}`, async () => {
+      expect(await rowsOf(reader)).to.deep.equal([{ label: "Jane" }]);
+      const { tables } = await describePage(reader, PAGE);
+      expect(
+        tables[0]?.columns.find(({ field }) => field === "_id"),
+      ).to.include({ redacted: true });
+    });
+  }
+
+  it("still answers an `_id` nothing hides", async () => {
+    expect(await rowsOf(readerOf([LABEL]))).to.deep.equal([ROW]);
+  });
+
+  it("revokes a dataset that holds an `_id` hidden since it was loaded", async () => {
+    const source = {
+      page: PAGE,
+      table: "content",
+      query: () => new URLSearchParams(),
+      fields: ["_id", "label"],
+    };
+    expect(await canStillRead(readerOf([LABEL]), source)).to.equal(true);
+    expect(await canStillRead(readerOf([LABEL], EXCLUDED_ID), source)).to.equal(
+      false,
+    );
   });
 });

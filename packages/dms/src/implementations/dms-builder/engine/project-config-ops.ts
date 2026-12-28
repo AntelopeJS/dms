@@ -229,10 +229,10 @@ function scaffoldSourceChanges(draft: ConfigDraft): FileChange[] {
 function steppedDraft(
   configPath: string,
   steps: ProjectConfigStep[],
-  sourceInterfaces: ReadonlySet<string> | undefined,
+  prepare: ((draft: ConfigDraft) => void) | undefined,
 ): ConfigDraft {
   const draft = openDraft(configPath);
-  draft.sourceInterfaces = sourceInterfaces;
+  prepare?.(draft);
   for (const step of steps) {
     applyStep(draft, step);
   }
@@ -243,22 +243,23 @@ function steppedDraft(
 /** The text of the configuration once steps a dry run accepted are applied. */
 export function configurationAfter(
   steps: ProjectConfigStep[],
-  sourceInterfaces?: ReadonlySet<string>,
+  prepare?: (draft: ConfigDraft) => void,
 ): string {
   const configPath = findConfigFile();
   return configPath
-    ? steppedDraft(configPath, steps, sourceInterfaces).file.getFullText()
+    ? steppedDraft(configPath, steps, prepare).file.getFullText()
     : "";
 }
 
 /**
  * Applies project-config steps as one edit of `antelope.config.ts`: every step is validated on a
  * draft first, and nothing is written when one is refused. A dry run answers the changes only.
+ * `prepare` edits the draft before the steps, for a change no step names.
  */
 export function configureProject(
   steps: ProjectConfigStep[],
   opts: ProjectConfigOpts = {},
-  sourceInterfaces?: ReadonlySet<string>,
+  prepare?: (draft: ConfigDraft) => void,
 ): OpResult<ProjectConfigResult> {
   const configPath = findConfigFile();
   if (!configPath) {
@@ -268,7 +269,7 @@ export function configureProject(
   }
   let draft: ConfigDraft;
   try {
-    draft = steppedDraft(configPath, steps, sourceInterfaces);
+    draft = steppedDraft(configPath, steps, prepare);
   } catch (error) {
     if (error instanceof StepRefusal || isScaffoldRefusal(error)) {
       return invalidConfig<ProjectConfigResult>(error.message);

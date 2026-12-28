@@ -133,7 +133,7 @@ ajs project modules add @antelopejs/dms @antelopejs/event-store-database
 pnpm add -D @antelopejs/dms-frontend
 ```
 
-`@antelopejs/event-store-database` keeps the audit trail in the project's database. The DMS also needs an API module, a database module and an authentication module. The database module is `@antelopejs/mongodb`, or `@antelopejs/mysql` for MySQL and MariaDB, in a release built on the 0.4 line of `interface-database`. See [Installation](https://dms.antelopejs.com/docs/getting-started/installation). The DMS also runs [inside an AdonisJS backend](https://dms.antelopejs.com/docs/getting-started/adonisjs).
+`@antelopejs/event-store-database` keeps the audit trail in the project's database. The DMS also needs an API module, a database module and an authentication module. The database module is `@antelopejs/mongodb`, or `@antelopejs/sql` for MySQL and MariaDB, in a release built on the 0.5 line of `interface-database`. See [Installation](https://dms.antelopejs.com/docs/getting-started/installation). The DMS also runs [inside an AdonisJS backend](https://dms.antelopejs.com/docs/getting-started/adonisjs).
 
 </details>
 
@@ -295,7 +295,7 @@ Generated pages are read-only until you ask the assistant to make a table editab
 <details>
 <summary><b>Which databases?</b></summary>
 
-**Connect** reads PostgreSQL, MySQL, MariaDB, MongoDB and RethinkDB today. The DMS keeps its own accounts, roles and settings in the database module you load: MongoDB in the templates, or MySQL and MariaDB with [`@antelopejs/mysql`](https://github.com/AntelopeJS/mysql), whose README lists the server versions it supports. Need another database? Tell us on [Discord](https://discord.gg/g4pFt6eXqu).
+**Connect** reads PostgreSQL, MySQL, MariaDB, MongoDB and RethinkDB today. The DMS keeps its own accounts, roles and settings in the database module you load: MongoDB in the templates, or MySQL and MariaDB with [`@antelopejs/sql`](https://github.com/AntelopeJS/mysql), whose README lists the server versions it supports. Need another database? Tell us on [Discord](https://discord.gg/g4pFt6eXqu).
 
 </details>
 

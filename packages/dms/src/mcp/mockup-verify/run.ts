@@ -9,6 +9,7 @@ import {
   waitSettled,
 } from "../page-verify/render";
 import { frameDrawn, shootFrame, studioUrl } from "../page-verify/studio-frame";
+import { BrowserFailureSchema } from "../tool";
 import type { PageFacts } from "./analysis";
 import { readContrast } from "./contrast";
 import { emptySketchPaths, type FrameFacts, readFrame } from "./frame-probe";
@@ -149,7 +150,10 @@ async function verifyPage(
     );
     if (shot instanceof Error) {
       return {
-        page: { ...report, screenshot: `not attached: ${shot.message}` },
+        page: {
+          ...report,
+          screenshot: `not attached: ${BrowserFailureSchema.parse(shot)}`,
+        },
         ...(contrast && { contrast }),
       };
     }

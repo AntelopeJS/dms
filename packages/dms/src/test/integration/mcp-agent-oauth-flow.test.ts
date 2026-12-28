@@ -224,6 +224,18 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
     ).to.equal(HTTP_BAD_REQUEST);
   });
 
+  it("revokes the connection when a refresh token replaced several rotations ago comes back (fails if only the last replaced one is recognized)", async () => {
+    const { clientId, tokens } = await connectAgent(reader);
+    let current = tokens;
+    for (let rotation = 0; rotation < 3; rotation++)
+      current = parseTokens(
+        (await refreshTokens(clientId, current.refresh_token)).data,
+      );
+    await refreshTokens(clientId, tokens.refresh_token);
+    const { status } = await mcpPost(current.access_token, LIST);
+    expect(status).to.equal(HTTP_UNAUTHORIZED);
+  });
+
   it("revokes the connection through the revocation endpoint, and only for the client that holds it (fails if RFC 7009 revocation ignores the refresh token or the client)", async () => {
     const { clientId, tokens } = await connectAgent(reader);
     const stranger = await registerAgent("Someone else");

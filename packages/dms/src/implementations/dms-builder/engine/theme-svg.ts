@@ -31,10 +31,11 @@ const EMBEDDED_BITMAP = /^data:image\/(?:png|jpeg|gif|webp)[;,]/i;
  * inside the file), `image-set()` and `src()`. Each is replaced with `none`,
  * which paint, filter, clip, mask and marker properties all accept.
  * `(?=(\s*))\1` consumes the spaces after `url(` atomically, so backtracking
- * cannot give some back and mistake `url( #…)` for an outside reference.
+ * cannot give some back and mistake `url( #…)` for an outside reference. The
+ * closing parenthesis is optional: CSS closes a function its text leaves open.
  */
 const OUTSIDE_RESOURCE =
-  /(?:-webkit-)?image-set\([^)]*\)|src\([^)]*\)|url\((?=(\s*))\1(?!['"]?#)[^)]*\)/gi;
+  /(?:-webkit-)?image-set\([^)]*\)?|src\([^)]*\)?|url\((?=(\s*))\1(?!['"]?#)[^)]*\)?/gi;
 const IMPORT_RULE = /@import[^;]*;?/gi;
 const NO_RESOURCE = "none";
 const CSS_ESCAPE = "\\";
@@ -146,6 +147,17 @@ function addNamespace(node: Element): void {
 }
 
 /**
+ * The text a browser reads as the sheet of a `<style>`: its own, without the
+ * text of the elements in it.
+ */
+function sheetText(style: Node): string {
+  return [...style.childNodes]
+    .filter(({ nodeName }) => nodeName === "#text")
+    .map(({ textContent }) => textContent ?? "")
+    .join("");
+}
+
+/**
  * Hooks that remove what DOMPurify's SVG profile allows but a logo never
  * needs: an `href` that does not point inside the file, except a bitmap
  * `data:` URL on `<image>` or `<feImage>` (so `<use>`, which logo exports use
@@ -177,9 +189,8 @@ function addHooks(sanitizer: SvgSanitizer): void {
     if (data.tagName !== "style") {
       return;
     }
-    const css = node.textContent ?? "";
-    const cleanedCss = withoutOutsideResources(css) ?? "";
-    if (cleanedCss !== css) {
+    const cleanedCss = withoutOutsideResources(sheetText(node)) ?? "";
+    if (cleanedCss !== node.textContent) {
       node.textContent = cleanedCss;
       sanitizer.hasHookRemovedContent = true;
     }

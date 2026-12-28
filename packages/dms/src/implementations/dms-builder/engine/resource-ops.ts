@@ -51,6 +51,7 @@ import { describeValue } from "./describe-value";
 import { mappedConnectionOfFile } from "./mapped-modules";
 import { moduleOfFile } from "./modules";
 import { RESERVED_FIELD_NAMES } from "./reserved-names";
+import { tableHolder } from "./table-holder";
 
 export interface OpenResource {
   project: Project;
@@ -194,6 +195,21 @@ function resolveResourcePlacement(
   };
 }
 
+/** Refuses a name whose table the DMS or another resource uses: a deletion would empty it. */
+function heldTableRefusal(
+  input: CreateResourceInput,
+  tableName: string,
+): OpResult<never> | undefined {
+  const { name } = input;
+  const schema = input.schema || CORE_SCHEMA_NAME_VALUE;
+  const holder = tableHolder({ schema, tableName }, resourceRef(name));
+  return holder
+    ? invalidConfig<never>(
+        `resource name "${name}" gives the table "${tableName}" of the "${schema}" schema, which ${holder} already uses; choose another name`,
+      )
+    : undefined;
+}
+
 /**
  * Create a resource: its database file, Data API file and index. The routes are
  * validated with `findIndex` rather than `find`: an `undefined` element is
@@ -267,6 +283,10 @@ export function createResource(
     );
   }
   const names = resourceNames(input.name);
+  const heldTable = heldTableRefusal(input, names.tableName);
+  if (heldTable) {
+    return heldTable;
+  }
   const schema =
     input.schema && input.schema !== CORE_SCHEMA_NAME_VALUE
       ? input.schema

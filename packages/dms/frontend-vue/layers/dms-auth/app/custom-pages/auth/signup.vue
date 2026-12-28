@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { shallowRef, useTemplateRef } from "vue";
 import { z } from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
@@ -142,13 +142,20 @@ const closedInvitation = computed(() => {
     : undefined;
 });
 
-const answer = computed(() => invitationCheck.data.value);
+/** The answer the page signed in with: moving the data to the new account's scope empties the check. */
+const joinedWith = shallowRef<InviteLinkAnswer | null>(null);
+const answer = computed(() => joinedWith.value ?? invitationCheck.data.value);
 /** The way to join the reader chose, when the link leaves them the choice. */
 const chosenJoin = ref<InviteLinkAnswer["joinBy"]>();
 const isJoiningWithAccount = computed(
   () => (chosenJoin.value ?? answer.value?.joinBy) === "login",
 );
 const canCreateAccount = computed(() => answer.value?.joinBy !== "login");
+
+function onJoined() {
+  joinedWith.value = answer.value;
+  isRegistered.value = true;
+}
 
 function onLoginRefused(error: Parameters<typeof closedInvitationOf>[0]) {
   closedOnSignup.value = closedInvitationOf(error);
@@ -248,7 +255,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     <InvitationLoginForm
       :email="queryEmail ?? ''"
       :invite="queryToken ?? ''"
-      @joined="isRegistered = true"
+      @joined="onJoined"
       @refused="onLoginRefused"
     />
 

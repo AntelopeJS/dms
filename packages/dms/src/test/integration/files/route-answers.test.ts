@@ -172,7 +172,11 @@ describe("[integration] a stored file a browser opens as a page", function () {
     };
 
     const page = "<script>1</script>";
-    for (const mimetype of ["text/html", "image/svg+xml"])
+    for (const mimetype of [
+      "text/html",
+      "image/svg+xml",
+      "text/plain;,text/html",
+    ])
       for (const policy of await served(mimetype, page)) {
         expect(policy[0], mimetype).to.equal("sandbox");
         expect(policy).to.not.include("allow-same-origin");

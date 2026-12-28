@@ -39,9 +39,6 @@ export class AgentConnection extends Table {
   /** SHA-256 of the current refresh token, in hex. */
   @Field("string") declare refreshTokenHash: string;
 
-  /** SHA-256 of the refresh token the last rotation replaced: presenting it again revokes the connection. */
-  @Field("string") declare previousRefreshTokenHash?: string | null;
-
   @Field("date") declare createdAt: Date;
 
   @Field("date") declare lastUsedAt: Date;

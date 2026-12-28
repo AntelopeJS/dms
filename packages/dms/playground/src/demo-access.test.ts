@@ -14,6 +14,8 @@ import {
 } from "@antelopejs/interface-dms/realtime";
 import { CalendarRosterController } from "./calendar/roster/api";
 import { addDays, todayKey } from "./calendar/time";
+import { FormConfirmAPIController } from "./form/confirm/api";
+import { FormFieldTypesAPIController } from "./form/field-types-api";
 import { NotificationAPIController } from "./notification/notification-api";
 import { PageNotificationTest } from "./notification/test-notification/page";
 import { PINGS_TOPIC, RealtimeDemoController } from "./realtime/api";
@@ -73,6 +75,23 @@ export const settled = Promise.all([
     assert.ok(published.some(({ topic }) => topic === PINGS_TOPIC));
     assert.equal(controller.list(requestOf("acme"), user).items.length, 1);
     assert.equal(controller.list(requestOf("globex"), user).items.length, 0);
+  }),
+  test("a save writes the editable fields of its form; fails when a read-only field changes", async () => {
+    const confirm = new FormConfirmAPIController();
+    const { owner, status } = confirm.get();
+    const saved = await confirm.save({
+      name: "Renamed",
+      owner: "ines@acme.io",
+      status: "Archived",
+    });
+    assert.deepEqual(
+      { name: saved.name, owner: saved.owner, status: saved.status },
+      { name: "Renamed", owner, status },
+    );
+    const types = new FormFieldTypesAPIController();
+    const { billingEmail } = types.get();
+    await types.save({ billingEmail: "ines@acme.io", region: "us" });
+    assert.equal(types.get().billingEmail, billingEmail);
   }),
   test("the Luxembourg roster refuses an update and a delete alike; fails when one of the two is accepted", () => {
     const roster = new CalendarRosterController();

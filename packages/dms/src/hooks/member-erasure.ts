@@ -89,15 +89,10 @@ async function eraseNotificationsAndInvitations({
  * member's email, or that another instance or a later start runs, still does.
  */
 export async function eraseNotificationsTogether(
-  userIds: string[],
+  members: DeletedMember[],
 ): Promise<void> {
-  const members: DeletedMember[] = [];
-  for (const userId of userIds) {
-    const emails = await addressesOf(userId, "");
-    members.push({ userId, emails, deletedAt: new Date() });
-  }
   await eraseFromNotifications(members);
-  for (const userId of userIds) searchedTogether.add(userId);
+  for (const { userId } of members) searchedTogether.add(userId);
 }
 
 /** Ends the invitations a removed member sent in the workspace they leave. */

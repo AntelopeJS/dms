@@ -2,7 +2,7 @@ import path from "node:path";
 import type { ProbeConfig } from "@antelopejs/interface-database-catalog";
 import type { DatabaseEngine } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { driverPackageName } from "./driver-packages";
+import { driverPackageName, replacedDriverPackage } from "./driver-packages";
 import { resolveProjectRoot } from "./project";
 
 const ProbeConfigSchema = z.object({
@@ -73,7 +73,14 @@ export function setProbeLoaderForTests(loader?: ProbeLoader): void {
   probeLoader = loader;
 }
 
-/** The sentence for an engine whose driver, with its `probe`, is installed neither with this module nor in the project. */
+/**
+ * The sentence for an engine whose driver, with its `probe`, is installed neither with this module
+ * nor in the project. It names the package the driver took over from, which the project may have.
+ */
 export function missingDriver(engine: DatabaseEngine): string {
-  return `Install ${driverPackageName(engine)} to connect a ${ENGINE_LABELS.get(engine) ?? engine} database.`;
+  const install = `Install ${driverPackageName(engine)} to connect a ${ENGINE_LABELS.get(engine) ?? engine} database.`;
+  const replaced = replacedDriverPackage(engine);
+  return replaced === undefined
+    ? install
+    : `${install} It replaces ${replaced}, which gets no more releases.`;
 }

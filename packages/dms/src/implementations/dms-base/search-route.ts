@@ -24,6 +24,8 @@ import {
   type ValueProxyOrValue,
 } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { getMetadata } from "@antelopejs/interface-database-decorators/common";
+import { ModifiersStaticMetadata } from "@antelopejs/interface-database-decorators/modifiers/common";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { loadMemberPermissions } from "@antelopejs/interface-dms/internal/member-permissions";
 import { HasAnyPermission } from "@antelopejs/interface-dms/permissions";
@@ -392,6 +394,28 @@ export async function countWithSearch(
   return { total };
 }
 
+/**
+ * The getters a list mode does not list, and the localized, encrypted and
+ * hashed fields it does not list either: a row keeps those fields together, so
+ * reading one brings them all.
+ */
+function unlistedFields(meta: DataAPIMeta, pluckMode: string): Set<string> {
+  const { props, getters } = meta.readable._default;
+  const { fields: modified } = getMetadata(
+    meta.tableClass,
+    ModifiersStaticMetadata,
+  );
+  const stored = props.filter(
+    ([key, field]) =>
+      ownValue(modified, field.dbName || key) !== undefined &&
+      !ownValue(field.listable ?? {}, pluckMode)?.length,
+  );
+  const computed = getters.filter(
+    ([, field]) => !ownValue(field.listable ?? {}, pluckMode),
+  );
+  return new Set([...stored, ...computed].map(([key]) => key));
+}
+
 export async function listWithSearch(
   thisObj: DataControllerInstance,
   reqCtx: RequestContext,
@@ -411,8 +435,8 @@ export async function listWithSearch(
     user,
     permissions,
   );
-  const pluck: Set<string> | undefined =
-    scope.meta.pluck[params.pluckMode ?? "list"];
+  const pluckMode = params.pluckMode ?? "list";
+  const pluck: Set<string> | undefined = scope.meta.pluck[pluckMode];
   const ids = reqCtx.url.searchParams.getAll(IDS_KEY);
   const { meta, model, query, queryTotal, deferredJoined, filters } =
     buildFilteredQuery(
@@ -425,7 +449,7 @@ export async function listWithSearch(
   if (!(params.noPluck || pluck)) {
     throw new HTTPResult(HTTP_BAD_REQUEST, {
       message: "$dms.refusals.table.no_pluck_fields",
-      params: { pluckMode: params.pluckMode ?? "list" },
+      params: { pluckMode },
     });
   }
 
@@ -454,12 +478,18 @@ export async function listWithSearch(
     queryTotal.run(),
   ]);
 
+  const unlisted = params.noPluck
+    ? new Set<string>()
+    : unlistedFields(meta, pluckMode);
   const results = await Promise.all(
-    dbResult.map((entry) => {
+    dbResult.map(async (entry) => {
       const entryInstance = model.constructor.fromDatabase(entry);
       assert(entryInstance, 500, "The database answered an empty row.");
       Validation.Unlock(thisObj, meta, entryInstance);
-      return Query.ReadProperties(thisObj, meta, entryInstance);
+      const row = await Query.ReadProperties(thisObj, meta, entryInstance);
+      return Object.fromEntries(
+        Object.entries(row).filter(([key]) => !unlisted.has(key)),
+      );
     }),
   );
 

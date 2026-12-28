@@ -1,8 +1,11 @@
 import { expect } from "chai";
 import {
+  createDatasetPool,
+  createSessionDatasets,
   DATA_PAGE_CONCURRENCY,
   DATA_PAGE_SIZE,
   type DataTable,
+  loadRows,
   type MemberReader,
   readRows,
   type RowsQuery,
@@ -95,5 +98,49 @@ describe("[unit] data tools read a table's rows", () => {
     expect(read.rows.map((row) => row._id)).to.deep.equal(
       ALL_ROWS.slice(5, 255).map((row) => row._id),
     );
+  });
+});
+
+describe("[unit] data_load stops reading once its rows pass the bytes a session may hold", () => {
+  const FIRST_PAGE_BYTES = Buffer.byteLength(
+    JSON.stringify(ALL_ROWS.slice(0, DATA_PAGE_SIZE)),
+  );
+
+  async function load(bytes: number) {
+    const { reader, seen } = countingReader(true);
+    const datasets = createSessionDatasets(createDatasetPool(), {
+      rows: 50_000,
+      bytes,
+    });
+    const answer = await loadRows(
+      reader,
+      datasets,
+      TABLE_VIEW,
+      { page: "/orders", table: "content", name: "orders" },
+      false,
+    );
+    return { answer, requests: seen.requests };
+  }
+
+  it("reads one page when the first page passes them", async () => {
+    const { answer, requests } = await load(FIRST_PAGE_BYTES - 1);
+    expect(requests).to.equal(1);
+    expect(answer).to.include({
+      rowCount: DATA_PAGE_SIZE - 1,
+      total: ROW_COUNT,
+      isPartial: true,
+    });
+  });
+
+  it("reads one batch of pages more when the first page just fits", async () => {
+    const { answer, requests } = await load(FIRST_PAGE_BYTES);
+    expect(requests).to.equal(1 + DATA_PAGE_CONCURRENCY);
+    expect(answer).to.include({ rowCount: DATA_PAGE_SIZE, isPartial: true });
+  });
+
+  it("reads every page when they all fit", async () => {
+    const { answer, requests } = await load(1_000_000);
+    expect(requests).to.equal(Math.ceil(ROW_COUNT / DATA_PAGE_SIZE));
+    expect(answer).to.include({ rowCount: ROW_COUNT, isPartial: false });
   });
 });

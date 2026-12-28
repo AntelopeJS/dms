@@ -300,6 +300,14 @@ export async function listExportJobs(
   }));
 }
 
+/** Aborts once `response` closed, whether it was sent whole or cut. */
+function closedSignal(response: RequestContext["rawResponse"]): AbortSignal {
+  const closed = new AbortController();
+  if (response.closed) closed.abort();
+  else response.once("close", () => closed.abort());
+  return closed.signal;
+}
+
 /**
  * Streams a completed export job to the response, then returns without
  * awaiting the pipe. The api framework consumes the response stream only after
@@ -307,7 +315,8 @@ export async function listExportJobs(
  * any export larger than the stream highWaterMark. Storage/DB cleanup runs on
  * the stream's `end` event, once the whole file was read, unless the job is
  * retained until expiry. A download that is cut or fails keeps the export,
- * which the stale export sweep deletes at its expiry.
+ * which the stale export sweep deletes at its expiry. One the client cuts also
+ * closes the storage's connection.
  */
 export async function downloadExportJob(
   ctx: RequestContext,
@@ -330,7 +339,8 @@ export async function downloadExportJob(
 
   const filename = buildExportFilename(record.filename, record.extension);
   const resourceKey = record.resultPath;
-  const { body, size } = await streamExportFromStorage(resourceKey);
+  const closed = closedSignal(ctx.rawResponse);
+  const { body, size } = await streamExportFromStorage(resourceKey, closed);
 
   if (size !== undefined) {
     ctx.response.addHeader("Content-Length", size.toString());
@@ -358,6 +368,7 @@ export async function downloadExportJob(
     writeStream.once("end", cleanup);
   }
   nodeReadable.on("error", (err) => {
+    if (closed.aborted) return;
     Logging.Error(`Export stream error for job ${jobId}:`, err);
     writeStream.destroy(err);
   });

@@ -1,6 +1,7 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { readAiExclusions } from "../../db";
 import type { BlockRefusal } from "./blocks";
+import { ROW_ID_FIELD } from "./constants";
 import { figureFieldsOf } from "./figure-fields";
 import { type DataTable, redactedColumn, routePath } from "./layouts";
 import { DataRefusal } from "./refusal";
@@ -94,7 +95,8 @@ function withBlockExclusions(
 
 /**
  * A table as the data tools serve it: the columns its workspace excludes
- * marked redacted, besides those its code marks `ai: false`, and its
+ * marked redacted, besides those its code marks `ai: false`, an excluded row
+ * id included though the table does not list it, since its rows hold it, and its
  * free-text search off when its workspace excludes any field of its route,
  * listed or not, or any column is redacted, since a search may match the
  * hidden field. A block whose figures come from a hidden field is refused
@@ -111,6 +113,19 @@ export function withExclusions(
       ? redactedColumn(column)
       : column,
   );
+  if (
+    table.block === undefined &&
+    fields.has(ROW_ID_FIELD) &&
+    !columns.some((column) => column.field === ROW_ID_FIELD)
+  ) {
+    columns.push(
+      redactedColumn({
+        field: ROW_ID_FIELD,
+        sortable: false,
+        filterModes: [],
+      }),
+    );
+  }
   const hasRedacted = columns.some((column) => column.redacted === true);
   return {
     ...table,

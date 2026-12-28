@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { IncomingMessage, ServerResponse, type Server } from "node:http";
 import { Socket } from "node:net";
 
@@ -325,7 +325,8 @@ function sealedCookie(name: string, value: JsonValue | undefined): string {
   return cookie.split(";", 1)[0];
 }
 
-function renderToken(): string {
+/** A token of the render service: bound to `body`, or to none, as an older backend signs it. */
+function renderToken(body?: string): string {
   const header = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString(
     "base64url",
   );
@@ -338,6 +339,9 @@ function renderToken(): string {
       jti: randomUUID(),
       iat: now,
       exp: now + 300,
+      ...(body !== undefined && {
+        bodyHash: createHash("sha256").update(body).digest("base64url"),
+      }),
     }),
   ).toString("base64url");
   const signature = createHmac("sha256", RENDER_SECRET)

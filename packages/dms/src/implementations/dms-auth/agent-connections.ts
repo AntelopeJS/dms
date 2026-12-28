@@ -156,7 +156,6 @@ export async function openAgentConnection(
     _id: connectionId,
     ...grant,
     refreshTokenHash: hashOf(refreshToken),
-    previousRefreshTokenHash: null,
     createdAt: now,
     lastUsedAt: now,
     expiresAt: new Date(now.getTime() + AGENT_CONNECTION_IDLE_TTL_MS),
@@ -210,9 +209,10 @@ async function memberStillHolds(
 /**
  * Rotates a connection's refresh token and issues a new access token, at the
  * scope the member holds now, never wider than the connection's or than the
- * client asks, which narrows that access token alone. A refresh token the
- * connection already replaced revokes the connection, as OAuth 2.1 asks of a
- * public client's replayed refresh token.
+ * client asks, which narrows that access token alone. A refresh token that
+ * names the connection and is not its current one revokes it, however many
+ * rotations ago it was replaced, as OAuth 2.1 asks of a public client's
+ * replayed refresh token. Only the agent and its member know the connection's id.
  *
  * @returns The new tokens, or `undefined` for a refresh token that does not hold
  */
@@ -229,14 +229,13 @@ export async function refreshAgentConnection(
   );
   if (!connection) return undefined;
   const presentedHash = hashOf(request.refreshToken);
-  if (presentedHash === connection.previousRefreshTokenHash) {
+  if (presentedHash !== connection.refreshTokenHash) {
     Logging.Warn(
       `[DMS] An agent connection's replaced refresh token was presented again: connection "${connectionId}" is revoked.`,
     );
     await revokeAgentConnection(connectionId);
     return undefined;
   }
-  if (presentedHash !== connection.refreshTokenHash) return undefined;
   const user = await memberStillHolds(connection);
   if (!user) return undefined;
   const held = await grantableScope(

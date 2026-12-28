@@ -3,17 +3,17 @@ import {
   type ConnectionDetails,
   type ConnectionModule,
   type ConnectionWiring,
-  DATABASE_ENGINE_SCHEMES,
   type OpResult,
   type ProjectConfigResult,
 } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression } from "ts-morph";
 import { CATALOG_INTERFACE, DATABASE_INTERFACE } from "./interface-ids";
-import { DATABASE_ENGINES } from "./database-access";
-import { driverPackageName } from "./driver-packages";
+import { decoded, sameServer, userOf } from "./connection-server";
+import { driverPackageSchemes } from "./driver-packages";
 import { hasReadableHost, HOST_PROBLEM } from "./database-host";
 import { databasePriority, defaultDatabaseProvider } from "./database-pin";
 import { ownConnections } from "./own-connections";
+import { dmsDatabaseIds } from "./dms-database";
 import { recordedConnection } from "./mapped-modules";
 import { loadsEnvFile } from "./project-env-loading";
 import { findConfigFile } from "./modules";
@@ -48,7 +48,6 @@ import { isScaffoldRefusal } from "./project-scaffold";
 
 const URL_PATH = "config.url";
 const PASSWORD_PARAMETER = "password";
-const USER_PARAMETER = "user";
 
 function localPath(entry: ObjectLiteralExpression): string | undefined {
   const source = propertyNamed(entry, "source")?.getInitializer();
@@ -143,7 +142,8 @@ function databaseProviders(): string[] {
 
 /**
  * Whether the driver is the connection's own: ranked below the project's own database, which a
- * module that does not pin `interface-database` keeps, and named by nothing the removal leaves.
+ * module that does not pin `interface-database` keeps, and named by nothing the removal leaves. The
+ * removal takes the connection's catalog bindings and its registration with dms-database.
  */
 function ownsDriver(
   draft: ConfigDraft,
@@ -151,13 +151,15 @@ function ownsDriver(
 ): boolean {
   const { connection, driver, removed } = wiring;
   const modules = writtenModules(draft);
+  const registrars = dmsDatabaseIds(draft);
   const shared = modules
     .filter(([id]) => !removed.has(id) && id !== driver)
-    .some(([, entry]) =>
+    .some(([id, entry]) =>
       mayNameSource(entry, driver, {
         ignored: (override) =>
-          override.interface === CATALOG_INTERFACE &&
-          override.id === connection,
+          override.id === connection &&
+          (override.interface === CATALOG_INTERFACE ||
+            (override.interface === DATABASE_INTERFACE && registrars.has(id))),
         through: DATABASE_SOURCE_INTERFACES,
       }),
     );
@@ -311,7 +313,7 @@ function wiredUrl(
   }
 }
 
-/** The URL schemes the connection's driver reads, when its entry names a driver the builder installs. */
+/** The URL schemes the connection's driver reads, when its entry names a driver the builder knows. */
 function driverSchemes(
   wiring: ConnectionWiring,
 ): readonly string[] | undefined {
@@ -322,10 +324,7 @@ function driverSchemes(
   const name = Node.isObjectLiteralExpression(source)
     ? literalString(propertyNamed(source, "package")?.getInitializer())
     : undefined;
-  const engine = DATABASE_ENGINES.find(
-    (candidate) => driverPackageName(candidate) === name,
-  );
-  return engine && DATABASE_ENGINE_SCHEMES[engine];
+  return name === undefined ? undefined : driverPackageSchemes(name);
 }
 
 function connectionUrl(connection: string): UrlRead {
@@ -336,14 +335,6 @@ function connectionUrl(connection: string): UrlRead {
       return { kind: "refused", message: error.message };
     }
     throw error;
-  }
-}
-
-function decoded(text: string): string {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
   }
 }
 
@@ -362,9 +353,13 @@ const SECRET_PARAMETER = /passw(?:or)?d|passphrase|pwd|secret|token/i;
 /** A credential among the properties of MongoDB's `authMechanismProperties`. */
 const SECRET_PROPERTY = /token/i;
 
+/** A client's private key among the TLS options `mysql2` reads as JSON from its `ssl` parameter. */
+const SECRET_TLS_OPTION = /"(?:key|pfx|passphrase)"/;
+
 function isSecretParameter([name, value]: readonly [string, string]): boolean {
   return (
     SECRET_PARAMETER.test(name) ||
+    (name === "ssl" && SECRET_TLS_OPTION.test(value)) ||
     (name.toLowerCase() === "authmechanismproperties" &&
       SECRET_PROPERTY.test(value))
   );
@@ -400,20 +395,6 @@ export function connectionDetails(
 /** The password a URL carries, as the `password` parameter the driver reads first, or in its user part. */
 function savedPassword(url: URL): string | undefined {
   return url.searchParams.get(PASSWORD_PARAMETER) || url.password || undefined;
-}
-
-/** The user a URL logs in as: the `user` parameter, which the driver reads first, or its user part. */
-function userOf(url: URL): string {
-  return url.searchParams.get(USER_PARAMETER) || decoded(url.username);
-}
-
-/** Whether both URLs reach the same server as the same user, however each spells them. */
-function sameServer(saved: URL, next: URL): boolean {
-  return (
-    decoded(saved.hostname) === decoded(next.hostname) &&
-    saved.port === next.port &&
-    userOf(saved) === userOf(next)
-  );
 }
 
 /** `next` with the saved password, where the driver reads it in `saved`: the parameter first. */

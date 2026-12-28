@@ -163,7 +163,7 @@ describe("checking a database whose driver is not installed (fails on a check th
       postgres:
         "Install @antelopejs/postgres to connect a PostgreSQL database.",
       mysql:
-        "Install @antelopejs/mysql to connect a MySQL or MariaDB database.",
+        "Install @antelopejs/sql to connect a MySQL or MariaDB database. It replaces @antelopejs/mysql, which gets no more releases.",
       mongodb: "Install @antelopejs/mongodb to connect a MongoDB database.",
       rethinkdb:
         "Install @antelopejs/rethinkdb to connect a RethinkDB database.",

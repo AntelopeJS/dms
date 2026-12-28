@@ -303,7 +303,7 @@ function connectionCases(live: Live): void {
 
 for (const flavour of FLAVOURS) {
   suite(
-    `checking a ${flavour.label} database live (fails on a probe that reads privileges another way than \`@antelopejs/mysql\`'s catalog does)${LIVE_SUITE_NOTE}`,
+    `checking a ${flavour.label} database live (fails on a probe that reads privileges another way than \`@antelopejs/sql\`'s catalog does)${LIVE_SUITE_NOTE}`,
     function () {
       let server: Container | undefined;
       const live: Live = {

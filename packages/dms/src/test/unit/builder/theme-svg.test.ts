@@ -48,6 +48,36 @@ describe("theme SVG sanitizing", () => {
     expect(written).to.contain('style="background:none;fill:red"');
   });
 
+  it("takes out a reference the CSS leaves open, which a browser closes at the end of the text", () => {
+    expectNoOutside(
+      `<g mask="url(https://${OUTSIDE}/m#m"><rect fill="url(#a),url(https://${OUTSIDE}/f"/></g>`,
+    );
+    const written = expectNoOutside(
+      `<rect width="1" style="fill:red;mask-image:url('https://${OUTSIDE}/a.png'"/>`,
+    );
+    expect(written).to.contain("fill:red");
+    for (const css of [
+      `.a{fill:red}svg{background:url(https://${OUTSIDE}/a.png`,
+      `.a{fill:red}svg{background:image-set("https://${OUTSIDE}/a.png" 1x`,
+      `.a{fill:red}@font-face{font-family:x;src:url(https://${OUTSIDE}/a.woff2`,
+    ]) {
+      expect(expectNoOutside(`<style>${css}</style>`)).to.contain(
+        ".a{fill:red}",
+      );
+    }
+  });
+
+  it("takes out a reference a sheet spells around an element, whose text a browser leaves out of the sheet", () => {
+    for (const tag of ["title", "g"]) {
+      expectNoOutside(
+        `<style>.a{fill:red}@im<${tag}>zz</${tag}>port "https://${OUTSIDE}/a.css";</style>`,
+      );
+      expectNoOutside(
+        `<style>svg{background:u<${tag}>zz</${tag}>rl(https://${OUTSIDE}/a.png)}</style>`,
+      );
+    }
+  });
+
   it("drops CSS whose escapes could spell a reference", () => {
     const written = expectNoOutside(
       `<rect width="1" style="fill:u\\72l(https://${OUTSIDE}/x)"/>`,

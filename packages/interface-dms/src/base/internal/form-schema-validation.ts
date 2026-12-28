@@ -9,6 +9,7 @@ import { ComponentBuilder } from "../../component";
 import { ownEntry } from "../../internal/own-entry";
 import type {
   adaptFieldValidationSchema,
+  formEntries,
   FormSchemaSource,
   isAcceptanceField,
 } from "../form-schema";
@@ -103,18 +104,49 @@ export function withFallbackLocale(
 
 const FIELDS_KEY = "fields";
 
-/** @internal */
-export function isFormBuilder(source: FormSchemaSource): source is FormBuilder {
+function isFormBuilder(source: FormSchemaSource): source is FormBuilder {
   return source instanceof ComponentBuilder && FIELDS_KEY in source;
 }
 
 const SECTIONS_KEY = "sections";
 
-/** @internal */
-export function isFormProps(source: FormSchemaSource): source is FormProps {
+function isFormProps(source: FormSchemaSource): source is FormProps {
   if (typeof source !== "object" || source === null) return false;
   return (
     (FIELDS_KEY in source && Array.isArray(source.fields)) ||
     (SECTIONS_KEY in source && Array.isArray(source.sections))
   );
+}
+
+function sourceEntries(
+  source: FormSchemaSource,
+  entriesOf: typeof formEntries,
+): FormFieldOrGroup[] {
+  if (Array.isArray(source)) return source;
+  if (isFormBuilder(source)) return source.fields;
+  if (isFormProps(source)) return entriesOf(source);
+  throw new Error("formSchema: unsupported source");
+}
+
+const COPY_ONLY_COMPONENT = "dms-copyable-text";
+
+function isWritable(field: FormField): boolean {
+  if (field.disabled || field.readonly) return false;
+  const component = field.inputComponent ?? field.type.inputComponent();
+  return component.componentName !== COPY_ONLY_COMPONENT;
+}
+
+/**
+ * The fields of a form that a user can write, out of their groups: none
+ * declared `readonly` or `disabled`, nor shown as a text to copy.
+ *
+ * @internal
+ */
+export function writableFields(
+  source: FormSchemaSource,
+  entriesOf: typeof formEntries,
+): FormField[] {
+  return sourceEntries(source, entriesOf)
+    .flatMap((entry) => (isFieldGroup(entry) ? entry.fields : [entry]))
+    .filter(isWritable);
 }

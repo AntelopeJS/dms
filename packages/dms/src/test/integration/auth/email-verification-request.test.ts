@@ -1,8 +1,10 @@
+import { IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { assert, expect } from "chai";
 import { applyConfig, getAuthConfig } from "../../../config";
 import { SignInAttemptsModel } from "../../../db/models";
+import { requestEmailVerification } from "../../../utils";
 import {
   authorizedClient,
   type RegisteredUser,
@@ -82,6 +84,27 @@ function failedMailCases(account: () => RegisteredUser): void {
   });
 }
 
+function sentAtOnceCases(account: () => RegisteredUser): void {
+  it("mails one code to two requests that read the account at once (fails when the last request is compared as it was read)", async () => {
+    const { userId } = account();
+    const readings = [await storedUser(userId), await storedUser(userId)];
+
+    const outcomes = await Promise.allSettled(
+      readings.map((user) =>
+        requestEmailVerification(GetModel(UserModel), user),
+      ),
+    );
+
+    expect(sentEmails).to.have.length(1);
+    const refusals = outcomes.flatMap((outcome) =>
+      outcome.status === "rejected" && IsHTTPResult(outcome.reason)
+        ? [String(outcome.reason.getBody())]
+        : [],
+    );
+    expect(refusals).to.deep.equal(["error.email_already_requested"]);
+  });
+}
+
 describe("[integration] auth/email verification request", () => {
   const initialAuth = getAuthConfig();
   let user: RegisteredUser;
@@ -157,6 +180,7 @@ describe("[integration] auth/email verification request", () => {
     expect(sentEmails).to.have.length(2);
   });
 
+  sentAtOnceCases(() => user);
   failedMailCases(() => user);
 
   it("mails the code as HTML with its plain-text reading beside it", async () => {

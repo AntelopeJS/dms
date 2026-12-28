@@ -139,6 +139,31 @@ describe("[unit] page_verify tabs", function () {
   });
 });
 
+describe("[unit] page_verify search fields", function () {
+  this.timeout(CHECK_TIMEOUT_MS);
+
+  it("leaves out one that is not shown and checks the next (fails when typing in it ends the run with an error that quotes the field)", async () => {
+    const { interactions } = await check({
+      content: `<div style="display:none"><input type="search" placeholder="Hidden" title="Jane Doe"></div><input type="search" placeholder="Shown"><p></p>`,
+      run(document) {
+        document.addEventListener("input", (event) => {
+          const { target } = event;
+          for (const input of all(document, "input")) {
+            const shown = document.querySelector("p");
+            if (input === target && shown) {
+              shown.textContent = input.getAttribute("value");
+            }
+          }
+        });
+      },
+    });
+
+    expect(
+      interactions.map(({ target, ok }) => ({ target, ok })),
+    ).to.deep.equal([{ target: 'search "Shown"', ok: true }]);
+  });
+});
+
 describe("[unit] page_verify forms", function () {
   this.timeout(CHECK_TIMEOUT_MS);
 

@@ -302,6 +302,8 @@ export interface CompiledQuery {
   response?: string;
   /** Whether the route also answers the preceding period. */
   compare?: boolean;
+  /** The guards of the route this one replaces, as written; the page's own when there is none. */
+  guards?: string[];
 }
 
 /**
@@ -501,7 +503,8 @@ export interface RouteMethodText {
  *
  * The route carries the page's own permission through a parameter decorator, so
  * the gate applies to this route alone: a generated route would otherwise answer
- * to anyone who can reach the server, while the layout it feeds is gated.
+ * to anyone who can reach the server, while the layout it feeds is gated. A route
+ * that replaces another keeps the guard that one had.
  */
 export function queryRouteMethodText(
   spec: CompiledQuery,
@@ -512,14 +515,17 @@ export function queryRouteMethodText(
 ): RouteMethodText {
   const modelDecorator = modelDecoratorFor(schema);
   const indent = indentationText(resolveProjectRoot());
-  const symbols = [
-    decoratorImport("Get"),
-    decoratorImport(modelDecorator),
-    decoratorImport("AuthUserWithPermission"),
-    decoratorImport("User"),
-  ];
+  const symbols = [decoratorImport("Get"), decoratorImport(modelDecorator)];
+  const guards = [...(spec.guards ?? [])];
+  if (guards.length === 0) {
+    guards.push(`@AuthUserWithPermission(${pageClass}) _user: User`);
+    symbols.push(
+      decoratorImport("AuthUserWithPermission"),
+      decoratorImport("User"),
+    );
+  }
   const parameters = [
-    `${indent}@AuthUserWithPermission(${pageClass}) _user: User,`,
+    ...guards.map((guard) => `${indent}${guard},`),
     `${indent}@${modelDecorator}(${modelName}) model: ${modelName},`,
   ];
   const routeParameter = (param: Pick<MethodParam, "routeName" | "in">) => {

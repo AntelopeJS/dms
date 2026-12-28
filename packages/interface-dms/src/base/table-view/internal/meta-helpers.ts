@@ -10,6 +10,7 @@ import {
 } from "@antelopejs/interface-data-api/metadata";
 import {
   type Constructible,
+  EncryptionModifier,
   getModifiedFields,
   LocalizationModifier,
 } from "@antelopejs/interface-database-decorators";
@@ -47,12 +48,13 @@ type FieldDecoratorArguments = Parameters<
   Parameters<typeof MakeMethodAndPropertyDecorator>[0]
 >;
 
-/** The `@Localized` fields of a table view's table, none when it has no table. */
-function localizedFieldsOf(
+/** The fields of a table view's table that `modifier` stores, none when it has no table. */
+function modifiedFieldsOf(
   tableClass: Constructible | undefined,
+  modifier: typeof LocalizationModifier | typeof EncryptionModifier,
 ): PropertyKey[] {
   if (!tableClass) return [];
-  return getModifiedFields(tableClass.prototype, LocalizationModifier);
+  return getModifiedFields(tableClass.prototype, modifier);
 }
 
 /** @internal */
@@ -61,7 +63,8 @@ export function buildTableConfig(
   serialize: typeof serializeType,
 ) {
   const datameta = GetMetadata(view.target, DataAPIMeta);
-  const localized = localizedFieldsOf(datameta.tableClass);
+  const localized = modifiedFieldsOf(datameta.tableClass, LocalizationModifier);
+  const encrypted = modifiedFieldsOf(datameta.tableClass, EncryptionModifier);
   const hiddenFromAi = keysReadingHiddenFields(datameta);
 
   return {
@@ -77,6 +80,7 @@ export function buildTableConfig(
           isVisible: options.isVisible,
           type: serialize(options.type),
           ...(localized.includes(key) && { localized: true }),
+          ...(encrypted.includes(meta.dbName ?? key) && { encrypted: true }),
           accessorKey: key,
           listable: !!meta.listable?.list,
           enableSorting: meta.sortable !== undefined,

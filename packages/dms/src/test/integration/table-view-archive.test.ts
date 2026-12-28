@@ -1,3 +1,6 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
+import { RoleModel } from "@antelopejs/interface-dms/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { authorizedClient, registerUser } from "../helpers/auth";
@@ -7,6 +10,8 @@ import { defined } from "../helpers/defined";
 const LOCATION = "/api/archive/notes";
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
+const TABLE_PERMISSION = "archive-notes.content";
 
 interface Note {
   _id: string;
@@ -91,6 +96,38 @@ describe("[integration] table view archive mode", () => {
       const response = await client.put(`${LOCATION}/${action}`);
       expect(response.status, action).to.equal(HTTP_BAD_REQUEST);
     }
+  });
+
+  it("serves an archived row by its id only to a caller who holds viewArchived (fails when the get route checks view alone)", async () => {
+    const statuses: Record<string, number[]> = {};
+    const [active] = await list("&showArchived=false");
+    const [archived] = await list("&showArchived=true");
+    for (const actions of [
+      ["list", "view"],
+      ["list", "view", "viewArchived"],
+    ]) {
+      const [role] = await GetModel(RoleModel, DEFAULT_TENANT_ID).insert({
+        name: actions.join(" "),
+        permissions: [
+          "archive-notes",
+          TABLE_PERMISSION,
+          ...actions.map((action) => `${TABLE_PERMISSION}.${action}`),
+        ],
+      });
+      const member = await registerUser({ roles_ids: [role] });
+      const reader = authorizedClient(member.accessToken);
+      statuses[actions.join(" ")] = await Promise.all(
+        [active, archived].map(
+          async (note) =>
+            (await reader.get(`${LOCATION}/get?id=${defined(note)._id}`))
+              .status,
+        ),
+      );
+    }
+    expect(statuses).to.deep.equal({
+      "list view": [HTTP_OK, HTTP_FORBIDDEN],
+      "list view viewArchived": [HTTP_OK, HTTP_OK],
+    });
   });
 
   it("refuses an archive filter that is not true or false", async () => {

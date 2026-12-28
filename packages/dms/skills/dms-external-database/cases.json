@@ -98,7 +98,7 @@
           "dms-best-practices",
           "dms"
         ],
-        "mustMention": ["@antelopejs/mysql", "builder_configure_project"]
+        "mustMention": ["@antelopejs/sql", "builder_configure_project"]
       }
     },
     {

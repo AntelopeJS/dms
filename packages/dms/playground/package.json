@@ -21,8 +21,8 @@
   "devDependencies": {
     "@antelopejs/core": "~1.27.0",
     "@antelopejs/dms-eslint-plugin": "workspace:*",
-    "@antelopejs/dms-frontend": "~0.15.0",
-    "@antelopejs/event-store-database": "~0.1.0",
+    "@antelopejs/dms-frontend": "~0.16.0",
+    "@antelopejs/event-store-database": "~0.2.0",
     "@antelopejs/tooling-configs": "~0.13.0",
     "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.46.0",
@@ -41,12 +41,12 @@
     }
   },
   "dependencies": {
-    "@antelopejs/interface-api": "~0.4.0",
-    "@antelopejs/interface-api-util": "~0.4.0",
+    "@antelopejs/interface-api": "~0.5.0",
+    "@antelopejs/interface-api-util": "~0.5.1",
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/interface-data-api": "~0.9.2",
-    "@antelopejs/interface-database": "~0.4.6",
-    "@antelopejs/interface-database-decorators": "~0.6.0",
+    "@antelopejs/interface-data-api": "~0.10.0",
+    "@antelopejs/interface-database": "~0.5.0",
+    "@antelopejs/interface-database-decorators": "~0.7.0",
     "@antelopejs/interface-dms": "workspace:*",
     "zod": "^4.5.0"
   }

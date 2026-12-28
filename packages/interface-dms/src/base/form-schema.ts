@@ -22,11 +22,10 @@ import {
 } from "./internal/form-schema-components";
 import {
   buildSchema,
-  isFormBuilder,
-  isFormProps,
   requiringLanguage,
   requiringValue,
   withFallbackLocale,
+  writableFields,
 } from "./internal/form-schema-validation";
 
 export * from "./form-block-schema";
@@ -120,9 +119,13 @@ export type FormSchemaSource = FormFieldOrGroup[] | FormProps | FormBuilder;
  * The schema a form validates its values with, for the route that receives
  * them to check the same rules. It covers the fields of the `sections` too.
  *
+ * It leaves out a field that is `readonly`, `disabled` or a `copyable` text,
+ * whatever the client sent. Set such a value in the route.
+ *
  * Call `safeParseAsync`: a type can check its value asynchronously, and
  * `safeParse` then throws. The schema ignores `visibleWhen`, `disabledWhen`
- * and the watches, so a required field stays required while it is hidden.
+ * and the watches, so a required field stays required while it is hidden, and
+ * a field that a condition locks keeps the value sent.
  *
  * @throws When `source` is neither a list, a form nor options holding `fields`
  * or `sections`.
@@ -130,10 +133,7 @@ export type FormSchemaSource = FormFieldOrGroup[] | FormProps | FormBuilder;
 export function formSchema(
   source: FormSchemaSource,
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
-  if (Array.isArray(source)) return buildFormSchema(source);
-  if (isFormBuilder(source)) return buildFormSchema(source.fields);
-  if (isFormProps(source)) return buildFormSchema(formEntries(source));
-  throw new Error("formSchema: unsupported source");
+  return buildFormSchema(writableFields(source, formEntries));
 }
 
 /**

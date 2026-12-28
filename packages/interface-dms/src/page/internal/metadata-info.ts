@@ -57,10 +57,12 @@ function inheritedAccess(
 ): InheritedAccess {
   const access: InheritedAccess = {
     hidden: menu.hidden || category?.hidden,
-    publicAccess: menu.publicAccess || category?.publicAccess,
-    authOnly: menu.authOnly || category?.authOnly,
+    publicAccess:
+      menu.publicAccess ??
+      (menu.authOnly || menu.memberAccess ? undefined : category?.publicAccess),
+    authOnly: menu.authOnly ?? category?.authOnly,
     memberAccess:
-      menu.memberAccess || inheritedMemberAccess(category?.memberAccess),
+      menu.memberAccess ?? inheritedMemberAccess(category?.memberAccess),
     bypassTenantAccessGate:
       menu.bypassTenantAccessGate || category?.bypassTenantAccessGate,
     ownerOnly: menu.ownerOnly || category?.ownerOnly,

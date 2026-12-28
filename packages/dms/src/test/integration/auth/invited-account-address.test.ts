@@ -13,6 +13,7 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { AxiosInstance, AxiosResponse } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
+import { removeTenantMember } from "../../../pages/members";
 import {
   authorizedClient,
   loginUser,
@@ -264,6 +265,23 @@ describe("[integration] auth/an invited address its account has not validated", 
 
     const refused = await signUp(holder.email, token);
     expect(refused.status).to.equal(HTTP_BAD_REQUEST);
+    expect(await workspacesOf(holder.userId)).to.deep.equal([OWN_WORKSPACE]);
+  });
+
+  it("ends the pending invitation once the account is added at once (fails when its link lets a removed member back in)", async () => {
+    expect(await invite(company, holder.email)).to.equal("invited");
+    const token = await emailedToken();
+    await updateUserByEmail(holder.email, { isValidated: true });
+    expect(await invite(company, holder.email)).to.equal("added");
+    expect(await listUserInvitesByEmail(holder.email)).to.deep.equal([]);
+
+    await removeTenantMember(DEFAULT_TENANT_ID, holder.userId);
+    await createClient().post("/api/auth/login", {
+      email: holder.email,
+      password: holder.password,
+      invite: token,
+    });
+
     expect(await workspacesOf(holder.userId)).to.deep.equal([OWN_WORKSPACE]);
   });
 

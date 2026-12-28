@@ -49,6 +49,12 @@ export class UserErasure extends Table {
 
   @Field(["string"]) declare tenantIds: string[];
 
+  /**
+   * Set before the account gives up the platform ownership, which it gets back
+   * when the deletion ends without it.
+   */
+  @Field("boolean") declare ownedPlatform?: boolean | null;
+
   @Field("string") declare reason: UserDeletionReason;
 
   @Field("string") declare stage: UserErasureStage;

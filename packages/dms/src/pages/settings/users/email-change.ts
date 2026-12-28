@@ -162,17 +162,20 @@ export async function confirmEmailChange(
     "error.token_expired",
   );
   await assertCodeMatches(pending, code);
-  const available = await inAddressTurn(pending.email, async () => {
-    const free = await assertEmailAvailable(userModel, pending.email, user._id);
-    await writeUser(userModel, user, {
-      email: free,
-      isValidated: true,
-      validationToken: null,
-      validationRequestedAt: null,
-      ...NO_PASSWORD_RESET,
-    });
-    return free;
-  });
+  const available = await inAddressTurn(
+    pending.email,
+    () => assertEmailAvailable(userModel, pending.email, user._id),
+    async (free) => {
+      await writeUser(userModel, user, {
+        email: free,
+        isValidated: true,
+        validationToken: null,
+        validationRequestedAt: null,
+        ...NO_PASSWORD_RESET,
+      });
+      return free;
+    },
+  );
   await changes.close(user._id);
   fireAndForget(
     notifyEmailChanged(user._id, available),

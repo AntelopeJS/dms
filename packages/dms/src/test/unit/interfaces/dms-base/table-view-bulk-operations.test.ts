@@ -6,10 +6,18 @@ import {
 } from "@antelopejs/interface-api";
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { DataController, DefaultRoutes } from "@antelopejs/interface-data-api";
-import { ModelReference } from "@antelopejs/interface-data-api/metadata";
+import {
+  Access,
+  AccessMode,
+  Listable,
+  ModelReference,
+  ModifierKey,
+} from "@antelopejs/interface-data-api/metadata";
 import {
   BasicDataModel,
   Field,
+  LocalizationModifier,
+  Localized,
   Model,
   RegisterSchema,
   RegisterTable,
@@ -30,6 +38,7 @@ import {
   validateRowsAgainstRule,
 } from "@antelopejs/interface-dms/base/table-view";
 import { TableViewRoutes } from "@antelopejs/interface-dms/base/table-view/routes";
+import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
 import type { RealtimeMessage } from "@antelopejs/interface-dms/realtime";
 import * as tenantAccess from "@antelopejs/interface-dms/tenant-access";
 import { isFunction } from "@antelopejs/interface-dms/utils/internal/type-check";
@@ -53,13 +62,24 @@ const gate: tenantAccess.TenantAccessGateInfo = {
 };
 
 @RegisterTable(TABLE, SCHEMA)
-class Task extends Table {
+class Task extends Table.with(LocalizationModifier) {
   @Field("string")
   declare priority: string;
   @Field("boolean")
   declare isArchived: boolean;
+  @Localized()
+  @Field("any")
+  declare title?: string;
 }
 class TaskModel extends BasicDataModel(Task, TABLE) {}
+
+type ComputedField = "approval" | "note";
+let failing: ComputedField | undefined;
+
+function computed(field: ComputedField, value: string): string {
+  if (failing === field) throw new Error(`${field} cannot be computed`);
+  return value;
+}
 
 class TaskAPI extends DataController(
   Task,
@@ -73,6 +93,23 @@ class TaskAPI extends DataController(
   @ModelReference()
   @Model(TaskModel)
   declare model: TaskModel;
+
+  @ModifierKey(LocalizationModifier)
+  declare language?: string;
+
+  @Listable()
+  @Access(AccessMode.ReadWrite)
+  declare title: string;
+
+  @Access(AccessMode.ReadOnly)
+  get approval(): string {
+    return computed("approval", "open");
+  }
+
+  @Access(AccessMode.ReadOnly)
+  get note(): string {
+    return computed("note", "");
+  }
 }
 
 function context(query: string): RequestContext {
@@ -321,5 +358,87 @@ describe("[unit] TableView bulk operations", () => {
     expect(await remove(ALL_IDS)).to.equal(3);
     expect(await storedIds()).to.deep.equal([RULE_REFUSED_ID]);
     expect(await remove([RULE_REFUSED_ID])).to.deep.equal({ deleted: 0 });
+  });
+});
+
+describe("[unit] TableView row rules on a computed field", () => {
+  before(registerHarness);
+  beforeEach(() => useRows(false));
+  afterEach(() => {
+    failing = undefined;
+  });
+  after(restoreHarness);
+
+  const keptBy = async (rule: RowActionRule): Promise<string[]> => {
+    meta.setControllerRowActionRules({ delete: { isEnabled: true, rule } });
+    await remove(ALL_IDS);
+    return storedIds();
+  };
+
+  for (const rule of [
+    { field: "approval", notEquals: "locked" },
+    { field: "approval", notIn: ["locked"] },
+    { not: { field: "approval", equals: "locked" } },
+  ] satisfies RowActionRule[]) {
+    it(`refuses the row when the field cannot be computed: ${JSON.stringify(rule)} (fails when the rule reads the missing value as one it allows)`, async () => {
+      failing = "approval";
+      expect(await keptBy(rule)).to.deep.equal(ALL_IDS);
+
+      failing = undefined;
+      expect(await keptBy(rule)).to.deep.equal([]);
+    });
+  }
+
+  it("applies the rule when a field it does not read cannot be computed (fails when any failing field decides)", async () => {
+    failing = "note";
+    expect(await keptBy({ field: "approval", equals: "open" })).to.deep.equal(
+      [],
+    );
+  });
+});
+
+describe("[unit] TableView row rules on a localized field", () => {
+  before(registerHarness);
+  after(restoreHarness);
+
+  it("applies the rule in every language of the row (fails when the language of the request decides, or the stored texts are compared as one value)", async () => {
+    const titles = {
+      a: { en: "Open" },
+      b: {},
+      c: { en: "Locked", fr: "Verrouillé" },
+      d: { en: "Open", fr: "Ouvert" },
+    };
+    const removedBy = async (
+      rule: RowActionRule,
+      language: string | undefined,
+    ) => {
+      await controller.model.table.delete().run();
+      await controller.model.insert(
+        Object.entries(titles).map(([_id, title]) =>
+          TaskModel.fromPlainData({ _id, title }),
+        ),
+      );
+      meta.setControllerRowActionRules({ delete: { isEnabled: true, rule } });
+      controller.language = language;
+      await remove(ALL_IDS);
+      const left = await storedIds();
+      return ALL_IDS.filter((id) => !left.includes(id));
+    };
+
+    for (const language of ["en", "fr", "xx", "*", undefined]) {
+      const label = String(language);
+      expect(
+        await removedBy({ field: "title", notEquals: "Locked" }, language),
+        label,
+      ).to.deep.equal(["a", "b", "d"]);
+      expect(
+        await removedBy({ field: "title", notIn: ["Locked"] }, language),
+        label,
+      ).to.deep.equal(["a", "b", "d"]);
+      expect(
+        await removedBy({ field: "title", equals: "Open" }, language),
+        label,
+      ).to.deep.equal(["a"]);
+    }
   });
 });

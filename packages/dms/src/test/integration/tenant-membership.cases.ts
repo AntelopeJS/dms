@@ -26,6 +26,10 @@ import {
 } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
+const HTTP_NOT_FOUND = 404;
+const OWNER_CSV = "isTenantOwner\ntrue\n";
+const CSV_BODY = { headers: { "content-type": "text/csv" } };
+
 export function registerTenantMembershipCases({
   HTTP_PAYMENT_REQUIRED,
   HTTP_CONFLICT,
@@ -110,6 +114,16 @@ export function registerTenantMembershipCases({
       }
       assert.equal((await editRoles([])).status, HTTP_OK);
       assert.deepEqual(await storedRoles(), []);
+    });
+
+    it("serves no route that creates a membership, a CSV import included (fails when the table's import stays mounted)", async () => {
+      const members = GetModel(TenantMemberModel, DEFAULT_TENANT_ID);
+      const before = await members.getAll();
+      for (const route of [`${MEMBERS_API}/new`, `${MEMBERS_API}/import`]) {
+        const { status } = await owner.post(route, OWNER_CSV, CSV_BODY);
+        assert.equal(status, HTTP_NOT_FOUND, route);
+      }
+      assert.equal((await members.getAll()).length, before.length);
     });
 
     it("lets the policy hook veto a role change, announced as such", async () => {

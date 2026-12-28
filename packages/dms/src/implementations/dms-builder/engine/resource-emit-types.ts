@@ -1,3 +1,4 @@
+import { asWritten, NEW_FIELD, type WrittenField } from "./written-field";
 import type {
   CreateResourceInput,
   DataTypeValue,
@@ -284,7 +285,10 @@ type Seeds = NonNullable<CreateResourceInput["seeds"]>;
  * narrowing an existing column to `string` would change the schema behind the
  * author's back.
  */
-export function tableFieldText(field: FieldSpec): TableFieldText {
+export function tableFieldText(
+  field: FieldSpec,
+  written: WrittenField,
+): TableFieldText {
   const symbols: DecoratorSymbol[] = ["Field"];
   const decorators: string[] = [];
   if (field.indexed) {
@@ -295,14 +299,15 @@ export function tableFieldText(field: FieldSpec): TableFieldText {
   const db = field.dbField
     ? { ...field.dbField, fallback: false }
     : dbTypeFor(field.dataType);
-  decorators.push(`@Field(${db.field})`);
+  decorators.push(`@Field(${[db.field, ...written.fieldOptions].join(", ")})`);
   const optional = field.dbField?.optional ? "?" : "";
+  const kept = asWritten(decorators, symbols, written);
   return {
     text: fieldDeclaration(
-      decorators,
+      kept.decorators,
       `${propertyName(field.name)}${optional}: ${db.ts}`,
     ),
-    symbols,
+    symbols: kept.symbols,
     warnings: fallbackWarning(field, db),
   };
 }
@@ -345,6 +350,7 @@ function columnText(field: FieldSpec, ctx: EmitContext): string {
 export function dataApiFieldText(
   field: FieldSpec,
   ctx: EmitContext,
+  written: WrittenField,
 ): DataApiFieldText {
   const symbols: DecoratorSymbol[] = [];
   const decorators: string[] = [];
@@ -391,9 +397,13 @@ export function dataApiFieldText(
   decorators.push(`@Access(AccessMode.${mode})`);
   symbols.push("Access", "AccessMode");
   const ts = field.dbField?.ts ?? dbTypeFor(field.dataType).ts;
+  const kept = asWritten(decorators, symbols, written);
   return {
-    text: fieldDeclaration(decorators, `${propertyName(field.name)}: ${ts}`),
-    symbols,
+    text: fieldDeclaration(
+      kept.decorators,
+      `${propertyName(field.name)}: ${ts}`,
+    ),
+    symbols: kept.symbols,
   };
 }
 
@@ -443,7 +453,7 @@ export function buildDatabaseFile(spec: DatabaseFileSpec): EmittedFile {
       ? []
       : [indentDeclaration(idTableFieldText(), indent)];
   for (const field of fields) {
-    const built = tableFieldText(field);
+    const built = tableFieldText(field, NEW_FIELD);
     memberLines.push(indentDeclaration(built.text, indent));
     warnings.push(...built.warnings);
   }
@@ -514,7 +524,7 @@ export function buildDataApiFile(spec: DataApiFileSpec): EmittedFile {
     indentDeclaration(idDataApiFieldText(), indent),
   ];
   for (const field of fields) {
-    const built = dataApiFieldText(field, ctx);
+    const built = dataApiFieldText(field, ctx, NEW_FIELD);
     for (const symbol of built.symbols) {
       imports.addSymbol(symbol);
     }

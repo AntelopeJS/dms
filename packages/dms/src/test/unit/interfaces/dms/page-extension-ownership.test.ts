@@ -36,25 +36,27 @@ const AFTER_PAGE = "pe-ownership-after";
 const BEFORE_PAGE = "pe-ownership-before";
 
 interface RegisteredEntry {
-  owner?: string;
+  context?: { owner?: string };
 }
 
 /**
  * What this suite reads of a `RegisteringProxy`: the registrations it holds,
- * a private field of `@antelopejs/interface-core` since 0.2.0, where each
- * proxy keeps its own state. No public API says which module owns one.
+ * a private field of `@antelopejs/interface-core`, whose 0.5.7 keeps the owner
+ * in the context each registration was made in. No public API says which module owns one.
  */
 interface InspectableProxy {
   registered: Map<string, RegisteredEntry>;
 }
 
 function isRegisteredEntry(value: unknown): value is RegisteredEntry {
+  if (!isObject(value)) return false;
+  if (!("context" in value) || value.context === undefined) return true;
+  const { context } = value;
   return (
-    typeof value === "object" &&
-    value !== null &&
-    (!("owner" in value) ||
-      value.owner === undefined ||
-      typeof value.owner === "string")
+    isObject(context) &&
+    (!("owner" in context) ||
+      context.owner === undefined ||
+      isString(context.owner))
   );
 }
 
@@ -88,7 +90,7 @@ function ownerOf(
     throw new Error("The proxy holds no registration map");
   }
   return [...candidate.registered].find(([id]) => isRegistration(id))?.[1]
-    .owner;
+    .context?.owner;
 }
 
 function permissionOwner(id: string): string | undefined {

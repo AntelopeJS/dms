@@ -99,6 +99,19 @@ export function dmsDatabaseIn(draft: ConfigDraft): string | undefined {
   return undefined;
 }
 
+/**
+ * Every id dms-database may have in a configuration or in one of its environments: its own, its
+ * package's, and each entry whose source is that package.
+ */
+export function dmsDatabaseIds(draft: ConfigDraft): Set<string> {
+  return new Set([
+    ...DMS_DATABASE_KEYS,
+    ...moduleEntries(draft)
+      .filter(([, entry]) => isDmsDatabaseSource(entry))
+      .map(([id]) => id),
+  ]);
+}
+
 /** The id of the entry that is dms-database in the project's configuration; nothing when it has none. */
 export function dmsDatabaseId(): string | undefined {
   const draft = readableConfig();

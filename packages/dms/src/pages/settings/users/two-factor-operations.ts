@@ -180,14 +180,14 @@ async function enableMethod(
   method: TwoFactorMethod,
   enrolled: UserChanges = {},
 ): Promise<string[] | undefined> {
-  const issued = await inTwoFactorTurn(user._id, async () => {
-    const enabling = methodEnabledFor(
-      await storedUser(userModel, user),
-      method,
-    );
-    await writeUser(userModel, user, { ...enabling.changes, ...enrolled });
-    return enabling;
-  });
+  const issued = await inTwoFactorTurn(
+    user._id,
+    async () => methodEnabledFor(await storedUser(userModel, user), method),
+    async (enabling) => {
+      await writeUser(userModel, user, { ...enabling.changes, ...enrolled });
+      return enabling;
+    },
+  );
   return issued.backupCodes;
 }
 
@@ -316,15 +316,18 @@ export async function disableTwoFactorMethod(
   await assertSecondFactor(user, () =>
     verifyTwoFactorCode(userModel, user, method, code),
   );
-  await inTwoFactorTurn(user._id, async () => {
-    const enabled = methodsOf(await storedUser(userModel, user));
-    const methods = enabled.filter((entry) => entry !== method);
-    await writeUser(userModel, user, {
-      ...(methods.length === 0 && NO_TWO_FACTOR),
-      ...(method === "totp" && { twoFactorSecret: null }),
-      twoFactorMethods: methods,
-    });
-  });
+  await inTwoFactorTurn(
+    user._id,
+    async () => methodsOf(await storedUser(userModel, user)),
+    (enabled) => {
+      const methods = enabled.filter((entry) => entry !== method);
+      return writeUser(userModel, user, {
+        ...(methods.length === 0 && NO_TWO_FACTOR),
+        ...(method === "totp" && { twoFactorSecret: null }),
+        twoFactorMethods: methods,
+      });
+    },
+  );
   fireAndForget(
     notifyTwoFactorDisabled(user._id, method),
     "two-factor disabled notification",

@@ -32,7 +32,7 @@ function lineBounds(text: string, start: number, end: number) {
 }
 
 /** Removes a property or an array element, with its comma: its whole line when it has one to itself. */
-function removeNode(draft: ConfigDraft, node: Node): void {
+export function removeNode(draft: ConfigDraft, node: Node): void {
   const text = draft.file.getFullText();
   const comma = node.getNextSiblingIfKind(SyntaxKind.CommaToken);
   let start = node.getStart();
@@ -54,7 +54,11 @@ function removeNode(draft: ConfigDraft, node: Node): void {
 }
 
 /** Removes `key` from the object at `path`. */
-function removeProperty(draft: ConfigDraft, path: string[], key: string): void {
+export function removeProperty(
+  draft: ConfigDraft,
+  path: string[],
+  key: string,
+): void {
   const owner =
     objectAt(draft, path) ?? refuse(`could not find ${path.join(".")}`);
   removeNode(
@@ -134,10 +138,12 @@ export function removeModule(draft: ConfigDraft, step: RemoveModuleStep): void {
   }
 }
 
+type NamedConnection = Pick<RemoveConnectionStep, "interface" | "id">;
+
 /** The elements of a module's `importOverrides` array that declare the connection, as written. */
 function connectionElements(
   entry: ObjectLiteralExpression,
-  step: RemoveConnectionStep,
+  step: NamedConnection,
 ): ObjectLiteralExpression[] {
   const overrides = propertyNamed(entry, IMPORT_OVERRIDES)?.getInitializer();
   if (!Node.isArrayLiteralExpression(overrides)) {
@@ -161,6 +167,31 @@ function holdersOf(draft: ConfigDraft, step: RemoveConnectionStep): string[] {
     .map(([id]) => id);
 }
 
+/** Removes the connection's elements from the `importOverrides` of the module `id`; an array left empty goes with them. */
+export function removeConnectionFrom(
+  draft: ConfigDraft,
+  id: string,
+  connection: NamedConnection,
+): void {
+  const entry = () =>
+    objectAt(draft, [MODULES, id]) ?? refuse(`could not find ${id}`);
+  let [element] = connectionElements(entry(), connection);
+  if (!element) {
+    return;
+  }
+  while (element) {
+    removeNode(draft, element);
+    [element] = connectionElements(entry(), connection);
+  }
+  const overrides = propertyNamed(entry(), IMPORT_OVERRIDES)?.getInitializer();
+  if (
+    Node.isArrayLiteralExpression(overrides) &&
+    overrides.getElements().length === 0
+  ) {
+    removeProperty(draft, [MODULES, id], IMPORT_OVERRIDES);
+  }
+}
+
 /**
  * Removes the connection's element from each `importOverrides` that declares it, and leaves every
  * other element, comment and spelling as written; an array left empty goes with it.
@@ -174,22 +205,6 @@ export function removeConnection(
     refuse(`no module has a connection "${step.id}" to ${step.interface}`);
   }
   for (const id of holders) {
-    const entry = () =>
-      objectAt(draft, [MODULES, id]) ?? refuse(`could not find ${id}`);
-    let [element] = connectionElements(entry(), step);
-    while (element) {
-      removeNode(draft, element);
-      [element] = connectionElements(entry(), step);
-    }
-    const overrides = propertyNamed(
-      entry(),
-      IMPORT_OVERRIDES,
-    )?.getInitializer();
-    if (
-      Node.isArrayLiteralExpression(overrides) &&
-      overrides.getElements().length === 0
-    ) {
-      removeProperty(draft, [MODULES, id], IMPORT_OVERRIDES);
-    }
+    removeConnectionFrom(draft, id, step);
   }
 }

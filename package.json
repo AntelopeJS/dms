@@ -9,7 +9,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.27.0",
     "@antelopejs/dms": "workspace:*",
-    "@antelopejs/dms-frontend": "~0.15.0",
+    "@antelopejs/dms-frontend": "~0.16.0",
     "@antelopejs/tooling-configs": "~0.13.0",
     "@playwright/test": "~1.66.0",
     "dependency-cruiser": "^18.7.0",

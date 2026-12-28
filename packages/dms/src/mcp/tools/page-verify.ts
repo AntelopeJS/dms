@@ -2,7 +2,12 @@ import { z } from "zod";
 import { DEFAULT_CLIENT_BASE_URL, getClientBaseUrl } from "../../config";
 import { redactVerifyReport } from "../page-verify/redact-report";
 import { NAMED_VIEWPORTS } from "../page-verify/report";
-import { defineTool, type McpToolResult, textResult } from "../tool";
+import {
+  BrowserFailureSchema,
+  defineTool,
+  type McpToolResult,
+  textResult,
+} from "../tool";
 
 const MAX_PAGES = 10;
 
@@ -82,7 +87,7 @@ async function verified(
     return textResult(JSON.stringify(redactVerifyReport(report)), !report.ok);
   } catch (error) {
     return textResult(
-      `${tool} could not run: ${error instanceof Error ? error.message : String(error)}`,
+      `${tool} could not run: ${BrowserFailureSchema.parse(error)}`,
       true,
     );
   }

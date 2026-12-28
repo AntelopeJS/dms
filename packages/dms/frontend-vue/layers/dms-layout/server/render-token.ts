@@ -1,5 +1,5 @@
 import { isObject, isString } from "../../dms-core/app/utils/type-check";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 const RENDER_TOKEN_LIFETIME_SECONDS = 5 * 60;
 const RENDER_REPLAY_LIMIT = 10_000;
@@ -11,9 +11,20 @@ interface RenderTokenClaims {
   jti?: unknown;
   iat?: unknown;
   exp?: unknown;
+  bodyHash?: unknown;
 }
 
-/** jti -> exp, for tokens already spent. Pruned on every accepted token. */
+/** The claims of a token that `readRenderToken` accepted. */
+export interface RenderToken {
+  jti: string;
+  exp: number;
+  bodyHash?: unknown;
+}
+
+/**
+ * jti -> exp, for tokens this process has seen spent. Pruned on every accepted
+ * token. Another frontend server, or this one after a restart, has not seen them.
+ */
 const usedRenderTokens = new Map<string, number>();
 
 /**
@@ -40,7 +51,7 @@ function isSafeInteger(value: RenderTokenClaims["iat"]): value is number {
 function claimsValid(
   payload: RenderTokenClaims,
   now: number,
-): payload is RenderTokenClaims & { jti: string; exp: number } {
+): payload is RenderTokenClaims & RenderToken {
   return (
     payload.namespace === "html-render-service" &&
     payload.purpose === "html-render" &&
@@ -72,28 +83,43 @@ function rememberToken(jti: string, exp: number, now: number) {
 }
 
 /**
- * Whether the token is well-formed, signed with `secret`, unexpired and not
- * already spent. A token accepted here is immediately marked as spent.
+ * The claims of a token that is well-formed, signed with `secret` and
+ * unexpired. `spendRenderToken` then says whether it may render a body.
  */
-export function validRenderToken(
+export function readRenderToken(
   token: string | null,
   secret: string | undefined,
-): boolean {
-  if (!token || !secret) return false;
+): RenderToken | undefined {
+  if (!token || !secret) return undefined;
   const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  if (!signatureValid(parts, secret)) return false;
+  if (parts.length !== 3) return undefined;
+  if (!signatureValid(parts, secret)) return undefined;
   try {
     const payload: unknown = JSON.parse(
       Buffer.from(parts[1], "base64url").toString("utf8"),
     );
-    if (payload === null || !isObject(payload)) return false;
-    const now = Math.floor(Date.now() / 1000);
-    if (!claimsValid(payload, now)) return false;
-    if (usedRenderTokens.has(payload.jti)) return false;
-    rememberToken(payload.jti, payload.exp, now);
-    return true;
+    if (payload === null || !isObject(payload)) return undefined;
+    return claimsValid(payload, Math.floor(Date.now() / 1000))
+      ? payload
+      : undefined;
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+/**
+ * Whether `token` may render `body`, the request's bytes: it was signed for
+ * them, and this process has not accepted it before. A token accepted here is
+ * immediately marked as spent. A token that names no body comes from a backend
+ * older than the claim, and may render any.
+ */
+export function spendRenderToken(token: RenderToken, body: Buffer): boolean {
+  if (
+    token.bodyHash !== undefined &&
+    token.bodyHash !== createHash("sha256").update(body).digest("base64url")
+  )
+    return false;
+  if (usedRenderTokens.has(token.jti)) return false;
+  rememberToken(token.jti, token.exp, Math.floor(Date.now() / 1000));
+  return true;
 }

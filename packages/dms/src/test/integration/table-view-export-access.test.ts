@@ -1,4 +1,7 @@
+import { once } from "node:events";
+import { createServer, type ServerResponse } from "node:http";
 import { mock } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import * as storage from "@antelopejs/interface-file-storage";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -14,10 +17,13 @@ const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
 const POLL_ATTEMPTS = 50;
 const POLL_INTERVAL_MS = 100;
+const CLOSED_WITHIN_MS = 3000;
+const EXPORT_SIZE = 1024 * 1024;
 
 const StartBody = z.object({ jobId: z.string() });
 
 const StatusBody = z.object({ status: z.string() });
+const TcpAddress = z.object({ port: z.number() });
 
 let client: AxiosInstance;
 
@@ -72,6 +78,43 @@ describe("[integration] table view export access", () => {
     expect(other.status, JSON.stringify(other.data)).to.equal(HTTP_FORBIDDEN);
     const own = await client.get(`${LOCATION}/export/download/${jobId}`);
     expect(own.status, JSON.stringify(own.data)).to.equal(HTTP_OK);
+  });
+
+  it("lets go of the storage when a download is cut, and keeps the export (fails when the file stays open behind a closed response)", async () => {
+    const jobId = await startExport(LOCATION);
+    expect(await settledStatus(jobId)).to.equal("completed");
+    const opened = Promise.withResolvers<ServerResponse>();
+    const store = createServer((_request, response) => {
+      response.writeHead(HTTP_OK, { "content-length": EXPORT_SIZE });
+      response.write("first,line\n");
+      opened.resolve(response);
+    });
+    store.listen(0, "127.0.0.1");
+    await once(store, "listening");
+    const { port } = TcpAddress.parse(store.address());
+    mock.method(storage, "CreateReadUrl", async () => ({
+      url: `http://127.0.0.1:${port}/export.csv`,
+    }));
+    try {
+      const cut = new AbortController();
+      const download = client.get(`${LOCATION}/export/download/${jobId}`, {
+        responseType: "stream",
+        signal: cut.signal,
+      });
+      const file = await opened.promise;
+      const closed = once(file, "close").then(() => "closed");
+      (await download).data.on("error", () => undefined);
+      cut.abort();
+
+      expect(
+        await Promise.race([closed, delay(CLOSED_WITHIN_MS, "open")]),
+      ).to.equal("closed");
+      expect(await settledStatus(jobId)).to.equal("completed");
+    } finally {
+      mock.restoreAll();
+      store.closeAllConnections();
+      store.close();
+    }
   });
 
   it("keeps the job of a downloaded export whose file the storage refuses to delete (fails when no sweep can find the file any more)", async () => {

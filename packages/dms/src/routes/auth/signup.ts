@@ -173,12 +173,10 @@ export async function signup(
     lang,
     invite: existingInvite,
   });
-  const user = await inAddressTurn(email, async () =>
-    upsertSignupUser(
-      userModel,
-      await resolveOverwritableAccount(userModel, email, existingInvite),
-      row,
-    ),
+  const user = await inAddressTurn(
+    email,
+    () => resolveOverwritableAccount(userModel, email, existingInvite),
+    (existingUser) => upsertSignupUser(userModel, existingUser, row),
   );
 
   await consumeInvite(userModel, user._id, resolvedInvite);

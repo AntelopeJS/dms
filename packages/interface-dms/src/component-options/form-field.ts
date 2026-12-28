@@ -115,11 +115,14 @@ export interface FormField {
   type: DataType;
   /** Input shown in place of `type.inputComponent()`; `type` still checks the value. */
   inputComponent?: ComponentInfoSerialized;
-  /** The value shows but cannot be edited, whatever a watch sets. */
+  /**
+   * The value shows but cannot be edited, whatever a watch sets. `formSchema`
+   * leaves it out.
+   */
   disabled?: boolean;
   /**
    * The value is shown, not edited: `true`, or with a pill (`badge`) and a
-   * link to where it is changed (`link`).
+   * link to where it is changed (`link`). `formSchema` leaves it out.
    */
   readonly?: boolean | FormFieldReadonly;
   /**
@@ -163,8 +166,8 @@ export interface FormField {
   visibleWhen?: FieldCondition;
   /**
    * Shown read-only while the condition holds, from the moment the form
-   * opens. A value it holds is sent like any other. A table view's data routes
-   * drop it (see `ColumnOptions.disabledWhen`).
+   * opens. A value it holds is sent like any other, and `formSchema` keeps it.
+   * A table view's data routes drop it (see `ColumnOptions.disabledWhen`).
    */
   disabledWhen?: FieldCondition;
 }

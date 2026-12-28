@@ -174,10 +174,19 @@ function reverseDataType(node: Node | undefined): DataTypeValue {
   throw new OpaqueFieldError("@Column config is not an object literal");
 }
 
-function accessMode(prop: PropertyDeclaration): "read" | "readwrite" {
-  const decorator = prop.getDecorator("Access");
-  const arg = decorator?.getCallExpression()?.getArguments()[0];
-  return arg?.getText().includes("ReadOnly") ? "read" : "readwrite";
+/** The access of a field; nothing for one the builder does not write, such as write-only. */
+function accessMode(
+  prop: PropertyDeclaration,
+): "read" | "readwrite" | undefined {
+  const modes = prop.getDecorator("Access")?.getArguments() ?? [];
+  switch (modes.map((mode) => mode.getText()).join()) {
+    case "AccessMode.ReadOnly":
+      return "read";
+    case "AccessMode.ReadWrite":
+      return "readwrite";
+    default:
+      return undefined;
+  }
 }
 
 type AspectReader = (node: Node) => string | number | boolean | undefined;
@@ -306,7 +315,6 @@ export function readDataApiFieldAspects(
       searchable: prop.getDecorator("Searchable") !== undefined,
       sortable: prop.getDecorator("Sortable") !== undefined,
       filterable: getBooleanProperty(columnArg, "filterable") ?? false,
-      access: accessMode(prop),
       required: prop.getDecorator("Optional") === undefined,
       indexed: indexedNames.has(name),
       order,
@@ -314,6 +322,8 @@ export function readDataApiFieldAspects(
       archiveField: prop.getDecorator("ArchiveField") !== undefined,
       ...presentation,
     };
+    const access = accessMode(prop);
+    if (access) result.access = access;
     const dbField = declarations?.get(name);
     if (dbField) result.dbField = dbField;
     if (mandatoryRoutes?.length) result.mandatory = mandatoryRoutes;

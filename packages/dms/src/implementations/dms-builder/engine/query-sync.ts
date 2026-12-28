@@ -26,6 +26,7 @@ import {
   buildQueryStructure,
   findQueryRoute,
   findQueryRoutes,
+  routeGuards,
 } from "./query-structure";
 import { findResourceRecord } from "./resource-index";
 import type { Transaction } from "./writable";
@@ -142,11 +143,15 @@ function openFor(input: AddQueryInput): OpenModel | OpResult<never> {
  * The method the previous route called on the same resource is the one it may
  * rewrite, so a query that was forked off a shared method keeps editing its own
  * fork rather than wandering back onto a method other code depends on.
+ *
+ * The route keeps the guards of the one it replaces, or those `guardsAt` holds for its
+ * endpoint: a renamed query answers the same address, so the same people.
  */
 function writeQuery(
   context: SyncContext,
   input: AddQueryInput,
   previous: QueryStructure | undefined,
+  guardsAt: Map<string, string[]>,
 ): OpWarning[] | OpResult<never> {
   const opened = openFor(input);
   if ("ok" in opened) {
@@ -172,13 +177,16 @@ function writeQuery(
   if (collision) {
     return collision;
   }
+  const guards = route
+    ? routeGuards(route.method)
+    : guardsAt.get(spec.endpoint);
   route?.method.remove();
   const sameResource = previous?.resource === opened.record.ref;
   const target = emitQuery({
     pageClass: context.pageClass,
     pageFile: context.pageFile,
     opened,
-    spec,
+    spec: { ...spec, guards },
     ref: queryRef(context.page, input.name),
     transaction: context.transaction,
     current: sameResource ? previous?.modelMethod : undefined,
@@ -269,6 +277,12 @@ export function syncQueries(
     );
   }
   const current = existingByName(context.pageClass);
+  const guardsAt = new Map(
+    findQueryRoutes(context.pageClass).map(({ endpoint, method }) => [
+      endpoint,
+      routeGuards(method),
+    ]),
+  );
   const warnings: OpWarning[] = [];
 
   const kept = new Set(drafts.map((draft) => draft.name));
@@ -291,7 +305,7 @@ export function syncQueries(
       warnings.push(opaqueWarning(draft.name, "rewritten"));
       continue;
     }
-    const written = writeQuery(context, draft, previous);
+    const written = writeQuery(context, draft, previous, guardsAt);
     if ("ok" in written) {
       return written;
     }

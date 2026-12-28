@@ -9,7 +9,7 @@ import { hasUnreadableMember } from "./literal-overrides";
 import { MODULES } from "./project-config";
 import { literalString, propertyKey } from "./constant-value";
 import { readableConfig, writtenModules } from "./project-config-readers";
-import { isString } from "./scalar-guards";
+import { isBoolean, isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
 /**
@@ -21,7 +21,6 @@ interface TargetFields {
 }
 
 interface Driver {
-  engine: DatabaseEngine;
   package: string;
   targets: TargetFields;
 }
@@ -38,43 +37,90 @@ const RETHINKDB_SERVER: TargetFields = {
 };
 
 /**
+ * The TLS options that sign in with a client certificate, name the server to a proxy that routes
+ * by it, or stand in for the socket. `pg` spreads `ssl` over the options of `tls.connect`; `mysql2`
+ * and `tedious` make a secure context of theirs.
+ */
+const TLS_TARGETS: TargetFields = {
+  cert: true,
+  key: true,
+  pfx: true,
+  passphrase: true,
+  clientCertEngine: true,
+  privateKeyEngine: true,
+  privateKeyIdentifier: true,
+  pskCallback: true,
+  secureContext: true,
+  servername: true,
+  socket: true,
+};
+
+/**
+ * `@antelopejs/sql` serves PostgreSQL, MySQL, MariaDB, SQLite and SQL Server, and its package does
+ * not tell which: the scheme of `url` does, or `dialect`. So these are the targets of all five.
+ * `dialect` is one: it alone sends a URL with no port to another engine's port, reads it as a path
+ * of a SQLite file, and picks the default server of a config with no `url`. SQLite takes no target
+ * in `pool`. The members of `pool` its clients read are, in order:
+ *
+ * - `pg`: another URL; the server and the account, `port` for a `socket:` URL; `options`, from which
+ *   a proxy reads the server to route to; and what stands in for the client or its socket.
+ * - `mysql2`, which keeps each member set beside the URL: the socket, the secrets of the other
+ *   sign-in factors, and the functions that sign in.
+ * - `tedious`: the sign-in, the named instance, the name of the server in TLS, and the function that
+ *   opens the socket.
+ */
+const SQL_TARGETS: TargetFields = {
+  [URL_OPTION]: true,
+  dialect: true,
+  pool: {
+    connectionString: true,
+    host: true,
+    port: true,
+    user: true,
+    password: true,
+    options: true,
+    ssl: TLS_TARGETS,
+    Client: true,
+    connection: true,
+    stream: true,
+
+    socketPath: true,
+    password1: true,
+    password2: true,
+    password3: true,
+    passwordSha1: true,
+    authPlugins: true,
+    authSwitchHandler: true,
+
+    authentication: true,
+    instanceName: true,
+    serverName: true,
+    connector: true,
+    cryptoCredentialsDetails: TLS_TARGETS,
+  },
+};
+
+/**
  * Where each driver's config takes a server or an account, from the driver's own `SetOptions` and
  * the client it builds: `url` for each, and the members of the client options it passes on.
  * `@antelopejs/postgres` spreads `pool` over `{ connectionString: url }`, so its `connectionString`
  * wins over the URL, which pg parses over any `host`, `port`, `user` or `password` beside it;
- * `@antelopejs/mysql` passes `pool` with `uri: url`, and mysql2 keeps each member set beside
- * `uri`; `@antelopejs/mongodb` passes `options` to `MongoClient`, which routes through its proxy,
- * signs in with its credentials or client certificate, and resolves SRV records by its service
- * name; `@antelopejs/rethinkdb` connects with `pool` (its `servers` before any host) or, with
+ * `@antelopejs/sql` takes what {@link SQL_TARGETS} lists; `@antelopejs/mongodb` passes `options` to
+ * `MongoClient`, which routes through its proxy, signs in with its credentials or client
+ * certificate, and resolves SRV records by its service name; `@antelopejs/rethinkdb` connects with `pool` (its `servers` before any host) or, with
  * neither `url` nor `pool`, with `connection`. Members match whatever their case, as MongoDB reads
  * its options.
  */
 const DRIVER_TABLE = {
   postgres: {
-    engine: "postgres",
     package: "@antelopejs/postgres",
     targets: { [URL_OPTION]: true, pool: { connectionString: true } },
   },
   mysql: {
-    engine: "mysql",
-    package: "@antelopejs/mysql",
-    targets: {
-      [URL_OPTION]: true,
-      pool: {
-        host: true,
-        port: true,
-        socketPath: true,
-        user: true,
-        password: true,
-        password1: true,
-        password2: true,
-        password3: true,
-        passwordSha1: true,
-      },
-    },
+    package: "@antelopejs/sql",
+    targets: SQL_TARGETS,
   },
   mongodb: {
-    engine: "mongodb",
     package: "@antelopejs/mongodb",
     targets: {
       [URL_OPTION]: true,
@@ -99,7 +145,6 @@ const DRIVER_TABLE = {
     },
   },
   rethinkdb: {
-    engine: "rethinkdb",
     package: "@antelopejs/rethinkdb",
     targets: {
       [URL_OPTION]: true,
@@ -109,7 +154,16 @@ const DRIVER_TABLE = {
   },
 } satisfies Record<DatabaseEngine, Driver>;
 
-const DRIVERS: readonly Driver[] = Object.values(DRIVER_TABLE);
+/** The package `@antelopejs/sql` replaces, which a project may still load: `mysql2` reads the same members. */
+const REPLACED_MYSQL: Driver = {
+  package: "@antelopejs/mysql",
+  targets: SQL_TARGETS,
+};
+
+const DRIVERS: readonly Driver[] = [
+  ...Object.values(DRIVER_TABLE),
+  REPLACED_MYSQL,
+];
 
 const UNKNOWN = "unknown";
 
@@ -266,12 +320,18 @@ function fieldFor(
   )?.[1];
 }
 
-/** The paths below `path` where `value` writes a connection target `fields` names. */
+/**
+ * The paths below `path` where `value` writes a connection target `fields` names. A boolean, such as
+ * `ssl: true`, names none.
+ */
 function writtenTargets(
   path: string,
   value: ConfigValue,
   fields: TargetFields,
 ): string[] {
+  if (isBoolean(value)) {
+    return [];
+  }
   if (!isPlainObject(value)) {
     return [path];
   }
@@ -295,11 +355,13 @@ function heldTargets(
   node: Node | typeof UNKNOWN,
   fields: TargetFields,
 ): string[] {
-  if (
-    node === UNKNOWN ||
-    !Node.isObjectLiteralExpression(node) ||
-    hasUnreadableMember(node)
-  ) {
+  if (node === UNKNOWN) {
+    return [path];
+  }
+  if (Node.isTrueLiteral(node) || Node.isFalseLiteral(node)) {
+    return [];
+  }
+  if (!Node.isObjectLiteralExpression(node) || hasUnreadableMember(node)) {
     return [path];
   }
   return node.getProperties().flatMap((property) => {
@@ -349,7 +411,7 @@ function heldBySourcedEntry(
       driver.targets,
     );
     if (held !== undefined) {
-      return `refused to give \`${MODULES}.${step.id}\` the source of a database driver: its config already holds \`${held}\`, where ${named === UNKNOWN ? "a driver" : `the ${driver.engine} driver ${driver.package}`} reads the database it connects to, and an agent never hands a database's URL, host, account or password to a driver. Remove it, or have the person map it with \`env: { ${URL_OPTION}: "<VARIABLE>" }\`, first.`;
+      return `refused to give \`${MODULES}.${step.id}\` the source of a database driver: its config already holds \`${held}\`, where ${named === UNKNOWN ? "a driver" : `the driver ${driver.package}`} reads the database it connects to, and an agent never hands a database's URL, host, account or password to a driver. Remove it, or have the person map it with \`env: { ${URL_OPTION}: "<VARIABLE>" }\`, first.`;
     }
   }
   return undefined;
@@ -360,7 +422,7 @@ function literalTargetMessage(
   driver: Driver | undefined,
 ): string {
   const reader = driver
-    ? `it is where the ${driver.engine} driver ${driver.package} reads the database it connects to`
+    ? `it is where the driver ${driver.package} reads the database it connects to`
     : "the builder cannot read this module's source, so it may be a database driver, and a driver reads the database it connects to there";
   return `refused to write \`${path}\`: ${reader}, and an agent never writes a database's URL, host, account or password into a configuration. Map the variable that holds the URL instead, with \`env: { ${URL_OPTION}: "<VARIABLE>" }\` on the step, and leave its value to the person, in the project's .env or the assistant's connect step (dms-assistant's \`POST /database/project\`).`;
 }

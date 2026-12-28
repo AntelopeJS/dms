@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
-import { namedPageTarget } from "../../../mcp/page-verify";
+import { namedPageTarget, undrawnPage } from "../../../mcp/page-verify";
 
 describe("[unit] page_verify mockup target", () => {
   let mockupsDir: string;
@@ -43,5 +43,19 @@ describe("[unit] page_verify mockup target", () => {
     expect(
       await namedPageTarget(mockupsDir, { name: "nowhere" }),
     ).to.deep.equal({ name: "nowhere" });
+  });
+
+  it("says a page id the mockup lacks is not drawn, and names those that are (fails when the viewer's first page is compared under that id)", async () => {
+    const reason = await undrawnPage(mockupsDir, {
+      name: "desk",
+      page: "ordres",
+    });
+    expect(reason).to.include('no page "ordres"').and.include("users, orders");
+    expect(
+      await undrawnPage(mockupsDir, { name: "desk", page: "orders" }),
+    ).to.equal(undefined);
+    expect(
+      await undrawnPage(mockupsDir, { name: "nowhere", page: "orders" }),
+    ).to.equal(undefined);
   });
 });

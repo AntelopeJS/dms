@@ -154,17 +154,26 @@ function rowIdsOf(input: ActionInput): string[] {
   return rowIds;
 }
 
-/** The rows among `rowIds` the member can see and the action applies to, or a refusal naming the others. */
+/**
+ * The rows among `rowIds` the member can see and the action applies to, or a
+ * refusal naming the others. It also refuses to write a `@Localized` or
+ * `@Encrypted` field, among those `written`, whose value the member cannot read.
+ */
 export async function visibleRows(
   reader: MemberClient,
   action: CatalogueAction,
   rowIds: readonly string[],
+  written: readonly string[] = [],
 ): Promise<Map<string, ActionRow>> {
   const rows = await readRows(
     reader,
     action.table,
     rowIds,
     action.kind === "restore",
+    [...new Set(written)].filter(
+      (field) =>
+        action.localizedFields.has(field) || action.table.encrypted.has(field),
+    ),
   );
   const missing = rowIds.filter((id) => !rows.has(id));
   if (missing.length > 0) {
@@ -390,7 +399,7 @@ export async function draft(
   const rowIds = rowIdsOf(input);
   if (action.kind === "edit") {
     const values = givenValues(action, input.values, true);
-    const rows = await visibleRows(reader, action, rowIds);
+    const rows = await visibleRows(reader, action, rowIds, Object.keys(values));
     const bodies = rowIds.map((id) => {
       const body = withOtherLanguages(action, rows.get(id) ?? {}, values);
       return [id, validValues(action, body, true)] as const;

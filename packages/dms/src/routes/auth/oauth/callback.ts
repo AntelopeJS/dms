@@ -37,8 +37,9 @@ export interface OAuthCallbackInput {
  * The account is resolved and the identity bound before any session is
  * issued, so an OAuth login lands on the same second-factor and workspace
  * checks as a password login. An invitation token travelling with the flow is
- * consumed here too, so accepting an invitation with a provider account grants
- * the same membership as accepting it with a password; it is validated against
+ * consumed too, here or, for an account with a second factor, once `verify2FA`
+ * got its code, so accepting an invitation with a provider account grants the
+ * same membership as accepting it with a password; it is validated against
  * the provider e-mail before any account is touched, so a mismatch leaves
  * nothing behind, and only a provider-verified e-mail may redeem one — the
  * same bar every other invitation-driven resolution sets, applied here even
@@ -99,8 +100,13 @@ export async function oauthCallback({
     invite: payload.invite,
   };
   const hasReadAddress = resolvedInvite?.invite.isLinkEmailed === true;
-  if (isFirstLink && !hasReadAddress && mustConfirmLink())
-    return challengeLink(user, link);
+  const joinsWithSecondFactor =
+    !!resolvedInvite && user.twoFactorMethods?.length > 0;
+  if (
+    joinsWithSecondFactor ||
+    (isFirstLink && !hasReadAddress && mustConfirmLink())
+  )
+    return challengeLink(user, link, isFirstLink === true);
   await bindLoginProvider(user, link, isRegistration);
 
   if (resolvedInvite) {

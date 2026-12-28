@@ -26,6 +26,10 @@ const READABLE_REFUSALS = new Map([
     "another member or invitation was being edited at the same time: run it again",
   ],
   [
+    "$dms.refusals.tenant.owner_change_overtaken",
+    "another member was being removed, or an owner changed, at the same time: run it again",
+  ],
+  [
     "$dms.refusals.member.unknown_roles",
     'unknown role {roles} in workspace "{tenantId}"',
   ],

@@ -203,7 +203,12 @@ async function draftUndo(
   for (const values of Object.values(edits)) {
     refuseHiddenFields(Object.keys(values), action.table.hidden);
   }
-  const rows = await visibleRows(reader, action, Object.keys(edits));
+  const rows = await visibleRows(
+    reader,
+    action,
+    Object.keys(edits),
+    Object.values(edits).flatMap((values) => Object.keys(values)),
+  );
   return {
     action,
     pageTitle: title,

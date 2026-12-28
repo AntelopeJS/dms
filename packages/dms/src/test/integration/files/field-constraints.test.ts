@@ -246,6 +246,7 @@ describe("[integration] a type that can run a script, once a field must list it"
       },
       { field: "files", mimetype: "text/html", refused: true },
       { field: "files", mimetype: "text/plain, text/html", refused: true },
+      { field: "files", mimetype: "text/plain;,text/html", refused: true },
       { field: "image", mimetype: "image/png", refused: false },
       { field: "files", mimetype: "text/plain", refused: false },
     ];

@@ -339,6 +339,7 @@ export async function loadRows(
   const read = await readRows(reader, table, rowsQuery(request), {
     start: 0,
     wanted,
+    bytes: room.bytes,
   });
   const source: DatasetSource = {
     page: request.page,

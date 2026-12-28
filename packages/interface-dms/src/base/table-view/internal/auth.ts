@@ -1,9 +1,10 @@
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
-import type {
-  DataControllerCallback,
-  DataControllerCallbackWithOptions,
-  DataControllerInstance,
+import {
+  type DataControllerCallback,
+  type DataControllerCallbackWithOptions,
+  type DataControllerInstance,
+  GetDataControllerMeta,
 } from "@antelopejs/interface-data-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "../../../db";
@@ -15,6 +16,8 @@ import { AuthUser } from "../../../auth";
 import { unauthorized } from "../../../auth/internal/request-authenticators";
 import type { User } from "../../../auth/db";
 import { isControllerClass } from "../../../utils/internal/controller-class";
+import { ownEntry } from "../../../internal/own-entry";
+import type { GetGuardArgs } from "../../types/guards";
 import { getTableViewMetaFor } from "./meta";
 import { GetPagePermissionIdsReaching } from "../../../page/registry";
 import { selectUrl } from "../../data-types/internal/relation-endpoints";
@@ -56,6 +59,7 @@ const HTTP_FORBIDDEN = 403;
 const NOT_A_MEMBER = "error.not_a_member";
 
 const authorizedRequestUsers = new WeakMap<object, User>();
+const authorizedPermissions = new WeakMap<object, Set<string>>();
 
 /**
  * The user a table-view write route authorized for the request `ctx`
@@ -74,6 +78,32 @@ export function requireAuthorizedRequestUser(ctx: RequestContext): User {
   const user = getAuthorizedRequestUser(ctx);
   if (!user) throw unauthorized();
   return user;
+}
+
+/**
+ * Refuses an archived row to a caller {@link withParamsActionCheck} let
+ * through without the `viewArchived` permission, as the list route does.
+ *
+ * @internal
+ */
+export async function assertArchivedReadable(
+  controller: DataControllerInstance,
+  ctx: RequestContext,
+  row: GetGuardArgs["current"],
+): Promise<void> {
+  const meta = getTableViewMetaFor(controller);
+  const { archiveField } = meta;
+  const permissionIds = meta.actionPermissionIds(VIEW_ARCHIVED_ACTION);
+  if (!archiveField || permissionIds.length === 0) return;
+  const { fields } = GetDataControllerMeta(controller);
+  const column = ownEntry(fields, archiveField)?.dbName || archiveField;
+  if (ownEntry(row, column) !== true) return;
+  const held = authorizedPermissions.get(ctx.rawRequest) ?? new Set<string>();
+  if (await HasAnyPermission(held, permissionIds)) return;
+  throw new HTTPResult(
+    HTTP_FORBIDDEN,
+    "$dms.refusals.archive.cannot_view_archived",
+  );
 }
 
 const missingPermissionRefusal = (permissionIds: string[]) =>
@@ -214,7 +244,10 @@ export function withParamsActionCheck<O, R, P>(
       params: P,
       user: User,
     ) {
-      await authorizeAction(this, actionId, user, getRequestTenantId(ctx));
+      authorizedPermissions.set(
+        ctx.rawRequest,
+        await authorizeAction(this, actionId, user, getRequestTenantId(ctx)),
+      );
       return baseRoute.func.call(this, ctx, params);
     },
   };

@@ -218,7 +218,10 @@ export interface ExcludedRelation {
 
 /** Which relations of a connection to map, into which module of the project. */
 export interface MapResourcesInput {
-  /** The project module the tables are written into, bound to the connection's database. */
+  /**
+   * The project module the tables are written into, bound to the connection's database. One that
+   * holds the tables of another connection is refused.
+   */
   module: string;
   /**
    * The id of the builder's catalog connection to the database, also used in routes and as the

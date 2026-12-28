@@ -47,8 +47,12 @@ const RESUME_LIMIT_MS = MILLISECONDS_PER_DAY;
 type StoredErasure = Omit<UserErasure, "revision">;
 type DeletionHandler = RegisteredHook<Hook.USER_DELETED>;
 
-/** How an account is deleted, but for its row. A stop makes both run again from their start. */
+/** How an account is deleted, but for its row. A stop makes them all run again from their start. */
 export interface AccountDeletionSteps {
+  /** Takes the platform ownership from the user, or rejects when no one else has it. */
+  giveUpPlatformOwnership(user: User): Promise<void>;
+  /** Gives the platform ownership back to a user whose account stays. */
+  takeBackPlatformOwnership(user: User): Promise<void>;
   /** Leaves every workspace the user is still in, or rejects when one does not let them. */
   leaveWorkspaces(user: User): Promise<void>;
   /** Deletes what the account keeps elsewhere, once nothing can refuse the deletion any more. */
@@ -350,6 +354,10 @@ async function deleteHeldAccount(
   user: User,
   steps: AccountDeletionSteps,
 ): Promise<void> {
+  if (user.owner) {
+    await held.store({ ownedPlatform: true });
+    await steps.giveUpPlatformOwnership(user);
+  }
   const known = held.erasure.tenantIds;
   const joined = (await workspacesOf(user._id)).filter(
     (tenantId) => !known.includes(tenantId),
@@ -365,6 +373,20 @@ async function deleteHeldAccount(
   });
   await GetModel(UserModel).delete(user._id);
   await held.update({ stage: "modules", tries: 0 });
+}
+
+/**
+ * Ends the deletion `held` is for, and leaves the account as it was. One this
+ * instance lost stays stored, and whoever takes it up decides.
+ */
+async function keepAccount(
+  held: HeldErasure,
+  user: User,
+  steps: AccountDeletionSteps,
+): Promise<void> {
+  if (held.lost) return;
+  if (held.erasure.ownedPlatform) await steps.takeBackPlatformOwnership(user);
+  await held.forget();
 }
 
 function logFailedDeletion(
@@ -417,6 +439,7 @@ export async function deleteUserAndErase(
     _id: payload.userId,
     email: payload.email,
     tenantIds: [...new Set([...(cut?.tenantIds ?? []), ...payload.tenantIds])],
+    ownedPlatform: cut?.ownedPlatform ?? false,
     reason: payload.reason,
     stage: "account",
     requestedAt: new Date(),
@@ -430,7 +453,7 @@ export async function deleteUserAndErase(
       await deleteHeldAccount(held, user, steps);
     } catch (error) {
       if ((await workspacesOf(user._id)).length > 0) {
-        await held.forget();
+        await keepAccount(held, user, steps);
         throw error;
       }
       if (!(await held.tryLater())) throw error;
@@ -472,7 +495,7 @@ async function resumeDeletion(
       (await workspacesOf(user._id)).length > 0
     ) {
       logFailedDeletion(held.erasure, "ended, and the account stays", error);
-      await held.forget();
+      await keepAccount(held, user, steps);
       return false;
     }
     logFailedDeletion(held.erasure, "failed and will run again", error);

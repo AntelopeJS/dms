@@ -72,7 +72,7 @@ Call `database_connections`.
   the names with the integrator, for example connection `erp`, provider module `postgres-erp`
   (`mysql-erp`, `mongodb-erp`, `rethinkdb-erp`), generated module `erp-tables`, variable
   `ERP_DATABASE_URL`, and for MongoDB `ERP_DATABASE_NAME`. Ask the integrator for the version of
-  the engine's module to install (`@antelopejs/postgres`, `@antelopejs/mysql` for MySQL and
+  the engine's module to install (`@antelopejs/postgres`, `@antelopejs/sql` for MySQL and
   MariaDB alike, `@antelopejs/mongodb`, `@antelopejs/rethinkdb`): you cannot look it up. Ask
   the read-or-write question of _Connection access_ when it says to. The user approves the diff. MCP mode
   refuses `builder_configure_project`: ask the integrator to turn it off for this one call.
