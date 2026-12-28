@@ -27,7 +27,8 @@ function declaresCaption(component: Component): boolean {
   return isObject(options) && "caption" in options && isString(options.caption);
 }
 
-function isTableView(component: Component): boolean {
+/** @internal */
+export function isTableView(component: Component): boolean {
   return (
     getDeclaredComponentInfo(component).componentName ===
     TABLE_VIEW_COMPONENT_NAME

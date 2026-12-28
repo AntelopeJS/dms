@@ -202,10 +202,11 @@ describe("[integration] data tools on /dms/mcp read the blocks of a page as it d
     );
   });
 
-  it("refuses a comparison without its window, and takes the one the page names over all time (fails a reader that drops the comparison in silence)", async () => {
+  it("refuses a comparison without its window or a window beside all time, and takes the one the page names over all time (fails a reader that drops the comparison in silence)", async () => {
     for (const period of [
       { ...WEEK, comparison: "previous-period" },
       { ...WEEK, compareFrom: TWO_DAYS.compareFrom },
+      { preset: "all", ...TWO_DAYS },
     ]) {
       const { isError, blocks } = await callToolBlocks(
         token,

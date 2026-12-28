@@ -342,4 +342,23 @@ describe("[unit] interfaces/dms-base — table view links and URL keys", () => {
       isSoleTableView: false,
     });
   });
+
+  it("tells two tables of one child id apart by their paths, the same to a caller who sees one of them (fails when both write ?table.record=)", () => {
+    const grid: ComponentInfoSerialized = {
+      componentName: "dms-grid-block",
+      children: [
+        { id: "table", component: { componentName: "dms-table-view" } },
+      ],
+    };
+    const page = { open: grid, closed: grid };
+    const optionsOf = (served?: ComponentInfoSerialized) =>
+      served?.children?.[0]?.component.options;
+
+    const both = withTableViewPlacements(page);
+    expect(optionsOf(both.open)).to.include({ tableId: "open.table" });
+    expect(optionsOf(both.closed)).to.include({ tableId: "closed.table" });
+    expect(
+      optionsOf(withTableViewPlacements({ closed: grid }, page).closed),
+    ).to.deep.equal({ tableId: "closed.table", isSoleTableView: true });
+  });
 });

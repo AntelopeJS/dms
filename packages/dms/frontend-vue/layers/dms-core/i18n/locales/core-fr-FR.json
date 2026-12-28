@@ -940,6 +940,7 @@
         "unknown_comparison": "La période nomme la comparaison « {comparison} », qui ne fait pas partie de {comparisons}.",
         "none_with_window": "La période ne compare à rien mais envoie « compareFrom » et « compareTo ».",
         "all_with_bounds": "La période « all » n'a pas de bornes, mais elle envoie « from » et « to ».",
+        "all_with_comparison": "La période « all » n'a rien à quoi se comparer, mais elle envoie « compareFrom » et « compareTo ».",
         "preset_without_bounds": "La période « {preset} » n'envoie ni « from » ni « to » : le sélecteur envoie la fenêtre qu'il a résolue."
       },
       "calendar": {

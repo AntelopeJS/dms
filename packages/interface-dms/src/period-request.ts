@@ -4,7 +4,7 @@ import {
   SetParameterProvider,
 } from "@antelopejs/interface-api";
 import { MakeParameterAndPropertyDecorator } from "@antelopejs/interface-core/decorators";
-import { isExistingDate } from "./base/internal/calendar-time";
+import { isExistingInstant } from "./base/internal/calendar-time";
 import {
   PERIOD_COMPARISONS,
   PERIOD_PRESETS,
@@ -59,10 +59,6 @@ const TIME_ZONE_COOKIE = "dms-time-zone";
 const COOKIE_SEPARATOR = ";";
 const COOKIE_ASSIGNMENT = "=";
 
-/** An instant as `Date.toISOString` writes it, or with an explicit offset. */
-const ISO_INSTANT =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
-
 /** The params each `$dms.refusals.period` key fills its sentence with. */
 interface PeriodRefusalParams {
   not_an_instant: { name: string; text: string };
@@ -72,6 +68,7 @@ interface PeriodRefusalParams {
   unknown_comparison: { comparison: string; comparisons: string };
   none_with_window: undefined;
   all_with_bounds: undefined;
+  all_with_comparison: undefined;
   preset_without_bounds: { preset: string };
 }
 
@@ -95,7 +92,7 @@ function isOneOf<T extends string>(
 function readInstant(query: URLSearchParams, key: string): Date | undefined {
   const text = query.get(key);
   if (text === null) return undefined;
-  if (!ISO_INSTANT.test(text) || !isExistingDate(text)) {
+  if (!isExistingInstant(text)) {
     refuse("not_an_instant", { name: key, text });
   }
   return new Date(text);
@@ -154,9 +151,13 @@ function readComparison(
 function checkPresetBounds(
   preset: PeriodPreset | undefined,
   range: PeriodWindow | undefined,
+  compare: PeriodWindow | undefined,
 ): void {
   if (preset === "all" && range) {
     refuse("all_with_bounds", undefined);
+  }
+  if (preset === "all" && compare) {
+    refuse("all_with_comparison", undefined);
   }
   if (preset && preset !== "all" && !range) {
     refuse("preset_without_bounds", { preset });
@@ -206,8 +207,8 @@ function readTimeZone(cookie: string | undefined): string | undefined {
  * @throws HTTPResult 400, whose `$dms.refusals.period` key and params name
  * the fault, when a bound is not an ISO instant, a window lacks a bound or
  * ends before it starts, a preset or a comparison is unknown, or the
- * parameters contradict each other (`all` with bounds, a preset without
- * them, `none` with a window)
+ * parameters contradict each other (`all` with bounds or a comparison
+ * window, a preset without bounds, `none` with a window)
  */
 export function readPeriodRequest(
   context: Pick<RequestContext, "url" | "rawRequest">,
@@ -216,7 +217,7 @@ export function readPeriodRequest(
   const range = readWindow(query, "from", "to");
   const compare = readWindow(query, "compareFrom", "compareTo");
   const preset = readPreset(query);
-  checkPresetBounds(preset, range);
+  checkPresetBounds(preset, range, compare);
   const comparison = readComparison(query, compare);
   const timeZone = readTimeZone(context.rawRequest.headers.cookie);
   return {

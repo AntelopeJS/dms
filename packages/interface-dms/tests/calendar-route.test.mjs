@@ -495,13 +495,20 @@ await test("a night keeps its wall-clock end through a clock change, whatever th
   assert.equal(dragged?.end, "2026-03-03T07:00:00+01:00");
 });
 
-await test("a save request whose start or end is no date is refused, and days and instants are read (fails when any text passes)", () => {
+await test("a save request whose start or end is no date is refused, and days and instants are read (fails when any text passes, or an instant with no offset, which each server reads in its own zone)", () => {
   const save = (/** @type {Record<string, unknown>} */ patch) =>
     readCalendarSaveRequest({
       ...request,
       changes: [{ kind: "update", id: "m", patch }],
     });
-  for (const text of ["soon", "", "2026-02-30", "2026-02-30T09:00:00Z"]) {
+  for (const text of [
+    "soon",
+    "",
+    "2026-02-30",
+    "2026-02-30T09:00:00Z",
+    "2026-12-08T10:00:00",
+    "2026-12-08 9:00 PM",
+  ]) {
     assertRefused(() => save({ start: text }), "not_a_save_request", undefined);
     assertRefused(() => save({ end: text }), "not_a_save_request", undefined);
   }

@@ -142,18 +142,6 @@ export interface TopListData {
   items: TopListEntry[];
 }
 
-const MS_PER_DAY = 86_400_000;
-
-/**
- * The window a time bucket's key can fall in. Read as milliseconds, a group key
- * outside it is a quantity or an identifier rather than an instant.
- */
-const BUCKET_EPOCH_FIRST = Date.UTC(2000, 0, 1);
-const BUCKET_EPOCH_LAST = Date.UTC(2100, 0, 1);
-
-const ISO_DATE_END = 10;
-const ISO_MINUTE_END = 16;
-
 const PERCENT_SCALE = 100;
 
 /** The share, in percent, a figure gained or lost against the one before it. */
@@ -259,33 +247,6 @@ export function kpiCardData(
   return data;
 }
 
-/**
- * A group's key as a person reads it.
- *
- * A time bucket arrives as epoch milliseconds, and a row titled `1772409600000`
- * names nothing. A bucket that lands on a UTC midnight — which every day, month
- * and year bucket does — is named by its date alone, since the zeroes below it
- * carry no information.
- */
-function groupTitle(key: number | string, bucket?: SeriesBucket): string {
-  const labelled = bucket ? bucketLabel(key, bucket) : key;
-  if (labelled !== key) {
-    return String(labelled);
-  }
-  if (
-    !isNumber(key) ||
-    !Number.isInteger(key) ||
-    key < BUCKET_EPOCH_FIRST ||
-    key > BUCKET_EPOCH_LAST
-  ) {
-    return String(key);
-  }
-  const instant = new Date(key).toISOString();
-  return key % MS_PER_DAY === 0
-    ? instant.slice(0, ISO_DATE_END)
-    : instant.slice(0, ISO_MINUTE_END).replace("T", " ");
-}
-
 function measuredByGroup(points: SeriesPoint[]): Map<string, number> {
   const byGroup = new Map<string, number>();
   for (const point of points) {
@@ -304,7 +265,7 @@ function topListEntry(
 ): TopListEntry {
   const entry: TopListEntry = {
     id: point.x,
-    title: groupTitle(point.x, bucket),
+    title: String(bucket ? bucketLabel(point.x, bucket) : point.x),
     value,
   };
   const previous = before.get(String(point.x));
