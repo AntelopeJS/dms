@@ -22,6 +22,8 @@ export interface FileMetadata {
   url: string;
   /** When `url` stops working, in milliseconds since the epoch. */
   expiresAt?: number;
+  /** For how many milliseconds `url` still worked as the server answered. */
+  expiresIn?: number;
 }
 
 const METADATA_URL = "/api/files/metadata";
@@ -38,6 +40,20 @@ const FIXTURE_FILES = {
 
 const isExpired = (metadata: FileMetadata): boolean =>
   metadata.expiresAt !== undefined && metadata.expiresAt <= Date.now();
+
+/** An answer just received, its expiry told by the clock here, which may be ahead of the server's. */
+const byOwnClock = (answer: FileMetadata): FileMetadata =>
+  answer.expiresIn === undefined
+    ? answer
+    : { ...answer, expiresAt: Date.now() + answer.expiresIn };
+
+/**
+ * The least time before an answer is read again. One that says it lasts is
+ * short of time only once it is old, such as one that came with old HTML; any
+ * other may come back expired each time, which must not repeat the read.
+ */
+const shortestDelay = ({ expiresIn = 0 }: FileMetadata): number =>
+  expiresIn > URL_REFRESH_LEAD_MS ? 0 : URL_REFRESH_LEAD_MS;
 
 /**
  * The metadata of stored files (name, size, type, read URL), one read per
@@ -100,7 +116,7 @@ export function useFileMetadata(storage?: string) {
         if (metadata?.expiresAt === undefined) return;
         const remaining = Math.max(metadata.expiresAt - Date.now(), 0);
         const lead = Math.min(URL_REFRESH_LEAD_MS, remaining / 2);
-        const delay = Math.max(remaining - lead, URL_REFRESH_LEAD_MS);
+        const delay = Math.max(remaining - lead, shortestDelay(metadata));
         schedule(key, delay, refresh);
       },
       { immediate: true },
@@ -120,7 +136,7 @@ export function useFileMetadata(storage?: string) {
               ? { [CONTENT_LANGUAGE_HEADER]: contentLanguage }
               : undefined,
             signal,
-          }),
+          }).then(byOwnClock),
         {
           get refreshOnPageRefresh() {
             return metadata(key) === undefined;
