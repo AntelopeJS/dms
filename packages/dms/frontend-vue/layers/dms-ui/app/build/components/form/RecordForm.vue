@@ -366,6 +366,16 @@ if (props.fetchUrl) {
     async () => ({ ...(await fetchRecord()) }),
   );
 
+  watch(
+    () => container?.isOpen?.value,
+    (isOpen) => {
+      if (isOpen !== false || !submitSucceeded.value) return;
+      submitSucceeded.value = false;
+      formLoad.clear();
+    },
+    { flush: "sync" },
+  );
+
   recordLoad = trackFormRecordLoad(
     formLoad,
     (payload) => {

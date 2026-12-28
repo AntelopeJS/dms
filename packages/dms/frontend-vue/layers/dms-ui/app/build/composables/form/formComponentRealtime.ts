@@ -1,4 +1,11 @@
-import { computed, onUnmounted, ref, watch } from "vue";
+import {
+  computed,
+  type ComputedRef,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from "vue";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import type { useForm } from "../../../composables/form/useForm";
 
@@ -66,6 +73,9 @@ const parseRealtimeContext = (
   };
 };
 
+/** The row each mounted form of this tab edits: the last form on a row releases it. */
+const openRows = new Set<ComputedRef<RealtimeFormContext | null>>();
+
 /** Presence acquisition, concurrent updates and close-time release for Form.vue. */
 export function formComponentRealtime(source: FormRealtimeSource) {
   const realtimeContext = computed(() =>
@@ -86,6 +96,11 @@ export function formComponentRealtime(source: FormRealtimeSource) {
   const releaseAcquired = async () => {
     const captured = acquired.value;
     if (!captured) return;
+    const isOpenElsewhere = [...openRows].some(
+      ({ value: row }) =>
+        row?.presenceTopic === captured.topic && row.rowId === captured.key,
+    );
+    if (isOpenElsewhere) return;
     try {
       await $authFetch(REALTIME_RELEASE_PATH, {
         method: "POST",
@@ -163,8 +178,10 @@ export function formComponentRealtime(source: FormRealtimeSource) {
     showConcurrentEditBanner.value = false;
   };
 
+  onMounted(() => openRows.add(realtimeContext));
   onUnmounted(async () => {
     isClosed = true;
+    openRows.delete(realtimeContext);
     if (!source.submitSucceeded.value) await releaseAcquired();
   });
 
