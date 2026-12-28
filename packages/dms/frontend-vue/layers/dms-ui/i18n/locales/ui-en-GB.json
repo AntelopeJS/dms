@@ -269,6 +269,7 @@
     "button": {
       "copy": "Copy",
       "copied": "Copied",
+      "copy_failed": "Could not copy to clipboard",
       "copy_link": "Copy link",
       "details": "View details",
       "edit": "Edit",

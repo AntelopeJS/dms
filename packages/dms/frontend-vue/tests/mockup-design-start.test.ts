@@ -276,6 +276,28 @@ describe("the start screen in the editor chrome", () => {
   });
 });
 
+describe("a starting point the server refuses", () => {
+  beforeEach(() => mount());
+
+  it.each([
+    [{ code: "invalid", message: "no such preset" }, "no such preset"],
+    [{ code: "unsupported", detail: "no resolver" }, "no resolver"],
+  ])(
+    "shows why a preset cannot be read, and Apply stays off, for %o (fails when a refused preview leaves Apply on, or shows the refusal's code)",
+    async (refusal, reason) => {
+      runtime.design.previewRefusal = refusal;
+      await pickFromInspector("preset-clean");
+
+      expect(find("[data-dms-design-start-problem]")?.textContent).toContain(
+        reason,
+      );
+      expect(
+        find("[data-dms-design-start-apply]")?.hasAttribute("disabled"),
+      ).toBe(true);
+    },
+  );
+});
+
 describe("a starting point", () => {
   beforeEach(() =>
     mount({
@@ -376,21 +398,6 @@ describe("a starting point", () => {
     expect(runtime.design.document.theme).toMatchObject({
       components: { nav: { "*": { active: "outline" } } },
     });
-  });
-
-  it("shows why a preset cannot be read, and Apply stays off (fails when a refused preview leaves Apply on)", async () => {
-    runtime.design.previewRefusal = {
-      code: "invalid",
-      message: "no such preset",
-    };
-    await pickFromInspector("preset-clean");
-
-    expect(find("[data-dms-design-start-problem]")?.textContent).toContain(
-      "no such preset",
-    );
-    expect(
-      find("[data-dms-design-start-apply]")?.hasAttribute("disabled"),
-    ).toBe(true);
   });
 
   it("offers the DMS default, the six presets, then the three imports, and no Blank start (fails when the list offers a start the DMS default already covers or the presets come last)", async () => {

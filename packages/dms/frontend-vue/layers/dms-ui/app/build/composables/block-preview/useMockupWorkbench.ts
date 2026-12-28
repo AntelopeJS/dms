@@ -455,6 +455,9 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
     land: studio.components.land,
+    leaveFocus: () => {
+      studio.components.focusNode.value = undefined;
+    },
     focusSpec,
   });
   const showInspector = inspectorReveal(mockup);

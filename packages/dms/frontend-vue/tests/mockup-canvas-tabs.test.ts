@@ -265,6 +265,19 @@ describe("the Design system canvas", () => {
       CANVAS_SIZE.height,
     );
   });
+
+  it("closes Focus to show the role a finding is about (fails when Focus stays open over the role card)", async () => {
+    tab = await mountTab("design", WHITE_ON_PRIMARY_LIGHT, CANVAS_BLOCKS);
+    await tab.openFocus("block:SearchToolbar");
+    await click(tab, "[data-dms-mockup-health]");
+    await click(
+      tab,
+      '[data-dms-mockup-mode-view="design"] [data-dms-health-finding="contrast"] [data-dms-health-go]',
+    );
+
+    expect(tab.find("[data-dms-design-focused]")).not.toBeNull();
+    expect(tab.find("[data-dms-focus-stage]")).toBeNull();
+  });
 });
 
 describe("the dot grid of the Design system canvas", () => {
