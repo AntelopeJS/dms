@@ -435,6 +435,35 @@ await test("an occurrence at an hour the clock skips lands after the gap, on bot
     startOn(ZONE, "2026-03-02T02:30:00+01:00", "2026-03-29"),
     "2026-03-29T03:30:00+02:00",
   );
+  assert.equal(
+    startOn("Pacific/Auckland", "2026-09-02T02:30:00+12:00", "2026-09-27"),
+    "2026-09-27T03:30:00+13:00",
+  );
+});
+
+await test("an occurrence at an hour the clock shows twice starts at the first one, however far the zone is from UTC (fails when both offsets are read after the change, as 12 hours each side does at +13:00)", () => {
+  for (const [timeZone, start, occurrence, expected] of [
+    [ZONE, "2026-10-02T02:30:00+02:00", "2026-10-25", "+02:00"],
+    ["America/New_York", "2026-10-02T01:30:00-04:00", "2026-11-01", "-04:00"],
+    ["Pacific/Auckland", "2026-03-02T02:30:00+13:00", "2026-04-05", "+13:00"],
+    ["Pacific/Chatham", "2026-03-02T02:50:00+13:45", "2026-04-05", "+13:45"],
+  ]) {
+    const [, detached] = applyCalendarRecurringChange(
+      {
+        id: "twice",
+        title: "Backup",
+        start,
+        recurrence: { frequency: "daily", timeZone },
+      },
+      { kind: "update", id: "twice", occurrence, patch: { title: "Copy" } },
+      { id: "split", timeZone },
+    ).events;
+    assert.equal(
+      detached?.start,
+      `${occurrence}${start.slice(10, 19)}${expected}`,
+      timeZone,
+    );
+  }
 });
 
 await test("a night keeps its wall-clock end through a clock change, whatever the edit (fails when its length is carried in elapsed minutes)", () => {
