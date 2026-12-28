@@ -69,8 +69,8 @@ const CalendarSlotSchema = z
       label: "Label",
       widget: "text",
     }),
-    start: ui(timeOfDay, { label: "Starts at", widget: "text" }),
-    end: ui(timeOfDay, { label: "Ends at", widget: "text" }),
+    start: ui(timeOfDay(), { label: "Starts at", widget: "text" }),
+    end: ui(timeOfDay(), { label: "Ends at", widget: "text" }),
   })
   .refine((slot) => slot.start < slot.end, {
     message: "A slot ends after it starts",
@@ -390,13 +390,13 @@ export const CalendarTimeSchema = z.strictObject({
     { label: "Hidden days", widget: "json" },
   ),
   dayStart: ui(
-    timeOfDay
+    timeOfDay()
       .optional()
       .describe("First hour of time grids. Defaults to 00:00."),
     { label: "Day starts at", widget: "text" },
   ),
   dayEnd: ui(
-    timeOfDay
+    timeOfDay()
       .optional()
       .describe("Last hour of time grids. Defaults to 24:00."),
     { label: "Day ends at", widget: "text" },

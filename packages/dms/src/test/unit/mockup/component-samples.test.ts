@@ -42,6 +42,17 @@ const calendarAnswerSchema = z.object({
 });
 
 describe("[unit] component samples", () => {
+  it("shows the Form with its labels beside the fields and above them (fails when a tab named after a layout draws the default one)", () => {
+    const variants =
+      BUILT_IN.find(({ type }) => type === "Form")?.sample?.variants ?? [];
+    expect(
+      variants
+        .filter(({ options }) => options?.fieldsOrientation === "vertical")
+        .map(({ id }) => id),
+    ).to.deep.equal(["vertical"]);
+    expect(variants.map(({ id }) => id)).to.include("flat");
+  });
+
   it("draws a tab for the sample of every built-in block type whose sample is not null and for each of its variants (fails, naming the tab, when a base sample or a variant does not compile)", () => {
     const expected = BUILT_IN.filter(({ sample }) => sample !== null).flatMap(
       ({ type, sample }) =>
