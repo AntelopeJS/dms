@@ -196,3 +196,14 @@ function registerChartRenderingTests() {
     expect(canvasContext.fillStyle).toBe(computedColor);
   });
 }
+
+it("reads an empty colour list as no list, so a series without a colour keeps its own (fails when it is drawn in its neighbour's colour)", () => {
+  const series: UseApexChartInput["series"] = [
+    { name: "Plan", data: [1] },
+    { name: "Actual", color: "primary", data: [2] },
+  ];
+  const colorsOf = (colors?: ChartColorValue[]) =>
+    useApexChart(() => ({ type: "line", series, colors })).options.value.colors;
+  expect(colorsOf([])).toHaveLength(2);
+  expect(colorsOf([])).toEqual(colorsOf());
+});

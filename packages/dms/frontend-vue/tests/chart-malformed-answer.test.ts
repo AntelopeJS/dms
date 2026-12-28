@@ -84,6 +84,18 @@ describe("a chart whose route answers a shape it does not read", () => {
     expect(html).not.toContain('class="series"');
   });
 
+  it.each([[[]], [[{ x: "Mon", y: null }]]])(
+    "says there is no data for a named series whose points are %j",
+    async (data) => {
+      authFetch.mockResolvedValue({ series: [{ name: "Revenue", data }] });
+
+      const { html } = await serverRender(BareLine, registerUi);
+
+      expect(html).toContain("dms.chart.no_data");
+      expect(html).not.toContain('class="series"');
+    },
+  );
+
   it("renders a chart card handed bare points in place of its series", async () => {
     authFetch.mockResolvedValue({ value: 180, series: [{ x: 1, y: 180 }] });
 

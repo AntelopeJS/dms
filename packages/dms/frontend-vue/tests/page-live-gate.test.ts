@@ -34,17 +34,17 @@ const MAX_RATE_MS = MAX_RATE_SECONDS * 1000;
 const mounted: Array<{ unmount: () => void }> = [];
 const controllers: PageLiveController[] = [];
 
-function publish(topic = TOPIC) {
-  return realtime.publish(topic);
+function publish(topic = TOPIC, payload?: { ids: string[] }) {
+  return realtime.publish(topic, payload);
 }
 
-function mountGatedBlock(topic: string | undefined = TOPIC) {
+function mountGatedBlock(topic: string | null = TOPIC) {
   const onRefresh = vi.fn();
   let gate!: ReturnType<typeof useRefreshTriggers>;
   const app = createApp(
     defineComponent({
       setup() {
-        gate = useRefreshTriggers(topic, onRefresh);
+        gate = useRefreshTriggers(topic ?? undefined, onRefresh);
         return () => h("div");
       },
     }),
@@ -54,7 +54,7 @@ function mountGatedBlock(topic: string | undefined = TOPIC) {
   return { gate, onRefresh };
 }
 
-function mountBlock(topic?: string) {
+function mountBlock(topic?: string | null) {
   return mountGatedBlock(topic).onRefresh;
 }
 
@@ -150,6 +150,16 @@ it("in Pause, requests nothing and counts the events per block", async () => {
   expect(usePageLive().isPaused.value).toBe(true);
 });
 
+it("counts a row once when a message repeats its id", async () => {
+  const live = installLive(MAX_RATE_SECONDS);
+  mountBlock();
+  live.pause();
+  await publish(TOPIC, { ids: ["a", "a", "b"] });
+  expect(live.missedCount.value).toBe(2);
+  await publish(TOPIC, { ids: ["b", "c"] });
+  expect(live.missedCount.value).toBe(3);
+});
+
 it("refreshes on a user's refreshPageBlocks even while paused", async () => {
   const live = installLive(MAX_RATE_SECONDS);
   const onRefresh = mountBlock();
@@ -168,7 +178,7 @@ it("refreshes on a user's refreshPageBlocks even while paused", async () => {
 
 it("caps a live refresh like a realtime event in Direct", () => {
   installLive(MAX_RATE_SECONDS);
-  const onRefresh = mountBlock(undefined);
+  const onRefresh = mountBlock(null);
   refreshLivePageBlocks();
   refreshLivePageBlocks();
   expect(onRefresh).toHaveBeenCalledTimes(1);
