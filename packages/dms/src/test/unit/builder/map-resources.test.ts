@@ -41,6 +41,15 @@ function moduleFile(relative: string): string {
 }
 
 function mirrorsTheCatalogIntoTheModule(): void {
+  it("answers one change per file, a page with its table in it (fails when the table added to a new page is a change of its own)", () => {
+    const changes = result.ok ? result.changes : [];
+    const paths = changes.map((change) => change.path);
+    expect(paths).to.deep.equal([...new Set(paths)]);
+    const page = changes.find((change) => change.path.endsWith("page.ts"));
+    expect(page?.kind).to.equal("create");
+    expect(page?.diff).to.include("+  static table = TableView(");
+  });
+
   it("writes a module that typechecks, with every TableView page", async () => {
     expectOk(result, "MapResources");
     const refs = (await ListResources()).map((resource) => resource.ref);

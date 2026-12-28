@@ -456,7 +456,12 @@ export function answerStatus(body: QueryResponseBody): "ok" | "empty" | "zero" {
   }
   const { series, items, value } = body;
   if (Array.isArray(items)) {
-    return items.length === 0 ? "empty" : "ok";
+    if (items.length === 0) {
+      return "empty";
+    }
+    return items.every((item) => !(isPlainObject(item) && item.value))
+      ? "zero"
+      : "ok";
   }
   if (Array.isArray(series)) {
     const points = series.flatMap((entry): unknown[] =>
