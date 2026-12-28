@@ -29,6 +29,7 @@ const props = withDefaults(defineProps<PageHeaderActionsOutletProps>(), {
   servedParams: undefined,
 });
 
+const route = useDmsRoute();
 const actions = useServedHeaderActions({
   actions: () => props.actions,
   servedQuery: () => props.servedQuery,
@@ -47,7 +48,11 @@ const hasActions = computed(
   () => actions.value.length > 0 || !!pageActions.value,
 );
 
-/** The header's buttons, drawn once the page in the slot has set its actions. */
+/**
+ * The header's buttons, drawn once the page in the slot has set its actions.
+ * The header outlives a move between two pages, the buttons do not: what they
+ * opened is keyed by their page, and a side panel closes with them.
+ */
 const ActionsBar = defineComponent({
   name: "DmsPageHeaderActions",
   setup: () => () =>
@@ -57,7 +62,11 @@ const ActionsBar = defineComponent({
           { "data-dms-page-header-actions": "", class: ROOT_CLASS },
           h(
             PageHeaderActionBar,
-            { actions: actions.value, slotOrder: host?.actionsOrder.value },
+            {
+              key: route.path,
+              actions: actions.value,
+              slotOrder: host?.actionsOrder.value,
+            },
             {
               default: () => (pageActions.value ? h(pageActions.value) : null),
             },
