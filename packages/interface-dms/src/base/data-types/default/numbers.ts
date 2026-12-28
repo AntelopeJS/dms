@@ -11,6 +11,7 @@ import { isString } from "../../../utils/internal/type-check";
 import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
 import { whenValueSet } from "../internal/compare-types";
+import { type FilterArguments, filterText } from "../internal/text-filter";
 import { ownEntry } from "../../../internal/own-entry";
 import { isExistingDate } from "../../internal/calendar-time";
 import { DefaultDataCompareTypes } from "../compare-types";
@@ -101,6 +102,10 @@ export class StringType extends DataType {
       });
     }
     return this.editableInputComponent();
+  }
+
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterText(this, args);
   }
 
   override filterComponents() {

@@ -1,4 +1,5 @@
 /** Stable boolean and choice data types. @packageDocumentation */
+import type { ValueProxyOrValue } from "@antelopejs/interface-database";
 import { z } from "zod";
 import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
@@ -11,6 +12,7 @@ import {
 } from "./options";
 import { BOOLEAN_INPUTS, SINGLE_PICK_DISPLAYS, SELECT_INPUTS } from "./inputs";
 import { NumberType } from "./numbers";
+import { type FilterArguments, filterText } from "../internal/text-filter";
 import {
   CURRENCY_FROM_KEY,
   withColumnReference,
@@ -103,6 +105,10 @@ export class SelectType extends DataType {
     const shown =
       options.multiple && SINGLE_PICK_DISPLAYS.has(display) ? "cards" : display;
     return SELECT_INPUTS[shown](options);
+  }
+
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterText(this, args);
   }
 
   override filterComponents() {
