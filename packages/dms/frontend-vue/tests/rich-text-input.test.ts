@@ -104,3 +104,13 @@ it("takes no edit while disabled, and takes them again after", async () => {
   expect(editor.getAttribute("contenteditable")).toBe("true");
   expect(bold.disabled).toBe(false);
 });
+
+it("draws the bar of a quote in the border's own width and colour", async () => {
+  await mountEditor();
+  expect([...editable().classList]).toEqual(
+    expect.arrayContaining([
+      "[&_blockquote]:border-l-[calc(var(--border-width-thin)*4)]",
+      "[&_blockquote]:border-default",
+    ]),
+  );
+});

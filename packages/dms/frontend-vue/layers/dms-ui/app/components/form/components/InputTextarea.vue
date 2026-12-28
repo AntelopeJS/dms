@@ -17,7 +17,7 @@ interface TextareaFieldProps extends TextareaProps {
 
 const props = defineProps<TextareaFieldProps>();
 const emits = defineEmits<TextareaEmits>();
-defineSlots<TextareaSlots>();
+const slots = defineSlots<TextareaSlots>();
 
 const forwarded = useForwardPropsEmits(props, emits);
 const textareaProps = computed(() => {
@@ -31,7 +31,11 @@ const countText = computed(() =>
 
 <template>
   <div v-if="props.showCount" class="grid gap-1">
-    <UTextarea v-bind="textareaProps" class="w-full" />
+    <UTextarea v-bind="textareaProps" class="w-full">
+      <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+        <slot :name="name" v-bind="slotProps" />
+      </template>
+    </UTextarea>
     <span
       class="text-dimmed justify-self-end text-xs tabular-nums"
       data-character-count
@@ -39,5 +43,9 @@ const countText = computed(() =>
       {{ countText }}
     </span>
   </div>
-  <UTextarea v-else v-bind="textareaProps" />
+  <UTextarea v-else v-bind="textareaProps">
+    <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
+  </UTextarea>
 </template>

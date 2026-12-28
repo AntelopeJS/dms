@@ -83,7 +83,7 @@ describe("characterCountText", () => {
     expect(characterCountText("Acme", 60)).toBe("4 / 60");
     expect(characterCountText("Acme")).toBe("4");
     expect(characterCountText(undefined, 60)).toBe("0 / 60");
-    expect(characterCountText("👋🏽", 10)).toBe("2 / 10");
+    expect(characterCountText("👋🏽", 10)).toBe("4 / 10");
   });
 });
 
@@ -100,6 +100,17 @@ describe("a text field's counter", () => {
     const input = defined(host.querySelector("input"));
     expect(input.getAttribute("maxlength")).toBe("60");
     expect(input.hasAttribute("showcount")).toBe(false);
+  });
+
+  it("reads full when the browser takes no more of a text with an emoji (fails when it counts an emoji as one character)", async () => {
+    await mount(await load("InputText"), {
+      modelValue: "👋a",
+      maxLength: 3,
+      showCount: true,
+    });
+    expect(
+      host.querySelector("[data-character-count]")?.textContent?.trim(),
+    ).toBe("3 / 3");
   });
 
   it("draws no counter by default", async () => {

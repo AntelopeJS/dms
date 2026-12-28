@@ -26,9 +26,8 @@ afterEach(() => {
 });
 
 it.each([
-  { picked: "photo.gif", type: "image/gif", uploaded: "photo.png" },
-  { picked: "my.trip.avif", type: "image/avif", uploaded: "my.trip.png" },
   { picked: "photo.jpg", type: "image/jpeg", uploaded: "photo.jpg" },
+  { picked: "my.trip.webp", type: "image/webp", uploaded: "my.trip.png" },
 ])(
   "names the resized $picked after the data it holds, $uploaded",
   async ({ picked, type, uploaded }) => {
@@ -37,5 +36,13 @@ it.each([
     expect(resized.type).toBe(
       uploaded.endsWith(".png") ? "image/png" : "image/jpeg",
     );
+  },
+);
+
+it.each(["image/gif", "image/avif", "image/bmp", "image/svg+xml"])(
+  "leaves a file of type %s as it is (fails when it becomes a still PNG, or an SVG the browser decodes no pixels of is refused)",
+  async (type) => {
+    const file = image("picture", type);
+    expect(await resizeImageToBounds(file, bounds)).toBe(file);
   },
 );

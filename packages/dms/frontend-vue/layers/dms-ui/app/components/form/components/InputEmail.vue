@@ -13,7 +13,6 @@ const forwarded = useForwardPropsEmits(props, emits);
   <UInput
     v-bind="forwarded"
     type="email"
-    autocomplete="off"
     leading
     leading-icon="i-ph-envelope"
   />

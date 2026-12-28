@@ -55,9 +55,7 @@ function show(value: string | null | undefined): void {
   const stored = value ?? "";
   text.value = formatPhone(stored);
   country.value =
-    storedPhoneCountry(stored) ??
-    (stored ? country.value : undefined) ??
-    phoneCountry(props.defaultCountry);
+    storedPhoneCountry(stored) ?? phoneCountry(props.defaultCountry);
 }
 
 show(model.value);

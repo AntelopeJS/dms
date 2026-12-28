@@ -210,6 +210,19 @@ it("drops the refusal of a typed number once the form sets another value", async
   expect(reported.get("phone")).toBeUndefined();
 });
 
+it("goes back to defaultCountry with a stored number that names no country (fails when a discarded edit leaves the number in the country picked)", async () => {
+  model.value = "0494 66 94 43";
+  await mount({ defaultCountry: "BE" });
+  pickCountry("FR");
+  await flush();
+  expect(selected()).toBe("FR");
+
+  model.value = "0494 66 94 43";
+  await flush();
+  expect(shown()).toBe("0494 66 94 43");
+  expect(selected()).toBe("BE");
+});
+
 it("refuses nothing it cannot read without defaultCountry or requiredPrefix", async () => {
   await mount({});
   typeNumber("0494669443");
