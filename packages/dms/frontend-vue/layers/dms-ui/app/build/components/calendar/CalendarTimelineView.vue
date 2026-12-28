@@ -125,9 +125,8 @@ onMounted(() => {
   scrollToStart();
 });
 onBeforeUnmount(() => unregister?.());
-watch(
-  () => [ctx.range.value.from, ctx.view.value.id],
-  () => nextTick(scrollToStart),
+watch([() => ctx.range.value.from, () => ctx.view.value.id], () =>
+  nextTick(scrollToStart),
 );
 </script>
 

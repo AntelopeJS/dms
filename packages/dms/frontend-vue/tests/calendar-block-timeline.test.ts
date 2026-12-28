@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CATEGORIES } from "./fixtures/calendarData";
 import { CalendarRoute } from "./fixtures/calendarRoute";
 import type {
@@ -450,5 +450,24 @@ describe("a read-only resource on a timeline", () => {
     expect(
       el.querySelector("[data-calendar-resource=vault] [data-calendar-resize]"),
     ).toBeNull();
+  });
+});
+
+describe("an hour timeline left open", () => {
+  it("stays where it was scrolled when the day changes and its range does not (fails when each new range object scrolls it back to its start)", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-10-26T22:59:30Z"));
+    const { el, settle } = await mountCalendar(
+      route(),
+      timeline({}, { scale: "hour", days: 7 }),
+      { query: { "team.date": "2026-10-26" } },
+    );
+    const scroller = one(el, "[data-calendar-timeline] > div");
+    scroller.scrollLeft = 340;
+
+    vi.advanceTimersByTime(60_000);
+    await settle();
+
+    expect(scroller.scrollLeft).toBe(340);
   });
 });

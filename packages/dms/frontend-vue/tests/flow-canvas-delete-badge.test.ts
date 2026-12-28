@@ -15,6 +15,7 @@ beforeEach(() => {
       disconnect() {}
     },
   );
+  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 });
 
 async function mountCanvas(

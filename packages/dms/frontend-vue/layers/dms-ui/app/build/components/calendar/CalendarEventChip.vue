@@ -237,6 +237,7 @@ function onKeydown(key: KeyboardEvent): void {
       :tabindex="props.tabbable ? 0 : -1"
       @pointerdown="onPointerDown"
       @click="onClick"
+      @dblclick.stop
       @keydown="onKeydown"
       @focus="ctx.focusedKey.value = focusKey"
       @focusout="onFocusOut"
