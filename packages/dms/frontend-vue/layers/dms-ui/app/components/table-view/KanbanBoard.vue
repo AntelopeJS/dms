@@ -12,10 +12,9 @@ import KanbanCardSkeleton from "../../build/components/table-view/KanbanCardSkel
 import SortableList, {
   type SortableListChange,
 } from "../../build/components/sortable/SortableList.vue";
-import {
-  AccessMode,
-  type TableViewColumn,
-  type TableViewListResponse,
+import type {
+  TableViewColumn,
+  TableViewListResponse,
 } from "../../composables/table-view/types";
 import {
   buildKanbanColumns,
@@ -93,7 +92,6 @@ const groupByField = defineModel<string>("groupByField", { required: true });
 
 const { $authFetch } = useAuthFetch();
 const { processI18n } = useTranslation();
-const { getDataType } = useDataTypes();
 const { t } = useI18n();
 const { processText } = useComposedText();
 const toast = useToast();
@@ -179,7 +177,7 @@ let shownKey: string | undefined;
 /** The last move of each card not saved or refused yet. */
 const pendingMoves = new Map<string, Promise<void>>();
 let startedMoves = 0;
-/** The cards may show from before a move: they are read again once every move is over. */
+/** The cards may be out of date: they are read again once every move is over. */
 let isReadDue = false;
 
 const readBoard = async () => {
@@ -212,7 +210,12 @@ const readBoardAroundMoves = async () => {
   }
 };
 
-defineExpose({ refresh: () => refresh() });
+const refreshAfterMoves = async () => {
+  if (pendingMoves.size > 0) isReadDue = true;
+  else await refresh();
+};
+
+defineExpose({ refresh: refreshAfterMoves });
 
 const { data, status, refresh } = await useDmsAsyncData(
   `kanban-${props.componentId}-${props.pageId}-${instanceId}`,
@@ -320,28 +323,10 @@ const persistGroupChange = async (
   fieldKey: string,
   rawValue: KanbanColumnDef["rawValue"],
 ) => {
-  const fullItem = await $authFetch<Data>(`${props.location}/get`, {
-    query: { id: itemId },
-    headers: { [CONTENT_LANGUAGE_HEADER]: "*" },
-  });
-
-  const body: Data = {};
-  for (const column of props.columns) {
-    if (column.accessMode === AccessMode.ReadOnly) continue;
-    let value = fullItem[column.accessorKey];
-    if (value === undefined) continue;
-    const mapper = getDataType(column.type.id)?.beforeStateMapper;
-    if (mapper) {
-      value = mapper(value, column.type.inputComponent?.options);
-    }
-    body[column.accessorKey] = value;
-  }
-  body[fieldKey] = rawValue;
-
   await $authFetch(`${props.location}/edit`, {
     method: "put",
     query: { id: itemId },
-    body,
+    body: { [fieldKey]: rawValue },
     headers: { [CONTENT_LANGUAGE_HEADER]: "*" },
   });
 };
