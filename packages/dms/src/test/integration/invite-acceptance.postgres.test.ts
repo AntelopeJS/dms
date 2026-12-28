@@ -7,6 +7,7 @@ import { parseAuthBody } from "../helpers/auth";
 import { parseBody } from "../helpers/parse-body";
 import { usePostgres } from "../helpers/postgres-server";
 import { ReplicaProcess } from "../helpers/replica-process";
+import { INVITED_TWICE_AT_ONCE } from "../replica-host";
 import {
   dockerAvailable,
   LIVE_SUITE_NOTE,
@@ -69,6 +70,24 @@ function replicaClient(baseURL: string): AxiosInstance {
   });
 }
 
+async function pendingInvites(admin: AxiosInstance) {
+  return parseBody(
+    InvitesBody,
+    await admin.get("/api/tables/admin-invites/list"),
+  ).results;
+}
+
+function inviteTwiceAtOnce(admin: AxiosInstance) {
+  const invite = () =>
+    admin.post(`${MEMBERS}/invite`, {
+      emails: [INVITED_TWICE_AT_ONCE],
+      roles: [],
+      language: "en",
+      asTenantOwner: true,
+    });
+  return Promise.all([invite(), invite()]);
+}
+
 suite(
   `[integration] invitations accepted on a real PostgreSQL server${LIVE_SUITE_NOTE}`,
   function () {
@@ -113,11 +132,8 @@ suite(
     });
 
     async function inviteIdOf(email: string): Promise<string> {
-      const invites = parseBody(
-        InvitesBody,
-        await admin.get("/api/tables/admin-invites/list"),
-      );
-      const invite = invites.results.find((row) => row.email === email);
+      const pending = await pendingInvites(admin);
+      const invite = pending.find((row) => row.email === email);
       if (!invite) throw new Error(`${email} has no pending invitation`);
       return invite._id;
     }
@@ -160,6 +176,19 @@ suite(
         ]);
       });
     }
+
+    it("keeps one invitation of an address two requests invite at once, and answers both (fails when settling the first one expects a declared column to be missing, which PostgreSQL refuses)", async () => {
+      const answers = await inviteTwiceAtOnce(admin);
+      expect(
+        answers.map(({ status }) => status),
+        answers.map(({ data }) => JSON.stringify(data)).join(),
+      ).to.deep.equal([HTTP_OK, HTTP_OK]);
+
+      const pending = await pendingInvites(admin);
+      expect(
+        pending.filter(({ email }) => email === INVITED_TWICE_AT_ONCE),
+      ).to.have.length(1);
+    });
 
     it("counts who joined and who may join among the holders of their role, and lists each kind of notification once (fails when PostgreSQL cannot group by a list of roles or compare whole notifications)", async () => {
       await admin.post(`${MEMBERS}/invite`, {
