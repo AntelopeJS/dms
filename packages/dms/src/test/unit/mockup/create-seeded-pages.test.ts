@@ -376,3 +376,75 @@ describe("[unit] POST /api/mockup: a blank mockup when one page cannot be read",
     ]);
   });
 });
+
+describe("[unit] seedOwnedPages: the sections and the order of the app's menu", () => {
+  const SECTIONS_NAME = mockupNameSchema.parse("menu");
+  const SECTIONS_BLANK = { version: 1, title: "Menu", pages: [] };
+
+  it("keeps apart two modules' sections of one id (fails when the pages of the second are filed under the first one's title)", async () => {
+    const sections: CategorySummary[] = ["crm", "hr"].map((module) => ({
+      ref: `modules.${module}.overview`,
+      displayName: module.toUpperCase(),
+      section: true,
+    }));
+    const pages = stubPages(
+      sections.map(({ ref }, index) => {
+        const structure = structureOf(`/p${index}`, KPI);
+        return {
+          ...structure,
+          page: { ...structure.page, category: ref, section: ref },
+        };
+      }),
+      undefined,
+      sections,
+    );
+
+    const spec = specSchema.parse(
+      await seedOwnedPages(SECTIONS_BLANK, SECTIONS_NAME, pages),
+    );
+
+    expect(
+      spec.pages.map(
+        ({ category }) =>
+          spec.categories?.find(({ id }) => id === category)?.title,
+      ),
+    ).to.deep.equal(["CRM", "HR"]);
+  });
+
+  it("orders the pages as the app's menu does: titles by code unit, and a page whose category the builder cannot resolve last (fails on a locale's order, or on such a page sorted among the root's sections)", async () => {
+    const titled = (
+      ref: string,
+      displayName: string,
+      category: string,
+    ): PageStructure => {
+      const structure = structureOf(ref, KPI);
+      return {
+        ...structure,
+        page: { ...structure.page, displayName, category },
+      };
+    };
+    const pages = stubPages(
+      [
+        titled("/lost", "Aardvark", ""),
+        titled("/e", "Éclairs", "pages"),
+        titled("/a", "apple", "pages"),
+        titled("/z", "Zoo", "pages"),
+        titled("/b", "Banana", "pages"),
+      ],
+      undefined,
+      [{ ref: "pages", displayName: "Pages", section: true }],
+    );
+
+    const spec = specSchema.parse(
+      await seedOwnedPages(SECTIONS_BLANK, SECTIONS_NAME, pages),
+    );
+
+    expect(spec.pages.map(({ title }) => title)).to.deep.equal([
+      "Banana",
+      "Zoo",
+      "apple",
+      "Éclairs",
+      "Aardvark",
+    ]);
+  });
+});

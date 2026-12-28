@@ -129,14 +129,24 @@ describe("[unit] mockup apply: edits it writes", () => {
       page.tree.push(
         { id: "orders", type: "KpiCard", options: { title: "Orders" } },
         { id: "n-1", type: "KpiCard", options: { title: "Other" } },
+        { id: "constructor", type: "KpiCard", options: { title: "New" } },
       );
     });
 
     expect(plan.draft.blocks.slice(3)).to.deep.equal([
       { name: "orders", type: "KpiCard", config: { title: "Orders" } },
       { name: "n_1", type: "KpiCard", config: { title: "Other" } },
+      {
+        name: "block_constructor",
+        type: "KpiCard",
+        config: { title: "New" },
+      },
     ]);
-    expect(plan.summary.added).to.deep.equal(["/books#orders", "/books#n_1"]);
+    expect(plan.summary.added).to.deep.equal([
+      "/books#orders",
+      "/books#n_1",
+      "/books#block_constructor",
+    ]);
     expect(plan.stamps).to.deep.equal([]);
   });
 
@@ -153,7 +163,7 @@ describe("[unit] mockup apply: edits it writes", () => {
     ]);
     expect(plan.summary.removed).to.deep.equal(["/books#kpiCard"]);
     expect(plan.stamps).to.deep.equal([
-      { path: "/pages/0/tree/0", id: "kpiCard2", type: "KpiCard" },
+      { path: "/pages/0/tree/0", id: "kpiCard2" },
     ]);
   });
 });

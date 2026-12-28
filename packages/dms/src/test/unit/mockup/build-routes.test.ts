@@ -34,6 +34,13 @@ const SPEC = JSON.stringify({
       livePage: { ref: "/stock", version: "v1" },
       tree: [],
     },
+    {
+      id: "landing",
+      title: "Landing",
+      livePage: { ref: "/landing", version: "v2" },
+      custom: true,
+      html: "<p>Hello</p>",
+    },
   ],
 });
 
@@ -67,7 +74,10 @@ describe("[unit] mockup routes: a build started in the Studio", () => {
   const served = serveMockupRoutes(
     SPEC,
     undefined,
-    stubPages([structureOf("/stock", [], "v2")]),
+    stubPages([
+      structureOf("/stock", [], "v2"),
+      structureOf("/landing", [], "v2"),
+    ]),
     undefined,
     true,
   );
@@ -156,7 +166,7 @@ describe("[unit] mockup routes: a build started in the Studio", () => {
     });
   });
 
-  it("refuses a page that changed in the app since the mockup read it, one the mockup lacks and an empty choice, and starts nothing (fails when a build overwrites a change of the app)", async () => {
+  it("refuses a page that changed in the app since the mockup read it, one the mockup lacks, one drawn as a single sketch and an empty choice, and starts nothing (fails when a build overwrites a change of the app, or empties a page its sketch copies)", async () => {
     expect(
       await refused("build", { pages: ["leads", "stock"] }),
     ).to.deep.include({
@@ -164,10 +174,12 @@ describe("[unit] mockup routes: a build started in the Studio", () => {
       message: "$dms.refusals.mockup.build_sync_first",
       params: { pages: "Stock" },
     });
-    expect(await refused("build", { pages: ["ghost"] })).to.include({
-      status: 409,
-      message: "$dms.refusals.mockup.build_page_unknown",
-    });
+    for (const id of ["ghost", "landing"]) {
+      expect(await refused("build", { pages: [id] }), id).to.include({
+        status: 409,
+        message: "$dms.refusals.mockup.build_page_unknown",
+      });
+    }
     expect(await refused("build", { pages: [] })).to.include({ status: 400 });
 
     await follow();

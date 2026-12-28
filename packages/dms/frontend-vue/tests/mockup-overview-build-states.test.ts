@@ -24,7 +24,7 @@ function copyOf(
   };
 }
 
-/** One page in each status, then a page left as one sketch, which no build writes. */
+/** One page in each status, then two left as one sketch, which no build writes, even over the page one copies. */
 const pages = () => [
   mockupPage({ id: "customers", title: "Customers" }),
   mockupPage({
@@ -57,6 +57,12 @@ const pages = () => [
     }),
   }),
   mockupPage({ id: "poster", title: "Poster", custom: true }),
+  mockupPage({
+    id: "flyer",
+    title: "Flyer",
+    custom: true,
+    built: copyOf({ editedLocally: true }),
+  }),
 ];
 
 const STATUSES = {
@@ -67,6 +73,7 @@ const STATUSES = {
   lead: "both_changed",
   stock: "unreachable",
   poster: undefined,
+  flyer: undefined,
 };
 
 describe("the build status of each page on the Overview", () => {
