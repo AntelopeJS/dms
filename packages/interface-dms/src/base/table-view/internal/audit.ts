@@ -344,8 +344,9 @@ export async function beginAuditedRowWrite(
   }
   const before =
     action === "update" && id !== undefined
-      ? readRowOf(await rowBefore(controller, audited, id))
+      ? await rowBefore(controller, audited, id)
       : undefined;
+  if (before === "unread") return NOT_AUDITED;
   return {
     run: (route) => runRecordedByTableView(audited.table, route),
     written(createdKey) {

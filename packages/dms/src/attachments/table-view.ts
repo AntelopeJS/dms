@@ -12,7 +12,9 @@ import { parseGuardBody } from "@antelopejs/interface-dms/base/table-view/intern
 import {
   getControllerLocation,
   getTableViewMetaFor,
+  storedRowIdKey,
 } from "@antelopejs/interface-dms/base/table-view/internal/meta";
+import { DEFAULT_ROW_ID_FIELD } from "@antelopejs/interface-dms/base/table-view/options";
 import { tableAttachmentFields } from "./bindings";
 import { collectAttachments } from "./fields";
 import { denyAttachment } from "./registry";
@@ -36,14 +38,10 @@ async function loadDocument(
   controller: TableViewAttachmentSaveRequest["controller"],
   fields: AttachmentField[],
   id: string,
+  idColumn = storedRowIdKey(controller),
 ) {
   const meta = GetDataControllerMeta(controller);
-  const idField = getTableViewMetaFor(controller).options.rowIdKey || "_id";
-  const row = await fetchRowForGuard(
-    controller,
-    id,
-    meta.fields[idField]?.dbName || idField,
-  );
+  const row = await fetchRowForGuard(controller, id, idColumn);
   if (!row) return undefined;
   const stored = fromPlainData(row, meta.tableClass);
   unlock(stored, LocalizationModifier, undefined, "*");
@@ -51,7 +49,7 @@ async function loadDocument(
     throw new TypeError(`A stored ${meta.tableName} row is not an object`);
   }
   return Object.fromEntries(
-    [idField, ...fields.map((field) => field.key)].map((key) => [
+    [DEFAULT_ROW_ID_FIELD, ...fields.map((field) => field.key)].map((key) => [
       key,
       stored[meta.fields[key]?.dbName || key],
     ]),
@@ -102,11 +100,18 @@ export async function SaveTableViewAttachments(
         ...args.slice(1),
       );
 
-      const id = documentId || (isSavedRow(result) ? result._id : undefined);
+      const id = documentId
+        ? ownValue(before, DEFAULT_ROW_ID_FIELD)
+        : isSavedRow(result) && result._id;
       if (!isString(id) || !id) denyAttachment();
-      const document = await loadDocument(controller, fields, id);
+      const document = await loadDocument(
+        controller,
+        fields,
+        id,
+        DEFAULT_ROW_ID_FIELD,
+      );
       if (!document) denyAttachment();
-      return { id, document, result: undefined };
+      return { document, result: undefined };
     },
   );
 }
