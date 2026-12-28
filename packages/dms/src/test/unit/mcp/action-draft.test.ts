@@ -1,7 +1,6 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
-import { catalogueOf, readRows } from "../../../mcp/actions";
-import { draft, previewOf } from "../../../mcp/actions/draft";
+import { catalogueOf, draft, previewOf, readRows } from "../../../mcp/actions";
 import {
   DataRefusal,
   type MemberAnswer,
