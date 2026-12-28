@@ -14,6 +14,8 @@ import {
   type DurationValue,
   GRADIENT_POSITION_BOUND,
   type GradientStop,
+  NEGATIVE_BLUR,
+  NEGATIVE_BORDER_WIDTH,
   type RawGradientStop,
   type RawShadowLayer,
   type RawValues,
@@ -227,6 +229,10 @@ class AliasResolver {
     if (color === undefined || offsetX === undefined || offsetY === undefined)
       return undefined;
     if (blur === undefined || spread === undefined) return undefined;
+    if (blur.value < 0) {
+      this.report(source, NEGATIVE_BLUR);
+      return undefined;
+    }
     return { color, offsetX, offsetY, blur, spread, inset: raw.inset ?? false };
   }
 
@@ -265,6 +271,10 @@ class AliasResolver {
     const style = this.strokeStyle(source, raw.style);
     if (color === undefined || width === undefined || style === undefined)
       return undefined;
+    if (width.value < 0) {
+      this.report(source, NEGATIVE_BORDER_WIDTH);
+      return undefined;
+    }
     return { type: "border", value: { color, width, style } };
   }
 

@@ -1,22 +1,8 @@
 import { isJsonObject, isString, type JsonValue, property } from "../json";
 import type { TokenType } from "../token-values";
-import { evaluate, evaluateLength } from "./arithmetic";
 import { Collector, type Placement } from "./collect";
-import {
-  FALLBACK_NOTE,
-  parseFamilies,
-  parseLength,
-  parseNumber,
-  withGenericFamily,
-} from "./css-text";
 import { type FoundToken, parseFile, walkTokens } from "./dtcg-tree";
-import {
-  isJsonList,
-  isNumber,
-  type Reading,
-  readColor,
-  readShadow,
-} from "./json-values";
+import { isJsonList, isNumber, type Reading, readShadow } from "./json-values";
 import {
   type ImportContext,
   type ImportProposal,
@@ -24,6 +10,14 @@ import {
   refuseLongSource,
 } from "./proposal";
 import { paletteStep, Placer } from "./targets";
+import {
+  HAS_REFERENCE,
+  isMath,
+  readMotion,
+  readResolved,
+  readText,
+  UNRESOLVED,
+} from "./tokens-studio-values";
 
 const TYPES = new Map<string, TokenType>([
   ["color", "color"],
@@ -44,28 +38,13 @@ const TYPES = new Map<string, TokenType>([
   ["number", "number"],
   ["boxShadow", "shadow"],
   ["shadow", "shadow"],
-]);
-
-const WEIGHTS = new Map([
-  ["thin", 100],
-  ["extralight", 200],
-  ["light", 300],
-  ["regular", 400],
-  ["normal", 400],
-  ["medium", 500],
-  ["semibold", 600],
-  ["bold", 700],
-  ["extrabold", 800],
-  ["black", 900],
+  ["duration", "duration"],
+  ["cubicBezier", "cubicBezier"],
 ]);
 
 const REFERENCE = /\{([^{}]+)\}|\$([\w.-]+)/gu;
 const WHOLE_REFERENCE = /^(?:\{([^{}]+)\}|\$([\w.-]+))$/u;
-const HAS_REFERENCE = /\{[^{}]+\}|\$[\w.-]+/u;
-
 const MAX_EXPANDED_LENGTH = 1024;
-
-const MATH_NOTE = "math evaluated: the expression is not kept";
 
 interface SetToken {
   readonly set: string;
@@ -222,92 +201,6 @@ class Sets {
   }
 }
 
-function isMath(text: string): boolean {
-  return (
-    parseNumber(text) === undefined &&
-    parseLength(text) === undefined &&
-    (evaluate(text) ?? evaluateLength(text)) !== undefined
-  );
-}
-
-function readDimension(text: string): Reading {
-  if (/\s/u.test(text.trim()))
-    return {
-      kind: "invalid",
-      reason: "a multi-value, which DTCG has no form for",
-    };
-  if (text.trim().endsWith("%"))
-    return { kind: "unit", reason: "a percentage, outside DTCG's px and rem" };
-  const length = parseLength(text);
-  if (length !== undefined)
-    return { value: { type: "dimension", value: length } };
-  const number = parseNumber(text);
-  return number === undefined
-    ? {
-        kind: "formula",
-        reason: `${text.slice(0, 40)}: a Tokens Studio function, not a value`,
-      }
-    : {
-        value: { type: "dimension", value: { value: number, unit: "px" } },
-        note: "a unitless value read as px",
-      };
-}
-
-function readLengthMath(text: string): Reading | undefined {
-  const length = isMath(text) ? evaluateLength(text) : undefined;
-  if (length === undefined) return undefined;
-  return "reason" in length
-    ? { kind: "invalid", reason: length.reason }
-    : { value: { type: "dimension", value: length.value }, note: MATH_NOTE };
-}
-
-function readNumber(text: string): Reading {
-  const percent = parseNumber(/^(-?[\d.]+)%$/u.exec(text.trim())?.[1] ?? "");
-  if (percent !== undefined)
-    return {
-      value: { type: "number", value: percent / 100 },
-      note: "a percentage read as a fraction",
-    };
-  const number = parseNumber(text);
-  return number === undefined
-    ? { kind: "invalid", reason: `${text.slice(0, 40)} is not a number` }
-    : { value: { type: "number", value: number } };
-}
-
-function readText(type: TokenType, text: string): Reading {
-  switch (type) {
-    case "color":
-      return readColor(text);
-    case "dimension":
-      return readDimension(text);
-    case "number":
-      return readNumber(text);
-    case "fontFamily": {
-      const families = parseFamilies(text);
-      if (families === undefined)
-        return { kind: "invalid", reason: "an empty font family" };
-      const stack = withGenericFamily(families);
-      return {
-        value: { type: "fontFamily", value: stack },
-        note: stack.length > families.length ? FALLBACK_NOTE : undefined,
-      };
-    }
-    case "fontWeight": {
-      const weight =
-        WEIGHTS.get(text.toLowerCase().replaceAll(/[\s_-]/gu, "")) ??
-        parseNumber(text);
-      return weight === undefined || weight < 1 || weight > 1000
-        ? {
-            kind: "invalid",
-            reason: `the font weight ${text.slice(0, 30)} is no number from 1 to 1000`,
-          }
-        : { value: { type: "fontWeight", value: weight } };
-    }
-    default:
-      return { kind: "invalid", reason: `a ${type} written as text` };
-  }
-}
-
 function resolveLayers(
   sets: Sets,
   context: ImportContext,
@@ -349,6 +242,8 @@ function read(
       : { value: { type: "shadow", value: layers } };
   }
   if (isNumber(value)) return readText(type, String(value));
+  if (!isString(value) && (type === "duration" || type === "cubicBezier"))
+    return readMotion(type, resolveLayers(sets, context, value));
   if (!isString(value))
     return {
       kind: "invalid",
@@ -358,31 +253,14 @@ function read(
   if ("failure" in expansion)
     return { kind: "reference", reason: expansion.failure };
   const resolved = expansion.text;
-  if (HAS_REFERENCE.test(resolved))
-    return {
-      kind: "reference",
-      reason: "a reference to a token the import does not hold",
-    };
+  if (HAS_REFERENCE.test(resolved)) return UNRESOLVED;
   if (/^rgba?\(/iu.test(resolved) && resolved !== value)
     return {
       kind: "formula",
       reason:
         "a color function over a reference (rgba({…}, a)): a formula, not a token",
     };
-  const length = type === "dimension" ? readLengthMath(resolved) : undefined;
-  if (length !== undefined) return length;
-  const computed = resolved === value ? undefined : evaluate(resolved);
-  if (computed !== undefined && "reason" in computed)
-    return { kind: "invalid", reason: computed.reason };
-  const reading = readText(
-    type,
-    computed === undefined ? resolved : String(computed.value),
-  );
-  return computed !== undefined &&
-    /[*/+]|\s-\s/u.test(value) &&
-    "value" in reading
-    ? { ...reading, note: MATH_NOTE }
-    : reading;
+  return readResolved(type, resolved, resolved !== value);
 }
 
 function readings(
@@ -413,9 +291,12 @@ function isModified({ type, extensions = {} }: FoundToken): boolean {
   const studio = property(extensions, "studio.tokens");
   return (
     type === "color" &&
-    studio !== undefined &&
-    isJsonObject(studio) &&
-    property(studio, "modify") !== undefined
+    [extensions, studio].some(
+      (holder) =>
+        holder !== undefined &&
+        isJsonObject(holder) &&
+        property(holder, "modify") !== undefined,
+    )
   );
 }
 
@@ -437,7 +318,8 @@ function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
  * legacy form (`value`, `type`): each token set applies under every input,
  * or under light or dark when its name says so. References become aliases,
  * math is evaluated (once per theme when it reads a token each theme
- * defines), and Tokens Studio's types map onto the DTCG ones; its
+ * defines), and Tokens Studio's types map onto the DTCG ones. When two sets
+ * give one token a value under the same input, the last one's is kept. Its
  * composite types (typography, composition, border), modified colors and color
  * functions over references are left out with their reason. Names are scored, since Tokens
  * Studio has no fixed vocabulary. Throws a `DesignError` when the text

@@ -56,8 +56,11 @@ export class Collector {
       return;
     }
     draft.type = value.type;
-    draft.values.set(context, { kind: "literal", value, css: cssValue(value) });
-    draft.modes.set(context, mode);
+    this.keep(id, context, mode, {
+      kind: "literal",
+      value,
+      css: cssValue(value),
+    });
     if (note !== undefined) draft.notes.add(note);
   }
 
@@ -67,9 +70,7 @@ export class Collector {
     row: string,
     mode: string | undefined,
   ): void {
-    const draft = this.draft(id);
-    draft.values.set(context, { kind: "alias", row });
-    draft.modes.set(context, mode);
+    this.keep(id, context, mode, { kind: "alias", row });
   }
 
   skip(
@@ -116,6 +117,25 @@ export class Collector {
       };
     });
     return { rows, leftovers: this.#leftovers };
+  }
+
+  private keep(
+    id: string,
+    context: ImportContext,
+    mode: string | undefined,
+    value: ImportValue,
+  ): void {
+    const { values, modes } = this.draft(id);
+    const replaced = modes.get(context);
+    if (values.has(context) && replaced !== undefined && mode !== undefined)
+      this.skip(
+        id,
+        replaced,
+        "invalid",
+        `${mode} gives the same token a value, which the import keeps`,
+      );
+    values.set(context, value);
+    modes.set(context, mode);
   }
 
   private draft(id: string): Draft {

@@ -94,10 +94,12 @@ function parseNumber(
   if (number === undefined) return undefined;
   const unit = token.slice(number.length).toLowerCase();
   const value = Number(number);
+  if (!Number.isFinite(value) || (hueUnit && unit === "%")) return undefined;
   if (unit === "%") return (value / 100) * fullPercent;
   const hueScale = hueUnit ? HUE_UNITS.get(unit) : undefined;
   if (hueScale !== undefined) {
     const degrees = value * hueScale;
+    if (!Number.isFinite(degrees)) return undefined;
     return degrees >= 0 && degrees < 360
       ? degrees
       : ((degrees % 360) + 360) % 360;
@@ -112,17 +114,38 @@ function parseAlpha(token: string | undefined): number | undefined {
   return alpha === "none" ? 0 : Math.min(1, Math.max(0, alpha));
 }
 
-function splitArguments(body: string): readonly string[] | undefined {
+interface ColorArguments {
+  readonly components: readonly string[];
+  readonly alpha: string | undefined;
+}
+
+function modernArguments(body: string): ColorArguments | undefined {
   const [main = "", alpha, ...rest] = body
     .split("/")
     .map((part) => part.trim());
-  if (rest.length > 0) return undefined;
-  const commas = main.includes(",");
-  if (commas && alpha !== undefined) return undefined;
-  const parts = commas
-    ? main.split(",").map((part) => part.trim())
-    : main.split(/\s+/u).filter((part) => part !== "");
-  return alpha === undefined ? parts : [...parts, alpha];
+  return rest.length > 0
+    ? undefined
+    : {
+        components: main.split(/\s+/u).filter((part) => part !== ""),
+        alpha,
+      };
+}
+
+/** The arguments of the comma syntax, which only `rgb()` and `hsl()` have: no `none`, and percentages for every channel or none of `rgb()`, and for the last two of `hsl()`. */
+function legacyArguments(
+  space: ColorSpace,
+  body: string,
+): ColorArguments | undefined {
+  if (/none/iu.test(body)) return undefined;
+  const parts = body.split(",").map((part) => part.trim());
+  const [first, second, third] = parts.map((part) => part.endsWith("%"));
+  const written =
+    space === "srgb"
+      ? first === second && second === third
+      : space === "hsl" && second === true && third === true;
+  return written && parts.length <= 4
+    ? { components: parts.slice(0, 3), alpha: parts[3] }
+    : undefined;
 }
 
 function readComponents(
@@ -130,11 +153,10 @@ function readComponents(
   fullPercent: ValueAtFullPercent,
   hue: number | undefined,
 ): Components | undefined {
-  const components = parts
-    .slice(0, 3)
-    .map((part, index) =>
-      parseNumber(part, fullPercent[index] ?? 1, index === hue),
-    );
+  if (parts.length !== 3) return undefined;
+  const components = parts.map((part, index) =>
+    parseNumber(part, fullPercent[index] ?? 1, index === hue),
+  );
   const [first, second, third] = components;
   if (first === undefined || second === undefined || third === undefined)
     return undefined;
@@ -142,27 +164,29 @@ function readComponents(
 }
 
 function functionColor(name: string, body: string): ColorValue | undefined {
-  const parts = splitArguments(body);
-  if (parts === undefined) return undefined;
   if (name === "color") {
-    const [profile = "", ...rest] = parts;
+    const written = modernArguments(body);
+    const [profile = "", ...rest] = written?.components ?? [];
     const space = COLOR_PROFILES.get(profile.toLowerCase());
-    if (space === undefined || rest.length < 3 || rest.length > 4)
-      return undefined;
+    if (space === undefined) return undefined;
     const components = readComponents(rest, [1, 1, 1], undefined);
-    const alpha = parseAlpha(rest[3]);
+    const alpha = parseAlpha(written?.alpha);
     return components === undefined || alpha === undefined
       ? undefined
       : checked({ colorSpace: space, components }, alpha);
   }
   const syntax = FUNCTIONS.get(name);
-  if (syntax === undefined || parts.length < 3 || parts.length > 4)
-    return undefined;
+  if (syntax === undefined) return undefined;
+  const written = body.includes(",")
+    ? legacyArguments(syntax.space, body)
+    : modernArguments(body);
+  if (written === undefined) return undefined;
+  const parts = written.components;
   const components = readComponents(parts, syntax.fullPercent, syntax.hue);
-  const alpha = parseAlpha(parts[3]);
+  const alpha = parseAlpha(written.alpha);
   if (components === undefined || alpha === undefined) return undefined;
   if (syntax.space === "srgb") {
-    const percentages = parts.slice(0, 3).map((part) => part.endsWith("%"));
+    const percentages = parts.map((part) => part.endsWith("%"));
     const channels = components.map((component, index) =>
       component === "none"
         ? 0

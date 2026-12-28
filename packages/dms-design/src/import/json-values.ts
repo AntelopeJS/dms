@@ -91,6 +91,7 @@ function shadowLayer(layer: JsonValue): ShadowLayer | undefined {
   const readBlur = blur === undefined ? NO_LENGTH : readLength(blur);
   const readSpread = spread === undefined ? NO_LENGTH : readLength(spread);
   if (readBlur === undefined || readSpread === undefined) return undefined;
+  if (readBlur.value < 0) return undefined;
   return {
     color: reading.value.value,
     offsetX,

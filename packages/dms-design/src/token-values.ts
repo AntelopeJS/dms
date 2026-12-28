@@ -202,6 +202,10 @@ const dimension = z.strictObject({
   unit: z.enum(["px", "rem"]),
 });
 
+export const NEGATIVE_BLUR = "a shadow blur cannot be negative";
+
+export const NEGATIVE_BORDER_WIDTH = "a border width cannot be negative";
+
 const duration = z.strictObject({
   value: z.number(),
   unit: z.enum(["ms", "s"]),
@@ -241,7 +245,7 @@ const shadowLayer = z.strictObject({
   color: alias.or(color),
   offsetX: alias.or(dimension),
   offsetY: alias.or(dimension),
-  blur: alias.or(dimension),
+  blur: alias.or(dimension.refine(({ value }) => value >= 0, NEGATIVE_BLUR)),
   spread: alias.or(dimension),
   inset: z.boolean().optional(),
 });
@@ -280,7 +284,9 @@ const VALUE_SCHEMAS = {
   strokeStyle,
   border: z.strictObject({
     color: alias.or(color),
-    width: alias.or(dimension),
+    width: alias.or(
+      dimension.refine(({ value }) => value >= 0, NEGATIVE_BORDER_WIDTH),
+    ),
     style: alias.or(strokeStyle),
   }),
   transition: z.strictObject({
