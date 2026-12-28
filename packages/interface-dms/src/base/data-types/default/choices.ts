@@ -145,9 +145,9 @@ export class PriceType extends NumberType {
 
   constructor(options: PriceTypeOptions = {}) {
     super({
+      ...options,
       min: options.min ?? 0,
       step: options.step ?? (options.unit === "major" ? 0.01 : 1),
-      ...options,
     });
   }
 
@@ -194,10 +194,10 @@ export class PriceType extends NumberType {
 export class PercentageType extends NumberType {
   constructor(options: NumberTypeOptions = {}) {
     super({
+      ...options,
       min: options.min ?? 0,
       max: options.max ?? 1,
       step: options.step ?? 0.01,
-      ...options,
     });
   }
 

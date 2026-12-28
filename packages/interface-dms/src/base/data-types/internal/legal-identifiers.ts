@@ -183,6 +183,9 @@ const VAT_CHECKS = new Map<string, (number: string) => boolean>([
 /** The code a person may type for a VAT country, read as VIES writes it. */
 const VAT_PREFIX_ALIASES = new Map([["GR", "EL"]]);
 
+const vatCountry = (prefix: string): string =>
+  VAT_PREFIX_ALIASES.get(prefix) ?? prefix;
+
 /**
  * @internal A VAT number as VIES writes it (`BE0123456749`): its country's
  * code, then its number without spaces. The number must have its country's
@@ -196,11 +199,11 @@ export function readVatNumber(
   defaultCountry?: string,
 ): string | undefined {
   const compact = compactIdentifier(value);
-  const typedPrefix = compact.slice(0, 2);
-  const isPrefixed = /^[A-Z]{2}$/.test(typedPrefix);
-  const prefix = isPrefixed ? typedPrefix : defaultCountry?.toUpperCase();
-  if (!prefix) return undefined;
-  const country = VAT_PREFIX_ALIASES.get(prefix) ?? prefix;
+  const typedCountry = vatCountry(compact.slice(0, 2));
+  const isPrefixed = VAT_NUMBER_FORMATS.has(typedCountry);
+  const country = isPrefixed
+    ? typedCountry
+    : vatCountry(defaultCountry?.toUpperCase() ?? "");
   const format = VAT_NUMBER_FORMATS.get(country);
   if (!format) return undefined;
   const typed = isPrefixed ? compact.slice(2) : compact;
