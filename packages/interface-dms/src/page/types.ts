@@ -152,7 +152,8 @@ export interface MenuOptions {
    * Serves the page to anyone, signed in or not, with all its components and
    * without running their filters. The routes that the page class declares get
    * no guard, on a page of a module too. A page inherits it from the category it
-   * is filed under, not from one further up.
+   * is filed under, not from one further up, unless it declares `false`,
+   * `authOnly` or `memberAccess`.
    */
   publicAccess?: boolean;
   /**

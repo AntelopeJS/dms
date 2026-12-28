@@ -34,7 +34,11 @@ import { humanized } from "./name-words";
 import { withRowWrites } from "./row-writes";
 import { pageOf } from "./mapped-displays";
 import { recordWrittenLiterals } from "./mapped-literals";
-import { markMapped, suspendRowLiterals } from "./mapped-modules";
+import {
+  markMapped,
+  recordedConnection,
+  suspendRowLiterals,
+} from "./mapped-modules";
 import { targetModule } from "./modules";
 import { changesModule, watchReloadOf } from "./module-reload";
 import { commit, invalidConfig, unsupported } from "./ops";
@@ -308,6 +312,12 @@ function planned(
   if (!module || module.isProject) {
     return invalidConfig<MapResourcesResult>(
       `map into a local module bound to the database, not ${module ? "the project's own" : `unknown module "${input.module}"`}: ${boundModulesSentence(input.connection)}`,
+    );
+  }
+  const mirrored = recordedConnection(module.root);
+  if (mirrored !== undefined && mirrored !== input.connection) {
+    return invalidConfig<MapResourcesResult>(
+      `module "${input.module}" mirrors the "${mirrored}" database; map "${input.connection}" into a module of its own: ${boundModulesSentence(input.connection)}`,
     );
   }
   const project = openWritableProject();

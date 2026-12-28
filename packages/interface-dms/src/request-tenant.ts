@@ -1,4 +1,4 @@
-import type { RequestContext } from "@antelopejs/interface-api";
+import { type RequestContext, IsHTTPResult } from "@antelopejs/interface-api";
 import { internal } from "./auth";
 import {
   getAuthenticatedRequestTenantId,
@@ -6,6 +6,13 @@ import {
 } from "./auth/internal/request-authenticators";
 import { DEFAULT_TENANT_ID } from "./constants";
 import { isBoolean } from "./utils/internal/type-check";
+
+/**
+ * The status the credential check answers when the database it needs cannot be
+ * read. It is not a rejected credential, so it must reach the client rather
+ * than read as an anonymous request.
+ */
+const HTTP_SERVICE_UNAVAILABLE = 503;
 
 /**
  * The tenant of the request's verified credential: the one bound by the DMS
@@ -37,7 +44,10 @@ async function verifyToken(
     const user = await internal.AuthRawUserValidator(data);
     if (!user || isBoolean(user)) return undefined;
     return { userId: user._id, tenantId: data.tenantId || DEFAULT_TENANT_ID };
-  } catch {
+  } catch (error) {
+    if (IsHTTPResult(error) && error.getStatus() === HTTP_SERVICE_UNAVAILABLE) {
+      throw error;
+    }
     return undefined;
   }
 }
@@ -52,7 +62,8 @@ async function verifyToken(
  * identity verified on it afterwards is refused.
  *
  * @throws HTTPResult 401 when the request's authentication failed, its
- * credential changed since, or another provider verified a different identity
+ * credential changed since, or another provider verified a different identity;
+ * 503 when the database cannot answer whether the credential is valid
  */
 export async function resolveRequestTenantId(
   ctx: RequestContext,

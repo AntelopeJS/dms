@@ -266,9 +266,10 @@ export async function uploadExportToStorage(
 
 export async function streamExportFromStorage(
   resourceKey: string,
+  signal: AbortSignal,
 ): Promise<StreamedExport> {
   const presign = await CreateReadUrl(resourceKey, READ_URL_EXPIRES_IN_SEC);
-  const response = await fetch(presign.url);
+  const response = await fetch(presign.url, { signal });
   assert(response.ok, 500, `Failed to fetch export: HTTP ${response.status}`);
   assert(response.body, 500, "Export response has no body");
   const contentLengthHeader = response.headers.get("content-length");

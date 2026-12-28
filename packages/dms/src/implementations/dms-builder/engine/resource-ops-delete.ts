@@ -63,6 +63,8 @@ import {
 import { type DecoratorSymbol, withDefaultIndex } from "./resource-emit";
 import { checkVersion, mappedRefusal } from "./resource-guards";
 import { unlinkFromIndex } from "./resource-index-file";
+import { tableHolder } from "./table-holder";
+import { NEW_FIELD, type WrittenField, writtenField } from "./written-field";
 
 /**
  * The other resources whose code imports this one -- a relation field pointing
@@ -88,6 +90,17 @@ function referencingResources(
         (importing.has(other.databaseFile) || importing.has(other.dataApiFile)),
     )
     .map((other) => other.ref);
+}
+
+/** Why the rows of a deleted resource stay; nothing when its table is its own to empty. */
+function keptData(
+  record: ResourceRecord,
+  holder: string | undefined,
+): string | undefined {
+  if (record.tableNameGuessed) {
+    return "the builder cannot read the name its file gives the table";
+  }
+  return holder && `${holder} uses the same table`;
 }
 
 export async function deleteResource(
@@ -120,6 +133,7 @@ export async function deleteResource(
   transaction.trackDelete(opened.databaseFile);
   transaction.trackDelete(opened.dataApiFile);
   const mapped = mappedConnectionOfFile(record.databaseFile);
+  const holder = tableHolder(record, record.ref);
   const result = commit(transaction, undefined);
   if (!result.ok) {
     return result;
@@ -140,9 +154,9 @@ export async function deleteResource(
   if (opts?.keepData) {
     return result;
   }
-  const failure = record.tableNameGuessed
-    ? "the builder cannot read the name its file gives the table"
-    : await dropResourceData(record.schema, record.tableName);
+  const kept = keptData(record, holder);
+  const failure =
+    kept ?? (await dropResourceData(record.schema, record.tableName));
   if (!failure) {
     return result;
   }
@@ -182,9 +196,13 @@ interface FieldText {
   warnings: OpWarning[];
 }
 
-function buildFieldText(spec: FieldSpec, ctx: EmitContext): FieldText {
-  const table = tableFieldText(spec);
-  const api = dataApiFieldText(spec, ctx);
+function buildFieldText(
+  spec: FieldSpec,
+  ctx: EmitContext,
+  written: WrittenField,
+): FieldText {
+  const table = tableFieldText(spec, written);
+  const api = dataApiFieldText(spec, ctx, written);
   return {
     table: table.text.trim(),
     tableSymbols: table.symbols,
@@ -241,7 +259,7 @@ export function addField(
   });
   let built: ReturnType<typeof buildFieldText>;
   try {
-    built = buildFieldText(withDefaultIndex(spec), ctx);
+    built = buildFieldText(withDefaultIndex(spec), ctx, NEW_FIELD);
   } catch (error) {
     if (error instanceof InvalidValueError) {
       return invalidValue(error);
@@ -369,8 +387,13 @@ function mergedExtras(
   return { ...Object.fromEntries(kept), ...patch.columnExtras };
 }
 
+type LocatedField = Extract<
+  ReturnType<typeof locateField>,
+  { opened: unknown }
+>;
+
 function mergeFieldAspects(
-  located: Extract<ReturnType<typeof locateField>, { opened: unknown }>,
+  located: LocatedField,
   patch: FieldAspectsPatch,
 ): FieldSpec {
   const { parsed, current, dataType } = located;
@@ -446,7 +469,7 @@ export function configureField(
   });
   let built: ReturnType<typeof buildFieldText>;
   try {
-    built = buildFieldText(merged, ctx);
+    built = buildFieldText(merged, ctx, writtenField(located, patch));
   } catch (error) {
     if (error instanceof InvalidValueError) {
       return invalidValue(error);

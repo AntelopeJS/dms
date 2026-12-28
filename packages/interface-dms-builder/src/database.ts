@@ -243,10 +243,14 @@ export const GetDatabaseConnection =
   >();
 
 /**
- * Takes a connection out of the configuration: its catalog connections, its tables module and
- * that module's folder, and its driver when it was added for this connection alone. The driver's
- * variables leave `.env` and `.env.example` with it, but one the configuration still names. The
- * database itself is not touched.
+ * Takes a connection out of the configuration: its catalog connections, its registration with
+ * dms-database and its access there, its tables module and that module's folder, and its driver
+ * when it was added for this connection alone. The driver's variables leave `.env` and
+ * `.env.example` with it, but one the configuration still names. The database itself is not
+ * touched.
+ *
+ * `invalid_config` when the configuration may hold the connection's access where the builder cannot
+ * read it, such as a variable, a spread or `antelope.<id>.json`.
  *
  * A removal is all or nothing: when the configuration cannot be written, the folder and `.env` are
  * put back. A connection no module declares is `unsupported`, and one whose folder holds the files

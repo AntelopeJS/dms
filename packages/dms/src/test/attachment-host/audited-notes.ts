@@ -1,4 +1,4 @@
-import { Controller, Parameter } from "@antelopejs/interface-api";
+import { Controller, HTTPResult, Parameter } from "@antelopejs/interface-api";
 import {
   DataController,
   RegisterDataController,
@@ -37,6 +37,9 @@ import {
 export const AUDITED_NOTES_TABLE = "audited-notes";
 export const AUDITED_NOTES_LOCATION = "/api/audited/notes";
 export const AUDITED_NOTES_PAGE_TITLE = "Audited notes";
+/** The status of a note its `get` route refuses to everyone, while the list still shows it. */
+export const SEALED_STATUS = "sealed";
+const HTTP_FORBIDDEN = 403;
 const NOTE_SECRET_KEY = "audited-notes-test-key-32-bytes!";
 
 @RegisterTable(AUDITED_NOTES_TABLE, CORE_SCHEMA_NAME)
@@ -114,5 +117,11 @@ export class AuditedNotesPage extends RootPageController("audited-notes", {
       restore: true,
     },
     audit: { fields: "all" },
+    guards: {
+      get: (_ctx, { current }) => {
+        if (current.status === SEALED_STATUS)
+          throw new HTTPResult(HTTP_FORBIDDEN, "$test.note_sealed");
+      },
+    },
   });
 }

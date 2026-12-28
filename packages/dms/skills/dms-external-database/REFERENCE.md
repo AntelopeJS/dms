@@ -116,8 +116,10 @@ integrator gave you:
 For MySQL, MariaDB, MongoDB and RethinkDB, step 1 changes, and the other steps name its id in
 place of `postgres-erp`.
 
-MySQL and MariaDB share one module, `@antelopejs/mysql`, which tells them apart when it connects.
-Its URL holds the database as its path: `mysql://user:password@host:3306/erp`.
+MySQL and MariaDB share one module, `@antelopejs/sql`, which tells them apart when it connects.
+Its URL holds the database as its path: `mysql://user:password@host:3306/erp`. Its scheme names the
+engine, so never write `dialect`. The module replaces `@antelopejs/mysql`, which this version of the
+DMS cannot load: in a project that has it, propose the move to `@antelopejs/sql` first.
 
 ```json
 {
@@ -126,7 +128,7 @@ Its URL holds the database as its path: `mysql://user:password@host:3306/erp`.
   "entry": {
     "source": {
       "type": "package",
-      "package": "@antelopejs/mysql",
+      "package": "@antelopejs/sql",
       "version": "<version>"
     },
     "config": { "mode": "external", "statementTimeoutMs": 30000 },

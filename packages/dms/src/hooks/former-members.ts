@@ -225,7 +225,14 @@ export async function eraseFormerMembers(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return;
   let isComplete = true;
   for (const userIds of chunksOf([...former.keys()], MEMBERS_PER_SEARCH)) {
-    await eraseNotificationsTogether(userIds);
+    const deletedAt = new Date();
+    await eraseNotificationsTogether(
+      userIds.map((userId) => ({
+        userId,
+        emails: [...memberIn(former, userId).emails],
+        deletedAt,
+      })),
+    );
     for (const userId of userIds) {
       const isStored = await storeErasure(
         userId,

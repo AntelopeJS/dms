@@ -2,7 +2,10 @@ import { Controller, type RequestContext } from "@antelopejs/interface-api";
 import {
   DataController,
   type DataControllerCallback,
+  type DataControllerInstance,
+  GetDataControllerMeta,
 } from "@antelopejs/interface-data-api";
+import { Validation } from "@antelopejs/interface-data-api/components";
 import {
   Access,
   AccessMode,
@@ -28,13 +31,13 @@ import { getRequestTenantId } from "../request-tenant";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { MemberChange } from "../hooks";
 import { changeTenantMembers } from "../tenant-members";
-import { parseGuardBody } from "../base/table-view/internal/guards";
+import { authorizeAction } from "../base/table-view/internal/auth";
 import {
   describeMemberEdit,
   describeMemberRemoval,
   type MemberEdit,
 } from "../internal/member-changes";
-import { inMembershipEditTurn } from "../internal/member-add-turn";
+import { editMembershipInTurn } from "../internal/tenant-ownership";
 import { roleSettingDataAPI } from "./roles";
 
 const ROLE_KEY_MAPPING = { label: "name", value: "_id" } as const;
@@ -50,21 +53,27 @@ const SYSTEM_MANAGED_FIELD = {
 
 /** What a table edit or delete changes, read from its request and the rows. */
 type MemberRouteChanges<A extends unknown[]> = (
+  controller: DataControllerInstance,
   model: TenantMemberModel,
   args: A,
 ) => Promise<MemberChange[]>;
 
 async function describeEditRoute(
+  controller: DataControllerInstance,
   model: TenantMemberModel,
   [, params, body]: Parameters<typeof TableViewRoutes.Edit.func>,
 ): Promise<MemberChange[]> {
   const member = await model.get(String(params.id));
   if (!member) return [];
-  const edit: MemberEdit = parseGuardBody(body);
+  const edit: MemberEdit = await Validation.ValidateTypes(
+    GetDataControllerMeta(controller),
+    Validation.ParseBody(body),
+  );
   return describeMemberEdit(member, edit);
 }
 
 async function describeDeleteRoute(
+  _controller: DataControllerInstance,
   model: TenantMemberModel,
   [, params]: Parameters<typeof TableViewRoutes.Delete.func>,
 ): Promise<MemberChange[]> {
@@ -75,16 +84,31 @@ async function describeDeleteRoute(
     .map(describeMemberRemoval);
 }
 
-function memberWriteRoute<O, R, A extends [RequestContext, ...unknown[]]>(
+/**
+ * `route` inside `changeTenantMembers`. The caller's permission comes first: a
+ * change is described, announced and admitted for those who may make it.
+ */
+function memberWriteRoute<
+  O,
+  R,
+  A extends [RequestContext, unknown, unknown, User, ...unknown[]],
+>(
+  actionId: string,
   route: DataControllerCallback<O, R, A>,
   describe: MemberRouteChanges<A>,
 ): DataControllerCallback<O, R, A> {
   return {
     ...route,
     async func(...args: A) {
-      const tenantId = getRequestTenantId(args[0]);
+      const [ctx, , , user] = args;
+      const tenantId = getRequestTenantId(ctx);
+      await authorizeAction(this, actionId, user, tenantId);
       return changeTenantMembers(tenantId, async () => ({
-        changes: await describe(GetModel(TenantMemberModel, tenantId), args),
+        changes: await describe(
+          this,
+          GetModel(TenantMemberModel, tenantId),
+          args,
+        ),
         write: async () => route.func.apply(this, args),
       }));
     },
@@ -95,9 +119,10 @@ function memberWriteRoute<O, R, A extends [RequestContext, ...unknown[]]>(
 const oneEditAtATime: typeof TableViewRoutes.Edit = {
   ...TableViewRoutes.Edit,
   func(...args) {
-    return inMembershipEditTurn(
-      getRequestTenantId(args[0]),
-      async () => undefined,
+    const [ctx, params] = args;
+    return editMembershipInTurn(
+      getRequestTenantId(ctx),
+      String(params.id),
       async () => TableViewRoutes.Edit.func.apply(this, args),
     );
   },
@@ -105,6 +130,7 @@ const oneEditAtATime: typeof TableViewRoutes.Edit = {
 
 const {
   new: _unmountedNew,
+  import: _unmountedImport,
   archive: _unmountedArchive,
   restore: _unmountedRestore,
   ...memberTableRoutes
@@ -115,16 +141,20 @@ const {
  * registers it, so a module only refers to it, as the `dataApiController` of a
  * `RelationType` for instance.
  *
- * It has every default table view route but `new`, `archive` and `restore`. Its
- * edit and delete go through `changeTenantMembers`. `name`, `email`, `avatar`,
+ * It has every default table view route but `new`, `import`, `archive` and
+ * `restore`. Its edit and delete go through `changeTenantMembers`. `name`, `email`, `avatar`,
  * `isValidated`, `lastActiveAt` and `twoFactorMethods` are read from `User`.
  */
 export class memberSettingDataAPI extends DataController(
   TenantMember,
   {
     ...memberTableRoutes,
-    edit: memberWriteRoute(oneEditAtATime, describeEditRoute),
-    delete: memberWriteRoute(TableViewRoutes.Delete, describeDeleteRoute),
+    edit: memberWriteRoute("edit", oneEditAtATime, describeEditRoute),
+    delete: memberWriteRoute(
+      "delete",
+      TableViewRoutes.Delete,
+      describeDeleteRoute,
+    ),
   },
   Controller("/api/tables/members"),
 ) {

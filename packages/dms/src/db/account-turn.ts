@@ -32,46 +32,69 @@ async function waitForTurn(
   }
 }
 
-/** Runs one write at a time per `turn`, across instances. */
-async function inTurn<T>(
+/**
+ * Runs one write at a time per `turn`, across instances. A turn that `check`
+ * outlasted may have gone to another write, so `check` runs again in a new
+ * one. A turn it still holds is renewed, which leaves `write` all of
+ * {@link TURN_MS}.
+ */
+async function inTurn<C, T>(
   turn: AccountTurn,
-  write: () => Promise<T>,
+  check: () => Promise<C>,
+  write: (checked: C) => Promise<T>,
 ): Promise<T> {
   const attempts = GetModel(SignInAttemptsModel);
-  const writeId = randomUUID();
-  await waitForTurn(attempts, turn, writeId);
-  try {
-    return await write();
-  } finally {
-    await attempts.endTurn(turn, writeId).catch((error: unknown) => {
-      Logging.Error(
-        `[DMS] an account's "${turn.kind}" turn could not end; the next write waits ${TURN_MS} ms for it:`,
-        error,
-      );
-    });
+  while (true) {
+    let holder = randomUUID();
+    await waitForTurn(attempts, turn, holder);
+    try {
+      const checked = await check();
+      const renewed = randomUUID();
+      if (await attempts.takeTurn(turn, renewed, holder, new Date())) {
+        holder = renewed;
+        return await write(checked);
+      }
+    } finally {
+      await attempts.endTurn(turn, holder).catch((error: unknown) => {
+        Logging.Error(
+          `[DMS] an account's "${turn.kind}" turn could not end; the next write waits ${TURN_MS} ms for it:`,
+          error,
+        );
+      });
+    }
   }
 }
 
 /**
  * Runs one write that gives an account an address at a time per address: the
- * account `write` looks up by it, and finds or not, stays as found until
+ * account `check` looks up by it, and finds or not, stays as found until
  * `write` stored its own. Nothing in the database refuses a second account on
  * an address.
+ *
+ * @param check Reads what `write` needs, and may run more than once
  */
-export function inAddressTurn<T>(
+export function inAddressTurn<C, T>(
   address: string,
-  write: () => Promise<T>,
+  check: () => Promise<C>,
+  write: (checked: C) => Promise<T>,
 ): Promise<T> {
-  return inTurn({ kind: "address", key: normalizeEmail(address) }, write);
+  return inTurn(
+    { kind: "address", key: normalizeEmail(address) },
+    check,
+    write,
+  );
 }
 
 /**
  * Runs one change of an account's two-factor methods at a time: `write` stores
- * the whole list it read.
+ * the whole list `check` read.
+ *
+ * @param check Reads what `write` needs, and may run more than once
  */
-export function inTwoFactorTurn<T>(
+export function inTwoFactorTurn<C, T>(
   userId: string,
-  write: () => Promise<T>,
+  check: () => Promise<C>,
+  write: (checked: C) => Promise<T>,
 ): Promise<T> {
-  return inTurn({ kind: "two-factor", key: userId }, write);
+  return inTurn({ kind: "two-factor", key: userId }, check, write);
 }

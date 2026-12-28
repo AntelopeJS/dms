@@ -56,11 +56,11 @@ import {
   inviteNotice,
 } from "./member-invite-batch";
 import {
+  assertOwnerChangeAllowed,
   buildMemberRemovalImpact,
   type MemberRemovalImpact,
   memberRemovalConfirm,
   prepareMemberRemoval,
-  prepareOwnerChange,
   requireMember,
   setMemberOwnership,
 } from "./member-management";
@@ -319,7 +319,7 @@ export const membersTable = TableView(memberSettingDataAPI, {
     edit: async (ctx, { current, body }) => {
       const { isTenantOwner }: { isTenantOwner?: boolean } = body;
       const tenantId = getRequestTenantId(ctx);
-      await prepareOwnerChange(tenantId, current, isTenantOwner);
+      await assertOwnerChangeAllowed(tenantId, current, isTenantOwner);
       return announceMemberEdit(ctx, tenantId, current);
     },
     delete: (ctx, { ids }) =>

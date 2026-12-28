@@ -29,6 +29,7 @@ import {
   findQueryRoute,
   MODEL_DECORATORS,
   ROUTE_GUARD_SYMBOLS,
+  routeGuards,
   routeModelBinding,
 } from "./query-structure";
 import { findResourceRecord } from "./resource-index";
@@ -292,12 +293,13 @@ export function configureQuery(
   const transaction = new Transaction(getWritableProject());
   transaction.track(context.sourceFile);
   transaction.track(opened.databaseFile);
+  const guards = routeGuards(route.method);
   route.method.remove();
   const target = emitQuery({
     pageClass,
     pageFile: context.sourceFile,
     opened,
-    spec,
+    spec: { ...spec, guards },
     ref: query,
     transaction,
     /**

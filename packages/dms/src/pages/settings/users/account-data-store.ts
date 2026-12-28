@@ -20,10 +20,13 @@ import {
   Hook,
   type UserDeletedHookPayload,
 } from "@antelopejs/interface-dms/hooks";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ADMISSION_PAUSED } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
+import { inOwnerChangeTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
 import { observeTenantLifecycle } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
+import { isSaasMode } from "@antelopejs/interface-dms/utils/saas-mode";
 import {
   UserNotificationPreferencesModel,
   UserNotificationsModel,
@@ -288,8 +291,47 @@ async function deleteAccountContent(user: User): Promise<void> {
   await eraseActorName(user);
 }
 
+/**
+ * Takes the platform ownership from an account about to go, unless no one else
+ * has it: of two owners who leave at once, the second one finds itself alone.
+ */
+async function giveUpPlatformOwnership({ _id }: User): Promise<void> {
+  const users = GetModel(UserModel);
+  await inOwnerChangeTurn(
+    DEFAULT_TENANT_ID,
+    async () => {
+      const others = await users.countOwnersExcluding([_id]);
+      assert(others > 0, HTTP_CONFLICT, LAST_OWNER_ERROR);
+    },
+    () => users.update(_id, { owner: false }),
+  );
+}
+
+/**
+ * Gives the platform ownership back to an account that stays, unless it still
+ * has it. Outside SaaS mode it follows the ownership of the default workspace,
+ * which may have moved meanwhile.
+ */
+async function takeBackPlatformOwnership({ _id }: User): Promise<void> {
+  const users = GetModel(UserModel);
+  await inOwnerChangeTurn(
+    DEFAULT_TENANT_ID,
+    async () => {
+      if ((await users.get(_id))?.owner) return true;
+      const seat = await GetModel(
+        TenantMemberModel,
+        DEFAULT_TENANT_ID,
+      ).getByUser(_id);
+      return (await isSaasMode()) || !seat || seat.isTenantOwner === true;
+    },
+    (owner) => users.update(_id, { owner }),
+  );
+}
+
 /** The steps of a deletion, for the request and for the instance that finishes one a stop cut. */
 export const accountDeletionSteps: AccountDeletionSteps = {
+  giveUpPlatformOwnership,
+  takeBackPlatformOwnership,
   leaveWorkspaces: leaveTenants,
   deleteContent: deleteAccountContent,
 };

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Page } from "../page-verify/playwright";
+import { BrowserFailureSchema } from "../tool";
 import type { ContrastAlert, ContrastRead } from "./report";
 
 const CLICK_TIMEOUT_MS = 5_000;
@@ -103,7 +104,7 @@ export async function readContrast(page: Page): Promise<ContrastRead> {
     return problem === undefined ? { alerts } : { unreadable: problem };
   } catch (error) {
     return {
-      unreadable: error instanceof Error ? error.message : String(error),
+      unreadable: BrowserFailureSchema.parse(error),
     };
   }
 }

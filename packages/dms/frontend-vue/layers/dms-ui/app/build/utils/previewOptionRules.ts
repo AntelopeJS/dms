@@ -1,8 +1,8 @@
 import { isObject, isString } from "../../../../dms-core/app/utils/type-check";
 import { MOCKUP_ROUTES, SITE_API_ROUTES } from "./previewFixturesOnly";
-import { startsWithUrlToken } from "./urlVariables";
+import { startsWithUrlToken, withEmptyTokens } from "./urlVariables";
 
-const RELATIVE_PATH_PATTERN = /^\/(?![/\\])/;
+const RELATIVE_PATH_PATTERN = /^\/(?![/\\])\P{Cc}*$/u;
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 const FRAME_ORIGIN = "http://frame.invalid";
 
@@ -26,10 +26,14 @@ function isRecord(
 /**
  * A URL a block may fetch from the preview: a path of this site. Anything
  * with a scheme or a host (`https://…`, `//host/…`, `/\host`) would let an
- * embedding page make the preview call out with the visitor's cookies.
+ * embedding page make the preview call out with the visitor's cookies. So
+ * would a control character, which the browser drops from the URL, and a token
+ * between two slashes, once its value is empty.
  */
 export function isRelativePath(url: string): boolean {
-  return RELATIVE_PATH_PATTERN.test(url);
+  return [url, withEmptyTokens(url)].every((read) =>
+    RELATIVE_PATH_PATTERN.test(read),
+  );
 }
 
 /** A method a block may load with: it reads, so loading the page changes nothing. */
@@ -111,19 +115,31 @@ function refuseEntry(
   return rule ? { issue: rule.issue, value: entry } : undefined;
 }
 
-/** The first option, at any depth, a rule of `rules` refuses: {@link OPTION_RULES} by default. */
+/**
+ * The first option, at any depth, a rule of `rules` refuses: {@link OPTION_RULES}
+ * by default. An array is read under the key it sits under, so each of its
+ * strings is held to the rule its key matches: `fetchUrl: ["https://host"]`
+ * is refused as `fetchUrl: "https://host"` is, while a list of relative paths
+ * is kept.
+ */
 export function findRefusedOption(
   value: Parameters<typeof isRecord>[0],
   rules: readonly OptionRule[] = OPTION_RULES,
+  key = "",
 ): RefusedOption | undefined {
-  const entries: Array<[string, unknown]> = Array.isArray(value)
-    ? value.map((entry) => ["", entry])
-    : isRecord(value)
-      ? Object.entries(value)
-      : [];
-  for (const [key, entry] of entries) {
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const refused =
+        refuseEntry(key, entry, rules) ?? findRefusedOption(entry, rules, key);
+      if (refused) return refused;
+    }
+    return undefined;
+  }
+  if (!isRecord(value)) return undefined;
+  for (const [entryKey, entry] of Object.entries(value)) {
     const refused =
-      refuseEntry(key, entry, rules) ?? findRefusedOption(entry, rules);
+      refuseEntry(entryKey, entry, rules) ??
+      findRefusedOption(entry, rules, entryKey);
     if (refused) return refused;
   }
   return undefined;

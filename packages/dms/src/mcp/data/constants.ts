@@ -189,7 +189,7 @@ export const STRICT_COMPUTE_NOTES: StrictNotes = {
   none: `Read is set to structure: you see the structure of this data, not its values, and this client shows no result to the user: nobody saw what the script returned or the error it failed with, and you hold nothing of it. Tell the user that this DMS keeps its data values from AI, so this result cannot be shown here. ${STRICT_COMPUTE_REFUSALS}`,
 };
 
-const STRICT_LOAD_FIELDS = `Its rows hold \`_id\` and the fields of the columns ${DATA_DESCRIBE_PAGE_TOOL_NAME} lists that are not redacted.`;
+const STRICT_LOAD_FIELDS = `Its rows hold \`_id\`, unless ${DATA_DESCRIBE_PAGE_TOOL_NAME} lists it as redacted, and the fields of the columns it lists that are not redacted.`;
 
 /** What a strict workspace's `data_load` tells the model: never how many rows it loaded nor the types of their values. */
 export const STRICT_LOAD_NOTES: StrictNotes = {

@@ -1,9 +1,12 @@
 import { z } from "zod";
 import {
+  compileSpecWithModules,
   defaultMockupsDir,
   mockupNameSchema,
   mockupViewerPath,
+  parseSpec,
   parseSpecObject,
+  projectCompile,
   readSpecText,
 } from "../../mockup";
 import type { BrowserContext, Frame, Page } from "./playwright";
@@ -50,6 +53,33 @@ export async function namedPageTarget(
   const spec = text === undefined ? undefined : parseSpecObject(text);
   const first = firstPageSchema.safeParse(spec).data?.pages[0];
   return first ? { ...target, page: first.id } : target;
+}
+
+/**
+ * Why the viewer draws no page of the id `target` names, which it would answer
+ * with the mockup's first page: none when it draws that page, when `target`
+ * names none, or when the spec cannot be read.
+ */
+export async function undrawnPage(
+  mockupsDir: string,
+  target: MockupTarget,
+): Promise<string | undefined> {
+  const name = mockupNameSchema.safeParse(target.name);
+  if (target.page === undefined || !name.success) return undefined;
+  const text = await readSpecText(mockupsDir, name.data);
+  const read = text === undefined ? undefined : parseSpec(text);
+  if (!read?.ok) return undefined;
+  const { pages } = await compileSpecWithModules(
+    name.data,
+    read.spec,
+    undefined,
+    undefined,
+    await projectCompile(mockupsDir),
+  );
+  const ids = pages.map(({ id }) => id);
+  return ids.includes(target.page)
+    ? undefined
+    : `The viewer draws no page "${target.page}" of mockup "${target.name}". The pages it draws: ${ids.join(", ") || "none"}.`;
 }
 
 function viewerUrl(origin: string, target: MockupTarget): string {
@@ -200,6 +230,8 @@ export async function compareWithMockup(
   viewport: Viewport,
 ): Promise<MockupComparison> {
   const target = await namedPageTarget(defaultMockupsDir(), asked);
+  const undrawn = await undrawnPage(defaultMockupsDir(), target);
+  if (undrawn !== undefined) return unavailable(target, undrawn);
   const page = await context.newPage();
   try {
     await page.setViewportSize({

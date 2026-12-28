@@ -26,7 +26,9 @@ export interface HtmlRenderConfig {
   /**
    * Lifetime of each render-service token, in milliseconds. The frontend
    * render server rejects tokens valid for more than five minutes. Five minutes
-   * by default. The server accepts each token once.
+   * by default. A token renders only the request body it was signed for. One
+   * server process accepts it once; another process, or the same server after a
+   * restart, can render that same body again until the token expires.
    */
   serviceTokenLifetime: number;
   /**

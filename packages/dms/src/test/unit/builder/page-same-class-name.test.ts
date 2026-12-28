@@ -31,7 +31,7 @@ function textField(name: string) {
   return { name, dataType: { $dataType: "string" } };
 }
 
-/** The project's own customer, served under another route, whose classes are named like the module's. */
+/** The project's own customer, served under another route and kept in another table, whose classes are named like the module's. */
 async function createProjectCustomer(): Promise<void> {
   expectOk(
     await CreateResource({ name: "customer", fields: [textField("region")] }),
@@ -42,6 +42,12 @@ async function createProjectCustomer(): Promise<void> {
     app
       .read("customer/data-api.ts")
       .replace("/api/customer", "/api/crm/customer"),
+  );
+  const database = app.read("customer/database.ts");
+  expect(database).to.include('"customers"');
+  app.write(
+    "customer/database.ts",
+    database.replaceAll('"customers"', '"crm_customers"'),
   );
 }
 

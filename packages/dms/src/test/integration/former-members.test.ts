@@ -272,11 +272,12 @@ describe("[integration] members deleted before the DMS erased them from what the
     });
   });
 
-  it("are found by the audit trail alone, once their invitations name them no more (fails when only invitations are searched, or when an address someone else has now is erased)", async () => {
+  it("are found by the audit trail alone, once their invitations name them no more (fails when only invitations are searched, when a notification keeps the address only the trail knows, or when an address someone else has now is erased)", async () => {
     const _id = randomUUID();
     const email = `alone-${randomUUID()}@test.local`;
     const taken = `taken-${randomUUID()}@test.local`;
     await registerUser({ email: taken });
+    await tellOfJoin(owner.userId, email);
     await RecordAuditEvents([
       written(`${DEFAULT_TENANT_ID}:${_id}`, {}, tenantMembersTableName),
       written(_id, {

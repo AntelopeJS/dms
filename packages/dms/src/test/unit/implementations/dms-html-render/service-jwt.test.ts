@@ -17,7 +17,7 @@ function decodeServiceToken(serviceTokenLifetime: number): ServiceTokenClaims {
     htmlRender: { ...getHtmlRenderConfig(), serviceTokenLifetime },
   });
   const claims = verifyToken(
-    generateServiceToken(),
+    generateServiceToken("{}"),
     getHtmlRenderConfig().serviceSecret,
   );
   assert(claims, "the service token carries claims");

@@ -7,6 +7,7 @@ import type {
   ProjectConfigResult,
   ProjectConfigStep,
 } from "@antelopejs/interface-dms-builder";
+import { forgetRegistration } from "./connection-registration";
 import {
   connectionWiring,
   isConnectionRefusal,
@@ -15,7 +16,7 @@ import {
 import { isInsideFolder } from "./file-paths";
 import { CATALOG_INTERFACE } from "./interface-ids";
 import { invalidConfig, unsupported } from "./ops";
-import { StepRefusal } from "./project-config";
+import { type ConfigDraft, StepRefusal } from "./project-config";
 import { configurationAfter, configureProject } from "./project-config-ops";
 import {
   type EnvRemoval,
@@ -44,6 +45,14 @@ function removalSteps(wiring: ConnectionWiring): ProjectConfigStep[] {
   return steps;
 }
 
+/** Prepares a draft for {@link removalSteps}: the connection's registration with dms-database goes first. */
+function preparing(connection: string): (draft: ConfigDraft) => void {
+  return (draft) => {
+    draft.sourceInterfaces = DATABASE_SOURCE_INTERFACES;
+    forgetRegistration(draft, connection);
+  };
+}
+
 function folderChanges(wiring: ConnectionWiring): FileChange[] {
   return wiring.modules.map((module) => ({
     path: localModuleRoot(module.path),
@@ -56,10 +65,9 @@ function folderChanges(wiring: ConnectionWiring): FileChange[] {
 function unreadVariables(
   variables: string[],
   steps: ProjectConfigStep[],
+  prepare: (draft: ConfigDraft) => void,
 ): string[] {
-  const named = new Set(
-    configurationAfter(steps, DATABASE_SOURCE_INTERFACES).split(/\W+/),
-  );
+  const named = new Set(configurationAfter(steps, prepare).split(/\W+/));
   return variables.filter((variable) => !named.has(variable));
 }
 
@@ -179,13 +187,14 @@ function deleteSetAside(moved: SetAside[]): void {
 }
 
 /**
- * Takes a connection out of the project: its catalog connections, its tables modules and their
- * folders and, when it was added for this connection alone, its driver and the variables supplying
- * its configuration in `envOverrides`, `.env` and `.env.example`, but one the configuration still
- * names. Refused while another module still
- * reads through the driver it would remove, or has its files in a folder it would delete. Nothing is
- * written when a folder cannot be moved or the configuration refuses. The value of the variable is
- * never answered.
+ * Takes a connection out of the project: its catalog connections, its registration with dms-database
+ * and the access it had there, its tables modules and their folders and, when it was added for this
+ * connection alone, its driver and the variables supplying its configuration in `envOverrides`,
+ * `.env` and `.env.example`, but one the configuration still names. Refused while another module
+ * still reads through the driver it would remove, or has its files in a folder it would delete, and
+ * when the configuration may hold the connection's access where the builder cannot read it. Nothing
+ * is written when a folder cannot be moved or the configuration refuses. The value of the variable
+ * is never answered.
  */
 export function removeDatabaseConnection(
   connection: string,
@@ -213,19 +222,16 @@ export function removeDatabaseConnection(
     return invalidConfig<ProjectConfigResult>(shared);
   }
   const steps = removalSteps(wiring);
-  const checked = configureProject(
-    steps,
-    { dryRun: true },
-    DATABASE_SOURCE_INTERFACES,
-  );
+  const prepare = preparing(connection);
+  const checked = configureProject(steps, { dryRun: true }, prepare);
   if (!checked.ok) {
     return checked;
   }
   const env = wiring.ownsDriver
-    ? variableRemovals(unreadVariables(wiring.variables, steps))
+    ? variableRemovals(unreadVariables(wiring.variables, steps, prepare))
     : [];
   if (!opts.dryRun) {
-    const done = removeWritten(steps, folders, env);
+    const done = removeWritten(steps, prepare, folders, env);
     if (!done.ok) {
       return done;
     }
@@ -248,6 +254,7 @@ export function removeDatabaseConnection(
  */
 function removeWritten(
   steps: ProjectConfigStep[],
+  prepare: (draft: ConfigDraft) => void,
   folders: FileChange[],
   env: EnvRemoval[],
 ): OpResult<ProjectConfigResult> {
@@ -263,7 +270,7 @@ function removeWritten(
   let configured: OpResult<ProjectConfigResult>;
   try {
     writeEnvFiles(env, (removal) => removal.after);
-    configured = configureProject(steps, {}, DATABASE_SOURCE_INTERFACES);
+    configured = configureProject(steps, {}, prepare);
   } catch (error) {
     undoRemoval(
       env,

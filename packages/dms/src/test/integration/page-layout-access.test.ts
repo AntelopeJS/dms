@@ -10,6 +10,7 @@ import {
   internal as gateInternal,
 } from "@antelopejs/interface-dms/tenant-access";
 import {
+  PAGES_UNDER_PUBLIC_CATEGORY,
   RECORD_PAGE_BLOCK,
   RECORD_PAGE_BLOCK_TITLE,
   RECORD_PAGE_GATED_BUTTON,
@@ -28,6 +29,7 @@ const SECOND_TENANT = "page-layout-second";
 const RECORD_NAME = "Depot of the harbour";
 const SUSPENDED = "page-layout.suspended";
 const HTTP_OK = 200;
+const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 
@@ -139,6 +141,16 @@ describe("[integration] who is answered the layout of a page", () => {
         });
       }
     }
+  }
+
+  for (const page of Object.keys(PAGES_UNDER_PUBLIC_CATEGORY)) {
+    const opens = page === "open-inherits";
+    it(`${opens ? "serves" : "refuses"} ${page} to a visitor under a publicAccess category (fails when the category's flag wins over the page's own)`, async () => {
+      const own = await callers.visitor.get(
+        pageRoutePath(`record-open/${page}`, "/pagelayout"),
+      );
+      expect(own.status).to.equal(opens ? HTTP_OK : HTTP_UNAUTHORIZED);
+    });
   }
 
   it("answers 404 for a page that is not registered", async () => {

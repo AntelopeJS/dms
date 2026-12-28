@@ -128,6 +128,17 @@ export function exportDtcg(read: DesignReader): string | undefined {
   );
 }
 
+function refuseOutside(path: string): void {
+  if (resolvePath(THEME_FILE, path) !== path)
+    throw new DesignError([
+      {
+        file: path,
+        message:
+          "must be a plain relative path that stays inside the design directory",
+      },
+    ]);
+}
+
 /**
  * The design files of a DTCG resolver document: one {@link exportDtcg}
  * wrote, whose files come back as they were, or another tool's, written as
@@ -157,14 +168,7 @@ export function importDtcg(text: string): DesignFiles {
   for (const [path, json] of Object.entries(
     objectAt(objectAt(document, "$defs"), FILES),
   )) {
-    if (resolvePath(THEME_FILE, path) !== path)
-      throw new DesignError([
-        {
-          file: path,
-          message:
-            "must be a plain relative path that stays inside the design directory",
-        },
-      ]);
+    refuseOutside(path);
     files.set(path, jsonText(json));
   }
   const theme =
@@ -172,6 +176,7 @@ export function importDtcg(text: string): DesignFiles {
       ? objectAt(carried, "theme")
       : { ...objectAt(carried, "theme"), resolver: resolverFile };
   if (resolverFile !== undefined) {
+    refuseOutside(resolverFile);
     const own = withEntry(
       withEntry(document, "$defs", without(objectAt(document, "$defs"), FILES)),
       "$extensions",
@@ -194,8 +199,18 @@ export function importDtcg(text: string): DesignFiles {
   files.set(THEME_FILE, jsonText(theme));
   const vision = property(theme, "vision");
   const carriedVision = property(carried, "vision");
-  if (isString(vision) && isString(carriedVision))
-    files.set(resolvePath(THEME_FILE, vision) ?? vision, carriedVision);
+  if (isString(vision) && isString(carriedVision)) {
+    const visionFile = resolvePath(THEME_FILE, vision) ?? vision;
+    refuseOutside(visionFile);
+    if (files.has(visionFile))
+      throw new DesignError([
+        {
+          file: visionFile,
+          message: "holds the vision and another file of the document",
+        },
+      ]);
+    files.set(visionFile, carriedVision);
+  }
   parseDesign((file) => files.get(file));
   return Object.fromEntries(files);
 }

@@ -22,6 +22,7 @@ import { fetchRowForGuard } from "../data-functions";
 import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
 import { beginAuditedRowWrite, CREATED_ROW } from "./audit";
+import { assertArchivedReadable } from "./auth";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 import { isNull, isObject, isString } from "../../../utils/internal/type-check";
 import { normalizeToArray } from "./row-rules";
@@ -267,6 +268,7 @@ const getGuardForAction = (
 
 const primaryKeyGetRoute = DefaultRoutes.WithGetGuard(
   async function (ctx, current, params) {
+    await assertArchivedReadable(this, ctx, current);
     await getGuardForAction(this, "get")?.call(this, ctx, {
       id: params.id,
       current,

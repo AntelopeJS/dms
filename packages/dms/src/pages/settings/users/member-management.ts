@@ -7,10 +7,8 @@ import {
   type TenantMember,
   TenantMemberModel,
 } from "@antelopejs/interface-dms/db";
-import {
-  clearPlatformOwnerOnMemberRemoval,
-  syncPlatformOwnerOnTenantOwnerChange,
-} from "@antelopejs/interface-dms/tenant-ownership";
+import { clearPlatformOwnerOnMemberRemoval } from "@antelopejs/interface-dms/tenant-ownership";
+import { editMembershipInTurn } from "@antelopejs/interface-dms/internal/tenant-ownership";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
@@ -20,7 +18,6 @@ import {
   describeMemberRemoval,
   type MemberEdit,
 } from "@antelopejs/interface-dms/internal/member-changes";
-import { inMembershipEditTurn } from "@antelopejs/interface-dms/internal/member-add-turn";
 import type { MemberChange } from "@antelopejs/interface-dms/hooks";
 import type { ConfirmDialogSerialized } from "@antelopejs/interface-dms/base/table-view";
 import { isSaasMode } from "@antelopejs/interface-dms/utils/saas-mode";
@@ -67,24 +64,17 @@ export async function assertNotLastTenantOwner(
 }
 
 /**
- * Checks and side effects of an owner flag change, run before the membership
- * row is written — by the table's edit guard and by the owner route alike,
- * both inside the `changeTenantMembers` call that announced the change.
+ * Refuses an owner flag change that leaves the tenant without an owner, before
+ * the membership row is written, inside the `changeTenantMembers` call that
+ * announced the change.
  */
-export async function prepareOwnerChange(
+export async function assertOwnerChangeAllowed(
   tenantId: string,
   current: Pick<TenantMember, "userId" | "isTenantOwner">,
   requested: boolean | undefined,
 ): Promise<void> {
-  const change = detectOwnerChange(current, requested);
-  if (change === null) return;
-  if (change === "demote") await assertNotLastTenantOwner(tenantId, current);
-  await syncPlatformOwnerOnTenantOwnerChange(
-    GetModel(UserModel),
-    current.userId,
-    tenantId,
-    requested === true,
-  );
+  if (detectOwnerChange(current, requested) === "demote")
+    await assertNotLastTenantOwner(tenantId, current);
 }
 
 /** Load a membership of the tenant, or answer 404. */
@@ -103,13 +93,9 @@ function editMember(
   memberId: string,
   edit: MemberEdit,
 ): Promise<void> {
-  return inMembershipEditTurn(
-    tenantId,
-    async () => undefined,
-    async () => {
-      await GetModel(TenantMemberModel, tenantId).update(memberId, edit);
-    },
-  );
+  return editMembershipInTurn(tenantId, memberId, async () => {
+    await GetModel(TenantMemberModel, tenantId).update(memberId, edit);
+  });
 }
 
 /** A membership after an owner flag change, and how the flag moved. */
@@ -140,7 +126,7 @@ export async function setMemberOwnership(
           roleIds: [...(member.roleIds ?? [])],
           isTenantOwner: member.isTenantOwner === true,
         };
-        await prepareOwnerChange(tenantId, member, isTenantOwner);
+        await assertOwnerChangeAllowed(tenantId, member, isTenantOwner);
         member.isTenantOwner = isTenantOwner;
         await editMember(tenantId, member._id, { isTenantOwner });
         return { member, change, before };
@@ -472,7 +458,7 @@ export async function setMemberRoles(
       write: async (): Promise<MemberAccessChange> => {
         const before = memberAccess(member);
         if (changes.length === 0) return { before, after: before };
-        await prepareOwnerChange(tenantId, before, edit.isTenantOwner);
+        await assertOwnerChangeAllowed(tenantId, before, edit.isTenantOwner);
         await editMember(tenantId, member._id, edit);
         return { before, after: editedAccess(member, edit) };
       },

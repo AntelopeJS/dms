@@ -238,11 +238,13 @@ export const settled = Promise.all([
       calendarRangeField: { start: new Date(DAY), end: new Date(NEXT_DAY) },
     });
   }),
-  test("the Watch actions form saves the day a member joined", async () => {
+  test("the Watch actions form saves neither its disabled nor its readonly field; fails when a client can change one", async () => {
     const saved = await parseFormBody(PageFormWatchActions.form, {
+      memberId: "mbr_other",
       joinedOn: DAY,
+      seats: 3,
     });
-    assert.deepEqual(saved, { joinedOn: new Date(DAY) });
+    assert.deepEqual(saved, { seats: 3 });
   }),
   test("the Field types form keeps the lines it saves; fails on a route that drops the field and still answers a success", async () => {
     const lines = [

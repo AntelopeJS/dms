@@ -20,11 +20,15 @@ function typeName(mimetype: string): string {
 
 /**
  * Whether a browser that opens a file served with this type can run a script it holds: HTML, SVG
- * and other XML, or a type it cannot read, which it guesses from the content.
+ * and other XML, or a type it cannot read, which it guesses from the content. A comma makes a list
+ * of types, of which a browser may take any.
  */
 export function isScriptableType(mimetype: string): boolean {
   const name = typeName(mimetype);
-  return name !== "" && (!VALID_TYPE.test(name) || SCRIPTABLE_TYPE.test(name));
+  return (
+    mimetype.includes(",") ||
+    (name !== "" && (!VALID_TYPE.test(name) || SCRIPTABLE_TYPE.test(name)))
+  );
 }
 
 /** The first characters of a stored file, one per byte, without the null bytes UTF-16 puts between them. */

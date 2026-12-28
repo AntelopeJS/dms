@@ -231,3 +231,29 @@ await test("a design that reads exports, and its export imports, whatever a vend
   const back = importDtcg(defined(exportDtcg(readerOf(files))));
   assert.deepEqual(parseDesign(readerOf(back)), parseDesign(readerOf(files)));
 });
+
+await test("importing refuses a resolver path that leaves the design directory, also when the vision takes the place of theme.json, and a vision that takes the place of another file; an import that checks the path only by reading theme.json back returns ../outside.json and fails it", () => {
+  const importing = (/** @type {Record<string, unknown>} */ carried) => () =>
+    importDtcg(
+      JSON.stringify({
+        version: "2025.10",
+        resolutionOrder: [],
+        $extensions: { [EXPORT_EXTENSION]: carried },
+      }),
+    );
+  for (const resolver of ["../outside.json", "/outside.json", "a/../b.json"])
+    for (const vision of ["theme.json", "./theme.json"])
+      assert.deepEqual(
+        issuesOf(importing({ resolver, theme: { vision }, vision: "{}" })).map(
+          ({ file }) => file,
+        ),
+        [resolver],
+      );
+  for (const vision of ["theme.json", "./theme.json", "r.json"])
+    assert.equal(
+      issuesOf(
+        importing({ resolver: "r.json", theme: { vision }, vision: "{}" }),
+      ).length,
+      1,
+    );
+});

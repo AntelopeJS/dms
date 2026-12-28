@@ -33,7 +33,6 @@ export class AgentConnectionModel extends BasicDataModel(
       .filter((row) => row.key("refreshTokenHash").eq(rotation.presentedHash))
       .update({
         refreshTokenHash: rotation.nextHash,
-        previousRefreshTokenHash: rotation.presentedHash,
         scope: rotation.scope,
         lastUsedAt: rotation.now,
         expiresAt: rotation.expiresAt,

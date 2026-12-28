@@ -1,12 +1,12 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { UserModel } from "../auth/db";
+import { UserModel } from "../auth/db";
 import { TenantMemberModel } from "../db/models/tenantMembers.model";
 import type { TenantMember } from "../db/tables/tenantMembers.table";
 import { ExecuteHooks, Hook } from "../hooks";
 import type { TenantMembershipPatch } from "../tenant-ownership";
 import { DEFAULT_TENANT_ID } from "../constants";
 import { isSaasMode } from "../utils/saas-mode";
-import { inMemberAddTurn } from "./member-add-turn";
+import { inMemberAddTurn, inMembershipEditTurn } from "./member-add-turn";
 import { describeMemberEdit } from "./member-changes";
 
 function buildTenantMemberId(tenantId: string, userId: string): string {
@@ -122,4 +122,33 @@ export async function mirrorPlatformOwner(
   if (!user) return;
   if (user.owner === isTenantOwner) return;
   await userModel.update(userId, { owner: isTenantOwner });
+}
+
+/**
+ * Runs `write`, the edit of one membership, in the edit turn of its workspace,
+ * then copies the ownership the edit moved with {@link mirrorPlatformOwner}. A
+ * write that is refused changes no platform ownership, and one planned before
+ * another edit landed is judged on the row it wrote over.
+ *
+ * @internal
+ */
+export function editMembershipInTurn<T>(
+  tenantId: string,
+  memberId: string,
+  write: () => Promise<T>,
+): Promise<T> {
+  const read = () => GetModel(TenantMemberModel, tenantId).get(memberId);
+  return inMembershipEditTurn(tenantId, read, async (before) => {
+    const answer = await write();
+    const after = await read();
+    const isTenantOwner = after?.isTenantOwner === true;
+    if (after && isTenantOwner !== (before?.isTenantOwner === true))
+      await mirrorPlatformOwner(
+        GetModel(UserModel),
+        after.userId,
+        tenantId,
+        isTenantOwner,
+      );
+    return answer;
+  });
 }

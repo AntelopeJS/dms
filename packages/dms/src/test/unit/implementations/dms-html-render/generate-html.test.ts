@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { assert, expect } from "chai";
 import { applyConfig, getHtmlRenderConfig } from "../../../../config";
 import { GenerateHtml } from "../../../../implementations/dms-html-render";
+import { verifyToken } from "../../../../utils";
 import type { HtmlTemplateRef } from "@antelopejs/interface-dms/html-render";
 
 const RENDER_ENDPOINT = "https://renderer.example/api/html/render";
@@ -49,6 +51,17 @@ describe("[unit] implementations/dms-html-render — GenerateHtml", () => {
 
     expect(requests).to.have.lengthOf(1);
     expect(requests[0].headers.has("x-content-language")).to.equal(false);
+  });
+
+  it("signs the exact body it sends, so the token renders no other", async () => {
+    await GenerateHtml(TEMPLATE, { name: "Zoë 🌊" });
+
+    const token = requests[0].headers.get("x-dms-service-token");
+    assert(token, "the request carries a service token");
+    const sent = Buffer.from(await requests[0].arrayBuffer());
+    expect(verifyToken(token, "test-service-secret")?.bodyHash).to.equal(
+      createHash("sha256").update(sent).digest("base64url"),
+    );
   });
 
   it("reports the renderer's reason for a refused render", async () => {

@@ -8,7 +8,12 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { applyConfig, getAuthConfig } from "../../../config";
 import { UserEmailChangesModel } from "../../../db/models";
-import { hashCode, sendNewEmailCode, totpStepAt } from "../../../utils";
+import {
+  hashCode,
+  requestEmailVerification,
+  sendNewEmailCode,
+  totpStepAt,
+} from "../../../utils";
 import {
   beforeAccountWrite,
   beforeCodeCheck,
@@ -270,11 +275,14 @@ describe("[integration] auth/account writes keep what another request wrote mean
       validationToken: "ABC123",
       validationRequestedAt: new Date(0),
     });
-    expectKept(
-      await raced(user.userId, () =>
-        client.post("/api/auth/request-email-verification"),
-      ),
-    );
+    const read = await storedUser(user.userId);
+    await writeMeanwhile(user.userId);
+
+    await requestEmailVerification(GetModel(UserModel), read);
+
+    const stored = await storedUser(user.userId);
+    expect(stored.validationToken).to.not.equal("ABC123");
+    expectKept(stored);
   });
 
   it("the email validation by its code", async () => {

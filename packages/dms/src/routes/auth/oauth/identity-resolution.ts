@@ -197,22 +197,25 @@ export async function resolveOAuthUser(
     request.provider,
     request.identity.providerAccountId,
   );
-  if (linkedUser) return resolveAccount(userModel, request, linkedUser);
-  return inAddressTurn(request.identity.email, () =>
-    resolveAccount(userModel, request),
+  if (linkedUser) return resolveAccount(userModel, request, { linkedUser });
+  const { email } = request.identity;
+  return inAddressTurn(
+    email,
+    () => userModel.getByEmail(email.toLowerCase()),
+    (sameEmailUser) => resolveAccount(userModel, request, { sameEmailUser }),
   );
 }
 
 async function resolveAccount(
   userModel: UserModel,
   request: OAuthResolutionRequest,
-  linkedUser?: User,
+  {
+    linkedUser,
+    sameEmailUser,
+  }: Pick<OAuthResolutionContext, "linkedUser" | "sameEmailUser">,
 ): Promise<ResolvedOAuthUser> {
   const { identity } = request;
   const email = identity.email.toLowerCase();
-  const sameEmailUser = linkedUser
-    ? undefined
-    : await userModel.getByEmail(email);
 
   const resolution = decideOAuthResolution(
     {

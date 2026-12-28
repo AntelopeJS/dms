@@ -13,7 +13,11 @@ import {
 } from "../../utils";
 import type { ClientOrigin } from "../../utils";
 import { authSchema } from "../../validation";
-import { joinThroughInvite, resolveInviteOfAccount } from "./invite";
+import {
+  joinThroughInvite,
+  resolveInviteOfAccount,
+  resolveValidInvite,
+} from "./invite";
 import {
   bindLoginProvider,
   challengeMethods,
@@ -74,7 +78,8 @@ const verifyMethods: Record<
  * Answer a two-factor challenge. A challenge given to a user who belonged to
  * no workspace carries an empty tenant, looked up again once the code is right.
  * A challenge issued for a provider account binds it once the code is right.
- * With the token of an invitation, the account joins its workspace first.
+ * With the token of an invitation, the account joins its workspace first. One
+ * the challenge carries is held to the address the provider verified.
  */
 export async function verify2FA(
   userModel: UserModel,
@@ -88,7 +93,6 @@ export async function verify2FA(
   const { user, tenantId } = await validateTwoFactorToken(token);
 
   const link = pendingLinkOf(token);
-  const invite = body.invite ?? link?.invite;
   const methods = challengeMethods(user, link);
   const verifier = verifyMethods[method];
   assert(verifier, 400, "error.invalid_2fa_method");
@@ -103,8 +107,10 @@ export async function verify2FA(
   }
 
   if (link) await bindLoginProvider(user, link);
-  if (invite) {
-    const resolved = await resolveInviteOfAccount(invite, user);
+  const resolved = link?.invite
+    ? await resolveValidInvite(link.invite, link.email)
+    : body.invite && (await resolveInviteOfAccount(body.invite, user));
+  if (resolved) {
     const member = await joinThroughInvite(userModel, user, resolved);
     return completeSignIn(
       sessionModel,

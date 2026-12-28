@@ -88,7 +88,8 @@ export type StringTypeOptions = {
   rows?: number;
   /**
    * A value to read and copy, not to edit (a webhook URL): shown read-only
-   * with a copy button.
+   * with a copy button. `formSchema` leaves it out, unless the field sets an
+   * `inputComponent` that edits it.
    */
   copyable?: boolean;
   /**

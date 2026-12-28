@@ -10,6 +10,7 @@ import {
 import {
   QUERY_MARK,
   ROUTE_PARAM_MARK,
+  ROW_ID_FIELD,
   TABLE_VIEW_COMPONENT_NAME,
 } from "./constants";
 
@@ -200,16 +201,20 @@ function sourceOf(source: z.infer<typeof SourceSchema>): DataSource {
   };
 }
 
+/** The columns a table lists, and its row id when its code hides it from AI, since every row holds it. */
 function listedColumns(columns: unknown[]): DataColumn[] {
   const listed: DataColumn[] = [];
   for (const entry of columns) {
     const column = ColumnSchema.safeParse(entry);
-    if (!column.success || column.data.listable === false) continue;
+    if (!column.success) continue;
     const { data } = column;
+    const field = data.accessorKey ?? data.id;
+    const hidesRowId = data.ai === false && field === ROW_ID_FIELD;
+    if (data.listable === false && !hidesRowId) continue;
     if (data.ai === false) {
       listed.push(
         redactedColumn({
-          field: data.accessorKey ?? data.id,
+          field,
           header: data.header,
           type: data.type?.id,
           sortable: false,
@@ -220,7 +225,7 @@ function listedColumns(columns: unknown[]): DataColumn[] {
     }
     const localized = data.localized === true;
     listed.push({
-      field: data.accessorKey ?? data.id,
+      field,
       header: data.header,
       type: data.type?.id,
       ...(localized && { localized }),

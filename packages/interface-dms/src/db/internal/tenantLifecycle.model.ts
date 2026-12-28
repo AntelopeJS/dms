@@ -186,7 +186,10 @@ export class TenantLifecycleModel extends BasicDataModel(
  *
  * @internal
  */
-export type MembershipTurn = "memberAddId" | "membershipEditId";
+export type MembershipTurn =
+  | "memberAddId"
+  | "membershipEditId"
+  | "ownerChangeId";
 
 function turnPatch(
   turn: MembershipTurn,

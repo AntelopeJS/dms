@@ -86,12 +86,16 @@ async function scanList(
  * is one the member cannot see.
  *
  * @throws DataRefusal when the server failed to answer for a row.
+ * @throws ActionRefusal when a row is read from the list, which does not answer
+ * one of the `kept` fields: writing it, or undoing that write, would erase what
+ * it holds.
  */
 export async function readRows(
   reader: MemberClient,
   table: ActionTable,
   rowIds: readonly string[],
   archived: boolean,
+  kept: readonly string[] = [],
 ): Promise<Map<string, ActionRow>> {
   const found = new Map<string, ActionRow>();
   const missing = new Map<string, number>();
@@ -108,6 +112,13 @@ export async function readRows(
   }
   if (missing.size > 0) {
     for (const [id, row] of await scanList(reader, table, missing, archived)) {
+      const unread = kept.filter((field) => table.unlisted.has(field));
+      if (unread.length > 0) {
+        throw new ActionRefusal(
+          "unreadable_field",
+          `This member cannot open row ${id}, so what ${unread.join(", ")} holds is unknown: this edit, or undoing it, would erase it.`,
+        );
+      }
       found.set(id, row);
       missing.delete(id);
     }

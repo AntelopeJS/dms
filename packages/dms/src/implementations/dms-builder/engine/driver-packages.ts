@@ -1,7 +1,8 @@
 import path from "node:path";
-import type {
-  DatabaseEngine,
-  DriverPackage,
+import {
+  DATABASE_ENGINE_SCHEMES,
+  type DatabaseEngine,
+  type DriverPackage,
 } from "@antelopejs/interface-dms-builder";
 import semver from "semver";
 import { z } from "zod";
@@ -16,6 +17,13 @@ interface ReleaseSegment {
 
 interface Driver {
   package: string;
+  /** The package it took over from, which gets no more releases and a project may still load. */
+  replaces?: string;
+  /**
+   * The URL schemes it reads, for a package that serves other engines too: a project may load it
+   * for any of them, so the package does not tell the engine.
+   */
+  schemes?: readonly string[];
   segments: ReleaseSegment[];
 }
 
@@ -23,11 +31,9 @@ interface Driver {
  * The releases of each driver the connect flow installs, by the `@antelopejs/interface-database`
  * range each one's own dependency names, oldest first. A project on another line of the interface
  * gets a range of its own segments only: a release for another line fails to resolve. Each table
- * starts at the driver's first release that exports `probe` and provides
- * `@antelopejs/interface-database-catalog` 0.1, the line this module consumes: core refuses an
- * earlier release beside it. On `@antelopejs/interface-database` 0.4.1 and later, which hands a
- * cursor batches of rows, it starts at the release that answers in batches. Moving the DMS to another line of an interface, or a driver
- * release, means updating this table only.
+ * starts at the driver's first release that provides `@antelopejs/interface-database-catalog` 0.2,
+ * the line this module consumes: core refuses an earlier release beside it. Moving the DMS to
+ * another line of an interface, or a driver release, means updating this table only.
  */
 const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
   DatabaseEngine,
@@ -37,56 +43,78 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
     "postgres",
     {
       package: "@antelopejs/postgres",
-      segments: [
-        { from: "0.4.1", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "0.4.2", interfaceDatabase: ">=0.4.1 <0.4.6" },
-        { from: "0.4.9", interfaceDatabase: ">=0.4.6 <0.4.7" },
-        { from: "0.4.14", interfaceDatabase: ">=0.4.7 <0.5.0" },
-      ],
+      segments: [{ from: "0.5.0", interfaceDatabase: ">=0.5.0 <0.6.0" }],
     },
   ],
   [
     "mysql",
     {
-      package: "@antelopejs/mysql",
-      segments: [
-        { from: "0.2.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "0.2.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
-        { from: "0.2.12", interfaceDatabase: ">=0.4.6 <0.5.0" },
+      package: "@antelopejs/sql",
+      replaces: "@antelopejs/mysql",
+      schemes: [
+        "postgres:",
+        "postgresql:",
+        "socket:",
+        "mysql:",
+        "mariadb:",
+        "sqlite:",
+        "file:",
+        "sqlserver:",
+        "mssql:",
       ],
+      segments: [{ from: "0.3.0", interfaceDatabase: ">=0.5.0 <0.6.0" }],
     },
   ],
   [
     "mongodb",
     {
       package: "@antelopejs/mongodb",
-      segments: [
-        { from: "1.8.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "1.8.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
-        { from: "1.9.0", interfaceDatabase: ">=0.4.6 <0.4.7" },
-        { from: "1.9.5", interfaceDatabase: ">=0.4.7 <0.5.0" },
-        { from: "1.10.0", interfaceDatabase: ">=0.4.7 <0.5.0" },
-      ],
+      segments: [{ from: "1.11.0", interfaceDatabase: ">=0.5.0 <0.6.0" }],
     },
   ],
   [
     "rethinkdb",
     {
       package: "@antelopejs/rethinkdb",
-      segments: [
-        { from: "1.10.2", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "1.10.3", interfaceDatabase: ">=0.4.1 <0.4.6" },
-        { from: "1.10.10", interfaceDatabase: ">=0.4.6 <0.5.0" },
-      ],
+      segments: [{ from: "1.11.0", interfaceDatabase: ">=0.5.0 <0.6.0" }],
     },
   ],
 ]);
 
-/** The package of the driver module of `engine`. */
-export function driverPackageName(engine: DatabaseEngine): string {
+function driverOf(engine: DatabaseEngine): Driver {
   const driver = DRIVERS.get(engine);
   if (!driver) throw new Error(`No driver package is declared for ${engine}`);
-  return driver.package;
+  return driver;
+}
+
+/** The package of the driver module of `engine`. */
+export function driverPackageName(engine: DatabaseEngine): string {
+  return driverOf(engine).package;
+}
+
+/** The package the driver of `engine` took over from, when it took over from one. */
+export function replacedDriverPackage(
+  engine: DatabaseEngine,
+): string | undefined {
+  return driverOf(engine).replaces;
+}
+
+/**
+ * The URL schemes the driver package `name` reads: those of every engine it serves, and those of its
+ * one engine for a package another took over from. Nothing for a package that is no driver.
+ */
+export function driverPackageSchemes(
+  name: string,
+): readonly string[] | undefined {
+  for (const [engine, driver] of DRIVERS) {
+    if (driver.package === name) {
+      return driver.schemes ?? DATABASE_ENGINE_SCHEMES[engine];
+    }
+    if (driver.replaces === name) {
+      return DATABASE_ENGINE_SCHEMES[engine];
+    }
+  }
+  return undefined;
 }
 
 const Manifest = z.object({ version: z.string() });

@@ -5,7 +5,9 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import {
   Form,
   FormComponents,
+  type FormField,
   formSchema,
+  type FormSchemaSource,
 } from "@antelopejs/interface-dms/base/form";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import { defined } from "../../../helpers/defined";
@@ -112,6 +114,83 @@ describe("[unit] interfaces/dms-base — the schema of a form", () => {
         false,
       );
     }
+  });
+
+  const copyable = () => new DefaultDataTypes.StringType({ copyable: true });
+  const lockedFields = (): FormField[] => [
+    { id: "name", type: text(), required: true },
+    { id: "number", type: text(), required: true, readonly: true },
+    {
+      id: "billing",
+      type: text(),
+      readonly: { badge: { label: "Synced", tone: "info" } },
+    },
+    { id: "owner", type: text(), disabled: true },
+    { id: "webhook", type: copyable() },
+    { id: "endpoint", type: copyable(), required: true },
+    {
+      id: "token",
+      type: text(),
+      inputComponent: FormComponents.InputCopyableText(),
+    },
+    {
+      id: "alias",
+      type: copyable(),
+      inputComponent: FormComponents.InputText(),
+    },
+    { id: "secret", type: new DefaultDataTypes.SecretType({ copyable: true }) },
+    { id: "city", type: text(), readonly: false, disabled: false },
+    {
+      id: "lostReason",
+      type: text(),
+      disabledWhen: { field: "name", in: ["Acme"] },
+    },
+  ];
+  const submitted = {
+    name: "Acme",
+    number: "forged",
+    billing: "forged",
+    owner: "forged",
+    webhook: "forged",
+    endpoint: "forged",
+    token: "forged",
+    alias: "acme",
+    secret: "s3cret",
+    city: "Liège",
+    lostReason: "Price",
+  };
+  const written = {
+    name: "Acme",
+    alias: "acme",
+    secret: "s3cret",
+    city: "Liège",
+    lostReason: "Price",
+  };
+  const group = () => ({ id: "group", label: "G", fields: lockedFields() });
+  const lockedSources = {
+    "a list": lockedFields(),
+    "a group": [group()],
+    "a form": Form({ fields: [group()] }),
+    "the section of a form": Form({
+      sections: [{ id: "s", label: "S", fields: lockedFields() }],
+    }),
+    "a group in the section of the options": {
+      sections: [{ id: "s", label: "S", fields: [group()] }],
+    },
+  } satisfies Record<string, FormSchemaSource>;
+  for (const [name, source] of Object.entries(lockedSources)) {
+    it(`leaves out the readonly, disabled and copy-only values of ${name}, a required one too (fails when a client can write one, or when its absence refuses the save)`, async () => {
+      for (const schema of [formSchema(source), formSchema(source).partial()]) {
+        expect(await schema.parseAsync(submitted)).to.deep.equal(written);
+        expect(await schema.parseAsync(written)).to.deep.equal(written);
+      }
+    });
+  }
+
+  it("sends the browser the rules of every field, a read-only one too (fails when a form that shows a read-only value refuses to submit it)", () => {
+    const properties = optionsOf(Form({ fields: lockedFields() })).schema
+      ?.properties;
+    expect(properties).to.have.all.keys(Object.keys(submitted));
   });
 
   it("sends the browser a pattern that is written again with a flag (fails when the flagged check drops both)", () => {

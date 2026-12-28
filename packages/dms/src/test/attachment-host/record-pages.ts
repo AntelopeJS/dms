@@ -3,7 +3,10 @@ import { Card } from "@antelopejs/interface-dms/base";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { RoleModel } from "@antelopejs/interface-dms/db";
 import {
+  Category,
   type MenuOptions,
+  PageController,
+  pagesCategory,
   RegisterPage,
   RootPageController,
 } from "@antelopejs/interface-dms/page";
@@ -87,4 +90,32 @@ for (const kind of RECORD_PAGE_KINDS) {
   const reading = recordPageId(kind, true);
   registerRecordPage(reading, ACCESS[kind], recordLayout(reading));
   registerRecordPage(recordPageId(kind, false), ACCESS[kind]);
+}
+
+const openCategory = Category("record-open", {
+  displayName: "Open",
+  category: pagesCategory,
+  hidden: true,
+  publicAccess: true,
+});
+
+/** The access each page declares under a category that is open to visitors. */
+export const PAGES_UNDER_PUBLIC_CATEGORY = {
+  "open-inherits": {},
+  "open-authonly": { authOnly: true },
+  "open-members": { memberAccess: true },
+  "open-closed": { publicAccess: false },
+} satisfies Record<
+  string,
+  Pick<MenuOptions, "authOnly" | "memberAccess" | "publicAccess">
+>;
+
+for (const [id, access] of Object.entries(PAGES_UNDER_PUBLIC_CATEGORY)) {
+  RegisterPage()(
+    class extends PageController(id, {
+      displayName: id,
+      category: openCategory,
+      ...access,
+    }) {},
+  );
 }

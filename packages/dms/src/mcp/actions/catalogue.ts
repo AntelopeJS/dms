@@ -6,7 +6,9 @@ import type { ExcludedFields } from "../data/exclusions";
 import type { PageLayoutSchema } from "../data/layouts";
 import { DESTRUCTIVE_TONE, PAGE_TOKEN, ROW_TOKEN } from "./constants";
 import {
+  encryptedFieldsOf,
   hiddenFieldsOf,
+  unlistedFieldsOf,
   reachesHidden,
   ruleReachesHidden,
   withoutHiddenFields,
@@ -165,6 +167,10 @@ export interface ActionTable {
   labelKey?: string;
   /** The fields no AI agent reads or writes: see {@link hiddenFieldsOf}. */
   hidden: ReadonlySet<string>;
+  /** The fields the table's list does not answer, which only its `get` route reads. */
+  unlisted: ReadonlySet<string>;
+  /** The table's `@Encrypted` fields. */
+  encrypted: ReadonlySet<string>;
 }
 
 /** What a custom action calls, as its `api` target says. */
@@ -287,6 +293,8 @@ function tableOf(
     location: options.location,
     rowIdKey: options.rowIdKey ?? DEFAULT_ROW_ID_KEY,
     hidden: hiddenFieldsOf(options.location, options.columns ?? [], excluded),
+    unlisted: unlistedFieldsOf(options.columns ?? []),
+    encrypted: encryptedFieldsOf(options.columns ?? []),
   };
   if (options.labelKey !== undefined) table.labelKey = options.labelKey;
   if (options.caption !== undefined && options.caption !== "")

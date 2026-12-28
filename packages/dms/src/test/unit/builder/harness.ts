@@ -82,7 +82,7 @@ function DmsDatabaseEntry(access: ConnectionAccessConfig): string {
   const connections = Object.fromEntries(
     Object.entries(access).map(([id, value]) => [id, { access: value }]),
   );
-  return `    "dms-database": { source: { type: "package", package: "@antelopejs/dms-database", version: "0.5.0" }, config: { externalConnections: ${JSON.stringify(connections)} } },`;
+  return `    "dms-database": { source: { type: "package", package: "@antelopejs/dms-database", version: "0.14.0" }, config: { externalConnections: ${JSON.stringify(connections)} } },`;
 }
 
 /** An `antelope.config.ts` naming the project's own module and each extra one, as a project writes it. */

@@ -93,11 +93,8 @@ const internals = new Map(
       "permission-requirements",
     ],
     "tenant-access.ts": ["tenant-access"],
-    "tenant-ownership.ts": [
-      "member-add-turn",
-      "member-changes",
-      "tenant-ownership",
-    ],
+    "tenant-members.ts": ["member-add-turn"],
+    "tenant-ownership.ts": ["member-changes", "tenant-ownership"],
     "uploads.ts": ["uploads"],
     "user-data-contract.ts": ["stored-events"],
   }),

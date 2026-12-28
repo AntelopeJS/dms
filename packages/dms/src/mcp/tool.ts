@@ -154,6 +154,11 @@ export const ThrownReasonSchema = z.union([
   z.unknown().transform(String),
 ]);
 
+/** Reads why a browser run threw: the first line alone, since Playwright quotes the page's markup, which can hold the values of rows, on the next ones. */
+export const BrowserFailureSchema = ThrownReasonSchema.transform((reason) =>
+  reason.replace(/\n[\s\S]*/, ""),
+);
+
 /** The answer of a tool whose run threw, with the reason `ThrownReasonSchema` read. */
 export function thrownResult(toolName: string, reason: string): McpToolResult {
   return textResult(`${toolName} failed: ${reason}`, true);

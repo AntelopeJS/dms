@@ -17,6 +17,7 @@ const TURN_MS = 30_000;
 const OVERTAKEN: Record<MembershipTurn, string> = {
   memberAddId: "$dms.refusals.tenant.member_add_overtaken",
   membershipEditId: "$dms.refusals.tenant.membership_edit_overtaken",
+  ownerChangeId: "$dms.refusals.tenant.owner_change_overtaken",
 };
 
 /**
@@ -107,4 +108,19 @@ export function inMembershipEditTurn<C, T>(
   write: (stored: C) => Promise<T>,
 ): Promise<T> {
   return inTurn(tenantId, "membershipEditId", read, write);
+}
+
+/**
+ * Runs one removal of a member or change of an owner at a time per workspace,
+ * see {@link inTurn}: of two owners who leave at once, the second one's check
+ * finds the first one gone.
+ *
+ * @internal
+ */
+export function inOwnerChangeTurn<C, T>(
+  tenantId: string,
+  check: () => Promise<C>,
+  write: (checked: C) => Promise<T>,
+): Promise<T> {
+  return inTurn(tenantId, "ownerChangeId", check, write);
 }

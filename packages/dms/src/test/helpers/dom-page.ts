@@ -58,6 +58,11 @@ function locatorOf(page: Page, find: () => Element[]): Locator {
     },
     async fill(value) {
       const element = one();
+      if (!isShown(element)) {
+        throw new Error(
+          `locator.fill: Timeout exceeded.\nCall log:\n  - locator resolved to ${element.outerHTML}`,
+        );
+      }
       element.setAttribute("value", value);
       element.dispatchEvent(eventOf(element, "input"));
     },

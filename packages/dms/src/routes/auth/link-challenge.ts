@@ -15,6 +15,7 @@ const ADDRESS_METHODS = ["email"];
 const pendingLinkSchema = z.object({
   provider: z.string(),
   providerAccountId: z.string(),
+  /** The address the provider verified, which the invitation was checked against. */
   email: z.string(),
   /** Token of the invitation the sign-in carried. */
   invite: z.string().optional(),
@@ -25,13 +26,17 @@ export type PendingLink = z.infer<typeof pendingLinkSchema>;
 
 /**
  * Asks for a code from the account before a provider account signs in to it
- * for the first time: of its second factor, or else one emailed to its
- * address. The link travels in the signed challenge, and nothing is stored
+ * for the first time, or accepts an invitation as an account with a second
+ * factor: a code of that factor, or else one emailed to its address. The link
+ * and the invitation travel in the signed challenge, and nothing is stored
  * before the answer.
+ *
+ * @param isFirstLink Whether the answer binds the provider, which it then names
  */
 export async function challengeLink(
   user: User,
   link: PendingLink,
+  isFirstLink: boolean,
 ): Promise<TwoFactorRequiredResponse> {
   const { token } = generateTwoFactorToken(
     (await pickInitialTenantId(user._id)) ?? "",
@@ -42,8 +47,9 @@ export async function challengeLink(
     requires_2fa: true,
     two_factor_token: token,
     methods: challengeMethods(user, link),
-    link_provider:
-      ownValue(OAUTH_PROVIDERS, link.provider)?.displayName ?? link.provider,
+    link_provider: isFirstLink
+      ? (ownValue(OAUTH_PROVIDERS, link.provider)?.displayName ?? link.provider)
+      : undefined,
   };
 }
 

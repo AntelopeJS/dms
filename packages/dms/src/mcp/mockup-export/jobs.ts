@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { MockupName } from "../../mockup";
+import { BrowserFailureSchema } from "../tool";
 import type { ScreenShots } from "./document";
 
 /** What an export holds: a PDF written to `mockups/<name>/export.pdf`, or the pictures of the pages. */
@@ -76,7 +77,7 @@ export function createExportJobs() {
         },
         (error: unknown): FinishedJobView => ({
           status: "failed",
-          message: `The export could not run: ${error instanceof Error ? error.message : String(error)}`,
+          message: `The export could not run: ${BrowserFailureSchema.parse(error)}`,
         }),
       )
       .then((last) => {

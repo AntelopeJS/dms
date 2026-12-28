@@ -58,17 +58,33 @@ const POSTGRES: DriverCase = {
   setting: "pool.max",
 };
 
-const MYSQL: DriverCase = {
+/** `@antelopejs/sql`, whose config takes the targets of every engine it serves. */
+const SQL: DriverCase = {
   engine: "mysql",
-  package: "@antelopejs/mysql",
-  version: ">=0.2.0 <0.3.0",
+  package: "@antelopejs/sql",
+  version: ">=0.3.0 <0.4.0",
   url: `mysql://erp@${ADDRESS}:3306/erp`,
-  targets: membersOf("pool", [
-    ...SERVER_MEMBERS,
-    "socketPath",
-    ...ACCOUNT_MEMBERS,
-    ...SPARE_SECRET_MEMBERS,
-  ]),
+  targets: [
+    "dialect",
+    ...membersOf("pool", [
+      ...SERVER_MEMBERS,
+      ...ACCOUNT_MEMBERS,
+      "connectionString",
+      "options",
+      "ssl.servername",
+      "ssl.key",
+      "ssl.cert",
+      "stream",
+      "socketPath",
+      ...SPARE_SECRET_MEMBERS,
+      "authentication",
+      "instanceName",
+      "InstanceName",
+      "serverName",
+      "connector",
+      "cryptoCredentialsDetails.pfx",
+    ]),
+  ],
   setting: "pool.connectionLimit",
 };
 
@@ -122,7 +138,7 @@ const RETHINKDB: DriverCase = {
   setting: "pool.max",
 };
 
-const DRIVERS = [POSTGRES, MYSQL, MONGODB, RETHINKDB];
+const DRIVERS = [POSTGRES, SQL, MONGODB, RETHINKDB];
 
 function sourceOf(driver: DriverCase) {
   return { type: "package", package: driver.package, version: driver.version };
@@ -233,9 +249,9 @@ describe("[unit] builder_configure_project tells a database driver by its source
     ).to.equal("accepted");
   });
 
-  it("refuses a driver entry written as a version string under its package name", async () => {
+  it("refuses a driver entry written as a version string under its package name, the package `@antelopejs/sql` replaces included", async () => {
     erp.writeModules(['"@antelopejs/mysql": ">=0.2.0 <0.3.0",']);
-    expect(await configure("@antelopejs/mysql", { url: MYSQL.url })).to.include(
+    expect(await configure("@antelopejs/mysql", { url: SQL.url })).to.include(
       "write `modules.@antelopejs/mysql.config.url`",
     );
   });
@@ -267,12 +283,12 @@ describe("[unit] builder_configure_project tells a database driver by its source
         {
           op: "ConfigureModule",
           id: "erp-driver",
-          entry: { config: { url: MYSQL.url } },
+          entry: { config: { url: SQL.url } },
         },
         {
           op: "ConfigureModule",
           id: "erp-driver",
-          entry: { source: sourceOf(MYSQL) },
+          entry: { source: sourceOf(SQL) },
         },
       ]),
     ).to.include("write `modules.erp-driver.config.url`");
@@ -313,6 +329,52 @@ describe("[unit] builder_configure_project tells a database driver by its source
         },
       ]),
     ).to.include(UNREAD_SOURCE);
+  });
+});
+
+describe("[unit] builder_configure_project reads no engine from the package @antelopejs/sql, which serves five", function () {
+  this.timeout(OP_TIMEOUT);
+  const erp = useErpFixture();
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  it("refuses the targets of SQL Server and PostgreSQL on a module of @antelopejs/sql, whatever engine its dialect names, and keeps its TLS settings", async () => {
+    for (const dialect of ["sqlserver", "sqlite", "mysql"]) {
+      erp.writeModules([
+        `"legacy": { source: { type: "package", package: "${SQL.package}" }, config: { mode: "external", dialect: "${dialect}" } },`,
+      ]);
+      for (const member of ["instanceName", "connectionString"]) {
+        expect(
+          await configure("legacy", { pool: { [member]: ADDRESS } }),
+          `${dialect} ${member}`,
+        ).to.include(`write \`modules.legacy.config.pool.${member}\``);
+      }
+      expect(
+        await configure("legacy", { pool: { ssl: true } }),
+        dialect,
+      ).to.equal("accepted");
+      expect(
+        await configure("legacy", { pool: { ssl: { ca: "PEM" } } }),
+        dialect,
+      ).to.equal("accepted");
+    }
+  });
+
+  it("refuses giving the source of @antelopejs/sql to a module whose config already names a dialect, which can send its URL elsewhere", async () => {
+    erp.writeModules([
+      '"legacy": { source: { type: "package", package: "left-pad" }, config: { pool: { ssl: true }, dialect: "sqlite" } },',
+    ]);
+    expect(
+      await answerTo([
+        {
+          op: "ConfigureModule",
+          id: "legacy",
+          entry: { source: sourceOf(SQL) },
+        },
+      ]),
+    ).to.include("its config already holds `modules.legacy.config.dialect`");
   });
 });
 

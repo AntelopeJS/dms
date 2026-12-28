@@ -185,10 +185,15 @@ async function searchInputs(page: Page): Promise<Locator> {
 
 async function checkFilters(page: Page): Promise<Interaction[]> {
   const inputs = await searchInputs(page);
-  const count = Math.min(await inputs.count(), MAX_FILTERS);
+  const count = await inputs.count();
   const results: Interaction[] = [];
-  for (let index = 0; index < count; index += 1) {
+  for (
+    let index = 0;
+    index < count && results.length < MAX_FILTERS;
+    index += 1
+  ) {
     const input = inputs.nth(index);
+    if (!(await input.isVisible())) continue;
     const name =
       (await input.getAttribute("placeholder")) ?? (await nameOf(input));
     const before = await contentText(page);

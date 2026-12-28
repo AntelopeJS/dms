@@ -216,6 +216,21 @@ function modelParameter(
     );
 }
 
+/**
+ * The parameters of a route besides its model and its request parameters, as they are
+ * written: the guard that decides who the route answers is one of them.
+ */
+export function routeGuards(method: MethodDeclaration): string[] {
+  const model = modelParameter(method);
+  return method
+    .getParameters()
+    .filter(
+      (parameter) =>
+        parameter !== model && !parameter.getDecorator("Parameter"),
+    )
+    .map((parameter) => parameter.getText());
+}
+
 /** Hop 2 — the model class a route injects, as a bare identifier. */
 function routeModelClass(method: MethodDeclaration): Identifier | undefined {
   const parameter = modelParameter(method);

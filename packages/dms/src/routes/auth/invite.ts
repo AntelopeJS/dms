@@ -173,7 +173,8 @@ export async function resolveInviteOfAccount(
 
 /**
  * Makes a signed-in account a member through an invitation
- * {@link resolveInviteOfAccount} answered.
+ * {@link resolveInviteOfAccount} answered, or one its provider proved the
+ * address of. It validates the account only when both have the same address.
  *
  * @returns The account as the membership left it
  */
@@ -182,7 +183,7 @@ export async function joinThroughInvite(
   user: User,
   resolved: ResolvedInvite,
 ): Promise<User> {
-  if (!user.isValidated) {
+  if (!user.isValidated && isInviteFor(resolved.invite, user.email)) {
     await userModel.update(user._id, {
       isValidated: true,
       validationToken: null,

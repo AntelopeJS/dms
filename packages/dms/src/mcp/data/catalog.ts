@@ -29,6 +29,8 @@ import { rowsRequest } from "./rows-request";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_SERVER_ERROR = 500;
+const ARRAY_START_BYTES = 1;
+const ROW_END_BYTES = 1;
 
 export async function listPages(reader: MemberReader): Promise<DataPage[]> {
   return readablePages(await reader.get(SITE_LAYOUT_PATH, SiteLayoutSchema));
@@ -90,14 +92,16 @@ function project(row: DataRow, fields: Set<string>): DataRow {
   );
 }
 
-/** The fields a table's rows carry to an AI agent: its columns that are not redacted, and its id unless it is a block. */
+/** The fields a table's rows carry to an AI agent: its columns, and its id unless it is a block, but any a redacted column names. */
 export function aiReadableFields(table: DataTable): Set<string> {
-  return new Set([
+  const fields = new Set([
     ...(table.block === undefined ? [ROW_ID_FIELD] : []),
-    ...table.columns
-      .filter((column) => column.redacted !== true)
-      .map((column) => column.field),
+    ...table.columns.map((column) => column.field),
   ]);
+  for (const column of table.columns) {
+    if (column.redacted === true) fields.delete(column.field);
+  }
+  return fields;
 }
 
 async function answeredRows(
@@ -150,14 +154,25 @@ export interface ReadRows {
   total: number;
 }
 
+/** The bytes `rows` add to a JSON array: each row's JSON and the comma or bracket after it. */
+function bytesInArray(rows: readonly DataRow[]): number {
+  return rows.reduce(
+    (bytes, row) =>
+      bytes + Buffer.byteLength(JSON.stringify(row)) + ROW_END_BYTES,
+    0,
+  );
+}
+
 async function readPages(
   reader: MemberReader,
   table: DataTable,
   queryAt: RowsQuery,
   pages: Array<{ offset: number; limit: number }>,
-  rows: DataRow[],
+  { rows, maxBytes }: { rows: DataRow[]; maxBytes: number },
 ): Promise<void> {
+  let bytes = ARRAY_START_BYTES + bytesInArray(rows);
   for (let i = 0; i < pages.length; i += DATA_PAGE_CONCURRENCY) {
+    if (bytes > maxBytes) return;
     const batch = pages.slice(i, i + DATA_PAGE_CONCURRENCY);
     const read = await Promise.all(
       batch.map(({ offset, limit }) =>
@@ -166,22 +181,23 @@ async function readPages(
     );
     for (const [index, page] of read.entries()) {
       rows.push(...page.rows);
+      bytes += bytesInArray(page.rows);
       if (page.rows.length < (batch[index]?.limit ?? 0)) return;
     }
   }
 }
 
 /**
- * Reads a table's rows from `range.start` until `range.wanted` are read or
- * the rows run out. A source route that answers every row at once is read
- * once; a paged list route is read a page at a time, the pages past the first
+ * Reads a table's rows from `range.start` until `range.wanted` are read, their
+ * JSON passes `range.bytes` or the rows run out. A source route that answers
+ * every row at once is read once; a paged list route is read a page at a time, the pages past the first
  * {@link DATA_PAGE_CONCURRENCY} at once.
  */
 export async function readRows(
   reader: MemberReader,
   table: DataTable,
   queryAt: RowsQuery,
-  range: { start: number; wanted: number },
+  range: { start: number; wanted: number; bytes?: number },
 ): Promise<ReadRows> {
   if (table.source !== undefined && !table.source.paginate) {
     const whole = await readTableRows(
@@ -208,7 +224,10 @@ export async function readRows(
   ) {
     pages.push({ offset, limit: Math.min(DATA_PAGE_SIZE, end - offset) });
   }
-  await readPages(reader, table, queryAt, pages, rows);
+  await readPages(reader, table, queryAt, pages, {
+    rows,
+    maxBytes: range.bytes ?? Number.POSITIVE_INFINITY,
+  });
   return { rows, total: first.total };
 }
 

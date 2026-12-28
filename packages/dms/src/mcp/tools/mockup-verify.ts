@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { defineTool, textResult, type McpToolResult } from "../tool";
+import {
+  BrowserFailureSchema,
+  defineTool,
+  textResult,
+  type McpToolResult,
+} from "../tool";
 import { prepareVerification } from "../mockup-verify";
 import { mockupArgument, withMockup } from "./mockup-support";
 import { dashboardOrigin } from "./page-verify";
@@ -43,7 +48,7 @@ export const mockupVerifyTool = defineTool({
         return answer;
       } catch (error) {
         return textResult(
-          `mockup_verify could not run: ${error instanceof Error ? error.message : String(error)}`,
+          `mockup_verify could not run: ${BrowserFailureSchema.parse(error)}`,
           true,
         );
       }

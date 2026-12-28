@@ -11,6 +11,8 @@ const ColumnSchema = z.object({
   id: z.string(),
   accessorKey: z.string().optional().catch(undefined),
   ai: z.boolean().optional().catch(undefined),
+  listable: z.boolean().optional().catch(undefined),
+  encrypted: z.boolean().optional().catch(undefined),
 });
 
 const RequiredSchema = z.array(z.string());
@@ -51,6 +53,34 @@ export function hiddenFieldsOf(
     if (column?.ai === false) hidden.add(column.accessorKey ?? column.id);
   }
   return hidden;
+}
+
+function fieldsWhere(
+  columns: readonly unknown[],
+  matches: (column: z.infer<typeof ColumnSchema>) => boolean,
+): ReadonlySet<string> {
+  return new Set(
+    columns.flatMap((entry) => {
+      const column = ColumnSchema.safeParse(entry).data;
+      return column !== undefined && matches(column)
+        ? [column.accessorKey ?? column.id]
+        : [];
+    }),
+  );
+}
+
+/** The fields of a table that its list does not answer. */
+export function unlistedFieldsOf(
+  columns: readonly unknown[],
+): ReadonlySet<string> {
+  return fieldsWhere(columns, (column) => column.listable === false);
+}
+
+/** The `@Encrypted` fields of a table. */
+export function encryptedFieldsOf(
+  columns: readonly unknown[],
+): ReadonlySet<string> {
+  return fieldsWhere(columns, (column) => column.encrypted === true);
 }
 
 /** Whether a row action rule reads a field hidden from AI, so that its verdict on a row tells something of that field. */

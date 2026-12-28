@@ -1,5 +1,13 @@
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { getExternalIdentities } from "@antelopejs/interface-dms/auth";
+import {
+  getExternalIdentities,
+  linkExternalIdentity,
+} from "@antelopejs/interface-dms/auth";
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import {
+  TenantMemberModel,
+  UserInviteModel,
+} from "@antelopejs/interface-dms/db";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { AxiosInstance, AxiosResponse } from "axios";
 import { expect } from "chai";
@@ -24,6 +32,7 @@ import {
 } from "../../helpers/provider-sign-in";
 import {
   allowNextEmailCode,
+  enableTotp,
   lastEmailedCode,
   MethodEnabledBody,
   TWO_FACTOR,
@@ -167,6 +176,60 @@ describe("[integration] auth/first sign-in of a provider account", () => {
         parseAuthBody(answer).access_token,
       ).get("/api/tables/members/list");
       expect(members.status).to.equal(HTTP_OK);
+    });
+  }
+});
+
+describe("[integration] auth/an invitation a provider sign-in carries to an account with a second factor", () => {
+  captureEmailsInSuite();
+  useGithubInSuite();
+  let backupCode: string;
+
+  const joined = async () =>
+    !!(await GetModel(TenantMemberModel, DEFAULT_TENANT_ID).getByUser(
+      user.userId,
+    ));
+  const pendingInvites = async () =>
+    (await GetModel(UserInviteModel, DEFAULT_TENANT_ID).getAll()).length;
+
+  beforeEach(async () => {
+    await setScene();
+    const { backupCodes } = await enableTotp(client, user);
+    backupCode = backupCodes[0] ?? "";
+    await registerUser({ owner: true });
+    await removeTenantMember(DEFAULT_TENANT_ID, user.userId);
+  });
+
+  for (const isBound of [true, false]) {
+    it(`joins and spends it only after the code, with a provider ${isBound ? "bound before" : "that signs in for the first time"} (fails when the callback accepts it)`, async () => {
+      const address = isBound ? "octo@provider.test" : user.email;
+      if (isBound)
+        await linkExternalIdentity(user.userId, {
+          provider: "github",
+          providerAccountId: String(github.id),
+          email: address,
+        });
+      const { token } = await seedUserInvite({ email: address });
+
+      const challenge = parseBody(
+        ChallengeBody,
+        await signInWithGithub({ ...github, email: address }, token),
+      );
+      expect([await joined(), await pendingInvites()]).to.deep.equal([
+        false,
+        1,
+      ]);
+      expect(await linkedAccounts()).to.have.length(isBound ? 1 : 0);
+      expect(challenge.link_provider).to.equal(isBound ? undefined : "GitHub");
+
+      const answer = await verify(
+        challenge.two_factor_token,
+        "backup",
+        backupCode,
+      );
+      expect(parseAuthBody(answer).user?._id).to.equal(user.userId);
+      expect([await joined(), await pendingInvites()]).to.deep.equal([true, 0]);
+      expect(await linkedAccounts()).to.deep.equal([String(github.id)]);
     });
   }
 });

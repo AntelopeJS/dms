@@ -65,7 +65,8 @@ const HTTP_CONFLICT = 409;
  * (e.g. "already a member" → 409 for the DMS users route). This helper is
  * intentionally side-effect-light: it does not throw on duplicates.
  *
- * A pending invitation of the same address is replaced. The call goes through
+ * A pending invitation of the same address is replaced, or ended once the user
+ * is added directly, so its link lets nobody in later. The call goes through
  * `changeTenantMembers`, so it is refused while the tenant's admission is
  * paused or closed.
  *
@@ -147,6 +148,7 @@ async function planInvite(
       changes: describeMembershipPatch(member, userId, patch),
       write: async () => {
         await applyAdmittedTenantOwnership(userModel, userId, tenantId, patch);
+        await endInvitesOfMember(tenantId, email);
         await deliverToExistingMember(tenantId, email, userId, extensions);
         return { kind: "added", userId };
       },
@@ -172,6 +174,19 @@ async function planInvite(
       return { kind: "invited", inviteId, token };
     },
   };
+}
+
+/** Cancels the invitations of a person who became a member without them. */
+async function endInvitesOfMember(
+  tenantId: string,
+  email: string,
+): Promise<void> {
+  const pending = await GetModel(UserInviteModel, tenantId).listByEmail(email);
+  for (const invite of pending) {
+    await completeAdmittedInviteResolution(
+      await decideInvite({ tenantId, invite, reason: "cancelled" }),
+    );
+  }
 }
 
 /**
