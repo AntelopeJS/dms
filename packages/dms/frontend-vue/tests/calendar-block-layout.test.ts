@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIES, SPRINT } from "./fixtures/calendarData";
 import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
 import {
+  all,
   mountCalendar,
   one,
   onePress,
@@ -106,4 +107,41 @@ describe("the keys of the calendar that has the focus", () => {
       revision: "r1",
     });
   });
+});
+
+describe("what a screen reader hears of the period", () => {
+  const heard = (el: HTMLElement) =>
+    all(el, "[aria-live=polite]")
+      .map((region) => region.textContent.trim())
+      .filter(Boolean);
+  const WEEKS = ["2 – 8 Nov 2026", "26 Oct – 1 Nov 2026", "October 2026"];
+  const DAYS = [
+    "Tuesday, 27 October 2026",
+    "Monday, 26 October 2026",
+    "October 2026",
+  ];
+
+  it.each([
+    ["with its toolbar", {}, {}, WEEKS],
+    ["with a date picker", { toolbar: { datePicker: true } }, {}, WEEKS],
+    ["without a toolbar", { toolbar: false as const }, {}, WEEKS],
+    ["in a narrow container", {}, { width: 500 }, DAYS],
+  ])(
+    "is nothing as the calendar opens %s, then the period of each move, once; fails on a region that stays empty, or two that say the same",
+    async (_case, options, place, periods) => {
+      const { el } = await mountCalendar(
+        route(),
+        { views: ["week", "month"], ...options },
+        place,
+      );
+      expect(heard(el)).toEqual([]);
+      const said: string[][] = [];
+      for (const key of ["ArrowRight", "t", "m"]) {
+        onePress(key);
+        await settle();
+        said.push(heard(el));
+      }
+      expect(said).toEqual(periods.map((period) => [period]));
+    },
+  );
 });

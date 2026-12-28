@@ -255,14 +255,10 @@ const setQuickFilter = (
         <h3
           v-else
           class="text-highlighted text-sm font-semibold"
-          aria-live="polite"
           data-calendar-period
         >
           {{ period }}
         </h3>
-        <span v-if="props.parts.datePicker" class="sr-only" aria-live="polite">
-          {{ period }}
-        </span>
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
           <UInput
