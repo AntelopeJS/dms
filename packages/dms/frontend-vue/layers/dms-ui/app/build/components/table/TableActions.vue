@@ -2,6 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal, useFocusWithin } from "@vueuse/core";
+import { moveRadio, radioTabindex } from "../../utils/radioKeys";
 import { tv } from "../../utils/tv";
 import { nextTick, type ShallowRef } from "vue";
 
@@ -315,6 +316,9 @@ const displays = computed(() => sharedDataRef?.value?.displays ?? []);
 const activeDisplay = computed(
   () => sharedDataRef?.value?.activeDisplayState.value,
 );
+const activeDisplayIndex = computed(() =>
+  displays.value.findIndex((display) => display.id === activeDisplay.value),
+);
 const setActiveDisplay = (id: string) => {
   if (sharedDataRef?.value) sharedDataRef.value.activeDisplayState.value = id;
 };
@@ -539,9 +543,10 @@ const uiTableActions = computed(() => uiTableActionsVariant());
         role="radiogroup"
         :aria-label="t('dms.table.view_mode_title')"
         :class="uiTableActions.displaySwitch()"
+        @keydown="moveRadio"
       >
         <UTooltip
-          v-for="display in displays"
+          v-for="(display, index) in displays"
           :key="display.id"
           :text="t(display.label)"
         >
@@ -550,6 +555,7 @@ const uiTableActions = computed(() => uiTableActionsVariant());
             variant="ghost"
             role="radio"
             :aria-checked="activeDisplay === display.id"
+            :tabindex="radioTabindex(index, activeDisplayIndex)"
             :aria-label="t(display.label)"
             :class="
               uiTableActions.displaySwitchItem({

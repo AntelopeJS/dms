@@ -8,6 +8,7 @@ import {
   variantLabel,
 } from "../../../../utils/designComponents";
 import type { AtomUsage } from "../../../../utils/mockupAtomUsage";
+import { moveRadio, radioTabindex } from "../../../../utils/radioKeys";
 import DesignAtomSample from "./DesignAtomSample.vue";
 import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 
@@ -100,9 +101,10 @@ function pick(sample: RegistryVariant): void {
       class="grid grid-cols-2 gap-1.5"
       role="radiogroup"
       :aria-label="t(`${K}.variant`)"
+      @keydown="moveRadio"
     >
       <UTooltip
-        v-for="sample in tiles.shown"
+        v-for="(sample, index) in tiles.shown"
         :key="atomKey(sample.atom, sample.variant)"
         :content="{ 'data-dms-chrome': '' }"
         :text="
@@ -111,7 +113,7 @@ function pick(sample: RegistryVariant): void {
       >
         <div
           role="radio"
-          tabindex="0"
+          :tabindex="radioTabindex(index, tiles.shown.findIndex(isCurrent))"
           class="group relative flex min-w-0 cursor-pointer flex-col rounded-lg text-start outline-none"
           :class="{ 'col-span-2': variants.length === 1 }"
           :aria-checked="isCurrent(sample)"

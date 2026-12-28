@@ -6,6 +6,7 @@ import type {
 } from "../../../../composables/block-preview/useComponentsDesign";
 import { settingsOf } from "../../../../utils/designComponents";
 import type { TunerTarget } from "../../../../utils/designTuner";
+import { moveRadio, radioTabindex } from "../../../../utils/radioKeys";
 import TunerChanged from "./TunerChanged.vue";
 
 /**
@@ -76,8 +77,12 @@ function fillStyle(value: string): CSSProperties {
       return { color: text };
   }
 }
-const fillLabel = computed(
-  () => fills.value.find((item) => item.value === fill.value)?.label,
+const fillIndex = computed(() =>
+  fills.value.findIndex((item) => item.value === fill.value),
+);
+const fillLabel = computed(() => fills.value[fillIndex.value]?.label);
+const roleIndex = computed(() =>
+  roles.value.findIndex((value) => value === role.value),
 );
 
 function pickRole(value: string): void {
@@ -152,9 +157,10 @@ function reset(keys: readonly ("fill" | "color")[]): void {
         role="radiogroup"
         :aria-label="t(`${K}.tuner.fill`)"
         data-dms-tuner-fill
+        @keydown="moveRadio"
       >
         <UTooltip
-          v-for="item in fills"
+          v-for="(item, index) in fills"
           :key="item.value"
           :content="{ 'data-dms-chrome': '' }"
           :text="item.label"
@@ -169,6 +175,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             }"
             :style="fillStyle(item.value)"
             :aria-checked="item.value === fill"
+            :tabindex="radioTabindex(index, fillIndex)"
             :aria-label="item.label"
             :data-dms-tuner-fill-value="item.value"
             @click="fill = item.value"
@@ -192,10 +199,12 @@ function reset(keys: readonly ("fill" | "color")[]): void {
       <div
         class="flex items-center gap-1.5"
         role="radiogroup"
+        :aria-label="t(`${K}.tuner.role`)"
         data-dms-tuner-role
+        @keydown="moveRadio"
       >
         <UTooltip
-          v-for="value in roles"
+          v-for="(value, index) in roles"
           :key="value"
           :content="{ 'data-dms-chrome': '' }"
           :text="t(`${K}.value_${value}`)"
@@ -208,6 +217,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             :class="value === role ? 'ring-2 ring-(--ui-text-highlighted)' : ''"
             :style="{ background: projectRoleColour(value) }"
             :aria-checked="value === role"
+            :tabindex="radioTabindex(index, roleIndex)"
             :aria-label="t(`${K}.value_${value}`)"
             :data-dms-tuner-role-value="value"
             @click="pickRole(value)"

@@ -7,6 +7,7 @@ import type {
 } from "../../../../composables/block-preview/useComponentsDesign";
 import { choiceSettings, settingsOf } from "../../../../utils/designComponents";
 import type { TunerTarget } from "../../../../utils/designTuner";
+import { moveRadio, radioTabindex } from "../../../../utils/radioKeys";
 import TunerChanged from "./TunerChanged.vue";
 
 /**
@@ -66,9 +67,10 @@ function pick(key: ChoiceKey, value: string | null): void {
       class="flex flex-wrap gap-1.5"
       role="radiogroup"
       :aria-label="t(`${K}.tuner.choice_${choice.key}`)"
+      @keydown="moveRadio"
     >
       <UButton
-        v-for="item in choice.values"
+        v-for="(item, index) in choice.values"
         :key="item.value"
         color="neutral"
         :variant="item.value === choice.current ? 'subtle' : 'outline'"
@@ -76,6 +78,12 @@ function pick(key: ChoiceKey, value: string | null): void {
         role="radio"
         :label="item.label"
         :aria-checked="item.value === choice.current"
+        :tabindex="
+          radioTabindex(
+            index,
+            choice.values.findIndex(({ value }) => value === choice.current),
+          )
+        "
         :data-dms-tuner-choice-value="item.value"
         @click="pick(choice.key, item.value)"
       />
