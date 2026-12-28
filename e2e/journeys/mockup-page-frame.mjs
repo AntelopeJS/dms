@@ -63,13 +63,15 @@ function previewFrame(page) {
 }
 
 /**
- * Waits until the preview frame holds an element matching `selector`.
+ * Waits until the preview frame takes clicks and holds an element matching `selector`. Until the viewer has the page
+ * drawn, a click on the frame falls through to the canvas, though the frame already holds the page's blocks.
  *
  * @param {Page} page The viewer
  * @param {string} selector
  * @returns {Promise<Frame>} The frame
  */
 async function frameWith(page, selector) {
+  await page.locator('[data-dms-mockup-activation="drawn"]').waitFor({ timeout: FRAME_TIMEOUT_MS });
   const deadline = Date.now() + FRAME_TIMEOUT_MS;
   for (;;) {
     const frame = previewFrame(page);
@@ -156,6 +158,19 @@ async function settingsPageIds(ctx, name) {
 }
 
 /**
+ * Whether `target` shows within `TOAST_TIMEOUT_MS`.
+ *
+ * @param {Locator} target
+ * @returns {Promise<boolean>}
+ */
+function appears(target) {
+  return target.waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS }).then(
+    () => true,
+    () => false,
+  );
+}
+
+/**
  * Turns the viewer's Preview on or off.
  *
  * @param {Page} page The viewer
@@ -196,7 +211,9 @@ export const journeys = [
       const frame = await frameWith(page, "[data-dms-preview-frozen-layer]");
       await setPreview(page, true);
       const layer = frame.locator("[data-dms-preview-frozen-layer]").first();
+      const toast = page.getByText(FROZEN_TOAST).first();
       await mouseClick(page, layer);
+      const toastShown = await appears(toast);
       await frame.evaluate(() => {
         const control = document.querySelector("[data-dms-preview-frozen-content] :is(button, a[href], input, select, textarea, [tabindex])");
         if (control instanceof HTMLElement) control.focus();
@@ -205,8 +222,6 @@ export const journeys = [
         await page.keyboard.press(key);
       }
       await page.waitForTimeout(REACT_MS);
-      const toast = page.getByText(FROZEN_TOAST).first();
-      const toastShown = await toast.isVisible().catch(() => false);
       const cursor = await layer.evaluate((element) => getComputedStyle(element).cursor);
       const inertContent = await frame.locator("[data-dms-preview-frozen-content]").first().getAttribute("inert");
       const focusInside = await frame.evaluate(() => document.activeElement?.closest("[data-dms-preview-frozen-content]") != null);
@@ -223,14 +238,7 @@ export const journeys = [
       await setPreview(page, false);
       await frame.locator("[data-dms-inspecting]").first().waitFor({ timeout: FRAME_TIMEOUT_MS });
       await mouseClick(page, frame.locator("[data-dms-preview-frozen-layer]").first(), { modifier: "Control" });
-      const editToast = await page
-        .getByText(FROZEN_TOAST)
-        .first()
-        .waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS })
-        .then(
-          () => true,
-          () => false,
-        );
+      const editToast = await appears(toast);
       await page.waitForTimeout(REACT_MS);
       await ctx.verify("a Ctrl click on a built block, in edit mode, only shows the notice", [
         ctx.holds("the toast shows in the viewer, outside the frame", editToast, FROZEN_TOAST.source),
@@ -268,10 +276,7 @@ export const journeys = [
       const menu = frame.locator('[role="menu"]').first();
       const opens = async () => {
         await mouseClick(page, trigger);
-        return menu.waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS }).then(
-          () => true,
-          () => false,
-        );
+        return appears(menu);
       };
       await setPreview(page, false);
       const openedInEdit = await opens();
@@ -350,13 +355,7 @@ export const journeys = [
       if (!overlap) return;
       const point = await screenPointAt(viewer, overlap);
       await viewer.mouse.click(point.x, point.y);
-      const deleting = await viewer
-        .locator("[data-dms-mockup-section-delete-confirm]")
-        .waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS })
-        .then(
-          () => true,
-          () => false,
-        );
+      const deleting = await appears(viewer.locator("[data-dms-mockup-section-delete-confirm]"));
       await ctx.verify("a press where Delete covers the New section button is a press on Delete", [
         ctx.holds("the section's delete confirmation opens", deleting, "no delete confirmation"),
         ctx.equal("no new section is being named", await frame.locator("[data-dms-preview-section-new-name]").count(), 0),
