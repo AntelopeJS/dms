@@ -183,10 +183,20 @@ export function isNotificationRow(value) {
 }
 
 /**
- * The rows a list answer holds under `key`. An answer with no such list
- * (an error answer, an empty body) holds no rows. A list that is present and
- * malformed is refused, so a journey never reads from a body it did not
- * expect.
+ * @param {unknown} body The answer's body
+ * @param {string} key The field that holds the list
+ * @returns {unknown[]} The list; an answer without one, as an error answer is, is refused, so no check takes it for an empty list
+ */
+function itemsIn(body, key) {
+  const list = isRecord(body) ? own(body, key) : undefined;
+  if (!Array.isArray(list)) throw new Error(`${key} is not a list in ${JSON.stringify(body)?.slice(0, 300)}`);
+  return list;
+}
+
+/**
+ * The rows a list answer holds under `key`. An answer with no such list, or
+ * with a malformed one, is refused, so a journey never reads from a body it
+ * did not expect.
  *
  * @template T
  * @param {unknown} body The answer's body
@@ -195,12 +205,7 @@ export function isNotificationRow(value) {
  * @returns {T[]} The rows
  */
 export function listIn(body, key, isRow) {
-  const list = isRecord(body) ? own(body, key) : undefined;
-  if (list === undefined || list === null) return [];
-  if (!Array.isArray(list)) throw new Error(`${key} is not a list`);
-  /** @type {unknown[]} */
-  const items = list;
-  return items.map((item, index) => {
+  return itemsIn(body, key).map((item, index) => {
     if (!isRow(item)) throw new Error(`${key}[${index}] is not the row the journey reads`);
     return item;
   });
@@ -254,15 +259,10 @@ export function numberIn(body, key) {
 /**
  * @param {unknown} body The answer's body
  * @param {string} key
- * @returns {string[]} The list of strings under `key`, empty when the body holds none
+ * @returns {string[]} The list of strings under `key`; an answer without one is refused
  */
 export function stringsIn(body, key) {
-  const value = isRecord(body) ? own(body, key) : undefined;
-  if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) throw new Error(`${key} is not a list`);
-  /** @type {unknown[]} */
-  const items = value;
-  return items.map((item, index) => {
+  return itemsIn(body, key).map((item, index) => {
     if (!isString(item)) throw new Error(`${key}[${index}] is not a string`);
     return item;
   });

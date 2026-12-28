@@ -36,12 +36,11 @@ export const journeys = [
         tab.visible({ role: "cell", name: email }),
       ]);
       const list = await ctx.api("list the invitations", { method: "GET", path: "/api/tables/admin-invites/list" });
-      const invites = listOf(list.body, isInviteRow);
-      const invite = invites.find((entry) => entry.email === email);
+      const invites = listOf(list.body, isInviteRow).filter((entry) => entry.email === email);
       await ctx.verify("the API holds the invitation as an owner invite", [
         ctx.status(list, 200),
-        ctx.holds("one pending invitation for the address", invite, JSON.stringify(invites)),
-        ctx.equal("it makes a workspace owner", invite?.asTenantOwner, true),
+        ctx.equal("pending invitations for the address", invites.length, 1),
+        ctx.equal("it makes a workspace owner", invites[0]?.asTenantOwner, true),
       ]);
       const mail = await ctx.mail((message) => message.to.some((to) => to.includes(email)));
       await ctx.verify("the invitee gets an email with a signup link", [

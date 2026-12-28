@@ -48,13 +48,8 @@ await test("listOf returns the rows of a list answer", () => {
   assert.deepEqual(listOf({ results: [] }, isMemberRow), []);
 });
 
-await test("listOf answers an empty list when the answer holds no list, as an error answer does", () => {
-  assert.deepEqual(listOf(undefined, isMemberRow), []);
-  assert.deepEqual(listOf(null, isMemberRow), []);
-  assert.deepEqual(listOf("error.forbidden", isMemberRow), []);
-  assert.deepEqual(listOf({}, isMemberRow), []);
-  assert.deepEqual(listOf({ results: null }, isMemberRow), []);
-  assert.deepEqual(listOf([MEMBER], isMemberRow), []);
+await test("listOf refuses an answer that holds no list, as an error answer does; one that reads it as empty passes a check that nothing is stored", () => {
+  for (const body of [undefined, null, "error.forbidden", {}, { results: null }, [MEMBER]]) assert.throws(() => listOf(body, isMemberRow), /results is not a list/);
 });
 
 await test("listOf refuses a malformed list instead of passing it on", () => {
@@ -66,12 +61,12 @@ await test("listOf refuses a malformed list instead of passing it on", () => {
 });
 
 await test("listOf does not read a list from an inherited key", () => {
-  assert.deepEqual(listOf(Object.create({ results: [MEMBER] }), isMemberRow), []);
+  assert.throws(() => listOf(Object.create({ results: [MEMBER] }), isMemberRow), /results is not a list/);
 });
 
 await test("listIn reads the list under the key it is given", () => {
   assert.deepEqual(listIn({ roles: [{ _id: "r1", inviteCount: 1 }] }, "roles", isRoleOverviewRow), [{ _id: "r1", inviteCount: 1 }]);
-  assert.deepEqual(listIn({ results: [MEMBER] }, "roles", isRoleOverviewRow), []);
+  assert.throws(() => listIn({ results: [MEMBER] }, "roles", isRoleOverviewRow), /roles is not a list/);
   assert.throws(() => listIn({ roles: "r1" }, "roles", isRoleOverviewRow), /roles/);
 });
 
@@ -100,8 +95,9 @@ await test("requiredStringIn refuses an absent field", () => {
 
 await test("stringsIn reads a list of strings and refuses anything else present", () => {
   assert.deepEqual(stringsIn({ hiddenEntries: ["a", "b"] }, "hiddenEntries"), ["a", "b"]);
-  assert.deepEqual(stringsIn({}, "hiddenEntries"), []);
-  assert.deepEqual(stringsIn(undefined, "hiddenEntries"), []);
+  assert.deepEqual(stringsIn({ hiddenEntries: [] }, "hiddenEntries"), []);
+  assert.throws(() => stringsIn({}, "hiddenEntries"), /hiddenEntries/);
+  assert.throws(() => stringsIn(undefined, "hiddenEntries"), /hiddenEntries/);
   assert.throws(() => stringsIn({ hiddenEntries: "a" }, "hiddenEntries"), /hiddenEntries/);
   assert.throws(() => stringsIn({ hiddenEntries: ["a", 2] }, "hiddenEntries"), /hiddenEntries\[1\]/);
 });
