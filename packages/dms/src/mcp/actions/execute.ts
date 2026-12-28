@@ -347,17 +347,9 @@ async function accepted(
     return { declined: { ok: false, code: "cancelled" } };
   }
   if (answered.answer !== "accept") {
-    const declined = answered.answer === "decline";
-    await spendUnrun(
-      member,
-      stored,
-      answered.answer,
-      declined ? "declined" : "cancelled",
-      now(),
-    );
-    return {
-      declined: { ok: false, code: declined ? "declined" : "cancelled" },
-    };
+    const code = answered.answer === "decline" ? "declined" : "cancelled";
+    await spendUnrun(member, stored, code, code, now());
+    return { declined: { ok: false, code } };
   }
   return { proposal: stored, typed: answered.content?.confirmText };
 }

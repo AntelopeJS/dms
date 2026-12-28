@@ -34,6 +34,7 @@ const RuleSchema = z.custom<RowActionRule>(
 const ConfirmDialogSchema = z.object({
   title: z.string().optional().catch(undefined),
   description: z.string().optional().catch(undefined),
+  params: JsonObjectSchema.optional().catch(undefined),
   color: z.string().optional().catch(undefined),
   impact: z
     .array(

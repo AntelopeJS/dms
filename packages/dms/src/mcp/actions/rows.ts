@@ -4,6 +4,7 @@ import { ownValue } from "../../utils/own-value";
 import { JsonObjectSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
 import { DATA_PAGE_SIZE, EVERY_LANGUAGE } from "../data/constants";
+import { DataRefusal } from "../data/refusal";
 import type { ActionTable } from "./catalogue";
 import { LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
 import { reachesHidden } from "./hidden";
@@ -11,6 +12,7 @@ import { ActionRefusal } from "./refusal";
 
 const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;
+const HTTP_SERVER_ERROR = 500;
 
 /** A row as the table's own routes answer it to the member. */
 export type ActionRow = { [key: string]: JsonValue };
@@ -20,6 +22,16 @@ const ListSchema = z.object({ results: z.array(JsonObjectSchema) });
 /** Whether a route answered with a 2xx status. */
 export function isOk(status: number): boolean {
   return status >= HTTP_OK_MIN && status <= HTTP_OK_MAX;
+}
+
+/** Refuses an answer that says the server failed, not that the member cannot see a row. */
+function refuseServerFailure(status: number): void {
+  if (status < HTTP_SERVER_ERROR) return;
+  throw new DataRefusal(
+    status,
+    `dms_refused:${status}`,
+    "The DMS failed to read the rows, which says nothing of whether they exist: try again later.",
+  );
 }
 
 const RowIdSchema = z.union([z.string(), z.number()]).transform(String);
@@ -35,7 +47,7 @@ function idOf(row: ActionRow, table: ActionTable): string | undefined {
 async function scanList(
   reader: MemberClient,
   table: ActionTable,
-  wanted: Set<string>,
+  wanted: ReadonlyMap<string, number>,
   archived: boolean,
 ): Promise<Map<string, ActionRow>> {
   const found = new Map<string, ActionRow>();
@@ -55,6 +67,7 @@ async function scanList(
       undefined,
       EVERY_LANGUAGE,
     );
+    refuseServerFailure(answer.status);
     const page = ListSchema.safeParse(answer.body);
     if (!isOk(answer.status) || !page.success) return found;
     for (const row of page.data.results) {
@@ -71,6 +84,8 @@ async function scanList(
  * route, or its list when the member may list rows but not open one, with
  * every language of their `@Localized` fields. A row missing from the answer
  * is one the member cannot see.
+ *
+ * @throws DataRefusal when the server failed to answer for a row.
  */
 export async function readRows(
   reader: MemberClient,
@@ -79,7 +94,7 @@ export async function readRows(
   archived: boolean,
 ): Promise<Map<string, ActionRow>> {
   const found = new Map<string, ActionRow>();
-  const missing = new Set<string>();
+  const missing = new Map<string, number>();
   for (const rowId of rowIds) {
     const answer = await reader.send(
       "GET",
@@ -89,12 +104,14 @@ export async function readRows(
     );
     const row = JsonObjectSchema.safeParse(answer.body);
     if (isOk(answer.status) && row.success) found.set(rowId, row.data);
-    else missing.add(rowId);
+    else missing.set(rowId, answer.status);
   }
   if (missing.size > 0) {
     for (const [id, row] of await scanList(reader, table, missing, archived)) {
       found.set(id, row);
+      missing.delete(id);
     }
+    for (const status of missing.values()) refuseServerFailure(status);
   }
   return found;
 }
@@ -124,6 +141,23 @@ export function rowLabel(
     if (label !== undefined) return label;
   }
   return rowId;
+}
+
+const FIELD_PLACEHOLDER = /\{(\w+)\}/g;
+
+/**
+ * A dialog's text with its `{field}` placeholders filled from `params`, as the
+ * dashboard fills them, a `@Localized` field with its first text. One without
+ * a value stays as written, and so does a `$` translation key.
+ */
+export function fillFields(text: string, params: ActionRow): string {
+  if (text.startsWith("$")) return text;
+  return text.replace(FIELD_PLACEHOLDER, (placeholder, name: string) => {
+    const value = ownValue(params, name);
+    return (
+      TokenValueSchema.safeParse(value).data ?? labelText(value) ?? placeholder
+    );
+  });
 }
 
 function valueAt(row: ActionRow, path: string): JsonValue | undefined {
