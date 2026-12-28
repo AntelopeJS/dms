@@ -1,7 +1,7 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { usePageLive } from "../../../composables/live/usePageLive";
 import type { RealtimeTopicHandler } from "#dms-core/app/composables/realtime/useUserRealtime";
-import { isString } from "#dms-core/app/utils/type-check";
+import { isBoolean, isString } from "#dms-core/app/utils/type-check";
 import type { RealtimePresenceMap } from "./tableViewTypes";
 import { detach } from "../detach";
 import type { TableViewScope } from "./tableViewScope";
@@ -110,7 +110,7 @@ export function useTableViewRowEvents<T extends Data>(
   const { activeDisplayRef } = scope.footer;
   const realtimeEventHandlers: Record<
     Parameters<typeof gateRowEvent>[0],
-    (ids: string[]) => void | Promise<void>
+    (ids: string[], archiveChanged: boolean) => void | Promise<void>
   > = {
     [REALTIME_EVENT_TYPE.DELETED]: (ids) => {
       removeRowsLocal(ids);
@@ -120,7 +120,8 @@ export function useTableViewRowEvents<T extends Data>(
     },
     [REALTIME_EVENT_TYPE.CREATED]: () => refreshAll(),
 
-    [REALTIME_EVENT_TYPE.UPDATED]: async (ids) => {
+    [REALTIME_EVENT_TYPE.UPDATED]: async (ids, archiveChanged) => {
+      if (archiveChanged) deselectRows(ids);
       if (isActiveDisplaySelfManaged.value) {
         await Promise.all([
           activeDisplayRef.value?.refresh?.(),
@@ -128,7 +129,7 @@ export function useTableViewRowEvents<T extends Data>(
         ]);
         return;
       }
-      if (isListLoading.value) {
+      if (archiveChanged || isListLoading.value) {
         await refreshAll();
         return;
       }
@@ -169,7 +170,7 @@ export function useTableViewRowEvents<T extends Data>(
       gateRowEvent(event.type, ids, event);
       return;
     }
-    detach(Promise.resolve(handler(ids)));
+    detach(Promise.resolve(handler(ids, isBoolean(event.payload?.archived))));
   });
 
   return {};

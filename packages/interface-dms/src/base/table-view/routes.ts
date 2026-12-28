@@ -458,7 +458,12 @@ export namespace TableViewRoutes {
    * `strictRuleValidation`. No `ids` answers 400.
    */
   export const Archive = withRealtimeMutation(
-    { eventType: "updated", extractIds: extractBulkArgIds, counted: true },
+    {
+      eventType: "updated",
+      extractIds: extractBulkArgIds,
+      counted: true,
+      archived: true,
+    },
     withActionCheck(
       "archive",
       createGuardedConfirmRoute(
@@ -478,7 +483,12 @@ export namespace TableViewRoutes {
    * `strictRuleValidation`. No `ids` answers 400.
    */
   export const Restore = withRealtimeMutation(
-    { eventType: "updated", extractIds: extractBulkArgIds, counted: true },
+    {
+      eventType: "updated",
+      extractIds: extractBulkArgIds,
+      counted: true,
+      archived: false,
+    },
     withActionCheck(
       "restore",
       createGuardedConfirmRoute(

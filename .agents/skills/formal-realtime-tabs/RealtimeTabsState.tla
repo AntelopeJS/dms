@@ -136,10 +136,10 @@ OnData(r, w) ==
   \* timer through the live gate, which a page without `live` passes
   \* (usePageDataRefresh.ts:37-38, currentPageLive.ts:131-135).
   THEN IF r.topics THEN [r EXCEPT !.burst = TRUE, !.since = stored] ELSE r
-  \* The row topic handler is on from mount (tableViewRealtime.ts:156-168);
+  \* The row topic handler is on from mount (tableViewRealtime.ts:162-174);
   \* a table whose list is loading, not answered yet or read again, reads
-  \* its list again, which aborts the read in flight (tableViewRealtime.ts:133-136,
-  \* tableViewListing.ts:134-136), else it reads the row (tableViewRealtime.ts:137-140, 68).
+  \* its list again, which aborts the read in flight (tableViewRealtime.ts:132-135,
+  \* tableViewListing.ts:134-136), else it reads the row (tableViewRealtime.ts:136-139, 66).
   ELSE IF r.loaded /\ r.run = NoRun THEN [r EXCEPT !.gets[w] = RunSent] ELSE ReadList(r)
 
 (* A relayed frame: the tab's listener keeps frames of the connection it   *)

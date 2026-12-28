@@ -59,10 +59,10 @@ const serve = (url: string, options?: { query?: { id?: string } }) => {
   return holdLists ? hold("list", answer) : Promise.resolve(answer);
 };
 
-const publish = async (type: string, ids: string[]) => {
+const publish = async (type: string, ids: string[], flags = {}) => {
   await publishTableEvent("tableview:row:/api/orders", false, {
     type,
-    payload: { ids },
+    payload: { ids, ...flags },
     ts: 1,
   });
   await settleTable();
@@ -193,6 +193,37 @@ it("never writes a row read into the row that took its place after a delete", as
 
   expect(container.textContent).toContain("Order B");
   expect(container.textContent).not.toContain("Order A");
+});
+
+it.each([
+  { ids: ["r1"], left: ["r2", "r3"] },
+  { ids: ["r1", "r2"], left: ["r3"] },
+])(
+  "reads the list once when another tab archives $ids (fails when each archived row is read by itself and stays on screen)",
+  async ({ ids, left }) => {
+    stored = ["r1", "r2", "r3"].map((_id) => ({ _id, name: `Order ${_id}` }));
+    const container = await mountOrders("Order r3");
+
+    holdLists = true;
+    stored = stored.filter(({ _id }) => left.includes(_id));
+    await publish("updated", ids, { archived: true });
+    expect(reads.map(({ kind }) => kind)).toEqual(["list"]);
+    await answer(reads[0]);
+
+    const shown = [...container.querySelectorAll("tr[data-row-id]")];
+    expect(shown.map((row) => row.getAttribute("data-row-id"))).toEqual(left);
+  },
+);
+
+it("lists the rows another tab restores (fails when only an archive reads the list again)", async () => {
+  stored = [{ _id: "r2", name: "Order B" }];
+  const container = await mountOrders("Order B");
+
+  stored = [{ _id: "r1", name: "Order A" }, ...stored];
+  await publish("updated", ["r1"], { archived: false });
+  await settleRead();
+
+  expect(container.textContent).toContain("Order A");
 });
 
 it("keeps the newer version when a row read of a view that unmounted answers after the view mounts again", async () => {

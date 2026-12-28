@@ -14,19 +14,23 @@ const PRESENCE_RELEASING_EVENTS: ReadonlySet<RealtimeMutationEventType> =
 /**
  * Publish a table-view mutation on the table's row topic, and release the
  * presence the actor held in the writing session on the rows it changed.
+ * `archived` is set when the mutation archived or restored them.
  */
-export async function publishTableViewMutation({
-  controllerLocation,
-  eventType,
-  ids,
-  sessionId,
-  actor,
-  tenantId,
-}: RealtimeMutationContext): Promise<void> {
+export async function publishTableViewMutation(
+  {
+    controllerLocation,
+    eventType,
+    ids,
+    sessionId,
+    actor,
+    tenantId,
+  }: RealtimeMutationContext,
+  archived?: boolean,
+): Promise<void> {
   await getRealtimeBroker().publish({
     topic: tableViewRowTopic(controllerLocation),
     type: eventType,
-    payload: { ids },
+    payload: { ids, ...(archived !== undefined && { archived }) },
     actorId: actor?.id,
     tenantId,
     ts: Date.now(),
