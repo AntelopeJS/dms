@@ -9,6 +9,7 @@ import {
   relationRowLabel,
   relationRowValue,
 } from "../../data-types/relationRows";
+import { isFilterEffective } from "./tableQuery";
 
 /** A value a quick filter offers. */
 export interface QuickFilterItem {
@@ -137,17 +138,19 @@ export function quickFilterValue(
   filters: TableFilter[],
   quickFilter: Pick<ResolvedQuickFilter, "field" | "mode">,
 ): string | undefined {
-  const value = filters.find(isQuickFilterOf(quickFilter))?.value;
-  return value === undefined || value === null || value === ""
-    ? undefined
-    : String(value);
+  const picked = filters.find(
+    (filter) =>
+      isQuickFilterOf(quickFilter)(filter) && isFilterEffective(filter),
+  );
+  return picked && String(picked.value);
 }
 
 /**
  * The table's filters once a quick filter picked `value`, `undefined` for its
  * "All" entry. It writes the column's own filter — the one the filters row
- * shows, the preferences keep and "Reset filters" clears: a default filter on
- * the column takes the value, any other filter on it gives way.
+ * shows, the preferences keep and "Reset filters" clears: the first default
+ * filter on the column takes the value, its other default filters are emptied,
+ * and any other filter on it gives way.
  */
 export function applyQuickFilter(
   filters: TableFilter[],
@@ -159,9 +162,17 @@ export function applyQuickFilter(
     (filter) => filter.accessorKey === field && filter.pinned,
   );
   if (pinned) {
-    return filters.map((filter) =>
-      filter === pinned ? { ...filter, mode, value } : filter,
-    );
+    return filters
+      .filter((filter) => filter.accessorKey !== field || filter.pinned)
+      .map((filter) =>
+        filter.accessorKey === field
+          ? {
+              ...filter,
+              mode,
+              value: filter === pinned ? value : undefined,
+            }
+          : filter,
+      );
   }
   const others = filters.filter((filter) => filter.accessorKey !== field);
   return value === undefined

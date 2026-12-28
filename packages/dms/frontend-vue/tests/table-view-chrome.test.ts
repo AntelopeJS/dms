@@ -12,6 +12,7 @@ import {
   relationQuickFilterSource,
   staticQuickFilterItems,
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/quickFilters";
+import { buildFiltersQuery } from "../layers/dms-ui/app/entries/composables/table-view/utils/tableQuery";
 import type { TableViewColumn } from "../layers/dms-ui/app/composables/table-view/types/column";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { relationSelectSource } from "../layers/dms-ui/app/entries/composables/data-types/relationRows";
@@ -131,6 +132,26 @@ describe("TableView quick filters", () => {
     expect(applyQuickFilter([pinned], roles, "r1")).toEqual([
       { ...pinned, value: "r1" },
     ]);
+  });
+
+  it("takes the place of every default filter on its column, and clears them on All (fails when only the first gives way)", () => {
+    const status = { field: "status", mode: "is" } as const;
+    const pinned = { accessorKey: "status", pinned: true };
+    const defaults = [
+      { ...pinned, mode: "is_not", value: "archived" },
+      { ...pinned, mode: "is_not_empty" },
+      dueDate,
+    ];
+    const picked = applyQuickFilter(defaults, status, "draft");
+    expect(buildFiltersQuery(picked)).toEqual({
+      filter_status: "is:draft",
+      filter_dueDate: "before:2026-01-01",
+    });
+    expect(quickFilterValue(picked, status)).toBe("draft");
+    expect(quickFilterValue(picked.toReversed(), status)).toBe("draft");
+    expect(
+      buildFiltersQuery(applyQuickFilter(picked, status, undefined)),
+    ).toEqual({ filter_dueDate: "before:2026-01-01" });
   });
 
   it("names the column and its value on the button of a table without filters row", () => {

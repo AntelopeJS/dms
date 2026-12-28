@@ -57,21 +57,31 @@ export const newUserViewId = (): string =>
 
 /**
  * The filters opening `view` sets: the table's pinned filters, at the view's
- * value for those it names, then the view's other filters.
+ * value for those it names, then the view's other filters. Each filter of the
+ * view sets one pinned filter of its column at most: the one of its compare
+ * mode, else the first one no other filter sets.
  */
 export function viewFilters(
   view: TableViewViewStateConfig,
   pinned: TableFilter[],
 ): TableFilter[] {
-  const declared = view.filters ?? [];
-  const pinnedFilters = pinned.map((filter) => {
-    const own = declared.find((d) => d.accessorKey === filter.accessorKey);
+  const declared = [...(view.filters ?? [])];
+  const take = (accessorKey: string, mode?: string) => {
+    const index = declared.findIndex(
+      (filter) =>
+        filter.accessorKey === accessorKey &&
+        (mode === undefined || filter.mode === mode),
+    );
+    return index < 0 ? undefined : declared.splice(index, 1)[0];
+  };
+  const sameMode = pinned.map((filter) =>
+    take(filter.accessorKey, filter.mode),
+  );
+  const pinnedFilters = pinned.map((filter, index) => {
+    const own = sameMode[index] ?? take(filter.accessorKey);
     return own ? { ...filter, mode: own.mode, value: own.value } : filter;
   });
-  const pinnedKeys = new Set(pinned.map((filter) => filter.accessorKey));
-  const added = declared
-    .filter((filter) => !pinnedKeys.has(filter.accessorKey))
-    .map((filter) => ({ ...filter, pinned: false }));
+  const added = declared.map((filter) => ({ ...filter, pinned: false }));
   return [...pinnedFilters, ...added];
 }
 
