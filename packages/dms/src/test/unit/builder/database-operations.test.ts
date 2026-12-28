@@ -107,7 +107,7 @@ describe("checking a database connection (fails on a check that runs outside dev
     }
   });
 
-  it("refuses a MySQL URL whose host is a socket path, which mysql2 would look up as a host name", async () => {
+  it("refuses a MySQL or RethinkDB URL whose host is a socket path, which the driver would look up as a host name", async () => {
     setProbeLoaderForTests(() => undefined);
     const answer = async (engine: DatabaseEngine, url: string) => {
       const result = await checkConnection(
@@ -121,17 +121,19 @@ describe("checking a database connection (fails on a check that runs outside dev
         "%2Fvar%2Frun%2Fmysqld",
         "%2Fvar%2Frun%2Fmysqld.sock",
       ]) {
-        const result = await answer("mysql", `mysql://u:${SECRET}@${host}/erp`);
-        expect(result, host).to.deep.equal({
-          code: "invalid_config",
-          issues: [
-            {
-              pointer: "",
-              message:
-                "the host is a name or an address only: no spaces, port or path",
-            },
-          ],
-        });
+        for (const engine of ["mysql", "rethinkdb"] as const) {
+          const url = `${engine}://u:${SECRET}@${host}/erp`;
+          expect(await answer(engine, url), url).to.deep.equal({
+            code: "invalid_config",
+            issues: [
+              {
+                pointer: "",
+                message:
+                  "the host is a name or an address only: no spaces, port or path",
+              },
+            ],
+          });
+        }
       }
       for (const host of ["db.example", "[::1]", "127.0.0.1"]) {
         expect(

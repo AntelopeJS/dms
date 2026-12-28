@@ -13,15 +13,15 @@ export const SOCKET_PROBLEM =
   "the URL names a Unix socket, where PostgreSQL may sign in without checking the password: give the host name or address of the server";
 
 /**
- * Whether the engine's driver reads a host that starts with `/` as a socket path, as dms-builder
- * 0.11.0 lists it. `mysql2` looks such a host up as a host name, and reads a socket only from its
+ * Whether the engine's driver reads a host that starts with `/` as a socket path. `mysql2` and
+ * `rethinkdb-ts` look such a host up as a host name, and `mysql2` reads a socket only from its
  * `socketPath` parameter.
  */
 const SOCKET_HOST: Readonly<Record<DatabaseEngine, boolean>> = {
   postgres: true,
   mysql: false,
   mongodb: true,
-  rethinkdb: true,
+  rethinkdb: false,
 };
 
 const BRACKETED_IPV6 = /^\[[0-9a-f:.]+\]$/i;
