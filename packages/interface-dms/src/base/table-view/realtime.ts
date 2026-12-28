@@ -77,9 +77,15 @@ export function tableViewPresenceTopic(controllerLocation: string): string {
  * @internal
  */
 export namespace internal {
-  /** Delivers a mutation of a table view's rows to the sessions watching it. */
+  /**
+   * Delivers a mutation of a table view's rows to the sessions watching it.
+   * `archived` tells an archive (`true`) and a restore (`false`), which move
+   * rows from one list to another, from the other updates.
+   */
   export const PublishMutation =
-    InterfaceFunction<(context: RealtimeMutationContext) => Promise<void>>();
+    InterfaceFunction<
+      (context: RealtimeMutationContext, archived?: boolean) => Promise<void>
+    >();
 
   /** Records that a session holds a row of a table view open. */
   export const AcquirePresence =

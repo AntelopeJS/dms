@@ -64,9 +64,10 @@ export function registerTableViewCustomTopics(
 
 async function dispatchRealtimeMutation(
   context: RealtimeMutationContext,
+  archived: boolean | undefined,
 ): Promise<void> {
   try {
-    await internal.PublishMutation(context);
+    await internal.PublishMutation(context, archived);
   } catch (error) {
     Logging.Error(
       `[DMS] Realtime mutation of '${context.controllerLocation}' could not be published:`,
@@ -196,6 +197,8 @@ interface MutationConfig<P> {
   extractIds: IdExtractor<P>;
   /** The route answers how many rows it changed, not a row. */
   counted?: boolean;
+  /** The route archives the rows (`true`) or restores them (`false`). */
+  archived?: boolean;
 }
 
 type RealtimeController = {
@@ -244,15 +247,18 @@ export function withRealtimeMutation<O, R, P, B>(
       );
       if (ids.length === 0 && config.eventType !== "created") return result;
       if (config.counted && reportsNoChange(result)) return result;
-      await dispatchRealtimeMutation({
-        controllerLocation: getControllerLocation(this),
-        rowIdKey: idKey,
-        eventType: config.eventType,
-        ids,
-        sessionId,
-        actor: { id: user._id, displayName: user.name || user.email },
-        tenantId: realtimeTenantOf(this, ctx),
-      });
+      await dispatchRealtimeMutation(
+        {
+          controllerLocation: getControllerLocation(this),
+          rowIdKey: idKey,
+          eventType: config.eventType,
+          ids,
+          sessionId,
+          actor: { id: user._id, displayName: user.name || user.email },
+          tenantId: realtimeTenantOf(this, ctx),
+        },
+        config.archived,
+      );
       return result;
     },
   };

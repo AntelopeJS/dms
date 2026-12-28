@@ -25,7 +25,7 @@ NewConn(c) == [conn EXCEPT ![c] = [open |-> TRUE, q |-> <<Hello>>]] \* routes/re
 (***************************************************************************)
 
 (* A write commits, then withRealtimeMutation publishes it               *)
-(* (interface-dms table-view/internal/realtime.ts:193, 202); the in-memory *)
+(* (interface-dms table-view/internal/realtime.ts:234, 250); the in-memory *)
 (* broker runs every subscriber at once (realtime/broker.ts:69-80). The  *)
 (* await between commit and publish is one step here: an event carries no  *)
 (* value, so no order inside it changes what a tab reads or receives.     *)

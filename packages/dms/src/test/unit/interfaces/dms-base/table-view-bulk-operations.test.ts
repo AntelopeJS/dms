@@ -5,7 +5,7 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
-import { DataController } from "@antelopejs/interface-data-api";
+import { DataController, DefaultRoutes } from "@antelopejs/interface-data-api";
 import { ModelReference } from "@antelopejs/interface-data-api/metadata";
 import {
   BasicDataModel,
@@ -20,15 +20,17 @@ import { expect } from "chai";
 import { z } from "zod";
 import * as tableViewImpl from "../../../../implementations/dms-base/table-view";
 import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";
+import { type Unsubscribe, subscribeRealtime } from "../../../../realtime";
 import {
   archiveRows,
   internal as tableViewInternal,
-  type RealtimeMutationContext,
   restoreRows,
   TableViewMeta,
+  tableViewRowTopic,
   validateRowsAgainstRule,
 } from "@antelopejs/interface-dms/base/table-view";
 import { TableViewRoutes } from "@antelopejs/interface-dms/base/table-view/routes";
+import type { RealtimeMessage } from "@antelopejs/interface-dms/realtime";
 import * as tenantAccess from "@antelopejs/interface-dms/tenant-access";
 import { isFunction } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { userFixture } from "../../../helpers/user-fixture";
@@ -81,7 +83,12 @@ function context(query: string): RequestContext {
 
 const controller = new TaskAPI();
 const meta = GetMetadata(TaskAPI, TableViewMeta);
-const published: string[][] = [];
+const published: RealtimeMessage["payload"][] = [];
+let unsubscribe: Unsubscribe = () => {};
+const editRoute = TableViewRoutes.EditWith({
+  ...DefaultRoutes.Edit,
+  func: async () => undefined,
+});
 
 /** Replaces the stored tasks with one per id of `ALL_IDS`, all `isArchived`. */
 async function useRows(isArchived: boolean): Promise<void> {
@@ -179,14 +186,11 @@ async function registerHarness() {
   );
   ImplementInterface(
     { internal: tableViewInternal },
-    {
-      internal: {
-        PublishMutation: async ({ ids }: RealtimeMutationContext) => {
-          published.push(ids);
-        },
-        AcquirePresence: async () => undefined,
-      },
-    },
+    { internal: tableViewImpl.internal },
+  );
+  unsubscribe = subscribeRealtime(
+    tableViewRowTopic("/api/bulk-operations"),
+    ({ payload }) => published.push(payload),
   );
   meta.setArchiveField(ARCHIVE_FIELD);
 }
@@ -194,10 +198,7 @@ async function registerHarness() {
 function restoreHarness() {
   meta.controllerRowActionRules = undefined;
   tenantAccess.internal.RegisterTenantAccessGate.unregister(gate);
-  ImplementInterface(
-    { internal: tableViewInternal },
-    { internal: tableViewImpl.internal },
-  );
+  unsubscribe();
 }
 
 describe("[unit] TableView bulk operations", () => {
@@ -239,13 +240,33 @@ describe("[unit] TableView bulk operations", () => {
       archivedCount: 3,
     });
     expect(await archivedIds()).to.deep.equal(["a", "b", "d"]);
-    expect(published).to.deep.equal([["a", "b", "d"]]);
 
     expect(await restore(["a", "b", "d"])).to.deep.equal({
       success: true,
       restoredCount: 3,
     });
     expect(await archivedIds()).to.deep.equal([]);
+  });
+
+  it("tells the open tables an archive from a restore and from an edit (fails when they are published alike)", async () => {
+    await useRows(false);
+    await archive(["a", "b"]);
+    await restore(["a", "b"]);
+    await editRoute.func.call(
+      controller,
+      context(""),
+      { id: "a" },
+      Buffer.from("{}"),
+      USER,
+      context(""),
+      SESSION,
+      USER,
+    );
+    expect(published).to.deep.equal([
+      { ids: ["a", "b"], archived: true },
+      { ids: ["a", "b"], archived: false },
+      { ids: ["a"] },
+    ]);
   });
 
   it("leaves out only the rows the archive and restore rules refuse", async () => {

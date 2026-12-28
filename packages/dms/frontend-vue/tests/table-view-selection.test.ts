@@ -95,6 +95,22 @@ it("leaves a row unticked after 'Select all matching' out of the bulk action (fa
   expect(reruns).toEqual(["/api/rerun?ids=r1"]);
 });
 
+it("drops a row another tab archives from the selection (fails when the bulk action still names it)", async () => {
+  const host = await mount(RERUN_CONFIG);
+  await toggleRow(host, "r1");
+  await toggleRow(host, "r2");
+  rows = [{ _id: "r1", name: "First" }];
+  await publishTableEvent("tableview:row:/api/orders", false, {
+    type: "updated",
+    payload: { ids: ["r2"], archived: true },
+    ts: 1,
+  });
+  await settleTable();
+  await settleTable();
+  await clickText(host, "Re-run");
+  expect(reruns).toEqual(["/api/rerun?ids=r1"]);
+});
+
 it("drops a row deleted during a pause from the selection once the page resumes (fails when the bulk action still names it)", async () => {
   const live = createPageLiveController("sales", {});
   setCurrentPageLive(live);
