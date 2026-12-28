@@ -36,3 +36,11 @@ export function jsonPointer(path: readonly PropertyKey[]): string {
     )
     .join("");
 }
+
+/** The segments of an RFC 6901 pointer, unescaped: none for the root. */
+export function pointerSegments(pointer: string): string[] {
+  return pointer
+    .split("/")
+    .slice(1)
+    .map((segment) => segment.replaceAll("~1", "/").replaceAll("~0", "~"));
+}

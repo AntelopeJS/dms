@@ -479,7 +479,7 @@ const tableView: ControllerBlock = {
           optionsAt,
         ),
       );
-    } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    } else scope.issues.push(...zodIssues(optionsAt, parsed.error, written));
     const codeOnly = codeOnlyIssues(written, optionsAt);
     scope.issues.push(...codeOnly);
     const options =

@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import {
   isLive,
-  listCatalogDeclarations,
   listRuntimeModules,
+  readDeclarationsSafely,
   type RuntimeModule,
   type StoreCatalogEntry,
   type StoreDeclaration,
@@ -27,13 +27,20 @@ export interface ListedCatalogModule {
  */
 export type ProjectKind = "standalone" | "embedded";
 
-/** What the project has of the catalog modules. */
-export interface InstalledModules {
+/** How the project lists its modules, and the catalog modules its antelope.config.ts names. */
+export interface ProjectDeclarations {
   /** The entries of antelope.config.ts that install a catalog module from npm, by catalog id. */
   declarations: ReadonlyMap<string, StoreDeclaration>;
+  /** Why a standalone project's antelope.config.ts does not load, so `declarations` is empty whatever the file names. */
+  declarationsError?: string;
+  /** How the project adds a module, which the command of a missing one follows. */
+  projectKind: ProjectKind;
+}
+
+/** What the project has of the catalog modules. */
+export interface InstalledModules extends ProjectDeclarations {
   /** The modules the runtime holds, working copies among them. */
   runtime: readonly RuntimeModule[];
-  projectKind: ProjectKind;
 }
 
 const CONFIG_FILE = "antelope.config.ts";
@@ -50,19 +57,33 @@ export async function readProjectKind(
   }
 }
 
+/** What the project at `projectPath` declares of the modules of `catalog`. */
+export async function readProjectDeclarations(
+  catalog: readonly StoreCatalogEntry[],
+  projectPath: string,
+): Promise<ProjectDeclarations> {
+  const [{ declarations, error }, projectKind] = await Promise.all([
+    readDeclarationsSafely(catalog),
+    readProjectKind(projectPath),
+  ]);
+  return {
+    declarations,
+    projectKind,
+    ...(projectKind === "standalone" &&
+      error !== undefined && { declarationsError: error }),
+  };
+}
+
 /** What the running project has of the modules of `catalog`, and its kind. */
 export async function readInstalledModules(
   catalog: readonly StoreCatalogEntry[],
 ): Promise<InstalledModules> {
   const { projectPath } = await GetRuntimeInfo();
-  const [declarations, runtime, projectKind] = await Promise.all([
-    listCatalogDeclarations(catalog).catch(
-      () => new Map<string, StoreDeclaration>(),
-    ),
+  const [declared, runtime] = await Promise.all([
+    readProjectDeclarations(catalog, projectPath),
     listRuntimeModules(),
-    readProjectKind(projectPath),
   ]);
-  return { declarations, runtime: [...runtime.values()], projectKind };
+  return { ...declared, runtime: [...runtime.values()] };
 }
 
 /** How a project of one kind adds a catalog module. */
@@ -107,8 +128,12 @@ export function runningModuleIds(
   );
 }
 
-/** Why a catalog module is not running: no entry in antelope.config.ts, an entry that disables it, or an entry the backend does not run. */
-export type ModuleNotRunning = "missing" | "disabled" | "stopped";
+/** Why a catalog module is not running: no entry in antelope.config.ts, a file that does not load and so tells nothing, an entry that disables it, or an entry the backend does not run. */
+export type ModuleNotRunning =
+  | "missing"
+  | "unreadable"
+  | "disabled"
+  | "stopped";
 
 /** How a catalog module the project does not run is not running; none when it runs. */
 export function moduleNotRunning(
@@ -117,7 +142,9 @@ export function moduleNotRunning(
 ): ModuleNotRunning | undefined {
   if (runningModuleIds(name, installed.runtime).size > 0) return undefined;
   const declaration = installed.declarations.get(id);
-  if (declaration === undefined) return "missing";
+  if (declaration === undefined) {
+    return installed.declarationsError === undefined ? "missing" : "unreadable";
+  }
   return declaration.disabled ? "disabled" : "stopped";
 }
 
@@ -139,6 +166,8 @@ export function uninstalledModuleReason(
     const step = installStep(name, installed.projectKind);
     return `${installs}, which the project does not have: run \`${step.command}\` in the project, then ${step.afterward}`;
   }
+  if (state === "unreadable")
+    return `${installs}, which the backend does not run, and antelope.config.ts does not load, so nothing tells whether the project has it: fix the file, then read the mockup again. Its error: ${installed.declarationsError}`;
   if (state === "disabled")
     return `${installs}, which antelope.config.ts disables: enable it from the Modules page or in antelope.config.ts, then restart the backend`;
   return `${installs}, which antelope.config.ts declares but the backend does not run: read the backend log for why it did not start`;

@@ -1,6 +1,10 @@
 import { extensionMenu } from "./extensions";
 import { isCatalogModule } from "./modules";
-import { settingsSectionOf } from "./settings-sections";
+import {
+  type MockupSettingsSection,
+  settingsSectionOf,
+  settingsSectionOfId,
+} from "./settings-sections";
 import type {
   MockupExtensionMenu,
   MockupPagePlace,
@@ -31,6 +35,31 @@ export type PlacedEntry<Page extends MockupSpecPage> =
   | PlacedPage<Page>
   | PlacedExtension<Page>;
 
+function settingsPlace(
+  section: MockupSettingsSection | undefined,
+): MockupPagePlace {
+  return section === undefined
+    ? { kind: "settings" }
+    : { kind: "settings", section };
+}
+
+/** The place a page names itself: its module, the settings, or that of the page it extends; none in the app's menu. */
+function ownHome(
+  page: MockupSpecPage,
+  moduleIds: ReadonlySet<string>,
+): MockupPagePlace | undefined {
+  if (page.module !== undefined) return { kind: "module", module: page.module };
+  if (page.settings !== undefined) {
+    return settingsPlace(settingsSectionOf(page.settings));
+  }
+  if (page.extends === undefined) return undefined;
+  const menu = extensionMenu(page.extends, moduleIds);
+  if (menu === "settings") {
+    return settingsPlace(settingsSectionOfId(page.extends));
+  }
+  return menu === "app" ? undefined : { kind: "module", module: menu.module };
+}
+
 /**
  * The place of the page `id` that is not the app's menu: its module or the
  * settings, its own or its nearest parent's; none for an app page.
@@ -38,6 +67,7 @@ export type PlacedEntry<Page extends MockupSpecPage> =
 function homeOf(
   id: string,
   pages: ReadonlyMap<string, MockupSpecPage>,
+  moduleIds: ReadonlySet<string>,
 ): MockupPagePlace | undefined {
   const seen = new Set<string>();
   for (
@@ -45,15 +75,8 @@ function homeOf(
     page && !seen.has(page.id);
     page = page.parent === undefined ? undefined : pages.get(page.parent)
   ) {
-    if (page.module !== undefined) {
-      return { kind: "module", module: page.module };
-    }
-    if (page.settings !== undefined) {
-      const section = settingsSectionOf(page.settings);
-      return section === undefined
-        ? { kind: "settings" }
-        : { kind: "settings", section };
-    }
+    const home = ownHome(page, moduleIds);
+    if (home) return home;
     seen.add(page.id);
   }
   return undefined;
@@ -62,9 +85,10 @@ function homeOf(
 /**
  * Where each spec page lives, in the spec's order. A page that names a
  * `module` is at that module's root, and a page with `settings` is under
- * the Settings, in the section it names, and so is each of their sub-pages. The
- * pages that extend one target become one entry, at the place of the first of
- * them. Any other page is in the app's menu.
+ * the Settings, in the section it names. The pages that extend one target
+ * become one entry, at the place of the first of them. A sub-page is where its
+ * nearest parent that names a place is, an extended page's module or settings
+ * section among them. Any other page is in the app's menu.
  */
 export function placePages<Page extends MockupSpecPage>(
   modules: readonly MockupSpecModule[],
@@ -81,7 +105,7 @@ export function placePages<Page extends MockupSpecPage>(
       entries.push({
         kind: "page",
         page,
-        place: homeOf(page.id, byId) ?? { kind: "app" },
+        place: homeOf(page.id, byId, moduleIds) ?? { kind: "app" },
       });
       continue;
     }

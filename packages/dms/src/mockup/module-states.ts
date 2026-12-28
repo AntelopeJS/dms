@@ -220,12 +220,14 @@ export function hasTenancy(modules: readonly MockupModule[]): boolean {
 
 const MODULE_STATE_TITLE: Readonly<Record<ModuleNotRunning, string>> = {
   missing: "is not installed",
+  unreadable: "cannot be checked",
   disabled: "is disabled",
   stopped: "is not running",
 };
 
 const MODULE_STATE_HINT: Readonly<Record<ModuleNotRunning, string>> = {
   missing: "Install the module",
+  unreadable: "Fix antelope.config.ts",
   disabled: "Enable the module",
   stopped: "Read the backend log",
 };
@@ -259,9 +261,10 @@ export function compileModules(
     const state = moduleNotRunning(listed, context);
     if (reason === undefined || state === undefined) return [];
     const path = jsonPointer(["modules", index]);
-    const remedy = context.declarations.has(found.id)
-      ? "do what the warning says"
-      : `ask the user, then call mockup_install_modules with approved: true, which runs \`${installStep(found.package, context.projectKind).command}\``;
+    const remedy =
+      state === "missing"
+        ? `ask the user, then call mockup_install_modules with approved: true, which runs \`${installStep(found.package, context.projectKind).command}\``
+        : "do what the warning says";
     return [
       {
         path,

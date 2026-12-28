@@ -326,7 +326,7 @@ export function compileSketchPage(
 ): MockupNode {
   const parsed = sketchFieldsSchema.strict().safeParse(fields);
   if (!parsed.success) {
-    scope.issues.push(...zodIssues(at, parsed.error));
+    scope.issues.push(...zodIssues(at, parsed.error, fields));
     return { type: SKETCH_TYPE, options: { html: "" } };
   }
   const options = compileSketchFields(
@@ -357,9 +357,10 @@ export function compileSketch(
     });
   }
   const at = `${pointer}/options`;
-  const parsed = sketchOptionsSchema.safeParse(node.options ?? {});
+  const written = node.options ?? {};
+  const parsed = sketchOptionsSchema.safeParse(written);
   if (!parsed.success) {
-    scope.issues.push(...zodIssues(at, parsed.error));
+    scope.issues.push(...zodIssues(at, parsed.error, written));
     return placed(node, { type: SKETCH_TYPE, options: { html: "" } });
   }
   const options = compileSketchFields(parsed.data, { ...scope, at });

@@ -8,6 +8,7 @@ import {
   jsonObjectSchema,
   jsonPointer,
   jsonSchema,
+  pointerSegments,
 } from "./json";
 import { moduleIssues } from "./modules";
 import { specFixturesSchema } from "./tenancy";
@@ -287,6 +288,7 @@ const pageSchema = z
             params: zodIssueText(
               issue,
               jsonPointer(["fixtures", key, ...issue.path]),
+              specValueAt(value, jsonPointer(issue.path)) === undefined,
             ),
           });
         }
@@ -560,25 +562,27 @@ export function isJsonObject(value: Json | undefined): value is JsonObject {
 
 /** The value at JSON pointer `pointer` of `value`, or undefined when it names none. */
 export function specValueAt(value: Json, pointer: string): Json | undefined {
-  return pointer
-    .split("/")
-    .slice(1)
-    .reduce<Json | undefined>((at, segment) => {
-      if (Array.isArray(at)) return at[Number(segment)];
-      return isJsonObject(at) && Object.hasOwn(at, segment)
-        ? at[segment]
-        : undefined;
-    }, value);
+  return pointerSegments(pointer).reduce<Json | undefined>((at, segment) => {
+    if (Array.isArray(at)) return at[Number(segment)];
+    return isJsonObject(at) && Object.hasOwn(at, segment)
+      ? at[segment]
+      : undefined;
+  }, value);
 }
 
-/** The issues of a failed zod parse, each prefixed with `base`. */
-export function zodIssues(base: string, error: z.ZodError): MockupIssue[] {
+/** The issues of the failed zod parse of `input`, each prefixed with `base`. */
+export function zodIssues(
+  base: string,
+  error: z.ZodError,
+  input: Json,
+): MockupIssue[] {
   return error.issues.map((issue) => {
-    const path = `${base}${jsonPointer(issue.path)}`;
+    const at = jsonPointer(issue.path);
+    const path = `${base}${at}`;
     return {
       path,
       message: issue.message,
-      ...zodIssueText(issue, path),
+      ...zodIssueText(issue, path, specValueAt(input, at) === undefined),
     };
   });
 }

@@ -59,6 +59,26 @@ export async function listCatalogDeclarations(
   return result;
 }
 
+/** The entries {@link listCatalogDeclarations} reads, or none with the reason antelope.config.ts did not load. */
+export interface DeclarationsRead {
+  declarations: Map<string, StoreDeclaration>;
+  error?: string;
+}
+
+/** {@link listCatalogDeclarations} that answers why the file does not load instead of rejecting. */
+export async function readDeclarationsSafely(
+  catalog: readonly StoreCatalogEntry[],
+): Promise<DeclarationsRead> {
+  try {
+    return { declarations: await listCatalogDeclarations(catalog) };
+  } catch (error) {
+    return {
+      declarations: new Map(),
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 /** What a start hands a module besides its source. */
 export type StartDefinition = Pick<
   ModuleDefinition,
