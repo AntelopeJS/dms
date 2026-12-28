@@ -9,7 +9,12 @@ import {
 import { z } from "zod";
 import { DATABASE_ENGINES } from "./database-access";
 import { checkDatabase } from "./database-check";
-import { hasReadableHost, HOST_PROBLEM } from "./database-host";
+import {
+  hasReadableHost,
+  HOST_PROBLEM,
+  namesPostgresSocket,
+  SOCKET_PROBLEM,
+} from "./database-host";
 import { invalidConfig, unsupported } from "./ops";
 
 const SCHEME = /^([a-z][a-z0-9+.-]*:)\/\//i;
@@ -40,8 +45,9 @@ export function parseCheckInput(
  * Checks the database `parsed` names, once it is an engine and a URL of that engine's scheme. The
  * builder may be mounted outside development through `builder.enabled`, and this opens a
  * connection to a host the caller names, so it refuses unless `dev`. It refuses a host the
- * engine's driver would not read as written, such as a socket path for MySQL. A refusal names the
- * fields of the input, never their values.
+ * engine's driver would not read as written, such as a socket path for MySQL, and a Unix socket for
+ * PostgreSQL, whose server may sign in the user of this process whatever the password. A refusal
+ * names the fields of the input, never their values.
  */
 export async function checkConnection(
   parsed: ParsedCheckInput,
@@ -66,6 +72,12 @@ export async function checkConnection(
   }
   if (!hasReadableHost(parsed.data.url)) {
     return invalidConfig<DatabaseAccess>(HOST_PROBLEM);
+  }
+  if (
+    parsed.data.engine === "postgres" &&
+    namesPostgresSocket(parsed.data.url)
+  ) {
+    return invalidConfig<DatabaseAccess>(SOCKET_PROBLEM);
   }
   return {
     ok: true,

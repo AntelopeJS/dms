@@ -66,6 +66,13 @@ describe("the URL a connection's variable holds, in the shapes a person writes b
     });
   }
 
+  it("takes a Unix socket for a PostgreSQL connection the project has (fails when the edit refuses what only the check of a new connection refuses)", () => {
+    const url = "postgres://reader:pw@%2Fvar%2Frun%2Fpostgresql/erp";
+    writeEnv(`${VARIABLE}="${WIRED_URL}"\n`);
+    expectOk(setConnectionUrl("erp", url), "setConnectionUrl");
+    expect(projectVariable(VARIABLE)).to.equal(url);
+  });
+
   it("says that a MongoDB URL of several hosts is edited in .env, and leaves it there", () => {
     const url = "mongodb://reader:pw@h1.example:27017,h2.example:27017/erp";
     writeEnv(`${VARIABLE}="${url}"\n`);

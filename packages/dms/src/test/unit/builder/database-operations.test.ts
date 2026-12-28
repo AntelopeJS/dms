@@ -146,7 +146,7 @@ describe("checking a database connection (fails on a check that runs outside dev
         ),
       ).to.equal("checked");
       expect(
-        await answer("postgres", "postgres://u@%2Fvar%2Frun%2Fpostgresql/erp"),
+        await answer("mongodb", "mongodb://u@%2Ftmp%2Fmongodb-27017.sock/erp"),
       ).to.equal("checked");
     } finally {
       setProbeLoaderForTests();

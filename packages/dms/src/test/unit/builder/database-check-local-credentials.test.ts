@@ -5,10 +5,14 @@ import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import {
+  checkConnection,
   checkDatabase,
   noAnswerReason,
+  parseCheckInput,
   signInRefusal,
 } from "../../../implementations/dms-builder/engine";
+import { expectOk } from "./harness";
+import { refusalOf } from "./helpers/refusal";
 
 /** How long a spec of several checks may take: each check starts a Node process for its probe. */
 const PROCESS_TIMEOUT_MS = 20_000;
@@ -199,15 +203,27 @@ describe("what a PostgreSQL check sends of this computer", function () {
     }
   });
 
-  it("lets a URL that names a socket directory through (fails on a refusal so wide that it turns away a URL that names a socket directory, which `pg` connects to as written)", async () => {
+  it("refuses a URL that names a Unix socket, wherever it names it, and says to give a host, while a URL of a host is checked (fails on a check that hands `pg` a socket, where a server with `peer` sign-in takes a wrong password)", async () => {
+    const check = (url: string) =>
+      checkConnection(parseCheckInput({ engine: "postgres", url }), true);
     for (const url of [
       "postgres://app:pw@%2Fnonexistent-dms-socket-dir/shop",
+      "postgresql://app:pw@%2fnonexistent-dms-socket-dir/shop",
       "postgres://app:pw@/shop?host=/nonexistent-dms-socket-dir",
+      "postgres://app:pw@a host/shop?host=/nonexistent-dms-socket-dir",
+      "postgres://app:pw@127.0.0.1:1/shop?host=%2Fnonexistent-dms-socket-dir",
+      "postgres://app:pw@127.0.0.1:1/shop?host=127.0.0.1&host=/nonexistent-dms-socket-dir",
     ]) {
-      const answer = await checkDatabase("postgres", url, 200);
-      expect(answer.reachable, url).to.equal(false);
-      expect(answer.reason, url).to.match(
-        /^Could not check the database: .*ENOENT/,
+      expect(refusalOf(await check(url)), url).to.equal(
+        "the URL names a Unix socket, where PostgreSQL may sign in without checking the password: give the host name or address of the server",
+      );
+    }
+    for (const url of [
+      "postgres://app:pw@127.0.0.1:1/shop?application_name=/dms",
+      "postgres://app:pw@%2Fnonexistent-dms-socket-dir/shop?host=127.0.0.1&port=1",
+    ]) {
+      expect(expectOk(await check(url), url).reason, url).to.equal(
+        "Nothing is listening at this host and port.",
       );
     }
   });
