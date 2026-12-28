@@ -69,8 +69,10 @@ export const accessJourneys = [
       await tab.click({ role: "button", name: "Continue" });
       const enrol = await mailedCode(ctx, admin.email, since, /verification code/i);
       await typeCode(tab, enrol.code);
+      const tenthCode = await tab.visible({ role: "listitem", nth: 9, within: { role: "dialog" } });
       await ctx.verify("ten backup codes are shown once", [
         tab.visible({ role: "heading", name: "Your new backup codes" }),
+        tenthCode,
         ctx.equal("backup codes listed", await tab.page.getByRole("dialog").getByRole("listitem").count(), 10),
       ]);
       await tab.click({ role: "button", name: "I've saved my codes" });
