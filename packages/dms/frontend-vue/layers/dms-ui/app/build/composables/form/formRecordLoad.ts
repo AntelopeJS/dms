@@ -4,6 +4,7 @@ import {
   HTTP_FORBIDDEN,
   HTTP_NOT_FOUND,
 } from "#dms-core/app/utils/http-status";
+import type { DmsContainerContext } from "../containers/context";
 
 /**
  * Why a form could not load the record it edits: `forbidden` when the server
@@ -114,4 +115,25 @@ export function trackFormRecordLoad<T>(
       settle();
     },
   };
+}
+
+/**
+ * Drop the record of a saved form as soon as its container starts closing.
+ * The form stays mounted while the panel animates out, and a read made then
+ * would mark the row as being edited again.
+ */
+export function dropSavedRecordOnClose(
+  load: { clear(): void },
+  container: DmsContainerContext | undefined,
+  submitSucceeded: Ref<boolean>,
+): void {
+  watch(
+    () => container?.isOpen?.value,
+    (isOpen) => {
+      if (isOpen !== false || !submitSucceeded.value) return;
+      submitSucceeded.value = false;
+      load.clear();
+    },
+    { flush: "sync" },
+  );
 }

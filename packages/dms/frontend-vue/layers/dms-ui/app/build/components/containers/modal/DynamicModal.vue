@@ -114,7 +114,7 @@ async function tryClose() {
   closePromise = null;
 }
 
-provide(DMS_CONTAINER_KEY, { id: props.containerId, close: tryClose });
+provide(DMS_CONTAINER_KEY, { id: props.containerId, close: tryClose, isOpen });
 
 const route = useDmsRoute();
 watch(

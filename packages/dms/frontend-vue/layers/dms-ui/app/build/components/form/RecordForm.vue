@@ -60,6 +60,7 @@ import DmsFormEntries from "./FormEntries.vue";
 import DmsFormErrorSummary from "./FormErrorSummary.vue";
 import DmsFormLoadError from "./FormLoadError.vue";
 import {
+  dropSavedRecordOnClose,
   type FormRecordLoad,
   missingRecordFailure,
   trackFormRecordLoad,
@@ -365,6 +366,8 @@ if (props.fetchUrl) {
     `form-${props.componentId}-${props.pageId}-${resolvedFetchUrl.value ?? ""}`,
     async () => ({ ...(await fetchRecord()) }),
   );
+
+  dropSavedRecordOnClose(formLoad, container, submitSucceeded);
 
   recordLoad = trackFormRecordLoad(
     formLoad,

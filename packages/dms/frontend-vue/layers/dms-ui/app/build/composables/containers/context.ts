@@ -1,4 +1,4 @@
-import type { InjectionKey } from "vue";
+import type { InjectionKey, Ref } from "vue";
 
 /** What a DynamicDrawer or DynamicModal tells the content it renders. */
 export interface DmsContainerContext {
@@ -9,6 +9,11 @@ export interface DmsContainerContext {
    * so a form's Cancel button never skips them.
    */
   close: () => Promise<void>;
+  /**
+   * False once it closes, while its content still animates out. A container
+   * that does not say reads as open.
+   */
+  isOpen?: Readonly<Ref<boolean>>;
 }
 
 /** Provided by DynamicDrawer and DynamicModal to their body. */
