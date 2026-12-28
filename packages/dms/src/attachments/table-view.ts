@@ -111,7 +111,7 @@ export async function SaveTableViewAttachments(
         DEFAULT_ROW_ID_FIELD,
       );
       if (!document) denyAttachment();
-      return { id, document, result: undefined };
+      return { document, result: undefined };
     },
   );
 }

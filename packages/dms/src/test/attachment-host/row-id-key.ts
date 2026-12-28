@@ -134,7 +134,12 @@ GetMetadata(ByRefTicketController, DataAPIMeta).fields.ref.dbName = "code";
 @RegisterDataController()
 export class ScannedTicketController extends DataController(
   RowKeyTicket,
-  { new: TableViewRoutes.New, edit: TableViewRoutes.Edit },
+  {
+    get: TableViewRoutes.Get,
+    new: TableViewRoutes.New,
+    edit: TableViewRoutes.Edit,
+    delete: TableViewRoutes.Delete,
+  },
   Controller(SCANNED_LOCATION),
 ) {
   @ModelReference()
@@ -193,6 +198,6 @@ export class ScannedTicketsPage extends RootPageController("row-key-scanned", {
   static content = TableView(ScannedTicketController, {
     rowIdKey: "code",
     realtime: false,
-    rowActions: { add: true, edit: true },
+    rowActions: { add: true, edit: true, delete: true },
   });
 }
