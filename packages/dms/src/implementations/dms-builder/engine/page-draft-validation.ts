@@ -10,7 +10,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { blockDescriptor } from "./catalog";
 import { isString } from "./scalar-guards";
-import { isIdentifier } from "./paths";
+import { blockNameIssue } from "./ops";
 import {
   buildResourceStructure,
   RESERVED_FIELD_NAMES,
@@ -118,10 +118,9 @@ function validateBlock(
   path: string,
 ): ValidationIssue[] {
   const name = block.name;
-  if (!isIdentifier(name)) {
-    return [
-      issue(`${pointer}/name`, `"${String(name)}" is not a valid identifier`),
-    ];
+  const misnamed = blockNameIssue(name, `${pointer}/name`, path === name);
+  if (misnamed) {
+    return [misnamed];
   }
   if (block.preserve) {
     if (!originals.has(path)) {
@@ -197,7 +196,7 @@ function validateChildren(
       ...validateBlock(child, childPointer, originals, `${path}/${child.name}`),
     ];
   });
-  return [...issues, ...duplicateNames(children, pointer)];
+  return [...issues, ...duplicateNames(children, `${pointer}/children`)];
 }
 
 function duplicateNames(

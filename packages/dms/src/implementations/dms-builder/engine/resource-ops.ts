@@ -41,11 +41,11 @@ import {
   commit,
   duplicate,
   invalidConfig,
-  invalidDataType,
+  invalidValue,
   moduleError,
   unsupported,
 } from "./ops";
-import { UnknownDataTypeError, UnknownReferenceError } from "./value";
+import { InvalidValueError } from "./value";
 import { openWritableProject, Transaction } from "./writable";
 import { describeValue } from "./describe-value";
 import { mappedConnectionOfFile } from "./mapped-modules";
@@ -296,11 +296,8 @@ export function createResource(
     dataApiText = dataApi.text;
     warnings = [...database.warnings, ...dataApi.warnings];
   } catch (error) {
-    if (error instanceof UnknownDataTypeError) {
-      return invalidDataType<{ ref: ResourceRef; files: ResourceFiles }>(error);
-    }
-    if (error instanceof UnknownReferenceError) {
-      return refError(error);
+    if (error instanceof InvalidValueError) {
+      return invalidValue(error);
     }
     throw error;
   }
@@ -314,12 +311,6 @@ export function createResource(
   transaction.track(indexFile, true);
   barrel.addExportDeclaration({ moduleSpecifier });
   return commit(transaction, { ref, files }, warnings);
-}
-
-export function refError(error: UnknownReferenceError): OpResult<never> {
-  return invalidConfig<never>(
-    `${error.message}; call ListResources for valid resource refs`,
-  );
 }
 
 export function reservedFieldError(name: string): OpResult<never> | undefined {

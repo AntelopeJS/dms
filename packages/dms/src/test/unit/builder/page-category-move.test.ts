@@ -134,6 +134,45 @@ describe("a page moved to another category: only the page asked for moves, whate
     expect(await pageRefs()).to.deep.equal(["/stock/board"]);
   });
 
+  it("answers the ref of a page whose address is its urlSlug, and refuses one whose address is taken (fails when the ref is built from the page's id)", async function () {
+    this.timeout(OP_TIMEOUT);
+    await writeShop(
+      'import { shopCategory } from "../category";\nimport { stockCategory } from "../../stock/category";',
+      pageClass("board", 'category: shopCategory, urlSlug: "wall"'),
+      pageClass("report", 'category: shopCategory, urlSlug: "taken"'),
+      pageClass("other", 'category: stockCategory, urlSlug: "taken"'),
+    );
+
+    const moved = await ConfigurePage("/shop/wall", { category: "stock" });
+    const refused = await ConfigurePage("/shop/taken", { category: "stock" });
+
+    expect(expectOk(moved, "move").ref).to.equal("/stock/wall");
+    expect(moved.ok && moved.warnings?.[0]?.message).to.include("/stock/wall");
+    expect(!refused.ok && refused.error.code).to.equal("duplicate_name");
+    expect(await pageRefs()).to.deep.equal([
+      "/shop/taken",
+      "/stock/taken",
+      "/stock/wall",
+    ]);
+  });
+
+  it("moves a page whose id is a constant with its file (fails when only a string literal names a page)", async function () {
+    this.timeout(OP_TIMEOUT);
+    await writeShop(
+      'import { shopCategory } from "../category";\n\nconst PAGE_ID = "board";',
+      pageClass("board", "category: shopCategory").replace(
+        '"board"',
+        "PAGE_ID",
+      ),
+    );
+
+    expectOk(await ConfigurePage("/shop/board", { category: "stock" }), "move");
+
+    expect(await pageRefs()).to.deep.equal(["/stock/board"]);
+    expect(app.read(MOVED_FILE)).to.include("category: stockCategory");
+    expect(app.exists(PAGE_FILE)).to.equal(false);
+  });
+
   it("lists a page under a DMS category imported by another name", async function () {
     this.timeout(OP_TIMEOUT);
     await writeShop(
