@@ -23,7 +23,6 @@ import type {
  * `archive` and `restore` that the controller offers.
  */
 export interface TableViewRowActionOptions<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > {
   /**

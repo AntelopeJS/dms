@@ -86,7 +86,6 @@ export interface SetFieldValueParams {
    * holds. A changed field holding anything else (a list, nothing) writes
    * nothing.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published field mappings can assign arbitrary application field values; narrowing would change watch payloads.
   valueMap?: Record<string, unknown>;
 }
 
@@ -322,7 +321,6 @@ export interface FormProps extends BaseComponentProps {
    * context (e.g. a parent id from `queryParamFilters`) into a page-rendered
    * "new" form.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published defaults are application-owned form fields and are validated by the submitting route.
   submitDefaults?: Record<string, unknown>;
   /**
    * Opens the form to a contributor: whoever owns the slot rewrites these

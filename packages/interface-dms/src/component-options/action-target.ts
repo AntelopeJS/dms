@@ -243,7 +243,6 @@ export type ActionTarget =
        * JSON body sent with the request. The values of the action's confirm
        * `fields` are merged into it, the input winning.
        */
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published action bodies are interpreted by the destination route, which owns validation.
       body?: Record<string, unknown>;
       /**
        * Field of the JSON response copied to the clipboard on success (a

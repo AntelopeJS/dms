@@ -24,7 +24,6 @@ export interface TenantProvisioningHookPayload {
    * not a party to — which is what lets a consumer collect new fields without
    * a DMS release.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Provisioning extras are opaque consumer data in the published hook payload; the interface does not own their schema.
   extras: Record<string, unknown>;
 }
 

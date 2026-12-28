@@ -1,10 +1,7 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 
 /** Loaded model before response field selection; treat current as read-only. */
-export interface GetGuardArgs<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
-  T extends object = Record<string, unknown>,
-> {
+export interface GetGuardArgs<T extends object = Record<string, unknown>> {
   /** Value of the row's `rowIdKey` (`_id` by default). */
   id: string;
   current: T;
@@ -14,10 +11,7 @@ export interface GetGuardArgs<
  * What an edit guard receives. A row that does not exist answers 404 before the
  * guard runs, and a body that is not a JSON object answers 400.
  */
-export interface EditGuardArgs<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
-  T extends object = Record<string, unknown>,
-> {
+export interface EditGuardArgs<T extends object = Record<string, unknown>> {
   /** Value of the row's `rowIdKey` (`_id` by default). */
   id: string;
   /**
@@ -43,7 +37,6 @@ export interface DeleteGuardArgs {
    */
   ids: string[];
   /** What the confirmation's `fields` hold, by field id. */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Confirmation fields are application-defined; narrowing this published payload would reject existing guards.
   values?: Record<string, unknown>;
 }
 
@@ -62,10 +55,7 @@ export interface BulkGuardArgs {
  * What a `new` guard receives. A body that is not a JSON object answers 400
  * before the guard runs.
  */
-export interface NewGuardArgs<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
-  T extends object = Record<string, unknown>,
-> {
+export interface NewGuardArgs<T extends object = Record<string, unknown>> {
   /**
    * The row the request creates. The guard may amend it in place (fill a
    * generated number, a default): the route writes the body as the guard
@@ -116,10 +106,7 @@ export type GuardFn<
  * Every table view over one controller shares its routes, and so the guards of
  * the first one built with any: the guards of a later one are ignored.
  */
-export interface TableViewGuards<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published generic accepts application-owned models; no concrete row schema belongs to the interface package.
-  T extends object = Record<string, unknown>,
-> {
+export interface TableViewGuards<T extends object = Record<string, unknown>> {
   /** Runs after view authorization and loading, before response and presence acquisition. Not used by exports. */
   get?: GuardFn<GetGuardArgs<T>, T>;
   /** Runs before the row's `rule` is checked and before the write. */

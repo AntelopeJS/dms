@@ -53,9 +53,7 @@ export interface DataCompareMode {
     context: RequestContext,
     proxy: ValueProxy<unknown>,
     key: string,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Published comparator extension point accepts values interpreted by each registered mode.
     value: unknown,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator rows belong to application schemas, not a fixed interface model.
     row: ValueProxy<Record<string, unknown>>,
   ): ValueProxyOrValue<boolean>;
 }

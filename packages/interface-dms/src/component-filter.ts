@@ -31,7 +31,6 @@ export interface ComponentFilterContext {
    * request (`DefaultLayout({ record })`). Set while the layout of a page
    * declaring one is served; undefined when it found none, and anywhere else.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The page's consumer-defined record schema remains open in the published filter context.
   record?: Readonly<Record<string, unknown>>;
 }
 

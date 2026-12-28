@@ -83,7 +83,6 @@ export interface ConfirmDialog {
    * texts `count`, how many rows they run on. A numeric `count` pluralizes the
    * i18n keys.
    */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published interpolation payloads accept application-defined values; no fixed message schema exists here.
   params?: Record<string, unknown>;
   /** Header icon. Defaults to one chosen by `color`. */
   icon?: string;

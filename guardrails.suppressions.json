@@ -1,8 +1,8 @@
 {
   "rules": {
     "anti-slop/no-shape-in-symbol-names": 14,
-    "anti-slop/no-unknown-parameters": 3,
-    "anti-slop/no-unsafe-dictionary-type": 42,
+    "anti-slop/no-unknown-parameters": 2,
+    "anti-slop/no-unsafe-dictionary-type": 5,
     "eslint/max-params": 6
   },
   "tsExpectError": 0,
