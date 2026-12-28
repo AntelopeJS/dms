@@ -36,7 +36,8 @@ const MARGIN_RATE = 0.31;
 const REFERENCE_DIGITS = 4;
 const CHANNELS = ["Direct", "Marketplace", "Partner"];
 
-function demoOrders() {
+/** The orders the table is seeded with. */
+export function demoOrders() {
   const now = Date.now();
   return Array.from({ length: ORDER_COUNT }, (_, index) => {
     const amount = AMOUNT_MIN + ((index * AMOUNT_STEP) % AMOUNT_RANGE);
@@ -44,7 +45,7 @@ function demoOrders() {
     return {
       _id: reference,
       reference,
-      channel: CHANNELS[(index * index) % CHANNELS.length],
+      channel: CHANNELS[index % CHANNELS.length],
       amount,
       margin: Math.round(amount * MARGIN_RATE),
       placedAt: new Date(now - index * HOURS_BETWEEN_ORDERS * MS_PER_HOUR),

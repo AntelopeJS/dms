@@ -52,7 +52,7 @@ function describe(
   value: Awaited<ReturnType<typeof openModal>["result"]>,
 ): void {
   lastResult.value = value
-    ? `${kind} confirmed → ${JSON.stringify(value)}`
+    ? `${kind} closed with ${JSON.stringify(value)}`
     : `${kind} dismissed without a result`;
 }
 

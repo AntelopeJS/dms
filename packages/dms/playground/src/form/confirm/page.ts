@@ -12,7 +12,12 @@ import { pageCategory } from "../category";
 
 export const FORM_CONFIRM_API = "/api/form-confirm";
 export const WORKSPACE_NAME = "Acme";
-const MEMBER_COUNT = 6;
+/** The members of the demo workspace, the first one its owner. */
+export const WORKSPACE_MEMBERS = [
+  "ada@acme.io",
+  "bruno@acme.io",
+  "ines@acme.io",
+];
 const TABLE_COUNT = 42;
 
 const deleteAction: PageHeaderButton = {
@@ -40,7 +45,7 @@ const deleteAction: PageHeaderButton = {
       {
         icon: "i-ph-users",
         label: "$demo.form_pages.impact_members",
-        count: MEMBER_COUNT,
+        count: WORKSPACE_MEMBERS.length,
       },
       {
         icon: "i-ph-database",

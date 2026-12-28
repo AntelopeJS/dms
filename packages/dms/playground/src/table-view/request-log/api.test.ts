@@ -32,12 +32,17 @@ export const settled = Promise.all([
     assertKeeps("filter_status=is:200", ({ status }) => status === 200);
     assertKeeps("filter_status=is_not:200", ({ status }) => status !== 200);
     assertKeeps("filter_status=greater_than:404", ({ status }) => status > 404);
+    assertKeeps(
+      "filter_status=greater_than_or_equal_to:404",
+      ({ status }) => status >= 404,
+    );
     assertKeeps("filter_status=less_than:204", ({ status }) => status < 204);
     assertKeeps(
       "filter_status=less_than_or_equal_to:204",
       ({ status }) => status <= 204,
     );
     assertKeeps("filter_status=is_empty:", () => false);
+    assertKeeps("filter_status=is_empty", () => false);
     assertKeeps("filter_status=is_not_empty:", () => true);
     assertKeeps("filter_method=is_not:GET", ({ method }) => method !== "GET");
     assertKeeps("filter_method=is_empty:", () => false);

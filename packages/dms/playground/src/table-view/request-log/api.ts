@@ -84,9 +84,9 @@ function columnFilter(
     const filters = query
       .getAll(`${FILTER_PREFIX}${field}`)
       .flatMap((raw): EntryFilter[] => {
-        const separator = raw.indexOf(":");
-        const compare = ownEntry(modes, raw.slice(0, separator));
-        const expected = raw.slice(separator + 1);
+        const [mode = ""] = raw.split(":", 1);
+        const compare = ownEntry(modes, mode);
+        const expected = raw.slice(mode.length + 1);
         return compare ? [(entry) => compare(entry[field], expected)] : [];
       });
     return (entry) => filters.every((filter) => filter(entry));

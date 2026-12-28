@@ -37,6 +37,7 @@ import {
   CellAccountModel,
   type InvoiceState,
 } from "./database";
+import { missing } from "../../calendar/save";
 import { queryText } from "../../query-text";
 
 /** A team of an account, as the "Teams" pills read it (`labelKey`). */
@@ -454,7 +455,9 @@ export class cellAccountDataAPI extends DataController(
     @Parameter("id", "query") id: QueryValue,
     @AuthUser() user: User,
   ): Promise<{ ok: boolean }> {
-    await this.model.update(queryText(id) ?? "", { ownerId: user._id });
+    const row = await this.model.get(queryText(id) ?? "");
+    if (!row) throw missing("This account no longer exists.");
+    await this.model.update(row._id, { ownerId: user._id });
     return { ok: true };
   }
 }

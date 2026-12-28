@@ -136,6 +136,7 @@ for (const [name, fields] of COMPUTED_FROM) {
     id: `playground.ai-${name}`,
     title: `Orders: ${name}`,
     path: `${FIGURES_ROUTE}/${name}`,
+    method: name === "posted" ? "POST" : "GET",
     computedFrom: originsOf(fields),
   });
 }

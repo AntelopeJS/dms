@@ -112,8 +112,14 @@ export const CELLS: PlaygroundFeature[] = [
   ),
   feature(
     "Status pill with a sub-line",
-    "DefaultDisplays.StatusPillDisplay({ tones, subField, subTone, liveValues })",
+    "DefaultDisplays.StatusPillDisplay({ tones, subField, subTone })",
     PAGES.cells,
+    V2_DESIGN,
+  ),
+  feature(
+    "Status pill whose dot pulses on live values",
+    "DefaultDisplays.StatusPillDisplay({ tones, liveValues })",
+    PAGES.views,
     V2_DESIGN,
   ),
   feature(

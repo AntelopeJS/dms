@@ -35,6 +35,7 @@ import {
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
 import { JobRun, JobRunModel, type JobRunStatus } from "./database";
+import { missing } from "../../calendar/save";
 import { ownEntry } from "../../own-entry";
 import { queryText } from "../../query-text";
 
@@ -320,7 +321,9 @@ export class jobRunDataAPI extends DataController(
     @Parameter("id", "query") id: QueryValue,
     @AuthUser() user: User,
   ): Promise<{ ok: boolean }> {
-    await this.model.update(queryText(id) ?? "", { ownerId: user._id });
+    const row = await this.model.get(queryText(id) ?? "");
+    if (!row) throw missing("This run no longer exists.");
+    await this.model.update(row._id, { ownerId: user._id });
     return { ok: true };
   }
 }
