@@ -52,10 +52,14 @@ export function CreateJwtAuthDecorator<
   return MakeParameterAndPropertyAndClassDecorator(
     (target, key, index, validator?: Validator<T, R>) => {
       const validate = validator ?? callbacks.validator;
-      const authenticate = async (ctx: RequestContext): Promise<R> => {
+      const authenticate = async (
+        ctx: RequestContext,
+        earlier?: Promise<unknown>,
+      ): Promise<R> => {
         const data = await callbacks.authenticator(bearerToken(ctx));
         const result = await withSharedUser(ctx, () => validate(data));
         if (!validator && data && isVerifiedUser(result)) {
+          await earlier;
           bindVerifiedRequestPrincipal(ctx, {
             userId: result._id,
             tenantId: data.tenantId || DEFAULT_TENANT_ID,
@@ -63,12 +67,12 @@ export function CreateJwtAuthDecorator<
         }
         return result;
       };
-      const provider = (ctx: RequestContext): Promise<R> => {
-        const authentication = authenticate(ctx);
-        if (!validator)
-          holdLaterAuthenticationsUntilSettled(ctx, authentication);
-        return authentication;
-      };
+      const provider = (ctx: RequestContext): Promise<R> =>
+        validator
+          ? authenticate(ctx)
+          : holdLaterAuthenticationsUntilSettled(ctx, (earlier) =>
+              authenticate(ctx, earlier),
+            );
       if (key === undefined) {
         if (!isClass(target)) {
           throw new TypeError("A class decorator applies to a class.");

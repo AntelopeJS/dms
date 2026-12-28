@@ -125,16 +125,26 @@ async function serialized<T>(
   }
 }
 
-/** @internal */
+/**
+ * Starts `authenticate`, handing it the authentications the request already
+ * has in flight, settled whatever their outcome, and holds back the ones
+ * started after it until it settles.
+ *
+ * @internal
+ */
 export function holdLaterAuthenticationsUntilSettled<T>(
   ctx: RequestContext,
-  authentication: Promise<T>,
-): void {
-  const pending = pendingAuthentications.get(ctx.rawRequest);
+  authenticate: (earlier: Promise<unknown>) => Promise<T>,
+): Promise<T> {
+  const earlier = Promise.allSettled([
+    pendingAuthentications.get(ctx.rawRequest),
+  ]);
+  const authentication = authenticate(earlier);
   pendingAuthentications.set(
     ctx.rawRequest,
-    Promise.allSettled([pending, authentication]),
+    Promise.allSettled([earlier, authentication]),
   );
+  return authentication;
 }
 
 /** @internal Revalidate on every call; failures poison tenant resolution for this request. */
