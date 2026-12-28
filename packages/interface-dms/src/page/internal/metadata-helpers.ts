@@ -49,8 +49,10 @@ export const RequestRouteParametersProperty = MakeParameterAndPropertyDecorator(
 );
 
 /** @internal */
-export function isPageInsideModule(pageInfo: PageInfo): boolean {
-  return pageInfo.fullSlug.startsWith(`${MODULE_URL_PREFIX}/`);
+export function isPageInsideModule({
+  fullSlug = "",
+}: Partial<Pick<PageInfo, "fullSlug">>): boolean {
+  return fullSlug.startsWith(`${MODULE_URL_PREFIX}/`);
 }
 
 const loggedModuleSlugs = new Set<string>();

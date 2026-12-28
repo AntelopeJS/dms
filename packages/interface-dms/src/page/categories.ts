@@ -18,6 +18,7 @@ import type {
   PageInfo,
 } from "./types";
 import { resolveCategoryInfo } from "./internal/category-resolution";
+import { isPageInsideModule } from "./internal/metadata-helpers";
 
 /**
  * A registration proxy that accepts a per-context view of its entries.
@@ -101,14 +102,19 @@ interface ModuleEntry {
   category?: CategoryInfo | ControllerClass;
   isModuleRoot?: boolean;
   ownerOnly?: boolean;
+  fullSlug?: string;
 }
 
 /**
- * Whether only platform owners reach the entry: it sits inside a module, or it
- * declares or inherits `ownerOnly`.
+ * Whether only platform owners reach the entry: it sits inside a module, its
+ * address is under `/modules/`, or it declares or inherits `ownerOnly`.
  */
 export function isOwnerOnly(entry: ModuleEntry): boolean {
-  return entry.ownerOnly === true || isInsideModule(entry);
+  return (
+    entry.ownerOnly === true ||
+    isInsideModule(entry) ||
+    isPageInsideModule(entry)
+  );
 }
 
 /**

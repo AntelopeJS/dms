@@ -95,6 +95,22 @@ describe("[unit] interfaces/dms/page — module permission registration", () => 
     ).to.not.throw();
   });
 
+  it("offers no permission for a page outside every module at an address of the modules (fails when a role can hold a page whose routes admit owners only)", async () => {
+    const page = PageController("mpr-address", {
+      displayName: "Page at a module's address",
+      category: pagesCategory,
+      urlSlug: "modules/mpr-address",
+    });
+    const metadata = GetMetadata(page, PageMetadata);
+    await metadata.Register();
+
+    expect(metadata.pageInfo?.fullSlug).to.equal("/modules/mpr-address");
+    expect(permissionsImpl.GetPermission("pages.mpr-address")).to.equal(
+      undefined,
+    );
+    expect(IsModuleScopedPermission("pages.mpr-address")).to.equal(true);
+  });
+
   it("still registers regular page permissions", () => {
     expect(permissionsImpl.GetPermission(REGULAR_PAGE_PERMISSION)).to.not.equal(
       undefined,
