@@ -101,7 +101,7 @@ export interface FileTypeOptions extends Record<string, unknown> {
   path?: string;
   /** Name of the file storage to use. The default storage without it. */
   storage?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
   /**
    * Identity of the field the uploads belong to, `<location>#<column>` for a

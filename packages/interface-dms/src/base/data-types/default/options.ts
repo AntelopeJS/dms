@@ -33,7 +33,7 @@ export type NumberTypeOptions = {
    * {@link FormComponents.InputWidth}.
    */
   width?: FormComponents.InputWidth;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -97,7 +97,7 @@ export type StringTypeOptions = {
    * {@link FormComponents.InputWidth}.
    */
   width?: FormComponents.InputWidth;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -116,7 +116,7 @@ export type DateTypeOptions = {
    * so a value with a later time on that day is refused.
    */
   maxDate?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -134,7 +134,7 @@ export type BooleanTypeOptions = {
   label?: string;
   /** Text under the label, in the control. */
   description?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -178,24 +178,21 @@ export type SelectTypeOptions = {
    * Defaults to 2; ignored by the other displays.
    */
   columns?: number;
-  /**
-   * Text an empty value shows in a table cell or a card, `-` by default. Read
-   * with the `dropdown` display only.
-   */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
 export type EmailTypeOptions = {
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
 export type ColorTypeOptions = {
   /** i18n key with `$`, or a literal. Defaults to `#rrggbb`. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -211,14 +208,14 @@ export type PasswordTypeOptions = {
   confirmPassword?: boolean;
   /** Placeholder of the second input (i18n key or literal). */
   confirmPlaceholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
 export type UrlTypeOptions = {
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
   /**
    * Shown read-only (a table cell, an expanded row, a record's details),
@@ -248,21 +245,21 @@ export type PhoneTypeOptions = {
    * are stored in E.164 ("+32494669443").
    */
   defaultCountry?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
 export type IbanTypeOptions = {
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
 export type BicTypeOptions = {
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -275,7 +272,7 @@ export type VatNumberTypeOptions = {
    * stored as VIES writes them ("BE0123456749").
    */
   defaultCountry?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -291,14 +288,14 @@ export type CompanyNumberTypeOptions = {
   country: CompanyNumberCountry;
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
 export type RichTextTypeOptions = {
   /** Has no effect: the rich text editor shows no placeholder. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -309,6 +306,6 @@ export type StringTimeTypeOptions = {
   min?: number;
   /** Longest duration accepted, in milliseconds. */
   max?: number;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };

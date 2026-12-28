@@ -94,11 +94,17 @@ await test("a VAT number is stored as VIES writes it, its check digits checked w
   }
 });
 
-await test("a VAT number typed without its country's code reads in defaultCountry (fails when the prefix is required)", async () => {
+await test("a VAT number typed without its country's code reads in defaultCountry (fails when the prefix is required, or when its first two letters are taken for a country that is none)", async () => {
   const type = new DefaultDataTypes.VatNumberType({ defaultCountry: "BE" });
   assert.equal(await save(type, "0123.456.749"), "BE0123456749");
   assert.equal(await save(type, "FR11123456782"), "FR11123456782");
   assert.equal(type.inputComponent().options.defaultCountry, "BE");
+  const british = new DefaultDataTypes.VatNumberType({ defaultCountry: "GB" });
+  assert.equal(await save(british, "GD001"), "GBGD001");
+  assert.equal(await save(british, "GB HA500"), "GBHA500");
+  const french = new DefaultDataTypes.VatNumberType({ defaultCountry: "FR" });
+  assert.equal(await save(french, "AB 123 456 789"), "FRAB123456789");
+  assert.equal(await save(french, "BE0123456749"), "BE0123456749");
 });
 
 await test("a company number is stored as the digits of its country's register, its check digits checked", async () => {
