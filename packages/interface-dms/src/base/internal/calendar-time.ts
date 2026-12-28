@@ -211,7 +211,8 @@ export function wallMinutesBetween(
 
 /**
  * The instant the wall clock of a zone shows `length` minutes after `time` on
- * `day`, never before the instant of `time` itself.
+ * `day`, never before the instant of `time` itself. When a clock change leaves
+ * it no later than that instant, `length` counts elapsed minutes.
  *
  * @internal
  */
@@ -228,7 +229,9 @@ export function zonedEnd(
   const endTime = `${pad(Math.floor(rest / MINUTES_PER_HOUR))}:${pad(rest % MINUTES_PER_HOUR)}`;
   const start = zonedInstant(day, time, timeZone);
   const end = zonedInstant(addDays(day, days), endTime, timeZone);
-  return Date.parse(end) < Date.parse(start) ? start : end;
+  return Date.parse(end) > Date.parse(start)
+    ? end
+    : addMinutes(start, Math.max(length, 0), timeZone);
 }
 
 /**
