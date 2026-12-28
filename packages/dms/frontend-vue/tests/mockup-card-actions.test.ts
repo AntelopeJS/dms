@@ -202,3 +202,41 @@ it("offers New mockup under the empty state too, and it goes to the page (fails 
   await click(button ?? root);
   expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio/new");
 });
+
+it("spins the sync button of the mockup being synced alone, and has every other one wait (fails when a copy of the mockup, whose page has the same id, spins too)", async () => {
+  const relatedPages = [
+    {
+      id: "bikes",
+      title: "Bikes",
+      built: {
+        kind: "copy",
+        ref: "/bikes",
+        builtChanged: true,
+        editedLocally: false,
+        localBlocks: [],
+      },
+    },
+  ];
+  const root = await mountCards([
+    { ...built, name: "original", relatedPages },
+    { ...built, name: "copy", relatedPages },
+  ]);
+  const answer = Promise.withResolvers<boolean>();
+  confirm.mockReturnValueOnce(answer.promise);
+  const buttonOf = (name: string) =>
+    card(root, name).querySelector("[data-dms-mockup-resync]");
+
+  buttonOf("original")?.dispatchEvent(new MouseEvent("click"));
+  await nextTick();
+
+  expect(
+    ["original", "copy"].map((name) => [
+      buttonOf(name)?.getAttribute("loading"),
+      buttonOf(name)?.hasAttribute("disabled"),
+    ]),
+  ).toEqual([
+    ["true", true],
+    ["false", true],
+  ]);
+  answer.resolve(false);
+});

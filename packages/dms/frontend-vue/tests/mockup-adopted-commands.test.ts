@@ -196,6 +196,17 @@ describe("Replace while the AI adds a block above", () => {
       "sketch",
     ]);
   });
+
+  it("shows the grab hand on the blocks of the Add tab, which drag, and not on those of its dialog, which do not", async () => {
+    const block = (scope: string) =>
+      defined(find(`${scope} [data-dms-mockup-block-type=Table]`));
+    expect(block("").className).toContain("cursor-grab");
+
+    await viewer.say({ type: "select", path: "block-1" });
+    await click("[data-dms-mockup-replace]");
+
+    expect(block('[role="dialog"]').className).not.toContain("cursor-grab");
+  });
 });
 
 async function convertClub(): Promise<void> {

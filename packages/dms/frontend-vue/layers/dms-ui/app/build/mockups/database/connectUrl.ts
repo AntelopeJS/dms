@@ -12,6 +12,8 @@ const IPV6 = /^[0-9a-f.]*:[0-9a-f.]*:[0-9a-f:.]*$/i;
 const BRACKETED_IPV6 = /^\[[0-9a-f:.]+\]$/i;
 const HOST_NAME = /^[\w.~-]+$/;
 const PORT = /^\d{1,5}$/;
+/** What a URL holds between its scheme and its path: the user, the password and the hosts. */
+const AUTHORITY = /^[^:]+:\/\/([^/?#]*)/;
 /** The characters a database name cannot hold: the driver reads the name with `decodeURI`, which keeps them encoded. */
 const UNWRITABLE_DATABASE = /[?#]/;
 
@@ -34,6 +36,7 @@ export interface ConnectionFields {
 /** Why a typed URL cannot be connected, before anything is sent. */
 export type UrlProblem =
   | { kind: "unreadable" }
+  | { kind: "several-hosts" }
   | { kind: "no-database" }
   | { kind: "no-name" }
   | { kind: "missing"; field: "host" | "user" }
@@ -106,6 +109,13 @@ function parseConnectionUrl(
   };
 }
 
+/** Whether `text` is a URL of this engine that names several hosts, which `URL` cannot read once they have ports. */
+function hasSeveralHosts(engine: DatabaseEngine, text: string): boolean {
+  const scheme = text.slice(0, text.indexOf(":") + 1).toLowerCase();
+  const hosts = AUTHORITY.exec(text)?.[1]?.split("@").at(-1) ?? "";
+  return ENGINES[engine].schemes.includes(scheme) && hosts.includes(",");
+}
+
 function problemOf(fields: ConnectionFields): UrlProblem | undefined {
   const host = fields.host.trim();
   const isWritten = [SOCKET_DIRECTORY, IPV6, BRACKETED_IPV6, HOST_NAME].some(
@@ -123,13 +133,14 @@ function problemOf(fields: ConnectionFields): UrlProblem | undefined {
 
 /**
  * Checks a typed URL as the engine's connect form does: a URL of this
- * engine, naming a database to call the connection after, with a host a
+ * engine, naming a database to call the connection after, with one host a
  * driver reads, a port and a database name it can write back, and a user.
  */
 export function connectTarget(
   engine: DatabaseEngine,
   url: string,
 ): ConnectTarget | UrlProblem {
+  if (hasSeveralHosts(engine, url.trim())) return { kind: "several-hosts" };
   let fields: ConnectionFields;
   try {
     fields = parseConnectionUrl(engine, url);
