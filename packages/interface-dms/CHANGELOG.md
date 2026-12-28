@@ -1,5 +1,93 @@
 # Changelog
 
+## v0.24.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.23.0...interface-v0.24.0)
+
+### 🚀 Enhancements
+
+- **dms:** Let AI agents read a page's figures, charts and custom blocks ([#2012](https://github.com/AntelopeJS/dms/pull/2012))
+- Serve interface-database 0.5, with the corrections of the review ([#2220](https://github.com/AntelopeJS/dms/pull/2220))
+
+### 🔥 Performance
+
+- **table-view:** List again once when rows are archived or restored ([#2132](https://github.com/AntelopeJS/dms/pull/2132))
+- **dms:** Keep a member's access between requests, when asked to ([#2125](https://github.com/AntelopeJS/dms/pull/2125))
+
+### 🩹 Fixes
+
+- **dms-ui:** Fix the defects a review of the layer found ([#2081](https://github.com/AntelopeJS/dms/pull/2081))
+- **layout:** Fix the defects a review of the layout, core and sign-in layers found ([#2101](https://github.com/AntelopeJS/dms/pull/2101))
+- **interface-dms:** Fix the defects a review of the interface packages found ([#2103](https://github.com/AntelopeJS/dms/pull/2103))
+- **interface-dms:** Keep the values an edit does not mean to change ([#2104](https://github.com/AntelopeJS/dms/pull/2104))
+- **page:** Keep the record and buttons of an open page when its layout is asked again ([#2109](https://github.com/AntelopeJS/dms/pull/2109))
+- **table-view:** Renumber on the server the reorder rows that share a position ([#2110](https://github.com/AntelopeJS/dms/pull/2110))
+- **dms:** Fix the sign-in, onboarding, member and erasure defects a review of the backend found ([#2111](https://github.com/AntelopeJS/dms/pull/2111))
+- **table-view:** Answer an added row whose key is not its primary key, and refuse an archive with no ids ([#2146](https://github.com/AntelopeJS/dms/pull/2146))
+- **invites:** Let a relation field of an invite extension follow the extension's own field ([#2158](https://github.com/AntelopeJS/dms/pull/2158))
+- **blocks:** Describe the options of a block as its schema reads them ([#2163](https://github.com/AntelopeJS/dms/pull/2163))
+- **data-types:** Find a stored text that spells a number, a boolean, a date or null ([#2160](https://github.com/AntelopeJS/dms/pull/2160))
+- **interface-dms:** Read period, calendar and table keys as documented ([#2167](https://github.com/AntelopeJS/dms/pull/2167))
+- **data-types:** Apply the bounds, fallback and checks a type declares ([#2169](https://github.com/AntelopeJS/dms/pull/2169))
+- **permissions:** Keep every page under /modules/ for platform owners ([#2170](https://github.com/AntelopeJS/dms/pull/2170))
+- **auth:** Admit a member whose route lists a tenant guard before a user ([#2171](https://github.com/AntelopeJS/dms/pull/2171))
+- **interface-dms:** Gate a link tab, and announce a member added twice once ([#2173](https://github.com/AntelopeJS/dms/pull/2173))
+- **permissions:** Keep a shared component's permissions when one of its pages goes ([#2153](https://github.com/AntelopeJS/dms/pull/2153))
+- **invites:** Settle two invitations sent at the same moment on a SQL database ([#2152](https://github.com/AntelopeJS/dms/pull/2152))
+- **calendar:** Save an occurrence at the hour New Zealand's clock change repeats or skips where the calendar draws it ([#2148](https://github.com/AntelopeJS/dms/pull/2148))
+- **calendar:** Keep the length of an occurrence that starts in the hour a clock change skips ([#2149](https://github.com/AntelopeJS/dms/pull/2149))
+- **table-view:** Clear a field hidden because the same write hid the field its condition reads ([#2150](https://github.com/AntelopeJS/dms/pull/2150))
+- **dms:** Keep an export whose download was cut ([#2122](https://github.com/AntelopeJS/dms/pull/2122))
+- **table-view:** Give the card of a board its actions' permissions when only the kanban option declares it ([#2159](https://github.com/AntelopeJS/dms/pull/2159))
+- **table-view:** List a table grouped by a long select, and refuse a filter value it cannot use ([#2195](https://github.com/AntelopeJS/dms/pull/2195))
+
+### 🏡 Chore
+
+- **interface-dms:** Delete the lint directives that suppress nothing ([#2129](https://github.com/AntelopeJS/dms/pull/2129))
+
+### ✅ Tests
+
+- Delete tests that cannot fail and stop slow checkouts ([#2219](https://github.com/AntelopeJS/dms/pull/2219))
+
+#### ⚠️ Breaking Changes
+
+- Serve interface-database 0.5, with the corrections of the review ([#2220](https://github.com/AntelopeJS/dms/pull/2220))
+
+  - **`formSchema` leaves out read-only fields.** The schema no longer
+  holds a field declared `readonly` or `disabled`, or a `StringType({
+  copyable: true })`, so `parsed.data` never holds its value. A route that
+  stored such a value must compute it, or add it back with its own rule:
+  `formSchema(form).extend({ total: z.number().min(0) })`. Remove
+  `.strict()` from such a schema, or drop those keys first. A field that
+  `disabledWhen` or a watch locks keeps its value: the route must still
+  check it.
+  - **MySQL and MariaDB go through `@antelopejs/sql`.**
+  `@antelopejs/mysql` has no release for `@antelopejs/interface-database`
+  0.5. Replace the package and keep the configuration, as its [migration
+  page](https://github.com/AntelopeJS/mysql/blob/main/docs/migration.md)
+  shows. No data moves.
+  - **Connect installs the drivers built for
+  `@antelopejs/interface-database` 0.5**: `@antelopejs/postgres` `>=0.5.0
+  <0.6.0`, `@antelopejs/sql` `>=0.3.0 <0.4.0`, `@antelopejs/mongodb`
+  `>=1.11.0 <1.12.0` and `@antelopejs/rethinkdb` `>=1.11.0 <1.12.0`. A
+  project on another line is offered no driver.
+  - **`builder_configure_project` writes no server and no account into an
+  `@antelopejs/sql` module.** It refuses a literal `dialect`, and the
+  members of the PostgreSQL, MySQL, MariaDB and SQL Server pools that name
+  a server, an account or a key. Set them through the connection's
+  variable.
+  - **Set a sender for the mail server.** `@antelopejs/nodemailer` 0.2
+  refuses a message with no sender, and the DMS sends its invitations and
+  password resets without one. Set `defaults: { from:
+  "no-reply@your-domain" }` in its configuration. With `ethereal: true`
+  the test account is the sender.
+  - **Update `@antelopejs/dms` and every DMS module together**, with
+  `@antelopejs/core` 1.27.2 first.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.23.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.22.0...interface-v0.23.0)
