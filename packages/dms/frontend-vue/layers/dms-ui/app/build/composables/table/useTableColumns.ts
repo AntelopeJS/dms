@@ -23,17 +23,17 @@ export const useTableColumns = <T extends Data>(config: ColumnConfig<T>) => {
   const appConfig = useDmsAppConfig();
   const { copy: copyToClipboard } = useClipboard({ legacy: true });
 
-  const columnInfos: TableColumn<T>[] =
-    config.columns ??
-    Object.keys(config.data.value[0] ?? {}).map((accessorKey: string) => ({
-      accessorKey,
-      header: upperFirst(accessorKey),
-    }));
+  const inferredColumns: TableColumn<T>[] = config.columns
+    ? []
+    : Object.keys(config.data.value[0] ?? {}).map((accessorKey) => ({
+        accessorKey,
+        header: upperFirst(accessorKey),
+      }));
 
   const { renderColumnValue, isNumericColumn } = useColumnValueRenderer();
 
   const columns = computed(() => {
-    const processedColumns = [...columnInfos].map((col) =>
+    const processedColumns = (config.columns ?? inferredColumns).map((col) =>
       processColumn(context, col),
     );
     addExpandColumn(context, processedColumns);
@@ -55,5 +55,5 @@ export const useTableColumns = <T extends Data>(config: ColumnConfig<T>) => {
     confirmAction,
     processI18n,
   };
-  return { columns, columnInfos };
+  return { columns };
 };

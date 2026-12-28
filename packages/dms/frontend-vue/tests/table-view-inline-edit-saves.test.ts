@@ -8,6 +8,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { settleTable } from "./helpers/table-view-runtime";
 import { defined } from "./helpers/defined";
+import { detach } from "../layers/dms-ui/app/entries/composables/detach";
+import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
 import {
   backend,
   cellOf,
@@ -64,6 +66,23 @@ describe("saves that overlap", () => {
       expect(textOf(host, "p1", "price")).toContain("150"),
     );
     expect(inputOf(host, "p1", "active").checked).toBe(false);
+  });
+
+  it("keeps the saved value over a list read that left before the save (fails when the older list lands over it)", async () => {
+    const host = await mount();
+    backend.heldLists = [];
+    detach(refreshPageBlocks());
+    await vi.waitFor(() => expect(backend.heldLists).toHaveLength(1));
+    const price = await openCell(host, "p1", "price");
+    await type(price, "150");
+    await press(price, "Enter");
+    await vi.waitFor(() =>
+      expect(textOf(host, "p1", "price")).toContain("150"),
+    );
+    await settleTable();
+    for (const answer of backend.heldLists) answer();
+    await settleTable();
+    expect(textOf(host, "p1", "price")).toContain("150");
   });
 });
 

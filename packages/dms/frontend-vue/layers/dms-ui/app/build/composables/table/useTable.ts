@@ -113,7 +113,9 @@ export const useTable = <T extends Data>(props: UseTableProps<T>) => {
 
   const { columns } = useTableColumns<T>({
     data: tableData,
-    columns: props.tableProps.columns,
+    get columns() {
+      return props.tableProps.columns;
+    },
     rowIdKey,
     rowActions,
     canExport: props.tableProps.canExport,
