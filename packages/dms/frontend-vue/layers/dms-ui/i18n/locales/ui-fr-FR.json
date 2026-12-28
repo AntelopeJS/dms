@@ -486,7 +486,8 @@
     },
     "chart": {
       "default_label": "Dataset {index}",
-      "no_data": "Aucune donnée à afficher"
+      "no_data": "Aucune donnée à afficher",
+      "trend": "Tendance"
     },
     "top_list": {
       "empty": "Aucune donnée"

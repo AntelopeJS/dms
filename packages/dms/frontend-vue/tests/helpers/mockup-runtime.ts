@@ -395,7 +395,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useDrawer", () => ({
     open: () => {
-      throw new Error("No drawer is mounted: call mountDrawers()");
+      throw new Error(
+        "This runtime opens no drawer: stub useDrawer in the test",
+      );
     },
   }));
   return {

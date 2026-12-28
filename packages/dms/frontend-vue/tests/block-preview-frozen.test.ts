@@ -216,7 +216,7 @@ describe("a built block in the viewer's page frame", () => {
     expect(find(".live")).not.toBeNull();
   });
 
-  it("shows one neutral toast under a fixed id on a click on its layer, and never reaches the block (fails when the click is silent, reaches the block, or each click stacks its own toast)", async () => {
+  it("tells the editor around the frame of each click on its layer, and never reaches the block (fails when the click is silent, reaches the block, or draws a toast inside the frame)", async () => {
     await mountPreview([BUILT]);
 
     click(find("[data-dms-preview-frozen-layer]"));

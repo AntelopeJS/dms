@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useApexChart } from "../layers/dms-ui/app/composables/chart/useApexChart";
 import type { UseApexChartInput } from "../layers/dms-ui/app/composables/chart/useApexChart.types";
 import type { ChartSeries } from "../layers/dms-ui/app/composables/chart/types";
-import { isFunction } from "../layers/dms-core/app/utils/type-check";
+import { isFunction, isObject } from "../layers/dms-core/app/utils/type-check";
 import { sectionIn } from "./fixtures/axisCallbacks";
 
 const DEALS: ChartSeries[] = [
@@ -123,4 +123,24 @@ describe("rawOptions paths", () => {
     });
     expect(options.markers).toEqual({ size: 5 });
   });
+});
+
+describe("the tooltip shared by several series", () => {
+  const textOf = (input: Partial<UseApexChartInput>, value: number | null) => {
+    const { y } = sectionIn(optionsFor(input), "tooltip");
+    const formatter = isObject(y) && "formatter" in y ? y.formatter : undefined;
+    if (!isFunction(formatter)) throw new Error("the tooltip writes no value");
+    return formatter(value);
+  };
+  const yAxisFormatter = (value: number) => `€${Number(value)}`;
+
+  it.each(["line", "area", "mixed", "radar"] as const)(
+    "leaves a gap of a %s chart out, and still writes a zero (fails when the gap reads null, 0 or €0)",
+    (type) => {
+      expect(textOf({ type }, null)).toBeNull();
+      expect(textOf({ type }, 0)).toBe("0");
+      expect(textOf({ type, yAxisFormatter }, null)).toBeNull();
+      expect(textOf({ type, yAxisFormatter }, 0)).toBe("€0");
+    },
+  );
 });
