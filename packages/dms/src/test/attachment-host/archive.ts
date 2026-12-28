@@ -84,7 +84,6 @@ export class ArchiveNoteController extends DataController(
       items: [
         { value: "grid", label: "Grid" },
         { value: "solar", label: "Solar" },
-        { value: "2024", label: "2024" },
       ],
     }),
     filterable: true,
