@@ -76,4 +76,20 @@ describe("the URL a connection's variable holds, in the shapes a person writes b
     ).to.include("several hosts");
     expect(projectVariable(VARIABLE)).to.equal(url);
   });
+
+  it("reads a comma of a MongoDB password as part of it, and one between hosts as several hosts (fails on a check that takes any comma before the path)", () => {
+    const details = (url: string) => {
+      writeEnv(`${VARIABLE}="${url}"\n`);
+      return connectionDetails(defined(connectionWiring("erp")));
+    };
+    expect(
+      expectOk(
+        details("mongodb://reader:p,w@h1.example:27017/erp"),
+        "connectionDetails",
+      ),
+    ).to.include({ host: "h1.example", port: "27017", user: "reader" });
+    expect(
+      refusalOf(details("mongodb://reader:p,w@h1.example,h2.example/erp")),
+    ).to.include("several hosts");
+  });
 });

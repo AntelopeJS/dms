@@ -4,6 +4,7 @@ import {
   type CoreModule,
   loadProjectConfig,
 } from "../../../utils/load-project-config";
+import { localPackageName } from "./dms-database";
 import { findConfigFile } from "./modules";
 import { resolveProjectRoot } from "./project";
 import { isString } from "./scalar-guards";
@@ -41,7 +42,7 @@ const CORE_PACKAGE = "@antelopejs/core";
 
 /** What the builder reads from a thrown value. */
 const ThrownSchema = z
-  .object({ message: z.string(), code: z.string().optional() })
+  .object({ message: z.string(), code: z.unknown().optional() })
   .catch({ message: "an error with no message" });
 
 type Thrown = z.infer<typeof ThrownSchema>;
@@ -113,7 +114,11 @@ export async function withConnectionAccess<T>(
 const ModuleEntrySchema = z
   .object({
     source: z
-      .object({ package: z.string().optional() })
+      .object({
+        type: z.string().optional(),
+        package: z.string().optional(),
+        path: z.string().optional(),
+      })
       .passthrough()
       .optional(),
     config: z
@@ -137,6 +142,15 @@ function isDmsDatabaseEntry(
 ): boolean {
   return (
     id === DMS_DATABASE_ID || entry?.source?.package === DMS_DATABASE_PACKAGE
+  );
+}
+
+function isDmsDatabaseFolder(entry: ModuleEntry | undefined): boolean {
+  const { type, path } = entry?.source ?? {};
+  return (
+    type === "local" &&
+    path !== undefined &&
+    localPackageName(path) === DMS_DATABASE_PACKAGE
   );
 }
 
@@ -176,12 +190,15 @@ function loadedAccess(
   environment: string,
   connection: string,
 ): ResolvedAccess {
-  const found = Object.entries(modules)
-    .map(([id, raw]): [string, ModuleEntry | undefined] => {
+  const entries = Object.entries(modules).map(
+    ([id, raw]): [string, ModuleEntry | undefined] => {
       const parsed = ModuleEntrySchema.safeParse(raw);
       return [id, parsed.success ? parsed.data : undefined];
-    })
-    .find(([id, entry]) => isDmsDatabaseEntry(id, entry));
+    },
+  );
+  const found =
+    entries.find(([id, entry]) => isDmsDatabaseEntry(id, entry)) ??
+    entries.find(([, entry]) => isDmsDatabaseFolder(entry));
   if (!found) {
     return configured(
       `no dms-database module is loaded for the "${environment}" environment, and "read" is the default`,
