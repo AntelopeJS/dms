@@ -76,6 +76,35 @@ describe("[unit] mockup tenant filter", () => {
     ]);
     expect(tenantRows(rows, "ghost")).to.deep.equal([]);
   });
+
+  it("reads a tenantId the entity declares as a number as the tenant's id, and reports one that names no tenant (fails when every tenant of such an entity gets no row, with no issue)", () => {
+    const orders = [
+      { id: "o1", tenantId: 1, total: 10 },
+      { id: "o2", tenantId: 2, total: 20 },
+      { id: "o3", tenantId: 9, total: 30 },
+    ];
+    const numbered = compiled({
+      ...specOf({}, { orders }),
+      fixtures: {
+        tenants: [
+          { id: "1", name: "Acme" },
+          { id: "2", name: "Nordic" },
+        ],
+      },
+      entities: {
+        orders: {
+          tenantScoped: true,
+          fields: { tenantId: { type: "number" }, total: { type: "number" } },
+        },
+        plans: { fields: { label: { type: "string" } } },
+      },
+    });
+
+    expect(tenantRows(orders, "1").map(({ id }) => id)).to.deep.equal(["o1"]);
+    expect(numbered.issues.map(({ path }) => path)).to.deep.equal([
+      "/pages/0/fixtures/orders/rows/2/tenantId",
+    ]);
+  });
 });
 
 describe("[unit] mockup tenants in the spec", () => {

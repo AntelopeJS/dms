@@ -38,6 +38,11 @@ const SPEC = {
         { id: "loyalty", type: "Composition", options: { tree: INLINE } },
         { id: "promo", type: "sketch", options: { html: HTML } },
         { id: "revenue", type: "KpiCard", options: { title: "Revenue" } },
+        {
+          id: "perks",
+          componentName: "dms-composition",
+          options: { tree: INLINE, builtBy: { component: "LoyaltyPerks" } },
+        },
       ],
     },
     { id: "dashboard", title: "Dashboard", tree: [] },
@@ -149,6 +154,24 @@ describe("[unit] mockup_convert_to_component, in Safe mode: what it converts", (
       id: "loyalty",
       type: "Composition",
       options: { uses: "loyalty-banner" },
+    });
+  });
+
+  it("keeps the link to the component that builds the section, one written by its component name too (fails a conversion that drops builtBy, or knows a Composition by its type alone)", async () => {
+    const { text, isError } = await convert({
+      mockup: MOCKUP,
+      path: "/pages/0/tree/3",
+      name: "loyalty-perks",
+    });
+
+    expect(isError, text).to.equal(false);
+    expect((await spec()).pages[0].tree[3]).to.deep.equal({
+      id: "perks",
+      componentName: "dms-composition",
+      options: {
+        uses: "loyalty-perks",
+        builtBy: { component: "LoyaltyPerks" },
+      },
     });
   });
 

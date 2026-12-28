@@ -122,7 +122,7 @@ describe("[unit] the project's named compositions, listed for the editor", () =>
     expect(folder?.invalid).to.be.a("string").and.not.equal("");
   });
 
-  it("counts the uses of each composition in every mockup of the project, by mockup (fails when only one mockup counts)", async () => {
+  it("counts the uses of each composition in every mockup of the project, by mockup, one named by its component too (fails when only one mockup counts, or a Composition is known by its type alone)", async () => {
     const uses = (pages: number[]) => ({
       version: 1,
       title: "Spec",
@@ -132,8 +132,10 @@ describe("[unit] the project's named compositions, listed for the editor", () =>
         tree: [
           {
             type: "Grid",
-            children: Array.from({ length: count }, () => ({
-              type: "Composition",
+            children: Array.from({ length: count }, (_, place) => ({
+              ...(place === 0
+                ? { type: "Composition" }
+                : { componentName: "dms-composition" }),
               options: { uses: "loyalty-banner" },
             })),
           },

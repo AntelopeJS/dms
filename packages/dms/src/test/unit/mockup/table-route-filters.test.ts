@@ -106,6 +106,16 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
     ]);
   });
 
+  it("points at a parameter whose name holds a slash or a tilde (fails when the pointer is not escaped, so it names no option)", () => {
+    const compiled = compile(
+      linesTable({ routeParamFilters: { "a/b~c": { field: "orderId" } } }),
+    );
+
+    expect(compiled.issues.map(({ path }) => path)).to.deep.equal([
+      `${TABLE_OPTIONS}/routeParamFilters/a~1b~0c`,
+    ]);
+  });
+
   it("hands a table on a page converted from a live page, with no route of its own, any routeParamFilters parameter (fails when a converted page refuses the filters its live table holds)", () => {
     const compiled = compile(
       linesTable({ routeParamFilters: { status: { field: "orderId" } } }),
