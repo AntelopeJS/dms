@@ -9,6 +9,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
+import { insertSortedNamedImport } from "./emit";
 import {
   compiledModulePath,
   manifestPath,
@@ -132,7 +133,7 @@ function ensureRegisterFunctionImport(barrel: SourceFile): void {
       !candidate.getNamespaceImport(),
   );
   if (declaration) {
-    declaration.addNamedImport(REGISTER_FUNCTION_NAME);
+    insertSortedNamedImport(declaration, REGISTER_FUNCTION_NAME);
     return;
   }
   barrel.addImportDeclaration({
