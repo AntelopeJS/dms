@@ -134,11 +134,11 @@ const skeletonHasLegend = computed(
   () => props.legend || props.actions.length > 0,
 );
 
-const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";
+const CardPanel = resolveComponent("DmsCardPanel");
 </script>
 
 <template>
-  <component :is="Wrapper">
+  <component :is="props.card ? CardPanel : 'div'">
     <div v-if="showSkeleton" class="grid min-w-0 gap-1.5" aria-busy="true">
       <span class="text-md flex h-5 min-w-0 items-center gap-2">
         <span v-if="props.label" class="text-toned">

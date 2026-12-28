@@ -406,3 +406,39 @@ describe("a drag on the pane of a flow canvas", () => {
     expect(harness.camera().zoom).toBe(1);
   });
 });
+
+it("opens a small graph at 100%, as the Fit button frames it (fails when the first fit goes up to the canvas's largest zoom)", async () => {
+  const sizeOf = (viewport: number, node: number) =>
+    function (this: HTMLElement) {
+      return this.classList.contains("vue-flow__node") ? node : viewport;
+    };
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    sizeOf(1200, 150),
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+    sizeOf(800, 40),
+  );
+  const { host, harness, store } = await mount({
+    props: {
+      fitViewOnInit: true,
+      nodes: [{ id: "users", position: { x: 40, y: 40 }, data: {} }],
+    },
+  });
+  vi.stubGlobal(
+    "DOMMatrixReadOnly",
+    class {
+      m22 = 1;
+    },
+  );
+  store().updateNodeDimensions([
+    {
+      id: "users",
+      nodeElement: defined(
+        host.querySelector<HTMLDivElement>(".vue-flow__node"),
+      ),
+      forceUpdate: true,
+    },
+  ]);
+  await flush();
+  expect(harness.camera()).toEqual({ x: 485, y: 340, zoom: 1 });
+});

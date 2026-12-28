@@ -148,6 +148,35 @@ describe("scrollToBlock", () => {
     );
   });
 
+  it("forgets a nested block removed in place, and keeps its neighbour (fails when the anchor stays on the block that takes its place)", async () => {
+    const { default: RecursiveComponent } =
+      await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
+    const ids = ref(["a", "b", "c"]);
+    app = createApp({
+      render: () =>
+        h(RecursiveComponent, {
+          component: {
+            ...resolvedChild("stack", Section),
+            children: ids.value.map((id) => resolvedChild(id, Section)),
+          },
+          pageId: "routes",
+          componentId: "stack",
+          layoutPath: "stack",
+        }),
+    });
+    app.component("DmsRecursiveComponent", RecursiveComponent);
+    app.mount(host);
+    await nextTick();
+    ids.value = ["b", "c"];
+    await nextTick();
+    expect(scrollToBlock("stack.a")).toBe(false);
+    const nested = host.querySelectorAll("section.section .section");
+    expect(scrollToBlock("stack.b")).toBe(true);
+    expect(scrolled.at(-1)?.element).toBe(nested[0]);
+    expect(scrollToBlock("stack.c")).toBe(true);
+    expect(scrolled.at(-1)?.element).toBe(nested[1]);
+  });
+
   it("answers false for a block that is not on screen", async () => {
     const showSecond = await mountPage();
     expect(scrollToBlock("missing")).toBe(false);
