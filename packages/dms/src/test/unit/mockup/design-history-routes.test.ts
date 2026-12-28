@@ -2,6 +2,7 @@ import path from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
+import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import { MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
@@ -339,6 +340,49 @@ describe("[unit] reading and restoring the versions of a design system", functio
       name: "default",
       platform: true,
       seq: 2,
+    });
+  });
+});
+
+describe("[unit] the design routes without the builder, or without a history to write", function () {
+  const owner = serveDesign(this);
+
+  it("refuses to restore a version where the builder is not enabled, and keeps the files (fails when a restore skips the check every other write makes)", async () => {
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    const before = filesUnder(designPath(""));
+    const builder = getBuilderConfig();
+    setBuilderConfig({ ...builder, enabled: false });
+    try {
+      const answer = await owner().post(`${HISTORY}/1/restore`);
+
+      expect(answer.status).to.equal(500);
+      expect(filesUnder(designPath(""))).to.deep.equal(before);
+    } finally {
+      setBuilderConfig(builder);
+    }
+  });
+
+  it("answers the design, the systems and a new system while the history cannot be written, each with the newest version still read, 0 for none (fails when a history problem closes the Design mode, or fails a system that was created)", async () => {
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    const history = path.join(fixtureRoot(), ".antelope", "design-history");
+    removeFolder(path.join(history, "default", "blobs"));
+    writeUnder(path.join(history, "default"), "blobs", "");
+    writeUnder(history, "kiosk", "");
+    writeUnder(designPath(""), "theme.json", '{ "brand": { "name": "Hand" } }');
+
+    const read = await owner().get(MOCKUP_DESIGN_API);
+    const made = await owner().post(`${MOCKUP_DESIGN_API}/systems`, {
+      name: "kiosk",
+    });
+    const listed = await owner().get(`${MOCKUP_DESIGN_API}/systems`);
+
+    expect(readAnswer.parse(read.data).data.system.seq).to.equal(2);
+    expect(made.data).to.deep.include({ ok: true });
+    expect(listed.data).to.deep.equal({
+      systems: [
+        { name: "default", platform: true, seq: 2 },
+        { name: "kiosk", platform: false, seq: 0 },
+      ],
     });
   });
 });

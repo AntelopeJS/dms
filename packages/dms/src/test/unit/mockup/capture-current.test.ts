@@ -1,8 +1,10 @@
-import { readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
+import type { JsonObject } from "../../../mockup";
 import {
   BASE,
+  captureClient,
   listedImage,
   type Scheme,
   serveCaptures,
@@ -137,5 +139,67 @@ describe("[unit] mockup routes: the images once the spec or the design changes",
     const redrawn = await image();
     expect(redrawn?.isCurrent).to.equal(true);
     expect(redrawn?.capturedAt).to.not.equal(kept?.capturedAt);
+  });
+});
+
+describe("[unit] mockup routes: the images once a layout or a named composition changes", () => {
+  const running = { design: "design-1", dms: "1.0.0" };
+  const served = serveCaptures(running);
+  const { put, listed } = captureClient(served, running);
+  const [home, orders] = SPEC.pages;
+
+  const rewrite = (spec: JsonObject) =>
+    writeFile(
+      join(served().dir, "mockups", "desk", "spec.json"),
+      JSON.stringify(spec),
+    );
+
+  it("lists the image as stale once the custom layout its page is drawn in changes (fails when the layout is left out of what the image shows)", async () => {
+    const inLayout = (html: string) => ({
+      ...SPEC,
+      layouts: [{ id: "kiosk", title: "Kiosk", header: { html } }],
+      pages: [{ ...home, layout: { type: "custom", id: "kiosk" } }, orders],
+    });
+    await rewrite(inLayout("<b>One</b>"));
+    await put(WEBP);
+    const before = await listed("light");
+    await rewrite(inLayout("<b>Two</b>"));
+
+    expect(before?.isCurrent).to.equal(true);
+    expect((await listed("light"))?.isCurrent).to.equal(false);
+  });
+
+  it("lists the image as stale once a named composition its page uses changes, and not one it does not (fails when the definition is left out of what the image shows, or every definition is part of it)", async () => {
+    const components = join(served().dir, "design", "components");
+    const define = (name: string, title: string) =>
+      writeFile(
+        join(components, `${name}.json`),
+        JSON.stringify({
+          props: { title: { default: title } },
+          tree: { component: "DmsCardPanel" },
+        }),
+      );
+    await mkdir(components, { recursive: true });
+    await define("banner", "One");
+    await define("other", "One");
+    await rewrite({
+      ...SPEC,
+      pages: [
+        {
+          ...home,
+          tree: [{ type: "Composition", options: { uses: "banner" } }],
+        },
+        orders,
+      ],
+    });
+    await put(WEBP);
+    await define("other", "Two");
+    const afterOther = await listed("light");
+    await define("banner", "Two");
+    const afterBanner = await listed("light");
+    await rm(join(served().dir, "design"), { recursive: true });
+
+    expect(afterOther?.isCurrent).to.equal(true);
+    expect(afterBanner?.isCurrent).to.equal(false);
   });
 });

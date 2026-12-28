@@ -1,18 +1,32 @@
 {
-  "version": 1,
+  "version": 3,
   "annotations": [
     {
       "id": "a1",
-      "page": "orders",
-      "path": "/pages/0/tree/1",
+      "anchor": {
+        "page": "orders",
+        "block": "orders-table",
+        "steps": []
+      },
+      "offset": {
+        "x": 0.5,
+        "y": 0.2
+      },
       "text": "Add the order date as the first column",
       "status": "open",
       "createdAt": "2026-11-10T09:00:00.000Z"
     },
     {
       "id": "a2",
-      "page": "orders",
-      "path": "/pages/0/tree/0",
+      "anchor": {
+        "page": "orders",
+        "block": "revenue",
+        "steps": []
+      },
+      "offset": {
+        "x": 0.5,
+        "y": 0.2
+      },
       "text": "Make the revenue card a 3D spinning globe",
       "status": "open",
       "createdAt": "2026-11-10T09:01:00.000Z"

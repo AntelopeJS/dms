@@ -1,3 +1,4 @@
+import { SPEC_FILE } from "./files";
 import { type FixtureBatchAnswer, withBatchRoutes } from "./fixture-batch";
 import type {
   JsonObject,
@@ -11,6 +12,7 @@ import type {
 import { stateParts } from "./model";
 import { digestOf, unreadableIssue } from "./source";
 import type { TenantFixtures } from "./tenancy";
+import { userText } from "./warning-text";
 
 /** The last read of a spec: what was good, and what is wrong now. */
 export interface Entry extends MockupStateParts {
@@ -111,11 +113,23 @@ export function stateOfEntry(name: MockupName, entry: Entry): MockupState {
   return entry.state;
 }
 
-/** The last good pages of `previous`, whose spec is gone: listing `issue`. */
-export function missingEntry(
-  previous: Entry | undefined,
-  issue: MockupIssue,
-  day: number,
-): Entry {
-  return lastGood(previous, previous?.revision ?? 0, [issue], "", day);
+/** The `textHash` of an entry whose spec is gone, which is the digest of no text. */
+export const NO_SPEC = "";
+
+/** The issue of a mockup whose `spec.json` is gone. */
+export const MISSING_SPEC: MockupIssue = {
+  path: "",
+  message: `${SPEC_FILE} is missing`,
+  ...userText("The spec file is missing", "Write the spec"),
+};
+
+/** The last good pages of `previous`, whose spec is gone, listing {@link MISSING_SPEC}. */
+export function missingEntry(previous: Entry | undefined, day: number): Entry {
+  return lastGood(
+    previous,
+    previous?.revision ?? 0,
+    [MISSING_SPEC],
+    NO_SPEC,
+    day,
+  );
 }

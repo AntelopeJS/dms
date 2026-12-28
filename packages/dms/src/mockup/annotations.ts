@@ -145,16 +145,21 @@ export interface Held {
 /**
  * Runs `run` holding the spec lock of the mockup, then the queue of its
  * annotations file. Every writer of annotations takes them in this order, and
- * a note's anchoring may write the spec.
+ * a note's anchoring may write the spec. The mockup is looked for once the
+ * locks are held, so one deleted meanwhile answers `no_mockup`.
  */
 export function lockedAnnotations<Result>(
   mockupsDir: string,
   name: MockupName,
   run: (held: Held) => Promise<Result>,
-): Promise<Result> {
+): Promise<Result | { kind: "no_mockup" }> {
   const path = annotationsPath(mockupsDir, name);
   return withSpecLock(mockupsDir, name, (_write, stamp) =>
-    serialized(path, () => run({ mockupsDir, name, stamp, path })),
+    serialized(path, async () =>
+      (await exists(mockupDirectory(mockupsDir, name)))
+        ? run({ mockupsDir, name, stamp, path })
+        : { kind: "no_mockup" },
+    ),
   );
 }
 
@@ -319,8 +324,8 @@ export async function countAnnotationsByVersion(
 
 /**
  * The anchor of `place` in the spec `held` holds. A place on a page needs the
- * page alone. A place on a node anchors on its block, stamping an id on the
- * spec when the block needs one.
+ * page alone, whatever other issues the spec has. A place on a node anchors on
+ * its block, stamping an id on the spec when the block needs one.
  */
 export async function anchorPlace(
   held: Held,
@@ -331,15 +336,18 @@ export async function anchorPlace(
     const anchor = { page };
     if (isHeldOutsideSpec(page)) return { kind: "anchored", anchor };
     const tree = await currentTree(held.mockupsDir, held.name);
-    return tree && locateAnchor(tree, anchor)
-      ? { kind: "anchored", anchor }
-      : { kind: "no_node" };
+    if (tree) {
+      return locateAnchor(tree, anchor)
+        ? { kind: "anchored", anchor }
+        : { kind: "no_node" };
+    }
   }
   const read = await readStrictSpec(held);
   if (read.kind === "missing") return { kind: "no_node" };
   if (read.kind === "invalid") {
     return { kind: "spec_invalid", errors: read.errors };
   }
+  if (path === undefined) return { kind: "no_node" };
   const anchored = anchorSite(read.spec, { page, path });
   if (!anchored) return { kind: "no_node" };
   if (locateBlock(read.spec, anchored.anchor)?.path !== path) {
@@ -397,9 +405,6 @@ export async function createAnnotation(
   draft: AnnotationDraft,
   mockupsDir = defaultMockupsDir(),
 ): Promise<AnnotationCreation> {
-  if (!(await exists(mockupDirectory(mockupsDir, name)))) {
-    return { kind: "no_mockup" };
-  }
   return lockedAnnotations(mockupsDir, name, (held) => create(held, draft));
 }
 
@@ -473,9 +478,6 @@ export async function updateAnnotation(
   patch: AnnotationPatch,
   mockupsDir = defaultMockupsDir(),
 ): Promise<AnnotationUpdate> {
-  if (!(await exists(mockupDirectory(mockupsDir, name)))) {
-    return { kind: "no_mockup" };
-  }
   return lockedAnnotations(mockupsDir, name, (held) => update(held, id, patch));
 }
 
@@ -488,12 +490,12 @@ export async function deleteAnnotation(
   id: string,
   mockupsDir = defaultMockupsDir(),
 ): Promise<boolean> {
-  if (!(await exists(mockupDirectory(mockupsDir, name)))) return false;
-  return lockedAnnotations(mockupsDir, name, async (held) => {
+  const deleted = await lockedAnnotations(mockupsDir, name, async (held) => {
     const file = await readAnnotationsFile(held.path);
     const kept = file.annotations.filter((note) => note.id !== id);
     if (kept.length === file.annotations.length) return false;
     await writeAnnotationsFile(held.path, { ...file, annotations: kept });
     return true;
   });
+  return deleted === true;
 }

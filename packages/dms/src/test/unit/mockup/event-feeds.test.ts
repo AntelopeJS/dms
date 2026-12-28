@@ -79,6 +79,18 @@ async function eventually(condition: () => boolean): Promise<boolean> {
   return condition();
 }
 
+/** Closes `feed` as the tab of `session`, `userId`'s, does. */
+function closeFeed(session: RecordedSession, feed: string, userId: string) {
+  const context = requestContextFixture();
+  context.rawRequest.headers[SESSION_HEADER] = session.id;
+  return RealtimeController.prototype.closeFeed.call(
+    undefined,
+    context,
+    { feed },
+    userFixture({ _id: userId }),
+  );
+}
+
 const typesOn = (session: RecordedSession, feed: string): string[] =>
   session.frames
     .filter((frame) => frame.topic === feed)
@@ -141,20 +153,49 @@ describe("[unit] mockup routes: event feeds on the realtime connection", () => {
     expect(engine.store.isWatching()).to.equal(false);
   });
 
+  it("ends a feed its tab closes before it is followed, so nobody stays on the mockup (fails when the feed is attached only once the first compile ends)", async () => {
+    const session = openSession(ownerId);
+    opened.push(session);
+    const { store } = engine;
+    const follow = store.subscribe.bind(store);
+    const followCreated = store.subscribeCreated.bind(store);
+    const closes: ReturnType<typeof closeFeed>[] = [];
+    store.subscribe = async (...args) => {
+      if (closes.length === 0) {
+        closes.push(closeFeed(session, "mockup-desk", ownerId));
+      }
+      return follow(...args);
+    };
+    store.subscribeCreated = async (...args) => {
+      closes.push(closeFeed(session, "created", ownerId));
+      return followCreated(...args);
+    };
+    try {
+      const desk = await attach(session, "desk/events/feed", {
+        feed: "mockup-desk",
+        viewer: VIEWER,
+      });
+      const created = await attach(session, "events/created/feed", {
+        feed: "created",
+      });
+
+      expect(closes).to.deep.equal([{ ok: true }, { ok: true }]);
+      expect(desk.data).to.deep.equal({ ok: false });
+      expect(created.data).to.deep.equal({ ok: false });
+      expect(store.isWatching()).to.equal(false);
+    } finally {
+      store.subscribe = follow;
+      store.subscribeCreated = followCreated;
+    }
+  });
+
   it("ends a feed its tab closes, and its watch, and keeps the session and its other feeds (fails when closing one feed ends the tab's others, or leaves the mockup watched)", async () => {
     const session = openSession(ownerId);
     opened.push(session);
     await attach(session, "desk/events/feed", { feed: "mockup-desk" });
     await attach(session, "events/created/feed", { feed: "created" });
 
-    const context = requestContextFixture();
-    context.rawRequest.headers[SESSION_HEADER] = session.id;
-    const closed = RealtimeController.prototype.closeFeed.call(
-      undefined,
-      context,
-      { feed: "mockup-desk" },
-      userFixture({ _id: ownerId }),
-    );
+    const closed = closeFeed(session, "mockup-desk", ownerId);
     await mkdir(join(dir, "mockups", "fresh"), { recursive: true });
     await writeFile(
       join(dir, "mockups", "fresh", "spec.json"),
@@ -183,10 +224,12 @@ describe("[unit] mockup routes: event feeds on the realtime connection", () => {
     });
     const noFeed = await attach(own, "events/created/feed", {});
     const missing = await attach(own, "nope/events/feed", { feed: "nope" });
+    const leftOpen = closeFeed(own, "nope", ownerId);
 
     expect(onStranger.data).to.deep.equal({ ok: false });
     expect(noFeed.data).to.deep.equal({ ok: false });
     expect(missing.status).to.equal(404);
+    expect(leftOpen).to.deep.equal({ ok: false });
     expect(stranger.frames).to.deep.equal([]);
   });
 });

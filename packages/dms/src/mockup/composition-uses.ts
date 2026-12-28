@@ -40,7 +40,7 @@ function usedName(node: z.infer<typeof nodeSchema>): string | undefined {
 }
 
 /** The uses each named composition has in `spec`, a sketch linked to one counted as a use of it; a page entry that is no page counts none, the others still count. */
-function usesIn(spec: JsonObject | undefined): Map<string, number> {
+export function usesIn(spec: JsonObject | undefined): Map<string, number> {
   const counted = new Map<string, number>();
   const pending: unknown[] = [];
   for (const page of pagesSchema.parse(spec ?? {}).pages) {

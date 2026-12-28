@@ -6,6 +6,7 @@ import {
   mockupDesignSystem,
 } from "../../../implementations/dms-builder/engine";
 import {
+  type DesignUse,
   designVersionAnswer,
   HISTORY_LIMIT,
   keepDesign,
@@ -14,6 +15,7 @@ import {
   readDesignVersion,
   recordDesignWrite,
   restoreDesignVersion,
+  writeWithHistory,
 } from "../../../mockup";
 import {
   createDesignFixture,
@@ -204,6 +206,53 @@ describe("[unit] the blobs of the versions of a design system", function () {
       const kept = await readDesignVersion(fixtureRoot(), SYSTEM, oldest);
       expect(kept?.files.get("brand/logo.svg")?.equals(LOGO)).to.equal(true);
     });
+  });
+});
+
+describe("[unit] a write to a design system while its history is read or written", function () {
+  useFixture(this);
+
+  const writeBrand = (brand: string, meanwhile: () => Promise<void>) =>
+    writeWithHistory(
+      fixtureRoot(),
+      SYSTEM,
+      { by: "you", summary: brand },
+      async () => {
+        write("theme.json", themeText(brand));
+        await meanwhile();
+        return { ok: true, data: undefined, changes: [] };
+      },
+    );
+  const summaries = async () =>
+    (await listDesignVersions(fixtureRoot(), SYSTEM)).map(
+      ({ summary }) => summary,
+    );
+
+  it("records one version for a write a read overlaps, and the read answers the version the write replaces (fails when the read records the files that landed as a change made outside, or waits for the write)", async () => {
+    write("theme.json", themeText("One"));
+    await keepDesign(fixtureRoot(), SYSTEM);
+    let read: DesignUse | undefined;
+
+    await writeBrand("Two", async () => {
+      read = await keepDesign(fixtureRoot(), SYSTEM);
+    });
+
+    expect(read).to.deep.equal({ system: SYSTEM, seq: 1 });
+    expect(await summaries()).to.deep.equal(["Two", "First recorded state"]);
+  });
+
+  it("records one version for each of two writes sent at once (fails when the second one records the files the first replaced as a change made outside)", async () => {
+    write("theme.json", themeText("One"));
+    await keepDesign(fixtureRoot(), SYSTEM);
+    const soon = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+    await Promise.all([writeBrand("Two", soon), writeBrand("Three", soon)]);
+
+    expect(await summaries()).to.deep.equal([
+      "Three",
+      "Two",
+      "First recorded state",
+    ]);
   });
 });
 
