@@ -15,10 +15,12 @@ import type {
 } from "@antelopejs/interface-dms/notifications/types";
 import { internal as interfaceInternal } from "@antelopejs/interface-dms/notifications/internal";
 import {
+  type NewUserNotification,
   UserNotificationPreferencesModel,
   type UserNotificationCounts,
   UserNotificationsModel,
   buildNewUserNotification,
+  receiptId,
 } from "../../db/models";
 import { userIdsHoldingAnyRole } from "../../db";
 import type { UserNotification } from "../../db/tables";
@@ -196,6 +198,54 @@ async function store(
 }
 
 /**
+ * The deliveries a page of recipients still needs: one who holds the
+ * notification already, under the key or within the duplicate window, has none.
+ */
+async function missingDeliveries(
+  userIds: string[],
+  data: NotificationData,
+  { groupId, idempotencyKey, dedupe }: StoreOptions,
+): Promise<NewUserNotification[]> {
+  const notificationsModel = GetModel(UserNotificationsModel);
+  const deliveries = userIds.map((userId) =>
+    buildNewUserNotification(userId, data, groupId),
+  );
+  if (idempotencyKey !== undefined) {
+    const keyed = deliveries.map((delivery) => ({
+      ...delivery,
+      id: receiptId(delivery.userId, idempotencyKey),
+    }));
+    const held = await notificationsModel.storedAmong(
+      keyed.map(({ id }) => id),
+    );
+    return keyed.filter(({ id }) => !held.get(id)?.isIdempotent);
+  }
+  if (!dedupe) return deliveries;
+
+  const now = new Date();
+  const guarded = deliveries.map((delivery) => ({
+    delivery,
+    ids: duplicateIds(delivery.userId, data, now),
+  }));
+  const held = await notificationsModel.storedAmong(
+    guarded.flatMap(({ ids }) => [ids.current, ids.previous]),
+  );
+  const missing = guarded.flatMap(({ delivery, ids }) => {
+    const previous = held.get(ids.previous);
+    const isRepeat =
+      held.has(ids.current) ||
+      (previous && isWithinDuplicateWindow(previous.createdAt, now));
+    return isRepeat ? [] : [{ ...delivery, duplicateId: ids.current }];
+  });
+  if (missing.length < guarded.length) {
+    Logging.Debug(
+      `[DMS] Notification "${data.title}" skipped for ${guarded.length - missing.length} recipients: the same one was sent less than ${DUPLICATE_WINDOW_MS / 1000}s ago`,
+    );
+  }
+  return missing;
+}
+
+/**
  * Hands a stored notification to the registered e-mail channel when the
  * recipient has e-mail on for its subject. A channel that throws is logged
  * and the in-app delivery stands.
@@ -322,6 +372,22 @@ export namespace internal {
     };
   }
 
+  /**
+   * The preferences of a page of users, read together and only when needed. A
+   * user without stored ones has every default, which an empty map reads as.
+   */
+  function pagePreferences(
+    userIds: string[],
+  ): (userId: string) => Promise<Record<string, boolean>> {
+    let page: Promise<Map<string, Record<string, boolean>>> | undefined;
+    return async (userId) => {
+      page ??= GetModel(UserNotificationPreferencesModel).storedByUserIds(
+        userIds,
+      );
+      return (await page).get(userId) ?? {};
+    };
+  }
+
   async function canSendNotification(
     data: NotificationData,
     preferences: () => Promise<Record<string, boolean>>,
@@ -351,11 +417,20 @@ export namespace internal {
       dedupe: delivery.dedupe !== false,
     });
 
-    if (!created) return;
+    if (created) await announce(created, data, preferences);
+  }
+
+  /** Tells the recipient's open tabs, then the e-mail channel, of a stored notification. */
+  async function announce(
+    notification: UserNotification,
+    data: NotificationData,
+    preferences: () => Promise<Record<string, boolean>>,
+  ): Promise<void> {
+    const { userId } = notification;
     await publishNotificationEvent(userId, NOTIFICATION_NEW_EVENT, {
-      notification: created,
+      notification,
     });
-    await deliverByEmail(userId, data, created, preferences);
+    await deliverByEmail(userId, data, notification, preferences);
   }
 
   export async function SendToUsers(
@@ -377,12 +452,58 @@ export namespace internal {
   async function sendToUsersWithGroupId(
     userIds: string[],
     data: NotificationData,
-    { groupId, idempotencyKey, dedupe }: StoreOptions,
+    options: StoreOptions,
   ): Promise<void> {
     const uniqueUserIds = [...new Set(userIds)];
+    for (
+      let start = 0;
+      start < uniqueUserIds.length;
+      start += NOTIFICATION_RECIPIENT_PAGE_SIZE
+    ) {
+      await sendToPage(
+        uniqueUserIds.slice(start, start + NOTIFICATION_RECIPIENT_PAGE_SIZE),
+        data,
+        options,
+      );
+    }
+  }
 
-    await runInBatches(uniqueUserIds, NOTIFICATION_SEND_BATCH_SIZE, (userId) =>
-      SendToUser(userId, data, groupId, idempotencyKey, { dedupe }),
+  /**
+   * Stores a page of recipients in one write. When the database refuses one of
+   * its rows, the recipients left without theirs are sent to one at a time.
+   */
+  async function sendToPage(
+    userIds: string[],
+    data: NotificationData,
+    options: StoreOptions,
+  ): Promise<void> {
+    const preferences = pagePreferences(userIds);
+    const wanted = await Promise.all(
+      userIds.map((userId) =>
+        canSendNotification(data, () => preferences(userId)),
+      ),
+    );
+    const deliveries = await missingDeliveries(
+      userIds.filter((_, index) => wanted[index]),
+      data,
+      options,
+    );
+    const stored = await GetModel(UserNotificationsModel).createMany(
+      deliveries,
+    );
+    await runInBatches(stored, NOTIFICATION_SEND_BATCH_SIZE, (notification) =>
+      announce(notification, data, () => preferences(notification.userId)),
+    );
+
+    if (stored.length === deliveries.length) return;
+    const reached = new Set(stored.map(({ userId }) => userId));
+    await runInBatches(
+      deliveries.filter(({ userId }) => !reached.has(userId)),
+      NOTIFICATION_SEND_BATCH_SIZE,
+      ({ userId }) =>
+        SendToUser(userId, data, options.groupId, options.idempotencyKey, {
+          dedupe: options.dedupe,
+        }),
     );
   }
 

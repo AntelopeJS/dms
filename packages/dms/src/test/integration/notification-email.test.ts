@@ -212,6 +212,14 @@ describe("[integration] notification e-mail, channel registered", () => {
     expect(deliveries).to.have.length(1);
   });
 
+  it("mails the users of one send by their own choice (fails when one user's choice is read for all)", async () => {
+    await patch({ [emailKey(optOut)]: false });
+    await notificationOn(optOut).toUsers([user.userId(), "channel-test-other"]);
+    expect(deliveries.map(({ userId }) => userId)).to.deep.equal([
+      "channel-test-other",
+    ]);
+  });
+
   it("never mails a subject that offers no e-mail, and refuses its e-mail key (fails when every subject is mailed)", async () => {
     await notificationOn(inAppOnly).toUser(user.userId());
     const refused = await patch({ [emailKey(inAppOnly)]: true });

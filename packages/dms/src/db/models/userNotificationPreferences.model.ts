@@ -39,6 +39,18 @@ export class UserNotificationPreferencesModel extends BasicDataModel(
     return UserNotificationPreferencesModel.fromDatabase(result);
   }
 
+  /** The valid stored preferences among `userIds`, by user. */
+  async storedByUserIds(
+    userIds: string[],
+  ): Promise<Map<string, Record<string, boolean>>> {
+    const rows = await this.table.getAll(userIds, "userId").run();
+    return new Map(
+      rows
+        .filter((row) => isObject(row.preferences))
+        .map((row) => [row.userId, row.preferences]),
+    );
+  }
+
   /** Removes the preferences of a user whose account is deleted. */
   async purgeUser(userId: string): Promise<void> {
     await this.table.getAll(userId, "userId").delete().run();
