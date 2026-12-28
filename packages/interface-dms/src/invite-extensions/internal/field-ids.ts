@@ -4,8 +4,9 @@
  * extension's. Two underscores rather than a dot: the browser form resolves a
  * dotted name as a nested path, which would nest the submitted value.
  *
- * An extension key may not contain the separator, so the first occurrence
- * always splits key from field id — even when the field id contains one too.
+ * An extension key may not contain the separator nor end in an underscore, so
+ * the first occurrence always splits key from field id — even when the field id
+ * contains one too.
  *
  * @internal
  */

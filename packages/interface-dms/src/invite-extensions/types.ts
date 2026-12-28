@@ -101,9 +101,10 @@ export type InviteCleanupHandler<T> = (
 export interface InviteExtensionOptions<T> {
   /**
    * Namespace of the extension, on the invite row and on the form fields it
-   * contributes. May not contain `__`, which separates it from the field id.
-   * Registration throws on such a key and on an empty one. When two modules
-   * register the same key, the last one keeps it and a warning is logged.
+   * contributes. May not contain `__`, which separates it from the field id,
+   * nor end in `_`. Registration throws on such a key and on an empty one. When
+   * two modules register the same key, the last one keeps it and a warning is
+   * logged.
    */
   key: string;
   /** Form whose fields are merged into the invite modal. */
