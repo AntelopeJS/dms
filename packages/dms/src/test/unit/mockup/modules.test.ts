@@ -264,3 +264,40 @@ describe("[unit] mockup modules when the modules the project runs change", () =>
     expect(patch?.event).to.equal("patch");
   });
 });
+
+describe("[unit] mockup pages that extend a page of the spec by its full id", () => {
+  const paths = (pages: JsonObject[]) =>
+    issuesOf({
+      version: 1,
+      modules: [{ id: "fleet", title: "Fleet" }],
+      categories: [{ id: "ops", title: "Ops" }],
+      pages: pages.map((page) => ({ title: "Page", tree: [], ...page })),
+    }).map((issue) => issue.path);
+
+  it("refuses a module page's and a category page's full id at the extends (fails when only the bare ids and the settings pages' full ids are refused)", () => {
+    expect(
+      paths([
+        { id: "vehicles", module: "fleet" },
+        { id: "more", extends: "modules.fleet.vehicles" },
+      ]),
+    ).to.deep.equal(["/pages/1/extends"]);
+    expect(
+      paths([
+        { id: "orders", category: "ops" },
+        { id: "more", extends: "ops.orders" },
+      ]),
+    ).to.deep.equal(["/pages/1/extends"]);
+  });
+
+  it("accepts an extension filed under its target's category with its target's id, and another module's page of the same id (fails when an extension counts as a page of its own, or the module is not read)", () => {
+    expect(
+      paths([{ id: "orders", category: "ops", extends: "ops.orders" }]),
+    ).to.deep.equal([]);
+    expect(
+      paths([
+        { id: "vehicles", module: "fleet" },
+        { id: "more", extends: "modules.saas.vehicles" },
+      ]),
+    ).to.deep.equal([]);
+  });
+});

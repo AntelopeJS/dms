@@ -89,3 +89,48 @@ describe("[unit] mockup page extensions: what the lead gives the page", () => {
     }
   });
 });
+
+describe("[unit] mockup page extensions: where a sub-page of one lives", () => {
+  const detailOf = (target: string, modules: string[] = []) => {
+    const { pages } = compiled(
+      specOf(
+        [
+          extension("lead", target),
+          { id: "detail", title: "Detail", parent: "lead", tree: [] },
+          { id: "deep", title: "Deep", parent: "detail", tree: [] },
+        ],
+        modules,
+      ),
+    );
+    return ["detail", "deep"].map((id) => {
+      const found = pages.find((page) => page.id === id);
+      return { place: found?.place, layout: found?.layout };
+    });
+  };
+
+  it("puts the sub-pages of an extended settings page in its section, in the settings layout (fails when they fall to the app's menu, or the category `user` is not read as the account section)", () => {
+    const layout = { type: "settings" };
+    for (const [target, place] of [
+      [MEMBERS, { kind: "settings", section: "workspace" }],
+      ["settings.user.profile", { kind: "settings", section: "account" }],
+      ["settings.notifications", { kind: "settings" }],
+      ["settings.workspace", { kind: "settings" }],
+    ] as const) {
+      expect(detailOf(target), target).to.deep.equal([
+        { place, layout },
+        { place, layout },
+      ]);
+    }
+  });
+
+  it("puts the sub-pages of an extended module page in that module, and those of an app page in the app's menu (fails when only a page's own `module` is followed, or every extension leaves the app)", () => {
+    const inSaas = {
+      place: { kind: "module", module: "saas" },
+      layout: undefined,
+    };
+    const inApp = { place: { kind: "app" }, layout: undefined };
+
+    expect(detailOf("saas.billing", ["saas"])).to.deep.equal([inSaas, inSaas]);
+    expect(detailOf("orders.list", ["saas"])).to.deep.equal([inApp, inApp]);
+  });
+});
