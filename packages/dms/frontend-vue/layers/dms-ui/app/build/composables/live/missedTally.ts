@@ -63,9 +63,9 @@ export class MissedTally {
     if (!event) return 1;
     const rowKeys = rowKeysOf(event);
     if (rowKeys.length > 0) {
-      const fresh = rowKeys.filter((key) => !this.rows.has(key));
-      fresh.forEach((key) => this.rows.add(key));
-      return fresh.length;
+      const counted = this.rows.size;
+      rowKeys.forEach((key) => this.rows.add(key));
+      return this.rows.size - counted;
     }
     return batchCountOf(event) ?? 1;
   }

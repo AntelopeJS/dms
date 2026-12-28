@@ -331,7 +331,7 @@ const frameHeight = computed(() =>
 );
 
 const hasData = computed(
-  () => finalSeries.value.length > 0 || finalDonutData.value.length > 0,
+  () => hasDrawablePoints(finalSeries.value) || finalDonutData.value.length > 0,
 );
 
 const isAwaitingData = computed(() =>
