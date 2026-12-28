@@ -260,3 +260,53 @@ await test("sources that reference one file again and again expand to 200,000 to
       },
     ]);
 });
+
+await test("a document at the limits passes when its tokens sit in declared sets and contexts, one set reading another: 10,000 sources and 200,000 tokens, each counted once; a reader that counts a set again when it checks what the document declares halves both limits and fails it", () => {
+  const thousand = Object.fromEntries(
+    Array.from({ length: 1000 }, (_, index) => [`t${index}`, { $value: 1 }]),
+  );
+  /**
+   * @param {number} times
+   * @param {object} tokens
+   */
+  const declared = (times, tokens) => () =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: {
+          inner: {
+            sources: Array.from({ length: times }, () => ({
+              $ref: "base.tokens.json",
+            })),
+          },
+          outer: { sources: [{ $ref: "#/sets/inner" }] },
+        },
+        modifiers: {
+          theme: {
+            contexts: {
+              light: Array.from({ length: times }, () => ({
+                $ref: "base.tokens.json",
+              })),
+              dark: [],
+            },
+          },
+        },
+        resolutionOrder: [
+          { $ref: "#/sets/outer" },
+          { $ref: "#/modifiers/theme" },
+        ],
+      },
+      "base.tokens.json": { $type: "number", ...tokens },
+    });
+  assert.doesNotThrow(declared(100, thousand));
+  assert.deepEqual(
+    issuesOf(declared(101, thousand)).map(({ message }) => message),
+    [TOKEN_COUNT],
+  );
+  assert.doesNotThrow(declared(4999, {}));
+  assert.deepEqual(
+    issuesOf(declared(5000, {})).map(({ message }) => message),
+    [SOURCE_COUNT],
+  );
+});

@@ -441,3 +441,59 @@ await test("a role seed is a colour as typed or a copied palette with its edited
     "$extensions.com.antelopejs.dms.seeds.primary.palette",
   ]);
 });
+
+await test("a token named __proto__ is read from a source written in the document as from a token file; a schema that copies the source drops it and fails it", () => {
+  const tokens = '{"__proto__":{"$type":"number","$value":4}}';
+  const pathsOf = (
+    /** @type {string} */ sets,
+    /** @type {string} */ modifiers,
+    /** @type {string} */ order,
+  ) =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": `{"version":"2025.10","sets":{${sets}},"modifiers":{${modifiers}},"resolutionOrder":[${order}]}`,
+      "base.tokens.json": tokens,
+    })?.layers.flatMap((layer) => layer.tokens.map(({ path }) => path));
+  const inFile = pathsOf(
+    '"base":{"sources":[{"$ref":"base.tokens.json"}]}',
+    "",
+    '{"$ref":"#/sets/base"}',
+  );
+  assert.deepEqual(inFile, ["__proto__"]);
+  assert.deepEqual(
+    pathsOf(`"base":{"sources":[${tokens}]}`, "", '{"$ref":"#/sets/base"}'),
+    inFile,
+  );
+  assert.deepEqual(
+    pathsOf(
+      "",
+      `"theme":{"contexts":{"light":[${tokens}],"dark":[]}}`,
+      '{"$ref":"#/modifiers/theme"}',
+    ),
+    inFile,
+  );
+  assert.deepEqual(
+    pathsOf("", "", `{"type":"set","name":"base","sources":[${tokens}]}`),
+    inFile,
+  );
+});
+
+await test("each source that is not an object is an issue at its place in the document, and a token file that is not one names the file alone; a reader that names the document for all of them shows one issue for two mistakes and fails it", () => {
+  const issues = issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [4, [], { $ref: "base.tokens.json" }] } },
+        resolutionOrder: [{ $ref: "#/sets/base" }],
+      },
+      "base.tokens.json": [],
+    }),
+  );
+  const message = "must be a JSON object of tokens and groups";
+  assert.deepEqual(issues, [
+    { file: "design.resolver.json", path: "sets.base.sources.0", message },
+    { file: "design.resolver.json", path: "sets.base.sources.1", message },
+    { file: "base.tokens.json", message },
+  ]);
+});

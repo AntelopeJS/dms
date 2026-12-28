@@ -223,3 +223,14 @@ await test("a transparent stop fades the colour without shifting it, and a hard 
     ).size > 3,
   );
 });
+
+await test("one stop at two positions is a flat stripe, but a whole turn of hues when the gradient takes the longer hue, as CSS draws it; a sampler that never looks between the two positions reads the turn as flat and fails it", () => {
+  const surfaces = (/** @type {string} */ how) =>
+    new Set(
+      fillSurfaceTexts("#cc3333", `linear-gradient(${how}, #cc3333 0% 100%)`),
+    );
+  assert.deepEqual([...surfaces("in oklch")], ["#cc3333"]);
+  const turn = [...surfaces("in oklch longer hue")].map(oklchHue);
+  assert.ok(turn.some((hue) => hue > 120 && hue < 160));
+  assert.ok(turn.some((hue) => hue > 240 && hue < 280));
+});

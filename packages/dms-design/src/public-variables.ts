@@ -1,9 +1,11 @@
+import { DEFAULT_INPUT } from "./axes";
 import type { CssBlock } from "./compile";
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
 import { compareNames } from "./natural-order";
 import type { DesignSource } from "./read-design";
 import type { ResolvedToken } from "./resolve";
+import type { TokenLayer } from "./resolver-document";
 import type { TokenType } from "./token-values";
 
 /**
@@ -17,6 +19,11 @@ export interface PublicVariable {
   /** The path of the token that sets it, such as `ui.bg`; undefined for a DMS formula no token replaces. */
   readonly token: string | undefined;
   readonly type: TokenType | undefined;
+  /**
+   * The text of the last design system that describes the token, from the
+   * tokens every scheme shares, else from its light ones; from the dark or
+   * increased contrast ones only when no design system describes it there.
+   */
   readonly description: string | undefined;
 }
 
@@ -25,10 +32,33 @@ interface TokenFacts {
   readonly description: string | undefined;
 }
 
+function isShared({ when }: TokenLayer): boolean {
+  return when === undefined;
+}
+
+function isDefaultContext({ when }: TokenLayer): boolean {
+  return when !== undefined && DEFAULT_INPUT[when.axis] === when.context;
+}
+
+function isOtherContext(layer: TokenLayer): boolean {
+  return !isShared(layer) && !isDefaultContext(layer);
+}
+
+/** Every layer, the ones whose description should win last. */
+function byDescriptionWeight(sources: readonly DesignSource[]): TokenLayer[] {
+  return [
+    ...sources.flatMap(({ layers }) => layers.filter(isOtherContext)),
+    ...sources.flatMap(({ layers }) => [
+      ...layers.filter(isDefaultContext),
+      ...layers.filter(isShared),
+    ]),
+  ];
+}
+
 function tokenFacts(sources: readonly DesignSource[]): Map<string, TokenFacts> {
   const facts = new Map<string, TokenFacts>();
-  for (const token of sources.flatMap((source) =>
-    source.layers.flatMap((layer) => layer.tokens),
+  for (const token of byDescriptionWeight(sources).flatMap(
+    (layer) => layer.tokens,
   )) {
     const known = facts.get(token.path);
     facts.set(token.path, {

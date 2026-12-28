@@ -264,3 +264,39 @@ await test("a token another package's stylesheet declares stays out of every CSS
     "#6d28d9",
   );
 });
+
+await test("a variable is described by what every scheme shares, else by the light step, and by a dark or contrast note only when nothing else describes it, in a later design system too; a list that takes the last layer's text tells agents the dark step's story and fails it", () => {
+  const ink = (/** @type {string} */ $description) => ({
+    ...color("#204060", { public: true }),
+    $description,
+  });
+  const dmsDefault = tokensDesign({
+    base: { font: ink("Shared.") },
+    light: { font: ink("Again in light."), bg: ink("Cards.") },
+    dark: { bg: ink("Dark cards."), veil: ink("Dark only.") },
+    increased: { bg: ink("Stronger cards.") },
+  });
+  const project = tokensDesign({
+    light: { font: ink("Project, in light.") },
+    dark: { bg: ink("Project, in dark.") },
+  });
+  const descriptions = (
+    /** @type {import("../dist/index.js").DesignSource[]} */ ...sources
+  ) =>
+    Object.fromEntries(
+      compileDesign(sources).publicVariables.map(({ name, description }) => [
+        name,
+        description,
+      ]),
+    );
+  assert.deepEqual(descriptions(dmsDefault), {
+    "--bg": "Cards.",
+    "--font": "Shared.",
+    "--veil": "Dark only.",
+  });
+  assert.deepEqual(descriptions(dmsDefault, project), {
+    "--bg": "Cards.",
+    "--font": "Project, in light.",
+    "--veil": "Dark only.",
+  });
+});

@@ -1,5 +1,5 @@
-import { z } from "zod";
-import { AXES, type Axis, type AxisCondition } from "./axes";
+import type { z } from "zod";
+import { AXES, type Axis, type AxisCondition, CONDITIONS } from "./axes";
 import type { ColorMode } from "./envelope";
 import {
   isJsonObject,
@@ -17,6 +17,7 @@ import {
 } from "./json-pointer";
 import { resolvePath } from "./relative-path";
 import { contextsRefusal } from "./modifier-contexts";
+import { modifierSchema, resolverSchema, setSchema } from "./resolver-schema";
 import { readJson, schemaIssues, type SourceFiles } from "./source-files";
 import { readTokens, type SourceToken, TokenBudget } from "./token-documents";
 
@@ -28,38 +29,6 @@ export interface TokenLayer {
   readonly when: AxisCondition | undefined;
   readonly tokens: readonly SourceToken[];
 }
-
-const CONDITIONS: readonly AxisCondition[] = [
-  ...AXES.theme.map((context): AxisCondition => ({ axis: "theme", context })),
-  ...AXES.contrast.map((context): AxisCondition => ({
-    axis: "contrast",
-    context,
-  })),
-];
-
-const sources = z.array(z.json());
-const metadata = {
-  description: z.string().optional(),
-  $extensions: z.record(z.string(), z.json()).optional(),
-};
-const setSchema = z.strictObject({ ...metadata, sources });
-const modifierSchema = z.strictObject({
-  ...metadata,
-  default: z.string().optional(),
-  contexts: z.record(z.string(), sources),
-});
-
-const resolverSchema = z.strictObject({
-  $schema: z.string().optional(),
-  $defs: z.json().optional(),
-  $extensions: z.record(z.string(), z.json()).optional(),
-  name: z.string().optional(),
-  description: z.string().optional(),
-  version: z.literal("2025.10"),
-  sets: z.record(z.string(), setSchema).optional(),
-  modifiers: z.record(z.string(), modifierSchema).optional(),
-  resolutionOrder: z.array(z.json()),
-});
 
 type Position = "source" | "resolutionOrder";
 
@@ -123,6 +92,8 @@ class ResolverReader {
   readonly budget = new TokenBudget();
   readonly #files = new Map<string, JsonValue | undefined>();
   readonly #inlineNames = new Map<string, Pointer>();
+  readonly #sound = new Set<string>();
+  #isChecking = false;
   #depth = 0;
   #sources = 0;
 
@@ -146,11 +117,13 @@ class ResolverReader {
     if (declared?.kind === "sets")
       return this.setLayers(landing, declared.place);
     if (declared?.kind === "modifiers") {
-      return this.modifierLayers(
-        declared.name,
-        declared.place,
-        landing,
-        declared.place,
+      return this.unlessSound(landing, declared.place, () =>
+        this.modifierLayers(
+          declared.name,
+          declared.place,
+          landing,
+          declared.place,
+        ),
       );
     }
     this.report(
@@ -160,7 +133,9 @@ class ResolverReader {
     return [];
   }
 
+  /** Reads what the document declares and `resolutionOrder` does not reach, for its problems. */
   checkDeclared(): void {
+    this.#isChecking = true;
     for (const kind of ["sets", "modifiers"] as const) {
       const declared = valueAt(this.document, [kind]);
       if (declared === undefined || !isJsonObject(declared)) continue;
@@ -174,7 +149,11 @@ class ResolverReader {
           followed: [formatPointer(place)],
         };
         if (kind === "sets") this.setTokens(landing, place);
-        else this.modifierLayers(name, place, landing, place);
+        else {
+          this.unlessSound(landing, place, () =>
+            this.modifierLayers(name, place, landing, place),
+          );
+        }
       }
     }
   }
@@ -319,16 +298,36 @@ class ResolverReader {
     }));
   }
 
+  /**
+   * Skips, while checking, a declaration already read as written without a
+   * problem, so its sources and tokens count once against the limits.
+   */
+  private unlessSound<T>(
+    { overrides }: Landing,
+    place: Pointer,
+    read: () => T[],
+  ): T[] {
+    if (overrides.size > 0) return read();
+    const declaration = formatPointer(place);
+    if (this.#isChecking && this.#sound.has(declaration)) return [];
+    const { length } = this.source.issues;
+    const result = read();
+    if (this.source.issues.length === length) this.#sound.add(declaration);
+    return result;
+  }
+
   private setTokens(
     landing: Landing,
     place: Pointer,
   ): (readonly SourceToken[])[] {
-    const set = this.parse(setSchema, landing, place);
-    if (set === undefined) return [];
-    const { at, followed } = homeOf(landing, place, "sources");
-    return set.sources.flatMap((entry, index) =>
-      this.sourceTokens(entry, [...at, String(index)], followed),
-    );
+    return this.unlessSound(landing, place, () => {
+      const set = this.parse(setSchema, landing, place);
+      if (set === undefined) return [];
+      const { at, followed } = homeOf(landing, place, "sources");
+      return set.sources.flatMap((entry, index) =>
+        this.sourceTokens(entry, [...at, String(index)], followed),
+      );
+    });
   }
 
   private modifierLayers(
