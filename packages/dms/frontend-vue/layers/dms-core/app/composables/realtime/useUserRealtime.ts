@@ -1,3 +1,4 @@
+import { effectScope } from "vue";
 import {
   createReconnector,
   joinSharedRealtimeConnection,
@@ -550,7 +551,13 @@ const buildApi = (): UserRealtimeApi => {
   };
 };
 
+/**
+ * The tab's one realtime engine. Its account and workspace watchers run in a
+ * detached scope: they last as long as the tab, whichever component is the
+ * first to ask for the engine.
+ */
 export function useUserRealtime(): UserRealtimeApi {
-  if (!singletonApi) singletonApi = buildApi();
+  singletonApi ??= effectScope(true).run(buildApi);
+  if (!singletonApi) throw new Error("The realtime scope is inactive");
   return singletonApi;
 }
