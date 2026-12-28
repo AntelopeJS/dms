@@ -139,3 +139,20 @@ it("sends ExportError, with the reason, for a table export that failed, and reso
   ]);
   expect(update).toHaveBeenCalledOnce();
 });
+
+it("follows and downloads a job started at a URL with a query (fails when the selected rows' ids stay in the status and download addresses)", async () => {
+  const raw = vi.fn().mockRejectedValue(new DOMException("", "AbortError"));
+  vi.stubGlobal("useAuthFetch", () => ({
+    $authFetch: Object.assign(authFetch, { raw }),
+  }));
+  authFetch
+    .mockResolvedValueOnce({ jobId: "job" })
+    .mockResolvedValueOnce({ status: "completed", progress: 100 });
+  const job = useExportJob().runJob({
+    startUrl: "/orders/export/start?ids=a&ids=b/start#top",
+  });
+  await vi.advanceTimersByTimeAsync(400);
+  await job;
+  expect(authFetch).toHaveBeenLastCalledWith("/orders/export/status/job");
+  expect(raw.mock.calls[0]?.[0]).toBe("/orders/export/download/job");
+});

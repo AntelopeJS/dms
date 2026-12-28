@@ -94,8 +94,20 @@ describe("TableView Escape shortcut", () => {
     expect(rowSelect.value).toEqual({});
   });
 
-  it("closes the search before touching the selection", async () => {
+  it("clears the selection at once after a search was typed and closed, which leaves an empty text (fails when an empty text counts as a search)", async () => {
     globalFilter.value = "";
+    rowSelect.value = { a: true };
+    mountTableShortcuts();
+    await nextTick();
+
+    pressEscape();
+    expect(rowSelect.value).toEqual({});
+    await nextTick();
+    expect(pressEscape().defaultPrevented).toBe(false);
+  });
+
+  it("closes the search before touching the selection", async () => {
+    globalFilter.value = "acme";
     rowSelect.value = { a: true };
     mountTableShortcuts();
     await nextTick();
