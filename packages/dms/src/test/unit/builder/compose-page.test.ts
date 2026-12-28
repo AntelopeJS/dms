@@ -236,6 +236,28 @@ function composesANewPage(): void {
     expect(composed.ms).to.be.lessThan(sequential.ms);
   });
 
+  it("points at the part of a query that is refused, not at a parameter of its name (fails on an answer that puts every part under params)", async () => {
+    const [block] = overview().blocks;
+    const refusalsOf = async (query: Partial<ComposeBlock["query"]>) => {
+      const refused = await ComposePage({
+        ...overview(),
+        blocks: [{ ...block, query: { ...defined(block.query), ...query } }],
+      });
+      return !refused.ok && refused.error.code === "invalid_config"
+        ? refused.error.issues.map(({ pointer }) => pointer)
+        : [];
+    };
+    expect(await refusalsOf({ name: "not valid" })).to.deep.equal([
+      "/blocks/0/query/name",
+    ]);
+    expect(await refusalsOf({ endpoint: "stats" })).to.deep.equal([
+      "/blocks/0/query/endpoint",
+    ]);
+    expect(await refusalsOf({ params: { op: "count", name: "x" } })).to.include(
+      "/blocks/0/query/params/name",
+    );
+  });
+
   it("writes nothing when one block is refused, and names it by pointer", async () => {
     const blocks = analyticsBlocks();
     const bad = blocks[3].children?.[0];

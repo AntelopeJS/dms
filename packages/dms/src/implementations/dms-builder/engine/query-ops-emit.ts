@@ -5,7 +5,7 @@ import type {
   QueryRef,
 } from "@antelopejs/interface-dms-builder";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
-import { type ClassDeclaration, type SourceFile, SyntaxKind } from "ts-morph";
+import type { ClassDeclaration, SourceFile } from "ts-morph";
 import { applyImportRef } from "./emit";
 import { CHAIN_IMPORT_NAMES } from "./query-plan";
 import {
@@ -33,9 +33,9 @@ import {
 } from "./query-structure";
 import { findResourceRecord } from "./resource-index";
 import {
-  bindsNothing,
   findPageClass,
   getWritableProject,
+  pruneUnusedImports,
   Transaction,
 } from "./writable";
 import {
@@ -321,12 +321,15 @@ export function configureQuery(
       transaction,
     );
   }
-  pruneUnusedImports(context.sourceFile, [
-    "Parameter",
-    ...MODEL_DECORATORS,
-    ...ROUTE_GUARD_SYMBOLS,
-    ...modelClassNames(previous.resource),
-  ]);
+  pruneUnusedImports(
+    context.sourceFile,
+    new Set([
+      "Parameter",
+      ...MODEL_DECORATORS,
+      ...ROUTE_GUARD_SYMBOLS,
+      ...modelClassNames(previous.resource),
+    ]),
+  );
   return commit(transaction, undefined, spec.chain.warnings ?? []);
 }
 
@@ -364,61 +367,22 @@ export function removeQuery(query: QueryRef, opts?: MutationOpts): OpResult {
   const transaction = new Transaction(getWritableProject());
   transaction.track(context.sourceFile);
   route.method.remove();
-  pruneUnusedImports(context.sourceFile, [
-    "Get",
-    "Parameter",
-    ...MODEL_DECORATORS,
-    ...ROUTE_GUARD_SYMBOLS,
-    ...(binding ? modelClassNames(binding.resource) : []),
-  ]);
+  pruneUnusedImports(
+    context.sourceFile,
+    new Set([
+      "Get",
+      "Parameter",
+      ...MODEL_DECORATORS,
+      ...ROUTE_GUARD_SYMBOLS,
+      ...(binding ? modelClassNames(binding.resource) : []),
+    ]),
+  );
   if (binding) {
     for (const modelMethod of binding.methods) {
       dropOrphanedModelMethod(binding.resource, modelMethod, transaction);
     }
   }
   return commit(transaction, undefined);
-}
-
-function isReferencedOutsideImports(
-  sourceFile: SourceFile,
-  name: string,
-): boolean {
-  return sourceFile
-    .getDescendantsOfKind(SyntaxKind.Identifier)
-    .some(
-      (identifier) =>
-        identifier.getText() === name &&
-        !identifier.getFirstAncestorByKind(SyntaxKind.ImportDeclaration),
-    );
-}
-
-/**
- * Drops named imports a removed member was the last user of. Leaving them would
- * be dead code, and under `noUnusedLocals` it would fail the typecheck gate on
- * the *next* operation rather than this one.
- *
- * Only declarations this call emptied are removed: an import that bound nothing
- * to begin with is a side-effect import, and dropping it would silently undo
- * whatever loading the module does.
- */
-function pruneUnusedImports(sourceFile: SourceFile, names: string[]): void {
-  for (const declaration of sourceFile.getImportDeclarations()) {
-    if (bindsNothing(declaration)) {
-      continue;
-    }
-    for (const specifier of declaration.getNamedImports()) {
-      const name = specifier.getAliasNode()?.getText() ?? specifier.getName();
-      if (
-        names.includes(name) &&
-        !isReferencedOutsideImports(sourceFile, name)
-      ) {
-        specifier.remove();
-      }
-    }
-    if (bindsNothing(declaration)) {
-      declaration.remove();
-    }
-  }
 }
 
 /** Drops the model method only once no route and no code of the author's uses it. */
