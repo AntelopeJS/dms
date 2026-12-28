@@ -57,3 +57,27 @@ await test("an option a schema makes required again is described as required (fa
     optional: true,
   });
 });
+
+await test("an option with a prefault or a catch is optional, as it may be left out (fails when only .optional() counts)", () => {
+  assert.deepEqual(describeOption(z.string().prefault("a")), {
+    type: "string",
+    optional: true,
+  });
+  assert.deepEqual(describeOption(z.string().catch("a")), {
+    type: "string",
+    optional: true,
+  });
+});
+
+await test("the default given last is the one described, as it is the one zod applies (fails when the inner default wins)", () => {
+  const option = z.string().default("inner").default("outer");
+  assert.equal(option.parse(undefined), "outer");
+  assert.deepEqual(describeOption(option), {
+    type: "string",
+    default: "outer",
+  });
+  assert.deepEqual(
+    describeOption(z.string().default("inner").nullable().default(null)),
+    { type: "string", nullable: true, default: null },
+  );
+});

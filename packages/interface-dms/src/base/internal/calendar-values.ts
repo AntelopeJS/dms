@@ -11,13 +11,13 @@ import type {
 import { TONES } from "../types/tone";
 
 /**
- * A time of day, `HH:MM`, up to `24:00`.
+ * A time of day, `HH:MM`, up to `24:00`. A schema of its own for each option,
+ * since an option's label is attached to the schema.
  *
  * @internal
  */
-export const timeOfDay = z
-  .string()
-  .regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "A time of day, HH:MM");
+export const timeOfDay = () =>
+  z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "A time of day, HH:MM");
 
 /**
  * A day of the week, 0 being Sunday.

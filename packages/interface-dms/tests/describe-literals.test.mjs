@@ -76,3 +76,28 @@ await test("an enum option lists its values in a copy, so freezing the descripto
   assert.deepEqual(described.enum, ["draft", "sent"]);
   assert.notEqual(described.enum, schema.options);
 });
+
+await test("a union merged into one enum takes null when a branch does (fails when only the values of the branches are merged)", () => {
+  assert.deepEqual(
+    describeOption(z.union([z.literal("a").nullable(), z.enum(["b", "c"])])),
+    { type: "string", enum: ["a", "b", "c"], nullable: true },
+  );
+  assert.deepEqual(
+    describeOption(z.union([z.literal("a"), z.literal("b").optional()])),
+    { type: "string", enum: ["a", "b"], optional: true },
+  );
+});
+
+await test("an enum is described by the kind of its values (fails when a numeric enum is a string one, which accepts none of them)", () => {
+  assert.deepEqual(describeOption(z.enum({ Low: 0, High: 1 })), {
+    type: "number",
+    enum: [0, 1],
+  });
+  assert.deepEqual(describeOption(z.enum({ Auto: "auto", None: 0 })), {
+    type: "union",
+    oneOf: [
+      { type: "string", enum: ["auto"] },
+      { type: "number", enum: [0] },
+    ],
+  });
+});
