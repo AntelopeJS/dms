@@ -3,6 +3,7 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { UserNotificationsModel } from "../../db/models";
 import {
   buildMemberMenuTopic,
   buildMenuTopic,
@@ -19,6 +20,8 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 
 const ROLES = pageRoutePath("/settings/workspace/roles");
 const ROLES_TABLE = "/api/tables/roles";
+const ROLE_CHANGED_TITLE =
+  "$dms.notifications.messages.role_permissions_changed.title";
 const MEMBERS = pageRoutePath("/settings/workspace/members");
 const MEMBERS_TABLE = "/api/tables/members";
 const HTTP_OK = 200;
@@ -78,28 +81,45 @@ async function memberRowId(userId: string): Promise<string> {
   return member._id;
 }
 
+async function roleChangesToldTo(userId: string) {
+  const notifications = await GetModel(UserNotificationsModel).getByUserId(
+    userId,
+  );
+  return notifications
+    .filter(({ title }) => title === ROLE_CHANGED_TITLE)
+    .map(({ params }) => ({
+      role: params?.role,
+      roleId: params?.roleId,
+      actorId: params?.actorId,
+    }));
+}
+
+async function createRole(owner: AxiosInstance, name: string): Promise<string> {
+  const response = await owner.post<{ id: string }>(`${ROLES}/create`, {
+    name,
+  });
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  return response.data.id;
+}
+
+async function seedRoleHolder() {
+  await resetDatabase();
+  const { accessToken, userId: ownerId } = await registerUser({ owner: true });
+  const owner = authorizedClient(accessToken);
+  const roleId = await createRole(owner, "Support");
+  const member = await registerUser({ roles_ids: [roleId] });
+  return { owner, ownerId, roleId, member };
+}
+
 describe("[integration] menu events on access changes", () => {
   let owner: AxiosInstance;
   let ownerId: string;
   let roleId: string;
   let member: RegisteredUser;
 
-  async function createRole(name: string): Promise<string> {
-    const response = await owner.post<{ id: string }>(`${ROLES}/create`, {
-      name,
-    });
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    return response.data.id;
-  }
-
   beforeEach(async function () {
     this.timeout(OWNER_ROLE_AND_MEMBER_SETUP_TIMEOUT_MS);
-    await resetDatabase();
-    const registeredOwner = await registerUser({ owner: true });
-    owner = authorizedClient(registeredOwner.accessToken);
-    ownerId = registeredOwner.userId;
-    roleId = await createRole("Support");
-    member = await registerUser({ roles_ids: [roleId] });
+    ({ owner, ownerId, roleId, member } = await seedRoleHolder());
   });
 
   it("announces a change of a role's permissions to its holders", async () => {
@@ -117,7 +137,7 @@ describe("[integration] menu events on access changes", () => {
   });
 
   it("announces the deletion of a role its holders move off", async () => {
-    const other = await createRole("Readers");
+    const other = await createRole(owner, "Readers");
     const events = await menuEventsDuring(member.userId, ownerId, async () => {
       const response = await owner.delete(`${ROLES_TABLE}/delete`, {
         params: { id: roleId },
@@ -129,7 +149,7 @@ describe("[integration] menu events on access changes", () => {
   });
 
   it("announces a member's new roles and a member's removal", async () => {
-    const other = await createRole("Readers");
+    const other = await createRole(owner, "Readers");
     const edited = await menuEventsDuring(member.userId, ownerId, async () => {
       const response = await owner.put(
         `${MEMBERS_TABLE}/edit`,
@@ -191,5 +211,48 @@ describe("[integration] menu events on access changes", () => {
       );
       expect(alone.data.layout, path).to.deep.equal(full.data.layout);
     }
+  });
+});
+
+describe("[integration] edits of a role through the roles table", () => {
+  let owner: AxiosInstance;
+  let ownerId: string;
+  let roleId: string;
+  let member: RegisteredUser;
+  let coOwner: RegisteredUser;
+
+  beforeEach(async function () {
+    this.timeout(OWNER_ROLE_AND_MEMBER_SETUP_TIMEOUT_MS);
+    ({ owner, ownerId, roleId, member } = await seedRoleHolder());
+    coOwner = await registerUser({ owner: true });
+  });
+
+  it("announces permissions changed through the roles table to its holders and the other owners", async () => {
+    const events = await menuEventsDuring(member.userId, ownerId, async () => {
+      const response = await owner.put(
+        `${ROLES_TABLE}/edit`,
+        { permissions: ["settings.workspace.roles.table.list"] },
+        { params: { id: roleId } },
+      );
+      expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    });
+    expectMemberOnly(events);
+    expect(await roleChangesToldTo(coOwner.userId)).to.deep.equal([
+      { role: "Support", roleId, actorId: ownerId },
+    ]);
+    expect(await roleChangesToldTo(ownerId)).to.deep.equal([]);
+  });
+
+  it("announces nothing when an edit of the roles table keeps the permissions", async () => {
+    const events = await menuEventsDuring(member.userId, ownerId, async () => {
+      const response = await owner.put(
+        `${ROLES_TABLE}/edit`,
+        { name: "Help desk" },
+        { params: { id: roleId } },
+      );
+      expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    });
+    expect(events).to.deep.equal({ member: 0, owner: 0, workspace: 0 });
+    expect(await roleChangesToldTo(coOwner.userId)).to.deep.equal([]);
   });
 });
