@@ -6,7 +6,8 @@ import {
 } from "#dms-core/app/composables/useFieldErrors";
 import type { resolveApiErrorMessage } from "#dms-core/app/composables/resolveApiError";
 
-const CORE_ERROR_KEY = "error.500.description";
+/** No server render reads it: a page that has it has the whole catalog. */
+const FIELD_ERROR_KEY = "dms.field_errors.invalid";
 
 export interface AuthFormError {
   title: string;
@@ -51,9 +52,9 @@ function focusFirstFormError(form: AuthFormHandle): void {
  * that disappears before it is read. Translated when set, so it can be set
  * after an `await` without the i18n context.
  *
- * A page served to a visitor carries only the messages its render read, and
- * the presenter's lookups do not load the rest, so the error messages are
- * loaded before any is resolved.
+ * A page served to a visitor carries only the messages its render read and the
+ * error texts, not the titles and field messages of a form, so the whole
+ * catalog is loaded before any is resolved.
  *
  * `showError` resolves whether the error went under a field; `false` means it
  * went above the form.
@@ -64,7 +65,7 @@ export function useAuthFormError() {
   const formError = ref<AuthFormError | null>(null);
 
   async function loadErrorMessages(): Promise<void> {
-    if (!i18n.te(CORE_ERROR_KEY)) await i18n.setLocale(i18n.locale.value);
+    if (!i18n.te(FIELD_ERROR_KEY)) await i18n.setLocale(i18n.locale.value);
   }
 
   async function showFormError(
@@ -104,7 +105,7 @@ export function useAuthFormError() {
       name: entry.field,
       message:
         errorPresenter.resolveError(entry.message, {
-          fallbackKey: entry.fallbackKey ?? "dms.field_errors.invalid",
+          fallbackKey: entry.fallbackKey ?? FIELD_ERROR_KEY,
           params: entry.params,
         })?.message ?? "",
     }));
