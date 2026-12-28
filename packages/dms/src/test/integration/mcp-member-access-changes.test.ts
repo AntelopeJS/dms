@@ -26,6 +26,7 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const TOKEN_TTL_MS = 60_000;
 const LIST: McpMessage = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+const PING: McpMessage = { jsonrpc: "2.0", id: 1, method: "ping" };
 const COUNT_SALES = { code: "return sales.length" };
 const LIST_DATASETS = { code: "return Object.keys(datasets)" };
 
@@ -179,5 +180,23 @@ describe("[integration] /dms/mcp follows a member's access as it changes", funct
       await newMember(tenantId, readerOf(SALES_PAGE)),
     );
     expect((await mcpPost(other, LIST)).status).to.equal(HTTP_OK);
+  });
+
+  it("counts every message of a batch toward the member's call budget (fails when a batch costs one call)", async () => {
+    const token = await memberTokenOf(
+      await newMember(tenantId, readerOf(SALES_PAGE)),
+    );
+    const batch = (size: number) =>
+      mcpPost(
+        token,
+        Array.from({ length: size }, () => PING),
+      );
+
+    const allowed = await batch(MEMBER_CALL_BURST / 2);
+    expect(allowed.status).to.equal(HTTP_OK);
+    expect(allowed.data).to.have.length(MEMBER_CALL_BURST / 2);
+    const refused = await batch(MEMBER_CALL_BURST);
+    expect(refused.status).to.equal(HTTP_TOO_MANY_REQUESTS);
+    expect(Number(refused.headers["retry-after"])).to.be.greaterThan(0);
   });
 });

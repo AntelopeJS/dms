@@ -362,6 +362,15 @@ function handlesUnreadableLinesAndNewCredentials(): void {
     expect(failure.error.code).to.equal(-32603);
   });
 
+  it("answers a batch with id null when the backend is down (fails when its requests are left unanswered)", async () => {
+    await useConfig(await closedPortUrl());
+    input.write('[{"jsonrpc":"2.0","id":1,"method":"ping"}]\n');
+    await until(() => lines().length === 1);
+    const failure = FailureSchema.parse(JSON.parse(lines()[0] ?? ""));
+    expect(failure.id).to.equal(null);
+    expect(failure.error.code).to.equal(-32603);
+  });
+
   it("reads the credential per message, so a restarted backend is reached without a reconnect", async () => {
     const backend = await serve(echo);
     input.write('{"jsonrpc":"2.0","id":1,"method":"ping"}\n');
