@@ -6,6 +6,7 @@ import { type CategoryRecord, DMS_PAGE_MODULE } from "./scan";
 import { type EmitContext, serializeValue } from "./value";
 
 const DMS_LAYOUTS_MODULE = "@antelopejs/interface-dms/base/layouts";
+
 /**
  * The source of a new page file. It always names a layout: a page with no
  * layout renders bare, since the DMS has no default to fall back on, so it
