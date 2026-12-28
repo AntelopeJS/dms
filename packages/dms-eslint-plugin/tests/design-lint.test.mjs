@@ -188,6 +188,36 @@ await test("a staged file whose name holds a space is linted; a diff reader that
   );
 });
 
+await test("a staged file whose name holds a control character is linted; a reader that leaves an escape git writes in such a name asks git for a file that does not exist and exits with 2", async () => {
+  const names = ["a\rb.js", "c\u0001d.js", 'e"\t\\f.js'];
+  const cwd = repository();
+  for (const name of names) writeFileSync(join(cwd, name), NEW_CASE);
+  git(cwd, "add", ".");
+  const { status, lines, errors } = await lint(cwd, ["--staged"]);
+  assert.deepEqual(errors, []);
+  assert.equal(status, 1);
+  assert.deepEqual(
+    lines.map((line) => line.split(/:\d+:\d+ /)[0]),
+    names,
+  );
+});
+
+await test("a symbolic link replaced by a file counts every line of the file; a check that leaves type changes out of the diff passes its cases", async () => {
+  const cwd = repository({ "shared.js": CLEAN });
+  symlinkSync("shared.js", join(cwd, "b.js"));
+  git(cwd, "add", "b.js");
+  git(cwd, "commit", "-q", "-m", "link");
+  rmSync(join(cwd, "b.js"));
+  writeFileSync(join(cwd, "b.js"), NEW_CASE);
+  git(cwd, "add", "b.js");
+  for (const argv of [["--staged"], ["--base", "HEAD"]]) {
+    const { status, lines, errors } = await lint(cwd, argv);
+    assert.deepEqual(errors, []);
+    assert.equal(status, 1);
+    assert.match(lines[0] ?? "", /^b\.js:1:/);
+  }
+});
+
 await test("the staged content is linted, not the working tree; a check that reads the disk passes a case that is staged then removed from the disk", async () => {
   const cwd = repository();
   writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);

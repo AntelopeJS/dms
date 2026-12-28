@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { DESIGN_VARIABLES } from "./design-variables.mjs";
 
 const DECLARED =
-  /(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]|@property\s+(--[\w-]+)/g;
+  /(?<![\w-])(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]|@property\s+(--[\w-]+)/g;
 const SOURCE_FILE = /\.(?:css|vue|ts|mts|js|mjs)$/;
 const SKIPPED_FOLDERS = new Set(["node_modules", ".nuxt", ".output", "dist"]);
 

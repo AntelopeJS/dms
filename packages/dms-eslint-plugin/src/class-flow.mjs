@@ -399,6 +399,7 @@ const READER_ENTRIES = [
   ["Identifier", readIdentifier],
   ["MemberExpression", readMember],
   ["ChainExpression", readFields(["expression"])],
+  ["AssignmentPattern", readFields(["right"])],
   ["CallExpression", readCall],
   ["FunctionExpression", readFunction],
   ["ArrowFunctionExpression", readFunction],
