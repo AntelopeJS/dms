@@ -145,14 +145,18 @@ export function mockupLockRefusals(
     : [];
 }
 
+/** Ends the viewers' open event streams; the engine keeps running. */
+export function endMockupStreams(): void {
+  if (engine) closeMockupStreams(engine);
+}
+
 /**
  * Ends the event streams and stops watching. The routes stay registered: a
  * new subscriber watches again.
  */
 export function stopMockupEngine(): void {
-  if (!engine) return;
-  closeMockupStreams(engine);
-  engine.store.close();
+  endMockupStreams();
+  engine?.store.close();
 }
 
 /**
