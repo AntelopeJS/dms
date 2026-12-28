@@ -94,15 +94,11 @@ const hasFill = computed(() => wide.value.fill !== undefined);
 const hasRole = computed(() => wide.value.color !== undefined);
 
 function reset(keys: readonly ("fill" | "color")[]): void {
-  for (const key of keys) {
-    if (wide.value[key] === undefined) continue;
-    props.writer.pick({
-      atom: props.target.atom,
-      scope: "*",
-      key,
-      value: null,
-    });
-  }
+  const { atom } = props.target;
+  const settings = keys
+    .filter((key) => wide.value[key] !== undefined)
+    .map((key) => ({ atom, scope: "*", key, value: null }));
+  props.tuning.write(settings).catch(() => undefined);
 }
 </script>
 

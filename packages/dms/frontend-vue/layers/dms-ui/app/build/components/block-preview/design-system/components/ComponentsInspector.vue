@@ -182,7 +182,7 @@ function preview(level: TunerLevel | undefined): void {
 }
 
 const body = useTemplateRef<HTMLElement>("body");
-watch(card, () => {
+watch([() => props.selected?.card, () => props.selected?.composition], () => {
   emit("preview", undefined);
   if (body.value) body.value.scrollTop = 0;
 });
