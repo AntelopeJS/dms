@@ -17,6 +17,7 @@ afterEach(() => {
 it("draws one badge per pick after the value changes, when two picks share a path (fails when the path keys the badges)", async () => {
   vi.stubGlobal("computed", vue.computed);
   vi.stubGlobal("useI18n", () => ({ t: String }));
+  vi.stubGlobal("useDmsApp", () => app);
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
   vi.stubGlobal("useDmsAsyncData", async () => ({ data: vue.ref() }));
   const value = vue.ref([SHOES_FOR_MEN, SHOES_FOR_WOMEN, HATS]);
