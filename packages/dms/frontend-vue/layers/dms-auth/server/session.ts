@@ -261,6 +261,28 @@ export async function renewSession(
   }
 }
 
+/**
+ * `POST /api/_auth/user`: reads the user again into the session, then shows
+ * it. The session keeps its tokens, so a browser that leaves before the answer
+ * still holds the current refresh token. A session whose access token the
+ * backend refuses is renewed; when the backend cannot answer, it stays as it is.
+ */
+export async function rereadUserRoute(event: DmsServerEvent) {
+  const session = event.session.read();
+  if (!session) return event.session.view();
+  try {
+    const user = sessionUser.parse(
+      await event.backend("/api/auth/me", { token: session.accessToken }),
+    );
+    const reread = { ...session, user };
+    persistAccountSession(event, reread, session.accountId);
+    event.session.useForRequest(reread);
+  } catch (error) {
+    if (isRefusal(error)) await renewSession(event, session);
+  }
+  return event.session.view();
+}
+
 /** `GET /api/_auth/session`: the session as the browser sees it. */
 export function readSessionRoute(event: DmsServerEvent) {
   return event.session.view();

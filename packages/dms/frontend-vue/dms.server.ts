@@ -55,6 +55,8 @@ export default defineDmsServer((server) => {
     { sameOrigin: false },
   );
 
+  server.registerRoute("POST", "/api/_auth/user", session.rereadUserRoute);
+
   server.registerRoute("POST", "/auth/login", actions.login);
   server.registerRoute("POST", "/auth/register", actions.signup);
   server.registerRoute("POST", "/auth/reset-password", actions.resetPassword);
