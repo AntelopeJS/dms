@@ -2,7 +2,6 @@ const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 1440;
 const MS_PER_DAY = 86_400_000;
-const HALF_DAY_MS = MS_PER_DAY / 2;
 const DAY_KEY_LENGTH = 10;
 const PAD = 2;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -140,8 +139,8 @@ export function zonedInstant(
   const wall = Date.UTC(year, month - 1, date, hour, minute);
   const offsets = [
     ...new Set([
-      offsetMinutes(wall - HALF_DAY_MS, format),
-      offsetMinutes(wall + HALF_DAY_MS, format),
+      offsetMinutes(wall - MS_PER_DAY, format),
+      offsetMinutes(wall + MS_PER_DAY, format),
     ]),
   ].sort((left, right) => right - left);
   for (const offset of offsets) {
