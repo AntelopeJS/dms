@@ -184,6 +184,11 @@ await test("a file another package's tests read selects that package (catches a 
     ["packages/dms/playground/antelope.config.ts", "dms"],
     ["packages/dms/playground/.mcp.json", "dms"],
     ["packages/dms/playground/.codex/config.toml", "dms"],
+    [
+      "packages/dms/frontend-vue/layers/dms-ui/i18n/locales/ui-en-GB.json",
+      "dms",
+    ],
+    ["e2e/test-weights.json", "dms"],
   ];
   for (const [file, reader] of edges) {
     assert.ok(
@@ -393,6 +398,15 @@ await test("a Vue layer diff needs the Vue jobs and not the backend (catches the
   assert.equal(jobs.includes("frontend-test"), true);
   assert.equal(jobs.includes("frontend-verify"), true);
   assert.equal(jobs.includes("backend"), false);
+});
+
+await test("a Vue test alone does not need the backend job (catches the port scan of the Vue tests bought with every backend shard)", () => {
+  assert.equal(
+    jobsFor("fast", ["packages/dms/frontend-vue/tests/x.test.ts"]).includes(
+      "backend",
+    ),
+    false,
+  );
 });
 
 await test("the queue tier needs every job but dependents (catches a queue run that skips a job)", () => {
