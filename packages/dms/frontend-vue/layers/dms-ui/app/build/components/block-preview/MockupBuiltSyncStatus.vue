@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { formatDateTime } from "#dms-core/app/utils/formatter";
 import { useMockupBuiltText } from "../../composables/block-preview/useMockupBuiltText";
 import {
   BUILT_STATUS_LOOK,
@@ -46,18 +47,13 @@ const hint = computed(() => {
   if (status.value !== "matches" || version === undefined) {
     return hintOf(props.build);
   }
-  const recordedAt = relation?.recordedAt;
-  const recordedOn =
-    recordedAt === undefined ? undefined : new Date(recordedAt);
-  return recordedOn === undefined || Number.isNaN(recordedOn.getTime())
+  const date = formatDateTime(relation?.recordedAt, locale.value, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  return date === null
     ? t("dms.mockup.built_status_matches_hint", { version })
-    : t("dms.mockup.built_status_matches_hint_dated", {
-        version,
-        date: new Intl.DateTimeFormat(locale.value, {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }).format(recordedOn),
-      });
+    : t("dms.mockup.built_status_matches_hint_dated", { version, date });
 });
 </script>
 

@@ -231,6 +231,37 @@ describe("a refused write", () => {
     ]);
     expect(session.file.writes).toHaveLength(2);
   });
+
+  it("leaves no undo step on refused text typed on in the same field (fails when undo brings the refused text back, to be refused again)", async () => {
+    await mountEditor();
+    retitle("Good");
+    await settle(MOCKUP_WRITE_DELAY_MS);
+    session.file.refuse = { path: "/pages/0/tree/0/options/x", message: "Bad" };
+    let release: (() => void) | undefined;
+    const real = session.file.fetch.getMockImplementation();
+    if (!real) throw new Error("the file fetch has no implementation");
+    session.file.fetch.mockImplementationOnce(async (url, init) => {
+      await new Promise<void>((resolve) => (release = resolve));
+      return real(url, init);
+    });
+    retitle("Good, refused");
+    await settle(MOCKUP_WRITE_DELAY_MS);
+    retitle("Good, refused, typed on");
+    session.editor.apply({
+      kind: "setOption",
+      pointer: TITLE,
+      key: "x",
+      value: "y",
+    });
+    release?.();
+    await settle(MOCKUP_WRITE_DELAY_MS);
+    expect(titleOf(session.editor.spec.value)).toBe("Good");
+
+    session.editor.undo();
+
+    expect(session.editor.spec.value).toEqual(initialSpec());
+    expect(session.editor.canUndo.value).toBe(false);
+  });
 });
 
 describe("a write that fails", () => {

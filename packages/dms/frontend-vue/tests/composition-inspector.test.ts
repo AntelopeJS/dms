@@ -4,6 +4,7 @@ import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { z } from "zod";
 import en from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import CompositionInspector from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/CompositionInspector";
+import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import type { ProjectComposition } from "../layers/dms-ui/app/entries/utils/projectCompositions";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
@@ -53,7 +54,7 @@ let root: HTMLElement | undefined;
 beforeEach(() => {
   vi.stubGlobal("useI18n", () => ({
     t: english,
-    locale: { value: "en-GB" },
+    locale: shallowRef("en-GB"),
   }));
   vi.stubGlobal("useAuthFetch", () => ({
     $authFetch: () => Promise.resolve({ versions: [] }),
@@ -122,7 +123,7 @@ async function open(
   vi.stubGlobal("useI18n", () => ({
     t: english,
     te: () => false,
-    locale: { value: "en-GB" },
+    locale: shallowRef("en-GB"),
   }));
   root = document.createElement("div");
   document.body.append(root);
@@ -201,6 +202,20 @@ describe("the history of the composition inspected", () => {
     await settle();
 
     expect(rows()).toEqual(["alpha v2", "alpha v1"]);
+  });
+
+  it("dates each version in the time zone and the clock of the user's profile (fails when it keeps the browser's)", async () => {
+    setRegionalPreferencesSource(() => ({
+      timeZone: "Asia/Tokyo",
+      timeFormat: "h12",
+    }));
+    await open(() => Promise.resolve(versionsOf("alpha", [1])));
+    setRegionalPreferencesSource(() => ({}));
+
+    expect(
+      root?.querySelector("[data-dms-composition-inspector-version]")
+        ?.textContent,
+    ).toMatch(/0?7:00\s?pm/i);
   });
 });
 

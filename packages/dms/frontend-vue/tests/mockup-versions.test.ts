@@ -345,6 +345,18 @@ describe("mockup version history: previewing a version", () => {
   });
 });
 
+it("marks the dialog that deletes a version as chrome (fails when its title takes the project's heading font)", async () => {
+  await mount();
+  await openHistory();
+  await click('[data-dms-mockup-version-delete="1"]');
+
+  const dialog = find("[role=dialog]");
+  expect(dialog?.getAttribute("aria-label")).toBe(
+    "dms.mockup.history_delete_title 1",
+  );
+  expect(dialog?.hasAttribute("data-dms-chrome")).toBe(true);
+});
+
 describe("mockup version history: restoring", () => {
   const restores = () =>
     runtime.authFetch.mock.calls.filter(([url]) =>
