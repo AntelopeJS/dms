@@ -61,56 +61,40 @@ export type FieldRule<T extends object, Op extends FieldOperatorKey> = {
 }[keyof T];
 
 /** A {@link FieldRule} on any field, with any one of the operators. */
-export type AnyFieldRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published row generic permits arbitrary application fields; the caller's T owns their value types.
-  T extends object = Record<string, unknown>,
-> = {
+export type AnyFieldRule<T extends object = Record<string, unknown>> = {
   [Op in FieldOperatorKey]: FieldRule<T, Op>;
 }[FieldOperatorKey];
 
 /** Accepts a row every rule of the list accepts. */
-export type AndRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = {
+export type AndRule<T extends object = Record<string, unknown>> = {
   and: RowActionRule<T>[];
 };
 
 /** Accepts a row at least one rule of the list accepts. */
-export type OrRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = {
+export type OrRule<T extends object = Record<string, unknown>> = {
   or: RowActionRule<T>[];
 };
 
 /** Accepts a row the rule refuses. */
-export type NotRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = {
+export type NotRule<T extends object = Record<string, unknown>> = {
   not: RowActionRule<T>;
 };
 
-export type LogicalRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = AndRule<T> | OrRule<T> | NotRule<T>;
+export type LogicalRule<T extends object = Record<string, unknown>> =
+  | AndRule<T>
+  | OrRule<T>
+  | NotRule<T>;
 
 /**
  * A condition on the fields of a row: one comparison, or several combined with
  * `and`, `or` and `not`. A row action runs only on the rows its rule accepts.
  */
-export type RowActionRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = AnyFieldRule<T> | LogicalRule<T>;
+export type RowActionRule<T extends object = Record<string, unknown>> =
+  | AnyFieldRule<T>
+  | LogicalRule<T>;
 
 /** A built-in row action of a table view, configured. */
-export interface RowActionConfig<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> {
+export interface RowActionConfig<T extends object = Record<string, unknown>> {
   /** `false` turns the action off; an action configured without it is on. */
   isEnabled?: boolean;
   /**

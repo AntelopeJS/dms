@@ -54,7 +54,6 @@ export interface ExportWriter {
   /** Starts the file; the `csv` writer replaces what the path held. */
   writeHeaders(headers: string[]): void;
   /** Writes the fields of `row` that `headers` names, in that order. */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published export writers receive arbitrary application columns; each writer owns value serialization.
   appendRow(headers: string[], row: Record<string, unknown>): void;
   /**
    * Called once the export ends, failed or not. A table view export calls it

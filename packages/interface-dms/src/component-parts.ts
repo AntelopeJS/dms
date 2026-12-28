@@ -91,7 +91,6 @@ export interface ComponentChild<T = unknown, C = Component<T>> {
    * it, the child goes to the default slot.
    */
   slot?: string;
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published component children carry consumer-defined metadata in addition to their identity and component.
   [key: string]: unknown;
 }
 
@@ -114,7 +113,6 @@ export interface ComponentInfo<
 }
 
 /** A {@link ComponentChild} once serialized, its other keys kept. */
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Serialized children preserve consumer metadata keys in the published contract.
 export type ChildSerialized = {
   id: string;
   component: ComponentInfoSerialized;
@@ -130,7 +128,6 @@ export type ComponentInfoSerialized<T = unknown> = Omit<
   ComponentInfo<T>,
   "children"
 > & {
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Serialized child metadata remains open to consumer-defined keys.
   children?: ChildSerialized[];
 };
 
@@ -144,7 +141,6 @@ export interface BaseComponentChild {
    * it, the child goes to the default slot.
    */
   slot?: string;
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The base child contract preserves arbitrary metadata forwarded by child serialization.
   [key: string]: unknown;
 }
 
