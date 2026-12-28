@@ -10,12 +10,12 @@ import {
 } from "@antelopejs/interface-dms/notifications";
 import type { NotificationSubjectInfo } from "@antelopejs/interface-dms/notifications/types";
 import { gtr, validRange } from "semver";
-import { runNpm } from "../store";
+import { z } from "zod";
+import { npmView } from "../store";
 import { runInBatches } from "../utils/run-in-batches/index";
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
-const NPM_VIEW_TIMEOUT_MS = 30_000;
-/** Fewer than {@link runNpm} runs at once, so a check whose registry hangs leaves it turns for the Modules page. */
+/** Fewer than the npm runs the store makes at once, so a check whose registry hangs leaves it turns for the Modules page. */
 const LOOKUPS_AT_ONCE = 3;
 const UPDATES_SUBJECT_ID = "updates";
 const UPDATES_ICON = "i-ph-arrow-circle-up";
@@ -85,24 +85,6 @@ async function listPackageModuleSources(): Promise<PackageModuleSource[]> {
   return infos.map((info) => info.source).filter(isPackageSource);
 }
 
-async function fetchLatestVersion(
-  packageName: string | undefined,
-  projectPath: string,
-  signal: AbortSignal,
-): Promise<string | undefined> {
-  if (packageName === undefined) return undefined;
-  try {
-    const stdout = await runNpm(["view", packageName, "version"], {
-      cwd: projectPath,
-      timeout: NPM_VIEW_TIMEOUT_MS,
-      signal,
-    });
-    return stdout.trim().split("\n").pop()?.trim() || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * The modules of `sources` whose latest version npm answers their range
  * leaves out, in the order npm answered. A module npm cannot answer for is
@@ -115,23 +97,20 @@ export async function findOutdatedModules(
 ): Promise<OutdatedModule[]> {
   const outdated: OutdatedModule[] = [];
   await runInBatches(sources, LOOKUPS_AT_ONCE, async (source) => {
-    const latest = await fetchLatestVersion(
+    if (source.package === undefined || source.version === undefined) return;
+    const latest = await npmView(
       source.package,
+      ["version"],
       projectPath,
+      z.string(),
       signal,
     );
-    if (
-      latest &&
-      source.package !== undefined &&
-      source.version !== undefined &&
-      !isUpToDate(source.version, latest)
-    ) {
-      outdated.push({
-        package: source.package,
-        current: source.version,
-        latest,
-      });
-    }
+    if (latest === undefined || isUpToDate(source.version, latest)) return;
+    outdated.push({
+      package: source.package,
+      current: source.version,
+      latest,
+    });
   });
   return outdated;
 }

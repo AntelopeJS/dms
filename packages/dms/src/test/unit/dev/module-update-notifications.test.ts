@@ -107,7 +107,7 @@ describe("[unit] dev/module-update-notifications", () => {
 
       expect(await npm.mostAtOnce()).to.be.within(2, LOOKUPS_AT_ONCE);
       expect(await npm.runs()).to.have.members(
-        INSTALLED.map((source) => `view ${source.package} version`),
+        INSTALLED.map((source) => `view ${source.package} version --json`),
       );
       expect(outdated).to.have.deep.members(
         INSTALLED.slice(2).map((source) => ({
@@ -165,5 +165,30 @@ describe("[unit] dev/module-update-notifications", () => {
         expect(await npm.ended()).to.equal(0);
       },
     );
+  });
+});
+
+describe("[unit] dev/module-update-notifications under an npm configured to answer JSON", () => {
+  let npm: RecordingNpm;
+
+  before(async () => {
+    npm = await recordNpm();
+    await npm.answer(LATEST);
+    process.env.npm_config_json = "true";
+  });
+
+  after(async () => {
+    delete process.env.npm_config_json;
+    await npm.restore();
+  });
+
+  it("names the outdated modules (fails when the quotes npm then prints around a version end the check)", async () => {
+    const outdated = await findOutdatedModules(
+      INSTALLED.slice(0, 3),
+      tmpdir(),
+      new AbortController().signal,
+    );
+
+    expect(outdated.map((module) => module.latest)).to.deep.equal(["2.0.0"]);
   });
 });

@@ -58,7 +58,7 @@ else if (!answers) end(1);
 else setTimeout(() => {
   const spec = process.argv[3];
   const isAnswered = process.argv[2] === "view" && Object.hasOwn(answers, spec);
-  if (isAnswered) process.stdout.write(process.argv.includes("--json") ? JSON.stringify(answers[spec]) : String(answers[spec]));
+  if (isAnswered) process.stdout.write(process.argv.includes("--json") || process.env.npm_config_json === "true" ? JSON.stringify(answers[spec]) : String(answers[spec]));
   end(isAnswered ? 0 : 1);
 }, delayMs);
 `;

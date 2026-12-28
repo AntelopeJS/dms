@@ -4,7 +4,7 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import { getStoreConfig } from "../config";
 import { npmPackageSchema } from "../validation";
-import type { Freshness } from "./cache";
+import { createLookupCache, type Freshness } from "./cache";
 import { packageDescription } from "./registry";
 import type { DescribedCatalogEntry, StoreCatalogEntry } from "./types";
 
@@ -14,15 +14,9 @@ const BUNDLED_CATALOG_PATH = path.join(
 );
 /** The prefix of the i18n keys the dashboard names a catalog module with: `<prefix>.<id>.title`, `<prefix>.<id>.description`. */
 export const CATALOG_I18N_PREFIX = "$modules.store.catalog";
-const CATALOG_TTL_MS = 60 * 60 * 1000;
+const CATALOG_LIFETIMES = { found: 60 * 60 * 1000, failed: 5 * 60 * 1000 };
 const CATALOG_FETCH_TIMEOUT_MS = 10_000;
 const SUPPORTED_CATALOG_VERSION = 1;
-
-interface CachedCatalog {
-  url: string;
-  fetchedAt: number;
-  modules: StoreCatalogEntry[];
-}
 
 const CatalogEntrySchema = z
   .object({
@@ -40,7 +34,10 @@ const CatalogDocumentSchema = z.object({
 
 type CatalogDocument = z.infer<typeof CatalogDocumentSchema>;
 
-let cachedRemote: CachedCatalog | undefined;
+const remoteCatalogs =
+  createLookupCache<StoreCatalogEntry[]>(CATALOG_LIFETIMES);
+/** The last copy read of each remote catalog, by URL. */
+const lastCopies = new Map<string, StoreCatalogEntry[]>();
 let bundled: StoreCatalogEntry[] | undefined;
 
 /**
@@ -81,36 +78,32 @@ async function fetchRemoteCatalog(url: string): Promise<StoreCatalogEntry[]> {
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  return readCatalogDocument(
+  const modules = readCatalogDocument(
     CatalogDocumentSchema.parse(await response.json()),
   );
+  lastCopies.set(url, modules);
+  return modules;
 }
 
 /**
  * The official modules the store offers: the remote catalog when one is
- * configured and readable, cached for an hour, the bundled one otherwise.
+ * configured and readable, cached for an hour. While it cannot be read, its
+ * last copy or the bundled one, and it is asked again after five minutes.
  */
 export async function loadStoreCatalog(): Promise<StoreCatalogEntry[]> {
   const url = getStoreConfig().catalogUrl;
   if (!url) {
     return bundledCatalog();
   }
-  const isFresh =
-    cachedRemote?.url === url &&
-    Date.now() - cachedRemote.fetchedAt < CATALOG_TTL_MS;
-  if (isFresh && cachedRemote) {
-    return cachedRemote.modules;
-  }
-  try {
-    const modules = await fetchRemoteCatalog(url);
-    cachedRemote = { url, fetchedAt: Date.now(), modules };
-    return modules;
-  } catch (error) {
-    Logging.Warn(
-      `[DMS] Module catalog ${url} could not be read, using the bundled one: ${String(error)}`,
-    );
-    return cachedRemote?.url === url ? cachedRemote.modules : bundledCatalog();
-  }
+  const modules = await remoteCatalogs.get(url, () =>
+    fetchRemoteCatalog(url).catch((error: unknown) => {
+      Logging.Warn(
+        `[DMS] Module catalog ${url} could not be read, using ${lastCopies.has(url) ? "its last copy" : "the bundled one"}: ${String(error)}`,
+      );
+      return undefined;
+    }),
+  );
+  return modules ?? lastCopies.get(url) ?? bundledCatalog();
 }
 
 /** The catalog entry of `id`, or undefined when the catalog does not offer it. */

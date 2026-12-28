@@ -52,16 +52,21 @@ function isValidPublicEndpoint(endpoint: FrontendPublicEndpoint): boolean {
   );
 }
 
+/** The entries of `values` in `spell`'s letter case; anything else is left for the checks to refuse. */
+function respell(
+  values: string[] | undefined,
+  spell: (value: string) => string,
+) {
+  if (!Array.isArray(values)) return values;
+  return values.map((value) => (isString(value) ? spell(value) : value));
+}
+
 function normalize(endpoint: FrontendPublicEndpoint): FrontendPublicEndpoint {
   if (!isObject(endpoint) || endpoint === null) return endpoint;
   return {
     path: endpoint.path,
-    methods: endpoint.methods?.map((method) =>
-      isString(method) ? method.toUpperCase() : method,
-    ),
-    headers: endpoint.headers?.map((name) =>
-      isString(name) ? name.toLowerCase() : name,
-    ),
+    methods: respell(endpoint.methods, (method) => method.toUpperCase()),
+    headers: respell(endpoint.headers, (name) => name.toLowerCase()),
   };
 }
 

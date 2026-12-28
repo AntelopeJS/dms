@@ -24,18 +24,21 @@ const releases = createLookupCache<PackageRelease>(RELEASE_LIFETIMES);
 /**
  * `npm view <spec> <fields> --json`, run in the project so its npm
  * configuration (private registry, credentials) applies, read with `answer`.
- * Undefined when the registry has nothing to say or `answer` refuses it.
+ * Undefined when the registry has nothing to say or `answer` refuses it, and
+ * once `signal` aborts.
  */
 export async function npmView<Answer>(
   spec: string,
   fields: readonly string[],
   projectPath: string,
   answer: z.ZodType<Answer>,
+  signal?: AbortSignal,
 ): Promise<Answer | undefined> {
   try {
     const stdout = await runNpm(["view", spec, ...fields, "--json"], {
       cwd: projectPath,
       timeout: NPM_VIEW_TIMEOUT_MS,
+      signal,
     });
     return answer.parse(stdout.trim() ? JSON.parse(stdout) : undefined);
   } catch {
