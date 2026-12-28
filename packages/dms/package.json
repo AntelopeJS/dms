@@ -49,6 +49,7 @@
     "frontend-vue",
     "!frontend-vue/tests",
     "!frontend-vue/jsconfig.json",
+    "!frontend-vue/scripts/cached-run.mjs",
     "!frontend-vue/scripts/eslint-globals.mjs",
     "!frontend-vue/scripts/layer-auto-imports.mjs",
     "!frontend-vue/vitest.config.ts",
