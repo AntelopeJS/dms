@@ -253,6 +253,22 @@ function answersLaterAnalyses(): void {
     expect(next.progress).to.include({ profiled: 3, timeouts: 0 });
   });
 
+  it("counts a reference check that timed out (fails when only the measures of a profile count)", async () => {
+    setCatalogConnectionsForTests({
+      erp: {
+        ...catalogOver(RELATIONS),
+        CheckReference: async () => ({ status: "timeout" }),
+      },
+    });
+    try {
+      calls.length = 0;
+      const { progress } = await analysed(["erp", "slow-references"]);
+      expect(progress.timeouts).to.equal(1);
+    } finally {
+      setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
+    }
+  });
+
   it("profiles again once the database's catalog changed", async () => {
     await analysed(["erp"]);
     calls.length = 0;

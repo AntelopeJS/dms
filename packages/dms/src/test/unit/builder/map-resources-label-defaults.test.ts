@@ -49,4 +49,18 @@ describe("mapping with the label of a relation column left out", function () {
     expectOk(await MapResources(inputOf(orders(LEFT_OUT))), "orders alone");
     expect((await labelsOfOrders()).customer_id).to.equal("Client");
   });
+
+  for (const title of [undefined, "", "  "]) {
+    it(`titles the column by the page title of a target mapped again with the title ${JSON.stringify(title)} (fails when only the title sent counts, or a blank one does)`, async () => {
+      expectOk(
+        await MapResources(inputOf(customers({ title: "Clients" }))),
+        "target alone",
+      );
+      expectOk(
+        await MapResources(inputOf(customers({ title }), orders(LEFT_OUT))),
+        "both",
+      );
+      expect((await labelsOfOrders()).customer_id).to.equal("Client");
+    });
+  }
 });

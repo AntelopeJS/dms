@@ -5,11 +5,6 @@ import type { DisplayDefaults } from "./display-defaults";
 import type { BatchTarget } from "./map-resources-plan";
 import { humanized } from "./name-words";
 
-/** The title a relation's page carries, which a column pointing at it is labelled with in singular. */
-function titleOfTarget(target: BatchTarget): string {
-  return target.resource.title ?? humanized(target.description.name);
-}
-
 /**
  * The label of a column: the one sent. Left out, a plain column takes its name, humanized, and a
  * relation column the one its controller holds when the relation was mapped before, else the
@@ -31,7 +26,6 @@ export function columnLabel(
     defaults?.kind === "mapped" ? defaults.labels.get(field.column) : undefined;
   return (
     current ??
-    relationColumnTitle(column.comment, column.name, titleOfTarget(target))
-      .value
+    relationColumnTitle(column.comment, column.name, target.title).value
   );
 }

@@ -1,5 +1,10 @@
 import { expect } from "chai";
-import { MapResources } from "../../../implementations/dms-builder";
+import {
+  ConfigurePage,
+  CreateCategory,
+  ListPages,
+  MapResources,
+} from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
   analysed,
@@ -16,7 +21,7 @@ import {
   pageText,
   TABS_FROM_STATUS,
 } from "./helpers/shop-orders";
-import { OP_TIMEOUT } from "./mapped-database";
+import { MODULE, OP_TIMEOUT } from "./mapped-database";
 
 describe("mapping with the display and the tabs left out", function () {
   this.timeout(OP_TIMEOUT);
@@ -76,6 +81,29 @@ describe("mapping with the display and the tabs left out", function () {
     );
     expect(await pageText()).to.not.include("tabs");
     expect(moduleFile("shop/orders/data-api.ts")).to.include("SelectType");
+  });
+
+  it("removes the tabs the mapping wrote from a page moved to another category (fails when only the connection's category is looked in)", async () => {
+    expectOk(await MapResources(ordersInput()), "tabs written");
+    const section = await CreateCategory({
+      name: "sales",
+      displayName: "Sales",
+      module: MODULE,
+    });
+    expectOk(section, "CreateCategory");
+    const page = (await ListPages()).find(({ id }) => id === "shop-orders");
+    expectOk(
+      await ConfigurePage(page?.ref ?? "", {
+        category: section.ok ? section.data.ref : "",
+      }),
+      "ConfigurePage",
+    );
+    expect(await pageText()).to.match(TABS_FROM_STATUS);
+    expectOk(
+      await MapResources(bareInput({ tabs: null })),
+      "remap with tabs null",
+    );
+    expect(await pageText()).to.not.include("tabs");
   });
 
   it("keeps the tabs a person edited when tabs is null", async () => {

@@ -42,8 +42,9 @@ export interface BadgeItem {
  * column an integer and `major` otherwise, and always writes the unit on the price type it emits.
  *
  * The `items` of a badge are not written: the DMS reads the values from the column's rows when it
- * serves the page, and a badge written that way reads back with no item. Their number only helps
- * propose the tabs of a relation not mapped before, when it leaves `tabs` out.
+ * serves the page. `GetMapping` profiles the relation of such a badge to read its items back, and
+ * answers none when the profile cannot be read. Their number only helps propose the tabs of a
+ * relation not mapped before, when it leaves `tabs` out.
  *
  * In a relation with a currency column, such as `currency` or `order_currency`, the `currency` of
  * a price is written only when the comment of the price's column states the same code. Otherwise

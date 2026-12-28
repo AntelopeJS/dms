@@ -426,7 +426,10 @@ function proposedField(
     column: column.name,
     native: column.native,
     accepts: column.accepts.map((entry) => entry.declared),
-    declared: { ...fact(declared, "F3"), lossy: reading.lossy },
+    declared: {
+      ...fact(declared, "F3"),
+      lossy: column.accepts.find((entry) => entry.declared === declared)?.lossy,
+    },
     label: labelOf(column, choice, context),
     listable: byDefault(flags.listable, "FL"),
     filterable: byDefault(flags.filterable, "FL"),

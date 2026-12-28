@@ -124,6 +124,7 @@ async function checkReferences(
   catalog: CatalogConnection,
   descriptions: RelationDescription[],
   settled: Settled,
+  progress: AnalysisProgress,
   store: AnalysisStore,
 ): Promise<ImpliedReference[]> {
   const checks = impliedReferenceChecks(descriptions).filter(
@@ -139,6 +140,7 @@ async function checkReferences(
       if (!kept && isSettled(match)) {
         store.keepReference(check, match);
       }
+      if (match.status === "timeout") progress.timeouts += 1;
       checked[index] = { ...check, match };
     },
   );
@@ -289,7 +291,13 @@ async function analyse(
       summaries: pending,
       descriptions,
       profiles,
-      references: await checkReferences(catalog, described, settled, store),
+      references: await checkReferences(
+        catalog,
+        described,
+        settled,
+        progress,
+        store,
+      ),
       mapped: mappedTargets(described, settled),
     });
     return {
