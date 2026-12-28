@@ -97,9 +97,10 @@ export class UserInvite extends Table {
    * for another invitation of its email: `kept`, or `withdrawn` because it
    * found one. Absent while it is undecided. Written once, through
    * `UserInviteModel.settleFresh`, so whichever of its creator's withdrawal
-   * and another caller's adoption writes first decides.
+   * and another caller's adoption writes first decides. Undeclared because
+   * that write expects it absent, which a SQL database cannot tell apart from
+   * null on a declared column.
    */
-  @Field("string")
   declare freshOutcome?: FreshInviteOutcome;
 
   /**
