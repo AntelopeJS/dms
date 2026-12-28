@@ -58,6 +58,13 @@ export class UserNotification extends Table {
   @Field("string")
   declare readBatchId?: string | null;
 
+  /**
+   * The bulk insert that stored this row, which tells its rows from the copies
+   * another instance stores at the same moment.
+   */
+  @Field("string")
+  declare insertBatchId?: string;
+
   @Field("boolean")
   declare isDismissed?: boolean;
 

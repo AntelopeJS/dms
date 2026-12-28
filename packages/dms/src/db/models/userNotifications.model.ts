@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   BasicDataModel,
   type IndexKey,
@@ -17,33 +17,15 @@ import {
   applyFeedFilter,
   type NotificationFeedFilter,
 } from "./notification-feed-filter";
+import {
+  buildNewUserNotification,
+  buildNotificationRow,
+  type NewUserNotification,
+  receiptId,
+} from "./new-user-notification";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 const SHARED_GROUP_UPDATE_BATCH_SIZE = 10;
-
-/**
- * One notification to store. Six of its ten fields are required strings,
- * several of them adjacent, where a swap at a call site read as a valid call.
- */
-export interface NewUserNotification {
-  userId: string;
-  icon: string;
-  title: string;
-  description: string;
-  categoryId: string;
-  subjectId: string;
-  linkTo?: string;
-  groupId?: string;
-  params?: Record<string, string | number>;
-  tone?: NotificationTone;
-  /** Fixed row id, set only by an idempotent delivery, which the row records. */
-  id?: string;
-  /**
-   * Fixed row id the duplicate guard derives from the content and the time.
-   * Unlike `id`, the row stays an ordinary notification: deleting it removes it.
-   */
-  duplicateId?: string;
-}
 
 /** What a user's visible feed holds, for the inbox search and filters. */
 export interface UserNotificationFacets {
@@ -75,26 +57,6 @@ export interface MarkAllAsReadResult {
   /** Reopens the pass through `undoMarkAllAsRead`; null when nothing changed. */
   batchId: string | null;
   ids: string[];
-}
-
-/** Maps a delivery onto the row to store for one recipient. */
-export function buildNewUserNotification(
-  userId: string,
-  data: NotificationData,
-  groupId?: string,
-): NewUserNotification {
-  return {
-    userId,
-    icon: data.icon,
-    title: data.title,
-    description: data.description,
-    categoryId: data.subject.category.id,
-    subjectId: data.subject.id,
-    linkTo: data.linkTo,
-    groupId,
-    params: data.params,
-    tone: data.tone,
-  };
 }
 
 function isReceiptOf(existing: UserNotification, userId: string): boolean {
@@ -554,9 +516,7 @@ export class UserNotificationsModel extends BasicDataModel(
     key: string,
     groupId?: string,
   ): Promise<UserNotification | undefined> {
-    const id = `notification:${createHash("sha256")
-      .update(JSON.stringify([key, userId]))
-      .digest("hex")}`;
+    const id = receiptId(userId, key);
     try {
       return await this.create({
         ...buildNewUserNotification(userId, data, groupId),
@@ -569,43 +529,42 @@ export class UserNotificationsModel extends BasicDataModel(
     }
   }
 
-  async create({
-    userId,
-    icon,
-    title,
-    description,
-    categoryId,
-    subjectId,
-    linkTo,
-    groupId,
-    params,
-    tone,
-    id,
-    duplicateId,
-  }: NewUserNotification): Promise<UserNotification> {
-    const notification: Partial<UserNotification> = {
-      userId,
-      icon,
-      title,
-      description,
-      linkTo: linkTo || null,
-      params: params || null,
-      isRead: false,
-      categoryId,
-      subjectId,
-      groupId: groupId || null,
-      tone: tone ?? null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+  /** The stored rows among `ids`, dismissed receipts included. */
+  async storedAmong(ids: string[]): Promise<Map<string, UserNotification>> {
+    const rows = await this.table.getAll(ids).run();
+    return new Map(rows.map((row) => [row._id, row]));
+  }
 
-    if (id !== undefined) {
-      notification._id = id;
-      notification.isIdempotent = true;
-    } else if (duplicateId !== undefined) {
-      notification._id = duplicateId;
+  /**
+   * Inserts deliveries in one write and returns the rows it stored. A refused
+   * row ends the write part way, so fewer rows than deliveries may come back.
+   */
+  async createMany(
+    deliveries: NewUserNotification[],
+  ): Promise<UserNotification[]> {
+    if (deliveries.length === 0) return [];
+    const insertBatchId = randomUUID();
+    const rows = deliveries.map((delivery) => ({
+      _id: randomUUID(),
+      ...buildNotificationRow(delivery),
+      insertBatchId,
+    }));
+    try {
+      await this.table.insert(rows).run();
+      return rows.flatMap(
+        (row) => UserNotificationsModel.fromDatabase(row) ?? [],
+      );
+    } catch {
+      const stored = await this.table
+        .getAll(rows.map((row) => row._id))
+        .filter((row) => row.key("insertBatchId").eq(insertBatchId))
+        .run();
+      return stored.flatMap((row) => visibleInstance(row));
     }
+  }
 
+  async create(delivery: NewUserNotification): Promise<UserNotification> {
+    const notification = buildNotificationRow(delivery);
     const [createdId] = await this.table.insert(notification).run();
     const created = UserNotificationsModel.fromDatabase({
       ...notification,
