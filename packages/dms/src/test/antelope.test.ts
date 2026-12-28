@@ -11,6 +11,8 @@ import {
 } from "./helpers/harness-modules";
 
 const ANY_FREE_PORT = 0;
+/** The library's 10 s is too short for a mongod that starts on a busy CI runner. */
+const MONGO_LAUNCH_TIMEOUT_MS = 60_000;
 
 const UNUSED_PUBLIC_BASE_URL = "https://api.test.example.com";
 const API_LOCAL_BASE_URL = "${@api.API_LOCAL_BASE_URL}";
@@ -208,6 +210,7 @@ export default defineConfig({
       mongod = await MongoMemoryReplSet.create({
         replSet: { count: 1 },
         binary: { version: MONGO_BINARY_VERSION },
+        instanceOpts: [{ launchTimeout: MONGO_LAUNCH_TIMEOUT_MS }],
       });
       storageDir = await mkdtemp(
         join(process.env.RUNNER_TEMP ?? tmpdir(), "dms-test-storage-"),
