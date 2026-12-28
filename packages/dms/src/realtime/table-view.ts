@@ -62,3 +62,8 @@ export async function acquireTableViewPresence({
     { actor, tenantId },
   );
 }
+
+/** Whether `topic` says who has a table view's rows open, not what they hold. */
+export function isTableViewPresenceTopic(topic: string): boolean {
+  return topic.startsWith(tableViewPresenceTopic(""));
+}

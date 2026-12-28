@@ -55,6 +55,7 @@ import {
   unregisterConnection,
   unregisterSession,
 } from "../realtime";
+import { isTableViewPresenceTopic } from "../realtime/table-view/index";
 import { endSessionWithoutAccess, watchStreamAccess } from "./realtime-access";
 
 const REALTIME_BASE = "/api/realtime";
@@ -82,8 +83,8 @@ interface SessionGreeting extends RealtimeAck {
 }
 
 /**
- * A page subscription's answer: the page's topics, whose events the browser
- * reads its page's data again on.
+ * A page subscription's answer: the page's topics whose events the browser
+ * reads its page's data again on, so not the presence on its tables' rows.
  */
 interface PageSubscriptionAck extends RealtimeAck {
   topics: string[];
@@ -412,7 +413,9 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     ) {
       return { ok: false, topics: [] };
     }
-    const topics = [...getPageTopics(pageId)];
+    const topics = [...getPageTopics(pageId)].filter(
+      (topic) => !isTableViewPresenceTopic(topic),
+    );
     return { ok: true, topics, changedAgo: topicAges(sessionId, topics) };
   }
 

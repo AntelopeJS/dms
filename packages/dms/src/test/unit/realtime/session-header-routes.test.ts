@@ -2,6 +2,10 @@ import { ImplementInterface } from "@antelopejs/interface-core";
 import type { RequestContext } from "@antelopejs/interface-api";
 import { bindVerifiedRequestPrincipal } from "@antelopejs/interface-dms/auth/internal/request-authenticators";
 import {
+  tableViewPresenceTopic,
+  tableViewRowTopic,
+} from "@antelopejs/interface-dms/base/table-view";
+import {
   PageController,
   internal as pageInterfaceInternal,
   pagesCategory,
@@ -41,6 +45,9 @@ const TENANT = "session-header-tenant";
 const PAGE_ID = "pages.session-header-page";
 const TOPIC = "session-header:presence";
 const ROW = "row-1";
+const TABLE = "/api/session-header";
+const TABLE_ROWS = tableViewRowTopic(TABLE);
+const TABLE_PRESENCE = tableViewPresenceTopic(TABLE);
 
 class SessionHeaderPage extends PageController("session-header-page", {
   displayName: "Session header",
@@ -63,9 +70,13 @@ const tabRequest = (sessionId?: string | string[]): RequestContext => {
   return ctx;
 };
 
-/** Opens a browser connection and a tab's session on it. */
-const openSession = async (): Promise<string> => {
-  const stream = recordedSseStream("Bearer session-header");
+/**
+ * Opens a browser connection, whose frames `stream` records, and a tab's
+ * session on it.
+ */
+const openSession = async (
+  stream = recordedSseStream("Bearer session-header"),
+): Promise<string> => {
   await controller.connectionStream.call(undefined, stream.ctx, USER);
   const greeting = await controller.openSession.call(
     undefined,
@@ -138,6 +149,31 @@ describe("[unit] realtime — routes read the tab's session from its header", ()
     expect(ack.ok).to.equal(true);
     expect(ack.topics).to.deep.equal([TOPIC]);
     expect(getSessionInfo(sessionId)?.pageId).to.equal(PAGE_ID);
+  });
+
+  it("leaves a table's presence out of the topics a tab reads its page again on, and still sends it to the tab", async () => {
+    clearPageTopics(PAGE_ID);
+    registerPageTopic(PAGE_ID, TABLE_ROWS);
+    registerPageTopic(PAGE_ID, TABLE_PRESENCE);
+    const stream = recordedSseStream("Bearer session-header");
+    const sessionId = await openSession(stream);
+
+    const ack = await controller.subscribePage.call(
+      undefined,
+      tabRequest(sessionId),
+      PAGE_ID,
+      roleModel,
+      memberModel,
+      USER,
+    );
+    await getPresenceTracker().acquire("other-tab", TABLE_PRESENCE, ROW, {
+      actor: { id: USER._id },
+      tenantId: TENANT,
+    });
+
+    expect(ack.topics).to.deep.equal([TABLE_ROWS]);
+    expect(ack.changedAgo).to.have.all.keys(TABLE_ROWS);
+    expect(stream.frames.join("")).to.include('"type":"acquired"');
   });
 
   it("answers a subscription without the header with ok: false", async () => {

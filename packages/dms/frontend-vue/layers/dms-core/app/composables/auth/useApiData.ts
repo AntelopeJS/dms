@@ -67,8 +67,9 @@ export type ApiDataResult<T> = DmsAsyncDataResult<T>;
  *   polling stops while the page is paused, and reads once on resume if a
  *   poll fell due meanwhile.
  * - The page's refreshes (`refreshPageBlocks()`) and the events of its
- *   realtime topics read the data again; `refreshOnPageRefresh: false` opts
- *   out, for data with refresh triggers of its own.
+ *   realtime topics, but the presence on a table's rows, read the data again;
+ *   `refreshOnPageRefresh: false` opts out, for data with refresh triggers of
+ *   its own.
  * - `data` is a shallow ref: replace the value to change it, or pass
  *   `deep: true`.
  *
