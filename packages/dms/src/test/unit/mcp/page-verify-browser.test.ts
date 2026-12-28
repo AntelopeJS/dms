@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { launchBrowser } from "../../../mcp/page-verify/browser";
+import { launchBrowser } from "../../../mcp/page-verify";
 
 const LEFT_OUT = "this install left out";
 
