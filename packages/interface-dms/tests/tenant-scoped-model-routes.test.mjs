@@ -84,6 +84,14 @@ const opaqueCredential = {
   },
 };
 
+const refusingCredential = {
+  recognizes: () => true,
+  authenticate: async () => {
+    await io();
+    throw new HTTPResult(UNAUTHORIZED, "$test.unauthorized");
+  },
+};
+
 /**
  * A guard that authenticates the request's credential, the step every tenant
  * guard (`AuthTenantMember`, `AuthTenantOwner`) starts with, and provides the
@@ -201,6 +209,31 @@ for (const [name, decorator] of Object.entries({
   );
 }
 
+for (const [name, decorator] of Object.entries({
+  user: auth.AuthUser,
+  "optional-user": auth.IfAuthUser,
+  owner: auth.AuthOwnerOnly,
+})) {
+  route(
+    `/probe/guard-then-${name}`,
+    (prototype) => {
+      CredentialGuard()(prototype, "handler", 0);
+      decorator()(prototype, "handler", 1);
+      TenantScopedModel(RoleModel)(prototype, "handler", 2);
+    },
+    (_, [principal, , model]) => ({ model, principal }),
+  );
+}
+route(
+  "/probe/refused-guard-then-user",
+  (prototype) => {
+    CredentialGuard([refusingCredential])(prototype, "handler", 0);
+    auth.AuthUser()(prototype, "handler", 1);
+    TenantScopedModel(RoleModel)(prototype, "handler", 2);
+  },
+  (_, [principal, , model]) => ({ model, principal }),
+);
+
 const GUARDED = [
   "/probe/properties",
   "/probe/model-first",
@@ -250,6 +283,24 @@ await test("a tenant-scoped model next to a tenant guard reads the caller's work
       );
     }
   }
+});
+
+await test("a tenant guard before a user decorator admits the member both verify (fails when the decorator binds while the guard is still reading)", async () => {
+  for (const name of ["user", "optional-user", "owner"]) {
+    assert.deepEqual(
+      await serveRoute(`/probe/guard-then-${name}`, bearer(jwt(TENANT_A))),
+      { status: OK, body: { model: TENANT_A, guard: TENANT_A } },
+      name,
+    );
+  }
+});
+
+await test("a guard that refuses the credential refuses the user decorator after it (fails when a failed authentication is forgotten)", async () => {
+  const served = await serveRoute(
+    "/probe/refused-guard-then-user",
+    bearer(jwt(TENANT_A)),
+  );
+  assert.equal(served.status, UNAUTHORIZED);
 });
 
 await test("a tenant-scoped model next to a route credential reads that credential's workspace", async () => {
