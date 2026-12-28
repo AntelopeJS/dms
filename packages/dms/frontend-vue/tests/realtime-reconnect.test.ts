@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref, watch } from "vue";
+import { effectScope, nextTick, ref, watch } from "vue";
 import type { UserRealtimeApi } from "../layers/dms-core/app/composables/realtime/useUserRealtime";
 import { createFakeBrowser } from "./fixtures/fakeBrowser";
 import {
@@ -115,6 +115,21 @@ function registerRealtimeSessionSwitchTests() {
 
     expect(server.closedSessions).toEqual(["session-1"]);
     expect(api.sessionId.value).toBe("session-2");
+  });
+
+  it("follows an account switch after the page that first asked for it closed (fails when that page owns the watchers)", async () => {
+    const { useUserRealtime } =
+      await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
+    const firstPage = effectScope();
+    const api = firstPage.run(useUserRealtime);
+    await settle();
+    firstPage.stop();
+
+    session.value = { accountId: "account-2", activeTenantId: "tenant-1" };
+    await settle();
+
+    expect(server.closedSessions).toEqual(["session-1"]);
+    expect(api?.sessionId.value).toBe("session-2");
   });
 
   it("opens a connection of its own for the user an account switch brought", async () => {
