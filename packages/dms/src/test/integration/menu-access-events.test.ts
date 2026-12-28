@@ -1,6 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { UserNotificationsModel } from "../../db/models";
@@ -241,6 +241,21 @@ describe("[integration] edits of a role through the roles table", () => {
       { role: "Support", roleId, actorId: ownerId },
     ]);
     expect(await roleChangesToldTo(ownerId)).to.deep.equal([]);
+  });
+
+  it("announces the end of a stored `*` to its holders", async () => {
+    await GetModel(RoleModel, DEFAULT_TENANT_ID).update(roleId, {
+      permissions: ["*"],
+    });
+    const events = await menuEventsDuring(member.userId, ownerId, async () => {
+      const response = await owner.put(
+        `${ROLES_TABLE}/edit`,
+        { permissions: [] },
+        { params: { id: roleId } },
+      );
+      expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    });
+    expectMemberOnly(events);
   });
 
   it("announces nothing when an edit of the roles table keeps the permissions", async () => {

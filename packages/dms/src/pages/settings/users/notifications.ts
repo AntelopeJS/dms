@@ -1,4 +1,4 @@
-import { ownValue, queryText } from "../../../utils";
+import { queryText } from "../../../utils";
 import {
   Context,
   Controller,
@@ -42,7 +42,6 @@ import {
   isFilteredFeed,
   isNarrowedFeed,
   type NotificationFeedFilter,
-  type NotificationReadState,
   parseNotificationFeedQuery,
 } from "../../../db/models";
 import {
@@ -61,6 +60,8 @@ import {
   userNotificationPreferencesPatchSchema,
   validateFields,
 } from "../../../validation";
+
+import { countInbox, readInboxFilter } from "./notification-inbox";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -101,25 +102,6 @@ function parseOffset(value: QueryValue): number {
   const parsed = Math.floor(Number(queryText(value)));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
-
-const INBOX_READ_FILTER_KEY = "filter_isRead";
-const INBOX_READ_STATES = {
-  "is:false": "unread",
-  "is:true": "read",
-} satisfies Record<string, NotificationReadState>;
-
-/** How many rows a read state lists in a user's feed. */
-const INBOX_TOTALS: Record<
-  NotificationReadState | "all",
-  (model: UserNotificationsModel, userId: string) => Promise<number>
-> = {
-  all: (model, userId) => model.countVisible(userId),
-  unread: (model, userId) => model.countUnread(userId),
-  read: async (model, userId) => {
-    const { all, unread } = await model.countFeed(userId);
-    return Math.max(all - unread, 0);
-  },
-};
 
 const INBOX_PAGE_SIZE = 20;
 /**
@@ -384,7 +366,7 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
 
   /**
    * One page of the inbox table (`notificationInboxTable`), newest first:
-   * the rows and how many its read-state tab lists.
+   * the rows its `search` keeps, and how many its read-state tab lists.
    */
   @Get("/inbox")
   async getInbox(
@@ -394,18 +376,19 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
     @Parameter("limit", "query") limitParam: QueryValue,
     @Parameter("offset", "query") offsetParam: QueryValue,
   ) {
-    const readState = ownValue(
-      INBOX_READ_STATES,
-      context.url.searchParams.get(INBOX_READ_FILTER_KEY) ?? "",
+    const filter = await readInboxFilter(
+      context.url.searchParams,
+      notificationsModel,
+      this.user._id,
     );
     const [results, total] = await Promise.all([
       notificationsModel.getFeedPage(
         this.user._id,
-        readState ? { readState } : {},
+        filter,
         parsePageSize(limitParam),
         parseOffset(offsetParam),
       ),
-      INBOX_TOTALS[readState ?? "all"](notificationsModel, this.user._id),
+      countInbox(notificationsModel, this.user._id, filter),
     ]);
     return { results, total };
   }

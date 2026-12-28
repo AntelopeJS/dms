@@ -521,21 +521,25 @@ function isPropertyBag(value: unknown): value is Record<string, unknown> {
   return isObject(value) && value !== null;
 }
 
+/**
+ * Deletes `dottedKey` from `target`, whose nested objects another row may
+ * share: each one on the way is replaced by a copy.
+ */
 function deleteNestedKey(target: User, dottedKey: string) {
   const parts = dottedKey.split(".");
+  const lastPart = parts.pop() ?? dottedKey;
   let current: unknown = target;
 
-  for (let i = 0; i < parts.length - 1; i++) {
-    if (isPropertyBag(current) && Object.hasOwn(current, parts[i])) {
-      current = current[parts[i]];
-    } else {
-      return;
-    }
+  for (const part of parts) {
+    if (!isPropertyBag(current) || !Object.hasOwn(current, part)) return;
+    const nested = current[part];
+    if (!isPropertyBag(nested)) return;
+    const copy = Array.isArray(nested) ? [...nested] : { ...nested };
+    current[part] = copy;
+    current = copy;
   }
 
-  if (isPropertyBag(current) && parts.length > 0) {
-    delete current[parts[parts.length - 1]];
-  }
+  if (isPropertyBag(current)) delete current[lastPart];
 }
 
 export function sanitizeUser(user: User): Partial<User> {
