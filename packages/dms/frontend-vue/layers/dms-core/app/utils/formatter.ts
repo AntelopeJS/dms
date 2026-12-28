@@ -142,7 +142,7 @@ const YEAR_UNIT: RelativeUnit = {
 };
 
 const RELATIVE_UNITS: RelativeUnit[] = [
-  { unit: "minute", ms: TIME_UNITS.m, below: TIME_UNITS.h },
+  { unit: "minute", ms: TIME_UNITS.m, below: 59.5 * TIME_UNITS.m },
   { unit: "hour", ms: TIME_UNITS.h, below: TIME_UNITS.d },
   { unit: "day", ms: TIME_UNITS.d, below: TIME_UNITS.w },
   { unit: "week", ms: TIME_UNITS.w, below: MONTH_MS },
@@ -511,8 +511,10 @@ function exactDuration(ms: number, locale: string): string {
 }
 
 function roundedDuration(ms: number, locale: string): string {
-  if (ms < TIME_UNITS.s) return durationFigure(locale, Math.round(ms), "ms", 0);
-  if (ms < TIME_UNITS.m) {
+  const roundedTo = (step: number) => Math.round(ms / step) * step;
+  if (roundedTo(1) < TIME_UNITS.s)
+    return durationFigure(locale, roundedTo(1), "ms", 0);
+  if (roundedTo(TIME_UNITS.s / 10) < TIME_UNITS.m) {
     return durationFigure(
       locale,
       ms / TIME_UNITS.s,
@@ -521,11 +523,11 @@ function roundedDuration(ms: number, locale: string): string {
     );
   }
   const [major, majorSymbol, minor, minorSymbol] =
-    ms < TIME_UNITS.h
+    roundedTo(TIME_UNITS.s) < TIME_UNITS.h
       ? ([TIME_UNITS.m, "min", TIME_UNITS.s, "s"] as const)
       : ([TIME_UNITS.h, "h", TIME_UNITS.m, "min"] as const);
 
-  const total = Math.round(ms / minor) * minor;
+  const total = roundedTo(minor);
   const whole = Math.floor(total / major);
   const rest = (total - whole * major) / minor;
   const head = durationFigure(locale, whole, majorSymbol, 0);

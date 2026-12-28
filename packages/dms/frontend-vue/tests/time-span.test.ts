@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDuration,
+  formatRelativeDistance,
   parseTimeSpan,
   readTimeSpan,
 } from "../layers/dms-core/app/utils/formatter";
@@ -58,6 +59,26 @@ describe("time spans", () => {
     expect(formatDuration(long, "fr", { precision: "rounded" })).toBe(
       "7 h 30 min",
     );
+  });
+
+  it("carries a rounded duration into the next unit (fails when it writes 1,000 ms, 60 s or 60 min)", () => {
+    const rounded = (ms: number) =>
+      formatDuration(ms, "en", { precision: "rounded" });
+    expect([999.4, 999.5].map(rounded)).toEqual(["999 ms", "1 s"]);
+    expect([59_949, 59_950].map(rounded)).toEqual(["59.9 s", "1 min"]);
+    expect([HOUR - 501, HOUR - 500].map(rounded)).toEqual([
+      "59 min 59 s",
+      "1 h",
+    ]);
+  });
+
+  it("carries a relative time into the hour (fails when it writes 60 minutes)", () => {
+    const now = Date.UTC(2026, 9, 17, 12);
+    const distance = (ms: number) =>
+      formatRelativeDistance(now + ms, "en", { now });
+    expect(distance(59.4 * MINUTE)).toBe("in 59 minutes");
+    expect(distance(59.6 * MINUTE)).toBe("in 1 hour");
+    expect(distance(-59.6 * MINUTE)).toBe("1 hour ago");
   });
 
   it("reads back exactly what it writes", () => {

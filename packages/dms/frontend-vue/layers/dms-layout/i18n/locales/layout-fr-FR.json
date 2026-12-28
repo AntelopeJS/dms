@@ -599,7 +599,7 @@
       },
       "appearance": {
         "theme_title": "Thème de l'interface",
-        "theme_description": "Adapter votre thème de couleur pour votre DMS Antelope",
+        "theme_description": "Adapter votre thème de couleur pour votre AntelopeJS DMS",
         "system": "Système",
         "light": "Clair",
         "dark": "Sombre",
@@ -1329,7 +1329,7 @@
     "footer": {
       "documentation": "Documentation",
       "website": "Site web",
-      "github_star": "Star",
+      "github_star": "Mettre une étoile",
       "github_star_label": "Mettre une étoile à AntelopeJS DMS sur GitHub",
       "language": "Langue"
     }
