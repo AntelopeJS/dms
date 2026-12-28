@@ -24,9 +24,7 @@ export function isTableViewEscapeActive(
   activeElement: Ref<Element | null | undefined>,
 ): boolean {
   if (isFocusInsideOverlay(activeElement.value)) return false;
-  return (
-    globalFilter.value !== undefined || Object.keys(rowSelect.value).length > 0
-  );
+  return !!globalFilter.value || Object.keys(rowSelect.value).length > 0;
 }
 
 export function createTableViewEscapeShortcut(
@@ -34,13 +32,10 @@ export function createTableViewEscapeShortcut(
   rowSelect: Ref<RowSelectionState>,
 ) {
   return () => {
-    if (
-      globalFilter.value === undefined &&
-      Object.keys(rowSelect.value).length
-    ) {
-      rowSelect.value = {};
+    if (globalFilter.value) {
+      globalFilter.value = undefined;
       return;
     }
-    globalFilter.value = undefined;
+    rowSelect.value = {};
   };
 }

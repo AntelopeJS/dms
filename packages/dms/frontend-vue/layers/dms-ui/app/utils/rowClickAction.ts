@@ -15,7 +15,8 @@ export interface RowClickActionOptions {
 /** A custom action to dispatch, or the name of the built-in event to emit. */
 export type RowClickAction = CustomRowAction | "edit" | "details";
 
-const isEnabledForRow = (
+/** Whether an action is on and its `rule`, when it has one, accepts `row`. */
+export const isEnabledForRow = (
   actionConfig: boolean | RowActionConfig | undefined,
   row: Parameters<typeof evaluateRowActionRule>[1],
 ): boolean => {
