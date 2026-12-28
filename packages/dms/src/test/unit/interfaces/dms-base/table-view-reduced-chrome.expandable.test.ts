@@ -9,6 +9,7 @@ import { TableViewSchema } from "@antelopejs/interface-dms/base/table-view/schem
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { resolveCustomRowActions } from "@antelopejs/interface-dms/base/table-view/internal/request-filter";
 import { resolveTableViewTabs } from "@antelopejs/interface-dms/base/table-view/internal/tabs";
+import { PageController, pagesCategory } from "@antelopejs/interface-dms/page";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
 import {
   LineAPI,
@@ -176,6 +177,35 @@ function registerTabGateAndRowActionCases(): void {
       "mine",
       "audit",
       "all",
+    ]);
+  });
+
+  it("gates a link tab to a page class on its own permission too (fails when the page alone decides)", async () => {
+    const to = PageController("tab-gate-target", {
+      displayName: "Target",
+      category: pagesCategory,
+    });
+    const declared = [
+      { id: "free", label: "Free", to },
+      { id: "audit", label: "Audit", to, permissionId: "audit.read" },
+      { id: "mine", label: "Mine", to, permission: "list" },
+    ];
+    const serialized = declared.map(({ id, label }) => ({ id, label }));
+    const served = async (held: string[]) =>
+      (
+        await resolveTableViewTabs(
+          new Set(withPermissionAncestors(held)),
+          declared,
+          serialized,
+          "pages.t.table",
+        )
+      )?.map((tab) => tab.id);
+
+    expect(await served([])).to.deep.equal(["free"]);
+    expect(await served(["audit.read"])).to.deep.equal(["free", "audit"]);
+    expect(await served(["pages.t.table.list"])).to.deep.equal([
+      "free",
+      "mine",
     ]);
   });
 

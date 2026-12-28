@@ -7,6 +7,7 @@ import {
 } from "@antelopejs/interface-dms/db";
 import {
   Hook,
+  type MemberChange,
   RegisterHook,
   UnregisterHook,
 } from "@antelopejs/interface-dms/hooks";
@@ -109,6 +110,51 @@ describe("[integration] a member limit and additions made at once", () => {
   it("adds the same person once when asked twice at once", async () => {
     await Promise.all([add("ada"), add("ada")]);
 
+    expect(await memberCount(TENANT)).to.equal(SEATS);
+  });
+
+  it("announces that person as added once, and the second call as the change it makes (fails when both calls read the user as new)", async () => {
+    const added: string[] = [];
+    const changed: string[] = [];
+    const onAdded = ({ userId }: { userId: string }) => void added.push(userId);
+    const onChange = ({ kind }: MemberChange) => void changed.push(kind);
+    RegisterHook(Hook.MEMBER_ADDED, onAdded);
+    RegisterHook(Hook.MEMBER_BEING_CHANGED, onChange);
+    try {
+      await Promise.all([
+        add("ada"),
+        applyTenantOwnership(GetModel(UserModel), "ada", TENANT, {
+          roleIds: ["reader"],
+          isTenantOwner: false,
+        }),
+      ]);
+    } finally {
+      UnregisterHook(Hook.MEMBER_ADDED, onAdded);
+      UnregisterHook(Hook.MEMBER_BEING_CHANGED, onChange);
+    }
+
+    expect(added).to.deep.equal(["ada"]);
+    expect(changed).to.deep.equal(["added", "added", "roles"]);
+  });
+
+  it("leaves the first membership when a hook refuses the second call's change (fails when the change is written unannounced)", async () => {
+    const refuseOwnership = ({ kind }: MemberChange) => {
+      if (kind === "ownership")
+        throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "$test.refused");
+    };
+    RegisterHook(Hook.MEMBER_BEING_CHANGED, refuseOwnership);
+    try {
+      const refusals = await refusalsOf(
+        add("ada"),
+        applyTenantOwnership(GetModel(UserModel), "ada", TENANT, {
+          roleIds: [],
+          isTenantOwner: true,
+        }),
+      );
+      expect(refusals).to.deep.equal([HTTP_PAYMENT_REQUIRED]);
+    } finally {
+      UnregisterHook(Hook.MEMBER_BEING_CHANGED, refuseOwnership);
+    }
     expect(await memberCount(TENANT)).to.equal(SEATS);
   });
 

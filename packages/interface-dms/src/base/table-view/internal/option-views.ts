@@ -212,7 +212,7 @@ export interface TableViewTab {
   /**
    * Gate the tab, a filter tab or a link tab: one of the table's actions by
    * name (e.g. `"list"`), or an `Action` of any component. A link tab to a
-   * page controller follows that page's own permission without it.
+   * page controller follows that page's own permission with or without it.
    */
   permission?: ButtonPermission;
   /** Absolute permission id the tab requires; wins over `permission`. */

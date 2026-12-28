@@ -47,10 +47,10 @@ const withLeadingSlash = (path: string): string =>
 
 /**
  * The tabs served to one request: a tab is kept only for a caller its gate
- * admits — a link tab to a page, that page's own permission; any other tab,
- * its `permission` (relative to the table view) or `permissionId` — and a
- * page target is resolved to its path and full id. A page that never
- * registered drops its tab.
+ * admits — its `permission` (relative to the table view) or `permissionId`,
+ * and for a link tab to a page, that page's own permission too — and a page
+ * target is resolved to its path and full id. A page that never registered
+ * drops its tab.
  *
  * @internal
  */
@@ -64,6 +64,11 @@ export async function resolveTableViewTabs(
   const kept: TableViewTabSerialized[] = [];
   for (const [index, tab] of serializedTabs.entries()) {
     const declared = declaredTabs[index];
+    if (
+      !(await holdsPermissionGate(permissions, declared, componentPermissionId))
+    ) {
+      continue;
+    }
     const target = declared?.to;
     if (target && !isString(target)) {
       const page = GetMetadata(target, PageMetadata).pageInfo;
@@ -79,11 +84,7 @@ export async function resolveTableViewTabs(
       });
       continue;
     }
-    if (
-      await holdsPermissionGate(permissions, declared, componentPermissionId)
-    ) {
-      kept.push(tab);
-    }
+    kept.push(tab);
   }
   return kept;
 }

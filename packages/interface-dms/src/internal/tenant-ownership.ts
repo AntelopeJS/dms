@@ -7,6 +7,7 @@ import type { TenantMembershipPatch } from "../tenant-ownership";
 import { DEFAULT_TENANT_ID } from "../constants";
 import { isSaasMode } from "../utils/saas-mode";
 import { inMemberAddTurn } from "./member-add-turn";
+import { describeMemberEdit } from "./member-changes";
 
 function buildTenantMemberId(tenantId: string, userId: string): string {
   return `${tenantId}:${userId}`;
@@ -58,8 +59,7 @@ export async function applyAdmittedTenantOwnership(
   patch: TenantMembershipPatch,
 ): Promise<void> {
   const memberModel = GetModel(TenantMemberModel, tenantId);
-  const existing = await memberModel.getByUser(userId);
-  const isNewMember = !existing;
+  let isNewMember = !(await memberModel.getByUser(userId));
   const write = () => upsertTenantMembership(userId, tenantId, patch);
   if (isNewMember && !patch.deliveryId) {
     const payload = {
@@ -70,9 +70,18 @@ export async function applyAdmittedTenantOwnership(
     await inMemberAddTurn(
       tenantId,
       async () => {
-        const isMemberMeanwhile = await memberModel.getByUser(userId);
-        if (isMemberMeanwhile) return;
-        await ExecuteHooks(Hook.MEMBER_BEING_ADDED, payload);
+        const addedMeanwhile = await memberModel.getByUser(userId);
+        if (!addedMeanwhile) {
+          await ExecuteHooks(Hook.MEMBER_BEING_ADDED, payload);
+          return;
+        }
+        isNewMember = false;
+        for (const change of describeMemberEdit(addedMeanwhile, patch)) {
+          await ExecuteHooks(Hook.MEMBER_BEING_CHANGED, {
+            tenantId,
+            ...change,
+          });
+        }
       },
       write,
     );
