@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { AI_ACT_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -44,6 +45,7 @@ const PAGE = "base-notes";
 const SECOND_TENANT = "page-member-second";
 const PREVIEWED_PAGE = "page-member-previewed";
 const PREVIEWED_ACTION = `pages.${PREVIEWED_PAGE}.export`;
+const INVITES_LIST = "settings.workspace.invites.table.list";
 const HTTP_OK = 200;
 
 interface Caller {
@@ -364,5 +366,60 @@ describe("[integration] the caller's membership inside one page request", () => 
       });
       expect(planned).to.equal(true);
     });
+  });
+});
+
+describe("[integration] the caller's membership in a permission check", () => {
+  let member: RegisteredUser;
+  let client: AxiosInstance;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    member = await memberHolding(withPermissionAncestors([INVITES_LIST]));
+    client = authorizedClient(member.accessToken);
+  });
+
+  async function heldPermissions(): Promise<string[]> {
+    const { status, data } = await client.get<string[]>("/dms/permissions");
+    expect(status, JSON.stringify(data)).to.equal(HTTP_OK);
+    return data;
+  }
+
+  it("is read once per check (fails when the owner grant reads again the row the check began with)", async () => {
+    const reads: Record<string, number> = {};
+    for (const url of [
+      "/api/tables/admin-invites/list",
+      "/dms/permissions",
+      "/dms/sitelayout",
+    ]) {
+      reads[url] = await memberReads(member.userId, async () => {
+        const { status, data } = await client.get<unknown>(url);
+        expect(status, JSON.stringify(data)).to.equal(HTTP_OK);
+      });
+    }
+    expect(reads).to.deep.equal({
+      "/api/tables/admin-invites/list": 1,
+      "/dms/permissions": 1,
+      "/dms/sitelayout": 1,
+    });
+  });
+
+  it("shows the owner grant what a resolver wrote before it (fails when the grant answers from the row read before the write)", async () => {
+    let isTenantOwner = false;
+    const unregister = registerResolver(async (userId, tenantId, current) => {
+      const { _id } = await storedMembership({ userId, tenantId });
+      await GetModel(TenantMemberModel, tenantId).update(_id, {
+        isTenantOwner,
+      });
+      return current;
+    });
+    try {
+      for (isTenantOwner of [true, false]) {
+        const held = await heldPermissions();
+        expect(held.includes(AI_ACT_PERMISSION_ID)).to.equal(isTenantOwner);
+      }
+    } finally {
+      unregister();
+    }
   });
 });

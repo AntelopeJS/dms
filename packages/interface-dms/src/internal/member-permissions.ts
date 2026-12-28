@@ -1,4 +1,5 @@
 import type { RoleModel, TenantMemberModel } from "../db";
+import { withSharedMember } from "../db/internal/shared-member";
 import { GetEffectiveUserPermissions } from "../permissions";
 import type { PermissionsResolverContext } from "../permissions-resolver";
 
@@ -25,13 +26,15 @@ export async function loadMemberPermissions(
   { memberModel, roleModel }: MemberPermissionModels,
   context?: PermissionsResolverContext,
 ): Promise<Set<string> | undefined> {
-  const member = await memberModel.getByUser(user._id);
-  if (!member && user.owner !== true) return undefined;
-  return GetEffectiveUserPermissions(
-    user,
-    tenantId,
-    member?.roleIds ?? [],
-    roleModel,
-    context,
-  );
+  return withSharedMember({ userId: user._id, tenantId }, async () => {
+    const member = await memberModel.getByUser(user._id);
+    if (!member && user.owner !== true) return undefined;
+    return GetEffectiveUserPermissions(
+      user,
+      tenantId,
+      member?.roleIds ?? [],
+      roleModel,
+      context,
+    );
+  });
 }

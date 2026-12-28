@@ -35,6 +35,14 @@ export async function withSharedMember<T>(
   caller: PageCaller,
   serve: () => Promise<T>,
 ): Promise<T> {
+  const current = sharings.getStore();
+  if (
+    current?.isOpen &&
+    current.userId === caller.userId &&
+    current.tenantId === caller.tenantId
+  ) {
+    return serve();
+  }
   const sharing: MemberSharing = { ...caller, isOpen: true };
   try {
     return await sharings.run(sharing, serve);
