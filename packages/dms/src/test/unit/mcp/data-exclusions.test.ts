@@ -98,6 +98,63 @@ describe("[unit] data tools fail closed when a workspace's AI exclusions cannot 
   });
 });
 
+describe("[unit] a loaded dataset outlives a DMS that cannot answer", () => {
+  const source = {
+    page: PAGE,
+    table: "content",
+    query: () => new URLSearchParams(),
+    fields: ["_id", "label"],
+  };
+  const LIST_ROUTE = "/api/sales/list";
+  const refusingAt = (route: string, status: number): MemberReader => ({
+    excludedFields: () => Promise.resolve(new Map()),
+    get: (pathAndQuery, schema) =>
+      pathAndQuery.startsWith(route)
+        ? Promise.reject(new DataRefusal(status, `dms_refused:${status}`))
+        : blindReader.get(pathAndQuery, schema),
+  });
+
+  it("refuses the computation when a route fails or times out (fails when that reads as the member's access being gone, which drops the dataset)", async () => {
+    for (const route of ["/dms/sitelayout", LAYOUT_URL, LIST_ROUTE]) {
+      for (const status of [500, 503, 504]) {
+        const answer = await canStillRead(
+          refusingAt(route, status),
+          source,
+        ).catch((error: unknown) => error);
+        expect(answer, `${route} ${status}`).to.include({ status });
+      }
+    }
+  });
+
+  it("answers that the member may no longer read it when a route refuses them (fails when every refusal keeps the dataset)", async () => {
+    for (const status of [401, 403, 404]) {
+      expect(
+        await canStillRead(refusingAt(LIST_ROUTE, status), source),
+        String(status),
+      ).to.equal(false);
+    }
+  });
+});
+
+describe("[unit] the archive of a table that keeps none", () => {
+  const archivedRows = (table: DataTable, archived: string) =>
+    rowsRequest(table, new URLSearchParams({ archived })).pathAndQuery;
+  const source = {
+    fetchUrl: "/api/feed",
+    search: false,
+    sort: false,
+    paginate: false,
+    filter: false,
+  };
+
+  it("reads its active rows when they are asked for, from a list route or a module's own, and refuses the archived ones (fails when only a list route takes `active`)", () => {
+    for (const table of [SALES, { ...SALES, source }]) {
+      expect(archivedRows(table, "active")).to.not.include("rchived");
+      expect(() => archivedRows(table, "archived")).to.throw("no_archive");
+    }
+  });
+});
+
 describe("[unit] a workspace's exclusions reach every table reading their route", () => {
   it("marks the excluded column redacted on a route named with a query string, and turns search off", () => {
     const table = withExclusions(

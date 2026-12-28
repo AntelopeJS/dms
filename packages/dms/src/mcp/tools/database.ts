@@ -117,14 +117,23 @@ const profile = defineTool({
   description:
     "Profiles the shape of one relation, without writing and without any value from its rows: rows, and per column nulls, distinct, `months` (how many calendar months hold rows), `categories` (for a few-valued column, `rows` per category, each seen at least 5 times, and `other`; never the values) and text lengths in characters, with traits (enum-like, identifier-like, label-candidate, time-axis, measure); children per parent over each declared reference. A measure past its time answers `timeout`. Large relations are sampled. `references` checks columns that look like references the database does not declare: the share of their values the target column holds, and whether the target is a key.",
   effect: "read",
-  input: z.object({
-    connection: CONNECTION,
-    relation: RELATION.optional(),
-    columns: z.array(z.string()).optional(),
-    references: z
-      .array(z.object({ from: COLUMN_REFERENCE, to: COLUMN_REFERENCE }))
-      .optional(),
-  }),
+  input: z
+    .object({
+      connection: CONNECTION,
+      relation: RELATION.optional(),
+      columns: z.array(z.string()).optional(),
+      references: z
+        .array(z.object({ from: COLUMN_REFERENCE, to: COLUMN_REFERENCE }))
+        .optional(),
+    })
+    .refine(
+      ({ relation, columns }) =>
+        columns === undefined || relation !== undefined,
+      {
+        path: ["columns"],
+        message: "Name the `relation` these columns belong to.",
+      },
+    ),
   run: ({ connection, relation, columns, references }) =>
     onCatalog(connection, async (catalog) =>
       JSON.stringify({

@@ -21,6 +21,7 @@ const SECOND_PROVIDER = path.join(__dirname, "helpers", "warehouse-catalog");
 
 const relations = mockupTool("database_relations");
 const connections = mockupTool("database_connections");
+const profile = mockupTool("database_profile");
 
 let kept: InterfaceConnection[] | undefined;
 
@@ -67,6 +68,15 @@ describe("the database MCP tools read each catalog connection by its id, so when
       { connection: "shop", engine: "spec-engine" },
       { connection: "warehouse", engine: "warehouse-engine" },
     ]);
+  });
+
+  it("refuses to profile columns of no named relation (fails when it answers a success that says nothing of them)", async () => {
+    const { text, isError } = await run(profile, {
+      connection: "warehouse",
+      columns: ["quantity"],
+    });
+    expect(isError, text).to.equal(true);
+    expect(text).to.match(/^columns: .*`relation`/);
   });
 
   it("names the declared connections when asked for another", async () => {
