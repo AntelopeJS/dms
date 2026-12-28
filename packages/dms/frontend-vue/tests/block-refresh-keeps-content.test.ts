@@ -243,3 +243,63 @@ it("hands on a new answer only when it says something new (fails when the same a
   }
   expect(answers).toEqual([{ value: "one" }, { value: "two" }]);
 });
+
+/** Mounts a block reading `/api/live`, its first answer on screen. */
+async function mountAnswered() {
+  const app = createApp(
+    defineComponent({
+      setup() {
+        const { data } = useChartFetch<{ value: string }>({
+          fetchUrl: "/api/live",
+        });
+        return () => h("span", data.value?.value);
+      },
+    }),
+  );
+  await provideBlockRuntime(app);
+  const root = document.createElement("div");
+  app.mount(root);
+  mounted.push(app);
+  await nextTick();
+  pending[0]({ value: "initial" });
+  await settle();
+  return root;
+}
+
+it("shows an answer while refreshes come faster than a read answers, then reads once for those that waited (fails when each refresh aborts the read before it, or when a refresh waits for the ones after it)", async () => {
+  const root = await mountAnswered();
+  const answered: string[] = [];
+  const refreshes: Array<Promise<unknown>> = [];
+  const refresh = async (name: string) => {
+    refreshes.push(refreshPageBlocks().then(() => answered.push(name)));
+    await settle();
+  };
+  await refresh("first");
+  await refresh("second");
+  await refresh("third");
+  await refresh("fourth");
+  expect(pending).toHaveLength(3);
+
+  pending[2]({ value: "second" });
+  await settle();
+  expect(root.textContent).toBe("second");
+  expect(answered).toEqual(["first", "second"]);
+  expect(pending).toHaveLength(4);
+
+  pending[3]({ value: "fourth" });
+  await Promise.all(refreshes);
+  await settle();
+  expect(root.textContent).toBe("fourth");
+  expect(answered).toEqual(["first", "second", "third", "fourth"]);
+  expect(pending).toHaveLength(4);
+});
+
+it("reads about once a second while refreshes keep coming closer together than a burst (fails when each one postpones the read)", async () => {
+  await mountAnswered();
+  const refreshes: Array<Promise<void>> = [];
+  for (let elapsed = 0; elapsed < 1500; elapsed += 100) {
+    refreshes.push(refreshPageBlocks());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  expect(pending).toHaveLength(2);
+});
