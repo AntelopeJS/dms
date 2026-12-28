@@ -64,6 +64,21 @@ describe("which cells are edited in place", () => {
   });
 });
 
+describe("a cell reached by keyboard", () => {
+  it.each(["Enter", " "])(
+    "opens from the keyboard on '%s' (fails when only the mouse opens a cell)",
+    async (key) => {
+      const host = await mount();
+      const shown = display(host, "p1", "price");
+      shown.focus();
+      await press(shown, key);
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(inputOf(host, "p1", "price")),
+      );
+    },
+  );
+});
+
 describe("a cell edited by click", () => {
   it("opens on a click with its text selected, and saves the one field on Enter (fails when the save sends the row, sends twice, or does not give the keyboard back)", async () => {
     const host = await mount();
@@ -86,16 +101,6 @@ describe("a cell edited by click", () => {
     expect(cellOf(host, "p1", "price")?.querySelector("input")).toBeNull();
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(display(host, "p1", "price")),
-    );
-  });
-
-  it("opens from the keyboard on Enter (fails when only the mouse opens a cell)", async () => {
-    const host = await mount();
-    const shown = display(host, "p1", "price");
-    shown.focus();
-    await press(shown, "Enter");
-    await vi.waitFor(() =>
-      expect(document.activeElement).toBe(inputOf(host, "p1", "price")),
     );
   });
 

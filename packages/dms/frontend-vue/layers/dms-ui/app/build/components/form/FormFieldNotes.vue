@@ -79,6 +79,7 @@ const loadedBaseline = computed(() => {
 });
 
 const wordedBaseline = computed(() => wordValue(loadedBaseline.value));
+const wordedDefault = computed(() => wordValue(defaultValue.value));
 
 function useDefault(): void {
   context.state.value[props.field.id] = JSON.parse(
@@ -110,9 +111,11 @@ function useDefault(): void {
       v-if="showsDefault"
       class="text-muted flex flex-wrap items-center gap-1.5"
     >
-      {{ t("dms.form.field_notes.default") }}
-      <span><component :is="() => wordValue(defaultValue)" /></span>
-      ·
+      <template v-if="wordedDefault !== undefined">
+        {{ t("dms.form.field_notes.default") }}
+        <span><component :is="() => wordedDefault" /></span>
+        ·
+      </template>
       <UButton
         :label="t('dms.form.field_notes.use_default')"
         color="primary"

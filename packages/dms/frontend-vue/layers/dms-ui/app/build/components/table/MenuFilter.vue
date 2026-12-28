@@ -140,7 +140,7 @@ const filterForm = ref<TableFilter>({
 });
 
 const resetForm = () => {
-  formState.value = "idle";
+  formState.value = props.isFormOnly ? "new" : "idle";
   filterForm.value = {
     accessorKey: "",
     mode: "",

@@ -36,8 +36,8 @@ import CellEditor from "../cell-editing/CellEditor.vue";
  * One cell of a Matrix, drawn in the slot of its column: the value the user
  * sees (the pending edit's, else the one the last save answered, else the
  * listed one) through its DataType, tinted by the tone the route gives the
- * cell, and what its edit is going through. Enter, F2 or a double-click opens
- * the shared cell editor; its commit records the change on the block's save.
+ * cell, and what its edit is going through. Enter, Space, F2 or a double-click
+ * opens the shared cell editor; its commit records the change on the block's save.
  * The cell is a stop of the grid's keyboard: arrows, Home, End, PageUp,
  * PageDown and Tab move the focus from cell to cell.
  */
@@ -262,7 +262,7 @@ function onTab(event: KeyboardEvent): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.target !== event.currentTarget || event.isComposing) return;
-  if (event.key === "Enter" || event.key === "F2") {
+  if (["Enter", " ", "F2"].includes(event.key)) {
     if (!isEditable.value) return;
     event.preventDefault();
     startEdit();
