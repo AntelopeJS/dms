@@ -7,7 +7,6 @@ import type {
 import {
   isNull,
   isObject,
-  isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 import {
@@ -110,8 +109,9 @@ function isFieldBag(body: unknown): body is Record<string, unknown> {
 
 /**
  * A body of the Language & region form as the API takes it: "Automatic"
- * becomes null and the first day of the week a number. Anything else is
- * left for {@link regionalPreferencesSchema} to judge.
+ * becomes null and the text of a day, as {@link toRegionFormValues} writes it,
+ * a number. Anything else is left for {@link regionalPreferencesSchema} to
+ * judge.
  */
 export const regionFormSchema = z.preprocess((body) => {
   if (!isFieldBag(body)) return body;
@@ -120,8 +120,7 @@ export const regionFormSchema = z.preprocess((body) => {
     if (values[key] === AUTOMATIC_PREFERENCE) values[key] = null;
   }
 
-  if (isString(values.weekStart)) {
-    values.weekStart = Number(values.weekStart);
-  }
+  const weekStart = Number(values.weekStart);
+  if (values.weekStart === String(weekStart)) values.weekStart = weekStart;
   return values;
 }, regionalPreferencesSchema);

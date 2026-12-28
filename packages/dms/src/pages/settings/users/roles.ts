@@ -53,6 +53,7 @@ import {
   resolvePreviewPermissions,
 } from "../../../implementations/dms/page";
 import { notifyRolePermissionsChanged } from "../../../hooks";
+import { haveSameMembers } from "../../../utils";
 import {
   roleDuplicateSchema,
   roleEditorSchema,
@@ -166,18 +167,58 @@ async function assertTableName(
 /** A role row or a write to one, as the table routes hand it to a guard. */
 type RoleRow = Record<string, JsonValue | undefined>;
 
+/** The permission ids a role row holds, `*` included. */
+function storedPermissions({ permissions }: RoleRow): string[] {
+  return Array.isArray(permissions) ? permissions.filter(isString) : [];
+}
+
+/**
+ * Has the holders of `role` read their menu again, and tells the other owners
+ * that `user` changed its permissions.
+ */
+async function announcePermissionsChange(
+  tenantId: string,
+  role: { id: string; name: string },
+  user: User,
+): Promise<void> {
+  notifyMenuAccessChanged(tenantId, await listRoleHolderIds(tenantId, role.id));
+  fireAndForget(
+    notifyRolePermissionsChanged({
+      tenantId,
+      roleId: role.id,
+      roleName: role.name,
+      actor: { id: user._id, name: user.name || user.email },
+    }),
+    "role permissions change notification",
+  );
+}
+
 rolesMeta.setControllerGuards({
   new: async (ctx, { body }: { body: RoleRow }) => {
     await assertTableGrant(ctx, parsePermissionList(body.permissions));
     await assertTableName(ctx, body);
   },
-  edit: async (ctx, { body, current }: { body: RoleRow; current: RoleRow }) => {
+  edit: async (
+    ctx,
+    { id, body, current }: { id: string; body: RoleRow; current: RoleRow },
+  ) => {
     await assertTableGrant(
       ctx,
       parsePermissionList(body.permissions),
       parsePermissionList(current.permissions),
     );
     await assertTableName(ctx, body, current);
+    return async (written: RoleRow) => {
+      if (
+        haveSameMembers(storedPermissions(current), storedPermissions(written))
+      )
+        return;
+      await announcePermissionsChange(
+        getRequestTenantId(ctx),
+        { id, name: isString(written.name) ? written.name : "" },
+        requireAuthorizedRequestUser(ctx),
+      );
+    };
   },
   delete: async (ctx, { ids, values }) =>
     prepareRoleDeletion(
@@ -451,18 +492,10 @@ export class RolesSettingsController extends PageController("roles", {
     const actor = await resolveActor(ctx, user);
     const { name, permissionsChanged } = await updateRole(actor, roleId, input);
     if (permissionsChanged) {
-      notifyMenuAccessChanged(
+      await announcePermissionsChange(
         actor.tenantId,
-        await listRoleHolderIds(actor.tenantId, roleId),
-      );
-      fireAndForget(
-        notifyRolePermissionsChanged({
-          tenantId: actor.tenantId,
-          roleId,
-          roleName: name,
-          actor: { id: user._id, name: user.name || user.email },
-        }),
-        "role permissions change notification",
+        { id: roleId, name },
+        user,
       );
     }
   }

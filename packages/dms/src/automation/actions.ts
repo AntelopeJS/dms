@@ -15,7 +15,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { getAuthConfig } from "../config";
 import { emailSubjectLine } from "../utils";
-import { requireTenant } from "./action-support";
+import { asStep, requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { sendNotificationAction } from "./send-notification";
 import { TENANT_ACTIONS } from "./tenants";
@@ -263,16 +263,18 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
       );
       return { kind: "already-member", userId: existing.userId };
     }
-    const result = await runAsAutomation(ctx, () =>
-      inviteUserToTenant({
-        tenantId,
-        email: input.email,
-        roleIds: input.roleIds ?? [],
-        asTenantOwner: input.asTenantOwner ?? false,
-        requireAcceptance: getAuthConfig().requireInviteAcceptance,
-        sendEmail: input.sendEmail ?? true,
-        ...invitationDetails(input),
-      }),
+    const result = await asStep(INVITE_USER_ACTION_ID, () =>
+      runAsAutomation(ctx, () =>
+        inviteUserToTenant({
+          tenantId,
+          email: input.email,
+          roleIds: input.roleIds ?? [],
+          asTenantOwner: input.asTenantOwner ?? false,
+          requireAcceptance: getAuthConfig().requireInviteAcceptance,
+          sendEmail: input.sendEmail ?? true,
+          ...invitationDetails(input),
+        }),
+      ),
     );
     if (result.kind === "added") {
       ctx.log(

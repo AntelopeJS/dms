@@ -123,6 +123,12 @@ describe("[unit] regional preferences — the Language & region form", () => {
     });
   });
 
+  for (const weekStart of ["", " ", "0.0"]) {
+    it(`refuses ${JSON.stringify(weekStart)}, which is no option of the first day of the week`, () => {
+      expect(regionFormSchema.safeParse({ weekStart }).success).to.equal(false);
+    });
+  }
+
   it("is one instant form with a section per group", () => {
     const { options } = regionPreferencesForm().serializeSync();
     assert.isDefined(options);

@@ -206,3 +206,52 @@ describe("[integration] notifications inbox totals", () => {
     expect((await tab({ filter_isRead: "is:true" })).total).to.equal(READ);
   });
 });
+
+describe("[integration] notifications inbox search", () => {
+  const KEYED = "$inbox.test.rollback.title";
+  let client: AxiosInstance;
+
+  const search = async (query: Record<string, string | number>) => {
+    const { results, total } = await readInbox(client, { limit: 10, ...query });
+    return { titles: results.map((row) => row.title), total };
+  };
+
+  before(async () => {
+    await resetDatabase();
+    const { userId, accessToken } = await registerUser();
+    client = authorizedClient(accessToken);
+    await welcomeStored(userId);
+    const feed = GetModel(UserNotificationsModel);
+    const store = (changes: Partial<NotificationData>) =>
+      feed.create(buildNewUserNotification(userId, { ...data, ...changes }));
+    await feed.markAsRead((await store({ title: "Deploy finished #1" }))._id);
+    await store({ title: "Deploy finished #2" });
+    await store({ title: "Deploy finished #3" });
+    await store({ title: KEYED, params: { service: "Billing" } });
+  });
+
+  it("lists the rows whose text, params or message key contain it", async () => {
+    for (const [text, title] of [
+      ["FINISHED #2", "Deploy finished #2"],
+      ["billing", KEYED],
+      ["$inbox.test.Rollback", KEYED],
+    ]) {
+      expect(await search({ search: text }), text).to.deep.equal({
+        titles: [title],
+        total: 1,
+      });
+    }
+    expect(await search({ search: "no such text" })).to.deep.equal({
+      titles: [],
+      total: 0,
+    });
+  });
+
+  it("counts every match of the read-state tab, not the page's rows", async () => {
+    const total = async (query: Record<string, string>) =>
+      (await search({ search: "finished", limit: 1, ...query })).total;
+    expect(await total({})).to.equal(3);
+    expect(await total({ filter_isRead: "is:false" })).to.equal(2);
+    expect(await total({ filter_isRead: "is:true" })).to.equal(1);
+  });
+});

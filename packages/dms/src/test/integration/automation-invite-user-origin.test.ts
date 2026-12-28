@@ -4,7 +4,9 @@ import { INVITE_USER_ACTION_ID } from "../../automation";
 import { armTrigger, runAction } from "../helpers/automation-nodes";
 import {
   insertUser,
+  pauseMemberChanges,
   seedMemberTenants,
+  stepFailure,
   TENANT,
 } from "../helpers/member-action-fixtures";
 
@@ -80,5 +82,22 @@ describe("[integration] automation action dms.invite-user, procedure-made events
     expect(ignoring.events).to.have.length(1);
     expect(including.events).to.have.length(1);
     expect(ignoring.events[0]).to.not.have.property("originProcedureId");
+  });
+});
+
+describe("[integration] automation action dms.invite-user, refusals", () => {
+  beforeEach(seedMemberTenants);
+
+  it("fails with a readable reason when the workspace is paused (fails when the refusal leaves the step as an object)", async () => {
+    await pauseMemberChanges();
+    expect(
+      await stepFailure(
+        runAction(INVITE_USER_ACTION_ID, {
+          email: "newcomer@test.local",
+          tenantId: TENANT,
+          sendEmail: false,
+        }),
+      ),
+    ).to.contain("dms.invite-user: the workspace's admission is paused");
   });
 });
