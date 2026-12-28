@@ -31,7 +31,7 @@ import {
   projectRootOf,
   SPEC_FILE,
 } from "./files";
-import type { Json, MockupIssue, MockupName, MockupState } from "./model";
+import type { Json, MockupName, MockupState } from "./model";
 import { parseMockupName } from "./model";
 import {
   describeWithinBudget,
@@ -68,7 +68,6 @@ import {
   type MockupListener,
   type Subscriber,
 } from "./store-events";
-import { userText } from "./warning-text";
 import { watchDirectory } from "./watch-directory";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -88,13 +87,6 @@ interface Watch {
   timers: Map<string, NodeJS.Timeout>;
   watcher?: FSWatcher;
 }
-
-/** The issue of a mockup whose `spec.json` is gone. */
-export const MISSING_SPEC: MockupIssue = {
-  path: "",
-  message: `${SPEC_FILE} is missing`,
-  ...userText("The spec file is missing", "Write the spec"),
-};
 
 /**
  * The mockups of `mockupsDir`, compiled on read. A mockup someone subscribes
@@ -445,11 +437,7 @@ export class MockupStore {
     if (entry) return { event: "state", data: stateOfEntry(name, entry) };
     const missing = this.keep(
       name,
-      missingEntry(
-        this.entries.get(name),
-        MISSING_SPEC,
-        startOfDay(this.clock()),
-      ),
+      missingEntry(this.entries.get(name), startOfDay(this.clock())),
     );
     return {
       event: "state",

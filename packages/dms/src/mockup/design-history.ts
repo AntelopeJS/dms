@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import type {
@@ -23,7 +22,12 @@ import {
   listDesignSystems,
 } from "../implementations/dms-builder/engine/design-systems";
 import type { DesignPreview } from "../implementations/dms-builder/engine/design-preview";
-import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
+import {
+  blobHashSchema,
+  dropBlobs,
+  readBlob,
+  writeBlobs,
+} from "./design-blobs";
 import {
   type DesignUse,
   listVersionsIn,
@@ -42,11 +46,8 @@ import { BACKEND_PHRASES, type SummaryPhrase } from "./summary-phrases";
 
 export type { DesignUse } from "./history";
 
-const BLOBS_DIRECTORY = "blobs";
-const SHA256_HEX = /^[0-9a-f]{64}$/;
-
 const filesSchema = z.object({
-  files: z.record(z.string().min(1), z.string().regex(SHA256_HEX)),
+  files: z.record(z.string().min(1), blobHashSchema),
 });
 
 /** The design versions the routes of `/api/mockup-design` read and write, over the project `projectRoot` names. */
@@ -147,24 +148,6 @@ function inTurn<Result>(
   return queued(`${directory}:writes`, () => task(directory));
 }
 
-function digest(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
-function blobPath(directory: string, hash: string): string {
-  return join(directory, BLOBS_DIRECTORY, hash);
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return false;
-    throw error;
-  }
-}
-
 function currentFiles(
   projectRoot: string,
   system: DesignSystemName,
@@ -178,36 +161,18 @@ async function recordFiles(
   files: ReadonlyMap<string, Buffer>,
   options: Parameters<typeof recordIn>[2],
 ): Promise<MockupVersion | undefined> {
-  await mkdir(join(directory, BLOBS_DIRECTORY), { recursive: true });
-  const named: Record<string, string> = {};
-  for (const [file, bytes] of files) {
-    const hash = digest(bytes);
-    named[file] = hash;
-    if (!(await exists(blobPath(directory, hash)))) {
-      await writeAtomically(blobPath(directory, hash), bytes);
-    }
-  }
-  const spec: JsonObject = { files: named };
+  const spec: JsonObject = { files: await writeBlobs(directory, files) };
   const recorded = await recordIn(directory, spec, options);
-  if (recorded) await pruneBlobs(directory);
+  if (recorded) {
+    const versions = await readVersionsIn(directory);
+    await dropBlobs(directory, new Set(versions.flatMap(namedHashes)));
+  }
   return recorded;
 }
 
 function namedHashes(version: MockupVersion): string[] {
   const parsed = filesSchema.safeParse(version.spec);
   return parsed.success ? Object.values(parsed.data.files) : [];
-}
-
-async function pruneBlobs(directory: string): Promise<void> {
-  const kept = new Set((await readVersionsIn(directory)).flatMap(namedHashes));
-  const blobs = await readdir(join(directory, BLOBS_DIRECTORY));
-  await Promise.all(
-    blobs
-      .filter((blob) => !kept.has(blob))
-      .map((blob) =>
-        rm(join(directory, BLOBS_DIRECTORY, blob), { force: true }),
-      ),
-  );
 }
 
 async function newestIn(directory: string): Promise<MockupVersion | undefined> {
@@ -313,18 +278,6 @@ function isSafePath(file: string): boolean {
     .every(
       (segment) => SEGMENT.test(segment) && segment !== "." && segment !== "..",
     );
-}
-
-async function readBlob(
-  directory: string,
-  hash: string,
-): Promise<Buffer | undefined> {
-  try {
-    return await readFile(blobPath(directory, hash));
-  } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return undefined;
-    throw error;
-  }
 }
 
 async function readFilesIn(
