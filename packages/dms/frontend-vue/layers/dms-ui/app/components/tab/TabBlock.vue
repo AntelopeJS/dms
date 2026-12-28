@@ -29,10 +29,17 @@ const props = withDefaults(defineProps<TabProps>(), {
   fit: false,
 });
 
-const { state: watchState } = useWatch(
-  props.watchActions || [],
-  props.componentId,
-);
+const tabCount = computed(() => props.items.length);
+const {
+  activeTab,
+  nextTab,
+  previousTab,
+  goToTab,
+  goToFirstTab,
+  goToLastTab,
+  resetTabs,
+  watchState,
+} = useTab(tabCount, props);
 const { data: fetchedBadges } = useChartFetch<TabBadges>({
   fetchUrl: props.badgesUrl,
   realtimeTopic: props.realtimeTopic,
@@ -63,8 +70,6 @@ function badgeOf(item: TabProps["items"][number]) {
   if (fetched === undefined) return writtenBadge(item.badge);
   return isNumber(fetched) ? countFormat.value.format(fetched) : fetched;
 }
-
-const tabCount = computed(() => props.items.length);
 
 const PANEL_CLASSES: Record<AxeOrientation, string> = {
   [AxeOrientation.horizontal]: "pt-4",
@@ -101,18 +106,8 @@ const tabsUi = computed(() => ({
   trailingBadge: props.badgesUrl ? COUNT_BADGE_CLASS : undefined,
 }));
 
-const {
-  activeTab,
-  nextTab,
-  previousTab,
-  goToTab,
-  goToFirstTab,
-  goToLastTab,
-  resetTabs,
-} = useTab(tabCount, props);
-
 useTabShortcuts({
-  items: props.items,
+  items: () => props.items,
   goToTab: (index) => {
     if (!props.items[index]?.disabled) void selectTab(index);
   },

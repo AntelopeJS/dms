@@ -217,13 +217,10 @@ const hasLeadingMarker = computed(
 const hasTrailingDot = computed(
   () => props.marker === "trailing" && props.unread === true,
 );
-const hasTrailing = computed(
-  () => !!slots.trailing || !!props.trailing || hasTrailingDot.value,
-);
-const hasDescription = computed(
-  () => !!props.description || !!slots.description,
-);
-const hasMeta = computed(() => !!slots.meta || !!props.meta?.length);
+const hasTrailing = () =>
+  !!slots.trailing || !!props.trailing || hasTrailingDot.value;
+const hasDescription = () => !!props.description || !!slots.description;
+const hasMeta = () => !!slots.meta || !!props.meta?.length;
 
 const listRow = atomTheme("listRow", theme);
 const ui = computed(() =>
@@ -231,8 +228,6 @@ const ui = computed(() =>
     size: props.size,
     readState: readState.value,
     mono: props.mono,
-    hasDescription: hasDescription.value,
-    hasTrailing: hasTrailing.value,
     leadingMarker: hasLeadingMarker.value,
     interactive: props.interactive || !!props.to,
     current: props.current,
@@ -256,7 +251,7 @@ const unreadText = computed(
   <component
     :is="rootTag"
     :to="linkTo"
-    :class="ui.root()"
+    :class="ui.root({ hasTrailing: hasTrailing() })"
     v-bind="atomMarker({ listRow: 'default' })"
   >
     <div :class="props.bare ? 'contents' : ui.lead()">
@@ -285,10 +280,13 @@ const unreadText = computed(
             <span :class="ui.titleText()">{{ props.title }}</span>
           </slot>
         </div>
-        <p v-if="hasDescription" :class="ui.description()">
+        <p v-if="hasDescription()" :class="ui.description()">
           <slot name="description">{{ props.description }}</slot>
         </p>
-        <div v-if="hasMeta" :class="ui.meta()">
+        <div
+          v-if="hasMeta()"
+          :class="ui.meta({ hasDescription: hasDescription() })"
+        >
           <slot name="meta">
             <span v-for="(entry, index) in props.meta" :key="index">
               {{ entry }}
@@ -304,7 +302,7 @@ const unreadText = computed(
         </p>
       </div>
     </div>
-    <div v-if="hasTrailing && !props.bare" :class="ui.trailing()">
+    <div v-if="hasTrailing() && !props.bare" :class="ui.trailing()">
       <slot name="trailing">
         <span v-if="props.trailing" :class="ui.trailingText()">
           {{ props.trailing }}
