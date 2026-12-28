@@ -17,7 +17,6 @@ import type { CatalogConnection } from "./catalog-connection";
 import { proposeDisplay } from "./column-display";
 import { currencyOfComment } from "./price-currency";
 import {
-  categoryPageOf,
   currentColumns,
   pageOf,
   tableConfigOf,
@@ -162,17 +161,15 @@ export async function displayDefaultsOf(
     const record = mapped.get(resource.relation);
     if (record) {
       const { displays, labels, presentations } = currentColumns(record);
-      const column = tabsColumnOf(
-        categoryPageOf(input.connection, record),
-        displays,
-      );
+      const page = pageOf(input.connection, record);
+      const column = tabsColumnOf(page, displays);
       defaults.set(resource.relation, {
         kind: "mapped",
         displays,
         labels,
         presentations,
         tabs: column === undefined ? undefined : { column },
-        tableConfig: tableConfigOf(pageOf(input.connection, record)),
+        tableConfig: tableConfigOf(page),
       });
       continue;
     }
