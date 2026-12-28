@@ -111,11 +111,14 @@ export function stateOfEntry(name: MockupName, entry: Entry): MockupState {
   return entry.state;
 }
 
+/** The `textHash` of an entry whose spec is gone, which is the digest of no text. */
+export const NO_SPEC = "";
+
 /** The last good pages of `previous`, whose spec is gone: listing `issue`. */
 export function missingEntry(
   previous: Entry | undefined,
   issue: MockupIssue,
   day: number,
 ): Entry {
-  return lastGood(previous, previous?.revision ?? 0, [issue], "", day);
+  return lastGood(previous, previous?.revision ?? 0, [issue], NO_SPEC, day);
 }

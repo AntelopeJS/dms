@@ -8,6 +8,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
+import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
 import {
   builderFiles,
   compileSystemFiles,
@@ -62,7 +63,7 @@ export interface DesignHistoryOperations {
   ): Promise<OpResult<Result>>;
   /** {@link recordDesignWrite} for a write that has no earlier state to keep, a failure of which only logs a warning: the write it follows stands. */
   record(system: DesignSystemName, write: DesignWrite): Promise<void>;
-  /** The number of the newest version of `system`, after {@link keepDesign}. */
+  /** The number of the newest version of `system`, after {@link keepDesign}; a history that cannot be written logs a warning and answers the newest version that still reads, 0 for none. */
   newest(system: DesignSystemName): Promise<number>;
   list(system: DesignSystemName): Promise<MockupVersionSummary[]>;
   /** {@link removeDesignHistory}: drops every version of `system`, so a system created under its name later starts with none. */
@@ -127,6 +128,23 @@ function locked<Result>(
 ): Promise<Result> {
   const directory = designHistoryDirectory(projectRoot, system);
   return queued(directory, () => task(directory));
+}
+
+/**
+ * The files each design write in flight replaces, by history directory: what
+ * the system holds for its history until the write is recorded, so a read
+ * meanwhile records none of the files the write lands.
+ */
+const replacing = new Map<string, ReadonlyMap<string, Buffer>>();
+
+/** Runs `task` once the writes to the files of `system` sent before it are done. Unlike {@link locked}, it leaves the history to its readers. */
+function inTurn<Result>(
+  projectRoot: string,
+  system: string,
+  task: (directory: string) => Promise<Result>,
+): Promise<Result> {
+  const directory = designHistoryDirectory(projectRoot, system);
+  return queued(`${directory}:writes`, () => task(directory));
 }
 
 function digest(bytes: Buffer): string {
@@ -206,7 +224,7 @@ async function keepIn(
   const newest = await newestIn(directory);
   const recorded = await recordFiles(
     directory,
-    files ?? currentFiles(projectRoot, system),
+    files ?? replacing.get(directory) ?? currentFiles(projectRoot, system),
     {
       by: "disk",
       sealed: true,
@@ -252,6 +270,7 @@ export function recordDesignWrite(
 ): Promise<void> {
   return locked(projectRoot, system, async (directory) => {
     if (before) await keepIn(projectRoot, system, directory, before);
+    replacing.delete(directory);
     await recordFiles(directory, currentFiles(projectRoot, system), {
       by,
       summary,
@@ -389,46 +408,59 @@ export async function designVersionAnswer(
  * own by `you`, made from `seq`. `not_found` without that version;
  * `invalid_config` when its files do not compile over the DMS default now,
  * checked before anything is written. Restoring the newest version writes
- * nothing and answers its number.
+ * nothing and answers its number. Rejects while the builder is off, as every
+ * other write to a design system does.
  */
-export function restoreDesignVersion(
+export async function restoreDesignVersion(
   projectRoot: string,
   system: DesignSystemName,
   seq: number,
 ): Promise<OpResult<{ seq: number }>> {
-  return locked(projectRoot, system, async (directory) => {
-    const target = await readFilesIn(directory, seq);
-    if (!target) return notFound(`${system}/${seq}`);
-    const folder = designSystemDirectory(system, projectRoot);
-    const compiled = await compileSystemFiles(folder, target.files);
-    if (!compiled.ok) return compiled;
-    const newest = await keepIn(projectRoot, system, directory);
-    if (
-      newest.seq === seq ||
-      isDeepStrictEqual(newest.spec, target.version.spec)
-    ) {
-      return { ok: true, data: { seq: newest.seq }, changes: [] };
-    }
-    const changes = await mirrorSystemFiles(folder, target.files);
-    if (system !== DEFAULT_DESIGN_SYSTEM) {
-      await mkdir(folder, { recursive: true });
-    }
-    const restored = await recordFiles(
-      directory,
-      currentFiles(projectRoot, system),
-      {
-        by: "you",
-        sealed: true,
-        ...BACKEND_PHRASES.restored(seq),
-        parent: seq,
-      },
-    );
-    return {
-      ok: true,
-      data: { seq: (restored ?? newest).seq },
-      changes,
-    };
-  });
+  if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
+  return inTurn(projectRoot, system, () =>
+    locked(projectRoot, system, (directory) =>
+      restoreIn(projectRoot, system, directory, seq),
+    ),
+  );
+}
+
+async function restoreIn(
+  projectRoot: string,
+  system: DesignSystemName,
+  directory: string,
+  seq: number,
+): Promise<OpResult<{ seq: number }>> {
+  const target = await readFilesIn(directory, seq);
+  if (!target) return notFound(`${system}/${seq}`);
+  const folder = designSystemDirectory(system, projectRoot);
+  const compiled = await compileSystemFiles(folder, target.files);
+  if (!compiled.ok) return compiled;
+  const newest = await keepIn(projectRoot, system, directory);
+  if (
+    newest.seq === seq ||
+    isDeepStrictEqual(newest.spec, target.version.spec)
+  ) {
+    return { ok: true, data: { seq: newest.seq }, changes: [] };
+  }
+  const changes = await mirrorSystemFiles(folder, target.files);
+  if (system !== DEFAULT_DESIGN_SYSTEM) {
+    await mkdir(folder, { recursive: true });
+  }
+  const restored = await recordFiles(
+    directory,
+    currentFiles(projectRoot, system),
+    {
+      by: "you",
+      sealed: true,
+      ...BACKEND_PHRASES.restored(seq),
+      parent: seq,
+    },
+  );
+  return {
+    ok: true,
+    data: { seq: (restored ?? newest).seq },
+    changes,
+  };
 }
 
 /**
@@ -478,26 +510,49 @@ async function keepingDesignHistory<Result>(
 /**
  * Runs `run`, a write to the design system `system`, and once it landed
  * records it as {@link recordDesignWrite} does, with the files it replaced,
- * read before it ran. A refused write records nothing. The history's lock is
- * not held while `run` writes, and a history that cannot be kept logs a
- * warning: the write stands.
+ * read before it ran. A refused write records nothing. The writes to one
+ * system run one at a time. The history's lock is not held while `run` writes:
+ * a read of the history meanwhile finds the files the write replaces. A
+ * history that cannot be kept logs a warning: the write stands.
  */
-export async function writeWithHistory<Result>(
+export function writeWithHistory<Result>(
   projectRoot: string,
   system: DesignSystemName,
   write: DesignWrite,
   run: () => Promise<OpResult<Result>>,
 ): Promise<OpResult<Result>> {
-  const before = await keepingDesignHistory(system, () =>
-    currentFiles(projectRoot, system),
-  );
-  const written = await run();
-  if (written.ok) {
-    await keepingDesignHistory(system, () =>
-      recordDesignWrite(projectRoot, system, write, before),
+  return inTurn(projectRoot, system, async (directory) => {
+    const before = await keepingDesignHistory(system, () =>
+      currentFiles(projectRoot, system),
     );
-  }
-  return written;
+    if (before) replacing.set(directory, before);
+    try {
+      const written = await run();
+      if (written.ok) {
+        await keepingDesignHistory(system, () =>
+          recordDesignWrite(projectRoot, system, write, before),
+        );
+      }
+      return written;
+    } finally {
+      replacing.delete(directory);
+    }
+  });
+}
+
+/** The number of the newest version of `system` after {@link keepDesign}; while its history cannot be written, of the newest one that still reads, 0 when none does. */
+async function newestSeq(
+  projectRoot: string,
+  system: DesignSystemName,
+): Promise<number> {
+  const kept = await keepingDesignHistory(system, () =>
+    keepDesign(projectRoot, system),
+  );
+  if (kept) return kept.seq;
+  const read = await keepingDesignHistory(system, () =>
+    newestVersionIn(designHistoryDirectory(projectRoot, system)),
+  );
+  return read ?? 0;
 }
 
 /** The history operations of the project `projectRoot` answers, read at each call. */
@@ -520,7 +575,7 @@ export function designHistoryOperations(
       keepingDesignHistory(system, () =>
         recordDesignWrite(projectRoot(), system, write),
       ),
-    newest: async (system) => (await keepDesign(projectRoot(), system)).seq,
+    newest: (system) => newestSeq(projectRoot(), system),
     list: (system) => listDesignVersions(projectRoot(), system),
     remove: (system) => removeDesignHistory(projectRoot(), system),
     read: (system, seq) => designVersionAnswer(projectRoot(), system, seq),

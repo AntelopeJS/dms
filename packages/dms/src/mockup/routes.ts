@@ -33,19 +33,14 @@ import {
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
-import {
-  attachSessionFeed,
-  detachSessionFeed,
-  feedRequestSchema,
-  type FeedTarget,
-  feedTargetOf,
-} from "../realtime";
+import { feedRequestSchema, feedTargetOf } from "../realtime";
 import { readExampleSpec } from "./example";
 import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";
 import type { JsonObject, MockupName, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { nameOf, notFound } from "./refusals";
+import { followOnFeed } from "./session-feeds";
 import { parseViewerId } from "./presence";
 import { PresenceBoard, type PresenceViewer } from "./presence-board";
 import { registerPresenceRoutes } from "./presence-routes";
@@ -217,21 +212,6 @@ function keepOpen(
   };
 }
 
-/** Attaches the feed that `stop` ends to its session, and ends it once the caller of `route` loses the access it was opened with. */
-function attachCheckedFeed(
-  route: MockupOwnerController,
-  { sessionId, feed }: FeedTarget,
-  stop: () => void,
-): boolean {
-  const stopChecks = route.watchAccess(() =>
-    detachSessionFeed(sessionId, feed),
-  );
-  return attachSessionFeed(sessionId, feed, () => {
-    stopChecks();
-    stop();
-  });
-}
-
 /**
  * Registers the mockup API under `/api/mockup`. Development only, and platform
  * owners only: it serves the files of the project it runs in. The MCP mockup
@@ -340,14 +320,12 @@ export function registerMockupRoutes(engine: MockupEngine) {
         feedTargetOf(this.requestContext, request.data.feed, owner.userId);
       if (!target) return { ok: false };
       const id = parseViewerId(request.data.viewer);
-      const stop = await followMockup(
-        engine,
-        name,
-        id && { id, ...owner },
-        (event) => target.send(event.event, { ...event.data }),
+      const ok = await followOnFeed(this, target, () =>
+        followMockup(engine, name, id && { id, ...owner }, (event) =>
+          target.send(event.event, { ...event.data }),
+        ),
       );
-      if (!stop) throw notFound("mockup");
-      const ok = attachCheckedFeed(this, target, stop);
+      if (ok === undefined) throw notFound("mockup");
       if (ok) startAddingBuiltPages(engine, name, owner.name);
       return { ok };
     }
@@ -435,10 +413,12 @@ function registerCreatedRoute(engine: MockupEngine) {
         request.success &&
         feedTargetOf(this.requestContext, request.data.feed, owner.userId);
       if (!target) return { ok: false };
-      const stop = await store.subscribeCreated((created) =>
-        target.send(CREATED_EVENT, { ...created }),
+      const ok = await followOnFeed(this, target, () =>
+        store.subscribeCreated((created) =>
+          target.send(CREATED_EVENT, { ...created }),
+        ),
       );
-      return { ok: attachCheckedFeed(this, target, stop) };
+      return { ok: ok === true };
     }
   }
   return MockupCreatedController;
@@ -517,9 +497,9 @@ function registerAnnotationRoutes(store: MockupStore) {
           message: comments.error.message,
         });
       }
-      const imported = await importAnnotations(name, comments.data, mockupsDir);
-      if (!imported) throw notFound("mockup");
-      return imported;
+      const outcome = await importAnnotations(name, comments.data, mockupsDir);
+      if (outcome.kind !== "imported") throw refusal(outcome);
+      return outcome.imported;
     }
 
     @Route("handler", "patch", ":name/annotations/:id")

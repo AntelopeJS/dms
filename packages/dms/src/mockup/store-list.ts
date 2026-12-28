@@ -22,9 +22,10 @@ import {
   parseMockupName,
   specSchema,
 } from "./model";
-import { parseSpecObject } from "./source";
+import { parseSpecObject, projectDefinitions } from "./source";
 import { readSummaryFields } from "./summary-fields";
 import type { RegularFileRead } from "../utils";
+import type { CompositionDefinitions } from "../utils/named-compositions";
 
 /** What `GET /api/mockup` lists of every mockup, drafts and built ones alike. */
 interface MockupSummaryBase {
@@ -127,6 +128,7 @@ async function summary(
   listing: MockupList,
   name: MockupName,
   reads: BuilderReads | undefined,
+  definitions: CompositionDefinitions,
 ): Promise<MockupSummary | undefined> {
   const file = await specFile(listing, name);
   if (!file) return undefined;
@@ -151,7 +153,7 @@ async function summary(
     openComments: openCount,
     updatedAt: file.updatedAt,
     captures: await cardImages(listing.mockupsDir, name, {
-      drawn: firstPageDrawing(text),
+      drawn: firstPageDrawing(text, definitions),
       design: await listing.fingerprint(name),
       dms: listing.dmsVersion,
     }),
@@ -190,9 +192,10 @@ async function readableSummary(
   listing: MockupList,
   name: MockupName,
   reads: BuilderReads | undefined,
+  definitions: CompositionDefinitions,
 ): Promise<MockupSummary | undefined> {
   try {
-    return await summary(listing, name, reads);
+    return await summary(listing, name, reads, definitions);
   } catch {
     return undefined;
   }
@@ -217,10 +220,13 @@ export async function listMockups(
   const reads =
     listing.livePages &&
     new BuilderReads(listing.livePages, listing.mockupsDir);
+  const definitions = await projectDefinitions(listing.mockupsDir);
   const summaries = await Promise.all(
     names.map(async (raw) => {
       const name = parseMockupName(raw);
-      return name ? readableSummary(listing, name, reads) : undefined;
+      return name
+        ? readableSummary(listing, name, reads, definitions)
+        : undefined;
     }),
   );
   return summaries

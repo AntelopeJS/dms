@@ -69,7 +69,7 @@ import {
   checkSpec,
   projectDefinitions,
   readSpecSource,
-  readSpecText,
+  readSpecFile,
   type SpecWriteResult,
   withSpecLock,
 } from "./source";
@@ -482,7 +482,7 @@ export function registerHistoryRoutes(
     ): Promise<MockupVersionList> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      if ((await readSpecText(mockupsDir, name)) === undefined) {
+      if ((await readSpecFile(mockupsDir, name)).kind === "missing") {
         throw notFound("mockup");
       }
       return { versions: await listedVersions(mockupsDir, name) };
