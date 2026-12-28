@@ -81,6 +81,7 @@ export interface Locator {
   isVisible(): Promise<boolean>;
   isEnabled(): Promise<boolean>;
   evaluateAll<R>(fn: (elements: Element[]) => R): Promise<R>;
+  evaluateAll<R, A>(fn: (elements: Element[], arg: A) => R, arg: A): Promise<R>;
   /** A PNG of the element; `style` is a stylesheet applied while it is taken. */
   screenshot(options: { type: "png"; style?: string }): Promise<Buffer>;
   page(): Page;
