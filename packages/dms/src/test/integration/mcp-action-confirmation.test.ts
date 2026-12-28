@@ -226,6 +226,18 @@ async function archiveProposal(w: World, label: string) {
   });
 }
 
+async function storesTheAnswerAsTheDashboardDoes(): Promise<void> {
+  const w = await world();
+  for (const [action, code] of [
+    ["decline", "declined"],
+    ["cancel", "cancelled"],
+  ] as const) {
+    const { proposalId } = await archiveProposal(w, "T-one");
+    await shownAndAnswered(w, proposalId, action);
+    expect((await proposalWhenSettled(w, proposalId)).code).to.equal(code);
+  }
+}
+
 async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
   const w = await world();
   const declined = await archiveProposal(w, "T-one");
@@ -369,6 +381,11 @@ describe("[integration] /dms/mcp dashboard actions: what the member confirms", f
   it(
     "records a declined, an expired and a refused-after-accept proposal in the audit trail (fails if a proposal that did not run leaves no trace)",
     recordsDeclinedExpiredAndRefusedProposals,
+  );
+
+  it(
+    "stores a proposal declined or cancelled in the chat with the outcome a denial on the Approvals tab stores (fails if it stores the elicitation's own verb)",
+    storesTheAnswerAsTheDashboardDoes,
   );
 
   it(
