@@ -1,4 +1,8 @@
 import { Logging } from "@antelopejs/interface-core/logging";
+import {
+  GetModuleContext,
+  RunWithModuleContext,
+} from "@antelopejs/interface-core/modules";
 import type { Component, ComponentInfoSerialized } from "../../component";
 import type { NativeUploadFieldRegistration } from "../../internal/uploads";
 import {
@@ -15,7 +19,7 @@ import { collectComponentTree } from "./component-tree";
 import { getDeclaredComponentChildren } from "./component-target";
 import { opensToMembers } from "./member-access";
 import type { PageRegistration } from "./page-registration";
-import { pageMetadataByFullId, permissionMap } from "./registry";
+import { permissionMap } from "./registry";
 
 /** @internal */
 export function actionPermissions(
@@ -87,6 +91,57 @@ function warnIfChildrenShareSlot(
   }
 }
 
+interface HeldPosition {
+  node: ComponentTreeNode;
+  registerActions: () => void;
+}
+
+/**
+ * Every position a component holds on a live page, the oldest first. A
+ * component resolves to one of them, in `permissionMap`, and takes the next one
+ * when that page goes.
+ */
+const heldPositions = new Map<Component, HeldPosition[]>();
+
+function holdPosition(
+  node: ComponentTreeNode,
+  registerActions: () => void,
+): void {
+  const { component, permissionId } = node;
+  const context = GetModuleContext();
+  const held = heldPositions.get(component) ?? [];
+  held.push({
+    node,
+    registerActions: () =>
+      context
+        ? RunWithModuleContext(context, registerActions)
+        : registerActions(),
+  });
+  heldPositions.set(component, held);
+  if (!permissionMap.has(component)) permissionMap.set(component, permissionId);
+}
+
+/**
+ * Moves the component to a position it still holds, and registers its actions
+ * there for the module of that page: they follow the component, so the page
+ * leaving took them with it.
+ */
+function leavePosition(leaving: ComponentTreeNode): void {
+  const { component, permissionId } = leaving;
+  const left = (heldPositions.get(component) ?? []).filter(
+    ({ node }) => node !== leaving,
+  );
+  if (left.length > 0) heldPositions.set(component, left);
+  else heldPositions.delete(component);
+  if (permissionMap.get(component) === permissionId) {
+    const next =
+      left.find(({ node }) => node.permissionId === permissionId) ?? left[0];
+    if (next) permissionMap.set(component, next.node.permissionId);
+    else permissionMap.delete(component);
+  }
+  for (const { registerActions } of left) registerActions();
+}
+
 /** @internal */
 export function registerComponentNode(
   node: ComponentTreeNode,
@@ -96,9 +151,13 @@ export function registerComponentNode(
   context.componentMap().set(permissionId, node);
   if (node.access === "withheld") return;
   warnIfChildrenShareSlot(node, context.pageInfo()?.fullId);
-  if (node.access === "own" && !permissionMap.has(component))
-    permissionMap.set(component, permissionId);
-  if (context.registersComponentPermissions() && node.access === "own") {
+  const registerActions = () => {
+    if (!context.registersComponentPermissions()) return;
+    for (const actionPermission of context.actionPermissions(component))
+      RegisterPermission(actionPermission.id, actionPermission);
+  };
+  holdPosition(node, registerActions);
+  if (context.registersComponentPermissions()) {
     RegisterPermission(permissionId, {
       id: permissionId,
       title: context.title(node),
@@ -108,10 +167,7 @@ export function registerComponentNode(
     });
   }
   context.notify(node);
-  if (context.registersComponentPermissions()) {
-    for (const actionPermission of context.actionPermissions(component))
-      RegisterPermission(actionPermission.id, actionPermission);
-  }
+  registerActions();
 }
 
 /** @internal */
@@ -124,11 +180,9 @@ export function unregisterComponentNode(
   if (registers()) {
     for (const actionPermission of actions(node))
       UnregisterPermission(actionPermission.id);
+    UnregisterPermission(node.permissionId);
   }
-  if (node.access !== "own") return;
-  if (registers()) UnregisterPermission(node.permissionId);
-  if (permissionMap.get(node.component) === node.permissionId)
-    permissionMap.delete(node.component);
+  leavePosition(node);
 }
 
 interface ComponentRemovalContext {
@@ -156,25 +210,12 @@ export function unregisterComponent(
     context.notified().delete(node.component);
   }
   if (!context.ownsPermissions()) {
-    for (const node of nodes) releaseComponentIdentity(node);
+    for (const node of nodes) {
+      if (node.access === "own") leavePosition(node);
+    }
     return;
   }
   for (const node of nodes) context.unregister(node);
-}
-
-/**
- * Drop a position's entry from the permission map on behalf of a page that no
- * longer owns its id, unless a live page holds the same component at that
- * position. Only the entry is released: the permissions of the position and of
- * its component's actions stay registered.
- */
-function releaseComponentIdentity(node: ComponentTreeNode): void {
-  if (node.access !== "own") return;
-  if (permissionMap.get(node.component) !== node.permissionId) return;
-  const held = [...pageMetadataByFullId.values()].some((page) =>
-    page.ComponentPermissionIds(node.component).includes(node.permissionId),
-  );
-  if (!held) permissionMap.delete(node.component);
 }
 
 interface ComponentPreparationContext {
