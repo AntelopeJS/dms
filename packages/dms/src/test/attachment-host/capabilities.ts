@@ -112,7 +112,11 @@ export class CapabilityInvoiceController extends DataController(
   declare status: string;
 
   @Listable()
-  @Column({ name: "Amount", type: new DefaultDataTypes.NumberType() })
+  @Column({
+    name: "Amount",
+    type: new DefaultDataTypes.NumberType(),
+    filterable: true,
+  })
   @Access(AccessMode.ReadWrite)
   declare amount: number;
 
@@ -137,7 +141,11 @@ export class CapabilityInvoiceController extends DataController(
   @Access(AccessMode.ReadWrite)
   declare labels: string[];
 
-  @Column({ name: "Due", type: new DefaultDataTypes.DateType() })
+  @Column({
+    name: "Due",
+    type: new DefaultDataTypes.DateType(),
+    filterable: true,
+  })
   @Access(AccessMode.ReadWrite)
   declare dueAt: Date;
 

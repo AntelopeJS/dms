@@ -10,7 +10,7 @@ import { parseValue } from "../../../utils/internal/value-parser";
 import { isString } from "../../../utils/internal/type-check";
 import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
-import { whenValueSet } from "../internal/compare-types";
+import { refuseFilterValue, whenValueSet } from "../internal/compare-types";
 import { type FilterArguments, filterText } from "../internal/text-filter";
 import { ownEntry } from "../../../internal/own-entry";
 import { isExistingDate } from "../../internal/calendar-time";
@@ -233,7 +233,7 @@ export class DateType extends DataType {
   private instant(value: string): Date {
     const parsed = parseValue(value);
     if (!(parsed instanceof Date)) {
-      throw new Error(`Date filter expects a date value. Got: ${value}`);
+      refuseFilterValue(value);
     }
     return parsed;
   }
@@ -272,7 +272,7 @@ export class DateType extends DataType {
   ): ValueProxyOrValue<boolean> {
     const parsed = parseValue(value);
     if (!(parsed instanceof Date)) {
-      throw new Error(`Date filter expects a date value. Got: ${value}`);
+      refuseFilterValue(value);
     }
     const dayStart = this.startOfUtcDay(parsed);
     const dayEnd = this.nextUtcDay(parsed);
@@ -291,9 +291,7 @@ export class DateType extends DataType {
       .map((v) => parseValue(v.trim()));
 
     if (!(rawStart instanceof Date) || !(rawEnd instanceof Date)) {
-      throw new Error(
-        `Date is_between filter expects two date values. Got: ${value}`,
-      );
+      refuseFilterValue(value);
     }
 
     const rangeStart = this.startOfUtcDay(rawStart);

@@ -8,26 +8,12 @@ import {
   parseValue,
   type Primitive,
 } from "../../utils/internal/value-parser";
-import {
-  isBoolean,
-  isNumber,
-  isString,
-  isUndefined,
-} from "../../utils/internal/type-check";
-import { whenValueSet } from "./internal/compare-types";
+import { isNumber } from "../../utils/internal/type-check";
+import { refuseFilterValue, whenValueSet } from "./internal/compare-types";
 import { type DataCompareMode, RegisterDataCompareMode } from "./core";
 
 /** The row {@link DataCompareMode} hands every mode, which none of these reads. */
 type ComparedRow = Parameters<DataCompareMode["filter"]>[4];
-
-/** The kind of a parsed filter value an error message names, spelled as `typeof` spells it. */
-function primitiveKind(value: Primitive): string {
-  if (isString(value)) return "string";
-  if (isNumber(value)) return "number";
-  if (isBoolean(value)) return "boolean";
-  if (isUndefined(value)) return "undefined";
-  return "object";
-}
 
 /**
  * The compare modes the DMS registers, for a data type to list in its
@@ -80,8 +66,8 @@ export namespace DefaultDataCompareTypes {
   }
 
   /**
-   * Leaves out a row whose field is empty. Throws when the value is neither a
-   * number nor a date.
+   * Leaves out a row whose field is empty. Answers 400 when the value is
+   * neither a number nor a date.
    */
   @RegisterDataCompareMode("greater_than")
   export class GreaterThan implements DataCompareMode {
@@ -95,9 +81,7 @@ export namespace DefaultDataCompareTypes {
       const parsedValue = parseValue(value);
 
       if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        throw new Error(
-          `Value must be a number or Date for greater than comparison. Got: ${primitiveKind(parsedValue)}`,
-        );
+        refuseFilterValue(value);
       }
 
       if (parsedValue instanceof Date) {
@@ -108,8 +92,8 @@ export namespace DefaultDataCompareTypes {
   }
 
   /**
-   * Leaves out a row whose field is empty. Throws when the value is neither a
-   * number nor a date.
+   * Leaves out a row whose field is empty. Answers 400 when the value is
+   * neither a number nor a date.
    */
   @RegisterDataCompareMode("less_than")
   export class LessThan implements DataCompareMode {
@@ -123,9 +107,7 @@ export namespace DefaultDataCompareTypes {
       const parsedValue = parseValue(value);
 
       if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        throw new Error(
-          `Value must be a number or Date for less than comparison. Got: ${primitiveKind(parsedValue)}`,
-        );
+        refuseFilterValue(value);
       }
 
       if (parsedValue instanceof Date) {
@@ -136,8 +118,8 @@ export namespace DefaultDataCompareTypes {
   }
 
   /**
-   * Leaves out a row whose field is empty. Throws when the value is neither a
-   * number nor a date.
+   * Leaves out a row whose field is empty. Answers 400 when the value is
+   * neither a number nor a date.
    */
   @RegisterDataCompareMode("greater_than_or_equal_to")
   export class GreaterThanOrEqualTo implements DataCompareMode {
@@ -151,9 +133,7 @@ export namespace DefaultDataCompareTypes {
       const parsedValue = parseValue(value);
 
       if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        throw new Error(
-          `Value must be a number or Date for greater than or equal to comparison. Got: ${primitiveKind(parsedValue)}`,
-        );
+        refuseFilterValue(value);
       }
 
       if (parsedValue instanceof Date) {
@@ -164,8 +144,8 @@ export namespace DefaultDataCompareTypes {
   }
 
   /**
-   * Leaves out a row whose field is empty. Throws when the value is neither a
-   * number nor a date.
+   * Leaves out a row whose field is empty. Answers 400 when the value is
+   * neither a number nor a date.
    */
   @RegisterDataCompareMode("less_than_or_equal_to")
   export class LessThanOrEqualTo implements DataCompareMode {
@@ -179,9 +159,7 @@ export namespace DefaultDataCompareTypes {
       const parsedValue = parseValue(value);
 
       if (!isNumber(parsedValue) && !(parsedValue instanceof Date)) {
-        throw new Error(
-          `Value must be a number or Date for less than or equal to comparison. Got: ${primitiveKind(parsedValue)}`,
-        );
+        refuseFilterValue(value);
       }
 
       if (parsedValue instanceof Date) {
@@ -234,7 +212,7 @@ export namespace DefaultDataCompareTypes {
 
   /**
    * Takes two numbers or dates split by a comma (`10,20`), both included. Leaves
-   * out a row whose field is empty. Throws for any other value.
+   * out a row whose field is empty. Answers 400 for any other value.
    */
   @RegisterDataCompareMode("is_between")
   export class IsBetween implements DataCompareMode {
@@ -251,9 +229,7 @@ export namespace DefaultDataCompareTypes {
       const [min, max] = bounds;
 
       if (bounds.length !== 2 || min === undefined || max === undefined) {
-        throw new Error(
-          `Value must be an array of two numbers or dates for is_between comparison. Got: ${value}`,
-        );
+        refuseFilterValue(value);
       }
 
       return whenValueSet(proxy, proxy.ge(min).and(proxy.le(max)));
