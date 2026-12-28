@@ -101,10 +101,10 @@ export interface McpMessage {
   params?: { [key: string]: JsonValue };
 }
 
-/** Sends one JSON-RPC message to `/dms/mcp` with the bearer given. */
+/** Sends one JSON-RPC message, or a batch of them, to `/dms/mcp` with the bearer given. */
 export function mcpPost(
   bearer: string | undefined,
-  message: McpMessage,
+  message: McpMessage | McpMessage[],
   headers: Record<string, string> = {},
 ) {
   const sent = { ...headers };

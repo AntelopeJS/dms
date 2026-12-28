@@ -27,18 +27,6 @@ export function registerBlockAnchor(
   if (!previous || blocks.get(anchor) === previous) blocks.delete(anchor);
 }
 
-function firstElementOf(vnode: VNode | null | undefined): Element | null {
-  if (!vnode) return null;
-  if (vnode.el instanceof Element) return vnode.el;
-  if (vnode.component) return firstElementOf(vnode.component.subTree);
-  if (!Array.isArray(vnode.children)) return null;
-  for (const child of vnode.children) {
-    const element = isVNode(child) ? firstElementOf(child) : null;
-    if (element) return element;
-  }
-  return null;
-}
-
 /**
  * The first element the block drawn under `anchor` renders, `null` when no
  * such block is on screen (an unknown key, a closed tab, a hidden block).
@@ -46,8 +34,7 @@ function firstElementOf(vnode: VNode | null | undefined): Element | null {
  * @internal
  */
 export function blockAnchorElement(anchor: string): Element | null {
-  const instance = blocks.get(anchor);
-  return instance ? firstElementOf(instance.$.subTree) : null;
+  return blockAnchorElements(anchor)[0] ?? null;
 }
 
 function topElementsOf(vnode: VNode | null | undefined): Element[] {

@@ -42,26 +42,27 @@ export function useTableViewGroupingOptions<T extends Data>(
       ),
   );
 
-  const groupedGroupByOptions = groupedOptions
-    ? allColumns
-        .filter(
-          (column) =>
-            column.accessorKey === groupedOptions.groupByField ||
-            (isGroupableColumn(column) &&
-              declaredSortableIds.has(column.accessorKey)),
-        )
-        .map((column) => ({
-          label: processI18n(column.header),
-          value: column.accessorKey,
-        }))
+  const groupableColumns = groupedOptions
+    ? allColumns.filter(
+        (column) =>
+          column.accessorKey === groupedOptions.groupByField ||
+          (isGroupableColumn(column) &&
+            declaredSortableIds.has(column.accessorKey)),
+      )
     : [];
+  const groupedGroupByOptions = computed(() =>
+    groupableColumns.map((column) => ({
+      label: processI18n(column.header),
+      value: column.accessorKey,
+    })),
+  );
   const defaultGroupedGroupBy = groupedOptions?.groupByField ?? "";
   const groupedGroupBy = ref<string>(defaultGroupedGroupBy);
   tablePreferences.restore(
     "groupedGroupBy",
     groupedGroupBy,
     (field) =>
-      !groupedOptions || groupedGroupByOptions.some((o) => o.value === field),
+      !groupedOptions || groupableColumns.some((c) => c.accessorKey === field),
   );
   const activeGroupedOptions = computed<TableViewGroupedConfig | undefined>(
     () =>
@@ -101,9 +102,9 @@ export function useTableViewDefaultSorting<T extends Data>(
   );
   const defaultSortState: SortingState = defaultSortingState(tableDefaultSort);
 
-  const defaultSortLabel = tableDefaultSort
-    ? columnLabel(tableDefaultSort.field)
-    : undefined;
+  const defaultSortLabel = computed(
+    () => tableDefaultSort && columnLabel(tableDefaultSort.field),
+  );
   const defaultSortKind = tableDefaultSort
     ? sortValueKind(
         allColumns.find(

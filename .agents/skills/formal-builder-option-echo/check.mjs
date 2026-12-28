@@ -40,7 +40,7 @@ function run(command) {
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
 
-const build = run("node scripts/unless-prebuilt.mjs pnpm run build");
+const build = run("node scripts/unless-prebuilt.mjs pnpm run compile");
 if (build.status !== 0) {
   console.error(build.output);
   process.exit(EXIT.tool);

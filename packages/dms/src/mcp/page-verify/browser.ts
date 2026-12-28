@@ -1,58 +1,59 @@
 import { Logging } from "@antelopejs/interface-core/logging";
+import type { z } from "zod";
 import {
   type Browser,
-  type Chromium,
   CoreBundleSchema,
   PlaywrightModuleSchema,
 } from "./playwright";
 
 const PLAYWRIGHT_PACKAGE = "playwright-core";
+/** Playwright's browser installer, the one its own `install` command runs, in the one internal entry the package exports. */
+const INSTALLER_BUNDLE = `${PLAYWRIGHT_PACKAGE}/lib/coreBundle`;
+const PACKAGE_NOT_FOUND = `Cannot find module '${PLAYWRIGHT_PACKAGE}'`;
 const HEADLESS_SHELL = "chromium-headless-shell";
 const MISSING_EXECUTABLE = "Executable doesn't exist";
 const MISSING_PLAYWRIGHT = `page_verify drives Chromium through ${PLAYWRIGHT_PACKAGE}, an optional dependency of @antelopejs/dms that this install left out. Install the dependencies without --no-optional, then call page_verify again.`;
 
-/**
- * Playwright's module, parsed. It is required by name, never imported:
- * its declarations do not compile under the TypeScript the DMS builds with.
- */
-function requirePlaywright(): ReturnType<
-  typeof PlaywrightModuleSchema.safeParse
-> {
-  try {
-    return PlaywrightModuleSchema.safeParse(require("playwright-core"));
-  } catch {
-    return PlaywrightModuleSchema.safeParse(undefined);
-  }
-}
+type PackageLoader = (id: string) => ReturnType<NodeJS.Require>;
 
 /**
- * Playwright's browser installer, the one its own `install` command runs. It
- * is the `registry` of the core bundle, the one internal entry the package
- * exports.
+ * An entry of Playwright, parsed. It is required by name, never imported: its
+ * declarations do not compile under the TypeScript the DMS builds with.
+ *
+ * @throws Error saying the package is missing, why it does not load, or what
+ * it lacks.
  */
-function requireInstaller(): ReturnType<typeof CoreBundleSchema.safeParse> {
+function loadPlaywright<T>(
+  load: PackageLoader,
+  entry: string,
+  schema: z.ZodType<T>,
+): T {
+  let loaded: unknown;
   try {
-    return CoreBundleSchema.safeParse(
-      require("playwright-core/lib/coreBundle"),
+    loaded = load(entry);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      reason.startsWith(PACKAGE_NOT_FOUND)
+        ? MISSING_PLAYWRIGHT
+        : `page_verify could not load ${entry}: ${reason}`,
+      { cause: error },
     );
-  } catch {
-    return CoreBundleSchema.safeParse(undefined);
   }
+  const parsed = schema.safeParse(loaded);
+  if (parsed.success) return parsed.data;
+  const lacking = parsed.error.issues.map(({ path }) => path.join("."));
+  throw new Error(
+    `page_verify cannot drive the installed ${PLAYWRIGHT_PACKAGE}: ${entry} has no usable ${lacking.join(", ")}.`,
+  );
 }
 
-function loadChromium(): Chromium {
-  const loaded = requirePlaywright();
-  if (!loaded.success) throw new Error(MISSING_PLAYWRIGHT);
-  return loaded.data.chromium;
-}
-
-async function installChromium(): Promise<void> {
-  const installer = requireInstaller();
-  if (!installer.success) throw new Error(MISSING_PLAYWRIGHT);
+async function installChromium(load: PackageLoader): Promise<void> {
+  const installer = loadPlaywright(load, INSTALLER_BUNDLE, CoreBundleSchema);
   Logging.Info(
     "[DMS] page_verify: installing the headless Chromium Playwright pins (first use only, about 330 MB in Playwright's browser cache)…",
   );
-  const installed = await installer.data.installBrowsersForNpmInstall([
+  const installed = await installer.installBrowsersForNpmInstall([
     HEADLESS_SHELL,
   ]);
   if (installed === false) {
@@ -68,8 +69,14 @@ async function installChromium(): Promise<void> {
  * it first when this machine has none: the browser lives in Playwright's own
  * cache, never in the project or a production install.
  */
-export async function launchBrowser(): Promise<Browser> {
-  const chromium = loadChromium();
+export async function launchBrowser(
+  load: PackageLoader = require,
+): Promise<Browser> {
+  const { chromium } = loadPlaywright(
+    load,
+    PLAYWRIGHT_PACKAGE,
+    PlaywrightModuleSchema,
+  );
   try {
     return await chromium.launch({ headless: true });
   } catch (error) {
@@ -79,6 +86,6 @@ export async function launchBrowser(): Promise<Browser> {
       throw error;
     }
   }
-  await installChromium();
+  await installChromium(load);
   return chromium.launch({ headless: true });
 }

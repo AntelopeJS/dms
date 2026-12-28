@@ -26,7 +26,7 @@ const SEGMENTS: NonNullable<MeterProps["segments"]> = [
 let app: ReturnType<typeof createApp> | undefined;
 
 beforeEach(() => {
-  vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
+  vi.stubGlobal("useI18n", () => ({ locale: ref("en"), t: String }));
 });
 
 afterEach(() => {

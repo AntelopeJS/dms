@@ -349,11 +349,14 @@ class MockupSpecSync {
     if (this.history.value?.present !== this.written.value) this.schedule();
   }
 
-  private revert(issue: MockupRefusal, sent: MockupSpecDocument): void {
-    const current = this.history.value;
-    const discarded = !!current && current.present !== sent;
-    if (current && this.written.value) {
-      this.history.value = revertTo(current, this.written.value);
+  /** Goes back to the last spec written, from the history as it was when the refused write left: no undo step holds the refused spec, nor an edit typed on it. */
+  private revert(
+    issue: MockupRefusal,
+    sent: MockupHistory<MockupSpecDocument>,
+  ): void {
+    const discarded = this.history.value?.present !== sent.present;
+    if (this.written.value) {
+      this.history.value = revertTo(sent, this.written.value);
     }
     this.stopTimers();
     this.landed();
@@ -404,8 +407,9 @@ class MockupSpecSync {
     this.timer = undefined;
     if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
     this.retryTimer = undefined;
-    const spec = this.history.value?.present;
-    if (!spec || this.isWriting || (this.isClosed && !isLast)) return;
+    const sent = this.history.value;
+    if (!sent || this.isWriting || (this.isClosed && !isLast)) return;
+    const spec = sent.present;
     if (spec === this.written.value && !this.unconfirmed.length) {
       this.landed();
       return;
@@ -433,7 +437,7 @@ class MockupSpecSync {
           this.options.state.value?.revision === sentAt;
         this.landed();
       } else if (answer) {
-        this.revert(answer.issue, spec);
+        this.revert(answer.issue, sent);
       }
     } catch (error) {
       await this.onWriteError(error, spec);

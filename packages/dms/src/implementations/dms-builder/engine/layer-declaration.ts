@@ -11,6 +11,7 @@ const MANIFEST_FILE = "package.json";
 const DEFAULT_INDENTATION = "  ";
 const INDENTED_KEY = /^([ \t]+)"/m;
 const TYPESCRIPT_EXTENSION = /\.ts$/;
+const BYTE_ORDER_MARK = /^\uFEFF/;
 
 export interface PackageManifest {
   name?: string;
@@ -35,7 +36,8 @@ export function manifestPath(directory: string): string {
 export function readManifest(directory: string): PackageManifest | undefined {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(fs.readFileSync(manifestPath(directory), "utf8"));
+    const text = fs.readFileSync(manifestPath(directory), "utf8");
+    parsed = JSON.parse(text.replace(BYTE_ORDER_MARK, ""));
   } catch {
     return undefined;
   }
@@ -75,7 +77,7 @@ export function manifestWithDeclaration(
   let parsed: unknown;
   try {
     text = fs.readFileSync(manifestPath(directory), "utf8");
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(text.replace(BYTE_ORDER_MARK, ""));
   } catch {
     return undefined;
   }
@@ -84,8 +86,9 @@ export function manifestWithDeclaration(
   }
   const indentation = INDENTED_KEY.exec(text)?.[1] ?? DEFAULT_INDENTATION;
   const manifest = { ...parsed, [DECLARATION_FIELD]: compiledPath };
+  const mark = BYTE_ORDER_MARK.exec(text)?.[0] ?? "";
   return withLineEndsOf(
     text,
-    `${JSON.stringify(manifest, null, indentation)}\n`,
+    `${mark}${JSON.stringify(manifest, null, indentation)}\n`,
   );
 }

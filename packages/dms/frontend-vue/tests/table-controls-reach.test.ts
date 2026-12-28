@@ -13,6 +13,7 @@ import {
   defineComponent,
   h,
   isVNode,
+  nextTick,
   provide,
   ref,
   shallowRef,
@@ -45,6 +46,7 @@ import {
   isString,
 } from "../layers/dms-core/app/utils/type-check";
 import { TABLE_STYLE_SLOTS } from "./fixtures/tableStyleSlots";
+import { pressKey, tabStops } from "./helpers/radio-groups";
 
 const REACHED = "v4p-button";
 
@@ -139,7 +141,7 @@ const toolbar = () =>
       kanbanGroupByState: ref(undefined),
       onFiltersCleared: () => undefined,
       isFiltered: computed(() => false),
-      clearableFilters: computed(() => undefined),
+      clearableFilters: computed(() => ({ filters: false, search: false })),
       showArchivedState: ref(false),
     },
   );
@@ -297,4 +299,19 @@ describe.each([
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.filter((control) => !atomAt(control))).toEqual([]);
   });
+});
+
+it("switches the display with an arrow, one tab stop to the switch (fails when each display is a tab stop and the arrow does nothing)", async () => {
+  const host = toolbar();
+  const [table, kanban] = host.querySelectorAll<HTMLElement>("[role=radio]");
+  if (!table || !kanban) throw new Error("the toolbar has no display switch");
+  expect(tabStops(host)).toEqual([table]);
+
+  table.focus();
+  pressKey(table, "ArrowRight");
+  await nextTick();
+
+  expect(document.activeElement).toBe(kanban);
+  expect(kanban.getAttribute("aria-checked")).toBe("true");
+  expect(tabStops(host)).toEqual([kanban]);
 });

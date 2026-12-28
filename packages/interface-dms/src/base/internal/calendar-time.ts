@@ -108,6 +108,20 @@ export function isExistingDate(text: string): boolean {
   );
 }
 
+/** An instant as `Date.toISOString` writes it, or with an explicit offset. */
+const ISO_INSTANT =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Whether a text is an ISO instant that exists. One with no offset is none:
+ * each server would read it in its own zone.
+ *
+ * @internal
+ */
+export function isExistingInstant(text: string): boolean {
+  return ISO_INSTANT.test(text) && isExistingDate(text);
+}
+
 /**
  * The instant of a wall time (`09:30`) on a day, in a zone. A wall time the
  * clock goes through twice is its earlier instant. A wall time the clock

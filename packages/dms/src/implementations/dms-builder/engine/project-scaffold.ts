@@ -31,8 +31,13 @@ const DmsManifestSchema = z.object({
   dependencies: z.record(z.string(), z.string()),
 });
 
-/** The dependencies the `package.json` of this DMS package declares: the first above this file that names it. */
-function dmsDependencies(): Record<string, string> {
+interface DmsPackage {
+  folder: string;
+  dependencies: Record<string, string>;
+}
+
+/** This DMS package: the folder of the first `package.json` above this file that names it, and the dependencies it declares. */
+export function dmsPackage(): DmsPackage {
   for (
     let folder = __dirname;
     folder !== path.dirname(folder);
@@ -43,7 +48,7 @@ function dmsDependencies(): Record<string, string> {
       ? DmsManifestSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8")))
       : undefined;
     if (manifest?.success) {
-      return manifest.data.dependencies;
+      return { folder, dependencies: manifest.data.dependencies };
     }
   }
   throw new Error(`no package.json of ${DMS_PACKAGE} above ${__dirname}`);
@@ -58,7 +63,7 @@ function dmsDependencies(): Record<string, string> {
  * @throws When this DMS package declares no range for one of them.
  */
 export function builderCodeInterfaces(): Record<string, string> {
-  const dependencies = dmsDependencies();
+  const { dependencies } = dmsPackage();
   return Object.fromEntries(
     BUILDER_CODE_INTERFACE_NAMES.map((name) => {
       if (!Object.hasOwn(dependencies, name)) {

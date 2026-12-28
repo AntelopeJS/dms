@@ -1,5 +1,6 @@
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
+import { z } from "zod";
 import { type JsonObject, parseSpec } from "../../../mockup";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
@@ -9,6 +10,25 @@ const PLAIN_ROUTE = "/orders";
 const validate = new Ajv2020({ validateFormats: false }).compile(
   MOCKUP_SPEC_SCHEMA,
 );
+
+const nodesSchema = z.object({
+  $defs: z.object({
+    node: z.object({
+      oneOf: z.array(
+        z.object({
+          properties: z.object({
+            type: z.object({ const: z.string() }).optional(),
+            options: z
+              .object({
+                properties: z.record(z.string(), z.unknown()).optional(),
+              })
+              .optional(),
+          }),
+        }),
+      ),
+    }),
+  }),
+});
 
 function specWith(liveRoute: string, builtPath: string) {
   return {
@@ -105,5 +125,18 @@ describe("mockup spec JSON Schema nodes", () => {
     ];
 
     expect(verdicts(nodes)).to.deep.equal(nodes.map(() => false));
+  });
+
+  it("describes a ResourceForm by its mode and not by the submitUrl a mockup refuses, and a Matrix by its tabs (fails when the schema offers an option the compiler refuses, or hides one it takes)", () => {
+    const { oneOf } = nodesSchema.parse(MOCKUP_SPEC_SCHEMA).$defs.node;
+    const optionsOf = (type: string) =>
+      Object.keys(
+        oneOf.find(({ properties }) => properties.type?.const === type)
+          ?.properties.options?.properties ?? {},
+      );
+
+    expect(optionsOf("ResourceForm")).to.include("mode");
+    expect(optionsOf("ResourceForm")).to.not.include("submitUrl");
+    expect(optionsOf("Matrix")).to.include("tabs");
   });
 });

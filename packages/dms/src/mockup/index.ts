@@ -82,6 +82,7 @@ export * from "./source";
 export * from "./source-routes";
 export * from "./state-patch";
 export * from "./store";
+export { MISSING_SPEC } from "./store-entry";
 export * from "./table-title";
 export * from "./warning-text";
 

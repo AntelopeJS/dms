@@ -278,3 +278,107 @@ describe("[unit] mockup generated form pages beside others", () => {
     expect(generated(compiled, "edit").page.route?.sample).to.equal("A-1");
   });
 });
+
+describe("[unit] the row a mockup form page reads, by the table's rowIdKey", () => {
+  it("reads and saves the row at the rowIdKey of the table, encoded, on the pages the mockup draws and on the spec's own (fails when a key holding & or # is cut, or a spec page looks the row up by its _id)", () => {
+    const compiled = compile({
+      version: 1,
+      pages: [
+        {
+          id: "orders",
+          title: "Orders",
+          fixtures: {
+            orders: [{ _id: "o1", "R&D #": "A-1", customer: "Acme", total: 1 }],
+            notes: [{ _id: "n1", text: "Call back" }],
+          },
+          tree: [
+            table({
+              rowIdKey: "R&D #",
+              formContainer: {
+                type: "page",
+                pages: { details: { urlSlug: "page:order", customPage: true } },
+              },
+            }),
+          ],
+        },
+        {
+          id: "order",
+          title: "Order",
+          parent: "orders",
+          route: ":id",
+          tree: ["orders", "notes"].map((key) => ({
+            type: "ResourceForm",
+            options: {
+              mode: "view",
+              fetchUrl: `fixture:${key}`,
+              fields: [{ id: "customer", type: "string" }],
+            },
+          })),
+        },
+      ],
+    });
+    const rows = "/api/mockup/demo/pages/orders/fixtures";
+    const record = `${rows}/orders/record?id={{params.id}}&key=R%26D%20%23`;
+    const edit = generated(compiled, "edit").form.options;
+    const page = compiled.pages.find(({ id }) => id === "order");
+
+    expect(compiled.issues).to.deep.equal([]);
+    expect(edit.fetchUrl).to.equal(record);
+    expect(edit.submitUrl).to.equal(
+      `${rows}/orders/rows?id={{params.id}}&key=R%26D%20%23`,
+    );
+    expect(
+      page?.tree.map((node) => formNodeSchema.parse(node).options.fetchUrl),
+    ).to.deep.equal([record, `${rows}/notes/record?id={{params.id}}`]);
+    expect(page?.route).to.deep.equal({ param: "id", sample: "A-1" });
+  });
+
+  it("reads the row at the rowIdKey of the table whose row action links to the page (fails when only the table's own form pages carry the key)", () => {
+    const compiled = compile({
+      version: 1,
+      pages: [
+        {
+          id: "orders",
+          title: "Orders",
+          fixtures: { orders: [{ _id: "o1", ref: "A-1" }] },
+          tree: [
+            table({}),
+            table({
+              rowIdKey: "ref",
+              rowActions: {
+                custom: [
+                  {
+                    label: "Open",
+                    target: { type: "page", url: "page:order" },
+                  },
+                ],
+              },
+            }),
+          ],
+        },
+        {
+          id: "order",
+          title: "Order",
+          parent: "orders",
+          route: ":id",
+          tree: [
+            {
+              type: "ResourceForm",
+              options: {
+                mode: "view",
+                fetchUrl: "fixture:orders",
+                fields: [{ id: "ref", type: "string" }],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const page = compiled.pages.find(({ id }) => id === "order");
+
+    expect(page?.route?.sample).to.equal("A-1");
+    expect(formNodeSchema.parse(page?.tree[0]).options.fetchUrl).to.match(
+      /&key=ref$/,
+    );
+  });
+});

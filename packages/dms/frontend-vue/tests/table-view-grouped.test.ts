@@ -59,6 +59,16 @@ describe("grouped rows", () => {
     expect(rowGroupKey(undefined, "day", "en-GB")).toBe(NO_GROUP_KEY);
   });
 
+  it("files a date before 1970 under the week it falls in (fails when a day before the epoch goes to the next week)", () => {
+    setRegionalPreferencesSource(() => ({ timeZone: "UTC", weekStart: 6 }));
+    const weekOf = (day: string) =>
+      rowGroupKey(`${day}T12:00:00Z`, "week", "en-GB");
+    expect(["1969-12-20", "1969-12-22", "1969-12-26"].map(weekOf)).toEqual(
+      Array(3).fill("1969-12-20"),
+    );
+    expect(weekOf("1969-12-27")).toBe("1969-12-27");
+  });
+
   it("names day and week groups", () => {
     const now = new Date(2026, 8, 29, 10);
     expect(dateGroupLabel("2026-09-29", "day", "en-GB", LABELS, now)).toBe(

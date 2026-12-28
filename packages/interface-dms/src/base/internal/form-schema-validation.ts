@@ -75,7 +75,13 @@ export function requiringLanguage(schema: z.ZodTypeAny): z.ZodTypeAny {
 
 /** @internal */
 export function requiringValue(schema: z.ZodTypeAny): z.ZodTypeAny {
-  return schema.refine((value) => value !== "", { message: REQUIRED_MESSAGE });
+  const present =
+    schema._zod.optout === "optional"
+      ? schema.nonoptional({ message: REQUIRED_MESSAGE })
+      : schema;
+  return present.refine((value) => value !== "" && value !== null, {
+    message: REQUIRED_MESSAGE,
+  });
 }
 
 /** @internal */

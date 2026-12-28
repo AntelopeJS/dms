@@ -121,8 +121,8 @@ const hiddenBadges = computed(() => badges.value.slice(MAX_RELATION_BADGES));
     class="inline-flex flex-wrap items-center gap-1"
   >
     <UBadge
-      v-for="badge in visibleBadges"
-      :key="badge.title"
+      v-for="(badge, index) in visibleBadges"
+      :key="index"
       :label="badge.label"
       :class="badge.isNotFound && 'text-muted'"
       :title="badge.title"

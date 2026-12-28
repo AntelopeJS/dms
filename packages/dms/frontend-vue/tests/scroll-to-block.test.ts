@@ -18,6 +18,7 @@ import {
   ref,
   type App,
   type Component,
+  type FunctionalComponent,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
@@ -40,6 +41,8 @@ const Pair = defineComponent({
   setup: () => () =>
     h(Fragment, [h("h3", { class: "pair-head" }), h("p", "body")]),
 });
+
+const Note: FunctionalComponent = () => h("p", { class: "note" }, "note");
 
 const Split = defineComponent({
   setup:
@@ -91,6 +94,7 @@ async function mountPage(showSecond = ref(true)) {
           resolvedChild("tree", Section, "aside"),
           resolvedChild("header", Pair),
         ]),
+        block("note", Note),
       ]),
   });
   app.component("DmsRecursiveComponent", RecursiveComponent);
@@ -136,6 +140,12 @@ describe("scrollToBlock", () => {
     });
   });
 
+  it("scrolls a block registered as a function (fails when it looks for the instance such a block does not have)", async () => {
+    await mountPage();
+    expect(scrollToBlock("note")).toBe(true);
+    expect(scrolled.at(-1)?.element).toBe(host.querySelector(".note"));
+  });
+
   it("finds the children of a block that places them in its slots", async () => {
     await mountPage();
     expect(scrollToBlock("explorer.header")).toBe(true);
@@ -146,6 +156,35 @@ describe("scrollToBlock", () => {
     expect(scrolled.at(-1)?.element).toBe(
       host.querySelector(".split aside section"),
     );
+  });
+
+  it("forgets a nested block removed in place, and keeps its neighbour (fails when the anchor stays on the block that takes its place)", async () => {
+    const { default: RecursiveComponent } =
+      await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
+    const ids = ref(["a", "b", "c"]);
+    app = createApp({
+      render: () =>
+        h(RecursiveComponent, {
+          component: {
+            ...resolvedChild("stack", Section),
+            children: ids.value.map((id) => resolvedChild(id, Section)),
+          },
+          pageId: "routes",
+          componentId: "stack",
+          layoutPath: "stack",
+        }),
+    });
+    app.component("DmsRecursiveComponent", RecursiveComponent);
+    app.mount(host);
+    await nextTick();
+    ids.value = ["b", "c"];
+    await nextTick();
+    expect(scrollToBlock("stack.a")).toBe(false);
+    const nested = host.querySelectorAll("section.section .section");
+    expect(scrollToBlock("stack.b")).toBe(true);
+    expect(scrolled.at(-1)?.element).toBe(nested[0]);
+    expect(scrollToBlock("stack.c")).toBe(true);
+    expect(scrolled.at(-1)?.element).toBe(nested[1]);
   });
 
   it("answers false for a block that is not on screen", async () => {

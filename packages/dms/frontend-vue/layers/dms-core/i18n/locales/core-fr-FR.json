@@ -918,7 +918,7 @@
         "lock_ambiguous_ids": "Un autre bloc a les mêmes identifiants que celui-ci, un verrou ne peut donc pas les distinguer : donnez un autre identifiant à l'un d'eux",
         "note_ambiguous_ids": "Un autre bloc a les mêmes identifiants que celui-ci, une note ne peut donc pas les distinguer : donnez un autre identifiant à l'un d'eux",
         "lock_spec_invalid": "spec.json n'est pas une spec valide, le bloc ne peut donc pas recevoir d'identifiant",
-        "note_spec_invalid": "spec.json n'est pas une spec valide, le bloc de la note ne peut donc pas recevoir d'identifiant",
+        "note_spec_invalid": "spec.json n'est pas une spec valide, une note ne peut donc pas y être placée",
         "row_not_object": "Une ligne est un objet JSON",
         "exists": "Une autre maquette porte déjà ce nom",
         "no_free_name": "Aucun nom libre pour la copie : donnez-en un",
@@ -940,6 +940,7 @@
         "unknown_comparison": "La période nomme la comparaison « {comparison} », qui ne fait pas partie de {comparisons}.",
         "none_with_window": "La période ne compare à rien mais envoie « compareFrom » et « compareTo ».",
         "all_with_bounds": "La période « all » n'a pas de bornes, mais elle envoie « from » et « to ».",
+        "all_with_comparison": "La période « all » n'a rien à quoi se comparer, mais elle envoie « compareFrom » et « compareTo ».",
         "preset_without_bounds": "La période « {preset} » n'envoie ni « from » ni « to » : le sélecteur envoie la fenêtre qu'il a résolue."
       },
       "calendar": {

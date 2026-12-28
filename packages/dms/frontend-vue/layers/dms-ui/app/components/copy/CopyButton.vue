@@ -10,7 +10,10 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { copy, copied } = useClipboard({ copiedDuring: 1600 });
+const { copy, copied } = useClipboard({
+  copiedDuring: 1600,
+  legacy: true,
+});
 
 const label = computed(() =>
   t(copied.value ? "dms.button.copied" : "dms.button.copy"),

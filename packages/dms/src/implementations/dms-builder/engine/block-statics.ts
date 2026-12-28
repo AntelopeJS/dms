@@ -108,7 +108,7 @@ function collectStatics(cls: ClassDeclaration): OriginalStatics {
  * otherwise they drift to the bottom of the class. Every span is measured
  * before anything is removed and they are removed last first, and nothing reads
  * a node in between, because removing text makes ts-morph forget the whole tree
- * (the class is found again by name).
+ * (the class is found again by its place among the classes of the file).
  *
  * A block already on the page keeps how it was declared (comments, modifiers,
  * type annotation); only the value is replaced. A verbatim value is restored
@@ -121,8 +121,8 @@ export function replaceStatics(
 ): void {
   const statics = collectStatics(cls);
   const position = memberPosition(cls, blockStatics(cls)[0]);
-  const className = cls.getName();
   const sourceFile = cls.getSourceFile();
+  const classPosition = sourceFile.getClasses().indexOf(cls);
   const spans = blockStatics(cls).map((prop) => {
     const comments = prop.getLeadingCommentRanges();
     const start = comments[0]?.getPos() ?? prop.getStart();
@@ -131,14 +131,8 @@ export function replaceStatics(
   for (const [start, end] of [...spans].reverse()) {
     sourceFile.removeText(start, end);
   }
-  const written = () =>
-    (className ? sourceFile.getClass(className) : undefined) ??
-    sourceFile.getClasses()[0];
-  const target = written();
-  if (!target) {
-    return;
-  }
-  const inserted = target.insertProperties(
+  const written = () => sourceFile.getClasses()[classPosition];
+  const inserted = written().insertProperties(
     position,
     texts.map((entry) => ({
       ...(statics.get(entry.name) ?? { isStatic: true }),
@@ -171,7 +165,7 @@ export function replaceStatics(
   );
   for (const { name, isVerbatim, needsIndent } of texts) {
     if (isVerbatim && needsIndent) {
-      written()?.getStaticPropertyOrThrow(name).formatText();
+      written().getStaticPropertyOrThrow(name).formatText();
     }
   }
 }

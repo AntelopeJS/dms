@@ -342,3 +342,61 @@ describe("[unit] mockup fixture batch route: the version of a page's batch route
     expect(scoped.people).to.equal(open.people);
   });
 });
+
+describe("[unit] mockup fixture batch route: the form pages the mockup draws for a table", () => {
+  const { pages } = SPEC;
+  const [orders] = pages;
+  const [table] = orders.tree;
+  const served = serveMockupRoutes(
+    JSON.stringify({
+      ...SPEC,
+      pages: [
+        {
+          ...orders,
+          tree: [
+            {
+              ...table,
+              options: {
+                ...table.options,
+                rowActions: { add: true, edit: true, details: true },
+                formContainer: { type: "page" },
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  );
+
+  it("answers the batch the state names on every page, of the mockup now, under a tenant and at a version (fails when a page id holding a dot is refused, so the Studio shows no form page)", async () => {
+    const { owner } = served();
+    const listed = stateSchema.parse((await owner.get(`${BASE}/desk`)).data);
+    await owner.get(`${BASE}/desk/history`);
+    const old = z
+      .object({ state: stateSchema })
+      .parse((await owner.get(`${BASE}/desk/history/1`)).data).state;
+    const routes = [...listed.pages, ...old.pages].map(
+      ({ fixtures }) => fixtures ?? "",
+    );
+    const answers = await Promise.all(
+      [...routes, `${ACME}/orders.tree-0.edit/fixtures`].map((route) =>
+        owner.get(route, NOT_THERE),
+      ),
+    );
+    const edit = answers.at(-1);
+
+    expect(listed.pages.map(({ id }) => id)).to.deep.equal([
+      "orders",
+      "orders.tree-0.new",
+      "orders.tree-0.edit",
+      "orders.tree-0.view",
+    ]);
+    expect(routes.filter(Boolean)).to.have.length(8);
+    expect(new Set(answers.map(({ status }) => status))).to.deep.equal(
+      new Set([200]),
+    );
+    expect(edit && batchOf(edit)).to.deep.equal({
+      [keyOf("orders", "orders", ACME)]: [ORDERS[0], ORDERS[2]],
+    });
+  });
+});

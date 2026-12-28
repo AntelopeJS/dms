@@ -1,3 +1,5 @@
+import type { CompositionDefinitions } from "../utils/named-compositions";
+import { usesIn } from "./composition-uses";
 import {
   isJsonObject,
   type Json,
@@ -32,24 +34,32 @@ function drawingEntries(pages: Json | undefined, first: JsonObject) {
 
 /**
  * The first page of the spec text `spec` and a digest of what draws it: its
- * entry, its ancestors' entries, and the spec's `modules` and `data`. The
- * sidebar, the title and the other pages leave the digest as it was. Undefined
- * when the text holds no first page with an id.
+ * entry, its ancestors' entries, the spec's `modules`, `data` and `layouts`,
+ * and each named composition of `definitions` those entries use. The sidebar,
+ * the title and the other pages leave the digest as it was. Undefined when the
+ * text holds no first page with an id.
  */
-export function firstPageDrawing(spec: string): FirstPageDrawing | undefined {
+export function firstPageDrawing(
+  spec: string,
+  definitions: CompositionDefinitions,
+): FirstPageDrawing | undefined {
   const parsed = parseSpecObject(spec);
   if (!parsed || !Array.isArray(parsed.pages)) return undefined;
   const first = parsed.pages[0];
   if (!isJsonObject(first)) return undefined;
   const id = pageIdSchema.safeParse(first.id);
   if (!id.success) return undefined;
+  const entries = drawingEntries(parsed.pages, first);
+  const uses = [...usesIn({ pages: entries }).keys()].sort();
   return {
     page: id.data,
     drawing: digestOf(
       JSON.stringify([
-        drawingEntries(parsed.pages, first),
+        entries,
         parsed.modules ?? null,
         parsed.data ?? null,
+        parsed.layouts ?? null,
+        uses.map((name) => [name, definitions.get(name) ?? null]),
       ]),
     ),
   };

@@ -108,13 +108,11 @@ const cardUi = atomTheme("card", DMS_CARD)();
 
 const boundActions = computed(() => boundButtons(props.actions));
 
-const hasFooter = computed(
-  () =>
-    props.tags.length > 0 ||
-    !!props.meta ||
-    boundActions.value.length > 0 ||
-    !!slots.actions,
-);
+const hasFooter = () =>
+  props.tags.length > 0 ||
+  !!props.meta ||
+  boundActions.value.length > 0 ||
+  !!slots.actions;
 
 const open = () => {
   if (props.interactive) emit("open");
@@ -154,7 +152,7 @@ const onAsideClick = (event: MouseEvent) => {
     </div>
     <p v-if="description" :class="ui.description()">{{ description }}</p>
     <slot />
-    <div v-if="hasFooter" :class="ui.footer()">
+    <div v-if="hasFooter()" :class="ui.footer()">
       <div v-if="tags.length > 0" :class="ui.tags()">
         <span v-for="tag in tags" :key="tag" :class="ui.tag()">{{ tag }}</span>
       </div>

@@ -236,3 +236,32 @@ it("lists by the compare mode a view gave a default filter on its own value afte
   await settleTable();
   expect(queries.at(-1)?.filter_name).toBe("is_not:open");
 });
+
+it("lists by both default filters of one column after a reload (fails when the second takes the first one's value)", async () => {
+  const config: MountConfig = {
+    defaultFilters: [
+      { accessorKey: "name", mode: "after", value: "a" },
+      { accessorKey: "name", mode: "before", value: "m" },
+    ],
+    views: {
+      layout: "strip",
+      items: [
+        {
+          id: "late",
+          label: "Late",
+          filters: [{ accessorKey: "name", mode: "before", value: "z" }],
+        },
+      ],
+    },
+  };
+  const host = await mount(config);
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toEqual(["after:a", "before:m"]);
+  clickText(host, "Late");
+  await settleTable();
+  unmount();
+  queries.length = 0;
+  await mount(config);
+  await settleTable();
+  expect(queries.at(-1)?.filter_name).toEqual(["after:a", "before:z"]);
+});

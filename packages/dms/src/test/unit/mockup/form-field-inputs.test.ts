@@ -88,6 +88,30 @@ describe("a mockup form field written with a type and no component", () => {
       "/pages/0/tree/0/options/fields/1/inputComponent",
     ]);
   });
+});
+
+describe("a mockup form field written with an input", () => {
+  it("refuses an input that names no component, and draws the data type's in its place (fails when the field reaches the form with an object it draws no input from)", () => {
+    const compiled = compile([
+      {
+        type: "Form",
+        options: {
+          fields: [
+            { id: "a", type: "string", component: { name: "dms-input-text" } },
+            { id: "b", type: "string", inputComponent: { options: {} } },
+          ],
+        },
+      },
+    ]);
+
+    expect(compiled.issues.map(({ path }) => path)).to.deep.equal([
+      "/pages/0/tree/0/options/fields/0/component",
+      "/pages/0/tree/0/options/fields/1/inputComponent",
+    ]);
+    expect(
+      compiledFields(compiled).map(({ component }) => component),
+    ).to.deep.equal([factoryComponent("string"), factoryComponent("string")]);
+  });
 
   it("gives the fields of a group and of a section their input too, and reports a section field at its pointer in the section (fails when only top-level fields are filled)", () => {
     const compiled = compile([

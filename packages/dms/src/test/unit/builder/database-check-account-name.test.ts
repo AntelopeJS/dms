@@ -12,6 +12,12 @@ const TcpAddress = z.object({ port: z.number() });
 /** The account this process runs as, which a client library may fall back to when a URL names no user. */
 const ACCOUNT = os.userInfo().username;
 
+/**
+ * What opens a PostgreSQL startup message: the protocol's version, then the name of its first field.
+ * That name, `user`, is also the account of some machines, so the check reads the message without it.
+ */
+const POSTGRES_USER_FIELD = "\0\u0003\0\0user\0";
+
 /** A MySQL greeting for mysql_native_password, so the client answers with its handshake and the user it signs in as. */
 function mysqlGreeting(): Buffer {
   const payload = Buffer.from(
@@ -91,6 +97,21 @@ const URLS: [DatabaseEngine, (port: number) => string, Buffer | undefined][] = [
   ["rethinkdb", (port) => `rethinkdb://app@127.0.0.1:${port}/shop`, undefined],
 ];
 
+/** Whether a check of `url` sends the name of the account this process runs as. */
+async function sendsAccount(
+  engine: DatabaseEngine,
+  url: (port: number) => string,
+  greeting: Buffer | undefined,
+): Promise<boolean> {
+  const server = await recorder(greeting);
+  try {
+    await checkDatabase(engine, url(server.port), TIMEOUT_MS);
+    return server.received().replace(POSTGRES_USER_FIELD, "").includes(ACCOUNT);
+  } finally {
+    await server.close();
+  }
+}
+
 describe("the account a database check signs in as", function () {
   this.timeout(PROCESS_TIMEOUT_MS);
 
@@ -100,16 +121,25 @@ describe("the account a database check signs in as", function () {
     }
     const leaks: string[] = [];
     for (const [engine, url, greeting] of URLS) {
-      const server = await recorder(greeting);
-      try {
-        await checkDatabase(engine, url(server.port), TIMEOUT_MS);
-        if (server.received().includes(ACCOUNT)) {
-          leaks.push(url(server.port));
-        }
-      } finally {
-        await server.close();
+      if (await sendsAccount(engine, url, greeting)) {
+        leaks.push(url(0));
       }
     }
     expect(leaks).to.deep.equal([]);
+  });
+
+  it("sees that account in what a check sends when the URL names it (fails on a reading that drops more than the name of PostgreSQL's field, which would miss a leak of an account named `user`)", async function () {
+    const named = (engine: DatabaseEngine) => (port: number) =>
+      `${engine}://${encodeURIComponent(ACCOUNT)}@127.0.0.1:${port}/shop`;
+    const seen = {
+      postgres: await sendsAccount("postgres", named("postgres"), undefined),
+      mysql: await sendsAccount("mysql", named("mysql"), mysqlGreeting()),
+      rethinkdb: await sendsAccount("rethinkdb", named("rethinkdb"), undefined),
+    };
+    expect(seen).to.deep.equal({
+      postgres: true,
+      mysql: true,
+      rethinkdb: true,
+    });
   });
 });

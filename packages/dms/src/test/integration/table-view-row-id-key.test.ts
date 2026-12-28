@@ -9,7 +9,15 @@ import {
   OPEN_STATUS,
   ROW_KEY_TICKETS_TABLE,
   RowKeyTicketModel,
+  SCANNED_LOCATION,
 } from "../attachment-host/row-id-key";
+import {
+  fetchStoredText,
+  findUploadToken,
+  parseAttachmentMetadata,
+  parseTableLayout,
+  uploadAttachment,
+} from "../helpers/attachments";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
 import { resetDatabase } from "../helpers/db";
@@ -59,9 +67,57 @@ const ListedRefs = z.object({
   results: z.array(z.object({ ref: z.string() })),
 });
 const BulkIds = z.object({ ids: z.array(z.string()) });
+const SavedId = z.object({ _id: z.string() });
 
 const sorted = (values: string[]) =>
   [...values].sort((a, b) => a.localeCompare(b));
+
+const FILE_METADATA = "/api/files/metadata";
+
+/** Uploads a text file for the scan column of `client`'s ticket form and answers its staged key. */
+async function uploadScan(
+  client: AxiosInstance,
+  text: string,
+): Promise<string> {
+  const layout = await client.get("/dms/pagelayout", {
+    params: { slug: "/row-key-scanned" },
+  });
+  const token = findUploadToken(
+    parseTableLayout(layout).components.content.options?.formComponents.edit,
+    `${SCANNED_LOCATION}#scan`,
+  );
+  const upload = await uploadAttachment({
+    client,
+    content: Buffer.from(text),
+    mimetype: "text/plain",
+    claims: {},
+    token,
+  });
+  return upload.key;
+}
+
+const ScannedRow = z.object({ scan: z.string() });
+
+/** The scan of the ticket `code` as the dashboard shows it: its key and the text its link downloads. */
+async function shownScan(client: AxiosInstance, code: string) {
+  const row = await client.get(`${SCANNED_LOCATION}/get?id=${code}`);
+  expect(row.status, JSON.stringify(row.data)).to.equal(HTTP_OK);
+  const { scan } = ScannedRow.parse(row.data);
+  const file = await client.get(FILE_METADATA, {
+    params: { resourceKey: scan },
+  });
+  expect(file.status, JSON.stringify(file.data)).to.equal(HTTP_OK);
+  const { url } = parseAttachmentMetadata(file);
+  return { key: scan, text: await fetchStoredText(url) };
+}
+
+/** The status a file's link is asked with once the file may be gone. */
+async function fileStatus(client: AxiosInstance, key: string) {
+  const file = await client.get(FILE_METADATA, {
+    params: { resourceKey: key },
+  });
+  return file.status;
+}
 
 async function expectOk(request: Promise<{ status: number; data: unknown }>) {
   const response = await request;
@@ -194,6 +250,53 @@ describe("[integration] a table view whose row id key is not the primary key", (
     const { ids } = BulkIds.parse(matching.data);
     expect(ids).to.include("B-1");
     expect(sorted(ids)).to.deep.equal(sorted(refs));
+  });
+});
+
+describe("[integration] a table view with a file column whose row id key is not the primary key", () => {
+  let owner: AxiosInstance;
+
+  before(async () => {
+    owner = await freshOwner();
+  });
+
+  it("answers the row it adds to a table with a file column, and edits it by its key (fails when the added row is read back by its primary key at the row id key)", async () => {
+    const added = await owner.post(`${SCANNED_LOCATION}/new`, { code: "S-1" });
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+    expect(added.data).to.include({ code: "S-1" });
+
+    await expectOk(
+      owner.put(`${SCANNED_LOCATION}/edit?id=S-1`, { code: "S-2" }),
+    );
+    const { _id } = SavedId.parse(added.data);
+    expect((await storedTicket(_id))?.code).to.equal("S-2");
+  });
+
+  it("shows, replaces, removes and deletes the file an edit by the row id key stored, also once the key changed (fails when the files a row held are read at another row, which leaves them stored)", async () => {
+    const edit = (code: string, body: { code?: string; scan?: string }) =>
+      expectOk(owner.put(`${SCANNED_LOCATION}/edit?id=${code}`, body));
+    await insertTicket({ code: "F-1", status: OPEN_STATUS });
+    await insertTicket({ _id: "F-1", code: "F-decoy", status: OPEN_STATUS });
+
+    await edit("F-1", { scan: await uploadScan(owner, "first") });
+    const first = await shownScan(owner, "F-1");
+    expect(first.text).to.equal("first");
+
+    await edit("F-1", { code: "F-2" });
+    expect(await shownScan(owner, "F-2")).to.deep.equal(first);
+
+    await edit("F-2", { scan: await uploadScan(owner, "second") });
+    const second = await shownScan(owner, "F-2");
+    expect(second.text).to.equal("second");
+    expect(await fileStatus(owner, first.key)).to.equal(HTTP_NOT_FOUND);
+
+    await edit("F-2", { scan: "" });
+    expect(await fileStatus(owner, second.key)).to.equal(HTTP_NOT_FOUND);
+
+    await edit("F-2", { scan: await uploadScan(owner, "third") });
+    const third = await shownScan(owner, "F-2");
+    await expectOk(owner.delete(`${SCANNED_LOCATION}/delete?id=F-2`));
+    expect(await fileStatus(owner, third.key)).to.equal(HTTP_NOT_FOUND);
   });
 });
 

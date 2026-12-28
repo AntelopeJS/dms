@@ -19,8 +19,13 @@ const props = defineProps<{
   tokens: readonly AdvancedToken[];
   scheme: DesignScheme;
   disabled: boolean;
+  /** Whether a change is being written, so `tokens` may be older than the last value typed. */
+  isWriting: boolean;
 }>();
-const emit = defineEmits<{ change: [change: DesignChange] }>();
+const emit = defineEmits<{
+  /** A change to write; those of one `gesture` make one undo. */
+  change: [change: DesignChange, gesture?: string];
+}>();
 const { t } = useI18n();
 
 const query = ref("");
@@ -37,12 +42,13 @@ const groups = computed(() => {
   return [...byGroup];
 });
 
-/** Writes `text` as the value of `token`; false when it is no value, or the one the design has. */
+/** Writes `text` as the value of `token`; false when it is no value, or the one the design has and keeps. */
 function commit(token: AdvancedToken, text: string): boolean {
   const shown = valueOf(token);
   const value = tokenValue(token.kind, text);
-  const isShown = text === shown || isSameColor(text, shown);
-  if (value === undefined || isShown || !token.kind) return false;
+  const isKept =
+    !props.isWriting && (text === shown || isSameColor(text, shown));
+  if (value === undefined || isKept || !token.kind) return false;
   emit("change", {
     kind: "token",
     file: token.kind === "color" ? props.scheme : "base",
@@ -64,14 +70,11 @@ function onChange(token: AdvancedToken, event: Event): void {
 }
 
 function reset(token: AdvancedToken): void {
+  const gesture = crypto.randomUUID();
   for (const file of token.ownFiles) {
-    emit("change", {
-      kind: "token",
-      file,
-      path: token.path,
-      type: token.kind ?? "",
-      value: null,
-    });
+    const type = token.kind ?? "";
+    const change = { file, path: token.path, type, value: null };
+    emit("change", { kind: "token", ...change }, gesture);
   }
 }
 </script>

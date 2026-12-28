@@ -44,6 +44,8 @@ const toast = useToast();
 const router = useDmsRouter();
 
 const builtSync = useMockupBuiltSync();
+/** The mockup whose page `builtSync` syncs: another one may have a page of the same id. */
+const resyncingMockup = ref<string>();
 const renaming = shallowRef<MockupSummary>();
 const isRenaming = ref(false);
 const isAgentOpen = ref(false);
@@ -84,6 +86,8 @@ async function resync(
   mockup: string,
   page: MockupSummary["relatedPages"][number],
 ): Promise<void> {
+  if (builtSync.syncing.value !== undefined) return;
+  resyncingMockup.value = mockup;
   const url = await builtSync.sync(mockup, page);
   if (url !== undefined) await router.push(url);
 }
@@ -208,7 +212,10 @@ async function remove(mockup: MockupSummary): Promise<void> {
         :mockup="mockup"
         :scheme="scheme"
         :image-state="redraws.stateOf(mockup)"
-        :resyncing="builtSync.syncing.value"
+        :resyncing="
+          resyncingMockup === mockup.name ? builtSync.syncing.value : undefined
+        "
+        :is-sync-busy="builtSync.syncing.value !== undefined"
         @open="open(mockup)"
         @rename="renaming = mockup"
         @duplicate="duplicate(mockup)"

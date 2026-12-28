@@ -133,7 +133,8 @@ interface EditingCore {
   spec: MockupSpecEditor["spec"];
   selection: Ref<string | undefined>;
   edit: (next: MockupEdit, coalesceKey?: string) => void;
-  newNode: (type: string) => MockupNewBlock;
+  /** A new block of `type` for the open page, or for the spec page of the block it replaces, by pointer: the fixtures it adds take keys free on that page. */
+  newNode: (type: string, replaced?: string) => MockupNewBlock;
   pageId: () => string | undefined;
 }
 
@@ -226,9 +227,10 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     return true;
   }
 
-  function newNode(type: string): MockupNewBlock {
+  function newNode(type: string, replaced = ""): MockupNewBlock {
     const block = catalog.byType.value.get(type);
-    const page = spec.value?.pages[options.pageIndex.value];
+    const at = parseNodePointer(replaced)?.page ?? options.pageIndex.value;
+    const page = spec.value?.pages[at];
     return block
       ? newBlock(block, catalog.byType.value, page ? pageFixtures(page) : {})
       : { node: { type }, fixtures: {} };
@@ -290,7 +292,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     ...nodeActions,
     ...placement,
     replaceWith: (pointer, type) =>
-      edit({ kind: "replaceNode", pointer, ...newNode(type) }),
+      edit({ kind: "replaceNode", pointer, ...newNode(type, pointer) }),
     dragOver,
     dropAt,
     openBlock,

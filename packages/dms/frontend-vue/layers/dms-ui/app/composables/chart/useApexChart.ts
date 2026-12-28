@@ -45,6 +45,7 @@ import {
   buildMarkers,
   buildTooltip,
   readApexThemeColors,
+  sharedTooltipText,
   type ApexThemeColors,
 } from "../../build/composables/chart/apexTheme";
 import type { ChartAtom } from "../../build/composables/chart/chartAtom";
@@ -379,7 +380,7 @@ function resolveSeriesColorPalette(
  * bars, so a thin stroke keeps its contrast on white.
  */
 function withLineLead(value: UseApexChartInput, palette: string[]): string[] {
-  if (value.colors !== undefined || !LINE_LEAD_TYPES.includes(value.type)) {
+  if (value.colors?.length || !LINE_LEAD_TYPES.includes(value.type)) {
     return palette;
   }
   return [resolveChartColor("--dms-sparkline"), ...palette.slice(1)];
@@ -423,6 +424,24 @@ function buildChartOptionsContext(
   };
 }
 
+/** Leaves the gaps out of a tooltip every series shares. A band writes its two bounds as one text, which Apex always shows. */
+function withoutTooltipGaps(
+  options: ReturnType<typeof buildBaseOptions>,
+  input: UseApexChartInput,
+  cfg: (typeof APEX_TYPE_CONFIGS)[ChartType],
+) {
+  const { chart, tooltip } = options;
+  if (
+    !cfg.sharedTooltip ||
+    chart.type === RANGE_AREA_APEX_TYPE ||
+    Array.isArray(tooltip.y)
+  ) {
+    return options;
+  }
+  const y = { ...tooltip.y, formatter: sharedTooltipText(input) };
+  return { ...options, tooltip: { ...tooltip, y } };
+}
+
 function buildChartOptions(
   value: UseApexChartInput,
   cfg: (typeof APEX_TYPE_CONFIGS)[ChartType],
@@ -442,7 +461,10 @@ function buildChartOptions(
   );
   applyOptionalSections(baseOptions, value, cfg.isCircular, ctx, theme.atom);
   applyDatetimeBuckets(baseOptions, value, buckets);
-  return injectRawOptions(baseOptions, value.rawOptions);
+  return injectRawOptions(
+    withoutTooltipGaps(baseOptions, value, cfg),
+    value.rawOptions,
+  );
 }
 
 export function useApexChart(

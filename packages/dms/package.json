@@ -49,6 +49,7 @@
     "frontend-vue",
     "!frontend-vue/tests",
     "!frontend-vue/jsconfig.json",
+    "!frontend-vue/scripts/cached-run.mjs",
     "!frontend-vue/scripts/eslint-globals.mjs",
     "!frontend-vue/scripts/layer-auto-imports.mjs",
     "!frontend-vue/vitest.config.ts",
@@ -96,8 +97,8 @@
     "docs:catalog:check": "node scripts/docs-catalog.mjs --check",
     "docs:skills": "node scripts/docs-skills.mjs",
     "docs:skills:check": "node scripts/docs-skills.mjs --check",
-    "mockup:schema": "node scripts/unless-prebuilt.mjs pnpm run build && node scripts/mockup-schema.mjs",
-    "mockup:schema:check": "node scripts/unless-prebuilt.mjs pnpm run build && node scripts/mockup-schema.mjs --check",
+    "mockup:schema": "node scripts/unless-prebuilt.mjs pnpm run compile && node scripts/mockup-schema.mjs",
+    "mockup:schema:check": "node scripts/unless-prebuilt.mjs pnpm run compile && node scripts/mockup-schema.mjs --check",
     "check:frontend-declarations": "node scripts/check-frontend-declarations.mjs",
     "docs:screenshots": "node scripts/docs-screenshots.mjs",
     "realtime:tabs-check": "node scripts/realtime-tabs-check.mjs"

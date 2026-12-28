@@ -113,4 +113,9 @@ describe("the module-default note", () => {
     host.querySelector("button")?.click();
     expect(state.value.region).toBe("north");
   });
+
+  it("offers the default of a type it cannot word without naming it (fails on a label followed by nothing)", async () => {
+    await mount(field({ type: "code", offersDefault: true }));
+    expect(host.textContent?.trim()).toBe("dms.form.field_notes.use_default");
+  });
 });

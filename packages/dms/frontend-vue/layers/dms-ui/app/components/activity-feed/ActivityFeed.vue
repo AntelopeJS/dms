@@ -243,7 +243,7 @@ const foldClass = computed(
   () => props.fillHeight && "sticky bottom-0 z-10 bg-(--dms-surface-cover)",
 );
 
-const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";
+const CardPanel = resolveComponent("DmsCardPanel");
 const wrapperProps = computed(() =>
   props.card
     ? {
@@ -257,7 +257,7 @@ const wrapperProps = computed(() =>
 </script>
 
 <template>
-  <component :is="Wrapper" v-bind="wrapperProps">
+  <component :is="props.card ? CardPanel : 'div'" v-bind="wrapperProps">
     <template v-if="props.card && hasHeadActions" #actions>
       <UBadge
         v-if="badgeText"

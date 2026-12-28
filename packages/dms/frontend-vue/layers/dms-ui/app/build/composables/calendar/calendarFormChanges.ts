@@ -35,10 +35,14 @@ const minuteIso = (epoch: number, timeZone: string): string =>
     timeZone,
   );
 
-/** The fields of an occurrence as a patch: what a change compares with and sends as `previous`. */
+/**
+ * The fields of an occurrence as a patch: what a change compares with and
+ * sends as `previous`. `instantIso` writes its start and its end.
+ */
 function occurrencePatch(
   occurrence: CalendarOccurrence,
   timeZone: string,
+  instantIso = zonedIso,
 ): CalendarEventPatch {
   const { event } = occurrence;
   return {
@@ -51,10 +55,10 @@ function occurrencePatch(
     allDay: occurrence.allDay,
     start: occurrence.allDay
       ? occurrence.startDay
-      : minuteIso(occurrence.start, timeZone),
+      : instantIso(occurrence.start, timeZone),
     end: occurrence.allDay
       ? occurrence.endDay
-      : minuteIso(occurrence.end, timeZone),
+      : instantIso(occurrence.end, timeZone),
   };
 }
 
@@ -204,7 +208,7 @@ export function updateChange(
   scope?: CalendarRecurringScope,
 ): CalendarChange | null {
   const { patch, previous } = withOwnInstants(
-    diffPatch(next, occurrencePatch(occurrence, timeZone), timeZone),
+    diffPatch(next, occurrencePatch(occurrence, timeZone, minuteIso), timeZone),
     occurrence,
     timeZone,
   );

@@ -101,7 +101,7 @@ export const createTableRowNavigation = <T extends Data>(
       detach(
         navigateDms({
           path: fillFormPageUrl(newPageUrl, config.routeParams),
-          query: { duplicate: itemId },
+          query: { ...buildForwardedQuery(), duplicate: itemId },
         }),
       );
       return;

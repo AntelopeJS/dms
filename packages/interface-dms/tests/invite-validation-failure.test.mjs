@@ -123,3 +123,16 @@ for (const { flow, collect } of submissions) {
     assert.match(String(failure.body), /billing__costCenter/);
   });
 }
+
+await test("an extension key that ends in an underscore is refused (fails when it is accepted, as its fields then split at the wrong place and every value the admin fills is lost)", () => {
+  const register = (/** @type {string} */ key) =>
+    RegisterInviteExtension({
+      key,
+      component: {},
+      schema: z.object({}),
+      onAccept() {},
+    });
+  assert.throws(() => register("seat_"), /"seat_"/);
+  assert.doesNotThrow(() => register("_seat_plan"));
+  clearInviteExtensions();
+});

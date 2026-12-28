@@ -52,5 +52,10 @@ export async function readAttachment(
   ) {
     denyAttachment();
   }
-  return read;
+  return {
+    ...read,
+    ...(read.expiresAt !== undefined && {
+      expiresIn: read.expiresAt - Date.now(),
+    }),
+  };
 }

@@ -21,7 +21,6 @@ import {
 } from "./from-page";
 import type {
   JsonObject,
-  MockupCategory,
   MockupIssue,
   MockupName,
   MockupSpec,
@@ -29,7 +28,12 @@ import type {
 } from "./model";
 import { jsonObjectSchema, parseMockupName, specSchema } from "./model";
 import { mockupViewerUrl } from "./page-links";
-import { menuOrder, placePage, withCategory } from "./page-placement";
+import {
+  convertedOver,
+  inCategory,
+  menuOrder,
+  placePage,
+} from "./page-placement";
 import { sectionCategory } from "./live-page-section";
 import { queued } from "../utils";
 import {
@@ -298,37 +302,16 @@ function replaceable(
   return { spec: slot.spec, index: slot.index };
 }
 
+/** `spec` with its page `index` converted again as `converted`; one titled after its only page takes the page's new title. */
 function specWith(
-  replaced: Replaced | undefined,
-  structure: PageStructure,
-  page: MockupSpecPage,
+  { spec, index }: Replaced,
+  converted: MockupSpecPage,
 ): MockupSpec {
-  if (!replaced) {
-    return { version: 1, title: structure.page.displayName, pages: [page] };
-  }
-  const pages = replaced.spec.pages.map((existing, index) =>
-    index === replaced.index ? page : existing,
-  );
-  return pages.length === 1
-    ? { ...replaced.spec, title: page.title, pages }
-    : { ...replaced.spec, pages };
-}
-
-/** `spec` with `page` filed under `category`, which joins the spec's categories unless one has its id or title. */
-function inCategory(
-  spec: MockupSpec,
-  pageId: string,
-  category: MockupCategory | undefined,
-): MockupSpec {
-  if (!category) return spec;
-  const filed = withCategory(spec, category);
-  return {
-    ...spec,
-    categories: filed.categories,
-    pages: spec.pages.map((page) =>
-      page.id === pageId ? { ...page, category: filed.id } : page,
-    ),
-  };
+  const existing = spec.pages[index];
+  const pages = spec.pages.with(index, convertedOver(existing, converted));
+  return pages.length === 1 && [undefined, existing.title].includes(spec.title)
+    ? { ...spec, title: converted.title, pages }
+    : { ...spec, pages };
 }
 
 async function readStructure(
@@ -421,7 +404,13 @@ async function convertLivePage(
     }),
   );
   const spec = inCategory(
-    specWith(replaced, structure, converted.page),
+    replaced
+      ? specWith(replaced, converted.page)
+      : {
+          version: 1,
+          title: structure.page.displayName,
+          pages: [converted.page],
+        },
     pageId,
     sectionCategory(structure, await pages.listCategories()),
   );
@@ -544,12 +533,7 @@ async function convertInto(
   const category = sectionCategory(structure, categories);
   const next = linked
     ? inCategory(
-        {
-          ...spec,
-          pages: spec.pages.map((page, index) =>
-            index === linked.index ? converted.page : page,
-          ),
-        },
+        specWith({ spec, index: linked.index }, converted.page),
         pageId,
         category,
       )

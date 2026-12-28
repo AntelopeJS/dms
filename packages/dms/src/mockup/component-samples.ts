@@ -7,6 +7,7 @@ import {
 } from "@antelopejs/interface-dms/base/block-types";
 import { stripWatchActions } from "@antelopejs/interface-dms/internal/component-watches";
 import { getDeclaredComponentInfo } from "@antelopejs/interface-dms/page/internal/component-target";
+import { z } from "zod";
 import { compileSpec } from "./compile";
 import { type FixtureBatch, readBatch } from "./fixture-batch";
 import {
@@ -319,15 +320,17 @@ export function componentSamples(): ComponentSample[] {
   return samples;
 }
 
+const declaredOptionsSchema = z.record(z.string(), z.unknown());
+
 function componentOptionsOf({ component }: ReusableComponent) {
-  const declared = jsonObjectSchema.safeParse(
+  const declared = declaredOptionsSchema.safeParse(
     stripWatchActions(getDeclaredComponentInfo(component).options),
   );
-  const defaults = declared.success ? declared.data : undefined;
-  return jsonObjectSchema.safeParse({
-    ...defaults,
+  const options = {
+    ...declared.data,
     ...component.metadata.sample?.options,
-  });
+  };
+  return jsonObjectSchema.safeParse(JSON.parse(JSON.stringify(options)));
 }
 
 function componentSpecOf(

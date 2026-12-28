@@ -237,7 +237,7 @@ Two warnings say what the viewer could not place, each with its fix:
 | A `before` or `after` naming no block the target declares (the message lists the ones it does): the viewer draws the blocks at the end, and a dotted one is dropped by the built page | `/pages/<index>/before` or `/after` |
 | An `extends` no running module registers: the viewer draws the page's blocks alone. Install the module that registers it, or name a page the project has                              | `/pages/<index>/extends`            |
 
-A target in a catalog module the mockup lists and the project does not run gets no second warning: the module's own warning says so. The menu lists an extended page by its target: one starting with `settings.` in the settings navigation, in the place of the entry it extends, one starting with the id of a listed module in that module, any other in the app's menu under the first extending page's `category`.
+A target in a catalog module the mockup lists and the project does not run gets no second warning: the module's own warning says so. The menu lists an extended page by its target: one starting with `settings.` in the settings navigation, in the place of the entry it extends, one starting with the id of a listed module in that module, any other in the app's menu under the first extending page's `category`. A sub-page of an extending page, by `parent`, sits in the same settings section or module.
 
 ### Module issues
 
@@ -253,7 +253,9 @@ A target in a catalog module the mockup lists and the project does not run gets 
 | A page that sets `before` and `after`                                     | `/pages/<index>/after`                                           |
 | An `extends` naming a page of the spec: a mockup changes its pages itself | `/pages/<index>/extends`                                         |
 
-A catalog module the project does not run is a warning at `/modules/<index>`, not an issue: its message names the install and its `fix` names `mockup_install_modules` with the user's approval, or the module's removal from `modules`. A module `antelope.config.ts` disables, or declares while the backend does not run it, is a warning that says to enable it or to read the backend log.
+An `extends` names a page of the spec by its `id` or by the full id the build gives it, such as `modules.fleet.vehicles`, `ops.orders` or `settings.notifications`.
+
+A catalog module the project does not run is a warning at `/modules/<index>`, not an issue: its message names the install and its `fix` names `mockup_install_modules` with the user's approval, or the module's removal from `modules`. A module `antelope.config.ts` disables, or declares while the backend does not run it, is a warning that says to enable it or to read the backend log. While `antelope.config.ts` does not load, the warning of a module that does not run holds the file's error and says to fix it, and `mockup_install_modules` installs nothing.
 
 `mockup_read_spec` names the package of each catalog module when it reads the whole spec or `/modules`. `GET /api/mockup/<name>` gives each module as one of: `{ kind: "custom", id, title, icon, description? }`; `{ kind: "catalog", installed: false, id, package, icon, title, description?, command }` for a module the project does not run; `{ kind: "catalog", installed: true, id, package, icon, title, description?, tenancy?, root?, pages, extensions, settings }`, read from the DMS registries, for one it runs. **dms-mockup-build** installs each `package` the project lacks, with the user's approval.
 

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ValidateBlockOptions } from "../dist/base/block-registry/index.js";
+import {
+  GetBlockType,
+  ValidateBlockOptions,
+} from "../dist/base/block-registry/index.js";
 import { CalendarSchema } from "../dist/base/calendar.js";
 import {
   REMOVED_OPTIONS,
@@ -73,5 +76,30 @@ await test("refuses a quick filter that keeps the facet id (fails a schema that 
       quickFilters: [{ id: "kind", field: "kind", label: "Kind", options: [] }],
     }).success,
     false,
+  );
+});
+
+/** The label of each option holding a time of day, wherever the descriptor nests it. */
+const TIME_LABELS = {
+  start: "Starts at",
+  end: "Ends at",
+  dayStart: "Day starts at",
+  dayEnd: "Day ends at",
+};
+
+await test("each time of day is labelled for what it is (fails when the options share one schema, whose last label they all take)", () => {
+  const described = JSON.stringify(GetBlockType("Calendar").config);
+  const found = new Set(
+    [
+      ...described.matchAll(
+        /"(start|end|dayStart|dayEnd)":(\{"type":"string"[^{}]*"ui":\{"label":"[^"]*")/g,
+      ),
+    ].map(([, key, option]) => `${key}: ${option.split('"').at(-2)}`),
+  );
+  assert.deepEqual(
+    [...found].sort(),
+    Object.entries(TIME_LABELS)
+      .map(([key, label]) => `${key}: ${label}`)
+      .sort(),
   );
 });

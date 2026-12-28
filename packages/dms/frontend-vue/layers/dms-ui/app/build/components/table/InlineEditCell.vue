@@ -12,8 +12,8 @@ import CellEditor from "../cell-editing/CellEditor.vue";
  * One cell of a grid that edits its values in place. A cell that cannot be
  * edited keeps its display. A switch or a checkbox saves as it toggles. With
  * `inputs: "always"` every editable cell is its input. With `hover` the cell
- * shows its value and opens its input on a click, Enter or F2. The input is
- * the shared `CellEditor`, which owns the keys and the save triggers.
+ * shows its value and opens its input on a click, Enter, Space or F2. The
+ * input is the shared `CellEditor`, which owns the keys and the save triggers.
  */
 export interface InlineEditCellProps<T extends Data> {
   /** The cell, as the grid hands it to a `<column>-cell` slot. */
@@ -250,6 +250,7 @@ watch(isEditing, (editing, wasEditing) => {
       @click.stop="open"
       @dblclick.stop
       @keydown.enter.self.prevent="open()"
+      @keydown.space.self.prevent="open()"
       @keydown.f2.prevent="open()"
     >
       <div :class="['min-w-0 flex-1', textClass]">

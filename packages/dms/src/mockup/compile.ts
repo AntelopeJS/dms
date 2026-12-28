@@ -1,7 +1,7 @@
 import type { RegisteredPage } from "../types";
 import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
-import { descriptorOf, readCatalog } from "./block-catalog";
+import { readCatalog } from "./block-catalog";
 import { compileLayouts } from "./compile-layouts";
 import type { MockupModuleComponent } from "./module-component";
 import { compileEntry, type SpecPage, type SpecScope } from "./compile-pages";
@@ -111,7 +111,7 @@ export function openOracle(
         links: new Set(),
         generatedPages: [],
         ancestors: [],
-        answers: fixtureAnswers([], () => false),
+        answers: fixtureAnswers([]),
         livePage: true,
         paths: {},
       };
@@ -243,12 +243,20 @@ export function compileSpec(
     name,
     layouts: compileLayouts(spec.layouts ?? [], chrome),
     graph,
+    written: pageGraph(spec.pages),
+    trees: new Map(spec.pages.map((page) => [page.id, page.tree])),
     fixtures,
     live,
     generated: [],
     answers: fixtureAnswers(
-      pages,
-      (node) => descriptorOf(node, catalog)?.type === "PeriodSelector",
+      entries.map((entry) =>
+        entry.kind === "page"
+          ? { pages: [entry.page], blocks: [] }
+          : {
+              pages: entry.pages,
+              blocks: live.get(entry.target)?.components ?? [],
+            },
+      ),
     ),
     ...(moduleComponents && { moduleComponents }),
   };

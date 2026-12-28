@@ -29,7 +29,7 @@ export function runGeneratedCheck(file) {
     DMS_TEST_DIR: "dist/test/formal",
   };
   if (!process.env.DMS_PREBUILT) {
-    const built = spawnSync("pnpm", ["run", "build"], {
+    const built = spawnSync("pnpm", ["run", "compile"], {
       cwd: dms,
       encoding: "utf8",
       maxBuffer: OUTPUT_LIMIT,

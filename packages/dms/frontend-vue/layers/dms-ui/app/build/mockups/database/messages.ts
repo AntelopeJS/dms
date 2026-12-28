@@ -21,6 +21,8 @@ export function urlProblemText(
       return t("dms.mockup.new_database_url_unreadable", {
         engine: ENGINES[engine].label,
       });
+    case "several-hosts":
+      return t("dms.mockup.new_database_url_several_hosts");
     case "missing":
       return t(`dms.mockup.new_database_url_missing_${problem.field}`);
     case "no-database":

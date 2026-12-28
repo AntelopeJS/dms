@@ -10,6 +10,7 @@ import { MCP_TOOLS } from "../../../mcp/tools";
 import {
   compileSpec,
   type JsonObject,
+  type MockupNode,
   type MockupSpecPage,
   mockupNameSchema,
   parseSpec,
@@ -110,16 +111,19 @@ describe("[unit] the build keeps a Composition's link to the custom component th
     { name: "revenue", type: "KpiCard", config: { title: "Revenue" } },
   ];
 
-  function linked(page: MockupSpecPage): void {
-    const node = {
-      id: "loyalty",
-      type: "Composition",
-      options: { tree: TREE, builtBy: BUILT_BY },
+  const linkedAs =
+    (named: Pick<MockupNode, "type" | "componentName">) =>
+    (page: MockupSpecPage): void => {
+      const node = {
+        id: "loyalty",
+        ...named,
+        options: { tree: TREE, builtBy: BUILT_BY },
+      };
+      const at = page.tree.findIndex(({ id }) => id === "loyalty");
+      if (at >= 0) page.tree[at] = node;
+      else page.tree.push(node);
     };
-    const at = page.tree.findIndex(({ id }) => id === "loyalty");
-    if (at >= 0) page.tree[at] = node;
-    else page.tree.push(node);
-  }
+  const linked = linkedAs({ type: "Composition" });
 
   it("keeps the live custom block the linked Composition stands for, with no note (fails a build that asks to replace the component with a block)", () => {
     const plan = planEdited(
@@ -141,6 +145,24 @@ describe("[unit] the build keeps a Composition's link to the custom component th
       { name: "revenue", preserve: true },
     ]);
     expect(plan.wiring.map(({ reason }) => reason)).to.deep.equal(["built-by"]);
+  });
+
+  it("reads the link of a Composition named by its component (fails when a Composition is known by its type alone, so the build notes an unknown block)", () => {
+    const named = linkedAs({ componentName: "dms-composition" });
+    const placed = planEdited(
+      [...LIVE, { name: "loyalty", type: null, editable: false }],
+      named,
+    );
+    const missing = planEdited(LIVE, named);
+
+    expect(placed.draft.blocks[1]).to.deep.equal({
+      name: "loyalty",
+      preserve: true,
+    });
+    expect(placed.wiring).to.deep.equal([]);
+    expect(missing.wiring.map(({ reason }) => reason)).to.deep.equal([
+      "built-by",
+    ]);
   });
 });
 

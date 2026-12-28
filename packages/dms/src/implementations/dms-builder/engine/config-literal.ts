@@ -17,7 +17,7 @@ import {
 } from "./constant-value";
 import { importedName, unwrapExpression } from "./expression";
 import { type LiteralObject, type LiteralValue } from "./guards";
-import { findResourceBySymbol } from "./resource-index";
+import { findReferencedResource } from "./resource-index";
 
 /** The result of reading an object literal: always an object, opaque or not. */
 export interface ObjectLiteralResult extends LiteralResult {
@@ -139,7 +139,7 @@ function resourceRef(node: Node): LiteralResult | undefined {
   if (!Node.isIdentifier(node) || isLocallyDeclared(node)) {
     return undefined;
   }
-  const found = findResourceBySymbol(node.getText());
+  const found = findReferencedResource(node);
   if (found?.as !== "dataApi") {
     return undefined;
   }

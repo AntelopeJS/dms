@@ -125,10 +125,14 @@ const children = computed(() =>
 );
 
 let anchored: ComponentPublicInstance | null = null;
+let anchor: string | undefined;
 function anchorBlock(instance: ComponentPublicInstance | null): void {
-  const block = instance ?? null;
-  registerBlockAnchor(props.layoutPath, block, anchored);
-  anchored = block;
+  if (anchored && (!instance || anchor !== props.layoutPath)) {
+    registerBlockAnchor(anchor, null, anchored);
+  }
+  anchored = instance;
+  anchor = props.layoutPath;
+  if (instance) registerBlockAnchor(anchor, instance);
 }
 
 provide(

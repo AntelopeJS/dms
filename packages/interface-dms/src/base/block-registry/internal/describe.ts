@@ -66,6 +66,15 @@ function descriptionOf(schema: z.core.$ZodType): string | undefined {
   return z.globalRegistry.get(schema)?.description;
 }
 
+/** Whether the option may be left out because of this wrapper. */
+function allowsAbsence(schema: z.core.$ZodType): boolean {
+  return (
+    schema instanceof z.core.$ZodOptional ||
+    schema instanceof z.core.$ZodPrefault ||
+    schema instanceof z.core.$ZodCatch
+  );
+}
+
 /** Peel wrappers off a schema, collecting the flags and hints they carry. */
 function unwrap(schema: z.core.$ZodType): UnwrapResult {
   const result: UnwrapResult = {
@@ -87,9 +96,12 @@ function unwrap(schema: z.core.$ZodType): UnwrapResult {
       break;
     }
     isRequired ||= current instanceof z.core.$ZodNonOptional;
-    result.optional ||= !isRequired && current instanceof z.core.$ZodOptional;
+    result.optional ||= !isRequired && allowsAbsence(current);
     result.nullable ||= current instanceof z.core.$ZodNullable;
-    if (current instanceof z.core.$ZodDefault) {
+    if (
+      current instanceof z.core.$ZodDefault &&
+      !Object.hasOwn(result, "defaultValue")
+    ) {
       result.defaultValue = current._zod.def.defaultValue;
     }
     current = inner();
@@ -177,7 +189,10 @@ function mergeLiteralBranches(
   if (types.size !== 1) {
     return undefined;
   }
-  return { type: branches[0].type, enum: values };
+  const merged: BlockOptionSchema = { type: branches[0].type, enum: values };
+  if (branches.some((branch) => branch.optional)) merged.optional = true;
+  if (branches.some((branch) => branch.nullable)) merged.nullable = true;
+  return merged;
 }
 
 function describeUnion(
@@ -210,6 +225,13 @@ function describeLiteral({
       type: "unknown",
     }
   );
+}
+
+function describeEnum({ _zod: { def } }: z.core.$ZodEnum): BlockOptionSchema {
+  const values = z.core.util.getEnumValues(def.entries);
+  if (values.every(isString)) return { type: "string", enum: values };
+  const branches = values.map(describeLiteralValue);
+  return mergeLiteralBranches(branches) ?? { type: "union", oneOf: branches };
 }
 
 function describeKind(
@@ -255,12 +277,7 @@ function describeKind(
     };
   }
   if (schema instanceof z.core.$ZodLiteral) return describeLiteral(schema);
-  if (schema instanceof z.core.$ZodEnum) {
-    return {
-      type: "string",
-      enum: z.core.util.getEnumValues(schema._zod.def.entries),
-    };
-  }
+  if (schema instanceof z.core.$ZodEnum) return describeEnum(schema);
   return undefined;
 }
 

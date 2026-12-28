@@ -1,3 +1,4 @@
+import { MODULE_PAGE_PREFIX } from "./extensions";
 import type {
   MockupIssue,
   MockupSpecModule,
@@ -182,6 +183,15 @@ function pageIssues(
   return issues;
 }
 
+/** The full id the build gives a page of the spec that names where it lives; none for an extension, which is no page of its own. */
+function fullIdsOf(page: MockupSpecPagePlacement): string[] {
+  const { id, category, module, settings } = page;
+  if (page.extends !== undefined) return [];
+  if (settings !== undefined) return [settingsFullId(settings, id)];
+  if (module !== undefined) return [`${MODULE_PAGE_PREFIX}${module}.${id}`];
+  return category === undefined ? [] : [`${category}.${id}`];
+}
+
 /**
  * The problems of a spec's `modules` and of the pages that name them that need
  * no catalog, each at its path: a module listed twice, a page whose `module`
@@ -198,11 +208,7 @@ export function moduleIssues(
     modules.map((entry) => (isCatalogModule(entry) ? entry : entry.id)),
   );
   const pageIds = new Set(
-    pages.flatMap((page) =>
-      page.settings === undefined
-        ? [page.id]
-        : [page.id, settingsFullId(page.settings, page.id)],
-    ),
+    pages.flatMap((page) => [page.id, ...fullIdsOf(page)]),
   );
   return [
     ...entryIssues(modules),

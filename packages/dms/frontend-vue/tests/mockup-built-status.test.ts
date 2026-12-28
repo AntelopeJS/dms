@@ -8,6 +8,7 @@ import {
   type MockupBuiltRelation,
   type MockupBuiltStatus,
 } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
+import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import MockupBuiltSyncStatus from "../layers/dms-ui/app/entries/components/block-preview/MockupBuiltSyncStatus";
 import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 import {
@@ -175,6 +176,22 @@ describe("the sync status button", () => {
     expect(button.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
       `dms.mockup.built_status_matches_hint_dated 01234567 ${date}`,
     );
+  });
+
+  it("writes that date in the time zone and the clock of the user's profile (fails when it keeps the browser's)", () => {
+    setRegionalPreferencesSource(() => ({
+      timeZone: "Asia/Tokyo",
+      timeFormat: "h12",
+    }));
+    const button = mount({
+      current: "0123456789abcdef",
+      recordedAt: "2026-11-13T10:30:00.000Z",
+    });
+    setRegionalPreferencesSource(() => ({}));
+
+    expect(
+      button.closest("[data-tooltip]")?.getAttribute("data-tooltip"),
+    ).toMatch(/0?7:30\s?pm$/i);
   });
 });
 

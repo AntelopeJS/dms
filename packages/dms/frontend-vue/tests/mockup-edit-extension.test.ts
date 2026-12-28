@@ -24,6 +24,15 @@ const KPI: MockupBlockType = {
   defaults: {},
 };
 
+const TABLE: MockupBlockType = {
+  type: "TableView",
+  componentName: "dms-table-view",
+  meta: { name: "Table", group: "data" },
+  config: {},
+  defaults: {},
+};
+const SECOND_ROWS = { rows: [{ _id: "s1", name: "Second" }] };
+
 const TARGET = "settings.workspace.members";
 
 function spec(): MockupSpecDocument {
@@ -42,7 +51,9 @@ function spec(): MockupSpecDocument {
         extends: TARGET,
         tree: [
           { id: "second-kpi", type: "KpiCard", options: { title: "Second" } },
+          { id: "zone", type: "sketch", options: { html: "<div>Zone</div>" } },
         ],
+        fixtures: { "table-view-data": SECOND_ROWS },
       },
     ],
   };
@@ -57,7 +68,11 @@ const STATE = mockupState({
       place: { kind: "extension", target: TARGET, menu: "settings" },
       options: {},
       tree: [],
-      paths: { "block-0": "/pages/0/tree/0", "block-2": "/pages/1/tree/0" },
+      paths: {
+        "block-0": "/pages/0/tree/0",
+        "block-2": "/pages/1/tree/0",
+        "block-3": "/pages/1/tree/1",
+      },
     }),
   ],
 });
@@ -72,7 +87,7 @@ let viewer: MountedViewer;
 beforeEach(async () => {
   runtime = stubMockupRuntime({
     spec: spec(),
-    blocks: [KPI],
+    blocks: [KPI, TABLE],
     query: { page: "a" },
   });
   viewer = await mountViewer();
@@ -104,6 +119,31 @@ describe("edit mode on a page that merges several extensions", () => {
     await flush();
     expect(runtime.file.spec.pages[1]?.tree[0]?.options?.title).toBe("Renamed");
     expect(field()?.value).toBe("Renamed");
+  });
+
+  it("gives a table that replaces a zone of the second page rows of its own (fails when its fixture key is only free on the page that leads, so it shows the rows of the second page's other table)", async () => {
+    await viewer.say({ type: "select", path: "block-3" });
+    viewer.host
+      .querySelector<HTMLElement>("[data-dms-mockup-replace]")
+      ?.click();
+    await flush();
+    viewer.host
+      .querySelector<HTMLElement>(
+        '[role="dialog"] [data-dms-mockup-block-type=TableView]',
+      )
+      ?.click();
+    await new Promise((resolve) =>
+      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
+    );
+    await flush();
+
+    const [, second] = runtime.file.spec.pages;
+    expect(second?.tree[1]?.type).toBe("TableView");
+    expect(JSON.stringify(second?.tree[1]?.options)).toContain(
+      '"fixture:table-view-data-2"',
+    );
+    expect(second?.fixtures).toMatchObject({ "table-view-data": SECOND_ROWS });
+    expect(second?.fixtures).toHaveProperty("table-view-data-2");
   });
 });
 

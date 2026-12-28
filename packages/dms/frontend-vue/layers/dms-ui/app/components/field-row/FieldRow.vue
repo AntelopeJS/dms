@@ -134,9 +134,8 @@ const theme = tv({
 
 const fieldRow = atomTheme("fieldRow", theme);
 
-const hasText = computed(
-  () => !!(props.label || props.description || slots.label || slots.details),
-);
+const hasText = () =>
+  !!(props.label || props.description || slots.label || slots.details);
 const ui = computed(() =>
   fieldRow({
     layout: props.layout,
@@ -144,7 +143,6 @@ const ui = computed(() =>
     spacing: props.spacing,
     disabled: props.disabled,
     fill: props.fill && props.layout === "stack",
-    labeled: hasText.value,
   }),
 );
 const labelTag = computed(() => (props.labelFor ? "label" : "div"));
@@ -156,7 +154,7 @@ const { processI18n } = useTranslation();
 <template>
   <div :class="ui.root()" v-bind="atomMarker({ fieldRow: 'default' })">
     <div :class="ui.body()">
-      <div v-if="hasText" :class="ui.text()">
+      <div v-if="hasText()" :class="ui.text()">
         <component
           :is="labelTag"
           v-if="props.label || slots.label"
@@ -176,7 +174,7 @@ const { processI18n } = useTranslation();
         </p>
         <slot name="details" />
       </div>
-      <div :class="ui.control()">
+      <div :class="ui.control({ labeled: hasText() })">
         <slot />
       </div>
     </div>

@@ -10,8 +10,7 @@ import {
   fieldsWithValues,
   formText,
   formValue,
-  momentEpoch,
-  readMoment,
+  storedEpoch,
   type CalendarFormField,
   type CalendarFormValue,
 } from "../../composables/calendar/calendarForm";
@@ -76,7 +75,7 @@ const textOf = (field: CalendarFormField): string => {
   const value: CalendarFormValue = formValue(values.value, field.id);
   const { timeZone } = props.ctx.options.value;
   if (field.kind === "datetime") {
-    const epoch = momentEpoch(readMoment(value), timeZone);
+    const epoch = isString(value) ? storedEpoch(value, timeZone) : null;
     if (epoch === null) return formText(value);
     const day = zonedDayKey(epoch, timeZone);
     return `${format.value.day(day, "medium")} · ${format.value.time(epoch)}`;

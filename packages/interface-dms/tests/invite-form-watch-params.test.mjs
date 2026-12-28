@@ -155,3 +155,47 @@ await test("the conditions of an invite extension's field name the fields as the
     text,
   );
 });
+
+await test("a relation field of an invite extension follows the extension's own field (fails when its filterBy keeps the id the module gave, which names no field of the invite form or one of the form's own)", async () => {
+  const filterBy = { field: "customer", from: "customer" };
+  clearInviteExtensions();
+  applyInviteExtension({
+    key: "billing",
+    component: {
+      serialize: async () => ({
+        options: {
+          fields: [
+            { id: "customer", type: "relation" },
+            {
+              id: "site",
+              type: "relation",
+              component: {
+                componentName: "dms-input-relation",
+                options: { searchUrl: "/api/sites/select", filterBy },
+              },
+            },
+          ],
+        },
+      }),
+    },
+    schema: { parse: (body) => body },
+    onAccept() {},
+    placement: { side: "end", order: 0 },
+  });
+  const resolved = await ResolveComponentSlots({
+    componentName: "dms-form-block",
+    options: { slotId: INVITE_FORM_SLOT_ID, fields: [{ id: "emails" }] },
+  });
+  clearInviteExtensions();
+  const text = JSON.stringify(resolved);
+  assert.ok(text.includes('"from":"billing__customer"'), text);
+  assert.ok(
+    text.includes('"field":"customer"'),
+    `the field of the related table keeps its name: ${text}`,
+  );
+  assert.deepEqual(
+    filterBy,
+    { field: "customer", from: "customer" },
+    "the contributed form's own options are not rewritten",
+  );
+});

@@ -9,6 +9,7 @@ import {
   connectTarget,
   isConnectTarget,
 } from "../layers/dms-ui/app/entries/mockups/database/connectUrl";
+import { urlProblemText } from "../layers/dms-ui/app/entries/mockups/database/messages";
 import {
   connectSteps,
   connectVariables,
@@ -72,6 +73,28 @@ describe("reading the typed URL", () => {
     expect(connectTarget("postgres", "postgres://u:p@h/---")).toEqual({
       kind: "no-name",
     });
+  });
+
+  it("says a URL names several hosts, with or without their ports, and takes a comma in the password for none (fails when a replica set's URL is called not a MongoDB URL)", () => {
+    const several = { kind: "several-hosts" } as const;
+    expect(
+      connectTarget("mongodb", "mongodb://u:p@a:27017,b:27017/db"),
+    ).toEqual(several);
+    expect(connectTarget("mongodb", "mongodb://u:p,w@a,b/db?w=1")).toEqual(
+      several,
+    );
+    expect(
+      connectTarget("mongodb", "mongodb://u:p,w@a:27017/db"),
+    ).toHaveProperty("connection", "db");
+    expect(
+      connectTarget("mongodb", "mongodb://u:p@a/db?readPreferenceTags=x:1,y:2"),
+    ).toHaveProperty("connection", "db");
+    expect(connectTarget("mongodb", "postgres://u:p@a,b/db")).toEqual({
+      kind: "unreadable",
+    });
+    expect(urlProblemText((key) => key, several, "mongodb")).toBe(
+      "dms.mockup.new_database_url_several_hosts",
+    );
   });
 
   it("rebuilds the URL it writes into .env from the fields, the password encoded and the TLS mode kept (fails on a password that breaks the URL, a lost port, or a dropped sslmode)", () => {

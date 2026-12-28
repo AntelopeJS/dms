@@ -71,7 +71,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
-const { snapshot, shown, isEditable } = props.design;
+const { snapshot, shown, isEditable, status } = props.design;
 const level = ref<"simple" | "advanced">("simple");
 const openRole = ref<DesignRole>();
 const LABEL = "text-muted mb-1.5 text-xs font-medium";
@@ -134,8 +134,10 @@ defineExpose({
   reveal,
 });
 
-function apply(change: DesignChange): void {
-  void props.design.apply(change);
+function apply(change: DesignChange, gesture?: string): void {
+  void (gesture === undefined
+    ? props.design.apply(change)
+    : props.design.applyInGesture(change, gesture));
 }
 
 async function setLogo(
@@ -188,6 +190,7 @@ function commitVision(): void {
         :tokens="tokens"
         :scheme="scheme"
         :disabled="isLocked"
+        :is-writing="status === 'writing'"
         @change="apply"
       />
       <div v-else-if="shown" class="flex flex-col gap-5">

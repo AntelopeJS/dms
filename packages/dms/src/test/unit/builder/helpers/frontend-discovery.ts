@@ -4,6 +4,19 @@ import path from "node:path";
 import { ts } from "ts-morph";
 import { z } from "zod";
 
+/** The release of dms-frontend the playground installs, which draws the DMS's own layer. */
+const INSTALLED_RENDERER = path.resolve(
+  __dirname,
+  "../../../../../playground/node_modules/@antelopejs/dms-frontend/package.json",
+);
+const rendererSchema = z.object({ version: z.string() });
+
+export function installedRendererVersion(): string {
+  return rendererSchema.parse(
+    JSON.parse(fs.readFileSync(INSTALLED_RENDERER, "utf8")),
+  ).version;
+}
+
 const manifestSchema = z.object({ dmsFrontend: z.string().optional() });
 
 /** What `@antelopejs/dms-frontend` reads of a module's registration. */

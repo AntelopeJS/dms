@@ -24,6 +24,12 @@ export interface MockupCreated {
 
 export type MockupCreatedListener = (created: MockupCreated) => void;
 
+/** What a read of the mockups directory found: the mockups whose directory holds a spec, in its order, and those the file system refuses to say of. */
+interface FoundMockups {
+  specs: MockupName[];
+  unreadable: MockupName[];
+}
+
 /** The mockups known to exist, and who is told of a new one. */
 interface CreatedWatch {
   listeners: Set<MockupCreatedListener>;
@@ -36,8 +42,10 @@ interface CreatedWatch {
  * Tells its listeners of each mockup whose spec did not exist before. The
  * mockups there already are not sent, nor is a change to one: only a name
  * that was absent from the mockups directory, or had no spec, and has one
- * now. The directory is read every {@link CREATED_POLL_MS} ms while anyone
- * listens, so a mockup directory that is made later is seen too.
+ * now. A mockup whose directory cannot be entered is left as it was known, and
+ * one there from the start counts as there already. The mockups directory is
+ * read every {@link CREATED_POLL_MS} ms while anyone listens, so one that is
+ * made later is seen too.
  */
 export class CreatedWatcher {
   private watch: CreatedWatch | undefined;
@@ -65,7 +73,8 @@ export class CreatedWatcher {
   }
 
   private async start(): Promise<CreatedWatch> {
-    const known = new Set(await this.specNames());
+    const { specs, unreadable } = await this.findMockups();
+    const known = new Set([...specs, ...unreadable]);
     if (this.watch) return this.watch;
     const watched: CreatedWatch = {
       listeners: new Set(),
@@ -83,41 +92,38 @@ export class CreatedWatcher {
     if (this.watch === watched) this.watch = undefined;
   }
 
-  /** The mockups whose directory holds a spec, in the order the directory lists them. */
-  private async specNames(): Promise<MockupName[]> {
+  private async findMockups(): Promise<FoundMockups> {
+    const found: FoundMockups = { specs: [], unreadable: [] };
     let entries: string[];
     try {
       entries = await readdir(this.mockupsDir);
     } catch (error) {
-      if (parseFsError(error).code === MISSING_FILE) return [];
+      if (parseFsError(error).code === MISSING_FILE) return found;
       throw error;
     }
-    const names = await Promise.all(
-      entries.map(async (entry) => {
-        const name = parseMockupName(entry);
-        if (!name) return undefined;
-        try {
-          await stat(join(mockupDirectory(this.mockupsDir, name), SPEC_FILE));
-          return name;
-        } catch (error) {
-          if (isNothingThere(parseFsError(error))) return undefined;
-          throw error;
-        }
-      }),
-    );
-    return names.flatMap((name) => name ?? []);
+    for (const entry of entries) {
+      const name = parseMockupName(entry);
+      if (!name) continue;
+      try {
+        await stat(join(mockupDirectory(this.mockupsDir, name), SPEC_FILE));
+        found.specs.push(name);
+      } catch (error) {
+        if (!isNothingThere(parseFsError(error))) found.unreadable.push(name);
+      }
+    }
+    return found;
   }
 
   private async scan(watched: CreatedWatch): Promise<void> {
     if (watched.scanning) return;
     watched.scanning = true;
     try {
-      const names = await this.specNames();
-      const present = new Set(names);
+      const { specs, unreadable } = await this.findMockups();
+      const present = new Set([...specs, ...unreadable]);
       for (const name of watched.known) {
         if (!present.has(name)) watched.known.delete(name);
       }
-      for (const name of names) {
+      for (const name of specs) {
         if (watched.known.has(name)) continue;
         const text = await this.readSpec(name);
         watched.known.add(name);

@@ -35,6 +35,19 @@ describe("creating a frontend layer beside any import of the page interface (fai
     });
   }
 
+  it("adds AddFrontendModule to an import whose list holds a line comment (fails on a writer that throws there)", async () => {
+    const app = createDesignFixture();
+    app.write(
+      "index.ts",
+      `import {\n  pagesCategory, // the root\n} from ${PAGE};\n\nexport const roots = [pagesCategory];\n`,
+    );
+    expectOk(await CreateFrontendLayer(), "CreateFrontendLayer");
+    expect(app.read("index.ts"))
+      .to.include("pagesCategory, // the root")
+      .and.to.include("  AddFrontendModule,\n")
+      .and.to.include("await AddFrontendModule(frontendModule());");
+  });
+
   it("imports AddFrontendModule on its own beside a namespace import", async () => {
     const app = createDesignFixture();
     const own = `import * as page from ${PAGE};\n`;

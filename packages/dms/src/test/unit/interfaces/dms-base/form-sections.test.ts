@@ -1,4 +1,6 @@
 import { expect } from "chai";
+import { z } from "zod";
+import { DataType } from "@antelopejs/interface-dms/base/data-types";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import {
   Form,
@@ -86,6 +88,45 @@ describe("[unit] interfaces/dms-base — form sections, titled cards of one form
     )?.config;
     expect(config?.sections?.items?.ui?.label).to.equal("Section");
     expect(config?.sectionNav?.enum).to.deep.equal(["side", "jump", "none"]);
+  });
+});
+
+describe("[unit] interfaces/dms-base — the schema of a form", () => {
+  class LooseType extends DataType {
+    protected defaultInputComponent() {
+      return FormComponents.InputText({});
+    }
+
+    getValidation() {
+      return z.string().nullable().optional();
+    }
+  }
+
+  it("refuses a required field left out or null whatever its type accepts (fails when the type's nullable schema decides)", () => {
+    const schema = formSchema([
+      { id: "a", type: new LooseType(), required: true },
+    ]);
+    expect(schema.safeParse({ a: "x" }).success).to.equal(true);
+    for (const value of [{ a: null }, { a: "" }, { a: undefined }, {}]) {
+      expect(schema.safeParse(value).success, JSON.stringify(value)).to.equal(
+        false,
+      );
+    }
+  });
+
+  it("sends the browser a pattern that is written again with a flag (fails when the flagged check drops both)", () => {
+    class CodeType extends DefaultDataTypes.StringType {
+      override getValidation() {
+        return z
+          .string()
+          .regex(/^[A-Z]+$/)
+          .regex(/^[A-Z]+$/i);
+      }
+    }
+    const form = Form({ fields: [{ id: "code", type: new CodeType() }] });
+    expect(JSON.stringify(optionsOf(form).schema).match(/A-Z/g)).to.have.length(
+      1,
+    );
   });
 });
 

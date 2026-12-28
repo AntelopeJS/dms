@@ -13,6 +13,7 @@ import { pinnedStatus, DEFAULTS } from "./helpers/table-view-views-fixtures";
 import { defined } from "./helpers/defined";
 describe("table view states", () => {
   registerViewSnapshotTests();
+  registerViewDefaultFilterTests();
   registerViewOrderAndUrlTests();
 });
 
@@ -296,6 +297,54 @@ function registerViewSnapshotTests() {
         DEFAULTS.columnOrder,
       ),
     ).toBe(false);
+  });
+}
+
+function registerViewDefaultFilterTests() {
+  const TWO_DEFAULTS = {
+    ...DEFAULTS,
+    pinnedFilters: [
+      { accessorKey: "createdAt", mode: "after", value: "A", pinned: true },
+      { accessorKey: "createdAt", mode: "before", value: "B", pinned: true },
+    ],
+  };
+  const conditionsOf = (view: Parameters<typeof viewSnapshot>[0]) =>
+    viewSnapshot(view, TWO_DEFAULTS).filters.map(
+      ({ mode, value }) => `${mode} ${String(value)}`,
+    );
+
+  it("gives each of two default filters on one column its own value back (fails when both take the first one's)", () => {
+    const changed = viewSnapshot({}, TWO_DEFAULTS);
+    const saved = snapshotViewState({
+      ...changed,
+      filters: changed.filters.map((filter) => ({
+        ...filter,
+        value: `${String(filter.value)}2`,
+      })),
+    });
+    expect(conditionsOf(saved)).toEqual(["after A2", "before B2"]);
+  });
+
+  it("sets the default filter a view names by its compare mode, and adds the filters past the defaults (fails when the first default takes any filter of the column, or the rest is dropped)", () => {
+    expect(
+      conditionsOf({
+        filters: [{ accessorKey: "createdAt", mode: "before", value: "C" }],
+      }),
+    ).toEqual(["after A", "before C"]);
+    expect(
+      viewSnapshot(
+        {
+          filters: [
+            { accessorKey: "status", mode: "is_not", value: "draft" },
+            { accessorKey: "status", mode: "is_not", value: "archived" },
+          ],
+        },
+        DEFAULTS,
+      ).filters.map(({ mode, value, pinned }) => [mode, value, pinned]),
+    ).toEqual([
+      ["is_not", "draft", true],
+      ["is_not", "archived", false],
+    ]);
   });
 }
 

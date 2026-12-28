@@ -10,6 +10,7 @@ import {
   type ConditionalExpression,
   type CallExpression,
   type ClassDeclaration,
+  type Identifier,
   type MethodDeclaration,
   type NewExpression,
   Node,
@@ -25,7 +26,7 @@ import {
 } from "./query-template";
 import { isOpenPeriodBound } from "./query-emit";
 import { unwrapReturnedCall } from "./query-route-response";
-import { findResourceBySymbol, findResourceRecord } from "./resource-index";
+import { findReferencedResource, findResourceRecord } from "./resource-index";
 import { isPlainObject } from "./plain-object";
 import { isString } from "./scalar-guards";
 
@@ -113,10 +114,8 @@ function routeResourceRef(method: MethodDeclaration): string | undefined {
 function resolveRouteResource(
   method: MethodDeclaration,
 ): { ref: string } | undefined {
-  const modelClassName = routeModelClassName(method);
-  const found = modelClassName
-    ? findResourceBySymbol(modelClassName)
-    : undefined;
+  const modelClass = routeModelClass(method);
+  const found = modelClass && findReferencedResource(modelClass);
   return found?.as === "model" ? { ref: found.ref } : undefined;
 }
 
@@ -218,7 +217,7 @@ function modelParameter(
 }
 
 /** Hop 2 — the model class a route injects, as a bare identifier. */
-function routeModelClassName(method: MethodDeclaration): string | undefined {
+function routeModelClass(method: MethodDeclaration): Identifier | undefined {
   const parameter = modelParameter(method);
   if (!parameter) {
     return undefined;
@@ -229,7 +228,7 @@ function routeModelClassName(method: MethodDeclaration): string | undefined {
       ?.getCallExpression()
       ?.getArguments()[0];
     if (argument && Node.isIdentifier(argument)) {
-      return argument.getText();
+      return argument;
     }
   }
   return undefined;
@@ -551,10 +550,8 @@ export function buildQueryStructure(route: QueryRoute): QueryStructure {
     endpoint: route.endpoint,
     routeParams: params,
   };
-  const modelClassName = routeModelClassName(route.method);
-  const resource = modelClassName
-    ? findResourceBySymbol(modelClassName)
-    : undefined;
+  const modelClass = routeModelClass(route.method);
+  const resource = modelClass && findReferencedResource(modelClass);
   if (resource) {
     base.resource = resource.ref;
   }

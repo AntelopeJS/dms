@@ -17,7 +17,7 @@ import {
 } from "ts-morph";
 import { referenceStarts } from "./local-bindings";
 import { getCalleeName, getExtendsCall } from "./literals";
-import { literalString } from "./constant-value";
+import { stringConstant } from "./constant-value";
 import { replaceFile } from "./atomic-write";
 import {
   addModuleSources,
@@ -306,7 +306,7 @@ export function findPageClass(
     if (!call || getCalleeName(call) !== "PageController") {
       continue;
     }
-    if (literalString(call.getArguments()[0]) === id) {
+    if (stringConstant(call.getArguments()[0]) === id) {
       return cls;
     }
   }

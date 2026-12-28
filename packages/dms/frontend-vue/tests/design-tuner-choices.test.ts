@@ -23,6 +23,7 @@ import {
   tunerTarget,
 } from "../layers/dms-ui/app/entries/utils/designTuner";
 import { defined } from "./helpers/defined";
+import { pressKey, tabStops } from "./helpers/radio-groups";
 import { UButton, UIcon } from "./helpers/mockup-ui-stubs";
 
 const CHART_KEYS = [
@@ -270,4 +271,22 @@ describe("the Tuner's choices of the icon well and the surface", () => {
       expect(rung?.label).toBe(`dms.mockup.design_system.tuner.every_${atom}`);
     }
   });
+});
+
+it("moves a choice with an arrow, one tab stop to its group (fails when each value is a tab stop and an arrow does nothing)", async () => {
+  const picked = await mount("sidebar", { layout: "floating" });
+  const [first, second] = radios().map(defined);
+  expect(tabStops(host)).toEqual([second]);
+
+  pressKey(defined(second), "ArrowLeft");
+
+  expect(document.activeElement).toBe(first);
+  expect(picked).toEqual([
+    {
+      atom: "sidebar",
+      scope: "*",
+      key: "layout",
+      value: SETTING_CHOICES.layout[0],
+    },
+  ]);
 });

@@ -23,7 +23,7 @@ import { MOCKUP_API } from "./fixtures";
 import { pageIdSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { notFound } from "./refusals";
-import { readSpecFile, withSpecLock } from "./source";
+import { projectDefinitions, readSpecFile, withSpecLock } from "./source";
 import type { MockupStore } from "./store";
 
 const HTTP_BAD_REQUEST = 400;
@@ -97,7 +97,10 @@ export function registerCaptureRoutes(
         if (spec.kind === "refused") {
           return new HTTPResult(HTTP_UNPROCESSABLE, { message: spec.reason });
         }
-        const current = firstPageDrawing(spec.text);
+        const current = firstPageDrawing(
+          spec.text,
+          await projectDefinitions(mockupsDir),
+        );
         if (current?.page !== page.data) {
           return refused(HTTP_CONFLICT, "capture_not_first_page");
         }

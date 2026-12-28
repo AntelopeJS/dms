@@ -15,6 +15,7 @@ beforeEach(() => {
       disconnect() {}
     },
   );
+  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 });
 
 async function mountCanvas(
@@ -83,4 +84,21 @@ describe("flow canvas delete badge", () => {
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
     expect(deleted).toEqual([["users"]]);
   });
+});
+
+it("keeps the selected nodes on Backspace while deletion is off (fails when Vue Flow's own delete key removes them from the view)", async () => {
+  const { root, deleted } = await mountCanvas({ deletableNodes: false });
+  expect(root.querySelector(".vue-flow__node.selected")).not.toBeNull();
+  for (const type of ["keydown", "keyup"]) {
+    root.dispatchEvent(
+      new KeyboardEvent(type, {
+        key: "Backspace",
+        code: "Backspace",
+        bubbles: true,
+      }),
+    );
+    await nextTick();
+  }
+  expect(root.querySelector(".vue-flow__node")).not.toBeNull();
+  expect(deleted).toEqual([]);
 });

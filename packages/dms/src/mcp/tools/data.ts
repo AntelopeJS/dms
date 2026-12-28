@@ -100,8 +100,13 @@ const PERIOD = z
     ({ preset, comparison = "none", compareFrom, compareTo }) =>
       compareFrom === undefined && compareTo === undefined
         ? preset === "all" || comparison === "none"
-        : compareFrom !== undefined && compareTo !== undefined,
-    { message: "Give both `compareFrom` and `compareTo` to compare." },
+        : preset !== "all" &&
+          compareFrom !== undefined &&
+          compareTo !== undefined,
+    {
+      message:
+        'Give both `compareFrom` and `compareTo` to compare, and neither with `preset: "all"`.',
+    },
   )
   .describe(
     'On a block that `followsPeriod`, the window to read. Work out `from` and `to` yourself, even for a preset: ISO instants in the user\'s time zone, both included. Only `preset: "all"` takes neither. To compare, give `compareFrom` and `compareTo` too. Name the `preset` and the `comparison` only when these windows are exactly theirs.',

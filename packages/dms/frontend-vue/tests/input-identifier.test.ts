@@ -105,6 +105,12 @@ describe("the identifier rules the input checks with", () => {
       "0123.456.749",
       "BE0123456749",
     ],
+    [{ identifier: "vat_number", defaultCountry: "GB" }, "GD001", "GBGD001"],
+    [
+      { identifier: "vat_number", defaultCountry: "FR" },
+      "AB 123 456 789",
+      "FRAB123456789",
+    ],
     [
       { identifier: "company_number", country: "BE" },
       "BE 123 456 749",
@@ -273,6 +279,18 @@ describe("InputIdentifier", () => {
     await flush();
     expect(shown()).toBe("BE68 5390 0754 7034");
     expect(reported.get("iban")).toBeUndefined();
+  });
+
+  it("shows the typed value again when the form writes another one and then puts it back (fails when it keeps showing the other one)", async () => {
+    await mount({ identifier: "vat_number" });
+    typeText("BE0123456749");
+    await flush();
+    model.value = "DE123456788";
+    await flush();
+    expect(shown()).toBe("DE123456788");
+    model.value = "BE0123456749";
+    await flush();
+    expect(shown()).toBe("BE0123456749");
   });
 
   it("refuses nothing once emptied", async () => {

@@ -167,6 +167,8 @@ export interface BatchTarget {
   description: RelationDescription;
   names: ResourceNames;
   ref: string;
+  /** The title its page carries, or takes in this call. */
+  title: string;
 }
 
 export function relationName(description: RelationDescription): string {
@@ -407,7 +409,7 @@ function displayedDataType(
       : undefined;
   const unit =
     display.kind === "price"
-      ? (display.unit ?? moneyUnitOfNative(column.native))
+      ? (display.unit ?? moneyUnitOfNative(column.native, false))
       : "minor";
   return displayDataType(display, column.name, currency, unit);
 }

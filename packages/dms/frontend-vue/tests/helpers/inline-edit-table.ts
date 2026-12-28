@@ -47,6 +47,8 @@ interface Backend {
   refusal?: Error;
   /** While set, each `get` waits here until the test resolves it. */
   heldReads?: Array<() => void>;
+  /** While set, each `list` waits here with the rows of its time. */
+  heldLists?: Array<() => void>;
 }
 
 export const backend: Backend = { requests: [], openedRows: [], rows: [] };
@@ -123,13 +125,14 @@ export const OPEN_ROW_ACTION: TableRowActionOptions = {
   ],
 };
 
-/** A `get` answer, held while the test holds the reads. */
-const readRow = (row: Product | undefined): ApiAnswer | Promise<ApiAnswer> => {
-  const answer: ApiAnswer = { ...row };
-  const held = backend.heldReads;
-  if (!held) return answer;
-  return new Promise<ApiAnswer>((resolve) => held.push(() => resolve(answer)));
-};
+/** An answer, kept in `held` while the test holds the reads of its kind. */
+const answerOrHold = (
+  answer: ApiAnswer,
+  held: Array<() => void> | undefined,
+): ApiAnswer | Promise<ApiAnswer> =>
+  held
+    ? new Promise<ApiAnswer>((resolve) => held.push(() => resolve(answer)))
+    : answer;
 
 /**
  * Registers the hooks of a test file that mounts TableViews with
@@ -142,6 +145,7 @@ export function useInlineEditTable(): void {
     backend.openedRows = [];
     backend.refusal = undefined;
     backend.heldReads = undefined;
+    backend.heldLists = undefined;
     backend.rows = [
       product("p1", { price: 120 }),
       product("p2", { price: 35, active: false }),
@@ -159,13 +163,17 @@ export function useInlineEditTable(): void {
         (entry) => entry._id === options?.query?.id,
       );
       if (url.endsWith("/list"))
-        return {
-          results: backend.rows.map((entry) => ({ ...entry })),
-          total: backend.rows.length,
-          offset: 0,
-          limit: 10,
-        };
-      if (url.endsWith("/get")) return readRow(row);
+        return answerOrHold(
+          {
+            results: backend.rows.map((entry) => ({ ...entry })),
+            total: backend.rows.length,
+            offset: 0,
+            limit: 10,
+          },
+          backend.heldLists,
+        );
+      if (url.endsWith("/get"))
+        return answerOrHold({ ...row }, backend.heldReads);
       if (url.endsWith("/edit")) {
         if (backend.refusal) throw backend.refusal;
         Object.assign(defined(row), options?.body);

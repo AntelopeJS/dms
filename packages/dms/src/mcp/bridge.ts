@@ -102,7 +102,7 @@ const JsonRpcErrorAnswerSchema = z.object({
   error: z.object({ code: z.number(), message: z.string() }),
 });
 
-/** The `id` of a failure answer: `null` for a line that is not JSON, as JSON-RPC 2.0 requires. */
+/** The `id` of a failure answer: `null` for a line that is not JSON or is a batch, as JSON-RPC 2.0 requires. */
 type FailureId = string | number | null;
 
 interface RelayAnswer {
@@ -172,7 +172,7 @@ function post(
   });
 }
 
-/** `undefined` for a notification, which gets no answer; `null` for a line that is not JSON. */
+/** `undefined` for a notification, which gets no answer; `null` for a line that is not JSON, or a batch, which holds no id of its own. */
 function requestIdOf(line: string): FailureId | undefined {
   let message: unknown;
   try {
@@ -180,6 +180,7 @@ function requestIdOf(line: string): FailureId | undefined {
   } catch {
     return null;
   }
+  if (Array.isArray(message)) return null;
   return RequestIdSchema.safeParse(message).data?.id;
 }
 

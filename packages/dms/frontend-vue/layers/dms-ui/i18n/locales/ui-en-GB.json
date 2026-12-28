@@ -269,6 +269,7 @@
     "button": {
       "copy": "Copy",
       "copied": "Copied",
+      "copy_failed": "Could not copy to clipboard",
       "copy_link": "Copy link",
       "details": "View details",
       "edit": "Edit",
@@ -486,7 +487,8 @@
     },
     "chart": {
       "default_label": "Dataset {index}",
-      "no_data": "No data to display"
+      "no_data": "No data to display",
+      "trend": "Trend"
     },
     "top_list": {
       "empty": "No data"
@@ -502,11 +504,11 @@
         },
         "shift_n": {
           "description": "Create new row",
-          "condition": "Only when canAddRow is enabled"
+          "condition": "Only when rows can be added"
         },
         "shift_a": {
           "description": "Select all visible rows",
-          "condition": "Only when enableRowSelection is enabled"
+          "condition": "Only when rows can be selected"
         },
         "shift_f": {
           "description": "Open/focus search bar",
@@ -514,7 +516,7 @@
         },
         "delete": {
           "description": "Delete hovered row",
-          "condition": "Only when enableRowDelete is enabled"
+          "condition": "Only when the row can be deleted"
         },
         "j": {
           "description": "Next row"
@@ -1027,6 +1029,7 @@
       "new_database_starting": "Starting the analysis…",
       "new_database_analysing": "Reading the database: {described} of {relations} tables…",
       "new_database_url_unreadable": "This is not a {engine} URL.",
+      "new_database_url_several_hosts": "This URL has several hosts, and the form takes one. Write it in .env yourself instead.",
       "new_database_url_missing_host": "The URL has no host.",
       "new_database_url_missing_user": "The URL has no user.",
       "new_database_url_no_database": "The URL names no database.",
@@ -1462,6 +1465,8 @@
       "new_page_title": "New page",
       "page_rename": "Rename page",
       "page_remove": "Remove page",
+      "page_remove_linked": "Other pages link to “{title}”",
+      "page_remove_linked_from": "Remove the links to it on: {pages}.",
       "move_up": "Move up",
       "move_down": "Move down",
       "toolbar": "Block actions",
@@ -1859,7 +1864,7 @@
         "starts_title": "Start from",
         "start_logo": "From a logo",
         "start_logo_hint": "The agent proposes colours, fonts and shapes from your logo (PNG or JPEG)",
-        "logo_prompt": "Create the design system of mockup {mockup} from the attached logo.\n1. Use the skills dms-mockup and dms-builder-mcp, and read the current design with design_get, mockup \"{mockup}\".\n2. Analyse the logo: its dominant colour, its accent colour and its style.\n3. Before writing anything, propose the closest preset to start from (design_update preset: clean, editorial, brutalist, pastel or terminal), the Primary, Secondary and Neutral palettes (theme.roles), the Body and Headings fonts (tokens font.sans and font.heading), the corner radius (token ui.radius) and one sentence of brand vision (vision). Also propose the style: the active menu item (theme.components nav, active), the sidebar scheme (dms.sidebar tokens) and layout (theme.components sidebar, layout), the border width (token border-width.thin) and the chart fill (theme.components chart, seriesFill). Keep Success, Info, Warning and Error as they are.\n4. Check that text stays readable, at AA contrast, in light and in dark.\n5. Once I agree, write it with design_update, mockup \"{mockup}\", the preset and the expectedVersion design_get answered: it writes the design system this mockup uses. Save the logo as the full light logo: uploads, slot \"default\", mode \"light\".\n6. Then summarise what changed.",
+        "logo_prompt": "Create the design system of mockup {mockup} from the attached logo.\n1. Use the skills dms-mockup and dms-builder-mcp, and read the current design with design_get, mockup \"{mockup}\".\n2. Analyse the logo: its dominant colour, its accent colour and its style.\n3. Before writing anything, propose the closest preset to start from (design_update preset: clean, editorial, brutalist, pastel, terminal or glass), the Primary, Secondary and Neutral palettes (theme.roles), the Body and Headings fonts (tokens font.sans and font.heading), the corner radius (token ui.radius) and one sentence of brand vision (vision). Also propose the style: the active menu item (theme.components nav, active), the sidebar scheme (dms.sidebar tokens) and layout (theme.components sidebar, layout), the border width (token border-width.thin) and the chart fill (theme.components chart, seriesFill). Keep Success, Info, Warning and Error as they are.\n4. Check that text stays readable, at AA contrast, in light and in dark.\n5. Once I agree, write it with design_update, mockup \"{mockup}\", the preset and the expectedVersion design_get answered: it writes the design system this mockup uses. Save the logo as the full light logo: uploads, slot \"default\", mode \"light\".\n6. Then summarise what changed.",
         "logo_prompt_attach": "Attach your logo (PNG or JPEG) to this message in your AI tool before you send it.",
         "start_dms_default": "DMS default",
         "start_dms_default_hint": "The DMS's own colours, fonts and shapes",

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue";
+import { formatDateTime } from "#dms-core/app/utils/formatter";
 import type { JsonValue } from "../../../../../../../dms-core/app/types/json";
 import type { CompositionPlace } from "../../../../utils/mockupAtomUsage";
 import type { MockupVersionSummary } from "../../../../utils/mockupVersions";
@@ -54,13 +55,6 @@ const builders = computed(() => [
 const versions = shallowRef<MockupVersionSummary[]>([]);
 const hasFailed = ref(false);
 const restoring = ref<number>();
-const formatter = computed(
-  () =>
-    new Intl.DateTimeFormat(locale.value, {
-      dateStyle: "short",
-      timeStyle: "short",
-    }),
-);
 
 let lastRead = 0;
 
@@ -270,7 +264,12 @@ async function restore(seq: number): Promise<void> {
             {{ versionSummaryText(version, t, te) }}
           </span>
           <span class="text-muted text-2xs">
-            {{ formatter.format(new Date(version.at)) }}
+            {{
+              formatDateTime(version.at, locale, {
+                dateStyle: "short",
+                timeStyle: "short",
+              })
+            }}
           </span>
         </span>
         <span v-if="index === 0" class="text-muted shrink-0 text-xs">

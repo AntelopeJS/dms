@@ -28,7 +28,6 @@ const GRADIENT_TOP_OPACITY = 0.26;
 const GRADIENT_BOTTOM_OPACITY = 0;
 const FLAT_AREA_OPACITY = 0.12;
 const PERCENT = 100;
-const DEFAULT_ARIA_LABEL = "Trend";
 
 type AccentStroke = Extract<SVGAttributes["stroke"], string>;
 
@@ -48,6 +47,7 @@ const props = withDefaults(defineProps<Props>(), {
   showDot: true,
 });
 
+const { t } = useI18n();
 const gradientId = `dms-spark-grad-${useId()}`;
 
 const stroke = computed(
@@ -92,7 +92,7 @@ const dotStyle = computed(() => {
       preserveAspectRatio="none"
       class="block h-full w-full overflow-visible"
       role="img"
-      :aria-label="ariaLabel || DEFAULT_ARIA_LABEL"
+      :aria-label="ariaLabel || t('dms.chart.trend')"
     >
       <defs v-if="area === 'gradient'">
         <linearGradient :id="gradientId" x1="0" x2="0" y1="0" y2="1">

@@ -87,45 +87,17 @@ export function invalidConfig<T = void>(message: string): OpResult<T> {
   };
 }
 
-export function invalidDataType<T = void>(
-  error: UnknownDataTypeError,
-): OpResult<T> {
-  return {
-    ok: false,
-    error: {
-      code: "invalid_config",
-      issues: [
-        {
-          pointer: "",
-          message: `${error.message}; call GetCatalog for valid DataType ids`,
-        },
-      ],
-    },
-  };
-}
-
-function invalidReference<T = void>(error: UnknownReferenceError): OpResult<T> {
-  return {
-    ok: false,
-    error: {
-      code: "invalid_config",
-      issues: [
-        {
-          pointer: "",
-          message: `${error.message}; call ListResources for valid resource refs`,
-        },
-      ],
-    },
-  };
-}
-
 /** The refusal for an author's value that cannot be serialized. */
 export function invalidValue(error: InvalidValueError): OpResult<never> {
   if (error instanceof UnknownDataTypeError) {
-    return invalidDataType<never>(error);
+    return invalidConfig<never>(
+      `${error.message}; call GetCatalog for valid DataType ids`,
+    );
   }
   if (error instanceof UnknownReferenceError) {
-    return invalidReference<never>(error);
+    return invalidConfig<never>(
+      `${error.message}; call ListResources for valid resource refs`,
+    );
   }
   return invalidConfig<never>(error.message);
 }
@@ -501,23 +473,31 @@ export function stageBlock(
   return { path: `${input.page}#${input.name}`, warnings };
 }
 
+/** Why `name` cannot name a block: a top-level one is a static of the page's class, which skips the names that start with `_`. */
 export function blockNameIssue(
   name: string,
   pointer: string,
+  topLevel: boolean,
 ): ValidationIssue | undefined {
-  return isIdentifier(name)
-    ? undefined
-    : {
+  if (!isIdentifier(name)) {
+    return {
+      pointer,
+      message: `"${String(name)}" is not a valid block name; expected an identifier`,
+    };
+  }
+  return topLevel && name.startsWith("_")
+    ? {
         pointer,
-        message: `"${String(name)}" is not a valid block name; expected an identifier`,
-      };
+        message: `"${name}" cannot name a top-level block: a page leaves out a static whose name starts with "_"`,
+      }
+    : undefined;
 }
 
 export function addBlock(
   input: AddBlockInput,
   opts?: BlockWriteOpts,
 ): OpResult<{ path: BlockPath }> {
-  const misnamed = blockNameIssue(input.name, "/name");
+  const misnamed = blockNameIssue(input.name, "/name", !input.parent);
   if (misnamed) {
     return { ok: false, error: { code: "invalid_config", issues: [misnamed] } };
   }

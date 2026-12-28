@@ -31,7 +31,7 @@ import {
   projectRootOf,
   SPEC_FILE,
 } from "./files";
-import type { Json, MockupIssue, MockupName, MockupState } from "./model";
+import type { Json, MockupName, MockupState } from "./model";
 import { parseMockupName } from "./model";
 import {
   describeWithinBudget,
@@ -57,6 +57,7 @@ import {
   type Entry,
   lastGood,
   missingEntry,
+  NO_SPEC,
   stateOfEntry,
   unreadableEntry,
   withFixtureRoutes,
@@ -67,7 +68,6 @@ import {
   type MockupListener,
   type Subscriber,
 } from "./store-events";
-import { userText } from "./warning-text";
 import { watchDirectory } from "./watch-directory";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -87,13 +87,6 @@ interface Watch {
   timers: Map<string, NodeJS.Timeout>;
   watcher?: FSWatcher;
 }
-
-/** The issue of a mockup whose `spec.json` is gone. */
-export const MISSING_SPEC: MockupIssue = {
-  path: "",
-  message: `${SPEC_FILE} is missing`,
-  ...userText("The spec file is missing", "Write the spec"),
-};
 
 /**
  * The mockups of `mockupsDir`, compiled on read. A mockup someone subscribes
@@ -188,7 +181,7 @@ export class MockupStore {
     key: string,
     tenant?: string,
   ): Promise<Json | undefined> {
-    const entry = await this.current(name);
+    const entry = await this.drawn(name);
     return entry && fixtureOf(entry, pageId, key, tenant);
   }
 
@@ -203,7 +196,7 @@ export class MockupStore {
     pageId: string,
     tenant?: string,
   ): Promise<FixtureBatchAnswer | undefined> {
-    const entry = await this.current(name);
+    const entry = await this.drawn(name);
     const page = entry?.pages.find((candidate) => candidate.id === pageId);
     return entry && page && batchOf({ name }, entry, page, tenant);
   }
@@ -261,13 +254,23 @@ export class MockupStore {
     const cached = this.entries.get(name);
     const kept =
       cached?.day === today && !this.isStale(cached) ? cached : undefined;
-    if (kept && this.watches.has(name)) return kept;
+    if (kept && kept.textHash !== NO_SPEC && this.watches.has(name)) {
+      return kept;
+    }
     const read = await this.readSpec(name);
     if (read.kind === "missing") return undefined;
     if (read.kind === "refused") return this.unreadable(name, read.reason);
     return kept && (await this.isUnchanged(kept, read.text))
       ? kept
       : this.load(name, read.text);
+  }
+
+  /** What the pages of `name` read: the entry now or, once its spec is gone, the last good one while a viewer still draws it. */
+  private async drawn(name: MockupName): Promise<Entry | undefined> {
+    const entry = await this.current(name);
+    return (
+      entry ?? (this.watches.has(name) ? this.entries.get(name) : undefined)
+    );
   }
 
   /** Whether `entry` was read from `text` and from the project files as they are now. */
@@ -366,7 +369,7 @@ export class MockupStore {
         day,
         registryVersion: version,
         projectDigest,
-        firstPageDrawing: firstPageDrawing(text)?.drawing,
+        firstPageDrawing: firstPageDrawing(text, project.definitions)?.drawing,
         ...compiled,
         pages: compiled.pages.map((page) => {
           const built = relations.get(page.id);
@@ -432,10 +435,9 @@ export class MockupStore {
           ? this.unreadable(name, read.reason)
           : undefined;
     if (entry) return { event: "state", data: stateOfEntry(name, entry) };
-    const missing = missingEntry(
-      this.entries.get(name),
-      MISSING_SPEC,
-      startOfDay(this.clock()),
+    const missing = this.keep(
+      name,
+      missingEntry(this.entries.get(name), startOfDay(this.clock())),
     );
     return {
       event: "state",

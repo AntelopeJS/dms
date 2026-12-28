@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
 import type { TunerRung } from "../../../../utils/designTuner";
+import { moveRadio, radioTabindex } from "../../../../utils/radioKeys";
 
 /**
  * "Apply to", in the inspector: how far a change reaches, as a segmented
@@ -100,6 +101,7 @@ function leaveFocus(event: FocusEvent): void {
         class="bg-elevated flex gap-0.5 rounded-lg p-0.5"
         role="radiogroup"
         :aria-label="t(`${K}.apply_to`)"
+        @keydown="moveRadio"
       >
         <UButton
           v-for="(entry, index) in rungs"
@@ -114,6 +116,7 @@ function leaveFocus(event: FocusEvent): void {
               : 'text-muted hover:text-default hover:bg-transparent'
           "
           :aria-checked="index === rung"
+          :tabindex="radioTabindex(index, rung)"
           :data-dms-tuner-rung="entry.id"
           @pointerenter="preview(index)"
           @focus="preview(index)"
