@@ -180,10 +180,11 @@ export const storedAccountJourneys = [
         await context.clearCookies();
         await context.addCookies(renewal.setCookies.map((cookie) => forBrowser(cookie, new URL(origin).hostname)));
       };
+      await tab.page.goto("about:blank");
       await restore();
       const restored = await cookieNames(context, origin);
       await ctx.verify(
-        "the renewal's answer, arriving after the logout, puts the cookies back in the browser",
+        "with the dashboard closed, so that it renews nothing itself, the renewal's answer, arriving after the logout, puts the cookies back in the browser",
         [ctx.holds("the stored account and the session are back", [accountCookie, ...sessionCookies].every((name) => restored.includes(name)), restored.join(", "))],
         { critical: true },
       );
