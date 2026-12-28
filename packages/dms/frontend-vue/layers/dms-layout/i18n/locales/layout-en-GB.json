@@ -940,6 +940,11 @@
         "revoke_hint": "You can revoke it at any time in Settings › My AI agents.",
         "approve": "Approve",
         "deny": "Deny",
+        "answered": {
+          "approve": "Access approved",
+          "deny": "Access denied",
+          "description": "You can close this page and go back to {client}."
+        },
         "gone_title": "This request has expired",
         "gone_description": "Start the connection again from your agent.",
         "no_workspace": "You are a member of no workspace to connect the agent to.",

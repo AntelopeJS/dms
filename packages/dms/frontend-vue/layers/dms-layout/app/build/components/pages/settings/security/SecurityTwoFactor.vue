@@ -263,7 +263,7 @@ async function confirmTotp(code: string): Promise<void> {
       });
       showCodes(response.backupCodes);
     },
-    INVALID_CODE_KEY,
+    "page.settings.two_factor.setup_error",
     codeRefusal(totpCodeError),
   );
 }
@@ -302,7 +302,7 @@ async function confirmEmail(code: string): Promise<void> {
       });
       showCodes(response.backupCodes);
     },
-    INVALID_CODE_KEY,
+    "page.settings.two_factor.setup_error",
     codeRefusal(emailSetupCodeError),
   );
 }
@@ -349,7 +349,7 @@ async function confirmRemove(code: string): Promise<void> {
         color: "success",
       });
     },
-    INVALID_CODE_KEY,
+    "page.settings.two_factor.disable_error",
     codeRefusal(removeCodeError),
   );
 }
@@ -364,7 +364,7 @@ async function confirmRegenerate(code: string): Promise<void> {
       isRegenerateOpen.value = false;
       showCodes(response.backupCodes, true);
     },
-    INVALID_CODE_KEY,
+    "page.settings.two_factor.backup_regenerate_error",
     codeRefusal(regenerateCodeError),
   );
 }

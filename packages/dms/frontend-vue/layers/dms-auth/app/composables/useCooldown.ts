@@ -19,5 +19,7 @@ export function useCooldown(duration: number) {
     }, COOLDOWN_INTERVAL_MS);
   }
 
+  onScopeDispose(() => clearInterval(cooldownInterval.value));
+
   return { cooldown, startCooldown };
 }

@@ -12,6 +12,7 @@ import { mountInBrowser, stubApiData } from "./helpers/api-data-runtime";
 import { useFileReadUrls } from "../layers/dms-ui/app/composables/useFileReadUrls";
 import { installAuthSettingsRuntime } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { stubObjectUrls } from "./helpers/object-urls";
 
 const ENDPOINT = "/settings/user/profile";
 const PRESIGN = "/api/files/presign";
@@ -36,6 +37,7 @@ interface Holds {
 }
 let holds: Holds;
 const saves: Partial<StoredProfile>[] = [];
+const objectUrls = stubObjectUrls();
 
 const readProfile = async () => {
   const answer = structuredClone(stored);
@@ -197,6 +199,7 @@ async function pickPicture(): Promise<void> {
   if (!(input instanceof HTMLInputElement))
     throw new Error("No file dialog opened");
   Object.defineProperty(input, "files", {
+    configurable: true,
     value: [new File(["png"], "new.png", { type: "image/png" })],
   });
   input.dispatchEvent(new Event("change"));
@@ -216,10 +219,6 @@ beforeEach(() => {
   isPageShown.value = true;
   vi.stubGlobal("CONTENT_LANGUAGE_HEADER", "x-content-language");
   vi.stubGlobal("XMLHttpRequest", UploadedRequest);
-  vi.stubGlobal(
-    "URL",
-    Object.assign(URL, { createObjectURL: () => "blob:picture" }),
-  );
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
   vi.stubGlobal("useTranslation", () => ({
@@ -270,6 +269,18 @@ describe("a name saved alone", () => {
     expect(saves).toHaveLength(1);
     expect(stored.avatar).toEqual({ key: "avatars/bea.png" });
   });
+});
+
+it("releases a picked picture once it is replaced, removed or saved (fails when its object URL is kept)", async () => {
+  await openPage();
+  await pickPicture();
+  await pickPicture();
+  expect(objectUrls.revoked).toEqual(["blob:test-1"]);
+  await press("page.settings.profile.avatar_remove");
+  expect(objectUrls.revoked).toEqual(["blob:test-1", "blob:test-2"]);
+  await pickPicture();
+  await press("save");
+  expect(objectUrls.revoked).toEqual(objectUrls.created.map(({ url }) => url));
 });
 
 it("deletes the picture the user removes", async () => {

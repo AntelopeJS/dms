@@ -87,10 +87,10 @@ const handleFormSubmitSuccess = async (event: Event) => {
 onMounted(async () => {
   if (!loggedIn.value) return;
 
+  window.addEventListener(FormEvents.SUBMIT_SUCCESS, handleFormSubmitSuccess);
+
   if (!areCountsLoaded.value) await settledRenderedBellCounts();
   if (!areCountsLoaded.value) await refreshCounts();
-
-  window.addEventListener(FormEvents.SUBMIT_SUCCESS, handleFormSubmitSuccess);
 });
 
 onUnmounted(() => {
