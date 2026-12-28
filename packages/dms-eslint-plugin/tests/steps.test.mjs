@@ -41,6 +41,8 @@ function firstMessage(token) {
 const APPROVED = {
   "text-[%px]":
     "9.5 text-3xs, 10 text-3xs, 10.5 text-2xs, 11 text-2xs, 11.5 text-xs, 12 text-xs, 12.5 text-xs, 13 text-md, 13.5 text-sm, 14 text-sm, 15 text-sm, 16 text-base, 17 text-lg, 19 text-lg, 22 text-xl, 27 text-2xl, 28 text-3xl, 30 text-3xl",
+  "text-[%]": "20PX text-xl, 15pt text-xl, calc(1REM_+_3pt) text-xl",
+  "p-[%]": "12pt p-4, 16PX p-4, 1Rem p-4",
   "font-[%]":
     "450 font-medium, 500 font-medium, 550 font-semibold, 600 font-semibold, 650 font-semibold",
   "rounded-[%px]":

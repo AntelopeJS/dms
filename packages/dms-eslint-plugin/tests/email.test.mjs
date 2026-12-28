@@ -324,6 +324,20 @@ vue.run("the spacing of an e-mail", dms.rules["no-off-scale-spacing"], {
   ],
 });
 
+vue.run("the relative shadow of an e-mail", dms.rules["no-raw-shadow"], {
+  valid: [],
+  invalid: [
+    mailFails(
+      "a blur or a spread in em is no step; a reader that takes a length it cannot measure for 0 passes both as shadow-xs",
+      "box-shadow: 0 1px 1em #000; box-shadow: 0 1px 0 1em #000",
+      [
+        rawShadow("box-shadow: 0 1px 1em #000"),
+        rawShadow("box-shadow: 0 1px 0 1em #000"),
+      ],
+    ),
+  ],
+});
+
 vue.run("the shadow of an e-mail", dms.rules["no-raw-shadow"], {
   valid: [
     mail(

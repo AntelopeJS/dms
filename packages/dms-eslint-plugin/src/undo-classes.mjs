@@ -5,7 +5,7 @@ import { TEXT_STEPS_BY_USE } from "./vocabulary.mjs";
  * A class that undoes a size a variant of the component forces.
  * @property {RegExp} token Matches the whole class token that undoes it. A `step` group names a text step.
  * @property {string} [unlessProp] A prop whose presence gives the class work to do.
- * @property {{ pattern: RegExp, unknown: RegExp, fallback: string }} [base] When set, the class does nothing only when its `step` equals the text size the class list sets with a bare `pattern` class, or `fallback` when it sets none. A class that `unknown` matches sets a size the rule cannot read, so no class is reported.
+ * @property {{ pattern: RegExp, unknown: RegExp, fallback: string }} [base] When set, the class does nothing only when its `step` equals the text size the class list sets with a bare `pattern` class, or `fallback` when it sets none. A class that `unknown` matches sets a size the rule cannot read, or one a smaller breakpoint or a state gives and the class ends, so no class is reported.
  * @property {(step: string) => string} why Why the class does nothing, after the variant, as `only … force …`.
  * @typedef {object} UndoCase
  * A component whose variant or size forces nothing to undo.
@@ -54,7 +54,9 @@ const UNDO_CASES = [
         token: new RegExp(`^md:text-(?<step>${TEXT_STEP})(?:/\\S+)?$`),
         base: {
           pattern: new RegExp(`^text-(?<step>${TEXT_STEP})(?:/\\S+)?$`),
-          unknown: /^text-[[(]/,
+          unknown: new RegExp(
+            `^(?!(?:md|lg|xl|2xl):)(?:\\S+:)?text-(?:[[(]|(?:${TEXT_STEP})(?:/\\S+)?$)`,
+          ),
           fallback: "xs",
         },
         why: (step) =>

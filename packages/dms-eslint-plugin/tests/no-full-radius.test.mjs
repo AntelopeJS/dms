@@ -132,10 +132,10 @@ vue.run("no-full-radius in a declaration", rule, {
       "a step, a variable, a zero and the pill pass",
       '<p style="border-radius: 8px; border-radius: var(--radius-pill); border-radius: 0; border-top-left-radius: 49%; border-radius: inherit" />',
     ),
-    {
-      name: "an e-mail file keeps the concrete radius, where a mail client drops var()",
-      ...mail("", "border-radius: 9999px; border-radius: 50%"),
-    },
+    mail(
+      "an e-mail file keeps the concrete radius, where a mail client drops var()",
+      "border-radius: 9999px; border-radius: 50%",
+    ),
     {
       name: "a file named for an avatar keeps its true circle",
       filename: "UserAvatar.vue",

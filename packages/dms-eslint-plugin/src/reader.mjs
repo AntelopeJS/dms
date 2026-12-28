@@ -279,9 +279,9 @@ function stylesheetSurfaceFindings(body) {
 /**
  * @param {readonly Declared[]} declarations
  * @param {Variables} variables
- * @returns {Finding[]} The debts of `declarations`.
+ * @returns {Finding[]} The debts each of `declarations` has on its own.
  */
-function declarationFindings(declarations, variables) {
+function valueFindings(declarations, variables) {
   /** @type {Finding[]} */
   const findings = [];
   for (const { property, value, start } of declarations) {
@@ -298,9 +298,19 @@ function declarationFindings(declarations, variables) {
       });
     }
   }
-  for (const { finding } of surfaceDeclarationFindings(declarations))
-    findings.push(finding);
   return findings;
+}
+
+/**
+ * @param {readonly Declared[]} declarations Every declaration of the text, since a surface debt reads the others of its rule block.
+ * @param {Variables} variables
+ * @returns {Finding[]} The debts of `declarations`.
+ */
+function declarationFindings(declarations, variables) {
+  return [
+    ...valueFindings(declarations, variables),
+    ...surfaceDeclarationFindings(declarations).map(({ finding }) => finding),
+  ];
 }
 
 /**
@@ -458,7 +468,7 @@ export function createReader(context, rule, positions = new Set()) {
       }),
     cssDeclaration: (node, stylesheet) =>
       check("declarations", node, () => [
-        ...declarationFindings(
+        ...valueFindings(
           [{ property: node.property, value: node.value, start: node.start }],
           variables,
         ),

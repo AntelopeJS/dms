@@ -1,6 +1,7 @@
 import { partsOf } from "./class-tokens.mjs";
 import { isFullRadius } from "./full-radius.mjs";
 import { kebabProperty } from "./properties.mjs";
+import { ringHaloDebts } from "./ring-halos.mjs";
 import { IMPORTANT } from "./subjects.mjs";
 import {
   blocksOf,
@@ -29,7 +30,7 @@ const readerOf = (name) => new RegExp(`${name}(?![\\w-])`);
 const READS_RADIUS = readerOf(RADIUS);
 const READS_WIDTH = readerOf(WIDTH);
 const INHERITED_OR_PILL =
-  /^(?:inherit|initial|unset|revert)$|--radius-pill(?![\w-])/;
+  /^(?:inherit|initial|unset|revert|revert-layer)$|--radius-pill(?![\w-])/i;
 const WIDTH_KEYWORD = /^(?:thin|medium|thick)$/i;
 const WIDTH_TOKEN = /^var\(\s*--border-width-/;
 
@@ -173,7 +174,7 @@ function classDebt({ token, parts }) {
 /**
  * A fixed radius or border width on a string that draws a card sets the same
  * corners and the same line under every design: each class that writes one,
- * reported on its class.
+ * reported on its class. A ring that draws a halo is no line of the frame.
  *
  * @param {readonly string[]} tokens The classes of one string, in order; an empty one is no class.
  * @returns {Found[]} The debt of each fixed radius and border width class, by its index in `tokens`.
@@ -181,8 +182,9 @@ function classDebt({ token, parts }) {
 export function cardFrameDebts(tokens) {
   const read = tokens.map((token) => ({ token, parts: partsOf(token) }));
   if (!isCardString(read)) return [];
+  const halos = new Set(ringHaloDebts(tokens).map(({ index }) => index));
   return read.flatMap((item, index) => {
-    const found = classDebt(item);
+    const found = halos.has(index) ? undefined : classDebt(item);
     return found ? [{ index, found }] : [];
   });
 }

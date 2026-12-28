@@ -92,6 +92,10 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
       "a base the file cannot read keeps the md:text class",
       '<UInput size="xs" class="text-[13px] md:text-xs" />',
     ),
+    passes(
+      "a size under a smaller breakpoint or a state keeps md:text-xs, which ends it; a rule that reads the bare size alone calls it useless",
+      '<div><UInput size="xs" class="sm:text-sm md:text-xs" /><UInput size="xs" class="sm:text-[14px] md:text-xs" /><UInput size="xs" class="focus:text-sm/5 md:text-xs" /></div>',
+    ),
     ...["cls", "cn('text-sm')", "`text-${step}`", "{ [step]: open }"].map(
       (bound) =>
         passes(
@@ -224,7 +228,7 @@ const variant = ref("ghost");`,
     ),
     fails(
       "a text colour is no text size, so the base stays xs",
-      '<UInput size="xs" class="text-muted md:text-xs" />',
+      '<UInput size="xs" class="text-muted sm:text-muted lg:text-sm md:text-xs" />',
       [input("md:text-xs", "xs")],
     ),
     fails(
