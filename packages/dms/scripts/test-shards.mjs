@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, constants, totalmem } from "node:os";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readWeights, shardOf, testFiles } from "./test-files.mjs";
 
@@ -15,9 +16,39 @@ const BRIDGE_SPEC = /\/integration\/(?:mcp-|builder\.)[^/]*$/;
 const BRIDGE_UNIT = "bridge";
 
 /**
+ * The lowest memory limit of a cgroup and the groups above it, each of which the
+ * kernel enforces. `process.constrainedMemory()` reads the process's own group
+ * alone, and an orb limits the slice that holds the groups of its commands.
+ *
+ * @param {string} group A cgroup v2 path, such as `/amp.slice/run.scope`
+ * @param {string} [root] Where the cgroups are mounted
+ * @returns {number} Bytes, or `Infinity` when no group has a limit
+ */
+export function cgroupLimit(group, root = "/sys/fs/cgroup") {
+  const file = join(root, group, "memory.max");
+  const own = existsSync(file) ? Number(readFileSync(file, "utf8")) : NaN;
+  const limit = Number.isNaN(own) ? Infinity : own;
+  const above = dirname(group);
+  return above === group ? limit : Math.min(limit, cgroupLimit(above, root));
+}
+
+/** @returns {number} The bytes of memory this process and its children may use */
+function usableMemory() {
+  const cgroups = "/proc/self/cgroup";
+  const group = existsSync(cgroups)
+    ? /^0::(\/.*)$/m.exec(readFileSync(cgroups, "utf8"))?.[1]
+    : undefined;
+  return Math.min(
+    totalmem(),
+    process.constrainedMemory() || Infinity,
+    group ? cgroupLimit(group) : Infinity,
+  );
+}
+
+/**
  * How many shards a machine runs at once.
  *
- * @param {{ cpus: number, memory: number }} machine Its CPUs and its memory in bytes
+ * @param {{ cpus: number, memory: number }} machine Its CPUs and the bytes of memory it may use
  * @returns {number} From 1 to `MAX_SHARDS`
  */
 export function shardCount({ cpus, memory }) {
@@ -126,7 +157,7 @@ if (
   }
   const count = shardCount({
     cpus: availableParallelism(),
-    memory: Math.min(process.constrainedMemory() || Infinity, totalmem()),
+    memory: usableMemory(),
   });
   const shards = shardsOf(
     root,

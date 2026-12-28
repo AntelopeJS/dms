@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { shardCount, shardsOf } from "./test-shards.mjs";
+import { cgroupLimit, shardCount, shardsOf } from "./test-shards.mjs";
 
 const GIB = 1024 ** 3;
 
@@ -10,6 +13,22 @@ await test("a machine runs a shard per 2 CPUs and 3 GB, from one to four; a coun
   assert.equal(shardCount({ cpus: 8, memory: 8 * GIB }), 2);
   assert.equal(shardCount({ cpus: 4, memory: 16 * GIB }), 2);
   assert.equal(shardCount({ cpus: 1, memory: 2 * GIB }), 1);
+});
+
+await test("the memory limit is the lowest of a cgroup and those above it; reading the process's own group alone misses the limit an orb sets on the slice above", () => {
+  const root = mkdtempSync(join(tmpdir(), "cgroup-"));
+  try {
+    mkdirSync(join(root, "orb.slice/run.scope"), { recursive: true });
+    const own = join(root, "orb.slice/run.scope/memory.max");
+    writeFileSync(own, "max\n");
+    assert.equal(cgroupLimit("/orb.slice/run.scope", root), Infinity);
+    writeFileSync(join(root, "orb.slice/memory.max"), `${8 * GIB}\n`);
+    assert.equal(cgroupLimit("/orb.slice/run.scope", root), 8 * GIB);
+    writeFileSync(own, `${4 * GIB}\n`);
+    assert.equal(cgroupLimit("/orb.slice/run.scope", root), 4 * GIB);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
 });
 
 await test("every shard starts with the suite's setup file and each spec runs in one shard; a split that shares out the setup file races the API's start in the others", () => {
