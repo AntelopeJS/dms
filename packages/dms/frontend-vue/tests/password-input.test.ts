@@ -157,6 +157,7 @@ it("names the confirmation of a password, which its field's label does not reach
   expect(mountConfirmed().getAttribute("aria-label")).toBe(
     "dms.form.input.confirm_password",
   );
+  expect(input().getAttributeNames()).not.toContain("confirmpassword");
   app?.unmount();
 
   const named = mountConfirmed("Repeat the password");

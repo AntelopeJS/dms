@@ -181,3 +181,15 @@ describe("DisplayRichText", () => {
     },
   );
 });
+
+it("draws the bar of a quote in the border's own width and colour (fails when the two classes are joined into one that Tailwind drops)", () => {
+  const prose = mountRichText(
+    "<blockquote>Quoted</blockquote>",
+  ).firstElementChild;
+  expect([...(prose?.classList ?? [])]).toEqual(
+    expect.arrayContaining([
+      "[&_blockquote]:border-l-[calc(var(--border-width-thin)*4)]",
+      "[&_blockquote]:border-default",
+    ]),
+  );
+});
