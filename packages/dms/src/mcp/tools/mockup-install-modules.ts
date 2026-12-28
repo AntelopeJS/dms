@@ -145,8 +145,15 @@ async function installMissing(
       true,
     );
   }
+  const spec = parseSpecObject(text);
+  if (spec === undefined) {
+    return textResult(
+      `mockups/${name}/spec.json is not a JSON object, so its modules cannot be read. Call mockup_write_spec to replace it.`,
+      true,
+    );
+  }
   const catalog = await loadStoreCatalog();
-  const modules = listedCatalogModules(parseSpecObject(text)?.modules, catalog);
+  const modules = listedCatalogModules(spec.modules, catalog);
   const [first] = modules;
   if (first === undefined) return answerOf([]);
   const done = await runStoreWork("install", first.id, async (focus) => {

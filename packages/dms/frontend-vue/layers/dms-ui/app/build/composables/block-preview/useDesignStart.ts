@@ -13,7 +13,11 @@ import {
   sourceLength,
   startId,
 } from "../../utils/designImport";
-import { DESIGN_API, parsePreview } from "../../utils/designSystem";
+import {
+  DESIGN_API,
+  parsePreview,
+  refusalText,
+} from "../../utils/designSystem";
 import type { DesignSystem } from "./useDesignSystem";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
@@ -28,17 +32,6 @@ type StartStatus = "source" | "reading" | "ready" | "failed";
 
 /** The side of the preview the start screen draws: the design now, or what Apply would write. */
 export type StartSide = "before" | "after";
-
-function refusalText(error: {
-  code: string;
-  message?: string;
-  issues?: { pointer: string; message: string }[];
-}): string {
-  const issue = error.issues?.[0];
-  return issue
-    ? `${issue.pointer}: ${issue.message}`
-    : (error.message ?? error.code);
-}
 
 /** What reading a source or a starting point gave: the design it makes, with the import's analysis, or why it could not be read. */
 type Reading =

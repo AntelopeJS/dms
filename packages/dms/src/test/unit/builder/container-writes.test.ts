@@ -8,6 +8,7 @@ import {
   CreatePage,
   MoveBlock,
   RemoveBlock,
+  SetPageBlocks,
 } from "../../../implementations/dms-builder";
 import {
   createFixture,
@@ -165,6 +166,26 @@ const MISNAMED: (Operation & { pointer: string })[] = [
   },
 ];
 
+const HIDDEN = { name: "_card", ...CARD };
+
+const HIDDEN_NAMES: (Operation & { pointer: string })[] = [
+  {
+    name: "AddBlock",
+    pointer: "/name",
+    run: () => AddBlock({ page: PAGE, ...HIDDEN }),
+  },
+  {
+    name: "ComposePage",
+    pointer: "/blocks/0/name",
+    run: () => ComposePage({ page: PAGE, blocks: [HIDDEN] }),
+  },
+  {
+    name: "SetPageBlocks",
+    pointer: "/blocks/0/name",
+    run: () => SetPageBlocks(PAGE, { blocks: [HIDDEN] }),
+  },
+];
+
 let app: Fixture;
 let emptyPage = "";
 
@@ -177,6 +198,70 @@ function pageOf(statics: Record<string, string>, imports = ""): string {
 
 function errorOf(result: OpResult<unknown>): BuilderError | undefined {
   return result.ok ? undefined : result.error;
+}
+
+function refusesNamesAPageCannotHold(): void {
+  it("SetPageBlocks points at the second of two children of one name (fails when the pointer leaves out children)", async () => {
+    app.write(PAGE_FILE, pageOf({}));
+    const twin = { name: "twin", ...CARD };
+
+    const result = await SetPageBlocks(PAGE, {
+      blocks: [
+        { name: "first", ...CARD },
+        { name: "row", type: "HStack", children: [twin, twin] },
+      ],
+    });
+
+    expect(errorOf(result)).to.deep.equal({
+      code: "invalid_config",
+      issues: [
+        {
+          pointer: "/blocks/1/children/1/name",
+          message: 'duplicate name "twin"',
+        },
+      ],
+    });
+  });
+
+  describe("a name that starts with _ is refused for a top-level block, which the page would leave out, and kept for a child (fails when the block is written and never shows)", () => {
+    for (const { name, pointer, run } of HIDDEN_NAMES) {
+      it(`${name}`, async () => {
+        const page = pageOf({ row: ROW });
+        app.write(PAGE_FILE, page);
+
+        const result = await run();
+
+        expect(app.read(PAGE_FILE)).to.equal(page);
+        expect(errorOf(result)).to.deep.equal({
+          code: "invalid_config",
+          issues: [
+            {
+              pointer,
+              message:
+                '"_card" cannot name a top-level block: a page leaves out a static whose name starts with "_"',
+            },
+          ],
+        });
+      });
+    }
+
+    it("ComposePage under a container", async () => {
+      app.write(PAGE_FILE, pageOf({ row: ROW }));
+
+      const composed = expectOk(
+        await ComposePage({
+          page: PAGE,
+          parent: `${PAGE}#row`,
+          blocks: [HIDDEN],
+        }),
+        "ComposePage",
+      );
+
+      expect(composed.blocks.map(({ path }) => path)).to.deep.equal([
+        `${PAGE}#row/_card`,
+      ]);
+    });
+  });
 }
 
 describe("[unit] writing a container's children keeps the code around them", function () {
@@ -279,4 +364,6 @@ describe("[unit] writing a container's children keeps the code around them", fun
       });
     }
   });
+
+  refusesNamesAPageCannotHold();
 });

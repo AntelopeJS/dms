@@ -218,13 +218,21 @@ const DISMISSABLE_LAYER = "[data-dismissable-layer]";
 /**
  * The shortcuts a key press fires in a view, in the table's order: the first
  * one that acts takes the key. None for Escape while a menu, a popover or a
- * dialog is open, which closes on it.
+ * dialog is open, which closes on it, nor for an arrow on a radio, which moves
+ * the pick of its group.
  */
 export function matchShortcuts(
   event: KeyboardEvent,
   view: MockupView = "current",
 ): MockupShortcutId[] {
   if (event.key === "Escape" && document.querySelector(DISMISSABLE_LAYER)) {
+    return [];
+  }
+  if (
+    event.key.startsWith("Arrow") &&
+    event.target instanceof Element &&
+    event.target.closest("[role=radio]")
+  ) {
     return [];
   }
   return SHORTCUT_IDS.filter(

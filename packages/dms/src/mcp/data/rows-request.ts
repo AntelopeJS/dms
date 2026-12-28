@@ -239,7 +239,6 @@ function sourceRequest(
       "This table's route depends on the page's URL, which the data tools do not open.",
     );
   }
-  if (query.has(ARCHIVED_QUERY_KEY)) throw noArchive();
   if (source.paginate) {
     forwardRange(query, forwarded);
     return { pathAndQuery: withQuery(source.fetchUrl, forwarded) };
@@ -277,11 +276,11 @@ export function rowsRequest(
   forwardFilters(table, query, forwarded);
   forwardSort(table, query, forwarded);
   forwardSearch(table, query, forwarded);
+  const archived = showArchived(table, query);
   if (table.source !== undefined) {
     return sourceRequest(table.source, query, forwarded);
   }
   forwardRange(query, forwarded);
-  const archived = showArchived(table, query);
   if (archived !== undefined) forwarded.set(SHOW_ARCHIVED_QUERY_KEY, archived);
   return {
     pathAndQuery: `${table.location}${TABLE_LIST_SUFFIX}?${forwarded.toString()}`,

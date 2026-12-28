@@ -18,6 +18,7 @@ import {
   ref,
   type App,
   type Component,
+  type FunctionalComponent,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
@@ -40,6 +41,8 @@ const Pair = defineComponent({
   setup: () => () =>
     h(Fragment, [h("h3", { class: "pair-head" }), h("p", "body")]),
 });
+
+const Note: FunctionalComponent = () => h("p", { class: "note" }, "note");
 
 const Split = defineComponent({
   setup:
@@ -91,6 +94,7 @@ async function mountPage(showSecond = ref(true)) {
           resolvedChild("tree", Section, "aside"),
           resolvedChild("header", Pair),
         ]),
+        block("note", Note),
       ]),
   });
   app.component("DmsRecursiveComponent", RecursiveComponent);
@@ -134,6 +138,12 @@ describe("scrollToBlock", () => {
       element: host.querySelector(".pair-head"),
       options: { behavior: "smooth" },
     });
+  });
+
+  it("scrolls a block registered as a function (fails when it looks for the instance such a block does not have)", async () => {
+    await mountPage();
+    expect(scrollToBlock("note")).toBe(true);
+    expect(scrolled.at(-1)?.element).toBe(host.querySelector(".note"));
   });
 
   it("finds the children of a block that places them in its slots", async () => {

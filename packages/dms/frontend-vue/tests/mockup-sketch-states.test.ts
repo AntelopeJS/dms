@@ -16,6 +16,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { pressKey, tabStops } from "./helpers/radio-groups";
 
 const STATES = { empty: "<p>No orders yet</p>", error: "<p>Failed</p>" };
 const SKETCH = {
@@ -118,6 +119,28 @@ describe("named states of a sketch", () => {
     expect(drawnTree()[0]?.options?.html).toBe("<p>3 orders</p>");
     expect(runtime.file.version).toBe(1);
   });
+
+  it.each(["ArrowRight", "ArrowDown"])(
+    "goes to the next state on %s, the sketch still selected (fails when the key does nothing, or selects the next block)",
+    async (key) => {
+      const radio = (name: string) => {
+        const found = find(`[data-dms-mockup-sketch-state="${name}"]`);
+        if (!found) throw new Error(`no state ${name}`);
+        return found;
+      };
+      const group = radio("").closest("[role=radiogroup]");
+      if (!group) throw new Error("the states have no group");
+      expect(tabStops(group)).toEqual([radio("")]);
+
+      radio("").focus();
+      pressKey(radio(""), key);
+      await flush();
+
+      expect(drawnTree()[0]?.options?.html).toBe(STATES.empty);
+      expect(document.activeElement).toBe(radio("empty"));
+      expect(tabStops(group)).toEqual([radio("empty")]);
+    },
+  );
 
   it("pins a comment on the sketch with the state drawn, and its card says which (fails when the state is dropped)", async () => {
     await pick("error");

@@ -7,6 +7,7 @@ import type {
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
 import type { DisplayDefaults } from "./display-defaults";
+import { pageOf } from "./mapped-displays";
 import { MappingRefusal, refuse } from "./mapping-refusal";
 import { RoutesOf } from "./mapped-routes";
 import {
@@ -74,6 +75,10 @@ function targetsOf(
     mapped.map((target) => [target.resource.relation, target]),
   );
   const recorded = mappedRecordsOf(input.module);
+  const pageTitle = (relation: string) => {
+    const record = recorded.get(relation);
+    return record && sentTitle(pageOf(input.connection, record)?.displayName);
+  };
   const batch = new Set<string>();
   for (const resource of input.resources) {
     let description: RelationDescription;
@@ -115,13 +120,17 @@ function targetsOf(
       description,
       names,
       ref,
+      title:
+        sentTitle(resource.title) ??
+        pageTitle(resource.relation) ??
+        humanized(description.name),
     });
   }
   return targets;
 }
 
 /** The title a call sends for a page, which is also its TableView's caption. A blank one is none. */
-function sentTitle(title: string | undefined): string | undefined {
+export function sentTitle(title: string | undefined): string | undefined {
   return title?.trim() ? title : undefined;
 }
 

@@ -146,6 +146,33 @@ function managesABuilderCreatedPage(): void {
     expect(await pageRefs()).to.not.include("/shop/orders");
   });
 
+  it("is created with a permission title written as code, and refused for a value that cannot be written (fails when the permission is written as plain data)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const page = {
+      name: "computed",
+      displayName: "Computed",
+      category: "pages.shop",
+    };
+    const refused = await CreatePage({
+      ...page,
+      permission: { title: { $ref: { resource: "nowhere" } } },
+    });
+    expect(!refused.ok && refused.error.code).to.equal("invalid_config");
+    expect(app.exists("computed/page.ts")).to.equal(false);
+
+    expectOk(
+      await CreatePage({
+        ...page,
+        permission: { title: { $expr: "String(1)" } },
+      }),
+      "CreatePage",
+    );
+    expect(app.read("computed/page.ts")).to.include(
+      "permission: { title: String(1) }",
+    );
+    expectOk(await DeletePage("/shop/computed"), "DeletePage");
+  });
+
   it("is refused when it is not there", async function () {
     this.timeout(OP_TIMEOUT);
     const result = await DeletePage("/shop/orders");

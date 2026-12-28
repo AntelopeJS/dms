@@ -96,6 +96,13 @@ export function createExportJobs() {
       const job = jobs.get(name);
       return job?.id === id ? job.view : undefined;
     },
+    /** Whether job `id` of `name` is done and wrote `export.pdf`; false for one that kept pictures instead, and once another export replaced it. */
+    wrotePdf: (name: MockupName, id: string): boolean => {
+      const job = jobs.get(name);
+      return (
+        job?.id === id && job.view.status === "done" && job.shots === undefined
+      );
+    },
     /** The PNG of page `page` that job `id` of `name` kept; undefined for a page it did not draw, before it is done, and once another export replaced it. */
     shot: (name: MockupName, id: string, page: string): Buffer | undefined => {
       const job = jobs.get(name);

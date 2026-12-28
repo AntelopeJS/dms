@@ -49,7 +49,7 @@ export function planCategoryMove(
       `category "${category}" is built-in or not declared in source, so a page cannot reference it`,
     );
   }
-  const newRef = joinSlug(target.fullSlug, page.id);
+  const newRef = joinSlug(target.fullSlug, page.urlSlug);
   if (newRef !== ref && findPageRecord(newRef))
     return duplicate<never>(newRef, "page");
   const move: CategoryMove = { target, pageId: page.id, newRef };

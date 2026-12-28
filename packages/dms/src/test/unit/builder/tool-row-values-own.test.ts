@@ -168,7 +168,7 @@ describe("[unit] the builder tools over a resource mapped by dms 0.20.8 or befor
     expect(tabs).to.include('"tabs":{"$hidden":4}');
   });
 
-  it("keeps the tabs of a moved page hidden when a module mapped before dms recorded them drops its badge", async () => {
+  it("keeps the tabs a person edited on a moved page hidden when a module mapped before dms recorded them drops its badge", async () => {
     const orders = await mapOrdersWithRowValues();
     unrecordRowLiterals();
     await createOpsCategory(MODULE);
@@ -176,6 +176,18 @@ describe("[unit] the builder tools over a resource mapped by dms 0.20.8 or befor
       pageRef: orders.page,
       patch: { category: "pages.ops" },
     });
+    const { filepath } = PageSchema.parse(
+      JSON.parse(
+        await valueFree("builder_page_structure", {
+          pageRef: "/ops/erp-orders",
+        }),
+      ),
+    ).data.page;
+    const code = projectFile(
+      fixture().root,
+      path.relative(fixture().root, filepath),
+    );
+    fs.writeFileSync(filepath, code.replaceAll("Zq paid", "Settled"));
     await valueFree("builder_map_resources", mappingOfOrders(null));
     const moved = await valueFree("builder_page_structure", {
       pageRef: "/ops/erp-orders",

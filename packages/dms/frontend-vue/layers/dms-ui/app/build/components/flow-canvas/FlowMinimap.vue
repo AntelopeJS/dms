@@ -10,7 +10,7 @@ const props = defineProps<{
 }>();
 
 const PADDING_PX = 5;
-const TITLE = "Vue Flow mini map";
+const { t } = useI18n();
 
 const {
   id,
@@ -148,7 +148,9 @@ function tell(hook: NodeHook, event: MouseEvent): void {
       @mousedown="onPress"
       @click.capture="suppressClickAfterDrag"
     >
-      <title :id="`vue-flow__minimap-${id}`">{{ TITLE }}</title>
+      <title :id="`vue-flow__minimap-${id}`">
+        {{ t("dms.flow_canvas.minimap") }}
+      </title>
       <g
         v-memo="[getNodesInitialized]"
         @click="tell('miniMapNodeClick', $event)"

@@ -1,9 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import { ListPages } from "../../../implementations/dms-builder";
+import {
+  AddBlock,
+  ConfigurePage,
+  DeletePage,
+  ListPages,
+} from "../../../implementations/dms-builder";
 import { captureWarnings } from "../../helpers/logging";
-import { createFixture, destroyFixture, type Fixture } from "./harness";
+import {
+  createFixture,
+  destroyFixture,
+  expectOk,
+  type Fixture,
+} from "./harness";
 
 const OP_TIMEOUT = 60_000;
 
@@ -19,12 +29,19 @@ import {
 const PAGE_ID = "tasks";
 const computedId = () => "computed";
 
-export const boardCategory = Category("board", { category: pagesCategory });
+export const boardCategory = Category("board", {
+  displayName: "Board",
+  category: pagesCategory,
+});
 
 @RegisterPage()
 export class NamedByConstant extends PageController(
   PAGE_ID,
-  { urlSlug: \`\${PAGE_ID}/:status\`, category: boardCategory },
+  {
+    displayName: "Tasks",
+    urlSlug: \`\${PAGE_ID}/:status\`,
+    category: boardCategory,
+  },
   DefaultLayout({ fullWidth: true }),
 ) {
   static placeholder = Placeholder({ label: "Tasks" });
@@ -33,7 +50,7 @@ export class NamedByConstant extends PageController(
 @RegisterPage()
 export class NamedByCall extends PageController(
   computedId(),
-  { category: boardCategory },
+  { displayName: "Computed", category: boardCategory },
   DefaultLayout({ fullWidth: true }),
 ) {
   static placeholder = Placeholder({ label: "Computed" });
@@ -72,5 +89,31 @@ describe("a page whose id is a constant: listed under it, and one the builder ca
     expect(
       warned.messages.filter((message) => message.includes("#NamedByConstant")),
     ).to.deep.equal([]);
+  });
+
+  it("adds a block to that page, sets its title and deletes it (fails when a write looks for a string literal and answers not_found)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const page = "/board/tasks/:status";
+    expectOk(
+      await AddBlock({
+        page,
+        name: "added",
+        type: "Placeholder",
+        config: { label: "Added" },
+      }),
+      "AddBlock",
+    );
+    expectOk(
+      await ConfigurePage(page, { displayName: "All tasks" }),
+      "ConfigurePage",
+    );
+    const written = app.read("board/page.ts");
+    expect(written).to.include(
+      'static added = Placeholder({ label: "Added" })',
+    );
+    expect(written).to.include('displayName: "All tasks"');
+
+    expectOk(await DeletePage(page), "DeletePage");
+    expect(app.read("board/page.ts")).to.not.include("NamedByConstant");
   });
 });

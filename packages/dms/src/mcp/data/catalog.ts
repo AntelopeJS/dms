@@ -9,7 +9,7 @@ import {
   ROW_ID_FIELD,
   SITE_LAYOUT_PATH,
 } from "./constants";
-import { EXCLUSIONS_UNAVAILABLE, withExclusions } from "./exclusions";
+import { withExclusions } from "./exclusions";
 import {
   type DatasetSource,
   type DataRow,
@@ -28,6 +28,7 @@ import { DataRefusal } from "./refusal";
 import { rowsRequest } from "./rows-request";
 
 const HTTP_NOT_FOUND = 404;
+const HTTP_SERVER_ERROR = 500;
 
 export async function listPages(reader: MemberReader): Promise<DataPage[]> {
   return readablePages(await reader.get(SITE_LAYOUT_PATH, SiteLayoutSchema));
@@ -217,7 +218,8 @@ export async function readRows(
  * and its list route still answers them a row for the query that loaded it.
  * A refusal of either answers false.
  *
- * @throws DataRefusal when the workspace's exclusions cannot be read.
+ * @throws DataRefusal when the DMS fails or times out, or the workspace's
+ * exclusions cannot be read, which says nothing of the member's access.
  */
 export async function canStillRead(
   reader: MemberReader,
@@ -230,7 +232,7 @@ export async function canStillRead(
     await readRows(reader, table, source.query, { start: 0, wanted: 1 });
     return true;
   } catch (error) {
-    if (error instanceof DataRefusal && error.reason !== EXCLUSIONS_UNAVAILABLE)
+    if (error instanceof DataRefusal && error.status < HTTP_SERVER_ERROR)
       return false;
     throw error;
   }

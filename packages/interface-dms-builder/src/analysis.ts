@@ -128,7 +128,7 @@ export interface ProposedField {
   display?: Proposed<ColumnDisplay>;
   /** `"schema.name"` of the relation this column refers to, when it becomes a relation column. */
   relation?: ProposedRelationColumn;
-  /** Absent from what `GetMapping` reads, which profiles nothing. */
+  /** Absent from what `GetMapping` reads, which profiles only the items of the badges. */
   profile?: ProposedColumnProfile;
 }
 

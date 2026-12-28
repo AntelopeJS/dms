@@ -30,7 +30,7 @@ describe("the Saved toast", () => {
     ]);
   });
 
-  it("lasts as many seconds as undoSeconds says, and offers no Undo when it is 0 or the block gives no inverse (fails when the duration or the Undo ignores them)", async () => {
+  it("lasts as many seconds as undoSeconds says, and offers no Undo when it is 0 or the block gives no inverse, the message then up as long as by default (fails when the duration or the Undo ignores them, or when a message is gone in a second)", async () => {
     const long = wired.mount({ undoSeconds: () => 10 });
     const first = long.block.record(cell("a", 5, 1));
     await long.route.answer({});
@@ -47,7 +47,7 @@ describe("the Saved toast", () => {
     expect(wired.toasts.map(shownToast).at(-1)).toEqual({
       title: "Hours changed",
       color: "success",
-      duration: 1000,
+      duration: 6000,
       actions: [],
     });
   });

@@ -128,9 +128,7 @@ export function registerMockupExportRoute(mockupsDir: string) {
     ): Promise<void> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      if (exportJobs.status(name, id)?.status !== "done") {
-        throw notFound("export");
-      }
+      if (!exportJobs.wrotePdf(name, id)) throw notFound("export");
       const pdf = await readFile(
         join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
       );

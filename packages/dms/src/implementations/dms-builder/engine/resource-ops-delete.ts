@@ -38,8 +38,7 @@ import {
 import {
   createImportCollector,
   type EmitContext,
-  UnknownDataTypeError,
-  UnknownReferenceError,
+  InvalidValueError,
 } from "./value";
 import { keepFieldComments } from "./kept-comments";
 import { pruningOrphans } from "./options-patch";
@@ -48,13 +47,12 @@ import {
   commit,
   duplicate,
   invalidConfig,
-  invalidDataType,
+  invalidValue,
   notFound,
 } from "./ops";
 import {
   openResource,
   parseFieldPath,
-  refError,
   reservedFieldError,
 } from "./resource-ops";
 import {
@@ -245,11 +243,8 @@ export function addField(
   try {
     built = buildFieldText(withDefaultIndex(spec), ctx);
   } catch (error) {
-    if (error instanceof UnknownDataTypeError) {
-      return invalidDataType<{ path: string }>(error);
-    }
-    if (error instanceof UnknownReferenceError) {
-      return refError(error);
+    if (error instanceof InvalidValueError) {
+      return invalidValue(error);
     }
     throw error;
   }
@@ -453,11 +448,8 @@ export function configureField(
   try {
     built = buildFieldText(merged, ctx);
   } catch (error) {
-    if (error instanceof UnknownDataTypeError) {
-      return invalidDataType(error);
-    }
-    if (error instanceof UnknownReferenceError) {
-      return refError(error);
+    if (error instanceof InvalidValueError) {
+      return invalidValue(error);
     }
     throw error;
   }

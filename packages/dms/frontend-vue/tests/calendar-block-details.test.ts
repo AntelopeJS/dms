@@ -8,9 +8,12 @@ import {
   mountCalendar,
   one,
   renderOpenedBody,
+  settle,
+  stubGridGeometry,
   submitForm,
   typeInto,
   useCalendarHarness,
+  weekPoint,
 } from "./fixtures/calendarHarness";
 
 useCalendarHarness();
@@ -137,4 +140,75 @@ describe("an event of several days that ends at midnight", () => {
       .soft(chip.getAttribute("aria-label"))
       .toContain("Wednesday, 28 October 2026");
   });
+});
+
+describe("a datetime field of the read view", () => {
+  it.each([
+    ["with an offset", "2026-10-30T09:00:00+01:00"],
+    ["read in the calendar's zone", "2026-10-30T09:00"],
+  ])(
+    "reads as a day and a time, stored %s; fails on the stored text shown as it is",
+    async (_name, due) => {
+      const { el } = await mountCalendar(
+        new CalendarRoute({ events: [{ ...WEEK_EVENTS[0], data: { due } }] }),
+        {
+          views: ["week"],
+          editing: {
+            fields: [{ id: "due", kind: "datetime", label: "Due" }],
+            details: { container: "popover" },
+          },
+        },
+      );
+      await clickAt(one(el, SPRINT_CHIP), { x: 0, y: 0 });
+
+      const text = one(el, "[data-calendar-details-field=due] dd").textContent;
+      expect(text).toContain("30 Oct");
+      expect(text).toContain("· 09:00");
+    },
+  );
+});
+
+describe("a double click on an event, where a double click on empty time creates one", () => {
+  const LEAVE = {
+    id: "leave",
+    title: "Leave",
+    start: "2026-10-27",
+    end: "2026-10-28",
+  };
+
+  it.each([
+    ["in the hours", SPRINT_CHIP],
+    ["in the all-day row", "[data-calendar-occurrence=leave]"],
+  ])(
+    "opens the event alone, %s; fails when the form of a new event takes the place of its details",
+    async (_name, chip) => {
+      const { el } = await mountCalendar(
+        new CalendarRoute({ events: [...WEEK_EVENTS, LEAVE] }),
+        {
+          views: ["week"],
+          editing: {
+            create: { trigger: "doubleClick" },
+            details: { container: "popover" },
+          },
+        },
+      );
+      stubGridGeometry(el);
+      one(el, "[data-calendar-all-day]").getBoundingClientRect = () =>
+        new DOMRect(0, -40, 1056, 39);
+      const point = weekPoint(1, 9 * 60);
+      await clickAt(one(el, chip), point);
+      await clickAt(one(el, chip), point);
+      one(el, chip).dispatchEvent(
+        new MouseEvent("dblclick", {
+          bubbles: true,
+          clientX: point.x,
+          clientY: point.y,
+        }),
+      );
+      await settle();
+
+      expect(one(el, "[data-calendar-details-view]")).toBeDefined();
+      expect(el.querySelector("[data-calendar-event-form]")).toBeNull();
+    },
+  );
 });

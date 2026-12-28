@@ -10,6 +10,7 @@ import {
   createModuleInstaller,
 } from "../../../mcp/tools";
 import {
+  defaultMockupsDir,
   type InstallStep,
   installStep,
   type ProjectKind,
@@ -380,6 +381,25 @@ describe("[unit] mockup_install_modules runs a fixed command per project kind", 
         ],
       },
     ]);
+  });
+});
+
+describe("[unit] mockup_install_modules over a broken spec.json", () => {
+  useWorkspace();
+
+  it("refuses a spec.json that is not a JSON object, and installs nothing (fails when it answers ok over a spec it could not read)", async () => {
+    await mockupListing(["mailing"]);
+    const { ran, install } = recorder();
+    for (const broken of ['{ "modules": ["mailing"', "[]"]) {
+      await writeFile(join(defaultMockupsDir(), NAME, "spec.json"), broken);
+      const refused = await run(standaloneTool(install), {
+        mockup: NAME,
+        approved: true,
+      });
+      expect(refused.isError, broken).to.equal(true);
+      expect(refused.text).to.contain("is not a JSON object");
+    }
+    expect(ran).to.deep.equal([]);
   });
 });
 

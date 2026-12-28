@@ -40,6 +40,7 @@ import type {
 import { knownRoutes, type PageTarget, resolvePage } from "./targets";
 
 export * from "./accounts";
+export * from "./browser";
 export * from "./controls";
 export * from "./failures";
 export * from "./forms";

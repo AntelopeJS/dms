@@ -113,11 +113,15 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
     issues.push({ pointer: "/blocks", message: "no blocks to add" });
   }
   const queries = new Map<string, string>();
-  const siblings = (blocks: ComposeBlock[], pointer: string) => {
+  const siblings = (
+    blocks: ComposeBlock[],
+    pointer: string,
+    topLevel: boolean,
+  ) => {
     const names = new Set<string>();
     blocks.forEach((block, index) => {
       const at = `${pointer}/${index}`;
-      const misnamed = blockNameIssue(block.name, `${at}/name`);
+      const misnamed = blockNameIssue(block.name, `${at}/name`, topLevel);
       if (misnamed) {
         issues.push(misnamed);
       } else if (names.has(block.name)) {
@@ -128,7 +132,7 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
       }
       names.add(block.name);
       checkQueryName(block, at);
-      siblings(block.children ?? [], `${at}/children`);
+      siblings(block.children ?? [], `${at}/children`, false);
     });
   };
   const checkQueryName = (block: ComposeBlock, at: string) => {
@@ -152,7 +156,7 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
       });
     }
   };
-  siblings(input.blocks, "/blocks");
+  siblings(input.blocks, "/blocks", !input.parent);
   return issues;
 }
 

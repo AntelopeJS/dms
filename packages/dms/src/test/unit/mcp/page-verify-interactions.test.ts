@@ -64,6 +64,17 @@ function validateOnSubmit(form: Element, onValid: () => void = () => {}): void {
   });
 }
 
+const formNamed = (id: string) =>
+  `<form id="${id}"><input name="a"><button type="submit">Save</button></form>`;
+
+/** Makes `form` validate on submit, and records its id each time it is submitted. */
+function recordSubmits(form: Element, submitted: string[]): void {
+  validateOnSubmit(form);
+  form
+    .querySelector("[type=submit]")
+    ?.addEventListener("click", () => submitted.push(form.id));
+}
+
 function formsOf(interactions: Interaction[]): Interaction[] {
   return interactions.filter(({ kind }) => kind === "form");
 }
@@ -200,5 +211,68 @@ describe("[unit] page_verify forms", function () {
 
     expect(formsOf(interactions).map(({ ok }) => ok)).to.deep.equal([true]);
     expect(guard.writes).to.deep.equal(["POST /api/orders"]);
+  });
+});
+
+describe("[unit] page_verify buttons named like an opener", function () {
+  this.timeout(CHECK_TIMEOUT_MS);
+
+  it("reports a button that opens nothing, and submits the page's own form once (fails when the button is credited with the form already on the page)", async () => {
+    const submitted: string[] = [];
+    const { interactions } = await check({
+      content: `${formNamed("own")}<button>New order</button>`,
+      run(document) {
+        for (const form of all(document, "form")) {
+          recordSubmits(form, submitted);
+        }
+      },
+    });
+
+    expect(
+      formsOf(interactions).map(({ target, ok }) => ({ target, ok })),
+    ).to.deep.equal([
+      { target: 'form "untitled"', ok: true },
+      { target: 'button "New order"', ok: false },
+    ]);
+    expect(submitted).to.deep.equal(["own"]);
+  });
+
+  it("checks the form a button draws under the page's own (fails when only a dialog counts as opened)", async () => {
+    const submitted: string[] = [];
+    const { interactions } = await check({
+      content: `${formNamed("own")}<button id="open">New order</button><div id="panel"></div>`,
+      run(document) {
+        for (const form of all(document, "form")) {
+          recordSubmits(form, submitted);
+        }
+        document.querySelector("#open")?.addEventListener("click", () => {
+          const panel = document.querySelector("#panel");
+          if (panel) panel.innerHTML = formNamed("opened");
+          for (const form of all(document, "#opened")) {
+            recordSubmits(form, submitted);
+          }
+        });
+      },
+    });
+
+    expect(formsOf(interactions).at(-1)?.target).to.equal(
+      'form "untitled" opened by "New order"',
+    );
+    expect(submitted).to.deep.equal(["own", "opened"]);
+  });
+
+  it("checks the page's own form once a button makes it editable (fails when a form shown before the click is never the one opened)", async () => {
+    const { interactions } = await check({
+      content: `<form id="own"><input name="a" readonly></form><button id="edit">Edit</button>`,
+      run(document) {
+        document.querySelector("#edit")?.addEventListener("click", () => {
+          document.querySelector("#own input")?.removeAttribute("readonly");
+        });
+      },
+    });
+
+    expect(formsOf(interactions).at(-1)?.target).to.equal(
+      'form "untitled" opened by "Edit"',
+    );
   });
 });
