@@ -1,6 +1,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { mock } from "node:test";
 import { HTTPResult } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types";
 import { assert, expect } from "chai";
@@ -19,10 +20,13 @@ import {
   startStoreOperation,
   readTarFile,
 } from "../../../store";
+import { getConfig } from "../../../config";
 import { storeInstallSchema } from "../../../validation";
 import type { RuntimeModule } from "../../../store";
 
 const HTTP_FORBIDDEN = 403;
+const CATALOG_MS = 60 * 60 * 1000;
+const FAILED_CATALOG_MS = 5 * 60 * 1000;
 
 function runtimeModule(status: string): RuntimeModule {
   return {
@@ -62,6 +66,63 @@ describe("[unit] store/catalog", () => {
     expect(() => readCatalogDocument({ version: 2, modules: [] })).to.throw(
       /Unsupported module catalog version/,
     );
+  });
+});
+
+describe("[unit] store/catalog — a catalog of your own", () => {
+  const own = {
+    id: "own",
+    package: "@acme/own",
+    icon: "i-ph-cube",
+    category: "content",
+  };
+  const realFetch = globalThis.fetch;
+  const { store } = getConfig();
+  let answers: Response[] = [];
+  let requests = 0;
+  let catalogs = 0;
+
+  beforeEach(() => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    catalogs += 1;
+    getConfig().store = {
+      catalogUrl: `https://catalog.example.com/${catalogs}.json`,
+    };
+    requests = 0;
+    globalThis.fetch = async () => {
+      requests += 1;
+      return answers.shift() ?? new Response("gone", { status: 503 });
+    };
+  });
+
+  afterEach(() => {
+    mock.timers.reset();
+    globalThis.fetch = realFetch;
+    getConfig().store = store;
+  });
+
+  const offered = async () =>
+    (await loadStoreCatalog()).map((entry) => entry.id);
+
+  it("asks a catalog that does not answer again after five minutes, not on every read (fails when only a success is remembered)", async () => {
+    expect(await offered()).to.include("lang");
+    expect(await offered()).to.include("lang");
+    expect(requests).to.equal(1);
+
+    mock.timers.tick(FAILED_CATALOG_MS);
+    answers = [Response.json({ version: 1, modules: [own] })];
+    expect(await offered()).to.deep.equal(["own"]);
+    expect(requests).to.equal(2);
+  });
+
+  it("keeps the last copy it read while the catalog does not answer (fails when a failed read drops it)", async () => {
+    answers = [Response.json({ version: 1, modules: [own] })];
+    await offered();
+    mock.timers.tick(CATALOG_MS);
+
+    expect(await offered()).to.deep.equal(["own"]);
+    expect(await offered()).to.deep.equal(["own"]);
+    expect(requests).to.equal(2);
   });
 });
 

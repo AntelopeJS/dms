@@ -22,4 +22,13 @@ describe("[unit] frontend module public endpoints", () => {
       /invalid publicEndpoints/,
     );
   });
+
+  for (const field of ["methods", "headers"]) {
+    it(`names the module and the shape when ${field} is a string (fails when it answers a bare TypeError)`, () => {
+      const endpoint = { path: "/api/hooks", [field]: "POST" };
+      expect(() => register(`public-string-${field}`, [endpoint])).to.throw(
+        /invalid publicEndpoints/,
+      );
+    });
+  }
 });
