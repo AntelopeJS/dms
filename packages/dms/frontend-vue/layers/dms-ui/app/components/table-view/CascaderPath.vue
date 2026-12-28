@@ -9,7 +9,7 @@ import {
   type CascaderKeyMapping,
 } from "../../utils/cascader";
 import { MAX_RELATION_BADGES } from "../../build/composables/data-types/relationBadges";
-import { useRelationRows } from "../../build/composables/data-types/relationRows";
+import { useSharedRelationRows } from "../../build/composables/data-types/relationRows";
 
 const DEFAULT_VALUE_KEY = "_id";
 
@@ -33,7 +33,7 @@ interface CascaderBadge {
 const props = defineProps<CascaderPathProps>();
 
 const { t } = useI18n();
-const { readRelationRows } = useRelationRows();
+const { readRelationRows } = useSharedRelationRows();
 
 const keyMapping = computed(() =>
   resolveCascaderKeyMapping({
