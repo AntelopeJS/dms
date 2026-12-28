@@ -58,11 +58,14 @@ export function designSystemDirectory(
 
 /** The project-relative folder of the design system in `directory`: `design`, or `design-systems/<name>` for a named one. */
 export function systemFolder(directory: string | undefined): string {
-  const name = path.basename(directory ?? "");
-  return path.basename(path.dirname(directory ?? "")) ===
-    DESIGN_SYSTEMS_DIRECTORY
-    ? `${DESIGN_SYSTEMS_DIRECTORY}/${name}`
-    : DESIGN_DIRECTORY;
+  if (
+    directory === undefined ||
+    directory === designSystemDirectory(DEFAULT_DESIGN_SYSTEM) ||
+    path.basename(path.dirname(directory)) !== DESIGN_SYSTEMS_DIRECTORY
+  ) {
+    return DESIGN_DIRECTORY;
+  }
+  return `${DESIGN_SYSTEMS_DIRECTORY}/${path.basename(directory)}`;
 }
 
 /** Where the project at `root` names its platform system: `design-systems/platform.json`. */
