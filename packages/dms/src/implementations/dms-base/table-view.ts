@@ -42,7 +42,6 @@ import {
   publishTableViewMutation,
 } from "../../realtime/table-view/index";
 import {
-  applyIdsRestriction,
   buildFilteredQuery,
   countWithSearch as countWithSearchFunc,
   type ListScope,
@@ -139,11 +138,14 @@ function getPluckFields(
  * and the filters and sort its pages keep.
  */
 function buildExportQuery(scope: ListScope, ids: string[] | undefined) {
-  const { query, queryTotal, model, filters } = buildFilteredQuery(scope);
+  const { query, queryTotal, model, filters } = buildFilteredQuery(
+    scope,
+    ids && ids.length > 0
+      ? { ids, field: storedRowIdKey(scope.thisObj) }
+      : undefined,
+  );
   const mergedBy = { filters, sortKey: scope.params.sortKey };
-  if (!ids || ids.length === 0) return { query, queryTotal, model, mergedBy };
-  const named = applyIdsRestriction(query, ids, storedRowIdKey(scope.thisObj));
-  return { query: named, queryTotal: named.count(), model, mergedBy };
+  return { query, queryTotal, model, mergedBy };
 }
 
 function getControllerKey(controller: DataControllerInstance): string {
