@@ -7,8 +7,8 @@ const MOCKUP = "section-title";
 const VIEWPORT = { width: 1280, height: 900 };
 const PREVIEW_PATH = "/dms-preview";
 const FRAME_TIMEOUT_MS = 30_000;
-/** The write that stores the picked language; a navigation before it lands reverts the interface. */
-const LANGUAGE_PATH = "/settings/user/region/preferences";
+/** The write that stores the picked language, in the account and in the session the next page is drawn from. */
+const LANGUAGE_PATH = "/api/_auth/language";
 const POLL_MS = 250;
 /** A key the dashboard's own locale files translate, as a built page's category title is. */
 const SECTION_KEY = "$menu.section.settings";

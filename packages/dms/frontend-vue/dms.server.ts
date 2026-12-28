@@ -45,6 +45,11 @@ export default defineDmsServer((server) => {
     "/api/_auth/session",
     session.refreshSessionRoute,
   );
+  server.registerRoute(
+    "POST",
+    "/api/_auth/language",
+    session.changeLanguageRoute,
+  );
   server.registerRoute("DELETE", "/api/_auth/session", session.logoutRoute, {
     signOut: true,
   });

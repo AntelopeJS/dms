@@ -9,11 +9,22 @@ import {
   removeAccount,
   type StoredAccount,
 } from "./accounts";
-import { type SessionTokens, sessionUser, tokenPair } from "./backend-answers";
+import {
+  type SessionTokens,
+  sessionUser,
+  storedLanguage,
+  tokenPair,
+} from "./backend-answers";
+import { pageRoutePath } from "../../dms-core/app/utils/pageRoutes";
 import { isNumber, isString } from "../../dms-core/app/utils/type-check";
+import { invalidBody, readJsonObject } from "../../../server/request-body";
 
 const REFRESH_TTL_MS = 15_000;
 const REFUSED = [400, 401, 403];
+const REGION_PREFERENCES = pageRoutePath(
+  "/settings/user/region",
+  "/preferences",
+);
 
 interface RefreshFlight {
   promise: Promise<SessionTokens>;
@@ -269,6 +280,32 @@ export function readSessionRoute(event: DmsServerEvent) {
 /** `POST /api/_auth/session`: renews the session, then shows it. */
 export async function refreshSessionRoute(event: DmsServerEvent) {
   await renewSession(event);
+  return event.session.view();
+}
+
+/**
+ * `POST /api/_auth/language`: stores the user's language and shows the session
+ * that carries it. The answer that says the language is stored also writes it
+ * into the session cookie, so a page opened from then on is in that language.
+ * The session keeps its tokens: a browser that leaves before the answer still
+ * holds the current refresh token.
+ */
+export async function changeLanguageRoute(event: DmsServerEvent) {
+  const input = await readJsonObject(event);
+  if (!input) return invalidBody();
+  const session = event.session.read();
+  if (!session)
+    return Response.json({ message: "Not authenticated" }, { status: 401 });
+  const { language } = storedLanguage.parse(
+    await event.backend(REGION_PREFERENCES, {
+      method: "POST",
+      token: session.accessToken,
+      body: { language: input.language },
+    }),
+  );
+  const changed = { ...session, user: { ...session.user, language } };
+  event.session.write(changed);
+  event.session.useForRequest(changed);
   return event.session.view();
 }
 

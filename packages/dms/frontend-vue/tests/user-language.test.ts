@@ -1,25 +1,27 @@
+import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useUserLanguage } from "../layers/dms-layout/app/composables/profile/useUserLanguage";
 
-interface LanguageHarness {
-  setLocale: ReturnType<typeof vi.fn>;
-  authFetch: ReturnType<typeof vi.fn>;
-  refreshUser: ReturnType<typeof vi.fn>;
-}
+const ADA = { name: "Ada", email: "ada@example.com", language: "en" };
+const STORED = {
+  user: { ...ADA, language: "fr" },
+  session: { accountId: "a1", updatedAt: 2 },
+};
 
-function stubComposables(authFetch = vi.fn(async () => ({}))): LanguageHarness {
-  const harness: LanguageHarness = {
+function stubComposables(authFetch = vi.fn(async () => STORED)) {
+  const harness = {
     setLocale: vi.fn(async () => {}),
     authFetch,
-    refreshUser: vi.fn(async () => {}),
+    user: ref(ADA),
+    session: ref({ accountId: "a1", updatedAt: 1 }),
   };
   vi.stubGlobal("useDmsApp", () => ({
     $i18n: { setLocale: harness.setLocale },
   }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: harness.authFetch }));
   vi.stubGlobal("useDmsUserSession", () => ({
-    user: { value: { name: "Ada", email: "ada@example.com", language: "en" } },
-    fetch: harness.refreshUser,
+    user: harness.user,
+    session: harness.session,
   }));
   return harness;
 }
@@ -29,20 +31,20 @@ afterEach(() => {
 });
 
 describe("useUserLanguage", () => {
-  it("applies the language and saves it alone, leaving the name and email another tab may have changed", async () => {
+  it("applies the language, saves it alone in one request, and takes the session that request answers (fails when a second request, which leaving the page cancels, is needed)", async () => {
     const harness = stubComposables();
 
     await useUserLanguage().changeLanguage("fr");
 
     expect(harness.setLocale).toHaveBeenCalledWith("fr");
-    expect(harness.authFetch).toHaveBeenCalledWith(
-      "/dms/pages/settings/user/region/preferences",
-      { method: "POST", body: { language: "fr" } },
-    );
-    expect(harness.refreshUser).toHaveBeenCalled();
+    expect(harness.authFetch.mock.calls).toEqual([
+      ["/api/_auth/language", { method: "POST", body: { language: "fr" } }],
+    ]);
+    expect(harness.user.value).toEqual(STORED.user);
+    expect(harness.session.value).toEqual(STORED.session);
   });
 
-  it("keeps the applied language when saving it fails", async () => {
+  it("keeps the applied language and the session when saving it fails", async () => {
     const harness = stubComposables(
       vi.fn(async () => {
         throw new Error("offline");
@@ -53,6 +55,6 @@ describe("useUserLanguage", () => {
       undefined,
     );
     expect(harness.setLocale).toHaveBeenCalledWith("fr");
-    expect(harness.refreshUser).not.toHaveBeenCalled();
+    expect(harness.user.value).toEqual(ADA);
   });
 });
