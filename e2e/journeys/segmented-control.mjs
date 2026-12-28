@@ -103,7 +103,7 @@ async function widthsBySelection(tab) {
 export const journeys = [
   {
     id: "segmented-selected-segment-inset",
-    title: "a segmented control's selected segment sits inset in its track, clear of the edge with parallel corners, at any theme radius",
+    title: "a segmented control's selected segment sits inset in its track, clear of the edge with parallel corners, at any theme radius, and it keeps one width whichever segment is selected",
     entryPoint: SHOWCASE,
     async run(/** @type {Ctx} */ ctx) {
       const tab = await ctx.tab("admin");
@@ -113,17 +113,7 @@ export const journeys = [
       await verifySegments(ctx, tab, "default radius");
       await tab.page.evaluate((radius) => document.documentElement.style.setProperty("--ui-radius", radius), LARGE_RADIUS);
       await verifySegments(ctx, tab, "larger theme radius");
-    },
-  },
-  {
-    id: "segmented-width-by-selection",
-    title: "a segmented control keeps one width whichever segment is selected, in every size",
-    entryPoint: SHOWCASE,
-    async run(/** @type {Ctx} */ ctx) {
-      const tab = await ctx.tab("admin");
-      await tab.signIn("admin");
-      await tab.goto(SHOWCASE);
-      await tab.page.locator(TRACKS).first().waitFor();
+      await tab.page.evaluate(() => document.documentElement.style.removeProperty("--ui-radius"));
       const controls = await widthsBySelection(tab);
       await ctx.verify("no segmented control of the showcase changes width with its selection", [
         ctx.holds("the showcase draws segmented controls", controls.length >= 5, `${controls.length} controls`),

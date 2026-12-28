@@ -92,13 +92,14 @@ export const accessJourneys = [
         device.at(/^\/auth\/2fa/),
       ]);
       await device.click({ role: "button", name: "Send verification code by email" });
+      const nextCodeAt = Date.now() + TWO_FACTOR_CODE_WINDOW_MS;
       const challenge = await mailedCode(ctx, admin.email, since, /verification code/i);
       await typeCode(device, challenge.code);
       await device.click({ role: "button", name: "Verify" });
       await ctx.verify("the emailed code completes the sign-in", [device.at(SIGNED_IN)]);
       await tab.goto(SECURITY);
       await tab.click({ role: "button", name: "Remove…" });
-      await tab.page.waitForTimeout(TWO_FACTOR_CODE_WINDOW_MS);
+      await tab.page.waitForTimeout(Math.max(0, nextCodeAt - Date.now()));
       since = new Date().toISOString();
       await tab.click({ role: "button", name: "Send code by email" });
       const removal = await mailedCode(ctx, admin.email, since, /verification code/i);
