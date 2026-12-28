@@ -41,6 +41,16 @@ export function descriptorOfComponent(
   return catalog.byComponent.get(normalizeComponentName(componentName));
 }
 
+/** The type of the block `node` draws: its own, else that of the registered block its `componentName` names. */
+export function blockTypeOf({
+  type,
+  componentName,
+}: Pick<MockupNode, "type" | "componentName">): string | undefined {
+  return type !== undefined || componentName === undefined
+    ? type
+    : descriptorOfComponent(componentName, readCatalog())?.type;
+}
+
 /** The registered block type a node draws, by its `type`, else its `componentName`. */
 export function descriptorOf(
   node: MockupNode,

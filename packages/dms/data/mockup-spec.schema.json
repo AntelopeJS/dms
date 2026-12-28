@@ -11547,6 +11547,9 @@
                   "type": "number",
                   "description": "Rows shown per page until the user picks another number, from 1 to 50. Defaults to 10."
                 },
+                "tabs": {
+                  "description": "Tabs above the grid: each filters the rows on one column or opens another page."
+                },
                 "defaultSort": {
                   "type": "object",
                   "properties": {
@@ -13079,6 +13082,15 @@
             "options": {
               "type": "object",
               "properties": {
+                "mode": {
+                  "type": "string",
+                  "description": "Create a row, edit one, or show one read-only.",
+                  "enum": [
+                    "new",
+                    "edit",
+                    "view"
+                  ]
+                },
                 "title": {
                   "type": "string",
                   "description": "Heading of the form. The form shows neither heading nor description without it."
@@ -13417,10 +13429,6 @@
                     "HEAD",
                     "OPTIONS"
                   ]
-                },
-                "submitUrl": {
-                  "type": "string",
-                  "description": "Endpoint the form sends its values to. The form has no save button without it."
                 },
                 "submitUrlMethod": {
                   "type": "string",

@@ -56,7 +56,10 @@ export function badgeTabs(column: string, display: ColumnDisplay): MockupTab[] {
   const taken = new Set<string>(["all"]);
   const tabs = display.items.map((item, index) => {
     const id = [...words(column), ...words(item.value)].join("-");
-    const unique = taken.has(id) ? `${id}-${index}` : id;
+    let unique = id;
+    for (let next = index; taken.has(unique); next += 1) {
+      unique = `${id}-${next}`;
+    }
     taken.add(unique);
     return {
       id: unique,

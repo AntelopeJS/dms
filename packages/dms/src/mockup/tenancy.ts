@@ -2,7 +2,7 @@ import { z } from "zod";
 import { jsonPointer } from "./json";
 import type { MockupIssue, MockupSpec } from "./model";
 import { pointingFixtures, rowSources } from "./entities";
-import { TENANT_ID_FIELD } from "./tenant-rows";
+import { TENANT_ID_FIELD, tenantIdOf } from "./tenant-rows";
 import { userText } from "./warning-text";
 
 /** A tenant of the mockup's SaaS mode: its id, its name and, when it has one, its plan. */
@@ -20,8 +20,6 @@ export type MockupTenant = z.infer<typeof tenantSchema>;
 export const specFixturesSchema = z
   .object({ tenants: z.array(tenantSchema) })
   .strict();
-
-const tenantIdSchema = z.string();
 
 /** The fixture keys of each spec page that answer the rows of a tenant-scoped entity, keyed by page id. */
 export type TenantFixtures = ReadonlyMap<string, ReadonlySet<string>>;
@@ -76,8 +74,7 @@ export function tenantIssues(spec: MockupSpec): MockupIssue[] {
   const strays = rowSources(spec).flatMap((source) =>
     scoped.has(source.entity)
       ? source.rows.flatMap((row, at): MockupIssue[] => {
-          const read = tenantIdSchema.safeParse(row[TENANT_ID_FIELD]);
-          const id = read.success ? read.data : undefined;
+          const id = tenantIdOf(row);
           return id !== undefined && !known.has(id)
             ? [
                 {

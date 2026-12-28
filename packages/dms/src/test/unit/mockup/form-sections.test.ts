@@ -210,3 +210,36 @@ describe("[unit] a mockup form written with sections that hold their fields", ()
     ]);
   });
 });
+
+describe("a mockup form section whose fieldIds do not read", () => {
+  it("reports a section's fieldIds of the wrong kind where they are written (fails when the issue names fields, a key the author did not write)", () => {
+    const pathsOf = (fieldIds: Json) => {
+      const read = parseSpec(
+        JSON.stringify({
+          version: 1,
+          pages: [
+            {
+              id: "home",
+              title: "Home",
+              tree: [
+                {
+                  type: "Form",
+                  options: {
+                    fields: OWN_FIELDS,
+                    sections: [{ id: "general", label: "General", fieldIds }],
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      if (!read.ok) throw new Error(JSON.stringify(read.issues));
+      return compileSpec(DEMO, read.spec).issues.map(({ path }) => path);
+    };
+    const at = "/pages/0/tree/0/options/sections/0/fieldIds";
+
+    expect(pathsOf(["intro", 1])).to.deep.equal([`${at}/1`]);
+    expect(pathsOf("intro")).to.deep.equal([at]);
+  });
+});
