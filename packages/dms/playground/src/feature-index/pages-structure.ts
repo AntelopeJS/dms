@@ -37,7 +37,8 @@ export const PAGE_FEATURES: PlaygroundFeature[] = [
     area: AREA,
     feature: "A page slug with a route parameter",
     api: 'PageController(id, { urlSlug: "projects/:projectId" }) + {{params.X}}',
-    demo: `${NAV}/overview`,
+    demo: `${NAV}/projects/invoicer`,
+    slug: `${NAV}/projects/:projectId`,
   },
   {
     area: AREA,

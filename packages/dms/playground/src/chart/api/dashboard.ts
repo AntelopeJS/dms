@@ -86,7 +86,7 @@ export class DashboardApiController extends Controller("/api/dashboard") {
     @Parameter("size", "query") sizeParam: QueryValue,
     @Parameter("count", "query") countParam: QueryValue,
   ): ChartPayload {
-    const seed = parseInt(queryText(seedParam) || "1", 10);
+    const seed = clampCount(queryText(seedParam), 1);
     const size = clampCount(queryText(sizeParam), 12);
     const count = clampCount(queryText(countParam), 1);
     const series = Array.from({ length: count }, (_, index) =>

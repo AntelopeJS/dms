@@ -56,7 +56,7 @@ const pickRandom = <T>(arr: readonly T[]): T => {
 const buildRandomDates = (): RandomDates => {
   const dueDays = Math.floor(seededRandom() * 30);
   const createdDays = Math.floor(seededRandom() * 90);
-  const updatedDays = Math.floor(seededRandom() * (90 - createdDays));
+  const updatedDays = Math.floor(seededRandom() * createdDays);
   const createdDate = new Date(Date.now() - createdDays * 86400000);
   return {
     dueDate: new Date(Date.now() + dueDays * 86400000),

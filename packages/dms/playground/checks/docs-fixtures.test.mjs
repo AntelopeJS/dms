@@ -74,6 +74,21 @@ await test("a filter names a whole value, or the whole day of a timestamp (fails
   assert.equal(eventCount("filter_at=is:2030-01-10"), 29);
 });
 
+await test("a text orders whole against a filter, and a timestamp by its day (fails when a text that starts with the filter counts as equal to it)", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 10, 12) });
+  const sites = (/** @type {string} */ mode) =>
+    eventCount(`filter_site=${mode}:CH-010`);
+  const [above, atLeast] = [
+    sites("greater_than"),
+    sites("greater_than_or_equal_to"),
+  ];
+  assert.equal(above, atLeast);
+  assert.equal(above, 120);
+  assert.equal(sites("less_than_or_equal_to"), 0);
+  assert.equal(eventCount("filter_at=greater_than:2030-01-10"), 0);
+  assert.equal(eventCount("filter_at=greater_than_or_equal_to:2030-01-10"), 29);
+});
+
 await test("a read no fixture serves answers 404 (fails when it answers a count of its own, as a write does)", () => {
   assert.equal(
     answerDocsFixture({

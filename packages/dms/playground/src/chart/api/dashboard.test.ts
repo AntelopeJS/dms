@@ -222,7 +222,7 @@ export const settled = Promise.all([
       }),
     ),
   ),
-  test("the latency KPI is the average of the p95 line of its period; fails when one of them ignores the period", () => {
+  test("the latency KPI is the average of the p95 line of its period; fails when one of them ignores the period, or on the last or the highest point", () => {
     const [kpi, line] = at(TOKYO_MORNING, () => {
       const period = OPS_PERIODS[3].period;
       return [
@@ -235,5 +235,13 @@ export const settled = Promise.all([
       line.map(({ y }) => y),
     );
     assert.equal(kpi.sparkline.length, 7);
+    const total = kpi.sparkline.reduce((sum, value) => sum + value, 0);
+    assert.equal(kpi.value, Math.round(total / 7));
+  }),
+  test("a seed that is no number answers the points of the first series; fails on a route that draws null for each point", () => {
+    assert.deepEqual(
+      dashboard.getSeries("abc", "6", "1"),
+      dashboard.getSeries("1", "6", "1"),
+    );
   }),
 ]);

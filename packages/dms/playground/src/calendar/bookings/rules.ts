@@ -6,6 +6,7 @@ import type { CalendarRefusal } from "../save";
 import {
   addDays,
   dayOf,
+  endsBeforeStart,
   minutesOfDay,
   overlaps,
   timeOf,
@@ -60,6 +61,9 @@ export function refuseBooking(
   { events }: { events: CalendarEvent[] },
 ): CalendarRefusal | undefined {
   if (!booking.title.trim()) return final("Give the booking a title.", "title");
+  if (endsBeforeStart(booking)) {
+    return final("The booking ends before it starts.", "end");
+  }
   const rooms = booking.resourceIds ?? [];
   if (rooms.length === 0) {
     return final("Pick a room for the booking.", "resourceIds");

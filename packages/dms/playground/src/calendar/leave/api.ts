@@ -20,7 +20,7 @@ import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { eventsFor } from "../query";
 import { type CalendarRefusal } from "../save";
 import { CalendarStore } from "../store";
-import { eventDays } from "../time";
+import { endsBeforeStart, eventDays } from "../time";
 import { LEAVE_PEOPLE, seedLeave } from "./data";
 import { CALENDAR_LEAVE_API, PageCalendarLeave } from "./page";
 
@@ -43,14 +43,15 @@ function overlapping(
   );
 }
 
-function refuseLeave(
+/** Why a leave may not be written: it is one of the team's, ends after it starts, and overlaps no other of the same person. */
+export function refuseLeave(
   next: CalendarEvent,
   { events }: { events: CalendarEvent[] },
 ): CalendarRefusal | undefined {
   if (!LEAVE_PEOPLE.some((name) => name === next.title)) {
     return final("Pick one of the team.", "title");
   }
-  if (lastDayOf(next) < next.start) {
+  if (endsBeforeStart(next)) {
     return final("The leave ends before it starts.", "end");
   }
   const clash = overlapping(next, events);
@@ -61,8 +62,9 @@ function refuseLeave(
   );
 }
 
-/** A new leave covers whole days: one drafted with times keeps the days they cover. */
-function wholeDays(event: CalendarEvent): CalendarEvent {
+/** A new leave covers whole days: one drafted with times keeps the days they cover, and one that ends before it starts stays as sent, for `refuseLeave`. */
+export function wholeDays(event: CalendarEvent): CalendarEvent {
+  if (endsBeforeStart(event)) return event;
   const { from, to } = eventDays(event.start, event.end, event.allDay);
   return {
     ...event,

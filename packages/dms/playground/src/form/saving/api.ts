@@ -6,32 +6,35 @@ import {
   Post,
   Put,
 } from "@antelopejs/interface-api";
+import { z } from "zod";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
   type DemoBody,
   type DemoRecord,
+  JSON_TYPE,
   parseFormBody,
 } from "../demo-record-api";
 import { FORM_SAVING_API, PageFormSaving } from "./page";
 
+const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
 const FAILING_NAME = "fail";
 const MEMBER_EMAIL = "ops@acme.io";
 const INVITED_KEY = "$demo.form_pages.invited";
 const NO_WORKSPACE = "none";
 
-interface InviteBody {
-  emails?: string[];
-  workspace?: string;
-  source?: string;
-}
+const InviteBody = z.object({
+  emails: z.array(z.string()),
+  workspace: z.string().optional(),
+  source: z.string().optional(),
+});
 
 /** The contact the footer and summary forms show, kept in memory. */
 const contact: DemoRecord = { name: "Ada Lovelace", email: "ada@acme.io" };
 
-function inviteAnswer(body: InviteBody) {
-  const emails = body.emails ?? [];
+function inviteAnswer(body: z.infer<typeof InviteBody>) {
+  const { emails } = body;
   const known = emails.filter((email) => email === MEMBER_EMAIL);
   const count = emails.length - known.length;
   return {
@@ -68,7 +71,15 @@ export class FormSavingAPIController extends Controller(FORM_SAVING_API) {
   }
 
   @Post("invite")
-  invite(@JSONBody() body: InviteBody) {
-    return inviteAnswer(body);
+  invite(@JSONBody() body: unknown) {
+    const parsed = InviteBody.safeParse(body);
+    if (!parsed.success) {
+      throw new HTTPResult(
+        HTTP_BAD_REQUEST,
+        JSON.stringify(parsed.error.issues),
+        JSON_TYPE,
+      );
+    }
+    return inviteAnswer(parsed.data);
   }
 }

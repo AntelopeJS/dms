@@ -23,6 +23,7 @@ import { CalendarStore } from "../store";
 import {
   addDays,
   dayOf,
+  endsBeforeStart,
   isDayKey,
   timeOf,
   weekdayOf,
@@ -36,9 +37,15 @@ const SUNDAY = 0;
 const PLACES = new Set(BOXED_LOCATIONS.map((option) => option.value));
 const GONE = "This meeting no longer exists.";
 
-function refuseMeeting(event: CalendarEvent): CalendarRefusal | undefined {
+/** Why a meeting may not be written: it has a subject, ends after it starts, on a day the branch opens, in a place it knows. */
+export function refuseSalesMeeting(
+  event: CalendarEvent,
+): CalendarRefusal | undefined {
   if (!event.title.trim()) {
     return { message: "Give the meeting a subject.", field: "title" };
+  }
+  if (endsBeforeStart(event)) {
+    return { message: "The meeting ends before it starts.", field: "end" };
   }
   if (weekdayOf(dayOf(event.start)) === SUNDAY) {
     return { message: "The branch is closed on Sundays.", field: "start" };
@@ -54,7 +61,7 @@ function refuseMeeting(event: CalendarEvent): CalendarRefusal | undefined {
 
 const store = new CalendarStore(seedBoxed, {
   idPrefix: "boxed",
-  refuse: refuseMeeting,
+  refuse: refuseSalesMeeting,
   complete: (event) => ({
     ...event,
     categoryId: event.categoryId ?? "meeting",

@@ -104,7 +104,10 @@ function compareText(left: string, right: string): number {
 function order(actual: string, wanted: string): number {
   return isNumeric(actual) && isNumeric(wanted)
     ? compareText(actual, wanted)
-    : compareText(actual.slice(0, wanted.length), wanted);
+    : compareText(
+        ISO_DAY.test(wanted) ? actual.slice(0, wanted.length) : actual,
+        wanted,
+      );
 }
 
 /** Whether a field value equals a filter value; a date-only one names the whole day of a timestamp. */

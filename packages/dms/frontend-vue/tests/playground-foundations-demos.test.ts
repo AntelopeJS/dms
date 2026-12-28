@@ -5,7 +5,15 @@
  *
  * @packageDocumentation
  */
-import { createApp, defineComponent, h, nextTick, type Component } from "vue";
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  type Component,
+} from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 import { defined } from "./helpers/defined";
@@ -43,6 +51,7 @@ let unmount: (() => void) | undefined;
 afterEach(() => {
   unmount?.();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function mountDemo(demo: Component): HTMLElement {
@@ -106,4 +115,41 @@ it("shows each save of the digest switch to its end (fails when the timer of an 
   expect(await stateAfter(800)).toBe("saving");
   expect(await stateAfter(200)).toBe("saved");
   expect(await stateAfter(2000)).toBe("idle");
+});
+
+it("says a modal that closed itself closed, not that someone confirmed it (fails when every value reads as a confirmation)", async () => {
+  vi.useFakeTimers();
+  const { promise, resolve } = Promise.withResolvers<{ auto: boolean }>();
+  const open = () => ({ result: promise, patch: () => {}, close: resolve });
+  vi.stubGlobal("ref", ref);
+  vi.stubGlobal("useDrawer", () => ({ open }));
+  vi.stubGlobal("useModal", () => ({ open }));
+  const { default: DrawerModalDemo } =
+    await import("../../playground/frontend-vue/app/components/DrawerModalDemo.vue");
+  const host = mountDemo(DrawerModalDemo);
+  defined(
+    host.querySelector<HTMLButtonElement>(
+      'button[label="Open a modal that closes itself"]',
+    ),
+  ).click();
+  await vi.advanceTimersByTimeAsync(3000);
+
+  expect(defined(host.querySelector('[role="alert"]')).textContent).toBe(
+    'Modal closed with {"auto":true}',
+  );
+});
+
+it("names the file a source snippet does not load (fails on an empty code block)", async () => {
+  vi.stubGlobal("computed", computed);
+  const { default: SourceSnippet } =
+    await import("../../playground/frontend-vue/app/components/showcase/SourceSnippet.vue");
+  const codeOf = (path: string) =>
+    defined(
+      mountDemo({ render: () => h(SourceSnippet, { path }) }).querySelector(
+        "[code]",
+      ),
+    ).getAttribute("code");
+
+  expect(codeOf("plugins/side-panel-demo.ts")).toContain("SIDE_PANEL_DEMO_ID");
+  expect(codeOf("plugins/missing.ts")).toContain("app/plugins/missing.ts");
 });

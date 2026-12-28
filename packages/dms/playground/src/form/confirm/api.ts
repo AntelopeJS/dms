@@ -16,13 +16,17 @@ import {
   JSON_TYPE,
   parseFormBody,
 } from "../demo-record-api";
-import { FORM_CONFIRM_API, PageFormConfirm, WORKSPACE_NAME } from "./page";
+import {
+  FORM_CONFIRM_API,
+  PageFormConfirm,
+  WORKSPACE_MEMBERS,
+  WORKSPACE_NAME,
+} from "./page";
 
 const HTTP_CONFLICT = 409;
 const ARCHIVED_TABLES = 42;
 const ACTIVE_STATUS = "Active";
 const ARCHIVED_STATUS = "Archived";
-const MEMBERS = ["ada@acme.io", "bruno@acme.io", "ines@acme.io"];
 
 interface TransferBody {
   email?: string;
@@ -31,14 +35,18 @@ interface TransferBody {
 }
 
 function defaultWorkspace(): DemoRecord {
-  return { name: WORKSPACE_NAME, owner: MEMBERS[0], status: ACTIVE_STATUS };
+  return {
+    name: WORKSPACE_NAME,
+    owner: WORKSPACE_MEMBERS[0],
+    status: ACTIVE_STATUS,
+  };
 }
 
 /** The workspace the header buttons act on, kept in memory. */
 const workspace: DemoRecord = defaultWorkspace();
 
 function memberEmail(email: string | undefined): string {
-  if (email && MEMBERS.includes(email.toLowerCase())) return email;
+  if (email && WORKSPACE_MEMBERS.includes(email.toLowerCase())) return email;
   throw new HTTPResult(
     HTTP_CONFLICT,
     JSON.stringify({
@@ -74,7 +82,7 @@ export class FormConfirmAPIController extends Controller(FORM_CONFIRM_API) {
 
   @Get("backup")
   backup() {
-    return { workspace, members: MEMBERS };
+    return { workspace, members: WORKSPACE_MEMBERS };
   }
 
   @Post("delete")

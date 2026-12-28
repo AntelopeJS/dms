@@ -25,6 +25,7 @@ import { tableAction } from "../table-action";
 import { queryText } from "../../query-text";
 
 const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
 const JSON_TYPE = "application/json";
 
 @RegisterDataController()
@@ -116,6 +117,13 @@ export class KanbanCardActionsController extends Controller(
       throw new HTTPResult(
         HTTP_NOT_FOUND,
         JSON.stringify({ message: "Task not found" }),
+        JSON_TYPE,
+      );
+    }
+    if (task.status !== "pending") {
+      throw new HTTPResult(
+        HTTP_CONFLICT,
+        JSON.stringify({ text: "Only a pending task can start." }),
         JSON_TYPE,
       );
     }

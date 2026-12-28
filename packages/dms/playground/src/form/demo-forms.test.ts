@@ -14,6 +14,8 @@ import {
   isFieldGroup,
 } from "@antelopejs/interface-dms/base/form";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types";
+import { GetMetadata } from "@antelopejs/interface-core";
+import { PageMetadata } from "@antelopejs/interface-dms/page";
 import {
   type DemoBody,
   type DemoRecord,
@@ -21,11 +23,13 @@ import {
 } from "./demo-record-api";
 import { PageFormAddress } from "./address/page";
 import { PageFormAdvanced } from "./advanced/page";
+import { FormConfirmAPIController } from "./confirm/api";
 import { PageFormConfirm } from "./confirm/page";
 import { PageFormCustomInput } from "./custom-input/page";
 import { FormFieldTypesAPIController } from "./field-types-api";
 import { PageFormGrouped } from "./grouped/page";
 import { PageFormLocalized } from "./localized/page";
+import { FormSavingAPIController } from "./saving/api";
 import { PageFormSaving } from "./saving/page";
 import { PageFormSectionsJump } from "./sections-jump/page";
 import { PageFormSimple } from "./simple/page";
@@ -248,6 +252,25 @@ export const settled = Promise.all([
     const route = new FormFieldTypesAPIController();
     await route.save({ lines });
     assert.deepEqual(route.get().lines, lines);
+  }),
+  test("an invitation without a list of emails is answered as a 400; fails on a route that reads the list before it checks the body", () => {
+    const route = new FormSavingAPIController();
+    for (const body of [undefined, {}, { emails: "ops@acme.io" }]) {
+      assert.throws(
+        () => route.invite(body),
+        (error) => IsHTTPResult(error) && error.getStatus() === 400,
+      );
+    }
+    assert.equal(route.invite({ emails: ["new@acme.io"] }).count, 1);
+  }),
+  test("the Delete workspace dialog counts the members the backup lists; fails when one of the two changes alone", () => {
+    const { layout } = GetMetadata(PageFormConfirm, PageMetadata);
+    const { members } = new FormConfirmAPIController().backup();
+    assert.ok(
+      JSON.stringify(layout).includes(
+        `"label":"$demo.form_pages.impact_members","count":${members.length}}`,
+      ),
+    );
   }),
   test("a value the form refuses is answered as a 400 that names the field", async () => {
     await assert.rejects(

@@ -35,7 +35,11 @@ const SOURCES_BY_PATH = new Map(
   ]),
 );
 
-const source = computed(() => SOURCES_BY_PATH.get(props.path) ?? "");
+const source = computed(
+  () =>
+    SOURCES_BY_PATH.get(props.path) ??
+    `The snippet loads no file at app/${props.path}.`,
+);
 const language = computed(
   () => LANGUAGE_BY_EXTENSION.get(props.path.split(".").at(-1) ?? "") ?? "text",
 );

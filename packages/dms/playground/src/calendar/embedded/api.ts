@@ -20,7 +20,13 @@ import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { eventsFor } from "../query";
 import { type CalendarRefusal } from "../save";
 import { CalendarStore, type RuleContext } from "../store";
-import { eventInstants, isAllDay, overlaps, timeOf } from "../time";
+import {
+  endsBeforeStart,
+  eventInstants,
+  isAllDay,
+  overlaps,
+  timeOf,
+} from "../time";
 import { onCallData, seedBookings } from "./data";
 import {
   CALENDAR_EMBEDDED_API,
@@ -36,7 +42,7 @@ function hoursOf(event: CalendarEvent): string {
   return `from ${timeOf(start)} to ${timeOf(end)}`;
 }
 
-/** Why a booking may not be written: it has a title and a room, and no other one holds that room then. */
+/** Why a booking may not be written: it has a title and a room, it ends after it starts, and no other one holds that room then. */
 export function refuseBooking(
   event: CalendarEvent,
   { events }: Pick<RuleContext, "events">,
@@ -46,6 +52,9 @@ export function refuseBooking(
   }
   if (!event.location) {
     return { message: "Pick a room.", field: "location" };
+  }
+  if (endsBeforeStart(event)) {
+    return { message: "The booking ends before it starts.", field: "end" };
   }
   const taken = events.find(
     (other) =>

@@ -258,6 +258,12 @@ export function eventInstants(event: EventMoments): TimeSpan {
   };
 }
 
+/** Whether an event ends at the moment it starts, or before. */
+export function endsBeforeStart(event: EventMoments): boolean {
+  const { start, end } = eventInstants(event);
+  return Date.parse(end) <= Date.parse(start);
+}
+
 /** Whether two events hold a same moment. Events that only touch do not. */
 export function overlaps(event: EventMoments, other: EventMoments): boolean {
   const span = eventInstants(event);
