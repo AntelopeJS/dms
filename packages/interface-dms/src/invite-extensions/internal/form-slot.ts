@@ -1,5 +1,6 @@
 import type { FieldCondition } from "../../component-options/form-field";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { z } from "zod";
 import {
   type FieldGroupSerialized,
   type FormFieldOrGroupSerialized,
@@ -126,6 +127,27 @@ function prefixCondition(
   return { ...condition, field: inviteExtensionFieldId(key, condition.field) };
 }
 
+/** An input whose relation picker follows another field of its form. */
+const followingInputSchema = z.looseObject({
+  options: z.looseObject({ filterBy: z.looseObject({ from: z.string() }) }),
+});
+
+/** `component`, its `filterBy.from` naming the field as the invite form does. */
+function prefixFilterSource(
+  key: string,
+  component: FormFieldSerialized["component"],
+): FormFieldSerialized["component"] {
+  const following = followingInputSchema.safeParse(component);
+  if (!following.success) return component;
+  const { options } = following.data;
+  const { filterBy } = options;
+  const from = inviteExtensionFieldId(key, filterBy.from);
+  return {
+    ...component,
+    options: { ...options, filterBy: { ...filterBy, from } },
+  };
+}
+
 async function buildContribution(
   info: InviteExtensionInfo,
 ): Promise<InviteFieldContribution | undefined> {
@@ -148,6 +170,7 @@ async function buildContribution(
     fields: fields.map((field) => ({
       ...field,
       id: inviteExtensionFieldId(info.key, field.id),
+      component: prefixFilterSource(info.key, field.component),
       ...(field.visibleWhen && {
         visibleWhen: prefixCondition(info.key, field.visibleWhen),
       }),

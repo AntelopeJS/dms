@@ -32,6 +32,11 @@ function assertUsableKey(key: string): void {
       `Invite extension key "${key}" may not contain "${INVITE_EXTENSION_FIELD_SEPARATOR}": it separates the key from the field id in the merged invite form.`,
     );
   }
+  if (key.endsWith("_")) {
+    throw new Error(
+      `Invite extension key "${key}" may not end in "_": the merged invite form could not tell the key from the field id.`,
+    );
+  }
 }
 
 /**
