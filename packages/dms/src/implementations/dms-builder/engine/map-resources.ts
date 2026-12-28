@@ -14,6 +14,7 @@ import {
   restoreModelMethods,
 } from "./model-methods-keep";
 import { catalogOf } from "./catalog-connection";
+import { changesPerFile } from "./changes-per-file";
 import { writableMappingRefusal } from "./connection-access";
 import { boundModulesSentence } from "./database-connection";
 import { type DisplayDefaults, displayDefaultsOf } from "./display-defaults";
@@ -408,7 +409,9 @@ export function mapDescribedResources(
     leftOut: plan.leftOut,
     category: pages.category,
   };
-  const changes = [...result.changes, ...pages.changes].filter(changed);
+  const changes = changesPerFile([...result.changes, ...pages.changes]).filter(
+    changed,
+  );
   const warnings = [
     ...(result.warnings ?? []),
     ...plan.warnings,

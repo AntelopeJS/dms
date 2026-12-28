@@ -393,6 +393,17 @@ function extendsAPageAndPreviewsQueries(): void {
   it("flags empty and zero answers", () => {
     expect(answerStatus({ series: [] })).to.equal("empty");
     expect(answerStatus({ items: [] })).to.equal("empty");
+    expect(
+      answerStatus({ items: [{ title: "a", value: 0 }, { title: "b" }] }),
+    ).to.equal("zero");
+    expect(
+      answerStatus({
+        items: [
+          { title: "a", value: 0 },
+          { title: "b", value: 2 },
+        ],
+      }),
+    ).to.equal("ok");
     expect(answerStatus({ series: [{ x: "a", y: 0 }] })).to.equal("zero");
     expect(answerStatus({ value: 0, series: [] })).to.equal("empty");
     expect(answerStatus({ value: 0 })).to.equal("zero");

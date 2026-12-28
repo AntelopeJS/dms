@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect } from "chai";
+import { applyPatch } from "diff";
 import type {
   FooterSummarySetting,
   ViewSetting,
@@ -341,6 +342,28 @@ function setsTheViews(): void {
   });
 }
 
+function answersOneChangePerFile(): void {
+  it("answers one change per file, from what it held to what it holds, however many steps wrote it (fails when each step is a change of its own)", async () => {
+    editOrdersController((text) =>
+      text.replace(/summary: TableViewRoutes\.Summary,\s*/, ""),
+    );
+    const controller = path.resolve(ordersControllerPath());
+    const page = path.resolve((await ordersPage()).filepath);
+    const before = ordersControllerText();
+    const { changes } = await configure({
+      grouped: { groupBy: "total", count: true },
+      footer: { summary: [{ label: "Orders", op: "count" }] },
+    });
+    expect(changes.map((change) => path.resolve(change.path))).to.deep.equal([
+      controller,
+      page,
+    ]);
+    expect(applyPatch(before, changes[0]?.diff ?? "")).to.equal(
+      ordersControllerText(),
+    );
+  });
+}
+
 function setsTheFooterFigures(): void {
   it("writes sum and count figures, one counting the rows where a column compares", async () => {
     await configure({
@@ -480,6 +503,10 @@ describe("setting displays, views and footer figures on a table page", function 
 
   describe("footer", () => {
     setsTheFooterFigures();
+  });
+
+  describe("the changes answered", () => {
+    answersOneChangePerFile();
   });
 
   describe("a page without a table", () => {

@@ -97,7 +97,11 @@ export function previewDesign(
   if ("ok" in open) return open;
   const document = updatedDocument(
     open.document,
-    withCategoryFallbacks(update, new Map()),
+    withCategoryFallbacks(
+      update,
+      updatedDocument(open.document, update).tokens,
+      new Map(),
+    ),
   );
   if (updatesLogos(update)) {
     const brand = stageBrand(

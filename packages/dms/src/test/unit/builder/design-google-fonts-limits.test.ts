@@ -37,10 +37,16 @@ function fonts(stacks: Record<string, readonly string[]>): DesignUpdate {
 }
 
 const FONT_TOKENS = z.object({
-  font: z.record(z.string(), z.object({ $value: z.array(z.string()) })),
+  font: z.record(
+    z.string(),
+    z.union([
+      z.object({ $value: z.union([z.string(), z.array(z.string())]) }),
+      z.string().transform(() => undefined),
+    ]),
+  ),
 });
 
-function writtenStack(slot: string): string[] | undefined {
+function writtenStack(slot: string): string | string[] | undefined {
   const { font } = FONT_TOKENS.parse(readDesignJson("tokens/base.tokens.json"));
   return new Map(Object.entries(font)).get(slot)?.$value;
 }
@@ -52,6 +58,46 @@ const MONO = new Map([
     stylesheet("JetBrains Mono", variableFaces("jetbrainsmono")),
   ],
 ]);
+
+function completesAFontNamedAlone(): void {
+  for (const { sent, font } of [
+    {
+      sent: "no $type over a token that has one",
+      font: { heading: { $value: ["Fraunces"] } },
+    },
+    {
+      sent: "a $value given as a string",
+      font: { heading: { $value: "Fraunces" } },
+    },
+    {
+      sent: "the $type on the group of a new token",
+      font: { $type: "fontFamily", heading: { $value: ["Fraunces"] } },
+    },
+  ]) {
+    it(`completes a font named alone with ${sent} (fails when only a $type and a list sent together are completed)`, async () => {
+      serveGoogle(MONO);
+      if (!("$type" in font)) {
+        expectOk(
+          await UpdateDesign(headingFont(["Georgia", "serif"])),
+          "UpdateDesign",
+        );
+      }
+      expectOk(
+        await UpdateDesign({
+          action: "Set the heading font",
+          tokens: { base: { font } },
+        }),
+        "UpdateDesign",
+      );
+      expect(writtenStack("heading")).to.deep.equal([
+        "Fraunces",
+        "ui-serif",
+        "Georgia",
+        "serif",
+      ]);
+    });
+  }
+}
 
 describe("fonts devices carry, and the limits of a fetch", function () {
   withDesignFixture.call(this);
@@ -157,4 +203,6 @@ describe("fonts devices carry, and the limits of a fetch", function () {
       "serif",
     ]);
   });
+
+  completesAFontNamedAlone();
 });
