@@ -3,7 +3,7 @@ import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { contextValues } from "./helpers/cascade.mjs";
 import { wcagContrast } from "./helpers/contrast.mjs";
-import { issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
+import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
 
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
@@ -415,5 +415,15 @@ await test("an image whose stop colours cannot be read is an issue that names th
       "--dms-accent-on-fill"
     ],
     "#ffffff",
+  );
+});
+
+await test("under a .dark that is not on the root, the text on the accent fill and the stops of its gradient read the dark fill; a compiler that declares them on the root alone hands down the values light computed there and fails it", () => {
+  const { sources, ...layer } = dmsDefaultDesign();
+  const dark = blockOf(compileDesign(sources, layer).css, ".dark");
+  assert.equal(dark.get("--ui-on-primary"), "var(--dms-accent-on-fill)");
+  assert.equal(
+    dark.get("--dms-accent-gradient"),
+    "var(--dms-accent-fill) 0%, var(--ui-color-secondary-400) 100%",
   );
 });

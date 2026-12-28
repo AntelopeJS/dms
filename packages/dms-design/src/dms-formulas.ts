@@ -130,6 +130,9 @@ export const DMS_FORMULAS: Formulas = {
     "--ui-error": "var(--ui-color-error-400)",
     "--ui-info": "var(--ui-color-info-400)",
     "--dms-accent-fill-hover": "var(--ui-color-primary-300)",
+    "--dms-accent-gradient":
+      "var(--dms-accent-fill) 0%, var(--ui-color-secondary-400) 100%",
+    "--ui-on-primary": "var(--dms-accent-on-fill)",
     "--dms-canvas-glow":
       "radial-gradient(900px 600px at 85% -10%, var(--dms-canvas-gradient-1))",
     "--dms-canvas-gradient-1":

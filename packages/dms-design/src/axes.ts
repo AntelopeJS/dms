@@ -28,6 +28,15 @@ export type AxisCondition = {
   readonly [A in Axis]: { readonly axis: A; readonly context: AxisContext<A> };
 }[Axis];
 
+/** Every context of every axis, in the order the DMS writes them. */
+export const CONDITIONS: readonly AxisCondition[] = [
+  ...AXES.theme.map((context): AxisCondition => ({ axis: "theme", context })),
+  ...AXES.contrast.map((context): AxisCondition => ({
+    axis: "contrast",
+    context,
+  })),
+];
+
 /**
  * The seven Nuxt UI color roles, a closed list: a design system points each
  * one at a palette, and declares no role of its own.

@@ -348,6 +348,7 @@ export function readTokens(
   if (!isJsonObject(document)) {
     issues.push({
       file,
+      ...(at.length > 0 && { path: at.join(".") }),
       message: "must be a JSON object of tokens and groups",
     });
     return [];

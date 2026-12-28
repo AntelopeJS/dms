@@ -160,11 +160,11 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--dms-data-1`: color.dms.600, the DMS cyan.
 - `--dms-data-2`: Tailwind's color.orange.600 in sRGB.
 - `--dms-data-3`: Tailwind's color.blue.500 in sRGB.
-- `--dms-data-4`: Tailwind's color.yellow.600 in sRGB.
-- `--dms-data-5`: Tailwind's color.fuchsia.500 in sRGB.
+- `--dms-data-4`: Tailwind's color.yellow.700 in sRGB.
+- `--dms-data-5`: Tailwind's color.fuchsia.600 in sRGB.
 - `--dms-data-6`: Tailwind's color.green.600 in sRGB.
-- `--dms-data-7`: Tailwind's color.violet.400 in sRGB.
-- `--dms-data-8`: Tailwind's color.rose.500 in sRGB.
+- `--dms-data-7`: Tailwind's color.violet.500 in sRGB.
+- `--dms-data-8`: Tailwind's color.rose.600 in sRGB.
 - `--dms-error-line`: The border of error badges and callouts.
 - `--dms-error-tint`: The fill of error badges and callouts.
 - `--dms-halo-accent`: A soft accent halo around a large target: a drop zone, a highlighted panel, the command palette.
@@ -201,8 +201,8 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--font-data`: The font of KPI values and amounts, and of the chart's axes and data labels when the chart atom's labelFont is data, as font-data: the body font until a font.data token sets one.
 - `--font-heading`: The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.
 - `--font-label`: The font of small labels, IDs, counts and the uppercase eyebrow, as font-label: the code font until a font.label token sets one.
-- `--font-mono`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font-mono`.
-- `--font-sans`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font`.
+- `--font-mono`: Geist for display and body, Geist Mono for code, self-hosted by the DMS; Inter and the system stack are fallbacks. Older sketches: `--sketch-font-mono`.
+- `--font-sans`: Geist for display and body, Geist Mono for code, self-hosted by the DMS; Inter and the system stack are fallbacks. Older sketches: `--sketch-font`.
 - `--font-weight-medium`, `--font-weight-normal`, `--font-weight-semibold`: The DMS weights: text, labels, titles. Tailwind's own.
 - `--radius-lg`: 2 times the radius unit: panels and popovers.
 - `--radius-md`: 1.5 times the radius unit: buttons, fields, menus.
@@ -217,7 +217,7 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--shadow-halo-lg`: A halo of 6 px around a large target, such as a drop zone, in its current color: shadow-halo-lg with a text color.
 - `--shadow-halo-sm`: A halo of 3 px around a small element, such as a status dot, in its current color: shadow-halo-sm with a text color.
 - `--shadow-halo-xl`: A halo of 8 px around a prominent element, such as a completed state, in its current color: shadow-halo-xl with a text color.
-- `--shadow-lg`, `--shadow-md`, `--shadow-sm`, `--shadow-xl`, `--shadow-xs`: Elevation is softer in dark: most depth comes from borders.
+- `--shadow-lg`, `--shadow-md`, `--shadow-sm`, `--shadow-xl`, `--shadow-xs`: Elevation in light.
 - `--text-2xs`: 11 px at the default interface scale.
 - `--text-2xs--line-height`: 16 px at 11 px.
 - `--text-3xs`: 10 px at the default interface scale.
@@ -230,11 +230,11 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--text-sm--line-height`: 20 px at 14 px.
 - `--text-xs`: 12 px at the default interface scale.
 - `--text-xs--line-height`: 16 px at 12 px.
-- `--ui-bg`: The v2 dark scale: canvas ui.bg-muted, sidebar dms.bg-sidebar and cards ui.bg, with the hover and pressed tints above them.
+- `--ui-bg`: Cards, on the slate canvas of ui.bg-muted.
 - `--ui-bg-accented`: The pressed tint of a surface, as Nuxt UI components use it.
 - `--ui-bg-elevated`: The hover tint of a surface, as Nuxt UI components use it.
 - `--ui-bg-muted`: The canvas behind cards. Older sketches: `--sketch-canvas`.
-- `--ui-border`: Borders are opaque in dark, not translucent. Older sketches: `--sketch-border`.
+- `--ui-border`: Borders and dividers. Older sketches: `--sketch-border`.
 - `--ui-border-accented`: Borders that must stand out: fields, outlined controls.
 - `--ui-border-muted`: Light dividers inside a card.
 - `--ui-error`: Text and icons that say error. Older sketches: `--sketch-error`.
