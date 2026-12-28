@@ -115,6 +115,18 @@ function buildContext(parts: CalendarParts): CalendarContext {
   });
 }
 
+/** The live region's message: the period shown after each move. */
+function useNavigationMessage({
+  navigation,
+  format,
+}: ReturnType<typeof useCalendarFrame>) {
+  const live = useLiveMessage();
+  watch([navigation.anchor, navigation.pickedViewId], () =>
+    live.announce(format.title.value),
+  );
+  return live;
+}
+
 function useConfirmedRemove(
   remove: (occurrence: CalendarOccurrence) => Promise<void>,
 ) {
@@ -210,8 +222,8 @@ export function useCalendar(
   const { processText } = useComposedText();
   const text: TextOf = (value) =>
     value === undefined || value === "" ? "" : processText(value);
-  const live = useLiveMessage();
   const frame = useCalendarFrame(props, text);
+  const live = useNavigationMessage(frame);
   const { raw, navigation, options } = frame;
 
   const state = useCalendarFilterState({
