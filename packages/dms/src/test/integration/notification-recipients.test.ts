@@ -21,7 +21,7 @@ import { internal } from "../../implementations/dms-notifications";
 import {
   DUPLICATE_WINDOW_MS,
   duplicateIds,
-} from "../../implementations/dms-notifications/delivery-dedupe";
+} from "../../implementations/dms-notifications/services";
 import { buildUserNotificationTopic, getRealtimeBroker } from "../../realtime";
 import { databaseReads } from "../helpers/database-reads";
 import { resetDatabase } from "../helpers/db";
