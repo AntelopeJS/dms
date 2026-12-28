@@ -8,12 +8,14 @@ import {
   type PermissionsResolverInfo,
   RegisterPermissionsResolver,
 } from "@antelopejs/interface-dms/permissions-resolver";
+import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { removeTenantMember } from "../../pages/members";
 import {
   authorizedClient,
+  parseAuthBody,
   redeemSessionHandoff,
   type RegisteredUser,
   registerUser,
@@ -23,6 +25,8 @@ import { parseBody } from "../helpers/parse-body";
 
 const SECURITY = pageRoutePath("/settings/user/security");
 const MEMBERS_TABLE = "/api/tables/members/list";
+const CONFIRMATION = "/api/auth/member";
+const OTHER_WORKSPACE = "removed-member-access";
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
 const NOT_A_MEMBER = "error.not_a_member";
@@ -101,6 +105,31 @@ describe("[integration] access without a membership", () => {
     });
   });
 
+  it("confirms a member of the token's workspace, and no longer once removed from it (fails when another membership of theirs counts)", async () => {
+    await applyTenantOwnership(
+      GetModel(UserModel),
+      user.userId,
+      OTHER_WORKSPACE,
+      { roleIds: [], isTenantOwner: false },
+    );
+    const switched = parseAuthBody(
+      await client.post("/api/auth/switch-tenant", {
+        refreshToken: user.refreshToken,
+        tenantId: OTHER_WORKSPACE,
+      }),
+    );
+    const inOther = authorizedClient(switched.access_token);
+    const confirmed = await inOther.get(CONFIRMATION);
+    expect(confirmed.status).to.equal(HTTP_OK);
+    expect(confirmed.data).to.include({ _id: user.userId, email: user.email });
+    expect(confirmed.data).to.not.have.any.keys("password", "authKey");
+
+    await removeTenantMember(OTHER_WORKSPACE, user.userId);
+    const refused = await inOther.get(CONFIRMATION);
+    expect(refused.status).to.equal(HTTP_FORBIDDEN);
+    expect(JSON.stringify(refused.data)).to.include(NOT_A_MEMBER);
+  });
+
   it("refuses a removed member the trade of a session handoff", async () => {
     const handoff = await signOutOthers(client);
     await leaveWorkspace();
@@ -115,6 +144,7 @@ describe("[integration] access without a membership", () => {
       `${SECURITY}/sessions`,
       `${SECURITY}/pagelayout`,
       MEMBERS_TABLE,
+      CONFIRMATION,
     ]) {
       expect((await client.get(url)).status, url).to.equal(HTTP_OK);
     }
