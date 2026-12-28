@@ -12,7 +12,7 @@ import {
   readConfirmDialog,
 } from "./catalogue";
 import { MAX_PROPOSAL_ROWS, NAMED_ROWS, ROW_TOKEN } from "./constants";
-import { refuseHiddenFields } from "./hidden";
+import { reachesHidden, refuseHiddenFields } from "./hidden";
 import {
   changesByLanguage,
   requireByLanguage,
@@ -27,6 +27,7 @@ import {
 import { ActionRefusal } from "./refusal";
 import {
   type ActionRow,
+  fillFields,
   fillRowTokens,
   isOk,
   readRows,
@@ -230,6 +231,44 @@ async function fetchedDialog(
   return first;
 }
 
+/**
+ * The dialog with its texts filled as the dashboard fills them: with the
+ * fields of the one row it asks about, none hidden from AI, how many rows
+ * there are unless the action takes no selection, and the dialog's `params`.
+ */
+function filledDialog(
+  dialog: ConfirmDialog | undefined,
+  action: CatalogueAction,
+  rows: Map<string, ActionRow>,
+): ConfirmDialog | undefined {
+  if (dialog === undefined) return undefined;
+  const [row = {}] = rows.size === 1 ? rows.values() : [];
+  const shown = Object.entries(row).filter(
+    ([field]) => !reachesHidden(field, action.table.hidden),
+  );
+  const params = {
+    ...Object.fromEntries(shown),
+    ...(action.custom?.bulk !== false && { count: rows.size }),
+    ...dialog.params,
+  };
+  const fill = (text: string | undefined) =>
+    text === undefined ? undefined : fillFields(text, params);
+  return {
+    ...dialog,
+    title: fill(dialog.title),
+    description: fill(dialog.description),
+    impact: dialog.impact?.map((entry) => ({
+      ...entry,
+      label: fillFields(entry.label, params),
+    })),
+    confirmText: fill(dialog.confirmText),
+    fields: dialog.fields?.map((field) => ({
+      ...field,
+      label: fill(field.label),
+    })),
+  };
+}
+
 function customRequests(
   action: CatalogueAction,
   rows: Map<string, ActionRow>,
@@ -370,7 +409,11 @@ export async function draft(
     };
   }
   const rows = await visibleRows(reader, action, rowIds);
-  const dialog = await fetchedDialog(reader, action, rows, rowIds);
+  const dialog = filledDialog(
+    await fetchedDialog(reader, action, rows, rowIds),
+    action,
+    rows,
+  );
   if (dialog?.blocked === true) {
     throw new ActionRefusal(
       "blocked",
