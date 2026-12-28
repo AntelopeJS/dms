@@ -4,10 +4,10 @@
  * them from.
  */
 export const HARNESS_MODULES = {
-  mongodb: "1.10.0",
-  "auth-jwt": "1.3.1",
-  "file-storage-local": "0.3.1",
-  nodemailer: "0.1.0",
+  mongodb: "1.11.0",
+  "auth-jwt": "1.4.0",
+  "file-storage-local": "0.4.0",
+  nodemailer: "0.2.0",
 } as const;
 
 /** The MongoDB server the harness runs its in-memory replica sets on. */
