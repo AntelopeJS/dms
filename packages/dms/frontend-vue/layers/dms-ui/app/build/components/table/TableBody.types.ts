@@ -12,7 +12,7 @@ import type { useReorderHandles } from "../../composables/table-view/useReorderH
  * a list reading its rows again draws none of them.
  */
 export type TableRowContext<T extends Data> = Pick<TableProps<T>, "reorder"> &
-  Omit<ReturnType<typeof useTableComponentRows<T>>, "hoveredRowId"> &
+  Omit<ReturnType<typeof useTableComponentRows<T>>, "deletableRowId"> &
   Pick<
     ReturnType<typeof useTableComponentPinning<T>>,
     "getPinnedVariant" | "getPinnedLeftOffset" | "getPinnedRightOffset"
