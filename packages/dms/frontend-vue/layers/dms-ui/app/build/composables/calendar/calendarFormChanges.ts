@@ -166,7 +166,8 @@ function withoutNulls(patch: CalendarEventPatch): CalendarEventPatch {
 /**
  * The change with the occurrence's own instants where it holds the wall clock
  * the form shows them at: the form cannot tell the two 02:30 of a fall-back
- * day apart.
+ * day apart. An end typed in the hour that repeats follows the start: it is
+ * the second one when the start is.
  */
 function withOwnInstants(
   { patch, previous }: CalendarPatchDiff,
@@ -184,6 +185,11 @@ function withOwnInstants(
     if (patch[key] === shown) own.patch[key] = instant;
     if (previous[key] === shown) own.previous[key] = instant;
   }
+  const { start, end } = own.patch;
+  if (!start || !end || !patch.start) return own;
+  const later = Date.parse(start) - Date.parse(patch.start);
+  if (later > 0 && Date.parse(end) <= Date.parse(start))
+    own.patch.end = zonedIso(Date.parse(end) + later, timeZone);
   return own;
 }
 

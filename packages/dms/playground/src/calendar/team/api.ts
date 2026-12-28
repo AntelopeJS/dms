@@ -21,7 +21,13 @@ import { PublishMessage } from "@antelopejs/interface-dms/realtime";
 import { eventsFor } from "../query";
 import { type CalendarRefusal } from "../save";
 import { CalendarStore } from "../store";
-import { dayOf, isDayKey, minutesOfDay, todayKey } from "../time";
+import {
+  dayOf,
+  endsBeforeStart,
+  isDayKey,
+  minutesOfDay,
+  todayKey,
+} from "../time";
 import { seedTeam } from "./data";
 import {
   CALENDAR_TEAM_API,
@@ -58,7 +64,7 @@ export function refuseMeeting(
 ): CalendarRefusal | undefined {
   if (!event.title.trim()) return final("Give the meeting a title.", "title");
   if (event.allDay || isDayKey(event.start)) return undefined;
-  if (event.end && Date.parse(event.end) <= Date.parse(event.start)) {
+  if (endsBeforeStart(event)) {
     return final("The meeting ends before it starts.", "end");
   }
   if (minutesOfDay(event.start) < OPENS) {

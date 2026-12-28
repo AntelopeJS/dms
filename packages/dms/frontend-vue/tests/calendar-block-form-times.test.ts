@@ -122,6 +122,29 @@ describe("an event that starts the second time a fall-back day reads 02:30", () 
     });
   });
 
+  it("reads an end typed in that hour as the second one too; fails on an end sent before the start", async () => {
+    const seen = new CalendarRoute({
+      events: [
+        {
+          id: "e1",
+          title: "Night check",
+          start: "2026-10-25T02:30:00+01:00",
+          end: "2026-10-25T03:30:00+01:00",
+        },
+      ],
+    });
+    const { el } = await mountCalendar(seen, OPTIONS, {
+      query: { "team.date": "2026-10-25" },
+    });
+    await editEvent(el);
+    await typeInto(inputOf(el, "end", 1), "02:45");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toMatchObject({
+      start: "2026-10-25T02:30:00+01:00",
+      end: "2026-10-25T02:45:00+01:00",
+    });
+  });
+
   it("hands that start to an action and to a delete; fails on the first 02:30, an hour early", async () => {
     const seen = new CalendarRoute({
       events: [

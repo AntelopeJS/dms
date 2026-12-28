@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CalendarEvent } from "@antelopejs/interface-dms/base/calendar";
 import { refuseBooking as refuseRoomBooking } from "./bookings/rules";
+import { refuseSalesMeeting } from "./boxed/api";
 import { refuseBooking as refuseOfficeBooking } from "./embedded/api";
+import { refuseLeave, wholeDays as leaveOf } from "./leave/api";
+import { LEAVE_PEOPLE } from "./leave/data";
 import { refuseTask } from "./planning/tasks";
 import { addDays, currentWeek, zonedInstant } from "./time";
 
@@ -21,6 +24,8 @@ const wholeDays = (from: string, to?: string) => ({
 });
 
 type Moments = Pick<CalendarEvent, "start" | "end" | "allDay">;
+
+const NOTHING_HELD = { events: [] };
 
 /** Each demo that refuses two events at once, and what its events share. */
 const DEMOS = [
@@ -45,6 +50,25 @@ function assertTaken(next: Moments, held: Moments, taken: boolean): void {
     refusals(next, held).map((message) => message !== undefined),
     DEMOS.map(() => taken),
     `${JSON.stringify(next)} on ${JSON.stringify(held)}`,
+  );
+}
+
+/** Each demo that refuses an event ending before it starts, and what its events hold. */
+const ENDING_DEMOS = [
+  { refuse: refuseRoomBooking, title: "Visit", resourceIds: ["atrium"] },
+  { refuse: refuseOfficeBooking, title: "Visit", location: "Studio" },
+  { refuse: refuseSalesMeeting, title: "Visit" },
+  {
+    refuse: (event: CalendarEvent) => refuseLeave(leaveOf(event), NOTHING_HELD),
+    title: LEAVE_PEOPLE[0],
+  },
+];
+
+/** The field each demo refuses an event at these moments under. */
+function endingRefusals(moments: Moments): (string | undefined)[] {
+  return ENDING_DEMOS.map(
+    ({ refuse, ...event }) =>
+      refuse({ id: "next", ...event, ...moments }, NOTHING_HELD)?.field,
   );
 }
 
@@ -79,5 +103,19 @@ export const settled = Promise.all([
         "Studio is already booked all day (Containers).",
       ],
     );
+  }),
+  test("an event that ends before it starts, in hours or in days, is refused under its end; fails on a route that stores it, or rounds it to one day", () => {
+    const allUnderEnd = ENDING_DEMOS.map(() => "end");
+    const allAccepted = ENDING_DEMOS.map(() => undefined);
+    assert.deepEqual(
+      endingRefusals(timed(TUESDAY, "10:00", "09:00")),
+      allUnderEnd,
+    );
+    assert.deepEqual(endingRefusals(wholeDays(THURSDAY, TUESDAY)), allUnderEnd);
+    assert.deepEqual(
+      endingRefusals(timed(TUESDAY, "09:00", "10:00")),
+      allAccepted,
+    );
+    assert.deepEqual(endingRefusals(wholeDays(TUESDAY)), allAccepted);
   }),
 ]);
