@@ -87,6 +87,7 @@ import {
 import {
   cancelScheduledBroadcast,
   closeDevReloadStreams,
+  initDevReload,
   initFrontendBootstrapSecret,
   registerDevReloadRoute,
 } from "./store/frontend";
@@ -152,6 +153,7 @@ export async function construct(config: Config): Promise<void> {
   globalRealtimeConfig = config.realtime;
 
   await setupFrontendBootstrap(dev);
+  initDevReload(dev);
 
   registerTenantDeletedCleanup(observeTenantDeletion);
   registerAuditTrailExport();

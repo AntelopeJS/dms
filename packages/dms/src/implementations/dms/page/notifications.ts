@@ -84,13 +84,24 @@ export function ignoreModuleContextGone(
 
 export const MENU_NOTIFICATION_WINDOW_MS = 250;
 
+/** When each topic was last told, oldest first, kept while its window lasts. */
 export const lastMenuPublishAt = new Map<string, number>();
+
+function recordMenuPublish(target: string): void {
+  const now = Date.now();
+  lastMenuPublishAt.delete(target);
+  for (const [told, at] of lastMenuPublishAt) {
+    if (now - at < MENU_NOTIFICATION_WINDOW_MS) break;
+    lastMenuPublishAt.delete(told);
+  }
+  lastMenuPublishAt.set(target, now);
+}
 
 export const pendingMenuNotifications = new Map<string, NodeJS.Timeout>();
 
 export function schedulePublishMenuChanged(target: string): void {
   const publish = (): void => {
-    lastMenuPublishAt.set(target, Date.now());
+    recordMenuPublish(target);
     try {
       fireAndForget(
         publishMenuChanged(target).catch(ignoreModuleContextGone),

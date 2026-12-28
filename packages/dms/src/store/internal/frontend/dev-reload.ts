@@ -6,7 +6,6 @@ const BROADCAST_DEBOUNCE_MS = 250;
 const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_HINT_MS = 500;
 const SSE_HELLO_PAYLOAD = `retry: ${SSE_RECONNECT_HINT_MS}\n: connected\n\n`;
-const PRODUCTION_ENV = "production";
 
 /** The topic a realtime user stream carries the reload signal under. */
 export const DEV_RELOAD_TOPIC = "dms:dev-reload";
@@ -20,19 +19,28 @@ const listeners = new Set<DevReloadListener>();
 let broadcastTimer: NodeJS.Timeout | null = null;
 let slugProvider: SlugProvider = () => [];
 
-const isProduction = () => process.env.NODE_ENV === PRODUCTION_ENV;
+let isEnabled = false;
 
-/** Whether this backend signals its reloads: everywhere but in production. */
-export const isDevReloadEnabled = (): boolean => !isProduction();
+/**
+ * Turns the reload signals on in development, and off otherwise.
+ *
+ * @param dev Whether the project runs in development mode
+ */
+export function initDevReload(dev: boolean): void {
+  isEnabled = dev;
+}
+
+/** Whether this backend signals its reloads: in development only. */
+export const isDevReloadEnabled = (): boolean => isEnabled;
 
 /**
  * Hands each reload signal to `listener`, as a reload stream receives it: a
  * realtime user stream carries it to its tab, which then holds one stream to
- * the backend instead of two. Returns what stops it; nothing is signalled in
- * production.
+ * the backend instead of two. Returns what stops it; nothing is signalled
+ * outside development.
  */
 export function addDevReloadListener(listener: DevReloadListener): () => void {
-  if (isProduction()) return () => {};
+  if (!isEnabled) return () => {};
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -72,7 +80,7 @@ function runBroadcast(): void {
 }
 
 export function scheduleBroadcast(): void {
-  if (isProduction()) return;
+  if (!isEnabled) return;
   if (broadcastTimer) clearTimeout(broadcastTimer);
   broadcastTimer = setTimeout(runBroadcast, BROADCAST_DEBOUNCE_MS);
 }

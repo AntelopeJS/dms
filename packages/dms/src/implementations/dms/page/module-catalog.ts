@@ -9,7 +9,6 @@ import {
 import { withResolverTimeout } from "../resolver-timeout";
 import { warnOnceFor } from "../../../store/frontend";
 import { pagesBySlug } from "../../../utils";
-import { Logging } from "@antelopejs/interface-core/logging";
 import type { RequestAccessContext, AccessFlag } from "./types";
 import { moduleRegistry } from "./state";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
@@ -143,7 +142,9 @@ export function resolveModuleLandingSlug(info: ModuleInfo): string {
   if (info.landingPage) {
     const target = modulePages.find((page) => page.id === info.landingPage);
     if (target) return target.fullSlug;
-    Logging.Warn(
+    warnOnceFor(
+      info,
+      "landing-page-missing",
       `[dms] module "${info.id}" declares landingPage "${info.landingPage}" but no page with that id exists in the module. Falling back to the first page by order.`,
     );
   }

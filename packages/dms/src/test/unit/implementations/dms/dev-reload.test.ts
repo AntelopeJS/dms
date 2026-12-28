@@ -6,8 +6,11 @@ import {
   UnregisterRoute,
 } from "@antelopejs/interface-api";
 import {
+  addDevReloadListener,
   cancelScheduledBroadcast,
   closeDevReloadStreams,
+  initDevReload,
+  isDevReloadEnabled,
   registerDevReloadRoute,
   scheduleBroadcast,
   setSlugProvider,
@@ -44,7 +47,19 @@ function devRoutes() {
   return getRegisteredRoutes().filter((route) => route.location === DEV_ROUTE);
 }
 
-describe("[unit] dev reload route outside development", () => {
+describe("[unit] dev reload outside development", () => {
+  it("signals nothing to the realtime streams, whatever NODE_ENV says (fails when an unset NODE_ENV counts as development)", async () => {
+    const signals: string[] = [];
+    const stop = addDevReloadListener((type) => signals.push(type));
+
+    scheduleBroadcast();
+    await settle();
+    stop();
+
+    expect(signals).to.deep.equal([]);
+    expect(isDevReloadEnabled()).to.equal(false);
+  });
+
   it("is not mounted until development mounts it", async () => {
     expect(devRoutes()).to.deep.equal([]);
     expect((await createClient().get(DEV_ROUTE)).status).to.equal(404);
@@ -52,7 +67,10 @@ describe("[unit] dev reload route outside development", () => {
 });
 
 describe("[unit] implementations/dms/dev-reload", () => {
+  before(() => initDevReload(true));
+
   after(() => {
+    initDevReload(false);
     devRoutes().forEach((route) => UnregisterRoute(Number(route.id)));
   });
 

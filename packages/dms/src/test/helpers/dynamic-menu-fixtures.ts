@@ -30,6 +30,7 @@ export const CATEGORY_ID = "dyn-projects";
 export const CATEGORY_FULL_ID = `pages.${CATEGORY_ID}`;
 export const PAGE_SLUG = "/dyn-project";
 export const PARAM_PAGE_SLUG = "/dyn-projects/:projectId/services";
+export const INHERITED_PARAM_PAGE_SLUG = "/dyn-builders/:constructor";
 export const TENANT_A = "dyn-tenant-a";
 export const TENANT_B = "dyn-tenant-b";
 export const OWNER = userFixture({ _id: "dyn-owner", owner: true });
@@ -103,6 +104,18 @@ export async function registerMenuFixtures() {
         displayName: "Project services",
         category: pagesCategory,
         urlSlug: "dyn-projects/:projectId/services",
+        hidden: true,
+        publicAccess: true,
+      }),
+    ),
+  );
+
+  suiteCleanups.push(
+    await registerTestPage(
+      PageController("dyn-builder", {
+        displayName: "Builder",
+        category: pagesCategory,
+        urlSlug: "dyn-builders/:constructor",
         hidden: true,
         publicAccess: true,
       }),

@@ -16,6 +16,7 @@ import {
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
+import { captureWarnings } from "../../../helpers/logging";
 import {
   registerTestPage,
   stubPageAccessModels,
@@ -28,6 +29,7 @@ const LANDING_MODULE = "module-address-landing";
 const ORDERED_MODULE = "module-address-ordered";
 
 const RECORDS_MODULE = "module-address-records";
+const MISDECLARED_MODULE = "module-address-misdeclared";
 
 function modulePage(
   module: string,
@@ -82,12 +84,20 @@ describe("[unit] implementations/dms/page — a module's own address", () => {
       icon: "i-ph-cube",
     });
     RegisterModule({
+      id: MISDECLARED_MODULE,
+      title: "Misdeclared module",
+      description: "Declares a landing page it does not have",
+      icon: "i-ph-cube",
+      landingPage: "gone",
+    });
+    RegisterModule({
       id: RECORDS_MODULE,
       title: "Records module",
       description: "Holds a record page and a hidden page before its list",
       icon: "i-ph-cube",
     });
     cleanups.push(
+      await registerTestPage(modulePage(MISDECLARED_MODULE, "only", 0)),
       await registerTestPage(
         modulePage(RECORDS_MODULE, "record", 0, { urlSlug: "list/:id" }),
       ),
@@ -110,6 +120,20 @@ describe("[unit] implementations/dms/page — a module's own address", () => {
     expect(await servedSlug(`/modules/${LANDING_MODULE}`)).to.equal(
       `/modules/${LANDING_MODULE}/overview`,
     );
+  });
+
+  it("warns once of a landing page the module does not have, however often its address is asked (fails when every request logs it)", async () => {
+    const captured = captureWarnings();
+    try {
+      await servedSlug(`/modules/${MISDECLARED_MODULE}`);
+      await servedSlug(`/modules/${MISDECLARED_MODULE}`);
+    } finally {
+      captured.restore();
+    }
+
+    expect(
+      captured.messages.filter((message) => message.includes("landingPage")),
+    ).to.have.lengthOf(1);
   });
 
   it("serves the module's first page when it declares no landing page", async () => {

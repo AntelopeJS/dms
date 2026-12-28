@@ -12,6 +12,7 @@ import {
   NotifyMenuChanged as notifyMenuChangedImplementation,
   notifyMenuAccessChanged as notifyMenuAccessChangedImplementation,
   cancelPendingMenuNotifications as cancelPendingMenuNotificationsImplementation,
+  lastMenuPublishAt as lastMenuPublishAtImplementation,
 } from "./page/notifications";
 import {
   pageParamsOf as pageParamsOfImplementation,
@@ -50,6 +51,7 @@ export const NotifyMenuChanged = notifyMenuChangedImplementation;
 export const notifyMenuAccessChanged = notifyMenuAccessChangedImplementation;
 export const cancelPendingMenuNotifications =
   cancelPendingMenuNotificationsImplementation;
+export const lastMenuPublishAt = lastMenuPublishAtImplementation;
 export type { SiteLayoutPayload } from "./page/types";
 export type { PagePayload } from "./page/types";
 export type { PageResponsePayload } from "./page/types";

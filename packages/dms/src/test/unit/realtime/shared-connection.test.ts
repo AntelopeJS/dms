@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   cancelScheduledBroadcast,
   DEV_RELOAD_TOPIC,
+  initDevReload,
   scheduleBroadcast,
   setSlugProvider,
 } from "../../../store/frontend";
@@ -36,8 +37,6 @@ const OTHER_USER = userFixture({
   owner: true,
 });
 
-type FakeStream = RecordedSseStream;
-
 const FrameData = z.object({
   connectionId: z.string().optional(),
   sessionId: z.string().optional(),
@@ -61,9 +60,9 @@ interface SessionGreeting {
 
 const BROADCAST_SETTLE_MS = 400;
 
-const createFakeStream = (): FakeStream => recordedSseStream();
+const createFakeStream = (): RecordedSseStream => recordedSseStream();
 
-const parseFrames = (stream: FakeStream): Frame[] =>
+const parseFrames = (stream: RecordedSseStream): Frame[] =>
   stream.frames
     .filter((frame) => frame.startsWith("event: "))
     .map((frame) => ({
@@ -73,7 +72,7 @@ const parseFrames = (stream: FakeStream): Frame[] =>
 
 const controller = RealtimeController.prototype;
 
-const openConnection = async (stream: FakeStream): Promise<string> => {
+const openConnection = async (stream: RecordedSseStream): Promise<string> => {
   await controller.connectionStream.call(undefined, stream.ctx, USER);
   return helloConnectionId(stream.frames);
 };
@@ -91,7 +90,10 @@ const openSession = (
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-const sessionFramesOf = (stream: FakeStream, sessionId: string): Frame[] =>
+const sessionFramesOf = (
+  stream: RecordedSseStream,
+  sessionId: string,
+): Frame[] =>
   parseFrames(stream).filter(
     (frame) => frame.event === "session" && frame.data.sessionId === sessionId,
   );
@@ -234,6 +236,7 @@ function registerConnectionCases(): void {
   });
 
   it("carries the dev reload signal once per connection, as its sessions say", async () => {
+    initDevReload(true);
     const stream = createFakeStream();
     const connectionId = await openConnection(stream);
     const greetings = [
@@ -259,6 +262,7 @@ function registerConnectionCases(): void {
     });
     cancelScheduledBroadcast();
     setSlugProvider(() => []);
+    initDevReload(false);
   });
 
   it("ends a shared connection on stop, sessions or not", async () => {
