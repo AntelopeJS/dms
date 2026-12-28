@@ -1,11 +1,5 @@
 import { classOf, classSubject, stepOf } from "./subjects.mjs";
-import {
-  colourLiteralIn,
-  colourLiteralsIn,
-  either,
-  hasColourLiteral,
-  namedColourIn,
-} from "./values.mjs";
+import { colourLiteralsIn, either, namedColourIn } from "./values.mjs";
 import {
   ROLE_OF_PALETTE,
   THEME_TOKENS,
@@ -69,17 +63,14 @@ export function literalColourDebt(subject, root, found, within) {
  */
 export function colourDebt(named) {
   return (subject, _root, value) => {
-    const found = hasColourLiteral(value)
-      ? colourLiteralIn(value)
-      : named
-        ? namedColourIn(value)
-        : undefined;
-    return found === undefined
-      ? undefined
-      : literalColourDebt(subject, "", found, {
-          offset: Math.max(0, value.indexOf(found)),
-          length: found.length,
-        });
+    const found =
+      colourLiteralsIn(value)[0] ?? (named ? namedColourIn(value) : undefined);
+    return found
+      ? literalColourDebt(subject, "", found.text, {
+          offset: found.index,
+          length: found.text.length,
+        })
+      : undefined;
   };
 }
 

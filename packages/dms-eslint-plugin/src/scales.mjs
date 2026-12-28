@@ -2,7 +2,6 @@ import {
   FULL_RADIUS,
   LEADING_STEPS,
   RADIUS_STEPS_BY_USE,
-  REM_PX,
   SMALLEST_TEXT,
   SPACING_UNIT_PX,
   TEXT_STEPS_BY_USE,
@@ -156,9 +155,8 @@ export function measureRadius(value, root) {
  */
 export function spacingFix(value, root) {
   const length = measure(value);
-  if (!length || length.unit === "em" || length.unit === "%") return undefined;
-  const size = length.unit === "rem" ? length.number * REM_PX : length.number;
-  if (length.unit === "" && size !== 0) return undefined;
+  const size = length?.unit === "" && length.number === 0 ? 0 : pixels(value);
+  if (size === undefined) return undefined;
   const quarters = Math.round(Math.abs(size));
   const name =
     quarters === 0

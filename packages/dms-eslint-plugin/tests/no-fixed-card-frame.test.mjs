@@ -198,13 +198,14 @@ vue.run("no-fixed-card-frame in a declaration", rule, {
       filename: "Card.vue",
       code: "<template><p /></template>\n<style>\n.a { background: var(--dms-surface-card) }\n.b { border-radius: 8px }\n</style>\n",
     },
-    {
-      name: "an e-mail file keeps its concrete frame",
-      ...mail(
-        "",
-        "background: var(--dms-surface-card); border-radius: 8px; border: 1px solid red",
-      ),
-    },
+    mail(
+      "an e-mail file keeps its concrete frame",
+      "background: var(--dms-surface-card); border-radius: 8px; border: 1px solid red",
+    ),
+    passes(
+      "a CSS-wide keyword is no radius, in any case; a rule that knows some of them has its fix overwrite the others",
+      '<div class="bg-(--dms-surface-card) border-default rounded-[revert-layer]" style="background: var(--dms-surface-card); border-radius: revert-layer; border-radius: INHERIT" />',
+    ),
   ],
   invalid: [
     fixed(
@@ -324,6 +325,19 @@ css.run("no-fixed-card-frame in a stylesheet", rule, {
         width("border-thin"),
       ],
       `.a { background: var(--dms-surface-card); border: var(--dms-card-border-width) solid var(--ui-border); border-radius: var(--dms-radius-card); }\n.b { @apply dms-card ${RADIUS} ${WIDTH}; }\n.c { border-radius: var(--radius-md); }\n`,
+      "main.css",
+    ),
+    fixedFile(
+      "a border that reads the card's width beside a fixed one is one finding; a reader that measures the declaration alone and again with its rule block reports it twice",
+      ".a { border: 1px solid var(--dms-card-border-width); }\n",
+      [
+        fix(
+          "var(--dms-card-border-width)",
+          "border: 1px solid var(--dms-card-border-width)",
+          WIDTH_REASON,
+        ),
+      ],
+      ".a { border: var(--dms-card-border-width) solid var(--dms-card-border-width); }\n",
       "main.css",
     ),
   ],

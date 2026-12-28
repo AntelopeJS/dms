@@ -126,8 +126,8 @@ declarations.run(
         "a font shorthand reports a size in any unit, after an oblique angle in any unit",
         '<p style="font: 14pt Inter; font: oblique 0.2turn 20PX Inter" />',
         [
-          `'font: 14pt Inter' is off the type scale: use var(--text-3xs), var(--text-2xs), var(--text-xs), var(--text-md), var(--text-sm) or var(--text-base) (10 to 16 px), ${ADD_STEP}.`,
-          `'font: oblique 0.2turn 20PX Inter' is off the type scale: use var(--text-3xs), var(--text-2xs), var(--text-xs), var(--text-md), var(--text-sm) or var(--text-base) (10 to 16 px), ${ADD_STEP}.`,
+          `Use var(--text-lg) for 14pt in 'font: 14pt Inter': ${TEXT}.`,
+          `Use var(--text-xl) for 20PX in 'font: oblique 0.2turn 20PX Inter': ${TEXT}.`,
         ],
       ),
       fails(

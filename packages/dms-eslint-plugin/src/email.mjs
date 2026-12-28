@@ -100,8 +100,7 @@ function shadowLayers(value) {
       lengths.length > 4 ||
       x === undefined ||
       y === undefined ||
-      blur === undefined ||
-      spread === undefined
+      lengths.includes(undefined)
     )
       return undefined;
     layers.push({

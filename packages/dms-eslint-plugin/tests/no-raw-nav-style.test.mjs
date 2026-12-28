@@ -93,7 +93,7 @@ typescript.run("no-raw-nav-style in a navigation theme", rule, {
       "text-sm, border-thin and ring-2 are no colours: an active branch that sizes the item passes; a rule that reads every text-*, border-* and ring-* utility fails it",
       compound(
         "navigationMenu",
-        "text-sm border-thin ring-2 shadow-md border-b-thick",
+        "text-sm text-[13px]/5 text-[13px]/[1.3] border-thin ring-2 shadow-md border-b-thick",
       ),
     ),
     passes(

@@ -189,13 +189,10 @@ vue.run("no-fixed-surface-shadow in a declaration", rule, {
       filename: "Card.vue",
       code: "<template><p /></template>\n<style>\n.a { background: var(--dms-surface-card); .b { box-shadow: var(--shadow-xs) } }\n</style>\n",
     },
-    {
-      name: "an e-mail file keeps its concrete shadow",
-      ...mail(
-        "",
-        "background: var(--dms-surface-card); box-shadow: var(--shadow-xs)",
-      ),
-    },
+    mail(
+      "an e-mail file keeps its concrete shadow",
+      "background: var(--dms-surface-card); box-shadow: var(--shadow-xs)",
+    ),
   ],
   invalid: [
     fixed(

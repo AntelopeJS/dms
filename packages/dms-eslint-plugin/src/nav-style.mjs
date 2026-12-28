@@ -9,7 +9,7 @@ const COLOUR_UTILITY = new RegExp(`^(${COLOUR_ROOT})-(.+)$`);
 const COLOUR_NAME =
   /^(?:transparent|current|inherit|white|black|primary|secondary|success|info|warning|error|neutral|default|muted|elevated|accented|inverted|dimmed|toned|highlighted|media-overlay|on-media-overlay|data-\d+|brand-[a-z0-9-]+|[a-z]+-\d{2,3})$/;
 const NOT_A_COLOUR_VALUE =
-  /^(?:\(\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[(?:calc|clamp|min|max)\(|\[-?[\d.]+[a-z%]*\]$)/;
+  /^(?:\(\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[\s*(?:length|percentage|number|position|size|image|url|angle)\s*:|\[(?:calc|clamp|min|max)\(|\[-?[\d.]+[a-z%]*\](?:\/\S+)?$)/;
 const NAV_VARIABLE =
   /--dms-(?:nav-active|nav-bar-active|sidebar-nav-active)-[a-z-]+/;
 const SIDEBAR_BACKGROUND = "--dms-sidebar-bg";

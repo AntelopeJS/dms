@@ -477,3 +477,26 @@ vue.run("no-hard-colour in an SCSS block", dms.rules["no-hard-colour"], {
     },
   ],
 });
+
+css.run("no-hard-colour at the colour it names", dms.rules["no-hard-colour"], {
+  valid: [],
+  invalid: [
+    sheetFails(
+      "the first colour of a value is named, a function before a hex; a reader that looks for a hex first names the second",
+      ".a { background: linear-gradient(rgb(1, 2, 3), #fff) }\n",
+      [
+        {
+          message: hardColour("rgb(1, 2, 3)"),
+          line: 1,
+          column: 34,
+          endColumn: 46,
+        },
+      ],
+    ),
+    sheetFails(
+      "a keyword is reported where it stands, not in the name of a variable before it; a report that searches the value for the word marks the variable",
+      ".a { fill: var(--ui-tan) tan }\n",
+      [{ message: hardColour("tan"), line: 1, column: 26, endColumn: 29 }],
+    ),
+  ],
+});

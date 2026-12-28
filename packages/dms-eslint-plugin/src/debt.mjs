@@ -19,9 +19,8 @@ import {
   spacingFix,
 } from "./scales.mjs";
 import {
-  colourLiteralIn,
+  colourLiteralsIn,
   either,
-  hasColourLiteral,
   isSingleColour,
   isTokenReference,
   isZeroLength,
@@ -371,15 +370,12 @@ function arbitraryDebt(subject, root, raw, modifier) {
     if (hint !== "color" && !isSingleColour(value))
       return shadowDebt(subject, root, value);
   }
-  const literal = hasColourLiteral(value);
-  const named =
-    colourRoot && !literal && hint !== "length"
-      ? namedColourIn(value)
-      : undefined;
-  if (literal || named)
-    return colourRoot
-      ? literalColourDebt(subject, root, named ?? colourLiteralIn(value))
-      : undefined;
+  const [literal] = colourLiteralsIn(value);
+  if (literal && !colourRoot) return undefined;
+  const found =
+    literal ??
+    (colourRoot && hint !== "length" ? namedColourIn(value) : undefined);
+  if (found) return literalColourDebt(subject, root, found.text);
   const utility = utilityOfRoot(root);
   if (readsVariable(value) || hint === "color" || !utility) return undefined;
   if (root === "text" && !isTextSize(value)) return undefined;

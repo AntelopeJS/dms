@@ -4,7 +4,13 @@ import { NAMED_COLOURS, REM_PX } from "./vocabulary.mjs";
  * @typedef {import("./vocabulary.mjs").Step} Step
  */
 
-const LENGTH = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(px|rem|em|%)?$/;
+/** What each absolute unit is in px, at the default root size. */
+const PX_PER_UNIT = new Map([
+  ["px", 1],
+  ["pt", 96 / 72],
+  ["rem", REM_PX],
+]);
+const LENGTH = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(px|pt|rem|em|%)?$/i;
 const CALC_OPERAND = /^(\d+(?:\.\d*)?|\.\d+)([a-z%]*)/i;
 const HEX_COLOUR =
   /(?:^|[\s_,(:'"])(?<!\burl\(\s*['"]?)#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\da-z-])/i;
@@ -91,11 +97,9 @@ function calcSum(text) {
     if (!match) return undefined;
     index += match[0].length;
     const unit = match[2].toLowerCase();
-    if (unit !== "" && unit !== "px" && unit !== "rem") return undefined;
-    return {
-      number: Number(match[1]) * (unit === "rem" ? REM_PX : 1),
-      length: unit !== "",
-    };
+    const scale = unit === "" ? 1 : PX_PER_UNIT.get(unit);
+    if (scale === undefined) return undefined;
+    return { number: Number(match[1]) * scale, length: unit !== "" };
   };
 
   /** @returns {CalcTerm | undefined} The operand at `index`, with its unary signs. */
@@ -149,7 +153,7 @@ function calcSum(text) {
 
 /**
  * @param {string} value
- * @returns {{ number: number, unit: string } | undefined} What a `calc()` of numbers, px lengths and rem lengths folds to: a number, or a length in px. Any other unit, a variable, a mismatched type or a division by zero leaves it unmeasured.
+ * @returns {{ number: number, unit: string } | undefined} What a `calc()` of numbers and of px, pt and rem lengths folds to: a number, or a length in px. Any other unit, a variable, a mismatched type or a division by zero leaves it unmeasured.
  */
 function foldCalc(value) {
   const body = /^calc\(/i.test(value) ? value.slice(5) : undefined;
@@ -164,13 +168,13 @@ function foldCalc(value) {
 
 /**
  * @param {string} value
- * @returns {{ number: number, unit: string } | undefined} The number and unit of a single CSS length or number, or of a `calc()` of absolute lengths that folds to one.
+ * @returns {{ number: number, unit: string } | undefined} The number and the lower-case unit of a single CSS length or number, or of a `calc()` of absolute lengths that folds to one.
  */
 export function measure(value) {
   const text = value.trim();
   const match = LENGTH.exec(text);
   return match
-    ? { number: Number(match[1]), unit: match[2] ?? "" }
+    ? { number: Number(match[1]), unit: match[2]?.toLowerCase() ?? "" }
     : foldCalc(text);
 }
 
@@ -188,9 +192,8 @@ export function isZeroLength(value) {
  */
 export function pixels(value) {
   const length = measure(value);
-  if (length?.unit === "px") return length.number;
-  if (length?.unit === "rem") return length.number * REM_PX;
-  return undefined;
+  const scale = PX_PER_UNIT.get(length?.unit ?? "");
+  return length && scale !== undefined ? length.number * scale : undefined;
 }
 
 /**
@@ -237,20 +240,12 @@ export function isTokenReference(value) {
 
 /**
  * @param {string} value
- * @returns {boolean} Whether `value` writes a colour as a hex or a colour function.
- */
-export function hasColourLiteral(value) {
-  return HEX_COLOUR.test(value) || COLOUR_FUNCTION.test(value);
-}
-
-/**
- * @param {string} value
- * @returns {string | undefined} The first colour keyword `value` names, outside strings, `url()`, the name `v-bind()` takes and variable names.
+ * @returns {{ text: string, index: number } | undefined} The first colour keyword `value` names, with its offset, outside strings, `url()`, the name `v-bind()` takes and variable names.
  */
 export function namedColourIn(value) {
   const words = value.replace(OPAQUE, (match) => " ".repeat(match.length));
-  for (const [word] of words.matchAll(WORD))
-    if (NAMED.has(word.toLowerCase())) return word;
+  for (const { 0: text, index } of words.matchAll(WORD))
+    if (NAMED.has(text.toLowerCase())) return { text, index };
   return undefined;
 }
 
@@ -280,16 +275,6 @@ export function colourLiteralsIn(value) {
     },
   );
   return [...hexes, ...calls].sort((a, b) => a.index - b.index);
-}
-
-/**
- * @param {string} value
- * @returns {string} The first colour literal in `value`, as written.
- */
-export function colourLiteralIn(value) {
-  return (HEX_COLOUR.exec(value)?.[0] ?? COLOUR_CALL.exec(value)?.[0] ?? "")
-    .replace(/^[\s_,(:'"]/, "")
-    .trim();
 }
 
 /**

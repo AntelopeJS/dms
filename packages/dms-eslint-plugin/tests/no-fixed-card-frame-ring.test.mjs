@@ -24,6 +24,15 @@ vue.run("no-fixed-card-frame on a ring", rule, {
       "a ring under a variant is a focus or a hover state, and a colour, an inset or an offset is no width; a rule that read every ring class reports the focus ring of an interactive card",
       `<div class="dms-card focus-visible:ring-2 hover:ring ring-inset ring-default ring-accented ring-offset-2 ring-(--ui-primary) ring-[var(--x)] ${RING}" />`,
     ),
+    passes(
+      "a ring that draws a halo on a card is the halo rule's, in a class list and in an @apply; a frame rule that takes it for the border has its fix turn the halo into a frame",
+      `<div class="dms-card ring-3 ring-primary/15" />`,
+    ),
+    {
+      name: "the same halo in an @apply",
+      filename: "Card.vue",
+      code: "<template><p /></template>\n<style>\n.a { @apply dms-card ring-3 ring-primary/15; }\n</style>\n",
+    },
   ],
   invalid: [
     fixed(
