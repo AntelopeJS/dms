@@ -20,7 +20,12 @@ defineSlots<InputSlots>();
 const forwarded = useForwardPropsEmits(props, emits);
 
 const passwordBindings = computed(() => {
-  const { "onUpdate:modelValue": _onUpdate, ...rest } = forwarded.value;
+  const {
+    "onUpdate:modelValue": _onUpdate,
+    confirmPassword: _confirmPassword,
+    confirmPlaceholder: _confirmPlaceholder,
+    ...rest
+  } = forwarded.value;
   return rest;
 });
 

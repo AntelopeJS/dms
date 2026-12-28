@@ -39,7 +39,14 @@ function canvasToBlob(
   return new Promise((resolve) => canvas.toBlob(resolve, type));
 }
 
-/** A canvas answers PNG for a type it cannot encode, such as GIF. */
+/** The image types a canvas writes back. */
+const RESIZABLE_TYPES: readonly string[] = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+];
+
+/** A canvas answers PNG where the browser has no encoder for the type, such as WebP in Safari. */
 function encodedName(file: File, encodedType: string): string {
   if (encodedType === file.type) return file.name;
   return `${file.name.replace(/\.[^.]*$/, "")}.png`;
@@ -50,12 +57,16 @@ function encodedName(file: File, encodedType: string): string {
  * `fit: "cover"` the image is first center-cropped to the target aspect
  * ratio (e.g. a square for avatar bounds), even within bounds. An image
  * within bounds that needs no crop is returned untouched; the source is never
- * upscaled.
+ * upscaled. An image of another type than PNG, JPEG or WebP is returned
+ * untouched too: a canvas would turn a GIF into a still PNG, and an SVG has no
+ * pixels to take away.
  */
 export async function resizeImageToBounds(
   file: File,
   bounds: ImageResizeBounds,
 ): Promise<File> {
+  if (!RESIZABLE_TYPES.includes(file.type)) return file;
+
   const bitmap = await createImageBitmap(file, {
     imageOrientation: "from-image",
   });

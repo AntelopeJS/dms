@@ -14,11 +14,15 @@ import type { GetItemKeys } from "@nuxt/ui/runtime/types/utils.js";
 
 const props = defineProps<RadioGroupProps<T, VK>>();
 const emits = defineEmits<RadioGroupEmits>();
-defineSlots<RadioGroupSlots<T>>();
+const slots = defineSlots<RadioGroupSlots<T>>();
 
 const forwarded = useForwardPropsEmits(props, emits);
 </script>
 
 <template>
-  <URadioGroup v-bind="forwarded" />
+  <URadioGroup v-bind="forwarded">
+    <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
+  </URadioGroup>
 </template>

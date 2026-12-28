@@ -46,6 +46,7 @@ text.value = shown(model.value);
 
 watch(model, (value) => {
   if (value === emitted) return;
+  emitted = value;
   text.value = shown(value);
   report(undefined);
 });

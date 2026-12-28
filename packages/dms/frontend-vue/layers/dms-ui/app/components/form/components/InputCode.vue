@@ -92,7 +92,8 @@ function checkSyntax(text: string): void {
   }
 }
 
-let fetched: Promise<CodeEditorCompletion[]> | undefined;
+let fetched:
+  { url: string; items: Promise<CodeEditorCompletion[]> } | undefined;
 
 async function fetchCompletions(url: string): Promise<CodeEditorCompletion[]> {
   const response = await $authFetch<
@@ -101,16 +102,17 @@ async function fetchCompletions(url: string): Promise<CodeEditorCompletion[]> {
   return Array.isArray(response) ? response : (response.items ?? []);
 }
 
-/** The field's own completions, then the ones its URL answers, asked for once and again after a failure. */
+/** The field's own completions, then the ones its URL answers, asked for once per address and again after a failure. */
 async function loadCompletions(): Promise<CodeEditorCompletion[]> {
   const fixed = props.completions ?? [];
   const url = pageRequestUrl(props.completionsUrl);
   if (!url) return fixed;
-  fetched ??= fetchCompletions(url);
+  if (fetched?.url !== url) fetched = { url, items: fetchCompletions(url) };
+  const asked = fetched;
   try {
-    return [...fixed, ...(await fetched)];
+    return [...fixed, ...(await asked.items)];
   } catch {
-    fetched = undefined;
+    if (fetched === asked) fetched = undefined;
     return fixed;
   }
 }

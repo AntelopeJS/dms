@@ -67,7 +67,7 @@ const emits = defineEmits<{
   "update:placeholder": [date: CalendarDate];
   "update:startValue": [date: CalendarDate | undefined];
 }>();
-defineSlots<CalendarSlots>();
+const slots = defineSlots<CalendarSlots>();
 
 const { weekStartsOn } = useUserRegionalPreferences();
 
@@ -208,5 +208,9 @@ const forwarded = useForwardPropsEmits(convertedProps, wrappedEmits);
     :min-value="minValue"
     :max-value="maxValue"
     :class="invalid && FIELD_RING_INVALID_CLASS"
-  />
+  >
+    <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
+  </UCalendar>
 </template>
