@@ -38,6 +38,8 @@ export interface CalendarRules {
     next: CalendarEvent,
     context: RuleContext,
   ) => CalendarRefusal | undefined;
+  /** Why a stored event may be neither changed nor deleted. */
+  lock?: (event: CalendarEvent) => CalendarRefusal | undefined;
   /** Fills what a created event leaves out (its category, its data). */
   complete?: (event: CalendarEvent) => CalendarEvent;
   /** The first day a change of a whole series may alter. The days before it stay as they were. */
@@ -221,6 +223,11 @@ function targetOf(
   const current = store.find(step.change.id ?? "");
   if (!current) {
     step.outcome.errors.push(notFound(step.index, GONE));
+    return undefined;
+  }
+  const locked = store.rules.lock?.(current);
+  if (locked) {
+    step.outcome.errors.push(refused(step.index, locked));
     return undefined;
   }
   const [answered = current] = store.answer([current]);

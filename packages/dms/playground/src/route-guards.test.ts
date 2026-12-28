@@ -21,6 +21,7 @@ const HTTP_UNAUTHORIZED = 401;
 const ROW_READS = new Set([
   "/api/tasks/custom-row-actions/export",
   "/api/tasks/custom-row-actions/removal-confirm",
+  "/api/playground/quick-actions",
   "/api/playground/request-log/",
   "/api/playground/request-log/route",
   "/api/playground/request-log-server/",

@@ -4,7 +4,7 @@ import { Form } from "@antelopejs/interface-dms/base/form";
 import { FormPageLayout } from "@antelopejs/interface-dms/base/layouts";
 import { HttpMethod } from "@antelopejs/interface-dms/base/types";
 import { notificationCategory } from "../category";
-import { sentNotificationCount } from "../notification-api";
+import { sentNotificationCount } from "../sent-counts";
 
 const NOTIFICATION_API = "/api/notification";
 const PRESET_COLUMNS = 2;

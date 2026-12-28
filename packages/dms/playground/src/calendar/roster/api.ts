@@ -36,18 +36,26 @@ function sameDays(event: CalendarEvent, other: CalendarEvent): boolean {
   return days.from <= others.to && others.from <= days.to;
 }
 
+/** Why an entry of the read-only store may not be written, changed or deleted. */
+function lockLuxembourg({
+  resourceIds = [],
+}: CalendarEvent): CalendarRefusal | undefined {
+  if (!resourceIds.some((id) => storeOfPerson(id) === READ_ONLY_STORE)) {
+    return undefined;
+  }
+  return {
+    message: "The Luxembourg roster is made by the Luxembourg office.",
+    field: "resourceIds",
+  };
+}
+
 function refuseEntry(
   event: CalendarEvent,
-  { before, events }: RuleContext,
+  { events }: RuleContext,
 ): CalendarRefusal | undefined {
+  const locked = lockLuxembourg(event);
+  if (locked) return locked;
   const person = event.resourceIds?.[0] ?? "";
-  const touched = [person, ...(before?.resourceIds ?? [])];
-  if (touched.some((id) => storeOfPerson(id) === READ_ONLY_STORE)) {
-    return {
-      message: "The Luxembourg roster is made by the Luxembourg office.",
-      field: "resourceIds",
-    };
-  }
   const clash = events.find(
     (other) =>
       other.id !== event.id &&
@@ -65,6 +73,7 @@ function refuseEntry(
 const store = new CalendarStore(seedRoster, {
   idPrefix: "roster",
   refuse: refuseEntry,
+  lock: lockLuxembourg,
   complete: (event) => ({ ...event, categoryId: event.categoryId ?? "work" }),
 });
 

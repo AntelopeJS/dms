@@ -7,6 +7,7 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { AuthRawUser } from "@antelopejs/interface-dms/auth";
+import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel } from "@antelopejs/interface-dms/db";
 import {
@@ -18,7 +19,9 @@ import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import { z } from "zod";
+import { countSentNotification } from "./sent-counts";
 import { PlaygroundSubject } from "./subjects";
+import { PageNotificationTest } from "./test-notification/page";
 
 const HTTP_BAD_REQUEST = 400;
 /** The demo texts, in the playground's locale files (`demo.notifications`). */
@@ -45,15 +48,9 @@ function badRequest(error: z.ZodError): HTTPResult {
   );
 }
 
-const sentCounts = new Map<string, number>();
-
-export function sentNotificationCount(userId: string): number {
-  return sentCounts.get(userId) ?? 0;
-}
-
 /** Counts a notification the caller sent, and refreshes the menu badge. */
 function countSent(user: User, ctx: RequestContext): void {
-  sentCounts.set(user._id, sentNotificationCount(user._id) + 1);
+  countSentNotification(user._id);
   fireAndForget(
     NotifyMenuChanged(getRequestTenantId(ctx)),
     "notification badge refresh",
@@ -159,7 +156,11 @@ const PRESET_SENDERS: Record<NotificationPreset, PresetSender> = {
   roles: sendToRoles,
 };
 
+/** What the forms of the notification page send, for who holds the permission of that page. */
 export class NotificationAPIController extends Controller("/api/notification") {
+  @AuthUserWithPermission(PageNotificationTest)
+  declare user: User;
+
   @Post("send")
   async sendNotification(
     @Context() ctx: RequestContext,
