@@ -22,8 +22,8 @@
     "public-components": "node scripts/public-components.mjs",
     "interface-copies": "node scripts/interface-copies.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check --log-level warn .",
-    "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && eslint .",
+    "format:check": "node scripts/cached-run.mjs prettier --check --log-level warn .",
+    "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && node scripts/cached-run.mjs eslint .",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
