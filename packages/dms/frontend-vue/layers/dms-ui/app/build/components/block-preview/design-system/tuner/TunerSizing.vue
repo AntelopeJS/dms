@@ -163,20 +163,18 @@ function reset(keys: readonly MetricKey[] = TUNER_METRIC_KEYS): void {
   const next = { ...picked.value };
   for (const key of keys) next[key] = undefined;
   picked.value = next;
-  for (const key of keys) {
-    if (!isSet(key)) continue;
-    props.writer.pick({
-      atom: props.target.atom,
-      scope: props.scope,
-      key,
-      value: null,
-    });
-  }
+  const { atom } = props.target;
+  const settings = keys
+    .filter(isSet)
+    .map((key) => ({ atom, scope: props.scope, key, value: null }));
+  props.tuning.write(settings).catch(() => undefined);
 }
+const size = (value: number): string =>
+  pixels(value) ?? t("dms.mockup.design_system.value_pill");
 const readout = computed(() =>
   t(`${K}.spacing_readout`, {
-    inline: pixels(measured.value.padX),
-    block: pixels(measured.value.padY),
+    inline: size(measured.value.padX),
+    block: size(measured.value.padY),
   }),
 );
 
@@ -187,7 +185,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => clearInterval(poll));
 watch(
-  () => [props.scope, props.target],
+  [() => props.scope, () => props.target.atom, () => props.target.variant],
   () => {
     picked.value = {};
     measure();
@@ -267,7 +265,7 @@ watch(props.tuning.revision, () => {
         :label="t(`${K}.text`)"
         :count="steps.text.length"
         :index="index('text')"
-        :readout="pixels(measured.text)"
+        :readout="size(measured.text)"
         :is-set="isSet('text')"
         data-dms-tuner-text
         @start="writer.begin"
@@ -286,7 +284,7 @@ watch(props.tuning.revision, () => {
         :label="t(`${K}.radius`)"
         :count="steps.radius.length"
         :index="index('radius')"
-        :readout="pixels(measured.radius)"
+        :readout="size(measured.radius)"
         :is-set="isSet('radius')"
         data-dms-tuner-radius
         @start="writer.begin"

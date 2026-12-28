@@ -35,6 +35,7 @@ async function typed(text: string) {
       h(DesignAdvanced, {
         scheme: "light",
         disabled: false,
+        isWriting: false,
         tokens: [TOKEN],
         onChange: (change) => changes.push(change),
       }),
