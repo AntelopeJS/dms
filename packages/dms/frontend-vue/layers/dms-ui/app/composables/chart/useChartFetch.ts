@@ -58,6 +58,9 @@ export interface UseChartFetchReturn<T> {
 
 const DEBOUNCE_FRAME_MS = 180;
 
+/** The longest events that keep coming postpone a read. */
+const MAX_POSTPONE_MS = 1000;
+
 export const PENDING_SCOPE_TIMEOUT_MS = 10_000;
 
 /** What a card asks for: its URL with its period, and the state it watches. */
@@ -176,36 +179,59 @@ function useScopeWait(isWaiting: () => boolean): ComputedRef<boolean> {
   return computed(() => isWaiting() && !gaveUp.value);
 }
 
+/**
+ * The refresh of a block's events: a burst reads once, when it ends or after
+ * `MAX_POSTPONE_MS`. It replaces the read in flight, unless that read itself
+ * replaced one that had not answered: it then reads once more after the
+ * answer, so events that come faster than a read answers still reach the
+ * screen.
+ *
+ * @returns Asks for a read; resolves once one that started after has answered
+ */
 function useDebouncedRefresh(
   refresh: () => Promise<void>,
   isPending: () => boolean,
 ): () => Promise<void> {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let waiting: Promise<void> | null = null;
-  let resolveWaiting = () => {};
-  const finish = () => {
-    resolveWaiting();
-    waiting = null;
+  let postponedSince = 0;
+  let hasReplacedRead = false;
+  let isReadOwed = false;
+  const waitingForRead: Array<() => void> = [];
+  const waitingForAnswer: Array<() => void> = [];
+  const release = (waiting: Array<() => void>) => {
+    for (const resolve of waiting.splice(0)) resolve();
   };
-  const finishIfSettled = () => {
-    if (!timer && !isPending()) finish();
+  const settle = () => {
+    if (!isPending()) release(waitingForAnswer);
   };
-  watch(isPending, finishIfSettled);
+  const read = () => {
+    timer = null;
+    isReadOwed = isPending() && hasReplacedRead;
+    if (isReadOwed) return;
+    hasReplacedRead = isPending();
+    waitingForAnswer.push(...waitingForRead.splice(0));
+    void refresh().then(settle, settle);
+  };
+  watch(isPending, (isStillPending) => {
+    if (isStillPending) return;
+    settle();
+    hasReplacedRead = false;
+    if (isReadOwed) read();
+  });
   if (getCurrentScope())
     onScopeDispose(() => {
       if (timer) clearTimeout(timer);
       timer = null;
-      finish();
+      release(waitingForRead);
+      release(waitingForAnswer);
     });
   return () => {
+    const now = Date.now();
     if (timer) clearTimeout(timer);
-    waiting ??= new Promise<void>((resolve) => (resolveWaiting = resolve));
-    timer = setTimeout(() => {
-      timer = null;
-
-      void refresh().then(finishIfSettled, finishIfSettled);
-    }, DEBOUNCE_FRAME_MS);
-    return waiting;
+    else postponedSince = now;
+    const left = postponedSince + MAX_POSTPONE_MS - now;
+    timer = setTimeout(read, Math.min(DEBOUNCE_FRAME_MS, Math.max(left, 0)));
+    return new Promise((resolve) => waitingForRead.push(resolve));
   };
 }
 
