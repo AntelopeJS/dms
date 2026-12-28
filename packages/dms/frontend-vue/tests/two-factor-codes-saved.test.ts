@@ -18,7 +18,7 @@ const summary = {
 };
 
 const authFetch = vi.fn();
-const toast = vi.fn();
+const toast = vi.fn(() => ({ id: "failure" }));
 let app: App;
 let host: HTMLDivElement;
 
