@@ -263,6 +263,18 @@ describe("[integration] table view capabilities, counters and batches", () => {
     expect(otherCounts.data).to.deep.equal({ mine: 0 });
   });
 
+  it("refuses a {{now}} token that names no day of a four-digit year (fails when the date it builds throws, which answers 500)", async () => {
+    for (const token of ["{{now-999999999d}}", "{{now+9999999d}}"]) {
+      const refused = await client.get(
+        `${LOCATION}/list?filter_ownerId=is:${encodeURIComponent(token)}`,
+        { validateStatus: () => true },
+      );
+      expect(refused.status, JSON.stringify(refused.data)).to.equal(
+        HTTP_BAD_REQUEST,
+      );
+    }
+  });
+
   it("counts the entries the table view sends, paging parameters included", async () => {
     const counts = await client.get(
       batchUrl(LOCATION, [
