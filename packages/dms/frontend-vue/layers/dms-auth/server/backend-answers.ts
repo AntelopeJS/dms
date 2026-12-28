@@ -90,6 +90,12 @@ export const loginOutcome = z.union([
   })),
 ]);
 
+/**
+ * `POST /dms/pages/settings/user/region/preferences`: the language the user
+ * now has. The other preferences it answers are not read, and are stripped.
+ */
+export const storedLanguage = z.object({ language: nonEmptyText });
+
 /** `POST /api/auth/reset-password`: the token that marks the device as known. */
 export const passwordReset = z.object({ device_token: nonEmptyText });
 
