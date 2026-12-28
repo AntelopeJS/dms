@@ -17,7 +17,7 @@ import { literalString } from "./constant-value";
 import { unwrapExpression } from "./expression";
 import { isString } from "./scalar-guards";
 
-import { findResourceBySymbol } from "./resource-index";
+import { findReferencedResource } from "./resource-index";
 import type { PageRecord } from "./scan";
 
 function buildOpaque(
@@ -144,7 +144,7 @@ function buildBlockNode(
   if (controllerLeading) {
     const controllerArg = args[0];
     if (controllerArg && Node.isIdentifier(controllerArg)) {
-      controller = findResourceBySymbol(controllerArg.getText())?.ref;
+      controller = findReferencedResource(controllerArg)?.ref;
     }
   }
   const optionsArg = controllerLeading ? args[1] : args[0];

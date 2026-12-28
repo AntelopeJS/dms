@@ -128,7 +128,7 @@ const PERCENT_IMPORT: ImportRef = {
  * The symbols a chain's text may need imported, so the pruning that follows a
  * removed method knows which imports it may have left unused.
  */
-export const CHAIN_IMPORT_NAMES = [PERCENT_IMPORT.name];
+export const CHAIN_IMPORT_NAMES = new Set([PERCENT_IMPORT.name]);
 
 /**
  * Read a template's `where` parameter as the plan's filters. A template plans

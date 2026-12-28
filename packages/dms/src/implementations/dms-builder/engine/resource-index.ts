@@ -318,16 +318,6 @@ function symbolOf(
     : undefined;
 }
 
-export function findResourceBySymbol(name: string): ResourceSymbol | undefined {
-  for (const record of getResourceIndex().values()) {
-    const found = symbolOf(record, name);
-    if (found) {
-      return found;
-    }
-  }
-  return undefined;
-}
-
 /**
  * The resource whose class `reference` names: the one declared in the file the name resolves to, or
  * else the first of that name.
@@ -336,20 +326,21 @@ export function findReferencedResource(
   reference: Identifier,
 ): ResourceSymbol | undefined {
   const name = reference.getText();
+  const named = listResourceRecords().flatMap((record) => {
+    const symbol = symbolOf(record, name);
+    const file =
+      symbol?.as === "dataApi" ? record.dataApiFile : record.databaseFile;
+    return symbol ? [{ symbol, file }] : [];
+  });
+  if (named.length < 2) {
+    return named[0]?.symbol;
+  }
   const files = new Set<string>(
     reference
       .getDefinitionNodes()
       .map((definition) => definition.getSourceFile().getFilePath()),
   );
-  for (const record of getResourceIndex().values()) {
-    const found = symbolOf(record, name);
-    const declaredIn =
-      found?.as === "dataApi" ? record.dataApiFile : record.databaseFile;
-    if (found && files.has(declaredIn)) {
-      return found;
-    }
-  }
-  return findResourceBySymbol(name);
+  return (named.find(({ file }) => files.has(file)) ?? named[0]).symbol;
 }
 
 export function listResourceSummaries(): ResourceSummary[] {

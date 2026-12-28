@@ -172,8 +172,19 @@ function refusalIssues(
 }
 
 const inConfig = (sub: string) => `/config${sub}`;
-const inQuery = (sub: string) =>
-  sub === "/endpoint" ? "/query/endpoint" : `/query/params${sub}`;
+
+/** The parts of a query beside its parameters that AddQuery points a refusal at. */
+const QUERY_PARTS = new Set(["name", "template", "endpoint", "compare"]);
+
+/** Where a refusal of `query` sits in the block: AddQuery points at a part and at a parameter alike, by its name. */
+function inQuery(query: AddQueryInput) {
+  return (sub: string) => {
+    const name = sub.slice(1);
+    return QUERY_PARTS.has(name) && !Object.hasOwn(query.params ?? {}, name)
+      ? `/query${sub}`
+      : `/query/params${sub}`;
+  };
+}
 
 interface Target {
   page: string;
@@ -258,7 +269,9 @@ function stageEntry(
       target.transaction,
     );
     if (!staged.ok) {
-      staging.issues.push(...refusalIssues(staged.error, pointer, inQuery));
+      staging.issues.push(
+        ...refusalIssues(staged.error, pointer, inQuery(query)),
+      );
       return;
     }
     route = staged.data.route;
@@ -479,7 +492,7 @@ async function preview(
           tenant: input.tenant,
         });
         if (!result.ok) {
-          const issuesOf = refusalIssues(result.error, pointer, inQuery);
+          const issuesOf = refusalIssues(result.error, pointer, inQuery(query));
           return {
             pointer,
             block: block.name,

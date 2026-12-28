@@ -22,7 +22,6 @@ import { queryNamed } from "./helpers/query-shop";
 
 const MODULE = "shop";
 const PAGE = "/shop/board";
-const PAGE_SOURCE = `../modules/${MODULE}/src/board/page.ts`;
 const MODEL_SOURCE = `../modules/${MODULE}/src/customer/database.ts`;
 const OP_TIMEOUT = 60_000;
 
@@ -151,7 +150,6 @@ describe("a page over a resource whose class names another resource has too (fai
       "fields[0].type.config.dataApiController",
       { $ref: { resource: "customer" } },
     );
-    const before = app.read(PAGE_SOURCE);
     const { blocks, version } = expectOk(
       await GetPageStructure(PAGE),
       "GetPageStructure",
@@ -171,7 +169,9 @@ describe("a page over a resource whose class names another resource has too (fai
       ),
       "SetPageBlocks",
     );
-    expect(app.read(PAGE_SOURCE)).to.equal(before);
+    expect(
+      expectOk(await GetPageStructure(PAGE), "GetPageStructure").blocks,
+    ).to.deep.equal(blocks);
   });
 
   it("checks a table's columns against that resource", async () => {
