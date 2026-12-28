@@ -143,7 +143,7 @@ const closedInvitation = computed(() => {
 });
 
 /** The answer the page signed in with: moving the data to the new account's scope empties the check. */
-const joinedWith = shallowRef<InviteLinkAnswer>();
+const joinedWith = shallowRef<InviteLinkAnswer | null>(null);
 const answer = computed(() => joinedWith.value ?? invitationCheck.data.value);
 /** The way to join the reader chose, when the link leaves them the choice. */
 const chosenJoin = ref<InviteLinkAnswer["joinBy"]>();

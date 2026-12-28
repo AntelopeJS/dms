@@ -142,6 +142,7 @@ export default defineConfig({
             ethereal: false,
             host: "127.0.0.1",
             port: Number(process.env.DMS_SMTP_PORT ?? "9"),
+            defaults: { from: "dms@example.com" },
           },
         },
       },

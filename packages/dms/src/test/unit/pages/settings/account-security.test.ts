@@ -102,7 +102,11 @@ function buildUser(password: string | null): User {
       _field: F,
       value: This[F],
     ): Promise<void> => {
-      if (isString(value)) user.password = value;
+      if (!isString(value)) return;
+      user.password = value;
+      Object.assign(user, {
+        _internal: { meta: {}, data: { password: value } },
+      });
     },
   });
   return user;
@@ -192,11 +196,11 @@ describe("[unit] settings/security — password change asks for the current pass
       {
         id: USER_ID,
         columns: [
+          "_internal",
           "passwordChangedAt",
           "forgotPasswordToken",
           "forgotPasswordRequestedAt",
           "authKey",
-          "_internal",
         ],
       },
     ]);
