@@ -805,6 +805,7 @@
         "row_not_found": "Row not found",
         "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules",
         "no_pluck_fields": "No fields found for pluckMode '{pluckMode}'",
+        "filter_date_out_of_range": "A filter cannot move today by {days} days: the date leaves the calendar.",
         "group_order_not_json": "{key} is not JSON.",
         "group_order_invalid": "{key} must list 1 to {max} strings, numbers or booleans.",
         "group_order_needs_sortable_field": "{key} orders the values of the sorted field: sort on a sortable, listed field.",

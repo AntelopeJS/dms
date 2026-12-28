@@ -1,3 +1,4 @@
+import { HTTPResult } from "@antelopejs/interface-api";
 import type { Parameters } from "@antelopejs/interface-data-api/components";
 import {
   type FilterValue,
@@ -14,6 +15,8 @@ export interface FilterTokenContext {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const LAST_YEAR = 9999;
+const HTTP_BAD_REQUEST = 400;
 
 const TOKEN = /\{\{\s*(user\.id|now)(?:\s*([+-])\s*(\d+)d)?\s*\}\}/g;
 
@@ -25,13 +28,21 @@ function resolveToken(
 ): string {
   if (name === "user.id") return context.userId ?? "";
   const offset = sign ? Number(`${sign}${days}`) * DAY_MS : 0;
-  return new Date(context.now.getTime() + offset).toISOString();
+  const instant = new Date(context.now.getTime() + offset);
+  const year = instant.getUTCFullYear();
+  if (!(year >= 0 && year <= LAST_YEAR)) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.filter_date_out_of_range",
+      params: { days: `${sign}${days}` },
+    });
+  }
+  return instant.toISOString();
 }
 
 /**
  * A filter value with its tokens replaced: `{{user.id}}` by the caller's id,
  * `{{now}}` by the current instant, `{{now±Nd}}` by that instant moved by N
- * days (ISO 8601).
+ * days (ISO 8601). Refuses with 400 an N that leaves the years 0 to 9999.
  */
 export function resolveFilterValueTokens(
   value: string,
