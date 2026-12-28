@@ -12,16 +12,10 @@ import type {
 import { Node, type SourceFile } from "ts-morph";
 import { resolveBlockTarget } from "./block-target";
 import { ContainerChildren } from "./chain-parts";
-import {
-  applyImportRef,
-  importStatement,
-  pascalCase,
-  relativeModule,
-} from "./emit";
+import { applyImportRef } from "./emit";
 import { getExtendsCall } from "./literals";
 import { literalString } from "./constant-value";
-import { identifierFrom, parseBlockPath } from "./paths";
-import { indentationText, resolveProjectRoot } from "./project";
+import { parseBlockPath } from "./paths";
 import {
   addSortedExport,
   barrelSpecifier,
@@ -34,6 +28,7 @@ import {
   applyCategoryMove,
   planCategoryMove,
 } from "./page-category-move";
+import { buildPageSource } from "./page-source";
 import { pageVersion } from "./page-structure";
 import { resourceRefResolver } from "./resource-index";
 import { type CategoryRecord, isModuleRoot, joinSlug } from "./scan";
@@ -67,8 +62,6 @@ import {
   resolveContainer,
   unsupported,
 } from "./ops";
-const DMS_PAGE_MODULE = "@antelopejs/interface-dms/page";
-const DMS_LAYOUTS_MODULE = "@antelopejs/interface-dms/base/layouts";
 export function removeBlock(targetPath: string, opts?: MutationOpts): OpResult {
   const parsed = parseBlockPath(targetPath);
   if (!parsed) {
@@ -184,56 +177,6 @@ export function moveBlock(
   children.put(index, moved);
   children.write();
   return commit(transaction, undefined, warnings);
-}
-
-/**
- * The source of a new page file. It always names a layout: a page with no
- * layout renders bare, since the DMS has no default to fall back on, so it
- * comes up without the dashboard's sidebar, header or content container.
- * Every hand-written page passes one; a generated one must too.
- */
-function buildPageSource(
-  input: CreatePageInput,
-  category: CategoryRecord,
-  filepath: string,
-): string {
-  const className = `${identifierFrom(pascalCase(input.name))}Page`;
-  const options = [`displayName: ${JSON.stringify(input.displayName)}`];
-  let categoryImport = "";
-  if (category.moduleId) {
-    options.push(`module: ${JSON.stringify(category.moduleId)}`);
-  } else if (category.importName && category.importModule) {
-    const spec = category.importModule.endsWith(".ts")
-      ? relativeModule(filepath, category.importModule)
-      : category.importModule;
-    categoryImport = `import { ${category.importName} } from ${JSON.stringify(spec)};\n`;
-    options.push(`category: ${category.importName}`);
-  }
-  if (input.icon) {
-    options.push(`icon: ${JSON.stringify(input.icon)}`);
-  }
-  if (input.order !== undefined) {
-    options.push(`order: ${input.order}`);
-  }
-  if (input.description) {
-    options.push(`description: ${JSON.stringify(input.description)}`);
-  }
-  if (input.permission !== undefined) {
-    options.push(`permission: ${JSON.stringify(input.permission)}`);
-  }
-  const indent = indentationText(resolveProjectRoot());
-  const imports = [
-    importStatement(
-      ["PageController", "RegisterPage"],
-      DMS_PAGE_MODULE,
-      indent,
-    ),
-    importStatement(["DefaultLayout"], DMS_LAYOUTS_MODULE, indent),
-  ].join("\n");
-  const optionLines = options
-    .map((option) => `${indent}${indent}${option},`)
-    .join("\n");
-  return `${imports}\n${categoryImport}\n@RegisterPage()\nexport class ${className} extends PageController(\n${indent}${JSON.stringify(input.name)},\n${indent}{\n${optionLines}\n${indent}},\n${indent}DefaultLayout({ fullWidth: true }),\n) {}\n`;
 }
 
 interface PagePlacement {
@@ -408,12 +351,24 @@ export function stagePage(
   if (fs.existsSync(placement.filepath)) {
     return duplicate<PageData>(input.name, "page");
   }
+  const { ctx, imports } = createImportCollector({
+    resolveRef: resourceRefResolver(),
+  });
+  let text: string;
+  try {
+    text = buildPageSource(input, category, placement.filepath, ctx);
+  } catch (error) {
+    if (error instanceof InvalidValueError) {
+      return invalidValue(error);
+    }
+    throw error;
+  }
   transaction.track(placement.barrel);
-  const sourceFile = project.createSourceFile(
-    placement.filepath,
-    buildPageSource(input, category, placement.filepath),
-  );
+  const sourceFile = project.createSourceFile(placement.filepath, text);
   transaction.track(sourceFile, true);
+  for (const importRef of imports) {
+    applyImportRef(sourceFile, importRef);
+  }
   placement.wire();
   return { ref, filepath: placement.filepath, sourceFile };
 }

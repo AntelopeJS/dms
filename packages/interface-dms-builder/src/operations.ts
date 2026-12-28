@@ -122,7 +122,8 @@ export interface AddBlockInput {
    */
   index?: number;
   /**
-   * An identifier, such as `myCard`, else `invalid_config`. Unique among
+   * An identifier, such as `myCard`, else `invalid_config`. A top-level one
+   * cannot start with `_`, which a page leaves out of its blocks. Unique among
    * siblings, else `duplicate_name`.
    */
   name: string;
@@ -287,7 +288,9 @@ export const DeletePage =
 /**
  * Writes a category to `<name>.category.ts` beside the module's `src/index.ts`,
  * which imports it. The ref is `<parent>.<name>`, such as `pages.reports`, and
- * the bare name for a section. A project with no `src/index.ts` is `unsupported`.
+ * the bare name for a section. A project with no `src/index.ts` is `unsupported`,
+ * and so is a `parent` the source declares as no constant, such as a module's
+ * root or its default category.
  */
 export const CreateCategory =
   InterfaceFunction<

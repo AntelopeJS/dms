@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import {
+  CreateCategory,
   ListCategories,
   ListPages,
 } from "../../../implementations/dms-builder";
@@ -114,4 +115,40 @@ describe("a category declared with `module` and no `category`, or under the cons
       parent: "modules",
     });
   });
+});
+
+describe("a category created under a module's root or its default category, which no constant of the source declares", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    const app = createFixture();
+    app.write(
+      "index.ts",
+      `import { RegisterModule } from "@antelopejs/interface-dms/page";
+
+RegisterModule({
+  id: "shop",
+  title: "Shop",
+  description: "Orders and stock",
+  icon: "i-ph-storefront",
+  defaultCategory: { displayName: "Shop pages" },
+});
+`,
+    );
+  });
+
+  after(() => destroyFixture());
+
+  for (const parent of ["modules.shop", "modules.shop.pages"]) {
+    it(`is refused under ${parent} (fails when it is written under Pages and the ref answered does not exist)`, async () => {
+      const before = await ListCategories();
+      const result = await CreateCategory({
+        name: `reports-${parent.split(".").length}`,
+        displayName: "Reports",
+        parent,
+      });
+      expect(result.ok ? result : result.error.code).to.equal("unsupported");
+      expect(await ListCategories()).to.deep.equal(before);
+    });
+  }
 });

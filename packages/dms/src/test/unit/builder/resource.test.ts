@@ -249,6 +249,35 @@ function createsChangesAndRemovesFields(): void {
   });
 }
 
+function refusesAValueItCannotWrite(): void {
+  it("refuses a data type that holds a block the catalog does not know, whichever operation writes it (fails when one throws)", async function () {
+    this.timeout(OP_TIMEOUT);
+    const dataType = {
+      $dataType: "string",
+      config: { note: { $block: { type: "NoSuchBlock" } } },
+    };
+    const results = [
+      await CreateResource({
+        name: "widget",
+        fields: [{ name: "note", dataType }],
+      }),
+      await AddField("order", { name: "note", dataType }),
+      await ConfigureField("order#amount", { dataType }),
+    ];
+    for (const result of results) {
+      expect(result).to.deep.equal({
+        ok: false,
+        error: {
+          code: "invalid_config",
+          issues: [
+            { pointer: "", message: 'unknown block type "NoSuchBlock"' },
+          ],
+        },
+      });
+    }
+  });
+}
+
 function keepsAResourceInItsFolder(): void {
   it("refuses a resource whose name leads out of the folder it is created in, whichever folder that is, and writes nothing (fails when the name is joined to the folder unchecked)", async function () {
     this.timeout(OP_TIMEOUT);
@@ -316,5 +345,6 @@ describe("resources and their fields, what a data source reads from and the sour
 
   emitsTheResourceAndAddsFields();
   createsChangesAndRemovesFields();
+  refusesAValueItCannotWrite();
   keepsAResourceInItsFolder();
 });
