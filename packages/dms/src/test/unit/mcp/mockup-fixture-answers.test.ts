@@ -11,8 +11,6 @@ import {
 const write = mockupTool("mockup_write_spec");
 const patch = mockupTool("mockup_patch_spec");
 
-const workspace = useWorkspace();
-
 const SERIES = "[{ name, data: [{ x, y }] }] or [{ x, y }]";
 
 function chartCard(key: string): JsonValue {
@@ -51,6 +49,8 @@ function written(spec: JsonValue) {
 }
 
 describe("[unit] mockup fixture answers", () => {
+  const workspace = useWorkspace();
+
   it("writes a ChartCard fixture of points without x and y, and warns at the fixture with what the card reads", async () => {
     const spec = page(
       {
@@ -150,6 +150,8 @@ describe("[unit] mockup fixture answers", () => {
 });
 
 describe("[unit] mockup fixture answers of a missing key, a patch and a clean spec", () => {
+  useWorkspace();
+
   it("refuses a block reading a fixture key the page lacks, writing nothing", async () => {
     const result = await written(page({}, topList("nowhere")));
 
@@ -244,6 +246,8 @@ describe("[unit] mockup fixture answers of a missing key, a patch and a clean sp
 });
 
 describe("[unit] mockup fixture answers: a change figure on a page without a period", () => {
+  useWorkspace();
+
   const revenue = {
     type: "KpiCard",
     options: { title: "Revenue", fetchUrl: "fixture:revenue" },

@@ -43,6 +43,15 @@ async function acknowledgeWritesOnApply(url: string): Promise<void> {
   }
 }
 
+/**
+ * A backend URL off this machine, for which the DMS keeps its MCP bridge file
+ * unwritten. `scripts/test-shards.mjs` asks for it in the shards whose specs do
+ * not read that file, which every DMS of the package would write at once.
+ */
+const MCP_BACKEND = process.env.DMS_TEST_NO_BRIDGE
+  ? { backendUrl: UNUSED_PUBLIC_BASE_URL }
+  : {};
+
 const LOCAL_INSTALL_COMMAND = process.env.DMS_PREBUILT ? [] : ["pnpm compile"];
 const INSTALLED_API = {
   type: "local" as const,
@@ -101,7 +110,12 @@ export default defineConfig({
         frontend: {
           bootstrapSecret: BOOTSTRAP_SECRET,
         },
-        mcp: { enabled: true, mcpJson: false, codexConfig: false },
+        mcp: {
+          enabled: true,
+          mcpJson: false,
+          codexConfig: false,
+          ...MCP_BACKEND,
+        },
         ai: { analyst: "data", actions: true },
         userErasure: { pollEveryMs: 250, firstRetryMs: 250, holdMs: 3000 },
       },

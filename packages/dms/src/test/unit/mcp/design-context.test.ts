@@ -97,9 +97,9 @@ function rowOf(context: string, name: string): string {
   return row ?? "";
 }
 
-useWorkspace();
-
 function useBrandedProject(): void {
+  useWorkspace();
+
   before(() => {
     ImplementInterface(Builder, implementation);
   });

@@ -12,6 +12,11 @@ const BridgeConfigSchema = z.object({ url: z.string(), token: z.string() });
 export function readBridgeConfig(
   projectPath: string = MODULE_ROOT,
 ): z.infer<typeof BridgeConfigSchema> {
+  if (projectPath === MODULE_ROOT && process.env.DMS_TEST_NO_BRIDGE) {
+    throw new Error(
+      "This shard's DMS writes no MCP bridge file. Name the spec integration/mcp-* or integration/builder.*, so scripts/test-shards.mjs runs it in the shard that has one.",
+    );
+  }
   return BridgeConfigSchema.parse(
     JSON.parse(readFileSync(join(projectPath, BRIDGE_CONFIG), "utf8")),
   );
