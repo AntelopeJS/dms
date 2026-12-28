@@ -56,7 +56,7 @@ function mount(
           kanbanGroupByState: ref(undefined),
           onFiltersCleared: () => undefined,
           isFiltered: computed(() => false),
-          clearableFilters: computed(() => undefined),
+          clearableFilters: computed(() => ({ filters: false, search: false })),
           showArchivedState: ref(false),
           emits: () => undefined,
           addLabel,

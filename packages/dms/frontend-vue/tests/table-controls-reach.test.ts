@@ -139,7 +139,7 @@ const toolbar = () =>
       kanbanGroupByState: ref(undefined),
       onFiltersCleared: () => undefined,
       isFiltered: computed(() => false),
-      clearableFilters: computed(() => undefined),
+      clearableFilters: computed(() => ({ filters: false, search: false })),
       showArchivedState: ref(false),
     },
   );

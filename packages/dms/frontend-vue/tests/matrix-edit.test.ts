@@ -140,25 +140,32 @@ describe("an immediate edit", () => {
     expect(document.activeElement).toBe(cellAt(host, "r3", "name"));
   });
 
-  it("flips a switch cell on Enter with no editor opened (fails when the switch opens an editor or records another value)", async () => {
-    route.rows = ROWS.map((row, index) => ({ ...row, active: index === 0 }));
-    const host = await mount({
-      columns: [
-        ...(await import("./helpers/matrix-runtime")).COLUMNS,
-        (await import("./helpers/matrix-runtime")).matrixColumn(
-          "active",
-          "boolean",
-          "dms-input-switch",
-        ),
-      ],
-    });
-    press(cellAt(host, "r1", "active"), "Enter");
-    await settle();
-    expect(host.querySelector("[data-cell-editor]")).toBeNull();
-    expect(route.saves()[0]?.changes).toEqual([
-      { rowId: "r1", columnId: "active", value: false, previous: true },
-    ]);
-  });
+  it.each([
+    ["Enter", "Enter"],
+    ["Space", " "],
+  ])(
+    "flips a switch cell on %s with no editor opened (fails when the key does nothing, or the switch opens an editor or records another value)",
+    async (_name, key) => {
+      route.rows = ROWS.map((row, index) => ({ ...row, active: index === 0 }));
+      const host = await mount({
+        columns: [
+          ...(await import("./helpers/matrix-runtime")).COLUMNS,
+          (await import("./helpers/matrix-runtime")).matrixColumn(
+            "active",
+            "boolean",
+            "dms-input-switch",
+          ),
+        ],
+      });
+      const event = press(cellAt(host, "r1", "active"), key);
+      await settle();
+      expect(event.defaultPrevented).toBe(true);
+      expect(host.querySelector("[data-cell-editor]")).toBeNull();
+      expect(route.saves()[0]?.changes).toEqual([
+        { rowId: "r1", columnId: "active", value: false, previous: true },
+      ]);
+    },
+  );
 });
 
 describe("an edit open while another user's value arrives", () => {

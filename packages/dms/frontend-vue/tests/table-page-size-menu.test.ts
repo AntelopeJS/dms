@@ -28,8 +28,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function pageSizeAfterTyping(text: string): Promise<number> {
-  const paginationState = ref({ pageIndex: 0, pageSize: 10 });
+async function pageAfterTyping(text: string) {
+  const paginationState = ref({ pageIndex: 4, pageSize: 10 });
   const Host = defineComponent({
     setup() {
       provide("tableSharedData", shallowRef({ paginationState }));
@@ -47,13 +47,13 @@ async function pageSizeAfterTyping(text: string): Promise<number> {
   for (const type of ["input", "change", "blur"])
     input.dispatchEvent(new Event(type, { bubbles: true }));
   await nextTick();
-  return paginationState.value.pageSize;
+  return paginationState.value;
 }
 
-it("applies the size typed in the field", async () => {
-  expect(await pageSizeAfterTyping("25")).toBe(25);
+it("applies the size typed in the field from the first page (fails when page 5 of 10 rows becomes page 5 of 25)", async () => {
+  expect(await pageAfterTyping("25")).toEqual({ pageIndex: 0, pageSize: 25 });
 });
 
 it("keeps the page size when the field is emptied (fails when an empty field is stored as NaN)", async () => {
-  expect(await pageSizeAfterTyping("")).toBe(10);
+  expect(await pageAfterTyping("")).toEqual({ pageIndex: 4, pageSize: 10 });
 });

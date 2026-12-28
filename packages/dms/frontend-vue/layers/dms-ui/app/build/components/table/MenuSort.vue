@@ -137,9 +137,9 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
     <p v-if="sortStatus" :class="uiTableMenuSort.status()">
       {{ t("dms.sort.sorted_by") }}
       <span :class="uiTableMenuSort.statusColumn()">
-        {{ sortStatus.column }}
+        {{ `${sortStatus.column},` }}
       </span>
-      , {{ sortStatus.direction }}
+      {{ sortStatus.direction }}
       <span
         v-if="sortStatus.isDefault"
         :class="uiTableMenuSort.statusDefault()"
