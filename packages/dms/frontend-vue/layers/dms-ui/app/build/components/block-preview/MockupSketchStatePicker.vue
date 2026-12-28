@@ -1,5 +1,8 @@
 <script setup lang="ts">
-defineProps<{
+import { computed } from "vue";
+import { moveRadio, radioTabindex } from "../../utils/radioKeys";
+
+const props = defineProps<{
   /** The sketch's named states, in its order. */
   names: readonly string[];
 }>();
@@ -7,6 +10,9 @@ defineProps<{
 const state = defineModel<string | undefined>({ required: true });
 
 const { t } = useI18n();
+const picked = computed(() =>
+  state.value === undefined ? 0 : props.names.indexOf(state.value) + 1,
+);
 </script>
 
 <template>
@@ -18,6 +24,7 @@ const { t } = useI18n();
       class="border-default border-thin flex flex-wrap gap-0.5 rounded-md p-0.5"
       role="radiogroup"
       :aria-label="t('dms.mockup.sketch_state')"
+      @keydown="moveRadio"
     >
       <UButton
         size="xs"
@@ -25,19 +32,21 @@ const { t } = useI18n();
         role="radio"
         :variant="state === undefined ? 'soft' : 'ghost'"
         :aria-checked="state === undefined"
+        :tabindex="radioTabindex(0, picked)"
         data-dms-mockup-sketch-state=""
         @click="state = undefined"
       >
         {{ t("dms.mockup.sketch_state_default") }}
       </UButton>
       <UButton
-        v-for="name in names"
+        v-for="(name, index) in names"
         :key="name"
         size="xs"
         color="neutral"
         role="radio"
         :variant="state === name ? 'soft' : 'ghost'"
         :aria-checked="state === name"
+        :tabindex="radioTabindex(index + 1, picked)"
         :data-dms-mockup-sketch-state="name"
         @click="state = name"
       >

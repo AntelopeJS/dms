@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { moveRadio, radioTabindex } from "../../utils/radioKeys";
 import { tv } from "../../utils/tv";
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
@@ -75,10 +76,15 @@ const ui = (item: ChipGroupItem) =>
   });
 
 const groupRole = computed(() => (props.multiple ? "group" : "radiogroup"));
-const chipAria = (item: ChipGroupItem) =>
+const pickedIndex = computed(() => props.items.findIndex(isPicked));
+const chipAria = (item: ChipGroupItem, index: number) =>
   props.multiple
     ? { "aria-pressed": isPicked(item) }
-    : { role: "radio", "aria-checked": isPicked(item) };
+    : {
+        role: "radio",
+        "aria-checked": isPicked(item),
+        tabindex: radioTabindex(index, pickedIndex.value),
+      };
 </script>
 
 <template>
@@ -88,13 +94,14 @@ const chipAria = (item: ChipGroupItem) =>
     :role="groupRole"
     :aria-label="props.label"
     :aria-disabled="props.disabled || undefined"
+    @keydown="moveRadio"
   >
     <UButton
-      v-for="item in props.items"
+      v-for="(item, index) in props.items"
       :key="item.value"
       color="neutral"
       variant="ghost"
-      v-bind="chipAria(item)"
+      v-bind="chipAria(item, index)"
       :data-value="item.value"
       :disabled="props.disabled"
       :class="ui(item).chip()"
