@@ -61,6 +61,28 @@ describe("withConditionFields", () => {
     expect(isHidden.value).to.equal(false);
   });
 
+  it("reads a hidden field as empty, as the route stores it (fails when the conditions are read once: a field under a hidden one stays, and one the route asks for does not show)", () => {
+    const cause = {
+      id: "cause",
+      visibleWhen: { field: "stage", in: ["lost"] },
+    };
+    const rival = {
+      id: "rival",
+      visibleWhen: { field: "cause", in: ["competitor"] },
+    };
+    const note = {
+      id: "note",
+      visibleWhen: { not: { field: "cause", in: ["competitor"] } },
+    };
+    const values = reactive({ stage: "lost", cause: "competitor" });
+    const hidden = computed(() => [
+      ...withConditionFields([rival, note, cause], values, {}).hidden,
+    ]);
+    expect(hidden.value).to.deep.equal(["note"]);
+    values.stage = "won";
+    expect(hidden.value).to.deep.equal(["rival", "cause"]);
+  });
+
   it("keeps the fields the watches hide or disable", () => {
     const watched = {
       hidden: new Set(["position"]),

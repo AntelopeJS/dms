@@ -86,6 +86,68 @@ export function meetsFieldCondition<Value>(
   return meetsTest(condition, isTrackedAndHeld ? values[field] : undefined);
 }
 
+interface ConditionedField {
+  id: string;
+  visibleWhen?: FieldCondition;
+  disabledWhen?: FieldCondition;
+}
+
+/** Ids of the fields a row hides, and of those it disables. */
+interface InactiveFields {
+  hidden: string[];
+  disabled: string[];
+}
+
+/** The fields hidden and disabled by `values` as they are. */
+function readInactiveFields<Value>(
+  fields: readonly ConditionedField[],
+  values: Readonly<Record<string, Value>>,
+): InactiveFields {
+  const idsWhere = (isInactive: (field: ConditionedField) => boolean) =>
+    fields.filter(isInactive).map(({ id }) => id);
+  return {
+    hidden: idsWhere(
+      ({ visibleWhen }) =>
+        !!visibleWhen && !meetsFieldCondition(visibleWhen, values),
+    ),
+    disabled: idsWhere(
+      ({ disabledWhen }) =>
+        !!disabledWhen && meetsFieldCondition(disabledWhen, values),
+    ),
+  };
+}
+
+/**
+ * The fields hidden and disabled once `sent` is stored: a hidden field is then
+ * empty and a disabled one holds its `kept` value, which the condition of
+ * another field may read. So the conditions are read again until nothing
+ * changes, one pass per link of the longest chain. Conditions that read each
+ * other and never settle are read once, on `sent`.
+ *
+ * @internal
+ */
+export function inactiveFieldsOf<Value>(
+  fields: readonly ConditionedField[],
+  sent: Readonly<Record<string, Value>>,
+  kept: Readonly<Record<string, Value>>,
+): InactiveFields {
+  const asSent = readInactiveFields(fields, sent);
+  let inactive = asSent;
+  for (const _pass of fields) {
+    const { hidden, disabled } = inactive;
+    const stored = Object.fromEntries(
+      [
+        ...Object.entries(sent).filter(([id]) => !disabled.includes(id)),
+        ...Object.entries(kept).filter(([id]) => disabled.includes(id)),
+      ].filter(([id]) => !hidden.includes(id)),
+    );
+    const next = readInactiveFields(fields, stored);
+    if (JSON.stringify(next) === JSON.stringify(inactive)) return next;
+    inactive = next;
+  }
+  return asSent;
+}
+
 interface PlacedFieldTest {
   path: string;
   test: FieldTest;

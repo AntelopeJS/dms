@@ -10,10 +10,7 @@ import { Validation } from "@antelopejs/interface-data-api/components";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import { z } from "zod";
 import type { FieldCondition } from "../../../component-options/form-field";
-import {
-  fieldTestsOf,
-  meetsFieldCondition,
-} from "../../internal/field-condition";
+import { fieldTestsOf, inactiveFieldsOf } from "../../internal/field-condition";
 import { fetchRowForGuard } from "../data-functions";
 import type { ColumnOptions } from "../meta";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
@@ -37,26 +34,6 @@ interface ColumnWriteParameters {
 /** The value `row` holds under `key`; a key it does not hold itself reads as absent, whatever `Object.prototype` answers. */
 const ownValue = (row: Readonly<GuardRow>, key: string): GuardRow[string] =>
   Object.hasOwn(row, key) ? row[key] : undefined;
-
-/** The columns whose form field `row` hides or disables. */
-function inactiveColumns(
-  columns: Readonly<Record<string, ColumnOptions>>,
-  row: Readonly<GuardRow>,
-) {
-  const entries = Object.entries(columns);
-  return {
-    hidden: entries
-      .filter(
-        ([, c]) => c.visibleWhen && !meetsFieldCondition(c.visibleWhen, row),
-      )
-      .map(([key]) => key),
-    disabled: entries
-      .filter(
-        ([, c]) => c.disabledWhen && meetsFieldCondition(c.disabledWhen, row),
-      )
-      .map(([key]) => key),
-  };
-}
 
 const isEmptyValue = (
   value: GuardRow[string],
@@ -129,7 +106,15 @@ function applyColumnConditions(
   current: GuardRow | undefined,
 ): ConditionedBody {
   const row: GuardRow = current ? { ...current, ...body } : body;
-  const { hidden, disabled } = inactiveColumns(columns, row);
+  const { hidden, disabled } = inactiveFieldsOf(
+    Object.entries(columns).map(([id, { visibleWhen, disabledWhen }]) => ({
+      id,
+      visibleWhen,
+      disabledWhen,
+    })),
+    row,
+    current ?? {},
+  );
   const written = { ...body };
   for (const key of [...hidden, ...disabled]) delete written[key];
   for (const key of hidden) {
