@@ -1,7 +1,7 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { USERS_TABLE_NAME } from "@antelopejs/interface-dms/auth/db";
+import { UserModel, USERS_TABLE_NAME } from "@antelopejs/interface-dms/auth/db";
 import {
   RoleModel,
   ROLES_TABLE_NAME,
@@ -192,6 +192,63 @@ describe("[integration] reads that do not grow with the rows", () => {
         pageRoutePath("/settings/user/notifications", "/facets"),
       ),
     ).to.deep.equal(new Map([[userNotificationsTableName, 1]]));
+  });
+});
+
+describe("[integration] the members a request names", () => {
+  let client: AxiosInstance;
+  let memberIds: string[];
+
+  before(async () => {
+    await resetDatabase();
+    const owner = await registerUser({ owner: true });
+    client = authorizedClient(owner.accessToken);
+    await welcomeStored(owner.userId);
+    const userIds = await GetModel(UserModel).insert(
+      numbered(MANY, (index) => ({
+        name: `Member ${index}`,
+        email: `member-${index}@read-growth.test`,
+        isValidated: true,
+      })),
+    );
+    memberIds = await GetModel(TenantMemberModel, DEFAULT_TENANT_ID).insert(
+      userIds.map((userId) => ({
+        userId,
+        roleIds: [],
+        isTenantOwner: false,
+        joinedAt: new Date(),
+        invitedBy: null,
+      })),
+    );
+  });
+
+  async function namesOf(ids: string, idKey: string): Promise<string[]> {
+    const { status, data } = await client.get<{
+      results: { name: string }[];
+    }>("/api/tables/members/select", { params: { ids, idKey, limit: 1 } });
+    expect(status, JSON.stringify(data)).to.equal(HTTP_OK);
+    return data.results.map(({ name }) => name);
+  }
+
+  it("are found before their users are joined (fails when a request that names one member joins the user of every member)", async () => {
+    const reads = await databaseReads(async () => {
+      expect(await namesOf(memberIds[MANY - 1], "_id")).to.deep.equal([
+        `Member ${MANY - 1}`,
+      ]);
+    });
+
+    const eachMemberOnce = 2 * (memberIds.length + 1);
+    const theNamedUser = 4;
+    expect(
+      reads
+        .filter(({ table }) => table === tenantMembersTableName)
+        .map(({ examined }) => examined)
+        .filter((examined) => examined > eachMemberOnce + theNamedUser),
+    ).to.deep.equal([]);
+  });
+
+  it("are found by a joined column (fails when the join always waits for the named rows)", async () => {
+    expect(await namesOf("Member 0", "name")).to.deep.equal(["Member 0"]);
   });
 });
 

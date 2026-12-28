@@ -264,7 +264,7 @@ function resolveIdsField(
  * paging through every row. The filters, search, archive view and row rules
  * still apply: it only narrows what the caller may already read.
  */
-export function applyIdsRestriction(
+function applyIdsRestriction(
   query: Stream<StoredRow>,
   ids: string[],
   field: string,
@@ -309,15 +309,18 @@ export async function resolveListScope(
   return { thisObj, reqCtx, params, meta, model, filters };
 }
 
-/** The unrun queries of a list request: the rows its filters and search select, their count, and the joins left to its pages. */
-export function buildFilteredQuery({
-  thisObj,
-  reqCtx,
-  params,
-  meta,
-  model,
-  filters: filtersWithArchive,
-}: ListScope) {
+/** The unrun queries of a list request: the rows its filters, `named` ids and search select, their count, and the joins left to its pages. */
+export function buildFilteredQuery(
+  {
+    thisObj,
+    reqCtx,
+    params,
+    meta,
+    model,
+    filters: filtersWithArchive,
+  }: ListScope,
+  named?: { ids: string[]; field: string },
+) {
   const sort: globalThis.Parameters<typeof Query.List>[4] = params?.sortKey
     ? [params.sortKey, params.sortDirection]
     : undefined;
@@ -330,7 +333,23 @@ export function buildFilteredQuery({
     sort,
     filtersWithArchive,
     model.database,
+    {
+      exposeDeferredJoined:
+        named !== undefined && !ownValue(meta.fields, named.field)?.joined,
+    },
   );
+
+  if (named) {
+    query = applyIdsRestriction(query, named.ids, named.field);
+    queryTotal = query.count();
+    query = Query.Joined(
+      model.database,
+      meta,
+      query,
+      deferredJoined,
+    ).cast<StoredRow>();
+    deferredJoined = new Set();
+  }
 
   const searchValue = extractSearchParameter(reqCtx);
 
@@ -385,28 +404,29 @@ export async function listWithSearch(
   offset: number;
   limit: number;
 }> {
-  const built = buildFilteredQuery(
-    await resolveListScope(thisObj, reqCtx, params, user, permissions),
+  const scope = await resolveListScope(
+    thisObj,
+    reqCtx,
+    params,
+    user,
+    permissions,
   );
-  const { meta, model, deferredJoined, filters } = built;
-  let { query, queryTotal } = built;
+  const pluck: Set<string> | undefined =
+    scope.meta.pluck[params.pluckMode ?? "list"];
+  const ids = reqCtx.url.searchParams.getAll(IDS_KEY);
+  const { meta, model, query, queryTotal, deferredJoined, filters } =
+    buildFilteredQuery(
+      scope,
+      ids.length > 0
+        ? { ids, field: resolveIdsField(thisObj, reqCtx, pluck) }
+        : undefined,
+    );
 
-  const pluck: Set<string> | undefined = meta.pluck[params.pluckMode ?? "list"];
   if (!(params.noPluck || pluck)) {
     throw new HTTPResult(HTTP_BAD_REQUEST, {
       message: "$dms.refusals.table.no_pluck_fields",
       params: { pluckMode: params.pluckMode ?? "list" },
     });
-  }
-
-  const ids = reqCtx.url.searchParams.getAll(IDS_KEY);
-  if (ids.length > 0) {
-    query = applyIdsRestriction(
-      query,
-      ids,
-      resolveIdsField(thisObj, reqCtx, pluck),
-    );
-    queryTotal = query.count();
   }
 
   const offset = params.offset || 0;
