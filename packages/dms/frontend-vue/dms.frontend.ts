@@ -153,6 +153,9 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
     sdk.registerPlugin(
       lazyPlugin(() => import("./layers/dms-layout/app/plugins/font-preload")),
     );
+    sdk.registerPlugin(
+      lazyPlugin(() => import("./layers/dms-core/app/plugins/error-texts")),
+    );
   }
 
   sdk.registerPlugin(asyncDataScopePlugin, { enforce: "pre" });

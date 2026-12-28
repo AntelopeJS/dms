@@ -76,8 +76,13 @@ function isRenderableMessage(value: unknown): value is RenderableMessage {
 }
 
 /**
- * Resolves errors without side effects and presents at most one toast per failed
- * Response in this app. Aborts without a failed response are silent.
+ * Resolves errors and presents at most one toast per failed Response in this
+ * app. Aborts without a failed response are silent.
+ *
+ * A page served to a visitor who is not signed in starts with the error texts
+ * alone (`plugins/error-texts.ts`). A `fallbackKey` it lacks resolves to the
+ * general sentence, and makes the browser load the whole catalog for the next
+ * failure.
  */
 export function useApiErrorPresenter(): ApiErrorPresenter {
   const toast = useToast();
@@ -101,6 +106,11 @@ export function useApiErrorPresenter(): ApiErrorPresenter {
     }
   }
 
+  function generalSentence(missingKey: string): string | null {
+    i18n.t(missingKey);
+    return lookup(GENERIC_KEY);
+  }
+
   function noticeOf(
     failure: ReturnType<typeof decodeApiFailure>,
     options: ResolveApiErrorOptions,
@@ -111,7 +121,7 @@ export function useApiErrorPresenter(): ApiErrorPresenter {
       failure.text ??
       lookup(failure.key, params) ??
       lookup(options.fallbackKey, params) ??
-      lookup(GENERIC_KEY);
+      generalSentence(options.fallbackKey);
     if (message === null)
       throw new Error(
         "The core error.500.description translation must be loaded",

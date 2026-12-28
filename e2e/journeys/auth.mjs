@@ -197,6 +197,19 @@ export const journeys = [
     },
   },
   {
+    id: "refused-provider-sign-in-names-the-reason",
+    title: "a visitor a sign-in provider sent back with a refusal reads the reason on the sign-in page, the first page they open",
+    entryPoint: "/auth?oauth_error=error.oauth.failed as a visitor",
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await ctx.tab("stranger");
+      await tab.goto("/auth?oauth_error=error.oauth.failed");
+      await ctx.verify("the reason shows over the sign-in form (fails when the page opens without the error texts)", [
+        tab.shows(/Signing in with this provider failed\./),
+        tab.visible({ role: "button", name: "Login", exact: true }),
+      ]);
+    },
+  },
+  {
     id: "logout-ends-session",
     title: "Logout from the account menu ends the session, and the settings page asks to sign in again",
     entryPoint: "account menu > Logout",
