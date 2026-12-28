@@ -55,8 +55,9 @@ function registerStringPredicateCases(): void {
       expect(isStringNumber("-5")).to.equal(true);
     });
 
-    it("rejects the empty string and non-numeric strings", () => {
+    it("rejects a blank string and non-numeric strings", () => {
       expect(isStringNumber("")).to.equal(false);
+      expect(isStringNumber("  ")).to.equal(false);
       expect(isStringNumber(NOT_A_NUMBER_STRING)).to.equal(false);
     });
   });
@@ -69,6 +70,9 @@ function registerStringPredicateCases(): void {
 
     it("rejects invalid calendar dates", () => {
       expect(isStringDate(INVALID_DATE_STRING)).to.equal(false);
+      expect(isStringDate("2024-02-30")).to.equal(false);
+      expect(isStringDate("2023-02-29T12:00:00Z")).to.equal(false);
+      expect(isStringDate("2024-02-29T23:30:00")).to.equal(true);
     });
 
     it("rejects non-ISO-shaped strings", () => {

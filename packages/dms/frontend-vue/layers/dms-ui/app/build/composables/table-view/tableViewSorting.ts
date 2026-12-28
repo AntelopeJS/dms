@@ -177,7 +177,10 @@ export function useTableViewQuerySorting<T extends Data>(
   });
   const groupOrder = computed(() => {
     const grouped = sortingInput.value.grouped;
-    return grouped && groupValueOrder(grouped, allColumns);
+    return (
+      grouped &&
+      groupValueOrder(grouped, allColumns, effectiveSorting.value[0]?.desc)
+    );
   });
   return {
     isGroupedDisplay,

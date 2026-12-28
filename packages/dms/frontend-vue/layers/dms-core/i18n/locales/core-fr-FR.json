@@ -805,6 +805,8 @@
         "row_not_found": "Ligne introuvable",
         "edit_not_allowed": "Modification refusée : la ligne ne respecte pas les règles de l'action",
         "no_pluck_fields": "Aucun champ trouvé pour le pluckMode '{pluckMode}'",
+        "filter_date_out_of_range": "Un filtre ne peut pas décaler aujourd'hui de {days} jours : la date sort du calendrier.",
+        "filter_value_invalid": "Ce filtre ne peut pas comparer avec « {value} » : envoyez un nombre ou une date du calendrier.",
         "group_order_not_json": "{key} n'est pas du JSON.",
         "group_order_invalid": "{key} doit lister de 1 à {max} chaînes, nombres ou booléens.",
         "group_order_needs_sortable_field": "{key} ordonne les valeurs du champ trié : triez sur un champ triable et listé.",

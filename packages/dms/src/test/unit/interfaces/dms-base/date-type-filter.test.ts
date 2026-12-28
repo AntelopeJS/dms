@@ -1,3 +1,4 @@
+import { HTTPResult } from "@antelopejs/interface-api";
 import { ValueProxy } from "@antelopejs/interface-database";
 import { expect } from "chai";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
@@ -101,7 +102,7 @@ describe("[unit] interfaces/dms-base — date filters", () => {
         "greater_than",
         row,
       ),
-    ).to.throw(/expects a date value/);
+    ).to.throw(HTTPResult);
   });
 });
 

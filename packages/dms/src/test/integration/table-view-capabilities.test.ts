@@ -263,6 +263,36 @@ describe("[integration] table view capabilities, counters and batches", () => {
     expect(otherCounts.data).to.deep.equal({ mine: 0 });
   });
 
+  it("refuses a filter value that is no number or no day of the calendar (fails when it is read as another day or as 0)", async () => {
+    for (const filter of [
+      "dueAt=is:2024-02-30",
+      "dueAt=less_than:2024-02-30",
+      "dueAt=is:soon",
+      "amount=greater_than:%20%20",
+      "amount=greater_than:abc",
+    ]) {
+      const refused = await client.get(`${LOCATION}/list?filter_${filter}`, {
+        validateStatus: () => true,
+      });
+      expect(refused.status, filter).to.equal(HTTP_BAD_REQUEST);
+      expect(refused.data.message, filter).to.equal(
+        "$dms.refusals.table.filter_value_invalid",
+      );
+    }
+  });
+
+  it("refuses a {{now}} token that names no day of a four-digit year (fails when the date it builds throws, which answers 500)", async () => {
+    for (const token of ["{{now-999999999d}}", "{{now+9999999d}}"]) {
+      const refused = await client.get(
+        `${LOCATION}/list?filter_ownerId=is:${encodeURIComponent(token)}`,
+        { validateStatus: () => true },
+      );
+      expect(refused.status, JSON.stringify(refused.data)).to.equal(
+        HTTP_BAD_REQUEST,
+      );
+    }
+  });
+
   it("counts the entries the table view sends, paging parameters included", async () => {
     const counts = await client.get(
       batchUrl(LOCATION, [

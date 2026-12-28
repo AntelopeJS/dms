@@ -316,15 +316,21 @@ export function groupedOptionsFor(
   return { ...grouped, groupByField: field, by, order: undefined };
 }
 
+/** The most values the list route takes in a `groupOrder`: it reads one group at a time. */
+const MAX_GROUP_ORDER_VALUES = 50;
+
 /**
  * The values the list route lists the groups of in order (`groupOrder`):
  * the `order` given, or with `"items"` the values of the grouped column's
  * select, as the kanban's columns follow them. None on a cut by day or week,
- * nor on a column with no select items.
+ * nor on a column with no select items. Of a select with more items than the
+ * route takes, those the list opens on: the route lists the other groups after
+ * them, by stored value.
  */
 export function groupValueOrder(
   grouped: TableViewGroupedConfig,
   columns: TableViewColumn[],
+  descending = false,
 ): (string | number | boolean)[] | undefined {
   const { order, by = "value", groupByField } = grouped;
   if (!order || by !== "value") return undefined;
@@ -333,7 +339,10 @@ export function groupValueOrder(
     (candidate) => candidate.accessorKey === groupByField,
   );
   const items = column?.type.id === "select" ? selectItems(column) : [];
-  return items.length > 0 ? items : undefined;
+  if (items.length === 0) return undefined;
+  return descending
+    ? items.slice(-MAX_GROUP_ORDER_VALUES)
+    : items.slice(0, MAX_GROUP_ORDER_VALUES);
 }
 
 function selectItems(column: TableViewColumn): (string | number | boolean)[] {

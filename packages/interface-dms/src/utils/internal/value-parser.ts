@@ -19,6 +19,7 @@ const KEYWORD_VALUES = {
 };
 
 const KEYWORD_LOOKUP = new Map(Object.entries(KEYWORD_VALUES));
+const ISO_DAY_LENGTH = "2024-01-01".length;
 
 /**
  * Whether `value` and every value it holds is JSON, walked without recursion
@@ -135,17 +136,18 @@ export function isStringKeyword(value: string): boolean {
  * @internal
  */
 export function isStringNumber(value: string): boolean {
-  return value !== "" && !Number.isNaN(Number(value));
+  return value.trim() !== "" && !Number.isNaN(Number(value));
 }
 
 /**
  * Check if a value is a string representation of a date
  * @param value String value to check (ISO 8601 format)
- * @returns True if value is a valid ISO 8601 date string, false otherwise
+ * @returns True if value is a valid ISO 8601 date string on a day of the calendar, false otherwise
  * @example
  * isStringDate('2024-01-01') // returns true
  * isStringDate('2024-01-01T12:00:00Z') // returns true
  * isStringDate('invalid-date') // returns false
+ * isStringDate('2024-02-30') // returns false
  *
  * @internal
  */
@@ -153,8 +155,9 @@ export function isStringDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z?)?$/.test(value)) {
     return false;
   }
-  const date = new Date(value);
-  return !Number.isNaN(date.getTime());
+  if (Number.isNaN(new Date(value).getTime())) return false;
+  const day = value.slice(0, ISO_DAY_LENGTH);
+  return new Date(day).toISOString().startsWith(day);
 }
 
 /**
