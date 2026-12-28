@@ -1,5 +1,7 @@
 import fs from "node:fs";
+import path from "node:path";
 import { expect } from "chai";
+import { recordProjectPath, resolveProjectPath } from "../../../config";
 import {
   designSystemDirectory,
   designSystemNameSchema,
@@ -41,6 +43,13 @@ describe("the pointer of an issue on a design system write", function () {
   });
 
   it("names design/ for the default system", async () => {
+    const pointers = await pointersOfRefusedWrite("default");
+    expect(pointers).to.have.length.greaterThan(0);
+    for (const pointer of pointers) expect(pointer).to.match(/^design\//);
+  });
+
+  it("names design/ for the default system of a project whose own folder is called design-systems (fails on a pointer read from the parent folder's name alone)", async () => {
+    recordProjectPath(path.join(resolveProjectPath(), "design-systems"));
     const pointers = await pointersOfRefusedWrite("default");
     expect(pointers).to.have.length.greaterThan(0);
     for (const pointer of pointers) expect(pointer).to.match(/^design\//);

@@ -171,6 +171,25 @@ describe("the migration of design drafts into design systems", function () {
     expect(folderSnapshot("design-systems", "kiosk", "brand").size).to.equal(0);
   });
 
+  it("moves the files its author put in folders of brand/ and fonts/ (fails on a migration that takes only the files right under them, and deletes the others with the draft)", () => {
+    createMockup("nested");
+    writeDraftOf027("nested", "teal", {
+      "brand/marks/logo.svg": SVG_LOGO,
+      "fonts/inter/latin/regular.woff2": "a font",
+    });
+    const draft = ["mockups", "nested", "design-draft"];
+    const logos = folderSnapshot(...draft, "brand");
+    const fonts = folderSnapshot(...draft, "fonts");
+    expect([logos.size, fonts.size]).to.deep.equal([1, 1]);
+    migrateDesignDrafts();
+    expect(folderSnapshot("design-systems", "nested", "brand")).to.deep.equal(
+      logos,
+    );
+    expect(folderSnapshot("design-systems", "nested", "fonts")).to.deep.equal(
+      fonts,
+    );
+  });
+
   it("points each migrated spec at its system, keeping the spec valid and the other keys in place", () => {
     migrateDesignDrafts();
     expect(specOf("shop").design).to.equal("shop");
@@ -303,5 +322,25 @@ describe("the migration of design drafts it leaves alone or renames", function (
     expect(fs.existsSync(projectPath("design-systems", "shop"))).to.equal(
       false,
     );
+  });
+
+  it("leaves a draft in place when a folder of brand/ holds a link (fails on a check of the files right under brand/ alone, which deletes the link with the draft)", () => {
+    const marks = projectPath(
+      "mockups",
+      "shop",
+      "design-draft",
+      "brand",
+      "marks",
+    );
+    const outside = projectPath("outside.svg");
+    fs.writeFileSync(outside, SVG_LOGO);
+    fs.mkdirSync(marks, { recursive: true });
+    fs.symlinkSync(outside, path.join(marks, "logo.svg"));
+    expect(
+      migrateDesignDrafts().map((migrated) => migrated.mockup),
+    ).to.deep.equal(["kiosk"]);
+    expect(
+      fs.lstatSync(path.join(marks, "logo.svg")).isSymbolicLink(),
+    ).to.equal(true);
   });
 });

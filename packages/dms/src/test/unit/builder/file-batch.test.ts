@@ -47,6 +47,10 @@ function withFailingRenames(
   }
 }
 
+/** Whether a file's permissions can keep this process from reading it: not on Windows, nor for root. */
+const PERMISSIONS_APPLY =
+  process.platform !== "win32" && process.getuid?.() !== 0;
+
 function thrown(body: () => void): Error {
   try {
     body();
@@ -95,6 +99,21 @@ describe("file batch", () => {
     expect(error).to.have.property("code", "ENOTDIR");
     expect(tree()).to.deep.equal(["kept.txt"]);
     expect(fileText(at("kept.txt"))).to.equal(BEFORE);
+  });
+
+  it("refuses to replace a file it cannot read, which a rollback could not put back (fails on a batch that takes any read error for a missing file, and deletes it when a later write fails)", function () {
+    if (!PERMISSIONS_APPLY) {
+      this.skip();
+    }
+    const batch = new FileBatch();
+    batch.stageWrite(at("kept.txt"), "after\n");
+    batch.stageWrite(at("kept.txt/under/c.txt"), "c");
+    fs.chmodSync(at("kept.txt"), 0);
+    const error = thrown(() => batch.flush());
+    expect(tree()).to.deep.equal(["kept.txt"]);
+    fs.chmodSync(at("kept.txt"), 0o600);
+    expect(fileText(at("kept.txt"))).to.equal(BEFORE);
+    expect(error).to.have.property("code", "EACCES");
   });
 
   it("puts back every file it can, and throws the write's own error with what it could not", () => {

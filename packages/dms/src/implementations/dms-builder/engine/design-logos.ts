@@ -25,6 +25,7 @@ import {
   slotAccepts,
 } from "./design-logo-files";
 import { BRAND_DIRECTORY } from "./design-system-files";
+import { isInsideFolder } from "./file-paths";
 import { isString } from "./scalar-guards";
 
 export type { LogoPaths } from "./design-legacy-logos";
@@ -96,7 +97,8 @@ type SlotMode = `${LogoSlot}.${LogoMode}`;
 interface StagedFile {
   path: string;
   logo: CheckedLogo;
-  slots: LogoSlot[];
+  /** Each slot it serves with the mode, such as `default dark`. */
+  uses: string[];
 }
 
 function keyOf(slot: LogoSlot, mode: LogoMode): SlotMode {
@@ -131,14 +133,10 @@ function readFile(filePath: string): Buffer | undefined {
 
 export function isFileInside(directory: string, relativePath: string): boolean {
   const filePath = path.join(directory, relativePath);
-  if (!isFile(filePath)) {
-    return false;
-  }
-  const inside = path.relative(
-    fs.realpathSync(directory),
-    fs.realpathSync(filePath),
+  return (
+    isFile(filePath) &&
+    isInsideFolder(fs.realpathSync(directory), fs.realpathSync(filePath))
   );
-  return !inside.startsWith("..") && !path.isAbsolute(inside);
 }
 
 export function readFileInside(
@@ -166,12 +164,12 @@ class LogoStaging {
     const file = twin ?? {
       path: `${BRAND_DIRECTORY}/${logo.fileName}`,
       logo,
-      slots: [],
+      uses: [],
     };
     if (!twin) {
       this.files.push(file);
     }
-    file.slots.push(logo.slot);
+    file.uses.push(`${logo.slot} ${logo.mode}`);
     this.designPathBySlotMode.set(keyOf(logo.slot, logo.mode), file.path);
   }
 
@@ -315,7 +313,7 @@ function sanitizedWarnings(files: StagedFile[]): OpWarning[] {
     .filter((file) => file.logo.hadActiveContent)
     .map((file) => ({
       code: "svg_sanitized",
-      message: `The ${file.logo.mode} logo (${file.slots.join(", ")}) held scripts, event handlers or references to other files: they were taken out of the saved SVG.`,
+      message: `The logo (${file.uses.join(", ")}) held scripts, event handlers or references to other files: they were taken out of the saved SVG.`,
     }));
 }
 

@@ -14,12 +14,11 @@ export interface ErrorWithRollbackErrors {
   rollbackErrors?: unknown[];
 }
 
+/** Undefined when nothing is at `filePath`; a file that cannot be read throws, since a rollback could not put it back. */
 function readBytes(filePath: string): Buffer | undefined {
-  try {
-    return fs.readFileSync(filePath);
-  } catch {
-    return undefined;
-  }
+  return fs.statSync(filePath, { throwIfNoEntry: false })
+    ? fs.readFileSync(filePath)
+    : undefined;
 }
 
 /**
