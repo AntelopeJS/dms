@@ -51,8 +51,9 @@ const dayKeyOfNumber = (dayNumber: number): string =>
 
 /** The first day of the week `dayNumber` falls in, as a day number. */
 function weekStartDay(dayNumber: number, weekStart: number): number {
-  const weekday = (dayNumber + EPOCH_WEEKDAY) % DAYS_PER_WEEK;
-  return dayNumber - ((weekday - weekStart + DAYS_PER_WEEK) % DAYS_PER_WEEK);
+  const daysSinceStart =
+    (dayNumber + EPOCH_WEEKDAY - weekStart) % DAYS_PER_WEEK;
+  return dayNumber - ((daysSinceStart + DAYS_PER_WEEK) % DAYS_PER_WEEK);
 }
 
 function valueKey(value: Parameters<DataTypeFormatter>[0]): string {

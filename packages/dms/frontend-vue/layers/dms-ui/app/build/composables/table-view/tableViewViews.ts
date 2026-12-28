@@ -49,7 +49,7 @@ export function useTableViewViews<T extends Data>(
       pinnedFilters: pinnedDefaultFilters,
       sorting: defaultSortState,
       visibility: initialVisibility,
-      columnOrder: listableColumns.map(
+      columnOrder: listableColumns.value.map(
         (column) => column.id ?? column.accessorKey,
       ),
 

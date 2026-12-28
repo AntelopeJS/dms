@@ -138,7 +138,7 @@ export const useTableViewConfig = <T extends Data>(
 
   return {
     allColumns: allColumns.value,
-    listableColumns: listableColumns.value,
+    listableColumns,
     initialVisibility,
     tableProps,
     location: config.location,

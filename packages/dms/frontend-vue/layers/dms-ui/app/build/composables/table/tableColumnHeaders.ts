@@ -105,8 +105,9 @@ const createVisibilityMenuItem = <T extends Data>(
 const cycleSorting = <T extends Data>(
   column: Column<T>,
   isSorted: false | SortDirection,
+  cue: HeaderSortCue,
 ) => {
-  if (isSorted === "desc") {
+  if (isSorted === "desc" && cue !== "default") {
     column.clearSorting();
     return;
   }
@@ -175,7 +176,7 @@ const renderSortableLabel = <T extends Data>(
         sortActive: cue === "active",
         alignEnd: isRightAligned(column),
       }),
-      onClick: () => cycleSorting(column, isSorted),
+      onClick: () => cycleSorting(column, isSorted, cue),
     },
     [
       labelNode,
