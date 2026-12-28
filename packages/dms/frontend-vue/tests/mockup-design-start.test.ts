@@ -276,6 +276,21 @@ describe("the start screen in the editor chrome", () => {
   });
 });
 
+describe("a starting point the server refuses", () => {
+  it("shows the detail a refusal gives (fails when it shows the refusal's code)", async () => {
+    await mount();
+    runtime.design.previewRefusal = {
+      code: "unsupported",
+      detail: "design/theme.json names no resolver",
+    };
+    await pickFromInspector("preset-clean");
+
+    expect(find("[data-dms-design-start-problem]")?.textContent).toContain(
+      "design/theme.json names no resolver",
+    );
+  });
+});
+
 describe("a starting point", () => {
   beforeEach(() =>
     mount({

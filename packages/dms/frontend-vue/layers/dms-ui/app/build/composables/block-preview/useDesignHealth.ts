@@ -70,6 +70,8 @@ interface DesignHealthOptions {
   canvasScheme: Ref<DesignScheme>;
   /** Selects the card of an atom variant on the Components canvas, in the Design system. */
   land: (atom: HealthAtom, variant: string) => void;
+  /** Closes the Focus of the Components canvas, which covers the role cards. */
+  leaveFocus: () => void;
   /** Leads the Pages mode to a pointer of the spec: opens the page it is on, selects its block and scrolls to it. */
   focusSpec: (pointer: string) => void;
 }
@@ -146,6 +148,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
         options.land(place.card.atom, place.card.variant);
         return;
       }
+      options.leaveFocus();
       focus.value = { role: place.role, focusedAt: Date.now() };
       return;
     }

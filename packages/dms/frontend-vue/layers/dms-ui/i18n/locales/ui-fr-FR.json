@@ -269,6 +269,7 @@
     "button": {
       "copy": "Copier",
       "copied": "Copié",
+      "copy_failed": "Impossible de copier dans le presse-papiers",
       "copy_link": "Copier le lien",
       "details": "Voir les détails",
       "edit": "Éditer",

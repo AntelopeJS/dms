@@ -51,6 +51,25 @@ function formatRangeBound(value: number, step: number): string {
   );
 }
 
+/**
+ * One range per whole number from `min` to `max`, their colours spread over
+ * the palette: Apex draws a value two ranges share in the colour of the last.
+ */
+function wholeValueRanges(
+  min: number,
+  max: number,
+  palette: string[],
+): ColorScaleRange[] {
+  const span = max - min;
+  return palette.slice(0, span + 1).map((fallback, index) => ({
+    from: min + index,
+    to: min + index,
+    name: String(min + index),
+    color:
+      palette[Math.round((index * (palette.length - 1)) / span)] ?? fallback,
+  }));
+}
+
 function buildValueBasedRanges(
   values: number[],
   palette: string[],
@@ -60,9 +79,9 @@ function buildValueBasedRanges(
   const lowest = Math.min(...values);
   const highest = Math.max(...values);
   const wholeSpan = Math.ceil(highest) - Math.floor(lowest);
+  const isNarrow = wholeSpan < palette.length;
   const keepsFractions =
-    wholeSpan < palette.length &&
-    values.some((value) => !Number.isInteger(value));
+    isNarrow && values.some((value) => !Number.isInteger(value));
   const min = keepsFractions ? lowest : Math.floor(lowest);
   const max = keepsFractions ? highest : Math.ceil(highest);
   if (min === max) {
@@ -75,6 +94,7 @@ function buildValueBasedRanges(
       },
     ];
   }
+  if (isNarrow && !keepsFractions) return wholeValueRanges(min, max, palette);
   const step = (max - min) / palette.length;
   const boundAt = (index: number): number => {
     if (index === 0) return min;

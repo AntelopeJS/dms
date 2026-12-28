@@ -168,7 +168,7 @@ export interface FakeDesign {
   /** Why the design cannot be edited, when it cannot: the reads then answer `editable: false`. */
   locked?: string;
   /** What the next previews answer instead of compiling, as the routes refuse a preset or a patch. */
-  previewRefusal?: { code: string; message: string };
+  previewRefusal?: { code: string; message?: string; detail?: string };
   imports: ImportRead[];
   answer: (url: string, init?: { method?: string; body?: unknown }) => object;
 }

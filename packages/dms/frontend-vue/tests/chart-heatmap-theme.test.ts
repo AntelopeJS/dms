@@ -159,6 +159,34 @@ describe("heatmap colours", () => {
     ]);
   });
 
+  it.each([
+    { values: [0, 1, 2, 3], names: ["0", "1", "2", "3"] },
+    { values: [-1, 0, 1, 2, 3], names: ["-1", "0", "1", "2", "3"] },
+  ])(
+    "gives each of the whole numbers $values a colour of its own, the lowest and the highest at the ends of the scale (fails when two of them share a range)",
+    async ({ values, names }) => {
+      const options = await heatmapOptions({
+        color: ["#110000", "#220000", "#330000", "#440000", "#550000"],
+        staticDataset: [
+          { name: "Mon", data: values.map((y, x) => ({ x: `${x}:00`, y })) },
+        ],
+      });
+      const ranges = options.plotOptions.heatmap.colorScale?.ranges ?? [];
+      const drawnIn = values.map((value) =>
+        ranges.findLast(({ from, to }) => value >= from && value <= to),
+      );
+      expect(drawnIn.map((range) => range?.name)).toEqual(names);
+      const colors = drawnIn.map((range) => range?.color);
+      expect(new Set(colors).size).toBe(values.length);
+      const full = rangeColors(
+        await heatmapOptions({
+          color: ["#110000", "#220000", "#330000", "#440000", "#550000"],
+        }),
+      );
+      expect([colors[0], colors.at(-1)]).toEqual([full[0], full.at(-1)]);
+    },
+  );
+
   it("leaves the theme of every other chart to its options", async () => {
     surface.value = DARK_SURFACE;
     expect((await heatmapOptions({ type: "column" })).theme).toBeUndefined();
