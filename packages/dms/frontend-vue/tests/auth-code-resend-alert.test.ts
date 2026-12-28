@@ -158,3 +158,26 @@ it("drops the failure of the first e-mail once a new validation code was sent", 
   expect(toast).toHaveBeenCalledTimes(1);
   expect(alerts()).toEqual([]);
 });
+
+it("counts down to the next e-mail without announcing each second (fails when the count sits in a live region of its own)", async () => {
+  query = {};
+  post.mockResolvedValue(undefined);
+  await mountPage(ValidatePage);
+  const countdown = defined(host.querySelector('[role="timer"]'));
+  const before = countdown.textContent;
+  await vi.advanceTimersByTimeAsync(1_000);
+  await settle();
+  expect(countdown.textContent).not.toBe(before);
+  expect(countdown.closest("[aria-live]")?.getAttribute("aria-live")).toBe(
+    "off",
+  );
+});
+
+it("stops counting once the page is left (fails when the interval outlives it)", async () => {
+  query = {};
+  post.mockResolvedValue(undefined);
+  await mountPage(ValidatePage);
+  expect(vi.getTimerCount()).toBe(1);
+  app.unmount();
+  expect(vi.getTimerCount()).toBe(0);
+});

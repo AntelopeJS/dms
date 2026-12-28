@@ -36,7 +36,9 @@ const countdown = computed(() => {
     {{ $t("page.auth.code.not_received") }}
     <span v-if="props.cooldown > 0" class="text-dimmed">
       {{ $t("page.auth.code.resend_in") }}
-      <span class="font-label tabular-nums">{{ countdown }}</span>
+      <span role="timer" aria-live="off" class="font-label tabular-nums">
+        {{ countdown }}
+      </span>
     </span>
     <UButton
       v-else

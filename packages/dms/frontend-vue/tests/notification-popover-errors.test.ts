@@ -327,6 +327,27 @@ it("keeps the page alive when the notification list is refused on open", async (
   expect(host.textContent).toContain("notification.dropdown.no_notifications");
 });
 
+it("leaves no listener behind when it closes while its counts load (fails when it listens after the read)", async () => {
+  const listening = new Set<unknown>();
+  vi.spyOn(window, "addEventListener").mockImplementation((type, listener) => {
+    if (type === "submit-success") listening.add(listener);
+  });
+  vi.spyOn(window, "removeEventListener").mockImplementation(
+    (type, listener) => {
+      if (type === "submit-success") listening.delete(listener);
+    },
+  );
+  let answer = () => {};
+  notifications.fetchBellCounts.mockReturnValue(
+    new Promise<void>((resolve) => (answer = resolve)),
+  );
+  await mountPopover();
+  app.unmount();
+  answer();
+  await new Promise((done) => setTimeout(done, 0));
+  expect(listening.size).toBe(0);
+});
+
 it("does not read the counts again when the page brought them", async () => {
   notifications.areCountsLoaded.value = true;
   notifications.unreadCount.value = 2;

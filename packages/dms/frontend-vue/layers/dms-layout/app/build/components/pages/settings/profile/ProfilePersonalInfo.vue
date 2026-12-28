@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFileDialog } from "@vueuse/core";
+import { useFileDialog, useObjectUrl } from "@vueuse/core";
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
 import {
   type AvatarFieldOptions,
@@ -69,7 +69,8 @@ const saved = ref<ProfileResponse>(
 const name = ref(saved.value.name ?? "");
 const avatar = ref<AvatarValue | null>(saved.value.avatar ?? null);
 
-const pickedAvatarUrl = ref<string | null>(null);
+const pickedAvatar = shallowRef<File>();
+const pickedAvatarUrl = useObjectUrl(pickedAvatar);
 const avatarUrl = computed(() => {
   if (!avatar.value) return null;
   return pickedAvatarUrl.value ?? avatarUrls.getUrl(avatar.value.key) ?? null;
@@ -116,7 +117,7 @@ function applyProfile(answer: ProfileResponse): void {
   saved.value = answer;
   name.value = answer.name ?? "";
   avatar.value = answer.avatar ?? null;
-  pickedAvatarUrl.value = null;
+  pickedAvatar.value = undefined;
 }
 
 /**
@@ -133,7 +134,7 @@ function receiveProfile(
   if (!isNameEdited) name.value = answer.name ?? "";
   if (isAvatarEdited) return;
   avatar.value = answer.avatar ?? null;
-  pickedAvatarUrl.value = null;
+  pickedAvatar.value = undefined;
 }
 
 watch(profile.data, (answer) => answer && receiveProfile(answer));
@@ -156,7 +157,7 @@ async function onFileChange(file: File | undefined): Promise<void> {
       return;
     }
     avatar.value = { key: result.key };
-    pickedAvatarUrl.value = URL.createObjectURL(file);
+    pickedAvatar.value = file;
   } catch (error) {
     presentError(error, {
       fallbackKey: "page.settings.profile.avatar_error",
@@ -169,7 +170,7 @@ async function onFileChange(file: File | undefined): Promise<void> {
 function removeAvatar(): void {
   fieldErrors.clear("avatar");
   avatar.value = null;
-  pickedAvatarUrl.value = null;
+  pickedAvatar.value = undefined;
 }
 
 function discard(): void {

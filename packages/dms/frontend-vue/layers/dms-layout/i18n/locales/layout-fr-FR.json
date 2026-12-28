@@ -940,6 +940,11 @@
         "revoke_hint": "Vous pouvez le révoquer à tout moment dans Paramètres › Mes agents IA.",
         "approve": "Approuver",
         "deny": "Refuser",
+        "answered": {
+          "approve": "Accès approuvé",
+          "deny": "Accès refusé",
+          "description": "Vous pouvez fermer cette page et revenir à {client}."
+        },
         "gone_title": "Cette demande a expiré",
         "gone_description": "Relancez la connexion depuis votre agent.",
         "no_workspace": "Vous n'êtes membre d'aucun espace de travail auquel connecter l'agent.",

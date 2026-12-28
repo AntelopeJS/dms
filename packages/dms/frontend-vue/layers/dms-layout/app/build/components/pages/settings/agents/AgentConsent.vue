@@ -27,6 +27,8 @@ interface ConsentAnswer {
 
 const CONSENT_ENDPOINT = pageRoutePath("/settings/user/agent-consent");
 const REQUEST_PARAM = "request";
+/** A redirect the browser loads itself; any other scheme opens an application. */
+const WEB_ADDRESS = /^https?:/i;
 
 function isScope(value: unknown): value is AgentScope {
   return value === "read" || value === "read-write";
@@ -101,6 +103,8 @@ const isGone = computed(
 const tenantId = ref<string | undefined>();
 const scope = ref<AgentScope>("read");
 const answering = ref<"approve" | "deny" | null>(null);
+/** The answer handed to an application, which leaves this page on screen. */
+const answered = ref<"approve" | "deny" | null>(null);
 
 watch(
   request,
@@ -160,7 +164,9 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
       method: "POST",
       body,
     });
-    if (isConsentAnswer(response)) window.location.assign(response.redirectTo);
+    if (!isConsentAnswer(response)) return;
+    window.location.assign(response.redirectTo);
+    if (!WEB_ADDRESS.test(response.redirectTo)) answered.value = kind;
   } catch (error) {
     answering.value = null;
     presentError(error, {
@@ -179,6 +185,17 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
       <USkeleton class="h-10 w-full" :aria-label="t('dms.a11y.loading')" />
       <USkeleton class="h-24 w-full" :aria-label="t('dms.a11y.loading')" />
     </div>
+    <DmsEmptyState
+      v-else-if="answered"
+      :icon="answered === 'approve' ? 'i-ph-check-circle' : 'i-ph-prohibit'"
+      :title="t(`page.settings.agent_consent.answered.${answered}`)"
+      :description="
+        t('page.settings.agent_consent.answered.description', {
+          client: request?.clientName ?? '',
+        })
+      "
+      size="sm"
+    />
     <DmsEmptyState
       v-else-if="hasLoadError"
       variant="error"

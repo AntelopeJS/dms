@@ -15,6 +15,7 @@ import {
   stubApiData,
   type ApiAnswer,
 } from "./helpers/api-data-runtime";
+import { defined } from "./helpers/defined";
 
 const authFetch = vi.fn();
 
@@ -23,6 +24,14 @@ const Passthrough = defineComponent({
     (_, { slots }) =>
     () =>
       h("div", [slots.default?.()]),
+});
+
+const Button = defineComponent({
+  emits: ["click"],
+  setup:
+    (_, { emit }) =>
+    () =>
+      h("button", { onClick: () => emit("click") }),
 });
 
 const EmptyState = defineComponent({
@@ -77,10 +86,10 @@ async function mountConsent(): Promise<void> {
     "UFormField",
     "USelect",
     "URadioGroup",
-    "UButton",
   ]) {
     app.component(name, defineComponent({ render: () => h("span") }));
   }
+  app.component("UButton", Button);
   app.mount(host);
   await flush();
 }
@@ -143,3 +152,26 @@ it("shows the gone state for a clientIdHost that is not a string (fails if the t
   );
   expect(host.querySelector(HOST_TESTID)).toBe(null);
 });
+
+it.each([
+  ["approve", "cursor://agent/callback?code=1", "answered.approve"],
+  ["deny", "cursor://agent/callback?error=1", "answered.deny"],
+  ["approve", "http://127.0.0.1:43123/callback?code=1", null],
+])(
+  "after %s, says the answer was sent when %s leaves the page on screen (fails when the button spins forever)",
+  async (kind, redirectTo, shown) => {
+    const assign = vi.fn();
+    vi.stubGlobal("window", { location: { assign } });
+    await mount(consentRequest({}));
+    authFetch.mockResolvedValue({ redirectTo });
+    defined(
+      host.querySelector<HTMLElement>(`[data-testid="agent-consent-${kind}"]`),
+    ).click();
+    await flush();
+
+    expect(assign).toHaveBeenCalledExactlyOnceWith(redirectTo);
+    expect(host.querySelector('[data-testid="gone"]')?.textContent).toBe(
+      shown ? `page.settings.agent_consent.${shown}` : undefined,
+    );
+  },
+);

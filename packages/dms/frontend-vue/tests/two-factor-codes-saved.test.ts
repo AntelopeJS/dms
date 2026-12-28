@@ -18,6 +18,7 @@ const summary = {
 };
 
 const authFetch = vi.fn();
+const toast = vi.fn();
 let app: App;
 let host: HTMLDivElement;
 
@@ -52,6 +53,38 @@ const button = (label: string) =>
     ({ textContent }) => textContent === label,
   );
 
+async function mountTwoFactor(): Promise<void> {
+  const { default: SecurityTwoFactor } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecurityTwoFactor");
+  app = createApp(SecurityTwoFactor);
+  browserRuntime(app);
+  for (const name of ["DmsSectionPanel", "DmsFieldRow", "DmsListRow"])
+    app.component(name, Slots);
+  for (const name of [
+    "DmsIconWell",
+    "DmsNoticeBanner",
+    "DmsStatusPill",
+    "UBadge",
+    "UDropdownMenu",
+    "UIcon",
+    "USkeleton",
+  ])
+    app.component(name, () => null);
+  app.component("UButton", Button);
+  app.component("UModal", Modal);
+  app.component("UPinInput", PinInput);
+  app.mount(host);
+  await flush();
+}
+
+function typeCode(): void {
+  const code = defined(
+    host.querySelector<HTMLInputElement>('[data-testid="code"]'),
+  );
+  code.value = "123456";
+  code.dispatchEvent(new Event("input"));
+}
+
 beforeEach(() => {
   installAuthSettingsRuntime();
   vi.stubGlobal("useI18n", () => ({
@@ -59,7 +92,7 @@ beforeEach(() => {
     locale: ref("en"),
     te: () => false,
   }));
-  vi.stubGlobal("useToast", () => ({ add: vi.fn() }));
+  vi.stubGlobal("useToast", () => ({ add: toast }));
   vi.stubGlobal("useDmsUserSession", () => ({ user: ref({ _id: "user-1" }) }));
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (message: string) => message,
@@ -83,35 +116,11 @@ it("records new backup codes as saved when they are acknowledged before the summ
     isRegenerated = true;
     return { backupCodes: ["AAAA1111", "BBBB2222"] };
   });
-  const { default: SecurityTwoFactor } =
-    await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecurityTwoFactor");
-  app = createApp(SecurityTwoFactor);
-  browserRuntime(app);
-  for (const name of ["DmsSectionPanel", "DmsFieldRow", "DmsListRow"])
-    app.component(name, Slots);
-  for (const name of [
-    "DmsIconWell",
-    "DmsNoticeBanner",
-    "DmsStatusPill",
-    "UBadge",
-    "UDropdownMenu",
-    "UIcon",
-    "USkeleton",
-  ])
-    app.component(name, () => null);
-  app.component("UButton", Button);
-  app.component("UModal", Modal);
-  app.component("UPinInput", PinInput);
-  app.mount(host);
-  await flush();
+  await mountTwoFactor();
 
   defined(button("page.settings.security.backup.regenerate")).click();
   await flush();
-  const code = defined(
-    host.querySelector<HTMLInputElement>('[data-testid="code"]'),
-  );
-  code.value = "123456";
-  code.dispatchEvent(new Event("input"));
+  typeCode();
   await vi.waitFor(() =>
     defined(button("page.settings.security.backup.acknowledge")).click(),
   );
@@ -120,5 +129,24 @@ it("records new backup codes as saved when they are acknowledged before the summ
   expect(authFetch).toHaveBeenCalledWith(
     `${SECURITY}/two-factor/backup-codes-saved`,
     { method: "POST" },
+  );
+});
+
+it("blames the codes' renewal, not the code, when the server is down (fails when every failure reads as an invalid code)", async () => {
+  authFetch.mockImplementation(async (url: string) => {
+    if (url === SECURITY) return summary;
+    throw new TypeError("network");
+  });
+  await mountTwoFactor();
+  defined(button("page.settings.security.backup.regenerate")).click();
+  await flush();
+  typeCode();
+
+  await vi.waitFor(() =>
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: "page.settings.two_factor.backup_regenerate_error",
+      }),
+    ),
   );
 });
