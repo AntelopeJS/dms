@@ -209,6 +209,16 @@ await test("a journey during which the dashboard logs a failed server render fai
   assert.deepEqual([passed.status, passed.error], ["PASS", null]);
 });
 
+await test("a missing number is not the null a check expects; an equality over plain JSON, which writes NaN as null, passes it", (t) => {
+  const evidence = mkdtempSync(join(tmpdir(), "dms-e2e-equal-test-"));
+  t.after(() => rmSync(evidence, { recursive: true, force: true }));
+  const state = { dir: evidence, evidence, processes: [] };
+  const context = new JourneyContext(state, "f", "a", undefined, undefined);
+  assert.equal(context.equal("gap", Number.NaN, null).pass, false);
+  assert.equal(context.equal("gap", { px: Number.NaN }, { px: 0 }).pass, false);
+  assert.equal(context.equal("gap", { px: null }, { px: null }).pass, true);
+});
+
 await test("a run whose backend holds the API port itself is refused", (t) => {
   const old = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
     stdio: "ignore",
