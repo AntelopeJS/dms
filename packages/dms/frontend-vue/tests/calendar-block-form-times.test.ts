@@ -2,12 +2,18 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarField } from "../layers/dms-ui/app/types/calendar.generated";
 import { CATEGORIES } from "./fixtures/calendarData";
-import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
+import {
+  ACTION_URL,
+  CalendarRoute,
+  onlyChange,
+} from "./fixtures/calendarRoute";
 import {
   all,
   clickAt,
   mountCalendar,
   one,
+  onePress,
+  settle,
   stubGridGeometry,
   submitForm,
   typeInto,
@@ -113,6 +119,54 @@ describe("an event that starts the second time a fall-back day reads 02:30", () 
         start: "2026-10-25T02:30:00+01:00",
         end: "2026-10-25T03:30:00+01:00",
       },
+    });
+  });
+
+  it("hands that start to an action and to a delete; fails on the first 02:30, an hour early", async () => {
+    const seen = new CalendarRoute({
+      events: [
+        {
+          id: "e1",
+          title: "Night check",
+          start: "2026-10-25T02:30:00+01:00",
+          end: "2026-10-25T03:30:00+01:00",
+        },
+      ],
+    });
+    const { el } = await mountCalendar(
+      seen,
+      {
+        ...OPTIONS,
+        eventActions: [
+          {
+            id: "check-in",
+            label: "Check in",
+            shortcut: "I",
+            target: {
+              type: "api",
+              url: `${ACTION_URL}?at={{row.start}}`,
+              method: "POST",
+              successMessage: "Checked in",
+            },
+          },
+        ],
+      },
+      { query: { "team.date": "2026-10-25" } },
+    );
+    one(el, "[data-calendar-occurrence=e1]").focus();
+    onePress("I", undefined, { shiftKey: true });
+    await settle();
+    expect(
+      seen.actionCalls.map(({ url }) =>
+        decodeURIComponent(url.slice(`${ACTION_URL}?at=`.length)),
+      ),
+    ).toEqual(["2026-10-25T02:30:00+01:00"]);
+    one(el, "[data-calendar-occurrence=e1]").focus();
+    onePress("Delete");
+    await settle();
+    expect(onlyChange(seen.lastPost).previous).toMatchObject({
+      start: "2026-10-25T02:30:00+01:00",
+      end: "2026-10-25T03:30:00+01:00",
     });
   });
 });

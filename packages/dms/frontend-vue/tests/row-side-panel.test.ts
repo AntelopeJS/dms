@@ -128,6 +128,22 @@ describe("row side panel navigation", () => {
     expect(shownName(host)).toBe("First");
   });
 
+  it.each(["combobox", "listbox", "menu"])(
+    "ignores J pressed in a %s (fails when the letter that picks an option also steps the row)",
+    async (role) => {
+      const { host, targets } = mountPanel();
+      targets.handleCustomRowAction(panelAction(), rows[0]);
+      await settle();
+      const list = document.createElement("div");
+      list.setAttribute("role", role);
+      const option = list.appendChild(document.createElement("div"));
+      document.body.append(list);
+      press("j", option);
+      await settle();
+      expect(shownName(host)).toBe("First");
+    },
+  );
+
   it("ignores J under a dialog (fails when it steps the panel the dialog covers)", async () => {
     const { host, targets } = mountPanel();
     targets.handleCustomRowAction(panelAction(), rows[0]);
