@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
+import { satisfies } from "semver";
+import { z } from "zod";
 import { CreateFrontendLayer } from "../../../implementations/dms-builder";
 import { expectOk, type Fixture } from "./harness";
 import {
@@ -18,7 +20,10 @@ import {
   writeLayerFile,
   writeProjectManifest,
 } from "./helpers/design-harness";
-import { discoverFrontendModule } from "./helpers/frontend-discovery";
+import {
+  discoverFrontendModule,
+  installedRendererVersion,
+} from "./helpers/frontend-discovery";
 
 const UNDECLARED_ENTRY = `import path from "node:path";
 import "./home";
@@ -65,6 +70,10 @@ export function frontendModule(): FrontendModuleRegistration {
   };
 }
 `;
+
+const LayerSchema = z.object({
+  engines: z.object({ "@antelopejs/dms-frontend": z.string() }),
+});
 
 let app: Fixture;
 
@@ -175,6 +184,50 @@ describe("creating a frontend layer", function () {
   });
 });
 
+describe("a new frontend layer in a project as its author left it", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => {
+    app = createDesignFixture();
+    app.write("home.ts", "export {};\n");
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("supports the dms-frontend release the DMS runs on, which refuses a layer whose range leaves it out (fails on a range that stays behind the DMS's own)", async () => {
+    expectOk(await CreateFrontendLayer(), "CreateFrontendLayer");
+    const version = installedRendererVersion();
+    const { engines } = LayerSchema.parse(
+      JSON.parse(readLayerFile("package.json")),
+    );
+    const range = engines["@antelopejs/dms-frontend"];
+    expect(satisfies(version, range), `${version} in ${range}`).to.equal(true);
+  });
+
+  it("lays out the registration it adds to an empty start() (fails on a writer that leaves the closing brace on the statement's line)", async () => {
+    app.write(
+      "index.ts",
+      'import "./home";\n\nexport function construct(): void {}\n\nexport function start(): void {}\n',
+    );
+    expectOk(await CreateFrontendLayer(), "CreateFrontendLayer");
+    expect(app.read("index.ts")).to.equal(DECLARED_ENTRY);
+  });
+
+  it("reads a package.json that starts with a byte order mark, and keeps the mark (fails on a reader that takes the mark for broken JSON)", async () => {
+    const file = path.join(app.root, "package.json");
+    fs.writeFileSync(file, `\uFEFF${readProjectManifestText()}`);
+    expectOk(await CreateFrontendLayer(), "CreateFrontendLayer");
+    const text = readProjectManifestText();
+    expect(text.startsWith("\uFEFF{")).to.equal(true);
+    expect(JSON.parse(text.slice(1))).to.include({
+      main: "dist/index.js",
+      dmsFrontend: "dist/frontend-module.js",
+    });
+  });
+});
+
 describe("a layer registered at run time that no package.json declares", function () {
   this.timeout(OP_TIMEOUT);
 
@@ -205,6 +258,33 @@ describe("a layer registered at run time that no package.json declares", functio
       path.join(app.root, LAYER),
     );
   });
+
+  for (const [imports, sourcePath] of [
+    ['import { join } from "node:path";', 'join(__dirname, "../frontend-vue")'],
+    [
+      'import { join as at, sep } from "node:path";\n\nexport const SEPARATOR = sep;',
+      'at(__dirname, "../frontend-vue")',
+    ],
+    [
+      'import path, { join } from "node:path";',
+      'path.resolve(join(__dirname, "../frontend-vue"))',
+    ],
+  ]) {
+    it(`carries into the frontend module what its path takes from ${JSON.stringify(imports)} (fails on a builder that carries a default import alone)`, async () => {
+      app.write(
+        "index.ts",
+        UNDECLARED_ENTRY.replace(
+          'import path from "node:path";',
+          imports,
+        ).replace('path.join(__dirname, "../frontend-vue")', sourcePath),
+      );
+      expectOk(await CreateFrontendLayer(), "CreateFrontendLayer");
+      expect(app.read("frontend-module.ts")).to.include(sourcePath);
+      expect(discoverFrontendModule(app.root)?.sourcePath).to.equal(
+        path.join(app.root, LAYER),
+      );
+    });
+  }
 
   it("leaves the layer's own files alone", async () => {
     expectOk(await CreateFrontendLayer(), "CreateFrontendLayer");

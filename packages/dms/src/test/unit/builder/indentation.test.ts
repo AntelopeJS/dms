@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import { AddBlock } from "../../../implementations/dms-builder";
+import { configuredIndentation } from "../../../implementations/dms-builder/engine/project";
 import { createFixture, destroyFixture, expectOk, TSCONFIG } from "./harness";
 
 const HOME_FILE = "home.ts";
@@ -97,4 +98,37 @@ describe("[unit] the indentation of a block added to a project without an .edito
       await blockIndents(HOME_SOURCE, ["src/generated/env.d.ts"]),
     ).to.deep.equal(["  ", "  "]);
   });
+});
+
+/** The indentation configured by a section of two spaces for every file, then `[glob]` with tabs. */
+function indentationUnder(glob: string): string | undefined {
+  const app = createFixture();
+  fs.writeFileSync(
+    path.join(app.root, ".editorconfig"),
+    `root = true\n\n[*]\nindent_style = space\n\n[${glob}]\nindent_style = tab\n`,
+  );
+  return configuredIndentation(app.root);
+}
+
+describe("[unit] the indentation an .editorconfig sets for TypeScript", () => {
+  afterEach(() => destroyFixture());
+
+  for (const glob of [
+    "*.ts",
+    "**/*.ts",
+    "src/**.ts",
+    "/src/**/*.ts",
+    "{src,test}/**.{js,ts}",
+    "{*.ts,*.{js,jsx}}",
+  ]) {
+    it(`takes the section [${glob}], which holds the project's sources (fails on a reader that matches a glob with a slash against a bare file name)`, () => {
+      expect(indentationUnder(glob)).to.equal("\t");
+    });
+  }
+
+  for (const glob of ["test/**.ts", "**/*.vue", "{lib,test}/**.ts"]) {
+    it(`leaves out the section [${glob}], which holds none of them (fails on a reader that takes every glob with a slash)`, () => {
+      expect(indentationUnder(glob)).to.equal("  ");
+    });
+  }
 });

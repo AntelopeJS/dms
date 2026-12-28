@@ -60,13 +60,13 @@ function refusal(detail: string): Declaration {
  */
 function frontendModuleSource(
   registrationLiteral: string,
-  pathImport: string | undefined,
+  pathImport: string,
 ): string {
   const imports = [
     pathImport,
     `import type { ${REGISTRATION_TYPE} } from "${PAGE_INTERFACE}";`,
   ]
-    .filter((line) => line !== undefined)
+    .filter((line) => line !== "")
     .join("\n");
   return `${imports}
 
@@ -92,27 +92,15 @@ priority: ${LAYER_PRIORITY},
 }`;
 }
 
-function pathImportDeclaration(barrel: SourceFile) {
-  return barrel.getImportDeclaration((candidate) =>
-    PATH_MODULES.includes(candidate.getModuleSpecifierValue()),
-  );
-}
-
-/**
- * The barrel's own import of `node:path`, when the registration it moves
- * uses the name it binds.
- */
-function pathImportUsedBy(
-  barrel: SourceFile,
-  literal: string,
-): string | undefined {
-  const declaration = pathImportDeclaration(barrel);
-  const binding =
-    declaration?.getDefaultImport()?.getText() ??
-    declaration?.getNamespaceImport()?.getText();
-  return binding && literal.includes(`${binding}.`)
-    ? declaration?.getText()
-    : undefined;
+/** The barrel's own imports of `node:path`, for the registration it moves to use. */
+function pathImports(barrel: SourceFile): string {
+  return barrel
+    .getImportDeclarations()
+    .filter((candidate) =>
+      PATH_MODULES.includes(candidate.getModuleSpecifierValue()),
+    )
+    .map((candidate) => candidate.getText())
+    .join("\n");
 }
 
 /** `path` for the file the builder writes, whatever the barrel binds. */
@@ -385,12 +373,13 @@ export function declareLayer(
   const used = referencedImportNames(barrel);
   if (current.kind === "literal") {
     const literal = current.literal.getText();
-    createFrontendModule(
+    const moduleFile = createFrontendModule(
       project,
       transaction,
       moduleFilePath,
-      frontendModuleSource(literal, pathImportUsedBy(barrel, literal)),
+      frontendModuleSource(literal, pathImports(barrel)),
     );
+    pruneUnusedImports(moduleFile, used);
     current.literal.replaceWithText(`${FRONTEND_MODULE_FUNCTION}()`);
     start.formatText();
   } else {
@@ -404,9 +393,13 @@ export function declareLayer(
       ),
     );
     ensureRegisterFunctionImport(barrel);
+    const isEmpty = start.getStatements().length === 0;
     start.addStatements(
       `await ${REGISTER_FUNCTION_NAME}(${FRONTEND_MODULE_FUNCTION}());`,
     );
+    if (isEmpty) {
+      start.formatText();
+    }
   }
   addFrontendModuleImport(barrel);
   pruneUnusedImports(barrel, used);
