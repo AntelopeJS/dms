@@ -35,16 +35,22 @@ function splitTopLevel(text: string, separator: RegExp): string[] {
   return parts;
 }
 
+function finite(number: string): number | undefined {
+  const value = Number(number);
+  return Number.isFinite(value) ? value : undefined;
+}
+
 export function parseNumber(text: string): number | undefined {
   const trimmed = text.trim();
-  return NUMBER.test(trimmed) ? Number(trimmed) : undefined;
+  return NUMBER.test(trimmed) ? finite(trimmed) : undefined;
 }
 
 export function parseLength(text: string): DimensionValue | undefined {
   const match = LENGTH.exec(text.trim());
   if (match === null) return undefined;
   const [, number = "", unit] = match;
-  const value = Number(number);
+  const value = finite(number);
+  if (value === undefined) return undefined;
   if (unit === undefined)
     return value === 0 ? { value: 0, unit: "px" } : undefined;
   return { value, unit: unit.toLowerCase() === "rem" ? "rem" : "px" };
@@ -54,10 +60,10 @@ export function parseDuration(text: string): DurationValue | undefined {
   const match = DURATION.exec(text.trim());
   if (match === null) return undefined;
   const [, number = "", unit = ""] = match;
-  return {
-    value: Number(number),
-    unit: unit.toLowerCase() === "s" ? "s" : "ms",
-  };
+  const value = finite(number);
+  return value === undefined
+    ? undefined
+    : { value, unit: unit.toLowerCase() === "s" ? "s" : "ms" };
 }
 
 const GENERIC_FAMILIES = new Set([
@@ -128,7 +134,7 @@ function shadowLayer(text: string): ShadowLayer | undefined {
   const [offsetX, offsetY, blur, spread] = lengths;
   if (color === undefined || offsetX === undefined || offsetY === undefined)
     return undefined;
-  if (lengths.length > 4) return undefined;
+  if (lengths.length > 4 || (blur?.value ?? 0) < 0) return undefined;
   const none: DimensionValue = { value: 0, unit: "px" };
   return {
     color,

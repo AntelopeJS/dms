@@ -79,8 +79,8 @@ const TIERS = {
     palette: 9,
     role: 0,
     token: 2,
-    unmapped: 15,
-    leftovers: { formula: 2, type: 7 },
+    unmapped: 14,
+    leftovers: { formula: 3, type: 7 },
   },
 };
 

@@ -115,8 +115,9 @@ export function evaluate(text: string): Evaluation | undefined {
   return new Parser(tokens).parse();
 }
 
-const MEASURE = /((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem)\b/giu;
-const SPACED_NEGATIVE = /[\w.)]\s+-(?=[\d.(])/u;
+const MEASURE =
+  /(?<![\d.])((?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(px|rem)\b/giu;
+export const SPACED_NEGATIVE = /[\w.)]\s+-(?=[\d.(])/u;
 
 /** The length that math on lengths of one unit gives, undefined when its result is no length. */
 export function evaluateLength(

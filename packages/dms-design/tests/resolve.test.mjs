@@ -230,3 +230,53 @@ await test("an alias without a type takes its target's, whatever type its group 
   assert.equal(token?.type, "dimension");
   assert.equal(token?.css, "4px");
 });
+
+await test("a negative shadow blur or border width is refused, written out or through an alias, while an offset and a spread may be negative; a resolver that compiles it writes a declaration browsers drop and fails it", () => {
+  const px = (/** @type {number} */ value) => ({ value, unit: "px" });
+  const less = { $type: "dimension", $value: px(-4) };
+  const layer = {
+    color: srgb("#000000"),
+    offsetX: px(-1),
+    offsetY: px(0),
+    blur: px(0),
+    spread: px(-2),
+  };
+  const line = { color: srgb("#000000"), width: px(1), style: "solid" };
+  const shadow = (/** @type {object} */ value) => ({
+    $type: "shadow",
+    $value: value,
+  });
+  const border = (/** @type {object} */ value) => ({
+    $type: "border",
+    $value: value,
+  });
+  const issuesIn = (/** @type {object} */ base) =>
+    issuesOf(() => resolveDesign([tokensDesign({ base })], LIGHT)).map(
+      ({ path, message }) => [path, message],
+    );
+  const blur = "a shadow blur cannot be negative";
+  const width = "a border width cannot be negative";
+  assert.deepEqual(
+    issuesIn({
+      one: shadow({ ...layer, blur: px(-4) }),
+      two: shadow([layer, { ...layer, blur: px(-4) }]),
+      edge: border({ ...line, width: px(-1) }),
+    }).map(([, message]) => message),
+    [blur, blur, width],
+  );
+  assert.deepEqual(
+    issuesIn({
+      less,
+      one: shadow({ ...layer, blur: "{less}" }),
+      edge: border({ ...line, width: "{less}" }),
+    }),
+    [
+      ["edge", width],
+      ["one", blur],
+    ],
+  );
+  const css = cssOf(
+    resolveDesign([tokensDesign({ base: { fine: shadow(layer) } })], LIGHT),
+  );
+  assert.equal(css["fine"], "-1px 0px 0px -2px #000000");
+});
