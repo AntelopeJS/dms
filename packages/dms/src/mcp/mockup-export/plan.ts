@@ -214,35 +214,30 @@ interface DraftGroup {
   pages: MockupSpecPage[];
 }
 
-/** Each page of `pages` keyed by id to the id of its outermost parent, itself for a top page. */
+/** Each page of `pages` keyed by id to the id of its outermost parent among them, itself for a top page. */
 function rootsOf(pages: readonly MockupSpecPage[]): Map<string, string> {
   const byId = new Map(pages.map((page) => [page.id, page]));
   return new Map(pages.map((page) => [page.id, rootPage(page, byId).id]));
 }
 
 /**
- * `tops` in order, each followed by the pages under it in `pages` order. A
- * page in `placed` is left out, and each page taken joins it, so a page a
- * group already holds is never printed twice.
+ * The pages of one group: those whose parent it does not hold, as `inOrder`
+ * sorts them, each followed by the ones under it in `pages` order.
  */
 function withSubPages(
-  tops: readonly MockupSpecPage[],
   pages: readonly MockupSpecPage[],
-  roots: ReadonlyMap<string, string>,
-  placed: Set<string>,
+  inOrder: (tops: MockupSpecPage[]) => MockupSpecPage[] = (tops) => tops,
 ): MockupSpecPage[] {
-  const taken: MockupSpecPage[] = [];
-  for (const page of tops.flatMap((top) => [
+  const roots = rootsOf(pages);
+  const tops = pages.filter(
+    (page) => page.parent === undefined || !roots.has(page.parent),
+  );
+  return inOrder(tops).flatMap((top) => [
     top,
     ...pages.filter(
       (under) => under.id !== top.id && roots.get(under.id) === top.id,
     ),
-  ])) {
-    if (placed.has(page.id)) continue;
-    placed.add(page.id);
-    taken.push(page);
-  }
-  return taken;
+  ]);
 }
 
 /** The app's top pages as its menu lists them: those in no known category, then each category's in the spec's order. */
@@ -324,38 +319,21 @@ function draftGroups(
   installed: readonly MockupModule[],
   screened: readonly Screened[],
 ): DraftGroup[] {
-  const pages = screened.map((entry) => entry.page);
-  const roots = rootsOf(pages);
-  const tops = (module: string | undefined): MockupSpecPage[] => {
-    const own = screened.filter((entry) => entry.module === module);
-    const ids = new Set(own.map((entry) => entry.page.id));
-    return own
-      .map((entry) => entry.page)
-      .filter((page) => page.parent === undefined || !ids.has(page.parent));
-  };
-  const listed = installed.map((module) => ({
-    module,
-    tops: tops(module.id),
-  }));
-  const placed = new Set(
-    listed.flatMap((entry) => entry.tops.map((page) => page.id)),
-  );
+  const pagesOf = (module: string | undefined): MockupSpecPage[] =>
+    screened
+      .filter((entry) => entry.module === module)
+      .map((entry) => entry.page);
   const app: DraftGroup = {
     title: APP_GROUP,
     kind: "app",
-    pages: withSubPages(
-      menuOrder(tops(undefined), spec.categories ?? []),
-      pages,
-      roots,
-      placed,
+    pages: withSubPages(pagesOf(undefined), (tops) =>
+      menuOrder(tops, spec.categories ?? []),
     ),
   };
-  for (const entry of listed)
-    for (const page of entry.tops) placed.delete(page.id);
-  const modules = listed.map(({ module, tops: moduleTops }): DraftGroup => ({
+  const modules = installed.map((module): DraftGroup => ({
     title: printedTitle(module),
     kind: module.kind,
-    pages: withSubPages(moduleTops, pages, roots, placed),
+    pages: withSubPages(pagesOf(module.id)),
   }));
   return [app, ...modules].filter((group) => group.pages.length > 0);
 }
@@ -410,9 +388,8 @@ function tenantOf(
 /**
  * What the PDF of `spec` prints, in order: the cover and its contents, one
  * screen per page grouped by module (the app's own pages, then each of the
- * mockup's modules in its order, each group's pages in menu order, a page a group already
- * holds left out of the others), then the data model
- * when asked and the spec has entities. `notes` are the mockup's
+ * mockup's modules in its order, each group's pages in menu order), then the
+ * data model when asked and the spec has entities. `notes` are the mockup's
  * annotations; only the open ones print, and only when asked. `modules` are
  * the mockup's modules as the viewer draws them: see `moduleStates`.
  */

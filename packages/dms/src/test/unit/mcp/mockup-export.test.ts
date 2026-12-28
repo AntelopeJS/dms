@@ -228,7 +228,7 @@ describe("[unit] mockup_export_pdf plan in menu order", () => {
     expect(screens[3]?.path).to.deep.equal(["Beta", "P1", "P1 detail"]);
   });
 
-  it("prints a sub-page a module holds once, in that module (fails when it prints under its parent too)", () => {
+  it("prints a sub-page a module holds once, with the pages under it, in that module (fails when it prints under its parent too, or they print with the app's)", () => {
     const printed = plan(ALL, [], {
       version: 1,
       modules: [{ id: "crm", title: "CRM" }],
@@ -241,6 +241,8 @@ describe("[unit] mockup_export_pdf plan in menu order", () => {
           parent: "orders",
           tree: [],
         },
+        { id: "line", title: "Line", parent: "order", tree: [] },
+        { id: "lot", title: "Lot", parent: "line", tree: [] },
       ],
     });
     expect(
@@ -250,7 +252,7 @@ describe("[unit] mockup_export_pdf plan in menu order", () => {
       ]),
     ).to.deep.equal([
       ["App", ["orders"]],
-      ["CRM", ["order"]],
+      ["CRM", ["order", "line", "lot"]],
     ]);
   });
 });
