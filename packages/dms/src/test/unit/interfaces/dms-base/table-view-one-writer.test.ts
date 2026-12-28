@@ -38,6 +38,7 @@ import {
   TableViewRoutes,
   WritingTableViewConflictError,
 } from "@antelopejs/interface-dms/base/table-view";
+import { writingTableViewId } from "@antelopejs/interface-dms/base/table-view/internal/writer";
 import type { Component } from "@antelopejs/interface-dms/component";
 import { derivedController } from "../../../helpers/derived-controller";
 
@@ -163,6 +164,31 @@ describe("[unit] interfaces/dms-base — one writing TableView per data controll
     expect(failure?.message).to.contain(
       'TableView "ow-siblings.first" (page "ow-siblings") and TableView "ow-siblings.second" (page "ow-siblings")',
     );
+  });
+
+  it("names the writing TableView by its path when another table of the page has its id, and by its id otherwise (fails when the audit log's link opens the record in the wrong table)", async () => {
+    const NestedAPI = derivedController(
+      Document,
+      DocumentAPI,
+      `${LOCATION}-nested`,
+    );
+    const inRow = (table: Component) =>
+      Grid({ gap: "1rem" }).child("table", table);
+    expect(
+      await registerPage("ow-same-id", {
+        open: inRow(TableView(NestedAPI, { realtime: false })),
+        closed: inRow(
+          TableView(NestedAPI, { realtime: false, rowActions: READ_ONLY }),
+        ),
+      }),
+    ).to.equal(undefined);
+
+    expect(writingTableViewId(GetMetadata(NestedAPI, TableViewMeta))).to.equal(
+      "open.table",
+    );
+    expect(
+      writingTableViewId(GetMetadata(DocumentAPI, TableViewMeta)),
+    ).to.equal("table");
   });
 
   it("lets read-only TableViews share the controller", async () => {

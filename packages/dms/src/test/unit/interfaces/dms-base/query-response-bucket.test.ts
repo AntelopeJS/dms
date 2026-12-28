@@ -77,6 +77,13 @@ describe("[unit] interfaces/dms-base/query-response: a bucketed series read by a
     expect(entry?.id).to.equal(202608);
   });
 
+  it("titles an entry grouped by a barcode with the barcode (fails when a long number is read as a time)", () => {
+    const [entry] = topListData([{ x: 3017620422003, y: 12 }], {
+      measure: "sum",
+    }).items;
+    expect(entry?.title).to.equal("3017620422003");
+  });
+
   it("leaves a key that is no stamp of the bucket as it came", () => {
     const series = chartCardData(
       [

@@ -1,6 +1,9 @@
 import type { PageMetadata } from "../../../page/metadata";
 import type { PageInfo } from "../../../page/types";
+import { metadataOwner } from "../../../page/internal/metadata-owner";
 import { pageMetadataByFullId } from "../../../page/internal/registry";
+import { isTableView } from "../../../page/internal/table-view-caption";
+import { tableViewKey } from "../../../page/internal/table-view-ids";
 import type { RowActionConfig } from "../../types/row-action";
 import type { TableViewCapabilities } from "./factory-helpers";
 import type { TableViewAccess, TableViewMeta } from "../meta";
@@ -103,13 +106,19 @@ export function writingTableViewPage(
 }
 
 /**
- * The key the writing TableView of `meta` is mounted under in its page: the
- * last segment of its permission id, which is its `?<tableId>.record=` prefix.
+ * The key of the writing TableView of `meta` in its page, which is its
+ * `?<tableId>.record=` prefix.
  *
  * @internal
  */
 export function writingTableViewId(meta: TableViewMeta): string | undefined {
-  const owner = claims.get(meta)?.owner;
-  if (!owner) return undefined;
-  return owner.slice(owner.lastIndexOf(".") + 1) || undefined;
+  const claim = claims.get(meta);
+  if (!claim) return undefined;
+  const { componentMap, pagePermissionId } = metadataOwner(claim.page);
+  const pathOf = (permissionId: string) =>
+    permissionId.slice(pagePermissionId.length + 1);
+  const paths = [...componentMap.values()]
+    .filter((node) => isTableView(node.component))
+    .map((node) => pathOf(node.permissionId));
+  return tableViewKey(pathOf(claim.owner), paths);
 }

@@ -940,6 +940,7 @@
         "unknown_comparison": "The period names the comparison \"{comparison}\", which is none of {comparisons}.",
         "none_with_window": "The period compares with nothing but sends \"compareFrom\" and \"compareTo\".",
         "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
+        "all_with_comparison": "The period \"all\" has nothing to compare with, but it sends \"compareFrom\" and \"compareTo\".",
         "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
       },
       "calendar": {

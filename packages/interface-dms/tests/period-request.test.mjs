@@ -177,6 +177,14 @@ const MALFORMED = [
     },
     "all_with_bounds",
   ],
+  [
+    {
+      preset: "all",
+      compareFrom: "2026-09-01T00:00:00.000Z",
+      compareTo: "2026-09-02T00:00:00.000Z",
+    },
+    "all_with_comparison",
+  ],
   [{ preset: "this-month" }, "preset_without_bounds", { preset: "this-month" }],
   [
     {
