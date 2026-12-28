@@ -206,7 +206,7 @@ export const matrix: ControllerBlock = {
           optionsAt,
         ),
       );
-    } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    } else scope.issues.push(...zodIssues(optionsAt, parsed.error, written));
     const options =
       rows && parsed.success
         ? buildMatrix(parsed.data, rows, optionsAt, scope)

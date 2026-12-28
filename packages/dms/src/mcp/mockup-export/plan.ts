@@ -267,7 +267,7 @@ function menuOrder(
 interface Screened {
   page: MockupSpecPage;
   contributors: MockupSpecPage[];
-  /** The module whose root lists the page; none for a page of the app's menu. */
+  /** The module of the mockup whose root lists the page; none for a page of the app's menu, or of a module the mockup does not hold, which no other group would print. */
   module?: string;
   /** The page is listed under the dashboard's Settings: it is one of the spec's settings pages, or extends a page of them. */
   isSettings: boolean;
@@ -279,6 +279,8 @@ function screensOf(
   modules: readonly MockupModule[],
 ): Screened[] {
   const ids = modules.map((module) => module.id);
+  const held = (module: string | undefined): Pick<Screened, "module"> =>
+    module !== undefined && ids.includes(module) ? { module } : {};
   return placePages(ids, spec.pages).map((entry): Screened => {
     const page = leadOf(entry);
     if (entry.kind === "page") {
@@ -286,15 +288,14 @@ function screensOf(
         page,
         contributors: [page],
         isSettings: entry.place.kind === "settings",
-        ...(entry.place.kind === "module" && { module: entry.place.module }),
+        ...(entry.place.kind === "module" && held(entry.place.module)),
       };
     }
-    const module = menuModule(entry.menu);
     return {
       page,
       contributors: entry.pages,
       isSettings: entry.menu === "settings",
-      ...(module !== undefined && { module }),
+      ...held(menuModule(entry.menu)),
     };
   });
 }

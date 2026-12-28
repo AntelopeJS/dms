@@ -154,7 +154,11 @@ const formSections: PreviewAdapter = {
       const serialized = serializedSectionSchema.safeParse({ fieldIds });
       if (!serialized.success) {
         issues.push(
-          ...zodIssues(`${pointer}/sections/${index}`, serialized.error),
+          ...zodIssues(
+            `${pointer}/sections/${index}`,
+            serialized.error,
+            section,
+          ),
         );
       }
       serialized.data?.fieldIds.forEach((id, position) => {

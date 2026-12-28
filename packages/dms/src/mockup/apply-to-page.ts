@@ -124,7 +124,7 @@ async function readLinked(
     return failure(
       "invalid",
       "spec.json breaks its schema: fix it before building it",
-      spec.error && zodIssues("", spec.error),
+      before && spec.error && zodIssues("", spec.error, before),
     );
   }
   const index = spec.data.pages.findIndex((page) => page.id === pageId);

@@ -1,15 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ImplementInterface } from "@antelopejs/interface-core";
 import {
   DestroyModule,
-  ListModuleDeclarations,
   LoadModule,
   type ModuleDeclaration,
   StopModule,
 } from "@antelopejs/interface-core/modules";
-import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { expect } from "chai";
 import { getConfig } from "../../../config";
 import {
@@ -24,6 +21,7 @@ import {
 } from "../../../store";
 import { HARNESS_MODULES } from "../../helpers/harness-modules";
 import { recordNpm, type RecordingNpm } from "../../helpers/recording-npm";
+import { stubCore } from "../../helpers/stub-core";
 
 const SETUP_TIMEOUT_MS = 30_000;
 const WORKING_COPIES = new Map([
@@ -53,42 +51,6 @@ const DECLARED = {
   "@antelopejs/dms-database": npmEntry("dms-database", "^4.0.0"),
   "@antelopejs/dms-marketing": npmEntry("dms-marketing", "^5.0.0"),
 } satisfies Record<string, ModuleDeclaration>;
-
-async function captureOutcome<T>(
-  read: () => Promise<T>,
-): Promise<() => Promise<T>> {
-  try {
-    const value = await read();
-    return () => Promise.resolve(value);
-  } catch (error) {
-    return () => Promise.reject(error);
-  }
-}
-
-/** Serves the store `declarations` and a development runtime, until the function it resolves to is called. */
-async function stubCore(
-  declarations: typeof ListModuleDeclarations,
-  runtime: Partial<Awaited<ReturnType<typeof GetRuntimeInfo>>> = {},
-): Promise<() => void> {
-  const realDeclarations = await captureOutcome(ListModuleDeclarations);
-  const realInfo = await GetRuntimeInfo();
-  ImplementInterface(
-    { ListModuleDeclarations, GetRuntimeInfo },
-    {
-      ListModuleDeclarations: declarations,
-      GetRuntimeInfo: async () => ({ ...realInfo, dev: true, ...runtime }),
-    },
-  );
-  return () => {
-    ImplementInterface(
-      { ListModuleDeclarations, GetRuntimeInfo },
-      {
-        ListModuleDeclarations: realDeclarations,
-        GetRuntimeInfo: async () => realInfo,
-      },
-    );
-  };
-}
 
 async function runToItsEnd(
   kind: StoreOperationKind,

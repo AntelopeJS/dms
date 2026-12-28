@@ -79,7 +79,7 @@ const kindSchema = z.unknown().transform((value, context): Kind => {
       message: "the money bounds must be whole numbers of minor units (cents)",
       params: userText(
         "A money bound has a fraction",
-        "Write the bounds in whole minor units, such as 1000 for 10.00",
+        "Write whole minor units, such as 1000 for 10.00",
       ),
     });
     return z.NEVER;

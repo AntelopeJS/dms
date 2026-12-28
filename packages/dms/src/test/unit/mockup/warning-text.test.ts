@@ -83,7 +83,7 @@ const extension = (id: string, extra: JsonObject): JsonObject => ({
 });
 
 function modulesWarnings(
-  state: "missing" | "disabled" | "stopped",
+  state: "missing" | "unreadable" | "disabled" | "stopped",
 ): Promise<MockupWarning[]> {
   const declared = {
     key: "media",
@@ -91,9 +91,13 @@ function modulesWarnings(
     range: "^1.0.0",
     disabled: state === "disabled",
   };
-  const context = moduleContext({
-    declarations: new Map(state === "missing" ? [] : [["media", declared]]),
-  });
+  const isDeclared = state === "disabled" || state === "stopped";
+  const context = {
+    ...moduleContext({
+      declarations: new Map(isDeclared ? [["media", declared]] : []),
+    }),
+    ...(state === "unreadable" && { declarationsError: "a secret is not set" }),
+  };
   return compileSpecWithModules(
     DEMO,
     read({ ...page([]), modules: ["media"] }),
@@ -287,6 +291,10 @@ const CASES: ReadonlyArray<
   [
     "a listed module the project does not have",
     () => modulesWarnings("missing"),
+  ],
+  [
+    "a listed module of a project whose config does not load",
+    () => modulesWarnings("unreadable"),
   ],
   ["a listed module its config disables", () => modulesWarnings("disabled")],
   [

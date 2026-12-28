@@ -22,7 +22,7 @@ import {
   createColumnType,
   typeOptionsSchema,
 } from "./table-column-types";
-import { zodIssues } from "./model";
+import { jsonObjectSchema, zodIssues } from "./model";
 import { userText } from "./warning-text";
 
 const badgeItemSchema = z
@@ -79,7 +79,7 @@ export const columnSchema = z
     cellWrap: z.boolean().optional(),
     size: z.number().optional(),
     sortable: z.boolean().optional(),
-    display: z.record(z.string(), z.unknown()).optional(),
+    display: jsonObjectSchema.optional(),
     group: z.string().optional(),
     typeOptions: typeOptionsSchema.optional(),
   })
@@ -260,12 +260,12 @@ export function buildColumn(
     });
     return mapped.success
       ? mappedColumn(column, key, mapped.data, pointer)
-      : { ok: false, issues: zodIssues(at, mapped.error) };
+      : { ok: false, issues: zodIssues(at, mapped.error, display) };
   }
   const cell = cellDisplaySchema.safeParse(display, {
     error: allowedKeysError,
   });
   return cell.success
     ? cellColumn(column, key, cell.data, where)
-    : { ok: false, issues: zodIssues(at, cell.error) };
+    : { ok: false, issues: zodIssues(at, cell.error, display) };
 }

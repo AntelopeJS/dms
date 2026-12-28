@@ -8,6 +8,7 @@ import {
   type ListedCatalogModule,
   listedCatalogModules,
   type MockupName,
+  moduleNotRunning,
   parseSpecObject,
   readInstalledModules,
   readSpecText,
@@ -92,7 +93,7 @@ async function installOne(
   const base = { id: module.id, package: module.package };
   const reason = uninstalledModuleReason(module, installed);
   if (reason === undefined) return { ...base, outcome: "running" };
-  if (installed.declarations.has(module.id)) {
+  if (moduleNotRunning(module, installed) !== "missing") {
     return { ...base, outcome: "skipped", detail: reason };
   }
   const step = installStep(module.package, installed.projectKind);
@@ -178,7 +179,7 @@ export function createInstallModulesTool(
     name: "mockup_install_modules",
     title: "Install the modules of a mockup",
     description:
-      "Installs the catalog modules mockup `mockup` lists that the project does not have, each with the project's own install command: `ajs project modules add <package>` in a project with an antelope.config.ts, `pnpm add <package>` in an embedded one, whose host passes its modules to `createRuntime`. It changes the project's configuration and node_modules, so ASK THE USER first: name the modules (`mockup_module_catalog` lists them with their packages, and `mockup_write_spec` warns of each missing one with its command) and pass `approved: true` only after the user said yes. With `approved` false or absent nothing runs and the call is refused. The installs run as the module store's one operation, so the Modules page and the mockup's module store refuse another while they run, and the call is refused, nothing installed, while the store is busy. A module the project already runs is left alone, and one antelope.config.ts declares but the backend does not run is reported, not reinstalled: its warning says how to enable or start it. Answers `{ ok, modules: [{ id, package, outcome, command?, afterward?, detail? }], next? }`, `outcome` being `installed` (with `afterward`, what is left to do before it loads: restart the backend, and in an embedded project first add the package to the `modules` map of `createRuntime`), `failed` (with the command's last output as `detail`), `skipped` or `running`. An installed module registers its pages, settings and tenancy when it loads, which is what the mockup then reads. Needs Full access.",
+      "Installs the catalog modules mockup `mockup` lists that the project does not have, each with the project's own install command: `ajs project modules add <package>` in a project with an antelope.config.ts, `pnpm add <package>` in an embedded one, whose host passes its modules to `createRuntime`. It changes the project's configuration and node_modules, so ASK THE USER first: name the modules (`mockup_module_catalog` lists them with their packages, and `mockup_write_spec` warns of each missing one with its command) and pass `approved: true` only after the user said yes. With `approved` false or absent nothing runs and the call is refused. The installs run as the module store's one operation, so the Modules page and the mockup's module store refuse another while they run, and the call is refused, nothing installed, while the store is busy. A module the project already runs is left alone, and one antelope.config.ts declares but the backend does not run is reported, not reinstalled: its warning says how to enable or start it. While antelope.config.ts does not load, no module it may declare is installed, and `detail` holds the file's error. Answers `{ ok, modules: [{ id, package, outcome, command?, afterward?, detail? }], next? }`, `outcome` being `installed` (with `afterward`, what is left to do before it loads: restart the backend, and in an embedded project first add the package to the `modules` map of `createRuntime`), `failed` (with the command's last output as `detail`), `skipped` or `running`. An installed module registers its pages, settings and tenancy when it loads, which is what the mockup then reads. Needs Full access.",
     effect: "project",
     input: z.object({
       mockup: mockupArgument,

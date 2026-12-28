@@ -1,7 +1,7 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isToolAllowed } from "../../../mcp/access";
@@ -22,7 +22,15 @@ import {
   modulesVersion,
   runStoreWork,
 } from "../../../store";
-import { mockupTool, NAME, run, useWorkspace } from "../../helpers/mockup-mcp";
+import {
+  answer,
+  mockupTool,
+  NAME,
+  run,
+  useWorkspace,
+  writeAnswerSchema,
+} from "../../helpers/mockup-mcp";
+import { stubCore } from "../../helpers/stub-core";
 
 const write = mockupTool("mockup_write_spec");
 const registered = mockupTool("mockup_install_modules");
@@ -372,5 +380,61 @@ describe("[unit] mockup_install_modules runs a fixed command per project kind", 
         ],
       },
     ]);
+  });
+});
+
+describe("[unit] mockup_install_modules over an antelope.config.ts that does not load", () => {
+  useWorkspace();
+  const CONFIG_ERROR = "FLEET_API_KEY is not set";
+  let project: string;
+  let restoreCore: () => void;
+
+  before(async () => {
+    project = await mkdtemp(join(tmpdir(), "dms-broken-config-"));
+    await writeFile(join(project, "antelope.config.ts"), "export default {};");
+    restoreCore = await stubCore(
+      () => Promise.reject(new Error(CONFIG_ERROR)),
+      { projectPath: project },
+    );
+  });
+
+  after(async () => {
+    restoreCore();
+    await rm(project, { recursive: true, force: true });
+  });
+
+  it("runs no install command and answers the config's error for the module (fails when an unreadable config is taken for a project without the module)", async () => {
+    await mockupListing(["mailing"]);
+    const { ran, install } = recorder();
+    const result = await run(createInstallModulesTool(install), {
+      mockup: NAME,
+      approved: true,
+    });
+
+    expect(ran).to.deep.equal([]);
+    const [mailing] = answerSchema.parse(JSON.parse(result.text)).modules;
+    expect(mailing?.outcome).to.equal("skipped");
+    expect(mailing?.detail).to.contain(CONFIG_ERROR);
+  });
+
+  it("warns that the config does not load, with its error, and names no install command (fails when the warning says the project does not have the module)", async () => {
+    const { warnings } = await answer(
+      write,
+      {
+        mockup: NAME,
+        spec: {
+          version: 1,
+          modules: ["mailing"],
+          pages: [{ id: "home", title: "Home", tree: [] }],
+        },
+      },
+      writeAnswerSchema,
+    );
+    const warning = warnings.find((entry) => entry.path === "/modules/0");
+
+    expect(warning?.message).to.contain(CONFIG_ERROR);
+    expect(`${warning?.message} ${warning?.fix}`).not.to.match(
+      /does not have|modules add|mockup_install_modules/,
+    );
   });
 });

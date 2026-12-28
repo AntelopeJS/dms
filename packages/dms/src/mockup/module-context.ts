@@ -11,21 +11,19 @@ import type { RegisteredPage, RegisteredSettings } from "../types";
 import {
   describeCatalog,
   type DescribedCatalogEntry,
-  listCatalogDeclarations,
   listRuntimeModules,
   loadStoreCatalog,
   type RuntimeModule,
   type StoreCatalogEntry,
   signalModulesChanged,
-  type StoreDeclaration,
 } from "../store";
 import type { MockupSpecModule } from "./model";
 import type { MockupModuleComponent } from "./module-component";
 import { readModuleComponents } from "./module-components";
 import {
   DMS_PACKAGE,
-  type ProjectKind,
-  readProjectKind,
+  type InstalledModules,
+  readProjectDeclarations,
   runningModuleIds,
 } from "./module-install";
 import { moduleStates } from "./module-states";
@@ -36,15 +34,9 @@ import { isCatalogModule } from "./modules";
  * modules the project declares and runs, and what the DMS registries hold.
  * Plain data, loaded once where a spec is read or written and passed down.
  */
-export interface ModuleContext {
+export interface ModuleContext extends InstalledModules {
   /** The catalog the one loader answers, with the npm description of each module the caller asked to describe. */
   catalog: readonly DescribedCatalogEntry[];
-  /** The modules the runtime holds, working copies among them. */
-  runtime: readonly RuntimeModule[];
-  /** The entries of antelope.config.ts that install a catalog module from npm, by catalog id. */
-  declarations: ReadonlyMap<string, StoreDeclaration>;
-  /** How the project adds a module, which the command of a missing one follows. */
-  projectKind: ProjectKind;
   registry: RegistrySnapshot;
   /**
    * The pages the project registers that the spec extends, by full id: each
@@ -232,7 +224,7 @@ export async function loadModuleContext(
   const shown = new Set([...listed, ...runningCatalogIds(catalog, runtime)]);
   const projectPath =
     describe || listed.size > 0 ? (await GetRuntimeInfo()).projectPath : "";
-  const [described, declarations, projectKind] = await Promise.all([
+  const [described, declared] = await Promise.all([
     describe
       ? describe(
           catalog.filter((entry) => shown.has(entry.id)),
@@ -240,18 +232,17 @@ export async function loadModuleContext(
         )
       : [],
     listed.size > 0
-      ? listCatalogDeclarations(catalog).catch(
-          () => new Map<string, StoreDeclaration>(),
-        )
-      : NO_MODULES.declarations,
-    listed.size > 0 ? readProjectKind(projectPath) : NO_MODULES.projectKind,
+      ? readProjectDeclarations(catalog, projectPath)
+      : {
+          declarations: NO_MODULES.declarations,
+          projectKind: NO_MODULES.projectKind,
+        },
   ]);
   const byId = new Map(described.map((entry) => [entry.id, entry]));
   const context: ModuleContext = {
     catalog: catalog.map((entry) => byId.get(entry.id) ?? entry),
     runtime,
-    declarations,
-    projectKind,
+    ...declared,
     registry: readRegistrySnapshot(),
     live,
     ...(settings && { settings }),

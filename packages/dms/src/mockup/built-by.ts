@@ -64,7 +64,9 @@ export function drawnComposition(
   const builtBy =
     link === undefined ? undefined : builtBySchema.safeParse(link);
   if (builtBy?.error) {
-    issues.push(...zodIssues(`${pointer}/${BUILT_BY_OPTION}`, builtBy.error));
+    issues.push(
+      ...zodIssues(`${pointer}/${BUILT_BY_OPTION}`, builtBy.error, link),
+    );
   }
   const use = compositionUseOf(checked);
   const drawn = use && drawnUse(use, pointer, definitions);
