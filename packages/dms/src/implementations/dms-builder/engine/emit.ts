@@ -4,6 +4,7 @@ import type {
   ImportRef,
 } from "@antelopejs/interface-dms-builder";
 import type { ImportDeclaration, SourceFile } from "ts-morph";
+import { hasComments, keepImportComments } from "./kept-comments";
 import { propertyKey } from "./paths";
 import { indentationText, resolveProjectRoot } from "./project";
 import { type EmitContext, inlineOrBlock, serializeValue } from "./value";
@@ -35,6 +36,12 @@ export function importStatement(
   return `${keyword} {\n${lines}\n} ${from}`;
 }
 
+/** Whether the braces of an import hold a comment. */
+function listHoldsComments(declaration: ImportDeclaration): boolean {
+  const names = declaration.compilerNode.importClause?.namedBindings;
+  return names !== undefined && hasComments(names);
+}
+
 /**
  * Rewrite a declaration a name was just inserted into, the way the project's
  * formatter would.
@@ -45,10 +52,15 @@ export function importStatement(
  * laid out again rather than extended in place.
  *
  * A default or namespace binding is left alone: it is not a list, and this only
- * knows how to write one.
+ * knows how to write one. So is a list that holds comments, which its author
+ * laid out.
  */
 function reflowNamedImports(declaration: ImportDeclaration): void {
-  if (declaration.getDefaultImport() || declaration.getNamespaceImport()) {
+  if (
+    declaration.getDefaultImport() ||
+    declaration.getNamespaceImport() ||
+    listHoldsComments(declaration)
+  ) {
     return;
   }
   const names = declaration.getNamedImports().map((entry) => entry.getText());
@@ -133,15 +145,26 @@ export function ensureNamedImport(
  *
  * Positioned by its place among the named imports, not by the specifier's child
  * index: the latter counts the separating commas too, so it overruns as soon as
- * the import binds more than one name.
+ * the import binds more than one name. A list that holds comments is merged as
+ * text, since ts-morph writes a name into the comment before it.
  */
-function insertSortedNamedImport(
+export function insertSortedNamedImport(
   declaration: ImportDeclaration,
   name: string,
 ): void {
-  const at = declaration
-    .getNamedImports()
-    .findIndex((entry) => name < entry.getName());
+  const entries = declaration.getNamedImports();
+  const at = entries.findIndex((entry) => name < entry.getName());
+  if (listHoldsComments(declaration)) {
+    const names = entries.map((entry) => entry.getText());
+    names.splice(at === -1 ? names.length : at, 0, name);
+    declaration.replaceWithText(
+      keepImportComments(
+        declaration.getText(),
+        `import { ${names.join(", ")} } from "";`,
+      ),
+    );
+    return;
+  }
   if (at === -1) {
     declaration.addNamedImport(name);
   } else {

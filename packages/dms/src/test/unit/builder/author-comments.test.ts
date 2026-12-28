@@ -65,6 +65,15 @@ const FIELD = `${DOC}@Listable() // in the grid
   /** Free text. */
   declare memo: string;`;
 
+/** Functions of the page's author that take a type argument. */
+const HELPERS = `function pick<Name extends string = string>(name: string): string {
+  return name;
+}
+
+function text(name: string) {
+  return { as: <Name extends string>() => name };
+}`;
+
 interface Save {
   name: string;
   edit: (row: BlockDraft) => void;
@@ -242,6 +251,25 @@ function describeConfigureBlock(): void {
       expect(app.read(PAGE_FILE)).to.not.contain("newest last");
       expect(app.read(PAGE_FILE)).to.contain(`"Orders", // the short name`);
     });
+
+    for (const [from, to] of [
+      [`pick<"old">("a")`, `pick<"new">("a")`],
+      [`pick<"old">("a")`, `pick("a")`],
+      [`text("a").as<"old">()`, `text("a").as<"new">()`],
+    ]) {
+      it(`a call goes from ${from} to ${to} beside a comment (fails on a merge that keeps the old type argument)`, async () => {
+        const commented = pageWith(
+          `title: "Orders", // the short name`,
+          `title: ${from}, // the short name`,
+        ).replace("@RegisterPage()", () => `${HELPERS}\n\n@RegisterPage()`);
+        app.write(PAGE_FILE, commented);
+        expectOk(
+          await ConfigureBlock(card, { title: { $expr: to } }),
+          "ConfigureBlock",
+        );
+        expect(app.read(PAGE_FILE)).to.equal(commented.replace(from, () => to));
+      });
+    }
 
     it("an option goes, with its own comment alone", async () => {
       expectOk(
