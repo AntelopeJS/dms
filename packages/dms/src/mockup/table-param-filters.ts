@@ -1,7 +1,7 @@
 import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import type { TableViewOptions } from "@antelopejs/interface-dms/base/table-view";
 import type { FixtureScope } from "./fixtures";
-import type { MockupIssue } from "./model";
+import { jsonPointer, type MockupIssue } from "./model";
 import { userText } from "./warning-text";
 
 /**
@@ -86,7 +86,7 @@ export function paramFilterIssues(
     const found = routeParamIssue(param, page);
     if (found) {
       issues.push({
-        path: `${pointer}/routeParamFilters/${param}`,
+        path: `${pointer}${jsonPointer(["routeParamFilters", param])}`,
         message: found.message,
         ...userText(`The page has no parameter "${param}"`, found.hint),
       });

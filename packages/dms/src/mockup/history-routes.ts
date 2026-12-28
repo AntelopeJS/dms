@@ -559,10 +559,7 @@ export function registerHistoryRoutes(
     ): Promise<HTTPResult> {
       await this.assertOwner();
       const compiled = await compiledOf(rawName, rawSeq);
-      const id = checkParam(pageIdSchema, rawPage, "page");
-      const page = compiled.state.pages.find(
-        (candidate) => candidate.id === id,
-      );
+      const page = compiled.state.pages.find(({ id }) => id === rawPage);
       if (!page) throw notFound("page");
       const route = { name: compiled.state.name, seq: compiled.version.seq };
       return batchResponse(context, batchOf(route, compiled, page));

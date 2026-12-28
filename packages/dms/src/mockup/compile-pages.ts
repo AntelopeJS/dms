@@ -29,6 +29,7 @@ import type {
 } from "./model";
 import { CUSTOM_PAGE_FIELDS } from "./model";
 import { ancestorsOf, headerActionLinks, type PageGraph } from "./page-links";
+import { rowIdKeysTo } from "./form-page-modes";
 import { leadOf, type PlacedEntry, type PlacedExtension } from "./places";
 import { compileSketchPage } from "./sketch";
 import { userText } from "./warning-text";
@@ -79,6 +80,10 @@ export interface SpecScope extends Pick<
   /** The spec's custom layouts, by id. */
   layouts: CustomLayouts;
   graph: PageGraph;
+  /** The parents as the spec writes them, whose fixtures a sub-page reads: `graph` names the page drawn, this one the page it was merged from. */
+  written: PageGraph;
+  /** The nodes of each spec page, by its id. */
+  trees: ReadonlyMap<string, readonly MockupNode[]>;
   fixtures: ReadonlyMap<string, JsonObject>;
   /** The pages the project registers that the spec extends, by full id. */
   live: ReadonlyMap<string, RegisteredPage>;
@@ -93,8 +98,12 @@ function scopeOf(
   spec: SpecScope,
   { issues, warnings }: Pick<PageScope, "issues" | "warnings">,
 ): PageScope {
-  const ancestors: AncestorFixtures[] = ancestorsOf(page.id, spec.graph).map(
-    (id) => ({ id, fixtures: spec.fixtures.get(id) ?? {} }),
+  const ancestors: AncestorFixtures[] = ancestorsOf(page.id, spec.written).map(
+    (id) => ({
+      id,
+      fixtures: spec.fixtures.get(id) ?? {},
+      rowIdKeys: rowIdKeysTo(page.id, spec.trees.get(id) ?? []),
+    }),
   );
   const param = spec.graph.get(page.id)?.param;
   return {

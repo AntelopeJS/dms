@@ -35,6 +35,8 @@ export function fixtureKeyOf(value: Json | undefined): string | undefined {
 export interface AncestorFixtures {
   id: string;
   fixtures: JsonObject;
+  /** The `rowIdKey` of the table that opens the sub-page on one of its rows, when it sets one, by the key of the fixture it lists. */
+  rowIdKeys: ReadonlyMap<string, string | undefined>;
 }
 
 /**
@@ -122,14 +124,22 @@ export function findRow(
   return rows.find((row) => rowIdAt(row, key) === id);
 }
 
-/** The route answering the row of the fixture `key` of a page whose id is `{{params.<param>}}`. */
+/** The query naming the row whose id, read at `rowIdKey` as {@link rowIdAt} reads it, is `{{params.<param>}}`. */
+export function rowQuery(param: string, rowIdKey?: string): string {
+  const key =
+    rowIdKey === undefined ? "" : `&key=${encodeURIComponent(rowIdKey)}`;
+  return `?id={{params.${param}}}${key}`;
+}
+
+/** The route answering the row of the fixture `key` of a page that {@link rowQuery} names. */
 export function recordUrl(
   name: MockupName,
   pageId: string,
   key: string,
   param: string,
+  rowIdKey?: string,
 ): string {
-  return `${fixtureUrl(name, pageId, key)}${RECORD_SUFFIX}?id={{params.${param}}}`;
+  return `${fixtureUrl(name, pageId, key)}${RECORD_SUFFIX}${rowQuery(param, rowIdKey)}`;
 }
 
 /** The block types that read their `fetchUrl` as one record. */
@@ -171,6 +181,8 @@ export function readingFirstRow(
 export interface FixtureSource {
   pageId: string;
   value: Json;
+  /** The key a row's id is read at, when the table that opens the page names one. */
+  rowIdKey?: string;
 }
 
 /** Where the fixture `key` a page names is held, or undefined when neither it nor an ancestor holds it. */
@@ -182,7 +194,10 @@ export function fixtureSource(
   if (own !== undefined) return { pageId: scope.pageId, value: own };
   for (const page of scope.ancestors) {
     const inherited = ownValue(page.fixtures, key);
-    if (inherited !== undefined) return { pageId: page.id, value: inherited };
+    if (inherited !== undefined) {
+      const rowIdKey = page.rowIdKeys.get(key);
+      return { pageId: page.id, value: inherited, rowIdKey };
+    }
   }
   return undefined;
 }
@@ -250,8 +265,9 @@ function fixtureRoute(
   const source = checkFixture(scope, key, pointer);
   const rows = source && rowsReadOneByOne(scope, source);
   if (!source || !rows || !scope.route) return dataUrl(scope, key, "fixture");
-  scope.route.sample ??= rowIdOf(rows[0]);
-  return recordUrl(scope.name, source.pageId, key, scope.route.param);
+  const { pageId, rowIdKey } = source;
+  scope.route.sample ??= rowIdAt(rows[0], rowIdKey);
+  return recordUrl(scope.name, pageId, key, scope.route.param, rowIdKey);
 }
 
 /**

@@ -47,9 +47,15 @@ function creatingForm(
  * row read-only; in `new` mode the form starts empty with its save bar.
  */
 export const resourceForm: ControllerBlock = {
-  options() {
+  options({ config }) {
     const form = GetBlockType(FORM_TYPE);
-    return form ? previewOptionsOf(form) : {};
+    const { submitUrl: _submitUrl, ...options } = form
+      ? previewOptionsOf(form)
+      : {};
+    return {
+      ...(config.mode && { mode: { ...config.mode, optional: true } }),
+      ...options,
+    };
   },
   compile(node, pointer, scope) {
     const optionsAt = `${pointer}/options`;

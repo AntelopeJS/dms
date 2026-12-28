@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CompositionDefinitions } from "../utils/named-compositions";
+import { blockTypeOf } from "./block-catalog";
 import { COMPOSITION_TYPE, compositionUseOf, drawnUse } from "./compositions";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
 import { zodIssues } from "./model";
@@ -32,7 +33,7 @@ export type BuiltBy = z.infer<typeof builtBySchema>;
 
 /** The custom component a Composition node is linked to, or undefined when it is no Composition or links none. */
 export function builtByOf(node: MockupNode): BuiltBy | undefined {
-  if (node.type !== COMPOSITION_TYPE) return undefined;
+  if (blockTypeOf(node) !== COMPOSITION_TYPE) return undefined;
   return builtBySchema.safeParse(node.options?.[BUILT_BY_OPTION]).data;
 }
 

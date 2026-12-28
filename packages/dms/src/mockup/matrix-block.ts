@@ -39,6 +39,7 @@ const MATRIX_PICKED = {
   labelKey: true,
   capabilities: true,
   pageSize: true,
+  tabs: true,
   defaultSort: true,
   realtimeTopic: true,
   saveMode: true,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { blockTypeOf } from "./block-catalog";
 import {
   jsonPointer,
   type MockupIssue,
@@ -21,7 +22,7 @@ function captionIssues(
   path: ReadonlyArray<string | number>,
 ): MockupIssue[] {
   const own: MockupIssue[] =
-    node.type === TABLE_TYPE &&
+    blockTypeOf(node) === TABLE_TYPE &&
     noCaption.safeParse(node.options?.caption).success
       ? [
           {

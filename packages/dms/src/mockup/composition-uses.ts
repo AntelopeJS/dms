@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { compositionNameSchema } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
+import { blockTypeOf } from "./block-catalog";
 import { COMPOSITION_TYPE } from "./compositions";
 import { type JsonObject, type MockupName, parseMockupName } from "./model";
 import { SKETCH_TYPE, sketchComponentSchema } from "./sketch";
@@ -14,6 +15,7 @@ export interface MockupUses {
 
 const nodeSchema = z.looseObject({
   type: z.string().optional().catch(undefined),
+  componentName: z.string().optional().catch(undefined),
   options: z
     .looseObject({
       uses: compositionNameSchema.optional().catch(undefined),
@@ -32,7 +34,7 @@ const pageSchema = z.looseObject({
 
 /** The name `node` uses: a Composition's named composition, or the reusable component a sketch became. */
 function usedName(node: z.infer<typeof nodeSchema>): string | undefined {
-  if (node.type === COMPOSITION_TYPE) return node.options?.uses;
+  if (blockTypeOf(node) === COMPOSITION_TYPE) return node.options?.uses;
   if (node.type === SKETCH_TYPE) return node.options?.component?.name;
   return undefined;
 }
