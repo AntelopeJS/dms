@@ -22,7 +22,7 @@ import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { isBlankValue } from "#dms-core/app/composables/useFormValidation";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import { isPlainObject, sameFormValue } from "../unsaved-changes/formValue";
-import { meetsFieldCondition } from "./fieldCondition.generated";
+import { inactiveFieldsOf } from "./fieldCondition.generated";
 import { createStartingValueTracker } from "./fieldValueRule";
 import { cloneFormValue, isFormFieldValue } from "./formClone";
 import {
@@ -410,15 +410,11 @@ export function withConditionFields(
   values: FormState,
   watched: { disabled?: Set<string>; hidden?: Set<string> },
 ) {
-  const disabled = new Set(watched.disabled);
-  const hidden = new Set(watched.hidden);
-  for (const field of fields) {
-    if (field.visibleWhen && !meetsFieldCondition(field.visibleWhen, values))
-      hidden.add(field.id);
-    if (field.disabledWhen && meetsFieldCondition(field.disabledWhen, values))
-      disabled.add(field.id);
-  }
-  return { disabled, hidden };
+  const inactive = inactiveFieldsOf(fields, values, values);
+  return {
+    disabled: new Set([...(watched.disabled ?? []), ...inactive.disabled]),
+    hidden: new Set([...(watched.hidden ?? []), ...inactive.hidden]),
+  };
 }
 
 export function watchFieldChanges(

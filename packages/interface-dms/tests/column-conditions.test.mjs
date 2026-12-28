@@ -98,6 +98,88 @@ await test("a visible mandatory column left empty is reported as missing", async
   assert.deepEqual(written, []);
 });
 
+/** A deal's `rival` shows under its `cause`, which shows under its `stage`. */
+const CHAIN = {
+  rival: { visibleWhen: { field: "cause", in: ["competitor"] } },
+  cause: { visibleWhen: WHEN_LOST },
+  stage: {},
+};
+
+await test("a column hidden because the same write hid the column its condition reads is cleared too (fails when the conditions are read once, on the row as sent)", async () => {
+  const controller = controllerWith(CHAIN);
+  storedRow({ stage: "lost", cause: "competitor", rival: "Acme" });
+  const { written, route } = recordingRoute();
+  await withColumnConditions(route, "edit").func.call(
+    controller,
+    {},
+    { id: "deal-1" },
+    { stage: "won" },
+  );
+  await withColumnConditions(route, "new").func.call(
+    controller,
+    {},
+    {},
+    { stage: "won", cause: "competitor", rival: "Acme" },
+  );
+  assert.deepEqual(written, [
+    { stage: "won", cause: null, rival: null },
+    { stage: "won" },
+  ]);
+});
+
+await test("a mandatory column that shows once another is hidden is asked for (fails when hiding a column can only hide more)", async () => {
+  const controller = controllerWith(
+    {
+      stage: {},
+      cause: { visibleWhen: WHEN_LOST },
+      note: { visibleWhen: { not: { field: "cause", in: ["price"] } } },
+    },
+    ["note"],
+  );
+  const { route } = recordingRoute();
+  await assert.rejects(
+    withColumnConditions(route, "new").func.call(
+      controller,
+      {},
+      {},
+      { stage: "won", cause: "price" },
+    ),
+    refusesFields(["note"]),
+  );
+});
+
+await test("a condition reads the value a disabled column keeps, not the one sent (fails when it is read on the row as sent)", async () => {
+  const controller = controllerWith({
+    stage: {},
+    amount: { disabledWhen: WHEN_LOST },
+    approver: { visibleWhen: { field: "amount", atLeast: 100 } },
+  });
+  storedRow({ stage: "lost", amount: 500, approver: "Ada" });
+  const { written, route } = recordingRoute();
+  await withColumnConditions(route, "edit").func.call(
+    controller,
+    {},
+    { id: "deal-1" },
+    { amount: 1 },
+  );
+  assert.deepEqual(written, [{}]);
+});
+
+await test("columns that each show while the other is empty are read on the row as sent (fails when the count of columns decides which reading wins)", async () => {
+  const pair = {
+    email: { visibleWhen: { field: "phone", in: [null] } },
+    phone: { visibleWhen: { field: "email", in: [null] } },
+  };
+  for (const columns of [pair, { ...pair, name: {} }]) {
+    const { written, route } = recordingRoute();
+    const create = withColumnConditions(route, "new").func;
+    const controller = controllerWith(columns);
+    await create.call(controller, {}, {}, { email: "a@b.c" });
+    await create.call(controller, {}, {}, { email: "a@b.c", phone: "1" });
+    assert.deepEqual(written, [{ email: "a@b.c" }, {}]);
+  }
+});
+
 for (const name of INHERITED) {
   await test(`a column named ${name} that the body lacks counts as empty when it is mandatory under a condition`, async () => {
     const controller = controllerWith(
