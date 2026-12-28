@@ -47,9 +47,9 @@ afterEach(() => {
 
 const CONTAINERS = {
   drawer: () =>
-    import("../../layers/dms-ui/app/build/components/containers/drawer/DynamicDrawer.vue"),
+    import("../../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"),
   modal: () =>
-    import("../../layers/dms-ui/app/build/components/containers/modal/DynamicModal.vue"),
+    import("../../layers/dms-ui/app/entries/components/containers/modal/DynamicModal"),
 };
 
 /** The options of the form that edits one row of the people table. */
