@@ -1,5 +1,189 @@
 # Changelog
 
+## v0.34.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.33.0...v0.34.0)
+
+### 🚀 Enhancements
+
+- **dms:** Let AI agents read a page's figures, charts and custom blocks ([#2012](https://github.com/AntelopeJS/dms/pull/2012))
+- **e2e:** Let startRun start a run without a dashboard ([#2099](https://github.com/AntelopeJS/dms/pull/2099))
+- Serve interface-database 0.5, with the corrections of the review ([#2220](https://github.com/AntelopeJS/dms/pull/2220))
+
+### 🔥 Performance
+
+- **e2e:** Key a dashboard build on its sources, not on the run's folder ([#2088](https://github.com/AntelopeJS/dms/pull/2088))
+- **mcp:** Publish a tool's date-time by its format, without zod's pattern ([#2113](https://github.com/AntelopeJS/dms/pull/2113))
+- **dms:** Hash each stored password once in hasPassword ([#2116](https://github.com/AntelopeJS/dms/pull/2116))
+- **dms:** Keep a working file link through the page's refreshes ([#2115](https://github.com/AntelopeJS/dms/pull/2115))
+- **dms:** Count the roles of the navigation badge in the database ([#2114](https://github.com/AntelopeJS/dms/pull/2114))
+- **dms:** Run only the count the notifications inbox answers ([#2119](https://github.com/AntelopeJS/dms/pull/2119))
+- **roles:** Read the roles overview's previews in windows ([#2120](https://github.com/AntelopeJS/dms/pull/2120))
+- **table-view:** Read a table export from one cursor ([#2117](https://github.com/AntelopeJS/dms/pull/2117))
+- **dms-layout:** Stop reading the bell's counts and the modules listing for every saved row ([#2118](https://github.com/AntelopeJS/dms/pull/2118))
+- **dms:** End the browser streams before the server waits for them ([#2124](https://github.com/AntelopeJS/dms/pull/2124))
+- **table-view:** Narrow a list to the ids it names before joining ([#2126](https://github.com/AntelopeJS/dms/pull/2126))
+- **dms-ui:** Keep cards and charts updating when events outrun their reads ([#2128](https://github.com/AntelopeJS/dms/pull/2128))
+- **tests:** Compile incrementally before a backend test instead of rebuilding ([#2133](https://github.com/AntelopeJS/dms/pull/2133))
+- **dms:** Compile incrementally before the mockup schema check instead of rebuilding ([#2134](https://github.com/AntelopeJS/dms/pull/2134))
+- **dms:** Stop renewing file links in a hidden tab ([#2123](https://github.com/AntelopeJS/dms/pull/2123))
+- **notifications:** Store a page of recipients in one write ([#2130](https://github.com/AntelopeJS/dms/pull/2130))
+- **table-view:** List again once when rows are archived or restored ([#2132](https://github.com/AntelopeJS/dms/pull/2132))
+- **dms:** Keep a member's access between requests, when asked to ([#2125](https://github.com/AntelopeJS/dms/pull/2125))
+- **table-view:** Read a table's cascader paths one level per request ([#2131](https://github.com/AntelopeJS/dms/pull/2131))
+- **dms-layout:** Count the sidebar's modules from the site layout ([#2214](https://github.com/AntelopeJS/dms/pull/2214))
+
+### 🩹 Fixes
+
+- **dms-ui:** Fix the defects a review of the layer found ([#2081](https://github.com/AntelopeJS/dms/pull/2081))
+- **mcp:** Fix the defects a review of the MCP server found ([#2089](https://github.com/AntelopeJS/dms/pull/2089))
+- **mockup:** Fix the defects a review of the backend found ([#2082](https://github.com/AntelopeJS/dms/pull/2082))
+- **mockup:** Keep the history and the comments a mockup stores ([#2091](https://github.com/AntelopeJS/dms/pull/2091))
+- **dms-ui:** Fix the defects a review of the composables found ([#2086](https://github.com/AntelopeJS/dms/pull/2086))
+- **layout:** Fix the defects a review of the layout, core and sign-in layers found ([#2101](https://github.com/AntelopeJS/dms/pull/2101))
+- **playground:** Fix the defects a review of the playground and tools found ([#2084](https://github.com/AntelopeJS/dms/pull/2084))
+- **dms:** Fix the defects a review of the runtime backend found ([#2097](https://github.com/AntelopeJS/dms/pull/2097))
+- **builder:** Fix the defects a review of the builder backend found ([#2083](https://github.com/AntelopeJS/dms/pull/2083))
+- **interface-dms:** Fix the defects a review of the interface packages found ([#2103](https://github.com/AntelopeJS/dms/pull/2103))
+- **dms-ui:** Keep the values a form stores ([#2092](https://github.com/AntelopeJS/dms/pull/2092))
+- **playground:** Guard the demo routes and check what they store ([#2090](https://github.com/AntelopeJS/dms/pull/2090))
+- **auth:** Fix the sign-in, role and profile defects a review of the layers found ([#2102](https://github.com/AntelopeJS/dms/pull/2102))
+- **interface-dms:** Keep the values an edit does not mean to change ([#2104](https://github.com/AntelopeJS/dms/pull/2104))
+- **builder:** Delete only what an operation is asked to delete ([#2107](https://github.com/AntelopeJS/dms/pull/2107))
+- **dms-ui:** Keep what tables, forms, calendars and the studio save ([#2105](https://github.com/AntelopeJS/dms/pull/2105))
+- **page:** Keep the record and buttons of an open page when its layout is asked again ([#2109](https://github.com/AntelopeJS/dms/pull/2109))
+- **dms-ui:** Fix the defects a review of the Studio components found ([#2098](https://github.com/AntelopeJS/dms/pull/2098))
+- **table-view:** Renumber on the server the reorder rows that share a position ([#2110](https://github.com/AntelopeJS/dms/pull/2110))
+- **dms:** Fix the realtime, notification, export, menu and store defects a review of the backend found ([#2112](https://github.com/AntelopeJS/dms/pull/2112))
+- **dms-ui:** Fix the Studio and table defects that change what is stored ([#2108](https://github.com/AntelopeJS/dms/pull/2108))
+- **dms:** Fix the sign-in, onboarding, member and erasure defects a review of the backend found ([#2111](https://github.com/AntelopeJS/dms/pull/2111))
+- **builder:** Write a frontend layer the installed dms-frontend accepts ([#2137](https://github.com/AntelopeJS/dms/pull/2137))
+- **mockup:** Refuse to empty a live page, and keep a copied page's place on a sync ([#2138](https://github.com/AntelopeJS/dms/pull/2138))
+- **builder:** Follow a page's import to its resource, and fix three query bugs ([#2140](https://github.com/AntelopeJS/dms/pull/2140))
+- **mockup:** Serve the fixtures of generated form pages, and check blocks named by their component ([#2141](https://github.com/AntelopeJS/dms/pull/2141))
+- **builder:** Keep the comments, type arguments and blocks a save lost ([#2142](https://github.com/AntelopeJS/dms/pull/2142))
+- **dms-ui:** Follow slots, tabs and card options that change after the first render ([#2147](https://github.com/AntelopeJS/dms/pull/2147))
+- **form:** Draw the slots the inputs declare, and keep what a field is given ([#2154](https://github.com/AntelopeJS/dms/pull/2154))
+- **table-view:** Refuse the Delete key on a row its rule protects ([#2145](https://github.com/AntelopeJS/dms/pull/2145))
+- **chart:** Leave a gap out of the shared tooltip, and draw no empty plot ([#2151](https://github.com/AntelopeJS/dms/pull/2151))
+- **builder:** Lose no file of a design draft or a failed save ([#2155](https://github.com/AntelopeJS/dms/pull/2155))
+- **table-view:** Answer an added row whose key is not its primary key, and refuse an archive with no ids ([#2146](https://github.com/AntelopeJS/dms/pull/2146))
+- **table-view:** Keep every default filter of a column, and address a row by its encoded id ([#2156](https://github.com/AntelopeJS/dms/pull/2156))
+- **studio:** Keep every edit made in the design panel while a write is under way ([#2161](https://github.com/AntelopeJS/dms/pull/2161))
+- **table-view:** Keep a saved cell over an older list read, and keep headers true to the sort and the language ([#2162](https://github.com/AntelopeJS/dms/pull/2162))
+- **form:** Let a disabled or hidden field block no save, and send a calendar event's own times ([#2164](https://github.com/AntelopeJS/dms/pull/2164))
+- **mockup:** Keep extended pages in their module or section, and say what a spec or a config really lacks ([#2165](https://github.com/AntelopeJS/dms/pull/2165))
+- **blocks:** Describe the options of a block as its schema reads them ([#2163](https://github.com/AntelopeJS/dms/pull/2163))
+- **data-types:** Find a stored text that spells a number, a boolean, a date or null ([#2160](https://github.com/AntelopeJS/dms/pull/2160))
+- **mockup:** Keep notes, design history, feeds and gone specs right when two things happen at once ([#2157](https://github.com/AntelopeJS/dms/pull/2157))
+- **interface-dms:** Read period, calendar and table keys as documented ([#2167](https://github.com/AntelopeJS/dms/pull/2167))
+- **data-types:** Apply the bounds, fallback and checks a type declares ([#2169](https://github.com/AntelopeJS/dms/pull/2169))
+- **files:** Show a private file whatever the browser's clock says, and at once on a page drawn from old HTML ([#2172](https://github.com/AntelopeJS/dms/pull/2172))
+- **table:** Keep the filter form its bin empties, and open a cell with Space ([#2175](https://github.com/AntelopeJS/dms/pull/2175))
+- **studio:** Give each heatmap value its own colour, and say what a copy, a refusal or a save has to say ([#2168](https://github.com/AntelopeJS/dms/pull/2168))
+- **mcp:** Keep a loaded dataset when the DMS fails, and answer two table reads right ([#2179](https://github.com/AntelopeJS/dms/pull/2179))
+- **mcp:** Answer JSON-RPC batches, as protocol 2025-03-26 asks ([#2183](https://github.com/AntelopeJS/dms/pull/2183))
+- **calendar:** Show a date field as a date, and open one form at a time ([#2174](https://github.com/AntelopeJS/dms/pull/2174))
+- **a11y:** Move every hand-made radio group with the arrow keys ([#2176](https://github.com/AntelopeJS/dms/pull/2176))
+- **builder:** Answer refs that exist and refuse what cannot be written ([#2184](https://github.com/AntelopeJS/dms/pull/2184))
+- **builder:** Map and analyse a database as the contract says ([#2178](https://github.com/AntelopeJS/dms/pull/2178))
+- **page-verify:** Credit a button only with the form it opened, and say why Playwright does not load ([#2180](https://github.com/AntelopeJS/dms/pull/2180))
+- **mockup:** Print a module's sub-pages in its group, serve only the PDF a job wrote, and refuse a broken spec ([#2182](https://github.com/AntelopeJS/dms/pull/2182))
+- **studio:** Keep a refused edit out of undo, and a replaced block off another's rows ([#2185](https://github.com/AntelopeJS/dms/pull/2185))
+- **builder:** Answer one change per file, zero figures and font fallbacks ([#2186](https://github.com/AntelopeJS/dms/pull/2186))
+- **checks:** Find an unknown component behind a type of its name, and run the tests a locale or a Vue test needs ([#2190](https://github.com/AntelopeJS/dms/pull/2190))
+- **e2e:** Stop a run that still boots, and keep a file that is not a session ([#2191](https://github.com/AntelopeJS/dms/pull/2191))
+- **permissions:** Keep every page under /modules/ for platform owners ([#2170](https://github.com/AntelopeJS/dms/pull/2170))
+- **interface-dms:** Gate a link tab, and announce a member added twice once ([#2173](https://github.com/AntelopeJS/dms/pull/2173))
+- **mcp:** Fill an action's confirmation from its row, and tell a failed read from a missing row ([#2181](https://github.com/AntelopeJS/dms/pull/2181))
+- **builder:** Read a title's whole sentence and three connection settings as written ([#2144](https://github.com/AntelopeJS/dms/pull/2144))
+- **permissions:** Keep a shared component's permissions when one of its pages goes ([#2153](https://github.com/AntelopeJS/dms/pull/2153))
+- **invites:** Settle two invitations sent at the same moment on a SQL database ([#2152](https://github.com/AntelopeJS/dms/pull/2152))
+- **table-view:** Clear a field hidden because the same write hid the field its condition reads ([#2150](https://github.com/AntelopeJS/dms/pull/2150))
+- **dms-ui:** Send only the moved field when a card changes column ([#2187](https://github.com/AntelopeJS/dms/pull/2187))
+- **dms:** Keep an export whose download was cut ([#2122](https://github.com/AntelopeJS/dms/pull/2122))
+- **dms:** Release a row when its form closes after a save ([#2188](https://github.com/AntelopeJS/dms/pull/2188))
+- **realtime:** Free a row whose tab closed while it opened, and signal reloads in development only ([#2196](https://github.com/AntelopeJS/dms/pull/2196))
+- **store:** Ask a dead catalog again after five minutes, and read npm versions as JSON ([#2197](https://github.com/AntelopeJS/dms/pull/2197))
+- **core:** Keep live updates after an account switch in a tab opened on a page ([#2200](https://github.com/AntelopeJS/dms/pull/2200))
+- **layout:** Close a header's side panel with its page, and follow the mounted period selector ([#2202](https://github.com/AntelopeJS/dms/pull/2202))
+- **layout:** Round relative times into the next unit, and say when a copy failed ([#2204](https://github.com/AntelopeJS/dms/pull/2204))
+- **dms-design:** Describe public variables by their light step, and read a resolver document once ([#2206](https://github.com/AntelopeJS/dms/pull/2206))
+- **table-view:** Give the card of a board its actions' permissions when only the kanban option declares it ([#2159](https://github.com/AntelopeJS/dms/pull/2159))
+- **calendar:** Never send an end before the start on a clock-change night, and correct the playground's demos ([#2194](https://github.com/AntelopeJS/dms/pull/2194))
+- **table-view:** List a table grouped by a long select, and refuse a filter value it cannot use ([#2195](https://github.com/AntelopeJS/dms/pull/2195))
+- **settings:** Announce table edits of a role, search the inbox, and refuse a blank week start ([#2198](https://github.com/AntelopeJS/dms/pull/2198))
+- **core:** Show why a call failed on the first page a visitor opens ([#2201](https://github.com/AntelopeJS/dms/pull/2201))
+- **layout:** Name the right failure on the account screens, and end the agent consent page ([#2203](https://github.com/AntelopeJS/dms/pull/2203))
+- **calendar:** Announce the period shown after a move to screen readers ([#2211](https://github.com/AntelopeJS/dms/pull/2211))
+- **members:** Let a member leave a workspace that has no owner ([#2199](https://github.com/AntelopeJS/dms/pull/2199))
+- **builder:** Refuse a PostgreSQL URL that names a Unix socket in the database check ([#2213](https://github.com/AntelopeJS/dms/pull/2213))
+- **playground:** Keep the notification, realtime and roster demos to their page and workspace ([#2215](https://github.com/AntelopeJS/dms/pull/2215))
+- **dms:** Stop reading a page again when someone opens or closes a row ([#2212](https://github.com/AntelopeJS/dms/pull/2212))
+- **notifications:** Deliver one copy when a send is stored past the end of its window ([#2216](https://github.com/AntelopeJS/dms/pull/2216))
+- **auth:** Write a picked language into the session in the request that stores it ([#2217](https://github.com/AntelopeJS/dms/pull/2217))
+- **auth:** Read the user again after a save without renewing the session's tokens ([#2218](https://github.com/AntelopeJS/dms/pull/2218))
+
+### 📦 Build
+
+- **playground:** Compile incrementally in pnpm dev instead of rebuilding ([#2023](https://github.com/AntelopeJS/dms/pull/2023))
+- **dms:** Keep the Vue tests' type check between runs ([#2139](https://github.com/AntelopeJS/dms/pull/2139))
+- **dms:** Keep the Vue layer's lint and format results between runs ([#2143](https://github.com/AntelopeJS/dms/pull/2143))
+
+### 🏡 Chore
+
+- **deps:** Update non-major dependencies ([#2121](https://github.com/AntelopeJS/dms/pull/2121))
+
+### ✅ Tests
+
+- **formal:** Stop the AI answers check from waiting on strict scripts in turn ([#2094](https://github.com/AntelopeJS/dms/pull/2094))
+- **builder:** Pass the account name check on a computer whose account is `user` ([#2177](https://github.com/AntelopeJS/dms/pull/2177))
+- **dms:** Run each backend suite in shards at the same time ([#2136](https://github.com/AntelopeJS/dms/pull/2136))
+- Delete tests that cannot fail and stop slow checkouts ([#2219](https://github.com/AntelopeJS/dms/pull/2219))
+
+### 🤖 CI
+
+- Split the backend unit and integration suites into balanced shards ([#2087](https://github.com/AntelopeJS/dms/pull/2087))
+
+#### ⚠️ Breaking Changes
+
+- Serve interface-database 0.5, with the corrections of the review ([#2220](https://github.com/AntelopeJS/dms/pull/2220))
+
+  - **`formSchema` leaves out read-only fields.** The schema no longer
+  holds a field declared `readonly` or `disabled`, or a `StringType({
+  copyable: true })`, so `parsed.data` never holds its value. A route that
+  stored such a value must compute it, or add it back with its own rule:
+  `formSchema(form).extend({ total: z.number().min(0) })`. Remove
+  `.strict()` from such a schema, or drop those keys first. A field that
+  `disabledWhen` or a watch locks keeps its value: the route must still
+  check it.
+  - **MySQL and MariaDB go through `@antelopejs/sql`.**
+  `@antelopejs/mysql` has no release for `@antelopejs/interface-database`
+  0.5. Replace the package and keep the configuration, as its [migration
+  page](https://github.com/AntelopeJS/mysql/blob/main/docs/migration.md)
+  shows. No data moves.
+  - **Connect installs the drivers built for
+  `@antelopejs/interface-database` 0.5**: `@antelopejs/postgres` `>=0.5.0
+  <0.6.0`, `@antelopejs/sql` `>=0.3.0 <0.4.0`, `@antelopejs/mongodb`
+  `>=1.11.0 <1.12.0` and `@antelopejs/rethinkdb` `>=1.11.0 <1.12.0`. A
+  project on another line is offered no driver.
+  - **`builder_configure_project` writes no server and no account into an
+  `@antelopejs/sql` module.** It refuses a literal `dialect`, and the
+  members of the PostgreSQL, MySQL, MariaDB and SQL Server pools that name
+  a server, an account or a key. Set them through the connection's
+  variable.
+  - **Set a sender for the mail server.** `@antelopejs/nodemailer` 0.2
+  refuses a message with no sender, and the DMS sends its invitations and
+  password resets without one. Set `defaults: { from:
+  "no-reply@your-domain" }` in its configuration. With `ethereal: true`
+  the test account is the sender.
+  - **Update `@antelopejs/dms` and every DMS module together**, with
+  `@antelopejs/core` 1.27.2 first.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.33.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.32.1...v0.33.0)
