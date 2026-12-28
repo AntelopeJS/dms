@@ -85,6 +85,7 @@ export function stubSidebarRuntime(
     useSiteLayout: () => ({
       siteLayout: ref({}),
       siteLayoutTree: ref(menuTree),
+      modules: ref({}),
       findMatchingRoute: () => null,
       findMatchingRouteOrCategory: () => null,
     }),
@@ -109,7 +110,6 @@ export function stubSidebarRuntime(
       getUrl: () => undefined,
       resolve: async () => {},
     }),
-    useModulesListing: () => ({ modules: ref([]) }),
     SETTINGS_ROUTE: "/settings",
     ACCOUNT_MENU_ENTRIES: [],
     DEFAULT_PAGE_ICON: "i-ph-file",

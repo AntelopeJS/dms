@@ -10,7 +10,7 @@ import {
   withStoreDetails,
 } from "../../build/utils/module-store-catalog";
 import { ENDPOINT_STORE_LISTING } from "./useModuleStore";
-import { useModulesListing } from "./useModulesListing";
+import type { useModulesListing } from "./useModulesListing";
 
 type ModulesListing = ReturnType<typeof useModulesListing>;
 
@@ -57,7 +57,9 @@ export const useInstalledModules = (
 };
 
 /**
- * How many modules are installed, for the sidebar's badge. It reads the store
+ * How many modules are installed, for the sidebar's badge. The registered ones
+ * come from the site layout: a server render would wait for the modules
+ * listing, which runs every module's hooks. The others come from the store
  * listing's `installation` view, which never waits for npm. The listing itself
  * it never asks for, but follows: once a page that shows the listing reads it
  * (the Modules page, after an install, a removal or a pause), the count is
@@ -69,7 +71,7 @@ export const useInstalledModules = (
 export const useInstalledModuleCount = () => {
   const isOwner = useIsOwner();
   const endpoint = () => (isOwner.value ? ENDPOINT_STORE_LISTING : null);
-  const modulesListing = useModulesListing({ refreshOnPageRefresh: false });
+  const { modules } = useSiteLayout();
   const installations = useApiData<StoreInstallations>(endpoint, {
     server: false,
     query: INSTALLATION_QUERY,
@@ -92,7 +94,9 @@ export const useInstalledModuleCount = () => {
   );
   return computed(() => {
     if (!isMounted.value || !isSettled.value) return 0;
-    const registered = registeredModules(modulesListing);
+    const registered = Object.values(modules.value ?? {}).filter(
+      (entry) => entry.hasAccess,
+    );
     const store = installations.data.value?.modules ?? [];
     return registered.length + installedUnregistered(store, registered).length;
   });

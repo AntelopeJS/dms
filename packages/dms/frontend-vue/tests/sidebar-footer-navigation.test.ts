@@ -90,6 +90,7 @@ function installRuntime() {
   vi.stubGlobal("useSiteLayout", () => ({
     siteLayout: ref({}),
     siteLayoutTree,
+    modules: ref({}),
     findMatchingRoute: () => null,
     findMatchingRouteOrCategory: (path: string) => {
       const fullId = path.split("/").filter(Boolean).join(".");
