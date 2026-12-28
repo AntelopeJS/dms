@@ -6,7 +6,7 @@
 
 /** The step between two toasts of a collapsed stack (Nuxt UI's `--gap`), times the toasts it keeps (`max`). */
 const COLLAPSED_LIMIT_PX = 16 * 5;
-/** How long the stack takes to fold back once the pointer leaves it (Nuxt UI's 200ms transition, with slack). */
+/** How long the stack takes to fold back from the first frame that draws it collapsed (Nuxt UI's 200ms transition, with slack). */
 const COLLAPSE_MS = 300;
 
 /**
@@ -74,10 +74,12 @@ const REPORT = `(() => {
   cancelAnimationFrame(window.__dmsToastFrame);
   let rise = 0;
   let closingFrames = 0;
-  let expandedAt = -Infinity;
+  let expanded = false;
+  let foldingFrom = -Infinity;
   for (const frame of window.__dmsToastFrames) {
-    if (frame.expanded === "true") expandedAt = frame.at;
-    if (frame.at - expandedAt < ${COLLAPSE_MS}) continue;
+    if (expanded && frame.expanded !== "true") foldingFrom = frame.at;
+    expanded = frame.expanded === "true";
+    if (expanded || frame.at - foldingFrom < ${COLLAPSE_MS}) continue;
     if (frame.anchor === undefined) continue;
     if (frame.toasts.some((toast) => toast.state === "closed" && toast.front !== "true")) closingFrames += 1;
     for (const toast of frame.toasts) rise = Math.max(rise, frame.anchor - toast.height - toast.top);
