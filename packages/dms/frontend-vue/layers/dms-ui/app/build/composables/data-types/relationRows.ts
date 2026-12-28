@@ -15,6 +15,7 @@ type RelationRow = NonNullable<Parameters<DataTypeFormatter>[3]>;
 
 interface RelationSelectResponse {
   results?: RelationRow[];
+  total?: number;
 }
 
 interface RelationSourceOptions {
@@ -91,6 +92,69 @@ export function useRelationRows() {
       params: relationIdsQuery(ids, source.keyMapping),
     }).catch(() => undefined);
     return response?.results ?? [];
+  }
+
+  return { readRelationRows };
+}
+
+const MAX_SHARED_IDS = 100;
+
+interface JoinableRead {
+  ids: Set<string>;
+  rows: Promise<RelationRow[]>;
+}
+
+const joinableReadsByApp = new WeakMap<object, Map<string, JoinableRead>>();
+
+/**
+ * {@link useRelationRows} for the cells of a table: the ids they ask one source
+ * for in the same turn leave in one request, and each cell gets the first row
+ * of each of its ids. When that request fails, none of them gets a row.
+ */
+export function useSharedRelationRows() {
+  const { $authFetch } = useAuthFetch();
+  const app = useDmsApp();
+  const reads = joinableReadsByApp.get(app) ?? new Map<string, JoinableRead>();
+  joinableReadsByApp.set(app, reads);
+
+  async function readEveryRow(
+    url: string,
+    source: DataTypeSelectSource,
+    ids: string[],
+  ): Promise<RelationRow[]> {
+    const response = await $authFetch<RelationSelectResponse>(url, {
+      params: relationIdsQuery(ids, source.keyMapping),
+    }).catch(() => undefined);
+    const rows = response?.results ?? [];
+    const missing = notFoundRelationIds(source, ids, rows);
+    const isWhole = response?.total === rows.length || missing.length === 0;
+    if (isWhole || missing.length === ids.length) return rows;
+    return [...rows, ...(await readEveryRow(url, source, missing))];
+  }
+
+  async function readRelationRows(
+    source: DataTypeSelectSource,
+    ids: string[],
+  ): Promise<RelationRow[]> {
+    const url = pageRequestUrl(source.searchUrl);
+    if (!url) return [];
+    const key = JSON.stringify([url, source.keyMapping?.value]);
+    let read = reads.get(key);
+    if (!read || read.ids.size + ids.length > MAX_SHARED_IDS) {
+      const shared = new Set<string>();
+      const rows = Promise.resolve().then(() => {
+        reads.delete(key);
+        return readEveryRow(url, source, [...shared]);
+      });
+      read = { ids: shared, rows };
+      reads.set(key, read);
+    }
+    for (const id of ids) read.ids.add(id);
+    const rows = await read.rows;
+    return ids.flatMap<RelationRow>(
+      (id) =>
+        rows.find((row) => String(relationRowValue(source, row)) === id) ?? [],
+    );
   }
 
   return { readRelationRows };
