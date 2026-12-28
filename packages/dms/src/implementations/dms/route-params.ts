@@ -1,4 +1,5 @@
 import type { MenuItemParams } from "@antelopejs/interface-dms/page";
+import { ownValue } from "../../utils";
 
 const SLUG_SEPARATOR = "/";
 const ROUTE_PARAM_PREFIX = ":";
@@ -11,7 +12,7 @@ export function fillRouteParams(
   const segments = fullSlug.split(SLUG_SEPARATOR).map((segment) => {
     if (!segment.startsWith(ROUTE_PARAM_PREFIX)) return segment;
     const name = segment.slice(ROUTE_PARAM_PREFIX.length);
-    const value = params[name];
+    const value = ownValue(params, name);
     if (!value) return undefined;
     filled.add(name);
     return encodeURIComponent(value);

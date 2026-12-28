@@ -219,7 +219,8 @@ const cleanupSession = async (sessionId: string): Promise<void> => {
 
 /**
  * Puts the session on `pageId`, once it is known to be the requester's own.
- * Another user's session is left as it is.
+ * Another user's session is left as it is. Answers false too when the session
+ * ended meanwhile.
  *
  * A session keeps the tenant it was opened with, while the browser may have
  * switched workspace since, in this tab or another: its page requests then
@@ -244,7 +245,7 @@ export const ensureSessionOnPage = async (
   }
   setSessionPage(sessionId, pageId, isPlatformPage(pageId));
   await applySessionTopics(sessionId, true);
-  return true;
+  return getSessionInfo(sessionId) !== undefined;
 };
 
 export class RealtimeController extends Controller(REALTIME_BASE) {

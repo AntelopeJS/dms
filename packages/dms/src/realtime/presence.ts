@@ -131,6 +131,11 @@ export class PresenceTracker {
     private readonly kv?: KvStore,
   ) {}
 
+  /**
+   * Holds the row for the session. The entry is tracked before anything is
+   * awaited, so a session that ends meanwhile releases it, and the opening
+   * stops there.
+   */
   async acquire(
     sessionId: string,
     topic: string,
@@ -139,7 +144,6 @@ export class PresenceTracker {
   ): Promise<void> {
     const key = buildKey(topic, rowId, sessionId);
     if (this.entries.has(key)) return;
-    await this.releaseOtherSessionsForActor(topic, rowId, actor.id, sessionId);
     const entry: PresenceEntry = {
       topic,
       rowId,
@@ -149,13 +153,17 @@ export class PresenceTracker {
       instanceId: this.localInstanceId,
       since: Date.now(),
     };
+    const isReleased = () => this.entries.get(key) !== entry;
     this.trackEntry(key, entry);
+    await this.releaseOtherSessionsForActor(topic, rowId, actor.id, sessionId);
+    if (isReleased()) return;
     if (this.kv) {
       await this.kv.hset(
         presenceHashKey(topic),
         buildField(rowId, sessionId),
         JSON.stringify(entry),
       );
+      if (isReleased()) return;
     }
     await this.broker.publish(
       presenceEvent(PRESENCE_EVENT_TYPE.ACQUIRED, entry),
