@@ -183,11 +183,16 @@ function callKeyOf(member: McpMember): string {
 }
 
 /**
- * A 429 for a member past their call budget, with when to call again; none
- * for a call within it. An agent connection has a budget of its own.
+ * A 429 for a member whose `calls` go past their call budget, with when to
+ * call again; none for calls within it. An agent connection has a budget of
+ * its own.
  */
-function throttled(member: McpMember): HTTPResult | undefined {
-  const waitMs = memberCalls.take(callKeyOf(member), Date.now());
+function throttled(member: McpMember, calls = 1): HTTPResult | undefined {
+  const key = callKeyOf(member);
+  let waitMs = 0;
+  for (let call = 0; call < calls && waitMs === 0; call += 1) {
+    waitMs = memberCalls.take(key, Date.now());
+  }
   if (waitMs === 0) return undefined;
   const retryAfterSeconds = Math.ceil(waitMs / MS_PER_SECOND);
   const refusal = new HTTPResult(HTTP_TOO_MANY_REQUESTS, {
@@ -314,6 +319,10 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
         : new HTTPResult(HTTP_OK, answer);
     }
     const { member } = session;
+    if (Array.isArray(message)) {
+      const refusal = throttled(member, message.length - 1);
+      if (refusal !== undefined) return refusal;
+    }
     if (ClientResponseSchema.safeParse(message).success) {
       return new HTTPResult(await answerElicitation(member, message));
     }
