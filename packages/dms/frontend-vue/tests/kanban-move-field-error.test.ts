@@ -154,12 +154,13 @@ async function mountBoard({ fetch, ...setup }: BoardSetup = {}) {
   const { default: KanbanBoard } =
     await import("../layers/dms-ui/app/components/table-view/KanbanBoard.vue");
   const board = ref<{ refresh: () => Promise<void> } | null>(null);
+  const groupByField = ref("stage");
   app = createApp({
     render: () =>
       h(Suspense, null, {
         default: () =>
           h(KanbanBoard, {
-            groupByField: "stage",
+            groupByField: groupByField.value,
             location: "/deals",
             columns: [STAGE_COLUMN, LOST_REASON_COLUMN],
             baseQuery: {},
@@ -175,6 +176,12 @@ async function mountBoard({ fetch, ...setup }: BoardSetup = {}) {
   await flushPromises();
   await nextTick();
   return {
+    groupThereAndBack: async () => {
+      groupByField.value = "lostReason";
+      await nextTick();
+      groupByField.value = "stage";
+      await settle();
+    },
     refresh: async () => {
       await defined(board.value).refresh();
       await settle();
@@ -310,12 +317,12 @@ describe("a card dropped on a column the server accepts", () => {
 
   it("stays there when the board read its rows before the move was saved (fails when that read puts it back in its old column for good)", async () => {
     const saved = Promise.withResolvers<undefined>();
-    const { refresh } = await mountBoard({
+    const { groupThereAndBack } = await mountBoard({
       fetch: savingRoutes({ lead: ["d1"], lost: [] }, () => saved.promise),
     });
     dragFirstCard(0, 1);
     await settle();
-    await refresh();
+    await groupThereAndBack();
     saved.resolve(undefined);
     await settle();
 
@@ -363,5 +370,66 @@ describe("a card dropped on a column the server accepts", () => {
     await settle();
 
     expect(shownCards()).toEqual([["d1"], ["d2"]]);
+  });
+});
+
+describe("the save of a moved card", () => {
+  it("leaves alone what another member changed on the card meanwhile (fails when the move sends the record it read)", async () => {
+    const deal = { _id: "d1", stage: "lead", lostReason: "price" };
+    await mountBoard({
+      fetch: async (url, { query, body }) => {
+        if (url.endsWith("/list")) return answerList([deal], query);
+        if (url.endsWith("/get")) return { ...deal };
+        deal.lostReason = "timing";
+        return Object.assign(deal, body);
+      },
+    });
+    dragFirstCard(0, 1);
+    await settle();
+
+    expect(deal).toEqual({ _id: "d1", stage: "lost", lostReason: "timing" });
+  });
+
+  async function mountSavingBoard() {
+    const saved = Promise.withResolvers<undefined>();
+    const fetch = vi.fn(
+      savingRoutes({ lead: ["d1", "d2"], lost: ["w1"] }, () => saved.promise),
+    );
+    const board = await mountBoard({ fetch });
+    dragFirstCard(0, 1);
+    await settle();
+    fetch.mockClear();
+    return {
+      ...board,
+      listed: () => fetch.mock.calls.filter(([url]) => url.endsWith("/list")),
+      save: async () => {
+        saved.resolve(undefined);
+        await settle();
+      },
+    };
+  }
+
+  it("keeps the card in its new column when the board is asked again meanwhile (fails when a read under the save puts it back)", async () => {
+    const { refresh } = await mountSavingBoard();
+    await refresh();
+
+    expect(shownCards()).toEqual([["d2"], ["d1", "w1"]]);
+  });
+
+  it("is followed by one read of each column for all that was asked meanwhile (fails when that read is forgotten, or comes on top of others)", async () => {
+    const { refresh, listed, save } = await mountSavingBoard();
+    await refresh();
+    await refresh();
+    await save();
+
+    expect(listed()).toHaveLength(columnLists().length);
+    expect(shownCards()).toEqual([["d2"], ["w1", "d1"]]);
+  });
+
+  it("does not hold back a board emptied by another grouping (fails when it stays empty until the save ends)", async () => {
+    const { groupThereAndBack } = await mountSavingBoard();
+    await groupThereAndBack();
+
+    expect(shownCards().flat()).toHaveLength(3);
   });
 });
