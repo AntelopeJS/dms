@@ -36,7 +36,7 @@ The Playwright suite of the root `e2e/` folder shards the same way. The reporter
 
 The readiness gate lives in `integration/setup.test.ts`, because only the HTTP tests race startup. The unit tests are pure logic and do not touch the runtime. The `[unit]` and `[integration]` tags in the `describe` titles are for readability.
 
-Each of these scripts builds the module, and the harness builds it again when it loads it. With `DMS_PREBUILT=1` set, both skip the build and use the `dist` that is already there, as `pnpm typecheck` does for the interface build. CI builds once per job and sets it. Leave it unset locally, or the tests run stale code.
+Each of these scripts builds the module, and the harness compiles it again, incrementally, when it loads it (`pnpm compile`). So `pnpm exec ajs module test . -f <file>` needs no build before it, except for `unit/package-contents.test.js`, which reads the `dist/e2e` types that only `pnpm build` writes. With `DMS_PREBUILT=1` set, both skip that work and use the `dist` that is already there, as `pnpm typecheck` does for the interface build. CI builds once per job and sets it. Leave it unset locally, or the tests run stale code.
 
 The first run downloads the MongoDB binary (`MONGO_BINARY_VERSION` in `antelope.test.ts`). Later runs reuse it.
 
