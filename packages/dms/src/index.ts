@@ -17,6 +17,7 @@ import {
 } from "./db";
 
 import {
+  closeAllSessions,
   configureRealtime,
   type RealtimeConfig,
   stopRealtime,
@@ -405,6 +406,17 @@ export async function start(): Promise<void> {
   await startModuleUpdateWatcher();
   startPendingExtensionReport();
   Events.ModulesStarted.register(onModulesStarted);
+}
+
+/**
+ * Ends the streams browsers keep open, which the HTTP server would otherwise
+ * wait for until its grace period runs out. The core calls it on every stop,
+ * while the server refuses new connections, so none opens again.
+ */
+export async function drain(): Promise<void> {
+  closeDevReloadStreams();
+  mockup?.endMockupStreams();
+  await closeAllSessions();
 }
 
 export async function stop(): Promise<void> {
