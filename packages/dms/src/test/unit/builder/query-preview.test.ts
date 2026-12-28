@@ -256,6 +256,19 @@ function answersThePeriodBeforeAndStopsAtItsLimit(): void {
         "no comparison bounds, no period before to read",
       ).to.not.have.property("previousValue");
     }
+
+    const blank = await runPlanPreview(
+      tableAnswering(rows),
+      {
+        query: compared,
+        args: { ...bounds, compareFrom: "", compareTo: "" },
+      },
+      FIELDS,
+    );
+    expect(
+      blank,
+      "empty bounds compare nothing, as in the route",
+    ).to.deep.equal(alone);
   });
 
   it("stops reading rather than answering a million points, and says so", async () => {
