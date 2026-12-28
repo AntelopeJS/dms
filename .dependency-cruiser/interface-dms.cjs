@@ -87,6 +87,7 @@ const internals = new Map(
     "invites.ts": ["invite-handout", "invites"],
     "permission-gate.ts": ["permission-gate"],
     "permissions.ts": [
+      "kept-access",
       "member-permissions",
       "permission-ids",
       "permission-requirements",

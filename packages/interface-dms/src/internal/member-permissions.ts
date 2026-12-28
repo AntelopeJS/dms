@@ -1,6 +1,7 @@
 import type { RoleModel, TenantMemberModel } from "../db";
 import { GetEffectiveUserPermissions } from "../permissions";
 import type { PermissionsResolverContext } from "../permissions-resolver";
+import { readKeptPermissions } from "./kept-access";
 
 /**
  * The tenant's models a caller's permissions are read through.
@@ -20,6 +21,16 @@ export interface MemberPermissionModels {
  * @internal
  */
 export async function loadMemberPermissions(
+  user: { _id: string; owner?: boolean },
+  tenantId: string,
+  models: MemberPermissionModels,
+  context?: PermissionsResolverContext,
+): Promise<Set<string> | undefined> {
+  const read = () => readMemberPermissions(user, tenantId, models, context);
+  return context ? read() : readKeptPermissions(user._id, tenantId, read);
+}
+
+async function readMemberPermissions(
   user: { _id: string; owner?: boolean },
   tenantId: string,
   { memberModel, roleModel }: MemberPermissionModels,
