@@ -19,7 +19,7 @@ import {
   BLOCK_REFRESH_EVENT,
   type PageBlocksRefreshDetail,
 } from "../layers/dms-ui/app/utils/blockRefresh";
-import { useRowSidePanelContent } from "../layers/dms-ui/app/build/composables/layout/rowSidePanel";
+import { useRowSidePanelContent } from "../layers/dms-ui/app/entries/composables/layout/rowSidePanel";
 import { stubMiscActions } from "./helpers/misc-runtime";
 
 const authFetch = vi.fn(async () => ({}));
