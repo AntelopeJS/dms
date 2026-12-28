@@ -305,8 +305,9 @@ export async function listExportJobs(
  * awaiting the pipe. The api framework consumes the response stream only after
  * the handler resolves, so awaiting a backpressured pipe here would deadlock
  * any export larger than the stream highWaterMark. Storage/DB cleanup runs on
- * the stream's `close` event, covering both successful delivery and errors,
- * unless the job is retained until expiry.
+ * the stream's `end` event, once the whole file was read, unless the job is
+ * retained until expiry. A download that is cut or fails keeps the export,
+ * which the stale export sweep deletes at its expiry.
  */
 export async function downloadExportJob(
   ctx: RequestContext,
@@ -354,7 +355,7 @@ export async function downloadExportJob(
   };
 
   if (!record.retainUntilExpiry) {
-    writeStream.once("close", cleanup);
+    writeStream.once("end", cleanup);
   }
   nodeReadable.on("error", (err) => {
     Logging.Error(`Export stream error for job ${jobId}:`, err);
