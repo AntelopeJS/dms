@@ -28,7 +28,6 @@ import type {
 } from "../layers/dms-core/app/types/module-store";
 import type { ModuleCatalogEntry } from "../layers/dms-core/app/types/page";
 import Sidebar from "../layers/dms-layout/app/entries/components/layout/DashboardSidebar";
-import { ENDPOINT_MODULES_LISTING } from "../layers/dms-layout/app/composables/page/useModulesListing";
 import { ENDPOINT_STORE_LISTING } from "../layers/dms-layout/app/composables/page/useModuleStore";
 
 const { useApiData } =
@@ -71,7 +70,6 @@ function storeEntry(id: string, state: "active" | "available") {
 
 /** The modules page's data: the assistant registers pages, the Builder does not. */
 const ANSWERS = new Map<string, ApiAnswer>([
-  [ENDPOINT_MODULES_LISTING, [ASSISTANT]],
   [
     ENDPOINT_STORE_LISTING,
     {
@@ -135,6 +133,7 @@ function installRuntime() {
   );
   vi.stubGlobal("useSiteLayout", () => ({
     siteLayout: ref({}),
+    modules: ref({ ai: ASSISTANT }),
     siteLayoutTree: ref({
       childrenOrders: [],
       children: {
@@ -240,12 +239,10 @@ describe("with the real data reads", () => {
     vi.stubGlobal("useApiData", useApiData);
   });
 
-  it("never reads the store listing while it renders on the server", async () => {
+  it("reads no listing while it renders on the server (fails when a page waits for the store, or for every module's status and readout hooks)", async () => {
     const { html } = await serverRender(Layout(false), registerSidebarParts);
 
-    expect(storeReads.mock.calls.map(([url]) => url)).not.toContain(
-      ENDPOINT_STORE_LISTING,
-    );
+    expect(storeReads.mock.calls.map(([url]) => url)).toEqual([]);
     expect(html).toContain("menu.modules");
     expect(html).not.toContain("menu.modules 1");
     expect(html).not.toContain("menu.modules 2");
@@ -287,12 +284,9 @@ describe("with the real data reads", () => {
     app = mounted;
 
     await vi.waitFor(() =>
-      expect(storeReads.mock.calls.map(([url]) => url)).toEqual(
-        expect.arrayContaining([
-          ENDPOINT_MODULES_LISTING,
-          ENDPOINT_STORE_LISTING,
-        ]),
-      ),
+      expect(storeReads.mock.calls.map(([url]) => url)).toEqual([
+        ENDPOINT_STORE_LISTING,
+      ]),
     );
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(badge(container)).toBe("menu.modules");

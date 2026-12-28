@@ -1,4 +1,3 @@
-import type { UseApiDataOptions } from "#dms-core/app/composables/auth/useApiData";
 import type { ModuleCatalogEntry } from "#dms-core/app/types/page";
 import { isNumber, isObject } from "#dms-core/app/utils/type-check";
 
@@ -33,20 +32,11 @@ function toListingError(cause: unknown): ModulesListingError {
  * The modules catalog of the Modules page, read for platform owners only (a
  * member's request would be refused): with the page, so a server render
  * shows it and hands it to the browser, which does not ask again.
- *
- * @param options `refreshOnPageRefresh: false` leaves the catalog alone when
- *   the page on screen reads its data again
  */
-export const useModulesListing = (
-  options?: Pick<
-    UseApiDataOptions<ModuleCatalogEntry[]>,
-    "refreshOnPageRefresh"
-  >,
-) => {
+export const useModulesListing = () => {
   const isOwner = useIsOwner();
-  const listing = useApiData<ModuleCatalogEntry[]>(
-    () => (isOwner.value ? ENDPOINT_MODULES_LISTING : null),
-    options,
+  const listing = useApiData<ModuleCatalogEntry[]>(() =>
+    isOwner.value ? ENDPOINT_MODULES_LISTING : null,
   );
 
   const loadingError = computed<ModulesListingError | null>(() =>

@@ -5,6 +5,7 @@ import {
   h,
   onMounted,
   ref,
+  shallowRef,
   watch,
   type App,
 } from "vue";
@@ -41,7 +42,7 @@ interface FetchOptions {
 
 const authFetch = vi.fn();
 const mounted: App[] = [];
-let registered: ModuleCatalogEntry[] = [];
+const registered = shallowRef<ModuleCatalogEntry[]>([]);
 let listing: StoreListing;
 
 function registeredModule(id: string): ModuleCatalogEntry {
@@ -72,7 +73,8 @@ function storeListing(
 }
 
 async function answerAsTheBackend(url: string, options?: FetchOptions) {
-  if (url === ENDPOINT_MODULES_LISTING) return structuredClone(registered);
+  if (url === ENDPOINT_MODULES_LISTING)
+    return structuredClone(registered.value);
   if (options?.query?.view !== "installation") return structuredClone(listing);
   return {
     modules: listing.modules.map(({ id, state, installedVersion }) => ({
@@ -113,13 +115,18 @@ const pageOf = (container: Element) =>
 const settle = () => new Promise((done) => setTimeout(done, 20));
 
 beforeEach(() => {
-  registered = [];
+  registered.value = [];
   listing = storeListing([]);
   Object.entries({ computed, ref, watch, onMounted }).forEach(([key, value]) =>
     vi.stubGlobal(key, value),
   );
   vi.stubGlobal("HTTP_FORBIDDEN", 403);
   vi.stubGlobal("useIsOwner", () => ref(true));
+  vi.stubGlobal("useSiteLayout", () => ({
+    modules: computed(() =>
+      Object.fromEntries(registered.value.map((entry) => [entry.id, entry])),
+    ),
+  }));
   vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (value: string) => value,
@@ -221,7 +228,7 @@ describe("the badge and the Modules page count the same modules", () => {
       count: 1,
     },
   ])("$name: $count", async (state) => {
-    registered = (state.registered ?? []).map(registeredModule);
+    registered.value = (state.registered ?? []).map(registeredModule);
     listing = storeListing(state.store, state.fields);
 
     const badge = mount(Badge);
@@ -248,7 +255,7 @@ describe("the badge beside the Modules page", () => {
 
   beforeEach(() => {
     shown.value = true;
-    registered = [registeredModule("orders")];
+    registered.value = [registeredModule("orders")];
     listing = storeListing([LANG, MEDIA, { id: "saas" }]);
   });
 
@@ -293,24 +300,26 @@ describe("the badge beside the Modules page", () => {
     authFetch.mock.calls.filter(([url]) => url === ENDPOINT_MODULES_LISTING)
       .length;
 
-  it("reads the registered modules once, however often the page on screen refreshes its data (fails when the badge follows the page's topics, which runs every module's status hooks for each saved row)", async () => {
+  it("follows the registered modules of the site layout (fails when the badge reads their listing, which runs every module's status and readout hooks)", async () => {
     shown.value = false;
     const layout = mount(Layout);
     await settle();
-    await engine.refreshDmsPageData();
+    expect(badgeOf(layout)).toBe("3");
+
+    registered.value = [...registered.value, registeredModule("billing")];
     await engine.refreshDmsPageData();
     await settle();
 
-    expect(registeredReads()).toBe(1);
-    expect(badgeOf(layout)).toBe("3");
+    expect(badgeOf(layout)).toBe("4");
+    expect(registeredReads()).toBe(0);
   });
 
-  it("reads the registered modules again with the Modules page on screen, and the badge follows (fails when the badge's opt-out reaches the page's listing)", async () => {
+  it("reads the registered modules again with the Modules page on screen, and the badge agrees (fails when the page's listing opts out of the refresh)", async () => {
     const layout = mount(Layout);
     await settle();
     const readsBefore = registeredReads();
 
-    registered = [registeredModule("orders"), registeredModule("billing")];
+    registered.value = [...registered.value, registeredModule("billing")];
     await engine.refreshDmsPageData();
     await settle();
 
