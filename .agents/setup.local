@@ -22,3 +22,11 @@ pnpm exec playwright install --only-shell chromium
 
 # The directory the TMPDIR environment variable names.
 mkdir -p "$HOME/tmp"
+
+# The types the commit hook lints the Vue files with. The hook writes them when
+# they are missing, which held the first such commit of an orb for 47 seconds.
+if [[ ! -e packages/dms/playground/.frontend-vue-types/tsconfig.json ]]; then
+  { pnpm --dir packages/dms-design run -s build &&
+    pnpm --dir packages/dms/playground run -s types:prepare; } ||
+    echo "setup.local: no playground types; the commit hook will write them" >&2
+fi

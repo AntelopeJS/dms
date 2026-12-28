@@ -14,6 +14,7 @@ import {
 import type { FormField } from "../../../composables/form/types/field";
 import { validateFormState } from "./formValidation";
 import { FORM_CONTROL_ERRORS_KEY } from "./formControlErrors";
+import { fieldErrorPattern } from "./formEntryContext";
 import type { KeptServerError } from "./serverFieldErrors";
 
 interface FormValidationSource extends Pick<
@@ -60,13 +61,23 @@ export function formComponentValidation(source: FormValidationSource) {
               requiredMessage: source.processApiMessage(REQUIRED_MESSAGE),
               locale: source.locale(),
               parseParams: { error: issueErrorMap },
-              controlErrors,
+              controlErrors: shownControlErrors(),
             },
           ),
       },
     };
   });
   const controlErrors = reactive(new Map<string, string>());
+  function shownControlErrors(): Map<string, string> {
+    const inactive = toValue(source.allFields)
+      .filter(isInactive)
+      .map(({ id }) => fieldErrorPattern(id));
+    return new Map(
+      [...controlErrors].filter(
+        ([name]) => !inactive.some((pattern) => pattern.test(name)),
+      ),
+    );
+  }
   provide(FORM_CONTROL_ERRORS_KEY, {
     report(fieldId, message) {
       if (message)
@@ -106,13 +117,13 @@ export function formComponentValidation(source: FormValidationSource) {
 /** Clears validation when a field becomes disabled or hidden. */
 export function watchFormComponentFieldFlags(
   fields: ReturnType<typeof useForm>["disabledFields"],
-  target: () => { clear: (name: string) => void } | null | undefined,
+  target: () => { clear: (names: RegExp) => void } | null | undefined,
 ): void {
   watch(fields, (next, previous) => {
     const current = target();
     if (!next || !current) return;
     for (const fieldId of next) {
-      if (!previous?.has(fieldId)) current.clear(fieldId);
+      if (!previous?.has(fieldId)) current.clear(fieldErrorPattern(fieldId));
     }
   });
 }

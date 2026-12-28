@@ -106,7 +106,7 @@ export function nearestIndex(
   return best;
 }
 
-/** A readout in whole pixels, or "pill" for a fully round corner. */
-export function pixels(value: number): string {
-  return value > 500 ? "pill" : `${Math.round(value * 10) / 10}px`;
+/** A readout in pixels to the tenth; none for a fully round corner, which has no size to read. */
+export function pixels(value: number): string | undefined {
+  return value > 500 ? undefined : `${Math.round(value * 10) / 10}px`;
 }

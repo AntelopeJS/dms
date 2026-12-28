@@ -69,13 +69,14 @@ export function dispatchQuickActionTarget(target: QuickActionTarget): boolean {
 /**
  * The quick action a key names among those served to the user: its
  * `category:id`, or its bare id when no other category uses it. Undefined for
- * one the user is not served.
+ * one the user is not served, and for a bare id two categories share.
  */
 export function findServedQuickAction(
   served: Record<string, QuickActionInfo> | undefined,
   key: string,
 ): QuickActionInfo | undefined {
   if (!served) return undefined;
-  const direct = Object.hasOwn(served, key) ? served[key] : undefined;
-  return direct ?? Object.values(served).find((entry) => entry.id === key);
+  if (Object.hasOwn(served, key)) return served[key];
+  const matches = Object.values(served).filter((entry) => entry.id === key);
+  return matches.length === 1 ? matches[0] : undefined;
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { blockTypeOf } from "./block-catalog";
 import { nodesUnder, type SpecNode } from "./form-page-modes";
 import {
   type Json,
@@ -135,7 +136,8 @@ interface WritingNow {
 }
 
 function writingNow(node: MockupNode): WritingNow[] {
-  return WRITING_OPTIONS.filter(({ type }) => node.type === type).flatMap(
+  const drawn = blockTypeOf(node);
+  return WRITING_OPTIONS.filter(({ type }) => drawn === type).flatMap(
     ({ at, writes, fix }) => {
       const value = valueAt(node.options, at);
       return writes(value) ? [{ at, value, fix }] : [];

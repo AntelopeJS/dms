@@ -10,6 +10,7 @@ import {
   readDefinition,
 } from "../utils/named-compositions";
 import { isInside } from "../utils";
+import { blockTypeOf } from "./block-catalog";
 import { COMPOSITION_TYPE, compositionUseOf } from "./compositions";
 import { type JsonObject, jsonObjectSchema } from "./model";
 import { SKETCH_TYPE } from "./sketch";
@@ -45,21 +46,24 @@ export interface ConvertedSection {
 /**
  * The custom section `node` converted into the reusable component `name`:
  * a Composition drawing its own tree gives the tree to the definition and
- * uses it; a sketch stays as drawn, linked to the component, which is
- * composed after it. Undefined for any other node.
+ * uses it, its other options kept; a sketch stays as drawn, linked to the
+ * component, which is composed after it. Undefined for any other node.
  */
 export function convertedSection(
   node: SectionNode,
   name: string,
 ): ConvertedSection | undefined {
-  const tree = node.options?.tree;
+  const { tree, ...kept } = node.options ?? {};
   const ownTree =
-    node.type === COMPOSITION_TYPE &&
+    blockTypeOf(node) === COMPOSITION_TYPE &&
     tree !== undefined &&
     !compositionUseOf(node.options);
   if (ownTree) {
     return {
-      node: jsonObjectSchema.parse({ ...node, options: { uses: name } }),
+      node: jsonObjectSchema.parse({
+        ...node,
+        options: { ...kept, uses: name },
+      }),
       definition: { tree },
     };
   }

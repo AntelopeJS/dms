@@ -46,7 +46,7 @@ const viewHiddenDays = () =>
 
 const viewDayStart = () =>
   ui(
-    timeOfDay
+    timeOfDay()
       .optional()
       .describe("First hour of this view. Defaults to the one of `time`."),
     { label: "Day starts at", widget: "text" },
@@ -54,7 +54,7 @@ const viewDayStart = () =>
 
 const viewDayEnd = () =>
   ui(
-    timeOfDay
+    timeOfDay()
       .optional()
       .describe("Last hour of this view. Defaults to the one of `time`."),
     { label: "Day ends at", widget: "text" },

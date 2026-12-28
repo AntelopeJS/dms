@@ -54,6 +54,12 @@ function mouse(type: string, movement = { x: 0, y: 0 }, button = 0) {
 }
 
 describe("the minimap of a flow canvas", () => {
+  it("is named in the user's language (fails on the library's English name)", () => {
+    expect(minimap().querySelector("title")?.textContent).toBe(
+      "dms.flow_canvas.minimap",
+    );
+  });
+
   it("draws each node where it is, and follows the one that moves, comes or hides (fails when the drawing is kept from before)", async () => {
     expect(placeOf("users")).toEqual([40, 40, 100, 40]);
     expect(placeOf("orders")).toEqual([400, 200, 100, 40]);

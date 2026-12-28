@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PACKAGES } from "./affected-packages.mjs";
+import { affectedPackages, PACKAGES } from "./affected-packages.mjs";
 import { testCommands } from "./run-tests.mjs";
 
+const VUE_TEST = "packages/dms/frontend-vue/tests/x.test.ts";
 const PLAYGROUND = "pnpm --dir packages/dms/playground test";
 const BUILD_INTERFACE = "pnpm --filter @antelopejs/interface-dms build";
 const BUILD_DESIGN = "pnpm --filter @antelopejs/dms-design build";
@@ -12,7 +13,7 @@ await test("every package runs every step, the backend checks before the playgro
   assert.equal(commands[0], "pnpm --dir packages/dms check:backend");
   assert.ok(commands.indexOf(PLAYGROUND) > 0);
   assert.equal(commands.includes(BUILD_INTERFACE), false);
-  assert.equal(commands.length, 10);
+  assert.equal(commands.length, 11);
 });
 
 await test("a dms-design selection runs that package's tests; a runner without the step leaves the design compiler untested", () => {
@@ -37,6 +38,14 @@ await test("a playground-only selection builds interface-dms before the playgrou
   assert.equal(
     commands.some((command) => command.includes("check:backend")),
     false,
+  );
+});
+
+await test("a Vue layer selection scans its tests for a freed port; a runner that leaves the scan to the backend job lets a Vue pull request skip it", () => {
+  assert.ok(
+    testCommands(affectedPackages([VUE_TEST])).includes(
+      "node --test packages/dms/scripts/kernel-port-handoff.test.mjs",
+    ),
   );
 });
 

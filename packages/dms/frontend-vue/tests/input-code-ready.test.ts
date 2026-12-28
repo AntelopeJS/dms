@@ -191,3 +191,39 @@ it("asks for the completions once, and again after a request that failed (fails 
   expect(authFetch).toHaveBeenCalledTimes(2);
   root.remove();
 });
+
+it("asks for the completions again once their URL reads another page value (fails when the first answer is kept for the editor's life)", async () => {
+  Range.prototype.getClientRects = () => document.body.getClientRects();
+  authFetch.mockImplementation(async (url: string) => [
+    { label: url.endsWith("fr") ? "client" : "customer" },
+  ]);
+  const completionsUrl = Vue.ref("/api/fields/en");
+  const root = document.createElement("div");
+  document.body.append(root);
+  app = Vue.createApp({
+    render: () =>
+      Vue.h(InputCode, {
+        language: "text",
+        completionsUrl: completionsUrl.value,
+      }),
+  });
+  app.component("UKbd", Vue.defineComponent({ render: () => Vue.h("kbd") }));
+  app.mount(root);
+  await vi.waitFor(() => expect(root.querySelector("pre")).toBeNull());
+  const editor = defined(
+    EditorView.findFromDOM(
+      defined(root.querySelector<HTMLElement>(".cm-editor")),
+    ),
+  );
+  startCompletion(editor);
+  await vi.waitFor(() =>
+    expect(document.body.textContent).toContain("customer"),
+  );
+  completionsUrl.value = "/api/fields/fr";
+  await Vue.nextTick();
+  editor.dispatch({ changes: { from: 0, insert: " " } });
+  startCompletion(editor);
+  await vi.waitFor(() => expect(document.body.textContent).toContain("client"));
+  expect(authFetch).toHaveBeenCalledTimes(2);
+  root.remove();
+});

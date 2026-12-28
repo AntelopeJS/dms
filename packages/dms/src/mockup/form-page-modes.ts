@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { blockTypeOf } from "./block-catalog";
+import { fixtureKeyOf } from "./fixtures";
 import {
   jsonPointer,
   type MockupIssue,
   type MockupNode,
   type MockupSpec,
+  PAGE_LINK_PREFIX,
 } from "./model";
 import { pageLinkTarget } from "./page-links";
 import { userText } from "./warning-text";
@@ -39,7 +42,9 @@ const ROW_PAGE_MODES: Record<
   },
 };
 
-const rowPageSchema = z.object({ urlSlug: z.string() }).passthrough();
+const rowPageSchema = z
+  .object({ urlSlug: z.string().optional() })
+  .passthrough();
 
 /** The part of a table's `formContainer` that names its form pages. */
 export const pageContainerSchema = z
@@ -76,6 +81,33 @@ export function nodesUnder(
   ];
 }
 
+/**
+ * The `rowIdKey` of the first table of `tree` that opens the page `target` on
+ * one of its rows, through a row action or a form page, by the key of the
+ * fixture it lists: undefined for a table that sets none.
+ */
+export function rowIdKeysTo(
+  target: string,
+  tree: readonly MockupNode[],
+): Map<string, string | undefined> {
+  const link = JSON.stringify(`${PAGE_LINK_PREFIX}${target}`);
+  const keys = new Map<string, string | undefined>();
+  for (const { node } of tree.flatMap((root) => nodesUnder(root, "", []))) {
+    const { fetchUrl, rowIdKey, rowActions, formContainer } =
+      node.options ?? {};
+    const key = fixtureKeyOf(fetchUrl);
+    if (
+      key !== undefined &&
+      !keys.has(key) &&
+      blockTypeOf(node) === TABLE_TYPE &&
+      JSON.stringify([rowActions, formContainer]).includes(link)
+    ) {
+      keys.set(key, z.string().safeParse(rowIdKey).data);
+    }
+  }
+  return keys;
+}
+
 /** A page a table opens on a row, and the pointer of that table. */
 interface RowPageOf {
   kind: RowPage;
@@ -83,7 +115,7 @@ interface RowPageOf {
 }
 
 function rowPagesOf({ node, path }: SpecNode): Array<[string, RowPageOf]> {
-  if (node.type !== TABLE_TYPE) return [];
+  if (blockTypeOf(node) !== TABLE_TYPE) return [];
   const container = pageContainerSchema.safeParse(node.options?.formContainer);
   if (!container.success) return [];
   const table = jsonPointer(path);
@@ -110,7 +142,7 @@ export function formPageModeIssues(spec: MockupSpec): MockupIssue[] {
     rowPages.set(page, [...(rowPages.get(page) ?? []), rowPage]);
   }
   return nodes.flatMap(({ node, page, path }) =>
-    node.type !== RESOURCE_FORM_TYPE
+    blockTypeOf(node) !== RESOURCE_FORM_TYPE
       ? []
       : (rowPages.get(page) ?? [])
           .filter(

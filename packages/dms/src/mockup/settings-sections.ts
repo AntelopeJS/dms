@@ -31,6 +31,15 @@ export function settingsSectionOf(
   return settings === true ? undefined : settings;
 }
 
+/** The section a settings page's full id files it in, `settings.<category>.<page>`; none directly under the root. */
+export function settingsSectionOfId(
+  fullId: string,
+): MockupSettingsSection | undefined {
+  return SETTINGS_SECTIONS.find((section) =>
+    fullId.startsWith(settingsFullId(section, "")),
+  );
+}
+
 /** The full id the build gives the settings page `id` of a `settings` value: `settings.<id>`, or `settings.<category>.<id>` under a section. */
 export function settingsFullId(
   settings: MockupSettingsValue,

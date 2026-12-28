@@ -8,7 +8,7 @@ import {
 import { isControllerLeadingBlock } from "./catalog";
 import { type ChainInfo, resolveAndUnwrap } from "./chain";
 import { literalString } from "./constant-value";
-import { findResourceBySymbol } from "./resource-index";
+import { findReferencedResource } from "./resource-index";
 
 export interface BlockTarget {
   /** The block type its factory names, when the catalog knows it. */
@@ -145,7 +145,7 @@ export function typedBlock(target: BlockTarget) {
     type: target.type,
     controller:
       leading && Node.isIdentifier(leading)
-        ? findResourceBySymbol(leading.getText())?.ref
+        ? findReferencedResource(leading)?.ref
         : undefined,
   };
 }

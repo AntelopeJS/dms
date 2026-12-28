@@ -4,6 +4,7 @@ import {
   type FileFieldConstraints,
   matchMimetype,
 } from "../layers/dms-ui/app/utils/fileConstraints";
+import { formatFileSize } from "../layers/dms-ui/app/components/form/components/imageItems";
 
 function fakeFile(type: string, size: number): File {
   return new File([new Uint8Array(size)], "sample", { type });
@@ -69,4 +70,13 @@ describe("checkFileConstraints", () => {
       checkFileConstraints(fakeFile("application/pdf", 512), constraints),
     ).to.equal(null);
   });
+});
+
+it.each([
+  [0, "0 B"],
+  [1023, "1023 B"],
+  [1024, "1.0 KB"],
+  [1_572_864, "1.5 MB"],
+])("writes %i bytes as %s", (bytes, text) => {
+  expect(formatFileSize(bytes)).toBe(text);
 });

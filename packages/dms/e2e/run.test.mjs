@@ -1,8 +1,13 @@
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { isSameProcess } from "./identity.mjs";
-import { restartablePort } from "./processes.mjs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { recordedProcesses } from "./helpers/recorded-processes.mjs";
+import { isSameProcess, startTimeOf } from "./identity.mjs";
+import { descendantsOf, restartablePort, stopRecorded } from "./processes.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 import { apiRequest, onboard, startRun } from "./run.mjs";
 import globalSetup, { currentRun } from "./global-setup.mjs";
@@ -136,6 +141,38 @@ setInterval(() => {}, 1000);`,
     started.filter(isSameProcess).map((entry) => `${entry.name} ${entry.pid}`),
     [],
   );
+});
+
+await test("a SIGTERM to a process whose run still boots leaves none of the processes the boot started (catches a stop that knows only the runs that are ready, and a boot that starts one more process after the stop)", async (t) => {
+  const runs = mkdtempSync(join(tmpdir(), "dms-e2e-boot-stop-"));
+  t.after(() => rmSync(runs, { recursive: true, force: true }));
+  const child = spawn(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import { startRun } from ${JSON.stringify(import.meta.resolve("./run.mjs"))};
+await startRun({ prepare: false, frontend: "none" });`,
+    ],
+    { env: { ...process.env, DMS_E2E_RUNS: runs }, stdio: "ignore" },
+  );
+  const { pid } = child;
+  assert.ok(pid);
+  const exited = new Promise((resolve) =>
+    child.once("exit", (code, signal) => resolve(signal ?? code)),
+  );
+  while (!recordedProcesses(runs).some(({ name }) => name === "mail"))
+    await sleep(20);
+  const started = descendantsOf([pid]).map((descendant) => ({
+    pid: descendant,
+    startTime: startTimeOf(descendant),
+  }));
+  assert.ok(started.length > 0, "the boot started processes");
+  child.kill("SIGTERM");
+  assert.equal(await exited, "SIGTERM");
+  const left = [...started, ...recordedProcesses(runs)].filter(isSameProcess);
+  await stopRecorded(left);
+  assert.deepEqual(left, []);
 });
 
 await test("the global setup of a two-worker suite starts a run for each worker at the same time, apart from the other, and its teardown leaves no process of either (catches runs started one after the other, workers that share a run, a database, a mail sink or a dashboard, or a teardown that stops only the first run)", async (t) => {

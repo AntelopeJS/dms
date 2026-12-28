@@ -14,11 +14,12 @@ import {
   restoreModelMethods,
 } from "./model-methods-keep";
 import { catalogOf } from "./catalog-connection";
+import { changesPerFile } from "./changes-per-file";
 import { writableMappingRefusal } from "./connection-access";
 import { boundModulesSentence } from "./database-connection";
 import { type DisplayDefaults, displayDefaultsOf } from "./display-defaults";
 import { ensureNamedImport } from "./emit";
-import { planMapping } from "./map-resources-batch";
+import { planMapping, sentTitle } from "./map-resources-batch";
 import {
   type BatchTarget,
   type MappingPlan,
@@ -29,6 +30,7 @@ import {
   withDeclaredRelations,
 } from "./map-resources-references";
 import { MappingRefusal } from "./mapping-refusal";
+import { humanized } from "./name-words";
 import { withRowWrites } from "./row-writes";
 import { pageOf } from "./mapped-displays";
 import { recordWrittenLiterals } from "./mapped-literals";
@@ -241,7 +243,6 @@ function mappedTarget(
     resource: {
       relation: relationOf(record),
       label: labelOf(record),
-      title: pageOf(connection, record)?.displayName,
       tableView: record.routes === undefined || record.routes.length > 0,
       writable: false,
       fields: [],
@@ -255,6 +256,9 @@ function mappedTarget(
       route: record.route,
     },
     ref: record.ref,
+    title:
+      sentTitle(pageOf(connection, record)?.displayName) ??
+      humanized(description.name),
   };
 }
 
@@ -405,7 +409,9 @@ export function mapDescribedResources(
     leftOut: plan.leftOut,
     category: pages.category,
   };
-  const changes = [...result.changes, ...pages.changes].filter(changed);
+  const changes = changesPerFile([...result.changes, ...pages.changes]).filter(
+    changed,
+  );
   const warnings = [
     ...(result.warnings ?? []),
     ...plan.warnings,

@@ -19,6 +19,7 @@ import {
   formFieldInjectionKey,
   useFormField,
 } from "@nuxt/ui/composables/useFormField";
+import Input from "@nuxt/ui/components/Input.vue";
 import { defined } from "./helpers/defined";
 
 const fieldError = ref<string | undefined>();
@@ -57,6 +58,7 @@ const passThrough = (tag: string) =>
 async function mountInField(
   control: Component,
   props: Record<string, string> = {},
+  input: Component = passThrough("input"),
 ): Promise<void> {
   const Field = defineComponent({
     setup() {
@@ -88,7 +90,7 @@ async function mountInField(
     "UColorPicker",
     defineComponent({ render: () => h("div", { "data-picker": "" }) }),
   );
-  app.component("UInput", passThrough("input"));
+  app.component("UInput", input);
   app.mount(host);
   await flush();
 }
@@ -124,11 +126,18 @@ afterEach(() => {
 it("requests an email keyboard without autocompleting the administrator's address", async () => {
   const { default: InputEmail } =
     await import("../layers/dms-ui/app/components/form/components/InputEmail.vue");
-  await mountInField(InputEmail);
+  await mountInField(InputEmail, {}, Input);
 
   const input = defined(host.querySelector("input"));
   expect(input.type).toBe("email");
   expect(input.autocomplete).toBe("off");
+});
+
+it("keeps the autocomplete an email field is given (fails when it is always off)", async () => {
+  const { default: InputEmail } =
+    await import("../layers/dms-ui/app/components/form/components/InputEmail.vue");
+  await mountInField(InputEmail, { autocomplete: "email" }, Input);
+  expect(defined(host.querySelector("input")).autocomplete).toBe("email");
 });
 
 it("marks the date picker trigger invalid and describes it by the error", async () => {

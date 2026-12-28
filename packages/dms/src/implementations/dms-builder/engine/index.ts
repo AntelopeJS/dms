@@ -2,6 +2,7 @@ export * from "./access-grant";
 export * from "./analysis";
 export * from "./analysis-input";
 export * from "./analysis-job";
+export * from "./answer-status";
 export * from "./catalog";
 export * from "./catalog-connection";
 export * from "./catalog-inference";

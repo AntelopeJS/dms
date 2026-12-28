@@ -217,8 +217,8 @@ function arrange(
 /**
  * The arguments the route hands the calculation for the preceding period: the
  * comparison's bounds, in the place of the two date bounds the query binds — the
- * same substitution the emitted route makes. None when the caller sent no
- * comparison bounds.
+ * same substitution the emitted route makes. None when the caller left out a
+ * comparison bound or sent an empty one, which the route does not compare on.
  */
 function precedingArguments(
   bounds: MethodParam[],
@@ -227,7 +227,7 @@ function precedingArguments(
   const preceding: ConfigObject = { ...args };
   for (const [at, { routeName }] of bounds.entries()) {
     const value = args[COMPARISON_PARAMETERS[at]];
-    if (value === undefined) {
+    if (value === undefined || value === "") {
       return undefined;
     }
     preceding[routeName] = value;

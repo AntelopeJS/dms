@@ -227,6 +227,24 @@ function isCallWithArguments(node: ts.Node): node is CallWithArguments {
   );
 }
 
+/** What a call holds between its callee and its arguments, such as `<"id">(`: as `before` writes it, unless its code changed. */
+function openingOf(before: CallWithArguments, after: CallWithArguments) {
+  const [old, next] = [before, after].map((call) =>
+    codeOf(
+      ...call
+        .getChildren()
+        .filter(
+          (child) =>
+            child.pos >= call.expression.end && child.end <= call.arguments.pos,
+        ),
+    ),
+  );
+  const kept = old === next ? before : after;
+  return kept
+    .getSourceFile()
+    .text.slice(kept.expression.end, kept.arguments.pos);
+}
+
 function mergeArguments(
   before: CallWithArguments,
   after: CallWithArguments,
@@ -294,7 +312,8 @@ function mergeChain(before: ts.Node, after: ts.Node): string {
       const slot = paired[index];
       const text =
         slot && isLink(slot.node)
-          ? source.slice(slot.start, slot.node.arguments.pos) +
+          ? source.slice(slot.start, slot.node.expression.end) +
+            openingOf(slot.node, link) +
             mergeArguments(slot.node, link)
           : after.getSourceFile().text.slice(dotOf(link), link.end);
       return { slot, text };
@@ -360,7 +379,7 @@ function merge(before: ts.Node, after: ts.Node): string {
     return (
       source.slice(before.getStart(), before.expression.getStart()) +
       callee +
-      source.slice(before.expression.end, before.arguments.pos) +
+      openingOf(before, after) +
       mergeArguments(before, after)
     );
   }
@@ -468,4 +487,29 @@ export function keepFieldComments(before: string, after: string): string {
     stack +
     kept.getSourceFile().text.slice(start, kept.end)
   );
+}
+
+function namedImportsIn(text: string): [ts.Statement, ts.NamedImports] {
+  const [statement] = parse(text).statements;
+  const names =
+    statement && ts.isImportDeclaration(statement)
+      ? statement.importClause?.namedBindings
+      : undefined;
+  if (!names || !ts.isNamedImports(names)) {
+    throw new Error("Expected an import of names");
+  }
+  return [statement, names];
+}
+
+/** What {@link keepComments} does, for the names an import declaration lists; the rest of `before` stays. */
+export function keepImportComments(before: string, after: string): string {
+  const [declaration, names] = namedImportsIn(before);
+  const [, next] = namedImportsIn(after);
+  const list = mergeList(
+    names,
+    names.elements,
+    next.elements,
+    byKey((node) => codeOf(node)),
+  );
+  return withPart(declaration, names, `{${list}}`);
 }

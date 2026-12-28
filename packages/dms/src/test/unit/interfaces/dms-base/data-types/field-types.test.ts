@@ -308,3 +308,18 @@ describe("[unit] interfaces/dms-base — a number's unit and a text's counter", 
     ).to.include({ width: undefined });
   });
 });
+
+describe("[unit] interfaces/dms-base — the fallback of a type", () => {
+  it("reaches the cells of a column, and never the input of a form (fails when the type drops it)", () => {
+    for (const type of [
+      new DefaultDataTypes.StringType({ fallback: "None" }),
+      new DefaultDataTypes.NumberType({ fallback: "None" }),
+      new DefaultDataTypes.TagsType({ fallback: "None" }),
+    ]) {
+      expect(serializeType(type)?.inputComponent.options).to.deep.include({
+        fallback: "None",
+      });
+      expect(type.inputComponent().options).to.not.have.property("fallback");
+    }
+  });
+});

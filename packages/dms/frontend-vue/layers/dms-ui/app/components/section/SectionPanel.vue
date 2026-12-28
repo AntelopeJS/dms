@@ -61,7 +61,7 @@ const ui = computed(() => theme({ danger: props.danger }));
 const cardUi = atomTheme("card", DMS_CARD)();
 const { processI18n } = useTranslation();
 
-provide(DMS_SECTION_SURFACE_KEY, props.card);
+provide(DMS_SECTION_SURFACE_KEY, () => props.card);
 </script>
 
 <template>

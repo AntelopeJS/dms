@@ -16,14 +16,14 @@
   "scripts": {
     "typecheck": "env -u npm_config_shamefully_hoist ajs dms verify-source --layer \"$PWD\" --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design",
     "test": "vitest run",
-    "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design && NODE_OPTIONS=--max-old-space-size=4096 vue-tsc -p tests/tsconfig-typecheck.json --noEmit",
+    "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design && NODE_OPTIONS=--max-old-space-size=4096 vue-tsc -p tests/tsconfig-typecheck.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck-tests.tsbuildinfo",
     "eslint-globals": "node scripts/eslint-globals.mjs",
     "design-variables": "node scripts/design-variables.mjs --write",
     "public-components": "node scripts/public-components.mjs",
     "interface-copies": "node scripts/interface-copies.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check --log-level warn .",
-    "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && eslint .",
+    "format:check": "node scripts/cached-run.mjs prettier --check --log-level warn .",
+    "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && node scripts/cached-run.mjs eslint .",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {

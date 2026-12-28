@@ -2,11 +2,12 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal, useFocusWithin } from "@vueuse/core";
+import { moveRadio, radioTabindex } from "../../utils/radioKeys";
 import { tv } from "../../utils/tv";
 import { nextTick, type ShallowRef } from "vue";
 
 import TableMenu from "./TableMenu.vue";
-import type { Data, TableFilter, TableSharedData } from "./TableRoot.vue";
+import type { Data, TableSharedData } from "./TableRoot.vue";
 import { KANBAN_DISPLAY_ID } from "../../../composables/table-view/types";
 import type { CustomButton } from "../../../composables/table-view/types/custom-button";
 import { useTableContext } from "../../composables/table/useTableContext";
@@ -172,7 +173,7 @@ const { focused: searchAreaFocused } = useFocusWithin(searchSectionRef);
 watch(
   () => tableSharedData.globalFilterState.value,
   (newValue) => {
-    if (newValue === undefined && searchActive.value) {
+    if (!newValue && searchActive.value && !searchAreaFocused.value) {
       searchActive.value = false;
     }
     if (newValue && !searchActive.value) searchActive.value = true;
@@ -277,22 +278,9 @@ defineShortcuts(
   ),
 );
 
-const hasCustomFilterConfig = computed(() => {
-  const filters = tableSharedData?.columnFiltersState.value || [];
-  return filters.some((filter) => {
-    if (!filter.pinned) return true;
-    return !areEqualValues(filter.value, filter.initialValue);
-  });
-});
-
-const areEqualValues = (
-  a: TableFilter["value"],
-  b: TableFilter["value"],
-): boolean => {
-  if (a === b) return true;
-  if (a == null && b == null) return true;
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-};
+const hasCustomFilterConfig = computed(
+  () => tableSharedData.clearableFilters.value.filters,
+);
 
 const toggleFiltersRow = () => {
   if (!tableSharedData) return;
@@ -314,6 +302,9 @@ const sharedDataRef =
 const displays = computed(() => sharedDataRef?.value?.displays ?? []);
 const activeDisplay = computed(
   () => sharedDataRef?.value?.activeDisplayState.value,
+);
+const activeDisplayIndex = computed(() =>
+  displays.value.findIndex((display) => display.id === activeDisplay.value),
 );
 const setActiveDisplay = (id: string) => {
   if (sharedDataRef?.value) sharedDataRef.value.activeDisplayState.value = id;
@@ -539,9 +530,10 @@ const uiTableActions = computed(() => uiTableActionsVariant());
         role="radiogroup"
         :aria-label="t('dms.table.view_mode_title')"
         :class="uiTableActions.displaySwitch()"
+        @keydown="moveRadio"
       >
         <UTooltip
-          v-for="display in displays"
+          v-for="(display, index) in displays"
           :key="display.id"
           :text="t(display.label)"
         >
@@ -550,6 +542,7 @@ const uiTableActions = computed(() => uiTableActionsVariant());
             variant="ghost"
             role="radio"
             :aria-checked="activeDisplay === display.id"
+            :tabindex="radioTabindex(index, activeDisplayIndex)"
             :aria-label="t(display.label)"
             :class="
               uiTableActions.displaySwitchItem({

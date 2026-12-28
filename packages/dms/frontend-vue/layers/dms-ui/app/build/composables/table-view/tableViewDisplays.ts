@@ -22,10 +22,12 @@ export function useTableViewDisplayOptions<T extends Data>(
   const { allColumns, resolvedDisplays, defaultDisplay } = scope.configuration;
   const { processI18n, tablePreferences } = scope.arrival;
   const kanbanEligibleColumns = allColumns.filter(isEligibleKanbanColumn);
-  const kanbanGroupByOptions = kanbanEligibleColumns.map((column) => ({
-    label: processI18n(column.header),
-    value: column.accessorKey,
-  }));
+  const kanbanGroupByOptions = computed(() =>
+    kanbanEligibleColumns.map((column) => ({
+      label: processI18n(column.header),
+      value: column.accessorKey,
+    })),
+  );
 
   const { displays: registeredDisplays, getById } = useTableViewDisplays();
 

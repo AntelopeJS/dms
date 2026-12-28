@@ -101,6 +101,7 @@ function useTyped(): void {
   const family = typed.value.trim().replace(/\s+/g, " ");
   if (family === "") return;
   emit("pick", [family]);
+  if (family === props.family) typing.value = false;
 }
 </script>
 

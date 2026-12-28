@@ -3,7 +3,7 @@ import path from "node:path";
 import type { DesignJsonObject } from "@antelopejs/interface-dms-builder";
 import {
   BRAND_DIRECTORY,
-  builderFiles,
+  copiedFiles,
   FONT_DIRECTORY,
   LAYOUT_FILES,
 } from "./design-system-files";
@@ -72,7 +72,11 @@ function legacyAssetEntries(directory: string): string[] {
   return [BRAND_DIRECTORY, FONT_DIRECTORY].flatMap((folder) => {
     const assets = path.join(directory, folder);
     if (!fs.existsSync(assets) || isLink(assets)) return [];
-    return fs.readdirSync(assets).map((name) => path.join(folder, name));
+    return fs
+      .readdirSync(assets, { recursive: true, withFileTypes: true })
+      .map((entry) =>
+        path.relative(directory, path.join(entry.parentPath, entry.name)),
+      );
   });
 }
 
@@ -138,7 +142,7 @@ function migrateDraft(mockup: string): DesignSystemName | undefined {
   const spec = readSpecObject(mockup);
   if (spec === undefined) return undefined;
   const directory = legacyDraftDirectory(mockup);
-  const files = builderFiles(directory);
+  const files = copiedFiles(directory);
   const batch = new FileBatch();
   let system: DesignSystemName | undefined;
   if (files.size > 0) {

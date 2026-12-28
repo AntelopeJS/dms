@@ -59,20 +59,19 @@ function keepDefinition(
   name: string,
   definition: JsonObject,
   by: MockupAuthor,
-  described?: DescribedSummary,
+  restored?: DescribedSummary & Pick<MockupVersion, "parent">,
 ): Promise<MockupVersion | undefined> {
   return locked(projectRoot, name, async (directory) => {
     const newest = await newestIn(directory);
-    const { summary, phrases } =
-      described ??
+    const described =
+      restored ??
       (newest
         ? BACKEND_PHRASES.compositionChanged(name)
         : BACKEND_PHRASES.compositionCreated(name));
     const recorded = await recordIn(directory, definition, {
       by,
       sealed: true,
-      summary,
-      phrases,
+      ...described,
     });
     return recorded ?? newest;
   });
@@ -162,11 +161,8 @@ export async function restoreDefinition(
     join(directory, `${name}.json`),
     `${JSON.stringify(version.spec, null, 2)}\n`,
   );
-  return keepDefinition(
-    projectRoot,
-    name,
-    version.spec,
-    "you",
-    BACKEND_PHRASES.restored(seq),
-  );
+  return keepDefinition(projectRoot, name, version.spec, "you", {
+    ...BACKEND_PHRASES.restored(seq),
+    parent: seq,
+  });
 }

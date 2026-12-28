@@ -18,6 +18,7 @@ import {
   isInsideFolder,
 } from "../../../implementations/dms-builder/engine";
 import { projectFile, withFileEdited } from "./helpers/project-files";
+import { refusalOf } from "./helpers/refusal";
 
 const OP_TIMEOUT = 120_000;
 const ERP = "erp";
@@ -134,5 +135,39 @@ describe("a project with more than one local module, each bound to its own provi
     );
     expect(customer?.sourceModule).to.equal(undefined);
     expect(app.exists("customer/database.ts")).to.equal(true);
+  });
+});
+
+describe("a project whose configuration does not list its own module", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    app = createFixture({ modules: [ERP] });
+  });
+
+  after(destroyFixture);
+
+  it('names the project\'s own module in words when the configuration does not list it (fails on a refusal that calls it module "")', async () => {
+    await withFileEdited(
+      app.root,
+      "antelope.config.ts",
+      (config) => config.replace(/^ {4}"app": .*\n/m, ""),
+      async () => {
+        expect(configuredModuleIds()).to.deep.equal([ERP]);
+        const { ref } = expectOk(
+          await CreateCategory({ name: "unlisted", displayName: "Unlisted" }),
+          "CreateCategory unlisted",
+        );
+        const result = await CreatePage({
+          name: "unlisted-crossing",
+          displayName: "Crossing",
+          category: ref,
+          module: ERP,
+        });
+        expect(refusalOf(result))
+          .to.include("lives in the project's own module, not")
+          .and.not.include('module ""');
+      },
+    );
   });
 });

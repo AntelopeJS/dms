@@ -43,7 +43,7 @@ async function acknowledgeWritesOnApply(url: string): Promise<void> {
   }
 }
 
-const LOCAL_INSTALL_COMMAND = process.env.DMS_PREBUILT ? [] : ["pnpm build"];
+const LOCAL_INSTALL_COMMAND = process.env.DMS_PREBUILT ? [] : ["pnpm compile"];
 const INSTALLED_API = {
   type: "local" as const,
   path: "node_modules/@antelopejs/api",

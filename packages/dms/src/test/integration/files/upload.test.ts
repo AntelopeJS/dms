@@ -1,7 +1,11 @@
 import axios from "axios";
 import { expect } from "chai";
 import { DEFAULT_MAX_UPLOAD_SIZE } from "../../../config";
-import { nativeUploadToken, parsePresign } from "../../helpers/attachments";
+import {
+  nativeUploadToken,
+  parseAttachmentMetadata,
+  parsePresign,
+} from "../../helpers/attachments";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { resetDatabase } from "../../helpers/db";
 import { createClient } from "../../helpers/http";
@@ -14,6 +18,7 @@ const FILE_MIMETYPE = "text/plain";
 const IMAGE_MIMETYPE = "image/png";
 const FILE_SIZE = Buffer.byteLength(FILE_CONTENT);
 const OVERSIZE_BYTES = DEFAULT_MAX_UPLOAD_SIZE + 1;
+const PRIVATE_LINK_MS = 60_000;
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
@@ -79,6 +84,8 @@ describe("[integration] files/upload (authenticated tenant member)", () => {
       params: { resourceKey: presign.resourceKey },
     });
     expect(metadataResponse.status).to.equal(HTTP_OK);
+    const { expiresIn } = parseAttachmentMetadata(metadataResponse);
+    expect(expiresIn).to.be.within(PRIVATE_LINK_MS / 2, PRIVATE_LINK_MS);
   });
 
   it("answers 404 with the file.not_found key for a presigned file the storage never received", async () => {

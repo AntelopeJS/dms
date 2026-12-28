@@ -69,20 +69,21 @@ const BROWSER_CHECKED_FORMATS: ReadonlySet<string> = new Set([
 const FLAGS_JSON_SCHEMA_LOSES = /[imsuv]/;
 
 /**
- * The pattern the browser must not check: the one of a string format it checks
- * by its `format` (an e-mail, a uuid, a date-time), or one whose flags JSON
- * Schema loses, which only the route can check.
+ * The patterns a check holds, and whether the browser must leave them alone:
+ * the one of a string format it checks by its `format` (an e-mail, a uuid, a
+ * date-time), or one whose flags JSON Schema loses, which only the route can
+ * check.
  */
-function uncheckedPattern(
+function patternsOf(
   def: z.core.$ZodTypeDef | z.core.$ZodCheckDef,
-): string | undefined {
-  if (!("check" in def) || def.check !== "string_format") return undefined;
-  if (!("format" in def) || !isString(def.format)) return undefined;
-  if (!("pattern" in def) || !(def.pattern instanceof RegExp)) return undefined;
+): { source: string; isUnchecked: boolean }[] {
+  if (!("check" in def) || def.check !== "string_format") return [];
+  if (!("format" in def) || !isString(def.format)) return [];
+  if (!("pattern" in def) || !(def.pattern instanceof RegExp)) return [];
   const isUnchecked =
     BROWSER_CHECKED_FORMATS.has(def.format) ||
     FLAGS_JSON_SCHEMA_LOSES.test(def.pattern.flags);
-  return isUnchecked ? def.pattern.source : undefined;
+  return [{ source: def.pattern.source, isUnchecked }];
 }
 
 /**
@@ -95,16 +96,20 @@ function dropUncheckedPatterns(
   checks: readonly z.core.$ZodCheck<never>[],
   json: z.core.JSONSchema.BaseSchema,
 ): void {
-  const dropped = new Set(
-    [schema, ...checks].flatMap(
-      (node) => uncheckedPattern(node._zod.def) ?? [],
-    ),
+  const patterns = [schema, ...checks].flatMap((node) =>
+    patternsOf(node._zod.def),
   );
-  const isDropped = (part: z.core.JSONSchema.BaseSchema) =>
-    isString(part.pattern) && dropped.has(part.pattern);
+  const isDropped = ({ pattern }: z.core.JSONSchema.BaseSchema) => {
+    const written = patterns.filter(({ source }) => source === pattern);
+    return written.length > 0 && written.every((each) => each.isUnchecked);
+  };
   if (isDropped(json)) delete json.pattern;
   if (!json.allOf) return;
-  const [only, ...others] = json.allOf.filter((part) => !isDropped(part));
+  const [only, ...others] = json.allOf.filter(
+    (part, index, parts) =>
+      !isDropped(part) &&
+      parts.findIndex(({ pattern }) => pattern === part.pattern) === index,
+  );
   delete json.allOf;
   if (only && others.length > 0) json.allOf = [only, ...others];
   else if (only) json.pattern = only.pattern;

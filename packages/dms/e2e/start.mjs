@@ -1,5 +1,8 @@
 import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { checkoutOf } from "./git.mjs";
+import { startTimeOf } from "./identity.mjs";
+import { descendantsOf, stopRecorded } from "./processes.mjs";
 import { loadRun } from "./run-state.mjs";
 import { down } from "./down.mjs";
 import { up } from "./stack.mjs";
@@ -93,6 +96,7 @@ export async function startStack(options, prepared, cwd) {
 
 /** @type {NodeJS.Signals[]} */
 const STOP_SIGNALS = ["SIGINT", "SIGTERM"];
+const BOOT_STOP_POLL_MS = 100;
 
 /**
  * Stops a run from what its `run.json` recorded last, which the journeys of
@@ -120,13 +124,33 @@ async function stopRuns(dirs) {
 }
 
 /**
+ * Stops the boots in progress: ends every process this one started, and
+ * again whatever a boot starts next, until each boot gave up. Where /proc is
+ * missing it finds none, and waits for the boots to end by themselves.
+ *
+ * @param {Promise<unknown>} booted Settles once no boot is in progress
+ * @returns {Promise<void>} Resolves then
+ */
+async function stopBoots(booted) {
+  const settled = booted.then(() => true);
+  while (!(await Promise.race([settled, sleep(BOOT_STOP_POLL_MS, false)]))) {
+    await stopRecorded(
+      descendantsOf([process.pid]).map((pid) => ({
+        pid,
+        startTime: startTimeOf(pid),
+      })),
+    );
+  }
+}
+
+/**
  * Starts `count` runs of the checkout's playground, each with its own
  * playground copy, ports, MongoDB, mail sink, backends and dashboard, for
  * the workers of one suite to drive one each. The journeys config's prepare
  * commands run first, once, as `options` asks; then every run starts at the
  * same time. `stop` stops them all, and from the moment the runs start a
- * SIGINT or SIGTERM to this process stops every run ready so far, then
- * ends the process by that signal.
+ * SIGINT or SIGTERM to this process stops the boots in progress and every
+ * run, then ends the process by that signal.
  *
  * @param {RunOptions} options How to start them
  * @param {number} count How many, at least 1
@@ -139,22 +163,28 @@ export async function startRuns(options, count) {
   const prepared = await prepareRuns(start, cwd);
   /** @type {string[]} */
   const dirs = [];
-  const onSignal = (/** @type {NodeJS.Signals} */ signal) => {
-    release();
-    const reraise = () => process.kill(process.pid, signal);
-    stopRuns(dirs).then(reraise, reraise);
-  };
-  const release = () => {
-    for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
-  };
-  for (const signal of STOP_SIGNALS) process.on(signal, onSignal);
-  const started = await Promise.allSettled(
+  const booted = Promise.allSettled(
     Array.from({ length: count }, async (_, index) => {
       const run = await startStack(start, index === 0 ? prepared : [], cwd);
       dirs.push(run.dir);
       return run;
     }),
   );
+  /** @type {Promise<unknown> | undefined} */
+  let stopping;
+  const onSignal = (/** @type {NodeJS.Signals} */ signal) => {
+    release();
+    const reraise = () => process.kill(process.pid, signal);
+    stopping = stopBoots(booted)
+      .then(() => stopRuns(dirs))
+      .then(reraise, reraise);
+  };
+  const release = () => {
+    for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
+  };
+  for (const signal of STOP_SIGNALS) process.on(signal, onSignal);
+  const started = await booted;
+  await stopping;
   const failed = started.find((run) => run.status === "rejected");
   if (failed) {
     release();

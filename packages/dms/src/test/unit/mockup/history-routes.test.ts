@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -201,5 +201,27 @@ describe("[unit] mockup history routes", () => {
       before.filter((seq) => seq !== 2),
     );
     expect((await owner.get(`${HISTORY}/2`)).status).to.equal(404);
+  });
+});
+
+describe("[unit] mockup history routes: a spec.json that cannot be read", () => {
+  const served = serveMockupRoutes(JSON.stringify(HOME));
+
+  it("lists the versions, the way back to a spec that reads, and answers 404 once the file is gone (fails when the unreadable file fails the list)", async () => {
+    const { owner, dir } = served();
+    const file = join(dir, "mockups", "desk", "spec.json");
+    await owner.get(`${MOCKUP_API}/desk`);
+    await rm(file);
+    await mkdir(file);
+
+    const unreadable = await owner.get(HISTORY);
+    await rm(file, { recursive: true });
+    const gone = await owner.get(HISTORY);
+
+    expect(unreadable.status).to.equal(200);
+    expect(
+      listSchema.parse(unreadable.data).versions.map(({ seq }) => seq),
+    ).to.deep.equal([1]);
+    expect(gone.status).to.equal(404);
   });
 });

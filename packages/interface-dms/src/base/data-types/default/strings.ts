@@ -1,4 +1,5 @@
 /** Stable formatted-string data types. @packageDocumentation */
+import type { ValueProxyOrValue } from "@antelopejs/interface-database";
 import { z } from "zod";
 import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
@@ -11,6 +12,7 @@ import {
   PhoneTypeOptions,
 } from "./options";
 import { ToE164 } from "../internal/phone-number";
+import { type FilterArguments, filterText } from "../internal/text-filter";
 
 const INVALID_PHONE_MESSAGE = "$dms.field_errors.invalid_phone";
 
@@ -185,6 +187,10 @@ export class PhoneType extends DataType {
       requiredPrefix: this.options.requiredPrefix,
       defaultCountry: this.options.defaultCountry,
     });
+  }
+
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterText(this, args);
   }
 
   getValidation() {

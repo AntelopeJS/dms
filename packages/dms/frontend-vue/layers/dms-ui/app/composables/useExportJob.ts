@@ -37,8 +37,10 @@ export interface UseExportJobLabels {
   downloading: string;
   successTitle: string;
   successMessage: string;
+  /** An i18n key only: a failure toast never shows a literal. */
   errorTitle: string;
   fallbackErrorTitle: string;
+  /** An i18n key only: the button is left out for a literal. */
   retry: string;
 }
 
@@ -191,6 +193,11 @@ function createExportToasts(
   };
 }
 
+/** The address the job's own routes extend: `startUrl` without its query, its fragment and its final `/start`. */
+function exportJobBase(startUrl: string): string {
+  return startUrl.replace(/[?#].*$/s, "").replace(/\/start$/, "");
+}
+
 function createExportTransport(context: ReturnType<typeof createExportToasts>) {
   const { $authFetch, updateProgressToast } = context;
 
@@ -209,8 +216,7 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
     ticket: ExportJobTicket,
   ): string {
     if (opts.statusUrl) return opts.statusUrl(ticket);
-    const base = opts.startUrl.replace(/\/start$/, "");
-    return `${base}/status/${ticket.jobId}`;
+    return `${exportJobBase(opts.startUrl)}/status/${ticket.jobId}`;
   }
 
   function resolveDownloadUrl(
@@ -218,8 +224,7 @@ function createExportTransport(context: ReturnType<typeof createExportToasts>) {
     ticket: ExportJobTicket,
   ): string {
     if (opts.downloadUrl) return opts.downloadUrl(ticket);
-    const base = opts.startUrl.replace(/\/start$/, "");
-    return `${base}/download/${ticket.jobId}`;
+    return `${exportJobBase(opts.startUrl)}/download/${ticket.jobId}`;
   }
 
   async function pollStatus(

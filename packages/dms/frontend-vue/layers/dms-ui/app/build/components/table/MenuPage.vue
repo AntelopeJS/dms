@@ -34,6 +34,7 @@ const pageSize = computed({
     tableSharedData.value.paginationState.value = {
       ...tableSharedData.value.paginationState.value,
       pageSize: parsedValue,
+      pageIndex: 0,
     };
   },
 });

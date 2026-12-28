@@ -14,6 +14,7 @@ import type {
   ViewSetting,
   ViewsSetting,
 } from "@antelopejs/interface-dms-builder";
+import { changesPerFile } from "./changes-per-file";
 import { configureBlock, invalidConfig, unsupported } from "./ops";
 import { configureField } from "./resource-ops-delete";
 import { Check, type Column, columnOf } from "./table-view-checks";
@@ -525,7 +526,7 @@ export function configureTableView(
   const result: OpResult<{ path: BlockPath }> = {
     ok: true,
     data: { path: block.path },
-    changes: [...prepared.changes, ...written.changes],
+    changes: changesPerFile([...prepared.changes, ...written.changes]),
   };
   if (warnings.length > 0) {
     result.warnings = warnings;

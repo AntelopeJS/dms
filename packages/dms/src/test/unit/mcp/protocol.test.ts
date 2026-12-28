@@ -202,6 +202,33 @@ function answersProtocolMessages(): void {
     expect(reply).to.equal(undefined);
   });
 
+  it("answers each request of a batch and nothing for its notifications, as 2025-03-26 asks (fails when the batch is one invalid request)", async () => {
+    const replies = await answer("full", [
+      request(1, "ping"),
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { jsonrpc: "2.0", id: 2, method: 5 },
+      request(3, "tools/call", { name: "echo", arguments: { text: "hi" } }),
+    ]);
+    const [ping, unread, echoed, ...others] = z.array(z.json()).parse(replies);
+    expect(ping).to.deep.equal({ jsonrpc: "2.0", id: 1, result: {} });
+    expect(ErrorAnswerSchema.parse(unread)).to.deep.include({ id: 2 });
+    expect(CallAnswerSchema.parse(echoed).result.content[0]?.text).to.equal(
+      "hi",
+    );
+    expect(others).to.deep.equal([]);
+  });
+
+  it("answers a batch of notifications nothing, and an empty one a single error", async () => {
+    expect(
+      await answer("full", [
+        { jsonrpc: "2.0", method: "notifications/initialized" },
+      ]),
+    ).to.equal(undefined);
+    const reply = ErrorAnswerSchema.parse(await answer("full", []));
+    expect(reply.id).to.equal(null);
+    expect(reply.error.code).to.equal(-32600);
+  });
+
   it("answers an unknown method with method not found under the request's id", async () => {
     const reply = ErrorAnswerSchema.parse(
       await answer("full", request(7, "resources/list")),

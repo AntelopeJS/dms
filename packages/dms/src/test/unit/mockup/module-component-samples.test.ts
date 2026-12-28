@@ -31,6 +31,14 @@ const CARD = CustomComponent("Card").meta({
   level: "atom",
   sample: { options: { title: "from the module" } },
 });
+const SINCE = new Date("2026-01-31T00:00:00Z");
+const DATED = CustomComponent("McsDatedMeter")
+  .options({ tone: "info", icon: undefined, since: SINCE, limit: 5 })
+  .meta({
+    name: "Dated meter",
+    level: "atom",
+    sample: { options: { seats: 8 } },
+  });
 const BROKEN = CustomComponent("McsBrokenMeter").meta({
   name: "Broken meter",
   level: "atom",
@@ -85,6 +93,7 @@ async function registerFleet(): Promise<Array<() => void>> {
     const components = {
       meter: METER,
       card: CARD,
+      dated: DATED,
       broken: BROKEN,
     } satisfies Record<string, Component>;
     for (const [key, component] of Object.entries(components)) {
@@ -142,6 +151,20 @@ describe("[unit] the samples of the custom components a mockup draws", () => {
       tone: "info",
       seats: 8,
       limit: 10,
+    });
+  });
+
+  it("draws every option that is JSON when one is not, and each other one as JSON writes it (fails when an undefined or a date drops all the declared options)", async () => {
+    const dated = (await answer()).find(
+      (entry) =>
+        entry.kind === "component" && entry.component === "McsDatedMeter",
+    );
+
+    expect(dated?.tree.options).to.deep.equal({
+      tone: "info",
+      since: SINCE.toISOString(),
+      limit: 5,
+      seats: 8,
     });
   });
 

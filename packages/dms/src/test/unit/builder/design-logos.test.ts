@@ -103,7 +103,20 @@ function stagesUploads(): void {
       /script|onclick/,
     );
     expect(staged.warnings.map((warning) => warning.message)).to.deep.equal([
-      "The light logo (default, favicon) held scripts, event handlers or references to other files: they were taken out of the saved SVG.",
+      "The logo (default light, favicon light) held scripts, event handlers or references to other files: they were taken out of the saved SVG.",
+    ]);
+  });
+
+  it("names the mode of each slot one sanitized file serves (fails on a warning that gives every slot the mode of the first)", () => {
+    const staged = change({
+      uploads: [
+        upload("default", "light", UNSAFE_SVG, "image/svg+xml"),
+        upload("default", "dark", UNSAFE_SVG, "image/svg+xml"),
+      ],
+    });
+    expect(staged.writes).to.have.length(1);
+    expect(staged.warnings.map((warning) => warning.message)).to.deep.equal([
+      "The logo (default light, default dark) held scripts, event handlers or references to other files: they were taken out of the saved SVG.",
     ]);
   });
 
@@ -161,6 +174,15 @@ function choosesPaths(): void {
     });
     expect(pointers(staged)).to.deep.equal(["/logos/default/light"]);
     expect(staged.writes).to.deep.equal([]);
+  });
+
+  it("copies a file of public/ whose name starts with two dots (fails on a check that takes the name for a way out of the folder)", () => {
+    project.writePublic("..logo.png", PNG_LOGO);
+    const staged = change({ logos: { default: { light: "/..logo.png" } } });
+    expect(staged.issues).to.deep.equal([]);
+    expect(written(staged)).to.deep.equal([
+      ownedName("default", "light", PNG_LOGO),
+    ]);
   });
 
   it("copies a file of the layer's public/ into brand/", () => {

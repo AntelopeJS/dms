@@ -17,7 +17,9 @@ import { formal } from "./formal-checks.ts";
  *   with the layer's ignore files), the shared fixtures, the locales, the
  *   e-mail templates, the layer manifests and `scripts/backend-checks.cjs`, and
  *   the docs examples through the mockup compile test. It also reads the
- *   playground's configuration and the agent files it commits.
+ *   playground's configuration and the agent files it commits, and the
+ *   weights of the e2e suite. The port scan of `frontend-vue/tests` is a step
+ *   of `run-tests.mjs`, so a Vue test does not select the backend.
  * - `frontend-vue` reads `packages/dms/data`, `packages/dms/checks`,
  *   `packages/dms/package.json`, the block catalog and the playground layer.
  * - `dms-eslint-plugin` reads the shadows of the DMS default design.
@@ -62,7 +64,7 @@ export const PACKAGES = [
       "packages/dms/frontend-vue/package.json",
       "packages/dms/frontend-vue/dms.{frontend,server,email}.ts",
       "packages/dms/frontend-vue/layers/dms-core/types.d.ts",
-      "packages/dms/frontend-vue/layers/dms-core/i18n/locales/**",
+      "packages/dms/frontend-vue/layers/{dms-core,dms-ui}/i18n/locales/**",
       "packages/dms/frontend-vue/layers/dms-layout/app/emails/**",
       "packages/dms/frontend-vue/server/private-options.ts",
       "packages/dms/frontend-vue/tests/fixtures/**",
@@ -72,6 +74,7 @@ export const PACKAGES = [
       "packages/dms/playground/.mcp.json",
       "packages/dms/playground/.codex/config.toml",
       "packages/dms/docs-data/examples.json",
+      "e2e/test-weights.json",
     ],
     dependsOn: [
       "interface-dms",

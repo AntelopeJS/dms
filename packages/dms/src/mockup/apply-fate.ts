@@ -41,9 +41,6 @@ export type Writable =
 
 export type Placement = Pick<BlockDraft, "slot" | "meta">;
 
-/** A node written new that had no id, the name it was written under as its id, and its type. */
-export type NodeStamp = IdStamp & { type: string };
-
 /** What a plan reads, and what it has decided so far. */
 export interface Planner {
   readonly matching: Matching;
@@ -61,7 +58,8 @@ export interface Planner {
   /** The outermost blocks kept as they were at their place, each with a stuck block inside. */
   stays: ReadonlyMap<BlockEntry, BlockEntry>;
   readonly wiring: WiringNote[];
-  readonly stamps: NodeStamp[];
+  /** Each node written new that had no id, and the name it was written under as its id. */
+  readonly stamps: IdStamp[];
 }
 
 export function placed(

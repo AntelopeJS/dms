@@ -4,6 +4,7 @@ import { useMockupSectionEditing } from "../../composables/block-preview/useMock
 import type { MockupCategory } from "../../utils/mockup";
 import type { MockupPageBuild } from "../../utils/mockupBuilt";
 import type { MockupEdit } from "../../utils/mockupEdit";
+import { pagesLinkingTo } from "../../utils/mockupPageReferences";
 import {
   groupSections,
   moveAmongListed,
@@ -28,7 +29,8 @@ import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
  * or delete the
  * sections, a page or a section dragged into place. The first page is the
  * mockup's home. A sub-page is listed under its parent, and moves with it; a
- * page the sidebar leaves out is marked hidden.
+ * page the sidebar leaves out is marked hidden. A page other pages link to
+ * stays, and a toast names them.
  */
 const props = defineProps<{
   pages: readonly MockupSpecPage[];
@@ -45,6 +47,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
+const toast = useToast();
 const renaming = ref<string>();
 const draft = ref("");
 /** The title the rename field opened with: keeping it saves nothing. */
@@ -89,6 +92,21 @@ function commitRename(): void {
   renaming.value = undefined;
   if (!page || !title || title === opened.trim()) return;
   emit("edit", { kind: "updatePage", page, title });
+}
+
+function removePage(page: MockupSpecPage): void {
+  const linking = pagesLinkingTo(props.pages, page.id);
+  if (linking.length === 0) {
+    emit("edit", { kind: "removePage", page: page.id });
+    return;
+  }
+  toast.add({
+    color: "warning",
+    title: t("dms.mockup.page_remove_linked", { title: titleOf(page) }),
+    description: t("dms.mockup.page_remove_linked_from", {
+      pages: linking.map(titleOf).join(", "),
+    }),
+  });
 }
 
 /** Moves the page by one place within its section. */
@@ -330,7 +348,7 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
               icon="i-ph-trash"
               :disabled="isLast"
               :aria-label="t('dms.mockup.page_remove')"
-              @click="emit('edit', { kind: 'removePage', page: page.id })"
+              @click="removePage(page)"
             />
           </div>
           <ul class="space-y-0.5">
@@ -402,9 +420,7 @@ function buildOf(page: MockupSpecPage): MockupPageBuild | undefined {
                 variant="ghost"
                 icon="i-ph-trash"
                 :aria-label="t('dms.mockup.page_remove')"
-                @click="
-                  emit('edit', { kind: 'removePage', page: child.page.id })
-                "
+                @click="removePage(child.page)"
               />
             </li>
           </ul>

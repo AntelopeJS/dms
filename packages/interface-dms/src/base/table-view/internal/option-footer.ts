@@ -26,7 +26,6 @@ export interface TableViewSummaryFormat {
  * the page shown.
  */
 export interface TableViewFooterSummary<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > {
   /** Shown before the figure. `$`-prefixed: an i18n key. */
@@ -58,7 +57,6 @@ export interface TableViewFooterSummarySerialized extends Omit<
 
 /** Texts and figures of the footer band. */
 export interface TableViewFooterOptions<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > {
   /**

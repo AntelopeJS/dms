@@ -13,6 +13,7 @@ const props = defineProps<{
   /** The steps the instance draws now, from 0 at the bottom left. */
   x: number;
   y: number;
+  /** What the instance draws now, in words. */
   label: string;
 }>();
 const emit = defineEmits<{
@@ -95,7 +96,10 @@ function key(event: KeyboardEvent): void {
     }"
     role="slider"
     tabindex="0"
-    :aria-label="label"
+    :aria-label="t(`${K}.spacing`)"
+    :aria-valuemin="0"
+    :aria-valuemax="columns * rows - 1"
+    :aria-valuenow="y * columns + x"
     :aria-valuetext="label"
     data-dms-tuner-pad
     @pointerdown="press"

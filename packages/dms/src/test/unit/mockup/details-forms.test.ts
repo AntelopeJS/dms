@@ -193,4 +193,24 @@ describe("[unit] mockup details forms", () => {
 
     expect(compiled.issues).to.deep.equal([]);
   });
+
+  it("follows a table to its details page beside a page that only takes a title (fails when an entry with no urlSlug turns the checks of every form page off)", () => {
+    const compiled = compile([
+      ordersPage({
+        rowActions: { add: true, details: true },
+        formContainer: {
+          type: "page",
+          pages: {
+            new: { displayName: "New order" },
+            details: pageForm("order"),
+          },
+        },
+      }),
+      formPage("order", "edit"),
+    ]);
+
+    expect(compiled.issues.map(({ path }) => path)).to.deep.equal([
+      "/pages/1/tree/0/options/mode",
+    ]);
+  });
 });

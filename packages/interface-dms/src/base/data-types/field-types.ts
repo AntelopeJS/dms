@@ -38,7 +38,7 @@ export type ArrayTypeOptions = {
   max?: number;
   /** Label of the "+ Add …" button (i18n key or literal). */
   addLabel?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -57,7 +57,7 @@ export type KeyValueTypeOptions = {
   keyLabel?: string;
   /** Header of the value column (i18n key or literal). "Value" without it. */
   valueLabel?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -77,7 +77,7 @@ export type SecretTypeOptions = {
   rotateUrl?: string;
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -116,7 +116,7 @@ export type CodeTypeOptions = {
   completions?: FormComponents.CodeCompletion[];
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 
@@ -139,7 +139,7 @@ export type TagsTypeOptions = {
   suggestions?: string[];
   /** i18n key with `$`, or a literal. */
   placeholder?: string;
-  /** Has no effect: the type does not pass it to the frontend. */
+  /** Text a table cell or a card shows for no value, `-` by default. */
   fallback?: string;
 };
 

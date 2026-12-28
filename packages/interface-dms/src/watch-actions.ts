@@ -26,8 +26,7 @@ export interface WatchFunctionParamMap {}
 export type WatchFunctionParams<F extends string> =
   F extends keyof WatchFunctionParamMap
     ? WatchFunctionParamMap[F]
-    : // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Unregistered watch functions have application-owned payloads; preserve the published fallback.
-      Record<string, unknown> | undefined;
+    : Record<string, unknown> | undefined;
 
 /** A watch as the options of a component carry it to the frontend. */
 export interface WatchAction {

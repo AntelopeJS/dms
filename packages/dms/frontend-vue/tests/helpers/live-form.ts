@@ -1,5 +1,11 @@
 import { vi } from "vitest";
-import { type App, type FunctionalComponent, h, nextTick } from "vue";
+import {
+  type App,
+  type Component,
+  type FunctionalComponent,
+  h,
+  nextTick,
+} from "vue";
 import Form from "@nuxt/ui/components/Form.vue";
 import FormField from "@nuxt/ui/components/FormField.vue";
 import Input from "@nuxt/ui/components/Input.vue";
@@ -46,12 +52,14 @@ export async function settle(turns = 8): Promise<void> {
 /**
  * Mounts a Form block in Nuxt UI's own form, with the save bar of the DMS,
  * over a fake server. A form opened again on the same `runtime` finds the
- * record its last opening read.
+ * record its last opening read. Every input is a text input, but the ones
+ * `inputs` holds by component name.
  */
 export async function openForm(
   props: Partial<FormProps>,
   server: FormServer,
   runtime?: DmsFrontendRuntime,
+  inputs: ReadonlyMap<string, Component> = new Map(),
 ) {
   const calls: FormCall[] = [];
   await engine.setupFrontendModules([]);
@@ -67,7 +75,10 @@ export async function openForm(
   vi.stubGlobal("useEventedAction", () => ({
     execute: <Result>(action: () => Promise<Result>) => action(),
   }));
-  vi.stubGlobal("resolveDmsComponent", () => Input);
+  vi.stubGlobal(
+    "resolveDmsComponent",
+    (name: string) => inputs.get(name) ?? Input,
+  );
   await mountForm(props, undefined, (app: App) => {
     engine.provideDmsFrontendRuntime(app, usedRuntime);
     app.component("UForm", Form);

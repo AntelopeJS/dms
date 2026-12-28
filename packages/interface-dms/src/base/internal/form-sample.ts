@@ -227,11 +227,11 @@ export const FORM_SAMPLE: BlockSample = {
       fixtures: { record: FORM_RECORD },
     },
     {
-      id: "horizontal",
-      label: "Horizontal",
+      id: "vertical",
+      label: "Vertical",
       options: {
         ...FORM_BASE,
-        fieldsOrientation: "horizontal",
+        fieldsOrientation: "vertical",
         fields: [COMPANY_GROUP, BILLING_GROUP],
       },
       fixtures: { record: FORM_RECORD },

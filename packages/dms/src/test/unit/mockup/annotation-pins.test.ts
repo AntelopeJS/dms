@@ -6,9 +6,13 @@ import {
   createAnnotation,
   defaultMockupsDir,
   deleteAnnotation,
+  deleteMockup,
+  importAnnotations,
   listAnnotations,
   type MockupAnnotation,
+  mockupNameSchema,
   updateAnnotation,
+  withSpecLock,
 } from "../../../mockup";
 import {
   annotate,
@@ -130,6 +134,47 @@ describe("[unit] mockup annotation pins: a note on a page", () => {
     expect(await listAnnotations(MOCKUP, defaultMockupsDir())).to.deep.equal(
       [],
     );
+  });
+
+  it("refuses a note on a page while the spec does not parse, saying why (fails when it says the page is not there)", async () => {
+    await put(sketch("one"));
+    await writeFile(
+      join(defaultMockupsDir(), NAME, "spec.json"),
+      '{ "version": 1, "pages": [',
+    );
+
+    const created = await createAnnotation(
+      MOCKUP,
+      { page: "home", text: "page note", offset: LOWER_LEFT },
+      defaultMockupsDir(),
+    );
+
+    expect(created.kind).to.equal("spec_invalid");
+  });
+
+  it("answers that there is no mockup for a note and an import sent while it is deleted (fails when the mockup is looked for before its turn comes)", async () => {
+    await put(sketch("one"));
+    const mockups = defaultMockupsDir();
+    const spot = { page: "~settings", offset: LOWER_LEFT };
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const held = withSpecLock(mockups, MOCKUP, () => released);
+    const deleted = deleteMockup(mockups, MOCKUP);
+    const created = createAnnotation(MOCKUP, { ...spot, text: "x" }, mockups);
+    const imported = importAnnotations(
+      MOCKUP,
+      { comments: [{ ...spot, id: "comment-1", text: "x" }] },
+      mockups,
+    );
+    setTimeout(release, 50);
+    await held;
+
+    expect((await deleted).kind).to.equal("done");
+    expect(await created).to.deep.equal({ kind: "no_mockup" });
+    expect(await imported).to.deep.equal({ kind: "no_mockup" });
   });
 
   it("pins a note on a page the mockup draws without holding, by its ref, and leaves the spec as it was (fails when the note needs the page in the spec or creates a copy of it)", async () => {
@@ -271,6 +316,24 @@ describe("[unit] mockup annotation pins: deleting and older files", () => {
     expect([deleted, again]).to.deep.equal([true, false]);
     expect(listed?.map(({ id }) => id)).to.deep.equal([kept.id]);
   });
+
+  for (const fixture of [
+    "dms-mockup/rubric/fixtures/annotated",
+    "dms-mockup-build/rubric/fixtures/order-desk",
+  ]) {
+    it(`reads the notes of the skill case ${fixture}, each on its block (fails when the case measures an agent on a file the DMS refuses)`, async () => {
+      const notes = await listAnnotations(
+        mockupNameSchema.parse("order-desk"),
+        join(__dirname, "../../../../skills", fixture, "mockups"),
+      );
+
+      expect(notes).to.not.have.length(0);
+      for (const { page, path } of notes ?? []) {
+        expect(page).to.equal("orders");
+        expect(path).to.match(/^\/pages\/0\/tree\/[01]$/);
+      }
+    });
+  }
 
   it("reads a version 2 file with each note at its block's top left corner, and writes version 3 on the next change (fails when a version 2 file is refused)", async () => {
     await put(sketch("<p>a</p>"));

@@ -1,9 +1,10 @@
 import { isString } from "#dms-core/app/utils/type-check";
 import {
+  isEnabledForRow,
   resolveRowClickAction,
   type RowClickAction,
 } from "../../../utils/rowClickAction";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { isRowClickTrigger } from "../../utils/rowClickTrigger";
 
@@ -33,6 +34,13 @@ export function useTableComponentRows<T extends Data>(
   const handleRowLeave = () => {
     hoveredRowId.value = null;
   };
+
+  const deletableRowId = computed(() => {
+    const id = hoveredRowId.value;
+    if (id === null) return null;
+    const row = props.data?.find((listed) => get(listed, rowIdKey) === id);
+    return row && isEnabledForRow(props.rowActions?.delete, row) ? id : null;
+  });
 
   const getRowPresence = (row: T): TableRowPresenceActor[] | undefined => {
     if (!props.presenceByRow) return undefined;
@@ -81,7 +89,7 @@ export function useTableComponentRows<T extends Data>(
     return `${PANEL_MATCH_BG} ${ROW_HOVER_CELL_BG}`;
   };
   return {
-    hoveredRowId,
+    deletableRowId,
     handleRowHover,
     handleRowLeave,
     getRowPresence,

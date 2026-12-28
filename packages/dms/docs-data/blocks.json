@@ -2435,7 +2435,7 @@
                         "optional": true,
                         "description": "First hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day starts at",
                           "widget": "text"
                         }
                       },
@@ -2444,7 +2444,7 @@
                         "optional": true,
                         "description": "Last hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day ends at",
                           "widget": "text"
                         }
                       }
@@ -2519,7 +2519,7 @@
                         "optional": true,
                         "description": "First hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day starts at",
                           "widget": "text"
                         }
                       },
@@ -2528,7 +2528,7 @@
                         "optional": true,
                         "description": "Last hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day ends at",
                           "widget": "text"
                         }
                       }
@@ -2613,7 +2613,7 @@
                         "optional": true,
                         "description": "First hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day starts at",
                           "widget": "text"
                         }
                       },
@@ -2622,7 +2622,7 @@
                         "optional": true,
                         "description": "Last hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day ends at",
                           "widget": "text"
                         }
                       }
@@ -2849,7 +2849,7 @@
                         "optional": true,
                         "description": "First hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day starts at",
                           "widget": "text"
                         }
                       },
@@ -2858,7 +2858,7 @@
                         "optional": true,
                         "description": "Last hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day ends at",
                           "widget": "text"
                         }
                       },
@@ -2953,7 +2953,7 @@
                         "optional": true,
                         "description": "First hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day starts at",
                           "widget": "text"
                         }
                       },
@@ -2962,7 +2962,7 @@
                         "optional": true,
                         "description": "Last hour of this view. Defaults to the one of `time`.",
                         "ui": {
-                          "label": "Ends at",
+                          "label": "Day ends at",
                           "widget": "text"
                         }
                       },
@@ -3112,7 +3112,7 @@
               "optional": true,
               "description": "First hour of time grids. Defaults to 00:00.",
               "ui": {
-                "label": "Ends at",
+                "label": "Day starts at",
                 "widget": "text"
               }
             },
@@ -3121,7 +3121,7 @@
               "optional": true,
               "description": "Last hour of time grids. Defaults to 24:00.",
               "ui": {
-                "label": "Ends at",
+                "label": "Day ends at",
                 "widget": "text"
               }
             },
@@ -4522,7 +4522,7 @@
                   "start": {
                     "type": "string",
                     "ui": {
-                      "label": "Ends at",
+                      "label": "Starts at",
                       "widget": "text"
                     }
                   },
@@ -15454,8 +15454,8 @@
             }
           },
           {
-            "id": "horizontal",
-            "label": "Horizontal",
+            "id": "vertical",
+            "label": "Vertical",
             "options": {
               "title": "Account settings",
               "description": "Everything we hold about this account",
@@ -15464,7 +15464,7 @@
               "submitLabel": "Create account",
               "saveMode": "footer",
               "kind": "create",
-              "fieldsOrientation": "horizontal",
+              "fieldsOrientation": "vertical",
               "fields": [
                 {
                   "id": "identity",

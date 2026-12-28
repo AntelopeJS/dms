@@ -36,8 +36,10 @@ const props = defineProps<{
   scheme: SketchScheme;
   /** Where the image of `scheme` stands against the dashboard's scheme and locale. */
   imageState: CardImageState;
-  /** The id of the mockup page being synced from its built page, while one is. */
+  /** The id of this mockup's page being synced from its built page, while one is. */
   resyncing?: string;
+  /** A page of any mockup is being synced: every sync button waits. */
+  isSyncBusy: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -233,7 +235,7 @@ const menu = computed(() => [
             <MockupSyncButton
               :relation="row.related.built"
               :is-syncing="resyncing === row.related.id"
-              :is-busy="resyncing !== undefined"
+              :is-busy="isSyncBusy"
               variant="link"
               size="xs"
               color="neutral"

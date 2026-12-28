@@ -74,6 +74,24 @@ describe("a tab in the URL", () => {
     expect(tabsAt({ tab: "7" }).activeTab.value).toBe("0");
   });
 
+  it("opens the first tab on a disabled one, named by its slot or its index", async () => {
+    const items = ITEMS.map((item) => ({
+      ...item,
+      disabled: item.slot === "tester",
+    }));
+    const openAt = (tab: string) => {
+      route.query = { tab };
+      return useTab(items.length, { items, persistState: true }).activeTab;
+    };
+    expect(openAt("tester").value).toBe("0");
+    expect(openAt("2").value).toBe("0");
+    const activeTab = openAt("documentation");
+    expect(activeTab.value).toBe("1");
+    route.query = { tab: "tester" };
+    await vue.nextTick();
+    expect(activeTab.value).toBe("0");
+  });
+
   it("writes the open tab's slot, and nothing for the first", async () => {
     const { goToTab } = tabsAt({});
     goToTab(2);
@@ -137,7 +155,10 @@ describe("a tab's badge", () => {
       t: (key: string) => `t(${key})`,
     }));
     vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-    vi.stubGlobal("useTab", () => ({ activeTab: vue.ref("0") }));
+    vi.stubGlobal("useTab", () => ({
+      activeTab: vue.ref("0"),
+      watchState: vue.ref({}),
+    }));
     vi.stubGlobal("useTabShortcuts", () => {});
     const { default: Tab } =
       await import("../layers/dms-ui/app/components/tab/TabBlock.vue");

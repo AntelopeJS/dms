@@ -37,7 +37,8 @@ function primitiveKind(value: Primitive): string {
  * `is`, `is_not`, `include`, `exclude` and the ordering modes read the text of
  * the filter as the number, boolean, date or `null` it spells, and as text
  * otherwise. A date is compared as epoch milliseconds, so a type that stores
- * `Date` values overrides `DataType.filter`, as `DateType` does.
+ * `Date` values overrides `DataType.filter`, as `DateType` does. `StringType`,
+ * `PhoneType` and `SelectType` override it to compare the text as typed too.
  */
 export namespace DefaultDataCompareTypes {
   @RegisterDataCompareMode("is")

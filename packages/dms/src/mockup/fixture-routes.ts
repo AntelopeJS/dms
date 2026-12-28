@@ -132,7 +132,7 @@ function fixtureController(store: MockupStore, prefix: string) {
       const { name, page } = context.routeParameters;
       const answer = await store.fixtureBatch(
         nameOf(name ?? ""),
-        checkParam(pageIdSchema, page ?? "", "page"),
+        page ?? "",
         tenantOf(context),
       );
       if (!answer) throw notFound("page");

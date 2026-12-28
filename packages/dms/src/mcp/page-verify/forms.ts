@@ -247,18 +247,35 @@ export async function openers<C extends OpenerControl>(
 
 /** Where a click opens an editor, first the dialog, which covers the page's own forms. */
 const EDITORS = ["[role=dialog] form", "[role=dialog]", "form"];
+/** Marks the editors that already show ahead of a click, which it did not open. */
+const SHOWN_BEFORE = "data-page-verify-shown-before";
+
+async function markShownEditors(page: Page): Promise<void> {
+  const editors = page.locator(EDITORS.join(", "));
+  const count = await editors.count();
+  for (let index = 0; index < count; index += 1) {
+    const editor = editors.nth(index);
+    if (!(await editor.isVisible().catch(() => false))) continue;
+    await editor.evaluateAll((elements, mark) => {
+      for (const element of elements) element.setAttribute(mark, "");
+    }, SHOWN_BEFORE);
+  }
+}
 
 /**
- * The editor a click opened: a dialog's form, else the dialog, else a form, else the page content
- * once it holds more fields than before, for an editor drawn without a
- * `<form>`.
+ * The editor a click opened, none of those {@link markShownEditors} marked
+ * ahead of it: a dialog's form, else the dialog, else a form, else the page
+ * content once it holds more fields than before, for an editor drawn without
+ * a `<form>` or a form the click made editable.
  */
 async function openedEditor(
   page: Page,
   fieldsBefore: number,
 ): Promise<Locator | undefined> {
   for (const editor of EDITORS) {
-    const shown = await firstVisible(page.locator(editor));
+    const shown = await firstVisible(
+      page.locator(`${editor}:not([${SHOWN_BEFORE}])`),
+    );
     if (shown !== undefined) return shown;
   }
   const content = page.locator(CONTENT).first();
@@ -354,6 +371,7 @@ async function checkOpenedForm(
   const writesBefore = guard.writes.length;
   const textBefore = await contentText(page);
   const menusBefore = (await visibleMenus(page)).length;
+  await markShownEditors(page);
   await opener.click({ timeout: CLICK_TIMEOUT_MS });
   await waitSettled(page);
   const form = await openedEditor(page, fieldsBefore);

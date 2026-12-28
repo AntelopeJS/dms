@@ -13,7 +13,7 @@ import type {
   MockupNode,
   MockupWarning,
 } from "./model";
-import { jsonObjectSchema, jsonSchema, specValueAt } from "./model";
+import { jsonObjectSchema, jsonSchema, specValueAt, zodIssues } from "./model";
 import { unknownKeyWarnings } from "./unknown-keys";
 import { invalidValueText, userText, zodIssueText } from "./warning-text";
 
@@ -149,9 +149,19 @@ const formSections: PreviewAdapter = {
         }
         return section;
       }
-      const serialized = serializedSectionSchema.safeParse(section);
-      if (!serialized.success) return section;
-      serialized.data.fieldIds.forEach((id, position) => {
+      if (!Object.hasOwn(section, "fieldIds")) return section;
+      const { fieldIds, ...rest } = section;
+      const serialized = serializedSectionSchema.safeParse({ fieldIds });
+      if (!serialized.success) {
+        issues.push(
+          ...zodIssues(
+            `${pointer}/sections/${index}`,
+            serialized.error,
+            section,
+          ),
+        );
+      }
+      serialized.data?.fieldIds.forEach((id, position) => {
         if (known.has(id)) return;
         issues.push({
           path: `${pointer}/sections/${index}/fieldIds/${position}`,
@@ -162,7 +172,6 @@ const formSections: PreviewAdapter = {
           ),
         });
       });
-      const { fieldIds: _fieldIds, ...rest } = section;
       return { ...rest, fields: [] };
     });
     return { ...options, sections: adapted };
@@ -284,7 +293,7 @@ const formComponentLayout: PreviewAdapter = {
   describe: (config) => config,
 };
 
-const PERIOD_SELECTOR_TYPE = "PeriodSelector";
+export const PERIOD_SELECTOR_TYPE = "PeriodSelector";
 
 /**
  * A `PeriodSelector` publishes its period under its `id`, which its factory

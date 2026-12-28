@@ -24,11 +24,11 @@ export function useTableViewInlineEdit<T extends Data>(
     labelKey,
     formComponents,
   } = scope.configuration;
-  const { data, readOrder } = scope.listState;
+  const { data, isListLoading, readOrder } = scope.listState;
   const { $authFetch, tableRows } = scope.rows;
   const { showArchived } = scope.filterState;
   const { isRowActionEnabled } = scope.displaySelection;
-  const { refreshCounts } = scope.refresh;
+  const { refreshAll, refreshCounts } = scope.refresh;
   const { t } = scope.tabs;
   const { processI18n } = scope.arrival;
   const { props } = scope;
@@ -49,7 +49,7 @@ export function useTableViewInlineEdit<T extends Data>(
     isEnabled: computed(() => !tableRows.isSource && !showArchived.value),
     getRow: (id) => tableRows.getRow(id),
     readOrder,
-    onSaved: () => refreshCounts(),
+    onSaved: () => (isListLoading.value ? refreshAll() : refreshCounts()),
     onError: (failure) =>
       errorPresenter.presentError(
         failure,

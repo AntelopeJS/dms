@@ -86,6 +86,13 @@ describe("[integration] table view archive mode", () => {
     expect(await filtered("eq:false")).to.deep.equal(["Draft"]);
   });
 
+  it("refuses an archive or a restore that names no row (fails when the row rules answer a success of zero rows first)", async () => {
+    for (const action of ["archive", "restore"]) {
+      const response = await client.put(`${LOCATION}/${action}`);
+      expect(response.status, action).to.equal(HTTP_BAD_REQUEST);
+    }
+  });
+
   it("refuses an archive filter that is not true or false", async () => {
     const response = await client.get(
       `${LOCATION}/list?filter_isArchived=eq:yes`,

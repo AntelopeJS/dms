@@ -43,8 +43,8 @@ function codesText(): string {
 }
 
 async function copy(): Promise<void> {
-  await clipboard.copyText(displayCodes.value.join("\n"), true);
-  emit("saved");
+  if (await clipboard.copyText(displayCodes.value.join("\n"), true))
+    emit("saved");
 }
 
 function download(): void {

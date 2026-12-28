@@ -480,3 +480,29 @@ describe("the .ics export of what the calendar shows", () => {
     expect(performance.now() - started).toBeLessThan(5_000);
   });
 });
+
+describe("the busy days of the mini calendar", () => {
+  it("are every day of the month shown for an event that began months before, and none outside a short one (fails when the days are counted from the event's own first day, up to a limit)", async () => {
+    const busy = async (start: string, end: string) => {
+      const { el, unmount } = await mountCalendar(
+        new CalendarRoute({
+          events: [{ id: "long", title: "Long", start, end }],
+        }),
+        { views: ["month"], sidebar: { sections: ["miniCalendar"] } },
+      );
+      const days = all(el, "[data-calendar-mini-calendar] [data-stub-day]")
+        .filter((day) => day.querySelector("[aria-hidden=true]"))
+        .map((day) => day.dataset.stubDay);
+      unmount();
+      return days;
+    };
+
+    const whole = await busy("2026-01-01", "2026-12-31");
+    expect(whole).toHaveLength(31);
+    expect(whole[0]).toBe("2026-10-01");
+    expect(await busy("2026-10-13", "2026-10-14")).toEqual([
+      "2026-10-13",
+      "2026-10-14",
+    ]);
+  });
+});

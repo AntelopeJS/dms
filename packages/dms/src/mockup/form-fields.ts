@@ -9,6 +9,10 @@ import { userText } from "./warning-text";
 
 const entriesSchema = z.array(jsonSchema);
 const sectionsSchema = z.array(jsonObjectSchema);
+/** A field's input as the form component draws it: by its component's name. */
+const inputSchema = jsonObjectSchema.refine(
+  ({ componentName }) => z.string().min(1).safeParse(componentName).success,
+);
 
 function typeInput(
   type: Json,
@@ -83,14 +87,14 @@ function withInput(
   const key =
     (field.component ?? null) === null ? "inputComponent" : "component";
   const input = field[key] ?? null;
-  const written = jsonObjectSchema.safeParse(input);
+  const written = inputSchema.safeParse(input);
   if (written.success) return { ...rest, component: written.data };
   if (input !== null) {
     issues.push({
       path: `${at}/${key}`,
-      message: `${key} is an object, { "componentName": "dms-input-textarea", "options": {} }, not ${JSON.stringify(input)}`,
+      message: `${key} is an object naming its component, { "componentName": "dms-input-textarea", "options": {} }, not ${JSON.stringify(input)}`,
       ...userText(
-        `The field's ${key} is not an object`,
+        `The field's ${key} names no component`,
         "Write its componentName and options",
       ),
     });

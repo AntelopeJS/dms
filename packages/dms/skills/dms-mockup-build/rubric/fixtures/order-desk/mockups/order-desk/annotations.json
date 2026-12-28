@@ -1,10 +1,17 @@
 {
-  "version": 1,
+  "version": 3,
   "annotations": [
     {
       "id": "a1",
-      "page": "orders",
-      "path": "/pages/0/tree/1",
+      "anchor": {
+        "page": "orders",
+        "block": "orders-table",
+        "steps": []
+      },
+      "offset": {
+        "x": 0.5,
+        "y": 0.2
+      },
       "text": "Show the status as coloured badges",
       "status": "resolved",
       "createdAt": "2026-11-10T09:00:00.000Z",

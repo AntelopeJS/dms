@@ -14,7 +14,6 @@ const ctx = useCalendarContext();
 const anchorDate = computed(() => parseDate(ctx.anchor.value));
 const { t } = useI18n();
 
-const MAX_MARKED_SPAN = 62;
 const GRID_SPILL_DAYS = 7;
 
 const shownMonth = ref(startOfMonth(ctx.anchor.value));
@@ -28,14 +27,14 @@ const busyDays = computed(() => {
   const from = addDays(shownMonth.value, -GRID_SPILL_DAYS);
   const to = addDays(endOfMonth(shownMonth.value), GRID_SPILL_DAYS);
   for (const occurrence of ctx.occurrencesIn(from, to)) {
-    let day = occurrence.startDay;
+    const { startDay, endDay } = occurrence;
+    const last = endDay < to ? endDay : to;
     for (
-      let step = 0;
-      day <= occurrence.endDay && step < MAX_MARKED_SPAN;
-      step++
+      let day = startDay > from ? startDay : from;
+      day <= last;
+      day = addDays(day, 1)
     ) {
       days.add(day);
-      day = addDays(day, 1);
     }
   }
   return days;

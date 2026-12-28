@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type App, createApp, h, nextTick } from "vue";
 import { defined } from "./helpers/defined";
 import { UButton } from "./helpers/mockup-ui-stubs";
+import { pressKey, tabStops } from "./helpers/radio-groups";
 
 const ITEMS = [
   { value: "all", label: "All", count: 12 },
@@ -77,4 +78,44 @@ it("rings the chips not picked when invalid, and holds them when disabled", asyn
   expect(chip("data").className).toContain("border-error");
   expect(chip("all").className).not.toContain("border-error");
   expect(chip("data").disabled).toBe(true);
+});
+
+it.each([
+  ["ArrowRight", "all", "data"],
+  ["ArrowDown", "all", "data"],
+  ["ArrowLeft", "data", "all"],
+  ["ArrowUp", "all", "mail"],
+  ["ArrowRight", "mail", "all"],
+  ["Home", "mail", "all"],
+  ["End", "all", "mail"],
+])(
+  "moves a single pick with %s from %s to %s, the focus with it (fails when only Tab and a click reach a chip)",
+  async (key, from, to) => {
+    const { onPick } = await mount({ selected: [from] });
+    expect(tabStops(host)).toEqual([chip(from)]);
+
+    chip(from).focus();
+    const event = pressKey(chip(from), key);
+
+    expect(onPick.mock.calls).toEqual([[to]]);
+    expect(document.activeElement).toBe(chip(to));
+    expect(event.defaultPrevented).toBe(true);
+  },
+);
+
+it("keeps one chip in the tab order while none is picked, and leaves a key held with Alt to the browser (fails on a group Tab cannot enter, or on Alt+Left picking a chip)", async () => {
+  const { onPick } = await mount({ selected: [] });
+  expect(tabStops(host)).toEqual([chip("all")]);
+
+  expect(pressKey(chip("all"), "ArrowLeft", { altKey: true })).toMatchObject({
+    defaultPrevented: false,
+  });
+  expect(onPick).not.toHaveBeenCalled();
+});
+
+it("leaves the arrows alone when several chips can be picked, each a tab stop (fails when toggles move like radios)", async () => {
+  const { onPick } = await mount({ selected: ["all"], multiple: true });
+  pressKey(chip("all"), "ArrowRight");
+  expect(onPick).not.toHaveBeenCalled();
+  expect(chip("data").tabIndex).toBe(0);
 });

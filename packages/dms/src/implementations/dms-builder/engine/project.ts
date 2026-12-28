@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { IndentationText, Project, type SourceFile, ts } from "ts-morph";
+import { posixRelative } from "./file-paths";
 import { isNumber } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -67,15 +68,18 @@ export function projectSourcePaths(rootDir: string): string[] {
 }
 
 const INDENT_SAMPLE_BYTES = 8192;
+/** A source as the builder writes them, by its path in the project. */
+const TYPESCRIPT_SOURCE = "src/file.ts";
 
 /**
- * The `.editorconfig` settings that govern TypeScript, in file order.
+ * The `.editorconfig` settings that govern `file`, a path relative to the
+ * folder of the `.editorconfig`, with `/` between its parts, in file order.
  *
  * Matching the whole file section-blind reads a `[*.{yml,json}]` stanza as if
  * it applied to `.ts`, so a project whose TypeScript is tab-indented gets
  * re-indented with spaces. Later sections win, as editorconfig specifies.
  */
-function editorconfigSettings(text: string): Map<string, string> {
+function editorconfigSettings(text: string, file: string): Map<string, string> {
   const settings = new Map<string, string>();
   let applies = false;
   for (const rawLine of text.split(/\r?\n/)) {
@@ -85,7 +89,7 @@ function editorconfigSettings(text: string): Map<string, string> {
     }
     const section = /^\[(.+)]$/.exec(line);
     if (section?.[1]) {
-      applies = sectionCoversTypeScript(section[1]);
+      applies = sectionCovers(section[1], file);
       continue;
     }
     if (!applies) {
@@ -100,8 +104,8 @@ function editorconfigSettings(text: string): Map<string, string> {
 }
 
 /**
- * One glob as a regular expression: `**` crosses directories, `*` does not,
- * `?` is any one character, and everything else is matched literally. Split on
+ * One glob as a regular expression: `**` crosses directories, none included
+ * when it stands between two `/`, `*` does not, `?` is any one character, and everything else is matched literally. Split on
  * the wildcards rather than substituting a placeholder, so no sentinel can
  * collide with the pattern's own text.
  */
@@ -109,33 +113,44 @@ function globExpression(glob: string): string {
   const literal = (text: string): string =>
     text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   return glob
-    .split("**")
-    .map((crossing) =>
-      crossing
-        .split("*")
-        .map((segment) => literal(segment).replace(/\?/g, "."))
-        .join("[^/]*"),
+    .split("/**/")
+    .map((part) =>
+      part
+        .split("**")
+        .map((crossing) =>
+          crossing
+            .split("*")
+            .map((segment) => literal(segment).replace(/\?/g, "."))
+            .join("[^/]*"),
+        )
+        .join(".*"),
     )
-    .join(".*");
+    .join("/(?:.*/)?");
 }
 
-/** Whether a section's glob matches a `.ts` file. */
-function sectionCoversTypeScript(glob: string): boolean {
-  const patterns = glob.startsWith("{") ? glob.slice(1, -1).split(",") : [glob];
-  return patterns.some((pattern) => {
-    const trimmed = pattern.trim();
-    if (trimmed === "*" || trimmed === "**") {
-      return true;
-    }
-    const braces = /^(.*)\{([^}]*)}(.*)$/.exec(trimmed);
-    const candidates = braces
-      ? braces[2]
-          ?.split(",")
-          .map((entry) => `${braces[1] ?? ""}${entry.trim()}${braces[3] ?? ""}`)
-      : [trimmed];
-    return (candidates ?? []).some((candidate) =>
-      new RegExp(`^${globExpression(candidate)}$`).test("file.ts"),
-    );
+/** `glob` once for each alternative of its `{a,b}` groups, nested ones included. */
+function braceAlternatives(glob: string): string[] {
+  const [, before = "", inner, after = ""] =
+    /^(.*)\{([^{}]*)}(.*)$/.exec(glob) ?? [];
+  return inner === undefined
+    ? [glob]
+    : inner
+        .split(",")
+        .flatMap((entry) =>
+          braceAlternatives(`${before}${entry.trim()}${after}`),
+        );
+}
+
+/**
+ * Whether a section's glob matches `file`: against its whole path when the glob
+ * holds a `/`, else against its name, as editorconfig specifies.
+ */
+function sectionCovers(section: string, file: string): boolean {
+  return braceAlternatives(section).some((pattern) => {
+    const [glob, matched] = pattern.includes("/")
+      ? [`/${pattern.replace(/^\//, "")}`, `/${file}`]
+      : [pattern, path.posix.basename(file)];
+    return new RegExp(`^${globExpression(glob)}$`).test(matched);
   });
 }
 
@@ -216,7 +231,13 @@ function editorconfigIndentation(rootDir: string): IndentationText | undefined {
   if (!editorconfig) {
     return undefined;
   }
-  const settings = editorconfigSettings(fs.readFileSync(editorconfig, "utf8"));
+  const settings = editorconfigSettings(
+    fs.readFileSync(editorconfig, "utf8"),
+    posixRelative(
+      path.dirname(editorconfig),
+      path.join(rootDir, TYPESCRIPT_SOURCE),
+    ),
+  );
   const style = settings.get("indent_style")?.toLowerCase();
   if (style === "tab") {
     return IndentationText.Tab;

@@ -26,6 +26,7 @@ export function useTab(
   const { sendComponentEvent } = useComponentEvent(props.componentId);
   const { isLoading: loading, state: watchState } = useWatch(
     props.watchActions || [],
+    props.componentId,
   );
 
   const route = useDmsRoute();
@@ -37,8 +38,10 @@ export function useTab(
   );
   const slots = computed(() => (props.items ?? []).map((item) => item.slot));
 
-  const urlTabIndex = (value: (typeof route.query)[string]) =>
-    tabIndexOf(value, slots.value, totalTabs.value);
+  const urlTabIndex = (value: (typeof route.query)[string]) => {
+    const index = tabIndexOf(value, slots.value, totalTabs.value);
+    return index === null || props.items?.[index]?.disabled ? null : index;
+  };
 
   const getInitialTab = () => {
     const fromUrl = props.persistState

@@ -103,7 +103,7 @@ export class AddressType<
          */
         value?: keyof InstanceType<T> & string;
       };
-      /** Has no effect: the type does not pass it to the frontend. */
+      /** Text a table cell or a card shows for no value, `-` by default. */
       fallback?: string;
     } = {},
   ) {

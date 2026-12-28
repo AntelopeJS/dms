@@ -362,7 +362,7 @@ watchEffect(() => {
 provideLocal("tableSharedData", tableSharedData);
 
 const {
-  hoveredRowId,
+  deletableRowId,
   handleRowHover,
   handleRowLeave,
   getRowPresence,
@@ -448,7 +448,7 @@ const TableBodyOutlet = () =>
 
 defineShortcuts({
   delete: createTableViewDeleteShortcut(
-    hoveredRowId,
+    deletableRowId,
     props.rowActions,
     (ids: string[]) => emits("delete", ids),
   ),

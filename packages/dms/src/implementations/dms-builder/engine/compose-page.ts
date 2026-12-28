@@ -22,10 +22,10 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
-  QueryResponseBody,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, SourceFile } from "ts-morph";
+import { answerStatus } from "./answer-status";
 import { blockStatics } from "./block-statics";
 import { resolveBlockTarget } from "./block-target";
 import { errorText } from "./map-resources-pages";
@@ -50,7 +50,6 @@ import { findResourceRecord } from "./resource-index";
 import { findCategoryRecord } from "./source-index";
 import { stageQuery } from "./query-ops-emit";
 import { literalString } from "./constant-value";
-import { isPlainObject } from "./plain-object";
 import { findPageClass, openWritableProject, Transaction } from "./writable";
 
 const DEFAULT_ROUTE_KEY = "fetchUrl";
@@ -113,11 +112,15 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
     issues.push({ pointer: "/blocks", message: "no blocks to add" });
   }
   const queries = new Map<string, string>();
-  const siblings = (blocks: ComposeBlock[], pointer: string) => {
+  const siblings = (
+    blocks: ComposeBlock[],
+    pointer: string,
+    topLevel: boolean,
+  ) => {
     const names = new Set<string>();
     blocks.forEach((block, index) => {
       const at = `${pointer}/${index}`;
-      const misnamed = blockNameIssue(block.name, `${at}/name`);
+      const misnamed = blockNameIssue(block.name, `${at}/name`, topLevel);
       if (misnamed) {
         issues.push(misnamed);
       } else if (names.has(block.name)) {
@@ -128,7 +131,7 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
       }
       names.add(block.name);
       checkQueryName(block, at);
-      siblings(block.children ?? [], `${at}/children`);
+      siblings(block.children ?? [], `${at}/children`, false);
     });
   };
   const checkQueryName = (block: ComposeBlock, at: string) => {
@@ -152,7 +155,7 @@ function structureIssues(input: ComposePageInput): ValidationIssue[] {
       });
     }
   };
-  siblings(input.blocks, "/blocks");
+  siblings(input.blocks, "/blocks", !input.parent);
   return issues;
 }
 
@@ -172,8 +175,19 @@ function refusalIssues(
 }
 
 const inConfig = (sub: string) => `/config${sub}`;
-const inQuery = (sub: string) =>
-  sub === "/endpoint" ? "/query/endpoint" : `/query/params${sub}`;
+
+/** The parts of a query beside its parameters that AddQuery points a refusal at. */
+const QUERY_PARTS = new Set(["name", "template", "endpoint", "compare"]);
+
+/** Where a refusal of `query` sits in the block: AddQuery points at a part and at a parameter alike, by its name. */
+function inQuery(query: AddQueryInput) {
+  return (sub: string) => {
+    const name = sub.slice(1);
+    return QUERY_PARTS.has(name) && !Object.hasOwn(query.params ?? {}, name)
+      ? `/query${sub}`
+      : `/query/params${sub}`;
+  };
+}
 
 interface Target {
   page: string;
@@ -258,7 +272,9 @@ function stageEntry(
       target.transaction,
     );
     if (!staged.ok) {
-      staging.issues.push(...refusalIssues(staged.error, pointer, inQuery));
+      staging.issues.push(
+        ...refusalIssues(staged.error, pointer, inQuery(query)),
+      );
       return;
     }
     route = staged.data.route;
@@ -436,29 +452,6 @@ function write(
   );
 }
 
-/** Whether a previewed answer would render as an empty or all-zero block. */
-export function answerStatus(body: QueryResponseBody): "ok" | "empty" | "zero" {
-  if (!isPlainObject(body)) {
-    return "zero";
-  }
-  const { series, items, value } = body;
-  if (Array.isArray(items)) {
-    return items.length === 0 ? "empty" : "ok";
-  }
-  if (Array.isArray(series)) {
-    const points = series.flatMap((entry): unknown[] =>
-      isPlainObject(entry) && Array.isArray(entry.data) ? entry.data : [entry],
-    );
-    if (points.length === 0) {
-      return "empty";
-    }
-    return points.every((point) => !(isPlainObject(point) ? point.y : point))
-      ? "zero"
-      : "ok";
-  }
-  return value === undefined || value === null || value === 0 ? "zero" : "ok";
-}
-
 async function preview(
   input: ComposePageInput,
 ): Promise<OpResult<ComposePageData>> {
@@ -479,7 +472,7 @@ async function preview(
           tenant: input.tenant,
         });
         if (!result.ok) {
-          const issuesOf = refusalIssues(result.error, pointer, inQuery);
+          const issuesOf = refusalIssues(result.error, pointer, inQuery(query));
           return {
             pointer,
             block: block.name,

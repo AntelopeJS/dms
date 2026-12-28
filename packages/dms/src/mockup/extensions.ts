@@ -2,7 +2,7 @@ import type { LiveChild } from "../types";
 import type { MockupExtensionMenu, MockupSpecPage } from "./model";
 
 /** The segment before a module's own page ids: `modules.<module>.<page>`. */
-const MODULE_PAGE_PREFIX = "modules.";
+export const MODULE_PAGE_PREFIX = "modules.";
 
 /** The section of the real dashboard's menu that holds the pages of the DMS itself. */
 const SETTINGS_PREFIX = "settings.";

@@ -15,6 +15,7 @@ import type {
   ValueProxyOrValue,
 } from "@antelopejs/interface-database";
 import type { ComponentInfoSerialized } from "../component";
+import { isObject, isString } from "../utils/internal/type-check";
 import { dataTypes } from "./internal/data-type-registry";
 import type { z } from "zod";
 
@@ -53,9 +54,7 @@ export interface DataCompareMode {
     context: RequestContext,
     proxy: ValueProxy<unknown>,
     key: string,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Published comparator extension point accepts values interpreted by each registered mode.
     value: unknown,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published comparator rows belong to application schemas, not a fixed interface model.
     row: ValueProxy<Record<string, unknown>>,
   ): ValueProxyOrValue<boolean>;
 }
@@ -276,10 +275,18 @@ export interface DataTypeSerialized {
    */
   filterComponents: Record<string, FilterComponent>;
   /**
-   * The input described by `describedInputComponent()`. Table cells, cards and
-   * quick filters read its options.
+   * The input described by `describedInputComponent()`, with the `fallback` of
+   * the type's options. Table cells, cards and quick filters read its options.
    */
   inputComponent: ComponentInfoSerialized;
+}
+
+function describedColumnInput(instance: DataType): ComponentInfoSerialized {
+  const input = instance.describedInputComponent();
+  const fallback = instance.options?.fallback;
+  if (!isString(fallback)) return input;
+  const options = isObject(input.options) ? input.options : undefined;
+  return { ...input, options: { ...options, fallback } };
 }
 
 /**
@@ -317,7 +324,7 @@ export function serializeType(
         compareModes,
         defaultCompareMode,
         filterComponents: filteredInputComponents,
-        inputComponent: instance.describedInputComponent(),
+        inputComponent: describedColumnInput(instance),
       };
     }
   }

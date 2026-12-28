@@ -88,7 +88,7 @@ function useAskConfirm(): (question: BlockSaveConfirm) => Promise<boolean> {
     });
 }
 
-/** The Saved toast, with Undo for `undoSeconds`. */
+/** The Saved toast, with Undo for `undoSeconds`. A message without Undo stays as long as the default. */
 function useSavedToast<C, Current, R extends BlockSaveResponse<Current>>(
   setup: ToastSetup<C, Current, R>,
 ) {
@@ -125,7 +125,7 @@ function useSavedToast<C, Current, R extends BlockSaveResponse<Current>>(
       icon: "i-ph-check-circle",
       duration: response.messageStays
         ? 0
-        : Math.max(seconds, 1) * MS_PER_SECOND,
+        : Math.max(seconds || DEFAULT_UNDO_SECONDS, 1) * MS_PER_SECOND,
       actions: inverses.length
         ? [
             {

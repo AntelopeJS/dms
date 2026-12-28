@@ -271,7 +271,7 @@ export function moduleMismatch(
   }
   const owner = moduleOfFile(declaredIn);
   return owner && owner.root !== target.root
-    ? `${what} lives in module "${owner.id}", not "${module}"; a module can only use its own declarations`
+    ? `${what} lives in ${writtenModule(owner)}, not ${writtenModule(target)}; a module can only use its own declarations`
     : undefined;
 }
 
@@ -294,10 +294,15 @@ export function foreignImports(file: SourceFile): TypecheckError[] {
         {
           file: file.getFilePath(),
           line: declaration.getStartLineNumber(),
-          message: `"${declaration.getModuleSpecifierValue()}" belongs to module "${owner.id}" and ${moduleName(own)} cannot import it: a module compiles and loads only its own sources. Write it in module "${owner.id}": create the page or resource with \`module: "${owner.id}"\` and, for a page, a category that module declares or a built-in one such as \`pages\`.`,
+          message: `"${declaration.getModuleSpecifierValue()}" belongs to ${writtenModule(owner)} and ${moduleName(own)} cannot import it: a module compiles and loads only its own sources. Write it in ${writtenModule(owner)}: create the page or resource with \`module: "${owner.id}"\` and, for a page, a category that module declares or a built-in one such as \`pages\`.`,
         },
       ];
     });
+}
+
+/** A module as a refusal names it: by its id, or in words when the configuration does not list the project's own. */
+function writtenModule(module: ModuleRoot): string {
+  return module.id === "" ? moduleName(module) : `module "${module.id}"`;
 }
 
 function moduleName(module: ModuleRoot): string {

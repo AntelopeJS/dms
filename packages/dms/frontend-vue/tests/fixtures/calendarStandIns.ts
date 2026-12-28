@@ -1,4 +1,10 @@
-import { defineComponent, h, type Component } from "vue";
+import { startOfMonth, type CalendarDate } from "@internationalized/date";
+import {
+  defineComponent,
+  h,
+  type Component,
+  type FunctionalComponent,
+} from "vue";
 
 /** A component drawing a `div` with its default slot, named by `data-stub`. */
 export const slotStub = (name: string) =>
@@ -291,6 +297,20 @@ const DmsInputRelation = defineComponent({
   },
 });
 
+/** The days of the month of its value, each drawn by the `day` slot. */
+const DmsInputCalendar: FunctionalComponent<{ modelValue: CalendarDate }> = (
+  { modelValue },
+  { slots },
+) => {
+  const first = startOfMonth(modelValue);
+  const days = modelValue.calendar.getDaysInMonth(modelValue);
+  return Array.from({ length: days }, (_, index) => {
+    const day = first.add({ days: index });
+    return h("div", { "data-stub-day": day.toString() }, slots.day?.({ day }));
+  });
+};
+DmsInputCalendar.props = ["modelValue"];
+
 /** The DMS inputs the form draws but the time input, which is the real one. */
 export const DMS_STAND_INS = {
   DmsInputText: typedInput("input", "text"),
@@ -300,7 +320,7 @@ export const DMS_STAND_INS = {
   DmsInputSelect,
   DmsInputRelation,
   DmsRichText: slotStub("DmsRichText"),
-  DmsInputCalendar: slotStub("DmsInputCalendar"),
+  DmsInputCalendar,
   DmsSegmentedControl,
   DmsGridTable,
 } satisfies Record<string, Component>;

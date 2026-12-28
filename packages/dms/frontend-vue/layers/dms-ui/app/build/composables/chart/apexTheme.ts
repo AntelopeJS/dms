@@ -2,6 +2,7 @@ import type { ApexOptions } from "apexcharts";
 import { isNumber } from "../../../../../dms-core/app/utils/type-check";
 import { categoryLabelFormatter, isHorizontalBar } from "./apexCategoryFormat";
 import { escapeChartText } from "../../../composables/chart/escapeChartText";
+import { formatPlainAxisValue } from "../../../composables/chart/apexYRange";
 import type { ApexTypeConfig } from "../../../composables/chart/apexTypeConfigs";
 import type { ChartSeries, ChartType } from "../../../composables/chart/types";
 import type { UseApexChartInput } from "../../../composables/chart/useApexChart.types";
@@ -132,6 +133,16 @@ export function buildGrid(
     xaxis: { lines: { show: false } },
     yaxis: { lines: { show: true } },
   };
+}
+
+/**
+ * The y text of a tooltip shared by every series. Apex leaves out of it the
+ * series whose text is `null`, so a series with a gap there is not listed.
+ */
+export function sharedTooltipText(input: UseApexChartInput) {
+  const write = input.yAxisFormatter ?? formatPlainAxisValue;
+  return (value: number | null | undefined) =>
+    isNumber(value) ? write(value) : null;
 }
 
 /** Tooltip behaviour; ApexChartHost's stylesheet paints it as a v2 menu. */

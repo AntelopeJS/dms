@@ -1,6 +1,6 @@
 import { allowedKeysError } from "../validation";
 import type { MockupIssue, MockupSpec } from "./model";
-import { specSchema, zodIssues } from "./model";
+import { jsonSchema, specSchema, zodIssues } from "./model";
 import { userText } from "./warning-text";
 
 /**
@@ -74,5 +74,5 @@ export function parseSpec(text: string): SpecRead {
   const parsed = specSchema.safeParse(raw, { error: allowedKeysError });
   return parsed.success
     ? { ok: true, spec: parsed.data }
-    : { ok: false, issues: zodIssues("", parsed.error) };
+    : { ok: false, issues: zodIssues("", parsed.error, jsonSchema.parse(raw)) };
 }

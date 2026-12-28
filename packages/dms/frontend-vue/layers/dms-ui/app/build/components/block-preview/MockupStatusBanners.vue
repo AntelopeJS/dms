@@ -110,6 +110,7 @@ const isConfirming = computed({
   </UModal>
   <UModal
     v-model:open="isConfirmingDelete"
+    :content="{ 'data-dms-chrome': '' }"
     :title="
       t('dms.mockup.history_delete_title', {
         number: confirmingDelete,

@@ -10,6 +10,7 @@ import {
   visibleUrlFilters,
   withoutQueryParam,
 } from "./utils/urlFilters";
+import { viewFilters } from "./utils/views";
 import { usePersistedPagination } from "./usePersistedPagination";
 import type { TableViewScope } from "./tableViewScope";
 
@@ -88,25 +89,6 @@ export function useTableViewPinnedFilters<T extends Data>(
   const { defaultFilters } = scope.configuration;
   const savedFilters = tablePreferences.get("columnFilters", []);
 
-  const buildPinnedFilters = (): TableFilter[] =>
-    (defaultFilters || []).map((def) => {
-      const saved = savedFilters.find((f) => f.accessorKey === def.accessorKey);
-      return {
-        accessorKey: def.accessorKey,
-        mode: saved ? saved.mode : def.mode,
-        value: saved ? saved.value : def.value,
-        pinned: true,
-        initialValue: def.value,
-        initialMode: def.mode,
-      };
-    });
-
-  const pinnedKeys = new Set((defaultFilters || []).map((f) => f.accessorKey));
-  const manualFilters = savedFilters
-    .filter((f) => !pinnedKeys.has(f.accessorKey))
-    .map((f) => ({ ...f, pinned: false }));
-  const initialFilters = [...buildPinnedFilters(), ...manualFilters];
-
   const pinnedDefaultFilters: TableFilter[] = (defaultFilters || []).map(
     (filter) => ({
       accessorKey: filter.accessorKey,
@@ -116,6 +98,10 @@ export function useTableViewPinnedFilters<T extends Data>(
       initialValue: filter.value,
       initialMode: filter.mode,
     }),
+  );
+  const initialFilters = viewFilters(
+    { filters: savedFilters },
+    pinnedDefaultFilters,
   );
   return { initialFilters, pinnedDefaultFilters };
 }

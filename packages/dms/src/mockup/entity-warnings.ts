@@ -1,3 +1,4 @@
+import { blockTypeOf } from "./block-catalog";
 import { rowWritesOf } from "./data-access";
 import { entityFixtureSchema, rowSources } from "./entities";
 import {
@@ -62,7 +63,7 @@ function rowPageEntities(
 ): Map<string, string> {
   const entities = new Map<string, string>();
   for (const { node, page } of nodes) {
-    if (node.type !== TABLE_TYPE) continue;
+    if (blockTypeOf(node) !== TABLE_TYPE) continue;
     const container = pageContainerSchema.safeParse(
       node.options?.formContainer,
     );
@@ -113,17 +114,18 @@ function unboundWriterWarnings(spec: MockupSpec): MockupWarning[] {
   return nodes.flatMap(({ node, page, path }) => {
     const writes = rowWritesOf(node);
     if (writes.length === 0) return [];
+    const type = blockTypeOf(node);
     const fetchUrl = node.options?.fetchUrl;
     const bound =
       entityOfFetch(pages, graph, page, fetchUrl) ??
-      (node.type === RESOURCE_FORM_TYPE ? shown.get(page) : undefined);
+      (type === RESOURCE_FORM_TYPE ? shown.get(page) : undefined);
     if (bound !== undefined) return [];
     const pointer = jsonPointer(path);
     const op = fetchUrl === undefined ? "add" : "replace";
     return [
       {
         path: pointer,
-        message: `this ${node.type} writes rows (${writes.join(", ")}) to no entity: its fetchUrl names no fixture of one`,
+        message: `this ${type} writes rows (${writes.join(", ")}) to no entity: its fetchUrl names no fixture of one`,
         fix: `point its fetchUrl at a page fixture { "entity": "<name>", "rows": [...] }, { "op": "${op}", "path": "${pointer}/options/fetchUrl", "value": "fixture:<key>" }`,
         ...userText(
           "A form writes to no entity",

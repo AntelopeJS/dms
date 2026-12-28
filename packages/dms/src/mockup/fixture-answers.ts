@@ -10,6 +10,7 @@ import type {
   SeriesPoint,
 } from "@antelopejs/interface-dms/base/query-response";
 import { z } from "zod";
+import { blockTypeOf } from "./block-catalog";
 import {
   FORM_TYPES,
   type FixtureScope,
@@ -19,6 +20,7 @@ import {
 } from "./fixtures";
 import type { Json, JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, jsonPointer, specValueAt } from "./model";
+import { PERIOD_SELECTOR_TYPE } from "./validate";
 import { userText } from "./warning-text";
 
 /** One key of the answer a block reads from its `fetchUrl`. */
@@ -417,36 +419,50 @@ export interface FixtureAnswers {
   warnings: MockupWarning[];
   /** The pointer of each page of the spec, keyed by id. */
   pagePointers: ReadonlyMap<string, string>;
-  /** The ids of the pages whose tree holds a `PeriodSelector`. */
+  /** The ids of the spec pages drawn on a page that holds a `PeriodSelector`. */
   periodPages: ReadonlySet<string>;
 }
 
-function holdsNode(
-  nodes: readonly MockupNode[],
-  is: (node: MockupNode) => boolean,
-): boolean {
-  return nodes.some((node) => is(node) || holdsNode(node.children ?? [], is));
+/** A node of a spec, or a block a running page serves. */
+interface DrawnNode {
+  type?: string;
+  componentName?: string;
+  children?: readonly DrawnNode[];
 }
 
-/**
- * No warnings yet, for a spec of `pages`. `isPeriodSelector` tells the
- * `PeriodSelector` nodes of their trees, at any depth.
- */
-export function fixtureAnswers(
+/** What the viewer draws as one page: the spec's page, or the pages that extend one target with the target's real `blocks`. */
+interface DrawnPage {
   pages: readonly {
     id: string;
-    tree: readonly MockupNode[];
-    /** Where the page is in the spec: `/pages/<index>`, or the module that brings it. */
+    tree: readonly DrawnNode[];
+    /** Where the page is in the spec: `/pages/<index>`. */
     pointer: string;
-  }[],
-  isPeriodSelector: (node: MockupNode) => boolean,
-): FixtureAnswers {
+  }[];
+  blocks: readonly DrawnNode[];
+}
+
+function holdsPeriod(nodes: readonly DrawnNode[]): boolean {
+  return nodes.some(
+    (node) =>
+      blockTypeOf(node) === PERIOD_SELECTOR_TYPE ||
+      holdsPeriod(node.children ?? []),
+  );
+}
+
+/** No warnings yet, for a spec the viewer draws as `drawn`. */
+export function fixtureAnswers(drawn: readonly DrawnPage[]): FixtureAnswers {
   return {
     warnings: [],
-    pagePointers: new Map(pages.map((page) => [page.id, page.pointer])),
+    pagePointers: new Map(
+      drawn.flatMap(({ pages }) =>
+        pages.map(({ id, pointer }) => [id, pointer] as const),
+      ),
+    ),
     periodPages: new Set(
-      pages.flatMap((page) =>
-        holdsNode(page.tree, isPeriodSelector) ? [page.id] : [],
+      drawn.flatMap(({ pages, blocks }) =>
+        holdsPeriod(blocks) || pages.some(({ tree }) => holdsPeriod(tree))
+          ? pages.map(({ id }) => id)
+          : [],
       ),
     ),
   };

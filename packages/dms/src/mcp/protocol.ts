@@ -293,8 +293,10 @@ function errorAnswer(
 /**
  * Answers one JSON-RPC message of the MCP protocol, stateless: initialize,
  * ping, tools/list and tools/call. A notification (no id) and a response the
- * client sends get no answer. The session's access is enforced here, on the
- * server, so it holds for every client whatever its own permission settings.
+ * client sends get no answer. A batch, which revision 2025-03-26 has a server
+ * take, is answered the array of its messages' answers, run in order. The
+ * session's access is enforced here, on the server, so it holds for every
+ * client whatever its own permission settings.
  *
  * @param sessionId The MCP session the message came from, as its bridge
  * names it; `undefined` when the caller named none.
@@ -310,6 +312,24 @@ export async function answerMcpMessage(
   client?: McpClient,
   channel?: McpChannel,
 ): Promise<JsonValue | undefined> {
+  const caller = { sessionId, client, member: memberOf(session), channel };
+  if (!Array.isArray(message)) return answerMessage(session, message, caller);
+  if (message.length === 0) {
+    return errorAnswer(null, JSON_RPC_INVALID_REQUEST, "Invalid request");
+  }
+  const answers: JsonValue[] = [];
+  for (const entry of message) {
+    const answer = await answerMessage(session, entry, caller);
+    if (answer !== undefined) answers.push(answer);
+  }
+  return answers.length === 0 ? undefined : answers;
+}
+
+async function answerMessage(
+  session: McpSession,
+  message: JsonValue,
+  caller: McpCaller,
+): Promise<JsonValue | undefined> {
   const parsed = JsonRpcMessageSchema.safeParse(message);
   if (!parsed.success) {
     if (JsonRpcResponseSchema.safeParse(message).success) return undefined;
@@ -323,12 +343,7 @@ export async function answerMcpMessage(
     return {
       jsonrpc: "2.0",
       id,
-      result: await dispatch(session, method, params, {
-        sessionId,
-        client,
-        member: memberOf(session),
-        channel,
-      }),
+      result: await dispatch(session, method, params, caller),
     };
   } catch (error) {
     if (error instanceof MethodError) {

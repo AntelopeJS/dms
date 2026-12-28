@@ -1,7 +1,7 @@
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { expect } from "chai";
 
-const accepts = (type: DefaultDataTypes.PriceType, value: number) =>
+const accepts = (type: DefaultDataTypes.NumberType, value: number) =>
   type.getValidation().safeParse(value).success;
 
 const inputOptions = (type: DefaultDataTypes.PriceType) =>
@@ -84,5 +84,24 @@ describe("[unit] interfaces/dms-base/data-types/default-types — PriceType unit
     expect(
       inputOptions(new DefaultDataTypes.PriceType({ currency: "JPY" })),
     ).to.deep.include({ unit: "minor", currency: "JPY" });
+  });
+});
+
+describe("[unit] interfaces/dms-base/data-types/default-types — an option given as undefined", () => {
+  it("keeps the default bounds and step (fails when undefined replaces them)", () => {
+    const price = new DefaultDataTypes.PriceType({
+      min: undefined,
+      step: undefined,
+    });
+    expect(accepts(price, -5)).to.equal(false);
+    expect(inputOptions(price)).to.deep.include({ min: 0, step: 1 });
+
+    const share = new DefaultDataTypes.PercentageType({
+      min: undefined,
+      max: undefined,
+    });
+    expect(accepts(share, -5)).to.equal(false);
+    expect(accepts(share, 5)).to.equal(false);
+    expect(accepts(share, 0.5)).to.equal(true);
   });
 });

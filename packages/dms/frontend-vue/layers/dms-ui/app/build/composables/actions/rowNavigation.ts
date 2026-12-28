@@ -226,12 +226,18 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
   return element.isContentEditable || TYPING_TAGS.has(element.tagName);
 };
 
+const TYPEAHEAD_SELECTOR = "[role='combobox'], [role='listbox'], [role='menu']";
+
+/** Whether a letter pressed there moves in a list of options. */
+const isTypeaheadTarget = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(TYPEAHEAD_SELECTOR) !== null;
+
 /**
  * J and K step to the next and previous row while a row's container is
- * open, unless the user types in a field or another dialog covers the
- * container. Listen as the container opens, before it is drawn: `ownDialogs`
- * is how many dialogs it draws itself, one for a drawer or a modal and none
- * for a side panel. Returns the listener's removal.
+ * open, unless the user types in a field, picks in a select or a menu, or
+ * another dialog covers the container. Listen as the container opens, before
+ * it is drawn: `ownDialogs` is how many dialogs it draws itself, one for a
+ * drawer or a modal and none for a side panel. Returns the listener's removal.
  */
 export function listenRowSteps(
   current: () => RowNavigation | undefined,
@@ -243,7 +249,8 @@ export function listenRowSteps(
     ownDialogs;
   const onKey = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (isTypingTarget(event.target) || isCovered()) return;
+    if (isTypingTarget(event.target) || isTypeaheadTarget(event.target)) return;
+    if (isCovered()) return;
     const step = ROW_STEP_KEYS[event.key.toLowerCase()];
     const navigation = current();
     if (!step || !navigation) return;

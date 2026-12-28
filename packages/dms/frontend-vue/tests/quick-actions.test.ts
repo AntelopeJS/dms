@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dispatchQuickActionTarget } from "../layers/dms-layout/app/composables/page/useQuickActions";
+import { findServedQuickAction } from "../layers/dms-ui/app/entries/utils/dispatchQuickActionTarget";
 import {
   QUICK_ACTION_ADD,
   QUICK_ACTION_BUTTON,
@@ -51,5 +52,28 @@ describe("dispatchQuickActionTarget", () => {
         [QUICK_ACTION_BUTTON_KEY]: "invite",
       },
     });
+  });
+});
+
+describe("findServedQuickAction", () => {
+  const action = (category: string, id: string): QuickActionInfo => ({
+    id,
+    category: { id: category, displayName: category },
+    displayName: id,
+    icon: "i-ph-plus",
+    target: { type: "navigate", to: `/${category}/${id}` },
+  });
+  const served = {
+    "sales:create": action("sales", "create"),
+    "crm:create": action("crm", "create"),
+    "crm:import": action("crm", "import"),
+  };
+
+  it("finds an action by its full key, or by a bare id one category uses (fails when a bare id two categories share runs the first one served)", () => {
+    expect(findServedQuickAction(served, "crm:create")).toBe(
+      served["crm:create"],
+    );
+    expect(findServedQuickAction(served, "import")).toBe(served["crm:import"]);
+    expect(findServedQuickAction(served, "create")).toBeUndefined();
   });
 });

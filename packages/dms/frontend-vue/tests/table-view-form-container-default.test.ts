@@ -61,7 +61,9 @@ describe("where a table view opens its forms", () => {
     vi.stubGlobal("interpolateUrl", interpolateUrl);
     vi.stubGlobal("navigateDms", navigate);
     vi.stubGlobal("resolveDmsComponent", vi.fn());
-    vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+    vi.stubGlobal("useDmsRoute", () => ({
+      query: { status: "open", other: "1" },
+    }));
     vi.stubGlobal("useComponentEvent", () => ({
       sendComponentEvent: vi.fn(),
     }));
@@ -82,6 +84,7 @@ describe("where a table view opens its forms", () => {
       componentId: "table",
       pageId: "tasks",
       formContainer,
+      queryParamFilters: { status: { field: "status" } },
       formPages: {
         new: "/tasks/table/new",
         edit: "/tasks/table/:id/edit",
@@ -111,13 +114,16 @@ describe("where a table view opens its forms", () => {
     expect(openModal.mock.lastCall?.[0].size).toBe("xl");
   });
 
-  it("navigates to the form pages when formContainer is the page (fails when the page container is ignored)", async () => {
+  it("navigates to the form pages when formContainer is the page, with the table's URL filter for a form that saves (fails when the page container is ignored, or a form forwards no filter)", async () => {
     await openAll({ type: FormContainerType.page });
 
-    expect(navigate).toHaveBeenCalledWith({ path: "/tasks/table/new" });
-    expect(navigate).toHaveBeenCalledWith({ path: "/tasks/table/7/edit" });
-    expect(navigate).toHaveBeenCalledWith("/tasks/table/7/view");
-    expect(navigate).toHaveBeenCalledTimes(4);
+    const status = "open";
+    expect(navigate.mock.calls).toEqual([
+      [{ path: "/tasks/table/new", query: { status } }],
+      [{ path: "/tasks/table/7/edit", query: { status } }],
+      ["/tasks/table/7/view"],
+      [{ path: "/tasks/table/new", query: { status, duplicate: "7" } }],
+    ]);
     expect(openModal).not.toHaveBeenCalled();
   });
 

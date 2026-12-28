@@ -104,7 +104,7 @@ export function resolveChartColor(value: string | undefined): string {
 export function resolveChartColors(
   value: Parameters<typeof isString>[0],
 ): string[] {
-  if (Array.isArray(value)) {
+  if (Array.isArray(value) && value.length > 0) {
     return value.map((entry) => resolveChartColor(String(entry)));
   }
   if (isString(value)) return [resolveChartColor(value)];

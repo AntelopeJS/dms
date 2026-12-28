@@ -176,3 +176,22 @@ describe("[unit] mockup routes: a customer's comments", () => {
     expect(noMockup.status).to.equal(404);
   });
 });
+
+describe("[unit] mockup routes: a customer's comments on a spec that does not parse", () => {
+  const served = serveMockupRoutes(SPEC.slice(0, -10));
+
+  it("refuses the import, and writes nothing (fails when every comment is reported on a page the mockup no longer has)", async () => {
+    const { owner } = served();
+
+    const refused = await owner.post(`${BASE}/desk/annotations/import`, {
+      comments: [comment("comment-1", "home", "Fine")],
+    });
+    const kept = await owner.get(`${BASE}/desk/annotations`);
+
+    expect(refused.status).to.equal(409);
+    expect(refused.data).to.deep.include({
+      message: "$dms.refusals.mockup.note_spec_invalid",
+    });
+    expect(kept.data).to.deep.equal({ annotations: [] });
+  });
+});

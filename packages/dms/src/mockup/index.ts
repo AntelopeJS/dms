@@ -82,6 +82,7 @@ export * from "./source";
 export * from "./source-routes";
 export * from "./state-patch";
 export * from "./store";
+export { MISSING_SPEC } from "./store-entry";
 export * from "./table-title";
 export * from "./warning-text";
 
@@ -145,14 +146,18 @@ export function mockupLockRefusals(
     : [];
 }
 
+/** Ends the viewers' open event streams; the engine keeps running. */
+export function endMockupStreams(): void {
+  if (engine) closeMockupStreams(engine);
+}
+
 /**
  * Ends the event streams and stops watching. The routes stay registered: a
  * new subscriber watches again.
  */
 export function stopMockupEngine(): void {
-  if (!engine) return;
-  closeMockupStreams(engine);
-  engine.store.close();
+  endMockupStreams();
+  engine?.store.close();
 }
 
 /**

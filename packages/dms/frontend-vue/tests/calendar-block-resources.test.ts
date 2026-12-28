@@ -15,6 +15,7 @@ import {
   one,
   useCalendarHarness,
 } from "./fixtures/calendarHarness";
+import { pressKey, tabStops } from "./helpers/radio-groups";
 
 useCalendarHarness();
 
@@ -335,5 +336,45 @@ describe("resourcesAtOnce", () => {
     buttonLabelled(mounted.el, "Solo").click();
     await mounted.settle();
     expect(shown(mounted.el)).toEqual(["room-a"]);
+  });
+});
+
+describe("the resources picked one at a time", () => {
+  it("are one named radio group over their sections, where an arrow picks the next and keeps the period (fails when each is a tab stop outside any group, or the arrow turns the calendar's page)", async () => {
+    const { el, settle } = await mountCalendar(route(), {
+      views: [{ type: "resources", resourcesAtOnce: 1 }],
+      resources: {
+        items: [
+          { id: "room-a", label: "Room A", group: "liege" },
+          { id: "room-b", label: "Room B", group: "namur" },
+        ],
+        groups: [
+          { id: "liege", label: "Liège" },
+          { id: "namur", label: "Namur" },
+        ],
+      },
+      sidebar: { sections: ["resources"] },
+    });
+    const group = one(el, "[data-calendar-resources] [role=radiogroup]");
+    const room = (id: string) =>
+      one(el, `[data-calendar-resource-toggle=${id}]`);
+    const columns = () =>
+      all(el, "[data-calendar-resource-header]").map(
+        (cell) => cell.dataset.calendarResourceHeader,
+      );
+    const title = one(el, "[data-calendar-time-grid]").ariaLabel;
+    expect(group.getAttribute("aria-label")).toBe(
+      "dms.calendar.sidebar.resources",
+    );
+    expect(tabStops(group)).toEqual([room("room-a")]);
+
+    room("room-a").focus();
+    pressKey(room("room-a"), "ArrowRight");
+    await settle();
+
+    expect(columns()).toEqual(["room-b"]);
+    expect(document.activeElement).toBe(room("room-b"));
+    expect(tabStops(group)).toEqual([room("room-b")]);
+    expect(one(el, "[data-calendar-time-grid]").ariaLabel).toBe(title);
   });
 });

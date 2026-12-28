@@ -5,6 +5,7 @@ import type {
   PageDraft,
   PageStructure,
 } from "@antelopejs/interface-dms-builder";
+import type { IdStamp } from "./anchor";
 import {
   changedHeld,
   copyable,
@@ -12,7 +13,6 @@ import {
   fateOf,
   isAnchored,
   isMoveRoot,
-  type NodeStamp,
   note,
   placed,
   type Placement,
@@ -57,7 +57,7 @@ function pageMetaPatch(
 export interface ApplyPlan {
   draft: PageDraft;
   wiring: WiringNote[];
-  stamps: NodeStamp[];
+  stamps: IdStamp[];
 }
 
 export interface PlanContext {
@@ -301,7 +301,7 @@ function emitNode(
       return [];
     }
     if (node.id === undefined) {
-      p.stamps.push({ path: pointer, id: made.name, type: made.block.type });
+      p.stamps.push({ path: pointer, id: made.name });
     }
     return [freshDraft(p, made.name, made.block, at)];
   }

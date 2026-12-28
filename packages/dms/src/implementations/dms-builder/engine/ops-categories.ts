@@ -88,6 +88,11 @@ function placementOf(
   if (input.parent && !parent) {
     return notFound<{ ref: CategoryRef }>(input.parent);
   }
+  if (parent && !(parent.importName && parent.importModule)) {
+    return unsupported<{ ref: CategoryRef }>(
+      `category "${parent.ref}" is not declared as a constant in source, so a category cannot be created under it`,
+    );
+  }
   const misplaced = moduleError(
     input.module,
     parent?.importModule,

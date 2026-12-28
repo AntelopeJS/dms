@@ -85,7 +85,8 @@ try {
     [join(scripts, "check-api-error-presentation.mjs"), join(appRoot, "app")],
     { encoding: "utf8" },
   );
-  assert.notEqual(checker.status, 0, "checker fails through a symlinked path");
+  assert.equal(checker.status, 1, "checker fails through a symlinked path");
+  assert.match(checker.stderr, /manual\.ts:1: Use useApiErrorPresenter/);
 } finally {
   rmSync(linkRoot, { recursive: true, force: true });
   rmSync(appRoot, { recursive: true, force: true });

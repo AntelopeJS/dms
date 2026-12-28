@@ -25,6 +25,7 @@ import {
   parseRows,
   recordUrl,
   rowIdAt,
+  rowQuery,
 } from "./fixtures";
 import { NavCardGrid } from "@antelopejs/interface-dms/base/nav-card-grid";
 import type { JsonObject } from "./model";
@@ -108,11 +109,11 @@ function isOn(action: RowActions[keyof RowActions]): boolean {
   return action === true || action.isEnabled !== false;
 }
 
-/** A table's fixture routes: its rows, the record of the row a form opens on, and the `&key=` naming the table's `rowIdKey`. */
+/** A table's fixture routes: its rows, the record of the row a form opens on, and where that row is saved. */
 interface RowRoutes {
   rows: string;
   record: string;
-  key: string;
+  row: string;
 }
 
 /**
@@ -125,10 +126,7 @@ function formRoutes(form: FormKind["form"], routes: RowRoutes) {
     case "new":
       return { submitUrl: routes.rows, kind: "create" as const };
     case "edit":
-      return {
-        fetchUrl: routes.record,
-        submitUrl: `${routes.rows}?id={{params.${ROW_PARAM}}}${routes.key}`,
-      };
+      return { fetchUrl: routes.record, submitUrl: routes.row };
     case "view":
       return { fetchUrl: routes.record };
   }
@@ -149,12 +147,13 @@ function generatedForm(
   pageOptions?: Pick<FormProps, "backTo" | "redirectOnSuccess">,
 ) {
   const idKey = table.rowIdKey ?? DEFAULT_ROW_ID_KEY;
-  const key = idKey === DEFAULT_ROW_ID_KEY ? "" : `&key=${idKey}`;
-  const { pageId, key: fixture } = table.rows;
+  const rowIdKey = idKey === DEFAULT_ROW_ID_KEY ? undefined : idKey;
+  const { pageId, key } = table.rows;
+  const rows = `${fixtureUrl(scope.name, pageId, key)}/rows`;
   const routes: RowRoutes = {
-    rows: `${fixtureUrl(scope.name, pageId, fixture)}/rows`,
-    record: `${recordUrl(scope.name, pageId, fixture, ROW_PARAM)}${key}`,
-    key,
+    rows,
+    record: recordUrl(scope.name, pageId, key, ROW_PARAM, rowIdKey),
+    row: `${rows}${rowQuery(ROW_PARAM, rowIdKey)}`,
   };
   const readOnly = kind.form === "view";
   const fields = Object.entries(table.columns)

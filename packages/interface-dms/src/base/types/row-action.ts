@@ -20,32 +20,25 @@ export type {
 } from "../../component-options/row-action";
 
 /** Accepts a row whose field is strictly equal to the value of `equals`. */
-export type FieldEqualsRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = FieldRule<T, "equals">;
+export type FieldEqualsRule<T extends object = Record<string, unknown>> =
+  FieldRule<T, "equals">;
 
 /** Accepts a row whose field differs from `notEquals`, or is missing. */
-export type FieldNotEqualsRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = FieldRule<T, "notEquals">;
+export type FieldNotEqualsRule<T extends object = Record<string, unknown>> =
+  FieldRule<T, "notEquals">;
 
 /** Accepts a row whose field is one of the values of `in`. */
-export type FieldInRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = FieldRule<T, "in">;
+export type FieldInRule<T extends object = Record<string, unknown>> = FieldRule<
+  T,
+  "in"
+>;
 
 /** Accepts a row whose field is none of the values of `notIn`, or missing. */
-export type FieldNotInRule<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> = FieldRule<T, "notIn">;
+export type FieldNotInRule<T extends object = Record<string, unknown>> =
+  FieldRule<T, "notIn">;
 
 /** The built-in add action: where its button is drawn, besides the rest. */
 export interface AddRowActionConfig<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > extends RowActionConfig<T> {
   /**
@@ -60,7 +53,6 @@ export interface AddRowActionConfig<
  * rows too, and reports what it did.
  */
 export interface BulkRowActionConfig<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
   T extends object = Record<string, unknown>,
 > extends RowActionConfig<T> {
   /**
@@ -87,10 +79,7 @@ export interface CustomRowActionBulkOptions {
 export type CustomRowActionBulk = true | CustomRowActionBulkOptions;
 
 /** An action a module adds to the rows of a table view. */
-export interface CustomRowAction<
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default for rows whose fields the application owns; narrowing it changes the generic contract.
-  T extends object = Record<string, unknown>,
-> {
+export interface CustomRowAction<T extends object = Record<string, unknown>> {
   /**
    * Names the action for a custom card or display that places it itself: it
    * finds it by this id among the row's actions (`actions.customFor(row)`).

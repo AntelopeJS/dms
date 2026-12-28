@@ -12,7 +12,7 @@ import {
   loadStoreCatalog,
 } from "./catalog";
 import { installedInterfaceVersion, isCompatible } from "./compatibility";
-import { listCatalogDeclarations } from "./declarations";
+import { readDeclarationsSafely } from "./declarations";
 import {
   frontendRequirement,
   releaseFrontendRange,
@@ -83,11 +83,6 @@ interface EntryRequirements {
   missingInterfaces: MissingInterface[];
   dependents: string[];
   usedByProject: boolean;
-}
-
-interface DeclarationsRead {
-  declarations: Map<string, StoreDeclaration>;
-  error?: string;
 }
 
 interface InstallationsRead {
@@ -288,19 +283,6 @@ async function readPlatformState(
     implemented: await implementedInterfaces(live),
     frontend: runningFrontend(projectPath),
   };
-}
-
-async function readDeclarationsSafely(
-  catalog: readonly StoreCatalogEntry[],
-): Promise<DeclarationsRead> {
-  try {
-    return { declarations: await listCatalogDeclarations(catalog) };
-  } catch (error) {
-    return {
-      declarations: new Map(),
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
 }
 
 async function readInstallations(

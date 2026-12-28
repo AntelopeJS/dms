@@ -44,6 +44,7 @@ const AttachmentMetadataBody = z.object({
   metadata: z.record(z.string(), z.string()).optional(),
   url: z.string(),
   expiresAt: z.number().optional(),
+  expiresIn: z.number().optional(),
 }) satisfies z.ZodType<AttachmentMetadata>;
 
 const SavedDocumentBody = z.object({

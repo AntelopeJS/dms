@@ -125,13 +125,14 @@ export function permissionLoader(
 export function prepareLayoutResponse(
   layout: PageLayout,
   components: PageLayout["components"],
+  declared = components,
 ) {
   const prefix = { ...layout };
   const assembleHeader = withComponentHeaderButtons;
   return (header: Parameters<typeof withComponentHeaderButtons>[0]) => ({
     ...prefix,
     layout: assembleHeader(header, components),
-    components: withTableViewPlacements(components),
+    components: withTableViewPlacements(components, declared),
   });
 }
 
@@ -141,7 +142,7 @@ export function prepareFilteredLayoutResponse(
   declared: PageLayout["components"],
   served: PageLayout["components"],
 ) {
-  const respond = prepareLayoutResponse(layout, served);
+  const respond = prepareLayoutResponse(layout, served, declared);
   return (header: Parameters<typeof withComponentHeaderButtons>[0]) => ({
     ...respond(header),
     ...hiddenComponentsFlag(declared, served),

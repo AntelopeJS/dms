@@ -242,6 +242,37 @@ assert.deepEqual(
   [],
 );
 
+for (const type of [
+  "type Card = string;",
+  "interface Card {}",
+  'import type { Card } from "./types";',
+  'import { type Card } from "./types";',
+  'import { Card } from "./types";',
+])
+  assert.deepEqual(
+    await diagnose({
+      backend: `${type} const Card = "DmsNope"; CustomComponent(Card);`,
+    }),
+    ["src/pages/home.ts:1: `DmsNope`"],
+    `a constant names its component beside ${type}`,
+  );
+assert.deepEqual(
+  await diagnose({
+    backend:
+      'const Card = "DmsNope"; function make() { type Card = string; return CustomComponent(Card); }',
+  }),
+  ["src/pages/home.ts:1: `DmsNope`"],
+  "a type of an inner scope does not hide the constant of an outer one",
+);
+assert.deepEqual(
+  await diagnose({
+    backend:
+      'const Card = "DmsNope"; function make() { class Card {} return CustomComponent(Card); }',
+  }),
+  [],
+  "a class of an inner scope hides the constant of an outer one",
+);
+
 assert.deepEqual(
   await diagnose({
     backend: 'const header = CustomComponent("DmsDashboardHeader");',

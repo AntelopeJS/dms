@@ -321,6 +321,7 @@ const keyHandlers: Record<KeyboardEvent["key"], () => void> = {
   Enter: activateHighlighted,
   Escape: () => {
     open.value = false;
+    handleOpenChange(false);
   },
 };
 
@@ -355,12 +356,16 @@ function handleOpenChange(isOpen: boolean) {
 
 watch(roots, () => syncActivePathToSelection());
 
-watch(searchTerm, () => {
-  highlighted.value = {
-    column: 0,
-    index: firstEnabledIndex(searchResults.value),
-  };
-});
+watch(
+  searchTerm,
+  () => {
+    highlighted.value = {
+      column: 0,
+      index: firstEnabledIndex(searchResults.value),
+    };
+  },
+  { flush: "sync" },
+);
 
 function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
   return [

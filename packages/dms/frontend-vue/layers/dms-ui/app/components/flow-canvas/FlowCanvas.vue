@@ -25,7 +25,7 @@ import {
   type CanvasToolName,
   useCanvasTool,
 } from "./useCanvasTool";
-import { useVueFlowCamera } from "./useVueFlowCamera";
+import { FLOW_FIT_OPTIONS, useVueFlowCamera } from "./useVueFlowCamera";
 
 const MIDDLE_AND_RIGHT_BUTTONS = [1, 2];
 const MINIMAP_BORDER_PX = 1;
@@ -181,6 +181,12 @@ const root = ref<HTMLElement>();
 const canvasTool = props.tool ?? useCanvasTool();
 const camera = useVueFlowCamera(flow, { fit: () => props.fit });
 
+/** Frames the graph as the toolbar's fit does, over the first fit of Vue Flow, which zooms up to the canvas's largest zoom. */
+function frameFirstView(isFitted: boolean): void {
+  if (isFitted) void flow.fitView(FLOW_FIT_OPTIONS).catch(() => undefined);
+}
+watch(flow.fitViewOnInitDone, frameFirstView, { flush: "sync" });
+
 const undoKey = computed(() =>
   props.canUndo === undefined
     ? undefined
@@ -271,19 +277,17 @@ const isPanelSlot = (name: string): name is PanelPosition => {
   return positions.includes(name);
 };
 
-const activePanelPositions = computed(() =>
+const activePanelPositions = () =>
   PANEL_POSITIONS.filter(
     (position) =>
       slots[position] &&
       (position !== PanelPosition.BottomCenter || !props.controls),
-  ),
-);
+  );
 
-const forwardedSlotNames = computed(() =>
+const forwardedSlotNames = () =>
   Object.keys(slots).filter(
     (name) => !UNFORWARDED_SLOTS.has(name) && !isPanelSlot(name),
-  ),
-);
+  );
 
 const deleteKeys = computed<Set<string>>(() => {
   if (!props.deletableNodes) return new Set();
@@ -294,10 +298,6 @@ const deleteKeys = computed<Set<string>>(() => {
   if (code === null) return new Set();
   return new Set(isString(code) ? [code] : code);
 });
-
-const resolvedDeleteKeyCode = computed<DeleteKeyCode | undefined>(() =>
-  props.deletableNodes ? null : undefined,
-);
 
 const deleteAffordances = computed<DeleteAffordance[]>(() => {
   if (!props.deletableNodes || !props.deleteBadge) return [];
@@ -363,10 +363,10 @@ defineExpose(flow);
       v-bind="$attrs"
       :pan-on-drag="panOnDrag"
       :nodes-draggable="nodesDraggable"
-      :delete-key-code="resolvedDeleteKeyCode"
+      :delete-key-code="null"
     >
       <template
-        v-for="name in forwardedSlotNames"
+        v-for="name in forwardedSlotNames()"
         :key="name"
         #[name]="slotProps"
       >
@@ -411,7 +411,7 @@ defineExpose(flow);
       />
 
       <Panel
-        v-for="position in activePanelPositions"
+        v-for="position in activePanelPositions()"
         :key="position"
         :position="position"
       >

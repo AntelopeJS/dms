@@ -72,3 +72,38 @@ describe("the titles an analysis gives: a name split at its accents or cut at it
     );
   });
 });
+
+describe("the declaration an analysis proposes for a column that loses precision as a number", () => {
+  it("warns on the number and not on the relation column declared as a string (fails when the warning of the first reading is copied)", () => {
+    const lossy = "a bigint beyond 2^53 loses precision as a number";
+    const bigint = (name: string) =>
+      Column(name, "number", {
+        native: "bigint",
+        accepts: [{ declared: "number", lossy }, { declared: "string" }],
+      });
+    const targets = Relation({
+      relation: "shop.targets",
+      key: ["id"],
+      columns: [bigint("id"), Column("name", "string")],
+    });
+    const links = Relation({
+      relation: "shop.links",
+      key: ["id"],
+      columns: [
+        Column("id", "string"),
+        Column("name", "string"),
+        bigint("target"),
+        bigint("views"),
+      ],
+      references: [Reference("shop.links", "target", "shop.targets", "id")],
+    });
+    const fields = proposeMapping(Input([targets, links], [])).resources.find(
+      ({ relation }) => relation === "shop.links",
+    )?.fields;
+    const declared = (name: string) =>
+      fields?.find(({ column }) => column === name)?.declared;
+    expect(declared("views")).to.include({ value: "number", lossy });
+    expect(declared("target")).to.include({ value: "string" });
+    expect(declared("target")?.lossy).to.equal(undefined);
+  });
+});

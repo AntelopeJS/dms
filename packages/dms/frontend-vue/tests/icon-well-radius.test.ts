@@ -11,7 +11,7 @@ import { chartRuntime } from "./helpers/charts-runtime";
 
 const LARGE = "rounded-(--dms-icon-well-radius)";
 const SMALL = "rounded-(--dms-icon-well-radius-sm)";
-const SCALE_STEPS = /(?:^|\s)rounded-(?:xs|sm|md|lg|xl|2xl|full)(?:\s|")/;
+const SCALE_STEPS = /(?:^|\s)rounded-(?:xs|sm|md|lg|xl|2xl|full)(?:\s|"|$)/;
 
 const SIZES: readonly (readonly [IconWellSize, string])[] = [
   ["2xs", SMALL],

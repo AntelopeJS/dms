@@ -53,6 +53,8 @@ export const DMS_PAGE_MODULE = "@antelopejs/interface-dms/page";
 export interface PageRecord {
   ref: string;
   id: string;
+  /** Its part of the address under its category: its `urlSlug` option, else its id. */
+  urlSlug: string;
   displayName: string;
   categoryRef: string;
   filepath: string;
@@ -414,6 +416,7 @@ class SourceScanner {
     this.pages.set(ref, {
       ref,
       id,
+      urlSlug,
       displayName: readOption(optsArg, "displayName", isString) ?? id,
       categoryRef: category?.ref ?? "",
       filepath: cls.getSourceFile().getFilePath(),

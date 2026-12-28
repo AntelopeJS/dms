@@ -111,6 +111,28 @@ describe("file read URLs in a server render", () => {
     expect(authFetch).not.toHaveBeenCalled();
     expect(container.innerHTML).toBe(html);
   });
+
+  it("reads a link that expired since the page was drawn again at once (fails when a page drawn from old HTML shows no file for 5 seconds)", async () => {
+    const answer = () => ({
+      url: `https://example.test/read-${metadataCalls().length}`,
+      expiresAt: Date.now() + URL_TTL_MS,
+      expiresIn: URL_TTL_MS,
+    });
+    authFetch.mockImplementation(() => Promise.resolve(answer()));
+    const Page = () => h(Avatar, { fileKey: RESOURCE_KEY });
+    vi.stubEnv("SSR", true);
+    const { html, payload } = await serverRender(Page);
+    vi.stubEnv("SSR", false);
+
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + URL_TTL_MS * 2);
+    const { app, container } = hydrate(Page, html, payload);
+    mounted.push(app);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(container.innerHTML).toBe('<img src="https://example.test/read-2">');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(metadataCalls()).toHaveLength(2);
+  });
 });
 
 describe("file read URLs in the browser", () => {
@@ -144,6 +166,32 @@ describe("file read URLs in the browser", () => {
     expect(authFetch.mock.calls.length).toBeLessThanOrEqual(3);
     scope.stop();
   });
+
+  it.each([
+    { name: "two minutes ahead of", skew: 120_000 },
+    { name: "two minutes behind", skew: -120_000 },
+  ])(
+    "shows a private file when the browser's clock is $name the server's, and renews its link before it expires (fails when the server's expiry is read on the browser's clock)",
+    async ({ skew }) => {
+      authFetch.mockImplementation(() =>
+        Promise.resolve({
+          url: `https://example.test/read-${metadataCalls().length}`,
+          expiresAt: Date.now() - skew + URL_TTL_MS,
+          expiresIn: URL_TTL_MS,
+        }),
+      );
+      const scope = effectScope();
+      const urls = defined(scope.run(() => useFileReadUrls()));
+      await urls.resolve(RESOURCE_KEY);
+      expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/read-1");
+
+      await vi.advanceTimersByTimeAsync(URL_TTL_MS - 5001);
+      expect(metadataCalls()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(urls.getUrl(RESOURCE_KEY)).toBe("https://example.test/read-2");
+      scope.stop();
+    },
+  );
 });
 
 function registerFileUrlRefreshTests() {

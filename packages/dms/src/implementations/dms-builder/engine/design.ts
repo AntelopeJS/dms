@@ -497,6 +497,7 @@ export async function updateDesign(
   if (isString(google)) return unsupported(google);
   const completed = withCategoryFallbacks(
     update,
+    patchedDocument(opened.document, update).tokens,
     new Map(google.map(({ family, category }) => [family, category])),
   );
   const plan =

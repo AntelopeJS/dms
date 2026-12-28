@@ -31,6 +31,7 @@ const INVOICES = Relation("invoices", [
   Column("decimal_amount", "number", { native: "numeric(12,2)" }),
   Column("float_cost", "number", { native: "double precision" }),
   Column("document_price", "number", { native: "double 90%, int 10%" }),
+  Column("rethink_price", "number", { native: "NUMBER 100%" }),
   Column("forced_major", "number", { native: "integer" }),
   Column("forced_minor", "number", { native: "numeric(12,2)" }),
 ]);
@@ -43,6 +44,7 @@ const FIELDS: MappedField[] = [
   { column: "decimal_amount", display: PRICE },
   { column: "float_cost", display: PRICE },
   { column: "document_price", display: PRICE },
+  { column: "rethink_price", display: PRICE },
   { column: "forced_major", display: { kind: "price", unit: "major" } },
   { column: "forced_minor", display: { kind: "price", unit: "minor" } },
 ];
@@ -131,7 +133,12 @@ describe("mapping a price column states the unit its database column stores", fu
     expect(columnCode("serial_total")).to.include(
       'new DefaultDataTypes.PriceType({ unit: "minor" })',
     );
-    for (const column of ["decimal_amount", "float_cost", "document_price"]) {
+    for (const column of [
+      "decimal_amount",
+      "float_cost",
+      "document_price",
+      "rethink_price",
+    ]) {
       expect(columnCode(column), column).to.include(
         'new DefaultDataTypes.PriceType({ unit: "major" })',
       );

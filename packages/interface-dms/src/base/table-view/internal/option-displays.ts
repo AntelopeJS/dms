@@ -108,7 +108,6 @@ export interface TableViewDisplayOption {
    */
   id: string;
   /** Handed to the display as they are, in its `context.options`. */
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Display plugins own their option schemas.
   options?: Record<string, unknown>;
   /**
    * Frontend component drawing the display, resolved by name from the global

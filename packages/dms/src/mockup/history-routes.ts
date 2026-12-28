@@ -69,7 +69,7 @@ import {
   checkSpec,
   projectDefinitions,
   readSpecSource,
-  readSpecText,
+  readSpecFile,
   type SpecWriteResult,
   withSpecLock,
 } from "./source";
@@ -482,7 +482,7 @@ export function registerHistoryRoutes(
     ): Promise<MockupVersionList> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      if ((await readSpecText(mockupsDir, name)) === undefined) {
+      if ((await readSpecFile(mockupsDir, name)).kind === "missing") {
         throw notFound("mockup");
       }
       return { versions: await listedVersions(mockupsDir, name) };
@@ -559,10 +559,7 @@ export function registerHistoryRoutes(
     ): Promise<HTTPResult> {
       await this.assertOwner();
       const compiled = await compiledOf(rawName, rawSeq);
-      const id = checkParam(pageIdSchema, rawPage, "page");
-      const page = compiled.state.pages.find(
-        (candidate) => candidate.id === id,
-      );
+      const page = compiled.state.pages.find(({ id }) => id === rawPage);
       if (!page) throw notFound("page");
       const route = { name: compiled.state.name, seq: compiled.version.seq };
       return batchResponse(context, batchOf(route, compiled, page));

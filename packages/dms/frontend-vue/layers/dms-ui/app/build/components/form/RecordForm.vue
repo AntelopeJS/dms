@@ -77,7 +77,8 @@ const form = useTemplateRef<
 
 const inFormContainer = inject("dmsFormContainer", false);
 
-const inSection = !inFormContainer && inject(DMS_SECTION_SURFACE_KEY, false);
+const inSection =
+  !inFormContainer && inject(DMS_SECTION_SURFACE_KEY, () => false)();
 
 const hasSections = !!props.sections?.length;
 const isEmpty = formIsEmpty(props);

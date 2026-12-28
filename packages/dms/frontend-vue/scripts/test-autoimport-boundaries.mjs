@@ -145,6 +145,16 @@ try {
     "<script setup>const DmsDashboardHeader = {};</script><template><DmsDashboardHeader /></template>",
   );
   assert.equal(run().status, 0, "locally bound template component");
+  write(
+    "layers/dms-ui/app/components/_Card.vue",
+    "<template><div /></template>",
+  );
+  const separatorResult = run();
+  assert.equal(
+    separatorResult.status,
+    0,
+    `a file name that starts with a separator: ${separatorResult.stderr}`,
+  );
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(

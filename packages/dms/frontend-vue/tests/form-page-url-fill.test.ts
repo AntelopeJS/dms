@@ -57,3 +57,25 @@ describe("filling a serialized form page URL", () => {
     ).toBe("/projects/p-1/owner/row-1/view");
   });
 });
+
+describe("a value that holds characters a URL reads", () => {
+  it.each(["A#1", "a/b", "a?b=c", "50%", "a b", "é"])(
+    "names the row %s in one segment of the path (fails when the id is written raw)",
+    (id) => {
+      const url = new URL(
+        fillFormPageUrl("/tasks/table/:id/view", {}, id),
+        "http://dms",
+      );
+      const [, , , segment, page] = url.pathname.split("/");
+      expect(decodeURIComponent(segment ?? "")).toBe(id);
+      expect(page).toBe("view");
+      expect(url.search + url.hash).toBe("");
+    },
+  );
+
+  it("writes a route param as the address holds it (fails when $$ or $& is read as a replacement pattern, or % is encoded twice)", () => {
+    expect(fillFormPageUrl("/shop/:slug/new", { slug: "a$$b$&c%2F" })).toBe(
+      "/shop/a$$b$&c%2F/new",
+    );
+  });
+});

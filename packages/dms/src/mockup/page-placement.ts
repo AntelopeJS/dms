@@ -3,6 +3,7 @@ import type {
   PageSummary,
 } from "@antelopejs/interface-dms-builder";
 import type { MockupCategory, MockupSpec, MockupSpecPage } from "./model";
+import { compareText } from "./module-states";
 
 /** A sidebar entry, a page or a category, as the menu sorts its siblings. */
 interface MenuEntry {
@@ -15,8 +16,8 @@ interface MenuEntry {
 function byMenuOrder(a: MenuEntry, b: MenuEntry): number {
   return (
     (a.order ?? 0) - (b.order ?? 0) ||
-    a.displayName.localeCompare(b.displayName) ||
-    a.ref.localeCompare(b.ref)
+    compareText(a.displayName, b.displayName) ||
+    compareText(a.ref, b.ref)
   );
 }
 
@@ -29,14 +30,19 @@ export function menuOrder(
   pages: readonly PageSummary[],
   categories: readonly CategorySummary[],
 ): string[] {
-  const children = new Map<string, (MenuEntry & { page?: PageSummary })[]>();
-  const add = (parent: string, entry: MenuEntry & { page?: PageSummary }) =>
-    children.set(parent, [...(children.get(parent) ?? []), entry]);
-  for (const category of categories) add(category.parent ?? "", category);
+  const children = new Map<
+    string | undefined,
+    (MenuEntry & { page?: PageSummary })[]
+  >();
+  const add = (
+    parent: string | undefined,
+    entry: MenuEntry & { page?: PageSummary },
+  ) => children.set(parent, [...(children.get(parent) ?? []), entry]);
+  for (const category of categories) add(category.parent, category);
   for (const page of pages) add(page.category, { ...page, page });
   const seen = new Set<string>();
-  const walked = new Set<string>();
-  const walk = (parent: string): string[] => {
+  const walked = new Set<string | undefined>();
+  const walk = (parent: string | undefined): string[] => {
     if (walked.has(parent)) return [];
     walked.add(parent);
     return (children.get(parent) ?? [])
@@ -47,7 +53,7 @@ export function menuOrder(
         return [entry.page.ref];
       });
   };
-  const ordered = walk("");
+  const ordered = walk(undefined);
   const rest = pages
     .filter((page) => !seen.has(page.ref))
     .toSorted(byMenuOrder)
@@ -64,7 +70,7 @@ function titleKey(title: string): string {
  * files under: the category of the same id, else of the same title, case and
  * spaces aside, else `category` itself, added last.
  */
-export function withCategory(
+function withCategory(
   spec: MockupSpec,
   category: MockupCategory,
 ): { categories: MockupCategory[]; id: string } {
@@ -111,5 +117,57 @@ export function placePage(
     ...spec,
     ...(filed && { categories: filed.categories }),
     pages: spec.pages.toSpliced(at, 0, placed),
+  };
+}
+
+/**
+ * `spec` with the page `pageId` filed under `category`, which joins the
+ * spec's categories unless one has its id or title. A page of a module or of
+ * the settings, or under a parent, lives there and in no category.
+ */
+export function inCategory(
+  spec: MockupSpec,
+  pageId: string,
+  category: MockupCategory | undefined,
+): MockupSpec {
+  const page = spec.pages.find(({ id }) => id === pageId);
+  const home = page?.module ?? page?.settings ?? page?.parent;
+  if (!category || home !== undefined) return spec;
+  const filed = withCategory(spec, category);
+  return {
+    ...spec,
+    categories: filed.categories,
+    pages: spec.pages.map((candidate) =>
+      candidate.id === pageId
+        ? { ...candidate, category: filed.id }
+        : candidate,
+    ),
+  };
+}
+
+/**
+ * `converted` in the place of `existing`, a copy of the same live page: where
+ * the copy lives outside the menu's sections, and what it draws around its
+ * blocks, which the builder does not read, stay.
+ */
+export function convertedOver(
+  existing: MockupSpecPage,
+  converted: MockupSpecPage,
+): MockupSpecPage {
+  const { module, settings, parent, route, menu } = existing;
+  const { headerActions, layout, options } = existing;
+  const { id, title, ...drawn } = converted;
+  return {
+    id,
+    title,
+    module,
+    settings,
+    parent,
+    route,
+    menu,
+    headerActions,
+    layout,
+    options,
+    ...drawn,
   };
 }

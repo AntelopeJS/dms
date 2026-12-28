@@ -4,6 +4,7 @@ import type {
   FrontendLayer,
   OpResult,
 } from "@antelopejs/interface-dms-builder";
+import { z } from "zod";
 import { attachRollbackErrors, FileBatch } from "./file-batch";
 import { isLayerDeclared, readManifest } from "./layer-declaration";
 import { ENTRY_FILE, SCAFFOLD_ENTRY_SOURCE } from "./layer-entry";
@@ -15,18 +16,29 @@ import {
   resolveProjectLayer,
   SCAFFOLD_LAYER_DIRECTORY,
 } from "./project-layer";
+import { dmsPackage } from "./project-scaffold";
 import {
   openWritableProject,
   resolveRootBarrel,
   Transaction,
 } from "./writable";
 
-const FRONTEND_LOADER_RANGE = ">=0.11.4 <0.12.0";
-
 const FALLBACK_PROJECT_NAME = "project";
 const LAYER_NAME_SUFFIX = "-frontend";
 const INVALID_PACKAGE_NAME_CHARACTERS = /[^a-z0-9-]+/g;
 const LOADER_PACKAGE = "@antelopejs/dms-frontend";
+/** The manifest of the DMS's own layer, in the DMS package. */
+const DMS_LAYER_MANIFEST = "frontend-vue/package.json";
+const DmsLayerSchema = z.object({
+  engines: z.object({ [LOADER_PACKAGE]: z.string() }),
+});
+
+/** The `@antelopejs/dms-frontend` range the DMS's own layer supports: a project's layer is drawn by the same release. */
+function loaderRange(): string {
+  const file = path.join(dmsPackage().folder, DMS_LAYER_MANIFEST);
+  return DmsLayerSchema.parse(JSON.parse(fs.readFileSync(file, "utf8")))
+    .engines[LOADER_PACKAGE];
+}
 
 function deriveLayerName(root: string): string {
   const projectName = (readManifest(root)?.name ?? FALLBACK_PROJECT_NAME)
@@ -44,7 +56,7 @@ function layerManifest(layerName: string): string {
     private: true,
     type: "module",
     main: `./${ENTRY_FILE}`,
-    engines: { [LOADER_PACKAGE]: FRONTEND_LOADER_RANGE },
+    engines: { [LOADER_PACKAGE]: loaderRange() },
   };
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
