@@ -22,10 +22,10 @@ import type {
   MutationOpts,
   OpResult,
   OpWarning,
-  QueryResponseBody,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, SourceFile } from "ts-morph";
+import { answerStatus } from "./answer-status";
 import { blockStatics } from "./block-statics";
 import { resolveBlockTarget } from "./block-target";
 import { errorText } from "./map-resources-pages";
@@ -50,7 +50,6 @@ import { findResourceRecord } from "./resource-index";
 import { findCategoryRecord } from "./source-index";
 import { stageQuery } from "./query-ops-emit";
 import { literalString } from "./constant-value";
-import { isPlainObject } from "./plain-object";
 import { findPageClass, openWritableProject, Transaction } from "./writable";
 
 const DEFAULT_ROUTE_KEY = "fetchUrl";
@@ -451,34 +450,6 @@ function write(
     },
     staging.warnings,
   );
-}
-
-/** Whether a previewed answer would render as an empty or all-zero block. */
-export function answerStatus(body: QueryResponseBody): "ok" | "empty" | "zero" {
-  if (!isPlainObject(body)) {
-    return "zero";
-  }
-  const { series, items, value } = body;
-  if (Array.isArray(items)) {
-    if (items.length === 0) {
-      return "empty";
-    }
-    return items.every((item) => !(isPlainObject(item) && item.value))
-      ? "zero"
-      : "ok";
-  }
-  if (Array.isArray(series)) {
-    const points = series.flatMap((entry): unknown[] =>
-      isPlainObject(entry) && Array.isArray(entry.data) ? entry.data : [entry],
-    );
-    if (points.length === 0) {
-      return "empty";
-    }
-    return points.every((point) => !(isPlainObject(point) ? point.y : point))
-      ? "zero"
-      : "ok";
-  }
-  return value === undefined || value === null || value === 0 ? "zero" : "ok";
 }
 
 async function preview(
