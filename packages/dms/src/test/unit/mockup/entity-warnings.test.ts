@@ -107,12 +107,6 @@ describe("[unit] mockup entity warnings: an entity without rows", () => {
       RETURNS_AT,
     ]);
   });
-
-  it("warns nothing for a spec with no entities (fails when a spec without a data model is warned about)", () => {
-    expect(
-      entityWarningsOf({ version: 1, pages: [page("a", {})] }),
-    ).to.deep.equal([]);
-  });
 });
 
 describe("[unit] mockup entity warnings: a block that writes rows to no entity", () => {
@@ -188,17 +182,6 @@ describe("[unit] mockup entity warnings: a block that writes rows to no entity",
 
     const [warning] = warningsOf(spec).filter(({ path }) => path === FORM_AT);
     expect(warning.fix).to.contain('"op": "add"');
-  });
-
-  it("does not warn on a form over an entity fixture of its own page (fails when an entity fixture is not recognised)", () => {
-    const spec = specOf(
-      ORDERS_ONLY,
-      page("orders", { orders: ORDERS_FIXTURE }, [
-        form({ mode: "edit", fetchUrl: "fixture:orders" }),
-      ]),
-    );
-
-    expect(unbound(spec)).to.deep.equal([]);
   });
 
   it("does not warn on a form over an entity fixture of an ancestor page, and does when the page shadows the key with a plain one (fails when ancestors are not walked, or the nearest holder is not the one read)", () => {

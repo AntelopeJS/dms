@@ -195,7 +195,7 @@ describe("an import from the design system inspector", () => {
     await waitPosts();
 
     expect(boardSide()).toBe("before");
-    expect(sentVariables().at(-1)).toMatchObject({ variables: {} });
+    expect(sentVariables().at(-1)?.variables).toEqual({});
   });
 
   it("applies the import as one history entry, and one undo of the design history gives the design back (fails when Apply writes more than one entry)", async () => {
@@ -241,7 +241,7 @@ describe("an import from the design system inspector", () => {
 
     expect(find("[data-dms-design-start-modal]")).toBeNull();
     expect(runtime.design.writes).toEqual([]);
-    expect(sentVariables().at(-1)).toMatchObject({ variables: {} });
+    expect(sentVariables().at(-1)?.variables).toEqual({});
   });
 });
 

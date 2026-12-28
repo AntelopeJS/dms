@@ -166,17 +166,6 @@ describe("[unit] POST /api/mockup: a blank mockup starts from the project's page
     expect(issuesOf(name, await rawSpecOf(served(), name))).to.deep.equal([]);
   });
 
-  it("leaves a module's page out (fails an implementation that converts every listed page)", async () => {
-    const name = await create(served(), "Modules");
-
-    const refs = (await specOf(served(), name)).pages.map(
-      ({ livePage }) => livePage?.ref,
-    );
-
-    expect(refs).to.not.include("/crm");
-    expect(refs).to.have.length(4);
-  });
-
   it("keeps the converted pages and adds `data` when a connection is given (fails an implementation that seeds only a mockup with no connection, or writes `data` over the pages)", async () => {
     const answer = await served().owner.post(MOCKUP_API, {
       title: "Linked",

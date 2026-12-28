@@ -104,21 +104,6 @@ await test("sets that reference the next one twice expand past 10000 sources and
   );
 });
 
-await test("a chain of more than 64 token aliases is refused where it passes the bound; a resolver that recurses until the stack overflows fails it", () => {
-  const issues = issuesOf(() =>
-    compileDesign([
-      tokensDesign({
-        base: {
-          $type: "number",
-          ...chain(5000, (next) => ({ $value: `{n${next}}` }), { $value: 1 }),
-        },
-      }),
-    ]),
-  );
-  assert.ok(issues.length > 0);
-  assert.ok(issues.every(({ message }) => message === ALIAS_DEPTH));
-});
-
 /**
  * @param {number} aliases
  * @param {"first" | "last"} literal

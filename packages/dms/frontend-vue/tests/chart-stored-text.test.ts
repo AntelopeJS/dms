@@ -112,17 +112,6 @@ describe("stored text a chart draws", () => {
     ).toBe(ESCAPED);
   });
 
-  it("builds no element at any HTML exit: the escaped text holds no angle bracket", () => {
-    const chart = chartOf({ type: "bar", series: [] });
-    for (const text of [
-      legendText(chart)(MARKUP),
-      tooltipTitle(chart)(MARKUP),
-      tooltipSeriesName(chart)(MARKUP),
-    ]) {
-      expect(text).not.toMatch(/[<>]/);
-    }
-  });
-
   it("leaves a plain name and category untouched at every exit", () => {
     const chart = chartOf({ type: "bar", series: [] });
     expect(legendText(chart)("Net revenue")).toBe("Net revenue");

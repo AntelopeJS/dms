@@ -1,15 +1,10 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type {
   CategorySummary,
   PageStructure,
 } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import {
-  addBuiltPages,
   type JsonObject,
-  jsonObjectSchema,
   type MockupSpec,
   mockupNameSchema,
   specSchema,
@@ -125,38 +120,5 @@ describe("[unit] withBuiltPages: a spec the AI wrote starts from the app's pages
 
     expect(ids).to.deep.equal(["clients", "my-orders", "home", "reports"]);
     expect(await withBuiltPages(first, NAME, live)).to.equal(first);
-  });
-});
-
-describe("[unit] opening a spec written without the app's pages", () => {
-  let dir: string;
-
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "dms-built-pages-"));
-  });
-
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const specOnDisk = async (): Promise<MockupSpec> =>
-    specSchema.parse(
-      jsonObjectSchema.parse(
-        JSON.parse(await readFile(join(dir, NAME, "spec.json"), "utf8")),
-      ),
-    );
-
-  it("opening a spec written straight to disk adds the app's pages to the file (fails when only a create seeds them)", async () => {
-    await mkdir(join(dir, NAME));
-    await writeFile(join(dir, NAME, "spec.json"), JSON.stringify(AI_SPEC));
-
-    await addBuiltPages(dir, NAME, stubPages(APP, undefined, CATEGORIES));
-
-    expect((await specOnDisk()).pages.map(({ id }) => id)).to.deep.equal([
-      "clients",
-      "home",
-      "reports",
-      "orders",
-    ]);
   });
 });

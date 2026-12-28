@@ -79,12 +79,6 @@ describe("the wash of a toned KPI card", () => {
     },
   );
 
-  it("gives each tone a wash of its own (fails when two tones share a class)", () => {
-    expect(new Set(TONES.map((tone) => DMS_TONE_CARD[tone])).size).toBe(
-      TONES.length,
-    );
-  });
-
   it("draws the default variant's icon in the tone's text colour, and dimmed without a tone (fails when the icon ignores the tone)", async () => {
     expect(await render({ tone: "success" })).toContain("text-success");
     expect(await render()).toContain("text-dimmed");

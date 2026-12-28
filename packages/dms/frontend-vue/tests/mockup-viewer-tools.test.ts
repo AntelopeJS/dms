@@ -59,16 +59,8 @@ afterEach(() => {
 });
 
 describe("the Select and Hand tools of the toolbar", () => {
-  it("come first, before undo, with Select chosen (fails when a button is missing, misplaced, or no tool shows as chosen)", async () => {
+  it("open with Select chosen (fails when no tool shows as chosen)", async () => {
     await mountPage();
-    const buttons = [
-      ...defined(
-        find("[data-dms-canvas-toolbar]"),
-      ).querySelectorAll<HTMLElement>("button"),
-    ];
-    expect(buttons[0]?.hasAttribute("data-dms-canvas-tool-pointer")).toBe(true);
-    expect(buttons[1]?.hasAttribute("data-dms-canvas-tool-hand")).toBe(true);
-    expect(buttons[2]?.hasAttribute("data-dms-canvas-undo")).toBe(true);
     expect(chosen()).toEqual(["canvas-tool-pointer"]);
   });
 

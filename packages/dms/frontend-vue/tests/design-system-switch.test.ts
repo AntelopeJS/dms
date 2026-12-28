@@ -92,12 +92,11 @@ describe("the editor reads the design again", () => {
 
   it("not for a spec that already names the system it reads (fails when each spec change is a read)", async () => {
     const { system, named, requests, scope } = editor();
-    named.value = "summer";
     await system.load();
     await settle();
     const before = reads(requests);
 
-    named.value = "summer";
+    named.value = "default";
     await settle();
 
     expect(reads(requests)).toBe(before);

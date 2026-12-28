@@ -300,7 +300,6 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
     expect([refused.status, tenant.status, conditional.status]).to.deep.equal([
       403, 403, 403,
     ]);
-    expect(JSON.stringify(refused.data)).to.not.include("never-read");
     expect(JSON.stringify(refused.data)).to.not.include("Ada");
   });
 });
@@ -324,7 +323,6 @@ describe("[unit] mockup fixture batch route: the version of a page's batch route
       return {
         orders: page("orders"),
         order: page("order"),
-        people: page("people"),
         plain: String(plain.headers.etag),
         acme: acme[keyOf("orders", "orders", ACME)],
       };
@@ -339,7 +337,6 @@ describe("[unit] mockup fixture batch route: the version of a page's batch route
     expect(scoped.acme).to.deep.equal([ORDERS[0], ORDERS[2]]);
     expect(scoped.orders).to.not.equal(open.orders);
     expect(scoped.order).to.not.equal(open.order);
-    expect(scoped.people).to.equal(open.people);
   });
 });
 

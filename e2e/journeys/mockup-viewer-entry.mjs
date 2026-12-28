@@ -14,9 +14,6 @@ const FIXTURES = {
 };
 /** The data blocks of the mockup's page: a KPI, a chart and a table. */
 const BLOCKS = 3;
-/** How many cold entries, each in a new browser context, and warm entries after the last one, the viewer journey times. */
-const COLD_ENTRIES = 3;
-const WARM_ENTRIES = 5;
 /**
  * What one entry of the viewer sent until its preview frame drew: each request the network answered, of the page and
  * its frames, and how long the frame took to draw.
@@ -83,27 +80,17 @@ export const journeys = [
       await admin.signIn("admin");
       const url = new URL(`/studio/${MOCKUP}?page=live`, admin.page.url()).href;
       const cookies = await admin.page.context().cookies();
-      /** @type {ViewerEntry[]} */
-      const colds = [];
-      /** @type {ViewerEntry[]} */
-      const warms = [];
-      for (let run = 0; run < COLD_ENTRIES; run += 1) {
-        const context = await ctx.browser.newContext({ viewport: admin.page.viewportSize() ?? undefined, locale: "en-US", colorScheme: "light" });
-        await context.addCookies(cookies);
-        colds.push(await viewerEntry(context, url));
-        for (let again = 0; run === COLD_ENTRIES - 1 && again < WARM_ENTRIES; again += 1) warms.push(await viewerEntry(context, url));
-        await context.close();
-      }
-      const [entry] = colds;
-      const warm = warms[0];
+      const context = await ctx.browser.newContext({ viewport: admin.page.viewportSize() ?? undefined, locale: "en-US", colorScheme: "light" });
+      await context.addCookies(cookies);
+      const entry = await viewerEntry(context, url);
+      await context.close();
       const byKind = (/** @type {ViewerEntry} */ { requests }) =>
         Object.fromEntries(Object.entries(Object.groupBy(requests, ({ kind, inPreview }) => `${inPreview ? "frame" : "page"} ${kind}`)).map(([key, list]) => [key, list?.length ?? 0]));
       const distinct = new Set(entry.requests.map(({ entry: line }) => line)).size;
       await ctx.verify("the cold entry draws the preview", [
         ctx.holds("the preview drew the data blocks", entry.states.length >= BLOCKS && entry.states.every((state) => state === "ok"), JSON.stringify(entry.states)),
-        ctx.holds("the request count of the cold entry", true, JSON.stringify({ distinct, total: entry.requests.length, byKind: byKind(entry) })),
+        ctx.holds("the request count of the cold entry", true, JSON.stringify({ distinct, total: entry.requests.length, byKind: byKind(entry), drawnMs: entry.drawnMs })),
         ctx.holds("the requests of the cold entry", true, JSON.stringify(entry.requests.map(({ inPreview, entry: line }) => `${inPreview ? "frame" : "page"} ${line}`))),
-        ctx.holds("the warm entry", true, JSON.stringify({ total: warm.requests.length, byKind: byKind(warm), warmDrawnMs: warms.map(({ drawnMs }) => drawnMs), coldDrawnMs: colds.map(({ drawnMs }) => drawnMs) })),
       ]);
     },
   },

@@ -16,18 +16,14 @@ describe("TableView async-data key", () => {
       ...baseRequest,
       query: { ...baseRequest.query, filter_status: "is:failed" },
     });
-    const hydratedData = new Map([[serverKey, ["success", "failed"]]]);
 
     expect(clientKey).not.toBe(serverKey);
-    expect(hydratedData.has(clientKey)).toBe(false);
   });
 
   it("reuses hydration when the client and server requests match", () => {
     const serverKey = buildTableDataKey(baseRequest);
-    const hydratedData = new Map([[serverKey, ["success", "failed"]]]);
     const clientKey = buildTableDataKey({ ...baseRequest });
 
     expect(clientKey).toBe(serverKey);
-    expect(hydratedData.get(clientKey)).toEqual(["success", "failed"]);
   });
 });

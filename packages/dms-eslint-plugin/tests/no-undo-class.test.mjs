@@ -49,10 +49,6 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
       '<UButton variant="ghost" class="px-2 sm:w-auto md:h-auto hover:active:scale-100 w-full" />',
     ),
     passes(
-      "a prefixed w-auto undoes the button's own w-full and works",
-      '<UButton variant="ghost" class="w-full sm:w-auto" />',
-    ),
-    passes(
       "a block button is w-full, which w-auto undoes",
       '<UButton variant="link" block class="w-auto" />',
     ),

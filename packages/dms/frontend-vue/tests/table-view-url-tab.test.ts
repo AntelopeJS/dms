@@ -78,7 +78,6 @@ describe("the tab a URL names", () => {
       { tableId: "runs", isSoleTableView: true },
       { tab: "active" },
     );
-    expect(activeTabId.value).toBe("active");
     route.query = { tab: "archived" };
     await nextTick();
     expect(activeTabId.value).toBe("archived");

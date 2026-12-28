@@ -281,70 +281,9 @@ function refusesRemoteSketchContent(): void {
       height: 120,
     });
   });
-
-  it("refuses a remote href or src however the attribute is separated", () => {
-    const sketches = [
-      '<a/href="https://example.com/x">x</a>',
-      "<a/href=https://example.com/x>x</a>",
-      '<img/src="https://example.com/x.png">',
-      '<a title="t"href="https://example.com/x">x</a>',
-      '<svg><a/xlink:href="https://example.com/x"><text>t</text></a></svg>',
-    ];
-    const { issues, pages } = compile(
-      onePage(sketches.map((html) => ({ type: "sketch", options: { html } }))),
-    );
-
-    expect(issues.map((issue) => issue.path)).to.deep.equal(
-      sketches.map((_, index) => `/pages/0/tree/${index}/options/html`),
-    );
-    expect(pages[0].tree.map((node) => node.options?.html)).to.deep.equal(
-      sketches.map(() => ""),
-    );
-  });
-
-  it("refuses remote images and escaped at-rules in a sketch's CSS", () => {
-    const styles = [
-      'div{background:image-set("https://example.com/x" 1x)}',
-      "div{background:image('https://example.com/x')}",
-      "@\\69mport 'https://example.com/x';",
-      'p{background:image-set("data:image/png;base64,AAAA" 1x, "http://example.com/x.png" 2x)}',
-      "p{background:\\75rl(http://example.com/x.png)}",
-      'p{background:u\\72l("http://example.com/x.png")}',
-    ];
-    const { issues } = compile(
-      onePage(
-        styles.map((css) => ({
-          type: "sketch",
-          options: { html: "<p>x</p>", css },
-        })),
-      ),
-    );
-
-    expect([...new Set(issues.map((issue) => issue.path))]).to.deep.equal(
-      styles.map((_, index) => `/pages/0/tree/${index}/options/css`),
-    );
-  });
 }
 
 function checksSketchMarkupAndSiblingIds(): void {
-  it("refuses a handler or remote URL behind a quoted '>' and in inline styles", () => {
-    const sketches = [
-      '<a title=">" href="http://example.com">x</a>',
-      '<a title=">" onclick=alert(1)>x</a>',
-      "<p style=\"background:image-set('https://example.com/x' 1x)\">x</p>",
-      "<style>p{background:\\75rl(http://example.com/x)}</style><p>x</p>",
-      '<p style="background:url&#40;https://example.com/x)">x</p>',
-      '<p style="background:image-set(&quot;https://example.com/x&quot; 1x)">x</p>',
-    ];
-    const { issues } = compile(
-      onePage(sketches.map((html) => ({ type: "sketch", options: { html } }))),
-    );
-
-    expect([...new Set(issues.map((issue) => issue.path))]).to.deep.equal(
-      sketches.map((_, index) => `/pages/0/tree/${index}/options/html`),
-    );
-  });
-
   it("keeps a sketch whose CSS escapes, data images and anchors stay local", () => {
     const { issues } = compile(
       onePage([

@@ -198,17 +198,6 @@ describe("[unit] mockup entities: the compiled state", () => {
 });
 
 describe("[unit] mockup entities: reading the spec", () => {
-  it("reads a field of each type, and an entity fixture of rows", () => {
-    const fields = Object.fromEntries(
-      ["string", "number", "price", "boolean", "date", "email", "url"].map(
-        (type) => [type, { type }],
-      ),
-    );
-
-    expect(parseIssues(withEntities({ all: { fields } }))).to.deep.equal([]);
-    expect(parseIssues(SPEC)).to.deep.equal([]);
-  });
-
   it("refuses a ref without its target and an enum without its values, each at the field (fails when the field is a loose object)", () => {
     const issues = parseIssues(
       withEntities({

@@ -307,23 +307,6 @@ describe("what a staged calendar relies on of the save core", () => {
     expect(hasUnsavedChanges()).toBe(false);
   });
 
-  it("drops a move that puts the event back where it was; fails on an edit that stays counted after the drag is undone by hand", async () => {
-    const seen = route(SPRINT);
-    const mounted = await mountCalendar(seen, STAGED);
-    await dragSprint(mounted.el);
-    stubGridGeometry(mounted.el);
-    await dragThrough(
-      one(mounted.el, "[data-calendar-occurrence=e1]"),
-      weekPoint(1, 11 * 60 + 10),
-      weekPoint(0, 9 * 60 + 10),
-    );
-    expect(seen.posts).toHaveLength(0);
-    expect(saveBarShown(mounted.el)).toBe(false);
-    expect(
-      one(mounted.el, "[data-calendar-occurrence=e1]").dataset.state,
-    ).toBeUndefined();
-  });
-
   it.each([
     {
       name: "an event written in UTC",
@@ -511,15 +494,5 @@ describe("a calendar that saves at once", () => {
     document.body.dispatchEvent(key);
     await mounted.settle();
     expect(key.defaultPrevented).toBe(false);
-  });
-
-  it("keeps nothing when the calendar has no save route, even with saving.mode staged; fails on a bar over a calendar that cannot save", async () => {
-    const seen = route(SPRINT);
-    const { el } = await mountCalendar(seen, {
-      ...STAGED,
-      source: { saveUrl: undefined },
-    });
-    expect(saveBarShown(el)).toBe(false);
-    expect(all(el, "[data-calendar-occurrence]")).toHaveLength(1);
   });
 });

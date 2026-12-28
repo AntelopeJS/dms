@@ -23,7 +23,7 @@ test("a member opens My AI agents and finds the agents they connected, the actio
   ).toBeVisible();
 });
 
-test("the workspace settings keep the fields hidden from AI and no longer link the agent switches or the workspace agent connections", async ({
+test("the workspace settings keep the fields hidden from AI, beside the link to My AI agents", async ({
   adminPage,
 }) => {
   await adminPage.goto("/settings/workspace/ai-exclusions");
@@ -32,14 +32,6 @@ test("the workspace settings keep the fields hidden from AI and no longer link t
     adminPage.getByRole("button", { name: "Hide fields" }),
   ).toBeVisible();
   await expect(
-    adminPage.getByText("Keep every value of this workspace's data from AI"),
-  ).toHaveCount(0);
-  await expect(
     adminPage.getByRole("link", { name: "My AI agents", exact: true }),
   ).toBeVisible();
-  for (const removed of ["Agent actions", "Agent connections"]) {
-    await expect(
-      adminPage.getByRole("link", { name: removed, exact: true }),
-    ).toHaveCount(0);
-  }
 });

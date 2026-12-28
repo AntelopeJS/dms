@@ -138,7 +138,6 @@ await test("passes a module that erases and exports every row it keeps; fails an
   await assertUserDataContract(
     mediaModule({ erases: true, exportsRows: true }),
   );
-  assert.ok(true);
 });
 
 await test("names <table>.<field> of each field a USER_DELETED handler leaves behind; fails an implementation that checks one field or stops at the first", async () => {
@@ -294,7 +293,6 @@ await test('fails "none" whose store writes a row naming the user; fails an impl
 
 await test('passes "none" with no tables; fails an implementation that requires a row to exist', async () => {
   await assertUserDataContract({ userData: "none", tables: [] });
-  assert.ok(true);
 });
 
 await test('passes "none" whose rows never name the user; fails an implementation that flags every row', async () => {
@@ -311,7 +309,6 @@ await test('passes "none" whose rows never name the user; fails an implementatio
       settings.insert({ _id: "settings-1", theme: "dark" }, tenantId);
     },
   });
-  assert.ok(true);
 });
 
 await test("fails a tenant-schema row missing from the export; fails an implementation that never reads the tenant tables", async () => {
@@ -344,7 +341,6 @@ await test("counts what addJson, addStream and addFile wrote as exported; fails 
       }
     },
   });
-  assert.ok(true);
 });
 
 await test("does not require a row of a non-tenant schema in the export; fails an implementation that checks every table", async () => {
@@ -356,7 +352,6 @@ await test("does not require a row of a non-tenant schema in the export; fails a
       platform.insert({ _id: "flag-1", enabled: "yes" });
     },
   });
-  assert.ok(true);
 });
 
 await test("names the contributor that throws; fails an implementation that lets it pass or hides its module", async () => {
@@ -442,7 +437,6 @@ await test("passes an erased module that keeps its data only in files; fails an 
       await writeFile(conversation, JSON.stringify({ owner: userId }));
     },
   });
-  assert.ok(true);
 });
 
 await test("names <file>:<line> of the one line a USER_DELETED handler leaves in a nested file, in another case; fails an implementation that scans only tables, reads only the top level of a folder, compares case-sensitively, or reports the file without its line", async () => {
@@ -539,5 +533,4 @@ await test('passes "none" declaring a path that never exists; fails an implement
     tables: [],
     files: [join(folder, "not-created-yet"), join(folder, "gone.json")],
   });
-  assert.ok(true);
 });

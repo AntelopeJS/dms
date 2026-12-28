@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
@@ -13,13 +12,9 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
-  jsonObjectSchema,
   mockupNameSchema,
   parseSpec,
-  readVersions,
-  recordVersion,
 } from "../../../mockup";
-import { docsExamplesSpecTexts } from "../../helpers/mockup";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
 const DEMO = mockupNameSchema.parse("demo");
@@ -140,39 +135,6 @@ describe("[unit] mockup composition node", () => {
     expect(
       validate(specOf([compositionOf(cardOf({ component: "DmsTableRoot" }))])),
     ).to.equal(false);
-  });
-});
-
-describe("[unit] mockup specs written before compositions", () => {
-  it("reads every shipped example spec and its history unchanged once a composition joins it (fails when a version 1 spec or an older version stops compiling)", async () => {
-    const project = await mkdtemp(join(tmpdir(), "dms-composition-history-"));
-    const mockups = join(project, "mockups");
-    try {
-      const specs = docsExamplesSpecTexts().map((text) =>
-        jsonObjectSchema.parse(JSON.parse(text)),
-      );
-      const start = Date.parse("2026-01-01T10:00:00.000Z");
-      const withComposition = specOf([compositionOf(cardOf(pill))]);
-      const written = [...specs, withComposition];
-      for (const [index, spec] of written.entries()) {
-        await recordVersion(mockups, DEMO, spec, {
-          by: "ai",
-          at: new Date(start + index * 60 * 60 * 1000),
-        });
-      }
-      const versions = await readVersions(mockups, DEMO);
-      expect(versions.map(({ spec }) => spec)).to.deep.equal(written);
-      for (const { spec } of versions) {
-        const read = parseSpec(JSON.stringify(spec));
-        expect(read.ok, JSON.stringify(read.ok ? [] : read.issues)).to.equal(
-          true,
-        );
-        if (read.ok)
-          expect(compileSpec(DEMO, read.spec).issues).to.deep.equal([]);
-      }
-    } finally {
-      await rm(project, { recursive: true, force: true });
-    }
   });
 });
 

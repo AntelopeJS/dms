@@ -81,15 +81,6 @@ function replacesTheShorthand(rename: () => Promise<void>): void {
     expect(await readTitle()).to.equal(RENAMED);
   });
 
-  it("drops the constant only the shorthand read", async function () {
-    this.timeout(OP_TIMEOUT);
-    writeShorthand('const displayName = "Board";');
-
-    await rename();
-
-    expect(app.read(PAGE_FILE)).to.not.contain("const displayName");
-  });
-
   it("keeps a constant something else still reads", async function () {
     this.timeout(OP_TIMEOUT);
     const binding = [

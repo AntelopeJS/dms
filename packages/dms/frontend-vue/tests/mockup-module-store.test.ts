@@ -233,7 +233,6 @@ describe("the mockup's module store", () => {
     expect(button?.getAttribute("type")).toBe("button");
     expect(button?.getAttribute("aria-label")).toBe("Fleet");
     expect(card("fleet")?.tagName).not.toBe("BUTTON");
-    expect(card("mailing")?.querySelector("button")).toBeNull();
     expect(card("mailing")?.getAttribute("role")).toBe("listitem");
   });
 

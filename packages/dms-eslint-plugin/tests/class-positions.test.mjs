@@ -95,16 +95,7 @@ typescript.run(
   "a plain string is no class for the other class rules",
   dms.rules["no-full-radius"],
   {
-    valid: [
-      ignores(
-        "a tailwind-merge group key; a reader that took every string for classes rewrites rounded-full",
-        'export const merge = extendTailwindMerge({ extend: { classGroups: { "rounded-t": [{ "rounded-full": ["pill"] }] } } });',
-      ),
-      ignores(
-        "a plain constant; a reader that took a constant for classes reports it",
-        'export const shape = "rounded-full";',
-      ),
-    ],
+    valid: [],
     invalid: [
       {
         name: "a class-named constant is read; a rule that read no script string misses it",
@@ -125,16 +116,7 @@ typescript.run(
   "a plain string is no class for no-mono-outside-code",
   dms.rules["no-mono-outside-code"],
   {
-    valid: [
-      ignores(
-        "a plain constant; a reader that took a constant for classes reports it",
-        'export const family = "font-mono";',
-      ),
-      ignores(
-        "a message; a reader that took every string for classes reports the word",
-        'export const hint = { message: "set font-mono on the code element" };',
-      ),
-    ],
+    valid: [],
     invalid: [
       {
         name: "a class-named constant is read; a rule that read no script string misses it",

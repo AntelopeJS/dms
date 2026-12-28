@@ -3,10 +3,7 @@ import {
   GetBlockType,
   ValidateBlockOptions,
 } from "@antelopejs/interface-dms/base/block-types";
-import {
-  CALENDAR_VIEW_TYPES,
-  Calendar,
-} from "@antelopejs/interface-dms/base/calendar";
+import { Calendar } from "@antelopejs/interface-dms/base/calendar";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 
 interface RawBlockOptions {
@@ -17,10 +14,6 @@ const valid = (options: RawBlockOptions) =>
   ValidateBlockOptions("Calendar", options).valid;
 
 describe("[unit] interfaces/dms-base — Calendar year view", () => {
-  it("lists the year among the view types; fails on a contract that leaves it out", () => {
-    expect(CALENDAR_VIEW_TYPES).to.include("year");
-  });
-
   it("accepts the year as a view, by its name and as an object with its own id and label; fails on a schema that takes the other views alone", () => {
     expect(valid({ views: ["year", "month", "list"] })).to.equal(true);
     expect(

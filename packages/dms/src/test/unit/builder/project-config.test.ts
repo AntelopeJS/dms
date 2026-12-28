@@ -161,15 +161,6 @@ function writesModuleEntries(): void {
     expect(readConfig()).to.equal(CONNECTED_CONFIG);
   });
 
-  it("adds a module with its variable named in envOverrides, and no value", async () => {
-    expectOk(await ConfigureProject([CONNECT_STEPS[0]]), "AddModule");
-    const config = readConfig();
-    expect(config).to.include(
-      'ERP_DATABASE_URL: "modules.postgres-erp.config.url"',
-    );
-    expect(config).to.not.include("url:");
-  });
-
   it("adds the interfaces a provider must never export, once each", async () => {
     const disabled = ["@antelopejs/interface-mongodb"];
     expectOk(

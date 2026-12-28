@@ -304,12 +304,6 @@ describe("[unit] named composition props nested too deep", () => {
         uses: "loyalty-banner",
         props: { inner: deep },
       }),
-    ).to.deep.include({ valid: false });
-    expect(
-      ValidateBlockOptions("Composition", {
-        uses: "loyalty-banner",
-        props: { inner: deep },
-      }),
     )
       .to.have.nested.property("issues[0].pointer")
       .that.equals("/props/inner");

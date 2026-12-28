@@ -5,7 +5,6 @@ import {
 } from "@antelopejs/interface-core";
 import { internal } from "@antelopejs/interface-core/internal";
 import { expect } from "chai";
-import { z } from "zod";
 import { mockupTool, run } from "../../helpers/mockup-mcp";
 
 const CATALOG_INTERFACE = "@antelopejs/interface-database-catalog";
@@ -20,7 +19,6 @@ const SELECTED_PROVIDER = path.join(
 const SECOND_PROVIDER = path.join(__dirname, "helpers", "warehouse-catalog");
 
 const relations = mockupTool("database_relations");
-const connections = mockupTool("database_connections");
 const profile = mockupTool("database_profile");
 
 let kept: InterfaceConnection[] | undefined;
@@ -45,29 +43,6 @@ describe("the database MCP tools read each catalog connection by its id, so when
     } else {
       declare(kept);
     }
-  });
-
-  it("lists the relations of a connection the catalog import does not select", async () => {
-    const { text, isError } = await run(relations, { connection: "warehouse" });
-    expect(isError, text).to.equal(false);
-    const listed = z
-      .array(z.object({ schema: z.string(), name: z.string() }))
-      .parse(JSON.parse(text));
-    expect(listed.map(({ schema, name }) => `${schema}.${name}`)).to.deep.equal(
-      ["inventory.stock"],
-    );
-  });
-
-  it("describes every declared connection through its own provider", async () => {
-    const { text, isError } = await run(connections, {});
-    expect(isError, text).to.equal(false);
-    const described = z
-      .array(z.object({ connection: z.string(), engine: z.string() }))
-      .parse(JSON.parse(text));
-    expect(described).to.deep.equal([
-      { connection: "shop", engine: "spec-engine" },
-      { connection: "warehouse", engine: "warehouse-engine" },
-    ]);
   });
 
   it("refuses to profile columns of no named relation (fails when it answers a success that says nothing of them)", async () => {

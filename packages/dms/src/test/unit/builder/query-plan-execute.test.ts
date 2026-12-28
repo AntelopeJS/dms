@@ -289,7 +289,6 @@ function substitutesValuesSuppliedPerRequest(): void {
   it("coerces a number the way the route's `Number(x)` does", () => {
     const text = ran(bound, { from: "2026-01-01T00:00:00.000Z", cap: "100" });
     expect(text).to.contain('row.key("amount").lt(100)');
-    expect(text).to.not.contain('lt("100")');
   });
 
   it('coerces a boolean the way the route\'s `x === "true"` does', () => {

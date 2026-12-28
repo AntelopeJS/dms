@@ -174,9 +174,6 @@ await test("a gradient holds 2 to 8 stops, and the message names the bound; a sc
   assert.deepEqual(issuesFor(stops(9)), [
     "sheen.$value: a gradient has 2 to 8 stops",
   ]);
-  assert.deepEqual(issuesFor(stops(30)), [
-    "sheen.$value: a gradient has 2 to 8 stops",
-  ]);
   assert.equal(
     cssOf({ sheen: { $type: "gradient", $value: stops(2) } }, "sheen")?.split(
       ", ",

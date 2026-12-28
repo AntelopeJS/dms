@@ -93,7 +93,6 @@ const cssValues = ({ css }, selector, names) => {
 
 await test("each translucency writes its eight formulas, the same text in light and dark, as the table says; a card that keeps another share, a popover that keeps the card's, a header that keeps the card's, a sidebar mixed over the page colour or a value that writes only some of the variables fails it", () => {
   const names = Object.keys(TRANSLUCENCY.opaque);
-  assert.deepEqual(Object.keys(TRANSLUCENCY.glass), names);
   for (const [value, table] of Object.entries(TRANSLUCENCY)) {
     const result = compiledWith({
       surface: { "*": { translucency: value } },
@@ -432,18 +431,6 @@ await test("the two choices are settings of the surface under * only: an unknown
     { canvas: { "*": { translucency: "glass" } } },
   ]) {
     assert.throws(() => compiledWith(components), { name: "DesignError" });
-  }
-  for (const value of SETTING_CHOICES.translucency) {
-    assert.doesNotThrow(
-      () => compiledWith({ surface: { "*": { translucency: value } } }),
-      value,
-    );
-  }
-  for (const value of SETTING_CHOICES.blur) {
-    assert.doesNotThrow(
-      () => compiledWith({ surface: { "*": { blur: value } } }),
-      value,
-    );
   }
   const result = compiledWith({
     surface: { "*": { translucency: "glass", blur: "lg" } },

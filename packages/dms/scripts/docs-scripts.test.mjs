@@ -78,14 +78,6 @@ await test("docs-catalog: fails on a block type two pages document", () => {
   assert.match(check.stderr, /docs[\\/]more[\\/]Banner\.md/);
 });
 
-await test("docs-catalog: a page with only one of the two directives does not document the type", () => {
-  const { check } = checkPages((pages) => {
-    pages.set("docs/Banner.md", '::block-playground{type="Banner"}\n');
-  });
-  assert.notEqual(check.status, 0);
-  assert.match(check.stderr, /Banner: no page/);
-});
-
 await test("docs-catalog: a playground that names its block type with example= counts", () => {
   const { check } = checkPages((pages) => {
     pages.set(

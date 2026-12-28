@@ -9,7 +9,7 @@ import { booleanIn, isRoleRow, listOf, stringIn, stringsIn } from "../../rows.mj
 export const memberChangeJourneys = [
   {
     id: "remove-member-shows-impact",
-    title: "removing a member first shows what it takes away, then the member is gone from the list and the API and loses access",
+    title: "removing a member first shows what it takes away, then the member is gone from the list and the API, loses access, and is told at sign-in that the account has no workspace",
     entryPoint: "Members > row menu > Remove from workspace",
     async run(/** @type {Ctx} */ ctx) {
       const roleName = ctx.unique("Viewer");
@@ -72,33 +72,18 @@ export const memberChangeJourneys = [
       await ctx.verify("the removed member's open browser no longer reaches the page", [
         hank.tab.visible({ role: "heading", name: "Members", exact: true }, { hidden: true }),
       ]);
-      const roles = await ctx.api("the role survives the removal", { method: "GET", path: "/api/tables/roles/list" });
-      await ctx.verify("the role itself stays", [ctx.equal("role ids", listOf(roles.body, isRoleRow).map((role) => role._id), [roleId])]);
-    },
-  },
-  {
-    id: "removed-member-lands-on-a-page",
-    title: "a removed member who signs in again is told they have no workspace instead of reaching a missing page",
-    entryPoint: "/auth sign-in form after Remove from workspace",
-    async run(/** @type {Ctx} */ ctx) {
-      const roleName = ctx.unique("Support");
-      await createRole(ctx, roleName);
-      const admin = await ctx.tab("admin");
-      await admin.signIn("admin");
-      const iris = await joinedMember(ctx, admin, { firstName: "Iris", roleName });
-      await removeThroughMenu(admin, "Iris");
-      await admin.click({ role: "button", name: "Remove member" });
-      await admin.shows(/Member removed/);
-      const again = await ctx.tab("iris");
+      const again = await ctx.tab("hank-again");
       await again.goto("/auth");
-      await again.fill({ role: "textbox", name: "Email address" }, iris.email);
-      await again.fill({ role: "textbox", name: "Password", exact: true }, iris.password);
+      await again.fill({ role: "textbox", name: "Email address" }, hank.email);
+      await again.fill({ role: "textbox", name: "Password", exact: true }, hank.password);
       await again.click({ role: "button", name: "Login", exact: true });
-      await ctx.verify("the person is told their account belongs to no workspace, not shown a missing page", [
+      await ctx.verify("a new sign-in says the account belongs to no workspace, and shows no missing page", [
         again.at(/^\/auth\/not-a-member$/),
         again.visible({ role: "heading", name: "No workspace for this account" }),
         again.visible({ role: "heading", name: "Page not found" }, { hidden: true, timeoutMs: 5_000 }),
       ]);
+      const roles = await ctx.api("the role survives the removal", { method: "GET", path: "/api/tables/roles/list" });
+      await ctx.verify("the role itself stays", [ctx.equal("role ids", listOf(roles.body, isRoleRow).map((role) => role._id), [roleId])]);
     },
   },
   {

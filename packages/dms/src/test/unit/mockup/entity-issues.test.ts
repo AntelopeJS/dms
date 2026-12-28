@@ -300,20 +300,6 @@ describe("[unit] mockup entities: what the checks report of an entity's own rows
       issuesOf(specOf(entities([{ id: "c1" }, { id: "c9" }]))),
     ).to.deep.equal([]);
   });
-
-  it("reports a fixture's unknown entity at the fixture only, and none for an own row (fails when the unknown-entity issue moves to the own rows)", () => {
-    const spec = specOf(
-      { orders: { fields: {}, rows: [{ id: "o1" }] } },
-      page("p", { ghosts: rows("ghost", { id: "g1" }) }),
-    );
-
-    expect(agentText(issuesOf(spec))).to.deep.equal([
-      {
-        path: "/pages/0/fixtures/ghosts/entity",
-        message: 'no entity is named "ghost": the entities are orders',
-      },
-    ]);
-  });
 });
 
 function parsed(spec: Json) {

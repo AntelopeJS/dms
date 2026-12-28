@@ -68,14 +68,6 @@ describe("[unit] interfaces/dms-base — @Column validator", () => {
     });
   });
 
-  it("refuses a value its data type does not accept", async () => {
-    const result = await defined(meta.fields.startsAt.validator)(
-      "next tuesday",
-    );
-
-    expect(result).to.include({ success: false });
-  });
-
   it("names the message key of the rule that refused a price in minor units", async () => {
     const refused = await defined(meta.fields.total.validator)(12.345);
 

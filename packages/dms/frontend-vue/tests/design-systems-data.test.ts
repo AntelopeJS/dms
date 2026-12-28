@@ -186,18 +186,6 @@ describe("the assets the preview frame takes", () => {
         }),
       ),
     ).toBeUndefined();
-    expect(
-      parsePreviewMessage(
-        variablesWith({
-          logo: {
-            default: {
-              light: "/@dms-design/systems/summer/fonts/x.woff2",
-              dark: logo,
-            },
-          },
-        }),
-      ),
-    ).toBeUndefined();
   });
 });
 

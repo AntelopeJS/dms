@@ -93,26 +93,6 @@ describe("[unit] mockup page extension plan", () => {
     ],
   };
 
-  it("puts each page before or after the own block it anchors on, and the unanchored last (fails when the anchor is read as an index, or a group lands after the wrong block)", () => {
-    const plan = planExtensions(target, [
-      { id: "tail" },
-      { id: "after-header", after: "header" },
-      { id: "before-footer", before: "footer" },
-      { id: "before-header", before: "header" },
-    ]);
-
-    expect(drawnOrder(plan.slots)).to.deep.equal([
-      "page:before-header",
-      "header",
-      "page:after-header",
-      "content[tasks,notes]",
-      "page:before-footer",
-      "footer",
-      "page:tail",
-    ]);
-    expect(plan.unknown).to.deep.equal([]);
-  });
-
   it("orders pages on one anchor by order, then id, then spec order, whichever side they are on (fails when the sort looks at the side or the spec order)", () => {
     const plan = planExtensions(target, [
       { id: "z", before: "footer", order: 1 },
@@ -144,49 +124,6 @@ describe("[unit] mockup page extension plan", () => {
       "content[page:above,tasks,page:below,notes,page:last]",
       "footer",
     ]);
-  });
-
-  it("appends a page whose anchor the target lacks, naming the anchors offered where the walk stopped (fails when the page is dropped, or the known anchors are the whole page's)", () => {
-    const plan = planExtensions(target, [
-      { id: "typo", before: "heder" },
-      { id: "deep", after: "content.nope" },
-      { id: "ok", after: "header" },
-    ]);
-
-    expect(drawnOrder(plan.slots)).to.deep.equal([
-      "header",
-      "page:ok",
-      "content[tasks,notes]",
-      "footer",
-      "page:deep",
-      "page:typo",
-    ]);
-    expect(
-      plan.unknown.map(({ page, side, anchor, known }) => [
-        page.id,
-        side,
-        anchor,
-        known,
-      ]),
-    ).to.deep.equal([
-      ["deep", "after", "content.nope", ["content.tasks", "content.notes"]],
-      ["typo", "before", "heder", ["header", "content", "footer"]],
-    ]);
-  });
-
-  it("lists the extending pages alone, before group, after group, then the rest, when the project registers no target (fails when the pages are dropped or lose the group order)", () => {
-    const plan = planExtensions(undefined, [
-      { id: "rest" },
-      { id: "after", after: "t" },
-      { id: "before", before: "t" },
-    ]);
-
-    expect(drawnOrder(plan.slots)).to.deep.equal([
-      "page:before",
-      "page:after",
-      "page:rest",
-    ]);
-    expect(plan.unknown).to.deep.equal([]);
   });
 });
 

@@ -292,8 +292,8 @@ describe("where the drawers show", () => {
   it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides in the Studio)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
-    const root = find("[data-dms-docks-side-panel]");
-    expect(root?.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
+    const root = defined(find("[data-dms-docks-side-panel]"));
+    expect(root.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
   });
 });
 

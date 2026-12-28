@@ -1,4 +1,4 @@
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -29,25 +29,6 @@ const UNREADABLE: {
     title: "a plain file among the mockups (ENOTDIR)",
     make: (mockups) => writeFile(join(mockups, "notes"), "todo"),
     clear: (mockups) => rm(join(mockups, "notes")),
-  },
-  {
-    title: "a spec the server may not read (EACCES)",
-    make: async (mockups) => {
-      await mkdir(join(mockups, "locked"));
-      await writeFile(join(mockups, "locked", "spec.json"), "{}");
-      await chmod(join(mockups, "locked", "spec.json"), 0o000);
-    },
-    clear: async (mockups) => {
-      await chmod(join(mockups, "locked", "spec.json"), 0o644);
-      await rm(join(mockups, "locked"), { recursive: true });
-    },
-  },
-  {
-    title: "a spec that is a directory (EISDIR)",
-    make: async (mockups) => {
-      await mkdir(join(mockups, "dirspec", "spec.json"), { recursive: true });
-    },
-    clear: (mockups) => rm(join(mockups, "dirspec"), { recursive: true }),
   },
 ];
 

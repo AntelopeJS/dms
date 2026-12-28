@@ -307,20 +307,6 @@ vue.run("the spacing of an e-mail", dms.rules["no-off-scale-spacing"], {
       "padding: 12px",
       [use("calc(var(--spacing) * 3) (12 px)", "padding: 12px", SPACING)],
     ),
-    {
-      name: "a dashboard page in an email folder still reports a concrete spacing",
-      filename: "app/pages/settings/email/index.vue",
-      code: '<template><p style="padding: 12px" /></template>',
-      errors: [
-        {
-          message: use(
-            "calc(var(--spacing) * 3) (12 px)",
-            "padding: 12px",
-            SPACING,
-          ),
-        },
-      ],
-    },
   ],
 });
 

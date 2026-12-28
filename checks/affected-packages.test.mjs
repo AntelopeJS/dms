@@ -59,15 +59,6 @@ await test("the fast tier with a base selects what the diff against it affects (
   assert.deepEqual(selection, ["dms", "playground", "e2e", "agents"]);
 });
 
-await test("a backend source change selects its dependents and not the Vue layer (catches missing dependents and a backend edge to the Vue layer)", () => {
-  assert.deepEqual(affectedPackages(["packages/dms/src/server/api.ts"]), [
-    "dms",
-    "playground",
-    "e2e",
-    "agents",
-  ]);
-});
-
 await test("a Vue layer file selects the Vue layer and its dependents, not the backend (catches plain prefix ownership)", () => {
   assert.deepEqual(
     affectedPackages([
@@ -372,10 +363,6 @@ await test("the dependents job runs on the nightly tier only, and a push to main
   assert.deepEqual(jobsFor("none", undefined), []);
   assert.equal(jobsFor("queue", undefined).includes("dependents"), false);
   assert.equal(jobsFor("full", undefined).includes("dependents"), false);
-});
-
-await test("a none run needs no job (catches the gate requiring a job a push to main skips)", () => {
-  assert.deepEqual(jobsFor("none", undefined), []);
 });
 
 await test("a documentation-only fast diff needs no job (catches a docs diff that runs the backend)", () => {

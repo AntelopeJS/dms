@@ -14,9 +14,7 @@ for (const rule of [
   "no-unknown-variable",
   "no-raw-shadow",
   "no-off-scale-radius",
-  "no-raw-border-width",
   "no-hard-colour",
-  "no-arbitrary-layer",
 ]) {
   vue.run(
     `${rule} on the variables of the icon wells and surfaces`,

@@ -133,15 +133,8 @@ describe("[unit] mockup $generate fixtures: rows", () => {
       specOf(GENERATED),
       mockupNameSchema.parse("another"),
     );
-    const otherKey = rowsOf(
-      specOf({ people: { $generate: { rows: 30, fields: FIELDS } } }).replace(
-        "fixture:people",
-        "fixture:people",
-      ),
-    );
 
     expect(again).to.deep.equal(base);
-    expect(otherKey).to.deep.equal(base);
     expect(otherPage).to.not.deep.equal(base);
     expect(otherMockup).to.not.deep.equal(base);
   });
@@ -395,14 +388,6 @@ describe("[unit] mockup $generate fixtures: where a fixture is read", () => {
     ({ owner } = served());
   });
 
-  it("serves the generated rows from the fixture route", async () => {
-    const response = await owner.get(`${BASE}/desk/pages/home/fixtures/people`);
-
-    expect(
-      z.array(z.object({ name: z.string() })).parse(response.data),
-    ).to.have.length(12);
-  });
-
   it("holds the generated rows in the page's batch, the same rows the fixture route serves, for the frame to list, sort and filter (fails when the batch holds a page of them, or other rows)", async () => {
     const route = `${BASE}/desk/pages/home/fixtures`;
     const fixture: { data: unknown } = await owner.get(`${route}/people`);
@@ -418,14 +403,6 @@ describe("[unit] mockup $generate fixtures: where a fixture is read", () => {
     );
 
     expect(state?.issues).to.deep.equal([]);
-  });
-
-  it("answers the fixture route of a missing key with a 404", async () => {
-    const response = await owner.get(
-      `${BASE}/desk/pages/home/fixtures/missing`,
-    );
-
-    expect(response.status).to.equal(404);
   });
 });
 

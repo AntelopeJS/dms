@@ -82,10 +82,8 @@ export const journeys = [
         const frame = viewer.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
         await frame?.evaluate(() => Object.assign(window, { notReloaded: true }));
       }
-      const started = Date.now();
       writeDefinition(ctx, BANNER, bannerOf(true));
       const after = await Promise.all(viewers.map((viewer) => frameText(viewer, (text) => TIER.test(text))));
-      const followMs = Date.now() - started;
       const kept = [];
       for (const viewer of viewers) {
         const frame = viewer.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
@@ -103,7 +101,6 @@ export const journeys = [
         ctx.holds("Dashboard draws the pill", TIER.test(after[1] ?? ""), after[1]),
         ctx.holds("Dashboard keeps its own title", /club members/i.test(after[1] ?? "") && !/loyalty programme/i.test(after[1] ?? ""), after[1]),
         ctx.equal("neither preview frame reloaded", kept, [true, true]),
-        ctx.holds("the edit reached both previews", true, `${followMs} ms`),
         ctx.holds("the definition's history holds both versions", itemsOf(fieldOf(history.body, "versions")).length >= 2, JSON.stringify(history.body)),
       ]);
     },

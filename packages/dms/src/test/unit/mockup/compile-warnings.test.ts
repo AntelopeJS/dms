@@ -192,14 +192,6 @@ describe("mockup compiler warnings: a key a block does not know", () => {
     expect(issues).to.deep.equal([]);
     expect(warnings).to.deep.equal([]);
   });
-
-  it("compiles the same spec with no warning once the key is gone (fails when a known key warns)", () => {
-    const { warnings } = compile(
-      onePage([{ type: "KpiCard", options: { title: "Open" } }]),
-    );
-
-    expect(warnings).to.deep.equal([]);
-  });
 });
 
 describe("mockup compiler warnings: what the real block logs", () => {

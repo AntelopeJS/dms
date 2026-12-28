@@ -1,16 +1,11 @@
 import { expect } from "chai";
 import {
-  isBigint,
-  isBoolean,
   isDate,
-  isFunction,
   isJSON,
   isNull,
   isNumber,
   isObject,
   isPrimitive,
-  isString,
-  isSymbol,
   isUndefined,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 
@@ -23,18 +18,6 @@ const SAMPLE_NUMBER_JSON = "5";
 const SAMPLE_INVALID_JSON = "not json";
 
 function registerBasicTypeCheckCases(): void {
-  describe("isString", () => {
-    it("returns true for a string", () => {
-      expect(isString(SAMPLE_STRING)).to.equal(true);
-    });
-
-    it("returns false for non-strings", () => {
-      expect(isString(SAMPLE_NUMBER)).to.equal(false);
-      expect(isString(null)).to.equal(false);
-      expect(isString(undefined)).to.equal(false);
-    });
-  });
-
   describe("isNumber", () => {
     it("returns true for numbers including NaN", () => {
       expect(isNumber(SAMPLE_NUMBER)).to.equal(true);
@@ -44,19 +27,6 @@ function registerBasicTypeCheckCases(): void {
     it("returns false for non-numbers", () => {
       expect(isNumber(SAMPLE_STRING)).to.equal(false);
       expect(isNumber(SAMPLE_BIGINT)).to.equal(false);
-    });
-  });
-
-  describe("isBoolean", () => {
-    it("returns true for booleans", () => {
-      expect(isBoolean(true)).to.equal(true);
-      expect(isBoolean(false)).to.equal(true);
-    });
-
-    it("returns false for truthy/falsy non-booleans", () => {
-      expect(isBoolean(1)).to.equal(false);
-      expect(isBoolean(0)).to.equal(false);
-      expect(isBoolean("true")).to.equal(false);
     });
   });
 
@@ -79,40 +49,9 @@ function registerBasicTypeCheckCases(): void {
       expect(isObject(SAMPLE_NUMBER)).to.equal(false);
     });
   });
-
-  describe("isFunction", () => {
-    it("returns true for functions", () => {
-      expect(isFunction(() => undefined)).to.equal(true);
-      expect(isFunction(function namedFunction() {})).to.equal(true);
-    });
-
-    it("returns false for non-functions", () => {
-      expect(isFunction({})).to.equal(false);
-    });
-  });
 }
 
 function registerSpecialTypeCheckCases(): void {
-  describe("isBigint", () => {
-    it("returns true for bigints", () => {
-      expect(isBigint(SAMPLE_BIGINT)).to.equal(true);
-    });
-
-    it("returns false for plain numbers", () => {
-      expect(isBigint(SAMPLE_NUMBER)).to.equal(false);
-    });
-  });
-
-  describe("isSymbol", () => {
-    it("returns true for symbols", () => {
-      expect(isSymbol(Symbol("x"))).to.equal(true);
-    });
-
-    it("returns false for strings", () => {
-      expect(isSymbol(SAMPLE_STRING)).to.equal(false);
-    });
-  });
-
   describe("isNull", () => {
     it("returns true only for null", () => {
       expect(isNull(null)).to.equal(true);

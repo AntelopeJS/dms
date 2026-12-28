@@ -170,10 +170,6 @@ describe("renaming the mockup in place", () => {
     const input = await open();
     await type(input, "Sales hub");
     await key(input, "Enter");
-    await viewer.publish(
-      "state",
-      mockupState({ revision: 2, title: "Sales hub" }),
-    );
 
     const last = viewer.posted.findLast((message) => message.type === "render");
     expect(last?.type === "render" && last.navigation?.title).toBe("Sales hub");

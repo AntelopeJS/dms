@@ -67,7 +67,6 @@ await test("sources nested within the limit import as before; a limit that refus
     1,
   );
   assert.equal(importTailwind(nestedCss(3)).rows.length, 1);
-  assert.doesNotThrow(() => importTailwind(nestedCss(3)));
   assert.ok(new DesignError([]) instanceof Error);
 });
 

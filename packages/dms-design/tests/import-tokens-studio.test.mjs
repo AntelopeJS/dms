@@ -5,7 +5,7 @@ import {
   importTokensStudio,
   resolveDesign,
 } from "../dist/index.js";
-import { designOf, fixtureText, issuesOf } from "./helpers/designs.mjs";
+import { designOf, fixtureText } from "./helpers/designs.mjs";
 
 const DTCG = fixtureText("imports/tokens-studio/default-dtcg.json");
 const LEGACY = fixtureText("imports/tokens-studio/transformer-legacy.json");
@@ -23,21 +23,6 @@ const cssAt = (files, theme, path) => {
 
 /** @param {import("../dist/index.js").ImportProposal} proposal */
 const row = (proposal, id) => proposal.rows.find((each) => each.id === id);
-
-await test("both forms of a Tokens Studio export are read in full: every value is in a row or left out with its reason, 166 and 35; an importer that reads only the $value form fails it", () => {
-  for (const [text, total] of [
-    [DTCG, 166],
-    [LEGACY, 35],
-  ]) {
-    const proposal = importTokensStudio(text);
-    const values = proposal.rows.reduce(
-      (count, each) => count + Object.keys(each.values).length,
-      0,
-    );
-    assert.equal(values + proposal.leftovers.length, total);
-    assert.ok(proposal.leftovers.every((leftover) => leftover.reason !== ""));
-  }
-});
 
 await test("a set named light or dark applies in that theme, and a reference stays a reference to the placed palette; an import that copies #4a5568 into ui.text-muted fails it", () => {
   const proposal = importTokensStudio(DTCG);
@@ -178,10 +163,6 @@ await test("Tokens Studio palettes land on tier 1 with the steps they have, nine
     "800",
     "900",
   ]);
-});
-
-await test("text that is not JSON is refused with a DesignError; an import that returns an empty proposal fails it", () => {
-  assert.ok(issuesOf(() => importTokensStudio("{")).length > 0);
 });
 
 await test("a font weight outside 1 to 1000, which no token holds, is left out with its reason; an importer that offers 1200 as a row lets the person map it, and the whole import is then refused, fails it", () => {

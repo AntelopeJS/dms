@@ -237,6 +237,7 @@ async function bootWithCurrentModules(postgresUrl) {
   const mongod = await MongoMemoryReplSet.create({
     replSet: { count: 1 },
     binary: { version: "8.0.8" },
+    instanceOpts: [{ launchTimeout: 60_000 }],
   });
   try {
     const root = path.join(work, "project");

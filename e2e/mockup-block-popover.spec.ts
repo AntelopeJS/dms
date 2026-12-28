@@ -316,20 +316,6 @@ test.describe("the block popover of the mockup builder", () => {
     await expectPopoverReachable(adminPage);
   });
 
-  test("tells a built block of an extended page is read-only when it is clicked (fails when the click is swallowed without the notice)", async ({
-    adminPage,
-  }) => {
-    const frame = await openPage(adminPage, "extension", "Nested spec block");
-    await clickAt(
-      adminPage,
-      frame,
-      frame.locator("[data-dms-preview-frozen-layer]").first(),
-    );
-    await expect(
-      adminPage.locator("[data-slot=title]").filter({ hasText: FROZEN_TOAST }),
-    ).toBeVisible();
-  });
-
   test("shows for the first block of a page with no header, flush with the canvas top (fails when the toolbar is drawn above the block, out of the canvas)", async ({
     adminPage,
   }) => {

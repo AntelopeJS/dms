@@ -18,7 +18,7 @@ internal.RegisterInviteExtension.onHandlers(
   revokeInviteExtension,
 );
 
-const HUGE_DEPTH = 5000;
+const HUGE_DEPTH = 10_000;
 const BOUND = 64;
 
 /**

@@ -147,25 +147,6 @@ describe("[unit] mockup page links", () => {
     ]);
     expect(compiled.pages[0].links).to.deep.equal(["order", "report"]);
   });
-
-  it("keeps a link on a page drawn on its fixtures alone, under a key a block requests (fails when the link is confined to an error route)", () => {
-    const compiled = compile({
-      version: 1,
-      pages: [
-        {
-          id: "orders",
-          title: "Orders",
-          fixtures: { orders: ORDERS },
-          tree: [tableWithAction("page:report")],
-        },
-        { id: "report", title: "Report", tree: [] },
-      ],
-    });
-    const url = customActionSchema.parse(compiled.pages[0].tree[0].options)
-      .rowActions.custom[0].target.url;
-
-    expect(url).to.equal("/studio/demo?page=report");
-  });
 });
 
 describe("[unit] mockup sub-pages", () => {

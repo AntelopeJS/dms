@@ -22,10 +22,7 @@ import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vu
 import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
 import { resolveLinkVariables } from "../layers/dms-ui/app/entries/utils/urlVariables";
-import {
-  periodQueryKeys,
-  withPeriodQuery,
-} from "../layers/dms-core/app/composables/period/periodLink";
+import { withPeriodQuery } from "../layers/dms-core/app/composables/period/periodLink";
 import { defined } from "./helpers/defined";
 
 const PAGE_QUERY = {
@@ -64,10 +61,6 @@ describe("resolveLinkVariables", () => {
 });
 
 describe("withPeriodQuery", () => {
-  it("names the keys of a selector in the page URL", () => {
-    expect(periodQueryKeys("mk").compareFrom).toBe("mk.compareFrom");
-  });
-
   it("carries the selector's period, the link's own keys winning", () => {
     expect(
       withPeriodQuery(

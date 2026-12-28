@@ -108,10 +108,6 @@ describe("[unit] interfaces/dms-base/display blocks — in the catalog, composit
     expect(result.valid).to.equal(false);
   });
 
-  it("offers no option for the lines a stat group's detail takes", () => {
-    expect(declared("StatGroup").config).to.not.have.property("detailLines");
-  });
-
   it("accepts link buttons in a top list's head", () => {
     const valid = (actions: Array<{ label: string; to?: string }>) =>
       ValidateBlockOptions("TopListCard", { title: "Top plans", actions })

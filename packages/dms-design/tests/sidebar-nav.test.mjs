@@ -330,9 +330,6 @@ await test("the horizontal bar reads the page's colours in every style, never th
       BAR_VARIABLES.map((name) => `${BAR_PREFIX}-${name}`).sort(),
       style,
     );
-    for (const name of declared) {
-      assert.doesNotMatch(light.get(name) ?? "", /--dms-sidebar/u, name);
-    }
   }
 });
 

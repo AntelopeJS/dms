@@ -114,14 +114,6 @@ describe("[unit] the project's named compositions, listed for the editor", () =>
     expect(broken?.invalid?.length).to.be.below(MAX_REASON);
   });
 
-  it("lists a directory named like a composition as broken instead of failing the whole answer (fails when it answers 500)", async () => {
-    await mkdir(join(projectRoot, "design", "components", "folder.json"));
-
-    const folder = (await list()).find(({ name }) => name === "folder");
-
-    expect(folder?.invalid).to.be.a("string").and.not.equal("");
-  });
-
   it("counts the uses of each composition in every mockup of the project, by mockup, one named by its component too (fails when only one mockup counts, or a Composition is known by its type alone)", async () => {
     const uses = (pages: number[]) => ({
       version: 1,

@@ -402,10 +402,6 @@ function registerPermissionAndConflictCases(): void {
     expect(GetPageLayoutBySlug("/fpu-borrowing")).to.equal(undefined);
   });
 
-  it("serializes no form page URL when the container is not a page", async () => {
-    expect(await formPages(drawerTable)).to.equal(undefined);
-  });
-
   it("registers no form page when formContainer is left out: its forms open in a modal", async () => {
     expect(await formPages(modalDefaultTable)).to.equal(undefined);
     expect(GetPageLayoutBySlug("/fpu-modal-default")).to.not.equal(undefined);

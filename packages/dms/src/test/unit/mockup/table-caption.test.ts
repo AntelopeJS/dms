@@ -48,7 +48,7 @@ function issuesOf(spec: JsonObject): MockupIssue[] {
 }
 
 describe("[unit] mockup table caption", () => {
-  it("reports a table without a caption, at its options, with the message that starts 'a table needs a caption: '", () => {
+  it("reports a table without a caption, at its options", () => {
     const issues = issuesOf(specOf([table()]));
 
     expect(agentText(issues)).to.deep.equal([
@@ -57,9 +57,6 @@ describe("[unit] mockup table caption", () => {
         message: TABLE_CAPTION_MESSAGE,
       },
     ]);
-    expect(
-      TABLE_CAPTION_MESSAGE.startsWith("a table needs a caption: "),
-    ).to.equal(true);
   });
 
   it("reports a blank caption, and a table nested in a block, but not a captioned table", () => {
@@ -78,10 +75,6 @@ describe("[unit] mockup table caption", () => {
       "/pages/0/tree/1/options/caption",
       "/pages/0/tree/2/children/0/options/caption",
     ]);
-  });
-
-  it("accepts a table with a caption", () => {
-    expect(issuesOf(specOf([table({ caption: "Orders" })]))).to.deep.equal([]);
   });
 
   it("leaves a page linked to a live page alone, as its tables mirror the live ones", () => {

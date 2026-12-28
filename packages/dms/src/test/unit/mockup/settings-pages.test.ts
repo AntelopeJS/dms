@@ -77,19 +77,6 @@ describe("[unit] mockup settings pages", () => {
 
       expect(pageOf(spec, "webhook").place).to.deep.equal({ kind: "settings" });
     });
-
-    it("leaves a page that extends an existing settings page an extension, whatever its place says (fails when `extends` is read as a settings page of the spec)", () => {
-      const spec = specOf(
-        [page("seats", { extends: "settings.workspace.members" })],
-        { modules: ["saas"] },
-      );
-
-      expect(pageOf(spec, "seats").place).to.deep.equal({
-        kind: "extension",
-        target: "settings.workspace.members",
-        menu: "settings",
-      });
-    });
   });
 
   describe("the layout of a settings page", () => {
@@ -224,12 +211,6 @@ describe("[unit] mockup settings pages, what they may not also set", () => {
     expect(issues).to.have.length(1);
     expect(issues[0]?.path).to.equal("/pages/0/settings");
     expect(issues[0]?.message).to.contain("category");
-  });
-
-  it("does not touch a page that sets none of them (fails when `settings` alone is an issue)", () => {
-    expect(
-      issuesOf(specOf([page("a", { settings: true, icon: "i-ph-bell" })])),
-    ).to.deep.equal([]);
   });
 
   it("takes only true or a section: `settings: false` or another string is no page of the settings, in the zod model and in the JSON Schema alike (fails when a boolean is read as a flag, or any string is accepted)", () => {

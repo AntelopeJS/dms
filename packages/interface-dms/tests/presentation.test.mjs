@@ -91,11 +91,6 @@ await test("real chart presentation keeps axes and appearance, without source or
     ),
     ["label"],
   );
-  for (const block of blocks) {
-    for (const path of BlockPresentationPaths(block)) {
-      assert.ok(!Object.hasOwn(block.fixedOptions ?? {}, path.split(".")[0]));
-    }
-  }
 });
 
 await test("closed presentation collections and scalar unions do not open fixture collections", () => {

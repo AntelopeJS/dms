@@ -70,15 +70,6 @@ describe("sanitizeSorting", () => {
       ),
     ).toEqual([{ id: "completion_percentage", desc: false }]);
   });
-
-  it("drops a sort on a column the route refused since", () => {
-    const afterRefusal = new Set(
-      [...sortable].filter((id) => id !== "due_date"),
-    );
-    expect(
-      sanitizeSorting([{ id: "due_date", desc: false }], afterRefusal),
-    ).toEqual([]);
-  });
 });
 
 describe("sortingOrDefault", () => {

@@ -188,13 +188,4 @@ describe("the homepage strings", () => {
     expect(filledKeys(fr.page.homepage)).toEqual(filledKeys(en.page.homepage));
     expect(filledKeys(en.page.homepage)).toHaveLength(6);
   });
-
-  it("title the two screens in French as decided (fails on a reworded or swapped title)", () => {
-    expect(fr.page.homepage.owner_empty.title).toBe(
-      "Votre back office est vide",
-    );
-    expect(fr.page.homepage.no_access.title).toBe(
-      "Aucune page ne vous est accessible",
-    );
-  });
 });

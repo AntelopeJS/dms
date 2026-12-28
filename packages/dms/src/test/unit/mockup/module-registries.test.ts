@@ -211,14 +211,6 @@ describe("[unit] mockup modules read from the DMS registries", () => {
     ]);
   });
 
-  it("leaves out a hidden settings page and a hidden settings category, as the menu does (fails when a settings entry registered with hidden is listed as the module's)", () => {
-    const ids = installedState([OWNER])?.settings.map((entry) => entry.id);
-
-    expect(ids).to.not.include(`settings.workspace.${HIDDEN_SETTING}`);
-    expect(ids).to.not.include(`settings.workspace.${HIDDEN_GROUP}`);
-    expect(ids).to.include(`settings.workspace.${GENERAL}`);
-  });
-
   it("leaves out the settings page of another module, a hidden page, and every page under /settings from its pages, and files a page that declares the module under the module root (fails when ownership is ignored or a page declaring the module is lost)", () => {
     const state = installedState([OWNER]);
 

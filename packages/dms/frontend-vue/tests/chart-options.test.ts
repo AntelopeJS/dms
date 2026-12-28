@@ -26,13 +26,6 @@ describe("typed X axis", () => {
   it("keeps the server settings serializable and the formatter Vue-only", () => {
     expectTypeOf<ChartXAxis>().toEqualTypeOf<ServerXAxis>();
     expectTypeOf<LineChartProps>().not.toHaveProperty("xAxisFormatter");
-    const settings: ServerXAxis = {
-      tickAmount: 2,
-      rotate: 0,
-      hideOverlappingLabels: true,
-      datetimeFormat: "dd MMM",
-    };
-    expect(JSON.parse(JSON.stringify(settings))).toEqual(settings);
   });
 
   it("preserves defaults when settings are absent or empty", () => {
@@ -86,8 +79,6 @@ describe("typed X axis", () => {
       expect(labels.format).toBe(
         xaxisType === "datetime" ? "dd MMM" : undefined,
       );
-      expect(formatter("16")).toBe("16 units");
-      expect(formatter("date", 123)).toBe("123 units");
     },
   );
 

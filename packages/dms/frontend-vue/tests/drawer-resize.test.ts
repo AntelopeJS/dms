@@ -412,9 +412,9 @@ describe("a drawer's heading", () => {
     await mountDrawer({
       direction: "right",
       headerComponent: RowHeader,
-      headerComponentOptions: { heading: "Order" },
+      headerComponentOptions: { heading: "Order 1042" },
     });
-    expect(headings()).toEqual(["Order"]);
+    expect(headings()).toEqual(["Order 1042"]);
   });
 });
 

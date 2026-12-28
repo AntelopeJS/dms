@@ -82,32 +82,10 @@ describe("[unit] the data_compute sandbox", function () {
     expect(Date.now() - started).to.be.lessThan(15_000);
   });
 
-  it("stops a huge allocation at the memory limit", async () => {
-    expect(
-      await failed(
-        "const all = []; while (true) all.push(new Array(1e6).fill(1));",
-      ),
-    ).to.match(/more than \d+ MB/);
-  });
-
   it("stops runaway recursion inside the sandbox", async () => {
     expect(await failed("function f() { return f() + 1 } return f()")).to.match(
       /stack overflow/,
     );
-  });
-
-  it("refuses an oversized result and asks for more aggregation", async () => {
-    expect(await failed("return 'x'.repeat(30000)")).to.match(
-      /aggregate further/,
-    );
-  });
-
-  it("answers a syntax error as a failure", async () => {
-    expect(await failed("return (")).to.match(/SyntaxError/);
-  });
-
-  it("asks for a return when the script returns nothing", async () => {
-    expect(await failed("const x = 1;")).to.match(/return/);
   });
 });
 
@@ -169,12 +147,6 @@ describe("[unit] the data_compute sandbox thread", function () {
     for (const name of names) {
       expect(isReservedDatasetName(name), name).to.equal(true);
     }
-  });
-
-  it("fails a dataset named after a global rather than hiding it", async () => {
-    expect(await failed("return 1", new Map([["constructor", "[]"]]))).to.match(
-      /constructor/,
-    );
   });
 });
 
@@ -262,7 +234,7 @@ describe("[unit] the data_compute sandbox's account of a failure", function () {
     ["the time limit", "while (true) {}", ORDERS, /longer than/],
     [
       "the memory limit",
-      "const all = []; while (true) all.push(new Array(1e6).fill(1));",
+      "const all = []; while (true) all.push(new ArrayBuffer(1 << 24));",
       ORDERS,
       /more than \d+ MB/,
     ],

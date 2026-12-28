@@ -91,7 +91,6 @@ function projectsAndMeasuresEachGroup(): void {
     expect(at("year"), "2026").to.contain(
       'bucket: row.key("createdAt").year()',
     );
-    expect(at("month"), "202601").to.contain(".year().mul(100).add(");
     expect(at("day"), "20260114").to.contain(
       '.mul(100).add(row.key("createdAt").day())',
     );

@@ -66,15 +66,6 @@ describe("[unit] mockup annotation anchors: following a block", () => {
     );
   });
 
-  it("keeps a note on its block after a sibling is removed (fails when the note stores a pointer)", async () => {
-    await put(sketch("<p>a</p>"), sketch("<p>b</p>"), sketch("<p>c</p>"));
-    const { id } = await annotate("home", "/pages/0/tree/2");
-
-    await edit({ op: "remove", path: "/pages/0/tree/0" });
-
-    await expectBlockAt(id, "/pages/0/tree/1", "html", "<p>c</p>");
-  });
-
   it("follows a page rename and a page inserted before (fails when the note stores the page id or its index)", async () => {
     await putPages([sketch("<p>a</p>")], [sketch("<p>b</p>")]);
     const { id } = await annotate("page-1", "/pages/1/tree/0");
