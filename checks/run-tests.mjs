@@ -82,6 +82,10 @@ const STEPS = [
     command: "pnpm --dir packages/dms/playground test",
   },
   {
+    when: (selected) => selected.has("frontend-vue"),
+    command: "node --test packages/dms/scripts/kernel-port-handoff.test.mjs",
+  },
+  {
     when: () => true,
     command:
       "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs checks/readme-banner.test.mjs checks/packed-files.test.mjs checks/single-tailwind-variants.test.mjs",

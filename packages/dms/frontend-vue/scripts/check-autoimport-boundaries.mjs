@@ -285,6 +285,7 @@ for (const { base, patterns } of componentGlobs)
     })) {
       const name = basename(file, ".vue")
         .split(/[._-]+/)
+        .filter(Boolean)
         .map((part) => part[0].toUpperCase() + part.slice(1))
         .join("");
       own(componentPrefix + name, file, components);

@@ -68,7 +68,8 @@ function bindingNames(name, ts) {
 }
 
 /**
- * The name a statement other than an import declares, when it declares one.
+ * The name a statement other than an import declares, when it declares one. A
+ * type or an interface declares none: a constant of its name is what the code reads.
  *
  * @param {import("typescript").Statement} statement
  * @param {TypeScript} ts
@@ -77,8 +78,6 @@ function bindingNames(name, ts) {
 function declaredName(statement, ts) {
   return ts.isFunctionDeclaration(statement) ||
     ts.isClassDeclaration(statement) ||
-    ts.isInterfaceDeclaration(statement) ||
-    ts.isTypeAliasDeclaration(statement) ||
     ts.isEnumDeclaration(statement) ||
     ts.isModuleDeclaration(statement) ||
     ts.isImportEqualsDeclaration(statement) ||
@@ -106,7 +105,8 @@ function importedNames(statement, ts) {
 
 /**
  * What the statements of one scope declare under `name`: the text of a
- * `const` holding a string, `{}` for any other declaration, or nothing.
+ * `const` holding a string, `{}` for any other declaration, or nothing. A
+ * variable wins over an import of its name, which can only be a type.
  *
  * @param {readonly import("typescript").Statement[]} statements
  * @param {string} name
@@ -114,6 +114,8 @@ function importedNames(statement, ts) {
  * @returns {{ text?: string } | undefined} The declaration of `name`, or `undefined` when the statements do not declare it.
  */
 function declaredIn(statements, name, ts) {
+  /** @type {{ text?: string } | undefined} */
+  let declared;
   for (const statement of statements) {
     if (ts.isVariableStatement(statement))
       for (const declaration of statement.declarationList.declarations) {
@@ -129,9 +131,9 @@ function declaredIn(statements, name, ts) {
     const imported = ts.isImportDeclaration(statement)
       ? importedNames(statement, ts)
       : [declaredName(statement, ts)];
-    if (imported.some((binding) => nameOf(binding, ts) === name)) return {};
+    if (imported.some((binding) => nameOf(binding, ts) === name)) declared = {};
   }
-  return undefined;
+  return declared;
 }
 
 /**
