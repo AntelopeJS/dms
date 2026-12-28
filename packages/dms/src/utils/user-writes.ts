@@ -1,4 +1,5 @@
-import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
+import { fromPlainData } from "@antelopejs/interface-database-decorators";
+import { User, UserModel } from "@antelopejs/interface-dms/auth/db";
 
 /** The columns of an account a handler may set. */
 export type UserChanges = Partial<
@@ -32,6 +33,5 @@ export async function writeUser(
   }
   await user.setHashAsync("password", password);
   const { _internal } = UserModel.toDatabase(user);
-  const withHash = { ...changes, _internal };
-  await userModel.update(user._id, withHash);
+  await userModel.update(user._id, fromPlainData(changes, User, _internal));
 }

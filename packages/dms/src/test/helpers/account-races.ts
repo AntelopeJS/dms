@@ -69,7 +69,9 @@ export async function beforeAccountWrite(
     await effect();
     if (!isString(first)) return this.update(first);
     const columns: DeepPartial<User> = {};
-    return this.update(first, Object.assign(columns, second));
+    Object.assign(columns, second);
+    Reflect.setPrototypeOf(columns, Reflect.getPrototypeOf(second ?? columns));
+    return this.update(first, columns);
   };
   try {
     await act();
