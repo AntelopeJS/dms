@@ -9,6 +9,7 @@ export * from "./interfaces";
 export * from "./listing";
 export * from "./npm";
 export * from "./operations";
+export * from "./registry";
 export * from "./requirements";
 export * from "./runtime";
 export * from "./tarball";
