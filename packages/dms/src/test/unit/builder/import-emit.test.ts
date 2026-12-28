@@ -55,3 +55,49 @@ describe("extending an import leaves no declaration the builder mangled in the a
     );
   });
 });
+
+describe("adding a name to an import whose list holds comments keeps each comment beside its name (fails on a writer that throws at a line comment, or that writes the list again without them)", () => {
+  for (const { title, before, name, after } of [
+    {
+      title: "after the last name, commented on its line",
+      before: "{\n  Banner, // the notice\n}",
+      name: "Grid",
+      after: "{\n  Banner, // the notice\n  Grid,\n}",
+    },
+    {
+      title: "after a last name that has no comma",
+      before: "{\n  Banner // the notice\n}",
+      name: "Grid",
+      after: "{\n  Banner, // the notice\n  Grid\n}",
+    },
+    {
+      title: "before a name commented on its line",
+      before: "{\n  Banner, // the notice\n}",
+      name: "Alert",
+      after: "{\n  Alert,\n  Banner, // the notice\n}",
+    },
+    {
+      title: "between two commented names",
+      before: "{\n  // on top\n  Banner,\n  // below\n  VStack,\n}",
+      name: "Grid",
+      after: "{\n  // on top\n  Banner,\n  Grid,\n  // below\n  VStack,\n}",
+    },
+    {
+      title: "beside a block comment on one line",
+      before: "{ /* the notice at the top */ Banner }",
+      name: "Grid",
+      after: "{ /* the notice at the top */ Banner, Grid }",
+    },
+    {
+      title: "beside a default import",
+      before: "base, {\n  Banner, // the notice\n}",
+      name: "Grid",
+      after: "base, {\n  Banner, // the notice\n  Grid,\n}",
+    },
+  ]) {
+    it(`adds ${name} ${title}`, () => {
+      const file = fileWith(`import ${before} from "${MODULE}";\n`);
+      expect(add(file, name)).to.equal(`import ${after} from "${MODULE}";\n`);
+    });
+  }
+});
