@@ -1,22 +1,19 @@
-import { isDeepStrictEqual } from "node:util";
 import type {
   PageStructure,
   PageSummary,
 } from "@antelopejs/interface-dms-builder";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { z } from "zod";
 import { servedPageIdAt } from "../implementations/dms/services";
+import {
+  type CompositionDefinitions,
+  NO_DEFINITIONS,
+} from "../utils/named-compositions";
+import { diffTree, localBlockOf } from "./built-diff";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
 import { type LivePages, readResources } from "./live-page";
-import type {
-  MockupName,
-  MockupNode,
-  MockupSpec,
-  MockupSpecPage,
-} from "./model";
+import type { MockupName, MockupSpec, MockupSpecPage } from "./model";
 import { leadOf, placePages } from "./places";
-import { movedAmong } from "./sibling-moves";
 import { projectCompile, projectDigestOf } from "./source";
 import type {
   BuiltPageUnreadable,
@@ -24,7 +21,6 @@ import type {
   MockupBuiltRelation,
   MockupLocalBlock,
   MockupPageDetail,
-  MockupRemovedBlock,
 } from "./state";
 
 /** What the mockups read of the builder: its pages, a page's structure, and the resources a page's blocks are bound to. */
@@ -140,10 +136,7 @@ export class BuilderReads {
       collectControllers(structure.blocks),
       { resourceStructure: (ref) => this.resource(ref) },
     );
-    if (this.mockupsDir !== undefined) {
-      this.project ??= projectCompile(this.mockupsDir);
-    }
-    const project = await this.project;
+    const project = await this.readProject();
     const key = JSON.stringify([
       name,
       pageId,
@@ -165,6 +158,18 @@ export class BuilderReads {
     return page;
   }
 
+  /** The project's named compositions, none without its `mockupsDir`. */
+  async definitions(): Promise<CompositionDefinitions> {
+    return (await this.readProject())?.definitions ?? NO_DEFINITIONS;
+  }
+
+  private readProject(): ReturnType<typeof projectCompile> | undefined {
+    if (this.mockupsDir !== undefined) {
+      this.project ??= projectCompile(this.mockupsDir);
+    }
+    return this.project;
+  }
+
   private resource(ref: string): ReturnType<PageReader["resourceStructure"]> {
     let read = this.resources.get(ref);
     if (!read) {
@@ -173,152 +178,6 @@ export class BuilderReads {
     }
     return read;
   }
-}
-
-/** A node of a page, where it is in the spec and by the ids of it and its parents. */
-interface PlacedNode {
-  node: MockupNode;
-  pointer: string;
-  /** Its id and its parents', `/`-joined; undefined when it or a parent has none. */
-  key: string | undefined;
-  children: PlacedNode[];
-}
-
-/** `nodes`, at `pointer` in the spec, each with its children placed. */
-function nodesOf(
-  nodes: readonly MockupNode[],
-  pointer: string,
-  parentKey: string | undefined = "",
-): PlacedNode[] {
-  return nodes.map((node, index) => {
-    const at = `${pointer}/${index}`;
-    const key =
-      parentKey === undefined || node.id === undefined
-        ? undefined
-        : parentKey === ""
-          ? node.id
-          : `${parentKey}/${node.id}`;
-    return {
-      node,
-      pointer: at,
-      key,
-      children: nodesOf(node.children ?? [], `${at}/children`, key),
-    };
-  });
-}
-
-/** What a node draws of itself, its children aside. */
-function ownContent({
-  type,
-  componentName,
-  options,
-  slot,
-  colSpan,
-}: MockupNode) {
-  return { type, componentName, options, slot, colSpan };
-}
-
-function localBlockOf(
-  change: MockupLocalBlock["change"],
-  { node, pointer, key }: Pick<PlacedNode, "node" | "pointer" | "key">,
-): MockupLocalBlock {
-  const type = node.type ?? node.componentName;
-  return {
-    change,
-    pointer,
-    ...(type !== undefined && { type }),
-    ...(node.id !== undefined && { id: node.id }),
-    ...(change === "changed" && key !== undefined && { key }),
-  };
-}
-
-const titleSchema = z.string().trim().min(1);
-
-function removedBlockOf(key: string, node: MockupNode): MockupRemovedBlock {
-  const type = node.type ?? node.componentName;
-  const title = titleSchema.safeParse(node.options?.title).data;
-  return {
-    id: node.id ?? key,
-    key,
-    ...(type !== undefined && { type }),
-    ...(title !== undefined && { title }),
-  };
-}
-
-/** Every node of `nodes` and under them, keyed by its ids. */
-function byKey(nodes: readonly MockupNode[]): Map<string, MockupNode> {
-  const keyed = new Map<string, MockupNode>();
-  const visit = (placed: readonly PlacedNode[]) => {
-    for (const entry of placed) {
-      if (entry.key !== undefined) keyed.set(entry.key, entry.node);
-      visit(entry.children);
-    }
-  };
-  visit(nodesOf(nodes, ""));
-  return keyed;
-}
-
-/** How the nodes of a mockup page differ from those of its built page. */
-interface TreeDiff {
-  /** The nodes the built page has none of, by their ids: added in the mockup. */
-  added: PlacedNode[];
-  /** The nodes the built page holds with other content, or in another order among their siblings. */
-  changed: PlacedNode[];
-  /** The nodes of the built page gone from the mockup page, without those under one that is gone too. */
-  removed: MockupRemovedBlock[];
-}
-
-/** The nodes of `built`, keyed by their ids, that `kept` does not hold, without those under one it lacks too. */
-function removedFrom(
-  built: ReadonlyMap<string, MockupNode>,
-  kept: ReadonlySet<string>,
-): MockupRemovedBlock[] {
-  return [...built].flatMap(([key, node]) => {
-    const parent = key.slice(0, Math.max(key.lastIndexOf("/"), 0));
-    if (kept.has(key) || (parent !== "" && !kept.has(parent))) return [];
-    return [removedBlockOf(key, node)];
-  });
-}
-
-/** How `tree`, at `pointer`, differs from `built`. A node added or changed is listed alone, its children with it; one moved among its siblings is changed. */
-function diffTree(
-  tree: readonly MockupNode[],
-  pointer: string,
-  built: readonly MockupNode[],
-): TreeDiff {
-  const builtNodes = byKey(built);
-  const diff: TreeDiff = { added: [], changed: [], removed: [] };
-  const rank = new Map(
-    [...builtNodes.keys()].map((key, index) => [key, index]),
-  );
-  const seen = new Set<string>();
-  const visit = (entries: readonly PlacedNode[]) => {
-    const moved = movedAmong(
-      entries.flatMap(({ key }) =>
-        key !== undefined && rank.has(key) ? [key] : [],
-      ),
-      rank,
-    );
-    for (const entry of entries) {
-      const match =
-        entry.key === undefined ? undefined : builtNodes.get(entry.key);
-      if (entry.key !== undefined) seen.add(entry.key);
-      if (!match) {
-        diff.added.push(entry);
-        continue;
-      }
-      if (
-        moved.has(entry.key ?? "") ||
-        !isDeepStrictEqual(ownContent(entry.node), ownContent(match))
-      ) {
-        diff.changed.push(entry);
-      }
-      visit(entry.children);
-    }
-  };
-  visit(nodesOf(tree, pointer));
-  diff.removed = removedFrom(builtNodes, seen);
-  return diff;
 }
 
 const PAGE_DETAILS: readonly MockupPageDetail[] = [
@@ -371,7 +230,12 @@ async function copyRelation(
       message: `the page ${ref} cannot be converted`,
     });
   }
-  const diff = diffTree(page.tree, `/pages/${index}/tree`, built.tree);
+  const diff = diffTree(
+    page.tree,
+    `/pages/${index}/tree`,
+    built.tree,
+    await reads.definitions(),
+  );
   const details = builtChanged
     ? []
     : PAGE_DETAILS.filter((detail) => page[detail] !== built[detail]);
@@ -411,8 +275,8 @@ async function extensionRelation(
       }),
     ),
   );
-  const recorded = pages.find(({ page }) => page.sourceVersion !== undefined)
-    ?.page.sourceVersion;
+  const versions = pages.flatMap(({ page }) => page.sourceVersion ?? []);
+  const [recorded] = versions;
   const base = {
     kind: "extension" as const,
     ...(recorded !== undefined && { recorded }),
@@ -442,11 +306,13 @@ async function extensionRelation(
     return { ...base, ref, builtChanged: false, unreadable: read.unreadable };
   }
   const current = read.structure.version;
+  const behind = versions.find((version) => version !== current);
   return {
     ...base,
     ref,
+    ...(behind !== undefined && { recorded: behind }),
     current,
-    builtChanged: recorded !== undefined && current !== recorded,
+    builtChanged: behind !== undefined,
   };
 }
 
