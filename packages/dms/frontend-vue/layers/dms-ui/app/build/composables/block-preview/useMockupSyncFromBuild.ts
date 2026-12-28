@@ -3,9 +3,9 @@ import type { MockupPageState } from "../../utils/mockup";
 import { type MockupPageBuild, pageBuildOf } from "../../utils/mockupBuilt";
 import { useMockupBuiltSync } from "./useMockupBuiltSync";
 
-/** Whether a build handles the page: it updates one related to a built page, and creates any other, but not one the mockup drew itself or one left as a single sketch. */
+/** Whether a build handles the page: it updates one related to a built page, and creates any other but one the mockup drew itself. It leaves out one drawn as a single sketch. */
 function isHandled(page: MockupPageState): boolean {
-  return page.built !== undefined || !(page.generated || page.custom);
+  return !page.custom && (page.built !== undefined || !page.generated);
 }
 
 /**

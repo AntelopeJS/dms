@@ -228,6 +228,24 @@ describe("[unit] a live page converted into a mockup that holds it, or cannot ta
     ]);
   });
 
+  it("keeps a sub-page under its parent on a replace, whatever section the app lists it in (fails when the copy moves to the app's menu)", async () => {
+    await t.into("/orders");
+    const spec = await t.spec();
+    const placed = { parent: "forecast", route: ":id", menu: false };
+    await t.writeSpec({
+      ...spec,
+      pages: spec.pages.map(({ category, ...page }) =>
+        page.id === "orders" ? { ...page, ...placed } : { ...page, category },
+      ),
+    });
+
+    await t.into("/orders", { replace: true });
+
+    const written = (await t.spec()).pages.find(({ id }) => id === "orders");
+    expect(written).to.deep.include(placed);
+    expect(written).to.not.have.property("category");
+  });
+
   it("gives the page an id no page of the mockup has", async () => {
     await t.writeSpec({
       version: 1,

@@ -57,10 +57,11 @@ export interface Matching {
 /** A name the page reader lists a top-level block under: it skips a static that starts with `_`. */
 const LISTED_NAME = /^[A-Za-z$][\w$]*$/;
 const NOT_NAME_CHARACTERS = /[^\w$]+/g;
-/** The statics every class has: a block declared under one does not typecheck. */
+/** The names a class gives no static of its own: a block declared under one does not typecheck. */
 const FUNCTION_MEMBERS = new Set([
   "arguments",
   "caller",
+  "constructor",
   "length",
   "name",
   "prototype",

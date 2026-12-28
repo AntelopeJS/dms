@@ -11,13 +11,19 @@ const FALLBACK_CATEGORY_ID = "section";
 const HASH_LENGTH = 6;
 const MAX_SLUG_LENGTH = 64 - HASH_LENGTH - 1;
 
+/** The id a builder category ref ends with, its own in the category that holds it. */
+function ownIdOf(ref: string): string {
+  return ref.split(".").at(-1) ?? ref;
+}
+
 /**
  * A category id as a mockup spec takes it, from a builder category id: the id
- * itself when a spec takes it, else its slug and a hash of the id, so two
- * sections whose ids slug alike stay two.
+ * itself when a spec takes it, else its slug and a hash of `source`, so two
+ * sections whose ids slug alike stay two. `source` is the section's ref, not
+ * its id, when several sections have that id.
  */
-function categoryIdOf(id: string): string {
-  if (pageIdSchema.safeParse(id).success) return id;
+function categoryIdOf(id: string, source: string): string {
+  if (source === id && pageIdSchema.safeParse(id).success) return id;
   const slug = id
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-")
@@ -26,7 +32,7 @@ function categoryIdOf(id: string): string {
   const stem = pageIdSchema.safeParse(slug).success
     ? slug
     : FALLBACK_CATEGORY_ID;
-  const hash = createHash("sha256").update(id).digest("hex");
+  const hash = createHash("sha256").update(source).digest("hex");
   return `${stem}-${hash.slice(0, HASH_LENGTH)}`;
 }
 
@@ -41,10 +47,13 @@ export function sectionCategory(
   const ref = structure.page.section;
   if (ref === undefined) return undefined;
   const section = categories.find((category) => category.ref === ref);
-  const id = ref.split(".").at(-1) ?? ref;
+  const id = ownIdOf(ref);
   if (!section || id === DEFAULT_SECTION_ID) return undefined;
+  const isShared = categories.some(
+    (other) => other.section && other.ref !== ref && ownIdOf(other.ref) === id,
+  );
   const category: MockupCategory = {
-    id: categoryIdOf(id),
+    id: categoryIdOf(id, isShared ? ref : id),
     title: section.displayName,
   };
   if (section.icon !== undefined) category.icon = section.icon;

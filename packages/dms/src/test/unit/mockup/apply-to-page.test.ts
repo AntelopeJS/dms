@@ -230,6 +230,55 @@ describe("[unit] mockup apply to its live page, written", () => {
   });
 });
 
+describe("[unit] mockup apply to its live page, recorded in a spec the user changed", () => {
+  const t = useConvertedMockup();
+
+  it("follows a new block with no id that another moved during the write (fails an apply that gives the block's name to the node now at its place)", async () => {
+    await t.editTree((tree) => {
+      tree.push({ type: "KpiCard", options: { title: "A" } });
+    });
+    const builder = builderOver(
+      [structureOf("/books", BLOCKS, CONVERTED)],
+      async () => {
+        await t.editTree((tree) => {
+          tree.unshift({ type: "KpiCard", options: { title: "First" } });
+          tree.splice(3, 0, { type: "KpiCard", options: { title: "Above" } });
+        });
+        return { ok: true, data: { version: WRITTEN }, changes: [] };
+      },
+    );
+
+    await t.apply(builder);
+
+    const { tree } = specSchema.parse(JSON.parse(await t.specText())).pages[0];
+    expect(tree.map(({ id, options }) => id ?? options?.title)).to.deep.equal([
+      "First",
+      "revenue",
+      "custom",
+      "Above",
+      "kpiCard",
+    ]);
+  });
+
+  it("titles the mockup after the page it renamed only while it has the page's old name (fails an apply that renames a mockup the user titled)", async () => {
+    const applied = async (title: string) => {
+      const spec = specSchema.parse(JSON.parse(await t.specText()));
+      spec.title = title;
+      spec.pages[0].title = "Library";
+      spec.pages[0].livePage = { ref: "/books", version: CONVERTED };
+      await writeFile(t.specFile(), JSON.stringify(spec));
+      const answer = await t.apply(
+        builderOver([structureOf("/books", BLOCKS, CONVERTED)]),
+      );
+      expect(answer).to.deep.include({ ok: true, displayName: "Library" });
+      return specSchema.parse(JSON.parse(await t.specText())).title;
+    };
+
+    expect(await applied("Page /books")).to.equal("Library");
+    expect(await applied("Redesign for ACME")).to.equal("Redesign for ACME");
+  });
+});
+
 describe("[unit] mockup apply to its live page, refused", () => {
   const t = useConvertedMockup();
 
@@ -241,6 +290,28 @@ describe("[unit] mockup apply to its live page, refused", () => {
     expect(answer).to.deep.include({ ok: false, error: "not_found" });
     expect(builder.writes).to.deep.equal([]);
     expect(builder.reads).to.deep.equal(["page /books"]);
+  });
+
+  it("refuses a page drawn as one sketch, and writes nothing (fails an apply that empties the live page, whose blocks the sketch has none of)", async () => {
+    const { livePage } = specSchema.parse(JSON.parse(await t.specText()))
+      .pages[0];
+    const page = { id: "books", title: "Books", livePage, custom: true };
+    await writeFile(
+      t.specFile(),
+      JSON.stringify({
+        version: 1,
+        pages: [{ ...page, html: "<p>Books</p>" }],
+      }),
+    );
+    const builder = builderOver([structureOf("/books", BLOCKS, CONVERTED)]);
+
+    const answer = await t.apply(builder);
+
+    expect(builder.writes).to.deep.equal([]);
+    expect(answer).to.deep.include({ ok: false, error: "invalid" });
+    expect(answer)
+      .to.have.nested.property("errors[0].path")
+      .that.equals("/pages/0/custom");
   });
 
   it("answers not_linked for a page converted from no live page (fails an apply that guesses a page)", async () => {

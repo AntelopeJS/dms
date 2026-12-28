@@ -31,7 +31,7 @@ function isUnderSettings(fullId: string): boolean {
 }
 
 /** Code-unit order, as the menu compares names. */
-function compareText(left: string, right: string): number {
+export function compareText(left: string, right: string): number {
   if (left === right) return 0;
   return left < right ? -1 : 1;
 }

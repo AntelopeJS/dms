@@ -133,6 +133,242 @@ describe("[unit] a mockup page copied from a built page", () => {
   });
 });
 
+describe("[unit] what a sync from the build leaves of a copied page", () => {
+  inProject();
+
+  const copyOf = (ref: string) => ({
+    title: `Page ${ref}`,
+    livePage: { ref, version: "v0" },
+    tree: [],
+  });
+
+  it("keeps where the page lives, and its header buttons, layout and options, which the builder does not read (fails when the page moves to the app's menu or loses a button the dialog never named)", async () => {
+    const pages = stubPages(
+      ["/orders/:id", "/team", "/fleet"].map((ref) => {
+        const structure = structureOf(ref, [kpi("total")]);
+        return {
+          ...structure,
+          page: { ...structure.page, category: "sales", section: "sales" },
+        };
+      }),
+      undefined,
+      [{ ref: "sales", displayName: "Sales", section: true }],
+    );
+    const kept: JsonObject[] = [
+      {
+        id: "order",
+        parent: "orders",
+        route: ":id",
+        menu: false,
+        headerActions: [{ label: "Export" }],
+        layout: { type: "form-page" },
+        options: { padding: false },
+      },
+      { id: "team", settings: "workspace" },
+      { id: "vehicles", module: "fleet" },
+    ];
+    const [order, team, vehicles] = kept;
+    await write({
+      ...BLANK,
+      modules: [{ id: "fleet", title: "Fleet" }],
+      pages: [
+        { id: "orders", title: "Orders", tree: [] },
+        { ...copyOf("/orders/:id"), ...order },
+        { ...copyOf("/team"), ...team },
+        { ...copyOf("/fleet"), ...vehicles },
+      ],
+    });
+
+    for (const id of ["order", "team", "vehicles"]) {
+      expect(await syncFromBuild(mockups, NAME, id, pages)).to.deep.include({
+        ok: true,
+      });
+    }
+
+    const synced = (await read()).pages.slice(1);
+    expect(
+      synced.map(({ title, livePage, tree, ...rest }) => {
+        expect(title).to.equal(`Page ${livePage?.ref}`);
+        expect(tree.map(({ id }) => id)).to.deep.equal(["total"]);
+        return rest;
+      }),
+    ).to.deep.equal(kept);
+  });
+
+  it("keeps the title the user gave a mockup of one page (fails when the sync renames the mockup after the page)", async () => {
+    const pages = stubPages([structureOf("/orders", [kpi("total")])]);
+    await write({
+      ...BLANK,
+      title: "Redesign for ACME",
+      pages: [{ ...copyOf("/orders"), id: "orders", title: "Orders" }],
+    });
+
+    await syncFromBuild(mockups, NAME, "orders", pages);
+
+    const synced = await read();
+    expect(synced.pages[0]?.title).to.equal("Page /orders");
+    expect(synced.title).to.equal("Redesign for ACME");
+  });
+});
+
+describe("[unit] a copied page compared with what the build wrote of it", () => {
+  inProject();
+
+  it("pairs a block with the one a build writes for its id, at any depth, and names the built one when it changed (fails when ids are compared as written, so a duplicated block reads as added and removed for ever)", async () => {
+    const blocks = [
+      kpi("revenue"),
+      kpi("revenue_2"),
+      { name: "b_1a2b3c4d", type: "VStack", children: [kpi("late_orders")] },
+    ];
+    const pages = stubPages([structureOf("/", blocks, "paired")]);
+    const spec = await opened(pages);
+    const [page] = spec.pages;
+    if (!page) throw new Error("no page");
+    const [revenue, second, stack] = page.tree;
+    if (!revenue || !second || !stack) throw new Error("a block is missing");
+    const relate = (title: string) =>
+      relationOf(
+        {
+          ...spec,
+          pages: [
+            {
+              ...page,
+              tree: [
+                revenue,
+                { ...second, id: "revenue-2" },
+                {
+                  ...stack,
+                  id: "b-1a2b3c4d",
+                  children: stack.children?.map((child) => ({
+                    ...child,
+                    id: "late-orders",
+                    options: { ...child.options, title },
+                  })),
+                },
+              ],
+            },
+          ],
+        },
+        page.id,
+        pages,
+      );
+
+    expect(await relate("late_orders")).to.deep.include(IN_SYNC);
+    const edited = await relate("Late");
+    expect(edited).to.not.have.property("removedBlocks");
+    expect(edited).to.deep.include({
+      localBlocks: [
+        {
+          change: "changed",
+          pointer: "/pages/0/tree/2/children/0",
+          type: "KpiCard",
+          id: "late-orders",
+          key: "b_1a2b3c4d/late_orders",
+        },
+      ],
+    });
+  });
+
+  it("gives a built block to one node alone when two ids name it (fails when the second node reads as built too)", async () => {
+    const pages = stubPages([structureOf("/", [kpi("a_1")], "one-node")]);
+    const spec = await opened(pages);
+    const [page] = spec.pages;
+    if (!page?.tree[0]) throw new Error("no block");
+    const [block] = page.tree;
+
+    const relation = await relationOf(
+      {
+        ...spec,
+        pages: [{ ...page, tree: [{ ...block, id: "a-1" }, block] }],
+      },
+      page.id,
+      pages,
+    );
+
+    expect(
+      relation.kind !== "none" &&
+        relation.localBlocks.map(({ change, id }) => `${change} ${id}`),
+    ).to.deep.equal(["added a_1"]);
+  });
+});
+
+describe("[unit] a page related to a built page, whatever form the spec gives the relation", () => {
+  inProject();
+
+  it("reads a sketch linked to a reusable component as the Composition a build writes for it, once the component is defined (fails when the sketch is compared as drawn)", async () => {
+    const pages = stubPages([
+      structureOf("/", [
+        { name: "banner", type: "Composition", config: { uses: "banner" } },
+      ]),
+    ]);
+    const relate = async () =>
+      relationOf(
+        specSchema.parse({
+          ...BLANK,
+          pages: [
+            {
+              id: "home",
+              title: "Page /",
+              livePage: { ref: "/", version: structureOf("/", []).version },
+              tree: [
+                {
+                  id: "banner",
+                  type: "sketch",
+                  options: {
+                    html: "<p>Gold</p>",
+                    component: { name: "banner", sketch: "0".repeat(64) },
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+        "home",
+        pages,
+      );
+
+    expect(await relate()).to.have.property("editedLocally", true);
+    await mkdir(join(root, "design", "components"), { recursive: true });
+    await writeFile(
+      join(root, "design", "components", "banner.json"),
+      JSON.stringify({ tree: { component: "DmsCardPanel" } }),
+    );
+
+    expect(await relate()).to.deep.include(IN_SYNC);
+  });
+
+  it("says the built page changed when any page that extends it was written against an older version (fails when only the first page's version counts)", async () => {
+    const orders = structureOf("/orders", [], "v2");
+    const pages = stubPages([
+      { ...orders, page: { ...orders.page, id: "orders", category: "shop" } },
+    ]);
+    const extension = (id: string, sourceVersion: string): JsonObject => ({
+      id,
+      title: id,
+      extends: "shop.orders",
+      sourceVersion,
+      tree: [],
+    });
+    const relate = (...versions: string[]) =>
+      relationOf(
+        specSchema.parse({
+          ...BLANK,
+          pages: versions.map((version, index) =>
+            extension(`page-${index}`, version),
+          ),
+        }),
+        "page-0",
+        pages,
+      );
+
+    expect(await relate("v2", "v1")).to.deep.include({
+      builtChanged: true,
+      recorded: "v1",
+    });
+    expect(await relate("v2", "v2")).to.deep.include({ builtChanged: false });
+  });
+});
+
 describe("[unit] a copied page, and what its built page reads", () => {
   inProject();
 
