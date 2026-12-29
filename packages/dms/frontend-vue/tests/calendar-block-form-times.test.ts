@@ -10,6 +10,7 @@ import {
 import {
   all,
   clickAt,
+  fieldValue,
   mountCalendar,
   one,
   onePress,
@@ -191,5 +192,84 @@ describe("an event that starts the second time a fall-back day reads 02:30", () 
       start: "2026-10-25T02:30:00+01:00",
       end: "2026-10-25T03:30:00+01:00",
     });
+  });
+});
+
+describe("an event that ends at midnight, once it is turned all-day", () => {
+  const openAllDay = async () => {
+    const seen = new CalendarRoute({
+      events: [
+        {
+          id: "e1",
+          title: "Release",
+          start: "2026-10-26T22:00:00+01:00",
+          end: "2026-10-28T00:00:00+01:00",
+        },
+      ],
+    });
+    const { el } = await mountCalendar(seen, OPTIONS);
+    await editEvent(el);
+    await clickAt(inputOf(el, "allDay"), { x: 0, y: 0 });
+    return { el, seen };
+  };
+
+  it("shows the last day it covers, and saves that day (fails on a form that shows the 28th and saves the 27th)", async () => {
+    const { el, seen } = await openAllDay();
+    expect(fieldValue(el, "end")).toBe("2026-10-27");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toMatchObject({
+      allDay: true,
+      start: "2026-10-26",
+      end: "2026-10-27",
+    });
+  });
+
+  it("saves the end picked next (fails on an end saved a day before the one picked)", async () => {
+    const { el, seen } = await openAllDay();
+    await typeInto(inputOf(el, "end"), "2026-10-30");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toMatchObject({
+      start: "2026-10-26",
+      end: "2026-10-30",
+    });
+  });
+
+  it("ends at the same midnight once it is timed again (fails on an end left a day early)", async () => {
+    const { el } = await openAllDay();
+    await clickAt(inputOf(el, "allDay"), { x: 0, y: 0 });
+    expect([fieldValue(el, "end"), fieldValue(el, "end", 1)]).toEqual([
+      "2026-10-28",
+      "00:00",
+    ]);
+  });
+});
+
+describe("an event that ends when it starts", () => {
+  const openMilestone = async (end: string) => {
+    const seen = new CalendarRoute({
+      events: [
+        { id: "e1", title: "Go live", start: "2026-10-26T10:00:00+01:00", end },
+      ],
+    });
+    const { el } = await mountCalendar(seen, OPTIONS);
+    await editEvent(el);
+    return { el, seen };
+  };
+
+  it("is renamed, its times left alone (fails on a form that refuses the end nobody changed)", async () => {
+    const { el, seen } = await openMilestone("2026-10-26T10:00:00+01:00");
+    await typeInto(inputOf(el, "title"), "Launch");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toEqual({ title: "Launch" });
+  });
+
+  it("is refused when the user is the one who sets that end (fails on a form that stops checking the order)", async () => {
+    const { el, seen } = await openMilestone("2026-10-26T11:00:00+01:00");
+    await typeInto(inputOf(el, "end", 1), "10:00");
+    await submitForm(el);
+    expect(one(el, "[data-field-error=end]").textContent).toBe(
+      "dms.calendar.form.end_before_start",
+    );
+    expect(seen.posts).toHaveLength(0);
   });
 });
