@@ -105,34 +105,29 @@ export function buildYearPlanner(input: YearPlannerInput): YearPlannerMonth[] {
   });
 }
 
-/** A key that moves the focus among the days of the planner. */
-export type YearFocusKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
-
-const YEAR_FOCUS_KEYS: ReadonlySet<string> = new Set<YearFocusKey>([
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "ArrowDown",
+const YEAR_FOCUS_MOVES: ReadonlyMap<
+  string,
+  (day: CalendarDayKey) => CalendarDayKey
+> = new Map([
+  ["ArrowLeft", (day) => addDays(day, -1)],
+  ["ArrowRight", (day) => addDays(day, 1)],
+  ["ArrowUp", (day) => addMonths(day, -1)],
+  ["ArrowDown", (day) => addMonths(day, 1)],
 ]);
-
-export const isYearFocusKey = (key: string): key is YearFocusKey =>
-  YEAR_FOCUS_KEYS.has(key);
 
 /**
  * The day an arrow key moves the focus to: a day before or after, or the
  * same day of the month before or after (the month's last day when it is
- * shorter). The day itself when the move leaves the year.
+ * shorter). The day itself when the move leaves the year, or `null` for a
+ * key that does not move the focus.
  */
 export function moveYearFocus(
   day: CalendarDayKey,
-  key: YearFocusKey,
+  key: string,
   year: number,
-): CalendarDayKey {
-  const moved = {
-    ArrowLeft: () => addDays(day, -1),
-    ArrowRight: () => addDays(day, 1),
-    ArrowUp: () => addMonths(day, -1),
-    ArrowDown: () => addMonths(day, 1),
-  }[key]();
+): CalendarDayKey | null {
+  const move = YEAR_FOCUS_MOVES.get(key);
+  if (!move) return null;
+  const moved = move(day);
   return moved.startsWith(`${year}-`) ? moved : day;
 }

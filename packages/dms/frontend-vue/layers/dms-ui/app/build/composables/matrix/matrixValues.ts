@@ -82,10 +82,6 @@ export function cellStateOf(row: Data, columnId: string): MatrixCellState {
   };
 }
 
-/** The value a row holds under `columnId`, `undefined` when it has none. */
-export const valueAt = (row: Data, columnId: string): RowValue =>
-  Object.hasOwn(row, columnId) ? row[columnId] : undefined;
-
 /** The save core's key of a cell: what one write at a time applies to. */
 export const matrixKey = (rowId: string, columnId: string): string =>
   JSON.stringify([rowId, columnId]);

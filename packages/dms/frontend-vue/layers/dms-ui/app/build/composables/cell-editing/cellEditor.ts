@@ -1,4 +1,5 @@
 import type { FormField } from "../../../composables/form/types/field";
+import { componentRegistryKey } from "../../utils/componentRegistryKey";
 
 /**
  * How an edited cell saves: `type` on Enter, on ArrowUp or ArrowDown, or when
@@ -58,15 +59,6 @@ const ARROW_MOVES: ReadonlyMap<string, CellMove> = new Map([
   ["ArrowDown", "down"],
 ]);
 
-/** `dms-input-text`, `DmsInputText`, `LazyInputText`: all read `inputtext`. */
-function registryKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "")
-    .replace(/^lazy/, "")
-    .replace(/^dms/, "");
-}
-
 /**
  * How `field` is edited in a cell, from the input its DataType draws, or
  * `undefined` when no cell edits it: it is read-only or localized (one value
@@ -78,7 +70,9 @@ export function resolveCellEditor(
 ): CellEditorSpec | undefined {
   if (field.disabled || field.readonly || field.localized) return undefined;
   const name = field.component.componentName;
-  const spec = name ? CELL_EDITORS.get(registryKey(name)) : undefined;
+  const spec = name
+    ? CELL_EDITORS.get(componentRegistryKey(name).replace(/^dms/, ""))
+    : undefined;
   if (!spec) return undefined;
   const isList = Object.entries(field.component.options ?? {}).some(
     ([key, value]) => LIST_VALUE_OPTIONS.has(key) && !!value,

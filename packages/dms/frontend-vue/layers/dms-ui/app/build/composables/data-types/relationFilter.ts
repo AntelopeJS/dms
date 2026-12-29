@@ -64,11 +64,6 @@ export interface RelationPickOutcome {
   pickSource: unknown;
 }
 
-/** Whether a picker holds a value. */
-function hasRelationPick(value: RelationPickChange["pick"]): boolean {
-  return !isEmptyFormValue(value);
-}
-
 /**
  * Whether a change of the source field voids the pick: made for another of
  * its values. A pick changing at the same time (a record loading both
@@ -79,7 +74,7 @@ export function resolveRelationPick(
   change: RelationPickChange,
 ): RelationPickOutcome {
   const isPickChange = !sameFormValue(change.pick, change.previousPick);
-  if (isPickChange || !hasRelationPick(change.pick)) {
+  if (isPickChange || isEmptyFormValue(change.pick)) {
     return { shouldClear: false, pickSource: change.source };
   }
   const isSourceChange = !sameFormValue(change.source, change.previousSource);

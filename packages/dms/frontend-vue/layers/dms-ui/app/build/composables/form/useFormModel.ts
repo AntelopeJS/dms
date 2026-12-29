@@ -11,7 +11,6 @@ import type {
   FormField,
   FormFieldOrGroup,
 } from "../../../composables/form/types/field";
-import { isFieldGroup } from "../../../composables/form/types/field";
 import type {
   DataType,
   DataTypeValueComparer,
@@ -25,6 +24,7 @@ import { isPlainObject, sameFormValue } from "../unsaved-changes/formValue";
 import { inactiveFieldsOf } from "./fieldCondition.generated";
 import { createStartingValueTracker } from "./fieldValueRule";
 import { cloneFormValue, isFormFieldValue } from "./formClone";
+import { entryFields } from "./formLayout";
 import {
   type ReplaceUrlVariablesContext,
   hasUrlVariables,
@@ -105,12 +105,7 @@ export function snapshotFormState(state: FormState): FormData {
 }
 
 export function flattenFields(items: FormFieldOrGroup[]): FormField[] {
-  const result: FormField[] = [];
-  for (const item of items) {
-    if (isFieldGroup(item)) result.push(...item.fields);
-    else result.push(item);
-  }
-  return result;
+  return items.flatMap(entryFields);
 }
 
 export function createBaseValidationSchema(

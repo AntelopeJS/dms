@@ -1,4 +1,4 @@
-import { onScopeDispose, watch } from "vue";
+import { watch } from "vue";
 import { currentPageLive } from "./currentPageLive";
 
 /** The range a period selector shows. */
@@ -23,7 +23,7 @@ export function useLivePeriodSpan(range: () => ShownRange | null): void {
     shown
       ? shown.to.getTime() - shown.from.getTime()
       : Number.POSITIVE_INFINITY;
-  const stop = watch(
+  watch(
     [currentPageLive, () => spanOf(range())],
     ([controller, span], _previous, onCleanup) => {
       controller?.reportPeriodSpan(owner, span);
@@ -31,5 +31,4 @@ export function useLivePeriodSpan(range: () => ShownRange | null): void {
     },
     { immediate: true },
   );
-  onScopeDispose(stop);
 }

@@ -95,7 +95,7 @@ export function trackToasterClearance(
 ): void {
   const id = Symbol("toaster-clearance");
   let isMounted = false;
-  const stop = watch(
+  watch(
     isShown,
     (shown) => {
       if (isMounted) setBarShown(id, element, shown);
@@ -107,7 +107,6 @@ export function trackToasterClearance(
     setBarShown(id, element, isShown());
   });
   onBeforeUnmount(() => {
-    stop();
     isMounted = false;
     setBarShown(id, element, false);
   });

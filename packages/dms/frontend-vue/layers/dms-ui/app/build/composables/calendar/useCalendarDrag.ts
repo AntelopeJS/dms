@@ -1,5 +1,3 @@
-import { isNumber, isFunction } from "#dms-core/app/utils/type-check";
-
 import {
   computed,
   getCurrentScope,
@@ -38,13 +36,10 @@ import type { CalendarDragDeps } from "./calendarDragPreview";
 import { keyStep, nudgeSource, nudgeTarget } from "./calendarDragKeys";
 import { CalendarDropCommitter } from "./calendarDragCommit";
 
-export type { CalendarDragDeps } from "./calendarDragPreview";
-
 /** Pixels the pointer travels before a press becomes a drag. */
 export const DRAG_THRESHOLD = 4;
 /** A touch drags after this hold; moving sooner scrolls. */
 export const LONG_PRESS_MS = 250;
-const FRAME_MS = 16;
 
 interface DragSession {
   source: CalendarDragSource;
@@ -60,24 +55,6 @@ interface DragSession {
   timer?: ReturnType<typeof setTimeout>;
   surface: CalendarDropSurface | null;
 }
-
-type FrameHandle = number | ReturnType<typeof setTimeout>;
-
-/**
- * Read through `globalThis`: a bare `requestAnimationFrame` or
- * `cancelAnimationFrame` throws a ReferenceError on the server, where the
- * server render stops this scope.
- */
-const raf = (callback: () => void): FrameHandle =>
-  isFunction(globalThis.requestAnimationFrame)
-    ? globalThis.requestAnimationFrame(callback)
-    : setTimeout(callback, FRAME_MS);
-
-const cancelRaf = (handle: FrameHandle): void => {
-  if (isNumber(handle) && isFunction(globalThis.cancelAnimationFrame))
-    globalThis.cancelAnimationFrame(handle);
-  else clearTimeout(handle);
-};
 
 const focusedChipKey = (): string | undefined =>
   document.activeElement instanceof HTMLElement
@@ -98,8 +75,8 @@ class CalendarDragEngine {
   private readonly surfaces: CalendarDropSurface[] = [];
   private readonly committer: CalendarDropCommitter;
   private session: DragSession | null = null;
-  private frame: FrameHandle = 0;
-  private scrollFrame: FrameHandle = 0;
+  private frame = 0;
+  private scrollFrame = 0;
   private bodySelect = "";
 
   constructor(private readonly deps: CalendarDragDeps) {
@@ -144,7 +121,7 @@ class CalendarDragEngine {
     scroller.scrollLeft += dx;
     scroller.scrollTop += dy;
     this.updatePreview();
-    this.scrollFrame = raf(this.autoScroll);
+    this.scrollFrame = requestAnimationFrame(this.autoScroll);
   };
 
   private readonly activate = (): void => {
@@ -189,8 +166,9 @@ class CalendarDragEngine {
     const current = this.session;
     this.session = null;
     if (current?.timer) clearTimeout(current.timer);
-    cancelRaf(this.frame);
-    if (this.scrollFrame) cancelRaf(this.scrollFrame);
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame);
     this.scrollFrame = 0;
     if (current) this.listen(false);
     if (current?.isStarted) {
@@ -246,9 +224,13 @@ class CalendarDragEngine {
       return;
     }
     event.preventDefault();
-    cancelRaf(this.frame);
-    this.frame = raf(() => this.updatePreview());
-    if (!this.scrollFrame) this.scrollFrame = raf(this.autoScroll);
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.updatePreview();
+    });
+    if (!this.scrollFrame)
+      this.scrollFrame = requestAnimationFrame(this.autoScroll);
   }
 
   private up(current: DragSession): void {
@@ -408,7 +390,6 @@ export function useCalendarDrag(
         return;
       engine.begin(event, { kind: "create" }, "", target);
     },
-    cancel: engine.cancel,
     nudge: (event, occurrence) => engine.nudge(event, occurrence),
     announcement: engine.announcement,
     draggingKey: computed(() => engine.draggingKey.value),

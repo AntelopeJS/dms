@@ -13,13 +13,17 @@ export function readInitialCalendarUrl(
   raw: CalendarOptions,
   componentId: string,
   viewIds: string[],
-  defaults: CalendarUrlState,
 ): CalendarUrlState {
-  return readCalendarUrlState(useDmsRoute().query, componentId, defaults, {
-    viewIds,
-    quickFilters: raw.quickFilters ?? [],
-    categoryIds: (raw.categories ?? []).map((category) => category.id),
-  });
+  return readCalendarUrlState(
+    useDmsRoute().query,
+    componentId,
+    { view: "", date: "" },
+    {
+      viewIds,
+      quickFilters: raw.quickFilters ?? [],
+      categoryIds: (raw.categories ?? []).map((category) => category.id),
+    },
+  );
 }
 
 /** What the filters follow. */
@@ -83,13 +87,7 @@ function keepInUrl(setup: CalendarFilterSetup, refs: CalendarFilterRefs): void {
         calendarUrlEntries(
           setup.componentId,
           state,
-          {
-            view: setup.defaultViewId(),
-            date: setup.defaultDay(),
-            search: "",
-            quickFilters: {},
-            hidden: [],
-          },
+          { view: setup.defaultViewId(), date: setup.defaultDay() },
           quickFilterFields,
         ),
       ),

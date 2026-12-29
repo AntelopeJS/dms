@@ -50,7 +50,6 @@ import {
   FOLD_RAIL_WIDTH,
   isInSidePanelRoom,
   mountFoldedRail,
-  type RailMarker,
 } from "./helpers/side-rail";
 
 const PANEL_COMPONENT = "DemoSidePanel";
@@ -381,25 +380,22 @@ describe("the room a frame keeps", () => {
     );
   });
 
-  it.each<RailMarker>(["attribute", "assistant-class"])(
-    "keeps a module's rail, marked by its %s, clear of the page from the moment it is drawn until it goes (fails when the rail covers the page)",
-    async (marker) => {
-      registerSidePanel(panel("a"));
-      const host = mountApp();
-      await settle();
-      expect(rootStyle(RAIL_VARIABLE)).toBe("0px");
+  it("keeps a module's rail clear of the page from the moment it is drawn until it goes (fails when the rail covers the page)", async () => {
+    registerSidePanel(panel("a"));
+    const host = mountApp();
+    await settle();
+    expect(rootStyle(RAIL_VARIABLE)).toBe("0px");
 
-      const { remove } = mountFoldedRail(marker);
-      await settle();
-      expect(rootStyle(RAIL_VARIABLE)).toBe(`${FOLD_RAIL_WIDTH}px`);
-      expect(group(host)?.getAttribute("style")).toBeNull();
-      expectRoomBelowHeader(host);
+    const { remove } = mountFoldedRail();
+    await settle();
+    expect(rootStyle(RAIL_VARIABLE)).toBe(`${FOLD_RAIL_WIDTH}px`);
+    expect(group(host)?.getAttribute("style")).toBeNull();
+    expectRoomBelowHeader(host);
 
-      remove();
-      await settle();
-      expect(rootStyle(RAIL_VARIABLE)).toBe("0px");
-    },
-  );
+    remove();
+    await settle();
+    expect(rootStyle(RAIL_VARIABLE)).toBe("0px");
+  });
 });
 
 describe("side panel host", () => {

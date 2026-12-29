@@ -3,18 +3,13 @@ import {
   isObject,
 } from "../../../../../dms-core/app/utils/type-check";
 import type { ApexOptions } from "apexcharts";
-import type { ChartSeries, ChartType } from "../../../composables/chart/types";
+import type { ChartSeries } from "../../../composables/chart/types";
 import type { UseApexChartInput } from "../../../composables/chart/useApexChart.types";
 import {
   heatmapRangeColors,
   isDarkSurface,
 } from "../../../composables/chart/heatmapColors";
 import { readThemeSurface } from "../../../composables/chart/useChartTheme";
-
-const VALUE_SCALED_TYPES: ChartType[] = ["heatmap"];
-const VALUE_SCALED_PLOT_KEY: Partial<Record<ChartType, "heatmap">> = {
-  heatmap: "heatmap",
-};
 
 function extractNumericValues(series: ChartSeries[]): number[] {
   const values: number[] = [];
@@ -123,11 +118,10 @@ export function applyValueBasedColorScale(
   series: ChartSeries[],
   palette: string[],
 ): void {
-  const subKey = VALUE_SCALED_PLOT_KEY[input.type];
-  if (!subKey) return;
-  if (input.distributed) return;
-  if (palette.length < 2) return;
-  const subOptions = plotOptions[subKey] ?? {};
+  if (input.type !== "heatmap" || input.distributed || palette.length < 2) {
+    return;
+  }
+  const subOptions = plotOptions.heatmap ?? {};
   const colors = heatmapRangeColors(
     palette,
     readThemeSurface(),
@@ -137,7 +131,7 @@ export function applyValueBasedColorScale(
   if (ranges.length === 0) return;
   subOptions.colorScale = { ranges };
   subOptions.enableShades = false;
-  plotOptions[subKey] = subOptions;
+  plotOptions.heatmap = subOptions;
 }
 
 /** Sets only the mode Apex's native heatmap shading reads. */
@@ -145,7 +139,7 @@ export function applyHeatmapThemeMode(
   baseOptions: ApexOptions,
   input: UseApexChartInput,
 ): void {
-  if (!VALUE_SCALED_TYPES.includes(input.type)) return;
+  if (input.type !== "heatmap") return;
   baseOptions.theme = {
     mode: isDarkSurface(readThemeSurface()) ? "dark" : "light",
   };

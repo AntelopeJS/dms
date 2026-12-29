@@ -84,13 +84,13 @@ export function useCalendarNavigation(setup: CalendarNavigationSetup) {
   const settle = (day: CalendarDayKey) =>
     startsOnShownDay(view.value) ? visibleDay(day, view.value.hiddenDays) : day;
   const anchor = ref<CalendarDayKey>(settle(setup.initialDay ?? today.value));
+  const moveTo = (day: CalendarDayKey) => {
+    anchor.value = settle(day);
+  };
 
   watch(
     () => `${view.value.id}|${view.value.type}|${view.value.hiddenDays.join()}`,
-    () => {
-      const settled = settle(anchor.value);
-      if (settled !== anchor.value) anchor.value = settled;
-    },
+    () => moveTo(anchor.value),
   );
 
   const range = computed<CalendarViewRange>(() =>
@@ -100,10 +100,6 @@ export function useCalendarNavigation(setup: CalendarNavigationSetup) {
       today: today.value,
     }),
   );
-
-  const moveTo = (day: CalendarDayKey) => {
-    anchor.value = settle(day);
-  };
 
   function setView(id: string): void {
     if (isOffered(id)) pickedViewId.value = id;
@@ -132,5 +128,3 @@ export function useCalendarNavigation(setup: CalendarNavigationSetup) {
     },
   };
 }
-
-export type CalendarNavigation = ReturnType<typeof useCalendarNavigation>;

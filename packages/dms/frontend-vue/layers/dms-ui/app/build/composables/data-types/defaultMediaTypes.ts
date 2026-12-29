@@ -25,11 +25,6 @@ interface FileOptions {
   storage?: string;
 }
 
-interface ImageOptions {
-  multiple?: boolean;
-  storage?: string;
-}
-
 function toImageList(value: CellValue): ImageItemValue[] {
   if (!value) return [];
   const list = Array.isArray(value) ? value : [value];
@@ -46,7 +41,7 @@ function renderImage(value: CellValue, options: CellOptions) {
   const images = toImageList(value);
   if (!images.length) return "";
 
-  const opts: ImageOptions = options ?? {};
+  const opts: FileOptions = options ?? {};
   return h(ImagePreview, { images, storage: opts.storage });
 }
 

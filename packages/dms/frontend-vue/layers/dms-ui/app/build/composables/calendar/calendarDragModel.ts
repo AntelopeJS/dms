@@ -90,7 +90,6 @@ export interface CalendarDragController {
   ) => void;
   /** pointerdown on an empty spot: creates (`create.trigger: "drag"`). */
   startEmpty: (event: PointerEvent, target: CalendarDropTarget) => void;
-  cancel: () => void;
   /**
    * The keyboard alternative on a focused event: Alt+↑/↓ moves it by the
    * snap, Alt+←/→ by a day, Alt+Shift+↑/↓ changes its end. True when the

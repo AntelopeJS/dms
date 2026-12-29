@@ -1,3 +1,4 @@
+import { escapeRegExp } from "../composables/form/formEntryContext";
 import { isMockupName } from "../utils/mockupCard";
 
 /** The longest folder name the backend makes from a title, before a number is added. */
@@ -125,17 +126,13 @@ export function wordsOf(text: string): string[] {
   return text.split(/\s+/u).filter(Boolean);
 }
 
-function escaped(word: string): string {
-  return word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /** Whether `description` holds one of `pageWords` as a whole word, in any case. */
 function namesAPage(
   description: string,
   pageWords: readonly string[],
 ): boolean {
   if (pageWords.length === 0) return false;
-  const alternatives = pageWords.map(escaped).join("|");
+  const alternatives = pageWords.map(escapeRegExp).join("|");
   return new RegExp(
     `(?<![\\p{L}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{N}])`,
     "iu",

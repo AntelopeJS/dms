@@ -300,11 +300,8 @@ export function useCalendarSave(setup: CalendarSaveSetup) {
     return core.record(edit);
   }
 
-  const isStaged = computed(
-    () => options.value.editable && raw.saving?.mode === "staged",
-  );
   const stagedSave = computed<CalendarStagedSave | null>(() =>
-    isStaged.value ? core : null,
+    options.value.editable && raw.saving?.mode === "staged" ? core : null,
   );
 
   return {

@@ -1,19 +1,16 @@
 import {
   hasUrlVariables,
-  namesPageValue,
   resolveLinkVariables,
   resolveTextVariables,
 } from "../../utils/urlVariables";
 import type { JsonObject } from "../../utils/json";
 import { leavesSite } from "../../utils/link";
-import { currentPageUrlValues } from "../page/pageUrlValues";
+import { currentPageUrlValues, pageLink } from "../page/pageUrlValues";
 import { interpolateRowText } from "#dms-core/app/utils/url-interpolation";
 
 /** Fills page URL tokens at execution time, then fills row tokens. */
 export function targetUrl(url: string, rowData?: Data): string {
-  const withPageValues = namesPageValue(url)
-    ? resolveLinkVariables(url, currentPageUrlValues())
-    : url;
+  const withPageValues = pageLink(url);
   return rowData ? interpolateUrl(withPageValues, rowData) : withPageValues;
 }
 

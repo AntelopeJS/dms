@@ -162,13 +162,10 @@ export function buildTooltip(
       categories ? categories(value) : String(value ?? ""),
     );
   };
-  if (isHorizontalBar(input)) {
-    tooltip.x = { formatter: categoryTitle };
-  } else if (input.xaxisType === "datetime") {
-    tooltip.x = { format: TOOLTIP_DATETIME_FORMAT };
-  } else {
-    tooltip.x = { formatter: categoryTitle };
-  }
+  tooltip.x =
+    !isHorizontalBar(input) && input.xaxisType === "datetime"
+      ? { format: TOOLTIP_DATETIME_FORMAT }
+      : { formatter: categoryTitle };
   tooltip.y = {
     ...(input.yAxisFormatter && { formatter: input.yAxisFormatter }),
     title: {

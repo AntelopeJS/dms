@@ -16,6 +16,7 @@ import {
 } from "../../utils/urlVariables";
 import { apiErrorStatus } from "#dms-core/app/composables/useFieldErrors";
 import { HTTP_NOT_FOUND } from "#dms-core/app/utils/http-status";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { sameFormValue } from "../unsaved-changes/formValue";
 import { isStringSet } from "./stringSet";
 import {
@@ -70,9 +71,7 @@ function createFormState(props: FormProps) {
     value: Parameters<FieldValueComparer>[1],
   ): boolean => {
     const field = allFields.value.find((entry) => entry.id === fieldId);
-    const initial = Object.hasOwn(initialValues.value, fieldId)
-      ? initialValues.value[fieldId]
-      : undefined;
+    const initial = ownValue(initialValues.value, fieldId);
     return field
       ? isSameFieldValue(field, value, initial)
       : sameFormValue(value, initial);
@@ -179,8 +178,7 @@ export function createFormFields(props: FormProps) {
   const createsRecord = props.kind === "create";
 
   const readRecord = async () => {
-    if (!props.fetchUrl) return undefined;
-    const processedUrl = resolveUrlVariables(props.fetchUrl, buildUrlContext());
+    const processedUrl = resolvedFetchUrl.value;
     if (processedUrl === undefined) return undefined;
     const fetchedData = await $authFetch<FormFetchResponse>(processedUrl, {
       method: props.fetchUrlMethod || "GET",

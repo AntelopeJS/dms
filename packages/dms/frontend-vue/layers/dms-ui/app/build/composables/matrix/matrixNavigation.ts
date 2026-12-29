@@ -99,22 +99,6 @@ function addressAt(
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
-/** The first cell of the grid, where a focus without a cell starts. */
-export function firstMatrixCell(
-  focusOrder: MatrixFocusOrder,
-): MatrixCellAddress | null {
-  return addressAt(focusOrder, { row: 0, column: 0 });
-}
-
-function lastMatrixCell(
-  focusOrder: MatrixFocusOrder,
-): MatrixCellAddress | null {
-  return addressAt(focusOrder, {
-    row: lastRow(focusOrder),
-    column: lastColumn(focusOrder),
-  });
-}
-
 /**
  * Where a key moves the focus: arrows by one cell (Ctrl to the edge), Home
  * and End along the row (Ctrl to the grid's corners), PageUp and PageDown by
@@ -123,14 +107,14 @@ function lastMatrixCell(
  */
 export function moveMatrixFocus(
   focusOrder: MatrixFocusOrder,
-  from: MatrixCellAddress | null,
+  from: MatrixCellAddress,
   key: string,
   isCtrl = false,
 ): MatrixCellAddress | null {
   const move = KEY_MOVES.get(key);
   if (!move) return null;
-  const start = from ? positionOf(focusOrder, from) : null;
-  if (!start) return firstMatrixCell(focusOrder);
+  const start = positionOf(focusOrder, from);
+  if (!start) return null;
   const next = move(start, focusOrder, isCtrl);
   return addressAt(focusOrder, {
     row: clamp(next.row, lastRow(focusOrder)),
@@ -162,24 +146,15 @@ function cellsFrom(
 
 /**
  * The next (or previous, `step` -1) cell `accepts` takes, row by row from
- * `from`, with no wrapping past the last: Tab's next editable cell. With no
- * `from`, the search starts before the first cell (after the last, going back).
+ * `from`, with no wrapping past the last: Tab's next editable cell.
  */
 export function findMatrixCell(
   focusOrder: MatrixFocusOrder,
-  from: MatrixCellAddress | null,
+  from: MatrixCellAddress,
   step: 1 | -1,
   accepts: (address: MatrixCellAddress) => boolean,
 ): MatrixCellAddress | null {
-  if (!focusOrder.rowIds.length || !focusOrder.columnIds.length) return null;
-  const start = from ? positionOf(focusOrder, from) : null;
-  if (!start) {
-    const edge =
-      step === 1 ? firstMatrixCell(focusOrder) : lastMatrixCell(focusOrder);
-    if (!edge) return null;
-    return accepts(edge)
-      ? edge
-      : findMatrixCell(focusOrder, edge, step, accepts);
-  }
+  const start = positionOf(focusOrder, from);
+  if (!start) return null;
   return cellsFrom(focusOrder, start, step).find(accepts) ?? null;
 }

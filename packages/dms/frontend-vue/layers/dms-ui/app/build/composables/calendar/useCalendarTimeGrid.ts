@@ -3,19 +3,11 @@ import type { ComputedRef } from "vue";
 import type {
   CalendarContext,
   CalendarDay,
-  CalendarDayKey,
   CalendarOccurrence,
   ResolvedCalendarOptions,
-  ResolvedCalendarView,
 } from "./calendarModel";
 import type { CalendarDropTarget } from "./calendarDragModel";
-import {
-  isAllDayRowItem,
-  layoutOverlaps,
-  timedSegment,
-  type CalendarPlacedSpan,
-  type CalendarTimedSegment,
-} from "./calendarTimeGridLayout";
+import { layoutOverlaps, timedSegment } from "./calendarTimeGridLayout";
 import { CALENDAR_HOUR_HEIGHT, CALENDAR_SLOT_MINUTES } from "./calendarOptions";
 import {
   GRID_GUTTER_WIDTH,
@@ -28,13 +20,7 @@ import {
   type CalendarGridColumnModel,
 } from "./calendarTimeGridParts";
 import { parseSlots } from "./calendarSlots";
-import {
-  DAY_MS,
-  MINUTES_PER_DAY,
-  addDays,
-  parseTimeOfDay,
-  zonedEpoch,
-} from "./calendarTime";
+import { DAY_MS, MINUTES_PER_DAY, addDays, zonedEpoch } from "./calendarTime";
 
 const MINUTES_PER_HOUR = 60;
 const MIN_BLOCK_PX = 18;
@@ -84,25 +70,10 @@ export interface CalendarGridSlotLine {
   top: number;
 }
 
-function byDay<T extends CalendarPlacedSpan>(
-  spans: T[],
-  days: readonly CalendarDay[],
-): Map<CalendarDayKey, T[]> {
-  return new Map(
-    days.map(({ key }) => [
-      key,
-      spans.filter((span) => span.startDay <= key && key <= span.endDay),
-    ]),
-  );
-}
-
-function gridMetrics(
-  options: ResolvedCalendarOptions,
-  view: ResolvedCalendarView,
-): CalendarGridMetrics {
-  const dayStart = parseTimeOfDay(view.dayStart, options.dayStartMinutes);
-  const end = parseTimeOfDay(view.dayEnd, options.dayEndMinutes);
-  const dayEnd = end > dayStart ? end : MINUTES_PER_DAY;
+function gridMetrics(options: ResolvedCalendarOptions): CalendarGridMetrics {
+  const dayStart = options.dayStartMinutes;
+  const dayEnd =
+    options.dayEndMinutes > dayStart ? options.dayEndMinutes : MINUTES_PER_DAY;
   const hourHeight = CALENDAR_HOUR_HEIGHT;
   return {
     dayStart,
@@ -115,26 +86,6 @@ function gridMetrics(
 
 const pixelsOf = (minutes: number, metrics: CalendarGridMetrics) =>
   ((minutes - metrics.dayStart) / MINUTES_PER_HOUR) * metrics.hourHeight;
-
-interface SegmentBox {
-  top: number;
-  height: number;
-  clippedStart: boolean;
-  clippedEnd: boolean;
-}
-
-function segmentBox(
-  segment: CalendarTimedSegment<CalendarPlacedSpan>,
-  metrics: CalendarGridMetrics,
-): SegmentBox {
-  const top = pixelsOf(segment.top, metrics);
-  return {
-    top,
-    height: pixelsOf(segment.bottom, metrics) - top,
-    clippedStart: segment.clippedStart,
-    clippedEnd: segment.clippedEnd,
-  };
-}
 
 function columnItems(
   day: CalendarDay,
@@ -154,12 +105,18 @@ function columnItems(
       bottom: segment.bottom,
     })),
   );
-  return segments.map((segment) => ({
-    key: segment.occurrence.key,
-    occurrence: segment.occurrence,
-    ...segmentBox(segment, metrics),
-    ...(boxes.get(segment.occurrence.key) ?? { left: 0, width: 1, z: 1 }),
-  }));
+  return segments.map((segment) => {
+    const top = pixelsOf(segment.top, metrics);
+    return {
+      key: segment.occurrence.key,
+      occurrence: segment.occurrence,
+      top,
+      height: pixelsOf(segment.bottom, metrics) - top,
+      clippedStart: segment.clippedStart,
+      clippedEnd: segment.clippedEnd,
+      ...(boxes.get(segment.occurrence.key) ?? { left: 0, width: 1, z: 1 }),
+    };
+  });
 }
 
 function gridLinesStyle(metrics: CalendarGridMetrics) {
@@ -228,15 +185,6 @@ function useGridHours(
   );
 }
 
-const timedByDay = (
-  occurrences: readonly CalendarOccurrence[],
-  days: readonly CalendarDay[],
-) =>
-  byDay(
-    occurrences.filter((item) => !isAllDayRowItem(item)),
-    days,
-  );
-
 function useSlotLines(
   ctx: CalendarContext,
   metrics: ComputedRef<CalendarGridMetrics>,
@@ -257,8 +205,7 @@ function useSlotLines(
 
 /** The state of a time grid view, from the calendar's context. */
 export function useCalendarTimeGrid(ctx: CalendarContext) {
-  const options = computed(() => ctx.options.value);
-  const metrics = computed(() => gridMetrics(options.value, ctx.view.value));
+  const metrics = computed(() => gridMetrics(ctx.options.value));
   const days = computed(() => ctx.range.value.days);
   const isByResource = computed(() => ctx.view.value.type === "resources");
   const columns = computed(() =>
@@ -267,30 +214,19 @@ export function useCalendarTimeGrid(ctx: CalendarContext) {
       isByResource.value ? ctx.shownResources.value : null,
     ),
   );
-  const timed = computed(() => timedByDay(ctx.occurrences.value, days.value));
-  const timedOfResource = computed(
-    () =>
-      new Map(
-        [...ctx.resourceOccurrences.value].map(([id, list]) => [
-          id,
-          timedByDay(list, days.value),
-        ]),
-      ),
-  );
-  const timedIn = (column: CalendarGridColumnModel): CalendarOccurrence[] => {
-    const index =
-      column.resourceId === undefined
-        ? timed.value
-        : timedOfResource.value.get(column.resourceId);
-    return index?.get(column.day.key) ?? [];
-  };
 
   const columnLayouts = computed<CalendarGridColumnLayout[]>(() =>
     columns.value.map((column) => ({
       key: column.key,
       day: column.day,
       resourceId: column.resourceId,
-      items: columnItems(column.day, timedIn(column), metrics.value),
+      items: columnItems(
+        column.day,
+        column.resourceId === undefined
+          ? ctx.occurrences.value
+          : (ctx.resourceOccurrences.value.get(column.resourceId) ?? []),
+        metrics.value,
+      ),
     })),
   );
 

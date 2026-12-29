@@ -3,15 +3,8 @@ import type {
   ConfirmDialogField,
   ConfirmDialogSecondaryAction,
 } from "#dms-core/app/types/confirm-dialog";
+import { componentRegistryKey } from "../../utils/componentRegistryKey";
 import { isSafeLink } from "../../utils/link";
-
-/** A component name as the registry compares it: case, a leading `lazy` and every non-alphanumeric character dropped. */
-function registryKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "")
-    .replace(/^lazy/, "");
-}
 
 const NUMBER_KEYS = [
   "placeholder",
@@ -73,7 +66,7 @@ const REQUEST_FREE_INPUTS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
     "dms-input-calendar": DATE_KEYS,
     "dms-date-picker": DATE_KEYS,
     "dms-date-picker-range": ["minDate", "maxDate"],
-  }).map(([name, keys]) => [registryKey(name), new Set(keys)]),
+  }).map(([name, keys]) => [componentRegistryKey(name), new Set(keys)]),
 );
 
 /** A fetched field with only its input's own options, or `undefined` when no request-free input draws it. */
@@ -84,7 +77,7 @@ function drawableField(
   const keys =
     componentName === undefined
       ? undefined
-      : REQUEST_FREE_INPUTS.get(registryKey(componentName));
+      : REQUEST_FREE_INPUTS.get(componentRegistryKey(componentName));
   if (!keys) return undefined;
   const kept = Object.entries(options ?? {}).filter(([key]) => keys.has(key));
   return {

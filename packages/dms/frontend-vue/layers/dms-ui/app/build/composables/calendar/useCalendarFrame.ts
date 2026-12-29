@@ -114,13 +114,7 @@ export function useCalendarFrame(props: CalendarSetup, text: TextOf) {
     calendarViewDefaults(raw),
     labelOf,
   ).map((view) => view.id);
-  const initialUrl = readInitialCalendarUrl(raw, props.componentId, viewIds, {
-    view: "",
-    date: "",
-    search: "",
-    quickFilters: {},
-    hidden: [],
-  });
+  const initialUrl = readInitialCalendarUrl(raw, props.componentId, viewIds);
   const navigation = useCalendarNavigation({
     raw,
     timeZone: () => reader.timeZone.value,

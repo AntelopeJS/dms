@@ -1,38 +1,19 @@
-import { defineAsyncComponent } from "vue";
+import { defineAsyncComponent, type Component } from "vue";
 import { publicComponent } from "../../registry/publicComponent";
 
-export const FilePreview = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsFilePreview")),
-);
+const lazy = (load: () => Component) =>
+  defineAsyncComponent(() => Promise.resolve(load()));
 
-export const ImagePreview = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsImagePreview")),
+export const FilePreview = lazy(() => publicComponent("DmsFilePreview"));
+export const ImagePreview = lazy(() => publicComponent("DmsImagePreview"));
+export const CascaderPath = lazy(() => publicComponent("DmsCascaderPath"));
+export const RepeaterTable = lazy(() => publicComponent("DmsRepeaterTable"));
+export const DisplayRichText = lazy(() =>
+  publicComponent("DmsDisplayRichText"),
 );
-
-export const CascaderPath = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsCascaderPath")),
+export const DisplayPassword = lazy(() =>
+  publicComponent("DmsDisplayPassword"),
 );
-
-export const RepeaterTable = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsRepeaterTable")),
-);
-
-export const DisplayRichText = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsDisplayRichText")),
-);
-
-export const DisplayPassword = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsDisplayPassword")),
-);
-
-export const DisplayFile = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsDisplayFile")),
-);
-
-export const DisplayImage = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsDisplayImage")),
-);
-
-export const DisplayColor = defineAsyncComponent(() =>
-  Promise.resolve(publicComponent("DmsDisplayColor")),
-);
+export const DisplayFile = lazy(() => publicComponent("DmsDisplayFile"));
+export const DisplayImage = lazy(() => publicComponent("DmsDisplayImage"));
+export const DisplayColor = lazy(() => publicComponent("DmsDisplayColor"));

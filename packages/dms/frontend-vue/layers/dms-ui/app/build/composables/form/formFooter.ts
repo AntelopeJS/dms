@@ -98,6 +98,13 @@ function recordSaveBar(context: SaveBarContext): SaveBarState {
   };
 }
 
+const READY_BAR: SaveBarState = {
+  showsStatus: false,
+  showsSubmit: true,
+  isSubmitHeld: false,
+  isHidden: false,
+};
+
 /**
  * A create form's bar: its submit from the start, since a duplicate (or a
  * row its defaults fill) is saved as it is, with no "Unsaved changes" list,
@@ -105,15 +112,9 @@ function recordSaveBar(context: SaveBarContext): SaveBarState {
  * back to, Discard once a value changed otherwise.
  */
 function createSaveBar(context: SaveBarContext): SaveBarState {
-  const bar: SaveBarState = {
-    showsStatus: false,
-    showsSubmit: true,
-    isSubmitHeld: false,
-    isHidden: false,
-  };
-  if (context.cancellable) return { ...bar, secondary: "cancel" };
-  if (context.dirty) return { ...bar, secondary: "discard" };
-  return bar;
+  if (context.cancellable) return { ...READY_BAR, secondary: "cancel" };
+  if (context.dirty) return { ...READY_BAR, secondary: "discard" };
+  return READY_BAR;
 }
 
 /**
@@ -123,19 +124,13 @@ function createSaveBar(context: SaveBarContext): SaveBarState {
  * has nothing to reset.
  */
 function actionSaveBar(context: SaveBarContext): SaveBarState {
-  const bar: SaveBarState = {
-    showsStatus: false,
-    showsSubmit: true,
-    isSubmitHeld: false,
-    isHidden: false,
-  };
   if (context.dirty && context.resettable) {
-    return { ...bar, secondary: "discard" };
+    return { ...READY_BAR, secondary: "discard" };
   }
   if (!context.dirty && context.cancellable) {
-    return { ...bar, secondary: "cancel" };
+    return { ...READY_BAR, secondary: "cancel" };
   }
-  return bar;
+  return READY_BAR;
 }
 
 const SAVE_BARS: Record<FormKind, (context: SaveBarContext) => SaveBarState> = {

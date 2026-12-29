@@ -1,8 +1,8 @@
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { computed, type Ref } from "vue";
 import type { FormProps } from "../../../composables/form/types/props";
-import { isFieldGroup } from "../../../composables/form/types/field";
 import type { useForm } from "../../../composables/form/useForm";
+import { entryFields } from "./formLayout";
 import {
   entryFieldIds,
   invalidFieldIds,
@@ -59,8 +59,7 @@ export function formComponentSections(source: FormSectionsSource) {
   const fieldLabels = computed(() => {
     const labels = new Map<string, string>();
     for (const entry of source.fields.value) {
-      const fieldsOfEntry = isFieldGroup(entry) ? entry.fields : [entry];
-      for (const field of fieldsOfEntry) {
+      for (const field of entryFields(entry)) {
         const label = field.label || entry.label || field.id;
         labels.set(field.id, source.processI18n(label));
       }

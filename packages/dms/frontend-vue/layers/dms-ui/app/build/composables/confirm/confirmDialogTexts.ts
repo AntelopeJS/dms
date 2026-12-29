@@ -18,12 +18,8 @@ import type {
 } from "../../../composables/confirm/types";
 import { processFieldI18n } from "../../utils/fieldOptionsI18n";
 import { interpolateLiteral } from "../../utils/literalText";
-import {
-  namesPageValue,
-  resolveLinkVariables,
-  resolveTextVariables,
-} from "../../utils/urlVariables";
-import { currentPageUrlValues } from "../page/pageUrlValues";
+import { namesPageValue, resolveTextVariables } from "../../utils/urlVariables";
+import { currentPageUrlValues, pageLink } from "../page/pageUrlValues";
 
 /** `t` as vue-i18n gives it: named parameters, then the plural count. */
 export type ConfirmTranslate = (
@@ -52,12 +48,6 @@ export type SecondaryTargetRun = (
   target: ConfirmDialogSecondaryTarget,
 ) => Promise<void> | void;
 
-function withPageLink(url: string): string {
-  return namesPageValue(url)
-    ? resolveLinkVariables(url, currentPageUrlValues())
-    : url;
-}
-
 function withPageText(text: string): string | undefined {
   return namesPageValue(text)
     ? resolveTextVariables(text, currentPageUrlValues())
@@ -72,7 +62,7 @@ function resolveSecondaryTarget(
   target: ConfirmDialogSecondaryTarget,
   params: NonNullable<ConfirmDialog["params"]>,
 ): ConfirmDialogSecondaryTarget {
-  const url = interpolateUrl(withPageLink(target.url), params);
+  const url = interpolateUrl(pageLink(target.url), params);
   if (target.type !== "download" || target.filename === undefined) {
     return { ...target, url };
   }

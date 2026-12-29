@@ -248,7 +248,6 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
 
   return {
     errors,
-    touch,
     pick,
     baseValues,
     initialValues,
@@ -369,7 +368,7 @@ export function useCalendarDetails(ctx: CalendarContext) {
   );
   const saving = ref(false);
   const draft = useDetailsDraft(ctx, { state, isNew, fields, timeZone });
-  const { errors, touch, pick, initialValues } = draft;
+  const { errors, pick, initialValues } = draft;
 
   function edit(): void {
     if (!state.value || !canEdit.value) return;
@@ -431,9 +430,7 @@ export function useCalendarDetails(ctx: CalendarContext) {
     saving,
     errors,
     initialValues,
-    touch,
     pick,
-    timeZone,
     edit,
     cancel,
     save,
