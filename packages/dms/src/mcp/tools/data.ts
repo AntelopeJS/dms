@@ -50,7 +50,7 @@ import {
 import { DataRefusal } from "../data/refusal";
 import { strictDeliveryOf } from "../data/strict-answer";
 import { defineTool, type McpTool, type McpToolResult } from "../tool";
-import { isKnownTimeZone } from "../../validation/regional-preferences.schema";
+import { isKnownTimeZone } from "../../validation";
 
 const SESSION_KEY_SEPARATOR = "\u0000";
 const BYTES_PER_MEGABYTE = 1024 * 1024;
