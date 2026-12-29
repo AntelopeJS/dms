@@ -46,16 +46,18 @@ export interface PeriodRequest {
    */
   readonly comparison: PeriodComparison;
   /**
-   * The IANA time zone the browser resolved the period in, from the cookie
-   * the dashboard writes; absent before the dashboard has written it, or
-   * when the server does not know the zone. A route that groups by
-   * calendar day groups in it.
+   * The IANA time zone the browser resolved the period in, sent with its
+   * bounds. A request without bounds, or that names a zone the server does
+   * not know, gives the zone of the cookie the dashboard writes; absent when
+   * the cookie names none either. A route that groups by calendar day groups
+   * in it.
    */
   readonly timeZone?: string;
 }
 
 const HTTP_BAD_REQUEST = 400;
 const TIME_ZONE_COOKIE = "dms-time-zone";
+const TIME_ZONE_KEY = "timeZone";
 const COOKIE_SEPARATOR = ";";
 const COOKIE_ASSIGNMENT = "=";
 
@@ -185,7 +187,7 @@ function decodedCookie(value: string): string | undefined {
   }
 }
 
-function readTimeZone(cookie: string | undefined): string | undefined {
+function readCookieTimeZone(cookie: string | undefined): string | undefined {
   if (!cookie) return undefined;
   for (const pair of cookie.split(COOKIE_SEPARATOR)) {
     const at = pair.indexOf(COOKIE_ASSIGNMENT);
@@ -196,11 +198,19 @@ function readTimeZone(cookie: string | undefined): string | undefined {
   return undefined;
 }
 
+function readTimeZone(
+  query: URLSearchParams,
+  cookie: string | undefined,
+): string | undefined {
+  const sent = query.get(TIME_ZONE_KEY);
+  return sent && isKnownTimeZone(sent) ? sent : readCookieTimeZone(cookie);
+}
+
 /**
  * The period a `PeriodSelector` sent with the request: the query parameters
- * `from`, `to`, `compareFrom`, `compareTo`, `preset` and `comparison` its
- * blocks add to their `fetchUrl`, and the browser's time zone. A request
- * with none of them reads as `all` with no comparison.
+ * `from`, `to`, `timeZone`, `compareFrom`, `compareTo`, `preset` and
+ * `comparison` its blocks add to their `fetchUrl`. A request with none of them
+ * reads as `all` with no comparison.
  *
  * @param context The request context (`@Context()` in a controller)
  * @returns The period, its windows as `Date`s
@@ -219,7 +229,7 @@ export function readPeriodRequest(
   const preset = readPreset(query);
   checkPresetBounds(preset, range, compare);
   const comparison = readComparison(query, compare);
-  const timeZone = readTimeZone(context.rawRequest.headers.cookie);
+  const timeZone = readTimeZone(query, context.rawRequest.headers.cookie);
   return {
     ...(preset && { preset }),
     ...(range && { range }),
