@@ -2,6 +2,7 @@
 import { computed, useAttrs } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
 import type { InputProps, InputSlots } from "@nuxt/ui/components/Input.vue";
+import { mergeSlotClass } from "../../utils/slotClass";
 
 interface PasswordInputProps {
   /** Rings the field in the error ink and marks it invalid. */
@@ -9,6 +10,8 @@ interface PasswordInputProps {
   /** The lock icon before the value. */
   hasLockIcon?: boolean;
   disabled?: boolean;
+  /** Classes of the field's parts, merged over its own; a function gets its own with the defaults. */
+  ui?: InputProps["ui"];
 }
 
 defineOptions({ inheritAttrs: false });
@@ -35,7 +38,7 @@ const INVALID_BINDINGS = {
   "aria-invalid": true,
 } as const;
 
-const TRAILING_UI = { trailing: "pe-1" };
+const TRAILING_UI = { base: "", trailing: "pe-1" };
 const TRAILING_SLOT_UI = { base: "pe-16", trailing: "gap-1.5 pe-1" };
 
 const attrs = useAttrs();
@@ -50,6 +53,15 @@ const inputBindings = computed(() => ({
   ...(props.invalid && INVALID_BINDINGS),
   ...(props.hasLockIcon && { icon: LOCK_ICON }),
 }));
+
+function fieldUi(): InputProps["ui"] {
+  const own = slots.trailing ? TRAILING_SLOT_UI : TRAILING_UI;
+  return {
+    ...props.ui,
+    base: mergeSlotClass(own.base, props.ui?.base),
+    trailing: mergeSlotClass(own.trailing, props.ui?.trailing),
+  };
+}
 
 const toggleAriaLabel = computed(() =>
   t(
@@ -66,7 +78,7 @@ const toggleAriaLabel = computed(() =>
     v-model="model"
     :disabled="props.disabled"
     class="w-full"
-    :ui="slots.trailing ? TRAILING_SLOT_UI : TRAILING_UI"
+    :ui="fieldUi()"
   >
     <template v-if="slots.leading" #leading="slotProps">
       <slot name="leading" v-bind="slotProps" />

@@ -11,6 +11,7 @@ import {
   type InputWidth,
   isCompactTextInput,
 } from "../../../build/utils/inputWidth";
+import { mergeSlotClass } from "../../../build/utils/slotClass";
 
 interface InputTextProps extends InputProps {
   /** Longest value accepted; the counter reads against it. */
@@ -28,7 +29,8 @@ interface InputTextProps extends InputProps {
 
 const props = defineProps<InputTextProps>();
 const emits = defineEmits<InputEmits>();
-defineSlots<InputSlots>();
+/** `trailing` is drawn before the counter of `showCount`, not in its place. */
+const slots = defineSlots<InputSlots>();
 
 const forwarded = useForwardPropsEmits(props, emits);
 const inputProps = computed(() => {
@@ -44,11 +46,28 @@ const isCompact = computed(() => isCompactTextInput(props));
 const countText = computed(() =>
   characterCountText(props.modelValue, props.maxLength),
 );
+
+function fieldUi(): InputProps["ui"] {
+  if (!props.showCount || !slots.trailing) return props.ui;
+  return {
+    ...props.ui,
+    base: mergeSlotClass("pe-24", props.ui?.base),
+    trailing: mergeSlotClass("gap-1.5", props.ui?.trailing),
+  };
+}
 </script>
 
 <template>
-  <UInput v-bind="inputProps" :class="isCompact && 'sm:max-w-44'">
-    <template v-if="props.showCount" #trailing>
+  <UInput
+    v-bind="inputProps"
+    :class="isCompact && 'sm:max-w-44'"
+    :ui="fieldUi()"
+  >
+    <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
+    <template v-if="props.showCount" #trailing="slotProps">
+      <slot name="trailing" v-bind="slotProps" />
       <span class="text-dimmed text-xs tabular-nums" data-character-count>
         {{ countText }}
       </span>
