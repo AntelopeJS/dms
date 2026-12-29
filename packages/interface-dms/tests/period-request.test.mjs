@@ -226,6 +226,26 @@ await test("gives the time zone the dashboard's cookie names, and none for a zon
   assert.equal(read({}).timeZone, undefined);
 });
 
+await test("gives the time zone sent with the bounds before the cookie's, for a day that starts at one instant in Hawaii and in Kiritimati (fails a reader of the cookie alone)", () => {
+  const brussels = "dms-time-zone=%22Europe%2FBrussels%22";
+  const day = {
+    from: "2026-10-01T10:00:00.000Z",
+    to: "2026-10-02T09:59:59.999Z",
+    preset: "custom",
+  };
+  /**
+   * @param {string} timeZone
+   * @param {string} [cookie]
+   */
+  const zoneOf = (timeZone, cookie) =>
+    read({ ...day, timeZone }, cookie).timeZone;
+
+  assert.equal(zoneOf("Pacific/Kiritimati"), "Pacific/Kiritimati");
+  assert.equal(zoneOf("Pacific/Honolulu", brussels), "Pacific/Honolulu");
+  assert.equal(zoneOf("Mars/Olympus", brussels), "Europe/Brussels");
+  assert.equal(zoneOf("Mars/Olympus"), undefined);
+});
+
 class PeriodProbe extends Controller("/") {
   /** @param {unknown} period */
   handler(period) {

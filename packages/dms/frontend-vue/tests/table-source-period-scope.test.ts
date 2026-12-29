@@ -30,6 +30,8 @@ const { useTableRows } =
   await import("../layers/dms-ui/app/entries/composables/table-view/useTableRows");
 const { useTableCountsData, useTableListData } =
   await import("../layers/dms-ui/app/entries/composables/table-view/useTableListData");
+const { browserTimeZone } =
+  await import("../layers/dms-core/app/utils/regional");
 const { usePeriod } =
   await import("../layers/dms-core/app/composables/period/usePeriod");
 const { registerPeriodScope } =
@@ -155,6 +157,7 @@ describe("a source table bound to a period scope", () => {
     expect(periodOf(defined(requests[0]))).toEqual({
       from: range.from.toISOString(),
       to: range.to.toISOString(),
+      timeZone: browserTimeZone(),
       preset: "last-7-days",
       comparison: "none",
     });

@@ -19,6 +19,7 @@ import {
   zonedClock,
 } from "../layers/dms-core/app/composables/period/periodClock";
 import { resolvePresetRange } from "../layers/dms-core/app/composables/period/presetResolvers";
+import { appendPeriodToUrl } from "../layers/dms-core/app/composables/period/usePeriodScope";
 import { resolveComparisonRange } from "../layers/dms-core/app/composables/period/compareResolvers";
 import {
   formatPeriodDate,
@@ -121,6 +122,26 @@ describe("a server render for a browser in another zone", () => {
         timeZone: READER_ZONE,
       }).format(NOW),
     );
+  });
+
+  it("names the browser's zone beside the bounds it sends (fails when a route is left to guess it, or is given the server's)", () => {
+    const sentZone = () => {
+      const range = defined(resolvePresetRange("this-month", NOW, FALLBACK));
+      const url = defined(
+        appendPeriodToUrl("/api/kpi", {
+          preset: "this-month",
+          comparison: "none",
+          range,
+          compareRange: null,
+          key: "probe",
+        }),
+      );
+      return new URL(url, "http://dms.local").searchParams.get("timeZone");
+    };
+    readFor(READER_ZONE);
+    expect(sentZone()).toBe(READER_ZONE);
+    readFor(null);
+    expect(sentZone()).toBe(browserTimeZone());
   });
 
   it("files dates under the browser's calendar days", () => {
