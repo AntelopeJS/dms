@@ -47,7 +47,7 @@ const emits = defineEmits<
     "update:modelValue": [value: SelectModelValue | undefined];
   }
 >();
-defineSlots<SelectSlots<T, VK, M>>();
+const slots = defineSlots<SelectSlots<T, VK, M>>();
 
 const forwardedProps = computed(() => {
   const { deselectable: _, modelValue: __, ...rest } = props;
@@ -86,8 +86,12 @@ function handleUpdateModelValue(value: SelectModelValue) {
     :model-value="props.modelValue"
     @update:model-value="handleUpdateModelValue"
   >
+    <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
     <template
       v-if="
+        !slots.default &&
         selectedItem &&
         (selectedItem.icon || selectedItem.iconColor || selectedItem.textColor)
       "
@@ -108,7 +112,7 @@ function handleUpdateModelValue(value: SelectModelValue) {
       </span>
     </template>
 
-    <template #item-leading="{ item }">
+    <template v-if="!slots['item-leading']" #item-leading="{ item }">
       <UIcon
         v-if="item.icon"
         :name="item.icon!"
@@ -117,7 +121,7 @@ function handleUpdateModelValue(value: SelectModelValue) {
       />
     </template>
 
-    <template #item-label="{ item }">
+    <template v-if="!slots['item-label']" #item-label="{ item }">
       <span :style="colorVar(item.textColor)">
         {{ item.label }}
       </span>

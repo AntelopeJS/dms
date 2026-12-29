@@ -82,6 +82,8 @@ type InputNumberFieldEmits = InputNumberEmits & InputNumberAdjustEmits;
 const props = withDefaults(defineProps<InputNumberFieldProps>(), {
   clamp: true,
   stepSnapping: false,
+  increment: undefined,
+  decrement: undefined,
 });
 const emits = defineEmits<InputNumberFieldEmits>();
 const slots = defineSlots<InputNumberSlots>();
@@ -162,7 +164,16 @@ const { locale } = useI18n();
 
 const DEFAULT_ORIENTATION = "vertical";
 
+const orientation = computed(() => props.orientation ?? DEFAULT_ORIENTATION);
+const hasStepperAtEnd = computed(
+  () =>
+    props.increment !== false ||
+    (orientation.value === "vertical" && props.decrement !== false),
+);
+
 const SUFFIX_BASE_CLASS = "pe-[calc(var(--dms-field-suffix-width)+2.375rem)]";
+const SUFFIX_ALONE_BASE_CLASS =
+  "pe-[calc(var(--dms-field-suffix-width)+1.25rem)]";
 const suffixText = computed(() =>
   props.suffix ? processI18n(props.suffix) : "",
 );
@@ -173,9 +184,22 @@ const suffixStyle = computed(() =>
 );
 const fieldUi = computed(() =>
   suffixText.value
-    ? { ...props.ui, base: [props.ui?.base, SUFFIX_BASE_CLASS] }
+    ? {
+        ...props.ui,
+        base: [
+          props.ui?.base,
+          hasStepperAtEnd.value ? SUFFIX_BASE_CLASS : SUFFIX_ALONE_BASE_CLASS,
+        ],
+      }
     : props.ui,
 );
+
+function stepper(
+  option: InputNumberProps["increment"],
+): InputNumberProps["increment"] {
+  if (option === false) return false;
+  return { color: "neutral", ...(option !== true && option) };
+}
 
 const { report } = useControlError();
 
@@ -262,9 +286,9 @@ async function settle(event: Event): Promise<void> {
       v-bind="{ ...inputProps, ...$attrs }"
       :class="[suffixText && 'min-w-0 flex-1', isCompact && 'sm:max-w-44']"
       :ui="fieldUi"
-      :orientation="props.orientation ?? DEFAULT_ORIENTATION"
-      :increment="{ color: 'neutral' }"
-      :decrement="{ color: 'neutral' }"
+      :orientation="orientation"
+      :increment="stepper(props.increment)"
+      :decrement="stepper(props.decrement)"
       @blur="settle"
       @update:model-value="onSettledValue"
     >
@@ -274,7 +298,8 @@ async function settle(event: Event): Promise<void> {
     </UInputNumber>
     <span
       v-if="suffixText"
-      class="text-muted text-md pointer-events-none absolute inset-y-0 end-8 flex items-center whitespace-nowrap"
+      class="text-muted text-md pointer-events-none absolute inset-y-0 flex items-center whitespace-nowrap"
+      :class="hasStepperAtEnd ? 'end-8' : 'end-2.5'"
       data-field-suffix
     >
       {{ suffixText }}

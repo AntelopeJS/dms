@@ -206,6 +206,22 @@ describe("the slots of InputText", () => {
       end.querySelector("[data-character-count]")?.textContent?.trim(),
     ).toBe("4 / 60");
   });
+
+  it("keeps the value clear of `trailing` and the counter, unless the caller's `ui` sets the room", async () => {
+    const fieldOf = async (ui?: Record<string, string>) => {
+      await mount(
+        FIELDS.InputText,
+        { maxLength: 60, showCount: true, ui },
+        { trailing: drawing("verified") },
+      );
+      return defined(host.querySelector("input")).classList;
+    };
+    expect(await fieldOf()).toContain("pe-24");
+    app?.unmount();
+    const custom = await fieldOf({ base: "pe-40" });
+    expect(custom).toContain("pe-40");
+    expect(custom).not.toContain("pe-24");
+  });
 });
 
 describe("the slots of InputSelect", () => {
@@ -307,6 +323,25 @@ describe("the steppers of InputNumber", () => {
     expect(stepper(kept)).not.toBeNull();
   });
 
+  it.each([
+    ["beside the steppers", {}, "end-8"],
+    ["beside the one left", { increment: false }, "end-8"],
+    [
+      "at the end without them",
+      { increment: false, decrement: false },
+      "end-2.5",
+    ],
+  ])("puts the `suffix` %s", async (_place, props, end) => {
+    await mount(FIELDS.InputNumber, {
+      modelValue: 5,
+      suffix: "days",
+      ...props,
+    });
+    expect(
+      defined(host.querySelector("[data-field-suffix]")).classList,
+    ).toContain(end);
+  });
+
   it("merges an object over the neutral colour", async () => {
     await mount(FIELDS.InputNumber, {
       modelValue: 5,
@@ -327,9 +362,9 @@ describe("the `ui` of InputPassword", () => {
       confirmPassword: true,
       ui: { base: "font-mono", trailing: "pe-4", root: "max-w-44" },
     });
-    expect(part("base")).toHaveLength(2);
-    for (const input of part("base"))
-      expect(input.classList).toContain("font-mono");
+    const inputs = host.querySelectorAll("input");
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) expect(input.classList).toContain("font-mono");
     for (const root of part("root"))
       expect(root.classList).toContain("max-w-44");
     for (const end of part("trailing")) {
@@ -338,13 +373,23 @@ describe("the `ui` of InputPassword", () => {
     }
   });
 
+  it("hands a function the field's own classes with the defaults, and keeps what it returns", async () => {
+    await mount(FIELDS.InputPassword, {
+      ui: { trailing: (defaults: string) => `${defaults} pe-4` },
+    });
+    const end = defined(part("trailing")[0]);
+    expect(end.classList).toContain("absolute");
+    expect(end.classList).toContain("pe-4");
+    expect(end.classList).not.toContain("pe-1");
+  });
+
   it("keeps the room `trailing` needs beside the eye when it names another part", async () => {
     await mount(
       FIELDS.InputPassword,
       { ui: { base: "font-mono" } },
       { trailing: drawing("strength") },
     );
-    const input = defined(part("base")[0]);
+    const input = defined(host.querySelector("input"));
     expect(input.classList).toContain("font-mono");
     expect(input.classList).toContain("pe-16");
     expect(defined(part("trailing")[0]).classList).toContain("gap-1.5");
