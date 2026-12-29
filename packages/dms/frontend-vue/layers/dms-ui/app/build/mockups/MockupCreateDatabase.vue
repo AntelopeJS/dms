@@ -76,6 +76,13 @@ const accessItems = computed(
 
 const isNew = computed(() => source.value === NEW_DATABASE);
 const isExisting = computed(() => source.value !== NO_DATABASE && !isNew.value);
+const connectionAccess = computed(() => {
+  const { access: current } =
+    section.connections.value.find(
+      ({ id }) => existingSource(id) === source.value,
+    ) ?? {};
+  return accessItems.value.find(({ value }) => value === current)?.label;
+});
 const isAsking = computed(
   () => phase.value.kind === "form" || phase.value.kind === "failed",
 );
@@ -143,7 +150,22 @@ function toggle(relation: string, isTicked: boolean): void {
       />
     </UFormField>
 
-    <UFormField v-if="isExisting" :label="t('dms.mockup.new_database_access')">
+    <UFormField
+      v-if="isExisting"
+      :label="t('dms.mockup.new_database_mockup_access')"
+    >
+      <div class="text-muted mb-2 space-y-1 text-xs">
+        <p v-if="connectionAccess" data-dms-mockup-new-database-access-now>
+          {{
+            t("dms.mockup.new_database_access_now", {
+              access: connectionAccess,
+            })
+          }}
+        </p>
+        <p data-dms-mockup-new-database-access-effect>
+          {{ t("dms.mockup.new_database_access_effect") }}
+        </p>
+      </div>
       <URadioGroup
         v-model="access"
         :items="accessItems"

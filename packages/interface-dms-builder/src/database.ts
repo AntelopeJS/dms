@@ -50,6 +50,8 @@ export interface DatabaseAccess {
 export interface CatalogConnectionEntry {
   /** The id the DMS's entry gives the connection in its `importOverrides`. */
   id: string;
+  /** The access dms-database grants the connection, as {@link EntryConnection.access} reads it. */
+  access?: "read" | "read-write";
   /** The engine's name, e.g. `postgresql`. */
   engine?: string;
   /** The server's version. */
@@ -176,7 +178,8 @@ export interface EntryConnection {
 }
 
 /**
- * The builder's catalog connections, each with its provider's `Info()` or why it did not answer.
+ * The builder's catalog connections, each with the access the project's configuration gives it now,
+ * and its provider's `Info()` or why it did not answer.
  *
  * Owner path only: no MCP tool exposes it, so only an owner-authenticated entry calls it.
  */

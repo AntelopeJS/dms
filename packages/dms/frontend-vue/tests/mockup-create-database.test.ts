@@ -168,6 +168,37 @@ it("draws the mockup over a connection of the project with the access chosen, an
   );
 });
 
+it("shows the access the project gives the connection picked, beside what the choice does (fails on a choice that reads as the connection's own access, or on the access of another connection)", async () => {
+  route({
+    connections: [
+      { id: "erp", access: "read-write" },
+      { id: "crm", access: "read" },
+      { id: "old" },
+    ],
+  });
+  const root = await openForm();
+  const now = () =>
+    root.querySelector("[data-dms-mockup-new-database-access-now]")
+      ?.textContent;
+  const effect = () =>
+    root
+      .querySelector("[data-dms-mockup-new-database-access-effect]")
+      ?.textContent?.trim();
+
+  await pickSource(root, "erp");
+  expect(now()).toContain("Read and write");
+  expect(effect()).toBe(
+    "Your choice goes into the mockup and the request to the agent. It does not change the connection.",
+  );
+
+  await pickSource(root, "crm");
+  expect(now()).toContain("Read only");
+
+  await pickSource(root, "old");
+  expect(now()).toBeUndefined();
+  expect(effect()).toContain("does not change the connection");
+});
+
 it("connects a new database from the form, then draws the mockup over it with the screens ticked (fails on a connection and screens lost on the way to the request, a URL that stays in the form, or a screen that is not the one ticked)", async () => {
   route();
   const root = await openForm();
