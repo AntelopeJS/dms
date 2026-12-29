@@ -14,6 +14,7 @@ import {
   type CalendarChipLayout,
   type BlockLine,
 } from "../../composables/calendar/calendarChip";
+import { calendarPaint } from "../../composables/calendar/calendarPaint";
 import { describeWhen } from "../../composables/calendar/calendarDescribe";
 import { richTextToPlainText } from "../../composables/data-types/richTextCell";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
@@ -90,6 +91,18 @@ const badges = computed(() => {
   return props.layout === "block" ? list : list.slice(0, BAR_BADGES);
 });
 const avatar = computed(() => event.value.avatar);
+const AVATAR_COLOR_UI = {
+  root: "bg-(--calendar-ink) bg-none",
+  fallback: "text-(--calendar-tint)",
+};
+const avatarColor = computed(() =>
+  avatar.value?.color
+    ? {
+        style: chipPaintVars(calendarPaint(avatar.value.color)),
+        ui: AVATAR_COLOR_UI,
+      }
+    : {},
+);
 const TOOLTIP_UI = { content: "[[data-calendar-dragging]_&]:hidden" };
 const wantedLines = computed<BlockLine[]>(() => {
   const lines: BlockLine[] = [];
@@ -229,7 +242,7 @@ function onKeydown(key: KeyboardEvent): void {
       v-bind="$attrs"
       ref="chip"
       :class="rootClasses"
-      :style="chipPaintVars(props.occurrence)"
+      :style="chipPaintVars(props.occurrence.paint)"
       :aria-label="ariaLabel"
       :aria-roledescription="t('dms.calendar.grid.event')"
       :data-calendar-occurrence="props.occurrence.key"
@@ -332,6 +345,7 @@ function onKeydown(key: KeyboardEvent): void {
           </span>
           <UAvatar
             v-if="avatar && showAvatar"
+            v-bind="avatarColor"
             :src="avatar.src"
             :text="avatar.initials"
             size="3xs"

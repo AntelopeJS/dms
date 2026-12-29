@@ -84,7 +84,7 @@ export interface CalendarAvatar {
   src?: string;
   /** Drawn when there is no picture. */
   initials?: string;
-  /** Changes nothing today: the dashboard draws `src` and `initials` alone. */
+  /** Fills the circle, behind the initials or a picture with transparency. Defaults to the colours of the dashboard's avatars. */
   color?: CalendarColor;
 }
 

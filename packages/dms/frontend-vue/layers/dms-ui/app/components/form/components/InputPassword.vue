@@ -15,7 +15,7 @@ const props = defineProps<
   }
 >();
 const emits = defineEmits<InputEmits>();
-defineSlots<InputSlots>();
+const slots = defineSlots<InputSlots>();
 
 const forwarded = useForwardPropsEmits(props, emits);
 
@@ -74,7 +74,11 @@ if (registerValidator) {
       v-bind="passwordBindings"
       v-model:visible="passwordVisibility"
       @update:model-value="updateValue"
-    />
+    >
+      <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+        <slot :name="name" v-bind="slotProps" />
+      </template>
+    </DmsPasswordInput>
     <template v-if="props.confirmPassword">
       <DmsPasswordInput
         :id="confirmInputId"
@@ -92,7 +96,11 @@ if (registerValidator) {
             : $t('dms.form.input.confirm_password')
         "
         :invalid="hasMismatch"
-      />
+      >
+        <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+          <slot :name="name" v-bind="slotProps" />
+        </template>
+      </DmsPasswordInput>
       <p v-if="hasMismatch" class="text-error text-sm">
         {{ $t("dms.form.validation.password_mismatch") }}
       </p>

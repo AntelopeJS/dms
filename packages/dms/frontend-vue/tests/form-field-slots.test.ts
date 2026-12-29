@@ -80,6 +80,14 @@ const drawing =
 
 const slotted = (text: string) =>
   host.querySelectorAll<HTMLElement>(`[data-slotted="${text}"]`);
+function press(button: HTMLElement): void {
+  for (const type of ["pointerdown", "pointerup"]) {
+    const event = new MouseEvent(type, { bubbles: true });
+    button.dispatchEvent(
+      Object.assign(event, { pointerId: 1, pointerType: "mouse" }),
+    );
+  }
+}
 const part = (name: string) =>
   host.querySelectorAll<HTMLElement>(`[data-slot="${name}"]`);
 
@@ -151,9 +159,7 @@ describe("the slots of a form field", () => {
       { increment: drawing("more"), decrement: drawing("less") },
     );
     expect(host.querySelectorAll("button")).toHaveLength(2);
-    defined(slotted("more")[0]).dispatchEvent(
-      new MouseEvent("pointerdown", { bubbles: true, button: 0 }),
-    );
+    press(defined(slotted("more")[0]));
     expect(onUpdate).toHaveBeenLastCalledWith(6);
     expect(slotted("less")).toHaveLength(1);
   });
@@ -189,9 +195,7 @@ describe("the slots of InputPercentage", () => {
       { increment: drawing("more") },
     );
     expect(host.querySelectorAll("button")).toHaveLength(1);
-    defined(slotted("more")[0]).dispatchEvent(
-      new MouseEvent("pointerdown", { bubbles: true, button: 0 }),
-    );
+    press(defined(slotted("more")[0]));
     expect(onUpdate).toHaveBeenLastCalledWith(0.51);
   });
 

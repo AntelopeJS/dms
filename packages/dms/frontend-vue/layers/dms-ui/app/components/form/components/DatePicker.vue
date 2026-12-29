@@ -81,7 +81,7 @@ const emits = defineEmits<{
   "update:placeholder": [date: CalendarDate];
   "update:startValue": [date: CalendarDate | undefined];
 }>();
-defineSlots<CalendarSlots>();
+const slots = defineSlots<CalendarSlots>();
 
 const { locale, t } = useI18n();
 const { weekStartsOn } = useUserRegionalPreferences();
@@ -352,7 +352,11 @@ const label = computed(() => {
         :max-value="maxValue"
         :week-starts-on="props.weekStartsOn ?? weekStartsOn"
         class="p-2.5"
-      />
+      >
+        <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+          <slot :name="name" v-bind="slotProps" />
+        </template>
+      </UCalendar>
     </template>
   </UPopover>
 </template>

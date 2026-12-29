@@ -3,6 +3,7 @@ import type { NamedValue } from "vue-i18n";
 import type {
   CalendarOccurrence,
   CalendarOccurrenceState,
+  CalendarPaint,
 } from "./calendarModel";
 
 /** How a chip is laid out: a block of a time grid, a bar over days, a dot and a time. */
@@ -14,9 +15,8 @@ export type ChipPaintVars = Record<
   string
 >;
 
-/** The chip's paint as custom properties its classes read. */
-export function chipPaintVars(occurrence: CalendarOccurrence): ChipPaintVars {
-  const { paint } = occurrence;
+/** The paint of a chip, or of the avatar on it, as custom properties its classes read. */
+export function chipPaintVars(paint: CalendarPaint): ChipPaintVars {
   return {
     "--calendar-tint": paint.background,
     "--calendar-bar": paint.bar,

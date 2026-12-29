@@ -84,7 +84,7 @@ const props = withDefaults(defineProps<InputNumberFieldProps>(), {
   stepSnapping: false,
 });
 const emits = defineEmits<InputNumberFieldEmits>();
-defineSlots<InputNumberSlots>();
+const slots = defineSlots<InputNumberSlots>();
 
 const forwarded = useForwardPropsEmits(props, emits);
 const bounds = computed(() => ({ min: props.min, max: props.max }));
@@ -267,7 +267,11 @@ async function settle(event: Event): Promise<void> {
       :decrement="{ color: 'neutral' }"
       @blur="settle"
       @update:model-value="onSettledValue"
-    />
+    >
+      <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+        <slot :name="name" v-bind="slotProps" />
+      </template>
+    </UInputNumber>
     <span
       v-if="suffixText"
       class="text-muted text-md pointer-events-none absolute inset-y-0 end-8 flex items-center whitespace-nowrap"
