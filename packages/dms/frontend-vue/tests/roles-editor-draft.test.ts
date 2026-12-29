@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { App, Component } from "vue";
-import type { RoleSummary } from "../layers/dms-layout/app/build/components/pages/settings/roles/role-types";
 import { engine } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import {
@@ -34,7 +33,8 @@ const role = (
   id: string,
   name: string,
   permissions: string[],
-): Omit<RoleSummary, "updatedAt"> & { updatedAt?: string } => ({
+  updatedAt?: string,
+) => ({
   _id: id,
   name,
   description: "",
@@ -43,6 +43,7 @@ const role = (
   members: [],
   permissions,
   permissionCount: permissions.length,
+  updatedAt,
 });
 
 let roles: ReturnType<typeof role>[];
@@ -187,12 +188,10 @@ it("keeps the edits over a role a colleague saved meanwhile, and nothing they re
 });
 
 it("reloads a role refused as changed meanwhile, keeping the edits over it for the next save (fails on the version the page loaded first being sent again, refused for ever)", async () => {
-  roles = [
-    { ...role("a", "Alpha", ["pages", "mcp.read"]), updatedAt: "version 1" },
-  ];
+  roles = [role("a", "Alpha", ["pages", "mcp.read"], "version 1")];
   app = await mountRolesPage(host);
   await typeName("Alpha 2");
-  roles = [{ ...role("a", "Alpha", ["pages"]), updatedAt: "version 2" }];
+  roles = [role("a", "Alpha", ["pages"], "version 2")];
   const settle = holdWrite();
   await click("dms.save_bar.save");
   await settle({
