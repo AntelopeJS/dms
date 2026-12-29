@@ -69,6 +69,26 @@ export const UInput = defineComponent({
       }),
 });
 
+/** The switch of the DMS: a checkbox that tells what it is turned to. */
+const DmsInputSwitch = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: Boolean, default: false } },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { attrs, emit }) =>
+    () =>
+      h("input", {
+        ...attrs,
+        type: "checkbox",
+        checked: props.modelValue,
+        onChange: (event: Event) =>
+          emit(
+            "update:modelValue",
+            event.target instanceof HTMLInputElement && event.target.checked,
+          ),
+      }),
+});
+
 /** A field with its label, its control and the error under it. */
 export const UFormField = defineComponent({
   props: {
@@ -316,7 +336,7 @@ export const DMS_STAND_INS = {
   DmsInputText: typedInput("input", "text"),
   DmsInputTextarea: typedInput("textarea"),
   DmsDatePicker: typedInput("input", "date"),
-  DmsInputSwitch: slotStub("DmsInputSwitch"),
+  DmsInputSwitch,
   DmsInputSelect,
   DmsInputRelation,
   DmsRichText: slotStub("DmsRichText"),
