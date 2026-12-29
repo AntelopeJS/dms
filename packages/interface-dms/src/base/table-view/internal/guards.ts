@@ -1,8 +1,4 @@
-import {
-  HTTPResult,
-  RawBody,
-  type RequestContext,
-} from "@antelopejs/interface-api";
+import { RawBody, type RequestContext } from "@antelopejs/interface-api";
 import { assert as throwHttpAssert } from "@antelopejs/interface-api-util";
 import {
   type DataControllerCallback,
@@ -24,38 +20,15 @@ import { DEFAULT_ROW_ID_FIELD } from "../options";
 import { beginAuditedRowWrite, CREATED_ROW } from "./audit";
 import { assertArchivedReadable } from "./auth";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
+import { limitBodyDepth } from "../../../utils/internal/body-depth";
 import { isNull, isObject, isString } from "../../../utils/internal/type-check";
 import { normalizeToArray } from "./row-rules";
 
 type GuardedActionName = "edit" | "delete" | "archive" | "restore" | "new";
 
-/** The deepest nesting of arrays and objects a guard body may have, the body itself counted. */
-const MAX_BODY_DEPTH = 64;
-
 const JSON_PRIMITIVE = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
 const JSON_FIELDS = z.record(z.string(), z.unknown());
-
-/**
- * Whether the arrays and objects below `members` nest more than `limit` levels
- * deep, `members` being the values of the level-1 container. It walks one level
- * at a time and stops at level `limit + 1`, so it neither recurses nor visits
- * what lies below that level.
- */
-const nestsDeeperThan = (members: unknown[], limit: number) => {
-  let level = [members];
-  for (let depth = 1; level.length > 0; depth += 1) {
-    if (depth > limit) return true;
-    const below: unknown[][] = [];
-    for (const values of level) {
-      for (const value of values) {
-        if (isObject(value) && !isNull(value)) below.push(Object.values(value));
-      }
-    }
-    level = below;
-  }
-  return false;
-};
 
 /**
  * A copy of the arrays and objects below `entries`, the entries of the level-1
@@ -93,8 +66,7 @@ const copyJsonFields = (entries: [string, unknown][]) => {
  * The fields of a JSON object sent as text.
  *
  * @throws An HTTP 400 result when `text` is not JSON, when it is JSON but not
- * an object, and when it nests arrays and objects more than
- * {@link MAX_BODY_DEPTH} levels deep.
+ * an object, and when {@link limitBodyDepth} refuses its nesting.
  */
 const parseJsonObject = (text: string) => {
   let json: unknown;
@@ -105,13 +77,7 @@ const parseJsonObject = (text: string) => {
   }
   const fields = JSON_FIELDS.safeParse(json);
   throwHttpAssert(fields.success, 400, "$dms.refusals.body.not_an_object");
-  if (nestsDeeperThan(Object.values(fields.data), MAX_BODY_DEPTH)) {
-    throw new HTTPResult(400, {
-      message: "$dms.refusals.body.too_deep",
-      params: { maxDepth: MAX_BODY_DEPTH },
-    });
-  }
-  return copyJsonFields(Object.entries(fields.data));
+  return copyJsonFields(Object.entries(limitBodyDepth(fields.data)));
 };
 
 /**

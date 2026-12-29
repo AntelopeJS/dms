@@ -1,6 +1,7 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { z } from "zod";
 import { Action, ComponentBuilder } from "../component";
+import { limitBodyDepth } from "../utils/internal/body-depth";
 import type { BlockConflictMode, BlockSaveMode } from "./block-save";
 import { MATRIX_COMPONENT_NAME, MATRIX_ICON } from "./internal/matrix";
 import {
@@ -72,19 +73,22 @@ export interface MatrixOptionsSerialized extends TableViewOptionsSerialized {
   conflicts?: BlockConflictMode;
 }
 
-const MatrixSaveRequestSchema = z.object({
-  changes: z.array(
-    z.object({
-      rowId: z.string(),
-      columnId: z.string(),
-      value: z.json(),
-      previous: z.json(),
-    }),
-  ),
-  force: z.boolean().optional(),
-  overwrite: z.boolean().optional(),
-  conflicts: z.enum(["overwrite", "detect"]).optional(),
-}) satisfies z.ZodType<MatrixSaveRequest>;
+const MatrixSaveRequestSchema = z.preprocess(
+  limitBodyDepth,
+  z.object({
+    changes: z.array(
+      z.object({
+        rowId: z.string(),
+        columnId: z.string(),
+        value: z.json(),
+        previous: z.json(),
+      }),
+    ),
+    force: z.boolean().optional(),
+    overwrite: z.boolean().optional(),
+    conflicts: z.enum(["overwrite", "detect"]).optional(),
+  }),
+) satisfies z.ZodType<MatrixSaveRequest>;
 
 /** One column filter of the list query: `filter_<column>=<mode>:<value>`. */
 export interface MatrixListFilter {
@@ -212,7 +216,8 @@ export function readMatrixQuery(query: URLSearchParams): MatrixListQuery {
 /**
  * Reads the body a `Matrix` posts to its `saveUrl`. A body that is no save
  * request (a change with no cell, a value JSON cannot carry, an unknown
- * `conflicts` mode) is refused with a 400.
+ * `conflicts` mode) is refused with a 400, and so is one that nests arrays and
+ * objects more than 64 levels deep.
  *
  * Pass the grid the route saves for as `grid`: a change of a column the grid
  * does not declare, or declares `editable: false`, is refused with a 400 too.
