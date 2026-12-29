@@ -35,6 +35,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubDmsState } from "./helpers/dms-state-stub";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const sidebarState = new Map<string, Ref<unknown>>();
 
@@ -61,11 +62,6 @@ const parentWindow = {
 };
 let app: App | undefined;
 let host: HTMLElement;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 const Probe: FunctionalComponent = () =>
   h("button", { class: "probe", "data-probe": "" }, "Revenue");

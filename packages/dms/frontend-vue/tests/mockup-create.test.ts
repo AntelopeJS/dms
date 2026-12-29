@@ -3,6 +3,7 @@ import { nextTick } from "vue";
 import { expect, it, vi } from "vitest";
 import { useMockupOwnAgentDraft } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOwnAgentDraft";
 import {
+  attach,
   authFetch,
   availableAssistant,
   click,
@@ -11,43 +12,19 @@ import {
   navigateTo,
   presentError,
   startConversation,
+  type,
 } from "./helpers/mockup-cards-runtime";
 
 const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
 const CREATE = "[data-dms-mockup-new-create]";
 const FORM = "[data-dms-mockup-new-page]";
-const FILE_INPUT = "[data-dms-mockup-new-dropzone] input[type=file]";
 const SKILL = "/dms-mockup";
-
-async function type(
-  root: HTMLElement,
-  selector: string,
-  value: string,
-): Promise<void> {
-  const field = root.querySelector(selector);
-  if (!(
-    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
-  )) {
-    throw new TypeError(`no field ${selector}`);
-  }
-  field.value = value;
-  field.dispatchEvent(new Event("input"));
-  await nextTick();
-}
 
 function submit(root: HTMLElement): void {
   root
     .querySelector(FORM)
     ?.dispatchEvent(new Event("submit", { cancelable: true }));
-}
-
-async function attach(root: HTMLElement, files: File[]): Promise<void> {
-  const input = root.querySelector(FILE_INPUT);
-  if (!(input instanceof HTMLInputElement)) throw new Error("no file input");
-  Object.defineProperty(input, "files", { value: files, configurable: true });
-  input.dispatchEvent(new Event("change"));
-  await nextTick();
 }
 
 /** The calls the page made to the mockups API, which the Database section's reads are left out of. */

@@ -258,21 +258,24 @@ describe("the lock take names the spec the editor shows", () => {
   });
 });
 
+async function theyWrite(
+  change: (theirs: MockupSpecDocument) => void,
+  by: { name: string } | null = { name: "Bea" },
+) {
+  const theirs = structuredClone(runtime.file.spec);
+  change(theirs);
+  runtime.file.spec = theirs;
+  runtime.file.version += 1;
+  runtime.file.writtenBy = by ?? undefined;
+  await viewer.publish(
+    "state",
+    mockupState({ revision: 100 + runtime.file.version, pages: STATE.pages }),
+  );
+}
+
 describe("the edit under a lock while another viewer writes", () => {
   const titles = () =>
     runtime.file.spec.pages[0]?.tree.map((node) => node.options?.title);
-
-  async function theyWrite(change: (theirs: MockupSpecDocument) => void) {
-    const theirs = structuredClone(runtime.file.spec);
-    change(theirs);
-    runtime.file.spec = theirs;
-    runtime.file.version += 1;
-    runtime.file.writtenBy = { name: "Bea" };
-    await viewer.publish(
-      "state",
-      mockupState({ revision: 100 + runtime.file.version, pages: STATE.pages }),
-    );
-  }
 
   async function landed(): Promise<void> {
     await new Promise((resolve) =>
@@ -328,16 +331,10 @@ describe("the lock after the last edit of its holder", () => {
     expect(taken()).toHaveLength(1);
 
     vi.setSystemTime(Date.now() + MOCKUP_LOCK_RENEW_MS + 1);
-    const theirs = spec();
-    const second = theirs.pages[0]?.tree[1];
-    if (second?.options) second.options.title = "Sales";
-    runtime.file.spec = theirs;
-    runtime.file.version += 1;
-    runtime.file.writtenBy = { name: "Bea" };
-    await viewer.publish(
-      "state",
-      mockupState({ revision: 100 + runtime.file.version, pages: STATE.pages }),
-    );
+    await theyWrite((theirs) => {
+      const second = theirs.pages[0]?.tree[1];
+      if (second?.options) second.options.title = "Sales";
+    });
 
     expect(taken()).toHaveLength(1);
   });
@@ -530,27 +527,16 @@ describe("a block another viewer holds", () => {
 });
 
 describe("a change from another viewer", () => {
-  async function outsideWrites(title: string, by?: { name: string }) {
-    const theirs = spec();
+  const renameSecond = (title: string) => (theirs: MockupSpecDocument) => {
     const second = theirs.pages[0]?.tree[1];
     if (second?.options) second.options.title = title;
-    runtime.file.spec = theirs;
-    runtime.file.version += 1;
-    runtime.file.writtenBy = by;
-    await viewer.publish(
-      "state",
-      mockupState({
-        revision: 100 + runtime.file.version,
-        pages: STATE.pages,
-      }),
-    );
-  }
+  };
 
   it("is taken in without the notice of a file changed on disk, which an AI's change still gets (fails when every outside change toasts)", async () => {
-    await outsideWrites("Sales", { name: "Bea" });
+    await theyWrite(renameSecond("Sales"), { name: "Bea" });
     expect(runtime.toasts).toEqual([]);
 
-    await outsideWrites("Marketing");
+    await theyWrite(renameSecond("Marketing"), null);
     expect(runtime.toasts).toEqual([
       expect.objectContaining({ title: "dms.mockup.adopted" }),
     ]);

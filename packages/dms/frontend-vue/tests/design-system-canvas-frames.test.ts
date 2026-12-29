@@ -5,7 +5,7 @@ import { useComponentsCanvas } from "../layers/dms-ui/app/entries/composables/bl
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes";
 import { useRealDataEngine } from "./fixtures/dataEngine";
-import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { CANVAS_BLOCKS, makeCanvas } from "./helpers/component-blocks";
 import { stubObservers } from "./helpers/fake-observers";
 
 const BOARD = { width: 1088, height: 1600 };
@@ -13,15 +13,6 @@ const CARD = {
   id: "buttons",
   rect: { x: 1288, y: 0, width: 640, height: 400 },
 };
-
-function makeCanvas(mode: MockupMode = "design") {
-  vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
-  return useComponentsCanvas({
-    name: "shop",
-    mode: ref<MockupMode>(mode),
-    cards: shallowRef(buildCanvasCards(CANVAS_BLOCKS, [])),
-  });
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

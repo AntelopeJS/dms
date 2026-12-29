@@ -76,17 +76,10 @@ function formatDates(
     : write(value);
 }
 
-const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 const LONG_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: "2-digit",
   month: "long",
   year: "numeric",
-};
-
-const FILTER_DAY_FORMAT: Intl.DateTimeFormatOptions = {
-  ...LONG_DATE_FORMAT,
-  timeZone: "UTC",
 };
 
 /**
@@ -95,11 +88,7 @@ const FILTER_DAY_FORMAT: Intl.DateTimeFormatOptions = {
  */
 function formatFilterDate(value: CellValue, locale: string): string {
   const { t } = getAppTranslation();
-  const isDay = isString(value) && CALENDAR_DAY.test(value);
-  return (
-    formatDate(value, locale, isDay ? FILTER_DAY_FORMAT : undefined) ??
-    t("dms.date.undefined")
-  );
+  return formatDate(value, locale) ?? t("dms.date.undefined");
 }
 
 /** Every date a filter compares with: one, both ends of a range, or each of a list. */

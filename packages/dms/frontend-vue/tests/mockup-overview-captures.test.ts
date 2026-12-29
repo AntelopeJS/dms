@@ -22,6 +22,8 @@ let runtime: MockupRuntime;
 const {
   find,
   findAll,
+  imageOf,
+  livePages,
   live,
   spyOn,
   postedTo,
@@ -65,19 +67,10 @@ async function openBoard(
 
 const frameOf = (page: string) =>
   find(`[data-dms-mockup-overview-frame="${page}"]`);
-const imageOf = (page: string) =>
-  frameOf(page)?.querySelector<HTMLImageElement>(
-    "[data-dms-mockup-overview-capture]",
-  ) ?? null;
 const placeholderOf = (page: string) =>
   frameOf(page)?.querySelector("[data-dms-mockup-overview-placeholder]") ??
   null;
 const iframeOf = (page: string) => live(page)?.querySelector("iframe") ?? null;
-const livePages = () =>
-  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-    const page = slot.getAttribute("data-dms-mockup-overview-slot");
-    return page ? [page] : [];
-  });
 const webp = (name = "image") => new Blob([name], { type: "image/webp" });
 const restAfterMove = async () => {
   await new Promise((resolve) => setTimeout(resolve, 300));

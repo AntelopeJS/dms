@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { nextTick } from "vue";
 import { expect, it } from "vitest";
-import { mountNewPage } from "./helpers/mockup-cards-runtime";
+import { mountNewPage, type } from "./helpers/mockup-cards-runtime";
 
 const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
@@ -15,17 +14,6 @@ const field = (root: HTMLElement, selector: string) => {
   }
   return found;
 };
-
-async function type(
-  root: HTMLElement,
-  selector: string,
-  value: string,
-): Promise<void> {
-  const input = field(root, selector);
-  input.value = value;
-  input.dispatchEvent(new Event("input"));
-  await nextTick();
-}
 
 it("prefills the title and the description from the query, with or without an assistant (fails on a prefill that is dropped, put in the wrong field, or dropped for want of an assistant)", async () => {
   const root = await mountNewPage({

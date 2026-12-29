@@ -1,21 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ref, shallowRef } from "vue";
-import { useComponentsCanvas } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
-import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes";
-import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
-import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { CANVAS_BLOCKS, makeCanvas } from "./helpers/component-blocks";
 import { mountTab, type MountedTab } from "./helpers/mockup-mode-canvas";
 import { openSearch, pickInSearch } from "./helpers/mockup-search-pick";
-
-function makeCanvas() {
-  vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
-  return useComponentsCanvas({
-    name: "shop",
-    mode: ref<MockupMode>("design"),
-    cards: shallowRef(buildCanvasCards(CANVAS_BLOCKS, [])),
-  });
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

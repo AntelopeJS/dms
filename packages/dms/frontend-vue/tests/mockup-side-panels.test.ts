@@ -8,6 +8,7 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { FONT } from "./helpers/preview-frame";
 
 type Side = "left" | "right";
 
@@ -298,15 +299,6 @@ describe("where the drawers show", () => {
 });
 
 describe("the inspector a click or a double-click on the page brings", () => {
-  const FONT = {
-    family: "Geist",
-    size: "14px",
-    weight: "600",
-    lineHeight: "20px",
-    letterSpacing: "normal",
-    color: "rgb(0, 0, 0)",
-    align: "start",
-  };
   const TITLE = {
     value: "Revenue",
     rect: { x: 8, y: 48, width: 120, height: 20 },

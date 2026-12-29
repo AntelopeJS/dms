@@ -47,7 +47,8 @@ export interface TableCountQueriesInput extends TableCountState {
   activeViewId?: string;
 }
 
-const countQuery = (
+/** @internal */
+export const countQuery = (
   columnFilters: TableFilter[],
   hiddenFilters: TableFilter[],
   search?: string,

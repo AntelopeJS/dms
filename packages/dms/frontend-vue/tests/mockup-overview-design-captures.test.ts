@@ -5,21 +5,18 @@ import {
   designSystemChanged,
 } from "../layers/dms-ui/app/entries/utils/designRevision";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
-import {
-  captureKey,
-  clearMockupCaptures,
-} from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { defined } from "./helpers/defined";
 import { merged } from "./helpers/mockup-design-backend";
 import { fakeFingerprint } from "./helpers/mockup-design-fingerprint";
 import {
   flush,
-  VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import { settle, waitPosts as afterPreviewWait } from "./helpers/mockup-waits";
 import {
+  keyAt,
   mountOverviewViewer,
   overviewDriver,
   overviewPages,
@@ -33,7 +30,8 @@ let runtime: MockupRuntime;
 
 const {
   find,
-  findAll,
+  imageOf,
+  livePages,
   spyOn,
   drawFrom,
   answerCapture,
@@ -59,27 +57,8 @@ const LAYOUT = [
 const SRC = "data:image/webp;base64,AAAA";
 const webp = (name: string) => new Blob([name], { type: "image/webp" });
 
-const imageOf = (page: string) =>
-  find(
-    `[data-dms-mockup-overview-frame="${page}"] [data-dms-mockup-overview-capture]`,
-  );
 const markerOf = (page: string) =>
   find(`[data-dms-mockup-overview-stale="${page}"]`);
-const livePages = () =>
-  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-    const page = slot.getAttribute("data-dms-mockup-overview-slot");
-    return page ? [page] : [];
-  });
-
-/** The key of `page` drawn with the design at `version`, with no change being made, in light. */
-function keyAt(page: MockupPageState | undefined, version: number): string {
-  return captureKey(
-    defined(page),
-    VIEWER_LOCALE,
-    { fingerprint: fakeFingerprint(version), variables: {} },
-    "light",
-  );
-}
 
 async function openBoard(
   pages: MockupPageState[],

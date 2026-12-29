@@ -142,7 +142,6 @@ const openPageTab = async ({
   const { useRealDataEngine } = await import("./fixtures/dataEngine");
   useRealDataEngine();
   vi.stubGlobal("isDmsHydrating", () => isHydrating);
-  vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
   const realtime =
     await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   const api = realtime.useUserRealtime();

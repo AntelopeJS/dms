@@ -3,6 +3,10 @@ import { usePageLive } from "../../../composables/live/usePageLive";
 import type { RealtimeTopicHandler } from "#dms-core/app/composables/realtime/useUserRealtime";
 import { isBoolean, isString } from "#dms-core/app/utils/type-check";
 import type { RealtimePresenceMap } from "./tableViewTypes";
+import {
+  REALTIME_PRESENCE_TOPIC_PREFIX,
+  REALTIME_ROW_TOPIC_PREFIX,
+} from "../form/formComponentRealtime";
 import { detach } from "../detach";
 import type { TableViewScope } from "./tableViewScope";
 
@@ -12,12 +16,7 @@ export function useTableViewRowRealtime<T extends Data>(
     "configuration" | "rows" | "listState" | "props"
   >,
 ) {
-  const {
-    ROW_ID_DEFAULT_KEY,
-    location,
-    REALTIME_ROW_TOPIC_PREFIX,
-    REALTIME_PRESENCE_TOPIC_PREFIX,
-  } = scope.configuration;
+  const { ROW_ID_DEFAULT_KEY, location } = scope.configuration;
   const { tableRows } = scope.rows;
   const { data, readOrder } = scope.listState;
   const { props } = scope;

@@ -27,8 +27,17 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, drawFrom, answerCapture, bootLive, measure, click } =
-  overviewDriver(() => viewer);
+const {
+  find,
+  findAll,
+  imageOf,
+  livePages,
+  drawFrom,
+  answerCapture,
+  bootLive,
+  measure,
+  click,
+} = overviewDriver(() => viewer);
 
 stubObjectUrls();
 
@@ -94,15 +103,6 @@ async function switchToDark(): Promise<void> {
   await bootLive();
 }
 
-const imageOf = (page: string) =>
-  find(
-    `[data-dms-mockup-overview-frame="${page}"] [data-dms-mockup-overview-capture]`,
-  );
-const livePages = () =>
-  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-    const page = slot.getAttribute("data-dms-mockup-overview-slot");
-    return page ? [page] : [];
-  });
 const webp = (name: string) => new Blob([name], { type: "image/webp" });
 
 describe("switching the dashboard's theme after the server holds both themes' captures", () => {

@@ -12,8 +12,8 @@ import type { useForm } from "../../../composables/form/useForm";
 const REALTIME_PRESENCE_FLAG = "_presence=1";
 const REALTIME_ACQUIRE_PATH = "/api/realtime/acquire";
 const REALTIME_RELEASE_PATH = "/api/realtime/release";
-const REALTIME_PRESENCE_TOPIC_PREFIX = "tableview:presence:";
-const REALTIME_ROW_TOPIC_PREFIX = "tableview:row:";
+export const REALTIME_PRESENCE_TOPIC_PREFIX = "tableview:presence:";
+export const REALTIME_ROW_TOPIC_PREFIX = "tableview:row:";
 const REALTIME_GET_SEGMENT = "/get";
 const REALTIME_EVENT_UPDATED = "updated";
 

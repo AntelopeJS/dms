@@ -1,4 +1,4 @@
-import { buildTableQuery } from "./utils/tableQuery";
+import { countQuery } from "./utils/tableCounts";
 import { isSameSorting } from "./utils/sortableColumns";
 import {
   rowSidePanelOwnerKey,
@@ -76,13 +76,11 @@ export function useTableViewLiveHold<T extends Data>(
             {
               id: NEW_ROWS_COUNT_ID,
               query: {
-                ...buildTableQuery({
-                  pagination: { pageIndex: 0, pageSize: 0 },
-                  sorting: [],
-                  columnFilters: effectiveColumnFilters.value,
-                  hiddenFilters: hiddenFilters.value,
-                  globalFilter: effectiveGlobalFilter.value,
-                }),
+                ...countQuery(
+                  effectiveColumnFilters.value,
+                  hiddenFilters.value,
+                  effectiveGlobalFilter.value,
+                ),
                 ...archiveQuery.value,
               },
             },

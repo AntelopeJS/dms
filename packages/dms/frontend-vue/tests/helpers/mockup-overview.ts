@@ -12,7 +12,10 @@ import type {
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import { captureKey } from "../../layers/dms-ui/app/entries/utils/mockupCaptures";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { defined } from "./defined";
+import { fakeFingerprint } from "./mockup-design-fingerprint";
 import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import { FakeMockupFeed } from "./mockup-feed-backend";
 import {
@@ -21,6 +24,7 @@ import {
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
 } from "./mockup-runtime";
@@ -373,6 +377,15 @@ export function overviewDriver(current: () => MountedViewer) {
     },
     /** Has the browser report the Overview's viewport size, as it does once the Overview is drawn. */
     measure,
+    imageOf: (page: string) =>
+      current().host.querySelector<HTMLImageElement>(
+        `[data-dms-mockup-overview-frame="${page}"] [data-dms-mockup-overview-capture]`,
+      ),
+    livePages: () =>
+      findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
+        const page = slot.getAttribute("data-dms-mockup-overview-slot");
+        return page ? [page] : [];
+      }),
     frameIds: () =>
       findAll("[data-dms-mockup-overview-frame]").map((frame) =>
         frame.getAttribute("data-dms-mockup-overview-frame"),
@@ -388,4 +401,17 @@ export function overviewDriver(current: () => MountedViewer) {
       await flush();
     },
   };
+}
+
+/** The capture key of `page` drawn with the fake design at `version`, in light. */
+export function keyAt(
+  page: MockupPageState | undefined,
+  version: number,
+): string {
+  return captureKey(
+    defined(page),
+    VIEWER_LOCALE,
+    { fingerprint: fakeFingerprint(version), variables: {} },
+    "light",
+  );
 }

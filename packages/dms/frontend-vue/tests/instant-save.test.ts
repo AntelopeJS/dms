@@ -14,7 +14,7 @@ interface Settings {
   digest: boolean;
 }
 
-/** A server that answers when told to: each save waits for `settle`. */
+/** A server that answers when told to: each save stays pending until resolved or rejected via `calls`. */
 function deferredServer() {
   const calls: Array<{
     changes: Partial<Settings>;
@@ -42,9 +42,8 @@ function setup(save: (changes: Partial<Settings>) => Promise<void>) {
     digest: true,
   });
   const onError = vi.fn();
-  const scope = effectScope();
   const instant = defined(
-    scope.run(() =>
+    effectScope().run(() =>
       useInstantSave<Settings>({
         read: (key) => values[key],
         write: (key, value) => {
@@ -55,7 +54,7 @@ function setup(save: (changes: Partial<Settings>) => Promise<void>) {
       }),
     ),
   );
-  return { values, instant, onError, scope };
+  return { values, instant, onError };
 }
 
 beforeEach(() => vi.useFakeTimers());

@@ -20,10 +20,8 @@ import type { MockupSettings } from "../layers/dms-ui/app/entries/utils/mockupSe
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { measure, camera } = overviewDriver(() => viewer);
+const { find, measure, camera } = overviewDriver(() => viewer);
 
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
 const pressed = (selector: string) =>
   find(selector)?.getAttribute("aria-pressed");
 const level = () =>

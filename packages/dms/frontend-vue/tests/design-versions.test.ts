@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { effectScope, nextTick } from "vue";
+import { effectScope } from "vue";
 import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignSystem";
 import { useDesignVersions } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignVersions";
 import { brandName } from "../layers/dms-ui/app/entries/utils/designSystemView";
@@ -11,6 +11,7 @@ import {
   V1_LOGO,
   WRITTEN_VARIABLES,
 } from "./helpers/mockup-design-versions";
+import { settle } from "./helpers/design-editor";
 
 const READ = "GET /api/mockup-design?mockup=demo";
 const LIST = "GET /api/mockup-design/systems/omnitec/history";
@@ -54,13 +55,6 @@ function editor(platform = false) {
   });
   if (!made) throw new Error("the editor did not start");
   return { ...made, design, history, requests, held, restored, refused, scope };
-}
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) {
-    await nextTick();
-    await Promise.resolve();
-  }
 }
 
 async function opened(platform = false) {

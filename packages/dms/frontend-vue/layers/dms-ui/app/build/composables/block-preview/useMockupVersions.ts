@@ -9,6 +9,7 @@ import {
 } from "vue";
 import type { MockupState } from "../../utils/mockup";
 import { useVersionDeletion } from "./useVersionDeletion";
+import { useVersionList } from "./useVersionList";
 import {
   headKey,
   mockupHistoryEndpoint,
@@ -119,35 +120,6 @@ function useRestoreConfirmation(
   return { confirming, confirmingDesign, restoresDesign };
 }
 
-/** The versions the panel lists, as the read asked for last answered them; `onRead` runs once that one ended. */
-function useVersionList(options: MockupVersionsOptions, onRead: () => void) {
-  const versions = ref<MockupVersionListEntry[]>([]);
-  const isLoading = ref(false);
-  const hasFailed = ref(false);
-  let asked = 0;
-
-  async function load(): Promise<void> {
-    const ticket = ++asked;
-    isLoading.value = true;
-    let list: MockupVersionListEntry[] | undefined;
-    try {
-      const answer: unknown = await options.authFetch(
-        mockupHistoryEndpoint(options.name),
-      );
-      list = parseVersionList(answer);
-    } catch {
-      list = undefined;
-    }
-    if (ticket !== asked) return;
-    hasFailed.value = !list;
-    if (list) versions.value = list;
-    isLoading.value = false;
-    onRead();
-  }
-
-  return { versions, isLoading, hasFailed, load };
-}
-
 /**
  * Loads the history of a mockup while its panel is open and reloads it when
  * the spec changes. A preview keeps its version until it is left: a change
@@ -158,7 +130,8 @@ export function useMockupVersions(
 ): MockupVersions {
   const isOpen = ref(false);
   const { versions, isLoading, hasFailed, load } = useVersionList(
-    options,
+    () => options.authFetch(mockupHistoryEndpoint(options.name)),
+    parseVersionList,
     noteNewer,
   );
   const previewing = shallowRef<MockupVersion>();

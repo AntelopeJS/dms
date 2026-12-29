@@ -12,13 +12,15 @@ const DOCUMENT = "/dms-preview?mockup=page";
 
 let unmount: () => void = () => undefined;
 
-async function openPage(): Promise<MockupActivation> {
+async function openPage(
+  scope = ref<string | undefined>(SCOPE),
+): Promise<MockupActivation> {
   let activation: MockupActivation | undefined;
   const app = createApp(
     defineComponent({
       setup() {
         activation = useMockupActivation({
-          scope: ref<string | undefined>(SCOPE),
+          scope,
           document: ref(DOCUMENT),
           capture: ref(undefined),
           isRequested: ref(true),
@@ -79,26 +81,7 @@ describe("the frame shown without an acknowledgment", () => {
 describe("the grace of a swap", () => {
   it("applies to a page swapped in while another is drawn, ending the swap once the render was handed and the frame kept silent (fails when only a page rendered from the Overview has a grace)", async () => {
     const scope = ref<string | undefined>("page-a");
-    let activation: MockupActivation | undefined;
-    const app = createApp(
-      defineComponent({
-        setup() {
-          activation = useMockupActivation({
-            scope,
-            document: ref(DOCUMENT),
-            capture: ref(undefined),
-            isRequested: ref(true),
-            isSettled: ref(true),
-            isObscured: ref(false),
-          });
-          return () => null;
-        },
-      }),
-    );
-    app.mount(document.createElement("div"));
-    unmount = () => app.unmount();
-    await nextTick();
-    if (!activation) throw new Error("the activation did not mount");
+    const activation = await openPage(scope);
     activation.acknowledge("page-a");
     scope.value = "page-b";
     await nextTick();
@@ -114,26 +97,7 @@ describe("the grace of a swap", () => {
 
   it("ends a swap whose render is never handed to the frame, as when the page's fixtures cannot be read, and keeps the page before unclickable until then (fails when the page before stays on screen and takes clicks for good)", async () => {
     const scope = ref<string | undefined>("page-a");
-    let activation: MockupActivation | undefined;
-    const app = createApp(
-      defineComponent({
-        setup() {
-          activation = useMockupActivation({
-            scope,
-            document: ref(DOCUMENT),
-            capture: ref(undefined),
-            isRequested: ref(true),
-            isSettled: ref(true),
-            isObscured: ref(false),
-          });
-          return () => null;
-        },
-      }),
-    );
-    app.mount(document.createElement("div"));
-    unmount = () => app.unmount();
-    await nextTick();
-    if (!activation) throw new Error("the activation did not mount");
+    const activation = await openPage(scope);
     activation.acknowledge("page-a");
     await nextTick();
     expect(activation.isFrameInteractive.value).toBe(true);

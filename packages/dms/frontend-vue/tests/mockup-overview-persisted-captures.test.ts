@@ -31,6 +31,8 @@ let runtime: MockupRuntime;
 const {
   find,
   findAll,
+  imageOf,
+  livePages,
   live,
   drawFrom,
   sayFrom,
@@ -83,15 +85,6 @@ async function openBoard(
   await bootLive();
 }
 
-const imageOf = (page: string) =>
-  find(
-    `[data-dms-mockup-overview-frame="${page}"] [data-dms-mockup-overview-capture]`,
-  );
-const livePages = () =>
-  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
-    const page = slot.getAttribute("data-dms-mockup-overview-slot");
-    return page ? [page] : [];
-  });
 const webp = (name: string) => new Blob([name], { type: "image/webp" });
 
 describe("the Overview of a mockup whose captures the server holds", () => {

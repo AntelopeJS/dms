@@ -34,6 +34,7 @@ import {
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import { FakeResizeObserver, FONT } from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -66,11 +67,6 @@ const parentWindow = {
 const clicked = vi.fn();
 let app: App | undefined;
 let host: HTMLElement;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 const Probe: FunctionalComponent = () =>
   h("button", { class: "probe", onClick: clicked }, [
@@ -213,15 +209,7 @@ describe("editing messages", () => {
 
   it("rebuilds layout, text and navigate reports from checked fields only (fails on a NaN box or a missing font)", () => {
     const rect = { x: 1, y: 2, width: 3, height: 4 };
-    const font = {
-      family: "Geist",
-      size: "14px",
-      weight: "600",
-      lineHeight: "20px",
-      letterSpacing: "normal",
-      color: "rgb(0, 0, 0)",
-      align: "start",
-    };
+    const font = FONT;
     const outbound = (data: Record<string, JsonValue>) =>
       parsePreviewOutboundMessage({ channel: PREVIEW_CHANNEL, ...data });
     expect(

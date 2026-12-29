@@ -58,14 +58,8 @@ const CRITIQUE_MOVED = {
   allDay: false,
 };
 
-async function dragSprint(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await dragThrough(
-    one(el, "[data-calendar-occurrence=e1]"),
-    weekPoint(0, 9 * 60 + 10),
-    weekPoint(1, 11 * 60 + 10),
-  );
-}
+const dragSprint = (el: HTMLElement): Promise<void> =>
+  dragChip(el, "[data-calendar-occurrence=e1]", [0, 550], [1, 670]);
 
 async function renameSprint(el: HTMLElement): Promise<void> {
   await clickAt(one(el, "[data-calendar-occurrence=e1]"), { x: 0, y: 0 });
@@ -74,14 +68,16 @@ async function renameSprint(el: HTMLElement): Promise<void> {
   await submitForm(el);
 }
 
-async function dragCritique(el: HTMLElement): Promise<void> {
-  stubGridGeometry(el);
-  await dragThrough(
-    one(el, "[data-calendar-occurrence=e2]"),
-    weekPoint(1, 14 * 60 + 10),
-    weekPoint(3, 16 * 60 + 10),
-  );
-}
+const dragCritique = (el: HTMLElement): Promise<void> =>
+  dragChip(el, "[data-calendar-occurrence=e2]", [1, 850], [3, 970]);
+
+const ctrlS = () =>
+  new KeyboardEvent("keydown", {
+    key: "s",
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
 
 const STANDUP_CHIP = "[data-calendar-occurrence^=standup]";
 
@@ -232,21 +228,12 @@ describe("a staged calendar", () => {
   it("saves on Ctrl+S; fails on a block that binds no such key or saves while nothing is kept", async () => {
     const seen = route(SPRINT);
     const mounted = await mountCalendar(seen, STAGED);
-    const press = () =>
-      document.body.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "s",
-          ctrlKey: true,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    press();
+    document.body.dispatchEvent(ctrlS());
     await mounted.settle();
     expect(seen.posts).toHaveLength(0);
     await dragSprint(mounted.el);
     expect(seen.posts).toHaveLength(0);
-    press();
+    document.body.dispatchEvent(ctrlS());
     await mounted.settle();
     expect(seen.posts).toHaveLength(1);
     expect(onlyChange(seen.lastPost)).toMatchObject({ id: "e1" });
@@ -485,12 +472,7 @@ describe("a calendar that saves at once", () => {
   it("leaves Ctrl+S to the page; fails on a calendar that takes the key while it has nothing to save", async () => {
     const seen = route(SPRINT);
     const mounted = await mountCalendar(seen, { views: ["week"] });
-    const key = new KeyboardEvent("keydown", {
-      key: "s",
-      ctrlKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
+    const key = ctrlS();
     document.body.dispatchEvent(key);
     await mounted.settle();
     expect(key.defaultPrevented).toBe(false);

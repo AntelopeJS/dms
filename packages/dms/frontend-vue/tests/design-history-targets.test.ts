@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { effectScope, nextTick, ref } from "vue";
 import { z } from "zod";
 import {
   useComponentsDesign,
   useTunerWriter,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsDesign";
-import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignSystem";
-import { fakeDesign } from "./helpers/mockup-design-backend";
-import type { FakeSystem } from "./helpers/mockup-design-systems";
+import { DEFAULT, designEditor, settle } from "./helpers/design-editor";
 
 const PALETTES = ["violet", "red", "green", "blue", "amber", "pink"] as const;
 const SEEDS = 300;
 const STEPS = 25;
 const ANSWER = z.object({ ok: z.boolean() }).partial();
-const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
-const SUMMER: FakeSystem = { name: "summer", platform: false, seq: 3 };
 const PAD = [
   { atom: "button", scope: "*", key: "padX", value: "4" },
   { atom: "button", scope: "*", key: "padY", value: "2" },
@@ -34,16 +29,10 @@ interface Call {
 }
 
 function editor() {
-  const design = fakeDesign();
-  design.systems = [DEFAULT, SUMMER];
-  const named = ref<string>();
   const calls: Call[] = [];
-  vi.stubGlobal("useAuthFetch", () => ({
-    $authFetch: async (
-      url: string,
-      init?: { method?: string; body?: unknown },
-    ) => {
-      design.mockupDesign = named.value;
+  const { system, scope, named } = designEditor(
+    async (design, active, url, init) => {
+      design.mockupDesign = active.value;
       const answer = design.answer(url, init);
       calls.push({
         call: `${init?.method ?? "GET"} ${url}`,
@@ -52,26 +41,8 @@ function editor() {
       });
       return structuredClone(answer);
     },
-  }));
-  const scope = effectScope();
-  const system = scope.run(() =>
-    useDesignSystem({
-      authFetch: useAuthFetch().$authFetch,
-      logoUrl: () => undefined,
-      mockup: "demo",
-      base: "/",
-      specDesign: () => named.value,
-    }),
   );
-  if (!system) throw new Error("the design system did not start");
   return { system, calls, scope, named };
-}
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) {
-    await nextTick();
-    await Promise.resolve();
-  }
 }
 
 function random(seed: number): () => number {

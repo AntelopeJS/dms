@@ -22,6 +22,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { FONT } from "./helpers/preview-frame";
 
 const STAT_GROUP: MockupBlockType = {
   type: "StatGroup",
@@ -412,15 +413,7 @@ describe("stepping back from a picked item", () => {
       text: {
         value: "Facts",
         rect: { x: 0, y: 160, width: 50, height: 20 },
-        font: {
-          family: "Geist",
-          size: "14px",
-          weight: "600",
-          lineHeight: "20px",
-          letterSpacing: "normal",
-          color: "rgb(0, 0, 0)",
-          align: "start",
-        },
+        font: FONT,
       },
     });
 

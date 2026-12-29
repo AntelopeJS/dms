@@ -22,6 +22,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import { FakeResizeObserver } from "./helpers/preview-frame";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   Probe: { componentName: "dms-probe" },
@@ -44,11 +45,6 @@ const parentWindow = { postMessage: vi.fn<(message: SentMessage) => void>() };
 const clicked = vi.fn();
 let app: App | undefined;
 let host: HTMLElement;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 const Probe: FunctionalComponent = () =>
   h("button", { class: "probe", onClick: clicked }, "Probe");

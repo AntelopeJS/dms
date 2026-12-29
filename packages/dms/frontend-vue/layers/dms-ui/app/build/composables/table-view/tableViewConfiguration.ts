@@ -5,8 +5,6 @@ import type { TableViewScope } from "./tableViewScope";
 export function useTableViewConfiguration<T extends Data>(
   scope: Pick<TableViewScope<T>, "props">,
 ) {
-  const REALTIME_ROW_TOPIC_PREFIX = "tableview:row:";
-  const REALTIME_PRESENCE_TOPIC_PREFIX = "tableview:presence:";
   const ROW_ID_DEFAULT_KEY = "_id";
   const KanbanDisplay = publicComponent("DmsKanbanDisplay");
   const REALTIME_EVENT_TYPE = {
@@ -15,7 +13,6 @@ export function useTableViewConfiguration<T extends Data>(
     DELETED: "deleted",
     ACQUIRED: "acquired",
     RELEASED: "released",
-    SNAPSHOT: "snapshot",
   } as const;
   const { props } = scope;
   const {
@@ -70,8 +67,6 @@ export function useTableViewConfiguration<T extends Data>(
     formPages,
     enableTableExport,
     enableTableImport,
-    REALTIME_ROW_TOPIC_PREFIX,
-    REALTIME_PRESENCE_TOPIC_PREFIX,
     REALTIME_EVENT_TYPE,
     customButtons,
   };
