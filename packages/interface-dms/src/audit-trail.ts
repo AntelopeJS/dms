@@ -109,10 +109,12 @@ export interface AuditPage {
 /**
  * How the audit log writes a field's recorded value: `localized`, texts by
  * language (`{ en: "Draft", fr: "Brouillon" }`, a `@Localized()` field);
- * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded
- * (a secret, hashed or encrypted field, or one hidden from AI).
+ * `date`, an ISO 8601 date; `day`, an ISO 8601 date to read in UTC, a day with
+ * no time (a `DateType` column with `dayOnly`); `secret`, a field whose value
+ * is never recorded (a secret, hashed or encrypted field, or one hidden from
+ * AI).
  */
-export type AuditValueKind = "localized" | "date" | "secret";
+export type AuditValueKind = "localized" | "date" | "day" | "secret";
 
 /** A record's name: a text, or texts by language for a `@Localized()` field. */
 export type AuditRecordLabel = string | Record<string, string>;

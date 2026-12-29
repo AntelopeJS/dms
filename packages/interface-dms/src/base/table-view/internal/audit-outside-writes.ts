@@ -186,6 +186,7 @@ function combinedKinds(
     encrypted: [...unionOf(described, (kinds) => kinds.encrypted)],
     localized: unionOf(described, (kinds) => kinds.localized),
     dates: unionOf(described, (kinds) => kinds.dates),
+    days: unionOf(described, (kinds) => kinds.days),
     columns: unionOf(described, (kinds) => kinds.columns),
   };
 }
