@@ -76,6 +76,19 @@ export function connectVariables(target: ConnectTarget): ProjectVariable[] {
     : [url];
 }
 
+/** The step that gives a connection its access, which dms-database holds. */
+export function accessStep(
+  dmsDatabase: string,
+  connection: string,
+  access: ConnectionAccess,
+): ProjectConfigStep {
+  return {
+    op: "ConfigureModule",
+    id: dmsDatabase,
+    entry: { config: { externalConnections: { [connection]: { access } } } },
+  };
+}
+
 /**
  * What registers the connection with dms-database, so its console lists and
  * browses it: the project's own database first, which a plain import of

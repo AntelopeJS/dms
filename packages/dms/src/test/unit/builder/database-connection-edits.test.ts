@@ -73,6 +73,22 @@ describe("the URL a connection's variable holds, in the shapes a person writes b
     expect(projectVariable(VARIABLE)).to.equal(url);
   });
 
+  for (const [stored, next] of [
+    ["postgresql", "postgres"],
+    ["postgres", "postgresql"],
+  ]) {
+    it(`replaces a ${stored}: URL by a ${next}: one, keeping its password (fails on the two names of one scheme read as two engines)`, () => {
+      writeEnv(`${VARIABLE}="${stored}://reader:pw@db.example:5432/erp"\n`);
+      expectOk(
+        setConnectionUrl("erp", `${next}://reader@db.example:5432/erp`),
+        "setConnectionUrl",
+      );
+      expect(projectVariable(VARIABLE)).to.equal(
+        `${next}://reader:pw@db.example:5432/erp`,
+      );
+    });
+  }
+
   it("says that a MongoDB URL of several hosts is edited in .env, and leaves it there", () => {
     const url = "mongodb://reader:pw@h1.example:27017,h2.example:27017/erp";
     writeEnv(`${VARIABLE}="${url}"\n`);

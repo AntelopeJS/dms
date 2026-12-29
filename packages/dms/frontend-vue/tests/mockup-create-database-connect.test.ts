@@ -274,19 +274,67 @@ describe("what stops it before anything is written", () => {
       },
     });
   });
+});
 
-  it("sets only the URL of a connection whose driver the project already holds (fails on a second driver module added for the same database)", async () => {
+describe("a database the project already holds", () => {
+  const KNOWN = { modules: ["dms", "dms-database", "builder-db-shop"] };
+
+  it.each(["read", "read-write"] as const)(
+    "gets its new URL, then the %s access picked, and nothing else (fails on a choice that is dropped, or a second driver module added)",
+    async (access) => {
+      const { builder, flow } = start({
+        access: { canWrite: true },
+        project: KNOWN,
+      });
+
+      await flow.connect("postgres", URL_TYPED);
+      await reach(flow, "choosing");
+      await flow.choose(access);
+      const done = await reach(flow, "analysed");
+
+      expect(done).toMatchObject({ access });
+      expect(builder.to("POST", "/database/connection/url")[0]?.body).toEqual({
+        connection: "shop",
+        url: URL_TYPED,
+      });
+      expect(
+        builder.to("POST", "/database/project").map(({ body }) => body),
+      ).toEqual([
+        {
+          steps: [
+            {
+              op: "ConfigureModule",
+              id: "dms-database",
+              entry: { config: { externalConnections: { shop: { access } } } },
+            },
+          ],
+          opts: { dryRun: false },
+          variables: [],
+        },
+      ]);
+    },
+  );
+
+  it("gets its URL alone in a project without dms-database, which has no access to hold", async () => {
     const { builder, flow } = start({
-      project: { modules: ["dms", "dms-database", "builder-db-shop"] },
+      project: { ...KNOWN, dmsDatabase: undefined },
     });
 
     await flow.connect("postgres", URL_TYPED);
     await reach(flow, "analysed");
 
+    expect(builder.to("POST", "/database/connection/url")).toHaveLength(1);
     expect(builder.to("POST", "/database/project")).toEqual([]);
-    expect(builder.to("POST", "/database/connection/url")[0]?.body).toEqual({
-      connection: "shop",
-      url: URL_TYPED,
+  });
+
+  it("reports a refusal of the access in the module's own words (fails on an access shown as given that was not)", async () => {
+    const { flow } = start({ project: KNOWN, refusal: "not writable" });
+
+    await flow.connect("postgres", URL_TYPED);
+
+    expect(await reach(flow, "failed", "analysed")).toEqual({
+      kind: "failed",
+      failure: { kind: "refused", reason: "not writable" },
     });
   });
 });

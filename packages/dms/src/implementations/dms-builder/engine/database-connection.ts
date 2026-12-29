@@ -421,6 +421,11 @@ function droppedSecrets(saved: URL, next: URL): [string, string][] {
   );
 }
 
+/** The scheme a driver reads `protocol` as: PostgreSQL's has two names. */
+function readScheme(protocol: string): string {
+  return protocol === "postgresql:" ? "postgres:" : protocol;
+}
+
 /**
  * Writes a connection's new URL into `.env`. A URL with no password keeps the current one while it
  * reaches the same host, port and user, so the password never has to travel back to change something
@@ -446,7 +451,7 @@ export function setConnectionUrl(
   }
   const schemes =
     read.kind === "url" ? [read.url.protocol] : driverSchemes(read.wiring);
-  if (schemes && !schemes.includes(next.protocol)) {
+  if (schemes && !schemes.map(readScheme).includes(readScheme(next.protocol))) {
     return invalidConfig<{ variable: string }>(
       `the connection reads ${schemes.map((scheme) => scheme.replace(/:$/, "")).join(" or ")} URLs`,
     );
