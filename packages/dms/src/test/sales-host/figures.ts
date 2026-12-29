@@ -96,6 +96,13 @@ export class FiguresPage extends RootPageController("data-tools-test-figures", {
     periodScope: PERIOD_SCOPE,
   });
 
+  static zones = ChartCard({
+    title: "Time zone read in",
+    fetchUrl: `${ROUTE}/zones`,
+    periodScope: PERIOD_SCOPE,
+    chart: ChartBar({ fetchUrl: `${ROUTE}/undeclared` }),
+  });
+
   static cost = KpiCard({ title: "Cost", fetchUrl: `${ROUTE}/cost` });
   static mails = KpiCard({ title: "Mails", fetchUrl: `${ROUTE}/mails` });
   static codes = KpiCard({ title: "Codes", fetchUrl: `${ROUTE}/codes` });
@@ -175,6 +182,12 @@ export class FiguresController extends Controller(ROUTE) {
     return kpiValueData(daysIn(range), { previous: daysIn(compare) });
   }
 
+  @Get("zones")
+  zones(@Period() { timeZone = "none" }: PeriodRequest) {
+    const points = [{ x: timeZone, y: 1 }];
+    return chartCardData(points, { measure: "sum", label: "Zones" });
+  }
+
   @Get("cost")
   async cost() {
     return kpiValueData(
@@ -216,6 +229,7 @@ const ORIGINS = {
   "by-sale": [{ resource: SalesDataAPI, fields: ["amount", "label"] }],
   shares: [{ resource: SalesDataAPI, fields: ["amount", "label"] }],
   days: [],
+  zones: [],
   cost: [{ resource: SalesDataAPI, fields: ["costPrice"] }],
   mails: [{ resource: CustomersDataAPI, fields: ["email"] }],
   codes: [{ resource: VaultDataAPI, fields: ["code"] }],
