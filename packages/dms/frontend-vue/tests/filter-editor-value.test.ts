@@ -19,10 +19,14 @@ describe("filterEditorValue", () => {
     expect(filterEditorValue(NUMBER, "is", "{{amount}}")).toBe("{{amount}}");
   });
 
-  it("splits a date range into its two days, and only a range", () => {
+  it("splits several days written with commas in any mode, and leaves one day as it is", () => {
     expect(
       filterEditorValue(DATE, "is_between", "2026-10-01,2026-10-15"),
     ).toEqual(["2026-10-01", "2026-10-15"]);
+    expect(filterEditorValue(DATE, "is", "2026-10-01, 2026-10-15")).toEqual([
+      "2026-10-01",
+      "2026-10-15",
+    ]);
     expect(filterEditorValue(DATE, "is", "2026-10-01")).toBe("2026-10-01");
     expect(filterEditorValue(DATE, "greater_than", "{{now-21d}}")).toBe(
       "{{now-21d}}",

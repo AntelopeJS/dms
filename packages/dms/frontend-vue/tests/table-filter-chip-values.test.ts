@@ -18,7 +18,7 @@ import { formatFilterValue } from "../layers/dms-ui/app/entries/composables/tabl
 const dataTypes = new Map<string, DataType>();
 
 const chip = (
-  type: { id: string; options?: Record<string, string> },
+  type: { id: string; options?: Record<string, string | boolean> },
   mode: string,
   value: TableFilter["value"],
 ) =>
@@ -64,6 +64,20 @@ it("names the day picked in a date filter to a reader west of UTC (fails when th
     expect(chip({ id: "date" }, mode, "2026-10-15")).toBe("15 October 2026");
   expect(chip({ id: "date" }, "is_between", ["2026-10-15", "2026-10-20"])).toBe(
     "15 October 2026 - 20 October 2026",
+  );
+});
+
+it("names both ends of the range a filter holds, and each of several days (fails when the value is read as one date)", () => {
+  setRegionalPreferencesSource(() => ({ timeZone: "America/New_York" }));
+  const range = { id: "date", options: { range: true } };
+  const written = "15 October 2026 - 20 October 2026";
+  const picked = { start: "2026-10-15", end: "2026-10-20" };
+  expect(chip(range, "is", picked)).toBe(written);
+  expect(chip(range, "is", "2026-10-15,2026-10-20")).toBe(written);
+  expect(chip(range, "is_between", picked)).toBe(written);
+  const several = { id: "date", options: { multiple: true } };
+  expect(chip(several, "is", ["2026-10-15", "2026-10-20"])).toBe(
+    "15 October 2026, 20 October 2026",
   );
 });
 
