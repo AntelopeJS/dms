@@ -21,7 +21,6 @@ const DAY_STYLES: Record<CalendarDayStyle, Intl.DateTimeFormatOptions> = {
   weekdayShort: { weekday: "short" },
 };
 
-const MINUTES_PER_HOUR = 60;
 const UTC = "UTC";
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const SPACES = /[\u00A0\u2009\u202F]/g;
@@ -164,16 +163,6 @@ export function formatCalendarPeriod(
   return formatCalendarDaySpan(range.from, range.to, locale);
 }
 
-/** A length of time ("45 min", "2 h", "1 h 30"). */
-export function formatCalendarDuration(minutes: number): string {
-  const whole = Math.max(0, Math.round(minutes));
-  const hours = Math.floor(whole / MINUTES_PER_HOUR);
-  const rest = whole % MINUTES_PER_HOUR;
-  if (!hours) return `${rest} min`;
-  if (!rest) return `${hours} h`;
-  return `${hours} h ${String(rest).padStart(2, "0")}`;
-}
-
 /** What `createCalendarFormat` reads, each at every call. */
 export interface CalendarFormatSources {
   settings: () => CalendarFormatSettings;
@@ -191,18 +180,15 @@ export function createCalendarFormat(
 ): CalendarFormat {
   const locale = computed(() => sources.settings().locale);
   return {
-    locale,
     time: (epoch) => formatCalendarTime(epoch, sources.settings()),
     timeRange: (start, end) =>
       formatCalendarTimeRange(start, end, sources.settings()),
     day: (key, style) => formatCalendarDay(key, style, locale.value),
     dayOf: (epoch) => zonedDayKey(epoch, sources.settings().timeZone),
-    month: (year, month) => formatCalendarMonth(year, month, locale.value),
     monthName: (month) => formatCalendarMonthName(month, locale.value),
     title: computed(() => {
       const { view, range, anchor } = sources.period();
       return formatCalendarPeriod(view, range, anchor, locale.value);
     }),
-    duration: formatCalendarDuration,
   };
 }

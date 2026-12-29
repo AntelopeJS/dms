@@ -51,39 +51,24 @@ export function viewSnapMinutes(view: ResolvedCalendarView): number {
   return view.scale === "slot" ? 1 : CALENDAR_SNAP_MINUTES;
 }
 
-/** The configuration a placement reads, from the resolved options. */
-export function dragConfig(
-  options: ResolvedCalendarOptions,
-  hiddenDays: number[],
-  snapMinutes = CALENDAR_SNAP_MINUTES,
-): CalendarDragConfig {
+/** The drag configuration of the view drawn. */
+export function viewDragConfig(deps: CalendarDragDeps): CalendarDragConfig {
   return {
-    timeZone: options.timeZone,
-    hiddenDays,
-    snapMinutes,
+    timeZone: deps.options.value.timeZone,
+    snapMinutes: viewSnapMinutes(deps.view.value),
     defaultDurationMinutes: CALENDAR_DEFAULT_DURATION_MINUTES,
     minDurationMinutes: CALENDAR_SNAP_MINUTES,
   };
 }
 
-/** The drag configuration of the view drawn. */
-export const viewDragConfig = (deps: CalendarDragDeps): CalendarDragConfig =>
-  dragConfig(
-    deps.options.value,
-    deps.view.value.hiddenDays,
-    viewSnapMinutes(deps.view.value),
-  );
-
 /** What a key's move reads of the view: a key moves a timeline by hour by its step, every other view by the calendar's snap. */
 export function viewNudgeContext(deps: CalendarDragDeps): CalendarNudgeContext {
-  const config = viewDragConfig(deps);
   const { view } = deps;
   const isByHour =
     view.value.type === "timeline" && view.value.scale === "hour";
   return {
-    snapMinutes: isByHour ? config.snapMinutes : CALENDAR_SNAP_MINUTES,
-    hiddenDays: config.hiddenDays,
-    timeZone: config.timeZone,
+    snapMinutes: isByHour ? CALENDAR_SLOT_MINUTES : CALENDAR_SNAP_MINUTES,
+    hiddenDays: view.value.hiddenDays,
   };
 }
 

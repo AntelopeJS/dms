@@ -4,7 +4,7 @@ import type {
   ResolvedCalendarView,
 } from "./calendarModel";
 import { isBoolean } from "#dms-core/app/utils/type-check";
-import { isTimeZone, MINUTES_PER_DAY, parseTimeOfDay } from "./calendarTime";
+import { MINUTES_PER_DAY, parseTimeOfDay } from "./calendarTime";
 
 /** A drag, a click on an empty slot and the details' times snap to this many minutes. */
 export const CALENDAR_SNAP_MINUTES = 15;
@@ -58,7 +58,6 @@ export function resolveCalendarOptions(
 ): ResolvedCalendarOptions {
   const editable = isCalendarEditable(raw);
   const create = optionObject(raw.editing?.create) ?? {};
-  const zone = raw.time?.zone;
   const dayStartMinutes = parseTimeOfDay(view.dayStart, 0);
   const dayEndMinutes = Math.max(
     parseTimeOfDay(view.dayEnd, MINUTES_PER_DAY),
@@ -75,9 +74,9 @@ export function resolveCalendarOptions(
       Math.max(DEFAULT_SCROLL_MINUTES, dayStartMinutes),
       dayEndMinutes,
     ),
-    weekStartsOn: weekStartOf(raw.time?.weekStartsOn ?? reader.weekStartsOn),
+    weekStartsOn: weekStartOf(reader.weekStartsOn),
     hiddenDays: view.hiddenDays,
-    timeZone: isTimeZone(zone) ? zone : reader.timeZone,
+    timeZone: reader.timeZone,
     fields: raw.editing?.fields ?? [],
     eventActions: raw.eventActions ?? [],
     customButtons: raw.customButtons ?? [],

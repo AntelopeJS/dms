@@ -3,7 +3,7 @@ import type {
   CalendarEventPatch,
 } from "../../../types/calendar.generated";
 import type { CalendarOccurrence, CalendarPlacement } from "./calendarModel";
-import { isDayKey, zonedDayKey, zonedIso } from "./calendarTime";
+import { zonedDayKey, zonedIso } from "./calendarTime";
 import { lastDayOf } from "./calendarDragBasics";
 
 /** The time fields of a placement, as the contract writes them. */
@@ -21,15 +21,6 @@ export function placementPatch(
         end: zonedIso(placement.end, timeZone),
       };
   return { ...times, allDay: placement.allDay };
-}
-
-function previousPatch(occurrence: CalendarOccurrence): CalendarEventPatch {
-  const { event } = occurrence;
-  return {
-    start: event.start,
-    end: event.end ?? null,
-    allDay: event.allDay ?? isDayKey(event.start),
-  };
 }
 
 const eventId = (occurrence: CalendarOccurrence) =>
@@ -59,16 +50,13 @@ export function placementChange(
   resourceMove?: CalendarResourceMove,
 ): CalendarChange {
   const patch = placementPatch(placement, timeZone);
-  const previous = previousPatch(occurrence);
   if (resourceMove) {
-    previous.resourceIds = occurrence.resourceIds;
     patch.resourceIds = movedResourceIds(occurrence.resourceIds, resourceMove);
   }
   const change: CalendarChange = {
     kind,
     id: eventId(occurrence),
     patch,
-    previous,
   };
   if (occurrence.recurring) change.occurrence = occurrence.recurring.occurrence;
   return change;

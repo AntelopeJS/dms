@@ -62,11 +62,14 @@ function writtenOf<C>(changes: C[], response: Partial<BlockSaveResponse>): C[] {
   return changes.filter((_change, index) => !unwritten.has(index));
 }
 
+const isStaged = <C, Current>(edit: SaveEdit<C, Current>): boolean =>
+  edit.status === "staged";
+
 const isRetryable = <C, Current>(edit: SaveEdit<C, Current>): boolean =>
   edit.status === "refused" && edit.retryable;
 
 const isSendable = <C, Current>(edit: SaveEdit<C, Current>): boolean =>
-  edit.status === "staged" || isRetryable(edit);
+  isStaged(edit) || isRetryable(edit);
 
 const savingEdit = <C>(
   key: string,
@@ -165,17 +168,9 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
     );
     const going = staged.filter((key) => !waiting.includes(key));
     return Promise.all([
-      this.sendWhenFree(going, () => this.stagedBatch(going), {}, owned),
-      this.sendWhenFree(waiting, () => this.stagedBatch(waiting), {}),
+      this.sendWhenFree(going, this.pickEdits(going, isStaged), {}, owned),
+      this.sendWhenFree(waiting, this.pickEdits(waiting, isStaged), {}),
     ]).then((results) => results.every(Boolean));
-  }
-
-  /** The changes of `keys` that are staged now. */
-  private stagedBatch(keys: string[]): Sent<C>[] {
-    return keys.flatMap((key) => {
-      const edit = this.map.get(key);
-      return edit?.status === "staged" ? [{ key, change: edit.change }] : [];
-    });
   }
 
   /**

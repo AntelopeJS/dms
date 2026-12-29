@@ -27,8 +27,7 @@ export function timelineTargetAt(
       Math.min(Math.max(Math.floor(input.position), 0), columns.length - 1)
     ];
   if (!column) return null;
-  if (input.scale === "day")
-    return { day: column.day, allDay: true, resourceId };
+  if (input.scale === "day") return { day: column.day, resourceId };
   if (input.scale === "slot")
     return {
       day: column.day,

@@ -1,3 +1,4 @@
+import { isKnownTimeZone } from "#dms-core/app/utils/regional";
 import type {
   CalendarCategory,
   CalendarDetailsContainer,
@@ -14,11 +15,11 @@ import {
   dayStartEpoch,
   daysBetween,
   isDayKey,
-  isTimeZone,
   MINUTE_MS,
   MINUTES_PER_DAY,
   parseDay,
   parseInstant,
+  timedDays,
   zonedDayKey,
   zonedEpoch,
   zonedMinutes,
@@ -83,12 +84,6 @@ export function eventBounds(
   return { allDay, start, end, ...timedDays(start, end, timeZone) };
 }
 
-function timedDays(start: number, end: number, timeZone: string) {
-  const startDay = zonedDayKey(start, timeZone);
-  const endDay = end > start ? zonedDayKey(end - 1, timeZone) : startDay;
-  return { startDay, endDay };
-}
-
 function occurrenceBounds(
   bounds: EventBounds,
   day: CalendarDayKey,
@@ -137,9 +132,10 @@ function seriesOccurrences(
   kept: (bounds: EventBounds) => boolean,
 ): CalendarOccurrence[] {
   const zones: SeriesZones = {
-    series: isTimeZone(recurrence.timeZone)
-      ? recurrence.timeZone
-      : settings.timeZone,
+    series:
+      recurrence.timeZone && isKnownTimeZone(recurrence.timeZone)
+        ? recurrence.timeZone
+        : settings.timeZone,
     calendar: settings.timeZone,
   };
   const bounds = eventBounds(

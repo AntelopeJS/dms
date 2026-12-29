@@ -83,12 +83,11 @@ export function isCategoryShown(
   return !event.categoryId || !hidden.has(event.categoryId);
 }
 
-/** What the filters of the toolbar and the legend hold. */
+/** What the filters of the toolbar hold. */
 export interface CalendarFilterState {
   search: string;
   quickFilters: CalendarQuickFilter[];
   quickFilterValues: CalendarQuickFilterValues;
-  hiddenCategories: ReadonlySet<string>;
 }
 
 /** The occurrences the search and the quickFilters keep, the legend not applied. */

@@ -1,8 +1,5 @@
 import type { JsonValue } from "#dms-core/app/types/json";
-import type {
-  CalendarEventData,
-  CalendarEventPatch,
-} from "../../../types/calendar.generated";
+import type { CalendarEventPatch } from "../../../types/calendar.generated";
 
 /** A value a patch holds, `undefined` when it does not set it. */
 export type CalendarPatchValue = JsonValue | undefined;
@@ -31,7 +28,8 @@ export const PATCH_FIELDS: readonly CalendarPatchField[] = [
 const CLEARABLE_FIELDS: ReadonlySet<CalendarPatchField> =
   new Set<ClearableField>(["end", "categoryId", "location", "description"]);
 
-const isClearable = (key: CalendarPatchField): key is ClearableField =>
+/** Whether `key` can be cleared to `null` in a patch. */
+export const isClearable = (key: CalendarPatchField): key is ClearableField =>
   CLEARABLE_FIELDS.has(key);
 
 /**
@@ -48,8 +46,8 @@ export function copyField<Key extends CalendarPatchField>(
   else if (isClearable(key)) target[key] = null;
 }
 
-/** The value of a `data` key, `undefined` when the data does not hold it. */
+/** The value of a `data` or form key, `undefined` when the map does not hold it. */
 export const dataValue = (
-  data: CalendarEventData,
+  data: Readonly<Record<string, CalendarPatchValue>>,
   key: string,
 ): CalendarPatchValue => (Object.hasOwn(data, key) ? data[key] : undefined);

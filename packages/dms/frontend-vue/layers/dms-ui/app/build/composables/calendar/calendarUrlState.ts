@@ -19,7 +19,8 @@ const LIST_SEPARATOR = ",";
 
 type QueryValue = string | null | undefined | Array<string | null>;
 
-type UrlQuery = Readonly<Record<string, QueryValue>>;
+/** The page's query as the router holds it: a key may hold several values. */
+export type CalendarPageQuery = Readonly<Record<string, QueryValue>>;
 
 /** The URL keys a calendar writes, each with its value or `undefined` to remove it. */
 export interface CalendarUrlEntries {
@@ -46,7 +47,11 @@ export function calendarEventUrlKey(componentId: string): string {
   return calendarUrlKey(componentId, URL_KEYS.event);
 }
 
-function firstValue(query: UrlQuery, key: string): string | undefined {
+/** The first value of `key` in `query`, or `undefined` when absent. */
+export function firstValue(
+  query: CalendarPageQuery,
+  key: string,
+): string | undefined {
   if (!Object.hasOwn(query, key)) return undefined;
   const value = query[key];
   const single = Array.isArray(value) ? value[0] : value;
@@ -109,9 +114,9 @@ export interface CalendarUrlOffer {
  * every category.
  */
 export function readCalendarUrlState(
-  query: UrlQuery,
+  query: CalendarPageQuery,
   componentId: string,
-  defaults: CalendarUrlState,
+  defaults: Pick<CalendarUrlState, "view" | "date"> & Partial<CalendarUrlState>,
   offer: CalendarUrlOffer,
 ): CalendarUrlState {
   const read = (key: string) =>
@@ -119,7 +124,7 @@ export function readCalendarUrlState(
   const view = read(URL_KEYS.view);
   const date = read(URL_KEYS.date);
   const hidden = read(URL_KEYS.hidden);
-  const quickFilters: CalendarQuickFilterValues = { ...defaults.quickFilters };
+  const quickFilters: CalendarQuickFilterValues = {};
   for (const { field, options } of offer.quickFilters) {
     const value = read(`${QUICK_FILTER_PREFIX}${field}`);
     if (value)
@@ -131,25 +136,19 @@ export function readCalendarUrlState(
   return {
     view: view && offer.viewIds.includes(view) ? view : defaults.view,
     date: isDayKey(date) ? date : defaults.date,
-    search: read(URL_KEYS.search) ?? defaults.search,
+    search: read(URL_KEYS.search) ?? "",
     quickFilters,
-    hidden:
-      hidden === undefined
-        ? defaults.hidden
-        : readList(hidden, offer.categoryIds),
+    hidden: hidden ? readList(hidden, offer.categoryIds) : [],
   };
 }
 
 /** The open event the URL names. */
 export function readCalendarUrlEvent(
-  query: UrlQuery,
+  query: CalendarPageQuery,
   componentId: string,
 ): string | undefined {
   return firstValue(query, calendarEventUrlKey(componentId)) || undefined;
 }
-
-const sameList = (a: string[], b: string[]) =>
-  a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /**
  * The URL keys of the state, each with its value or `undefined` to remove it
@@ -158,7 +157,7 @@ const sameList = (a: string[], b: string[]) =>
 export function calendarUrlEntries(
   componentId: string,
   state: CalendarUrlState,
-  defaults: CalendarUrlState,
+  defaults: Pick<CalendarUrlState, "view" | "date"> & Partial<CalendarUrlState>,
   quickFilterFields: string[],
 ): CalendarUrlEntries {
   const key = (name: string) => calendarUrlKey(componentId, name);
@@ -166,9 +165,7 @@ export function calendarUrlEntries(
     [key(URL_KEYS.view)]: state.view === defaults.view ? undefined : state.view,
     [key(URL_KEYS.date)]: state.date === defaults.date ? undefined : state.date,
     [key(URL_KEYS.search)]: state.search.trim() || undefined,
-    [key(URL_KEYS.hidden)]: sameList(state.hidden, defaults.hidden)
-      ? undefined
-      : writeList(state.hidden),
+    [key(URL_KEYS.hidden)]: writeList(state.hidden) || undefined,
   };
   for (const id of quickFilterFields) {
     const values = pickedValues(state.quickFilters, id);

@@ -29,7 +29,7 @@ export function placementOfTarget(
   options: ResolvedCalendarOptions,
 ): CalendarPlacement {
   const { timeZone } = options;
-  if (target.allDay || target.minutes === undefined) {
+  if (target.minutes === undefined) {
     return {
       start: dayStartEpoch(target.day, timeZone),
       end: dayStartEpoch(addDays(target.day, 1), timeZone),
@@ -61,7 +61,7 @@ export function newEventPlacement(
 ): CalendarPlacement {
   const day = range.days.find(({ key }) => key >= today)?.key ?? range.from;
   const isTodayShown = day === today;
-  if (wholeDay) return placementOfTarget({ day, allDay: true }, options);
+  if (wholeDay) return placementOfTarget({ day }, options);
   const nextHour =
     (Math.floor(zonedMinutes(now, options.timeZone) / MINUTES_PER_HOUR) + 1) *
     MINUTES_PER_HOUR;

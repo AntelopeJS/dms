@@ -13,21 +13,7 @@ import {
   seedPageCaptures,
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
-
-/** How many bytes of an image are turned into characters at a time, so a large image does not exhaust the arguments of one call. */
-const BASE64_CHUNK_BYTES = 0x8000;
-
-/** `image` as a data URL of its own type. */
-async function dataUrlOf(image: Blob): Promise<string> {
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  let binary = "";
-  for (let start = 0; start < bytes.length; start += BASE64_CHUNK_BYTES) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(start, start + BASE64_CHUNK_BYTES),
-    );
-  }
-  return `data:${image.type};base64,${btoa(binary)}`;
-}
+import { readAsDataUrl } from "./previewCaptureAssets";
 
 /** How long the Overview waits for the server's captures before it draws what it lacks live: a slow server must not keep every page blank. */
 const SEED_TIMEOUT_MS = 8_000;
@@ -103,7 +89,7 @@ export function usePersistedCaptures(name: string) {
             ...(height !== undefined && { height }),
             ...(blocks && { blocks }),
             ...(content && { content }),
-            image: await dataUrlOf(image),
+            image: await readAsDataUrl(image),
           },
         },
       );

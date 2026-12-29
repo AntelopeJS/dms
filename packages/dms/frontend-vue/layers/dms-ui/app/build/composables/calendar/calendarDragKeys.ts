@@ -22,7 +22,6 @@ export interface CalendarNudgeContext {
   snapMinutes: number;
   /** The days the view leaves out: a day step jumps over them. */
   hiddenDays: number[];
-  timeZone: string;
 }
 
 /** The step of a key event, when it is one (Alt held, an arrow). */

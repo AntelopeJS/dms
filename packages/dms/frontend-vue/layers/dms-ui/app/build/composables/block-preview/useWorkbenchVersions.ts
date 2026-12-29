@@ -5,6 +5,7 @@ import type { DesignSystem } from "./useDesignSystem";
 import { useDesignVersions } from "./useDesignVersions";
 import type { MockupVersions } from "./useMockupVersions";
 import { useMockupVersionDesign } from "./useMockupVersionDesign";
+import { useRestoreFailureHandler } from "./useVersionList";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
@@ -39,7 +40,6 @@ interface WorkbenchVersionsOptions {
 export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
   const { t } = useI18n();
   const toast = useToast();
-  const presenter = useApiErrorPresenter();
   const { design, history, health } = options;
   const designVersions = useDesignVersions({
     authFetch: options.authFetch,
@@ -52,19 +52,7 @@ export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
           made,
         }),
       }),
-    onRestoreFailed: (failure) => {
-      if ("error" in failure) {
-        presenter.presentError(failure.error, {
-          fallbackKey: "dms.mockup.save_failed",
-        });
-        return;
-      }
-      toast.add({
-        color: "warning",
-        title: t("dms.mockup.history_restore_refused"),
-        description: failure.message,
-      });
-    },
+    onRestoreFailed: useRestoreFailureHandler(),
   });
   useMockupVersionDesign({
     authFetch: options.authFetch,

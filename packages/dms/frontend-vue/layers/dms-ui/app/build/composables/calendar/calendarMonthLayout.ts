@@ -1,5 +1,5 @@
 import type { CalendarDay, CalendarOccurrence } from "./calendarModel";
-import { addDays, isoWeekOf, startOfWeek } from "./calendarTime";
+import { addDays, DAYS_PER_WEEK, isoWeekOf, startOfWeek } from "./calendarTime";
 import { shiftShownDay } from "./calendarRange";
 
 /** A row of the month: the shown days of one week. */
@@ -12,7 +12,6 @@ export interface CalendarWeekRow {
 }
 
 const THURSDAY = 4;
-const DAYS_PER_WEEK = 7;
 
 /**
  * The ISO number of a week that starts on `weekStart`: the number of its
@@ -54,8 +53,6 @@ export interface CalendarMonthWeekLayout {
   more: number[];
   /** Per day column: every event of the day, in drawing order (the popover). */
   dayEvents: CalendarOccurrence[][];
-  /** Lanes drawn in the tallest cell of the row. */
-  lanes: number;
 }
 
 /** Splits the days of a month range into week rows. */
@@ -214,17 +211,7 @@ export function layoutMonthWeek(
   const more = dayEvents.map(
     (events, column) => events.length - (drawn[column] ?? 0),
   );
-  const usedLanes = segments.reduce(
-    (max, segment) => Math.max(max, segment.lane + 1),
-    0,
-  );
-  const hasMore = more.some((count) => count > 0);
-  return {
-    segments,
-    more,
-    dayEvents,
-    lanes: Math.min(limit, usedLanes + (hasMore ? 1 : 0)),
-  };
+  return { segments, more, dayEvents };
 }
 
 /**

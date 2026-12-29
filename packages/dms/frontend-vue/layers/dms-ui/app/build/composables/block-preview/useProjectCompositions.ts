@@ -1,4 +1,5 @@
-import { onBeforeUnmount, onMounted, type Ref, shallowRef, watch } from "vue";
+import { type Ref, shallowRef, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import { MOCKUP_COMPONENTS_ENDPOINT } from "../../utils/mockupComponents";
 import {
@@ -43,10 +44,8 @@ export function useProjectCompositions(
     },
     { immediate: true },
   );
-  const onFocus = () => {
+  useEventListener("focus", () => {
     if (isOpen.value) read().catch(() => undefined);
-  };
-  onMounted(() => window.addEventListener("focus", onFocus));
-  onBeforeUnmount(() => window.removeEventListener("focus", onFocus));
+  });
   return { list, read };
 }

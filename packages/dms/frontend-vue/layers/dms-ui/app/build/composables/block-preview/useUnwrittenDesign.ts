@@ -32,27 +32,27 @@ interface DesignAuth {
   authFetch: ReturnType<typeof useAuthFetch>["$authFetch"];
 }
 
-/** Runs `run` on what the last call produces, one at a time: calls made while one runs keep only the latest. */
-function latestOnly<T>(run: (produced: T) => Promise<void>) {
-  let next: (() => Promise<T | undefined>) | undefined;
+/** Runs `run` on the last value passed, one at a time: calls made while one runs keep only the latest. */
+function latestOnly<T>(run: (value: T) => Promise<void>) {
+  let next: T | undefined;
   let running: Promise<void> | undefined;
   async function pump(): Promise<void> {
-    while (next) {
-      const produce = next;
+    while (next !== undefined) {
+      const value = next;
       next = undefined;
-      const produced = await produce();
-      if (produced) await run(produced);
+      await run(value);
     }
     running = undefined;
   }
-  return (produce: () => Promise<T | undefined>): Promise<void> => {
-    next = produce;
+  return (value: T): Promise<void> => {
+    next = value;
     running ??= pump();
     return running;
   };
 }
 
-async function compiled(
+/** Compiles `patch` against the design system at `query` without writing it. */
+export async function compiled(
   options: DesignAuth,
   patch: DesignPatch,
   query: string,
@@ -71,14 +71,6 @@ async function compiled(
     values: { ...values, increasedContrast },
     atoms: { css: componentsCss, ui },
   };
-}
-
-export async function compile(
-  options: DesignAuth,
-  patch: DesignPatch,
-  query: string,
-): Promise<CompiledValues | undefined> {
-  return (await compiled(options, patch, query))?.values;
 }
 
 function atomsOf(design: DesignSnapshot | undefined): PreviewAtoms {
@@ -180,25 +172,27 @@ export function useUnwrittenDesign(
     },
   );
 
+  function stylesheetDesign(current: DesignSnapshot): StylesheetDesign {
+    return {
+      values: current.platformValues ?? current.values,
+      atoms: current.platformValues ? drawn.value?.atoms : atomsOf(current),
+      fingerprint: current.fingerprint,
+    };
+  }
+
   function preview(changes: readonly DesignChange[]): Promise<void> {
     const asked = generation;
     const patch = changes
       .map(patchOf)
       .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
-    return previewOne(() => Promise.resolve({ patch, asked }));
+    return previewOne({ patch, asked });
   }
 
   return {
     /** What the previews and the design surfaces draw: the change being made over the design written. */
     views: { shown, shownCss, previewVariables, writtenDesign },
     settle: () => {
-      const current = snapshot.value;
-      if (!current) return;
-      drawn.value = {
-        values: current.platformValues ?? current.values,
-        atoms: current.platformValues ? drawn.value?.atoms : atomsOf(current),
-        fingerprint: current.fingerprint,
-      };
+      if (snapshot.value) drawn.value = stylesheetDesign(snapshot.value);
     },
     /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
     preview,
@@ -221,19 +215,9 @@ export function useUnwrittenDesign(
       };
     },
     loaded: (read: DesignSnapshot) => {
-      const { fingerprint, platformValues } = read;
-      if (platformValues) {
-        drawn.value = {
-          values: platformValues,
-          atoms: drawn.value?.atoms,
-          fingerprint,
-        };
-      } else
-        drawn.value ??= {
-          values: read.values,
-          atoms: atomsOf(read),
-          fingerprint,
-        };
+      if (read.platformValues || !drawn.value) {
+        drawn.value = stylesheetDesign(read);
+      }
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { CalendarOccurrence } from "./calendarModel";
-import { addDays, parseDayKey } from "./calendarTime";
+import { addDays } from "./calendarTime";
 
 const LINE_BREAK = "\r\n";
 const MAX_LINE_OCTETS = 75;
@@ -28,8 +28,6 @@ export function decodeEntities(text: string): string {
   });
 }
 const ICS_MIME = "text/calendar;charset=utf-8";
-const PAD = 2;
-const YEAR_PAD = 4;
 
 const STATUS_OF = new Map<string, string>([
   ["confirmed", "CONFIRMED"],
@@ -68,22 +66,14 @@ export function foldIcsLine(line: string): string {
   return parts.join(`${LINE_BREAK} `);
 }
 
-const pad = (value: number, length = PAD) =>
-  String(value).padStart(length, "0");
-
 /** An instant as `YYYYMMDDTHHMMSSZ`. */
 export function icsInstant(epoch: number): string {
-  const date = new Date(epoch);
-  return (
-    `${pad(date.getUTCFullYear(), YEAR_PAD)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}` +
-    `T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`
-  );
+  return `${new Date(epoch).toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
 }
 
 /** A day key as `YYYYMMDD`. */
 export function icsDate(key: string): string {
-  const { year, month, day } = parseDayKey(key);
-  return `${pad(year, YEAR_PAD)}${pad(month)}${pad(day)}`;
+  return key.slice(0, 10).replaceAll("-", "");
 }
 
 /** What an export writes besides the occurrences. */

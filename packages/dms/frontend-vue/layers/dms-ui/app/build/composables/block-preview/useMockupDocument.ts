@@ -2,6 +2,7 @@ import type { Ref, ShallowRef } from "vue";
 import type { MockupState } from "../../utils/mockup";
 import { useMockupSpec, type MockupSpecNotice } from "./useMockupSpec";
 import { useMockupVersions } from "./useMockupVersions";
+import { useRestoreFailureHandler } from "./useVersionList";
 
 interface DocumentOptions {
   name: string;
@@ -75,19 +76,7 @@ export function useMockupDocument(options: DocumentOptions) {
       presenter.presentError(failure.error, {
         fallbackKey: "dms.mockup.history_delete_failed",
       }),
-    onRestoreFailed: (failure) => {
-      if ("error" in failure) {
-        presenter.presentError(failure.error, {
-          fallbackKey: "dms.mockup.save_failed",
-        });
-        return;
-      }
-      toast.add({
-        color: "warning",
-        title: t("dms.mockup.history_restore_refused"),
-        description: failure.message,
-      });
-    },
+    onRestoreFailed: useRestoreFailureHandler(),
   });
   return { editor, history };
 }

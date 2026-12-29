@@ -17,9 +17,9 @@ import {
   type CalendarBooking,
   proposalQuery,
   queryWithoutProposal,
-  readProposalValue,
 } from "./calendarPropose";
 import { zonedDayKey } from "./calendarTime";
+import { firstValue } from "./calendarUrlState";
 
 /** What booking mode acts on. */
 export interface CalendarProposeSetup {
@@ -108,7 +108,7 @@ function useBookingMode(
 
   onMounted(() => {
     watch(
-      () => readProposalValue(route.query, propose.param),
+      () => firstValue(route.query, propose.param) || undefined,
       (value) => {
         if (value) detach(book(value));
       },
