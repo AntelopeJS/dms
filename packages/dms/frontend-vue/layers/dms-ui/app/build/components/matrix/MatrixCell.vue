@@ -10,6 +10,7 @@ import {
 import type { Column, Row, Table } from "@tanstack/vue-table";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 import type { JsonValue } from "#dms-core/app/types/json";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { FormFieldValue } from "../../../composables/form/types/value";
 import type { CellMove } from "../../composables/cell-editing/cellEditor";
 import type { SaveEdit } from "../../composables/block-save/saveTypes";
@@ -25,7 +26,6 @@ import {
   jsonEquals,
   jsonOf,
   matrixKey,
-  valueAt,
 } from "../../composables/matrix/matrixValues";
 import type { MatrixChange } from "../../../types/matrix.generated";
 import type { Data } from "../../../types/table/base";
@@ -63,7 +63,7 @@ const spec = computed(() => matrix.specOf(columnId.value));
 const listed = computed(() => props.row.original);
 const shown = computed(() => matrix.save.shownRow(rowId.value, listed.value));
 const state = computed(() => cellStateOf(shown.value, columnId.value));
-const stored = computed(() => jsonOf(valueAt(shown.value, columnId.value)));
+const stored = computed(() => jsonOf(ownValue(shown.value, columnId.value)));
 const edit = computed<SaveEdit<MatrixChange, JsonValue> | undefined>(() =>
   matrix.save.core.editOf(matrixKey(rowId.value, columnId.value)),
 );

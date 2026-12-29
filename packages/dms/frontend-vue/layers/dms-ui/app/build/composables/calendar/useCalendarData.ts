@@ -50,7 +50,7 @@ export interface CalendarDataSetup {
   /** The state of the block's watch actions: a change reads again. */
   watchKey: () => string;
   /** The calendar knows its view (its width measured): reading waits for it. */
-  isReady?: () => boolean;
+  isReady: () => boolean;
 }
 
 interface CalendarAnswers {
@@ -157,9 +157,8 @@ export function useCalendarData(setup: CalendarDataSetup) {
   let refresh = async () => {};
 
   if (raw.source?.fetchUrl) {
-    const isReady = setup.isReady ?? (() => true);
     const loaded = useApiData<CalendarData>(
-      () => (isReady() ? (url.value ?? null) : null),
+      () => (setup.isReady() ? (url.value ?? null) : null),
       {
         query,
         lazy: true,

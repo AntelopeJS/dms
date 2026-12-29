@@ -6,12 +6,11 @@ import type { Ref } from "vue";
  * side panel host, as the entry to its panel. A module marks its bar with
  * `data-dms-side-rail` and places it like the panel, below the frame's
  * header: `top: var(--dms-side-panel-top, 0px)`, `bottom: 0` and
- * `inset-inline-end: 0`. `.dms-assistant-fold` is the assistant's own class,
- * for its versions whose bar carries no marker.
+ * `inset-inline-end: 0`.
  *
  * @internal
  */
-export const SIDE_RAIL_SELECTOR = "[data-dms-side-rail], .dms-assistant-fold";
+export const SIDE_RAIL_SELECTOR = "[data-dms-side-rail]";
 
 /**
  * Set on `<html>` to the rail's width in px, `0px` while none is drawn or

@@ -12,8 +12,7 @@ import { resolveConfirmDialog } from "./confirmDialogTexts";
 import { drawableFetchedDialog } from "./fetchedConfirmDialog";
 import type { DownloadFetch } from "../../utils/fileDownload";
 import { secondaryTargetRunner } from "./secondaryTarget";
-import { namesPageValue, resolveLinkVariables } from "../../utils/urlVariables";
-import { currentPageUrlValues } from "../page/pageUrlValues";
+import { pageLink } from "../page/pageUrlValues";
 
 /** What an action asks its confirmation with. */
 export interface ActionConfirmRequest {
@@ -52,10 +51,7 @@ export function useActionConfirm() {
     request: ActionConfirmRequest,
   ): Promise<ConfirmDialog | undefined> => {
     if (!isConfirmFrom(declared)) return declared;
-    const from = namesPageValue(declared.from)
-      ? resolveLinkVariables(declared.from, currentPageUrlValues())
-      : declared.from;
-    const url = interpolateUrl(from, {
+    const url = interpolateUrl(pageLink(declared.from), {
       ...request.row,
       ...request.urlParams,
     });

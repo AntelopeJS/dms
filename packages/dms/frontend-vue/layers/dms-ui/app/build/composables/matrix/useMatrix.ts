@@ -1,5 +1,6 @@
 import { computed, provide } from "vue";
 import type { Table } from "@tanstack/vue-table";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { isNumber, isString } from "#dms-core/app/utils/type-check";
 import type { FormField } from "../../../composables/form/types/field";
 import type { Data } from "../../../types/table/base";
@@ -16,12 +17,7 @@ import {
   type MatrixColumnSpec,
   type MatrixContext,
 } from "./matrixContext";
-import {
-  cellStateOf,
-  textOfChild,
-  valueAt,
-  type RowValue,
-} from "./matrixValues";
+import { cellStateOf, textOfChild, type RowValue } from "./matrixValues";
 import { useMatrixFocus } from "./useMatrixFocus";
 import { useMatrixSave } from "./useMatrixSave";
 
@@ -112,7 +108,7 @@ export function useMatrix(options: UseMatrixOptions): MatrixContext {
     focus,
     rowLabel(rowId, listed) {
       const key = options.labelKey();
-      const named = key === undefined ? undefined : valueAt(listed, key);
+      const named = key === undefined ? undefined : ownValue(listed, key);
       return isString(named) || isNumber(named) ? String(named) : rowId;
     },
     record(change, rowLabel) {

@@ -3,7 +3,7 @@ import type {
   FormSection,
   FormSectionNav,
 } from "../../../composables/form/types/field";
-import { isFieldGroup } from "../../../composables/form/types/field";
+import { entryFields } from "./formLayout";
 
 /** From this many sections, a form lists them beside them by default. */
 const SIDE_NAV_MIN_SECTIONS = 3;
@@ -70,9 +70,7 @@ export function resolveSectionNav(
 
 /** The fields an entry holds: itself, or its group's fields. */
 export function entryFieldIds(entry: FormFieldOrGroup): string[] {
-  return isFieldGroup(entry)
-    ? entry.fields.map((field) => field.id)
-    : [entry.id];
+  return entryFields(entry).map((field) => field.id);
 }
 
 /** Splits a form's entries between its sections, keeping their order. */

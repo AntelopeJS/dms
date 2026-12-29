@@ -42,7 +42,7 @@ function weekStartOf(value: number | undefined): 0 | 1 | 6 {
 }
 
 /** Editing is on when the block has a `source.saveUrl`. */
-export function isCalendarEditable(raw: CalendarPropsSerialized): boolean {
+function isCalendarEditable(raw: CalendarPropsSerialized): boolean {
   return Boolean(raw.source?.saveUrl);
 }
 

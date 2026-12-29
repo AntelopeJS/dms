@@ -227,22 +227,18 @@ function applySegmentGap(
   }
 }
 
+const SERIES_STROKE_PROPERTIES = [
+  ["strokeWidth", "width"],
+  ["strokeDashArray", "dashArray"],
+] as const;
+
 export function applySeriesStroke(
   options: { stroke: NonNullable<ApexOptions["stroke"]> },
   series: ChartSeries[],
 ): void {
   const stroke = options.stroke;
-  const properties = {
-    strokeWidth: "width",
-    strokeDashArray: "dashArray",
-  } as const;
-  const seriesProperties: Array<keyof typeof properties> = [
-    "strokeWidth",
-    "strokeDashArray",
-  ];
-  for (const property of seriesProperties) {
+  for (const [property, key] of SERIES_STROKE_PROPERTIES) {
     if (!series.some((entry) => entry[property] !== undefined)) continue;
-    const key = properties[property];
     const fallback = stroke[key];
     stroke[key] = series.map(
       (entry, index) =>

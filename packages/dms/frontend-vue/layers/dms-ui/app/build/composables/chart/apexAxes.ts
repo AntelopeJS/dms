@@ -67,11 +67,9 @@ export function thinsOwnXLabels(
   bucketed = false,
 ): boolean {
   const settings = input.xAxis;
-  const horizontalBar =
-    input.type === "bar" && input.orientation !== "vertical";
   return (
     SELF_THINNED_XAXIS_TYPES.includes(input.type) &&
-    !horizontalBar &&
+    !isHorizontalBar(input) &&
     (bucketed || (input.xaxisType ?? "category") === "category") &&
     settings?.hideOverlappingLabels !== false &&
     settings?.tickAmount === undefined &&

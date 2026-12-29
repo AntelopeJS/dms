@@ -1,11 +1,9 @@
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
-import {
-  isObject,
-  isNumber,
-} from "../../../../../dms-core/app/utils/type-check";
+import { isObject } from "../../../../../dms-core/app/utils/type-check";
 import { ref, type Component, type Ref } from "vue";
 import type { DrawerDirection } from "../../../composables/containers/types";
 import type { ModalSize } from "../../../types/modal";
+import { readFiniteNumbers } from "../../utils/finiteNumbers";
 import type { ResizeBounds, ResizeStorage } from "./useResizableSize";
 
 /** @internal */
@@ -74,16 +72,6 @@ function emptyPreferences(): DrawerSizePreferences {
   return { widths: {}, heights: {} };
 }
 
-function readSizes(value: JsonValue | undefined): Record<string, number> {
-  if (!isObject(value) || value === null) return {};
-  return Object.fromEntries(
-    Object.entries(value).filter(
-      (entry): entry is [string, number] =>
-        isNumber(entry[1]) && Number.isFinite(entry[1]),
-    ),
-  );
-}
-
 /**
  * Reads the cookie back defensively: an older or hand-edited value must not
  * break a drawer.
@@ -96,8 +84,8 @@ export function readDrawerSizePreferences(
   if (!isObject(value) || value === null) return emptyPreferences();
   const record = value;
   return {
-    widths: readSizes(record.widths),
-    heights: readSizes(record.heights),
+    widths: readFiniteNumbers(record.widths),
+    heights: readFiniteNumbers(record.heights),
   };
 }
 

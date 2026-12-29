@@ -57,13 +57,6 @@ function issueField(issue: { path: PropertyKey[] }): PropertyKey | undefined {
   return issue.path[0];
 }
 
-function ownStateValue(
-  state: Record<string, StateValue>,
-  id: string,
-): StateValue {
-  return Object.hasOwn(state, id) ? state[id] : undefined;
-}
-
 /** Whether a localized value fills some language but not its fallback one. */
 function lacksFallbackLocale(
   field: FormValidationField,
@@ -156,7 +149,7 @@ export async function validateFormState(
   const reported = context.controlErrors ?? new Map<string, string>();
 
   for (const field of context.fields) {
-    const value = ownStateValue(state, field.id);
+    const value = ownValue(state, field.id);
     if (reported.has(field.id)) continue;
     if (lacksFallbackLocale(field, value)) {
       missing.add(field.id);

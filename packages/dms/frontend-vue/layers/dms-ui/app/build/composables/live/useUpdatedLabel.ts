@@ -1,10 +1,5 @@
-import {
-  type ComputedRef,
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-} from "vue";
+import { useNow } from "@vueuse/core";
+import { type ComputedRef, computed } from "vue";
 import { formatElapsed } from "./formatElapsed";
 
 const TICK_MS = 1000;
@@ -18,17 +13,11 @@ const TICK_MS = 1000;
  */
 export function useUpdatedLabel(at: () => number | null): ComputedRef<string> {
   const { t } = useI18n();
-  const now = ref(Date.now());
-  let ticker: ReturnType<typeof setInterval> | undefined;
-  onMounted(() => {
-    now.value = Date.now();
-    ticker = setInterval(() => (now.value = Date.now()), TICK_MS);
-  });
-  onBeforeUnmount(() => clearInterval(ticker));
+  const now = useNow({ interval: TICK_MS });
   return computed(() => {
     const instant = at();
     if (instant === null) return "";
-    const { unit, count } = formatElapsed(now.value - instant);
+    const { unit, count } = formatElapsed(now.value.getTime() - instant);
     return t(`dms.live.updated_${unit}`, { count }, count);
   });
 }

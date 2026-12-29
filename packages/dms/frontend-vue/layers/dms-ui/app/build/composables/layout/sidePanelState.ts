@@ -12,6 +12,7 @@ import {
   type ShallowRef,
 } from "vue";
 import type { JsonValue } from "#dms-core/app/types/json";
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import {
   resolveSidePanelWidthBounds,
@@ -19,6 +20,7 @@ import {
   type SidePanelWidthBounds,
   useAppSidePanels,
 } from "../../../composables/useAppSidePanels";
+import { readFiniteNumbers } from "../../utils/finiteNumbers";
 import { SIDE_RAIL_WIDTH_VARIABLE, useSideRailWidth } from "./useSideRailWidth";
 
 /**
@@ -76,15 +78,6 @@ function emptyPreferences(): SidePanelPreferences {
   return { openId: null, widths: {} };
 }
 
-function readWidths(value: JsonValue | undefined): Record<string, number> {
-  if (!isObject(value) || value === null) return {};
-  return Object.fromEntries(
-    Object.entries(value).filter((entry): entry is [string, number] =>
-      Number.isFinite(entry[1]),
-    ),
-  );
-}
-
 /**
  * Reads the cookie value back defensively: it comes from the browser, and an
  * older or hand-edited value must not break the dashboard.
@@ -96,7 +89,7 @@ export function readSidePanelPreferences(
 ): SidePanelPreferences {
   if (!isObject(value) || value === null) return emptyPreferences();
   const openId = isString(value.openId) ? value.openId : null;
-  return { openId, widths: readWidths(value.widths) };
+  return { openId, widths: readFiniteNumbers(value.widths) };
 }
 
 /** @internal */
@@ -190,9 +183,7 @@ export function storedSidePanelWidth(
   bounds: SidePanelWidthBounds,
 ): number {
   return clampSidePanelWidth(
-    (Object.hasOwn(preferences.widths, id)
-      ? preferences.widths[id]
-      : undefined) ?? bounds.defaultWidth,
+    ownValue(preferences.widths, id) ?? bounds.defaultWidth,
     bounds,
   );
 }

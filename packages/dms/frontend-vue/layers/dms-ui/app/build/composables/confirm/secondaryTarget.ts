@@ -5,7 +5,10 @@ import type {
 import { type DownloadFetch, saveDownload } from "../../utils/fileDownload";
 import type { SecondaryTargetRun } from "./confirmDialogTexts";
 
-function openLink(target: ConfirmDialogLinkTarget): void {
+/** @internal */
+export function openLink(
+  target: Pick<ConfirmDialogLinkTarget, "url" | "newTab">,
+): void {
   if (typeof window === "undefined" || !target.url) return;
   if (target.newTab) {
     window.open(target.url, "_blank", "noopener,noreferrer");

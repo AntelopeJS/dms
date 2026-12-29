@@ -215,10 +215,7 @@ const withSymbol = (
 
 /** A duration always in milliseconds, its digits grouped: "2,149 ms". */
 export function formatMilliseconds(ms: number, locale: string): string {
-  const figure = readableNumberFormat(locale, {
-    maximumFractionDigits: 0,
-  }).format(ms);
-  return `${figure} ms`;
+  return withSymbol(locale, ms, "ms");
 }
 
 const BYTE_SYMBOLS: readonly [string, ...string[]] = [
@@ -295,10 +292,6 @@ function renderDuration(
   );
 }
 
-/**
- * Cell data types a column picks through its `display` option to draw a
- * metric: a status, a progress, a series, a duration, a size, an id.
- */
 interface MonoOptions {
   copy?: boolean;
   /** The column's own type options: a relation's key mapping names its label. */
@@ -327,6 +320,10 @@ function monoText(
   );
 }
 
+/**
+ * Cell data types a column picks through its `display` option to draw a
+ * metric: a status, a progress, a series, a duration, a size, an id.
+ */
 export const registerMetricCellTypes = (
   registerDataType: (dataType: DataType) => void,
 ) => {

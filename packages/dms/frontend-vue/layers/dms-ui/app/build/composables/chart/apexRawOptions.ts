@@ -1,42 +1,15 @@
-import {
-  isBoolean,
-  isNumber,
-  isObject,
-  isString,
-} from "../../../../../dms-core/app/utils/type-check";
+import { isObject } from "../../../../../dms-core/app/utils/type-check";
 import type { UseApexChartInput } from "../../../composables/chart/useApexChart.types";
 
 /** An options tree for Apex, one entry per key: `Value` is what an entry holds. */
 export type RawOptionSection<Value = unknown> = Record<string, Value>;
 
-/** A value an override is written as: JSON, or the text itself when it is not JSON. */
-type RawOptionJson =
-  | string
-  | number
-  | boolean
-  | null
-  | readonly RawOptionJson[]
-  | { readonly [option: string]: RawOptionJson };
-
 const RAW_OPTION_PATH_SEPARATOR = ".";
 
-function isRawOptionJson(value: unknown): value is RawOptionJson {
-  if (
-    value === null ||
-    isString(value) ||
-    isNumber(value) ||
-    isBoolean(value)
-  ) {
-    return true;
-  }
-  if (Array.isArray(value)) return value.every(isRawOptionJson);
-  return isObject(value) && Object.values(value).every(isRawOptionJson);
-}
-
-function parseRawOptionValue(value: string): RawOptionJson {
+function parseRawOptionValue(value: string): RawOptionSection[string] {
   try {
-    const parsed: unknown = JSON.parse(value);
-    return isRawOptionJson(parsed) ? parsed : value;
+    const parsed: RawOptionSection[string] = JSON.parse(value);
+    return parsed;
   } catch {
     return value;
   }
@@ -50,7 +23,7 @@ function isOptionSection(value: unknown): value is RawOptionSection {
 function setOptionPath(
   options: RawOptionSection,
   path: string[],
-  value: RawOptionJson,
+  value: RawOptionSection[string],
 ): Parameters<typeof injectRawOptions>[0] {
   const [head, ...rest] = path;
   if (head === undefined) return options;

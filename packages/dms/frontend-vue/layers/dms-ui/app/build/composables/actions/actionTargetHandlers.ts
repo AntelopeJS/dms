@@ -10,6 +10,7 @@ import {
 } from "./actionTargetContainers";
 import type { createSidePanelHandler } from "./actionTargetSidePanel";
 import { targetUrl } from "./actionTargetUrl";
+import { openLink } from "../confirm/secondaryTarget";
 import {
   dispatchQuickActionTarget,
   findServedQuickAction,
@@ -72,13 +73,10 @@ export function createTargetHandlers(
       await navigateDms(targetUrl(target.url, rowData));
     },
     external: (target, _label, rowData) => {
-      const url = targetUrl(target.url, rowData);
-      if (typeof window === "undefined" || !url) return;
-      if (target.newTab) {
-        window.open(url, "_blank", "noopener,noreferrer");
-        return;
-      }
-      window.location.href = url;
+      openLink({
+        url: targetUrl(target.url, rowData),
+        newTab: target.newTab,
+      });
     },
     api: async (target, _label, rowData, extras) => {
       const url = targetUrl(target.url, rowData);

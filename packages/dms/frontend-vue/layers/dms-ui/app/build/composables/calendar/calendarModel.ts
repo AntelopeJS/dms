@@ -307,8 +307,6 @@ export interface CalendarContext {
   now: Ref<number>;
   /** Something was read: an empty calendar is not one still loading. */
   hasData: ComputedRef<boolean>;
-  /** Editing is on (a `saveUrl`). */
-  editable: ComputedRef<boolean>;
   /** The polite live region's message: a range step, a navigation. */
   liveMessage: Ref<string>;
   announce: (message: string) => void;

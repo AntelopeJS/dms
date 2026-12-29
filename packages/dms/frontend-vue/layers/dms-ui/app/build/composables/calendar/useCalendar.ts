@@ -1,5 +1,4 @@
 import {
-  computed,
   inject,
   markRaw,
   provide,
@@ -23,8 +22,6 @@ import {
   type CalendarSetup,
   type TextOf,
 } from "./useCalendarFrame";
-import { isCalendarEditable } from "./calendarOptions";
-import type { CalendarNavigation } from "./useCalendarNavigation";
 import { useCalendarData, type CalendarDataSource } from "./useCalendarData";
 import {
   useCalendarSave,
@@ -64,22 +61,6 @@ interface CalendarParts {
   text: TextOf;
 }
 
-function navigationParts(navigation: CalendarNavigation) {
-  return {
-    views: navigation.views,
-    view: navigation.view,
-    pickedViewId: navigation.pickedViewId,
-    setView: navigation.setView,
-    anchor: navigation.anchor,
-    range: navigation.range,
-    today: navigation.today,
-    go: navigation.go,
-    goToday: navigation.goToday,
-    goTo: navigation.goTo,
-    now: navigation.now,
-  };
-}
-
 function buildContext(parts: CalendarParts): CalendarContext {
   const { frame, state, source, save, shown, resources, interactions, live } =
     parts;
@@ -88,7 +69,7 @@ function buildContext(parts: CalendarParts): CalendarContext {
     pageId: parts.props.pageId,
     options: frame.options,
     format: frame.format,
-    ...navigationParts(frame.navigation),
+    ...frame.navigation,
     ...frame.layout,
     loading: source.isLoading,
     error: source.error,
@@ -106,7 +87,6 @@ function buildContext(parts: CalendarParts): CalendarContext {
     apply: save.apply,
     stagedSave: save.stagedSave,
     lastRefusal: save.lastRefusal,
-    editable: computed(() => isCalendarEditable(frame.raw)),
     ...interactions,
     focusedKey: parts.focusedKey,
     text: parts.text,

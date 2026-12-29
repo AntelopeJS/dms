@@ -62,25 +62,20 @@ export function isServerPageLive(): boolean {
   return inject(SERVER_PAGE_LIVE_KEY, null)?.() ?? false;
 }
 
-/** @internal */
-export interface LiveGate {
-  /** An event behind the block arrived: refetch, now or later, or count it. */
-  trigger: (...args: Parameters<LiveSubscription["trigger"]>) => void;
+/**
+ * The gate a block's refetch goes through (see {@link LiveSubscription}).
+ * `setHeld` does nothing on a page without `live`.
+ *
+ * @internal
+ */
+export interface LiveGate extends Omit<
+  LiveSubscription,
+  "missed" | "lastReadAt" | "unsubscribe"
+> {
   /** Events the block missed while the page is paused. */
   missed: ComputedRef<number>;
   /** When the block last read through the gate (ms), 0 before or without `live`. */
   lastReadAt: ComputedRef<number>;
-  /** Refetches now and forgets what was missed. */
-  catchUp(): void;
-  /** The block may be stale with no event for it (see LiveSubscription). */
-  owe(): void;
-  /** Records a read the caller makes itself (see LiveSubscription). */
-  acknowledge(): void;
-  /**
-   * Holds the block alone while the page stays live (see LiveSubscription).
-   * Does nothing on a page without `live`.
-   */
-  setHeld(isHeld: boolean): void;
 }
 
 interface BoundSubscription {

@@ -9,7 +9,6 @@ import type { CalendarDropTarget } from "./calendarDragModel";
 import { lastDayOf } from "./calendarDragBasics";
 import {
   buildYearPlanner,
-  isYearFocusKey,
   moveYearFocus,
   type YearPlannerCell,
   type YearPlannerMonth,
@@ -120,10 +119,16 @@ function useYearFocus(
       focusedDay.value = day;
     },
     key(event: KeyboardEvent, cell: YearPlannerCell): boolean {
-      if (!cell.day || !isYearFocusKey(event.key)) return false;
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      if (
+        !cell.day ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
         return false;
       const target = moveYearFocus(cell.day, event.key, year.value);
+      if (!target) return false;
       scroller.value
         ?.querySelector<HTMLElement>(`[${DAY_ATTRIBUTE}="${target}"]`)
         ?.focus();
