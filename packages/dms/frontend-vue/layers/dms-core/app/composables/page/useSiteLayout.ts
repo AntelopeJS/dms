@@ -81,6 +81,19 @@ function buildParamBag(names: string[], values: string[]) {
   return params;
 }
 
+/** A path segment as its value reads, or as written when an escape in it is malformed. */
+function decodedSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
+ * The parameters `path` gives the route `pattern`, each decoded as the server
+ * reads it, or `null` when the path does not match.
+ */
 export function extractRouteParams(
   pattern: string,
   path: string,
@@ -97,7 +110,7 @@ export function extractRouteParams(
     .filter((segment) => segment.startsWith(":"))
     .map((segment) => segment.substring(1));
 
-  return buildParamBag(paramNames, match.slice(1));
+  return buildParamBag(paramNames, match.slice(1).map(decodedSegment));
 }
 
 interface SiteLayoutResponse {

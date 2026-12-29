@@ -27,35 +27,15 @@ export interface ReplaceUrlVariablesContext {
   response?: JsonObject;
 }
 
+/** How a route value is written into the text. */
 type EncodeValue = (value: string) => string;
 
-/** How each kind of route value is written into the text. */
-interface TokenEncoding {
-  param: EncodeValue;
-  query: EncodeValue;
-}
-
 const keepValue: EncodeValue = (value) => value;
-
-/** A route parameter as the page names it: it is read from the path, which holds it percent-encoded. */
-const decodeParam: EncodeValue = (value) => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-};
-
-const URL_ENCODING: TokenEncoding = {
-  param: (value) => encodeURIComponent(decodeParam(value)),
-  query: encodeURIComponent,
-};
-const TEXT_ENCODING: TokenEncoding = { param: decodeParam, query: keepValue };
 
 function fillRouteTokens(
   text: string,
   context: ReplaceUrlVariablesContext,
-  encoding: TokenEncoding,
+  encode: EncodeValue,
 ): string {
   return text
     .replace(PARAM_TOKEN, (match, key: string) => {
@@ -63,11 +43,11 @@ function fillRouteTokens(
         context.routeParams && Object.hasOwn(context.routeParams, key)
           ? context.routeParams[key]
           : undefined;
-      return value ? encoding.param(value) : match;
+      return value ? encode(value) : match;
     })
     .replace(QUERY_TOKEN, (match, key) => {
       const value = context.routeQuery[key];
-      return isString(value) ? encoding.query(value) : match;
+      return isString(value) ? encode(value) : match;
     });
 }
 
@@ -75,7 +55,8 @@ function fillUrlTokens(
   url: string,
   context: ReplaceUrlVariablesContext,
 ): string {
-  const fill = (text: string) => fillRouteTokens(text, context, URL_ENCODING);
+  const fill = (text: string) =>
+    fillRouteTokens(text, context, encodeURIComponent);
   const end = url.search(PATH_END);
   const path = end === -1 ? url : url.slice(0, end);
   const filledPath = path.replace(PATH_SEGMENT, (segment) => {
@@ -144,7 +125,7 @@ export function resolveTextVariables(
   text: string,
   context: ReplaceUrlVariablesContext,
 ): string | undefined {
-  const resolved = fillRouteTokens(text, context, TEXT_ENCODING);
+  const resolved = fillRouteTokens(text, context, keepValue);
   return hasUrlVariables(resolved) ? undefined : resolved;
 }
 

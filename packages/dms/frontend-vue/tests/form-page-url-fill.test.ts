@@ -73,9 +73,9 @@ describe("a value that holds characters a URL reads", () => {
     },
   );
 
-  it("writes a route param as the address holds it (fails when $$ or $& is read as a replacement pattern, or % is encoded twice)", () => {
-    expect(fillFormPageUrl("/shop/:slug/new", { slug: "a$$b$&c%2F" })).toBe(
-      "/shop/a$$b$&c%2F/new",
+  it("encodes a route param too (fails when a separator in it adds a segment)", () => {
+    expect(fillFormPageUrl("/shop/:slug/new", { slug: "a$&b/c%" })).toBe(
+      "/shop/a%24%26b%2Fc%25/new",
     );
   });
 });

@@ -57,19 +57,18 @@ export function layoutUrlWithQuery(
 }
 
 /**
- * A page path or layout URL with its `:name` segments filled from `params`;
- * a segment `params` has no value for stays as it is. The page's layout route
- * reads them as the page URL's own.
+ * A page path or layout URL with its `:name` segments filled from `params`,
+ * percent-encoded; a segment `params` has no value for stays as it is. The
+ * page's layout route reads them as the page URL's own.
  */
 export function fillRouteParams(
   layoutUrl: string,
   params: Record<string, string>,
 ): string {
-  return layoutUrl.replace(
-    /:([^/]+)/g,
-    (segment, name: string) =>
-      (Object.hasOwn(params, name) ? params[name] : undefined) ?? segment,
-  );
+  return layoutUrl.replace(/:([^/]+)/g, (segment, name: string) => {
+    const value = Object.hasOwn(params, name) ? params[name] : undefined;
+    return value === undefined ? segment : encodeURIComponent(value);
+  });
 }
 
 /** Whether two sets of route parameters hold the same values. */

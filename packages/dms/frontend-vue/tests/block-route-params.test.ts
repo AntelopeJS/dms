@@ -101,10 +101,10 @@ describe("resolveUrlVariables", () => {
     ).toBe("/api/log/a%20b?route=GET%20%2Fapi%2Fa%3Fb%3Dc%26d");
   });
 
-  it("does not encode a route parameter twice", () => {
+  it("encodes a route parameter as its value reads (fails when a value that holds an escape is decoded again)", () => {
     expect(
       replaceUrlVariables("/api/ws/{{params.id}}", {
-        routeParams: { id: "caf%C3%A9%20bar" },
+        routeParams: { id: "café bar" },
         routeQuery: {},
       }),
     ).toBe("/api/ws/caf%C3%A9%20bar");
@@ -114,6 +114,12 @@ describe("resolveUrlVariables", () => {
         routeQuery: {},
       }),
     ).toBe("/api/ws/100%25");
+    expect(
+      replaceUrlVariables("/api/ws/{{params.id}}", {
+        routeParams: { id: "100%25" },
+        routeQuery: {},
+      }),
+    ).toBe("/api/ws/100%2525");
   });
 
   it("writes response values as answered", () => {
