@@ -74,6 +74,8 @@ export interface AuditedFieldKinds {
   localized: Set<string>;
   /** Fields the table view shows as dates. */
   dates: Set<string>;
+  /** Fields the table view shows as days with no time (`dayOnly`). */
+  days: Set<string>;
   /** Fields the table view has a column for. */
   columns: Set<string>;
 }
@@ -108,6 +110,7 @@ export function auditedFieldKindsOf(
     ...hiddenFieldsOf(tableClass),
   ]);
   const dates = new Set<string>();
+  const days = new Set<string>();
   const columns = new Set<string>();
   for (const [key, column] of Object.entries(meta.columns)) {
     const field = storedNameOf(key);
@@ -115,10 +118,12 @@ export function auditedFieldKindsOf(
     if (column.type instanceof SecretType || column.ai === false) {
       secrets.add(field);
     }
-    if (column.type instanceof DateType) dates.add(field);
+    if (column.type instanceof DateType) {
+      (column.type.options.dayOnly ? days : dates).add(field);
+    }
   }
   const localized = new Set(modifiedFields(tableClass, LocalizationModifier));
-  return { tableClass, secrets, encrypted, localized, dates, columns };
+  return { tableClass, secrets, encrypted, localized, dates, days, columns };
 }
 
 /**
@@ -134,6 +139,7 @@ export function valueKindsOf(
   const entries = fields.flatMap((field): [string, AuditValueKind][] => {
     if (kinds.secrets.has(field)) return [[field, "secret"]];
     if (kinds.localized.has(field)) return [[field, "localized"]];
+    if (kinds.days.has(field)) return [[field, "day"]];
     if (kinds.dates.has(field)) return [[field, "date"]];
     return [];
   });

@@ -10,8 +10,8 @@ export type AuditJsonValue =
   | AuditJsonValue[]
   | { [key: string]: AuditJsonValue };
 
-/** How a recorded value is written: texts by language, a date, or never recorded. */
-export type AuditValueKind = "localized" | "date" | "secret";
+/** How a recorded value is written: texts by language, a date, a day with no time, or never recorded. */
+export type AuditValueKind = "localized" | "date" | "day" | "secret";
 
 /** One changed field of an audit event, as the audit log's row carries it. */
 export interface AuditEventChange {
@@ -33,6 +33,13 @@ export interface AuditValueLine {
 }
 
 const NO_VALUE = "—";
+
+const DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "long",
+  day: "2-digit",
+  timeZone: "UTC",
+};
 
 type Texts = Record<string, AuditJsonValue>;
 
@@ -67,7 +74,9 @@ function written(
 ): string {
   if (value === undefined || value === null || value === "") return NO_VALUE;
   const plain = isString(value) ? value : JSON.stringify(value);
-  return kind === "date" ? (formatDate(value, locale) ?? plain) : plain;
+  if (kind !== "date" && kind !== "day") return plain;
+  const format = kind === "day" ? DAY_FORMAT : undefined;
+  return formatDate(value, locale, format) ?? plain;
 }
 
 function localizedLines(
@@ -104,7 +113,8 @@ function localizedLines(
  * The lines the drawer shows for `change`, read in `locale`: none for a
  * field whose value is never recorded or was not recorded; one per changed
  * language for a localized field where several changed, else its text in
- * the reader's language; a date as the dashboard writes it.
+ * the reader's language; a date as the dashboard writes it; a day with no
+ * time as the day stored, in every time zone.
  */
 export function auditValueLines(
   change: AuditEventChange,
