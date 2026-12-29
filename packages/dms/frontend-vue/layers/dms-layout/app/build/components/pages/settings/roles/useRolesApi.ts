@@ -42,7 +42,7 @@ export function useRolesApi() {
   const updateRole = (roleId: string, draft: RoleDraft) =>
     $authFetch<undefined>(`${ROLES_API_PATH}/${encodeURIComponent(roleId)}`, {
       method: "PUT",
-      body: toWriteBody(draft),
+      body: { ...toWriteBody(draft), updatedAt: draft.updatedAt },
     });
 
   const duplicateRole = (roleId: string, name: string) =>

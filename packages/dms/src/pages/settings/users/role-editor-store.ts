@@ -63,6 +63,7 @@ import {
   type RoleEditorPermissionNode,
   ROLE_MEMBER_PREVIEW_LIMIT,
   type RolesOverview,
+  roleVersion,
   summarizeOwners,
   summarizeRoles,
 } from "./role-editor";
@@ -77,6 +78,7 @@ const HTTP_INTERNAL_ERROR = 500;
 const UNGRANTABLE_MESSAGE = "$page.settings.roles.error.ungrantable";
 const ROLE_NOT_FOUND_MESSAGE = "$page.settings.roles.error.not_found";
 const NAME_TAKEN_MESSAGE = "$page.settings.roles.error.name_taken";
+const STALE_MESSAGE = "$page.settings.roles.error.stale";
 const IN_USE_MESSAGE = "$page.settings.roles.error.in_use";
 const INVALID_REASSIGN_MESSAGE = "$page.settings.roles.error.invalid_reassign";
 const NOT_CREATED_MESSAGE = "$page.settings.roles.error.not_created";
@@ -321,8 +323,36 @@ export interface RoleUpdateResult {
 }
 
 /**
+ * Writes `role` over the stored one, unless `loaded`, the version it was
+ * edited from, is no longer the stored one. `undefined` checks nothing.
+ */
+async function writeRole(
+  model: RoleModel,
+  role: Role,
+  loaded: string | null | undefined,
+): Promise<void> {
+  if (loaded === undefined) {
+    await model.update(role);
+    return;
+  }
+  const { name, description, permissions, updatedAt } = role;
+  const written = await model.table
+    .getAll(role._id)
+    .filter((row) =>
+      row
+        .key("updatedAt")
+        .default(null)
+        .eq(loaded === null ? null : new Date(loaded)),
+    )
+    .update({ name, description, permissions, updatedAt })
+    .run();
+  assert(written > 0, HTTP_CONFLICT, STALE_MESSAGE);
+}
+
+/**
  * Rename a role, change its description and its permissions, completed like
- * a new role's (see `insertRole`).
+ * a new role's (see `insertRole`). Refuses with a 409 a role saved since the
+ * version `input.updatedAt` names.
  */
 export async function updateRole(
   actor: RoleEditorActor,
@@ -330,6 +360,11 @@ export async function updateRole(
   input: RoleEditorInput,
 ): Promise<RoleUpdateResult> {
   const role = await requireRole(actor.tenantId, roleId);
+  assert(
+    input.updatedAt === undefined || input.updatedAt === roleVersion(role),
+    HTTP_CONFLICT,
+    STALE_MESSAGE,
+  );
   await assertNameAvailable(actor.tenantId, input.name, roleId);
   const permissions = await withRequiredPermissions(input.permissions);
   await assertGrantable(actor, permissions, role.permissions);
@@ -341,7 +376,7 @@ export async function updateRole(
   role.description = input.description;
   role.permissions = permissions;
   role.updatedAt = new Date();
-  await GetModel(RoleModel, actor.tenantId).update(role);
+  await writeRole(GetModel(RoleModel, actor.tenantId), role, input.updatedAt);
   return { name: role.name, permissionsChanged };
 }
 

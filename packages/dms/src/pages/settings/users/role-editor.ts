@@ -43,6 +43,8 @@ export interface RoleSummary {
   members: RoleMemberPreview[];
   /** Pending invitations that will give the role when accepted. */
   inviteCount: number;
+  /** When the role was last saved, which its next save sends back; `null` when the row holds none. */
+  updatedAt: string | null;
 }
 
 /** The tenant owners, shown as the locked Owner entry of the roles list. */
@@ -228,6 +230,11 @@ function previewMembers(
   }));
 }
 
+/** The version of a role an editor loads and sends back: its `updatedAt`, `null` when the row holds none. */
+export function roleVersion(role: Partial<Pick<Role, "updatedAt">>) {
+  return role.updatedAt?.toISOString() ?? null;
+}
+
 function summarizeRole(role: Role, source: RoleSummarySource): RoleSummary {
   const holders = source.holders.get(role._id);
   const permissions = role.permissions ?? [];
@@ -243,6 +250,7 @@ function summarizeRole(role: Role, source: RoleSummarySource): RoleSummary {
     memberCount: holders?.memberCount ?? 0,
     members: previewMembers(holders?.previewUserIds ?? [], source.userNames),
     inviteCount: holders?.inviteCount ?? 0,
+    updatedAt: roleVersion(role),
   };
 }
 

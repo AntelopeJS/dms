@@ -40,6 +40,7 @@ function draftOf(
     name: role?.name ?? "",
     description: role?.description ?? "",
     permissions: [...(role?.permissions ?? newRolePermissions)],
+    updatedAt: role?.updatedAt,
   };
 }
 

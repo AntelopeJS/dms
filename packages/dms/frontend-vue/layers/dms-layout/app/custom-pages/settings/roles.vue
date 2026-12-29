@@ -23,6 +23,7 @@ import {
   type PermissionPreviewInput,
   usePermissionPreview,
 } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
+import { resolveApiErrorMessage } from "#dms-core/app/composables/resolveApiError";
 import { useFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { REQUIRED_MESSAGE } from "#dms-core/app/composables/useFormValidation";
 import { useUnsavedChanges } from "#dms-ui/app/composables/unsaved-changes/useUnsavedChanges";
@@ -36,6 +37,7 @@ interface RoleEditorHandle {
 
 const NAME_REQUIRED = "$page.settings.roles.error.name_required";
 const NAME_TAKEN = "$page.settings.roles.error.name_taken";
+const ROLE_STALE = "$page.settings.roles.error.stale";
 const ROLE_DELETE_CONFIRM_URL = `${ROLES_API_PATH}/{{row.id}}/delete-confirm`;
 
 const api = useRolesApi();
@@ -202,6 +204,7 @@ async function save(): Promise<void> {
       color: "success",
     });
   } catch (error) {
+    if (resolveApiErrorMessage(error) === ROLE_STALE) await refresh();
     isSaving.value = false;
     const isShown = editor.selectedId.value === entryId;
     if (!isShown || !(await fieldErrors.applyApiError(error)))

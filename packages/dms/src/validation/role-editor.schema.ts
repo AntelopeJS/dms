@@ -19,6 +19,12 @@ export const roleEditorSchema = z.object({
   name: roleName,
   description: z.string().trim().max(ROLE_DESCRIPTION_MAX_LENGTH).default(""),
   permissions: rolePermissionsSchema.default([]),
+  /**
+   * The `updatedAt` of the role as the editor loaded it, `null` for a role
+   * without one: an update refuses a role changed since. Left out, the update
+   * writes over any change.
+   */
+  updatedAt: z.iso.datetime().nullish(),
 });
 
 export const roleDuplicateSchema = z.object({
