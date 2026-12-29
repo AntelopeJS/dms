@@ -9,6 +9,7 @@
  */
 import { HTTPResult } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { limitBodyDepth } from "../utils/internal/body-depth";
 import {
   CALENDAR_CHANGE_KINDS,
   type CalendarChange,
@@ -168,23 +169,26 @@ const CalendarChangeSchema = z
   })
   .refine((change) => change.kind === "create" || change.id !== undefined);
 
-const CalendarSaveRequestSchema = z.object({
-  changes: z.array(CalendarChangeSchema),
-  from: calendarDay,
-  to: calendarDay,
-  view: z.string(),
-  force: z.boolean().optional(),
-  overwrite: z.boolean().optional(),
-  conflicts: z.enum(["overwrite", "detect"]).optional(),
-}) satisfies z.ZodType<CalendarSaveRequest>;
+const CalendarSaveRequestSchema = z.preprocess(
+  limitBodyDepth,
+  z.object({
+    changes: z.array(CalendarChangeSchema),
+    from: calendarDay,
+    to: calendarDay,
+    view: z.string(),
+    force: z.boolean().optional(),
+    overwrite: z.boolean().optional(),
+    conflicts: z.enum(["overwrite", "detect"]).optional(),
+  }),
+) satisfies z.ZodType<CalendarSaveRequest>;
 
 /**
  * Reads the body a `Calendar` posts to its `source.saveUrl`. A body that is no
  * save request is refused with a 400: a change of an unknown kind, a change
  * other than `create` with no `id`, an `occurrence` that is no calendar day, a
  * `start` or an `end` that is neither a day nor an ISO instant with its offset,
- * an unknown `scope` or `conflicts` mode, or a `data` value JSON cannot
- * carry.
+ * an unknown `scope` or `conflicts` mode, a `data` value JSON cannot carry, or
+ * arrays and objects nested more than 64 levels deep.
  *
  * @example
  * ```typescript
