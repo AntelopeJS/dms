@@ -29,6 +29,7 @@ import {
 } from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
 import type { FormField } from "../layers/dms-ui/app/composables/form/types/field";
 import { markInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
+import { formEntryContext } from "./helpers/form-entry-context";
 
 const CONTEXT_ATTRIBUTES = [
   "initial-value",
@@ -88,27 +89,16 @@ async function mountField(
   app = createApp({
     setup: () => () => h(Suspense, null, () => h(FormFieldControl, { field })),
   });
-  app.provide(FORM_ENTRY_CONTEXT_KEY, {
-    state: ref({ [field.id]: undefined }),
-    initialValues: ref(initialValues),
-    loading: ref(false),
-    componentId: "form-1",
-    pageId: "page-1",
-    routeParams: { id: "42" },
-    layoutClasses: () => ({
-      rows: "",
-      row: { layout: "form", inset: false, spacing: "row" },
+  app.provide(
+    FORM_ENTRY_CONTEXT_KEY,
+    formEntryContext({
+      state: ref({ [field.id]: undefined }),
+      initialValues: ref(initialValues),
+      componentId: "form-1",
+      pageId: "page-1",
+      routeParams: { id: "42" },
     }),
-    isFieldHidden: () => false,
-    isFieldDisabled: () => false,
-    isFieldRequired: () => false,
-    isReadOnly: ref(false),
-    showsChanges: true,
-    isFieldChanged: () => false,
-    baselineValue: () => undefined,
-    fieldSaveState: () => "idle",
-    retrySave: () => {},
-  } satisfies FormEntryContext);
+  );
   app.config.globalProperties.$t = String;
   app.component("UFormField", Slot);
   app.component("UButton", Slot);

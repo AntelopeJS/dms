@@ -22,10 +22,10 @@ import {
   FORM_ENTRY_CONTEXT_KEY,
   type FormEntryContext,
 } from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
-import { FORM_LAYOUT_CLASSES } from "../layers/dms-ui/app/entries/composables/form/formLayout";
 import type { FormData } from "../layers/dms-ui/app/composables/form/types/value";
 import type { TableFilter } from "../layers/dms-ui/app/entries/components/table/TableRoot";
 import { defined } from "./helpers/defined";
+import { formEntryContext } from "./helpers/form-entry-context";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -64,23 +64,13 @@ interface RelationAnswer {
 }
 
 function formContextOf(state: FormData): FormEntryContext {
-  return {
+  return formEntryContext({
     state: ref<FormData>(state),
     initialValues: ref<FormData>(state),
-    loading: ref(false),
     componentId: "ticket",
     pageId: "tickets",
-    layoutClasses: () => FORM_LAYOUT_CLASSES.vertical,
-    isFieldHidden: () => false,
-    isFieldRequired: () => false,
-    isReadOnly: ref(false),
     showsChanges: false,
-    isFieldChanged: () => false,
-    isFieldDisabled: () => false,
-    baselineValue: () => undefined,
-    fieldSaveState: () => "idle",
-    retrySave: () => {},
-  };
+  });
 }
 
 async function mountRelation(options: MountOptions = {}) {

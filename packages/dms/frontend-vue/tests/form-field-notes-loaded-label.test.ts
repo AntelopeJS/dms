@@ -21,14 +21,11 @@ import {
   mapRelationBeforeState,
   sameRelationValue,
 } from "../layers/dms-ui/app/entries/composables/data-types/relationValue";
-import {
-  FORM_ENTRY_CONTEXT_KEY,
-  type FormEntryContext,
-} from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
-import { FORM_LAYOUT_CLASSES } from "../layers/dms-ui/app/entries/composables/form/formLayout";
+import { FORM_ENTRY_CONTEXT_KEY } from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
 import type { FormField } from "../layers/dms-ui/app/composables/form/types/field";
 import type { FormData } from "../layers/dms-ui/app/composables/form/types/value";
 import { isString } from "../layers/dms-core/app/utils/type-check";
+import { formEntryContext } from "./helpers/form-entry-context";
 
 const wordRow = (value: string | { name: string }): string =>
   isString(value) ? value : String(value.name);
@@ -82,23 +79,14 @@ async function changeNote(setup: NotesSetup): Promise<string> {
     type: "relation",
     component: { componentName: "DmsInputRelation", options: setup.options },
   };
-  const context = {
+  const context = formEntryContext({
     state: ref<FormData>({ customer: setup.value }),
     initialValues: ref<FormData>({ customer: setup.loaded }),
-    loading: ref(false),
     componentId: "notes",
     pageId: "customers",
-    layoutClasses: () => FORM_LAYOUT_CLASSES.vertical,
-    isFieldHidden: () => false,
-    isFieldRequired: () => false,
-    isReadOnly: ref(false),
-    showsChanges: true,
     isFieldChanged: () => true,
-    isFieldDisabled: () => false,
     baselineValue: () => setup.baseline,
-    fieldSaveState: () => "idle",
-    retrySave: () => {},
-  } satisfies FormEntryContext;
+  });
   app = createApp({
     setup() {
       provide(FORM_ENTRY_CONTEXT_KEY, context);

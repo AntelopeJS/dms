@@ -6,14 +6,11 @@
  *
  * @packageDocumentation
  */
-import { h, isVNode } from "vue";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import type {
-  DataType,
-  DataTypeFormatter,
-} from "../layers/dms-core/app/composables/data-types/useDataType";
+import { isVNode } from "vue";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { Size } from "../layers/dms-core/app/types/size";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
 interface RelationOptions {
@@ -23,28 +20,24 @@ interface RelationOptions {
 
 type RelationRow = Record<string, string | number | null>;
 
-const formatters = new Map<string, DataTypeFormatter | undefined>();
-const register = (dataType: DataType) =>
-  formatters.set(dataType.id, dataType.formatter?.default);
+let dataTypes = new Map<string, DataType>();
 
-beforeAll(async () => {
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  vi.stubGlobal("Size", Size);
-  for (const name of ["formatNumber", "formatPrice", "formatPercentage"]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: { t: (key: string) => key } }));
-  vi.stubGlobal("useDataTypes", () => ({ registerDataType: register }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    Size,
+    useDmsApp: () => ({ $i18n: { t: (key: string) => key } }),
+  });
 });
 
 const renderRelation = (
   value: RelationRow | RelationRow[],
   options: RelationOptions,
-) => defined(formatters.get("relation"))(value, "en-GB", options);
+) =>
+  defined(dataTypes.get("relation")?.formatter?.default)(
+    value,
+    "en-GB",
+    options,
+  );
 
 describe("relation cell without a label", () => {
   const options = { keyMapping: { label: "id", value: "_id" } };

@@ -19,17 +19,14 @@ import {
   watch,
 } from "vue";
 import { CalendarDate } from "@internationalized/date";
-import {
-  formFieldInjectionKey,
-  useFormField,
-} from "@nuxt/ui/composables/useFormField";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
+import { useFormField } from "@nuxt/ui/composables/useFormField";
 import {
   isFunction,
   isObject,
   isString,
 } from "../layers/dms-core/app/utils/type-check";
 import type { CalendarProps } from "@nuxt/ui/components/Calendar.vue";
+import { provideControlField } from "./helpers/control-field";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
@@ -81,7 +78,7 @@ interface StoredRange {
 }
 
 const stored = ref<StoredRange | null>();
-const fieldError = ref<string>();
+const reported = new Map<string, string | undefined>();
 
 async function mount(
   props: Pick<CalendarProps<boolean, boolean>, "range" | "multiple"> = {},
@@ -100,15 +97,7 @@ async function mount(
         },
       }),
   });
-  app.provide(
-    formFieldInjectionKey,
-    computed(() => ({ name: "due", ariaId: "due" })),
-  );
-  app.provide(FORM_CONTROL_ERRORS_KEY, {
-    report: (_fieldId: string, message: string | undefined) => {
-      fieldError.value = message;
-    },
-  });
+  provideControlField(app, "due", reported);
   app.component("UPopover", Popover);
   app.component("UButton", defineComponent({ setup: () => () => null }));
   app.component("UCalendar", Calendar);
@@ -138,7 +127,7 @@ beforeEach(() => {
     locale: ref("en-GB"),
   }));
   stored.value = undefined;
-  fieldError.value = undefined;
+  reported.clear();
   host = document.createElement("div");
   document.body.append(host);
 });
@@ -180,10 +169,10 @@ describe("the date picker", () => {
       await flush();
       defined(host.querySelector<HTMLButtonElement>("[data-toggle]")).click();
       await flush();
-      expect(fieldError.value).toBe("$dms.field_errors.range_incomplete");
+      expect(reported.get("due")).toBe("$dms.field_errors.range_incomplete");
       stored.value = saved;
       await flush();
-      expect(fieldError.value).toBeUndefined();
+      expect(reported.get("due")).toBeUndefined();
     },
   );
 

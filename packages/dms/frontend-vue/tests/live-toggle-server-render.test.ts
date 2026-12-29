@@ -7,13 +7,12 @@
  *
  * @packageDocumentation
  */
-import { createSSRApp, defineComponent, h, type VNode } from "vue";
-import { renderToString } from "vue/server-renderer";
+import { defineComponent, h, type VNode } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { provideServerPageLive } from "../layers/dms-ui/app/entries/composables/live/currentPageLive";
 import LiveToggleBlock from "../layers/dms-ui/app/components/blocks/LiveToggleBlock.vue";
 import PageToolbarBlock from "../layers/dms-ui/app/components/blocks/PageToolbarBlock.vue";
-import { engine } from "./helpers/api-data-runtime";
+import { engine, serverRender } from "./helpers/api-data-runtime";
 
 const t = (key: string) => key;
 
@@ -46,16 +45,13 @@ async function renderPage(isLive: boolean, draw: () => VNode): Promise<string> {
       return draw;
     },
   });
-  const app = createSSRApp(Page);
-  engine.provideDmsFrontendRuntime(
-    app,
-    engine.createDmsFrontendRuntime(undefined, {}, true),
-  );
-  app.component("UIcon", () => h("i"));
-  app.component("UButton", (_props, { attrs, slots }) =>
-    h("button", attrs, slots.default?.()),
-  );
-  return renderToString(app);
+  const { html } = await serverRender(Page, (app) => {
+    app.component("UIcon", () => h("i"));
+    app.component("UButton", (_props, { attrs, slots }) =>
+      h("button", attrs, slots.default?.()),
+    );
+  });
+  return html;
 }
 
 beforeEach(() => {

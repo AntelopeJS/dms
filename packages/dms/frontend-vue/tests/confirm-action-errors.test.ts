@@ -8,16 +8,9 @@ import {
   installReadOnlyRefusal,
 } from "./helpers/read-only-refusal";
 import { defined } from "./helpers/defined";
+import { fetchError } from "./helpers/fetch-error";
 
 const GENERIC_KEY = "dms.action_error.generic";
-
-/** An ofetch `FetchError` as a refused (or unreachable) request throws it. */
-function fetchError<Data = undefined>(status: number | undefined, data?: Data) {
-  return Object.assign(
-    new Error(`[DELETE] "/api/task/delete": ${status ?? "<no response>"}`),
-    { name: "FetchError", statusCode: status, data },
-  );
-}
 
 describe("ConfirmModal failures", () => {
   const fixture = createConfirmActionErrorsFixture();

@@ -12,14 +12,12 @@ import {
   mountMatrix,
   press,
   settle,
-  type FakeRoute,
 } from "./helpers/matrix-runtime";
 import { mountInBrowser } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import { useMatrix } from "../layers/dms-ui/app/entries/composables/matrix/useMatrix";
 import type { Data } from "../layers/dms-ui/app/types/table/base";
 
-let route: FakeRoute;
 const apps: { unmount: () => void }[] = [];
 
 async function mount(overrides: Parameters<typeof mountMatrix>[0] = {}) {
@@ -60,8 +58,7 @@ beforeEach(async () => {
   window.history.replaceState(null, "", "/");
   localStorage.clear();
   document.cookie = "dms-preferences=; path=/; max-age=0";
-  route = fakeRoute();
-  await matrixRuntime(route);
+  await matrixRuntime(fakeRoute());
 });
 
 afterEach(() => {

@@ -26,10 +26,10 @@ import { closeRowSidePanel } from "../layers/dms-ui/app/entries/composables/layo
 import { useActionTargets } from "../layers/dms-ui/app/entries/composables/actions/useActionTargets";
 import type { CustomRowAction } from "../layers/dms-ui/app/types/row-action";
 import { defined } from "./helpers/defined";
+import { stubDesktop } from "./helpers/desktop-media";
 
 const PANEL_COMPONENT = "RunPanel";
 const ROW_PANEL_COMPONENT = "DmsRowSidePanel";
-const DESKTOP_QUERY = "(min-width: 1024px)";
 
 type Row = {
   _id: string;
@@ -145,12 +145,7 @@ function installRuntime(): void {
   Object.entries(runtime).forEach(([name, value]) =>
     vi.stubGlobal(name, value),
   );
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === DESKTOP_QUERY,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  stubDesktop();
 }
 
 const rows: Row[] = [

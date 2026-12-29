@@ -9,10 +9,10 @@
  *
  * @packageDocumentation
  */
-import { createApp, defineComponent, h, isVNode, type VNodeChild } from "vue";
+import { createApp, defineComponent, isVNode, type VNodeChild } from "vue";
 import { createI18n, useI18n } from "vue-i18n";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { DataTypeConfig } from "../layers/dms-core/app/types/data-type";
+import { defu } from "defu";
 import type { RenderableColumn } from "../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { Size } from "../layers/dms-core/app/types/size";
@@ -23,21 +23,8 @@ import coreEn from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json"
 import coreFr from "../layers/dms-core/app/entries/i18n/locales/core-fr-FR.json";
 import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
+import { dataTypeConfig, registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
-
-type Messages = { [key: string]: string | Messages };
-
-const mergeMessages = (...sources: Messages[]): Messages =>
-  sources.reduce<Messages>((merged, source) => {
-    for (const [key, value] of Object.entries(source)) {
-      const current = merged[key];
-      merged[key] =
-        typeChecks.isObject(current) && typeChecks.isObject(value)
-          ? mergeMessages(current, value)
-          : value;
-    }
-    return merged;
-  }, {});
 
 const i18n = createI18n({
   legacy: false,
@@ -46,31 +33,12 @@ const i18n = createI18n({
   missingWarn: false,
   fallbackWarn: false,
   messages: {
-    "en-GB": mergeMessages(coreEn, uiEn),
-    "fr-FR": mergeMessages(coreFr, uiFr),
+    "en-GB": defu(uiEn, coreEn),
+    "fr-FR": defu(uiFr, coreFr),
   },
 });
 
-const dataTypes = new Map<string, DataType>();
-
-function stubLayerGlobals() {
-  vi.stubGlobal("h", h);
-  for (const [name, value] of Object.entries({
-    ...formatterUtils,
-    ...typeChecks,
-    parse,
-    Size,
-  })) {
-    vi.stubGlobal(name, value);
-  }
-  vi.stubGlobal("useI18n", useI18n);
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: i18n.global }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      dataTypes.set(dataType.id, dataType),
-    getDataType: (id: string) => dataTypes.get(id),
-  }));
-}
+let dataTypes = new Map<string, DataType>();
 
 const SAMPLE_VALUES: unknown[] = [
   undefined,
@@ -114,11 +82,15 @@ function collectFormatterFailures(
   }
 }
 
-beforeAll(async () => {
-  stubLayerGlobals();
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    ...formatterUtils,
+    ...typeChecks,
+    parse,
+    Size,
+    useI18n,
+    useDmsApp: () => ({ $i18n: i18n.global }),
+  });
 });
 
 afterAll(() => {
@@ -179,16 +151,6 @@ function mountRenderer<R>(use: () => R) {
   };
 }
 
-const dataType = (
-  id: string,
-  options?: DataTypeConfig["inputComponent"]["options"],
-): DataTypeConfig => ({
-  id,
-  compareModes: [],
-  filterComponents: {},
-  inputComponent: options === undefined ? {} : { options },
-});
-
 describe("the price formatter", () => {
   it("writes euros by default and the currency the field states", () => {
     const price = defined(defined(dataTypes.get("price")).formatter).default;
@@ -210,11 +172,11 @@ describe("the price formatter", () => {
       };
       const typed = {
         accessorKey: "total",
-        type: dataType("price", { currency: "USD" }),
+        type: dataTypeConfig("price", { currency: "USD" }),
       } satisfies RenderableColumn;
       const displayed = {
         accessorKey: "total",
-        type: dataType("number"),
+        type: dataTypeConfig("number"),
         display: { type: "price", options: { currency: "USD" } },
       } satisfies RenderableColumn;
       expect(text(renderer().renderValue(typed, 500, undefined))).toBe(
@@ -231,33 +193,36 @@ describe("the price formatter", () => {
 
 describe("a catalog-like table drawn after its setup", () => {
   const columns = {
-    image: { accessorKey: "image", type: dataType("image") },
-    tags: { accessorKey: "tags", type: dataType("tags") },
+    image: { accessorKey: "image", type: dataTypeConfig("image") },
+    tags: { accessorKey: "tags", type: dataTypeConfig("tags") },
     stock: {
       accessorKey: "stock",
-      type: dataType("number", { suffix: " pcs" }),
+      type: dataTypeConfig("number", { suffix: " pcs" }),
     },
     state: {
       accessorKey: "state",
-      type: dataType("select", {
+      type: dataTypeConfig("select", {
         items: [{ label: "$dms.date.undefined", value: "a" }],
       }),
     },
     family: {
       accessorKey: "family",
-      type: dataType("cascader_relation", {}),
+      type: dataTypeConfig("cascader_relation", {}),
     },
     price: {
       accessorKey: "price",
-      type: dataType("price"),
+      type: dataTypeConfig("price"),
       display: { type: "two_line", options: { subField: "unit" } },
     },
-    released: { accessorKey: "released", type: dataType("date") },
+    released: { accessorKey: "released", type: dataTypeConfig("date") },
     files: {
       accessorKey: "files",
-      type: dataType("file", { multiple: true }),
+      type: dataTypeConfig("file", { multiple: true }),
     },
-    description: { accessorKey: "description", type: dataType("rich_text") },
+    description: {
+      accessorKey: "description",
+      type: dataTypeConfig("rich_text"),
+    },
   } satisfies Record<string, RenderableColumn>;
   const row = {
     image: "https://example.com/product.png",

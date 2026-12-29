@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unusedApi } from "./fixtures/unusedApi";
 import { ref, shallowRef } from "vue";
+import { defu } from "defu";
 import { createI18n } from "vue-i18n";
 import { Color } from "../layers/dms-core/app/types/color";
 import { HttpMethod } from "../layers/dms-core/app/types/http";
@@ -11,7 +12,7 @@ import { useEventedAction } from "../layers/dms-core/app/composables/useEventedA
 import core from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import ui from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import layout from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
-import { isFunction, isObject } from "../layers/dms-core/app/utils/type-check";
+import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import type { ModalOptions } from "../layers/dms-ui/app/composables/containers/types";
 import { FormContainerType } from "../layers/dms-ui/app/entries/composables/table-view/types";
 import { defined } from "./helpers/defined";
@@ -20,26 +21,12 @@ vi.stubGlobal("shallowRef", shallowRef);
 const { useTableRowActions } =
   await import("../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions");
 
-interface Messages {
-  [key: string]: string | Messages;
-}
-const merge = (target: Messages, source: Messages): Messages => {
-  for (const [key, value] of Object.entries(source)) {
-    const current = Object.hasOwn(target, key) ? target[key] : undefined;
-    target[key] =
-      current && isObject(current) && isObject(value)
-        ? merge({ ...current }, value)
-        : value;
-  }
-  return target;
-};
-
 const i18n = createI18n({
   legacy: false,
   locale: "en",
   missingWarn: false,
   fallbackWarn: false,
-  messages: { en: merge(merge(merge({}, core), ui), layout) },
+  messages: { en: defu(layout, ui, core) },
 });
 const t = i18n.global.t;
 

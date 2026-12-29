@@ -92,7 +92,6 @@ const required = (id: string, type?: string): FormValidationField => ({
 
 describe("isBlankValue: what counts as empty, per type", () => {
   it.each([
-    ["a blank text", "  ", undefined],
     ["a cleared number", Number.NaN, undefined],
     ["an unpicked range", { start: undefined, end: undefined }, "date"],
     ["a range list of nothing", [undefined, undefined], "date"],

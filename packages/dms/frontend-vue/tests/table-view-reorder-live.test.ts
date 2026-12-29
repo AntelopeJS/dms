@@ -12,7 +12,6 @@ import {
   stopTableRealtime,
 } from "./helpers/table-runtime";
 import { defined } from "./helpers/defined";
-import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 
 const tasks = (...ids: string[]) =>
   ids.map((id, index) => ({
@@ -49,7 +48,6 @@ beforeEach(async () => {
       return answer;
     },
   );
-  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER);
   await startTableRealtime();
 });
 

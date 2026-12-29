@@ -29,6 +29,7 @@ import {
   registerShellUi,
 } from "./helpers/live-shell-runtime";
 import { engine } from "./helpers/api-data-runtime";
+import { stubDesktop } from "./helpers/desktop-media";
 
 const PANEL_ID = "assistant";
 const PANEL_COMPONENT = "AssistantBody";
@@ -111,12 +112,7 @@ beforeEach(async () => {
     widths: { [PANEL_ID]: WIDTH },
   };
   registerSidePanel({ id: PANEL_ID, component: PANEL_COMPONENT });
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: true,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  stubDesktop();
 });
 
 afterEach(() => {

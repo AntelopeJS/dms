@@ -1,22 +1,21 @@
 // @vitest-environment jsdom
-import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
 import { NumberFieldInput, NumberFieldRoot } from "reka-ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type App,
   type SetupContext,
-  computed,
   createApp,
   defineComponent,
   h,
   nextTick,
   ref,
 } from "vue";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import type InputNumberField from "../layers/dms-ui/app/components/form/components/InputNumber.vue";
 import type { InputNumberAdjustment } from "../layers/dms-ui/app/types/input-number";
 import { validateFormState } from "../layers/dms-ui/app/entries/composables/form/formValidation";
 import { engine } from "./helpers/api-data-runtime";
+import { untilClockPasses } from "./helpers/clock";
+import { provideControlField } from "./helpers/control-field";
 import { defined } from "./helpers/defined";
 import { z } from "zod";
 
@@ -54,29 +53,15 @@ async function mount(
       }),
   });
   app.component("UInputNumber", RealNumberField);
-  app.provide(
-    formFieldInjectionKey,
-    computed(() => ({ name: "price", ariaId: "price" })),
-  );
-  app.provide(FORM_CONTROL_ERRORS_KEY, {
-    report: (fieldId: string, message: string | undefined) =>
-      reported.set(fieldId, message),
-  });
+  provideControlField(app, "price", reported);
   app.mount(host);
   await nextTick();
-  await untilListenersAttached();
+  await untilClockPasses();
   return {
     model,
     emitted,
     input: defined(host.querySelector("input")),
   };
-}
-
-async function untilListenersAttached() {
-  const attached = Date.now();
-  while (Date.now() <= attached) {
-    await new Promise((resolve) => setTimeout(resolve, 1));
-  }
 }
 
 async function typeAndEnter(input: HTMLInputElement, text: string) {

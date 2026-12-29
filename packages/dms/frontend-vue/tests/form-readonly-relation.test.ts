@@ -23,11 +23,9 @@ import {
   sameRelationValue,
 } from "../layers/dms-ui/app/entries/composables/data-types/relationValue";
 import { readonlyFieldValue } from "../layers/dms-ui/app/entries/composables/form/readonlyValue";
-import {
-  FORM_ENTRY_CONTEXT_KEY,
-  type FormEntryContext,
-} from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
+import { FORM_ENTRY_CONTEXT_KEY } from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
+import { formEntryContext } from "./helpers/form-entry-context";
 
 const relationType: DataType = {
   id: "relation",
@@ -112,26 +110,15 @@ describe("a disabled relation field", () => {
         return () => h(Suspense, null, () => h(FormFieldControl, { field }));
       },
     });
-    app.provide(FORM_ENTRY_CONTEXT_KEY, {
-      state: ref({ customer: "cust-025" }),
-      initialValues: ref({ customer }),
-      loading: ref(false),
-      componentId: "form",
-      pageId: "page",
-      layoutClasses: () => ({
-        rows: "",
-        row: { layout: "form", inset: false, spacing: "row" },
+    app.provide(
+      FORM_ENTRY_CONTEXT_KEY,
+      formEntryContext({
+        state: ref({ customer: "cust-025" }),
+        initialValues: ref({ customer }),
+        isFieldDisabled: () => true,
+        baselineValue: () => "cust-025",
       }),
-      isFieldHidden: () => false,
-      isFieldDisabled: () => true,
-      isFieldRequired: () => false,
-      isReadOnly: ref(false),
-      showsChanges: true,
-      isFieldChanged: () => false,
-      baselineValue: () => "cust-025",
-      fieldSaveState: () => "idle",
-      retrySave: () => {},
-    } satisfies FormEntryContext);
+    );
     app.component(
       "UFormField",
       defineComponent({

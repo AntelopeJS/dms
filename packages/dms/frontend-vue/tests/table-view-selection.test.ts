@@ -11,7 +11,6 @@ import {
   stopTableRealtime,
 } from "./helpers/table-runtime";
 import type { MountConfig } from "./table-view-paging-display";
-import { CONTENT_LANGUAGE_HEADER } from "../layers/dms-core/app/composables/auth/useAuthFetch";
 import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
 import { setCurrentPageLive } from "../layers/dms-ui/app/entries/composables/live/currentPageLive";
 import { createPageLiveController } from "../layers/dms-ui/app/entries/composables/live/pageLiveController";
@@ -49,7 +48,6 @@ beforeEach(async () => {
       : {};
   });
   usePreferences().removePreference("tables");
-  vi.stubGlobal("CONTENT_LANGUAGE_HEADER", CONTENT_LANGUAGE_HEADER);
   await startTableRealtime();
 });
 

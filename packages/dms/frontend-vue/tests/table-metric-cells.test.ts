@@ -12,6 +12,7 @@ import {
   progressShares,
   registerMetricCellTypes,
 } from "../layers/dms-ui/app/entries/composables/data-types/metricCells";
+import { stubCopy } from "./helpers/clipboard-copy";
 import { defined } from "./helpers/defined";
 
 type DataTypeFormatter = NonNullable<DataType["formatter"]>["default"];
@@ -59,7 +60,8 @@ describe("metric cell formats", () => {
 
 describe("metric cells", () => {
   let app: App | undefined;
-  const copiedValues: string[] = [];
+  let copiedValues: string[] = [];
+  let restoreCopy: (() => void) | undefined;
   const toast = vi.fn();
 
   const render = (content: ReturnType<DataTypeFormatter>): HTMLElement => {
@@ -72,15 +74,8 @@ describe("metric cells", () => {
   };
 
   beforeEach(() => {
-    copiedValues.length = 0;
     toast.mockClear();
-    Object.defineProperty(document, "execCommand", {
-      configurable: true,
-      value: () => {
-        copiedValues.push(defined(document.querySelector("textarea")).value);
-        return true;
-      },
-    });
+    ({ copied: copiedValues, restore: restoreCopy } = stubCopy());
     vi.stubGlobal("Color", Color);
     vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
     vi.stubGlobal("useToast", () => ({ add: toast }));
@@ -93,7 +88,7 @@ describe("metric cells", () => {
   afterEach(() => {
     app?.unmount();
     app = undefined;
-    Reflect.deleteProperty(document, "execCommand");
+    restoreCopy?.();
     vi.unstubAllGlobals();
   });
 

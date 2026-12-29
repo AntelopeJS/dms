@@ -12,6 +12,7 @@ import { useRealDataEngine } from "./fixtures/dataEngine";
 import { createI18n } from "vue-i18n";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
+import { stubCopy } from "./helpers/clipboard-copy";
 import { defined } from "./helpers/defined";
 import { UButton } from "./helpers/mockup-ui-stubs";
 
@@ -23,7 +24,8 @@ const i18n = createI18n({
   messages: { en: { dms: { button: { copy: "Copy", copied: "Copied" } } } },
 });
 
-const copied: string[] = [];
+let copied: string[] = [];
+let restoreCopy: (() => void) | undefined;
 
 let fetchedItems: ApiAnswer[] = [];
 
@@ -56,21 +58,8 @@ beforeEach(() => useRealDataEngine());
 
 beforeEach(async () => {
   await stubBlockRuntime(async () => ({ items: fetchedItems }));
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: {},
-  });
-  Object.defineProperty(document, "execCommand", {
-    configurable: true,
-    value: (command: string) => {
-      const selection =
-        document.querySelector<HTMLTextAreaElement>("textarea[readonly]");
-      if (command === "copy" && selection) copied.push(selection.value);
-      return true;
-    },
-  });
+  ({ copied, restore: restoreCopy } = stubCopy());
   fetchedItems = [];
-  copied.splice(0);
   vi.stubGlobal("useI18n", () => ({
     t: i18n.global.t,
     locale: i18n.global.locale,
@@ -80,8 +69,7 @@ beforeEach(async () => {
 afterEach(() => {
   mounted.splice(0).forEach((app) => app.unmount());
   vi.unstubAllGlobals();
-  Reflect.deleteProperty(navigator, "clipboard");
-  Reflect.deleteProperty(document, "execCommand");
+  restoreCopy?.();
 });
 
 describe("KeyValueList copy button", () => {

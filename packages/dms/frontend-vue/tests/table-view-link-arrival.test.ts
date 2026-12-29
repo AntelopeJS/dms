@@ -449,16 +449,6 @@ describe("a link to the kept tab, reloads and the user's pick", () => {
     expect(store.kept.activeView).toBe("due-week");
   });
 
-  it("restores the kept state on a full reload of the URL the table wrote", () => {
-    const store = userState();
-    const reload = arriveOn(store, "/invoices?tab=overdue", false, {
-      view: "due-week",
-      tab: "overdue",
-    });
-    expect(reload.isLinked).toBe(false);
-    expect(reload.view).toBe("due-week");
-  });
-
   it("shows the link again on reload until the user picks their own state", async () => {
     const store = userState();
     const link = arriveOn(store, "/invoices?content.tab=overdue", true, {

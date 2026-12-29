@@ -6,13 +6,13 @@ import {
   installReadOnlyRefusal,
 } from "./helpers/read-only-refusal";
 import { withQuery } from "ufo";
-import { ref, shallowRef } from "vue";
+import { shallowRef } from "vue";
+import { defu } from "defu";
 import { createI18n } from "vue-i18n";
 import { Color } from "../layers/dms-core/app/types/color";
 import { HttpMethod } from "../layers/dms-core/app/types/http";
 import { normalizeActionConfig } from "../layers/dms-core/app/utils/row-action-rule-evaluator";
 import { interpolateUrl } from "../layers/dms-core/app/utils/url-interpolation";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { useTranslation } from "../layers/dms-core/app/composables/translation/useTranslation";
 import { useEventedAction } from "../layers/dms-core/app/composables/useEventedAction";
 import {
@@ -23,29 +23,18 @@ import {
 import core from "../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import ui from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import { defined } from "./helpers/defined";
+import { fetchError } from "./helpers/fetch-error";
 
 vi.stubGlobal("shallowRef", shallowRef);
 const { useTableRowActions } =
   await import("../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions");
-
-type Messages = { [key: string]: string | Messages };
-const merge = (target: Messages, source: Messages): Messages => {
-  for (const [key, value] of Object.entries(source)) {
-    const current = Object.hasOwn(target, key) ? target[key] : undefined;
-    target[key] =
-      isObject(current) && isObject(value)
-        ? merge({ ...current }, value)
-        : value;
-  }
-  return target;
-};
 
 const i18n = createI18n({
   legacy: false,
   locale: "en",
   missingWarn: false,
   fallbackWarn: false,
-  messages: { en: merge(merge({}, core), ui) },
+  messages: { en: defu(ui, core) },
 });
 const t = i18n.global.t;
 
@@ -72,19 +61,6 @@ const confirm = vi.fn(async (options: ConfirmOptions) => {
   }
 });
 
-interface RefusalBody {
-  message: string;
-  params?: Record<string, string>;
-}
-
-function fetchError(status: number | undefined, data?: string | RefusalBody) {
-  return Object.assign(new Error(`[PUT] "/api/task": ${status}`), {
-    name: "FetchError",
-    statusCode: status,
-    data,
-  });
-}
-
 const shownRows = [
   { _id: "t1", name: "Write the report" },
   { _id: "t2", name: "Review the draft" },
@@ -108,7 +84,6 @@ function rowActions() {
 beforeEach(() => {
   vi.stubEnv("SSR", false);
   const globals = {
-    ref,
     Color,
     HttpMethod,
     normalizeActionConfig,

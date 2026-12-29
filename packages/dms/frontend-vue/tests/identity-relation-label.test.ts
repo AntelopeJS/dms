@@ -1,33 +1,30 @@
-import { h, isVNode } from "vue";
-import { beforeAll, expect, it, vi } from "vitest";
+import { isVNode } from "vue";
+import { beforeAll, expect, it } from "vitest";
 import type {
   DataType,
   DataTypeFormatter,
 } from "../layers/dms-core/app/composables/data-types/useDataType";
+import { registerDefaults } from "./helpers/default-data-types";
 import { defined } from "./helpers/defined";
 
-const formatters = new Map<string, DataTypeFormatter | undefined>();
+let dataTypes = new Map<string, DataType>();
 
-beforeAll(async () => {
-  vi.stubGlobal("h", h);
-  for (const name of ["formatNumber", "formatPrice", "formatPercentage"]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDmsApp", () => ({ $i18n: { t: (key: string) => key } }));
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      formatters.set(dataType.id, dataType.formatter?.default),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+beforeAll(() => {
+  dataTypes = registerDefaults({
+    useDmsApp: () => ({ $i18n: { t: (key: string) => key } }),
+  });
 });
 
 function titleOf(
   value: Parameters<DataTypeFormatter>[0],
   options: Parameters<DataTypeFormatter>[2] = {},
 ) {
-  const cell = defined(formatters.get("identity"))(value, "en", options, {});
+  const cell = defined(dataTypes.get("identity")?.formatter?.default)(
+    value,
+    "en",
+    options,
+    {},
+  );
   if (!isVNode(cell)) throw new Error("the identity cell is not a vnode");
   const title: unknown = cell.props?.title;
   return title;

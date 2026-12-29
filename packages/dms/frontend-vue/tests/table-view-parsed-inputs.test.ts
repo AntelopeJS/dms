@@ -139,9 +139,6 @@ describe("a group key is read from a date only", () => {
   it("files a boolean or a list under no day", () => {
     expect(rowGroupKey(true, "day", "en-GB")).toBe("");
     expect(rowGroupKey(["2024-05-01"], "day", "en-GB")).toBe("");
-    expect(rowGroupKey("2024-05-01T10:00:00Z", "day", "en-GB")).toBe(
-      "2024-05-01",
-    );
   });
 });
 

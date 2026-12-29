@@ -8,7 +8,6 @@
  *
  * @packageDocumentation
  */
-import { h } from "vue";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import {
@@ -16,37 +15,25 @@ import {
   formatPercentage,
   formatPrice,
 } from "../layers/dms-core/app/utils/formatter";
-import { isObject } from "../layers/dms-core/app/utils/type-check";
 import { engine } from "./helpers/api-data-runtime";
+import { registerDefaults } from "./helpers/default-data-types";
 import { withNumberSuffix } from "../layers/dms-ui/app/entries/composables/data-types/numberSuffix";
 
 const NBSP = " ";
-const formatters = new Map<string, DataType["formatter"]>();
+let dataTypes = new Map<string, DataType>();
 
-beforeAll(async () => {
+beforeAll(() => {
   const outsideSetup = () => {
     throw new Error("Must be called at the top of a `setup` function");
   };
-  vi.stubGlobal("useI18n", outsideSetup);
-  vi.stubGlobal("useTranslation", outsideSetup);
-  vi.stubGlobal("useDmsApp", () => ({
-    $i18n: { t: (key: string) => `t($${key})` },
-  }));
-  vi.stubGlobal("h", h);
-  vi.stubGlobal("isObject", isObject);
-  vi.stubGlobal("formatNumber", formatNumber);
-  vi.stubGlobal("formatPrice", formatPrice);
-  vi.stubGlobal("formatPercentage", formatPercentage);
-  for (const name of ["formatTimeSpan", "formatDate", "getBooleanLabel"]) {
-    vi.stubGlobal(name, () => "");
-  }
-  vi.stubGlobal("useDataTypes", () => ({
-    registerDataType: (dataType: DataType) =>
-      formatters.set(dataType.id, dataType.formatter),
-  }));
-  const { registerDefaultDataTypes } =
-    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
-  registerDefaultDataTypes();
+  dataTypes = registerDefaults({
+    useI18n: outsideSetup,
+    useTranslation: outsideSetup,
+    useDmsApp: () => ({ $i18n: { t: (key: string) => `t($${key})` } }),
+    formatNumber,
+    formatPrice,
+    formatPercentage,
+  });
 });
 
 afterAll(() => vi.unstubAllGlobals());
@@ -81,7 +68,7 @@ describe("the numeric data types", () => {
     id: string,
     value: Parameters<Formatter>[0],
     options: Parameters<Formatter>[2],
-  ) => formatters.get(id)?.default(value, "en-US", options);
+  ) => dataTypes.get(id)?.formatter?.default(value, "en-US", options);
 
   it("write the unit in every place they are drawn", () => {
     expect(draw("number", 12.5, { suffix: "kWp" })).toBe(`12.5${NBSP}kWp`);

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import "./helpers/vue-globals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as vue from "vue";
-import { type App, createApp, defineComponent, h, nextTick, ref } from "vue";
-import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
-import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
+import { type App, createApp, h, nextTick, ref } from "vue";
+import { UInput } from "./fixtures/calendarStandIns";
+import { provideControlField } from "./helpers/control-field";
 import { defined } from "./helpers/defined";
 
 const { default: InputTime } =
@@ -16,25 +15,6 @@ const { setRegionalPreferencesSource } =
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
-
-const TextInput = defineComponent({
-  inheritAttrs: false,
-  props: { modelValue: { type: String, default: undefined } },
-  emits: ["update:modelValue", "blur"],
-  setup:
-    (props, { emit, attrs }) =>
-    () =>
-      h("input", {
-        onKeydown: attrs.onKeydown,
-        value: props.modelValue ?? "",
-        onInput: (event: Event) =>
-          emit(
-            "update:modelValue",
-            event.target instanceof HTMLInputElement ? event.target.value : "",
-          ),
-        onBlur: () => emit("blur"),
-      }),
-});
 
 const reported = new Map<string, string | undefined>();
 let app: App | undefined;
@@ -67,15 +47,8 @@ async function mountTime(props: { clock?: boolean; value: number | null }) {
         "onUpdate:modelValue": (next: number | null) => (value.value = next),
       }),
   });
-  app.component("UInput", TextInput);
-  app.provide(
-    formFieldInjectionKey,
-    vue.computed(() => ({ name: "length", ariaId: "length" })),
-  );
-  app.provide(FORM_CONTROL_ERRORS_KEY, {
-    report: (field: string, message: string | undefined) =>
-      reported.set(field, message),
-  });
+  app.component("UInput", UInput);
+  provideControlField(app, "length", reported);
   app.mount(host);
   await nextTick();
   const input = defined(host.querySelector("input"));

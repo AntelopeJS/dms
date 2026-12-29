@@ -1,29 +1,14 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  h,
-  nextTick,
-  readonly,
-  ref,
-  shallowRef,
-  watch,
-} from "vue";
+import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePreferences } from "../layers/dms-core/app/composables/user/usePreferences";
 import { useTablePreferences } from "../layers/dms-ui/app/entries/composables/table-view/useTablePreferences";
+import { stubPreferences } from "./helpers/preferences-stub";
 
 const COMPONENT_ID = "orders";
 const PAGE_ID = "sales.orders";
 
 beforeEach(() => {
-  vi.stubGlobal("ref", ref);
-  vi.stubGlobal("readonly", readonly);
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("watch", watch);
-  vi.stubGlobal("usePreferences", usePreferences);
-  const cookie = ref("");
-  vi.stubGlobal("useDmsCookie", () => cookie);
+  stubPreferences();
   localStorage.clear();
 });
 
