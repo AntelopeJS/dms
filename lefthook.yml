@@ -22,3 +22,6 @@ pre-commit:
       root: packages/dms/playground/frontend-vue/
       glob: "*.{vue,js,mjs,cjs,ts,mts,cts,css}"
       run: ../node_modules/.bin/dms-design-lint --staged --config ../checks/client-lint.config.mjs
+    antelopejs-docs-length:
+      glob: "*.{md,mdc}"
+      run: pnpm exec antelopejs-check-docs-length {staged_files}

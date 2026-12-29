@@ -65,7 +65,7 @@ The interface declares this peer dependency:
 
 | Package                      | Supported | Tested with |
 | ---------------------------- | --------- | ----------- |
-| `@antelopejs/interface-core` | `~0.5.2`  | `0.5.7`     |
+| `@antelopejs/interface-core` | `~0.5.2`  | `0.5.8`     |
 
 <!-- antelopejs-docs-compat:end -->
 
