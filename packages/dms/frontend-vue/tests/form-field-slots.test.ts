@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * A form field draws the slots its type declares, inside the Nuxt UI control
- * it wraps. The controls are the real ones, so a slot the field does not hand
- * over, or hands over to a part the control does not draw, is missing here.
+ * A form field draws the slots its type declares and honours the options it
+ * shares with the Nuxt UI control it wraps. The controls are the real ones, so
+ * a slot or an option the field does not hand over, or hands over to a part the
+ * control does not draw, is missing here.
  *
  * @packageDocumentation
  */
@@ -24,8 +25,10 @@ import {
 import Button from "@nuxt/ui/components/Button.vue";
 import Calendar from "@nuxt/ui/components/Calendar.vue";
 import Checkbox from "@nuxt/ui/components/Checkbox.vue";
+import Icon from "@nuxt/ui/components/Icon.vue";
 import Input from "@nuxt/ui/components/Input.vue";
 import NuxtInputNumber from "@nuxt/ui/components/InputNumber.vue";
+import Select from "@nuxt/ui/components/Select.vue";
 import { defined } from "./helpers/defined";
 
 type Field = () => Promise<{ default: Component }>;
@@ -41,6 +44,10 @@ const FIELDS = {
     import("../layers/dms-ui/app/components/form/components/InputPassword.vue"),
   InputPercentage: () =>
     import("../layers/dms-ui/app/components/form/components/InputPercentage.vue"),
+  InputSelect: () =>
+    import("../layers/dms-ui/app/components/form/components/InputSelect.vue"),
+  InputText: () =>
+    import("../layers/dms-ui/app/components/form/components/InputText.vue"),
   DatePicker: () =>
     import("../layers/dms-ui/app/components/form/components/DatePicker.vue"),
 } satisfies Record<string, Field>;
@@ -67,8 +74,10 @@ async function mount(
   app.component("UButton", Button);
   app.component("UCalendar", Calendar);
   app.component("UCheckbox", Checkbox);
+  app.component("UIcon", Icon);
   app.component("UInput", Input);
   app.component("UInputNumber", NuxtInputNumber);
+  app.component("USelect", Select);
   app.mount(host);
   await nextTick();
 }
@@ -162,6 +171,183 @@ describe("the slots of a form field", () => {
     press(defined(slotted("more")[0]));
     expect(onUpdate).toHaveBeenLastCalledWith(6);
     expect(slotted("less")).toHaveLength(1);
+  });
+});
+
+describe("the slots of InputText", () => {
+  it("draws `leading`, `default` and `trailing`", async () => {
+    await mount(
+      FIELDS.InputText,
+      {},
+      {
+        leading: drawing("at"),
+        trailing: drawing("verified"),
+        default: drawing("extra"),
+      },
+    );
+    expect(defined(part("leading")[0]).contains(slotted("at")[0] ?? null)).toBe(
+      true,
+    );
+    expect(
+      defined(part("trailing")[0]).contains(slotted("verified")[0] ?? null),
+    ).toBe(true);
+    expect(slotted("extra")).toHaveLength(1);
+  });
+
+  it("keeps the counter beside `trailing` (fails when one replaces the other)", async () => {
+    await mount(
+      FIELDS.InputText,
+      { modelValue: "Acme", maxLength: 60, showCount: true },
+      { trailing: drawing("verified") },
+    );
+    const end = defined(part("trailing")[0]);
+    expect(end.querySelectorAll("[data-slotted=verified]")).toHaveLength(1);
+    expect(
+      end.querySelector("[data-character-count]")?.textContent?.trim(),
+    ).toBe("4 / 60");
+  });
+});
+
+describe("the slots of InputSelect", () => {
+  const OPEN = { open: true, portal: false };
+  const items = [
+    {
+      label: "Paid",
+      value: "paid",
+      icon: "i-ph-check",
+      iconColor: "success",
+      textColor: "success",
+    },
+    { label: "Late", value: "late" },
+  ];
+
+  it("draws the slots of the trigger, `default` in place of the coloured pick", async () => {
+    await mount(
+      FIELDS.InputSelect,
+      { items, modelValue: "paid" },
+      {
+        leading: drawing("before"),
+        default: ({ modelValue }) => [h("b", `[${modelValue}]`)],
+        trailing: drawing("after"),
+      },
+    );
+    expect(defined(part("value")[0]).textContent).toBe("[paid]");
+    expect(slotted("before")).toHaveLength(1);
+    expect(slotted("after")).toHaveLength(1);
+  });
+
+  it("draws the slots of the menu, `item-leading` and `item-label` in place of its own", async () => {
+    await mount(
+      FIELDS.InputSelect,
+      { items, ...OPEN },
+      {
+        "content-top": drawing("top"),
+        "content-bottom": drawing("bottom"),
+        "item-leading": ({ item }) => [h("i", `<${item.value}>`)],
+        "item-label": ({ item }) => [h("b", `[${item.label}]`)],
+        "item-description": ({ index }) => [h("u", `#${index}`)],
+        "item-trailing": drawing("end"),
+      },
+    );
+    expect([...part("item")].map((item) => item.textContent)).toEqual([
+      "<paid>[Paid]#0end",
+      "<late>[Late]#1end",
+    ]);
+    expect(slotted("top")).toHaveLength(1);
+    expect(slotted("bottom")).toHaveLength(1);
+  });
+
+  it("draws `item` in place of the whole line", async () => {
+    await mount(
+      FIELDS.InputSelect,
+      { items, ...OPEN },
+      { item: ({ item }) => [h("b", `[${item.label}]`)] },
+    );
+    expect([...part("item")].map((item) => item.innerHTML)).toEqual([
+      "<b>[Paid]</b>",
+      "<b>[Late]</b>",
+    ]);
+  });
+
+  it("keeps the colours of its items when the caller fills another slot", async () => {
+    await mount(
+      FIELDS.InputSelect,
+      { items, modelValue: "paid", ...OPEN },
+      { "content-top": drawing("top") },
+    );
+    const coloured = (within: HTMLElement) =>
+      [...within.querySelectorAll<HTMLElement>("[style*=color]")].map((node) =>
+        node.textContent?.trim(),
+      );
+    expect(coloured(defined(part("value")[0]))).toEqual(["", "Paid"]);
+    expect(coloured(defined(part("item")[0]))).toEqual(["", "Paid"]);
+  });
+});
+
+describe("the steppers of InputNumber", () => {
+  const stepper = (name: "increment" | "decrement") =>
+    part(name)[0]?.querySelector("button") ?? null;
+  const NEUTRAL = "text-muted";
+
+  it("draws both in neutral when the caller sets neither, or sets `true`", async () => {
+    for (const props of [{}, { increment: true, decrement: true }]) {
+      await mount(FIELDS.InputNumber, { modelValue: 5, ...props });
+      expect(defined(stepper("increment")).className).toContain(NEUTRAL);
+      expect(defined(stepper("decrement")).className).toContain(NEUTRAL);
+      app?.unmount();
+    }
+  });
+
+  it.each([
+    ["increment", "decrement"],
+    ["decrement", "increment"],
+  ] as const)("hides `%s` alone when it is false", async (hidden, kept) => {
+    await mount(FIELDS.InputNumber, { modelValue: 5, [hidden]: false });
+    expect(stepper(hidden)).toBeNull();
+    expect(stepper(kept)).not.toBeNull();
+  });
+
+  it("merges an object over the neutral colour", async () => {
+    await mount(FIELDS.InputNumber, {
+      modelValue: 5,
+      increment: { "aria-label": "Add a day" },
+      decrement: { color: "error" },
+    });
+    const increment = defined(stepper("increment"));
+    expect(increment.getAttribute("aria-label")).toBe("Add a day");
+    expect(increment.className).toContain(NEUTRAL);
+    expect(defined(stepper("decrement")).className).toContain("text-error");
+  });
+});
+
+describe("the `ui` of InputPassword", () => {
+  it("reaches the password and its confirmation, over the field's own classes", async () => {
+    await mount(FIELDS.InputPassword, {
+      id: "secret",
+      confirmPassword: true,
+      ui: { base: "font-mono", trailing: "pe-4", root: "max-w-44" },
+    });
+    expect(part("base")).toHaveLength(2);
+    for (const input of part("base"))
+      expect(input.classList).toContain("font-mono");
+    for (const root of part("root"))
+      expect(root.classList).toContain("max-w-44");
+    for (const end of part("trailing")) {
+      expect(end.classList).toContain("pe-4");
+      expect(end.classList).not.toContain("pe-1");
+    }
+  });
+
+  it("keeps the room `trailing` needs beside the eye when it names another part", async () => {
+    await mount(
+      FIELDS.InputPassword,
+      { ui: { base: "font-mono" } },
+      { trailing: drawing("strength") },
+    );
+    const input = defined(part("base")[0]);
+    expect(input.classList).toContain("font-mono");
+    expect(input.classList).toContain("pe-16");
+    expect(defined(part("trailing")[0]).classList).toContain("gap-1.5");
   });
 });
 
