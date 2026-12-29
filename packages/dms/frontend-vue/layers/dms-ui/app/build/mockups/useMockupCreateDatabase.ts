@@ -25,7 +25,7 @@ export interface MockupDatabaseSection {
   connections: Readonly<Ref<readonly DatabaseConnection[]>>;
   /** {@link NO_DATABASE}, {@link NEW_DATABASE}, or a connection of the project as `existing:<id>`. */
   source: Ref<string>;
-  /** The access of an existing connection. */
+  /** The access the mockup is drawn with over an existing connection, whose own access it leaves as it is. */
   access: Ref<ConnectionAccess>;
   connect: DatabaseConnect;
   /** The relations ticked as screens of a connection made for the mockup. */

@@ -27,7 +27,10 @@ import { removeDatabaseConnection } from "./engine/database-connection-remove";
 import { databasePins } from "./engine/database-pin";
 import { repairDatabaseConnections } from "./engine/database-repair";
 import { dmsDatabaseId } from "./engine/dms-database";
-import { withConnectionAccess } from "./engine/connection-access-config";
+import {
+  connectionAccess,
+  withConnectionAccess,
+} from "./engine/connection-access-config";
 import { entryConnections } from "./engine/entry-connections";
 import {
   driverPackages,
@@ -71,11 +74,14 @@ async function connectionEntry(id: string): Promise<CatalogConnectionEntry> {
 export async function ListDatabaseConnections(): Promise<
   CatalogConnectionEntry[]
 > {
-  const entries: CatalogConnectionEntry[] = [];
-  for (const id of listCatalogConnections()) {
-    entries.push(await connectionEntry(id));
-  }
-  return entries;
+  return withConnectionAccess(async () => {
+    const entries: CatalogConnectionEntry[] = [];
+    for (const id of listCatalogConnections()) {
+      const { access } = connectionAccess(id);
+      entries.push({ ...(await connectionEntry(id)), access });
+    }
+    return entries;
+  });
 }
 
 export async function CheckDatabaseConnection(

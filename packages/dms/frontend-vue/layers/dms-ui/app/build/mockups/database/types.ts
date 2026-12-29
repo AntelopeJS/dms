@@ -18,6 +18,8 @@ export type ConnectionAccess = "read" | "read-write";
 /** One catalog connection of the project, or why its provider did not answer. */
 export interface DatabaseConnection {
   id: string;
+  /** What the project lets dms-database do with it; absent from a builder that does not say. */
+  access?: ConnectionAccess;
   engine?: string;
   version?: string;
   database?: string;
