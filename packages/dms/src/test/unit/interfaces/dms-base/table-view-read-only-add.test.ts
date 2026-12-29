@@ -51,7 +51,7 @@ class ReadOnlyAPI extends DataController(
 
   @Listable()
   @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
-  @Access(AccessMode.ReadOnly)
+  @Access(AccessMode.ReadWrite)
   declare name: string;
 }
 
@@ -90,6 +90,10 @@ const ServedOptions = z.object({
     })
     .optional(),
   inlineEdit: z.boolean().optional(),
+  formComponents: z.object({
+    new: z.unknown().optional(),
+    edit: z.unknown().optional(),
+  }),
 });
 
 async function servedOptions(
@@ -139,7 +143,7 @@ describe("[unit] interfaces/dms-base/table-view: no action without its route", (
     expect(options.inlineEdit).to.equal(true);
   });
 
-  it("offers add and edit, without inline edit, where hand-written pages save the row in place of the new and edit routes", async () => {
+  it("offers add and edit, without inline edit or a form that posts to a missing route, where hand-written pages save the row", async () => {
     const options = await servedOptions(ReadOnlyAPI, {
       inlineEdit: true,
       formContainer: {
@@ -153,5 +157,7 @@ describe("[unit] interfaces/dms-base/table-view: no action without its route", (
     expect(options.rowActions?.add).to.equal(true);
     expect(options.rowActions?.edit).to.equal(true);
     expect(options.inlineEdit).to.equal(undefined);
+    expect(options.formComponents.new).to.equal(undefined);
+    expect(options.formComponents.edit).to.equal(undefined);
   });
 });

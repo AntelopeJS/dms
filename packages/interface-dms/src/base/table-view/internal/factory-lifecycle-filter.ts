@@ -58,10 +58,12 @@ export async function filterTableViewOptions<T extends object>(
     edit: held.edit && (mountedWrites.edit || customFormPages.edit),
     delete: held.delete && mountedWrites.delete,
   };
+  const savesEdits = grants.edit && mountedWrites.edit;
 
   const adaptedFormComponents = {
-    new: grants.add ? options.formComponents.new : undefined,
-    edit: grants.edit ? options.formComponents.edit : undefined,
+    new:
+      grants.add && mountedWrites.new ? options.formComponents.new : undefined,
+    edit: savesEdits ? options.formComponents.edit : undefined,
     view: grants.view ? options.formComponents.view : undefined,
   };
 
@@ -108,8 +110,7 @@ export async function filterTableViewOptions<T extends object>(
       enableTableExport: options.enableTableExport && grants.export,
       enableTableImport: options.enableTableImport && grants.add,
       formComponents: adaptedFormComponents,
-      inlineEdit:
-        grants.edit && mountedWrites.edit ? options.inlineEdit : undefined,
+      inlineEdit: savesEdits ? options.inlineEdit : undefined,
       rowActions: adaptedRowActions,
       customButtons: adaptedCustomButtons,
       tabs: adaptedTabs,
