@@ -187,6 +187,14 @@ await test("a filter typed as printed looks for the stored compact identifier (f
   });
 });
 
+await test("a filter of only separators looks for the typed text (fails when it compacts to an empty text, which every row contains)", () => {
+  const iban = new DefaultDataTypes.IbanType();
+  assert.deepEqual(filterQuery(iban, "contains", "--"), { match: "(?i)--" });
+  assert.deepEqual(filterQuery(iban, "is", " / "), { eq: " / " });
+  const vat = new DefaultDataTypes.VatNumberType({ defaultCountry: "BE" });
+  assert.deepEqual(filterQuery(vat, "contains", "."), { match: "(?i)\\." });
+});
+
 await test("a company number filter compares text, not the number its digits spell (fails when 0123456749 is read as 123456749)", () => {
   const belgian = new DefaultDataTypes.CompanyNumberType({ country: "BE" });
   assert.deepEqual(filterQuery(belgian, "is", "0123456749"), {
