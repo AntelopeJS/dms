@@ -3,10 +3,8 @@ import { computed, nextTick, provide, ref, useTemplateRef, watch } from "vue";
 import { DESIGN_BOARD_SELECTED } from "../../../composables/block-preview/useDesignBoardFrame";
 import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
-import { logoChange } from "../../../utils/designLogoUploads";
+import { applyLogo } from "../../../utils/designLogoUploads";
 import type { DesignSection } from "../../../utils/designSections";
-import type { DesignLogoSlot } from "../../../utils/designSystemEdits";
-import type { DesignScheme } from "../../../utils/designSystem";
 import {
   brandName,
   densityChoice,
@@ -96,14 +94,6 @@ async function openSettings(section: DesignSection | undefined): Promise<void> {
   await nextTick();
   await inspector.value?.reveal(section);
 }
-
-async function setLogo(
-  slot: DesignLogoSlot,
-  mode: DesignScheme,
-  file: File | null,
-): Promise<void> {
-  await design.apply(await logoChange(slot, mode, file));
-}
 </script>
 
 <template>
@@ -150,7 +140,7 @@ async function setLogo(
           :findings="health.findings.value"
           :focus="health.focus.value"
           @health="health.isOpen.value = true"
-          @logo="setLogo"
+          @logo="(slot, mode, file) => void applyLogo(design, slot, mode, file)"
           @section="openSettings"
         />
       </template>

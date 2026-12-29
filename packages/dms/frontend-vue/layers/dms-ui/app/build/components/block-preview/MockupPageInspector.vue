@@ -56,18 +56,8 @@ watch(
   { immediate: true },
 );
 
-function setTitle(title: string | number): void {
-  const page = entry.value?.id;
-  if (!page) return;
-  emit(
-    "edit",
-    { kind: "updatePage", page, title: String(title) },
-    `page:${page}:title`,
-  );
-}
-
 function setHeaderText(
-  field: "icon" | "description",
+  field: "title" | "icon" | "description",
   value: string | number,
 ): void {
   const page = entry.value?.id;
@@ -123,7 +113,7 @@ const FIELD_UI = {
         :model-value="displayTitle(entry.title, processI18n)"
         class="w-full"
         data-dms-mockup-page-title
-        @update:model-value="setTitle"
+        @update:model-value="setHeaderText('title', $event)"
       />
     </UFormField>
     <UFormField :label="t('dms.mockup.page_url')" :ui="FIELD_UI">

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { BaseEdge, type EdgeProps } from "@vue-flow/core";
 import { computed } from "vue";
-import { isString } from "../../../../../dms-core/app/utils/type-check";
 import { arcPath, type RelationFocus } from "../../utils/mockupDiagram";
 
 /**
@@ -18,14 +17,12 @@ const props = defineProps<EdgeProps>();
 const arc = computed(() => arcPath(props));
 const focus = computed((): RelationFocus | undefined => props.data?.focus);
 const arcStyle = computed(() => ({
-  ...props.style,
   stroke:
     focus.value === "active"
       ? "var(--ui-primary)"
       : "var(--ui-border-accented)",
   strokeWidth: 1,
 }));
-const label = computed(() => (isString(props.label) ? props.label : undefined));
 </script>
 
 <template>
@@ -38,9 +35,7 @@ const label = computed(() => (isString(props.label) ? props.label : undefined));
       :id="id"
       :path="arc.path"
       :marker-end="markerEnd"
-      :marker-start="markerStart"
       :style="arcStyle"
-      :interaction-width="interactionWidth"
     />
     <text
       v-if="label"

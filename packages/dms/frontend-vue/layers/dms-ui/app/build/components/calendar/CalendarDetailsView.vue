@@ -63,7 +63,6 @@ const resourceNames = computed(() =>
     .map((resource) => processText(resource.label))
     .join(", "),
 );
-const category = computed(() => props.occurrence.category);
 const description = computed(() => event.value.description ?? "");
 const isHtml = computed(() => HTML_PATTERN.test(description.value));
 const values = computed(() => event.value.data ?? {});
@@ -109,7 +108,7 @@ const statusLabel = computed(() =>
     <div class="flex flex-col gap-2">
       <div class="flex flex-wrap items-center gap-1.5">
         <span
-          v-if="category"
+          v-if="props.occurrence.category"
           class="text-default rounded-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium"
           :style="{ backgroundColor: props.occurrence.paint.background }"
           data-calendar-details-category
@@ -119,7 +118,7 @@ const statusLabel = computed(() =>
             :style="{ backgroundColor: props.occurrence.paint.bar }"
             aria-hidden="true"
           />
-          {{ processText(category.label) }}
+          {{ processText(props.occurrence.category.label) }}
         </span>
         <UBadge
           v-if="statusLabel"

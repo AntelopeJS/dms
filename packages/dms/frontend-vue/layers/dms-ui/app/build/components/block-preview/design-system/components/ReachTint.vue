@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PreviewRect } from "../../../../utils/blockPreviewMessages";
+import { rectStyle } from "../../../../utils/blockPreviewRects";
 import type { CardReach } from "../../../../utils/canvasReach";
 
 /**
@@ -13,13 +13,6 @@ import type { CardReach } from "../../../../utils/canvasReach";
  * tint laid twice.
  */
 const props = defineProps<{ reach: CardReach }>();
-
-const box = (rect: PreviewRect) => ({
-  left: `${rect.x}px`,
-  top: `${rect.y}px`,
-  width: `${rect.width}px`,
-  height: `${rect.height}px`,
-});
 </script>
 
 <template>
@@ -35,7 +28,7 @@ const box = (rect: PreviewRect) => ({
       v-for="(band, index) in props.reach.bands"
       :key="index"
       class="dms-reach-tint pointer-events-none absolute -z-10 rounded-xl"
-      :style="box(band)"
+      :style="rectStyle(band)"
       aria-hidden="true"
       data-dms-canvas-mark="reach"
       data-dms-canvas-mark-for="band"
@@ -50,7 +43,7 @@ const box = (rect: PreviewRect) => ({
       v-for="(pad, index) in props.reach.pads"
       :key="index"
       class="dms-reach-pad absolute"
-      :style="{ ...box(pad), borderRadius: pad.radius }"
+      :style="{ ...rectStyle(pad), borderRadius: pad.radius }"
       data-dms-canvas-mark="reach"
       data-dms-canvas-mark-for="pad"
     />

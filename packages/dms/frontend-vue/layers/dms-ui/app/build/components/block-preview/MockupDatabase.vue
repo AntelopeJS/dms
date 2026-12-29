@@ -101,16 +101,8 @@ const viewItems = computed(() => [
         @action="emit('inspect')"
         @isolate="toggleIsolation"
       />
-      <p
-        v-if="database.tables.value.length === 0"
-        class="text-muted flex-1 p-6 text-center text-sm"
-        role="status"
-        data-dms-mockup-database-empty-schema
-      >
-        {{ t("dms.mockup.database_no_tables") }}
-      </p>
       <MockupDatabaseDiagram
-        v-else-if="view === 'diagram'"
+        v-if="view === 'diagram'"
         v-model:table="table"
         v-model:isolated="isolated"
         v-model:camera="camera"

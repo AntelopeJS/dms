@@ -46,6 +46,9 @@ import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 import type { SketchScheme } from "./sketch";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
+
+/** The most characters the mockup API takes for a title. */
+export const MAX_TITLE_LENGTH = 120;
 export type {
   MockupMenuNode,
   MockupRegisteredBlock,

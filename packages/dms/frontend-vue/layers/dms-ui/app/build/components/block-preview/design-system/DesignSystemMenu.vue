@@ -5,6 +5,7 @@ import type { DesignSystems } from "../../../composables/block-preview/useDesign
 import type { DesignStart } from "../../../utils/designImport";
 import type { DesignDeleteStep } from "../../../utils/designSystemView";
 import DesignDeleteConfirm from "./DesignDeleteConfirm.vue";
+import DesignMenuRow from "./DesignMenuRow.vue";
 import DesignPlatformConfirm from "./DesignPlatformConfirm.vue";
 import DesignSystemSelect from "./DesignSystemSelect.vue";
 import DesignStartList from "./start/DesignStartList.vue";
@@ -118,62 +119,43 @@ async function deleteSystem(): Promise<void> {
           <template v-if="system">
             <ul class="flex flex-col gap-0.5">
               <li>
-                <DmsRowButton
-                  class="rounded-md px-2 py-1.5"
+                <DesignMenuRow
+                  icon="i-ph-clock-counter-clockwise"
+                  :label="
+                    isHistoryOpen
+                      ? t('dms.mockup.history_hide')
+                      : t(`${K}.history`)
+                  "
                   data-dms-design-history-open
                   @click="openHistory"
-                >
-                  <UIcon
-                    name="i-ph-clock-counter-clockwise"
-                    class="text-muted size-4 shrink-0"
-                  />
-                  <span class="text-highlighted min-w-0 flex-1 text-sm">
-                    {{
-                      isHistoryOpen
-                        ? t("dms.mockup.history_hide")
-                        : t(`${K}.history`)
-                    }}
-                  </span>
-                </DmsRowButton>
+                />
               </li>
               <li>
-                <DmsRowButton
-                  class="rounded-md px-2 py-1.5"
+                <DesignMenuRow
+                  icon="i-ph-copy"
+                  :label="t(`${K}.duplicate`)"
                   :disabled="systems.isBusy.value"
                   data-dms-design-duplicate
                   @click="duplicate"
-                >
-                  <UIcon name="i-ph-copy" class="text-muted size-4 shrink-0" />
-                  <span class="text-highlighted min-w-0 flex-1 text-sm">
-                    {{ t(`${K}.duplicate`) }}
-                  </span>
-                </DmsRowButton>
+                />
               </li>
               <li v-if="!system.platform">
-                <DmsRowButton
-                  class="rounded-md px-2 py-1.5"
+                <DesignMenuRow
+                  icon="i-ph-star"
+                  :label="t(`${K}.set_platform`)"
                   :disabled="systems.isBusy.value"
                   data-dms-design-set-platform
                   @click="askPlatform"
-                >
-                  <UIcon name="i-ph-star" class="text-muted size-4 shrink-0" />
-                  <span class="text-highlighted min-w-0 flex-1 text-sm">
-                    {{ t(`${K}.set_platform`) }}
-                  </span>
-                </DmsRowButton>
+                />
               </li>
               <li v-if="!system.platform && system.name !== 'default'">
-                <DmsRowButton
-                  class="rounded-md px-2 py-1.5"
+                <DesignMenuRow
+                  icon="i-ph-trash"
+                  :label="t(`${K}.delete`)"
                   :disabled="systems.isBusy.value"
                   data-dms-design-delete
                   @click="askDelete"
-                >
-                  <UIcon name="i-ph-trash" class="text-muted size-4 shrink-0" />
-                  <span class="text-highlighted min-w-0 flex-1 text-sm">
-                    {{ t(`${K}.delete`) }}
-                  </span>
-                </DmsRowButton>
+                />
               </li>
             </ul>
             <div

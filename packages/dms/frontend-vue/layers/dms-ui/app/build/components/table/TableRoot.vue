@@ -196,7 +196,6 @@ const isUsingDefaultSort = computed(() => {
   if (!props.defaultSort) return false;
   if (sortingState.value.length !== 1) return false;
   const [current] = sortingState.value;
-  if (!current) return false;
   return (
     current.id === props.defaultSort.field &&
     current.desc === (props.defaultSort.desc ?? false)

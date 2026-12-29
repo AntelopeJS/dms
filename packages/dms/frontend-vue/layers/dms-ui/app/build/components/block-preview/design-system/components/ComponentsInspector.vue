@@ -26,6 +26,7 @@ import type {
 import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
 import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
+import ComponentCardModule from "./ComponentCardModule.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
 import ComponentsSubject from "./ComponentsSubject.vue";
@@ -247,80 +248,69 @@ watch([() => props.selected?.card, () => props.selected?.composition], () => {
         @pick="pick"
       />
       <InputStates v-if="isAtom && variant" :variant="variant" />
-      <div>
-        <CompositionInspector
-          v-if="card && composition"
-          :composition="composition"
-          :places="placesOf(composition.name)"
-          :elsewhere="elsewhereOf(composition.name)"
-          @go-to="emit('goTo', $event)"
-          @changed="compositions.read()"
-        />
-        <DesignTuner
-          v-else-if="isAtom && target"
-          v-model:rung="rung"
-          :tuning="tuning"
-          :target="target"
-          :rungs="rungs"
-          :element="element"
-          :offscreen="offscreen"
-          data-dms-components-tuner
-          @fit-reach="emit('fitReach')"
-          @preview="preview"
-        />
-        <template v-else-if="card">
-          <div
-            v-if="card.description || card.module"
-            class="flex flex-col gap-2 px-4 pt-4"
-            data-dms-components-inspector-about
-          >
-            <p v-if="card.description" class="text-toned text-sm">
-              {{ processI18n(card.description) }}
-            </p>
-            <div v-if="card.module" class="flex flex-wrap items-center gap-1.5">
-              <UBadge
-                color="neutral"
-                variant="soft"
-                size="sm"
-                icon="i-ph-puzzle-piece"
-                :label="processI18n(card.module.title)"
-                data-dms-components-inspector-module
-              />
-            </div>
-          </div>
-          <ComponentLinksList
-            v-if="parts.length"
-            class="px-4 pt-4"
-            :title="t(`${K}.made_of`)"
-            :cards="parts"
-            :catalog="tuning.catalog"
-            @go="emit('select', { card: $event })"
-          />
-          <p
-            v-if="card.lane !== 'project'"
-            class="bg-elevated/60 text-muted mx-4 mt-3 rounded-lg px-3 py-2 text-xs leading-relaxed"
-            data-dms-components-through-atoms
-          >
-            {{ t(`${K}.through_atoms`) }}
-          </p>
-        </template>
+      <CompositionInspector
+        v-if="card && composition"
+        :composition="composition"
+        :places="placesOf(composition.name)"
+        :elsewhere="elsewhereOf(composition.name)"
+        @go-to="emit('goTo', $event)"
+        @changed="compositions.read()"
+      />
+      <DesignTuner
+        v-else-if="isAtom && target"
+        v-model:rung="rung"
+        :tuning="tuning"
+        :target="target"
+        :rungs="rungs"
+        :element="element"
+        :offscreen="offscreen"
+        data-dms-components-tuner
+        @fit-reach="emit('fitReach')"
+        @preview="preview"
+      />
+      <template v-else-if="card">
         <div
-          v-if="card && !composition"
-          class="border-default border-t-thin flex flex-col gap-4 px-4 py-4"
+          v-if="card.description || card.module"
+          class="flex flex-col gap-2 px-4 pt-4"
+          data-dms-components-inspector-about
         >
-          <ComponentPlaces
-            v-if="card.lane !== 'project'"
-            :usages="places"
-            @go-to="emit('goTo', $event)"
-          />
-          <ComponentLinksList
-            v-if="users.length"
-            :title="t(`${K}.used_by`)"
-            :cards="users"
-            :catalog="tuning.catalog"
-            @go="emit('select', { card: $event })"
-          />
+          <p v-if="card.description" class="text-toned text-sm">
+            {{ processI18n(card.description) }}
+          </p>
+          <ComponentCardModule v-if="card.module" :module="card.module" />
         </div>
+        <ComponentLinksList
+          v-if="parts.length"
+          class="px-4 pt-4"
+          :title="t(`${K}.made_of`)"
+          :cards="parts"
+          :catalog="tuning.catalog"
+          @go="emit('select', { card: $event })"
+        />
+        <p
+          v-if="card.lane !== 'project'"
+          class="bg-elevated/60 text-muted mx-4 mt-3 rounded-lg px-3 py-2 text-xs leading-relaxed"
+          data-dms-components-through-atoms
+        >
+          {{ t(`${K}.through_atoms`) }}
+        </p>
+      </template>
+      <div
+        v-if="card && !composition"
+        class="border-default border-t-thin flex flex-col gap-4 px-4 py-4"
+      >
+        <ComponentPlaces
+          v-if="card.lane !== 'project'"
+          :usages="places"
+          @go-to="emit('goTo', $event)"
+        />
+        <ComponentLinksList
+          v-if="users.length"
+          :title="t(`${K}.used_by`)"
+          :cards="users"
+          :catalog="tuning.catalog"
+          @go="emit('select', { card: $event })"
+        />
       </div>
     </div>
     <footer class="border-default border-t-thin flex items-center px-4 py-2.5">

@@ -4,6 +4,7 @@ import type {
   RegistryVariant,
   SampleState,
 } from "../../../../utils/designRegistry";
+import { DESIGN_ROLES } from "../../../../utils/designSystem";
 import TableTabs from "../../../table/TableTabs.vue";
 import DesignChartSample from "./DesignChartSample.vue";
 import DesignIconWellSample from "./DesignIconWellSample.vue";
@@ -24,24 +25,13 @@ const props = defineProps<{ sample: RegistryVariant; state?: SampleState }>();
 const { t } = useI18n();
 const s = (key: string): string => t(`dms.mockup.design_system.sample_${key}`);
 
-type ButtonVariant = "solid" | "soft" | "subtle" | "outline" | "ghost" | "link";
-const BUTTON_VARIANTS: readonly ButtonVariant[] = [
+const BUTTON_VARIANTS = [
   "solid",
   "soft",
   "subtle",
   "outline",
   "ghost",
   "link",
-];
-
-const ROLES = [
-  "primary",
-  "secondary",
-  "success",
-  "info",
-  "warning",
-  "error",
-  "neutral",
 ] as const;
 
 const BUTTON_SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
@@ -50,7 +40,7 @@ const STATUS_LOOKS = ["outline", "text"] as const;
 const parts = computed(() => {
   const [color, variant, extra] = props.sample.variant.split("-");
   return {
-    color: ROLES.find((candidate) => candidate === color) ?? "primary",
+    color: DESIGN_ROLES.find((candidate) => candidate === color) ?? "primary",
     variant: BUTTON_VARIANTS.find((candidate) => candidate === variant),
     isIconOnly: extra === "icon",
     hasSizes: extra === "sizes",

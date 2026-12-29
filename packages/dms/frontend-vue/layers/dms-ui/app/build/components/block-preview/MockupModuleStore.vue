@@ -47,11 +47,6 @@ const installer = useStoreModuleInstaller();
 const MODULES_ROOT = "/modules";
 const navigationAttribute = { [PREVIEW_NAVIGATION_ATTRIBUTE]: "" };
 
-function open(module: PreviewStoreModule): void {
-  const first = module.pages[0];
-  if (first) requestPreviewPage(first.id);
-}
-
 function canOpen(module: PreviewStoreModule): boolean {
   return module.pages.length > 0;
 }
@@ -124,7 +119,7 @@ function chromeOf(module: PreviewStoreModule): Array<{
           class="absolute inset-0 z-10 rounded-[inherit] hover:bg-transparent"
           :aria-label="processI18n(module.title)"
           data-dms-mockup-store-open
-          @click="open(module)"
+          @click="requestPreviewPage(module.pages[0].id)"
         />
         <div class="flex items-start justify-between gap-2.5">
           <DmsIconWell :icon="module.icon" />

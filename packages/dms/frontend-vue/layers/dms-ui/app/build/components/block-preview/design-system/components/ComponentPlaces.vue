@@ -5,6 +5,7 @@ import type {
   CodeAtomUsage,
   MockupAtomUsage,
 } from "../../../../utils/mockupAtomUsage";
+import PlaceRow from "./PlaceRow.vue";
 
 /**
  * Where a card is used, behind a disclosure: "Used in 3 pages · 2 lines of
@@ -57,29 +58,14 @@ const pages = computed(
     </UButton>
     <template #content>
       <div class="-mx-2 flex flex-col pt-1.5">
-        <DmsRowButton
+        <PlaceRow
           v-for="(usage, index) in places"
           :key="`${usage.page}${usage.pointer ?? ''}${index}`"
-          class="focus-visible:bg-elevated group/usage rounded-lg px-2 py-1.5"
+          :title="usage.pageTitle"
+          :subtitle="usage.blockType ?? t(`${K}.page_header`)"
           data-dms-component-go-to
           @click="emit('goTo', usage)"
-        >
-          <UIcon name="i-ph-browser" class="text-muted size-4 shrink-0" />
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="text-highlighted truncate text-xs">
-              {{ usage.pageTitle }}
-            </span>
-            <span class="text-muted text-2xs font-label truncate">
-              {{ usage.blockType ?? t(`${K}.page_header`) }}
-            </span>
-          </span>
-          <span
-            class="text-muted group-hover/usage:text-highlighted flex shrink-0 items-center gap-1 text-xs"
-          >
-            {{ t(`${K}.go_to`) }}
-            <UIcon name="i-ph-arrow-right" class="size-3.5" />
-          </span>
-        </DmsRowButton>
+        />
         <div
           v-for="usage in lines"
           :key="lineKey(usage)"

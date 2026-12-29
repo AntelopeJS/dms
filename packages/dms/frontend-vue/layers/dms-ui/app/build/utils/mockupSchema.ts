@@ -1,13 +1,25 @@
-import { isString } from "../../../../dms-core/app/utils/type-check";
-import { isJsonObject, type JsonObject, type JsonWritable } from "./json";
+import type { JsonObject } from "./json";
 import type { MockupEntityField, MockupEntityState } from "./mockupEntities";
-import { isOptionalString, isRecord } from "./recordGuards";
 
 /** The badge the diagram draws in the header of a tenant-scoped entity's table. */
 export const TENANT_SCOPED_BADGE = "Tenant-scoped";
 
 /** The role a column plays in the diagram: the key of its table, a relation to another table, or neither. */
 export type ExplorerColumnRole = "key" | "relation" | "plain";
+
+/** The colour class of a column's icon in the DB explorer, by role. */
+export const COLUMN_ICON_CLASSES: Record<ExplorerColumnRole, string> = {
+  key: "text-warning",
+  relation: "text-primary",
+  plain: "text-dimmed",
+};
+
+/** The colour class of a column's cell text in the DB explorer, by role. */
+export const COLUMN_CELL_CLASSES: Record<ExplorerColumnRole, string> = {
+  key: "text-muted",
+  relation: "text-primary",
+  plain: "text-toned",
+};
 
 export interface ExplorerColumn {
   name: string;
@@ -29,8 +41,6 @@ export interface ExplorerTable {
 export type ExplorerView = "diagram" | "data";
 
 const KEY_COLUMN = "id";
-
-const COLUMN_ROLES: readonly unknown[] = ["key", "relation", "plain"];
 
 /** The icon of a column that plays a role. */
 const ROLE_ICONS: Record<Exclude<ExplorerColumnRole, "plain">, string> = {
@@ -111,38 +121,4 @@ export function entitiesRows(
   return Object.fromEntries(
     entities.map((entity) => [entity.name, entity.rows]),
   );
-}
-
-function isExplorerColumn(value: unknown): value is ExplorerColumn {
-  return (
-    isRecord(value) &&
-    isString(value.name) &&
-    isString(value.type) &&
-    COLUMN_ROLES.includes(value.role) &&
-    isOptionalString(value.to)
-  );
-}
-
-function isExplorerTable(value: unknown): value is ExplorerTable {
-  return (
-    isRecord(value) &&
-    isString(value.name) &&
-    Array.isArray(value.columns) &&
-    value.columns.every(isExplorerColumn) &&
-    Array.isArray(value.badges) &&
-    value.badges.every(isString)
-  );
-}
-
-/** The tables of a connected database's answer, `{ tables }`, or undefined when it is not that: each table, column and badge is read. */
-export function parseExplorerTables(
-  value: JsonWritable | undefined,
-): ExplorerTable[] | undefined {
-  if (!isJsonObject(value) || !Array.isArray(value.tables)) return undefined;
-  const tables: ExplorerTable[] = [];
-  for (const candidate of value.tables) {
-    if (!isExplorerTable(candidate)) return undefined;
-    tables.push(candidate);
-  }
-  return tables;
 }

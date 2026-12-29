@@ -5,7 +5,7 @@ import {
   useAssistantSignIn,
 } from "../composables/block-preview/useAssistantActions";
 import { useMockupOwnAgentDraft } from "../composables/block-preview/useMockupOwnAgentDraft";
-import { readQueryValue } from "../utils/mockup";
+import { MAX_TITLE_LENGTH, readQueryValue } from "../utils/mockup";
 import { mockupViewerPath, STUDIO_PATH } from "../utils/mockupLinks";
 import MockupCreateDatabase from "./MockupCreateDatabase.vue";
 import MockupCreateFiles from "./MockupCreateFiles.vue";
@@ -30,7 +30,6 @@ import { submitMockup, type MockupDatabaseChoice } from "./submitMockup";
  * form, and below it on a narrow screen, a column says what the form as it
  * stands will get, from the form alone: no request, no AI.
  */
-const MAX_TITLE_LENGTH = 120;
 const DESCRIPTION_ROWS = 10;
 
 const { t } = useI18n();

@@ -99,8 +99,6 @@ defineSlots<{
   /** What floats over the canvas, unscaled, besides the minimap. */
   screen?: () => VNode[];
 }>();
-/** How many elements a hovered "Apply to" choice would change are off screen. */
-const offscreen = defineModel<number>("offscreen", { default: 0 });
 const emit = defineEmits<{ focus: [card: string, byPointer: boolean] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -156,16 +154,10 @@ const focus = useComponentsFocus({
   open: (card) => emit("focus", card, false),
 });
 const reached = computed(() => focus.reached.value);
-watch(
-  focus.offscreen,
-  (count) => {
-    offscreen.value = count;
-  },
-  { immediate: true },
-);
 defineExpose({
   fitReach: focus.fitReach,
   reached: focus.reached,
+  offscreen: focus.offscreen,
   /** Gives the canvas the keyboard, so the arrows walk its cards. */
   focus: (byPointer = false) => {
     if (byPointer) focusByPointer(viewport.value);

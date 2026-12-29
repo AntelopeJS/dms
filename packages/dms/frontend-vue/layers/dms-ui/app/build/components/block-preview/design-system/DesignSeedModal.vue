@@ -3,9 +3,9 @@ import { computed, onMounted, ref, shallowRef } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import {
   type CompiledValues,
-  DESIGN_SCHEMES,
   type DesignScheme,
   PALETTE_STEPS,
+  schemeItems,
 } from "../../../utils/designSystem";
 import { type DesignChange, patchOf } from "../../../utils/designSystemEdits";
 
@@ -41,18 +41,7 @@ onMounted(async () => {
   status.value = values ? "ready" : "failed";
 });
 
-const schemeModel = computed({
-  get: () => shown.value,
-  set: (value: string | number | undefined) =>
-    (shown.value = value === "dark" ? "dark" : "light"),
-});
-const schemes = computed(() =>
-  DESIGN_SCHEMES.map((value) => ({
-    value,
-    icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
-    label: t(`${K}.scheme_${value}`),
-  })),
-);
+const schemes = computed(() => schemeItems(t));
 
 /** Each role the seed changes: its main colour and its eleven steps, before and after, in the scheme shown. */
 const rows = computed(() => {
@@ -99,7 +88,7 @@ async function apply(): Promise<void> {
     <template #body>
       <div class="flex flex-col gap-4" data-dms-design-seed-modal>
         <DmsSegmentedControl
-          v-model="schemeModel"
+          v-model="shown"
           :items="schemes"
           size="xs"
           class="self-end"

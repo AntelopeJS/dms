@@ -141,7 +141,7 @@ describe("the access", () => {
     await flow.connect("postgres", URL_TYPED);
     const phase = await reach(flow, "choosing");
 
-    expect(phase).toEqual({ kind: "choosing", user: "app" });
+    expect(phase).toEqual({ kind: "choosing" });
     expect(builder.to("POST", "/database/project")).toEqual([]);
 
     await flow.choose("read-write");

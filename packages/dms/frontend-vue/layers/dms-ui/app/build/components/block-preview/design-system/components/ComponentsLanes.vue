@@ -15,7 +15,6 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import { atomKey } from "../../../../utils/atomKey";
-import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import ComponentCard from "./ComponentCard.vue";
 import ProjectCompositionGrid from "./ProjectCompositionGrid.vue";
 
@@ -40,8 +39,6 @@ const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const project = inject(COMPONENTS_PROJECT, undefined);
 const compositions = computed(() => project?.compositions.value ?? []);
-const usedOf = (composition: ProjectComposition): number =>
-  project?.usedOf(composition) ?? 0;
 const columns = computed(() => laneColumns(props.canvas.cards.value.list));
 const selected = computed(() => props.canvas.selected.value);
 const selectedVariant = computed(() =>
@@ -87,7 +84,6 @@ function select(
             :compositions="compositions"
             :reach="reach"
             :selected="selected?.composition"
-            :used-of="usedOf"
             @select="project?.select($event)"
           />
           <ComponentCard

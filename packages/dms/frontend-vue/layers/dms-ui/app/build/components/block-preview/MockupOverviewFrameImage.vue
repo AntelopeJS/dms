@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import type {
-  PreviewBlockRect,
-  PreviewRect,
-} from "../../utils/blockPreviewMessages";
+import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import { rectStyle } from "../../utils/blockPreviewRects";
 import type { PageCapture } from "../../utils/mockupCaptures";
 
 /**
@@ -12,30 +9,16 @@ import type { PageCapture } from "../../utils/mockupCaptures";
  * captured, a grey outline of the blocks its live frame reported, else its
  * icon at its own size on the screen.
  */
-const props = defineProps<{
+interface Props {
   capture?: PageCapture;
-  /** The key the page draws from now, none until the design is read: an image of another key is out of date. */
-  currentKey?: string;
+  /** The image was drawn before a change, until it is captured again. */
+  isStale: boolean;
   /** Where each block of the page sits, as its live frame last reported it. */
   blocks: readonly PreviewBlockRect[];
   icon?: string;
-}>();
-
-const isStale = computed(
-  () =>
-    props.capture !== undefined &&
-    props.currentKey !== undefined &&
-    props.capture.key !== props.currentKey,
-);
-
-function rectStyle(rect: PreviewRect) {
-  return {
-    left: `${rect.x}px`,
-    top: `${rect.y}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-  };
 }
+
+defineProps<Props>();
 </script>
 
 <template>

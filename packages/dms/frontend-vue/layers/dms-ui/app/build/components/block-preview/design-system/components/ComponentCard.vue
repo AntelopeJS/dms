@@ -7,7 +7,6 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import AtomVariants from "./AtomVariants.vue";
-import ComponentCardAbout from "./ComponentCardAbout.vue";
 import ComponentCardPreview from "./ComponentCardPreview.vue";
 import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 import ComponentCardTabs from "./ComponentCardTabs.vue";
@@ -135,7 +134,7 @@ const isAtom = computed(
             "
           />
           <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-          <template v-else-if="hasPreview">
+          <template v-else>
             <ComponentCardTabs
               :card="card"
               :tab="tab"
@@ -143,7 +142,6 @@ const isAtom = computed(
             />
             <ComponentCardPreview :card="card" :tab="tab" />
           </template>
-          <ComponentCardAbout v-else :card="card" />
         </DesignSurfaceAtoms>
         <CanvasNameTile :name="title" />
         <ReachTint v-if="reach" :reach="reach" />

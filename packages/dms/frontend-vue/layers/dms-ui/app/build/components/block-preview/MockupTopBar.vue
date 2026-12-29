@@ -213,10 +213,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       },
     ],
   ];
-  const settings: DropdownMenuItem[] = [];
   if (!isPageHidden.value) {
-    settings.push(
-      ...MOCKUP_WIDTH_OPTIONS.map((option): DropdownMenuItem => ({
+    groups.push(
+      MOCKUP_WIDTH_OPTIONS.map((option): DropdownMenuItem => ({
         type: "checkbox",
         label: t(`dms.mockup.width_${option}`),
         icon: WIDTH_ICONS[option],
@@ -227,7 +226,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       })),
     );
   }
-  if (settings.length > 0) groups.push(settings);
   return groups;
 });
 
@@ -373,10 +371,7 @@ function onReselect(value: string | number): void {
         v-if="!isPageHidden && syncBuild.open.value"
         :build="syncBuild.open.value.build"
         :is-syncing="syncBuild.open.value.isSyncing"
-        :is-busy="
-          syncBuild.syncing.value !== undefined &&
-          !syncBuild.open.value.isSyncing
-        "
+        :is-busy="syncBuild.syncing.value !== undefined"
         @sync="syncBuild.syncOpen"
       />
       <MockupShortcutTip
@@ -432,7 +427,7 @@ function onReselect(value: string | number): void {
         <UChip
           :show="health.count.value > 0"
           :text="health.count.value"
-          :color="healthTone ?? 'warning'"
+          :color="healthTone"
           size="md"
           :ui="CHIP_UI"
         >
@@ -442,12 +437,12 @@ function onReselect(value: string | number): void {
                 {{ healthLabel }}
                 <UBadge
                   v-if="health.count.value > 0"
-                  :color="healthTone ?? 'warning'"
+                  :color="healthTone"
                   variant="solid"
                   size="sm"
                   class="rounded-pill"
                   data-dms-mockup-health-bubble
-                  :data-dms-mockup-health-bubble-tone="healthTone ?? 'warning'"
+                  :data-dms-mockup-health-bubble-tone="healthTone"
                 >
                   {{ health.count.value }}
                 </UBadge>
@@ -470,9 +465,7 @@ function onReselect(value: string | number): void {
               :data-dms-mockup-health-count="
                 health.count.value > 0 ? health.count.value : undefined
               "
-              :data-dms-mockup-health-tone="
-                health.count.value > 0 ? (healthTone ?? 'warning') : undefined
-              "
+              :data-dms-mockup-health-tone="healthTone"
               data-dms-mockup-more
             />
           </UDropdownMenu>

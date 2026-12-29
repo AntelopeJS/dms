@@ -15,19 +15,16 @@ const ACCEPT_RASTER = "image/png,image/jpeg";
  * waits for the light logo of its slot, which the design cannot be saved
  * without.
  */
-const props = withDefaults(
-  defineProps<{
-    tile: LogoTile;
-    /** The design's variables, which draw the tile on its scheme's background. */
-    values: DesignValues;
-    disabled: boolean;
-    /** A larger tile, captioned with its slot and scheme, for the board. */
-    isLarge?: boolean;
-    /** Offers to remove the logo the tile holds. */
-    isRemovable?: boolean;
-  }>(),
-  { isLarge: false, isRemovable: false },
-);
+const props = defineProps<{
+  tile: LogoTile;
+  /** The design's variables, which draw the tile on its scheme's background. */
+  values: DesignValues;
+  disabled: boolean;
+  /** A larger tile, captioned with its slot and scheme, for the board. */
+  isLarge?: boolean;
+  /** Offers to remove the logo the tile holds. */
+  isRemovable?: boolean;
+}>();
 const emit = defineEmits<{ set: [file: File | null] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";

@@ -8,10 +8,7 @@ import {
   type ImportWarning,
   startId,
 } from "../../../../utils/designImport";
-import {
-  DESIGN_SCHEMES,
-  type DesignScheme,
-} from "../../../../utils/designSystem";
+import { type DesignScheme, schemeItems } from "../../../../utils/designSystem";
 import {
   brandName,
   densityChoice,
@@ -77,11 +74,10 @@ const fixedReason = computed(() =>
 );
 const shownScheme = computed(() => fixedScheme.value ?? boardScheme.value);
 const schemes = computed(() =>
-  DESIGN_SCHEMES.map((value) => ({
-    value,
-    icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
-    label: t(`${K}.scheme_${value}`),
-    disabled: fixedScheme.value !== undefined && value !== fixedScheme.value,
+  schemeItems(t).map((item) => ({
+    ...item,
+    disabled:
+      fixedScheme.value !== undefined && item.value !== fixedScheme.value,
   })),
 );
 const sideModel = computed({

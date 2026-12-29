@@ -7,9 +7,7 @@ import {
   columnIcon,
   entitiesRows,
   entitiesTables,
-  parseExplorerTables,
 } from "../layers/dms-ui/app/entries/utils/mockupSchema";
-import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { CUSTOMERS, ORDERS } from "./helpers/mockup-entities";
 
 /** One field of every type the spec knows, a ref to `customers` among them. */
@@ -152,52 +150,5 @@ describe("the icon of a column", () => {
     expect(columnIcon({ name: "geom", type: "geometry", role: "plain" })).toBe(
       "i-ph-dot-outline",
     );
-  });
-});
-
-describe("the tables of a connected database", () => {
-  const ORDERS_TABLE = {
-    name: "public.orders",
-    badges: ["Tenant-scoped"],
-    columns: [
-      { name: "id", type: "uuid", role: "key" },
-      {
-        name: "customer_id",
-        type: "public.customers",
-        role: "relation",
-        to: "public.customers",
-      },
-      { name: "total", type: "numeric", role: "plain" },
-    ],
-  };
-
-  it("reads the tables of the answer `{ tables }` as they are (fails when a column's `to`, a badge or a table is dropped)", () => {
-    expect(parseExplorerTables({ tables: [ORDERS_TABLE] })).toEqual([
-      ORDERS_TABLE,
-    ]);
-    expect(parseExplorerTables({ tables: [] })).toEqual([]);
-  });
-
-  it("refuses an answer that is not that, down to the column of a table: another shape, an unknown role, a type that is not a string, a badge that is not a string or a `to` that is not a string (fails when only the top level is checked, so a bad column reaches the diagram)", () => {
-    const withColumn = (column: JsonValue) => ({
-      tables: [{ ...ORDERS_TABLE, columns: [column] }],
-    });
-
-    for (const answer of [
-      undefined,
-      null,
-      [ORDERS_TABLE],
-      { tables: ORDERS_TABLE },
-      { tables: [{ ...ORDERS_TABLE, name: 7 }] },
-      { tables: [{ ...ORDERS_TABLE, columns: "id" }] },
-      { tables: [{ ...ORDERS_TABLE, badges: [1] }] },
-      { tables: [{ ...ORDERS_TABLE, badges: undefined }] },
-      withColumn({ name: "id", type: "uuid", role: "primary" }),
-      withColumn({ name: "id", type: 4, role: "key" }),
-      withColumn({ name: "id", type: "uuid", role: "key", to: 3 }),
-      withColumn(null),
-    ]) {
-      expect(parseExplorerTables(answer)).toBeUndefined();
-    }
   });
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useKeyboardPlatform } from "../../../composables/global/keyboardPlatform";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import { COMPONENTS_CANVAS_KEYS } from "../../utils/componentsCanvasWalk";
@@ -19,14 +20,29 @@ const { t } = useI18n();
 const { combosOf } = useMockupShortcutKeys();
 const { keyLabel } = useKeyboardPlatform();
 
-const groups = MOCKUP_SHORTCUT_GROUPS.map((group) => ({
-  group,
-  ids: shortcutsOf(group),
-}));
-const canvasGroups = [
-  { group: "components_canvas", keys: COMPONENTS_CANVAS_KEYS },
-  { group: "components_focus", keys: FOCUS_KEYS },
-];
+const sections = computed(() => [
+  ...MOCKUP_SHORTCUT_GROUPS.map((group) => ({
+    group,
+    isCanvas: false,
+    rows: shortcutsOf(group).map((id) => ({
+      id,
+      label: t(`dms.mockup.shortcut_${id}`),
+      combos: combosOf(id),
+    })),
+  })),
+  ...[
+    { group: "components_canvas", keys: COMPONENTS_CANVAS_KEYS },
+    { group: "components_focus", keys: FOCUS_KEYS },
+  ].map(({ group, keys }) => ({
+    group,
+    isCanvas: true,
+    rows: keys.map((item) => ({
+      id: item.id,
+      label: t(`dms.mockup.design_system.keys_${item.id}`),
+      combos: [item.keys.map(keyLabel)],
+    })),
+  })),
+]);
 </script>
 
 <template>
@@ -39,10 +55,11 @@ const canvasGroups = [
     <template #body>
       <div class="space-y-5" data-dms-mockup-shortcuts>
         <section
-          v-for="{ group, ids } in groups"
+          v-for="{ group, isCanvas, rows } in sections"
           :key="group"
           class="space-y-1.5"
-          :data-dms-mockup-shortcut-group="group"
+          :data-dms-mockup-shortcut-group="isCanvas ? undefined : group"
+          :data-dms-components-keys="isCanvas ? group : undefined"
         >
           <h3
             class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
@@ -51,55 +68,28 @@ const canvasGroups = [
           </h3>
           <dl class="divide-default divide-y-thin">
             <div
-              v-for="id in ids"
-              :key="id"
+              v-for="row in rows"
+              :key="row.id"
               class="flex items-center justify-between gap-4 py-1.5 text-sm"
-              :data-dms-mockup-shortcut="id"
+              :data-dms-mockup-shortcut="isCanvas ? undefined : row.id"
+              :data-dms-components-key="isCanvas ? row.id : undefined"
             >
-              <dt class="text-default">{{ t(`dms.mockup.shortcut_${id}`) }}</dt>
+              <dt class="text-default">{{ row.label }}</dt>
               <dd class="flex shrink-0 items-center gap-1.5">
                 <template
-                  v-for="(keys, comboIndex) in combosOf(id)"
+                  v-for="(keys, comboIndex) in row.combos"
                   :key="comboIndex"
                 >
                   <span v-if="comboIndex > 0" class="text-dimmed text-xs">
                     /
                   </span>
-                  <span class="flex gap-1" data-dms-mockup-shortcut-keys>
+                  <span
+                    class="flex gap-1"
+                    :data-dms-mockup-shortcut-keys="isCanvas ? undefined : ''"
+                  >
                     <UKbd v-for="key in keys" :key="key" :value="key" />
                   </span>
                 </template>
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section
-          v-for="{ group, keys } in canvasGroups"
-          :key="group"
-          class="space-y-1.5"
-          :data-dms-components-keys="group"
-        >
-          <h3
-            class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
-          >
-            {{ t(`dms.mockup.shortcut_group_${group}`) }}
-          </h3>
-          <dl class="divide-default divide-y-thin">
-            <div
-              v-for="item in keys"
-              :key="item.id"
-              class="flex items-center justify-between gap-4 py-1.5 text-sm"
-              :data-dms-components-key="item.id"
-            >
-              <dt class="text-default">
-                {{ t(`dms.mockup.design_system.keys_${item.id}`) }}
-              </dt>
-              <dd class="flex shrink-0 gap-1">
-                <UKbd
-                  v-for="key in item.keys"
-                  :key="key"
-                  :value="keyLabel(key)"
-                />
               </dd>
             </div>
           </dl>

@@ -18,16 +18,8 @@ import {
 } from "./mockupFrame";
 import type { SketchScheme } from "./sketch";
 
-/** The image of a page of a mockup in one color scheme of the dashboard, drawn once by the page's live preview. */
-export interface PageCapture {
-  /** The page the image shows. */
-  page: string;
-  /** The dashboard's color scheme the page was drawn in. */
-  scheme: SketchScheme;
-  /** What drew the page, as {@link captureKey} names it: a page whose key is another is out of date. */
-  key: string;
-  /** An object URL of the image, WebP where the browser encodes it. */
-  url: string;
+/** What the live preview of a page reported of the drawing it was captured from. */
+export interface CapturedLayout {
   /** The height of the page the image shows, as its preview reported it. */
   height?: number;
   /** Where each block of the page sat in the image, for the pins of a frame no live preview reported. */
@@ -36,11 +28,16 @@ export interface PageCapture {
   content?: PreviewRect;
 }
 
-/** What the live preview of a page reported of the drawing it was captured from. */
-export interface CapturedLayout {
-  height?: number;
-  blocks?: PreviewBlockRect[];
-  content?: PreviewRect;
+/** The image of a page of a mockup in one color scheme of the dashboard, drawn once by the page's live preview. */
+export interface PageCapture extends CapturedLayout {
+  /** The page the image shows. */
+  page: string;
+  /** The dashboard's color scheme the page was drawn in. */
+  scheme: SketchScheme;
+  /** What drew the page, as {@link captureKey} names it: a page whose key is another is out of date. */
+  key: string;
+  /** An object URL of the image, WebP where the browser encodes it. */
+  url: string;
 }
 
 /** The captures of a mockup: one per page and scheme, which {@link captureOf}, {@link findCapture} and {@link shownCapture} read. */

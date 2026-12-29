@@ -1,3 +1,5 @@
+import { Color } from "../../../../dms-core/app/types/color";
+
 /** The class prefix naming the atom a Nuxt UI component drawn directly is the root of. */
 export const ATOM_CLASS_PREFIX = "dms-atom--";
 
@@ -13,15 +15,7 @@ export const ATOM_SQUARE_CLASS = "dms-atom-square";
 /** The class of a field with an icon at its start, whose start padding holds the icon. */
 export const ATOM_LEADING_CLASS = "dms-atom-leading";
 
-const MARKED_COLORS = [
-  "primary",
-  "secondary",
-  "success",
-  "info",
-  "warning",
-  "error",
-  "neutral",
-] as const;
+const MARKED_COLORS = Object.values(Color);
 
 type MarkerCompound = {
   readonly color?: string;

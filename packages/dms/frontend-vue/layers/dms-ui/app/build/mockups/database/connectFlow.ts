@@ -59,7 +59,7 @@ export type ConnectFailure =
 export type ConnectPhase =
   | { kind: "form" }
   | { kind: "checking" }
-  | { kind: "choosing"; user?: string }
+  | { kind: "choosing" }
   | { kind: "writing" }
   | { kind: "following"; progress: FollowProgress }
   | {
@@ -337,7 +337,7 @@ async function prepare(
   }
   c.pending = { target, url, writing, access };
   if (access.canWrite) {
-    settle(c, run, { kind: "choosing", user: access.user });
+    settle(c, run, { kind: "choosing" });
     return;
   }
   await proceed(c, run, "read");
