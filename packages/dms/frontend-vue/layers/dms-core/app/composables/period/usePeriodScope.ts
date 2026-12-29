@@ -1,4 +1,5 @@
 import { computed, markRaw, shallowReactive, type ComputedRef } from "vue";
+import { browserTimeZone, readerTimeZone } from "../../utils/regional";
 import { resolvesPeriodsAsBrowser } from "./periodTimeZone";
 import type { PeriodState } from "./types";
 
@@ -105,8 +106,9 @@ export function usePeriodScopePreset(
 
 /**
  * `url` with `state` as query parameters: `from` / `to`, `compareFrom` /
- * `compareTo` when a comparison range is set, `preset` and `comparison`.
- * Every period (`all`) has no bounds, so it sends no `from` / `to`.
+ * `compareTo` when a comparison range is set, `timeZone`, `preset` and
+ * `comparison`. Every period (`all`) has no bounds, so it sends no `from` /
+ * `to`, nor the browser's `timeZone` they were resolved in.
  */
 export function appendPeriodToUrl(
   url: string | undefined,
@@ -117,6 +119,7 @@ export function appendPeriodToUrl(
   if (state.range) {
     params.set("from", state.range.from.toISOString());
     params.set("to", state.range.to.toISOString());
+    params.set("timeZone", readerTimeZone() ?? browserTimeZone());
   }
   if (state.compareRange) {
     params.set("compareFrom", state.compareRange.from.toISOString());
