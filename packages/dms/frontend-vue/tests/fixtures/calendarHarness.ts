@@ -292,6 +292,7 @@ export async function mountCalendar(
     remove: () => undefined,
   }));
   vi.stubGlobal("ResizeObserver", FixedWidthObserver);
+  vi.stubGlobal("CSS", { escape: (v: string) => v.replace(/[^\w-]/g, "\\$&") });
   vi.stubGlobal("formatDuration", formatDuration);
   vi.stubGlobal("readTimeSpan", readTimeSpan);
   vi.stubGlobal("markRaw", markRaw);

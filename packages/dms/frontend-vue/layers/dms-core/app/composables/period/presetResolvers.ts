@@ -27,7 +27,8 @@ function atTime(
   });
 }
 
-function startOfDay(date: Date): Date {
+/** @internal */
+export function startOfDay(date: Date): Date {
   return atTime(date, 0, 0, 0, 0);
 }
 

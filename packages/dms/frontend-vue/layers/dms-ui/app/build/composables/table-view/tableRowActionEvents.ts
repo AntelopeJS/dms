@@ -7,47 +7,28 @@ import {
   getErrorPayload,
 } from "./tableRowActionValues";
 import type { createTableRowNavigation } from "./tableRowActionNavigation";
+type RowActionEventPrefix =
+  "ROW_CLICK" | "ROW_EDIT" | "ROW_ADD" | "ROW_DUPLICATE";
+
 export const createTableRowEvents = <T extends Data>(
   config: TableRowActionsConfig,
   navigation: ReturnType<typeof createTableRowNavigation<T>>,
 ) => {
   const { openRowByIdImpl, editRowImpl, newRowImpl, duplicateRowImpl } =
     navigation;
-  const rowClickAction = useEventedAction<unknown>({
-    componentId: config.componentId,
-    events: {
-      start: TableViewEvents.ROW_CLICK,
-      success: TableViewEvents.ROW_CLICK_SUCCESS,
-      error: TableViewEvents.ROW_CLICK_ERROR,
-    },
-  });
-
-  const rowEditAction = useEventedAction<unknown>({
-    componentId: config.componentId,
-    events: {
-      start: TableViewEvents.ROW_EDIT,
-      success: TableViewEvents.ROW_EDIT_SUCCESS,
-      error: TableViewEvents.ROW_EDIT_ERROR,
-    },
-  });
-
-  const rowAddAction = useEventedAction<unknown>({
-    componentId: config.componentId,
-    events: {
-      start: TableViewEvents.ROW_ADD,
-      success: TableViewEvents.ROW_ADD_SUCCESS,
-      error: TableViewEvents.ROW_ADD_ERROR,
-    },
-  });
-
-  const rowDuplicateAction = useEventedAction<unknown>({
-    componentId: config.componentId,
-    events: {
-      start: TableViewEvents.ROW_DUPLICATE,
-      success: TableViewEvents.ROW_DUPLICATE_SUCCESS,
-      error: TableViewEvents.ROW_DUPLICATE_ERROR,
-    },
-  });
+  const rowAction = (name: RowActionEventPrefix) =>
+    useEventedAction<unknown>({
+      componentId: config.componentId,
+      events: {
+        start: TableViewEvents[name],
+        success: TableViewEvents[`${name}_SUCCESS`],
+        error: TableViewEvents[`${name}_ERROR`],
+      },
+    });
+  const rowClickAction = rowAction("ROW_CLICK");
+  const rowEditAction = rowAction("ROW_EDIT");
+  const rowAddAction = rowAction("ROW_ADD");
+  const rowDuplicateAction = rowAction("ROW_DUPLICATE");
 
   const openRowById = (itemId: string, item?: T) =>
     rowClickAction.execute(async () => openRowByIdImpl(itemId, item), {
@@ -58,12 +39,7 @@ export const createTableRowEvents = <T extends Data>(
 
   const openRow = (item: T) => {
     const itemId = getItemId(item, config.rowIdKey ?? DEFAULT_ROW_ID_KEY);
-    if (!itemId) return;
-    return rowClickAction.execute(async () => openRowByIdImpl(itemId, item), {
-      startPayload: { row: item },
-      successPayload: () => ({ row: item }),
-      errorPayload: (error) => ({ row: item, error: getErrorPayload(error) }),
-    });
+    return itemId ? openRowById(itemId, item) : undefined;
   };
 
   const editRow = (item: T) =>

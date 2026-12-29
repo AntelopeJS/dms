@@ -316,4 +316,22 @@ describe("a row drawer's not-found state", () => {
     targets.handleMissingRow(drawerAction({ deepLink: true }), "r9");
     expect(opened).toHaveLength(0);
   });
+
+  it("opens the not-found drawer without asking confirmation even when the action declares one", async () => {
+    const confirm = vi.fn(async () => false);
+    vi.stubGlobal("useConfirm", () => ({ confirm }));
+    const targets = mountTargets();
+    const action = {
+      ...drawerAction({
+        deepLink: true,
+        description: "Order summary",
+        notFound: { title: "$orders.gone" },
+      }),
+      confirm: { title: "Proceed?" },
+    };
+    targets.handleMissingRow(action, "r9");
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(defined(opened[0]).options.description).toBe("Order summary");
+  });
 });

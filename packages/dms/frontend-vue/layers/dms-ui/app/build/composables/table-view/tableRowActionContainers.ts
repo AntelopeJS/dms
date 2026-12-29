@@ -74,24 +74,43 @@ const processFormOptions = (
   };
 };
 
+type FormContainerOverrides = Pick<
+  FormContainerConfig<Data>,
+  "fetchUrl" | "submitDefaults"
+>;
+
 const createContainerOpeners = (
   config: TableRowActionsConfig,
   services: TableRowActionServices,
 ) => {
   const { openModal, openDrawer } = services;
+  const formContainerOptions = (
+    resolved: ResolvedFormContainer,
+    { fetchUrl, submitDefaults }: FormContainerOverrides,
+    close: () => void,
+  ) => ({
+    title: resolved.title,
+    description: resolved.description,
+    containerId: resolved.containerId,
+    component: publicComponent("DmsFormBlock"),
+    componentOptions: {
+      ...resolved.processedOptions,
+      ...(fetchUrl && { fetchUrl }),
+      ...(submitDefaults && { submitDefaults }),
+      componentId: `${config.componentId}-${resolved.componentIdSuffix}`,
+      pageId: resolved.pageIdSuffix,
+      containerId: resolved.containerId,
+      onSuccessCallback: () => {
+        close();
+        config.refreshCallback?.();
+      },
+    },
+  });
+
   const openModalContainer = (
     resolved: ResolvedFormContainer,
-    overrides: Pick<FormContainerConfig<Data>, "fetchUrl" | "submitDefaults">,
+    overrides: FormContainerOverrides,
   ) => {
-    const {
-      title,
-      description,
-      containerId,
-      componentIdSuffix,
-      pageIdSuffix,
-      processedOptions,
-    } = resolved;
-    const { fetchUrl, submitDefaults } = overrides;
     const size =
       config.formContainer?.type === FormContainerType.modal &&
       config.formContainer.size
@@ -99,60 +118,21 @@ const createContainerOpeners = (
         : DEFAULT_MODAL_SIZE;
 
     const modal = openModal({
-      title,
-      description,
+      ...formContainerOptions(resolved, overrides, () => modal.close()),
       size,
-      containerId,
-      component: publicComponent("DmsFormBlock"),
-      componentOptions: {
-        ...processedOptions,
-        ...(fetchUrl && { fetchUrl }),
-        ...(submitDefaults && { submitDefaults }),
-        componentId: `${config.componentId}-${componentIdSuffix}`,
-        pageId: pageIdSuffix,
-        containerId,
-        onSuccessCallback: () => {
-          modal.close();
-          config.refreshCallback?.();
-        },
-      },
     });
     return modal;
   };
 
   const openDrawerContainer = (
     resolved: ResolvedFormContainer,
-    overrides: Pick<FormContainerConfig<Data>, "fetchUrl" | "submitDefaults">,
+    overrides: FormContainerOverrides,
   ) => {
-    const {
-      title,
-      description,
-      containerId,
-      componentIdSuffix,
-      pageIdSuffix,
-      processedOptions,
-    } = resolved;
-    const { fetchUrl, submitDefaults } = overrides;
     const drawer = openDrawer(
       dmsOwnDrawer({
-        title,
-        description,
-        containerId,
+        ...formContainerOptions(resolved, overrides, () => drawer.close()),
         direction:
           config.formContainer?.direction ?? DEFAULT_FORM_DRAWER_DIRECTION,
-        component: publicComponent("DmsFormBlock"),
-        componentOptions: {
-          ...processedOptions,
-          ...(fetchUrl && { fetchUrl }),
-          ...(submitDefaults && { submitDefaults }),
-          componentId: `${config.componentId}-${componentIdSuffix}`,
-          pageId: pageIdSuffix,
-          containerId,
-          onSuccessCallback: () => {
-            drawer.close();
-            config.refreshCallback?.();
-          },
-        },
       }),
     );
     return drawer;
@@ -224,16 +204,6 @@ export const createTableRowFormContainer = <T extends Data>(
     };
   };
 
-  const dispatchFormContainer = (
-    containerType: FormContainerType,
-    resolved: ResolvedFormContainer,
-    containerConfig: FormContainerConfig<T>,
-  ) => {
-    const { fetchUrl, submitDefaults } = containerConfig;
-    const handler = containerHandlers[containerType];
-    return handler?.(resolved, { fetchUrl, submitDefaults });
-  };
-
   const createFormContainer = (containerConfig: FormContainerConfig<T>) => {
     const formComponent = resolveFormComponent(containerConfig.action);
     if (!formComponent) {
@@ -247,7 +217,10 @@ export const createTableRowFormContainer = <T extends Data>(
       formComponent,
     );
 
-    return dispatchFormContainer(getContainerType(), resolved, containerConfig);
+    return containerHandlers[getContainerType()]?.(resolved, {
+      fetchUrl: containerConfig.fetchUrl,
+      submitDefaults: containerConfig.submitDefaults,
+    });
   };
 
   return createFormContainer;

@@ -11,8 +11,6 @@ type PlainObject = Record<string, FormValue>;
 /** Whether a value is a plain object (not a list, a date, a file or an instance). */
 export function isPlainObject(value: FormValue): value is PlainObject {
   if (!isObject(value) || value === null) return false;
-  if (Array.isArray(value) || value instanceof Date) return false;
-  if (typeof Blob !== "undefined" && value instanceof Blob) return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }

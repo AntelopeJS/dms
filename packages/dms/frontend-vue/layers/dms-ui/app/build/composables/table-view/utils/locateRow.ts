@@ -1,5 +1,5 @@
-import { get } from "@nuxt/ui/runtime/utils/index.js";
 import type { RowLocation } from "../../actions/rowNavigation";
+import { rowIdOf } from "../../table/utils/rowId";
 
 /** One window of the table's result, under its current query. */
 export interface LocatedWindow {
@@ -32,9 +32,6 @@ const HALF_WINDOW = Math.floor(LOCATE_WINDOW / 2);
 /** The row and one on each side. */
 const NEIGHBOURHOOD = 3;
 
-const idOf = (row: Data, rowIdKey: string): string =>
-  String(get(row, rowIdKey));
-
 /** The location of the row at `local` in `rows`, read from `offset`. */
 function locationIn(
   window: LocatedWindow,
@@ -60,7 +57,7 @@ function locationIn(
 export function rowLocator(options: RowLocatorOptions) {
   const { list, rowIdKey } = options;
   const find = (window: LocatedWindow, id: string) =>
-    window.results.findIndex((row) => idOf(row, rowIdKey) === id);
+    window.results.findIndex((row) => rowIdOf(row, rowIdKey) === id);
 
   const withNeighbours = async (
     location: RowLocation,

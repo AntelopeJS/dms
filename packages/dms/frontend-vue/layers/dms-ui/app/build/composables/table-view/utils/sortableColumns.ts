@@ -1,9 +1,9 @@
 import type { SortingState } from "@tanstack/vue-table";
 import {
-  isNumber,
   isObject as hasObjectType,
   isString,
 } from "#dms-core/app/utils/type-check";
+import { fetchStatus } from "../../../utils/fetchStatus";
 
 /** The part of a column config sorting depends on. */
 interface SortableColumnLike {
@@ -176,50 +176,23 @@ export const sortDirectionLabelKey = (
 ): string => `dms.sort.direction.${kind}.${desc ? "desc" : "asc"}`;
 
 interface FailureFields {
-  response?: unknown;
-  statusCode?: unknown;
-  status?: unknown;
   data?: unknown;
   statusMessage?: unknown;
   message?: unknown;
 }
 
-interface ResponseFields {
-  status?: unknown;
-}
-
-interface BodyFields {
-  message?: unknown;
-}
-
-const isFailureFields = (
+const isFailureObject = (
   value: Parameters<typeof hasObjectType>[0],
 ): value is FailureFields => hasObjectType(value) && value !== null;
 
-const isResponseFields = (
-  value: Parameters<typeof hasObjectType>[0],
-): value is ResponseFields => hasObjectType(value) && value !== null;
-
-const isBodyFields = (
-  value: Parameters<typeof hasObjectType>[0],
-): value is BodyFields => hasObjectType(value) && value !== null;
-
-const statusOf = (error: FailureFields): number | undefined => {
-  const response = isResponseFields(error.response)
-    ? error.response
-    : undefined;
-  const status = error.statusCode ?? error.status ?? response?.status;
-  return isNumber(status) ? status : undefined;
-};
-
 const messagesOf = (error: FailureFields): string[] => {
-  const { data } = error;
+  const { data, statusMessage, message } = error;
   return [
     isString(data) ? data : undefined,
-    isBodyFields(data) && isString(data.message) ? data.message : undefined,
-    isString(error.statusMessage) ? error.statusMessage : undefined,
-    isString(error.message) ? error.message : undefined,
-  ].filter((message): message is string => !!message);
+    isFailureObject(data) && isString(data.message) ? data.message : undefined,
+    isString(statusMessage) ? statusMessage : undefined,
+    isString(message) ? message : undefined,
+  ].filter((entry): entry is string => !!entry);
 };
 
 /**
@@ -230,8 +203,8 @@ const messagesOf = (error: FailureFields): string[] => {
 export const isUnsortableFieldError = (
   error: Parameters<typeof hasObjectType>[0],
 ): boolean => {
-  if (!isFailureFields(error)) return false;
-  const status = statusOf(error);
+  if (!isFailureObject(error)) return false;
+  const status = fetchStatus(error);
   if (status !== undefined && status !== HTTP_BAD_REQUEST) return false;
   return messagesOf(error).some((message) =>
     UNSORTABLE_FIELD_PATTERN.test(message),

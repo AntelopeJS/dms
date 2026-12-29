@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, nextTick, ref, type App } from "vue";
+import { createApp, createSSRApp, nextTick, ref, type App } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { answerFetchLocally } from "../layers/dms-core/app/utils/localFetchAnswers";
 import { useComponentSamples } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentSamples";
 
@@ -57,6 +58,19 @@ describe("the samples of the block cards", () => {
     isOpen.value = true;
     await nextTick();
     expect(authFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads nothing before mount during a server render even when open", async () => {
+    const authFetch = vi.fn(() => Promise.resolve({ samples: [] }));
+    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+    const ssr = createSSRApp({
+      setup() {
+        useComponentSamples(ref(true));
+        return () => null;
+      },
+    });
+    await renderToString(ssr);
+    expect(authFetch).not.toHaveBeenCalled();
   });
 
   it("groups the tabs of a card in the order they came, and leaves a loading tab's fixtures unanswered while every other tab's are answered (fails when the tabs are keyed by type alone, or by a bare name a block type and a component share, or a loading tab's rows are answered and it never shows loading)", async () => {

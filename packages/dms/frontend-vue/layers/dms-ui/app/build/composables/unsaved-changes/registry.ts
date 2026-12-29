@@ -1,4 +1,5 @@
 import { isFunction } from "#dms-core/app/utils/type-check";
+import { detach } from "../detach";
 
 /** Asks the user whether to throw the changes away; `true` to leave. */
 export type DiscardPrompt = () => Promise<boolean>;
@@ -128,10 +129,8 @@ interface NavigationLike extends EventTarget {
 }
 
 let browserGuardsInstalled = false;
-let currentPath: () => string = () => window.location.pathname;
-let revisit: BrowserLeaveGuardsOptions["revisit"] = (href) => {
-  window.location.href = href;
-};
+let currentPath: () => string;
+let revisit: BrowserLeaveGuardsOptions["revisit"];
 
 let isTraversing = false;
 
@@ -148,13 +147,11 @@ const navigationOf = (target: Window): NavigationLike | undefined => {
 
 /** Asks the one confirmation and runs `onLeave` once the user chose to leave. */
 function leaveOnConfirm(onLeave: () => void): void {
-  confirmLeave()
-    .then((shouldLeave) => {
+  detach(
+    confirmLeave().then((shouldLeave) => {
       if (shouldLeave) onLeave();
-    })
-    .catch((error: unknown) => {
-      throw error;
-    });
+    }),
+  );
 }
 
 /**

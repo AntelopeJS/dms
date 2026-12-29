@@ -3,7 +3,7 @@ import type {
   CalendarQuickFilter,
 } from "../../../types/calendar.generated";
 import type { CalendarOccurrence } from "./calendarModel";
-import { decodeEntities } from "./calendarIcs";
+import { decodeEntities } from "../../utils/htmlEntities";
 
 /** The choices picked per quickFilter id; an empty list filters nothing. */
 export type CalendarQuickFilterValues = Record<string, string[]>;

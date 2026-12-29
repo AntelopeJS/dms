@@ -8,6 +8,8 @@ export interface TargetRunExtras {
   keepsRow?: boolean;
   /** The blocks the run reloads once it changed something; the page without it. */
   refreshBlocks?: string | string[];
+  /** The id a deep link named whose row could not be found. */
+  missingId?: string;
 }
 
 export type SidePanelTarget = ActionTarget & { type: "sidePanel" };
@@ -18,7 +20,6 @@ export interface SidePanelTargetRun extends TargetRunExtras {
   title: string;
   containerId: string;
   rowData?: Data;
-  missingId?: string;
 }
 
 export interface ComponentTargetRun extends TargetRunExtras {
@@ -27,7 +28,6 @@ export interface ComponentTargetRun extends TargetRunExtras {
   description: string;
   containerId: string;
   rowData?: Data;
-  missingId?: string;
 }
 
 type TargetsByKind = {

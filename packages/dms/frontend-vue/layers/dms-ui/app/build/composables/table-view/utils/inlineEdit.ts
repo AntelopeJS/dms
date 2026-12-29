@@ -21,9 +21,9 @@ export interface InlineEditColumn {
 export function inlineEditInputs(
   inlineEdit: boolean | TableViewInlineEditConfig | undefined,
 ): "hover" | "always" {
-  if (inlineEdit === undefined || inlineEdit === true || inlineEdit === false)
-    return "hover";
-  return inlineEdit.inputs ?? "hover";
+  return inlineEdit && inlineEdit !== true
+    ? (inlineEdit.inputs ?? "hover")
+    : "hover";
 }
 
 /**

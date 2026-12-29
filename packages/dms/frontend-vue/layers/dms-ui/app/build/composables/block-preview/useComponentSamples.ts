@@ -1,8 +1,7 @@
+import { useMounted } from "@vueuse/core";
 import {
   computed,
   onBeforeUnmount,
-  onMounted,
-  ref,
   shallowRef,
   watch,
   type ComputedRef,
@@ -47,13 +46,10 @@ export function useComponentSamples(
   const samples = shallowRef<ComponentSample[]>([]);
   const blockTypes = shallowRef<PreviewBlockTypes>();
   const answers = createPreviewFixtureAnswers();
-  const isMounted = ref(false);
+  const isMounted = useMounted();
   let isRequested = false;
   let isInstalled = false;
   let isGone = false;
-  onMounted(() => {
-    isMounted.value = true;
-  });
   watch(
     () => isMounted.value && isOpen.value,
     (isWanted) => {

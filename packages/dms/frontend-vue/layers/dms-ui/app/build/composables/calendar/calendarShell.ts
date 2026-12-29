@@ -162,8 +162,3 @@ export function resolveCalendarHeight(
 }
 
 export const CALENDAR_UPCOMING_COUNT = 5;
-
-/** An attribute selector matching a value exactly (quotes and backslashes escaped). */
-export function attributeSelector(name: string, value: string): string {
-  return `[${name}="${value.replace(/["\\]/g, "\\$&")}"]`;
-}

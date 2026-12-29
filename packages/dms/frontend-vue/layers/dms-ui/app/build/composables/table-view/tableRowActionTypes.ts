@@ -4,11 +4,14 @@ import type {
   QueryParamFilters,
   TableViewColumn,
 } from "../../../composables/table-view/types";
-import type { RowNavigationSource } from "../actions/rowNavigation";
-import type { TableUrlScope } from "./utils/views";
+import type { ActionTargetsConfig } from "../actions/useActionTargets";
 import type { BulkActionKind } from "./utils/bulkActions";
 import type { ConfirmOptions } from "../../../composables/confirm/types";
-export interface TableRowActionsConfig {
+
+export interface TableRowActionsConfig extends Pick<
+  ActionTargetsConfig,
+  "rowNavigation" | "recordScope" | "onRecordShown" | "onRowDrawerOpen"
+> {
   api: ReturnType<typeof $fetch.create>;
   location: string;
   /** The columns, whose labels name the fields a refused write lacks. */
@@ -28,14 +31,6 @@ export interface TableRowActionsConfig {
   componentId: string;
   pageId: string;
   queryParamFilters?: QueryParamFilters;
-  /** The rows a row's drawer or modal steps through (J / K). */
-  rowNavigation?: RowNavigationSource;
-  /** Where a `deepLink` action writes its open row in the URL. */
-  recordScope?: TableUrlScope;
-  /** Told the row a `deepLink` action shows, `undefined` once closed. */
-  onRecordShown?: (id?: string) => void;
-  /** Told a drawer opened on a row; what it returns is called once it closed. */
-  onRowDrawerOpen?: () => () => void;
 }
 
 export interface BulkActionConfig {

@@ -66,15 +66,6 @@ export interface TableLinkArrival {
   shownLink: string | undefined;
 }
 
-const namesUrlFilter = (
-  query: LocationQuery,
-  queryParamFilters: QueryParamFilters | undefined,
-  isNamed: (param: string) => boolean,
-): boolean =>
-  Object.keys(queryParamFilters ?? {}).some(
-    (param) => query[param] !== undefined && isNamed(param),
-  );
-
 /**
  * The `queryParamFilters` values `query` carries, as one key, or `undefined`
  * when it carries none: what a kept state chosen under them is tied to.
@@ -211,8 +202,9 @@ export function isLinkedVisit(visit: TableLinkVisit): boolean {
   }
   const tab = read(query, TAB_URL_KEY);
   if (tab && isNew(tab, visit.activeTab) && visit.canOpenTab(tab)) return true;
-  return namesUrlFilter(query, visit.queryParamFilters, (param) =>
-    isNew(query[param], previousQuery[param]),
+  return Object.keys(visit.queryParamFilters ?? {}).some(
+    (param) =>
+      query[param] !== undefined && isNew(query[param], previousQuery[param]),
   );
 }
 

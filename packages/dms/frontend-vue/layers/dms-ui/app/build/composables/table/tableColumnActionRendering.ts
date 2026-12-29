@@ -10,11 +10,9 @@ import type {
 
 import {
   isShowingArchived,
-  isOffMode,
   menuLabel,
   buildRowActionDescriptors,
   isDestructive,
-  isOffered,
   descriptorToMenuItem,
 } from "./tableColumnActionDescriptors";
 
@@ -47,35 +45,13 @@ const renderActionButton = (descriptor: RowActionDescriptor, rowId: string) => {
   return withDisabledReason(descriptor, button);
 };
 
-const renderRestoreButton = (
-  descriptor: RowActionDescriptor,
-  rowId: string,
-) => {
-  const button = h(Button, {
-    id: `row-action-${rowId}-restore`,
-    label: descriptor.label,
-    icon: descriptor.icon,
-    color: Color.neutral,
-    variant: ButtonVariant.ghost,
-    size: Size.tiny,
-    disabled: descriptor.disabled,
-    onClick: (event: Event) => {
-      event.stopPropagation();
-      descriptor.onSelect();
-    },
-  });
-  return withDisabledReason(descriptor, button);
-};
-
 export const renderActionsCell = <T extends Data>(
   context: TableColumnContext<T>,
   row: { original: T; id: string },
 ) => {
   const { config } = context;
 
-  const descriptors = buildRowActionDescriptors(context, row.original).filter(
-    (d) => isOffered(d) && !isOffMode(context, d),
-  );
+  const descriptors = buildRowActionDescriptors(context, row.original);
   const restoreDescriptor = isShowingArchived(context)
     ? descriptors.find((d) => d.key === "restore")
     : undefined;
@@ -101,7 +77,9 @@ export const renderActionsCell = <T extends Data>(
 
   const children = visibleDescriptors.map((d) => renderActionButton(d, row.id));
   if (restoreDescriptor) {
-    children.unshift(renderRestoreButton(restoreDescriptor, row.id));
+    children.unshift(
+      renderActionButton({ ...restoreDescriptor, showLabel: true }, row.id),
+    );
   }
   if (dropdownItems.length > 0) {
     children.push(

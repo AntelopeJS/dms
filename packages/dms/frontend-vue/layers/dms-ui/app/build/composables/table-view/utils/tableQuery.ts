@@ -32,18 +32,14 @@ const sentValue = ({ value }: TableFilter): TableFilter["value"] =>
     ? [value.start, value.end]
     : value;
 
+const isBlank = (value: TableFilter["value"]): boolean =>
+  value === undefined || value === null || value === "";
+
 export const isFilterEffective = (filter: TableFilter): boolean => {
   if (NO_VALUE_COMPARE_MODES.has(filter.mode)) return true;
   const value = sentValue(filter);
-  if (value === undefined || value === null) return false;
-  if (value === "") return false;
-  if (Array.isArray(value)) {
-    if (value.length === 0) return false;
-    if (value.some((v) => v === undefined || v === null || v === "")) {
-      return false;
-    }
-  }
-  return true;
+  if (isBlank(value)) return false;
+  return !Array.isArray(value) || (value.length > 0 && !value.some(isBlank));
 };
 
 type FiltersQuery = Record<string, string | string[]>;

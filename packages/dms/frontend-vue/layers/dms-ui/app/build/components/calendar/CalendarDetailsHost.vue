@@ -4,7 +4,6 @@ import CalendarDetails from "./CalendarDetails.vue";
 import { useCalendarCreateLabel } from "../../composables/calendar/useCalendarCreateLabel";
 import { useCalendarContext } from "../../composables/calendar/useCalendar";
 import { syncCalendarDraft } from "../../composables/calendar/useCalendarDetails";
-import { attributeSelector } from "../../composables/calendar/calendarShell";
 import type { CalendarDetailsState } from "../../composables/calendar/calendarModel";
 import { useDrawer } from "../../../composables/containers/useDrawer";
 import { useModal } from "../../../composables/containers/useModal";
@@ -52,7 +51,7 @@ function anchorOf(open: CalendarDetailsState): PopoverAnchor | null {
   const root = ctx.rootEl.value;
   if (!root) return null;
   if (key) {
-    const selector = attributeSelector("data-calendar-occurrence", key);
+    const selector = `[data-calendar-occurrence="${CSS.escape(key)}"]`;
     const chip = root.querySelector<HTMLElement>(selector);
     if (chip) return chip;
   }

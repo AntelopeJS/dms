@@ -15,6 +15,8 @@ import {
 } from "#dms-core/app/composables/period/types";
 import { regionalDateTimeFormat } from "#dms-core/app/utils/regional";
 import { readerClock } from "#dms-core/app/composables/period/periodClock";
+import { isLocalMidnight } from "#dms-core/app/composables/period/compareResolvers";
+import { startOfDay } from "#dms-core/app/composables/period/presetResolvers";
 
 /** A day range as the range calendar reads and writes it. */
 export interface CalendarRange {
@@ -103,11 +105,6 @@ export function isBeyondMaxDays(
   return Math.abs(date.compare(pickedDay)) >= maxDays;
 }
 
-function isStartOfDay(date: Date): boolean {
-  const { hours, minutes, seconds, milliseconds } = readerClock().wall(date);
-  return hours === 0 && minutes === 0 && seconds === 0 && milliseconds === 0;
-}
-
 function isEndOfDay(date: Date): boolean {
   const { hours, minutes } = readerClock().wall(date);
   return hours === END_OF_DAY_HOURS && minutes === END_OF_DAY_MINUTES;
@@ -124,7 +121,7 @@ const TIMED_RANGE_MAX_MS = MS_PER_DAY + MS_PER_HOUR;
 function hasTimeBounds(range: PeriodRange): boolean {
   const span = range.to.getTime() - range.from.getTime();
   if (span > TIMED_RANGE_MAX_MS) return false;
-  return !isStartOfDay(range.from) || !isEndOfDay(range.to);
+  return !isLocalMidnight(range.from) || !isEndOfDay(range.to);
 }
 
 type FormatOptions = Intl.DateTimeFormatOptions;
@@ -153,6 +150,14 @@ function formatRangeWith(
   return normalizeSpaces(formatter.formatRange(range.from, range.to));
 }
 
+function rangeFormatOptions(
+  withTimes: boolean,
+  withYear: boolean,
+): FormatOptions {
+  if (withTimes) return { ...DAY_FORMAT, ...TIME_FORMAT };
+  return withYear ? { ...DAY_FORMAT, year: "numeric" } : DAY_FORMAT;
+}
+
 /**
  * Compact range label (design .ps__range): "31 Aug – 29 Sep 2026" in the
  * reader's locale. `withYear: false` drops the year, for a comparison range
@@ -163,13 +168,11 @@ export function formatPeriodRange(
   locale: string,
   withYear = true,
 ): string {
-  if (hasTimeBounds(range)) {
-    return formatRangeWith(range, locale, { ...DAY_FORMAT, ...TIME_FORMAT });
-  }
-  const options: FormatOptions = withYear
-    ? { ...DAY_FORMAT, year: "numeric" }
-    : DAY_FORMAT;
-  return formatRangeWith(range, locale, options);
+  return formatRangeWith(
+    range,
+    locale,
+    rangeFormatOptions(hasTimeBounds(range), withYear),
+  );
 }
 
 /** The shortest day lasts 23 hours, and a range ends on its last millisecond. */
@@ -188,13 +191,11 @@ export function formatPeriodDays(
   withYear = true,
 ): string {
   const span = range.to.getTime() - range.from.getTime();
-  if (isShorterThanDay(span)) {
-    return formatRangeWith(range, locale, { ...DAY_FORMAT, ...TIME_FORMAT });
-  }
-  const options: FormatOptions = withYear
-    ? { ...DAY_FORMAT, year: "numeric" }
-    : DAY_FORMAT;
-  return formatRangeWith(range, locale, options);
+  return formatRangeWith(
+    range,
+    locale,
+    rangeFormatOptions(isShorterThanDay(span), withYear),
+  );
 }
 
 export interface PeriodDuration {
@@ -218,21 +219,10 @@ const DAYS_PER_WEEK = 7;
 const YESTERDAY_OFFSET = -1;
 const WEEKDAY_FORMAT: FormatOptions = { weekday: "short" };
 
-function localDayStart(date: Date): number {
-  const clock = readerClock();
-  return clock
-    .instant({
-      ...clock.wall(date),
-      hours: 0,
-      minutes: 0,
-      seconds: 0,
-      milliseconds: 0,
-    })
-    .getTime();
-}
-
 function daysBefore(date: Date, now: Date): number {
-  return Math.round((localDayStart(now) - localDayStart(date)) / MS_PER_DAY);
+  return Math.round(
+    (startOfDay(now).getTime() - startOfDay(date).getTime()) / MS_PER_DAY,
+  );
 }
 
 function formatWith(date: Date, locale: string, options: FormatOptions) {

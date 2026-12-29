@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "../layers/dms-ui/app/types/calendar.generated";
 import { CATEGORIES, WEEK_EVENTS } from "./fixtures/calendarData";
-import { CalendarRoute } from "./fixtures/calendarRoute";
+import { CalendarRoute, onlyChange } from "./fixtures/calendarRoute";
 import {
   clickAt,
   mountCalendar,
@@ -112,6 +112,54 @@ describe("the details of an event", () => {
     await clickAt(one(el, "[data-calendar-create]"), { x: 0, y: 0 });
     expect(overlay.opened.map((opened) => opened.kind)).toEqual(["drawer"]);
     expect(overlay.modals).toBe(0);
+  });
+});
+
+describe("popover anchoring and default category", () => {
+  it("anchors the popover on an occurrence whose id contains quotes and backslashes", async () => {
+    const specialId = 'ev"1\\a';
+    const seen = new CalendarRoute({
+      events: [
+        {
+          id: specialId,
+          title: "Special",
+          start: "2026-10-26T09:00:00+01:00",
+          end: "2026-10-26T10:00:00+01:00",
+        },
+      ],
+    });
+    const { el } = await mountCalendar(seen, {
+      views: ["week"],
+      editing: { details: { container: "popover" } },
+    });
+    const chip = [
+      ...el.querySelectorAll<HTMLElement>("[data-calendar-occurrence]"),
+    ].find(
+      (node) => node.getAttribute("data-calendar-occurrence") === specialId,
+    );
+    if (!chip) throw new Error("Special occurrence chip not rendered.");
+    await clickAt(chip, { x: 0, y: 0 });
+    expect(one(el, "[data-calendar-details-view]").textContent).toContain(
+      "09:00 – 10:00",
+    );
+  });
+
+  it("picks the first visible editable category for a new event when earlier categories are hidden in the legend", async () => {
+    const seen = new CalendarRoute({ events: [], categories: CATEGORIES });
+    const { el, settle } = await mountCalendar(seen, {
+      views: ["week"],
+      editing: { details: { container: "popover" } },
+    });
+    one(el, "[data-calendar-category=design]").click();
+    await settle();
+    stubGridGeometry(el);
+    await clickAt(
+      one(el, "[data-calendar-grid-body]"),
+      weekPoint(1, 15 * 60 + 10),
+    );
+    await typeInto(one(el, "[data-form-field=title] input"), "Kickoff");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch?.categoryId).toBe("eng");
   });
 });
 

@@ -19,6 +19,11 @@ describe("richTextToPlainText", () => {
         "<p>Tom &amp; Jerry&nbsp;&lt;3 &#233;t&#xE9;\n\n  &copy;&#99999999;</p>",
       ),
     ).toBe("Tom & Jerry <3 été &copy;&#99999999;");
+    expect(
+      richTextToPlainText(
+        "<p>&GT; &quot;hi&quot; &apos;ok&apos; &AMP; &amp;amp; &#x1F600;</p>",
+      ),
+    ).toBe(`> "hi" 'ok' & &amp; 😀`);
   });
 
   it("reads a value that is not a text as empty", () => {

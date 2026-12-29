@@ -79,6 +79,24 @@ describe("Export for a customer", () => {
     );
   });
 
+  it("falls back to a JPEG data URL when the canvas does not encode WebP", async () => {
+    studio = await mountCustomerStudio({ state: crm() });
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+      function drawn(this: HTMLCanvasElement, done, mime) {
+        done(
+          new Blob([`jpeg ${this.width}`], {
+            type: mime === "image/webp" ? "image/png" : mime,
+          }),
+        );
+      },
+    );
+    file = await openCustomerFile(defined(await studio.exportTo(ADDRESS)));
+    await file.open("quote");
+    expect(file.find("[data-sheet] img")?.getAttribute("src")).toBe(
+      `data:image/jpeg;base64,${btoa("jpeg 2560")}`,
+    );
+  });
+
   it("holds nothing of the mockup but what the customer sees (fails when a block, a build status or a note of the team leaves with the file)", async () => {
     studio = await mountCustomerStudio({
       state: {

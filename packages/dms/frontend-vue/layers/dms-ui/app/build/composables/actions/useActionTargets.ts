@@ -105,12 +105,7 @@ export function useActionTargets(config: ActionTargetsConfig) {
   );
   const { handleCustomButton, handleCustomRowAction, handleBulkCustomAction } =
     createCustomActions(handleActionTarget, rows.rowIdOf, toast, processI18n);
-  const handleMissingRow = createMissingRowHandler(
-    config,
-    processI18n,
-    componentContext,
-    handleSidePanelTarget,
-  );
+  const handleMissingRow = createMissingRowHandler(handleActionTarget);
   return {
     handleCustomButton,
     handleCustomRowAction,

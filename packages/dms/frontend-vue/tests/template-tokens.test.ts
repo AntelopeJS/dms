@@ -249,4 +249,40 @@ describe("an action target's URL", () => {
       "/api/stores/s1/export/j1/file",
     );
   });
+
+  it("translates non-empty export job labels and forwards errorTitle and retry as given", async () => {
+    vi.stubGlobal("useTranslation", () => ({
+      processI18n: (text: string) => `t:${text}`,
+      processApiMessage: (text: string) => text,
+    }));
+    const button: CustomButton = {
+      id: "export-labels",
+      label: "Export",
+      target: {
+        type: "exportJob",
+        url: "/api/stores/{{params.id}}/export",
+        labels: {
+          title: "$export.title",
+          exporting: "$export.running",
+          downloading: "",
+          successTitle: "$export.done",
+          successMessage: undefined,
+          errorTitle: "$export.error",
+          retry: "$export.retry",
+        },
+      },
+    };
+    mountTargets().handleCustomButton(button);
+    await vi.waitFor(() => expect(runJob).toHaveBeenCalled());
+    const job = defined(runJob.mock.calls[0])[0];
+    expect(job.labels).toEqual({
+      title: "t:$export.title",
+      exporting: "t:$export.running",
+      downloading: undefined,
+      successTitle: "t:$export.done",
+      successMessage: undefined,
+      errorTitle: "$export.error",
+      retry: "$export.retry",
+    });
+  });
 });

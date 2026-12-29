@@ -9,8 +9,6 @@ import type {
 import {
   isBuiltInActionInline,
   isCustomActionInline,
-  isOffMode,
-  isOffered,
   buildRowActionDescriptors,
   BUILTIN_ROW_ACTION_KEYS,
 } from "./tableColumnActionDescriptors";
@@ -105,13 +103,7 @@ const actionsCellWidth = (descriptors: RowActionDescriptor[]): number => {
 const shownActionsWidth = <T extends Data>(
   context: TableColumnContext<T>,
   row: T | undefined,
-): number => {
-  return actionsCellWidth(
-    buildRowActionDescriptors(context, row).filter(
-      (d) => isOffered(d) && !isOffMode(context, d),
-    ),
-  );
-};
+): number => actionsCellWidth(buildRowActionDescriptors(context, row));
 
 const labelledActionsColumnSize = <T extends Data>(
   context: TableColumnContext<T>,
