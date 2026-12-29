@@ -69,7 +69,6 @@ export function useActionTargets(config: ActionTargetsConfig) {
   const { runJob: runExportJob } = useExportJob();
   const { copy: copyToClipboard } = useClipboard({ legacy: true });
   const { confirmAction } = useActionConfirm();
-  const { handleApiError } = config;
   const { $authFetch } = useAuthFetch();
   const fetchRaw: DownloadFetch = (url, options) =>
     $authFetch.raw(url, options);
@@ -77,7 +76,6 @@ export function useActionTargets(config: ActionTargetsConfig) {
     toast,
     processI18n,
     processApiMessage,
-    handleApiError,
     t,
     copyToClipboard,
     fetchRaw,

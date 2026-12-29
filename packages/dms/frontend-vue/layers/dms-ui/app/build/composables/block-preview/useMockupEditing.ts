@@ -51,8 +51,8 @@ interface EditingOptions {
   openPage: (id: string) => void;
   /** The revision of the compiled state the preview draws. */
   revision: ComputedRef<number | undefined>;
-  /** The selection to use, when the caller shares it. */
-  selection?: Ref<string | undefined>;
+  /** The selection shared with the caller. */
+  selection: Ref<string | undefined>;
   /** Runs each time the user picks a block in the Layers list, including the one already selected. */
   onSelect?: () => void;
   /** Runs when the user double-clicks a block on the page: brings the inspector into view, and is true when it was out of view, which lays the page out again. */

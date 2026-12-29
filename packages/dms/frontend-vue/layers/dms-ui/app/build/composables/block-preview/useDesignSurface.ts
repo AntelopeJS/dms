@@ -3,26 +3,21 @@ import {
   type ComputedRef,
   inject,
   type InjectionKey,
-  nextTick,
   onBeforeUnmount,
   onMounted,
   provide,
   type Ref,
   shallowRef,
-  watch,
   watchEffect,
 } from "vue";
 import { clearChartColorCache } from "../../../composables/chart/useChartTheme";
 import type { DesignScheme, DesignValues } from "../../utils/designSystem";
-import {
-  schemeDeclarations,
-  selfContained,
-} from "../../utils/schemeDeclarations";
+import { selfContained } from "../../utils/schemeDeclarations";
 import type { MockupWorkbench } from "./useMockupWorkbench";
+import { useSchemeDeclarations } from "./useSchemeDeclarations";
 
 /** Where the editor draws the project's design: in the canvas's scheme, carrying every variable it reads. */
 export interface DesignSurface {
-  scheme: Ref<DesignScheme>;
   /** Every variable a surface carries in each scheme: the stylesheets' declarations under the design's values. */
   values: ComputedRef<DesignValues | undefined>;
   /** What a surface binds to draw the design in the canvas's scheme whatever the editor's: its variables and its scheme class. */
@@ -117,22 +112,16 @@ export function useDesignSurface(
   workbench: Pick<MockupWorkbench, "design" | "canvasScheme">,
 ): DesignSurface {
   const { design, canvasScheme } = workbench;
-  const declarations = shallowRef<DesignValues>({ light: {}, dark: {} });
+  const declarations = useSchemeDeclarations(design.snapshot);
   const values = computed(
     () =>
       design.shown.value &&
       selfContained(declarations.value, design.shown.value),
   );
 
-  function scan(): void {
-    declarations.value = schemeDeclarations(globalThis.document.styleSheets);
-  }
-  onMounted(scan);
   useSurfaceRules(design.shownCss);
-  watch(design.snapshot, () => nextTick(scan));
 
   const surface: DesignSurface = {
-    scheme: canvasScheme,
     values,
     binding: surfaceBinding(canvasScheme, values),
   };

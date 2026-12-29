@@ -40,13 +40,12 @@ export function laneColumns(list: readonly Card[]) {
     return { lane, cards, chunks, width };
   });
   return lanes.map((entry, index) => ({
-    width: entry.width,
+    ...entry,
     left: lanes
       .slice(0, index)
       .reduce(
         (sum, lane) => sum + lane.width + COLUMN_GAP,
         BOARD_WIDTH + COLUMN_GAP,
       ),
-    lanes: [entry],
   }));
 }

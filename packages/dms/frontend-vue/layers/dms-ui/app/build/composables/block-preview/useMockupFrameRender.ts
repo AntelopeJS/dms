@@ -32,7 +32,7 @@ export interface FrameRender {
 }
 
 /** What the render of the page view's frame reads. */
-interface FrameRenderOptions {
+export interface FrameRenderOptions {
   /** The mockup's folder name, which its fixture routes are under. */
   name: string;
   /** The row the page shows. */

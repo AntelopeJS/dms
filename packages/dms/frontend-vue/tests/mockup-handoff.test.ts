@@ -113,7 +113,7 @@ afterEach(() => {
 });
 
 const CUSTOM_ZONE: MockupAssistantPrompt = {
-  prompt: "dms.mockup.prompt_custom_zone demo,Orders,sketch,Calendar",
+  prompt: "dms.mockup.prompt_custom_zone demo,Orders,Calendar",
   block: { mockup: "demo", page: "orders", path: "block-1", type: "sketch" },
   source: "custom-zone",
 };

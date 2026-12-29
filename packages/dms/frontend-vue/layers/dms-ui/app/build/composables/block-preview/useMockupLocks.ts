@@ -66,10 +66,6 @@ export interface MockupLocks {
   isHeld: (pointer: string) => boolean;
 }
 
-function ignoreRejection(task: Promise<void>): void {
-  task.catch(() => undefined);
-}
-
 /** The id of the block a granted lock names; undefined when the answer names none. */
 function lockedId(answer: JsonValue | undefined): string | undefined {
   return isObjectValue(answer) && isString(answer.id) ? answer.id : undefined;
@@ -235,7 +231,7 @@ export function useMockupLocks(options: MockupLocksOptions): MockupLocks {
 
   function sync(): void {
     if (isRunning) isDue = true;
-    else ignoreRejection(run());
+    else run().catch(() => undefined);
   }
 
   watch(
@@ -259,7 +255,7 @@ export function useMockupLocks(options: MockupLocksOptions): MockupLocks {
     { flush: "sync" },
   );
   onBeforeUnmount(() => {
-    if (options.held.value !== undefined) ignoreRejection(free());
+    if (options.held.value !== undefined) free().catch(() => undefined);
   });
 
   return {

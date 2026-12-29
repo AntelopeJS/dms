@@ -275,9 +275,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status.value = "writing";
     const logo = undone
       ? undefined
-      : await logoBefore(change, before, (slot, mode) =>
-          target.logoUrl(slot, mode, options.logoUrl(slot, mode)),
-        );
+      : await logoBefore(change, before, servedLogo(options, target));
     const action = designAction(change, undone);
     const phrases = writePhrases(change, before, undone, taken);
     if (!(await send(patch, query, { action, version, phrases }))) return;

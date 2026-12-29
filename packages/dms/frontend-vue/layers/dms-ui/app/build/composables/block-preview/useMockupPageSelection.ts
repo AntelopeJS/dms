@@ -3,8 +3,8 @@ import { computed, ref, watch, type Ref } from "vue";
 interface PageSelectionOptions {
   /** The open page's index in the spec. */
   pageIndex: Readonly<Ref<number>>;
-  /** The block pointer to use, when the caller shares it. */
-  selection?: Ref<string | undefined>;
+  /** The block pointer shared with the caller. */
+  selection: Ref<string | undefined>;
 }
 
 /**
@@ -14,7 +14,7 @@ interface PageSelectionOptions {
  * does a change of page.
  */
 export function useMockupPageSelection(options: PageSelectionOptions) {
-  const block = options.selection ?? ref<string>();
+  const block = options.selection;
   const isPageSelected = ref(false);
   const selection = computed({
     get: () => block.value,

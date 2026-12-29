@@ -95,11 +95,7 @@ export function useMockupHandoff(options: {
           ...(next.page !== undefined && { page: next.page }),
         });
       default:
-        return dispatchMockupAssistantPrompt({
-          prompt: next.prompt,
-          block: next.block,
-          source: next.source,
-        });
+        return dispatchMockupAssistantPrompt(next);
     }
   }
 

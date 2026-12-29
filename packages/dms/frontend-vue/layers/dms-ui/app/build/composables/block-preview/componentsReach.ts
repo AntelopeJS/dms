@@ -15,13 +15,6 @@ export interface CanvasReach {
   cards: ReadonlyMap<string, CardReach>;
 }
 
-function isReachedInstance(element: Element, test: ReachTest): boolean {
-  return atomMarks(element).some((mark) => {
-    const found = canvasAtomOf(mark);
-    return found !== undefined && test(found.atom, found.variant);
-  });
-}
-
 /** The rows and figures of an atom card, one per variant; every other card is searched for instances. */
 export const VARIANT_UNITS =
   "[data-dms-workshop-row], [data-dms-design-variant]";
@@ -90,7 +83,7 @@ function reachIn(card: HTMLElement, test: ReachTest): CardFound {
   }
   const found = markedAtoms(body).filter(
     (element): element is HTMLElement =>
-      element instanceof HTMLElement && isReachedInstance(element, test),
+      element instanceof HTMLElement && marksReached(atomMarks(element), test),
   );
   const pads = found.map((element) => ({
     ...rectIn(element, body),

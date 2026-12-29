@@ -1,3 +1,4 @@
+import { promiseTimeout } from "@vueuse/core";
 import { onScopeDispose, ref } from "vue";
 
 /** What starting an export answers: the job to poll, or why the export is refused. */
@@ -51,10 +52,6 @@ interface ExportRun {
   finish: (made: FinishedExport) => Promise<void>;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * An export the backend runs as a job: starts it, reads its progress until it
  * ends, then takes what it made. One runs at a time, and leaving the viewer
@@ -63,7 +60,7 @@ function sleep(ms: number): Promise<void> {
 export function useMockupExportJob(options: ExportJobOptions) {
   const isExporting = ref(false);
   const progress = ref<ExportProgress>();
-  const wait = options.wait ?? sleep;
+  const wait = options.wait ?? promiseTimeout;
   let isDisposed = false;
   onScopeDispose(() => {
     isDisposed = true;

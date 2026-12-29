@@ -1,3 +1,4 @@
+import { promiseTimeout } from "@vueuse/core";
 import { getCurrentScope, onScopeDispose } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
 import { tenantFixtureRoute } from "../../utils/mockupTenancy";
@@ -50,10 +51,6 @@ function failureOf(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
 }
 
-function sleep(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
 /**
  * Reads the batches of the pages `read` can reach, one request per page and
  * tenant until the page's fixtures change, and stops trying again once the
@@ -74,7 +71,7 @@ export function useFixtureBatches(
   async function readBatch(route: string): Promise<PreviewFixtureBatch> {
     let failure = new Error(`No try was made to read ${route}`);
     for (const delay of [0, ...delays]) {
-      if (delay > 0) await sleep(delay);
+      if (delay > 0) await promiseTimeout(delay);
       if (isStopped) break;
       try {
         const answer = await read(route);

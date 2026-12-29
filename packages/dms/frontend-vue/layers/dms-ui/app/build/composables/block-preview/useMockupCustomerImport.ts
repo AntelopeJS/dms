@@ -65,10 +65,9 @@ export function useMockupCustomerImport(
   function presentFailure(
     error: Parameters<typeof presenter.presentError>[0],
   ): void {
-    presenter.presentError(
-      error instanceof Error ? error : new Error(String(error)),
-      { fallbackKey: "dms.mockup.customer_import.failed" },
-    );
+    presenter.presentError(error, {
+      fallbackKey: "dms.mockup.customer_import.failed",
+    });
   }
 
   async function run(): Promise<void> {

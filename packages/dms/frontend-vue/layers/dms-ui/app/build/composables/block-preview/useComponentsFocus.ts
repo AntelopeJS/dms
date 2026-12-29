@@ -255,11 +255,10 @@ function canvasKeys(
       open(selectionCard(selection));
       return;
     }
-    const variant = selection.variant ?? card?.family?.variants[0];
     canvas.select({
       card: selection.card,
-      variant,
-      state: card?.family?.states[0] ?? "rest",
+      variant: selection.variant,
+      state: "rest",
     });
   }
 

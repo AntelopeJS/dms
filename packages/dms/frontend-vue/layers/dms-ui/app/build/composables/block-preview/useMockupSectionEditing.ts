@@ -92,15 +92,6 @@ export interface MockupSectionEditing {
   isDraggingSection: ComputedRef<boolean>;
 }
 
-/** The edit adding the page `title` last to the section of `category`, the default one when none. */
-function addPageEdit(title: string, category?: string): MockupSectionEdit {
-  return {
-    kind: "addPage",
-    title,
-    ...(category !== undefined && { category }),
-  };
-}
-
 /** Whether the pointer is in the lower half of the element the event is on. */
 function isLowerHalf(event: DragEvent): boolean {
   const target = event.currentTarget;
@@ -194,6 +185,7 @@ export const MOCKUP_SECTION_EDITING: InjectionKey<MockupSectionEditing> =
 export function useMockupSectionEditing(
   options: SectionEditingOptions,
 ): MockupSectionEditing {
+  const { edit, t } = options;
   const naming = ref<SectionNaming>();
   const draft = ref("");
   const pickingIcon = ref<string>();
@@ -210,7 +202,7 @@ export function useMockupSectionEditing(
     const title = draft.value.trim();
     naming.value = undefined;
     if (!at || !title || title === at.shown?.trim()) return;
-    options.edit(
+    edit(
       at.category === undefined
         ? { kind: "addCategory", title }
         : { kind: "updateCategory", category: at.category, title },
@@ -221,10 +213,7 @@ export function useMockupSectionEditing(
     const dragged = dragging.value;
     if (!dragged) return;
     event.preventDefault();
-    if (dragged.kind === "section") {
-      overSection(event, section);
-      return;
-    }
+    if (dragged.kind === "section") return overSection(event, section);
     drop.value = {
       kind: "page",
       section,
@@ -237,9 +226,9 @@ export function useMockupSectionEditing(
     if (!dragged) return;
     event.preventDefault();
     if (dragged.kind === "page") {
-      const isKept =
-        drop.value?.kind === "page" && drop.value.section === section;
-      if (!isKept) drop.value = { kind: "page", section, index: 0 };
+      if (drop.value?.kind !== "page" || drop.value.section !== section) {
+        drop.value = { kind: "page", section, index: 0 };
+      }
       return;
     }
     const index = Math.max(0, categoryIndex(section));
@@ -260,8 +249,8 @@ export function useMockupSectionEditing(
     endDrag();
     if (!dragged || !at) return;
     event.preventDefault();
-    const edit = dropEdit(options.sections(), dragged, at);
-    if (edit) options.edit(edit);
+    const next = dropEdit(options.sections(), dragged, at);
+    if (next) edit(next);
   }
 
   return {
@@ -282,26 +271,26 @@ export function useMockupSectionEditing(
       naming.value = undefined;
     },
     setIcon: (category, icon) =>
-      options.edit({ kind: "updateCategory", category, icon }),
+      edit({ kind: "updateCategory", category, icon }),
     menuContent: {
       onCloseAutoFocus: (event) => {
-        if (naming.value !== undefined || pickingIcon.value !== undefined) {
+        if (naming.value || pickingIcon.value !== undefined)
           event.preventDefault();
-        }
       },
     },
     addPage: (category) =>
-      options.edit(
-        addPageEdit(options.t("dms.mockup.new_page_title"), category),
-      ),
+      edit({
+        kind: "addPage",
+        title: t("dms.mockup.new_page_title"),
+        ...(category !== undefined && { category }),
+      }),
     menu: (category) =>
-      sectionMenu(options.t, {
+      sectionMenu(t, {
         rename: () => startRename(category),
         icon: () => {
           pickingIcon.value = category.id;
         },
-        remove: () =>
-          options.edit({ kind: "removeCategory", category: category.id }),
+        remove: () => edit({ kind: "removeCategory", category: category.id }),
       }),
     startPageDrag: (event, page) => {
       dragging.value = { kind: "page", page };
