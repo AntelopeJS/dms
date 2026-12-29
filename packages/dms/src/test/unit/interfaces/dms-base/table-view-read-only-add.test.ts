@@ -26,6 +26,7 @@ import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import {
   Column,
   TableView,
+  type TableViewOptions,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
 
@@ -50,7 +51,7 @@ class ReadOnlyAPI extends DataController(
 
   @Listable()
   @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
-  @Access(AccessMode.ReadOnly)
+  @Access(AccessMode.ReadWrite)
   declare name: string;
 }
 
@@ -61,6 +62,8 @@ class WritableAPI extends DataController(
     list: TableViewRoutes.List,
     get: TableViewRoutes.Get,
     new: TableViewRoutes.New,
+    edit: TableViewRoutes.Edit,
+    delete: TableViewRoutes.Delete,
   },
   Controller("/api/writable-add-rows"),
 ) {
@@ -81,14 +84,23 @@ const ServedOptions = z.object({
     .object({
       add: ServedRowAction.optional(),
       duplicate: ServedRowAction.optional(),
+      edit: ServedRowAction.optional(),
+      delete: ServedRowAction.optional(),
+      details: ServedRowAction.optional(),
     })
     .optional(),
+  inlineEdit: z.boolean().optional(),
+  formComponents: z.object({
+    new: z.unknown().optional(),
+    edit: z.unknown().optional(),
+  }),
 });
 
 async function servedOptions(
   controller: typeof ReadOnlyAPI | typeof WritableAPI,
+  tableOptions: Pick<TableViewOptions, "inlineEdit" | "formContainer"> = {},
 ) {
-  const builder = TableView(controller, { realtime: false });
+  const builder = TableView(controller, { realtime: false, ...tableOptions });
   const { options } = builder.serializeSync();
   const filter = builder.onFilterCallback;
   if (!filter || !options) throw new Error("table view without a filter");
@@ -100,7 +112,7 @@ async function servedOptions(
   );
 }
 
-describe("[unit] interfaces/dms-base/table-view: no add without a new route", () => {
+describe("[unit] interfaces/dms-base/table-view: no action without its route", () => {
   before(() => {
     ImplementInterface(permissionsInterface, permissionsImpl);
   });
@@ -114,5 +126,38 @@ describe("[unit] interfaces/dms-base/table-view: no add without a new route", ()
   it("offers add where the controller mounts the new route and the caller holds add", async () => {
     const options = await servedOptions(WritableAPI);
     expect(options.rowActions?.add).to.not.equal(false);
+  });
+
+  it("offers details instead of edit, no inline edit and no delete on a controller with neither route, even for a caller holding every permission", async () => {
+    const options = await servedOptions(ReadOnlyAPI, { inlineEdit: true });
+    expect(options.rowActions?.edit).to.equal(false);
+    expect(options.rowActions?.delete).to.equal(false);
+    expect(options.rowActions?.details).to.equal(true);
+    expect(options.inlineEdit).to.equal(undefined);
+  });
+
+  it("offers edit, inline edit and delete where the controller mounts their routes", async () => {
+    const options = await servedOptions(WritableAPI, { inlineEdit: true });
+    expect(options.rowActions?.edit).to.equal(true);
+    expect(options.rowActions?.delete).to.equal(true);
+    expect(options.inlineEdit).to.equal(true);
+  });
+
+  it("offers add and edit, without inline edit or a form that posts to a missing route, where hand-written pages save the row", async () => {
+    const options = await servedOptions(ReadOnlyAPI, {
+      inlineEdit: true,
+      formContainer: {
+        type: "page",
+        pages: {
+          new: { urlSlug: "new", customPage: true },
+          edit: { urlSlug: ":id/edit", customPage: true },
+        },
+      },
+    });
+    expect(options.rowActions?.add).to.equal(true);
+    expect(options.rowActions?.edit).to.equal(true);
+    expect(options.inlineEdit).to.equal(undefined);
+    expect(options.formComponents.new).to.equal(undefined);
+    expect(options.formComponents.edit).to.equal(undefined);
   });
 });
