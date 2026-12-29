@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { App, Component } from "vue";
+import type { RoleSummary } from "../layers/dms-layout/app/build/components/pages/settings/roles/role-types";
 import { engine } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import {
@@ -15,6 +16,7 @@ interface RoleBody {
   name: string;
   description: string;
   permissions: string[];
+  updatedAt?: string;
 }
 type FetchOptions = { method?: string; body?: RoleBody };
 interface ApiRefusal {
@@ -28,7 +30,11 @@ const TREE = [
   { id: "mcp.read", label: "Read through an AI agent" },
 ];
 
-const role = (id: string, name: string, permissions: string[]) => ({
+const role = (
+  id: string,
+  name: string,
+  permissions: string[],
+): Omit<RoleSummary, "updatedAt"> & { updatedAt?: string } => ({
   _id: id,
   name,
   description: "",
@@ -176,6 +182,40 @@ it("keeps the edits over a role a colleague saved meanwhile, and nothing they re
       name: "Alpha 2",
       description: "Theirs",
       permissions: ["pages", "media"],
+    },
+  ]);
+});
+
+it("reloads a role refused as changed meanwhile, keeping the edits over it for the next save (fails on the version the page loaded first being sent again, refused for ever)", async () => {
+  roles = [
+    { ...role("a", "Alpha", ["pages", "mcp.read"]), updatedAt: "version 1" },
+  ];
+  app = await mountRolesPage(host);
+  await typeName("Alpha 2");
+  roles = [{ ...role("a", "Alpha", ["pages"]), updatedAt: "version 2" }];
+  const settle = holdWrite();
+  await click("dms.save_bar.save");
+  await settle({
+    statusCode: 409,
+    data: "$page.settings.roles.error.stale",
+  });
+  expect(addToast).toHaveBeenCalledOnce();
+  expect(nameInput(host).value).toBe("Alpha 2");
+
+  answer = undefined;
+  await click("dms.save_bar.save");
+  expect(writes).toEqual([
+    {
+      name: "Alpha 2",
+      description: "",
+      permissions: ["pages", "mcp.read"],
+      updatedAt: "version 1",
+    },
+    {
+      name: "Alpha 2",
+      description: "",
+      permissions: ["pages"],
+      updatedAt: "version 2",
     },
   ]);
 });
