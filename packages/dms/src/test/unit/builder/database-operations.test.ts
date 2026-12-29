@@ -204,6 +204,10 @@ describe("the builder's catalog connections (fails on a listing that one failing
   };
 
   before(() => {
+    createFixture({
+      modules: ["erp-tables"],
+      connectionAccess: { erp: "read-write", archive: "read" },
+    });
     setCatalogConnectionsForTests({
       erp: {
         Info: async () => info,
@@ -217,13 +221,24 @@ describe("the builder's catalog connections (fails on a listing that one failing
     });
   });
 
-  after(() => setCatalogConnectionsForTests());
+  after(() => {
+    setCatalogConnectionsForTests();
+    destroyFixture();
+  });
 
-  it("lists each connection with its provider's Info, or why it did not answer", async () => {
+  it("lists each connection with the access the project gives it, and its provider's Info or why it did not answer", async () => {
     expect(await ListDatabaseConnections()).to.deep.equal([
-      { id: "erp", ...info },
-      { id: "archive", error: "the spec supplied no Info for this catalog" },
-      { id: "broken", error: "the provider does not export the catalog" },
+      { id: "erp", access: "read-write", ...info },
+      {
+        id: "archive",
+        access: "read",
+        error: "the spec supplied no Info for this catalog",
+      },
+      {
+        id: "broken",
+        access: "read",
+        error: "the provider does not export the catalog",
+      },
     ]);
   });
 });
