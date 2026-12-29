@@ -56,7 +56,7 @@ function cellClasses(cell: YearPlannerCell): (string | false)[] {
 
 function paintOf(cell: YearPlannerCell) {
   const [first] = cell.occurrences;
-  return first ? chipPaintVars(first) : undefined;
+  return first ? chipPaintVars(first.paint) : undefined;
 }
 
 function onKeydown(key: KeyboardEvent, cell: YearPlannerCell): void {

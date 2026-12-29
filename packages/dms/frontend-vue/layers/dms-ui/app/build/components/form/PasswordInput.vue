@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
-import type { InputProps } from "@nuxt/ui/components/Input.vue";
+import type { InputProps, InputSlots } from "@nuxt/ui/components/Input.vue";
 
 interface PasswordInputProps {
   /** Rings the field in the error ink and marks it invalid. */
@@ -19,6 +19,9 @@ const props = withDefaults(defineProps<PasswordInputProps>(), {
   disabled: false,
 });
 
+/** `trailing` is drawn before the button that shows the value, not in its place. */
+const slots = defineSlots<InputSlots>();
+
 const model = defineModel<InputProps["modelValue"]>();
 /** Whether the value shows in clear; shared by a password and its confirmation. */
 const isVisible = defineModel<boolean>("visible", { default: false });
@@ -31,6 +34,9 @@ const INVALID_BINDINGS = {
   highlight: true,
   "aria-invalid": true,
 } as const;
+
+const TRAILING_UI = { trailing: "pe-1" };
+const TRAILING_SLOT_UI = { base: "pe-16", trailing: "gap-1.5 pe-1" };
 
 const attrs = useAttrs();
 const controlledId = computed(() =>
@@ -60,9 +66,16 @@ const toggleAriaLabel = computed(() =>
     v-model="model"
     :disabled="props.disabled"
     class="w-full"
-    :ui="{ trailing: 'pe-1' }"
+    :ui="slots.trailing ? TRAILING_SLOT_UI : TRAILING_UI"
   >
-    <template #trailing>
+    <template v-if="slots.leading" #leading="slotProps">
+      <slot name="leading" v-bind="slotProps" />
+    </template>
+    <template #default="slotProps">
+      <slot v-bind="slotProps" />
+    </template>
+    <template #trailing="slotProps">
+      <slot name="trailing" v-bind="slotProps" />
       <UButton
         color="neutral"
         variant="ghost"

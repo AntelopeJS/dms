@@ -21,9 +21,12 @@ interface InputPercentageProps extends InputNumberProps {
 const PERCENTAGE_DECIMALS = 2;
 const MAX_PERCENTAGE = 100;
 
-const props = defineProps<InputPercentageProps>();
+const props = withDefaults(defineProps<InputPercentageProps>(), {
+  increment: undefined,
+  decrement: undefined,
+});
 const emits = defineEmits<InputNumberEmits>();
-defineSlots<InputNumberSlots>();
+const slots = defineSlots<InputNumberSlots>();
 
 const displayValue = computed<
   InputNumberProps["modelValue"],
@@ -55,6 +58,17 @@ const isCompact = computed(() =>
   isCompactNumberInput({ width: props.width, ...bounds.value }),
 );
 
+function stepper(name: "increment" | "decrement") {
+  return props[name] ?? !!slots[name];
+}
+
+function hasStepperAtEnd(): boolean {
+  return (
+    !!stepper("increment") ||
+    (props.orientation === "vertical" && !!stepper("decrement"))
+  );
+}
+
 const forwardedProps = computed(() => {
   const { width: _width, ...rest } = props;
   return {
@@ -70,7 +84,6 @@ const forwardedProps = computed(() => {
     stepSnapping: props.stepSnapping ?? false,
 
     class: "w-full",
-    ui: { ...props.ui, base: ["pe-7", props.ui?.base] },
   };
 });
 </script>
@@ -82,11 +95,22 @@ const forwardedProps = computed(() => {
   >
     <UInputNumber
       v-bind="forwardedProps"
+      :increment="stepper('increment')"
+      :decrement="stepper('decrement')"
+      :ui="{
+        ...props.ui,
+        base: [hasStepperAtEnd() ? 'pe-14' : 'pe-7', props.ui?.base],
+      }"
       @update:model-value="displayValue = $event"
-    />
+    >
+      <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+        <slot :name="name" v-bind="slotProps" />
+      </template>
+    </UInputNumber>
     <!-- UInputNumber has no trailing slot. -->
     <span
-      class="text-dimmed text-md pointer-events-none absolute inset-y-0 end-2.5 flex items-center"
+      class="text-dimmed text-md pointer-events-none absolute inset-y-0 flex items-center"
+      :class="hasStepperAtEnd() ? 'end-9' : 'end-2.5'"
       aria-hidden="true"
     >
       %

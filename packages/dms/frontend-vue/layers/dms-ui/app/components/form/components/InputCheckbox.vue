@@ -8,7 +8,7 @@ import { useForwardPropsEmits } from "reka-ui";
 
 const props = defineProps<CheckboxProps>();
 const emits = defineEmits<CheckboxEmits>();
-defineSlots<CheckboxSlots>();
+const slots = defineSlots<CheckboxSlots>();
 
 const forwarded = useForwardPropsEmits(props, emits);
 
@@ -21,5 +21,9 @@ const INDETERMINATE_ICON = "i-ph-minus-bold";
     v-bind="forwarded"
     :icon="props.icon ?? CHECK_ICON"
     :indeterminate-icon="props.indeterminateIcon ?? INDETERMINATE_ICON"
-  />
+  >
+    <template v-for="(_, name) in slots" #[name]="slotProps" :key="name">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
+  </UCheckbox>
 </template>
