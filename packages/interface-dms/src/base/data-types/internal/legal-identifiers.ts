@@ -8,13 +8,15 @@ function compactIdentifier(value: string): string {
 /**
  * @internal What a filter of an identifier column looks for: the identifier
  * `read` makes of the typed text, or else that text compacted, so a part of
- * an identifier typed as printed (`BE68 5390`) finds the stored one.
+ * an identifier typed as printed (`BE68 5390`) finds the stored one. A text of
+ * only separators (`--`) stays as typed, since every row contains the empty
+ * text it compacts to.
  */
 export function identifierFilterText(
   value: string,
   read: (value: string) => string | undefined,
 ): string {
-  return read(value) ?? compactIdentifier(value);
+  return read(value) ?? (compactIdentifier(value) || value);
 }
 
 /** The remainder of a digit string of any length divided by 97. */
