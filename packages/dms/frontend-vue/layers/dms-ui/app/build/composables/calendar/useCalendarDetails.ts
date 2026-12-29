@@ -247,7 +247,15 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
     });
   }
 
-  return { errors, touch, pick, initialValues, valuesToSave, rememberRefusal };
+  return {
+    errors,
+    touch,
+    pick,
+    baseValues,
+    initialValues,
+    valuesToSave,
+    rememberRefusal,
+  };
 }
 
 interface CalendarDetailsSaveSetup {
@@ -260,7 +268,7 @@ interface CalendarDetailsSaveSetup {
 
 function useDetailsSave(ctx: CalendarContext, setup: CalendarDetailsSaveSetup) {
   const { occurrence, fields, timeZone, saving } = setup;
-  const { errors, valuesToSave, rememberRefusal } = setup.draft;
+  const { errors, baseValues, valuesToSave, rememberRefusal } = setup.draft;
   const scopeOf = useRecurringScope(
     () => ctx.options.value.raw.recurrence?.edit,
   );
@@ -296,10 +304,15 @@ function useDetailsSave(ctx: CalendarContext, setup: CalendarDetailsSaveSetup) {
 
   async function save(values: CalendarFormValues): Promise<boolean> {
     const saved = valuesToSave(values);
-    errors.value = validateForm(fields.value, saved, timeZone.value);
+    const target = occurrence.value;
+    errors.value = validateForm(
+      fields.value,
+      saved,
+      timeZone.value,
+      target ? baseValues() : undefined,
+    );
     if (Object.keys(errors.value).length > 0) return false;
     const patch = buildPatch(fields.value, saved, timeZone.value);
-    const target = occurrence.value;
     const opened = ctx.details.value;
     const isReplaced = () =>
       ctx.details.value !== null && ctx.details.value !== opened;

@@ -329,6 +329,25 @@ function allDayEndAfterPick(
 }
 
 /**
+ * The end once the event is turned all-day, or timed again: an end at
+ * midnight is the end of the day before, which is the last day an all-day
+ * event shows and saves.
+ */
+function endAfterAllDayPick(
+  values: CalendarFormValues,
+  isAllDay: boolean,
+): CalendarFormValue {
+  const end = readMoment(values.end);
+  if (!end || end.minutes !== 0 || !isDayKey(end.day)) return values.end;
+  if (isAllDay === Boolean(values.allDay)) return values.end;
+  if (!isAllDay) return { ...end, day: addDays(end.day, 1) };
+  const startDay = readMoment(values.start)?.day ?? "";
+  return end.day > startDay
+    ? { ...end, day: addDays(end.day, -1) }
+    : values.end;
+}
+
+/**
  * The values once `field` is set to `value`. A new start moves the end along,
  * keeping the event's length (its days when it is all-day), so the end the
  * form holds is the end it saves.
@@ -340,18 +359,14 @@ export function valuesAfterPick(
   { timeZone, length: remembered }: CalendarPickContext,
 ): CalendarFormValues {
   const next = { ...values, [field.id]: value };
+  if (field.id === "allDay")
+    return { ...next, end: endAfterAllDayPick(values, Boolean(value)) };
   if (field.id !== "start") return next;
   if (values.allDay) return { ...next, end: allDayEndAfterPick(values, value) };
   const length = lengthOfForm(values, timeZone) ?? remembered;
   const after = momentEpoch(readMoment(next.start), timeZone);
   if (length === undefined || after === null) return next;
   return { ...next, end: momentOf(after + length, timeZone) };
-}
-
-function allDayEnd(start: CalendarMoment, end: CalendarMoment): string {
-  return end.minutes === 0 && end.day > start.day
-    ? addDays(end.day, -1)
-    : end.day;
 }
 
 function momentError(
@@ -383,10 +398,15 @@ function checkedMoments(
   ];
 }
 
+/** The times a form holds, as a text two forms showing the same times share. */
+const timesOf = ({ allDay, start, end }: CalendarFormValues): string =>
+  JSON.stringify([Boolean(allDay), readMoment(start), readMoment(end)]);
+
 function momentErrors(
   fields: CalendarFormField[],
   values: CalendarFormValues,
   timeZone: string,
+  opened: CalendarFormValues | undefined,
 ) {
   const errors: CalendarFormErrors = {};
   for (const [id, moment, isTimed] of checkedMoments(fields, values)) {
@@ -396,20 +416,26 @@ function momentErrors(
   const start = readMoment(values.start);
   const end = readMoment(values.end);
   if (!start || !end || errors.start || errors.end) return errors;
+  if (opened && timesOf(opened) === timesOf(values)) return errors;
   const isBefore = values.allDay
-    ? allDayEnd(start, end) < start.day
+    ? end.day < start.day
     : (momentEpoch(end, timeZone) ?? 0) <= (momentEpoch(start, timeZone) ?? 0);
   if (isBefore) errors.end = CALENDAR_FORM_ERRORS.endBeforeStart;
   return errors;
 }
 
-/** What the form refuses: a required field left empty, an end not after the start. */
+/**
+ * What the form refuses: a required field left empty, an end not after the
+ * start. The times of an event that are still those of `opened`, the values
+ * its form opened with, are not saved again, so their order is not checked.
+ */
 export function validateForm(
   fields: CalendarFormField[],
   values: CalendarFormValues,
   timeZone: string,
+  opened?: CalendarFormValues,
 ): CalendarFormErrors {
-  const errors: CalendarFormErrors = momentErrors(fields, values, timeZone);
+  const errors = momentErrors(fields, values, timeZone, opened);
   for (const field of fields) {
     if (!field.required || formError(errors, field.id)) continue;
     if (isEmptyValue(formValue(values, field.id)))
@@ -425,8 +451,7 @@ function momentPatch(
   const start = readMoment(values.start);
   const end = readMoment(values.end);
   if (!start || !end) return {};
-  if (values.allDay)
-    return { allDay: true, start: start.day, end: allDayEnd(start, end) };
+  if (values.allDay) return { allDay: true, start: start.day, end: end.day };
   const first = momentEpoch(start, timeZone);
   const last = momentEpoch(end, timeZone);
   return {
