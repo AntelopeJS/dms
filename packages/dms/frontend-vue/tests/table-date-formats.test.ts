@@ -9,6 +9,7 @@ import {
 } from "../layers/dms-core/app/utils/regional";
 import * as typeChecks from "../layers/dms-core/app/utils/type-check";
 import {
+  type ColumnValueSurface,
   type RenderableColumn,
   useColumnValueRenderer,
 } from "../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer";
@@ -42,6 +43,33 @@ function draw(cell: VNodeChild): string {
   const host = document.createElement("div");
   render(h("div", [cell]), host);
   return host.textContent ?? "";
+}
+
+const PICKED_DAY = "2026-03-05T00:00:00.000Z";
+
+function drawDay(
+  value: string | string[] | { start: string; end: string },
+  column: Pick<RenderableColumn, "display"> = {},
+  surface?: ColumnValueSurface,
+): HTMLElement {
+  const host = document.createElement("div");
+  const { renderColumnValue } = useColumnValueRenderer();
+  const cell = renderColumnValue(
+    {
+      accessorKey: "dueOn",
+      type: {
+        id: "date",
+        compareModes: [],
+        filterComponents: {},
+        inputComponent: { options: { dayOnly: true } },
+      },
+      ...column,
+    },
+    { dueOn: value },
+    surface,
+  );
+  render(h("div", [cell]), host);
+  return host;
 }
 
 function drawDate(value: string): string {
@@ -135,4 +163,28 @@ it("follows the runtime's own zone for a user who chose none (fails when a forma
   vi.stubEnv("TZ", "America/New_York");
   expect(drawDate(LATE_EVENING_UTC)).toBe("30 Sept 2026");
   vi.unstubAllEnvs();
+});
+
+it.each(["Pacific/Pago_Pago", "America/New_York", "UTC", "Pacific/Kiritimati"])(
+  "writes a day with no time as that day in %s (fails when it is moved to the reader's zone)",
+  (timeZone) => {
+    setRegionalPreferencesSource(() => ({ timeZone }));
+    expect(drawDay(PICKED_DAY).textContent).toBe("05 Mar 2026");
+    expect(drawDay(PICKED_DAY, {}, "detail").textContent).toBe("05 March 2026");
+    expect(
+      drawDay({ start: PICKED_DAY, end: "2026-03-07T00:00:00.000Z" })
+        .textContent,
+    ).toBe("05 Mar 2026 - 07 Mar 2026");
+  },
+);
+
+it("shows a day with no time as that day in a relative date cell, its title without an hour (fails when the display drops the column's option)", () => {
+  setRegionalPreferencesSource(() => ({ timeZone: "America/New_York" }));
+  const cell = drawDay("2020-01-01T00:00:00.000Z", {
+    display: { type: "relative_date", options: { style: "day" } },
+  });
+  expect(cell.textContent).toBe("1 Jan 2020");
+  expect(cell.querySelector("[title]")?.getAttribute("title")).toBe(
+    "1 Jan 2020",
+  );
 });
