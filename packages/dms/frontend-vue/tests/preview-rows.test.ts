@@ -163,6 +163,29 @@ describe("the date filters a table sends a fixture's rows", () => {
   );
 });
 
+describe("the tokens a view's filters hold", () => {
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const rows = [
+    { _id: "in-3-days", placedAt: daysAgo(-3) },
+    { _id: "6-days-ago", placedAt: daysAgo(6) },
+    { _id: "8-days-ago", placedAt: daysAgo(8) },
+  ];
+
+  it.each([
+    ["greater_than:{{now-7d}}", ["in-3-days", "6-days-ago"]],
+    ["less_than:{{ now }}", ["6-days-ago", "8-days-ago"]],
+    ["is_between:{{now-7d}},{{now}}", ["6-days-ago"]],
+    ["greater_than:{{now+1d}}", ["in-3-days"]],
+  ])(
+    "reads %s from the current instant, as the list route does (fails when the token is compared as text, which lists nothing)",
+    (filter, ids) => {
+      const query = `filter_placedAt=${encodeURIComponent(filter)}`;
+      expect(listed(query, rows)).toMatchObject({ ids, total: ids.length });
+    },
+  );
+});
+
 describe("the rows a table in archive mode lists", () => {
   it("lists one side of the archive toggle, the last quarter of a fixture with no isArchived made archived (fails when showArchived is ignored)", () => {
     expect(listed("showArchived=false")).toMatchObject({
