@@ -37,7 +37,7 @@ import {
 } from "../helpers/dashboard-approval";
 import { clientOf } from "../helpers/data-tools";
 
-const TASKS = ["G-twice", "G-agent", "G-label"] as const;
+const TASKS = ["G-twice", "G-agent", "G-label", "G-dialog"] as const;
 const KEY_LABEL = "$page.tasks.archive_one";
 const SHARED_NAME = "G-same";
 
@@ -98,7 +98,9 @@ async function refusesTheDecisionRoutesToAnAgentToken(): Promise<void> {
 }
 
 const ImpactAnswer = z.object({
-  impact: z.array(z.object({ label: z.string() })),
+  impact: z.array(
+    z.object({ label: z.string(), count: z.number().optional() }),
+  ),
 });
 
 async function sendsATranslationKeyForTheDashboardToTranslate(): Promise<void> {
@@ -146,6 +148,34 @@ async function listsEachRowOfOneNameInTheDialog(): Promise<void> {
   expect(named).to.have.length(2);
 }
 
+async function showsWhatTheActionsOwnDialogSays(): Promise<void> {
+  const w = await world();
+  const preview = await archiveProposal(w, "G-dialog");
+  const model = GetModel(McpActionProposalModel, w.tenant);
+  const stored = await model.find(preview.proposalId);
+  expect(stored).to.not.equal(undefined);
+  if (stored === undefined) return;
+  await model.transition(stored, {
+    preview: {
+      ...stored.preview,
+      dialog: {
+        title: "$tasks.archive.title",
+        description: "Its owner\nis told.",
+        impact: [{ label: "Linked files", count: 3 }, { label: "Its history" }],
+      },
+    },
+  });
+
+  const dialog = await clientOf(w.owner).get(dialogUrl(preview.proposalId));
+  expect(dialog.status, JSON.stringify(dialog.data)).to.equal(HTTP_OK);
+  expect(ImpactAnswer.parse(dialog.data).impact.slice(-4)).to.deep.equal([
+    { label: "$tasks.archive.title" },
+    { label: "Its owner is told." },
+    { label: "Linked files", count: 3 },
+    { label: "Its history" },
+  ]);
+}
+
 describe("[integration] /dms/mcp dashboard actions: approval guards and rows", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -180,5 +210,10 @@ describe("[integration] /dms/mcp dashboard actions: approval guards and rows", f
   it(
     "lists two rows of one name as two lines of the Approve dialog (fails if a line with a label already shown is left out, so the member approves more rows than they read)",
     listsEachRowOfOneNameInTheDialog,
+  );
+
+  it(
+    "shows the title, the description and the impact of the action's own dialog in the Approve dialog, each on one line, as the chat does (fails if the member approves without the warning the dashboard shows for the same action)",
+    showsWhatTheActionsOwnDialogSays,
   );
 });
