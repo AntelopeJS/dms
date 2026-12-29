@@ -31,6 +31,7 @@ import { confirmTextMatches } from "../actions/execute";
 import {
   type ActionPreview,
   previewDetails,
+  previewDialogLines,
   PreviewSchema,
 } from "../actions/preview";
 
@@ -40,6 +41,7 @@ const ACTION_ICON = "i-ph-lightning";
 const TABLE_ICON = "i-ph-table";
 const ROW_ICON = "i-ph-rows";
 const CHANGE_ICON = "i-ph-pencil-simple";
+const DIALOG_ICON = "i-ph-info";
 /** The route the Approvals tab's table and its actions call, under the page's own routes. */
 export const APPROVALS_ROUTE = "/approvals";
 const SOON_WITHIN_MS = 3 * 60 * 1000;
@@ -109,8 +111,8 @@ function rowOf(proposal: McpActionProposal): AgentApprovalRow {
 
 /**
  * What the Approve dialog lists, one line each: the action, its table, the
- * rows it names and what it writes. A `$` key is translated by the dashboard,
- * any other text is shown as written.
+ * rows it names, what it writes and what its own dialog says. A `$` key is
+ * translated by the dashboard, any other text is shown as written.
  */
 function impactOf(preview: ActionPreview): ConfirmDialogImpact[] {
   const lines: ConfirmDialogImpact[] = [
@@ -128,6 +130,9 @@ function impactOf(preview: ActionPreview): ConfirmDialogImpact[] {
   }
   for (const line of previewDetails(preview)) {
     lines.push({ icon: CHANGE_ICON, label: line });
+  }
+  for (const line of previewDialogLines(preview)) {
+    lines.push({ icon: DIALOG_ICON, ...line });
   }
   return lines;
 }
