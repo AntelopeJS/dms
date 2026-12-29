@@ -37,6 +37,7 @@ interface NoteBody {
   secretNote?: string;
   status?: string;
   due?: string;
+  reviewOn?: string;
 }
 
 const notesOf = (id: string, count: number) =>
@@ -113,6 +114,7 @@ describe("[integration] audit trail of fields stored by a modifier", () => {
       secretNote: "gone-secret",
       status: "open",
       due: "2026-12-08T10:00:00.000Z",
+      reviewOn: "2026-12-09T00:00:00.000Z",
     });
     await notesOf(id, 1);
 
@@ -135,6 +137,7 @@ describe("[integration] audit trail of fields stored by a modifier", () => {
     expect(removal.valueKinds).to.deep.equal({
       title: "localized",
       due: "date",
+      reviewOn: "day",
     });
     expect(removal.recordLabel).to.deep.equal({ en: "Gone", fr: "Parti" });
     expect(removal.page?.title).to.equal(AUDITED_NOTES_PAGE_TITLE);

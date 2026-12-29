@@ -37,7 +37,7 @@ interface DrawerChange {
   field: string;
   before?: Recorded;
   after?: Recorded;
-  kind?: "localized" | "date" | "secret";
+  kind?: "localized" | "date" | "day" | "secret";
 }
 
 /** The fields of an audit log row the drawer reads. */
@@ -135,6 +135,22 @@ it("titles a delete's values as the values at deletion, each shown once, dates w
   expect(dueDate?.[2]).not.toContain("T22:27");
   expect(dueDate?.[2]).toContain("2026");
   expect(dueDate?.[3]).toBeUndefined();
+});
+
+it("shows a day with no time as the day picked west of UTC, and a moment in the reader's zone (fails when both read in one zone)", async () => {
+  setRegionalPreferencesSource(() => ({ timeZone: "America/New_York" }));
+  const midnight = "2026-12-08T00:00:00.000Z";
+  const host = await mount({
+    action: "update",
+    changes: [
+      { field: "due_on", kind: "day", before: midnight, after: midnight },
+      { field: "sent_at", kind: "date", before: midnight, after: midnight },
+    ],
+  });
+
+  const [dueOn, sentAt] = linesOf(host);
+  expect(dueOn?.slice(2)).toEqual(["08 December 2026", "08 December 2026"]);
+  expect(sentAt?.slice(2)).toEqual(["07 December 2026", "07 December 2026"]);
 });
 
 it("writes the time in the reader's zone and clock, as the table does", async () => {

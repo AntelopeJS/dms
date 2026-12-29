@@ -53,6 +53,7 @@ export class AuditedNote extends Table.with(
   declare secretNote?: string;
   @Field("string") declare status?: string;
   @Field("date") declare due?: Date;
+  @Field("date") declare reviewOn?: Date;
   @Field("boolean") declare isArchived?: boolean;
 }
 
@@ -96,6 +97,13 @@ export class AuditedNoteController extends DataController(
   @Column({ name: "Due", type: new DefaultDataTypes.DateType() })
   @Access(AccessMode.ReadWrite)
   declare due: string;
+
+  @Column({
+    name: "Review on",
+    type: new DefaultDataTypes.DateType({ dayOnly: true }),
+  })
+  @Access(AccessMode.ReadWrite)
+  declare reviewOn: string;
 
   @ArchiveField()
   declare isArchived: boolean;
