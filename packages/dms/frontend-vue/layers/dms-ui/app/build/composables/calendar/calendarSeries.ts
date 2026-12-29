@@ -1,3 +1,4 @@
+import { isKnownTimeZone } from "#dms-core/app/utils/regional";
 import type {
   CalendarChange,
   CalendarEvent,
@@ -7,17 +8,15 @@ import type {
 import { mergePatch, patchEvent, withoutAbsent } from "./calendarPatch";
 import {
   addDays,
+  DAYS_PER_WEEK,
   daysBetween,
   isDayKey,
-  isTimeZone,
+  MINUTES_PER_DAY,
   zonedDayKey,
   zonedEpoch,
   zonedIso,
   zonedMinutes,
 } from "./calendarTime";
-
-const DAYS_PER_WEEK = 7;
-const MINUTES_PER_DAY = 1440;
 
 /** How far an occurrence moved, in the series' zone: whole days, and wall-clock minutes. */
 export interface CalendarZonedShift {
@@ -101,7 +100,7 @@ function addLength(
 /** The zone a series keeps its wall clock and its days in: its own, else the calendar's. */
 export function seriesTimeZone(event: CalendarEvent, timeZone: string): string {
   const own = event.recurrence?.timeZone;
-  return isTimeZone(own) ? own : timeZone;
+  return own && isKnownTimeZone(own) ? own : timeZone;
 }
 
 const keepsItsDays = (event: CalendarEvent) =>
@@ -172,8 +171,7 @@ function seriesEnd(
 
 /**
  * A series changed through one of its occurrences: the change's `start`
- * and `end` are the occurrence's, `previous` holds them as they were. See
- * the rules at the top of this file.
+ * and `end` are the occurrence's, `previous` holds them as they were.
  */
 export function patchSeries(
   event: CalendarEvent,

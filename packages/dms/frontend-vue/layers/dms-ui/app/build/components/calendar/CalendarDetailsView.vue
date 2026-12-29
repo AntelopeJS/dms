@@ -9,11 +9,13 @@ import type { CalendarDetailsApi } from "../../composables/calendar/useCalendarD
 import {
   fieldsWithValues,
   formText,
-  formValue,
   storedEpoch,
   type CalendarFormField,
-  type CalendarFormValue,
 } from "../../composables/calendar/calendarForm";
+import {
+  dataValue,
+  type CalendarPatchValue,
+} from "../../composables/calendar/calendarPatchFields";
 import { zonedDayKey } from "../../composables/calendar/calendarTime";
 import CalendarRelationValue from "./CalendarRelationValue.vue";
 import type { CalendarEventActionSerialized } from "../../../types/calendar.generated";
@@ -72,7 +74,7 @@ const customFields = computed(() =>
   ),
 );
 const textOf = (field: CalendarFormField): string => {
-  const value: CalendarFormValue = formValue(values.value, field.id);
+  const value: CalendarPatchValue = dataValue(values.value, field.id);
   const { timeZone } = props.ctx.options.value;
   if (field.kind === "datetime") {
     const epoch = isString(value) ? storedEpoch(value, timeZone) : null;
@@ -189,12 +191,12 @@ const statusLabel = computed(() =>
         <dd class="min-w-0">
           <DisplayRichText
             v-if="field.kind === 'richText'"
-            :model-value="formText(formValue(values, field.id))"
+            :model-value="formText(dataValue(values, field.id))"
           />
           <CalendarRelationValue
             v-else-if="field.kind === 'relation'"
             :relation="field.relation"
-            :record-id="formText(formValue(values, field.id))"
+            :record-id="formText(dataValue(values, field.id))"
           />
           <span v-else class="text-default whitespace-pre-line">
             {{ textOf(field) }}

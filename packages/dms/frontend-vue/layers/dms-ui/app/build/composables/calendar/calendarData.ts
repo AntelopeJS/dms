@@ -87,11 +87,16 @@ export function applySaveAnswer(
   return { ...data, events: [...events, ...answered.map(withoutTempId)] };
 }
 
-/** Whether a written change leaves an id the route never named on screen (a new event, a detached occurrence). */
-export function leavesLocalId(
+/**
+ * Whether the calendar reads its range again after an answer: a new event or a
+ * detached occurrence leaves an id the route never named on screen, or the
+ * route says its data changed beyond the changes sent (`refresh`).
+ */
+export function needsRefresh(
   response: Partial<CalendarSaveResponse>,
   written: CalendarChange[],
 ): boolean {
+  if (response.refresh === true) return true;
   const answered = new Set(
     (response.events ?? []).map((event) => event.tempId ?? event.id),
   );
@@ -99,17 +104,6 @@ export function leavesLocalId(
     if (change.kind === "create") return !answered.has(change.tempId ?? "");
     return change.scope === "occurrence" && change.kind !== "delete";
   });
-}
-
-/**
- * Whether the calendar reads its range again after an answer: an id the route never named stays on screen, or the
- * route says its data changed beyond the changes sent (`refresh`).
- */
-export function needsRefresh(
-  response: Partial<CalendarSaveResponse>,
-  written: CalendarChange[],
-): boolean {
-  return response.refresh === true || leavesLocalId(response, written);
 }
 
 /**

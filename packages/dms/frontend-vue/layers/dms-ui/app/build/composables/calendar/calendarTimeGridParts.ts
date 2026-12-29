@@ -1,7 +1,7 @@
 import type { CalendarResource } from "../../../types/calendar.generated";
 import type { CalendarDay, CalendarPlacement } from "./calendarModel";
 import type { CalendarPlacedSpan } from "./calendarTimeGridLayout";
-import { addDays, zonedDayKey, zonedMinutes } from "./calendarTime";
+import { addDays, timedDays, zonedDayKey, zonedMinutes } from "./calendarTime";
 
 /** Pixels of the hour gutter. */
 export const GRID_GUTTER_WIDTH = 56;
@@ -84,11 +84,10 @@ export function placementSpan(
   placement: CalendarPlacement,
   timeZone: string,
 ): CalendarPlacedSpan {
-  const startDay = zonedDayKey(placement.start, timeZone);
   if (placement.allDay) {
     return {
       ...placement,
-      startDay,
+      startDay: zonedDayKey(placement.start, timeZone),
       endDay: addDays(zonedDayKey(placement.end, timeZone), -1),
       startMinutes: 0,
       endMinutes: 0,
@@ -96,11 +95,7 @@ export function placementSpan(
   }
   return {
     ...placement,
-    startDay,
-    endDay:
-      placement.end > placement.start
-        ? zonedDayKey(placement.end - 1, timeZone)
-        : startDay,
+    ...timedDays(placement.start, placement.end, timeZone),
     startMinutes: zonedMinutes(placement.start, timeZone),
     endMinutes: zonedMinutes(placement.end, timeZone),
   };

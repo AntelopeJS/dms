@@ -29,12 +29,11 @@ import {
   lengthOfForm,
   valuesAfterPick,
   valuesFromPlacement,
-  formValue,
   type CalendarFormErrors,
   type CalendarFormField,
-  type CalendarFormValue,
   type CalendarFormValues,
 } from "./calendarForm";
+import { dataValue, type CalendarPatchValue } from "./calendarPatchFields";
 import { parseDay } from "./calendarTime";
 
 /**
@@ -158,7 +157,7 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
     refusalErrors(ownDraft()?.refusal, fields.value),
   );
 
-  function touch(fieldId: string, value: CalendarFormValue): void {
+  function touch(fieldId: string, value: CalendarPatchValue): void {
     const key = draftKey.value;
     if (!key) return;
     const draft = ownDraft();
@@ -176,7 +175,7 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
 
   function pick(
     fieldId: string,
-    value: CalendarFormValue,
+    value: CalendarPatchValue,
     values: CalendarFormValues,
   ): CalendarFormValues {
     const field = fields.value.find((entry) => entry.id === fieldId);
@@ -188,7 +187,7 @@ function useDetailsDraft(ctx: CalendarContext, setup: CalendarDraftSetup) {
         })
       : { ...values, [fieldId]: value };
     for (const [id, changed] of Object.entries(next))
-      if (id === fieldId || changed !== formValue(values, id))
+      if (id === fieldId || changed !== dataValue(values, id))
         touch(id, changed);
     rememberLength(lengthOfForm(next, timeZone.value) ?? length);
     return next;

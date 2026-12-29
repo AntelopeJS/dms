@@ -1,21 +1,19 @@
-import { isString } from "../../../../../dms-core/app/utils/type-check";
-
 const UNICODE_RANGE_ALL = "U+0-10FFFF";
 const FONT_URL = /url\(\s*["']?([^"')\s]+)["']?\s*\)/;
+const BASE64_CHUNK_BYTES = 0x8000;
 
 const dataUrls = new Map<string, Promise<string>>();
 
-function readAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener("load", () =>
-      isString(reader.result)
-        ? resolve(reader.result)
-        : reject(new Error("The file is not readable as a data URL")),
+/** Reads `blob` as a data URL. */
+export async function readAsDataUrl(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let start = 0; start < bytes.length; start += BASE64_CHUNK_BYTES) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(start, start + BASE64_CHUNK_BYTES),
     );
-    reader.addEventListener("error", () => reject(reader.error));
-    reader.readAsDataURL(blob);
-  });
+  }
+  return `data:${blob.type || "application/octet-stream"};base64,${btoa(binary)}`;
 }
 
 async function fetchDataUrl(url: string): Promise<string> {

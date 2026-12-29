@@ -4,9 +4,9 @@ import CalendarFieldInput from "./CalendarFieldInput.vue";
 import {
   formError,
   type CalendarFormField,
-  type CalendarFormValue,
   type CalendarFormValues,
 } from "../../composables/calendar/calendarForm";
+import type { CalendarPatchValue } from "../../composables/calendar/calendarPatchFields";
 import {
   CALENDAR_FORM_REFUSED,
   type CalendarDetailsApi,
@@ -35,7 +35,7 @@ const errorOf = (field: CalendarFormField) => {
   const error = formError(props.details.errors.value, field.id);
   return error ? processText(error) : "";
 };
-const setValue = (field: CalendarFormField, value: CalendarFormValue) => {
+const setValue = (field: CalendarFormField, value: CalendarPatchValue) => {
   values.value = props.details.pick(field.id, value, values.value);
 };
 const refusal = computed(() => {

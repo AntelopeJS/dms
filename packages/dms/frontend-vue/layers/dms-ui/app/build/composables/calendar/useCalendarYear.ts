@@ -33,7 +33,7 @@ function dayAt(clientX: number, clientY: number): CalendarDropTarget | null {
     .elementFromPoint(clientX, clientY)
     ?.closest<HTMLElement>(`[${DAY_ATTRIBUTE}]`);
   const day = cell?.getAttribute(DAY_ATTRIBUTE);
-  return day ? { day, allDay: true } : null;
+  return day ? { day } : null;
 }
 
 /** What the year planner draws and does, over the calendar's context. */
@@ -86,7 +86,7 @@ function useYearPointer(ctx: CalendarContext) {
       if (!cell.day) return;
       const [first, second] = cell.occurrences;
       if (!first) {
-        ctx.clickEmpty({ day: cell.day, allDay: true }, isDouble);
+        ctx.clickEmpty({ day: cell.day }, isDouble);
         return;
       }
       if (isDouble) return;
@@ -97,7 +97,7 @@ function useYearPointer(ctx: CalendarContext) {
       if (!cell.day) return;
       const [first] = cell.occurrences;
       if (first) ctx.drag.startOccurrence(pointer, first, "move");
-      else ctx.drag.startEmpty(pointer, { day: cell.day, allDay: true });
+      else ctx.drag.startEmpty(pointer, { day: cell.day });
     },
   };
 }

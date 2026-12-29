@@ -89,7 +89,6 @@ export function useCalendarOccurrences(setup: CalendarOccurrenceSetup) {
       search: setup.search.value,
       quickFilters: setup.quickFilters,
       quickFilterValues: setup.quickFilterValues.value,
-      hiddenCategories: setup.hiddenCategories.value,
     });
   const filtered = computed(() => searched(inRange.value));
 

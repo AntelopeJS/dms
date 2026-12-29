@@ -75,7 +75,7 @@ function onPointerDown(pointer: PointerEvent, day: CalendarDay): void {
 }
 
 function onClick(day: CalendarDay, isDouble: boolean): void {
-  ctx.clickEmpty({ day: day.key, allDay: true }, isDouble);
+  ctx.clickEmpty({ day: day.key }, isDouble);
 }
 </script>
 

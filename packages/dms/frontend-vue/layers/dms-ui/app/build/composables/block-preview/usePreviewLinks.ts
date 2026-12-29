@@ -1,5 +1,6 @@
-import { onBeforeUnmount, onMounted, type Ref } from "vue";
-import { isObject } from "../../../../../dms-core/app/utils/type-check";
+import type { Ref } from "vue";
+import { defaultDocument, useEventListener } from "@vueuse/core";
+import { isRecord } from "#dms-core/app/entries/utils/record";
 import {
   previewEscapeMessage,
   previewNavigateMessage,
@@ -25,12 +26,6 @@ interface PreviewLinksOptions {
 /** What the inspector asks of the links: whether a Ctrl or ⌘ click followed one. */
 export interface PreviewLinks {
   followAnchor: (event: MouseEvent) => boolean;
-}
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null;
 }
 
 /** The part of an Inertia visit the frame reads, from its `before` event. */
@@ -103,16 +98,9 @@ export function usePreviewLinks(options: PreviewLinksOptions): PreviewLinks {
     options.post(previewEscapeMessage());
   }
 
-  onMounted(() => {
-    document.addEventListener(VISIT_EVENT, onVisit);
-    window.addEventListener("click", onClick, true);
-    window.addEventListener("keydown", onKeydown, true);
-  });
-  onBeforeUnmount(() => {
-    document.removeEventListener(VISIT_EVENT, onVisit);
-    window.removeEventListener("click", onClick, true);
-    window.removeEventListener("keydown", onKeydown, true);
-  });
+  useEventListener(defaultDocument, VISIT_EVENT, onVisit);
+  useEventListener("click", onClick, true);
+  useEventListener("keydown", onKeydown, true);
 
   return {
     followAnchor: (event) => {

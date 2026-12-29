@@ -121,7 +121,7 @@ export interface CalendarOccurrence {
   canDelete: boolean;
   /** Where a click opens it; `false` nothing. */
   details: CalendarDetailsContainer | false;
-  /** Set while it has a change being written or in conflict. */
+  /** Set while it has a change staged, being written, or in conflict. */
   state?: CalendarOccurrenceState;
   /** For an occurrence of a recurring event. */
   recurring?: CalendarRecurringRef;
@@ -158,7 +158,6 @@ export interface CalendarDetailsState {
 
 /** Formatting in the calendar's zone and the reader's locale. */
 export interface CalendarFormat {
-  locale: ComputedRef<string>;
   /** "09:30" / "9:30 AM". */
   time: (epochMs: number) => string;
   /** "09:30 – 10:15", or the start alone when `end` is absent. */
@@ -170,14 +169,10 @@ export interface CalendarFormat {
   ) => string;
   /** The day an instant falls on in the calendar's zone. */
   dayOf: (epochMs: number) => CalendarDayKey;
-  /** "September 2026". */
-  month: (year: number, month: number) => string;
   /** "September" (`month` 0–11). */
   monthName: (month: number) => string;
   /** The toolbar's period ("28 Sep – 4 Oct 2026"). */
   title: ComputedRef<string>;
-  /** "1 h 30". */
-  duration: (minutes: number) => string;
 }
 
 /** The resolved options: every default applied. */

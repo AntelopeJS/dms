@@ -7,28 +7,13 @@ import type { CalendarQuery } from "./calendarData";
 import type { CalendarFormDefaults } from "./calendarForm";
 import type { CalendarPlacement } from "./calendarModel";
 import { isDayKey } from "./calendarTime";
-
-/** The page's query as the router holds it: a key may hold several values. */
-export type CalendarPageQuery = Readonly<
-  Record<string, string | null | undefined | Array<string | null>>
->;
+import type { CalendarPageQuery } from "./calendarUrlState";
 
 /** The slot a proposal books: where the new event goes, what its form starts with, what to tell once it opens. */
 export interface CalendarBooking {
   placement: CalendarPlacement;
   prefill: CalendarFormDefaults;
   message?: BlockText;
-}
-
-/** What the key of booking mode asks for in the page's query: its first value, `undefined` when it is absent or empty. */
-export function readProposalValue(
-  query: CalendarPageQuery,
-  param: string,
-): string | undefined {
-  if (!Object.hasOwn(query, param)) return undefined;
-  const held = query[param];
-  const value = Array.isArray(held) ? held[0] : held;
-  return value || undefined;
 }
 
 /** The page's query without the key of booking mode, the other keys kept as they are. */

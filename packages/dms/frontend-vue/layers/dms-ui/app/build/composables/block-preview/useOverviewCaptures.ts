@@ -191,8 +191,7 @@ export function useOverviewCaptures(
         image,
         ...drawn,
       });
-      const captured = options.pages.value.find((entry) => entry.id === page);
-      if (captured && !options.isReadOnly.value && !isPreviewOnly()) {
+      if (!options.isReadOnly.value && !isPreviewOnly()) {
         persisted.send(page, taken, key, image, drawn);
       }
     },

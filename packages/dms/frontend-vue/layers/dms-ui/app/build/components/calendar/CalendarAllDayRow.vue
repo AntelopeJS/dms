@@ -67,7 +67,6 @@ function targetAt(x: number): CalendarDropTarget | null {
   if (!column) return null;
   return {
     day: column.day.key,
-    allDay: true,
     asAllDay: true,
     ...(column.resourceId !== undefined && { resourceId: column.resourceId }),
   };

@@ -1,4 +1,4 @@
-import { copyField, PATCH_FIELDS } from "./calendarPatchFields";
+import { copyField, isClearable, PATCH_FIELDS } from "./calendarPatchFields";
 import type {
   CalendarEvent,
   CalendarEventPatch,
@@ -27,13 +27,6 @@ export function withoutAbsent(
   return result;
 }
 
-const CLEARABLE_EVENT_FIELDS = [
-  "end",
-  "categoryId",
-  "location",
-  "description",
-] as const;
-
 /** An event with a patch's fields over its own; a field (or `data` key) set to `null` is cleared. */
 export function patchEvent(
   event: CalendarEvent,
@@ -45,8 +38,9 @@ export function patchEvent(
   if (patch.start !== undefined) merged.start = patch.start;
   if (patch.allDay !== undefined) merged.allDay = patch.allDay;
   if (patch.resourceIds !== undefined) merged.resourceIds = patch.resourceIds;
-  for (const key of CLEARABLE_EVENT_FIELDS)
-    if (Object.hasOwn(patch, key)) merged[key] = patch[key] ?? undefined;
+  for (const key of PATCH_FIELDS)
+    if (isClearable(key) && Object.hasOwn(patch, key))
+      merged[key] = patch[key] ?? undefined;
   if (!patch.data) return merged;
   return {
     ...merged,

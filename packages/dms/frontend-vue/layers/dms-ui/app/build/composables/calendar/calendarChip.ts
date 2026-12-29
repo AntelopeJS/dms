@@ -15,7 +15,6 @@ export type ChipPaintVars = Record<
   string
 >;
 
-/** The paint of a chip, or of the avatar on it, as custom properties its classes read. */
 export function chipPaintVars(paint: CalendarPaint): ChipPaintVars {
   return {
     "--calendar-tint": paint.background,

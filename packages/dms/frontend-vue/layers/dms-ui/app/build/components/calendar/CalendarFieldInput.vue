@@ -5,9 +5,9 @@ import { publicComponent } from "../../registry/publicComponent";
 import {
   readMoment,
   type CalendarFormField,
-  type CalendarFormValue,
   type CalendarFormValueField,
 } from "../../composables/calendar/calendarForm";
+import type { CalendarPatchValue } from "../../composables/calendar/calendarPatchFields";
 import { MINUTE_MS } from "../../composables/calendar/calendarTime";
 import type { CalendarValueFieldKind } from "../../../types/calendar.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
@@ -22,7 +22,7 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
  */
 interface CalendarFieldInputProps {
   field: CalendarFormField;
-  modelValue: CalendarFormValue;
+  modelValue: CalendarPatchValue;
   id?: string;
   invalid?: boolean;
   /** The event is all-day: start and end show their day only. */
@@ -34,7 +34,9 @@ const props = withDefaults(defineProps<CalendarFieldInputProps>(), {
   invalid: false,
   allDay: false,
 });
-const emit = defineEmits<{ "update:modelValue": [value: CalendarFormValue] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: CalendarPatchValue];
+}>();
 const { t } = useI18n();
 const { processText } = useComposedText();
 

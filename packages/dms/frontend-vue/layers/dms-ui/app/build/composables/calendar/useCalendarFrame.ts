@@ -8,7 +8,10 @@ import {
 } from "vue";
 import { useElementSize } from "@vueuse/core";
 import { useUserRegionalPreferences } from "#dms-core/app/composables/user/useUserRegionalPreferences";
-import { regionalFormatLocale } from "#dms-core/app/utils/regional";
+import {
+  isKnownTimeZone,
+  regionalFormatLocale,
+} from "#dms-core/app/utils/regional";
 import type { BlockText } from "#dms-core/app/types/composed-text";
 import type { CalendarOptions } from "./calendarModel";
 import {
@@ -24,7 +27,6 @@ import {
   createCalendarFormat,
   type CalendarFormatSettings,
 } from "./calendarFormat";
-import { isTimeZone } from "./calendarTime";
 import { useCalendarNavigation } from "./useCalendarNavigation";
 import { readInitialCalendarUrl } from "./useCalendarFilterState";
 
@@ -43,7 +45,7 @@ function useReaderSettings(raw: CalendarOptions) {
   const { locale } = useI18n();
   const timeZone = computed(() => {
     const zone = raw.time?.zone;
-    return isTimeZone(zone) ? zone : preferences.timeZone.value;
+    return zone && isKnownTimeZone(zone) ? zone : preferences.timeZone.value;
   });
   const weekStartsOn = computed(
     () => raw.time?.weekStartsOn ?? preferences.weekStartsOn.value,

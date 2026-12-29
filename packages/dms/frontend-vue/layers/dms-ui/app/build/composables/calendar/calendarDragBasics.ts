@@ -16,7 +16,6 @@ import {
 /** The options a placement reads. */
 export interface CalendarDragConfig {
   timeZone: string;
-  hiddenDays: number[];
   snapMinutes: number;
   defaultDurationMinutes: number;
   /** The shortest a resize or a range may make an event. */

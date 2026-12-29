@@ -33,3 +33,28 @@ export function useVersionList<T, Raw>(
 
   return { versions, isLoading, hasFailed, load };
 }
+
+/** What a failed or refused version restore reports. */
+export type VersionRestoreFailure = { message: string } | { error: unknown };
+
+/** Reports a failed or refused version restore as an API error or warning toast. */
+export function useRestoreFailureHandler(): (
+  failure: VersionRestoreFailure,
+) => void {
+  const { t } = useI18n();
+  const toast = useToast();
+  const presenter = useApiErrorPresenter();
+  return (failure) => {
+    if ("error" in failure) {
+      presenter.presentError(failure.error, {
+        fallbackKey: "dms.mockup.save_failed",
+      });
+      return;
+    }
+    toast.add({
+      color: "warning",
+      title: t("dms.mockup.history_restore_refused"),
+      description: failure.message,
+    });
+  };
+}

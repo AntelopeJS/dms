@@ -6,8 +6,6 @@ export interface CalendarDropTarget {
   day: CalendarDayKey;
   /** Minutes from midnight; absent over a day cell (month view, all-day row). */
   minutes?: number;
-  /** Over the all-day row or a day cell. */
-  allDay?: boolean;
   /**
    * Over the time grid's all-day row: a timed event dropped here becomes an
    * all-day one. Over any other day alone (a month cell) an event keeps its

@@ -9,7 +9,8 @@ import {
   addDays,
   daysBetween,
 } from "./calendarTime";
-import { packLanes } from "./calendarMonthLayout";
+import { itemAt } from "./calendarAt";
+import { coveredColumns, packLanes } from "./calendarMonthLayout";
 import { shiftShownDay } from "./calendarRange";
 import type { CalendarGridColumnModel } from "./calendarTimeGridParts";
 
@@ -185,31 +186,6 @@ export interface CalendarAllDayBar {
   continuesAfter: boolean;
 }
 
-interface DayRun {
-  first: number;
-  last: number;
-  firstDay: CalendarDay;
-  lastDay: CalendarDay;
-}
-
-function dayRun(
-  occurrence: CalendarOccurrence,
-  days: CalendarDay[],
-): DayRun | null {
-  const covered = days.flatMap((day, first) =>
-    onDay(occurrence, day) ? [{ day, index: first }] : [],
-  );
-  const first = covered[0];
-  const last = covered.at(-1);
-  if (!first || !last) return null;
-  return {
-    first: first.index,
-    last: last.index,
-    firstDay: first.day,
-    lastDay: last.day,
-  };
-}
-
 /** The bars of the all-day row and how many lanes they take. */
 export interface CalendarAllDayLayout {
   bars: CalendarAllDayBar[];
@@ -225,9 +201,9 @@ export function layoutAllDayRow(
   const pieces = occurrences
     .filter(isAllDayRowItem)
     .flatMap((occurrence) => {
-      const run = dayRun(occurrence, days);
-      return run
-        ? [{ ...run, key: `${occurrence.key}#${run.first}`, occurrence }]
+      const span = coveredColumns(occurrence, days);
+      return span
+        ? [{ ...span, key: `${occurrence.key}#${span.first}`, occurrence }]
         : [];
     })
     .sort(
@@ -244,10 +220,10 @@ export function layoutAllDayRow(
     last: piece.last,
     continuesBefore:
       piece.occurrence.startDay <=
-      shiftShownDay(piece.firstDay.key, -1, hiddenDays),
+      shiftShownDay(itemAt(days, piece.first).key, -1, hiddenDays),
     continuesAfter:
       piece.occurrence.endDay >=
-      shiftShownDay(piece.lastDay.key, 1, hiddenDays),
+      shiftShownDay(itemAt(days, piece.last).key, 1, hiddenDays),
   }));
   return {
     bars,

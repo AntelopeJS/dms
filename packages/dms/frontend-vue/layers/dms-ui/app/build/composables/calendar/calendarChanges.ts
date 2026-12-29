@@ -40,7 +40,8 @@ export function calendarEditKey(change: CalendarChange): string {
 }
 
 const isCreate = (change: CalendarChange) => change.kind === "create";
-const isRemoval = (change: CalendarChange) => change.kind === "delete";
+/** Whether a change deletes an event. */
+export const isRemoval = (change: CalendarChange) => change.kind === "delete";
 
 function sameValue(a: CalendarPatchValue, b: CalendarPatchValue): boolean {
   if (a === b) return true;
@@ -246,17 +247,6 @@ export interface CalendarOverlay {
   marks: Map<string, CalendarEditMark>;
 }
 
-/** How an edit shows by where it stands. A refused edit is not drawn, so its entry is not read. */
-const MARK_STATES: Record<
-  SaveEdit<CalendarEdit, CalendarEvent>["status"],
-  CalendarOccurrenceState
-> = {
-  staged: "staged",
-  saving: "saving",
-  refused: "saving",
-  conflict: "conflict",
-};
-
 /**
  * The events read with every edit not written laid over them, and how each
  * changed one shows it. An edit the route refused is not drawn: its event is
@@ -275,7 +265,7 @@ export function overlayEdits(
     if (edit.status === "saving" && edit.queued)
       shown = applyChange(shown, edit.queued, timeZone);
     marks.set((isCreate(edit.change) && edit.change.tempId) || edit.key, {
-      state: MARK_STATES[edit.status],
+      state: edit.status,
       occurrence:
         edit.change.scope === "series" ? edit.change.occurrence : undefined,
     });

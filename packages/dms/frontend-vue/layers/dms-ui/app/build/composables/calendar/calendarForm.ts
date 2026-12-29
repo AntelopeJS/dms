@@ -22,6 +22,7 @@ import {
   readMoment,
   type CalendarMoment,
 } from "./calendarFormMoments";
+import { dataValue, type CalendarPatchValue } from "./calendarPatchFields";
 import {
   addDays,
   daysBetween,
@@ -30,22 +31,13 @@ import {
   zonedIso,
 } from "./calendarTime";
 
-/** A value of the form: what a field holds, `undefined` before it is set. */
-export type CalendarFormValue = JsonValue | undefined;
-
 /** What the form holds, by field id. `start` / `end` and `datetime` fields hold an {@link CalendarMoment}. */
 export interface CalendarFormValues {
-  [field: string]: CalendarFormValue;
+  [field: string]: CalendarPatchValue;
 }
 
-/** The value of one field, `undefined` when the form holds none. */
-export const formValue = (
-  values: CalendarFormValues | CalendarEventData,
-  id: string,
-): CalendarFormValue => (Object.hasOwn(values, id) ? values[id] : undefined);
-
 /** A field's value as text: a number or a flag written out, anything else empty. */
-export const formText = (value: CalendarFormValue): string =>
+export const formText = (value: CalendarPatchValue): string =>
   isString(value) || isNumber(value) || isBoolean(value) ? String(value) : "";
 
 /** What the form refuses, by field id: `$`-prefixed i18n keys. */
@@ -201,7 +193,7 @@ export function resolveFormFields(
   );
 }
 
-function isEmptyValue(value: CalendarFormValue): boolean {
+function isEmptyValue(value: CalendarPatchValue): boolean {
   if (value === undefined || value === null) return true;
   if (isString(value)) return value.trim() === "";
   if (Array.isArray(value)) return value.length === 0;
@@ -217,7 +209,7 @@ export function fieldsWithValues<Field extends Pick<CalendarFormField, "id">>(
   fields: readonly Field[],
   values: CalendarFormValues,
 ): Field[] {
-  return fields.filter((field) => !isEmptyValue(formValue(values, field.id)));
+  return fields.filter((field) => !isEmptyValue(dataValue(values, field.id)));
 }
 
 function customValues(
@@ -228,7 +220,7 @@ function customValues(
   const values: CalendarFormValues = {};
   for (const field of fields) {
     if (field.builtIn) continue;
-    const stored = data ? formValue(data, field.id) : undefined;
+    const stored = data ? dataValue(data, field.id) : undefined;
     values[field.id] =
       field.kind === "datetime" ? momentOfStored(stored, timeZone) : stored;
   }
@@ -317,8 +309,8 @@ export function lengthOfForm(
 
 function allDayEndAfterPick(
   values: CalendarFormValues,
-  start: CalendarFormValue,
-): CalendarFormValue {
+  start: CalendarPatchValue,
+): CalendarPatchValue {
   const from = readMoment(values.start);
   const to = readMoment(start);
   const end = readMoment(values.end);
@@ -336,7 +328,7 @@ function allDayEndAfterPick(
 function endAfterAllDayPick(
   values: CalendarFormValues,
   isAllDay: boolean,
-): CalendarFormValue {
+): CalendarPatchValue {
   const end = readMoment(values.end);
   if (!end || end.minutes !== 0 || !isDayKey(end.day)) return values.end;
   if (isAllDay === Boolean(values.allDay)) return values.end;
@@ -354,7 +346,7 @@ function endAfterAllDayPick(
  */
 export function valuesAfterPick(
   field: Pick<CalendarFormField, "id">,
-  value: CalendarFormValue,
+  value: CalendarPatchValue,
   values: CalendarFormValues,
   { timeZone, length: remembered }: CalendarPickContext,
 ): CalendarFormValues {
@@ -387,7 +379,7 @@ function checkedMoments(
   const custom = fields
     .filter((field) => !field.builtIn && field.kind === "datetime")
     .map((field): [string, CalendarMoment | undefined, boolean] => {
-      const moment = readMoment(formValue(values, field.id));
+      const moment = readMoment(dataValue(values, field.id));
       const isFilled = moment && (moment.day !== "" || moment.minutes !== null);
       return [field.id, isFilled ? moment : undefined, true];
     });
@@ -438,7 +430,7 @@ export function validateForm(
   const errors = momentErrors(fields, values, timeZone, opened);
   for (const field of fields) {
     if (!field.required || formError(errors, field.id)) continue;
-    if (isEmptyValue(formValue(values, field.id)))
+    if (isEmptyValue(dataValue(values, field.id)))
       errors[field.id] = CALENDAR_FORM_ERRORS.required;
   }
   return errors;
@@ -461,16 +453,16 @@ function momentPatch(
   };
 }
 
-const textOrNull = (value: CalendarFormValue): string | null =>
+const textOrNull = (value: CalendarPatchValue): string | null =>
   isEmptyValue(value) ? null : formText(value).trim();
 
-const idList = (value: CalendarFormValue): string[] =>
+const idList = (value: CalendarPatchValue): string[] =>
   Array.isArray(value) ? value.filter(isString) : [];
 
 const PLAIN_PATCHES: Partial<
   Record<
     CalendarBuiltInField,
-    (value: CalendarFormValue) => Partial<CalendarEventPatch>
+    (value: CalendarPatchValue) => Partial<CalendarEventPatch>
   >
 > = {
   title: (value) => ({ title: formText(value).trim() }),
@@ -482,7 +474,7 @@ const PLAIN_PATCHES: Partial<
 
 function storedValue(
   field: CalendarFormField,
-  value: CalendarFormValue,
+  value: CalendarPatchValue,
   timeZone: string,
 ): JsonValue {
   if (isEmptyValue(value)) return null;
@@ -505,7 +497,7 @@ export function buildPatch(
   const data: CalendarEventData = {};
   let hasMoments = false;
   for (const field of fields) {
-    const value = formValue(values, field.id);
+    const value = dataValue(values, field.id);
     if (!field.builtIn) {
       data[field.id] = storedValue(field, value, timeZone);
       continue;

@@ -6,6 +6,7 @@ import {
   type ShallowRef,
   watch,
 } from "vue";
+import { useEventListener } from "@vueuse/core";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
@@ -94,12 +95,12 @@ function useDismissOnOutsidePress(
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>,
   dismiss: () => void,
 ): void {
-  const onPress = (event: Event) => {
-    if (event.target !== frame.value) dismiss();
-  };
-  onMounted(() => window.addEventListener("pointerdown", onPress, true));
-  onBeforeUnmount(() =>
-    window.removeEventListener("pointerdown", onPress, true),
+  useEventListener(
+    "pointerdown",
+    (event: Event) => {
+      if (event.target !== frame.value) dismiss();
+    },
+    true,
   );
 }
 

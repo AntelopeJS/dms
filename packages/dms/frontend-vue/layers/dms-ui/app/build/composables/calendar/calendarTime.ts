@@ -8,24 +8,12 @@ export const DAYS_PER_WEEK = 7;
 const MINUTES_PER_HOUR = 60;
 const MONTHS_PER_YEAR = 12;
 const DAY_KEY_LENGTH = 10;
-const DAY_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})/;
 const PAD = 2;
 const OFFSET_BUCKET_MS = 15 * MINUTE_MS;
 const OFFSET_CACHE_LIMIT = 20_000;
 const THURSDAY = 4;
-const ISO_WEEK_DAYS = 7;
-
-/** A wall-clock date and time of a zone. */
-export interface ZonedParts {
-  year: number;
-  /** 1–12. */
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-  second: number;
-}
 
 /** A day key's parts (month 1–12). */
 export interface DayParts {
@@ -53,13 +41,9 @@ export function dayKeyOf(year: number, month: number, day: number): string {
 
 /** Whether `text` is a day key that exists (`2026-02-30` is not). */
 export function isDayKey(text: string | null | undefined): text is string {
-  if (!text) return false;
-  const match = DAY_KEY_PATTERN.exec(text);
-  if (!match) return false;
-  const [, year, month, day] = match.map(Number);
-  if (year === undefined || month === undefined || day === undefined)
-    return false;
-  return dayKeyOf(year, month, day) === text;
+  return Boolean(
+    text && DAY_KEY_PATTERN.test(text) && addDays(text, 0) === text,
+  );
 }
 
 export function parseDayKey(key: CalendarDayKey): DayParts {
@@ -127,7 +111,7 @@ export function addMonths(key: CalendarDayKey, months: number): CalendarDayKey {
 
 /** The ISO 8601 week number of a day (weeks from Monday, week 1 holds 4 January). */
 export function isoWeekOf(key: CalendarDayKey): number {
-  const weekday = weekdayOf(key) || ISO_WEEK_DAYS;
+  const weekday = weekdayOf(key) || DAYS_PER_WEEK;
   const thursday = addDays(key, THURSDAY - weekday);
   const { year } = parseDayKey(thursday);
   return Math.floor(daysBetween(dayKeyOf(year, 1, 1), thursday) / 7) + 1;
@@ -193,22 +177,16 @@ export function zoneOffset(epoch: number, timeZone: string): number {
   return offset;
 }
 
-/** The wall-clock date and time of `epoch` in the zone. */
-export function zonedParts(epoch: number, timeZone: string): ZonedParts {
-  const wall = new Date(epoch + zoneOffset(epoch, timeZone));
-  return {
-    year: wall.getUTCFullYear(),
-    month: wall.getUTCMonth() + 1,
-    day: wall.getUTCDate(),
-    hour: wall.getUTCHours(),
-    minute: wall.getUTCMinutes(),
-    second: wall.getUTCSeconds(),
-  };
-}
-
 /** The day `epoch` falls on in the zone. */
 export function zonedDayKey(epoch: number, timeZone: string): CalendarDayKey {
   return keyOfUtc(epoch + zoneOffset(epoch, timeZone));
+}
+
+/** First and last day a timed span covers in `timeZone` (ending at midnight ends the day before). */
+export function timedDays(start: number, end: number, timeZone: string) {
+  const startDay = zonedDayKey(start, timeZone);
+  const endDay = end > start ? zonedDayKey(end - 1, timeZone) : startDay;
+  return { startDay, endDay };
 }
 
 /** Wall-clock minutes from midnight of `epoch` in the zone (09:30 is 570). */
@@ -255,12 +233,14 @@ export function dayStartEpoch(key: CalendarDayKey, timeZone: string): number {
 
 /** An instant as an ISO string with the zone's offset ("2026-10-25T09:00:00+01:00"). */
 export function zonedIso(epoch: number, timeZone: string): string {
-  const offsetMinutes = Math.round(zoneOffset(epoch, timeZone) / MINUTE_MS);
-  const parts = zonedParts(epoch, timeZone);
+  const offsetMs = zoneOffset(epoch, timeZone);
+  const offsetMinutes = Math.round(offsetMs / MINUTE_MS);
   const sign = offsetMinutes < 0 ? "-" : "+";
   const absolute = Math.abs(offsetMinutes);
   const offset = `${sign}${pad(Math.floor(absolute / MINUTES_PER_HOUR))}:${pad(absolute % MINUTES_PER_HOUR)}`;
-  return `${dayKeyOf(parts.year, parts.month, parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}:${pad(parts.second)}${offset}`;
+  const shifted = epoch + offsetMs;
+  const time = new Date(shifted).toISOString().slice(-13, -5);
+  return `${keyOfUtc(shifted)}T${time}${offset}`;
 }
 
 /**
@@ -289,15 +269,4 @@ export function parseDay(
   return Number.isNaN(epoch)
     ? null
     : zonedDayKey(withinDayKeys(epoch), timeZone);
-}
-
-/** Whether a zone name is one this runtime knows. */
-export function isTimeZone(timeZone: string | undefined): timeZone is string {
-  if (!timeZone) return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
 }

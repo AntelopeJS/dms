@@ -5,7 +5,7 @@ import type {
   CalendarRecurringScope,
 } from "../../../types/calendar.generated";
 import type { CalendarOccurrence } from "./calendarModel";
-import { eventFields, previousOf } from "./calendarChanges";
+import { eventFields, isRemoval, previousOf } from "./calendarChanges";
 import { withoutAbsent } from "./calendarPatch";
 import { zonedIso } from "./calendarTime";
 
@@ -29,8 +29,6 @@ export function occurrenceBounds(
     end: zonedIso(occurrence.end, timeZone),
   };
 }
-
-const isRemoval = (change: CalendarChange) => change.kind === "delete";
 
 function timesOf(
   bounds: CalendarEventPatch,

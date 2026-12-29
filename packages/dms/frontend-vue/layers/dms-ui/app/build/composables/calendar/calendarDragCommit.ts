@@ -41,8 +41,6 @@ interface Refocus {
   settled: (key: string) => void;
 }
 
-const NO_REFOCUS: Refocus = { now: () => {}, settled: () => {} };
-
 /** The resource a move leaves and the one it drops on, when they are two. */
 function resourceMoveOf(
   source: CalendarOccurrenceDrag,
@@ -58,7 +56,7 @@ export class CalendarDropCommitter {
   constructor(
     private readonly deps: CalendarDropCommitDeps,
     private readonly announce: Announce,
-    private readonly refocus: Refocus = NO_REFOCUS,
+    private readonly refocus: Refocus,
   ) {}
 
   /** Writes `dms.calendar.drag.<key>` to the live region. */
@@ -95,23 +93,12 @@ export class CalendarDropCommitter {
       this.say("cancelled");
       return;
     }
-    const placement: CalendarPlacement = {
-      start: dropped.start,
-      end: dropped.end,
-      allDay: dropped.allDay,
-    };
     if (source.kind === "create") {
-      this.deps.createAt(placement, dropped.resourceId);
-      this.say("picked", { when: this.describe(placement) });
+      this.deps.createAt(dropped, dropped.resourceId);
+      this.say("picked", { when: this.describe(dropped) });
       return;
     }
-    this.dropOccurrence(
-      source,
-      title,
-      placement,
-      dropped.resourceId,
-      keepsFocus,
-    );
+    this.dropOccurrence(source, title, dropped, dropped.resourceId, keepsFocus);
   }
 
   private write(
