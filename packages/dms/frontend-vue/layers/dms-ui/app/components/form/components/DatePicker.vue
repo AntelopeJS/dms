@@ -34,6 +34,11 @@ export interface DatePickerProps<
   /** Latest day that can be picked (ISO date). */
   maxDate?: string;
   /**
+   * The field holds days with no time (`dayOnly` of `DateType`). Its cells read
+   * it; the picker, which only picks days, works the same without it.
+   */
+  dayOnly?: boolean;
+  /**
    * `error` marks the field invalid, as UFormField does for the controls it
    * wraps; any other colour tints the calendar.
    */
@@ -213,6 +218,7 @@ const convertedProps = computed(() => {
     id: _id,
     minDate: _minDate,
     maxDate: _maxDate,
+    dayOnly: _dayOnly,
     color,
     ...calendarProps
   } = props;

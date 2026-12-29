@@ -4,7 +4,7 @@ import type {
 } from "#dms-core/app/composables/data-types/useDataType";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
-import { childOf, readRowTone, type Row } from "./cellHelpers";
+import { childOf, dayTimeZone, readRowTone, type Row } from "./cellHelpers";
 import {
   dateFilterEditorValue,
   numberFilterEditorValue,
@@ -62,11 +62,12 @@ function formatDates(
   value: CellValue,
   locale: string,
   options: CellOptions,
-  format?: Intl.DateTimeFormatOptions,
+  format: Intl.DateTimeFormatOptions,
 ): string {
   const { t } = getAppTranslation();
+  const zoned = { ...format, ...dayTimeZone(options) };
   const write = (date: CellValue) =>
-    formatDate(date, locale, format) ?? t("dms.date.undefined");
+    formatDate(date, locale, zoned) ?? t("dms.date.undefined");
   if (isDateRange(value, options)) {
     return dateBoundsOf(value).map(write).join(" - ");
   }
@@ -77,10 +78,14 @@ function formatDates(
 
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const FILTER_DAY_FORMAT: Intl.DateTimeFormatOptions = {
+const LONG_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: "2-digit",
   month: "long",
   year: "numeric",
+};
+
+const FILTER_DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  ...LONG_DATE_FORMAT,
   timeZone: "UTC",
 };
 
@@ -258,7 +263,8 @@ export const registerDateType = (
   registerDataType({
     id: "date",
     formatter: {
-      default: (value, locale, options) => formatDates(value, locale, options),
+      default: (value, locale, options) =>
+        formatDates(value, locale, options, LONG_DATE_FORMAT),
       cell: (value, locale, options) =>
         formatDates(value, locale, options, CELL_DATE_FORMAT),
       is: formatFilterDates,

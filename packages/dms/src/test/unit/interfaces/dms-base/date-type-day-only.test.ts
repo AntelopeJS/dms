@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import {
+  ArrayType,
   DefaultDataTypes,
   serializeType,
 } from "@antelopejs/interface-dms/base/data-types";
@@ -21,6 +22,15 @@ describe("[unit] interfaces/dms-base — DateType dayOnly", () => {
     });
     expect(cellOptions(new DefaultDataTypes.DateType())).to.not.have.property(
       "dayOnly",
+    );
+  });
+
+  it("tells it to the cells of a repeater's rows too (fails when only a table's column is told)", () => {
+    const dueOn = new DefaultDataTypes.DateType({ dayOnly: true });
+    const rows = serializeType(new ArrayType({ of: { dueOn } }));
+    expect(rows?.inputComponent.options).to.have.nested.property(
+      "columns[0].component.options.dayOnly",
+      true,
     );
   });
 });

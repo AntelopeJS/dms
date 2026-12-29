@@ -213,12 +213,14 @@ export class DateType extends DataType {
   }
 
   protected defaultInputComponent() {
-    return FormComponents.DatePicker({
+    const picker = FormComponents.DatePicker({
       range: this.options.range,
       multiple: this.options.multiple,
       minDate: this.options.minDate,
       maxDate: this.options.maxDate,
     });
+    if (!this.options.dayOnly) return picker;
+    return { ...picker, options: { ...picker.options, dayOnly: true } };
   }
 
   // oxlint-disable-next-line eslint/max-params -- This override preserves the positional DataType.filter contract used by callers.

@@ -28,21 +28,25 @@ const YEAR_FORMAT: Intl.DateTimeFormatOptions = { year: "numeric" };
 
 /**
  * "Sep 27": day and short month, read against `now`; a date of another year
- * ("Apr 2, 2018") names its year as well.
+ * ("Apr 2, 2018") names its year as well. `zone` reads `date` in another time
+ * zone than the reader's.
  */
 export function formatDayMonth(
   date: string | number | Date,
   locale: string,
   now: number = Date.now(),
+  zone: Pick<Intl.DateTimeFormatOptions, "timeZone"> = {},
 ): string {
   const day = new Date(date);
 
-  const year = regionalDateTimeFormat(locale, YEAR_FORMAT);
-  const isOtherYear = year.format(day) !== year.format(now);
-  return regionalDateTimeFormat(
-    locale,
-    isOtherYear ? { ...DAY_MONTH_FORMAT, ...YEAR_FORMAT } : DAY_MONTH_FORMAT,
-  ).format(day);
+  const yearOf = (options: Intl.DateTimeFormatOptions, at: Date | number) =>
+    regionalDateTimeFormat(locale, { ...YEAR_FORMAT, ...options }).format(at);
+  const isOtherYear = yearOf(zone, day) !== yearOf({}, now);
+  return regionalDateTimeFormat(locale, {
+    ...DAY_MONTH_FORMAT,
+    ...(isOtherYear && YEAR_FORMAT),
+    ...zone,
+  }).format(day);
 }
 
 /** First word of a name, for "Sep 27 · by Camille". */

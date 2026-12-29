@@ -16,6 +16,7 @@ import type {
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { compareValues } from "./compareValues";
 import type { RowActionRule } from "#dms-core/app/types/row-action";
+import { dayTimeZone } from "../../data-types/cellHelpers";
 import { evaluateRowActionRule } from "#dms-core/app/utils/row-action-rule-evaluator";
 import { isGroupValue } from "./displayOptions";
 import { sortValueKind } from "./sortableColumns";
@@ -69,19 +70,20 @@ function valueKey(value: Parameters<DataTypeFormatter>[0]): string {
 type GroupKeyReader = (
   value: Parameters<DataTypeFormatter>[0],
   locale: string,
+  zone: Parameters<typeof regionalDayNumber>[1],
 ) => string;
 
 const GROUP_KEY_READERS: Record<TableViewGroupBy, GroupKeyReader> = {
   value: (value) => valueKey(value),
-  day: (value) => {
+  day: (value, _locale, zone) => {
     const date = toDate(value);
-    return date ? regionalDayKey(date) : NO_GROUP_KEY;
+    return date ? dayKeyOfNumber(regionalDayNumber(date, zone)) : NO_GROUP_KEY;
   },
-  week: (value, locale) => {
+  week: (value, locale, zone) => {
     const date = toDate(value);
     if (!date) return NO_GROUP_KEY;
     const start = weekStartDay(
-      regionalDayNumber(date),
+      regionalDayNumber(date, zone),
       regionalWeekStart(locale),
     );
     return dayKeyOfNumber(start);
@@ -89,17 +91,30 @@ const GROUP_KEY_READERS: Record<TableViewGroupBy, GroupKeyReader> = {
 };
 
 /**
+ * The grouped options, and the time zone the days of the grouped column are
+ * read in when it is not the reader's: a column of days with no time.
+ */
+export interface GroupedReading extends TableViewGroupedConfig {
+  timeZone?: string;
+}
+
+/**
  * The group a row's value files it under: the value itself (a relation by
  * its id), or the calendar day or week (`YYYY-MM-DD` of its first day) a date
- * falls on in the reader's time zone.
+ * falls on in `timeZone`, the reader's when unset.
  */
 export function rowGroupKey(
   value: Parameters<DataTypeFormatter>[0],
   by: TableViewGroupBy,
   locale: string,
+  timeZone?: string,
 ): string {
   if (!Object.hasOwn(GROUP_KEY_READERS, by)) return NO_GROUP_KEY;
-  return GROUP_KEY_READERS[by](value, locale);
+  return GROUP_KEY_READERS[by](
+    value,
+    locale,
+    timeZone ? { timeZone } : undefined,
+  );
 }
 
 /**
@@ -108,7 +123,7 @@ export function rowGroupKey(
  */
 export function groupedRowKey(
   row: NonNullable<Parameters<typeof get>[0]>,
-  grouped: TableViewGroupedConfig,
+  grouped: GroupedReading,
   locale: string,
   pinnedRows?: RowActionRule,
 ): string {
@@ -119,6 +134,7 @@ export function groupedRowKey(
     get(row, grouped.groupByField),
     grouped.by ?? "value",
     locale,
+    grouped.timeZone,
   );
 }
 
@@ -250,7 +266,7 @@ export function orderGroupedRows<
   T extends NonNullable<Parameters<typeof get>[0]>,
 >(
   rows: T[],
-  grouped: TableViewGroupedConfig,
+  grouped: GroupedReading,
   picked: SortingState,
   locale: string,
   pinnedRows?: RowActionRule,
@@ -304,16 +320,19 @@ export function groupedOptionsFor(
   grouped: TableViewGroupedConfig,
   field: string,
   columns: TableViewColumn[],
-): TableViewGroupedConfig {
-  if (field === grouped.groupByField) return grouped;
+): GroupedReading {
   const column = columns.find((candidate) => candidate.accessorKey === field);
+  const zone = dayTimeZone(column?.type.inputComponent?.options);
+  if (field === grouped.groupByField) {
+    return zone.timeZone ? { ...grouped, ...zone } : grouped;
+  }
   const order = grouped.order === "items" ? grouped.order : undefined;
   if (!column || !isDateColumn(column)) {
     return { ...grouped, groupByField: field, by: "value", order };
   }
   const by =
     grouped.by && grouped.by !== "value" ? grouped.by : DEFAULT_DATE_GROUP_BY;
-  return { ...grouped, groupByField: field, by, order: undefined };
+  return { ...grouped, groupByField: field, by, order: undefined, ...zone };
 }
 
 /** The most values the list route takes in a `groupOrder`: it reads one group at a time. */
